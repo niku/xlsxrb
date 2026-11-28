@@ -41,6 +41,13 @@ module ExcelRules
       pivot_tables(parts, docs),
       style_names(parts, docs),
       comment_notes(parts, docs),
+      comment_authors(parts, docs),
+      threaded_comment_persons(parts, docs),
+      workbook_sheets(parts, docs),
+      shared_string_references(parts, docs),
+      table_integrity(parts, docs),
+      merged_cells(parts, docs),
+      drawing_anchors(parts, docs),
       text_lengths(parts, docs)
     ].flatten
   end
@@ -197,6 +204,218 @@ module ExcelRules
 
   CELL_TEXT_LIMIT = 32_767
   SHEET_NAME_LIMIT = 31
+  FORBIDDEN_SHEET_CHARS = %r{[\\/?*\[\]:]}
+  TABLE_NAME_PATTERN = /\A[\p{L}_\\][^\s]*\z/
+
+  # Comment authorId indexes must fall within <authors> in the same comments part.
+  def comment_authors(parts, docs)
+    parts.keys.grep(%r{\Axl/comments\d*\.xml\z}).flat_map do |part|
+      authors_count = elements(docs[part], "author").size
+      elements(docs[part], "comment").filter_map do |comment|
+        author_id = comment.attributes["authorId"]&.to_i
+        next if author_id && author_id >= 0 && author_id < authors_count
+
+        Violation.new(:comment_author, part, "comment #{comment.attributes["ref"]} authorId #{author_id.inspect} is outside 0...#{authors_count}")
+      end
+    end
+  end
+
+  # Threaded comments must reference a personId declared in xl/persons/person.xml.
+  def threaded_comment_persons(parts, docs)
+    tc_parts = parts.keys.grep(%r{\Axl/threadedComments/[^/]+\.xml\z})
+    return [] if tc_parts.empty?
+    return [Violation.new(:threaded_comment_person, "xl/persons/person.xml", "is missing")] unless parts.key?("xl/persons/person.xml")
+
+    person_ids = elements(docs["xl/persons/person.xml"], "person").map { |p| p.attributes["id"] }.compact
+    tc_parts.flat_map do |part|
+      elements(docs[part], "threadedComment").filter_map do |tc|
+        pid = tc.attributes["personId"]
+        next if pid && person_ids.include?(pid)
+
+        Violation.new(:threaded_comment_person, part, "threadedComment #{tc.attributes["ref"]} references unknown personId #{pid.inspect}")
+      end
+    end
+  end
+
+  # Workbook sheet IDs and names must be unique and valid, and activeTab/firstSheet must be in bounds.
+  def workbook_sheets(parts, docs)
+    return [] unless parts.key?("xl/workbook.xml")
+
+    wb = docs["xl/workbook.xml"]
+    sheets = elements(wb, "sheet")
+    violations = []
+
+    seen_ids = {}
+    seen_names = {}
+    sheets.each do |sheet|
+      id = sheet.attributes["sheetId"]
+      name = sheet.attributes["name"].to_s
+      if id && seen_ids.key?(id)
+        violations << Violation.new(:workbook_sheet, "xl/workbook.xml", "duplicate sheetId #{id.inspect}")
+      elsif id
+        seen_ids[id] = true
+      end
+
+      if name.empty? || name.match?(FORBIDDEN_SHEET_CHARS) || name.start_with?("'") || name.end_with?("'")
+        violations << Violation.new(:workbook_sheet, "xl/workbook.xml", "invalid sheet name #{name.inspect}")
+      elsif seen_names.key?(name.downcase)
+        violations << Violation.new(:workbook_sheet, "xl/workbook.xml", "duplicate sheet name #{name.inspect} (case-insensitive)")
+      else
+        seen_names[name.downcase] = true
+      end
+    end
+
+    elements(wb, "workbookView").each do |view|
+      %w[activeTab firstSheet].each do |attr|
+        raw = view.attributes[attr]
+        next if raw.nil?
+
+        idx = raw.to_i
+        violations << Violation.new(:workbook_sheet, "xl/workbook.xml", "#{attr} #{idx} is outside 0...#{sheets.size}") if idx.negative? || idx >= sheets.size
+      end
+    end
+
+    violations
+  end
+
+  # Shared string cell indexes (t="s") must fall within xl/sharedStrings.xml, and uniqueCount must match <si>.
+  def shared_string_references(parts, docs)
+    violations = []
+    si_count = nil
+    if parts.key?("xl/sharedStrings.xml")
+      sst_doc = docs["xl/sharedStrings.xml"]
+      si_count = elements(sst_doc, "si").size
+      sst = elements(sst_doc, "sst").first
+      declared_unique = sst&.attributes&.[]("uniqueCount")
+      violations << Violation.new(:shared_string_reference, "xl/sharedStrings.xml", "sst uniqueCount #{declared_unique} but #{si_count} <si>") if declared_unique && declared_unique.to_i != si_count
+    end
+
+    parts.keys.grep(%r{\Axl/worksheets/[^/]+\.xml\z}).each do |sheet|
+      xml = parts[sheet]
+      xml.scan(%r{<c\b([^>]*?)(?<!/)>(?:\s*<f\b[^>]*(?:/>|>[^<]*</f>))?\s*<v>(\d+)</v>\s*</c>}m) do |attrs, idx_str|
+        next unless attrs.match?(/(?:\A|\s)t="s"(?:\s|\z)/)
+
+        ref = attrs[/\br="([^"]+)"/, 1] || "?"
+        if si_count.nil?
+          violations << Violation.new(:shared_string_reference, sheet, "cell #{ref} uses t=\"s\" without xl/sharedStrings.xml")
+          break
+        end
+
+        idx = idx_str.to_i
+        violations << Violation.new(:shared_string_reference, sheet, "cell #{ref} shared string index #{idx} is outside 0...#{si_count}") if idx >= si_count
+      end
+    end
+
+    violations
+  end
+
+  # Tables must have globally unique ids and names, matching column counts, and unique non-empty column names.
+  def table_integrity(parts, docs)
+    violations = []
+    seen_ids = {}
+    seen_names = {}
+    seen_display_names = {}
+
+    parts.keys.grep(%r{\Axl/tables/[^/]+\.xml\z}).each do |part|
+      table = elements(docs[part], "table").first or next
+      id = table.attributes["id"]
+      name = table.attributes["name"].to_s
+      display_name = table.attributes["displayName"].to_s
+      ref = table.attributes["ref"].to_s
+
+      if id && seen_ids.key?(id)
+        violations << Violation.new(:table_integrity, part, "duplicate table id #{id.inspect}")
+      elsif id
+        seen_ids[id] = part
+      end
+
+      [[:name, name, seen_names], [:displayName, display_name, seen_display_names]].each do |label, val, seen|
+        if val.empty? || !val.match?(TABLE_NAME_PATTERN)
+          violations << Violation.new(:table_integrity, part, "invalid table #{label} #{val.inspect}")
+        elsif seen.key?(val.downcase)
+          violations << Violation.new(:table_integrity, part, "duplicate table #{label} #{val.inspect}")
+        else
+          seen[val.downcase] = part
+        end
+      end
+
+      cols_parent = elements(table, "tableColumns").first
+      cols = cols_parent ? elements(cols_parent, "tableColumn") : []
+      declared = cols_parent&.attributes&.[]("count")
+      declared = declared&.to_i
+      violations << Violation.new(:table_integrity, part, "tableColumns count #{declared} but #{cols.size} tableColumn") if declared && declared != cols.size
+
+      if (bounds = parse_range(ref))
+        ref_width = bounds[2] - bounds[0] + 1
+        violations << Violation.new(:table_integrity, part, "ref #{ref.inspect} has #{ref_width} columns but #{cols.size} tableColumn") if ref_width != cols.size
+      end
+
+      col_names = {}
+      cols.each do |col|
+        cname = col.attributes["name"].to_s
+        if cname.empty?
+          violations << Violation.new(:table_integrity, part, "empty tableColumn name")
+        elsif col_names.key?(cname.downcase)
+          violations << Violation.new(:table_integrity, part, "duplicate tableColumn name #{cname.inspect}")
+        else
+          col_names[cname.downcase] = true
+        end
+      end
+    end
+
+    violations
+  end
+
+  # Merged cell ranges on each worksheet must have valid bounds and must not overlap each other.
+  def merged_cells(parts, docs)
+    parts.keys.grep(%r{\Axl/worksheets/[^/]+\.xml\z}).flat_map do |sheet|
+      ranges = []
+      violations = []
+      elements(docs[sheet], "mergeCell").each do |mc|
+        ref = mc.attributes["ref"].to_s
+        bounds = parse_range(ref)
+        if bounds.nil? || bounds[0] > bounds[2] || bounds[1] > bounds[3]
+          violations << Violation.new(:merged_cell, sheet, "invalid merged cell range #{ref.inspect}")
+          next
+        end
+        ranges.each do |prev_ref, (c1, r1, c2, r2)|
+          next if bounds[2] < c1 || bounds[0] > c2 || bounds[3] < r1 || bounds[1] > r2
+
+          violations << Violation.new(:merged_cell, sheet, "overlapping merged ranges #{prev_ref} and #{ref}")
+        end
+        ranges << [ref, bounds]
+      end
+      violations
+    end
+  end
+
+  # Two-cell drawing anchors must have non-negative coordinates with from <= to.
+  def drawing_anchors(parts, docs)
+    parts.keys.grep(%r{\Axl/drawings/[^/]+\.xml\z}).flat_map do |part|
+      elements(docs[part], "twoCellAnchor").filter_map do |anchor|
+        from_el = elements(anchor, "from").first
+        to_el = elements(anchor, "to").first
+        next unless from_el && to_el
+
+        fc = elements(from_el, "col").first&.text&.to_i
+        fr = elements(from_el, "row").first&.text&.to_i
+        tc = elements(to_el, "col").first&.text&.to_i
+        tr = elements(to_el, "row").first&.text&.to_i
+        next unless fc && fr && tc && tr
+
+        next if fc >= 0 && fr >= 0 && tc >= fc && tr >= fr
+
+        Violation.new(:drawing_anchor, part, "invalid twoCellAnchor bounds (#{fc},#{fr}) -> (#{tc},#{tr})")
+      end
+    end
+  end
+
+  def parse_range(ref)
+    m = ref.match(/\A([A-Z]+)(\d+):([A-Z]+)(\d+)\z/)
+    return nil unless m
+
+    [Xlsxrb.column_index(m[1]), m[2].to_i, Xlsxrb.column_index(m[3]), m[4].to_i]
+  end
 
   # Cell text and sheet names are within Excel's limits, counted in UTF-16 code units as
   # Excel counts them (ADR 0011). Excel repairs a file with a longer one.

@@ -221,4 +221,75 @@ class ExcelRulesTest < Test::Unit::TestCase
       assert_equal("MixedChart", wb.sheet(0).charts.first.title)
     end
   end
+
+  test "duplicate sheet names, sheetIds, or out-of-bounds activeTab are reported" do
+    dup_name = patched("xl/workbook.xml" => ->(xml) { xml.sub("</sheets>", '<sheet name="data" sheetId="2" r:id="rId1"/></sheets>') })
+    assert_include(rules(dup_name), :workbook_sheet)
+
+    dup_id = patched("xl/workbook.xml" => ->(xml) { xml.sub("</sheets>", '<sheet name="Other" sheetId="1" r:id="rId1"/></sheets>') })
+    assert_include(rules(dup_id), :workbook_sheet)
+
+    bad_active = patched("xl/workbook.xml" => ->(xml) { xml.sub("<sheets>", '<bookViews><workbookView activeTab="3"/></bookViews><sheets>') })
+    assert_include(rules(bad_active), :workbook_sheet)
+  end
+
+  test "out-of-range shared string indexes and mismatched uniqueCount are reported" do
+    bad_idx = patched("xl/worksheets/sheet1.xml" => ->(xml) { xml.sub(%r{<c r="A1"([^>]*)><v>\d+</v></c>}, '<c r="A1"\1><v>999</v></c>') })
+    assert_include(rules(bad_idx), :shared_string_reference)
+
+    bad_unique = patched("xl/sharedStrings.xml" => ->(xml) { xml.sub(/uniqueCount="\d+"/, 'uniqueCount="999"') })
+    assert_include(rules(bad_unique), :shared_string_reference)
+  end
+
+  test "invalid table column counts or duplicate column names are reported" do
+    bad_cols = patched("xl/tables/table1.xml" => ->(xml) { xml.sub('name="Quarter"', 'name="Region"') })
+    assert_include(rules(bad_cols), :table_integrity)
+
+    bad_count = patched("xl/tables/table1.xml" => ->(xml) { xml.sub('<tableColumns count="3">', '<tableColumns count="5">') })
+    assert_include(rules(bad_count), :table_integrity)
+  end
+
+  test "overlapping merged cells are reported" do
+    data = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.merge("A1:B2")
+        s.merge("B2:C3")
+        s.row(%w[a b c])
+      end
+    end
+    assert_include(rules(data), :merged_cell)
+  end
+
+  test "out-of-range comment authorId and missing threaded comment personId are reported" do
+    bad_author = patched("xl/comments1.xml" => ->(xml) { xml.sub('authorId="0"', 'authorId="5"') })
+    assert_include(rules(bad_author), :comment_author)
+
+    tc_data = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.row(["hi"])
+        s.threaded_comment("A1", "note", author: "Alice")
+      end
+    end
+    parts = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(tc_data)).read_all
+    parts["xl/persons/person.xml"] = parts["xl/persons/person.xml"].sub(/id="[^"]+"/, 'id="{00000000-0000-0000-0000-000000000000}"')
+    io = StringIO.new
+    Xlsxrb::Ooxml::ZipWriter.open(io) { |zip| parts.each { |name, xml| zip.add_entry(name, xml) } }
+    assert_include(rules(io.string), :threaded_comment_person)
+  end
+
+  test "inverted twoCellAnchor drawing coordinates are reported" do
+    data = Xlsxrb.write do |w|
+      w.sheet("Charts") do |s|
+        s.row(%w[Cat Val])
+        s.row(["A", 10])
+        s.chart(type: :bar, from_column: 2, from_row: 0, to_column: 6, to_row: 10,
+                series: [{ name: "S1", categories: "Charts!$A$2:$A$2", values: "Charts!$B$2:$B$2" }])
+      end
+    end
+    parts = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(data)).read_all
+    parts["xl/drawings/drawing1.xml"] = parts["xl/drawings/drawing1.xml"].sub(%r{<xdr:to><xdr:col>\d+</xdr:col>}, "<xdr:to><xdr:col>0</xdr:col>")
+    io = StringIO.new
+    Xlsxrb::Ooxml::ZipWriter.open(io) { |zip| parts.each { |name, xml| zip.add_entry(name, xml) } }
+    assert_include(rules(io.string), :drawing_anchor)
+  end
 end
