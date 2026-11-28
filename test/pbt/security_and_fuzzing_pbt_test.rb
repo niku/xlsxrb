@@ -7,6 +7,7 @@ require "nokogiri"
 require "stringio"
 require "timeout"
 require "digest"
+require "zip"
 
 class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
   ADVERSARIAL_SAFE_FRAGMENTS = [
@@ -531,6 +532,237 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
           end
         end
         assert_operator row_count, :>=, 0
+      end
+    end
+  end
+
+  test "property: ZipWriter entry name validation and image extension validation enforce security allowlists" do
+    unsafe_name_arb = Pbt.one_of(
+      Pbt.constant(""),
+      Pbt.alphanumeric_string(min: 1, max: 10).map { |s| "/#{s}" },
+      Pbt.tuple(Pbt.alphanumeric_string(min: 0, max: 6), Pbt.alphanumeric_string(min: 0, max: 6)).map { |a, b| "#{a}\\#{b}" },
+      Pbt.tuple(Pbt.constant_from("", "dir/"), Pbt.constant_from("", "/file.xml")).map { |a, b| "#{a}..#{b}" },
+      Pbt.tuple(
+        Pbt.alphanumeric_string(min: 0, max: 5),
+        Pbt.one_of(Pbt.integer(min: 0, max: 0x1F), Pbt.constant(0x7F)),
+        Pbt.alphanumeric_string(min: 0, max: 5)
+      ).map { |a, code, b| "#{a}#{code.chr}#{b}" }
+    )
+
+    Pbt.assert(num_runs: 80) do
+      Pbt.property(unsafe_name_arb) do |bad_name|
+        zw1 = Xlsxrb::Ooxml::ZipWriter.new(StringIO.new)
+        assert_raise(Xlsxrb::ZipError) { zw1.add_entry(bad_name, "data") }
+
+        zw2 = Xlsxrb::Ooxml::ZipWriter.new(StringIO.new)
+        assert_raise(Xlsxrb::ZipError) { zw2.add_binary_entry(bad_name, "data".b) }
+
+        zw3 = Xlsxrb::Ooxml::ZipWriter.new(StringIO.new)
+        assert_raise(Xlsxrb::ZipError) { zw3.start_entry(bad_name) }
+      end
+    end
+
+    safe_seg_arb = Pbt.printable_string(min: 1, max: 10).map do |raw|
+      cleaned = raw.gsub(%r{[/\\\x00-\x1F\x7F]}, "")
+      cleaned.empty? || cleaned == "." || cleaned == ".." ? "seg" : cleaned
+    end
+    safe_entries_arb = Pbt.array(
+      Pbt.tuple(
+        Pbt.array(safe_seg_arb, min: 1, max: 3),
+        Pbt.printable_string(min: 0, max: 40)
+      ),
+      min: 1,
+      max: 3
+    )
+
+    Pbt.assert(num_runs: 40) do
+      Pbt.property(safe_entries_arb) do |raw_entries|
+        entries = raw_entries.each_with_index.map do |(segs, body), idx|
+          name = idx.zero? && raw_entries.size == 1 ? segs.join("/") : "e#{idx}_#{segs.join("/")}"
+          [name, body.b]
+        end
+
+        zip_io = StringIO.new
+        Xlsxrb::Ooxml::ZipWriter.open(zip_io) do |zw|
+          entries.each { |name, data| zw.add_binary_entry(name, data) }
+        end
+        zip_bytes = zip_io.string.b
+
+        zr = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(zip_bytes))
+        begin
+          assert_equal(entries.map(&:first), zr.entry_names)
+          entries.each { |name, data| assert_equal(data, zr.read_entry(name).b) }
+        ensure
+          zr.close
+        end
+
+        Zip::File.open_buffer(StringIO.new(zip_bytes)) do |zf|
+          actual_entries = zf.entries
+          assert_equal(entries.map(&:first), actual_entries.map { |e| e.name.dup.force_encoding(Encoding::UTF_8) })
+          entries.zip(actual_entries).each do |(name, data), ze|
+            assert_equal(!name.ascii_only?, ze.gp_flags.anybits?(0x0800))
+            assert_equal(data, ze.get_input_stream.read.b)
+          end
+        end
+      end
+    end
+
+    raw_img = "RAWIMG".b
+    Pbt.assert(num_runs: 40) do
+      Pbt.property(Pbt.alphanumeric_string(min: 1, max: 10)) do |ext|
+        wb = Xlsxrb.build do |w|
+          w.sheet("Img") { |s| s.image(raw_img, ext: ext, from_column: 0, from_row: 0, width: 10, height: 10) }
+        end
+        mem_bytes = Xlsxrb.write(wb)
+
+        stream_io = StringIO.new
+        Xlsxrb.write(stream_io) do |w|
+          w.sheet("Img") { |s| s.image(raw_img, ext: ext, from_column: 0, from_row: 0, width: 10, height: 10) }
+        end
+        stream_bytes = stream_io.string.b
+
+        [mem_bytes, stream_bytes].each do |bytes|
+          zr = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes))
+          begin
+            assert_include(zr.entry_names, "xl/media/image1.#{ext}")
+            assert_equal(raw_img, zr.read_entry("xl/media/image1.#{ext}").b)
+          ensure
+            zr.close
+          end
+        end
+      end
+    end
+
+    bad_ext_arb = Pbt.one_of(
+      Pbt.constant(""),
+      Pbt.alphanumeric_string(min: 11, max: 20),
+      Pbt.constant_from("png/../evil", 'png"/><x', "png\x00", "png.jpg", "png/a", "p ng", "png\\a")
+    )
+    Pbt.assert(num_runs: 40) do
+      Pbt.property(bad_ext_arb) do |bad_ext|
+        assert_raise(ArgumentError) do
+          wb = Xlsxrb.build do |w|
+            w.sheet("Img") { |s| s.image(raw_img, ext: bad_ext, from_column: 0, from_row: 0, width: 10, height: 10) }
+          end
+          Xlsxrb.write(wb)
+        end
+        assert_raise(ArgumentError) do
+          Xlsxrb.write(StringIO.new) do |w|
+            w.sheet("Img") { |s| s.image(raw_img, ext: bad_ext, from_column: 0, from_row: 0, width: 10, height: 10) }
+          end
+        end
+        assert_raise(ArgumentError) do
+          Xlsxrb.write(StringIO.new) do |w|
+            w.sheet("Bg") { |s| s.background_image = { data: raw_img, ext: bad_ext } }
+          end
+        end
+      end
+    end
+  end
+
+  test "property: Ooxml::Crypto Agile/Standard direct roundtrip, block boundaries, tamper detection, and Utils.hash_password" do
+    salt_arb = Pbt.array(Pbt.integer(min: 0, max: 255), min: 16, max: 16).map { |bytes| bytes.pack("C*") }
+    pw_hash_arb = Pbt.fixed_hash(
+      pw: Pbt.printable_string(min: 1, max: 24),
+      salt1: salt_arb,
+      salt2: salt_arb,
+      spin_count: Pbt.integer(min: 1, max: 50),
+      algorithm: Pbt.constant_from("SHA-512", "SHA-256", "SHA-1")
+    )
+
+    Pbt.assert(num_runs: 60) do
+      Pbt.property(pw_hash_arb) do |tc|
+        res1 = Xlsxrb::Ooxml::Utils.hash_password(
+          tc[:pw],
+          algorithm: tc[:algorithm],
+          salt: tc[:salt1],
+          spin_count: tc[:spin_count]
+        )
+        res2 = Xlsxrb::Ooxml::Utils.hash_password(
+          tc[:pw],
+          algorithm: tc[:algorithm],
+          salt: tc[:salt1],
+          spin_count: tc[:spin_count]
+        )
+        assert_equal(res1, res2)
+        assert_equal([res1[:hash_value].unpack1("m0")].pack("m0"), res1[:hash_value])
+        assert_equal([res1[:salt_value].unpack1("m0")].pack("m0"), res1[:salt_value])
+
+        diff_pw = Xlsxrb::Ooxml::Utils.hash_password(
+          "#{tc[:pw]}x",
+          algorithm: tc[:algorithm],
+          salt: tc[:salt1],
+          spin_count: tc[:spin_count]
+        )
+        assert_not_equal(res1[:hash_value], diff_pw[:hash_value])
+
+        if tc[:salt1] != tc[:salt2]
+          diff_salt = Xlsxrb::Ooxml::Utils.hash_password(
+            tc[:pw],
+            algorithm: tc[:algorithm],
+            salt: tc[:salt2],
+            spin_count: tc[:spin_count]
+          )
+          assert_not_equal(res1[:hash_value], diff_salt[:hash_value])
+        end
+      end
+    end
+
+    payload_arb = Pbt.constant_from(0, 1, 15, 16, 17, 31, 32, 4095, 4096, 4097, 8192).flat_map do |len|
+      Pbt.integer(min: 0, max: (2**31) - 1).map do |seed|
+        rng = Random.new(seed)
+        rng.bytes(len)
+      end
+    end
+
+    Pbt.assert(num_runs: 15) do
+      Pbt.property(
+        payload_arb,
+        Pbt.printable_string(min: 1, max: 24),
+        Pbt.float(min: 0.0, max: 1.0),
+        Pbt.integer(min: 0, max: 7)
+      ) do |payload, pw, tamper_frac, bit_idx|
+        streams = Xlsxrb::Ooxml::Crypto::Agile.encrypt(payload, pw)
+        info = streams.fetch("EncryptionInfo")
+        pkg = streams.fetch("EncryptedPackage")
+
+        assert_equal(payload, Xlsxrb::Ooxml::Crypto::Agile.decrypt(info, pkg, pw))
+        assert_raise(Xlsxrb::InvalidPasswordError) do
+          Xlsxrb::Ooxml::Crypto::Agile.decrypt(info, pkg, "#{pw}_wrong")
+        end
+
+        tampered = pkg.dup.b
+        offset = (tamper_frac * (tampered.bytesize - 1)).to_i.clamp(0, tampered.bytesize - 1)
+        tampered.setbyte(offset, tampered.getbyte(offset) ^ (1 << bit_idx))
+        assert_raise(Xlsxrb::DecryptionError) do
+          Xlsxrb::Ooxml::Crypto::Agile.decrypt(info, tampered, pw)
+        end
+      end
+    end
+
+    Pbt.assert(num_runs: 12) do
+      Pbt.property(
+        payload_arb,
+        Pbt.printable_string(min: 1, max: 24),
+        Pbt.integer(min: 0, max: 15)
+      ) do |payload, pw, trailing_len|
+        streams = Xlsxrb::Ooxml::Crypto::Standard.encrypt(payload, pw)
+        info = streams.fetch("EncryptionInfo")
+        pkg = streams.fetch("EncryptedPackage")
+
+        assert_equal(payload, Xlsxrb::Ooxml::Crypto::Standard.decrypt(info, pkg, pw))
+
+        with_trailing = pkg + ("\xAB".b * trailing_len)
+        assert_equal(payload, Xlsxrb::Ooxml::Crypto::Standard.decrypt(info, with_trailing, pw))
+
+        assert_raise(Xlsxrb::InvalidPasswordError) do
+          Xlsxrb::Ooxml::Crypto::Standard.decrypt(info, pkg, "#{pw}_wrong")
+        end
+
+        truncated = pkg.byteslice(0, pkg.bytesize - 1)
+        assert_raise(Xlsxrb::DecryptionError) do
+          Xlsxrb::Ooxml::Crypto::Standard.decrypt(info, truncated, pw)
+        end
       end
     end
   end
