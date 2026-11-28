@@ -4,6 +4,7 @@ require "test_helper"
 require "pbt"
 require "stringio"
 require "rexml/document"
+require "tempfile"
 require "time"
 require_relative "../support/excel_rules"
 require_relative "../support/xsd_validator"
@@ -1187,6 +1188,39 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
           r_wb = Xlsxrb.load(StringIO.new(resaved))
           assert_table_filter_sort_workbook_matches!(state, r_wb, "resaved")
         end
+      end
+    end
+  end
+
+  test "property: Ooxml::Writer and Ooxml::Reader external_links roundtrip, XSD, and ExcelRules" do
+    target_arb = Pbt.tuple(
+      Pbt.constant_from("", "sub/", "dir/sub/"),
+      Pbt.alphanumeric_string(min: 1, max: 14),
+      Pbt.constant_from(".xlsx", " & 2026.xlsx", " <v1> 'a'.xlsx", " 日本語.xlsx")
+    ).map(&:join)
+    link_arb = Pbt.fixed_hash(
+      target: target_arb,
+      sheet_names: Pbt.array(Pbt.printable_string(min: 1, max: 20), min: 0, max: 4)
+    )
+
+    Pbt.assert(num_runs: 25) do
+      Pbt.property(Pbt.array(link_arb, min: 1, max: 4)) do |links|
+        writer = Xlsxrb::Ooxml::Writer.new
+        writer.set_cell("A1", 42)
+        links.each { |link| writer.add_external_link(target: link[:target], sheet_names: link[:sheet_names]) }
+        assert_equal(links, writer.external_links)
+
+        xlsx_bytes = Tempfile.create(["pbt_ext_links", ".xlsx"]) do |tmp|
+          tmp.close
+          writer.write(tmp.path)
+          File.binread(tmp.path)
+        end
+
+        assert_empty(ExcelRules.check(xlsx_bytes).map(&:to_s))
+        assert_empty(XsdValidator.check(xlsx_bytes))
+
+        reader = Xlsxrb::Ooxml::Reader.new(StringIO.new(xlsx_bytes))
+        assert_equal(links, reader.external_links)
       end
     end
   end
