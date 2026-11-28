@@ -23,7 +23,9 @@ module Xlsxrb
 
     # Stands for a literal "%" while a date format code is converted to a strftime pattern.
     LITERAL_PERCENT = "\x01"
-    private_constant :LITERAL_PERCENT
+    # Stands for quoted or backslash-escaped literal text during date/elapsed format parsing.
+    LITERAL_PLACEHOLDER = "\x02"
+    private_constant :LITERAL_PERCENT, :LITERAL_PLACEHOLDER
 
     class << self
       # Formats a cell value according to an Excel format code string.
@@ -44,9 +46,11 @@ module Xlsxrb
         code = format_code.to_s.strip
         return default_format(value) if code.empty? || code.casecmp("general").zero? || code.length > MAX_FORMAT_CODE_LENGTH
 
-        return format_datetime(value, code) if value.is_a?(Date) || value.is_a?(DateTime) || value.is_a?(Time)
+        return format_datetime_or_elapsed(value, code, date1904: date1904) if value.is_a?(Date) || value.is_a?(DateTime) || value.is_a?(Time)
 
         if value.is_a?(Numeric) && date_format?(code)
+          return value.negative? ? default_format(value) : format_elapsed_time(value.to_f, code) if elapsed_time_format?(code)
+
           dt = begin
             if value.is_a?(Float) && (value % 1).positive?
               Ooxml::Utils.serial_to_datetime(value, date1904: date1904)
@@ -387,6 +391,21 @@ module Xlsxrb
         "#{"-" if is_neg}#{prefix}#{str}#{suffix}"
       end
 
+      def format_datetime_or_elapsed(value, format_code, date1904: false)
+        if elapsed_time_format?(format_code)
+          serial = if value.is_a?(DateTime) || value.is_a?(Time)
+                     Ooxml::Utils.datetime_to_serial(value, date1904: date1904)
+                   else
+                     Ooxml::Utils.date_to_serial(value, date1904: date1904)
+                   end
+          return format_elapsed_time(serial.to_f, format_code)
+        end
+
+        format_datetime(value, format_code)
+      rescue ArgumentError, RangeError
+        format_datetime(value, format_code)
+      end
+
       def format_datetime(datetime, format_code)
         strftime_pattern = excel_to_strftime(format_code)
         datetime.strftime(strftime_pattern)
@@ -394,23 +413,68 @@ module Xlsxrb
         datetime.strftime("%Y-%m-%d %H:%M:%S")
       end
 
+      def extract_date_literals(format_code)
+        raw = (split_sections(format_code).first || format_code).delete(LITERAL_PERCENT + LITERAL_PLACEHOLDER)
+        literals = []
+        code = raw.gsub(/"([^"]*)"|\\(.)/) do
+          literals << (Regexp.last_match(1) || Regexp.last_match(2))
+          LITERAL_PLACEHOLDER
+        end
+        code.gsub!(/\[(?!(?:h+|m+|s+)\])[^\]]*\]/i, "")
+        [code, literals]
+      end
+
+      def elapsed_time_format?(format_code)
+        extract_date_literals(format_code).first.match?(/\[(?:h+|m+|s+)\]/i)
+      end
+
+      def format_elapsed_time(serial, format_code)
+        code, literals = extract_date_literals(format_code)
+        frac_match = code.match(/\.0+(?!\d)/)
+        frac_digits = frac_match ? (frac_match[0].length - 1).clamp(0, 3) : 0
+        scale = 10**frac_digits
+        total_scaled = (serial * 86_400.0 * scale).round
+        whole_seconds, frac_part = total_scaled.divmod(scale)
+
+        case code
+        when /\[h+\]/i
+          total_hours, rem_after_hours = whole_seconds.divmod(3_600)
+          rem_minutes, rem_seconds = rem_after_hours.divmod(60)
+          code.gsub!(/\[h+\]/i) { |tok| Kernel.format("%0#{tok.length - 2}d", total_hours) }
+          code.gsub!(/mm/i) { Kernel.format("%02d", rem_minutes) }
+          code.gsub!(/m/i) { rem_minutes.to_s }
+          code.gsub!(/ss/i) { Kernel.format("%02d", rem_seconds) }
+          code.gsub!(/s/i) { rem_seconds.to_s }
+        when /\[m+\]/i
+          total_minutes, rem_seconds = whole_seconds.divmod(60)
+          code.gsub!(/\[m+\]/i) { |tok| Kernel.format("%0#{tok.length - 2}d", total_minutes) }
+          code.gsub!(/ss/i) { Kernel.format("%02d", rem_seconds) }
+          code.gsub!(/s/i) { rem_seconds.to_s }
+        when /\[s+\]/i
+          code.gsub!(/\[s+\]/i) { |tok| Kernel.format("%0#{tok.length - 2}d", whole_seconds) }
+        end
+
+        code.sub!(/\.0+/, ".#{Kernel.format("%0#{frac_digits}d", frac_part)}") if frac_digits.positive?
+        code.gsub!(LITERAL_PLACEHOLDER) { literals.shift.to_s }
+        code
+      end
+
       def excel_to_strftime(format_code)
         # A "%" in the format code is literal text. Left as is, it would be read by strftime
         # as a directive, and "%999999d" asks for a field of 999,999 characters.
-        code = format_code.delete(LITERAL_PERCENT).gsub("%", LITERAL_PERCENT)
+        code, literals = extract_date_literals(format_code)
+        code.gsub!("%", LITERAL_PERCENT)
 
         code.gsub!(%r{am/pm}i, "%p")
         code.gsub!(%r{a/p}i, "%p")
 
-        code.gsub!(/\[h+\]/i, "[%-k]")
-
-        code.gsub!(/(h+:)(mm)/i, "\\1%M")
-        code.gsub!(/(h+:)(m)(?!%)/i, "\\1%-M")
-        code.gsub!(/(mm)(:s+)/i, "%M\\2")
-        code.gsub!(/(?<!%)(m)(:s+)/i, "%-M\\2")
+        code.gsub!(/(h+[:\s#{LITERAL_PLACEHOLDER}]+)(mm)/i, "\\1%M")
+        code.gsub!(/(h+[:\s#{LITERAL_PLACEHOLDER}]+)(m)(?!%)/i, "\\1%-M")
+        code.gsub!(/(mm)([:\s#{LITERAL_PLACEHOLDER}]*s+)/i, "%M\\2")
+        code.gsub!(/(?<!%)(m)([:\s#{LITERAL_PLACEHOLDER}]*s+)/i, "%-M\\2")
 
         code.gsub!(/ss/i, "%S")
-        code.gsub!(/(?<!%)s/i, "%-S")
+        code.gsub!(/(?<!%)(?<!%-)s/i, "%-S")
 
         code.gsub!("000", "%3N")
         code.gsub!("00", "%2N")
@@ -419,7 +483,7 @@ module Xlsxrb
         code.gsub!(/mmmm/i, "%B")
         code.gsub!(/mmm/i, "%^b")
         code.gsub!(/mm/i, "%m")
-        code.gsub!(/(?<!%)(?<![a-zA-Z])m(?![a-zA-Z])/i, "%-m")
+        code.gsub!(/(?<!%)(?<!%-)(?<![a-zA-Z])m(?![a-zA-Z])/i, "%-m")
 
         if code.include?("%p")
           code.gsub!(/hh/i, "%I")
@@ -437,7 +501,7 @@ module Xlsxrb
         code.gsub!(/yyyy/i, "%Y")
         code.gsub!(/yy/i, "%y")
 
-        code.gsub!(/\\(.)/, "\\1")
+        code.gsub!(LITERAL_PLACEHOLDER) { literals.shift.to_s.gsub("%", "%%") }
         code.gsub!(LITERAL_PERCENT, "%%")
 
         code

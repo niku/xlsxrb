@@ -17,6 +17,9 @@ module Xlsxrb
     # Stands for a literal "%" while a date format code is converted to a strftime pattern.
     LITERAL_PERCENT: ::String
 
+    # Stands for quoted or backslash-escaped literal text during date/elapsed format parsing.
+    LITERAL_PLACEHOLDER: ::String
+
     # Formats a cell value according to an Excel format code string.
     #
     # @param value [Object, nil] The cell's raw or typed value.
@@ -132,7 +135,15 @@ module Xlsxrb
 
     private def self.format_single_number: (untyped num, untyped pattern, untyped is_neg) -> untyped
 
+    private def self.format_datetime_or_elapsed: (untyped value, untyped format_code, ?date1904: untyped) -> untyped
+
     private def self.format_datetime: (untyped datetime, untyped format_code) -> untyped
+
+    private def self.extract_date_literals: (untyped format_code) -> untyped
+
+    private def self.elapsed_time_format?: (untyped format_code) -> untyped
+
+    private def self.format_elapsed_time: (untyped serial, untyped format_code) -> untyped
 
     private def self.excel_to_strftime: (untyped format_code) -> untyped
   end

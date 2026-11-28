@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Fixed
+- Unwrap quoted and backslash-escaped literals, strip locale/condition brackets, and compute cumulative elapsed durations for `[h]`/`[m]`/`[s]` in `NumberFormatter.format`.
 - Omit out-of-range worksheet `zoomScale`, `zoomScaleNormal`, `zoomScaleSheetLayoutView`, and `zoomScalePageLayoutView` attributes outside Excel's `10..400` bounds (such as `"0"` written by `caxlsx`) in `Ooxml::Writer` and `Ooxml::WorksheetWriter` via `Ooxml::Utils.valid_zoom_scale`.
 - Accept `Symbol` column names and `Symbol`/`String` column ranges in `DslHelpers.normalize_print_titles_columns` instead of raising `ArgumentError` from `Elements::Cell._column_letter`.
 - Strip any backslash-escaped character (`/\\./`) rather than only `\.` in `NumberFormatter.format_type` so escaped letters such as `\y` or `\d` inside numeric formats are not misclassified as date patterns.

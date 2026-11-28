@@ -121,7 +121,7 @@ class NumberFormatterTest < Test::Unit::TestCase
     assert_equal("1:48", Xlsxrb::NumberFormatter.format(0.0751, "h:mm"))
     assert_equal("1:48:09", Xlsxrb::NumberFormatter.format(0.0751, "h:mm:ss"))
     assert_equal("48:09", Xlsxrb::NumberFormatter.format(0.0751, "mm:ss"))
-    assert_equal("[1]:48:09", Xlsxrb::NumberFormatter.format(0.0751, "[h]:mm:ss"))
+    assert_equal("1:48:09", Xlsxrb::NumberFormatter.format(0.0751, "[h]:mm:ss"))
   end
 
   test "format_code_for resolution" do
@@ -360,5 +360,31 @@ class NumberFormatterTest < Test::Unit::TestCase
     end
 
     assert_equal(:date, Xlsxrb::NumberFormatter.format_type("0\\\\y"))
+  end
+
+  test "quoted literals, backslash escapes, and locale brackets in date formats" do
+    assert_equal("2024年1月15日", Xlsxrb::NumberFormatter.format(45_306, "yyyy\"年\"m\"月\"d\"日\""))
+    assert_equal("2024年01月15日", Xlsxrb::NumberFormatter.format(Date.new(2024, 1, 15), "yyyy\"年\"mm\"月\"dd\"日\""))
+    assert_equal("2024-01-15 at 08:05", Xlsxrb::NumberFormatter.format(DateTime.new(2024, 1, 15, 8, 5, 0), 'yyyy-mm-dd" at "hh:mm'))
+    assert_equal("2024年1月15日 8時5分", Xlsxrb::NumberFormatter.format(DateTime.new(2024, 1, 15, 8, 5, 0), 'yyyy"年"m"月"d"日" h"時"m"分"'))
+    assert_equal("8時05分09秒", Xlsxrb::NumberFormatter.format(DateTime.new(2024, 1, 15, 8, 5, 9), 'h"時"mm"分"ss"秒"'))
+    assert_equal("2024m01d15", Xlsxrb::NumberFormatter.format(Date.new(2024, 1, 15), 'yyyy\mmm\ddd'))
+    assert_equal("2024 %999999d", Xlsxrb::NumberFormatter.format(Date.new(2024, 1, 15), 'yyyy" %999999d"'))
+    assert_equal("15-JAN-2024", Xlsxrb::NumberFormatter.format(Date.new(2024, 1, 15), "[$-409]dd-mmm-yyyy"))
+    assert_equal("2024年1月15日", Xlsxrb::NumberFormatter.format(45_306, '[$-411]yyyy"年"m"月"d"日"'))
+  end
+
+  test "elapsed time duration formats compute cumulative hours, minutes, and seconds" do
+    assert_equal("0:00:00", Xlsxrb::NumberFormatter.format(0, "[h]:mm:ss"))
+    assert_equal("01:48:09", Xlsxrb::NumberFormatter.format(0.0751, "[hh]:mm:ss"))
+    assert_equal("108:09", Xlsxrb::NumberFormatter.format(0.0751, "[m]:ss"))
+    assert_equal("6489", Xlsxrb::NumberFormatter.format(0.0751, "[s]"))
+    assert_equal("36:00:00", Xlsxrb::NumberFormatter.format(1.5, "[h]:mm:ss"))
+    assert_equal("36時間00分", Xlsxrb::NumberFormatter.format(1.5, '[h]"時間"mm"分"'))
+    assert_equal("36:00:00.50", Xlsxrb::NumberFormatter.format(1.5 + (0.5 / 86_400.0), "[h]:mm:ss.00"))
+    assert_equal("1087344:00:00", Xlsxrb::NumberFormatter.format(45_306, "[h]:mm:ss"))
+    assert_equal("1087346:57:47", Xlsxrb::NumberFormatter.format(45_306.123456789, "[h]:mm:ss"))
+    assert_equal("24:00:00", Xlsxrb::NumberFormatter.format(Date.new(1900, 1, 1), "[h]:mm:ss"))
+    assert_equal("-1", Xlsxrb::NumberFormatter.format(-1, "[h]:mm:ss"))
   end
 end
