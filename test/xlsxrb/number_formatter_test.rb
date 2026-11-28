@@ -352,4 +352,13 @@ class NumberFormatterTest < Test::Unit::TestCase
     assert_false(plain_cell.date_format?)
     assert_false(plain_cell.time_format?)
   end
+
+  test "NumberFormatter.format_type ignores backslash-escaped literal characters" do
+    ["0\\y0", "#,##0\\d", "0.0\\m", "0\\h\\s"].each do |code|
+      assert_equal(:number, Xlsxrb::NumberFormatter.format_type(code), "Expected :number for #{code.inspect}")
+      assert_false(Xlsxrb::NumberFormatter.date_format?(code))
+    end
+
+    assert_equal(:date, Xlsxrb::NumberFormatter.format_type("0\\\\y"))
+  end
 end

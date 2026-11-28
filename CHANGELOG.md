@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Fixed
+- Strip any backslash-escaped character (`/\./`) rather than only `\.` in `NumberFormatter.format_type` so escaped letters such as `\y` or `\d` inside numeric formats are not misclassified as date patterns.
 - Accept `Symbol` column names and `Symbol`/`String` column ranges in `DslHelpers.normalize_print_titles_columns` instead of raising `ArgumentError` from `Elements::Cell._column_letter`.
 
 ## [0.2.3] - 2026-11-27

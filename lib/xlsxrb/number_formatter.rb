@@ -123,7 +123,7 @@ module Xlsxrb
         end
 
         stripped = code.gsub(/"[^"]*"/, "")
-                       .gsub(/\\[.]/, "")
+                       .gsub(/\\./, "")
                        .gsub(/\[(?!h\]|m\]|s\]|hh\]|mm\]|ss\])[^\]]*\]/i, "")
 
         has_date = stripped.match?(/[ydYD]/) || (stripped.match?(/[mM]/) && !stripped.match?(/[hsHS]/))
