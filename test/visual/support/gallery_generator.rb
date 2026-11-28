@@ -93,7 +93,10 @@ module Xlsxrb
         "drawing_shapes" => "Demonstrates embedding vector shapes (rectangles, rounded rectangles, block arrows) with labels in worksheet drawings.",
         "pivot_table" => "Demonstrates embedding native Excel Pivot Tables summarizing regional data across quarters with sum aggregation.",
         "table_styles" => "Demonstrates creating native Excel formatted tables (ListObjects) with named table styles, headers, and column definitions.",
-        "sheet_properties" => "Demonstrates advanced worksheet and workbook properties, including tab colors, active tab, fit to page, code names, calculation options, error check suppression, phonetic properties, and background images."
+        "sheet_properties" => "Demonstrates advanced worksheet and workbook properties, including tab colors, active tab, fit to page, code names, calculation options, error check suppression, phonetic properties, and background images.",
+        "report_invoice" => "Demonstrates a compound Japanese business invoice combining merged title banners, borders, fills, JPY number formats, formulas, column widths, row heights, and portrait A4 page setup.",
+        "report_sales_dashboard" => "Demonstrates a compound quarterly regional sales dashboard combining native Excel tables, formulas, currency/percentage formats, conditional formatting color scales, freeze panes, and an embedded bar chart.",
+        "report_multipage_ja" => "Demonstrates a multi-page Japanese report with wrapped multi-line text, thin borders, custom row heights, repeating header rows, print area, and page headers/footers."
       }.freeze
 
       CATEGORIES = {
@@ -123,6 +126,9 @@ module Xlsxrb
         ],
         "Interactive & Sheet Features" => %w[
           hyperlinks sheet_protection sheet_properties interactive_autofilter interactive_comments interactive_validation_list interactive_validation_range interactive_validation_date interactive_validation_time interactive_validation_text_length interactive_validation_custom view_show_grid_lines view_zoom_scale workbook_three_sheets
+        ],
+        "Compound Business Reports" => %w[
+          report_invoice report_sales_dashboard report_multipage_ja
         ]
       }.freeze
 
