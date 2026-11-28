@@ -306,5 +306,14 @@ module Xlsxrb
     # @return [String] Excel-compliant worksheet name.
     # : (untyped name, ?replace_char: String) -> String
     def self.sanitize_sheet_name: (untyped name, ?replace_char: String) -> String
+
+    # Normalizes and validates keyword options for {Elements::SheetProperties} alongside sheet visibility keys.
+    #
+    # @param opts [Hash] Raw keyword options from +sheet+, +sheet_properties+, or +sheet_properties=+.
+    # @param valid_states [Array<Symbol>] Allowed worksheet visibility states.
+    # @return [Array(Symbol?, Hash{Symbol => Object})] Normalized state override (if any) and validated property hash.
+    # @raise [ArgumentError] If +:state+ is invalid or any unknown keyword is provided.
+    # : (Hash[untyped, untyped] opts, valid_states: Array[Symbol]) -> [Symbol?, Hash[Symbol, untyped]]
+    def self.normalize_sheet_properties_options: (Hash[untyped, untyped] opts, valid_states: Array[Symbol]) -> [ Symbol?, Hash[Symbol, untyped] ]
   end
 end

@@ -2799,19 +2799,9 @@ module Xlsxrb
       warn_late_sheet_setting("sheet_properties") unless opts.empty?
       return Elements::SheetProperties.new(**@current_sheet_properties) if opts.empty?
 
-      opts.each do |k, v|
-        sym = k.to_sym
-        if sym == :state
-          val = v.to_sym
-          raise ArgumentError, "Invalid sheet state ':#{val}'. Allowed states are :visible, :hidden, :very_hidden" unless VALID_SHEET_STATES.include?(val)
-
-          @current_sheet_state = val
-        elsif sym == :hidden
-          @current_sheet_state = v ? :hidden : :visible
-        else
-          @current_sheet_properties[sym] = v
-        end
-      end
+      new_state, validated = DslHelpers.normalize_sheet_properties_options(opts, valid_states: VALID_SHEET_STATES)
+      @current_sheet_state = new_state if new_state
+      @current_sheet_properties.merge!(validated)
       nil
     end
 
@@ -2825,8 +2815,9 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       warn_late_sheet_setting("sheet_properties=")
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @current_sheet_properties = {}
-      sheet_properties(**h)
+      new_state, validated = DslHelpers.normalize_sheet_properties_options(h, valid_states: VALID_SHEET_STATES)
+      @current_sheet_state = new_state if new_state
+      @current_sheet_properties = validated
       nil
     end
 

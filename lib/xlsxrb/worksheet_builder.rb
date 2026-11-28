@@ -1413,19 +1413,9 @@ module Xlsxrb
     def sheet_properties(**opts)
       return Elements::SheetProperties.new(**@sheet_properties) if opts.empty?
 
-      opts.each do |k, v|
-        sym = k.to_sym
-        if sym == :state
-          val = v.to_sym
-          raise ArgumentError, "Invalid sheet state ':#{val}'. Allowed states are :visible, :hidden, :very_hidden" unless VALID_SHEET_STATES.include?(val)
-
-          @state = val
-        elsif sym == :hidden
-          @state = v ? :hidden : :visible
-        else
-          @sheet_properties[sym] = v
-        end
-      end
+      new_state, validated = DslHelpers.normalize_sheet_properties_options(opts, valid_states: VALID_SHEET_STATES)
+      @state = new_state if new_state
+      @sheet_properties.merge!(validated)
       nil
     end
 
@@ -1437,8 +1427,9 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::SheetProperties opts) -> void
     def sheet_properties=(opts)
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @sheet_properties = {}
-      sheet_properties(**h)
+      new_state, validated = DslHelpers.normalize_sheet_properties_options(h, valid_states: VALID_SHEET_STATES)
+      @state = new_state if new_state
+      @sheet_properties = validated
       nil
     end
 

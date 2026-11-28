@@ -856,5 +856,32 @@ module Xlsxrb
 
       base
     end
+
+    # Normalizes and validates keyword options for {Elements::SheetProperties} alongside sheet visibility keys.
+    #
+    # @param opts [Hash] Raw keyword options from +sheet+, +sheet_properties+, or +sheet_properties=+.
+    # @param valid_states [Array<Symbol>] Allowed worksheet visibility states.
+    # @return [Array(Symbol?, Hash{Symbol => Object})] Normalized state override (if any) and validated property hash.
+    # @raise [ArgumentError] If +:state+ is invalid or any unknown keyword is provided.
+    #: (Hash[untyped, untyped] opts, valid_states: Array[Symbol]) -> [Symbol?, Hash[Symbol, untyped]]
+    def self.normalize_sheet_properties_options(opts, valid_states:)
+      new_state = nil #: Symbol?
+      prop_opts = {} #: Hash[Symbol, untyped]
+      opts.each do |k, v|
+        sym = k.to_sym
+        if sym == :state
+          val = v.to_sym
+          raise ArgumentError, "Invalid sheet state ':#{val}'. Allowed states are :visible, :hidden, :very_hidden" unless valid_states.include?(val)
+
+          new_state = val
+        elsif sym == :hidden
+          new_state = v ? :hidden : :visible
+        else
+          prop_opts[sym] = v
+        end
+      end
+
+      [new_state, Elements::StrictKeywords.normalize(Elements::SheetProperties, prop_opts)]
+    end
   end
 end

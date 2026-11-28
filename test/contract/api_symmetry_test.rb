@@ -280,4 +280,38 @@ class ApiSymmetryTest < Test::Unit::TestCase
     expected = { row: nil, skip_rows: nil, group_rows_indexes: nil, group_rows_block: nil, append: true }
     assert_equal({ build: expected, stream: expected }, results)
   end
+
+  def test_sheet_properties_unknown_keywords_raise_in_both_modes
+    run_both = lambda do |&blk|
+      mem_err = assert_raise(ArgumentError) { Xlsxrb.build(&blk) }
+      stream_err = assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new, &blk) }
+      [mem_err, stream_err]
+    end
+
+    errs = run_both.call { |w| w.sheet("Summary", sheet_calc_properties: { full_calc_on_load: true }) }
+    errs.each { |e| assert_match(/unknown keyword: :sheet_calc_properties for Xlsxrb::Elements::SheetProperties/, e.message) }
+
+    errs2 = run_both.call do |w|
+      w.sheet("Summary") { |s| s.sheet_properties(unknown_option: true) }
+    end
+    errs2.each { |e| assert_match(/unknown keyword: :unknown_option for Xlsxrb::Elements::SheetProperties/, e.message) }
+
+    # Invalid setter assignment fails without clobbering previously valid sheet_properties.
+    wb = Xlsxrb.build do |b|
+      b.sheet("S") do |s|
+        s.sheet_properties(tab_color: "FF112233")
+        assert_raise(ArgumentError) { s.sheet_properties = { unknown_option: true } }
+      end
+    end
+    assert_equal "FF112233", wb.sheet("S").sheet_properties.tab_color
+
+    io = StringIO.new
+    Xlsxrb.write(io) do |w|
+      w.sheet("S") do |s|
+        s.sheet_properties(tab_color: "FF112233")
+        assert_raise(ArgumentError) { s.sheet_properties = { unknown_option: true } }
+      end
+    end
+    assert_equal "FF112233", Xlsxrb.load(StringIO.new(io.string)).sheet("S").sheet_properties.tab_color
+  end
 end
