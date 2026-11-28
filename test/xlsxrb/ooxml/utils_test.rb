@@ -339,4 +339,14 @@ class UtilsTest < Test::Unit::TestCase
     # Fractional serial on fictitious Feb 29, 1900 stays on 1900-03-01 without rational offset
     assert_equal(Date.new(1900, 3, 1), Xlsxrb::Ooxml::Utils.serial_to_date(60.5))
   end
+
+  test "valid_zoom_scale accepts 10..400 and rejects out-of-range or nil values" do
+    assert_nil(Xlsxrb::Ooxml::Utils.valid_zoom_scale(nil))
+    assert_nil(Xlsxrb::Ooxml::Utils.valid_zoom_scale(0))
+    assert_nil(Xlsxrb::Ooxml::Utils.valid_zoom_scale(9))
+    assert_equal(10, Xlsxrb::Ooxml::Utils.valid_zoom_scale(10))
+    assert_equal(100, Xlsxrb::Ooxml::Utils.valid_zoom_scale("100"))
+    assert_equal(400, Xlsxrb::Ooxml::Utils.valid_zoom_scale(400))
+    assert_nil(Xlsxrb::Ooxml::Utils.valid_zoom_scale(401))
+  end
 end

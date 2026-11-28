@@ -994,10 +994,10 @@ module Xlsxrb
           sv_attrs[:view] = sheet_view[:view].to_s if sheet_view[:view]
           sv_attrs[:topLeftCell] = sheet_view[:top_left_cell].to_s if sheet_view[:top_left_cell]
           sv_attrs[:colorId] = sheet_view[:color_id].to_s if sheet_view[:color_id]
-          sv_attrs[:zoomScale] = sheet_view[:zoom_scale].to_s if sheet_view[:zoom_scale]
-          sv_attrs[:zoomScaleNormal] = sheet_view[:zoom_scale_normal].to_s if sheet_view[:zoom_scale_normal]
-          sv_attrs[:zoomScaleSheetLayoutView] = sheet_view[:zoom_scale_sheet_layout_view].to_s if sheet_view[:zoom_scale_sheet_layout_view]
-          sv_attrs[:zoomScalePageLayoutView] = sheet_view[:zoom_scale_page_layout_view].to_s if sheet_view[:zoom_scale_page_layout_view]
+          %i[zoom_scale zoom_scale_normal zoom_scale_sheet_layout_view zoom_scale_page_layout_view].each do |key|
+            z = Utils.valid_zoom_scale(sheet_view[key])
+            sv_attrs[Utils.camelize(key).to_sym] = z.to_s if z
+          end
         end
         @builder.open_tag("sheetView", sv_attrs)
         if freeze_pane

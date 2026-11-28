@@ -187,6 +187,15 @@ module Xlsxrb
           end
         end
 
+        # Returns the zoom percentage when it falls within Excel's valid 10..400 range, or nil.
+        # Third-party generators (e.g. caxlsx) sometimes emit "0" as a placeholder default,
+        # which Open XML schema validation rejects (MinInclusive 10).
+        #: (untyped value) -> Integer?
+        def valid_zoom_scale(value)
+          n = value.to_i
+          n if n.between?(10, 400)
+        end
+
         # Converts an attribute name to camelCase (or PascalCase) for OOXML attributes.
         #: (String | Symbol attr_name, ?capitalize_first: bool) -> String
         def camelize(attr_name, capitalize_first: false)

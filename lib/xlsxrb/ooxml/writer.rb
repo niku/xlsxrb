@@ -3070,10 +3070,10 @@ module Xlsxrb
               view: sheet_sv[:view],
               topLeftCell: sheet_sv[:top_left_cell],
               colorId: sheet_sv[:color_id],
-              zoomScale: sheet_sv[:zoom_scale],
-              zoomScaleNormal: sheet_sv[:zoom_scale_normal],
-              zoomScaleSheetLayoutView: sheet_sv[:zoom_scale_sheet_layout_view],
-              zoomScalePageLayoutView: sheet_sv[:zoom_scale_page_layout_view],
+              zoomScale: Utils.valid_zoom_scale(sheet_sv[:zoom_scale]),
+              zoomScaleNormal: Utils.valid_zoom_scale(sheet_sv[:zoom_scale_normal]),
+              zoomScaleSheetLayoutView: Utils.valid_zoom_scale(sheet_sv[:zoom_scale_sheet_layout_view]),
+              zoomScalePageLayoutView: Utils.valid_zoom_scale(sheet_sv[:zoom_scale_page_layout_view]),
               workbookViewId: 0
             }
           ) do

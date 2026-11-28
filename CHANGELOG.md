@@ -1,11 +1,12 @@
 ## [Unreleased]
 
 ### Fixed
-- Include `:style_index` in `StreamRow#deconstruct_keys` to match `Elements::Row#deconstruct_keys`.
-- Forward `cdata` callbacks from `Ooxml::XmlParser::MultiListener` to listeners that respond to `#cdata`.
-- Decode XML entities in external link relationship targets in `Ooxml::Reader#external_links` via `Ooxml::RelationshipsParser.parse_all`.
-- Strip any backslash-escaped character (`/\./`) rather than only `\.` in `NumberFormatter.format_type` so escaped letters such as `\y` or `\d` inside numeric formats are not misclassified as date patterns.
+- Omit out-of-range worksheet `zoomScale`, `zoomScaleNormal`, `zoomScaleSheetLayoutView`, and `zoomScalePageLayoutView` attributes outside Excel's `10..400` bounds (such as `"0"` written by `caxlsx`) in `Ooxml::Writer` and `Ooxml::WorksheetWriter` via `Ooxml::Utils.valid_zoom_scale`.
 - Accept `Symbol` column names and `Symbol`/`String` column ranges in `DslHelpers.normalize_print_titles_columns` instead of raising `ArgumentError` from `Elements::Cell._column_letter`.
+- Strip any backslash-escaped character (`/\\./`) rather than only `\.` in `NumberFormatter.format_type` so escaped letters such as `\y` or `\d` inside numeric formats are not misclassified as date patterns.
+- Decode XML entities in external link relationship targets in `Ooxml::Reader#external_links` via `Ooxml::RelationshipsParser.parse_all`.
+- Forward `cdata` callbacks from `Ooxml::XmlParser::MultiListener` to listeners that respond to `#cdata`.
+- Include `:style_index` in `StreamRow#deconstruct_keys` to match `Elements::Row#deconstruct_keys`.
 
 ## [0.2.3] - 2026-11-27
 
