@@ -175,6 +175,59 @@ class ParserFormulaZipPbtTest < Test::Unit::TestCase
     end
   end
 
+  test "property: Xlsxrb.expand_formula full Excel grid dependent shifts and boundary clamping" do
+    grid_shift_arb = Pbt.tuple(
+      Pbt.integer(min: 0, max: 16_383),
+      Pbt.integer(min: 1, max: 1_048_576),
+      Pbt.constant_from("", "$"),
+      Pbt.constant_from("", "$")
+    ).flat_map do |col, row, col_abs, row_abs|
+      Pbt.fixed_hash(
+        col: Pbt.constant(col),
+        row: Pbt.constant(row),
+        col_abs: Pbt.constant(col_abs),
+        row_abs: Pbt.constant(row_abs),
+        dr: Pbt.integer(min: 1 - row, max: 1_048_576 - row),
+        dc: Pbt.integer(min: -col, max: 16_383 - col),
+        clamp_dr: Pbt.integer(min: -2_000_000, max: 2_000_000),
+        clamp_dc: Pbt.integer(min: -30_000, max: 30_000)
+      )
+    end
+
+    Pbt.assert(num_runs: 100) do
+      Pbt.property(grid_shift_arb) do |tc|
+        col = tc[:col]
+        row = tc[:row]
+        col_abs = tc[:col_abs]
+        row_abs = tc[:row_abs]
+        dr = tc[:dr]
+        dc = tc[:dc]
+
+        ref = "#{col_abs}#{col_index_to_letter(col)}#{row_abs}#{row}"
+        exp_col = col_abs.empty? ? col + dc : col
+        exp_row = row_abs.empty? ? row + dr : row
+        expected = "#{col_abs}#{col_index_to_letter(exp_col)}#{row_abs}#{exp_row}"
+
+        shifted = Xlsxrb.expand_formula(ref, row_delta: dr, column_delta: dc)
+        assert_equal(expected, shifted)
+
+        from_col = dc.negative? ? -dc : 0
+        from_row = dr.negative? ? 1 - dr : 1
+        from_ref = "#{col_index_to_letter(from_col)}#{from_row}"
+        to_ref = "#{col_index_to_letter(from_col + dc)}#{from_row + dr}"
+        assert_equal(expected, Xlsxrb.expand_formula(ref, from_ref: from_ref, to_ref: to_ref))
+
+        restored = Xlsxrb.expand_formula(shifted, row_delta: -dr, column_delta: -dc)
+        assert_equal(ref, restored)
+
+        clamped_col = col_abs.empty? ? (col + tc[:clamp_dc]).clamp(0, 16_383) : col
+        clamped_row = row_abs.empty? ? (row + tc[:clamp_dr]).clamp(1, 1_048_576) : row
+        expected_clamped = "#{col_abs}#{col_index_to_letter(clamped_col)}#{row_abs}#{clamped_row}"
+        assert_equal(expected_clamped, Xlsxrb.expand_formula(ref, row_delta: tc[:clamp_dr], column_delta: tc[:clamp_dc]))
+      end
+    end
+  end
+
   # --- Item 9b: Shared and array formulas across writers, events, listeners, and roundtrip ---
 
   test "property: shared and array formulas across writers, events, listeners, and roundtrip" do
@@ -275,6 +328,141 @@ class ParserFormulaZipPbtTest < Test::Unit::TestCase
           target_ref = "D#{idx + 2}"
           expected_slave = Xlsxrb.expand_formula(master_expr, from_ref: "D1", to_ref: target_ref)
           assert_equal(expected_slave, reloaded[target_ref].formula_expression)
+        end
+      end
+    end
+  end
+
+  test "property: WorkbookBuilder and StreamWriter parity for shared_formula, array_formula, and Hash row values/styles" do
+    col_key_for = lambda do |col_idx, mode|
+      case mode
+      when :int then col_idx
+      when :str then col_index_to_letter(col_idx)
+      else col_index_to_letter(col_idx).to_sym
+      end
+    end
+
+    sparse_cols = [0, 1, 2, 3, 4, 5]
+    gen = Pbt.integer(min: 2, max: 4).flat_map do |slave_count|
+      Pbt.fixed_hash(
+        slave_count: Pbt.constant(slave_count),
+        master_expr: Pbt.constant_from("A1+B1", "$A$1*2+B1", "A1+$B1"),
+        array_expr: Pbt.constant_from("SUM(A1:A2*B1:B2)", "A1:A2+1"),
+        shared_strings: Pbt.boolean,
+        val_cols: Pbt.array(Pbt.constant_from(*sparse_cols), min: 1, max: 4).map { |a| a.uniq.sort },
+        empty_style_col: Pbt.constant_from(*sparse_cols),
+        key_modes: Pbt.array(Pbt.constant_from(:int, :str, :sym), min: 6, max: 6),
+        cell_texts: Pbt.array(Pbt.printable_string(min: 1, max: 12), min: 6, max: 6),
+        cell_nums: Pbt.array(Pbt.integer(min: -100, max: 500), min: 6, max: 6),
+        use_num: Pbt.array(Pbt.boolean, min: 6, max: 6)
+      )
+    end
+
+    Pbt.assert(num_runs: 25) do
+      Pbt.property(gen) do |tc|
+        slave_count = tc[:slave_count]
+        master_expr = tc[:master_expr]
+        array_expr = tc[:array_expr]
+        shared_strings = tc[:shared_strings]
+
+        val_cols = tc[:val_cols] - [tc[:empty_style_col]]
+        val_cols = [0] if val_cols.empty? && tc[:empty_style_col] != 0
+        val_cols = [1] if val_cols.empty?
+
+        val_hash = {}
+        style_hash = {}
+        expected_sparse = Array.new(6)
+        val_cols.each_with_index do |col_idx, idx|
+          val = tc[:use_num][col_idx] ? tc[:cell_nums][col_idx] : tc[:cell_texts][col_idx]
+          key = col_key_for.call(col_idx, tc[:key_modes][col_idx])
+          val_hash[key] = val
+          expected_sparse[col_idx] = val
+          style_hash[key] = idx.even? ? :bold_s : :italic_s if idx.even? || col_idx.odd?
+        end
+        empty_col = tc[:empty_style_col]
+        empty_key = col_key_for.call(empty_col, tc[:key_modes][empty_col])
+        style_hash[empty_key] = :italic_s
+        styled_cols = style_hash.keys.map { |k| Xlsxrb::Elements::Cell._column_index(k) }.uniq.sort
+        expected_style_by_col = style_hash.transform_keys { |k| Xlsxrb::Elements::Cell._column_index(k) }
+        max_present_col = [val_cols.max, empty_col].max
+        expected_sparse = expected_sparse[0..max_present_col]
+
+        build_proc = lambda do |wb|
+          wb.style(:bold_s, bold: true)
+          wb.style(:italic_s, italic: true)
+          wb.sheet("Parity") do |s|
+            s.row(
+              [
+                10,
+                20,
+                s.shared_formula(master_expr, shared_index: 0, ref: "C1:C#{slave_count + 1}", cached_value: 30),
+                s.array_formula(array_expr, ref: "D1", cached_value: 99)
+              ]
+            )
+            slave_count.times do |idx|
+              row_num = idx + 2
+              s.row([10 + row_num, 20 + row_num, s.shared_formula(shared_index: 0, cached_value: 30 + row_num)])
+            end
+            s.row(val_hash, cell_styles: style_hash)
+          end
+        end
+
+        mem_bytes = Xlsxrb.write(Xlsxrb.build(&build_proc), shared_strings: shared_strings)
+        stream_io = StringIO.new
+        Xlsxrb.write(stream_io, shared_strings: shared_strings, &build_proc)
+        stream_bytes = stream_io.string.b
+
+        [mem_bytes, stream_bytes].each do |bytes|
+          assert_empty(ExcelRules.check(bytes).map(&:to_s))
+          assert_empty(XsdValidator.check(bytes))
+        end
+
+        m_wb = Xlsxrb.load(StringIO.new(mem_bytes))
+        s_wb = Xlsxrb.load(StringIO.new(stream_bytes))
+        m_ws = m_wb.sheet(0)
+        s_ws = s_wb.sheet(0)
+
+        assert_equal(array_expr, m_ws["D1"].formula_expression)
+        assert_equal(:array, m_ws["D1"].formula.type)
+        assert_equal(array_expr, s_ws["D1"].formula_expression)
+        assert_equal(:array, s_ws["D1"].formula.type)
+
+        (1..(slave_count + 1)).each do |row_num|
+          target_ref = "C#{row_num}"
+          expected_expr = Xlsxrb.expand_formula(master_expr, from_ref: "C1", to_ref: target_ref)
+          assert_equal(expected_expr, m_ws[target_ref].formula_expression)
+          assert_equal(expected_expr, s_ws[target_ref].formula_expression)
+        end
+
+        sparse_row_idx = slave_count + 1
+        m_sparse_row = m_ws.rows.find { |r| r.index == sparse_row_idx }
+        s_sparse_row = s_ws.rows.find { |r| r.index == sparse_row_idx }
+        assert_not_nil(m_sparse_row)
+        assert_not_nil(s_sparse_row)
+        assert_equal(expected_sparse, m_sparse_row.values)
+        assert_equal(expected_sparse, s_sparse_row.values)
+
+        styled_cols.each do |col_idx|
+          m_cell = m_sparse_row[col_idx]
+          s_cell = s_sparse_row[col_idx]
+          assert_not_nil(m_cell&.style_index, "Missing build style at col #{col_idx}")
+          assert_not_nil(s_cell&.style_index, "Missing stream style at col #{col_idx}")
+          m_font = m_wb.styles.font(m_wb.styles.cell_xf(m_cell.style_index).font_id)
+          s_font = s_wb.styles.font(s_wb.styles.cell_xf(s_cell.style_index).font_id)
+          expected_flags = expected_style_by_col.fetch(col_idx) == :bold_s ? [true, false] : [false, true]
+          assert_equal(expected_flags, [m_font.bold?, m_font.italic?])
+          assert_equal(expected_flags, [s_font.bold?, s_font.italic?])
+        end
+
+        [mem_bytes, stream_bytes].each do |bytes|
+          streamed_rows = []
+          Xlsxrb.read(StringIO.new(bytes)) { |sh| streamed_rows = sh.each_row.to_a }
+          assert_equal(array_expr, streamed_rows[0][3].formula_expression)
+          (1..(slave_count + 1)).each do |row_num|
+            expected_expr = Xlsxrb.expand_formula(master_expr, from_ref: "C1", to_ref: "C#{row_num}")
+            assert_equal(expected_expr, streamed_rows[row_num - 1][2].formula_expression)
+          end
+          assert_equal(expected_sparse, streamed_rows[sparse_row_idx].values)
         end
       end
     end
@@ -561,6 +749,77 @@ class ParserFormulaZipPbtTest < Test::Unit::TestCase
     end
   end
 
+  test "property: full Unicode printable_string roundtrip and dependent mid-byte chunk streaming invariance" do
+    unicode_gen = Pbt.integer(min: 1, max: 4).flat_map do |row_count|
+      Pbt.integer(min: 1, max: 4).flat_map do |col_count|
+        Pbt.fixed_hash(
+          rows_data: Pbt.array(
+            Pbt.array(Pbt.printable_string(min: 0, max: 40), min: col_count, max: col_count),
+            min: row_count,
+            max: row_count
+          ),
+          shared_strings: Pbt.boolean,
+          chunk_size: Pbt.integer(min: 1, max: 23),
+          split_frac: Pbt.float(min: 0.0, max: 1.0)
+        )
+      end
+    end
+
+    Pbt.assert(num_runs: 25) do
+      Pbt.property(unicode_gen) do |tc|
+        rows_data = tc[:rows_data]
+        shared_strings = tc[:shared_strings]
+        chunk_size = tc[:chunk_size]
+
+        wb = Xlsxrb.build do |w|
+          w.sheet("Unicode") { |s| rows_data.each { |r| s.row(r) } }
+        end
+        built_bytes = Xlsxrb.write(wb, shared_strings: shared_strings)
+
+        stream_io = StringIO.new
+        Xlsxrb.write(stream_io, shared_strings: shared_strings) do |w|
+          w.sheet("Unicode") { |s| rows_data.each { |r| s.row(r) } }
+        end
+        stream_bytes = stream_io.string.b
+
+        [built_bytes, stream_bytes].each do |bytes|
+          assert_empty(ExcelRules.check(bytes).map(&:to_s))
+          assert_empty(XsdValidator.check(bytes))
+
+          loaded_rows = Xlsxrb.load(StringIO.new(bytes)).sheet(0).rows.map(&:values)
+          assert_equal(rows_data, loaded_rows)
+
+          streamed_rows = []
+          Xlsxrb.read(StringIO.new(bytes)) do |ss|
+            ss.each_row { |r| streamed_rows << r.values }
+          end
+          assert_equal(rows_data, streamed_rows)
+        end
+
+        zip = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(stream_bytes))
+        begin
+          sheet_xml = zip.read_entry("xl/worksheets/sheet1.xml")
+          sst = if shared_strings && zip.entry_catalog.key?("xl/sharedStrings.xml")
+                  Xlsxrb::Ooxml::SharedStringsParser.parse(zip.read_entry("xl/sharedStrings.xml"))
+                else
+                  []
+                end
+        ensure
+          zip.close
+        end
+
+        direct_rows = snapshot_stream_rows(sheet_xml, sst, trim: false, pad_rows: false, pad_cells: false)
+        io_rows = snapshot_stream_rows(ChunkedXmlIo.new(sheet_xml, chunk_size), sst, trim: false, pad_rows: false, pad_cells: false)
+        assert_equal(direct_rows, io_rows, "ChunkedXmlIo mismatch at chunk_size=#{chunk_size}")
+
+        split_at = (tc[:split_frac] * sheet_xml.bytesize).to_i.clamp(0, sheet_xml.bytesize)
+        split_chunks = [sheet_xml.b.byteslice(0, split_at), sheet_xml.b.byteslice(split_at..)].each
+        split_rows = snapshot_stream_rows(split_chunks, sst, trim: false, pad_rows: false, pad_cells: false)
+        assert_equal(direct_rows, split_rows, "Mid-byte split mismatch at offset=#{split_at}")
+      end
+    end
+  end
+
   # --- Item 11: WorkbookParser vs WorkbookListener & RelationshipsParser vs RelsListener ---
 
   def escape_attr(str)
@@ -651,6 +910,102 @@ class ParserFormulaZipPbtTest < Test::Unit::TestCase
         <#{px}calcPr fullCalcOnLoad="#{full_calc ? "true" : "false"}"/>
       </#{px}workbook>
     XML
+  end
+
+  class EventRecorderListener
+    include REXML::SAX2Listener
+
+    attr_reader :events
+
+    def initialize
+      @events = []
+    end
+
+    def start_element(uri, localname, qname, attributes)
+      @events << [:start, uri, localname, qname, attributes.dup]
+    end
+
+    def characters(text)
+      @events << [:chars, text]
+    end
+
+    def end_element(uri, localname, qname)
+      @events << [:end, uri, localname, qname]
+    end
+
+    def cdata(content)
+      @events << [:cdata, content]
+    end
+  end
+
+  def render_multi_listener_xml(nodes, prefix)
+    Xlsxrb::Ooxml::XmlBuilder.build(declaration: :standalone) do |xml|
+      attrs = {
+        xmlns: "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+        "xmlns:x": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+      }
+      xml.tag("#{prefix}root", attrs) do
+        nodes.each do |node|
+          tag_name = "#{prefix}#{node[:tag]}"
+          el_attrs = node[:attrs].each_with_index.to_h { |v, i| ["k#{i}", v] }
+          if node[:empty]
+            xml.empty_tag(tag_name, el_attrs)
+          else
+            xml.tag(tag_name, el_attrs) do
+              xml.text(node[:text]) unless node[:text].empty?
+              xml.raw("<![CDATA[#{node[:cdata]}]]>") unless node[:cdata].empty?
+              node[:children].each do |child|
+                c_attrs = { c: child[:attr] }
+                if child[:text].empty?
+                  xml.empty_tag("#{prefix}#{child[:tag]}", c_attrs)
+                else
+                  xml.text_tag("#{prefix}#{child[:tag]}", child[:text], c_attrs)
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+
+  test "property: Ooxml::XmlParser.parse_listeners single-pass matches individual parse across multiple listeners" do
+    child_arb = Pbt.fixed_hash(
+      tag: Pbt.constant_from("item", "sub", "meta"),
+      attr: Pbt.printable_string(min: 0, max: 12),
+      text: Pbt.printable_string(min: 0, max: 12)
+    )
+    node_arb = Pbt.fixed_hash(
+      tag: Pbt.constant_from("alpha", "beta", "gamma"),
+      empty: Pbt.boolean,
+      attrs: Pbt.array(Pbt.printable_string(min: 0, max: 12), min: 0, max: 3),
+      text: Pbt.printable_string(min: 0, max: 16),
+      cdata: Pbt.printable_string(min: 0, max: 16).map { |s| s.gsub("]]>", "]]") },
+      children: Pbt.array(child_arb, min: 0, max: 3)
+    )
+
+    Pbt.assert(num_runs: 80) do
+      Pbt.property(Pbt.boolean, Pbt.array(node_arb, min: 1, max: 4)) do |use_ns, nodes|
+        xml = render_multi_listener_xml(nodes, use_ns ? "x:" : "")
+
+        Xlsxrb::Ooxml::XmlParser.parse_listeners(xml, [])
+
+        rec1 = EventRecorderListener.new
+        rec2 = EventRecorderListener.new
+        base1 = Xlsxrb::Ooxml::XmlParser::BaseListener.new
+        Xlsxrb::Ooxml::XmlParser.parse_listeners(xml, [rec1, rec2, base1])
+
+        solo_rec = EventRecorderListener.new
+        Xlsxrb::Ooxml::XmlParser.parse(xml, solo_rec)
+
+        solo_base = Xlsxrb::Ooxml::XmlParser::BaseListener.new
+        Xlsxrb::Ooxml::XmlParser.parse(xml, solo_base)
+
+        assert_equal(solo_rec.events, rec1.events)
+        assert_equal(solo_rec.events, rec2.events)
+        assert_equal(solo_base.unmapped_data, base1.unmapped_data)
+      end
+    end
   end
 
   test "property: WorkbookParser vs WorkbookListener and RelationshipsParser vs RelsListener equivalence plus malformed XML defense" do
