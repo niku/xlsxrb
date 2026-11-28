@@ -493,10 +493,10 @@ module Xlsxrb
 
       case columns
       when Integer, Symbol
-        letter = Elements::Cell._column_letter(columns)
+        letter = Elements::Cell._column_letter(Elements::Cell._column_index(columns))
         "#{letter}:#{letter}"
       when Range
-        c1 = Elements::Cell._column_letter(columns.begin)
+        c1 = Elements::Cell._column_letter(Elements::Cell._column_index(columns.begin))
         c2_val = columns.exclude_end? ? Elements::Cell._column_index(columns.end) - 1 : Elements::Cell._column_index(columns.end)
         c2 = Elements::Cell._column_letter(c2_val)
         "#{c1}:#{c2}"

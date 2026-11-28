@@ -758,4 +758,14 @@ class DslHelpersTest < Test::Unit::TestCase
       Xlsxrb::DslHelpers.normalize_conditional_format(type: :cell_is)
     end
   end
+
+  test "normalize_print_titles_columns supports Symbol and Symbol/String ranges" do
+    assert_equal("A:A", Xlsxrb::DslHelpers.normalize_print_titles_columns(:A))
+    assert_equal("AB:AB", Xlsxrb::DslHelpers.normalize_print_titles_columns(:ab))
+    assert_equal("A:C", Xlsxrb::DslHelpers.normalize_print_titles_columns(:A..:C))
+    assert_equal("A:C", Xlsxrb::DslHelpers.normalize_print_titles_columns(:A...:D))
+    assert_equal("A:C", Xlsxrb::DslHelpers.normalize_print_titles_columns("A".."C"))
+    assert_equal("A:C", Xlsxrb::DslHelpers.normalize_print_titles_columns("A"..."D"))
+    assert_equal("A:C", Xlsxrb::DslHelpers.normalize_print_titles_columns(0..2))
+  end
 end
