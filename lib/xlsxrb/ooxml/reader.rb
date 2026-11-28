@@ -1009,13 +1009,8 @@ module Xlsxrb
         wb_rels_xml = extract_zip_entry("xl/_rels/workbook.xml.rels")
         return [] if wb_rels_xml.nil? || wb_rels_xml.empty?
 
-        # Find external link rels.
-        el_targets = []
-        wb_rels_xml.scan(/<Relationship\s[^>]*>/) do |rel_tag|
-          next unless rel_tag.include?("/externalLink")
-
-          target = rel_tag[/Target="([^"]+)"/, 1]
-          el_targets << target if target
+        el_targets = RelationshipsParser.parse_all(wb_rels_xml)[:entries].filter_map do |entry|
+          entry[:target] if entry[:type]&.include?("/externalLink")
         end
         return [] if el_targets.empty?
 
@@ -1032,8 +1027,7 @@ module Xlsxrb
           # Resolve the external book target from rels.
           rels_path = path.sub(%r{([^/]+)\.xml$}, '_rels/\1.xml.rels')
           rels_xml = extract_zip_entry(rels_path)
-          ext_target = nil
-          rels_xml&.scan(/<Relationship[^>]+Target="([^"]+)"/) { |t,| ext_target = t }
+          ext_target = RelationshipsParser.parse_all(rels_xml)[:targets].values.first
 
           { target: ext_target, sheet_names: listener.sheet_names }
         end

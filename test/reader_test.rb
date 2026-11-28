@@ -1584,6 +1584,28 @@ class ReaderTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
+  test "round-trips external links with XML entity characters in target" do
+    xlsx_tempfile = Tempfile.new(["xlsxrb-test", ".xlsx"])
+    xlsx_path = xlsx_tempfile.path
+    xlsx_tempfile.close
+
+    writer = Xlsxrb::Ooxml::Writer.new
+    writer.add_external_link(target: "Book & 2.xlsx", sheet_names: ["Data & 1"])
+    writer.add_external_link(target: "Q1 <Final> 'A'.xlsx", sheet_names: ["Sheet1"])
+    writer.write(xlsx_path)
+
+    reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
+    assert_equal(
+      [
+        { target: "Book & 2.xlsx", sheet_names: ["Data & 1"] },
+        { target: "Q1 <Final> 'A'.xlsx", sheet_names: ["Sheet1"] }
+      ],
+      reader.external_links
+    )
+  ensure
+    File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
+  end
+
   test "format_variant returns transitional for standard writer output" do
     xlsx_tempfile = Tempfile.new(["xlsxrb-test", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
