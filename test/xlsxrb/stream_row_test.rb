@@ -352,9 +352,25 @@ class StreamRowTest < Test::Unit::TestCase
         hidden: false,
         custom_height: true,
         collapsed: false,
-        outline_level: 1
+        outline_level: 1,
+        style_index: nil
       },
       keys
     )
+
+    styled_row = Xlsxrb::StreamRow.new(
+      index: 0,
+      xml_bytes: xml,
+      from: 0,
+      to: xml.bytesize,
+      shared_strings: ["test"],
+      style_index: 4
+    )
+    case styled_row
+    in { index: 0, style_index: 4, values: [42, "test"] }
+      assert_true(true)
+    else
+      flunk("StreamRow hash pattern match with style_index failed")
+    end
   end
 end

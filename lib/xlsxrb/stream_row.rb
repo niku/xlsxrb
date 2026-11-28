@@ -142,7 +142,8 @@ module Xlsxrb
         hidden: @hidden,
         custom_height: @custom_height,
         collapsed: @collapsed,
-        outline_level: @outline_level
+        outline_level: @outline_level,
+        style_index: @style_index
       }
     end
 

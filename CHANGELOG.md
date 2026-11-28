@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Fixed
+- Include `:style_index` in `StreamRow#deconstruct_keys` to match `Elements::Row#deconstruct_keys`.
 - Forward `cdata` callbacks from `Ooxml::XmlParser::MultiListener` to listeners that respond to `#cdata`.
 - Decode XML entities in external link relationship targets in `Ooxml::Reader#external_links` via `Ooxml::RelationshipsParser.parse_all`.
 - Strip any backslash-escaped character (`/\./`) rather than only `\.` in `NumberFormatter.format_type` so escaped letters such as `\y` or `\d` inside numeric formats are not misclassified as date patterns.
