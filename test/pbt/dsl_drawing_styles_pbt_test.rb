@@ -1256,12 +1256,13 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
             strike: Pbt.boolean,
             underline: Pbt.constant_from(nil, "single", "double"),
             vert_align: Pbt.constant_from(nil, "superscript", "subscript"),
-            size: Pbt.constant_from(10.0, 14.0),
+            size: Pbt.float(min: 6.0, max: 72.0).map { |v| v.zero? ? 0.0 : v.round(2) },
             name: Pbt.constant_from("Arial", "Calibri"),
-            use_theme: Pbt.boolean
+            use_theme: Pbt.boolean,
+            tint: Pbt.float(min: -1.0, max: 1.0).map { |v| v.zero? ? 0.0 : v.round(4) }
           )
           c.next_state do |s, args|
-            color = args[:use_theme] ? { theme: 4, tint: -0.25 } : { rgb: "FFFF0000" }
+            color = args[:use_theme] ? { theme: 4, tint: args[:tint] } : { rgb: "FFFF0000" }
             entry = {
               name: args[:name],
               size: args[:size],
@@ -1275,7 +1276,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
             s.with(fonts: [*s.fonts, entry], dirty: true)
           end
           c.run do |sut, args|
-            color = args[:use_theme] ? { theme: 4, tint: -0.25 } : { rgb: "FFFF0000" }
+            color = args[:use_theme] ? { theme: 4, tint: args[:tint] } : { rgb: "FFFF0000" }
             entry = {
               name: args[:name],
               size: args[:size],
@@ -1292,28 +1293,40 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
 
         m.command :add_fill, weight: 3 do |c|
           c.arguments(
-            mode: Pbt.constant_from(:solid, :gradient, :gradient_nil_stops),
-            rgb: Pbt.constant_from("FFFFFF00", "FFCCDDFF")
+            mode: Pbt.constant_from(:solid, :pattern, :gradient, :gradient_nil_stops),
+            rgb: Pbt.constant_from("FFFFFF00", "FFCCDDFF"),
+            degree: Pbt.float(min: 0.0, max: 360.0).map { |d| d.zero? ? 0.0 : d.round(2) },
+            stop_positions: Pbt.float(min: 0.0, max: 1.0).flat_map do |p1|
+              Pbt.float(min: p1, max: 1.0).map do |p2|
+                [p1.zero? ? 0.0 : p1.round(4), p2.zero? ? 0.0 : p2.round(4)]
+              end
+            end
           )
           c.next_state do |s, args|
+            p1, p2 = args[:stop_positions]
             entry = case args[:mode]
                     when :solid
                       { pattern_type: "solid", fg_color: { rgb: args[:rgb] } }
+                    when :pattern
+                      { pattern_type: "gray125", fg_color: { rgb: args[:rgb] }, bg_color: { rgb: "FF112233" } }
                     when :gradient
-                      { gradient: { type: "linear", degree: 90.0, stops: [{ position: 0.0, color: { rgb: "FFFF0000" } }, { position: 1.0, color: { rgb: "FF0000FF" } }] } }
+                      { gradient: { type: "linear", degree: args[:degree], stops: [{ position: p1, color: { rgb: "FFFF0000" } }, { position: p2, color: { rgb: "FF0000FF" } }] } }
                     when :gradient_nil_stops
-                      { gradient: { type: "linear", degree: 45.0 } }
+                      { gradient: { type: "linear", degree: args[:degree] } }
                     end
             s.with(fills: [*s.fills, entry], dirty: true)
           end
           c.run do |sut, args|
+            p1, p2 = args[:stop_positions]
             entry = case args[:mode]
                     when :solid
                       { pattern_type: "solid", fg_color: { rgb: args[:rgb] } }
+                    when :pattern
+                      { pattern_type: "gray125", fg_color: { rgb: args[:rgb] }, bg_color: { rgb: "FF112233" } }
                     when :gradient
-                      { gradient: { type: "linear", degree: 90.0, stops: [{ position: 0.0, color: { rgb: "FFFF0000" } }, { position: 1.0, color: { rgb: "FF0000FF" } }] } }
+                      { gradient: { type: "linear", degree: args[:degree], stops: [{ position: p1, color: { rgb: "FFFF0000" } }, { position: p2, color: { rgb: "FF0000FF" } }] } }
                     when :gradient_nil_stops
-                      { gradient: { type: "linear", degree: 45.0 } }
+                      { gradient: { type: "linear", degree: args[:degree] } }
                     end
             sut.add_fill(entry)
           end

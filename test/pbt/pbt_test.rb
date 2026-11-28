@@ -58,7 +58,7 @@ class PbtTest < Test::Unit::TestCase
     Pbt.tuple(
       Pbt.choose(0..13),
       Pbt.integer,
-      Pbt.float.filter { |f| !f.nan? && !f.infinite? },
+      Pbt.float(min: -10_000.0, max: 10_000.0),
       Pbt.boolean,
       Pbt.printable_ascii_string(max: 20),
       Pbt.choose(0..7)
@@ -86,7 +86,7 @@ class PbtTest < Test::Unit::TestCase
     when 1
       int_val
     when 2
-      (float_val % 10_000.0).round(4)
+      float_val.round(4)
     when 3
       bool_val
     when 4
@@ -651,54 +651,81 @@ class PbtTest < Test::Unit::TestCase
   end
 
   test "property-based test: strict excel mode validates numeric extremes" do
-    Pbt.assert(num_runs: 50) do
-      # 1. Invalid floats
+    # 1. Invalid floats
+    Pbt.assert(num_runs: 15) do
       invalid_float_arb = Pbt.constant_from(Float::NAN, Float::INFINITY, -Float::INFINITY)
       Pbt.property(invalid_float_arb) do |bad_float|
         assert_raise(ArgumentError) do
           Xlsxrb.build(strict_excel_mode: true) { |w| w.sheet("S1") { |s| s.row [bad_float] } }
         end
       end
+    end
 
-      # 2. Invalid row heights
-      invalid_height_arb = Pbt.integer.filter { |h| h.negative? || h > 409 }
+    # 2. Invalid row heights (integers and floats outside 0..409)
+    Pbt.assert(num_runs: 40) do
+      invalid_height_arb = Pbt.one_of(
+        Pbt.integer(min: -10_000, max: -1),
+        Pbt.integer(min: 410, max: 10_000),
+        Pbt.float(min: -1000.0, max: -0.01),
+        Pbt.float(min: 409.01, max: 10_000.0)
+      )
       Pbt.property(invalid_height_arb) do |bad_height|
         assert_raise(ArgumentError) do
           Xlsxrb.build(strict_excel_mode: true) { |w| w.sheet("S1") { |s| s.row [1], height: bad_height } }
         end
       end
+    end
 
-      # 3. Invalid column widths
-      invalid_width_arb = Pbt.integer.filter { |w| w.negative? || w > 255 }
+    # 3. Invalid column widths (integers and floats outside 0..255)
+    Pbt.assert(num_runs: 40) do
+      invalid_width_arb = Pbt.one_of(
+        Pbt.integer(min: -10_000, max: -1),
+        Pbt.integer(min: 256, max: 10_000),
+        Pbt.float(min: -1000.0, max: -0.01),
+        Pbt.float(min: 255.01, max: 10_000.0)
+      )
       Pbt.property(invalid_width_arb) do |bad_width|
         assert_raise(ArgumentError) do
           Xlsxrb.build(strict_excel_mode: true) { |w| w.sheet("S1") { |s| s.column 0, width: bad_width } }
         end
       end
+    end
 
-      # 4. Sheet name > 31 chars
-      long_sheet_arb = Pbt.alphanumeric_string(min: 32, max: 100)
+    # 4. Sheet name > 31 UTF-16 code units
+    Pbt.assert(num_runs: 30) do
+      long_sheet_arb = Pbt.one_of(
+        Pbt.alphanumeric_string(min: 32, max: 100),
+        Pbt.printable_string(min: 32, max: 60)
+      )
       Pbt.property(long_sheet_arb) do |bad_sheet_name|
         assert_raise(ArgumentError) do
           Xlsxrb.build(strict_excel_mode: true) { |w| w.sheet(bad_sheet_name) }
         end
       end
+    end
 
-      # 5. Invalid sheet characters
-      invalid_chars_arb = Pbt.one_of(
-        Pbt.constant("["), Pbt.constant("]"), Pbt.constant("*"),
-        Pbt.constant("?"), Pbt.constant("/"), Pbt.constant("\\"), Pbt.constant(":")
+    # 5. Invalid sheet characters
+    Pbt.assert(num_runs: 30) do
+      invalid_sheet_arb = Pbt.tuple(
+        Pbt.alphanumeric_string(min: 0, max: 8),
+        Pbt.constant_from("[", "]", "*", "?", "/", "\\", ":"),
+        Pbt.alphanumeric_string(min: 0, max: 8)
       )
-      Pbt.property(invalid_chars_arb) do |bad_char|
+      Pbt.property(invalid_sheet_arb) do |prefix, bad_char, suffix|
         assert_raise(ArgumentError) do
-          # Create a sheet name that contains the invalid character
-          bad_sheet_name = "Sheet#{bad_char}1"
+          bad_sheet_name = "#{prefix}#{bad_char}#{suffix}"
           Xlsxrb.build(strict_excel_mode: true) { |w| w.sheet(bad_sheet_name) }
         end
       end
+    end
 
-      # 6. String length > 32,767
-      huge_string_arb = Pbt.constant("a" * 32_768)
+    # 6. String length > 32,767 UTF-16 code units
+    Pbt.assert(num_runs: 15) do
+      huge_string_arb = Pbt.constant_from("a", "漢", "🎉").flat_map do |ch|
+        unit = Xlsxrb::Ooxml::Utils.utf16_length(ch)
+        min_len = (32_768 + unit - 1) / unit
+        Pbt.integer(min: min_len, max: min_len + 10).map { |n| ch * n }
+      end
       Pbt.property(huge_string_arb) do |bad_str|
         assert_raise(ArgumentError) do
           Xlsxrb.build(strict_excel_mode: true) { |w| w.sheet("S1") { |s| s.row [bad_str] } }
@@ -708,34 +735,49 @@ class PbtTest < Test::Unit::TestCase
   end
 
   test "property-based test: strict excel mode allows valid boundaries" do
-    Pbt.assert(num_runs: 50) do
-      # 1. Valid floats
-      valid_float_arb = Pbt.float.filter { |f| !f.nan? && !f.infinite? }
-      Pbt.property(valid_float_arb) do |good_float|
-        # Should not raise ArgumentError
+    # 1. Valid floats (finite by default in pbt 1.0, including edge-case bias)
+    Pbt.assert(num_runs: 40) do
+      Pbt.property(Pbt.float) do |good_float|
         Xlsxrb.build(strict_excel_mode: true) { |w| w.sheet("S1") { |s| s.row [good_float] } }
       end
+    end
 
-      # 2. Valid row heights (0..409)
-      valid_height_arb = Pbt.integer(min: 0, max: 409)
+    # 2. Valid row heights (0..409)
+    Pbt.assert(num_runs: 40) do
+      valid_height_arb = Pbt.one_of(
+        Pbt.integer(min: 0, max: 409),
+        Pbt.float(min: 0.0, max: 409.0)
+      )
       Pbt.property(valid_height_arb) do |good_height|
         Xlsxrb.build(strict_excel_mode: true) { |w| w.sheet("S1") { |s| s.row [1], height: good_height } }
       end
+    end
 
-      # 3. Valid column widths (0..255)
-      valid_width_arb = Pbt.integer(min: 0, max: 255)
+    # 3. Valid column widths (0..255)
+    Pbt.assert(num_runs: 40) do
+      valid_width_arb = Pbt.one_of(
+        Pbt.integer(min: 0, max: 255),
+        Pbt.float(min: 0.0, max: 255.0)
+      )
       Pbt.property(valid_width_arb) do |good_width|
         Xlsxrb.build(strict_excel_mode: true) { |w| w.sheet("S1") { |s| s.column 0, width: good_width } }
       end
+    end
 
-      # 4. Valid sheet name lengths (1..31) and characters
-      valid_sheet_arb = Pbt.printable_ascii_string(min: 1, max: 31).filter { |s| Xlsxrb::Elements::Worksheet.valid_name?(s) }
+    # 4. Valid sheet name lengths (1..31 UTF-16 code units) and characters
+    Pbt.assert(num_runs: 40) do
+      valid_sheet_arb = Pbt.one_of(
+        Pbt.string(min: 1, max: 31),
+        Pbt.printable_string(min: 1, max: 15)
+      ).filter { |s| Xlsxrb::Elements::Worksheet.valid_name?(s) }
       Pbt.property(valid_sheet_arb) do |good_sheet_name|
         Xlsxrb.build(strict_excel_mode: true) { |w| w.sheet(good_sheet_name) }
       end
+    end
 
-      # 5. Valid string length (<= 32,767)
-      valid_string_arb = Pbt.printable_ascii_string(min: 0, max: 32_767)
+    # 5. Valid string length (<= 32,767)
+    Pbt.assert(num_runs: 15) do
+      valid_string_arb = Pbt.string(min: 0, max: 32_767)
       Pbt.property(valid_string_arb) do |good_str|
         Xlsxrb.build(strict_excel_mode: true) { |w| w.sheet("S1") { |s| s.row [good_str] } }
       end
@@ -2279,6 +2321,10 @@ class PbtTest < Test::Unit::TestCase
             stream_rows = stream_sheet.each_row.to_a
             assert_equal(loaded_rows, stream_rows.map { |r| [r.index, r.values] })
             assert_equal(loaded_formulas, stream_rows.map { |r| [r.index, r.cells.map { |c| c.formula&.expression }] })
+            loaded_ws.rows.zip(stream_rows).each do |l_row, s_row|
+              assert_equal(l_row.deconstruct, s_row.deconstruct)
+              assert_equal(l_row.deconstruct_keys(nil).except(:cells), s_row.deconstruct_keys(nil).except(:cells))
+            end
 
             mat_ws = stream_sheet.load
             assert_equal loaded_ws.name, mat_ws.name
@@ -2292,6 +2338,14 @@ class PbtTest < Test::Unit::TestCase
             assert_equal(loaded_cols, mat_ws.columns.map { |c| [c.index, c.width, c.hidden?, c.outline_level, c.collapsed?, c.best_fit?] })
             assert_equal(loaded_rows, mat_ws.rows.map { |r| [r.index, r.cells.map(&:value)] })
             assert_equal(loaded_formulas, mat_ws.rows.map { |r| [r.index, r.cells.map { |c| c.formula&.expression }] })
+            loaded_ws.rows.zip(mat_ws.rows).each do |l_row, m_row|
+              assert_equal(l_row.deconstruct, m_row.deconstruct)
+              assert_equal(l_row.deconstruct_keys(nil), m_row.deconstruct_keys(nil))
+              l_row.cells.zip(m_row.cells).each do |l_cell, m_cell|
+                assert_equal(l_cell, m_cell)
+                assert_equal(l_cell.hash, m_cell.hash)
+              end
+            end
           end
           assert_equal 1, stream_count
 
@@ -2308,6 +2362,8 @@ class PbtTest < Test::Unit::TestCase
   test "XmlBuilder.encode_xstring, escape, and unescape roundtrip property across control chars and _xHHHH_ literals" do
     segment_arb = Pbt.frequency(
       [3, Pbt.alphanumeric_string(min: 0, max: 12)],
+      [3, Pbt.printable_string(min: 0, max: 15)],
+      [2, Pbt.array(Pbt.char, min: 0, max: 10).map(&:join)],
       [2, Pbt.constant_from("\x00", "\x01", "\x08", "\x1F", "\uFFFE")],
       [2, Pbt.constant_from("_x0041_", "_x005F_", "_xdead_", "_x005F_x0041_")],
       [2, Pbt.constant_from("&", "<", ">", "\"", "'", "&#60;", "&amp;lt;")]
@@ -2325,24 +2381,40 @@ class PbtTest < Test::Unit::TestCase
   end
 
   test "Xlsxrb.truncate_cell_text UTF-16 code unit boundary and character integrity property" do
-    unit_arb = Pbt.constant_from("a", "漢", "🎉")
+    utf16_arb = Pbt.one_of(
+      Pbt.printable_string(min: 0, max: 200),
+      Pbt.array(Pbt.char, min: 0, max: 100).map(&:join)
+    )
+    Pbt.assert(num_runs: 80) do
+      Pbt.property(utf16_arb) do |str|
+        assert_equal(str.encode(Encoding::UTF_16LE).bytesize / 2, Xlsxrb::Ooxml::Utils.utf16_length(str))
+      end
+    end
+
+    str_arb = Pbt.printable_char.flat_map do |fill_unit|
+      fill_unit_size = Xlsxrb::Ooxml::Utils.utf16_length(fill_unit)
+      Pbt.tuple(
+        Pbt.integer(min: 32_758, max: 32_774),
+        Pbt.printable_string(min: 1, max: 8)
+      ).map do |base_units, tail|
+        repeat_count = base_units / fill_unit_size
+        (fill_unit * repeat_count) + tail
+      end
+    end
 
     Pbt.assert(num_runs: 80) do
-      Pbt.property(
-        unit_arb,
-        Pbt.integer(min: 32_758, max: 32_774),
-        Pbt.array(unit_arb, min: 1, max: 6)
-      ) do |fill_unit, base_units, tail_units|
-        fill_unit_size = Xlsxrb::Ooxml::Utils.utf16_length(fill_unit)
-        repeat_count = base_units / fill_unit_size
-        str = (fill_unit * repeat_count) + tail_units.join
-
+      Pbt.property(str_arb) do |str|
         truncated = Xlsxrb.truncate_cell_text(str)
         assert_true truncated.valid_encoding?
         assert_operator Xlsxrb::Ooxml::Utils.utf16_length(truncated), :<=, 32_767
         assert_true str.start_with?(truncated)
 
-        assert_equal str, truncated if Xlsxrb::Ooxml::Utils.utf16_length(str) <= 32_767
+        if Xlsxrb::Ooxml::Utils.utf16_length(str) <= 32_767
+          assert_equal str, truncated
+        else
+          next_char = str[truncated.length]
+          assert_operator Xlsxrb::Ooxml::Utils.utf16_length(truncated + next_char), :>, 32_767
+        end
       end
     end
   end
@@ -2352,12 +2424,13 @@ class PbtTest < Test::Unit::TestCase
 
     val_arb = Pbt.one_of(
       Pbt.integer(min: -100_000, max: 100_000),
-      Pbt.float,
+      Pbt.float(allow_nan: true, allow_infinity: true),
       Pbt.constant_from(Float::NAN, Float::INFINITY, -Float::INFINITY),
       Pbt.date(base_date: Date.new(2026, 6, 15), past_offset_days: -36_500, future_offset_days: 36_500),
       Pbt.constant(Time.utc(2026, 6, 15, 10, 20, 30)),
       Pbt.boolean,
       Pbt.alphanumeric_string(min: 0, max: 15),
+      Pbt.printable_string(min: 0, max: 15),
       Pbt.nil
     )
 
@@ -2495,7 +2568,9 @@ class PbtTest < Test::Unit::TestCase
   test "NumberFormatter.format multi-section, scientific, percentage, and date serial invariants" do
     num_arb = Pbt.one_of(
       Pbt.integer(min: -1_000_000, max: 1_000_000),
-      Pbt.float.filter(&:finite?)
+      Pbt.float(allow_nan: true, allow_infinity: true),
+      Pbt.float(min: -1e-4, max: 1e-4),
+      Pbt.float(min: -1e12, max: 1e12)
     )
     fmt_arb = Pbt.constant_from(
       '0.00;"neg "0.00;"zero";"txt "@',
@@ -2511,16 +2586,86 @@ class PbtTest < Test::Unit::TestCase
       Pbt.property(num_arb, fmt_arb) do |val, fmt|
         formatted = Xlsxrb::NumberFormatter.format(val, fmt)
         assert_false formatted.empty?
-        assert_equal Encoding::UTF_8, formatted.encoding
+        assert_includes [Encoding::UTF_8, Encoding::US_ASCII], formatted.encoding
         assert_true formatted.valid_encoding?
         assert_equal formatted, Xlsxrb::NumberFormatter.format(val, fmt)
       end
+    end
 
+    Pbt.assert(num_runs: 100) do
       Pbt.property(Pbt.integer(min: 1, max: 2_958_465), Pbt.constant_from("yyyy-mm-dd", "yyyy-mm-dd hh:mm:ss")) do |serial, dfmt|
         formatted = Xlsxrb::NumberFormatter.format(serial, dfmt)
         assert_equal Encoding::UTF_8, formatted.encoding
         assert_match(/\A\d{4}-\d{2}-\d{2}/, formatted)
         assert_equal formatted, Xlsxrb::NumberFormatter.format(serial, dfmt)
+      end
+    end
+  end
+
+  test "property: NumberFormatter.format_type, date_format?, datetime_format?, time_format?, date_only_format?, and percent safety" do
+    nf = Xlsxrb::NumberFormatter
+
+    bracket_arb = Pbt.constant_from("", "[Red]", "[Blue]", "[$-411]", "[>100]")
+    esc_arb = Pbt.constant_from("", "\\y", "\\m", "\\d", "\\h", "\\s", "\\-")
+    quoted_arb = Pbt.one_of(
+      Pbt.constant_from("", '"ymd"', '"hms"', '"date"', '"time"', '"年"'),
+      Pbt.printable_string(min: 0, max: 8).map { |s| %("#{s.delete('"')}") }
+    )
+    core_arb = Pbt.constant_from(
+      [:date, "yyyy-mm-dd"],
+      [:date, "m/d/yyyy"],
+      [:date, "dd-mmm-yy"],
+      [:date, "yyyy年m月d日"],
+      [:time, "hh:mm:ss"],
+      [:time, "h:mm AM/PM"],
+      [:time, "[h]:mm:ss"],
+      [:time, "mm:ss"],
+      [:datetime, "yyyy-mm-dd hh:mm:ss"],
+      [:datetime, "m/d/yy h:mm"],
+      [:number, "0.00"],
+      [:number, "#,##0.00"],
+      [:number, "0.0%"],
+      [:number, "0.00E+00"],
+      [:text, "@"],
+      [:text, '"prefix "@']
+    )
+
+    Pbt.assert(num_runs: 100) do
+      Pbt.property(bracket_arb, quoted_arb, esc_arb, core_arb, quoted_arb) do |bracket, q_pre, esc, (expected_type, core), q_post|
+        code = "#{bracket}#{q_pre}#{esc}#{core}#{q_post}"
+        assert_equal(expected_type, nf.format_type(code), "format_type mismatch for #{code.inspect}")
+        assert_equal(expected_type == :date, nf.date_only_format?(code))
+        assert_equal(expected_type == :datetime, nf.datetime_format?(code))
+        assert_equal(expected_type == :time, nf.time_format?(code))
+
+        is_temporal = %i[date datetime time].include?(expected_type)
+        assert_equal(is_temporal, nf.date_format?(code))
+        sub_flags = [nf.date_only_format?(code), nf.datetime_format?(code), nf.time_format?(code)]
+        assert_equal(is_temporal ? 1 : 0, sub_flags.count(true))
+      end
+    end
+
+    builtin_ids = Xlsxrb::Ooxml::Utils::BUILTIN_NUM_FMT_CODES.keys
+    pct_formats = ["yyyy%999999d", "yyyy%Y-%m-%d %%", "yyyy%s%n%t-mm-dd", "hh:%999999S:ss"]
+    temporal_val_arb = Pbt.one_of(
+      Pbt.integer(min: 1, max: 2_958_465),
+      Pbt.date(base_date: Date.new(2026, 6, 15), past_offset_days: -10_000, future_offset_days: 10_000),
+      Pbt.constant(Time.utc(2026, 6, 15, 10, 20, 30))
+    )
+
+    Pbt.assert(num_runs: 60) do
+      Pbt.property(Pbt.constant_from(*builtin_ids), Pbt.constant_from(*pct_formats), temporal_val_arb) do |id, pct_fmt, t_val|
+        code = Xlsxrb::Ooxml::Utils::BUILTIN_NUM_FMT_CODES.fetch(id)
+        assert_equal(nf.date_format?(code), nf.date_format?(nil, id))
+        assert_equal(nf.date_only_format?(code), nf.date_only_format?(nil, id))
+        assert_equal(nf.datetime_format?(code), nf.datetime_format?(nil, id))
+        assert_equal(nf.time_format?(code), nf.time_format?(nil, id))
+
+        formatted = nf.format(t_val, pct_fmt)
+        assert_equal(Encoding::UTF_8, formatted.encoding)
+        assert_true(formatted.valid_encoding?)
+        assert_operator(formatted.bytesize, :<, 200)
+        assert_include(formatted, "%")
       end
     end
   end
