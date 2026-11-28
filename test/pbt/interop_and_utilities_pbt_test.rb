@@ -169,7 +169,8 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
       Pbt.constant("hello world".b),
       Pbt.constant(("compressible line\n" * 20).b),
       Pbt.constant("\x00\x01\x02\xFE\xFFrandom\x89PNG".b),
-      Pbt.printable_ascii_string(min: 1, max: 60).map(:b.to_proc, :itself.to_proc)
+      Pbt.string(min: 1, max: 60).map(&:b),
+      Pbt.printable_string(min: 1, max: 40).map(&:b)
     )
     entry_spec_arb = Pbt.fixed_hash(
       name: entry_name_arb,
@@ -784,8 +785,10 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
       Pbt.constant("Ctrl\x00\x01\x1FName"),
       Pbt.constant("😀" * 20),
       Pbt.constant("#{"あ" * 28}😀😀😀"),
-      Pbt.printable_ascii_string(min: 0, max: 45),
-      Pbt.alphanumeric_string(min: 1, max: 35).map(->(s) { "'#{s}/:?*[]\\'" }, :itself.to_proc)
+      Pbt.string(min: 0, max: 45),
+      Pbt.printable_string(min: 0, max: 45),
+      Pbt.array(Pbt.char, min: 0, max: 45).map(&:join),
+      Pbt.alphanumeric_string(min: 1, max: 35).map { |s| "'#{s}/:?*[]\\'" }
     )
 
     color_input_arb = Pbt.one_of(
@@ -850,6 +853,150 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
         pattern = with_alpha ? /\A[0-9A-F]{8}\z/ : /\A[0-9A-F]{6}\z/
         assert_match(pattern, hex)
         assert_equal(hex, Xlsxrb.to_hex_color(hex, alpha: with_alpha), "to_hex_color must be idempotent")
+      end
+    end
+  end
+
+  test "property: Ooxml::Utils date/datetime serial roundtrip, monotonicity, and boundary validation across 1900 and 1904 epochs" do
+    utils = Xlsxrb::Ooxml::Utils
+    max_jd = utils::MAX_DATE.jd
+
+    epoch_case_arb = Pbt.boolean.flat_map do |date1904|
+      epoch_jd = date1904 ? utils::EPOCH_1904_JD : utils::EPOCH_1900_JD
+      max_serial = date1904 ? utils::MAX_SERIAL_1904 : utils::MAX_SERIAL_1900
+
+      boundary_dates = if date1904
+                         [utils::EPOCH_1904, Date.new(1904, 1, 2), Date.new(2026, 2, 28), utils::MAX_DATE]
+                       else
+                         [
+                           utils::EPOCH_1900,
+                           Date.new(1900, 1, 1),
+                           Date.new(1900, 2, 27),
+                           Date.new(1900, 2, 28),
+                           Date.new(1900, 3, 1),
+                           Date.new(1900, 3, 2),
+                           utils::MAX_DATE
+                         ]
+                       end
+
+      date_arb = Pbt.frequency(
+        [4, Pbt.integer(min: epoch_jd, max: max_jd).map { |jd| Date.jd(jd) }],
+        [1, Pbt.constant_from(*boundary_dates)]
+      )
+
+      bad_serial_arb = Pbt.one_of(
+        Pbt.float(min: -1000.0, max: -0.001),
+        Pbt.float(min: max_serial + 1.0, max: max_serial + 10_000.0),
+        Pbt.constant_from(Float::NAN, Float::INFINITY, -Float::INFINITY)
+      )
+
+      Pbt.fixed_hash(
+        date1904: Pbt.constant(date1904),
+        d1: date_arb,
+        d2: date_arb,
+        sec_of_day: Pbt.integer(min: 0, max: 86_399),
+        frac_serial: Pbt.float(min: 0.0, max: max_serial.to_f),
+        bad_serial: bad_serial_arb
+      )
+    end
+
+    Pbt.assert(num_runs: 100) do
+      Pbt.property(epoch_case_arb) do |tc|
+        d1904 = tc[:date1904]
+        d1 = tc[:d1]
+        d2 = tc[:d2]
+
+        s1 = utils.date_to_serial(d1, date1904: d1904)
+        s2 = utils.date_to_serial(d2, date1904: d1904)
+        assert_true(utils.valid_excel_date?(s1, date1904: d1904))
+        assert_equal(d1, utils.serial_to_date(s1, date1904: d1904))
+        assert_equal(d1 <=> d2, s1 <=> s2)
+
+        t = Time.utc(d1.year, d1.month, d1.day) + tc[:sec_of_day]
+        ts = utils.datetime_to_serial(t, date1904: d1904)
+        assert_equal(t, utils.serial_to_datetime(ts, date1904: d1904))
+
+        frac_serial = tc[:frac_serial]
+        fd = utils.serial_to_date(frac_serial, date1904: d1904)
+        assert_equal(Date.new(fd.year, fd.month, fd.day), fd)
+        assert_equal(utils.serial_to_date(frac_serial.div(1), date1904: d1904), fd)
+        assert_true(utils.valid_excel_date?(frac_serial, date1904: d1904))
+
+        bad_serial = tc[:bad_serial]
+        assert_false(utils.valid_excel_date?(bad_serial, date1904: d1904))
+        assert_raise(ArgumentError) { utils.serial_to_date(bad_serial, date1904: d1904) }
+      end
+    end
+  end
+
+  test "property: DslHelpers normalize_merge_range, normalize_print_titles, normalize_page_margins, and closest_name invariants" do
+    margin_val_arb = Pbt.one_of(Pbt.nil, Pbt.float(min: 0.0, max: 10.0))
+    margins_arb = Pbt.fixed_hash(
+      left: margin_val_arb,
+      right: margin_val_arb,
+      top: margin_val_arb,
+      bottom: margin_val_arb,
+      header: margin_val_arb,
+      footer: margin_val_arb
+    )
+    row_pair_arb = Pbt.integer(min: 0, max: 100).flat_map do |r1|
+      Pbt.integer(min: r1, max: 120).map { |r2| [r1, r2] }
+    end
+    col_pair_arb = Pbt.integer(min: 0, max: 100).flat_map do |c1|
+      Pbt.integer(min: c1, max: 120).map { |c2| [c1, c2] }
+    end
+    gen = Pbt.fixed_hash(
+      row_pair: row_pair_arb,
+      col_pair: col_pair_arb,
+      lowercase: Pbt.boolean,
+      bad_range: Pbt.constant_from("bad!", "", "A1:B2:C3", "123", "ABCD1:B2"),
+      margins: margins_arb,
+      candidates: Pbt.array(Pbt.alphanumeric_string(min: 1, max: 10), min: 1, max: 8).map(&:uniq),
+      query: Pbt.alphanumeric_string(min: 1, max: 10)
+    )
+
+    Pbt.assert(num_runs: 80) do
+      Pbt.property(gen) do |tc|
+        r1, r2 = tc[:row_pair]
+        c1, c2 = tc[:col_pair]
+        c1_l = Xlsxrb::Elements::Cell._column_letter(c1)
+        c2_l = Xlsxrb::Elements::Cell._column_letter(c2)
+
+        single_ref = "#{c1_l}#{r1 + 1}"
+        range_ref = "#{c1_l}#{r1 + 1}:#{c2_l}#{r2 + 1}"
+        if tc[:lowercase]
+          single_ref = single_ref.downcase
+          range_ref = range_ref.downcase
+        end
+        assert_equal(single_ref, Xlsxrb::DslHelpers.normalize_merge_range(single_ref, strict_excel_mode: true))
+        assert_equal(range_ref, Xlsxrb::DslHelpers.normalize_merge_range(range_ref, strict_excel_mode: true))
+        assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_merge_range(tc[:bad_range], strict_excel_mode: true) }
+        assert_equal(tc[:bad_range], Xlsxrb::DslHelpers.normalize_merge_range(tc[:bad_range], strict_excel_mode: false))
+
+        assert_nil(Xlsxrb::DslHelpers.normalize_print_titles_rows(nil))
+        assert_equal("#{r1 + 1}:#{r1 + 1}", Xlsxrb::DslHelpers.normalize_print_titles_rows(r1))
+        assert_equal("#{r1 + 1}:#{r2 + 1}", Xlsxrb::DslHelpers.normalize_print_titles_rows(r1..r2))
+        assert_equal("#{r1 + 1}:#{r2 + 1}", Xlsxrb::DslHelpers.normalize_print_titles_rows(r1...(r2 + 1)))
+
+        assert_nil(Xlsxrb::DslHelpers.normalize_print_titles_columns(nil))
+        assert_equal("#{c1_l}:#{c1_l}", Xlsxrb::DslHelpers.normalize_print_titles_columns(c1))
+        assert_equal("#{c1_l}:#{c1_l}", Xlsxrb::DslHelpers.normalize_print_titles_columns(c1_l.to_sym))
+        assert_equal("#{c1_l}:#{c1_l}", Xlsxrb::DslHelpers.normalize_print_titles_columns(c1_l))
+        assert_equal("#{c1_l}:#{c2_l}", Xlsxrb::DslHelpers.normalize_print_titles_columns(c1..c2))
+        assert_equal("#{c1_l}:#{c2_l}", Xlsxrb::DslHelpers.normalize_print_titles_columns(c1...(c2 + 1)))
+        assert_equal("#{c1_l}:#{c2_l}", Xlsxrb::DslHelpers.normalize_print_titles_columns(c1_l.to_sym..c2_l.to_sym))
+        assert_equal("#{c1_l}:#{c2_l}", Xlsxrb::DslHelpers.normalize_print_titles_columns(c1_l..c2_l))
+        assert_equal("#{c1_l}:#{c2_l}", Xlsxrb::DslHelpers.normalize_print_titles_columns("#{c1_l}:#{c2_l}"))
+
+        normalized_margins = Xlsxrb::DslHelpers.normalize_page_margins(**tc[:margins])
+        assert_equal(tc[:margins].compact, normalized_margins)
+        assert_false(normalized_margins.value?(nil))
+
+        candidates = tc[:candidates]
+        assert_equal("header_style", Xlsxrb::DslHelpers.closest_name("header_styl", %w[header_style footer_style]))
+        assert_nil(Xlsxrb::DslHelpers.closest_name(tc[:query], []))
+        suggestion = Xlsxrb::DslHelpers.closest_name(tc[:query], candidates)
+        assert_include(candidates, suggestion) unless suggestion.nil?
       end
     end
   end
