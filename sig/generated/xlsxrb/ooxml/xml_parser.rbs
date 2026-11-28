@@ -27,6 +27,9 @@ module Xlsxrb
 
         # : (String? uri, String local_name, String qname) -> void
         def end_element: (String? uri, String local_name, String qname) -> void
+
+        # : (String content) -> void
+        def cdata: (String content) -> void
       end
 
       # Returns a SAX2 parser whose listeners receive attribute values with XML entities

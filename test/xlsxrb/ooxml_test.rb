@@ -817,11 +817,28 @@ class OoxmlTest < Test::Unit::TestCase
       end
     end
 
-    xml = %(<root><item label="A &amp; B">hello</item></root>)
+    cdata_listener_class = Class.new do
+      attr_reader :cdata_chunks
+
+      def initialize
+        @cdata_chunks = []
+      end
+
+      def start_element(_uri, _localname, _qname, _attrs); end
+      def characters(_text); end
+      def end_element(_uri, _localname, _qname); end
+
+      def cdata(content)
+        @cdata_chunks << content
+      end
+    end
+
+    xml = %(<root><item label="A &amp; B">hello<![CDATA[raw & <data>]]></item></root>)
     l1 = listener_class.new("item")
     l2 = listener_class.new("root")
+    l3 = cdata_listener_class.new
 
-    Xlsxrb::Ooxml::XmlParser.parse_listeners(xml, [l1, l2])
+    Xlsxrb::Ooxml::XmlParser.parse_listeners(xml, [l1, l2, l3])
 
     expected_shared = [
       [:start, "root", {}],
@@ -830,6 +847,7 @@ class OoxmlTest < Test::Unit::TestCase
     ]
     assert_equal(expected_shared + [[:end, "item"]], l1.events)
     assert_equal(expected_shared + [[:end, "root"]], l2.events)
+    assert_equal(["raw & <data>"], l3.cdata_chunks)
 
     assert_nothing_raised do
       Xlsxrb::Ooxml::XmlParser.parse_listeners(xml, [])

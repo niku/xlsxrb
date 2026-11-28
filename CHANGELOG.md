@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Fixed
+- Forward `cdata` callbacks from `Ooxml::XmlParser::MultiListener` to listeners that respond to `#cdata`.
 - Decode XML entities in external link relationship targets in `Ooxml::Reader#external_links` via `Ooxml::RelationshipsParser.parse_all`.
 - Strip any backslash-escaped character (`/\./`) rather than only `\.` in `NumberFormatter.format_type` so escaped letters such as `\y` or `\d` inside numeric formats are not misclassified as date patterns.
 - Accept `Symbol` column names and `Symbol`/`String` column ranges in `DslHelpers.normalize_print_titles_columns` instead of raising `ArgumentError` from `Elements::Cell._column_letter`.

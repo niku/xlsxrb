@@ -98,6 +98,11 @@ module Xlsxrb
         def end_element(uri, local_name, qname)
           @listeners.each { |listener| listener.end_element(uri, local_name, qname) }
         end
+
+        #: (String content) -> void
+        def cdata(content)
+          @listeners.each { |listener| listener.cdata(content) if listener.respond_to?(:cdata) }
+        end
       end
 
       # Returns a SAX2 parser whose listeners receive attribute values with XML entities
