@@ -5,7 +5,7 @@ module Xlsxrb
     # Represents an entire in-memory XLSX workbook.
     #
     # @example Access sheets
-    #   workbook = Xlsxrb.read("report.xlsx")
+    #   workbook = Xlsxrb.load("report.xlsx")
     #   sheet = workbook.sheet(0) # or workbook["Sheet1"]
     #   workbook.each { |s| puts s.name }
     #

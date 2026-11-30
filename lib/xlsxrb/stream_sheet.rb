@@ -20,9 +20,10 @@ module Xlsxrb
   #   end
   #
   # @example Load into an in-memory Worksheet for coordinate random access
-  #   wb = Xlsxrb.read("data.xlsx")
-  #   doc_sheet = wb.sheets.first.load
-  #   puts doc_sheet["A1"].value
+  #   Xlsxrb.read("data.xlsx") do |sheet|
+  #     doc_sheet = sheet.load
+  #     puts doc_sheet["A1"].value
+  #   end
   #
   # @api public
   class StreamSheet

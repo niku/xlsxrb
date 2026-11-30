@@ -939,6 +939,11 @@ namespace :doc do
       exit 1
     end
   end
+
+  desc "Run doctests on Markdown and YARD Ruby examples"
+  task :test do
+    sh "bundle exec ruby -Ilib -Itest test/contract/doctest_test.rb"
+  end
 end
 desc "Generate RBS signature files from inline annotations"
 task :sig do

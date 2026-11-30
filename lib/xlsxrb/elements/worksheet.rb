@@ -9,7 +9,8 @@ module Xlsxrb
     # and immutable cell updates (update_cell).
     #
     # @example Access cells and rows
-    #   sheet = workbook.sheet(0).load
+    #   workbook = Xlsxrb.load("report.xlsx")
+    #   sheet = workbook.sheet(0)
     #   cell = sheet["A1"]
     #   row = sheet.row_at(0)
     #
