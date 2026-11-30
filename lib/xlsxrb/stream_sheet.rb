@@ -29,16 +29,22 @@ module Xlsxrb
   class StreamSheet
     [Enumerable].each { |m| include m }
 
+    # Returns the worksheet name.
+    #
     # @return [String] The sheet name.
     # @api public
     #: String
     attr_reader :name
 
+    # Returns the worksheet visibility state (`:visible`, `:hidden`, or `:very_hidden`).
+    #
     # @return [Symbol] The sheet visibility state (:visible, :hidden, or :very_hidden).
     # @api public
     #: Symbol
     attr_reader :state
 
+    # Returns the parsed styles definition associated with this worksheet.
+    #
     # @return [Elements::Styles, Hash, nil] The parsed styles definition.
     # @api public
     #: (Elements::Styles | Hash[untyped, untyped])?
