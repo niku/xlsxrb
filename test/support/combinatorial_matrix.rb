@@ -34,7 +34,7 @@ module Xlsxrb
         views_and_protection: %i[sheet_view sheet_format sheet_properties sheet_protection protected_range freeze_pane selection code_name sheet_calc_properties phonetic_properties background_image],
         sparklines_and_metadata: %i[sparkline_group ignored_error cell_watch],
         workbook_metadata: %i[core_properties app_properties custom_property default_font workbook_protection properties]
-      }.freeze
+      }.transform_values(&:freeze).freeze
 
       # DSL methods intentionally outside feature fragments (core structural scaffolding,
       # duplicate setters/`=` aliases, getters/predicates, or single-slot pane variant `split_pane`).

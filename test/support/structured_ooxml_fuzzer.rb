@@ -33,7 +33,7 @@ module Xlsxrb
         "PK\x03\x04".b,
         "PK\x01\x02".b,
         "PK\x05\x06".b
-      ].freeze
+      ].map(&:freeze).freeze
 
       MALFORMED_XML_SNIPPETS = [
         '<c r="ZZZ99999999" s="99999999" t="s"><v>abc</v></c>',
@@ -45,7 +45,7 @@ module Xlsxrb
         "<!-- unclosed comment",
         '<!ENTITY lol "lol">',
         "<![CDATA[<corrupt>]]>"
-      ].freeze
+      ].map(&:freeze).freeze
 
       UNEXPECTED_ENTRY_PATHS = [
         "../evil.xml",
