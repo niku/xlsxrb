@@ -31,6 +31,7 @@ jobs:
       - name: Run Unit & Contract Tests
         env:
           COVERAGE: '1'
+          COVERAGE_GATE: '1'
         run: bundle exec rake test
       - name: Run Property-Based Tests (PBT)
         run: bundle exec rake test:pbt
