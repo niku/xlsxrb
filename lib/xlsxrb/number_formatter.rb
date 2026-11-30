@@ -302,7 +302,6 @@ module Xlsxrb
           end
         end
         sections << current
-        sections
       end
 
       def format_number(value, code)

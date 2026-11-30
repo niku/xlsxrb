@@ -1087,6 +1087,19 @@ namespace :mutant do
           "Xlsxrb::DslHelpers.normalize_defined_name_value",
           "Xlsxrb::DslHelpers.sanitize_sheet_name"
         ]
+      },
+      {
+        pattern: %r{\A(lib/xlsxrb/number_formatter\.rb|test/xlsxrb/number_formatter_test\.rb)\z},
+        tests: ["./test/xlsxrb/number_formatter_test.rb"],
+        subjects: [
+          "Xlsxrb::NumberFormatter.format_type_for",
+          "Xlsxrb::NumberFormatter.date_format_for?",
+          "Xlsxrb::NumberFormatter.datetime_format_for?",
+          "Xlsxrb::NumberFormatter.time_format_for?",
+          "Xlsxrb::NumberFormatter.date_only_format_for?",
+          "Xlsxrb::NumberFormatter.split_sections",
+          "Xlsxrb::NumberFormatter.elapsed_time_format?"
+        ]
       }
     ]
     default_subjects = subject_groups.flat_map { |g| g[:subjects] }.uniq
@@ -1116,6 +1129,22 @@ namespace :mutant do
     test_files = (selected_groups&.any? ? selected_groups.flat_map { |g| g[:tests] }.uniq : default_tests).select { |f| File.exist?(f) }
     requires = test_files.map { |f| "-r #{f}" }.join(" ")
     sh({ "RUBYOPT" => "#{ENV.fetch("RUBYOPT", "")} -W0".strip }, "bundle exec mutant run --usage opensource #{requires} -- #{subjects}")
+  end
+
+  desc "Run diff-scoped mutation testing on subjects changed since MUTANT_BASE (default: origin/main or HEAD~1)"
+  task :diff do
+    base_ref = ENV.fetch("MUTANT_BASE", nil)
+    if base_ref.nil? || base_ref.empty?
+      base_ref = system("git rev-parse --verify origin/main > /dev/null 2>&1") ? "origin/main" : "HEAD~1"
+    end
+    namespace_expr = ENV.fetch("MUTANT_NAMESPACE", "Xlsxrb*")
+    sh(
+      { "RUBYOPT" => "#{ENV.fetch("RUBYOPT", "")} -W0".strip },
+      "bundle", "exec", "mutant", "run",
+      "--usage", "opensource",
+      "--since", base_ref,
+      "--", namespace_expr
+    )
   end
 end
 

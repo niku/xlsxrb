@@ -3,6 +3,8 @@
 require "test_helper"
 
 class NumberFormatterTest < Test::Unit::TestCase
+  cover Xlsxrb::NumberFormatter
+
   test "general and default formatting" do
     assert_equal("", Xlsxrb::NumberFormatter.format(nil))
     assert_equal("1042", Xlsxrb::NumberFormatter.format(1042, "General"))
@@ -386,5 +388,89 @@ class NumberFormatterTest < Test::Unit::TestCase
     assert_equal("1087346:57:47", Xlsxrb::NumberFormatter.format(45_306.123456789, "[h]:mm:ss"))
     assert_equal("24:00:00", Xlsxrb::NumberFormatter.format(Date.new(1900, 1, 1), "[h]:mm:ss"))
     assert_equal("-1", Xlsxrb::NumberFormatter.format(-1, "[h]:mm:ss"))
+  end
+
+  test "format_type_for and *_format_for? resolve duck-typed styles and hash styles" do
+    styles = {
+      cell_xfs: [
+        { num_fmt_id: 14 },
+        { num_fmt_id: 22 },
+        { num_fmt_id: 20 },
+        { num_fmt_id: 164 },
+        { num_fmt_id: 2 }
+      ],
+      num_fmts: { 164 => "yyyy-mm-dd" }
+    }
+
+    assert_equal(:date, Xlsxrb::NumberFormatter.format_type_for(0, styles))
+    assert_equal(:datetime, Xlsxrb::NumberFormatter.format_type_for(1, styles))
+    assert_equal(:time, Xlsxrb::NumberFormatter.format_type_for(2, styles))
+    assert_equal(:date, Xlsxrb::NumberFormatter.format_type_for(3, styles))
+    assert_equal(:number, Xlsxrb::NumberFormatter.format_type_for(4, styles))
+    assert_nil(Xlsxrb::NumberFormatter.format_type_for(nil, styles))
+    assert_nil(Xlsxrb::NumberFormatter.format_type_for(0, nil))
+
+    assert_true(Xlsxrb::NumberFormatter.date_format_for?(0, styles))
+    assert_true(Xlsxrb::NumberFormatter.date_format_for?(1, styles))
+    assert_true(Xlsxrb::NumberFormatter.date_format_for?(2, styles))
+    assert_false(Xlsxrb::NumberFormatter.date_format_for?(4, styles))
+
+    assert_true(Xlsxrb::NumberFormatter.datetime_format_for?(1, styles))
+    assert_false(Xlsxrb::NumberFormatter.datetime_format_for?(0, styles))
+    assert_false(Xlsxrb::NumberFormatter.datetime_format_for?(4, styles))
+
+    assert_true(Xlsxrb::NumberFormatter.time_format_for?(2, styles))
+    assert_false(Xlsxrb::NumberFormatter.time_format_for?(1, styles))
+    assert_false(Xlsxrb::NumberFormatter.time_format_for?(4, styles))
+
+    assert_true(Xlsxrb::NumberFormatter.date_only_format_for?(0, styles))
+    assert_false(Xlsxrb::NumberFormatter.date_only_format_for?(1, styles))
+    assert_false(Xlsxrb::NumberFormatter.date_only_format_for?(4, styles))
+
+    duck = Struct.new(:type_map, :date_map, :dt_map, :time_map, :date_only_map) do
+      def format_type(idx) = type_map[idx]
+      def date_format?(idx) = date_map[idx]
+      def datetime_format?(idx) = dt_map[idx]
+      def time_format?(idx) = time_map[idx]
+      def date_only_format?(idx) = date_only_map[idx]
+    end.new({ 0 => :date, 1 => :number }, { 0 => true, 1 => false }, { 0 => true, 1 => false }, { 0 => true, 1 => false }, { 0 => true, 1 => false })
+
+    assert_equal(:date, Xlsxrb::NumberFormatter.format_type_for(0, duck))
+    assert_equal(:number, Xlsxrb::NumberFormatter.format_type_for(1, duck))
+    assert_true(Xlsxrb::NumberFormatter.date_format_for?(0, duck))
+    assert_false(Xlsxrb::NumberFormatter.date_format_for?(1, duck))
+    assert_true(Xlsxrb::NumberFormatter.datetime_format_for?(0, duck))
+    assert_false(Xlsxrb::NumberFormatter.datetime_format_for?(1, duck))
+    assert_true(Xlsxrb::NumberFormatter.time_format_for?(0, duck))
+    assert_false(Xlsxrb::NumberFormatter.time_format_for?(1, duck))
+    assert_true(Xlsxrb::NumberFormatter.date_only_format_for?(0, duck))
+    assert_false(Xlsxrb::NumberFormatter.date_only_format_for?(1, duck))
+  end
+
+  test "split_sections handles quoted semicolons, empty sections, and encodings" do
+    assert_equal(["0.00"], Xlsxrb::NumberFormatter.send(:split_sections, "0.00"))
+    assert_equal(["0.00", "(0.00)", "\"-\""], Xlsxrb::NumberFormatter.send(:split_sections, "0.00;(0.00);\"-\""))
+    assert_equal(["\"a;b\"", "0"], Xlsxrb::NumberFormatter.send(:split_sections, "\"a;b\";0"))
+    assert_equal(["\"a\"", "b\";0"], Xlsxrb::NumberFormatter.send(:split_sections, "\"a\";b\";0"))
+    assert_equal(["\"a\"\"b;c\"", "0"], Xlsxrb::NumberFormatter.send(:split_sections, "\"a\"\"b;c\";0"))
+    assert_equal(["", "", ""], Xlsxrb::NumberFormatter.send(:split_sections, ";;"))
+
+    utf8_sections = Xlsxrb::NumberFormatter.send(:split_sections, "円;円2".encode(Encoding::UTF_8))
+    assert_equal([Encoding::UTF_8, Encoding::UTF_8], utf8_sections.map(&:encoding))
+
+    ascii_sections = Xlsxrb::NumberFormatter.send(:split_sections, "0;1".encode(Encoding::US_ASCII))
+    assert_equal([Encoding::US_ASCII, Encoding::US_ASCII], ascii_sections.map(&:encoding))
+  end
+
+  test "elapsed_time_format? distinguishes bracketed duration tokens from literals and other sections" do
+    ["[h]:mm:ss", "[hh]:mm:ss", "[H]:mm", "[m]:ss", "[mm]:ss", "[M]:ss", "[s]", "[ss]", "[S]"].each do |code|
+      assert_true(Xlsxrb::NumberFormatter.send(:elapsed_time_format?, code), "Expected true for #{code}")
+    end
+
+    assert_false(Xlsxrb::NumberFormatter.send(:elapsed_time_format?, "\"[h]\""))
+    assert_false(Xlsxrb::NumberFormatter.send(:elapsed_time_format?, "\\[h\\]:mm"))
+    assert_false(Xlsxrb::NumberFormatter.send(:elapsed_time_format?, "[Red]0"))
+    assert_false(Xlsxrb::NumberFormatter.send(:elapsed_time_format?, "hh:mm:ss"))
+    assert_false(Xlsxrb::NumberFormatter.send(:elapsed_time_format?, "0;[h]:mm:ss"))
   end
 end

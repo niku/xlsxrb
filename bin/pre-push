@@ -105,7 +105,7 @@ if [ "$RUN_EXTENDED" = "1" ]; then
 
   has_pure_logic_changes() {
     [ "$FORCE_CHECK" = "1" ] && return 0
-    local pattern='^(lib/xlsxrb/(elements/|ooxml/(utils|zip_generator|cfb|xml_builder)\.rb|stream_row\.rb|dsl_helpers\.rb)|test/(xlsxrb/(elements|ooxml|ooxml/utils|ooxml/cfb|stream_row|dsl_helpers)_test\.rb|zip_generator_test\.rb)|Rakefile|\.mutant\.yml)'
+    local pattern='^(lib/xlsxrb/(elements/|ooxml/(utils|zip_generator|cfb|xml_builder)\.rb|stream_row\.rb|dsl_helpers\.rb|number_formatter\.rb)|test/(xlsxrb/(elements|ooxml|ooxml/utils|ooxml/cfb|stream_row|dsl_helpers|number_formatter)_test\.rb|zip_generator_test\.rb)|Rakefile|\.mutant\.yml)'
     echo "$CHANGED_FILES" | grep -Eq "$pattern"
   }
 
