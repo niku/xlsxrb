@@ -1,9 +1,12 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "json"
 require "tempfile"
 
 class ThroughputTest < Test::Unit::TestCase
+  BASELINE_PATH = File.expand_path("baseline.json", __dir__)
+
   def setup
     omit "Skip performance throughput tests under RBS runtime testing to prevent slowdown" if defined?(RBS::Test)
   end
@@ -53,6 +56,17 @@ class ThroughputTest < Test::Unit::TestCase
       # Invariant: Streaming read must allocate fewer than 15 objects per row (< 150,000 total for 10k rows)
       assert_operator read_allocated, :<, 150_000,
                       "Streaming read allocated #{read_allocated} objects (#{read_per_row.round(2)} per row), expected < 150,000"
+
+      assert_path_exist BASELINE_PATH, "Missing allocation baseline #{BASELINE_PATH}; run `bundle exec rake perf:baseline`"
+      baseline = JSON.parse(File.read(BASELINE_PATH, encoding: Encoding::UTF_8))
+      ratio = Float(baseline.fetch("max_regression_ratio"))
+      write_limit = (baseline.fetch("write_alloc_total") * ratio).ceil
+      read_limit = (baseline.fetch("read_alloc_total") * ratio).ceil
+
+      assert_operator write_allocated, :<=, write_limit,
+                      "Streaming write allocated #{write_allocated} objects, exceeding #{ratio}x baseline ceiling #{write_limit} (baseline=#{baseline["write_alloc_total"]}; refresh with `bundle exec rake perf:baseline` if intentional)"
+      assert_operator read_allocated, :<=, read_limit,
+                      "Streaming read allocated #{read_allocated} objects, exceeding #{ratio}x baseline ceiling #{read_limit} (baseline=#{baseline["read_alloc_total"]}; refresh with `bundle exec rake perf:baseline` if intentional)"
     end
   end
 

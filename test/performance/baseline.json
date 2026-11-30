@@ -1,0 +1,9 @@
+{
+  "rows": 10000,
+  "write_alloc_total": 201823,
+  "write_alloc_per_row": 20.18,
+  "read_alloc_total": 55465,
+  "read_alloc_per_row": 5.55,
+  "max_regression_ratio": 1.2,
+  "ruby_version": "4.0.5"
+}

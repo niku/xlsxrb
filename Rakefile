@@ -1281,3 +1281,65 @@ namespace :api do
     puts "Wrote #{path} (#{snapshot["containers"].size} containers, #{snapshot["members"].size} members)"
   end
 end
+
+namespace :perf do
+  desc "Measure deterministic 10,000-row allocation baseline and write test/performance/baseline.json"
+  task :baseline do
+    $LOAD_PATH.unshift(File.expand_path("lib", __dir__))
+    $LOAD_PATH.unshift(File.expand_path("test", __dir__))
+    require "json"
+    require "tempfile"
+    require "test_helper"
+    Test::Unit::AutoRunner.need_auto_run = false if defined?(Test::Unit::AutoRunner)
+
+    rows = 10_000
+    write_allocated = nil
+    read_allocated = nil
+
+    Tempfile.create(["perf_baseline", ".xlsx"]) do |file|
+      GC.start
+      GC.disable
+      alloc_before_write = GC.stat(:total_allocated_objects)
+
+      Xlsxrb.write(file.path) do |wb|
+        wb.sheet("Data") do |sheet|
+          rows.times do |i|
+            sheet.row(["Row #{i}", i, "Status #{i}", 42.5])
+          end
+        end
+      end
+
+      alloc_after_write = GC.stat(:total_allocated_objects)
+      GC.enable
+      write_allocated = alloc_after_write - alloc_before_write
+
+      GC.start
+      GC.disable
+      alloc_before_read = GC.stat(:total_allocated_objects)
+      row_count = 0
+
+      Xlsxrb.read(file.path) do |sheet|
+        sheet.each { |_row| row_count += 1 }
+      end
+
+      alloc_after_read = GC.stat(:total_allocated_objects)
+      GC.enable
+      raise "Expected #{rows} rows, got #{row_count}" unless row_count == rows
+
+      read_allocated = alloc_after_read - alloc_before_read
+    end
+
+    baseline = {
+      rows: rows,
+      write_alloc_total: write_allocated,
+      write_alloc_per_row: (write_allocated.to_f / rows).round(2),
+      read_alloc_total: read_allocated,
+      read_alloc_per_row: (read_allocated.to_f / rows).round(2),
+      max_regression_ratio: 1.20,
+      ruby_version: RUBY_VERSION
+    }
+    baseline_path = File.expand_path("test/performance/baseline.json", __dir__)
+    File.write(baseline_path, "#{JSON.pretty_generate(baseline)}\n")
+    puts "Wrote #{baseline_path}: write=#{write_allocated} (#{baseline[:write_alloc_per_row]}/row), read=#{read_allocated} (#{baseline[:read_alloc_per_row]}/row)"
+  end
+end
