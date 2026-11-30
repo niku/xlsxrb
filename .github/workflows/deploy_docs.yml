@@ -4,6 +4,24 @@ on:
   release:
     types: [published] # Automatically deploy on new releases
   workflow_dispatch: # Allows manual trigger from GitHub UI at any time
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'examples/visual/**'
+      - 'test/visual/support/gallery_generator.rb'
+      - 'test/e2e/playwright_playground_smoke.mjs'
+      - 'Rakefile'
+      - '.github/workflows/deploy_docs.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'docs/**'
+      - 'examples/visual/**'
+      - 'test/visual/support/gallery_generator.rb'
+      - 'test/e2e/playwright_playground_smoke.mjs'
+      - 'Rakefile'
+      - '.github/workflows/deploy_docs.yml'
 
 permissions:
   contents: read
@@ -15,13 +33,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy-docs:
+  verify-docs:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -29,18 +46,42 @@ jobs:
           ruby-version: '4.0'
           bundler-cache: true
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
 
       - name: Build and Verify RDoc with WebAssembly Playground
         run: |
           bundle exec rake doc:check
 
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Run Playwright Wasm Playground E2E Smoke Test
+        run: |
+          bundle exec rake doc:e2e
+
+      - name: Setup Pages
+        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+        uses: actions/configure-pages@v6
+
       - name: Upload Pages Artifact
+        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
         uses: actions/upload-pages-artifact@v5
         with:
           path: 'doc'
 
+  deploy-docs:
+    needs: verify-docs
+    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5

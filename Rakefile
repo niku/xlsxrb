@@ -996,6 +996,35 @@ namespace :doc do
   task :test do
     sh "bundle exec ruby -Ilib -Itest test/contract/doctest_test.rb"
   end
+
+  desc "Run Playwright Chromium E2E smoke test against Live Playground and Visual Gallery"
+  task :e2e do
+    Rake::Task[:doc].invoke unless File.exist?(File.expand_path("doc/preview.html", __dir__))
+    require "webrick"
+
+    server = WEBrick::HTTPServer.new(
+      BindAddress: "127.0.0.1",
+      Port: 0,
+      DocumentRoot: File.expand_path("doc", __dir__),
+      Logger: WEBrick::Log.new(nil, WEBrick::BasicLog::WARN),
+      AccessLog: [],
+      RequestCallback: lambda { |_req, res|
+        res["Cross-Origin-Opener-Policy"] = "same-origin"
+        res["Cross-Origin-Embedder-Policy"] = "require-corp"
+        res["Cross-Origin-Resource-Policy"] = "cross-origin"
+      }
+    )
+
+    port = server.listeners.first.addr[1]
+    thread = Thread.new { server.start }
+
+    begin
+      sh({ "PLAYGROUND_URL" => "http://127.0.0.1:#{port}" }, "node", File.expand_path("test/e2e/playwright_playground_smoke.mjs", __dir__))
+    ensure
+      server.shutdown
+      thread.join(5)
+    end
+  end
 end
 desc "Generate RBS signature files from inline annotations"
 task :sig do
