@@ -1118,3 +1118,19 @@ namespace :mutant do
     sh({ "RUBYOPT" => "#{ENV.fetch("RUBYOPT", "")} -W0".strip }, "bundle exec mutant run --usage opensource #{requires} -- #{subjects}")
   end
 end
+
+namespace :audit do
+  desc "Audit unmapped_data, extension URIs, and unknown OOXML parts across an XLSX corpus"
+  task :unmapped do
+    $LOAD_PATH.unshift(File.expand_path("lib", __dir__))
+    require_relative "test/support/unmapped_audit"
+
+    corpus_dirs = ENV.fetch("CORPUS_DIRS", "test/fixtures").split(/[,:]/).reject(&:empty?)
+    report = Xlsxrb::Audit::UnmappedAudit.scan(corpus_dirs)
+    if ENV["FORMAT"] == "json"
+      puts Xlsxrb::Audit::UnmappedAudit.format_json(report)
+    else
+      puts Xlsxrb::Audit::UnmappedAudit.format_markdown(report)
+    end
+  end
+end
