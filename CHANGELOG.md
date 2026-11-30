@@ -6,6 +6,7 @@
 - Add XLSX download, `#code=` URL sharing, copy/reset controls, draggable desktop pane splitting, Code/Preview tab switching on narrow viewports, Ruby-only immediate execution with a LibreOffice download progress bar, Monaco error line markers, `.xlsx` file upload/drag-and-drop with `Xlsxrb.read`/`Xlsxrb.load` presets, and an OOXML XML Inspector sub-tab to `docs/preview.html`.
 
 ### Fixed
+- Strip trailing whitespace exposed by UTF-16 truncation in `Xlsxrb.sanitize_sheet_name` before checking trailing apostrophes and the reserved `History` name, preserving idempotence.
 - Validate unknown `sheet_properties` keyword options identically via `Elements::StrictKeywords` in `StreamWriter` and `WorksheetBuilder` instead of silently ignoring unknown keys in `StreamWriter`.
 - Validate unknown keyword options for workbook and worksheet metadata DSL methods (`core_properties`, `app_properties`, `workbook_properties`, `workbook_protection`, `default_font`, `sheet_view`, `sheet_format`, `sheet_protection`, `page_setup`, `header_footer`, `print_options`, `outline_properties`, `data_validation`, `ignored_error`, `protected_range`, `sparkline_group`, `sort_state`, and their `=` setters) identically in `WorkbookBuilder`, `WorksheetBuilder`, and `StreamWriter`.
 - Unwrap quoted and backslash-escaped literals, strip locale/condition brackets, and compute cumulative elapsed durations for `[h]`/`[m]`/`[s]` in `NumberFormatter.format`.

@@ -853,6 +853,7 @@ module Xlsxrb
       # Excel counts the limit in UTF-16 code units (ADR 0011); keep whole characters.
       units = 0
       base = str.each_char.take_while { |char| (units += Ooxml::Utils.utf16_length(char)) <= MAX_SHEET_NAME_LENGTH }.join
+      base = base.rstrip
       base = base.sub(/'+\z/) { replace_char * Regexp.last_match(0).length }
       return "#{base}#{replace_char}" if base.casecmp?("History")
 

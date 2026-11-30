@@ -584,6 +584,18 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("--Sales", Xlsxrb::DslHelpers.sanitize_sheet_name("''Sales", replace_char: "-"))
   end
 
+  test "sanitize_sheet_name strips trailing whitespace exposed after UTF-16 truncation and preserves idempotence" do
+    assert_equal("A" * 30, Xlsxrb::DslHelpers.sanitize_sheet_name("#{"A" * 30} B"))
+    assert_equal("#{"A" * 29}_", Xlsxrb::DslHelpers.sanitize_sheet_name("#{"A" * 29}' B"))
+    assert_equal("History_", Xlsxrb::DslHelpers.sanitize_sheet_name("History#{" " * 25}X"))
+    assert_equal("Sales", Xlsxrb::DslHelpers.sanitize_sheet_name("Sales\v"))
+
+    pbt_counterexample = "!\u00A0\u00A0\u{10000}\uE000\u00A0 \u00A0 \u00A0\u{10000}\u00A0 \u00A0\u{10000}\u{10000}\u00A0 \uE000\u{10000}\u{10000}\u00A0\uE000  \u00A0"
+    sanitized = Xlsxrb::DslHelpers.sanitize_sheet_name(pbt_counterexample)
+    assert_equal(sanitized, Xlsxrb::DslHelpers.sanitize_sheet_name(sanitized))
+    assert_equal(sanitized.rstrip, sanitized)
+  end
+
   # --- extract_dxf_from_rule! ---
 
   test "extract_dxf_from_rule! extracts font and fill styles from rule" do
