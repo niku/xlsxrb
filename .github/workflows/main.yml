@@ -96,7 +96,6 @@ jobs:
   visual:
     runs-on: ubuntu-latest
     name: Visual Examples & VRT
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
         with:
@@ -124,6 +123,10 @@ jobs:
       - name: Run Visual Regression Tests
         run: |
           docker run --rm --user $(id -u):$(id -g) -v ${{ github.workspace }}:/workspaces/xlsxrb xlsxrb-test-env bundle exec rake test:visual
+
+      - name: Run LibreOffice UNO Oracle Tests
+        run: |
+          docker run --rm --user $(id -u):$(id -g) -e CI_REQUIRE_LIBREOFFICE=1 -v ${{ github.workspace }}:/workspaces/xlsxrb xlsxrb-test-env bundle exec ruby -Ilib -Itest -e 'ARGV.each { |f| require File.expand_path(f) }' test/e2e/libreoffice_recalc_oracle_test.rb test/e2e/libreoffice_encryption_interop_test.rb
 
       - name: Upload Visual Output on Mismatch
         if: failure()

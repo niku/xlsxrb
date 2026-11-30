@@ -8,10 +8,10 @@ module Xlsxrb
   module Ooxml
     class LibreofficeEncryptionInteropTest < Test::Unit::TestCase
       def test_libreoffice_can_decrypt_and_render_encrypted_xlsx
-        return unless system("which soffice > /dev/null 2>&1") && system("python3 -c 'import uno' > /dev/null 2>&1")
+        require_uno!
 
         validator_py = File.expand_path("../fixtures/lo_uno_validator.py", __dir__)
-        return unless File.exist?(validator_py)
+        assert_path_exist validator_py
 
         Dir.mktmpdir do |dir|
           xlsx_path = File.join(dir, "lo_encrypted.xlsx")
@@ -51,7 +51,7 @@ module Xlsxrb
       end
 
       def test_xlsxrb_can_read_encrypted_file_created_by_libreoffice
-        return unless system("which soffice > /dev/null 2>&1") && system("python3 -c 'import uno' > /dev/null 2>&1")
+        require_uno!
 
         Dir.mktmpdir do |dir|
           lo_xlsx_path = File.join(dir, "lo_created.xlsx")
@@ -115,6 +115,16 @@ module Xlsxrb
           assert_equal "FromLibreOffice", sheet["A1"].value
           assert_equal 9876.5, sheet["B1"].value
         end
+      end
+
+      private
+
+      def require_uno!
+        return if system("which soffice > /dev/null 2>&1") && system("python3 -c 'import uno' > /dev/null 2>&1")
+
+        flunk "LibreOffice UNO is required when CI_REQUIRE_LIBREOFFICE=1" if ENV["CI_REQUIRE_LIBREOFFICE"] == "1"
+
+        omit "LibreOffice UNO is not available"
       end
     end
   end

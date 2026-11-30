@@ -132,6 +132,14 @@ class LibreofficeRecalcOracleTest < Test::Unit::TestCase
     system("which soffice > /dev/null 2>&1") && system("python3 -c 'import uno' > /dev/null 2>&1")
   end
 
+  def require_uno!
+    return if uno_available?
+
+    flunk "LibreOffice UNO is required when CI_REQUIRE_LIBREOFFICE=1" if ENV["CI_REQUIRE_LIBREOFFICE"] == "1"
+
+    omit "LibreOffice UNO is not available"
+  end
+
   def run_uno_recalc(xlsx_path, specs, save_recalc: nil, password: nil)
     script_file = File.join(File.dirname(xlsx_path), "uno_recalc.py")
     File.write(script_file, UNO_RECALC_SCRIPT)
@@ -154,7 +162,7 @@ class LibreofficeRecalcOracleTest < Test::Unit::TestCase
   end
 
   test "libreoffice recalculates formulas and cross-sheet refs for both stream and build" do
-    omit "LibreOffice UNO is not available" unless uno_available?
+    require_uno!
 
     author_proc = lambda do |wb|
       wb.sheet("Q1 Sales (2026)") do |s|
@@ -234,7 +242,7 @@ class LibreofficeRecalcOracleTest < Test::Unit::TestCase
   end
 
   test "libreoffice displays dates and number formats accurately for stream and build" do
-    omit "LibreOffice UNO is not available" unless uno_available?
+    require_uno!
 
     Dir.mktmpdir do |dir|
       [false, true].each do |date1904_enabled|
@@ -269,7 +277,7 @@ class LibreofficeRecalcOracleTest < Test::Unit::TestCase
   end
 
   test "libreoffice opens and recalculates kitchen-sink workbooks and enforces encryption password" do
-    omit "LibreOffice UNO is not available" unless uno_available?
+    require_uno!
 
     specs = [
       { sheet: "Summary & KPIs", col: 1, row: 2 },

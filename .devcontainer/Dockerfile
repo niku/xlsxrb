@@ -33,9 +33,10 @@ RUN apt-get update && apt-get install -y curl ca-certificates && \
     rm -f /tmp/dotnet-install.sh && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Install LibreOffice, poppler-utils, ImageMagick, and fonts for Visual Examples/VRT
+# Install LibreOffice, python3-uno, poppler-utils, ImageMagick, and fonts for Visual Examples/VRT
 RUN apt-get update && apt-get install -y \
     libreoffice-calc \
+    python3-uno \
     poppler-utils \
     imagemagick \
     fonts-liberation \
