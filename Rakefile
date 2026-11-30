@@ -1189,14 +1189,43 @@ namespace :mutant do
     if base_ref.nil? || base_ref.empty?
       base_ref = system("git rev-parse --verify origin/main > /dev/null 2>&1") ? "origin/main" : "HEAD~1"
     end
-    namespace_expr = ENV.fetch("MUTANT_NAMESPACE", "Xlsxrb*")
+    namespace_exprs = ENV.fetch("MUTANT_NAMESPACE", "Xlsxrb*").split(/\s+/).reject(&:empty?)
     sh(
       { "RUBYOPT" => "#{ENV.fetch("RUBYOPT", "")} -W0".strip },
       "bundle", "exec", "mutant", "run",
       "--usage", "opensource",
       "--since", base_ref,
-      "--", namespace_expr
+      "--", *namespace_exprs
     )
+  end
+end
+
+namespace :coverage do
+  desc "Enforce line and branch coverage thresholds on changed lines in lib/"
+  task :diff do
+    require_relative "test/support/diff_coverage"
+
+    base_ref = ENV.fetch("DIFF_COVERAGE_BASE", nil)
+    if base_ref.nil? || base_ref.empty?
+      base_ref = system("git rev-parse --verify origin/main > /dev/null 2>&1") ? "origin/main" : "HEAD~1"
+    end
+    coverage_file = ENV.fetch("DIFF_COVERAGE_FILE", "coverage/coverage.json")
+    min_line = Float(ENV.fetch("DIFF_COVERAGE_MIN_LINE", "90.0"))
+    min_branch = Float(ENV.fetch("DIFF_COVERAGE_MIN_BRANCH", "80.0"))
+
+    report = Xlsxrb::Quality::DiffCoverage.check(
+      base_ref: base_ref,
+      coverage_file: coverage_file,
+      min_line: min_line,
+      min_branch: min_branch
+    )
+
+    puts "Diff coverage vs #{report[:base_ref]}: lines=#{report[:line_percent]}% (#{report[:changed_lines_covered]}/#{report[:changed_lines_total]}, min #{report[:min_line]}%), branches=#{report[:branch_percent]}% (#{report[:changed_branches_covered]}/#{report[:changed_branches_total]}, min #{report[:min_branch]}%)"
+    report[:files].each do |file_info|
+      puts "  - #{file_info[:file]}: lines #{file_info[:lines_covered]}/#{file_info[:lines_total]}, branches #{file_info[:branches_covered]}/#{file_info[:branches_total]}"
+    end
+
+    abort("Diff coverage gate failed against #{report[:base_ref]}") unless report[:passed]
   end
 end
 
