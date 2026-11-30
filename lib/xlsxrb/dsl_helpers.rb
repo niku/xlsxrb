@@ -27,10 +27,11 @@ module Xlsxrb
     # Normalizes sheet protection options and hashes plain-text password if supplied.
     #
     # @param opts [Hash]
+    # @param element_class [Class, nil] Optional metadata record class for strict keyword validation.
     # @return [Hash]
-    #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
-    def self.normalize_protection_options(opts)
-      normalized = opts.dup
+    #: (Hash[untyped, untyped] opts, ?element_class: Class?) -> Hash[Symbol, untyped]
+    def self.normalize_protection_options(opts, element_class: nil)
+      normalized = opts.transform_keys(&:to_sym)
       plain_password = normalized[:password]
       needs_hash = plain_password.is_a?(String) && !plain_password.empty? &&
                    normalized[:algorithm_name].nil? && normalized[:hash_value].nil? &&
@@ -40,7 +41,7 @@ module Xlsxrb
         normalized.delete(:password)
         normalized.merge!(Ooxml::Utils.hash_password(plain_password))
       end
-      normalized
+      element_class ? Elements::StrictKeywords.normalize(element_class, normalized) : normalized
     end
 
     # Normalizes workbook protection options. A plain-text +password+ is hashed into
@@ -49,18 +50,18 @@ module Xlsxrb
     #
     # @param opts [Hash]
     # @return [Hash]
-    #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.normalize_workbook_protection(opts)
-      normalized = opts.dup
+      normalized = opts.transform_keys(&:to_sym)
       password = normalized.delete(:password)
-      return normalized if password.nil? || password.to_s.empty?
-
-      if password.to_s.match?(/\A[0-9A-Fa-f]{4}\z/)
-        normalized[:workbook_password] ||= password.to_s
-      else
-        normalized.merge!(Ooxml::Utils.hash_password(password.to_s))
+      if !password.nil? && !password.to_s.empty?
+        if password.to_s.match?(/\A[0-9A-Fa-f]{4}\z/)
+          normalized[:workbook_password] ||= password.to_s
+        else
+          normalized.merge!(Ooxml::Utils.hash_password(password.to_s))
+        end
       end
-      normalized
+      Elements::StrictKeywords.normalize(Elements::WorkbookProtection, normalized)
     end
 
     # Normalizes column index or letter or Range to an array of 0-based column integers.
@@ -571,6 +572,7 @@ module Xlsxrb
 
       raise ArgumentError, "data validation sqref or coordinates (columns/rows) must be provided" if sqrefs.empty?
 
+      opts = validate_strict_keywords(Elements::DataValidation, opts)
       sqrefs.map { |ref| opts.merge(sqref: ref) }
     end
 
@@ -882,6 +884,62 @@ module Xlsxrb
       end
 
       [new_state, Elements::StrictKeywords.normalize(Elements::SheetProperties, prop_opts)]
+    end
+
+    OUTLINE_PROPERTY_KEYS = %i[summary_below summary_right show_outline_symbols apply_styles].freeze
+    SORT_STATE_KEYS = %i[ref sort_conditions conditions column_sort case_sensitive sort_method].freeze
+    SPARKLINE_GROUP_KEYS = %i[
+      type color_series color_negative color_axis color_markers color_first color_last
+      color_high color_low sparklines display_empty_cells_as markers high low first
+      last negative manual_max manual_min line_weight display_empty max min
+    ].freeze
+    DEFAULT_FONT_KEYS = %i[name size sz family charset scheme color bold italic strike underline].freeze
+
+    # Symbolizes keys and validates +opts+ against an {Elements::StrictKeywords} metadata class.
+    #
+    # @param klass [Class] Target Elements metadata class.
+    # @param opts [Hash] Raw keyword options.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If any unknown keyword is provided.
+    #: (Class klass, Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    def self.validate_strict_keywords(klass, opts)
+      Elements::StrictKeywords.normalize(klass, opts.transform_keys(&:to_sym))
+    end
+
+    # Symbolizes keys and validates that every key in +opts+ belongs to +allowed+.
+    #
+    # @param opts [Hash] Raw keyword options.
+    # @param allowed [Array<Symbol>] Permitted keyword symbols.
+    # @param context [String] Context label used in error messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If any unknown keyword is provided.
+    #: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String) -> Hash[Symbol, untyped]
+    def self.validate_allowed_keywords(opts, allowed:, context:)
+      sym_opts = opts.transform_keys(&:to_sym)
+      sym_opts.each_key do |key|
+        next if allowed.include?(key)
+
+        message = "unknown keyword: #{key.inspect} for #{context}"
+        suggestion = closest_name(key, allowed)
+        message << "; did you mean #{suggestion.to_sym.inspect}?" if suggestion
+        raise ArgumentError, message
+      end
+      sym_opts
+    end
+
+    # Normalizes and validates keyword options for {Elements::AppProperties}, mapping +:application+ to +:app_name+.
+    #
+    # @param opts [Hash] Raw application property options.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If any unknown keyword is provided.
+    #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    def self.normalize_app_properties(opts)
+      mapped = {} #: Hash[Symbol, untyped]
+      opts.each do |k, v|
+        sym = k.to_sym
+        mapped[sym == :application ? :app_name : sym] = v
+      end
+      Elements::StrictKeywords.normalize(Elements::AppProperties, mapped)
     end
   end
 end

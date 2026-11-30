@@ -17,9 +17,10 @@ module Xlsxrb
     # Normalizes sheet protection options and hashes plain-text password if supplied.
     #
     # @param opts [Hash]
+    # @param element_class [Class, nil] Optional metadata record class for strict keyword validation.
     # @return [Hash]
-    # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
-    def self.normalize_protection_options: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    # : (Hash[untyped, untyped] opts, ?element_class: Class?) -> Hash[Symbol, untyped]
+    def self.normalize_protection_options: (Hash[untyped, untyped] opts, ?element_class: Class?) -> Hash[Symbol, untyped]
 
     # Normalizes workbook protection options. A plain-text +password+ is hashed into
     # algorithm_name, hash_value, salt_value, and spin_count (as for sheet protection); a
@@ -27,8 +28,8 @@ module Xlsxrb
     #
     # @param opts [Hash]
     # @return [Hash]
-    # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
-    def self.normalize_workbook_protection: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    # : (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    def self.normalize_workbook_protection: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
 
     # Normalizes column index or letter or Range to an array of 0-based column integers.
     #
@@ -315,5 +316,40 @@ module Xlsxrb
     # @raise [ArgumentError] If +:state+ is invalid or any unknown keyword is provided.
     # : (Hash[untyped, untyped] opts, valid_states: Array[Symbol]) -> [Symbol?, Hash[Symbol, untyped]]
     def self.normalize_sheet_properties_options: (Hash[untyped, untyped] opts, valid_states: Array[Symbol]) -> [ Symbol?, Hash[Symbol, untyped] ]
+
+    OUTLINE_PROPERTY_KEYS: untyped
+
+    SORT_STATE_KEYS: untyped
+
+    SPARKLINE_GROUP_KEYS: untyped
+
+    DEFAULT_FONT_KEYS: untyped
+
+    # Symbolizes keys and validates +opts+ against an {Elements::StrictKeywords} metadata class.
+    #
+    # @param klass [Class] Target Elements metadata class.
+    # @param opts [Hash] Raw keyword options.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If any unknown keyword is provided.
+    # : (Class klass, Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    def self.validate_strict_keywords: (Class klass, Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+
+    # Symbolizes keys and validates that every key in +opts+ belongs to +allowed+.
+    #
+    # @param opts [Hash] Raw keyword options.
+    # @param allowed [Array<Symbol>] Permitted keyword symbols.
+    # @param context [String] Context label used in error messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If any unknown keyword is provided.
+    # : (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String) -> Hash[Symbol, untyped]
+    def self.validate_allowed_keywords: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String) -> Hash[Symbol, untyped]
+
+    # Normalizes and validates keyword options for {Elements::AppProperties}, mapping +:application+ to +:app_name+.
+    #
+    # @param opts [Hash] Raw application property options.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If any unknown keyword is provided.
+    # : (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    def self.normalize_app_properties: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
   end
 end

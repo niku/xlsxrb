@@ -487,12 +487,13 @@ module Xlsxrb
     def outline_properties(summary_below: nil, summary_right: nil, show_outline_symbols: nil, apply_styles: nil, **opts)
       return @sheet_properties.slice(:summary_below, :summary_right, :show_outline_symbols, :apply_styles) if summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
 
+      validated = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
       props = (@sheet_properties[:outline_properties] || {}).dup
       props[:summary_below] = summary_below unless summary_below.nil?
       props[:summary_right] = summary_right unless summary_right.nil?
       props[:show_outline_symbols] = show_outline_symbols unless show_outline_symbols.nil?
       props[:apply_styles] = apply_styles unless apply_styles.nil?
-      props.merge!(opts)
+      props.merge!(validated)
       @sheet_properties[:outline_properties] = props
       @sheet_properties[:summary_below] = props[:summary_below] unless props[:summary_below].nil?
       @sheet_properties[:summary_right] = props[:summary_right] unless props[:summary_right].nil?
@@ -507,7 +508,8 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] opts) -> void
     def outline_properties=(opts)
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      outline_properties(**h)
+      validated = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
+      outline_properties(**validated)
       nil
     end
 
@@ -606,12 +608,14 @@ module Xlsxrb
     #: (?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: String?, **untyped opts) -> void
     def sort_state(ref = nil, sort_conditions = nil, case_sensitive: false, sort_method: nil, **opts)
       if ref.nil? && sort_conditions.nil?
+        DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState") unless opts.empty?
         return @sort_state ? Elements::SortState.new(**@sort_state) : nil
       end
 
+      validated = DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
       entry = { ref: ref, sort_conditions: sort_conditions, case_sensitive: case_sensitive }
       entry[:sort_method] = sort_method if sort_method
-      @sort_state = entry.merge(opts)
+      @sort_state = entry.merge(validated)
       nil
     end
 
@@ -622,7 +626,12 @@ module Xlsxrb
     # @api public
     #: (Elements::SortState | Hash[Symbol, untyped] | nil opts) -> void
     def sort_state=(opts)
-      @sort_state = opts&.respond_to?(:to_h) ? opts.to_h : opts
+      if opts.nil?
+        @sort_state = nil
+      else
+        h = opts.respond_to?(:to_h) ? opts.to_h : opts
+        @sort_state = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
+      end
       nil
     end
 
@@ -769,9 +778,10 @@ module Xlsxrb
     # @api public
     #: (sparklines: Array[String | Hash[Symbol, untyped]], ?type: (String | Symbol)?, **untyped opts) -> void
     def sparkline_group(sparklines:, type: nil, **opts)
+      validated = DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SPARKLINE_GROUP_KEYS, context: "Xlsxrb::Elements::SparklineGroup")
       group = { sparklines: sparklines }
       group[:type] = type if type
-      group.merge!(opts)
+      group.merge!(validated)
       @sparkline_groups << group
     end
 
@@ -982,8 +992,9 @@ module Xlsxrb
     def page_setup(**opts)
       return Elements::PageSetup.new(**@page_setup) if opts.empty?
 
-      @page_setup.merge!(opts)
-      @sheet_properties[:fit_to_page] = true if (opts.key?(:fit_to_width) || opts.key?(:fit_to_height)) && !@sheet_properties.key?(:fit_to_page)
+      validated = DslHelpers.validate_strict_keywords(Elements::PageSetup, opts)
+      @page_setup.merge!(validated)
+      @sheet_properties[:fit_to_page] = true if (validated.key?(:fit_to_width) || validated.key?(:fit_to_height)) && !@sheet_properties.key?(:fit_to_page)
       nil
     end
 
@@ -995,7 +1006,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::PageSetup opts) -> void
     def page_setup=(opts)
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @page_setup = h.transform_keys(&:to_sym)
+      @page_setup = DslHelpers.validate_strict_keywords(Elements::PageSetup, h)
       nil
     end
 
@@ -1031,7 +1042,7 @@ module Xlsxrb
     def header_footer(**opts)
       return Elements::HeaderFooter.new(**@header_footer) if opts.empty?
 
-      @header_footer.merge!(opts)
+      @header_footer.merge!(DslHelpers.validate_strict_keywords(Elements::HeaderFooter, opts))
       nil
     end
 
@@ -1043,7 +1054,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::HeaderFooter opts) -> void
     def header_footer=(opts)
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @header_footer = h.transform_keys(&:to_sym)
+      @header_footer = DslHelpers.validate_strict_keywords(Elements::HeaderFooter, h)
       nil
     end
 
@@ -1060,7 +1071,7 @@ module Xlsxrb
     def print_options(**opts)
       return Elements::PrintOptions.new(**@print_options) if opts.empty?
 
-      opts.each { |k, v| @print_options[k.to_sym] = v }
+      @print_options.merge!(DslHelpers.validate_strict_keywords(Elements::PrintOptions, opts))
       nil
     end
 
@@ -1072,7 +1083,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::PrintOptions opts) -> void
     def print_options=(opts)
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @print_options = h.transform_keys(&:to_sym)
+      @print_options = DslHelpers.validate_strict_keywords(Elements::PrintOptions, h)
       nil
     end
 
@@ -1234,7 +1245,7 @@ module Xlsxrb
       if opts.empty?
         @sheet_protection ? Elements::SheetProtection.new(**@sheet_protection) : nil
       else
-        @sheet_protection = DslHelpers.normalize_protection_options(opts)
+        @sheet_protection = DslHelpers.normalize_protection_options(opts, element_class: Elements::SheetProtection)
         nil
       end
     end
@@ -1249,10 +1260,10 @@ module Xlsxrb
       if opts.nil? || opts == false
         @sheet_protection = nil
       elsif opts == true
-        @sheet_protection = DslHelpers.normalize_protection_options(sheet: true)
+        @sheet_protection = DslHelpers.normalize_protection_options({ sheet: true }, element_class: Elements::SheetProtection)
       else
         h = opts.respond_to?(:to_h) ? opts.to_h : opts
-        @sheet_protection = DslHelpers.normalize_protection_options(h)
+        @sheet_protection = DslHelpers.normalize_protection_options(h, element_class: Elements::SheetProtection)
       end
       nil
     end
@@ -1446,7 +1457,7 @@ module Xlsxrb
     def sheet_view(**opts)
       return Elements::SheetView.new(**@sheet_view) if opts.empty?
 
-      opts.each { |k, v| @sheet_view[k.to_sym] = v }
+      @sheet_view.merge!(DslHelpers.validate_strict_keywords(Elements::SheetView, opts))
       nil
     end
 
@@ -1458,7 +1469,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::SheetView opts) -> void
     def sheet_view=(opts)
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @sheet_view = h.transform_keys(&:to_sym)
+      @sheet_view = DslHelpers.validate_strict_keywords(Elements::SheetView, h)
       nil
     end
 
@@ -1478,7 +1489,7 @@ module Xlsxrb
     def sheet_format(**opts)
       return Elements::SheetFormat.new(**@sheet_format) if opts.empty?
 
-      opts.each { |k, v| @sheet_format[k.to_sym] = v }
+      @sheet_format.merge!(DslHelpers.validate_strict_keywords(Elements::SheetFormat, opts))
       nil
     end
 
@@ -1490,7 +1501,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::SheetFormat opts) -> void
     def sheet_format=(opts)
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @sheet_format = h.transform_keys(&:to_sym)
+      @sheet_format = DslHelpers.validate_strict_keywords(Elements::SheetFormat, h)
       nil
     end
 
@@ -1528,7 +1539,7 @@ module Xlsxrb
       entry = { name: name.to_s, sqref: sqref.to_s }
       entry[:password] = password if password
       entry.merge!(opts) unless opts.empty?
-      @protected_ranges << DslHelpers.normalize_protection_options(entry)
+      @protected_ranges << DslHelpers.normalize_protection_options(entry, element_class: Elements::ProtectedRange)
     end
 
     # Adds a cell watch to the worksheet.
@@ -1549,7 +1560,7 @@ module Xlsxrb
     # @api public
     #: (String sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
     def ignored_error(sqref, **opts)
-      @ignored_errors << { sqref: sqref.to_s }.merge(opts)
+      @ignored_errors << DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: sqref.to_s))
     end
 
     # Returns ignored error rules configured for this worksheet.

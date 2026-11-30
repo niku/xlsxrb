@@ -2,6 +2,7 @@
 
 ### Fixed
 - Validate unknown `sheet_properties` keyword options identically via `Elements::StrictKeywords` in `StreamWriter` and `WorksheetBuilder` instead of silently ignoring unknown keys in `StreamWriter`.
+- Validate unknown keyword options for workbook and worksheet metadata DSL methods (`core_properties`, `app_properties`, `workbook_properties`, `workbook_protection`, `default_font`, `sheet_view`, `sheet_format`, `sheet_protection`, `page_setup`, `header_footer`, `print_options`, `outline_properties`, `data_validation`, `ignored_error`, `protected_range`, `sparkline_group`, `sort_state`, and their `=` setters) identically in `WorkbookBuilder`, `WorksheetBuilder`, and `StreamWriter`.
 - Unwrap quoted and backslash-escaped literals, strip locale/condition brackets, and compute cumulative elapsed durations for `[h]`/`[m]`/`[s]` in `NumberFormatter.format`.
 - Omit out-of-range worksheet `zoomScale`, `zoomScaleNormal`, `zoomScaleSheetLayoutView`, and `zoomScalePageLayoutView` attributes outside Excel's `10..400` bounds (such as `"0"` written by `caxlsx`) in `Ooxml::Writer` and `Ooxml::WorksheetWriter` via `Ooxml::Utils.valid_zoom_scale`.
 - Accept `Symbol` column names and `Symbol`/`String` column ranges in `DslHelpers.normalize_print_titles_columns` instead of raising `ArgumentError` from `Elements::Cell._column_letter`.

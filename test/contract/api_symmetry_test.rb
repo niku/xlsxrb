@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "ruby_lsp/xlsxrb/completion_listener"
 
 class ApiSymmetryTest < Test::Unit::TestCase
   # Non-authoring or builder-lifecycle methods that are intentionally specific to WorksheetBuilder
@@ -313,5 +314,172 @@ class ApiSymmetryTest < Test::Unit::TestCase
       end
     end
     assert_equal "FF112233", Xlsxrb.load(StringIO.new(io.string)).sheet("S").sheet_properties.tab_color
+  end
+
+  # DSL methods that intentionally pass through open/escape-hatch options or delegate via **opts.
+  OPEN_KWARGS_DSL_ALLOWLIST = %i[
+    array_formula
+    cell_error
+    chart
+    conditional_format
+    formula
+    image
+    pivot_table
+    rich_text
+    shape
+    shared_formula
+    sheet
+    style
+    table
+  ].freeze
+
+  def test_metadata_dsl_unknown_keywords_raise_in_both_modes
+    run_both = lambda do |&blk|
+      mem_err = assert_raise(ArgumentError) { Xlsxrb.build(&blk) }
+      stream_err = assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new, &blk) }
+      [mem_err, stream_err]
+    end
+
+    workbook_calls = {
+      core_properties: ->(w) { w.core_properties(__unknown_option__: true) },
+      app_properties: ->(w) { w.app_properties(__unknown_option__: true) },
+      workbook_properties: ->(w) { w.workbook_properties(__unknown_option__: true) },
+      workbook_protection: ->(w) { w.workbook_protection(__unknown_option__: true) },
+      default_font: ->(w) { w.default_font(__unknown_option__: true) }
+    }
+
+    workbook_calls.each do |name, fn|
+      errs = run_both.call do |w|
+        fn.call(w)
+        w.sheet("S") { |s| s.row([1]) }
+      end
+      errs.each do |err|
+        assert_match(/unknown keyword: :__unknown_option__/, err.message, "Workbook DSL ##{name} must reject unknown keywords")
+      end
+    end
+
+    worksheet_calls = {
+      sheet_view: ->(s) { s.sheet_view(__unknown_option__: true) },
+      sheet_format: ->(s) { s.sheet_format(__unknown_option__: true) },
+      sheet_protection: ->(s) { s.sheet_protection(__unknown_option__: true) },
+      page_setup: ->(s) { s.page_setup(__unknown_option__: true) },
+      header_footer: ->(s) { s.header_footer(__unknown_option__: true) },
+      print_options: ->(s) { s.print_options(__unknown_option__: true) },
+      outline_properties: ->(s) { s.outline_properties(__unknown_option__: true) },
+      data_validation: ->(s) { s.data_validation("A1:A2", __unknown_option__: true) },
+      ignored_error: ->(s) { s.ignored_error("A1", __unknown_option__: true) },
+      protected_range: ->(s) { s.protected_range("R", "A1:B2", __unknown_option__: true) },
+      sparkline_group: ->(s) { s.sparkline_group(sparklines: [{ data_ref: "A1:B1", location_ref: "C1" }], __unknown_option__: true) },
+      sort_state: ->(s) { s.sort_state("A1:B2", [], __unknown_option__: true) }
+    }
+
+    worksheet_calls.each do |name, fn|
+      run_both.call { |w| w.sheet("S") { |s| fn.call(s) } }.each do |err|
+        assert_match(/unknown keyword: :__unknown_option__/, err.message, "Worksheet DSL ##{name} must reject unknown keywords")
+      end
+    end
+
+    # Setters must validate before mutating, preserving earlier valid settings.
+    setter_checks = [
+      [:core_properties=, { creator: "Alice" }, ->(w) { w.core_properties.creator }, "Alice"],
+      [:app_properties=, { company: "Acme" }, ->(w) { w.app_properties.company }, "Acme"],
+      [:workbook_properties=, { code_name: "WB1" }, ->(w) { w.workbook_properties.code_name }, "WB1"],
+      [:workbook_protection=, { lock_structure: true }, ->(w) { w.workbook_protection.lock_structure? }, true]
+    ]
+    setter_checks.each do |setter, valid_opts, reader_fn, expected|
+      mem_wb = Xlsxrb.build do |b|
+        b.public_send(setter, valid_opts)
+        assert_raise(ArgumentError) { b.public_send(setter, { __unknown_option__: true }) }
+        b.sheet("S") { |s| s.row([1]) }
+      end
+      assert_equal expected, reader_fn.call(mem_wb)
+
+      io = StringIO.new
+      Xlsxrb.write(io) do |w|
+        w.public_send(setter, valid_opts)
+        assert_raise(ArgumentError) { w.public_send(setter, { __unknown_option__: true }) }
+        w.sheet("S") { |s| s.row([1]) }
+      end
+      assert_equal expected, reader_fn.call(Xlsxrb.load(StringIO.new(io.string)))
+    end
+
+    sheet_setter_checks = [
+      [:sheet_view=, { show_grid_lines: false }, ->(s) { s.sheet_view.show_grid_lines? }, false],
+      [:sheet_format=, { default_row_height: 24.0 }, ->(s) { s.sheet_format.default_row_height }, 24.0],
+      [:sheet_protection=, { sheet: true }, ->(s) { s.sheet_protection.sheet? }, true],
+      [:page_setup=, { orientation: "landscape" }, ->(s) { s.page_setup.orientation }, "landscape"],
+      [:header_footer=, { odd_header: "&CTitle" }, ->(s) { s.header_footer.odd_header }, "&CTitle"],
+      [:print_options=, { grid_lines: true }, ->(s) { s.print_options.grid_lines? }, true],
+      [:outline_properties=, { summary_below: false }, ->(s) { s.outline_properties[:summary_below] }, false],
+      [:sort_state=, { ref: "A1:B2", conditions: [] }, ->(s) { s.sort_state.ref }, "A1:B2"]
+    ]
+    sheet_setter_checks.each do |setter, valid_opts, reader_fn, expected|
+      mem_wb = Xlsxrb.build do |b|
+        b.sheet("S") do |s|
+          s.auto_filter = "A1:B2" if setter == :sort_state=
+          s.public_send(setter, valid_opts)
+          assert_raise(ArgumentError) { s.public_send(setter, { __unknown_option__: true }) }
+          s.row([1])
+        end
+      end
+      assert_equal expected, reader_fn.call(mem_wb.sheet("S"))
+
+      io = StringIO.new
+      Xlsxrb.write(io) do |w|
+        w.sheet("S") do |s|
+          s.auto_filter = "A1:B2" if setter == :sort_state=
+          s.public_send(setter, valid_opts)
+          assert_raise(ArgumentError) { s.public_send(setter, { __unknown_option__: true }) }
+          s.row([1])
+        end
+      end
+      assert_equal expected, reader_fn.call(Xlsxrb.load(StringIO.new(io.string)).sheet("S"))
+    end
+
+    # Guard against introducing new **opts builder methods without strict validation or allowlisting.
+    verified_strict = workbook_calls.keys + worksheet_calls.keys + [:sheet_properties]
+    [Xlsxrb::WorkbookBuilder, Xlsxrb::WorksheetBuilder, Xlsxrb::StreamWriter].each do |klass|
+      keyrest_methods = klass.public_instance_methods(false).select do |m|
+        next false if m.to_s.include?("__RBS_TEST_")
+
+        params = klass.instance_method(m).parameters
+        params.any? { |t, _| t == :keyrest } && params.none? { |t, _| t == :rest }
+      end
+      unclassified = keyrest_methods - verified_strict - OPEN_KWARGS_DSL_ALLOWLIST
+      assert_empty unclassified, "#{klass} has **opts methods not covered by strict validation or OPEN_KWARGS_DSL_ALLOWLIST: #{unclassified.inspect}"
+    end
+
+    assert_empty(
+      Xlsxrb::Elements::SparklineGroup.members - Xlsxrb::DslHelpers::SPARKLINE_GROUP_KEYS,
+      "DslHelpers::SPARKLINE_GROUP_KEYS must cover all Elements::SparklineGroup members"
+    )
+  end
+
+  def test_ruby_lsp_completions_match_public_api
+    listener = RubyLsp::Xlsxrb::CompletionListener
+    assert_equal listener::CLASS_NAMES.keys.sort, listener::ITEMS_BY_TYPE.keys.sort
+
+    listener::ITEMS_BY_TYPE.each do |type, items|
+      klass = Object.const_get(listener::CLASS_NAMES.fetch(type))
+      public_methods = klass.public_instance_methods(true).map(&:to_s)
+      labels = items.map { |item| item[:label] }
+
+      assert_equal labels.uniq, labels, "Duplicate completion labels in #{type}"
+      stale = labels - public_methods
+      assert_empty stale, "Stale completion labels in #{type} (#{klass}): #{stale.inspect}"
+    end
+
+    chart_internal = %w[options]
+    chart_actual = Xlsxrb::ChartBuilder.public_instance_methods(false).map(&:to_s) - chart_internal
+    chart_listed = listener::CHART_BUILDER_ITEMS.map { |i| i[:label] }
+    assert_empty chart_actual - chart_listed, "ChartBuilder methods missing from Ruby LSP completions: #{(chart_actual - chart_listed).inspect}"
+
+    style_internal = %w[
+      alignment= apply_options! border= border_props fill= fill_pattern= fill_props
+      font= font_props name protection= register_with same_format? with_number_format
+    ]
+    style_actual = Xlsxrb::StyleBuilder.public_instance_methods(false).map(&:to_s) - style_internal
+    style_listed = listener::STYLE_BUILDER_ITEMS.map { |i| i[:label] }
+    assert_empty style_actual - style_listed, "StyleBuilder methods missing from Ruby LSP completions: #{(style_actual - style_listed).inspect}"
   end
 end

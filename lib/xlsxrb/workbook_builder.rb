@@ -58,9 +58,10 @@ module Xlsxrb
         opts = name.merge(opts)
         name = opts[:name]
       end
+      validated = DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::DEFAULT_FONT_KEYS, context: "default_font")
       existing[:name] = name if name
       existing[:size] = size if size
-      @default_font = existing.merge(opts)
+      @default_font = existing.merge(validated)
     end
 
     # @return [Hash{String => StyleBuilder}]
@@ -224,7 +225,7 @@ module Xlsxrb
     def workbook_properties(**opts)
       return Elements::WorkbookProperties.new(**@workbook_properties) if opts.empty?
 
-      @workbook_properties.merge!(opts)
+      @workbook_properties.merge!(DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, opts))
       nil
     end
 
@@ -236,7 +237,7 @@ module Xlsxrb
     #: (untyped props) -> void
     def workbook_properties=(props)
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
-      @workbook_properties = h.transform_keys(&:to_sym)
+      @workbook_properties = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, h)
       nil
     end
 
@@ -529,7 +530,7 @@ module Xlsxrb
     def core_properties(**opts)
       return Elements::CoreProperties.new(**@core_properties) if opts.empty?
 
-      @core_properties.merge!(opts)
+      @core_properties.merge!(DslHelpers.validate_strict_keywords(Elements::CoreProperties, opts))
       nil
     end
 
@@ -541,7 +542,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::CoreProperties props) -> void
     def core_properties=(props)
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
-      @core_properties = h.transform_keys(&:to_sym)
+      @core_properties = DslHelpers.validate_strict_keywords(Elements::CoreProperties, h)
       nil
     end
 
@@ -558,10 +559,7 @@ module Xlsxrb
     def app_properties(**opts)
       return Elements::AppProperties.new(**@app_properties) if opts.empty?
 
-      opts.each do |k, v|
-        norm_name = k.to_sym == :application ? :app_name : k.to_sym
-        @app_properties[norm_name] = v
-      end
+      @app_properties.merge!(DslHelpers.normalize_app_properties(opts))
       nil
     end
 
@@ -573,8 +571,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::AppProperties props) -> void
     def app_properties=(props)
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
-      @app_properties = {}
-      app_properties(**h)
+      @app_properties = DslHelpers.normalize_app_properties(h)
       nil
     end
 

@@ -768,4 +768,47 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("A:C", Xlsxrb::DslHelpers.normalize_print_titles_columns("A"..."D"))
     assert_equal("A:C", Xlsxrb::DslHelpers.normalize_print_titles_columns(0..2))
   end
+
+  test "validate_strict_keywords symbolizes keys and rejects unknown keywords" do
+    validated = Xlsxrb::DslHelpers.validate_strict_keywords(
+      Xlsxrb::Elements::CoreProperties,
+      { "creator" => "Alice", title: "Report" }
+    )
+    assert_equal({ creator: "Alice", title: "Report" }, validated)
+
+    err = assert_raise(ArgumentError) do
+      Xlsxrb::DslHelpers.validate_strict_keywords(Xlsxrb::Elements::CoreProperties, { creatror: "Alice" })
+    end
+    assert_match(/unknown keyword: :creatror for Xlsxrb::Elements::CoreProperties; did you mean :creator\?/, err.message)
+  end
+
+  test "validate_allowed_keywords symbolizes keys and suggests closest keyword" do
+    validated = Xlsxrb::DslHelpers.validate_allowed_keywords(
+      { "summary_below" => false },
+      allowed: Xlsxrb::DslHelpers::OUTLINE_PROPERTY_KEYS,
+      context: "outline_properties"
+    )
+    assert_equal({ summary_below: false }, validated)
+
+    err = assert_raise(ArgumentError) do
+      Xlsxrb::DslHelpers.validate_allowed_keywords(
+        { summary_belw: false },
+        allowed: Xlsxrb::DslHelpers::OUTLINE_PROPERTY_KEYS,
+        context: "outline_properties"
+      )
+    end
+    assert_match(/unknown keyword: :summary_belw for outline_properties; did you mean :summary_below\?/, err.message)
+  end
+
+  test "normalize_app_properties maps application alias and rejects unknown keywords" do
+    assert_equal({ app_name: "xlsxrb", company: "Org" }, Xlsxrb::DslHelpers.normalize_app_properties(application: "xlsxrb", company: "Org"))
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_app_properties(unknown_app_key: "x") }
+  end
+
+  test "normalize_data_validation rejects unknown keywords" do
+    err = assert_raise(ArgumentError) do
+      Xlsxrb::DslHelpers.normalize_data_validation("A1:A5", type: :whole, bogus_dv_key: true)
+    end
+    assert_match(/unknown keyword: :bogus_dv_key for Xlsxrb::Elements::DataValidation/, err.message)
+  end
 end
