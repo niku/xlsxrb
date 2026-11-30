@@ -3,6 +3,7 @@
 require "test_helper"
 require "date"
 require "tmpdir"
+require_relative "../support/combinatorial_matrix"
 require_relative "../support/kitchen_sink_workbook"
 
 # Validates compound and multi-feature workbooks against the Microsoft Open XML SDK
@@ -126,6 +127,21 @@ class WriteOracleTest < Test::Unit::TestCase
 
         assert system(RbConfig.ruby, "-Ilib", "-e", build_runner, report_path, build_xlsx), "Failed build report #{base}"
         assert_sdk_scenario("validate_openxml_package", build_xlsx)
+      end
+    end
+  end
+
+  test "pairwise covering array outputs pass Open XML SDK validation" do
+    omit "dotnet is not available" unless sdk_available?
+
+    Dir.mktmpdir do |dir|
+      Xlsxrb::TestSupport::CombinatorialMatrix.covering_array.each_with_index do |features, idx|
+        next if features.include?(:encryption)
+
+        out = Xlsxrb::TestSupport::CombinatorialMatrix.build_workbook_bytes(features, mode: :stream)
+        path = File.join(dir, "pairwise_#{idx}.xlsx")
+        File.binwrite(path, out[:bytes])
+        assert_sdk_scenario("validate_openxml_package", path)
       end
     end
   end

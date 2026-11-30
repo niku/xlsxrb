@@ -1,0 +1,103 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require_relative "../support/combinatorial_matrix"
+require_relative "../support/xsd_validator"
+require_relative "../support/excel_rules"
+
+class CombinatorialRoundTripTest < Test::Unit::TestCase
+  Matrix = Xlsxrb::TestSupport::CombinatorialMatrix
+
+  def test_covering_array_covers_all_feature_pairs_and_shrinks_failures
+    features = Matrix::FEATURE_NAMES
+    cases = Matrix.covering_array(features)
+
+    assert_operator(cases.size, :<=, 16, "2-wise covering array should remain compact (got #{cases.size} cases)")
+
+    features.combination(2).each do |f1, f2|
+      seen_pairs = cases.to_h { |selected| [[selected.include?(f1), selected.include?(f2)], true] }
+      assert_equal(4, seen_pairs.size, "Missing 2-wise combination for pair (#{f1}, #{f2}): #{seen_pairs.keys.inspect}")
+    end
+
+    minimal = Matrix.minimize_failing_features(features) do |subset|
+      subset.include?(:tables) && subset.include?(:date1904)
+    end
+    assert_equal(%i[date1904 tables], minimal.sort)
+  end
+
+  def test_dsl_authoring_methods_are_registered_in_combinatorial_matrix
+    builder_methods = Xlsxrb::WorkbookBuilder.public_instance_methods(false) +
+                      Xlsxrb::WorksheetBuilder.public_instance_methods(false)
+    registered = Matrix.covered_dsl_methods + Matrix::NON_FEATURE_DSL_METHODS
+
+    unregistered = builder_methods.uniq.reject { |m| registered.include?(m) || m.to_s.include?("__RBS_TEST_") }
+    assert_empty(
+      unregistered,
+      "New DSL method(s) missing from CombinatorialMatrix::FEATURE_DSL_COVERAGE or NON_FEATURE_DSL_METHODS: #{unregistered.inspect}"
+    )
+  end
+
+  def test_pairwise_combinatorial_matrix_round_trip_xsd_and_excel_rules
+    cases = Matrix.covering_array
+
+    cases.each_with_index do |features, idx|
+      stream_out = Matrix.build_workbook_bytes(features, mode: :stream)
+      build_out = Matrix.build_workbook_bytes(features, mode: :build)
+
+      stream_snap = Matrix.semantic_snapshot(stream_out[:bytes], password: stream_out[:password])
+      build_snap = Matrix.semantic_snapshot(build_out[:bytes], password: build_out[:password])
+
+      assert_equal(
+        build_snap,
+        stream_snap,
+        lambda do
+          min_pair = Matrix.minimize_failing_features(features) do |sub|
+            s1 = Matrix.build_workbook_bytes(sub, mode: :stream)
+            s2 = Matrix.build_workbook_bytes(sub, mode: :build)
+            Matrix.semantic_snapshot(s1[:bytes], password: s1[:password]) !=
+              Matrix.semantic_snapshot(s2[:bytes], password: s2[:password])
+          end
+          "Case ##{idx} streaming vs in-memory mismatch; minimal reproducing features=#{min_pair.inspect}"
+        end
+      )
+
+      # 2-stage round trip: load -> write -> load
+      loaded = Xlsxrb.load(StringIO.new(stream_out[:bytes]), password: stream_out[:password])
+      resaved_io = StringIO.new
+      Xlsxrb.write(resaved_io, loaded, password: stream_out[:password])
+      resaved_bytes = resaved_io.string.b
+      resaved_snap = Matrix.semantic_snapshot(resaved_bytes, password: stream_out[:password])
+
+      assert_equal(
+        stream_snap,
+        resaved_snap,
+        lambda do
+          min_pair = Matrix.minimize_failing_features(features) do |sub|
+            out = Matrix.build_workbook_bytes(sub, mode: :stream)
+            before = Matrix.semantic_snapshot(out[:bytes], password: out[:password])
+            wb = Xlsxrb.load(StringIO.new(out[:bytes]), password: out[:password])
+            io = StringIO.new
+            Xlsxrb.write(io, wb, password: out[:password])
+            after = Matrix.semantic_snapshot(io.string.b, password: out[:password])
+            before != after
+          end
+          "Case ##{idx} 2-stage round-trip mismatch; minimal reproducing features=#{min_pair.inspect}"
+        end
+      )
+
+      next if stream_out[:password]
+
+      [
+        ["stream", stream_out[:bytes]],
+        ["build", build_out[:bytes]],
+        ["resaved", resaved_bytes]
+      ].each do |label, bytes|
+        xsd_errors = XsdValidator.check(bytes)
+        assert_empty(xsd_errors, "Case ##{idx} (#{label}, features=#{features.inspect}) failed XSD validation")
+
+        rule_violations = ExcelRules.check(bytes)
+        assert_empty(rule_violations, "Case ##{idx} (#{label}, features=#{features.inspect}) violated ExcelRules: #{rule_violations.join("; ")}")
+      end
+    end
+  end
+end
