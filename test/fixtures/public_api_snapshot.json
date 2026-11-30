@@ -1,0 +1,5374 @@
+{
+  "containers": {
+    "Xlsxrb": {
+      "kind": "module",
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::DeferredWorksheet": {
+      "kind": "class",
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::Alignment": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::AppProperties": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::BackgroundImage": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Border": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellStyle": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellXf": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Color": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Colors": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Column": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Comment": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ConditionalFormat": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ConditionalFormatRule": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CoordinateAccess": {
+      "kind": "module",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CoreProperties": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CustomProperty": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DataValidation": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DefinedName": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Dxf": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Fill": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::FilterColumn": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Font": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Formula": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::FreezePane": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::HeaderFooter": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::HeaderFooterImage": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Hyperlink": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::IgnoredError": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Image": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::MetadataRecord": {
+      "kind": "module",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PageBreak": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PageMargins": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PageSetup": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PhoneticProperties": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PrintOptions": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PrintTitles": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ProtectedRange": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Protection": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::RichText": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::RichTextRun": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Row": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Selection": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Shape": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SheetCalcProperties": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SheetFormat": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SheetProperties": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SheetProtection": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SheetView": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SortState": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Sparkline": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SparklineGroup": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SplitPane": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Table": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::TableColumn": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::TableStyleInfo": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::TableStyles": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ThreadedComment": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::WorkbookProperties": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::WorkbookProtection": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::NumberFormatter": {
+      "kind": "module",
+      "deprecated": false
+    },
+    "Xlsxrb::ReturnedStyleBuilder": {
+      "kind": "class",
+      "deprecated": true
+    },
+    "Xlsxrb::StreamRow": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder": {
+      "kind": "class",
+      "deprecated": false
+    }
+  },
+  "members": {
+    "Xlsxrb.array_formula": {
+      "kind": "method",
+      "signatures": [
+        "(String expression, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil, **untyped attrs) -> Elements::Formula"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.build": {
+      "kind": "method",
+      "signatures": [
+        "(?strict_excel_mode: bool, ?default_font: untyped?) ?{ (WorkbookBuilder) -> void } -> Elements::Workbook"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.cell_error": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Elements::CellError code) -> Elements::CellError"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.cell_to_ref": {
+      "kind": "method",
+      "signatures": [
+        "(Integer row, Integer column) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.column_index": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer col) -> Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.column_letter": {
+      "kind": "method",
+      "signatures": [
+        "(Integer index) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.comment": {
+      "kind": "method",
+      "signatures": [
+        "(?String? text, ?author: String, ?visible: bool, ?ref: String?, **untyped extra) -> Elements::Comment"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.date_to_serial": {
+      "kind": "method",
+      "signatures": [
+        "(Date | Time date_or_time, ?date1904: bool) -> (Integer | Float)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.expand_formula": {
+      "kind": "method",
+      "signatures": [
+        "(String? formula, ?from_ref: String?, ?to_ref: String?, ?row_delta: Integer?, ?column_delta: Integer?) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.format_value": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value, ?String? format_code, ?date1904: bool) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.formula": {
+      "kind": "method",
+      "signatures": [
+        "(String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.hyperlink": {
+      "kind": "method",
+      "signatures": [
+        "(?String? url, ?display: String?, ?tooltip: String?, ?location: String?) -> Elements::Hyperlink"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.load": {
+      "kind": "method",
+      "signatures": [
+        "(untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?) -> Elements::Workbook"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.palette_color": {
+      "kind": "method",
+      "signatures": [
+        "(untyped index, ?alpha: bool) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.parse_range": {
+      "kind": "method",
+      "signatures": [
+        "(String? range_ref) -> [ [ Integer, Integer ], [ Integer, Integer ] ]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.parse_ref": {
+      "kind": "method",
+      "signatures": [
+        "(String? ref) -> [ Integer, Integer ]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.range_to_ref": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | [ [ Integer, Integer ], [ Integer, Integer ] ] top_row_or_bounds, ?Integer? left_column, ?Integer? bottom_row, ?Integer? right_column) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.read": {
+      "kind": "method",
+      "signatures": [
+        "(untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?) -> Enumerator[StreamSheet, void]",
+        "(untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?) { (StreamSheet) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.rich_text": {
+      "kind": "method",
+      "signatures": [
+        "(*Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.sanitize_sheet_name": {
+      "kind": "method",
+      "signatures": [
+        "(untyped name, ?replace_char: String) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.serial_to_date": {
+      "kind": "method",
+      "signatures": [
+        "(Numeric serial, ?date1904: bool) -> Date"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.serial_to_time": {
+      "kind": "method",
+      "signatures": [
+        "(Numeric serial, ?date1904: bool) -> Time"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.shared_formula": {
+      "kind": "method",
+      "signatures": [
+        "(?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil) -> Elements::Formula"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.split_coordinate": {
+      "kind": "method",
+      "signatures": [
+        "(String? cell_ref) -> [ String, Integer ]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.time_to_serial": {
+      "kind": "method",
+      "signatures": [
+        "(Time | Date time, ?date1904: bool) -> Float"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.to_hex_color": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | Symbol | nil color, ?alpha: bool) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.truncate_cell_text": {
+      "kind": "method",
+      "signatures": [
+        "(String text) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.valid_excel_date?": {
+      "kind": "method",
+      "signatures": [
+        "(untyped serial, ?date1904: bool) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb.write": {
+      "kind": "method",
+      "signatures": [
+        "(?untyped target_or_workbook, ?Elements::Workbook | untyped workbook_or_nil, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: untyped?, ?shared_strings: bool, ?compression_level: Integer | nil) ?{ (StreamWriter) -> void } -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#category_axis": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped kwargs) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#category_axis=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#chart_space": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped kwargs) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#chart_space=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#data_labels": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped kwargs) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#data_labels=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#display_blanks_as": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#display_blanks_as=": {
+      "kind": "method",
+      "signatures": [
+        "(String? value) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#legend": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped kwargs) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#legend=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#plot_area": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped kwargs) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#plot_area=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#plot_visible_only=": {
+      "kind": "method",
+      "signatures": [
+        "(bool? value) -> bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#plot_visible_only?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#secondary_value_axis": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped kwargs) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#secondary_value_axis=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#series": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped kwargs) ?{ (SeriesBuilder) -> void } -> (Array[Hash[Symbol, untyped]] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#series=": {
+      "kind": "method",
+      "signatures": [
+        "(Array[Hash[Symbol, untyped]] | Hash[Symbol, untyped] value) -> (Array[Hash[Symbol, untyped]] | Hash[Symbol, untyped])"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#show_legend_key=": {
+      "kind": "method",
+      "signatures": [
+        "(bool? value) -> bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#show_legend_key?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#style": {
+      "kind": "method",
+      "signatures": [
+        "() -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#style=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#title": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped kwargs) -> (String | Hash[Symbol, untyped] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#title=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Hash[Symbol, untyped] | nil value) -> (String | Hash[Symbol, untyped] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#type": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Symbol | String | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#type=": {
+      "kind": "method",
+      "signatures": [
+        "(Symbol | String | nil value) -> (Symbol | String | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#value_axis": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped kwargs) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#value_axis=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#view3d": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped kwargs) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#view3d=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#axis": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Symbol | String | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#axis=": {
+      "kind": "method",
+      "signatures": [
+        "(Symbol | String | nil value) -> (Symbol | String | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#categories": {
+      "kind": "method",
+      "signatures": [
+        "() -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#categories=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#data_labels": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped kwargs) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#data_labels=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#fill": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped kwargs) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#fill=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#line": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped kwargs) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#line=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#marker": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped kwargs) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#marker=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#name": {
+      "kind": "method",
+      "signatures": [
+        "() -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#name=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#shape": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#shape=": {
+      "kind": "method",
+      "signatures": [
+        "(String? value) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#smooth=": {
+      "kind": "method",
+      "signatures": [
+        "(bool? value) -> bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#smooth?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#trendline": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped kwargs) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#trendline=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#type": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Symbol | String | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#type=": {
+      "kind": "method",
+      "signatures": [
+        "(Symbol | String | nil value) -> (Symbol | String | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#values": {
+      "kind": "method",
+      "signatures": [
+        "() -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#values=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Colors.palette_color": {
+      "kind": "method",
+      "signatures": [
+        "(untyped index, ?alpha: bool) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Colors.to_hex": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | Symbol | nil color, ?alpha: bool) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#dxf_id": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#dxf_id=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer val) -> Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#list": {
+      "kind": "method",
+      "signatures": [
+        "() -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DeferredWorksheet#worksheet": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::Worksheet"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#comment?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#comment_text": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#date1904?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#date_format?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#date_only_format?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#datetime_format?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#deconstruct_keys": {
+      "kind": "method",
+      "signatures": [
+        "(Array[Symbol]? _keys) -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#format_type": {
+      "kind": "method",
+      "signatures": [
+        "() -> Symbol?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#formatted_value": {
+      "kind": "method",
+      "signatures": [
+        "(?String? custom_format_code) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#formula?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#formula_expression": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#hyperlink?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#number_format": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#ref": {
+      "kind": "method",
+      "signatures": [
+        "() -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#threaded_comment": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::ThreadedComment?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#threaded_comment?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#time_format?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#to_date": {
+      "kind": "method",
+      "signatures": [
+        "() -> Date?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#to_f": {
+      "kind": "method",
+      "signatures": [
+        "() -> Float"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#to_i": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#to_s": {
+      "kind": "method",
+      "signatures": [
+        "() -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#to_time": {
+      "kind": "method",
+      "signatures": [
+        "() -> Time?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#tooltip": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Cell#url": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Column#best_fit?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Column#collapsed?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Column#column_letter": {
+      "kind": "method",
+      "signatures": [
+        "() -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Column#custom_width?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Column#deconstruct_keys": {
+      "kind": "method",
+      "signatures": [
+        "(Array[Symbol]? _keys) -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Column#hidden?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Column#style": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Integer | String | Symbol | Hash[Symbol, untyped])?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CoordinateAccess#[]": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::Cell?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CoordinateAccess#cells": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Cell]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CoordinateAccess#column_range": {
+      "kind": "method",
+      "signatures": [
+        "() -> Range[Integer]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CoordinateAccess#dimension_bounds": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, Integer]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CoordinateAccess#first_row": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::Row?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CoordinateAccess#last_row": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::Row?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CoordinateAccess#row_at": {
+      "kind": "method",
+      "signatures": [
+        "(Integer index) -> Elements::Row?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CoordinateAccess#row_range": {
+      "kind": "method",
+      "signatures": [
+        "() -> Range[Integer]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Image#bytesize": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Image#one_cell_anchor?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Image#ref": {
+      "kind": "method",
+      "signatures": [
+        "() -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Image#to_cell_ref": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Image#two_cell_anchor?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Image#write_to": {
+      "kind": "method",
+      "signatures": [
+        "(String path) -> Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::MetadataRecord#empty?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::MetadataRecord#to_h": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Row#[]": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | Symbol col_index_or_range) -> Elements::Cell?",
+        "(Range[Integer] col_index_or_range) -> Array[Elements::Cell]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Row#attributes": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Row#cell_at": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | Symbol column_index) -> Elements::Cell?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Row#collapsed?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Row#custom_height?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Row#deconstruct": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Row#deconstruct_keys": {
+      "kind": "method",
+      "signatures": [
+        "(Array[Symbol]? _keys) -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Row#each": {
+      "kind": "method",
+      "signatures": [
+        "() -> Enumerator[Elements::Cell, void]",
+        "() { (Elements::Cell) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Row#each_cell": {
+      "kind": "method",
+      "signatures": [
+        "() -> Enumerator[Elements::Cell, void]",
+        "() { (Elements::Cell) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Row#empty?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Row#formatted_values": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String?]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Row#formula_expressions": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String?]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Row#hidden?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Row#padded": {
+      "kind": "method",
+      "signatures": [
+        "(?max_column: Integer?) -> Elements::Row"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Row#raw_values": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String?]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Row#values": {
+      "kind": "method",
+      "signatures": [
+        "(?type_cast: bool) -> Array[untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#==": {
+      "kind": "method",
+      "signatures": [
+        "(untyped other) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#add_border": {
+      "kind": "method",
+      "signatures": [
+        "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#add_cell_style": {
+      "kind": "method",
+      "signatures": [
+        "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#add_cell_style_xf": {
+      "kind": "method",
+      "signatures": [
+        "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#add_cell_xf": {
+      "kind": "method",
+      "signatures": [
+        "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#add_dxf": {
+      "kind": "method",
+      "signatures": [
+        "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#add_fill": {
+      "kind": "method",
+      "signatures": [
+        "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#add_font": {
+      "kind": "method",
+      "signatures": [
+        "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#add_number_format": {
+      "kind": "method",
+      "signatures": [
+        "(Integer id, String code) -> Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#add_style": {
+      "kind": "method",
+      "signatures": [
+        "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#border": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? id) -> Elements::Border?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#borders": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Border]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#cell_style": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? id) -> Elements::CellStyle?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#cell_style_xf": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? id) -> Elements::CellXf?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#cell_style_xfs": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::CellXf]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#cell_styles": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::CellStyle]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#cell_xf": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? id) -> Elements::CellXf?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#cell_xfs": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::CellXf]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#colors": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::Colors"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#date_format?": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? style_index) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#date_only_format?": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? style_index) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#datetime_format?": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? style_index) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#dxf": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? id) -> Elements::Dxf?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#dxfs": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Dxf]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#empty?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#fill": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? id) -> Elements::Fill?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#fills": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Fill]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#font": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? id) -> Elements::Font?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#font_size": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? id) -> Numeric?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#fonts": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Font]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#format_type": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? style_index) -> Symbol?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#hash": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#indexed_colors": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#mru_colors": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Color]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#number_format": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? style_index) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#number_format_code": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? id) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#number_formats": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Integer, String]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#table_styles": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::TableStyles"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#time_format?": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? style_index) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#to_h": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#active_sheet": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::Worksheet?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#active_sheet_index": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#code_name": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#date1904?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#defined_name": {
+      "kind": "method",
+      "signatures": [
+        "(String name, ?sheet: (String | Symbol | Integer)?) -> Elements::DefinedName?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#first_sheet": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#formatted_value": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | untyped sheet_identifier, String | Symbol | Integer ref_or_row, ?Integer? col) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#full_calc_on_load?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#images": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Image]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#images_at": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | untyped sheet_identifier, String | Symbol | Integer ref_or_row, ?Integer? col) -> Array[Elements::Image]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#save": {
+      "kind": "method",
+      "signatures": [
+        "(String | IO | StringIO filepath, ?shared_strings: bool, ?compression_level: Integer?, **untyped options) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#sheet": {
+      "kind": "method",
+      "signatures": [
+        "(?Integer | String | Symbol | untyped identifier) -> Elements::Worksheet?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#sheet_names": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#show_sheet_tabs?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#tab_ratio": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#to_data": {
+      "kind": "method",
+      "signatures": [
+        "(?shared_strings: bool, ?compression_level: Integer?, **untyped options) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped) -> Elements::Workbook"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#code_name": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#comment": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer | nil ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::Comment?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#comments_by_ref": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[String, Elements::Comment]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#conditional_formats": {
+      "kind": "attr_reader",
+      "signatures": [
+        "untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#date1904?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#deconstruct": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#dimension": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#each": {
+      "kind": "method",
+      "signatures": [
+        "(?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Elements::Row, void]",
+        "(?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Elements::Row) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#each_cell": {
+      "kind": "method",
+      "signatures": [
+        "() -> Enumerator[Elements::Cell, void]",
+        "() { (Elements::Cell) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#each_row": {
+      "kind": "method",
+      "signatures": [
+        "(?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Elements::Row, void]",
+        "(?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Elements::Row) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#each_row_values": {
+      "kind": "method",
+      "signatures": [
+        "(?type_cast: bool, ?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Array[untyped], void]",
+        "(?type_cast: bool, ?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Array[untyped]) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#fit_to_page?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#formatted_value": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#full_calc_on_load?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#hidden?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#hyperlink": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer | nil ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::Hyperlink?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#images_at": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Array[Elements::Image]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#outline_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#pad_empty_cells?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#pad_empty_rows?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#sheet_calc_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetCalcProperties?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#tab_color": {
+      "kind": "method",
+      "signatures": [
+        "() -> (String | Hash[Symbol, untyped])?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#threaded_comment": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::ThreadedComment?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#threaded_comments_at": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Array[Elements::ThreadedComment]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#threaded_comments_by_ref": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[String, Array[Elements::ThreadedComment]]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#trim_empty_rows?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#very_hidden?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#visible?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped) -> Elements::Worksheet"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::NumberFormatter.date_format_for?": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? style_index, untyped styles) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::NumberFormatter.date_only_format?": {
+      "kind": "method",
+      "signatures": [
+        "(String? format_code, ?Integer? num_fmt_id) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::NumberFormatter.date_only_format_for?": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? style_index, untyped styles) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::NumberFormatter.datetime_format?": {
+      "kind": "method",
+      "signatures": [
+        "(String? format_code, ?Integer? num_fmt_id) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::NumberFormatter.datetime_format_for?": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? style_index, untyped styles) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::NumberFormatter.format": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value, ?String? format_code, ?date1904: bool) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::NumberFormatter.format_code_for": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? style_index, untyped styles) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::NumberFormatter.format_type": {
+      "kind": "method",
+      "signatures": [
+        "(String? format_code) -> Symbol?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::NumberFormatter.format_type_for": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? style_index, untyped styles) -> Symbol?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::NumberFormatter.time_format?": {
+      "kind": "method",
+      "signatures": [
+        "(String? format_code, ?Integer? num_fmt_id) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::NumberFormatter.time_format_for?": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? style_index, untyped styles) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Ooxml::WorksheetParser.parse_hyperlinks": {
+      "kind": "method",
+      "signatures": [
+        "(String?) -> Array[Hash[Symbol, untyped]]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Ooxml::Writer#default_font": {
+      "kind": "method",
+      "signatures": [
+        "(?String | Hash[Symbol, untyped]? name, ?Float | Integer | nil size, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#[]": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | Symbol col_index_or_range) -> Elements::Cell?",
+        "(Range[Integer] col_index_or_range) -> Array[Elements::Cell]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#attributes": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#cell_at": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | Symbol col_index) -> Elements::Cell?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#cells": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Cell]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#collapsed?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#custom_height?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#date1904?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#deconstruct": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#deconstruct_keys": {
+      "kind": "method",
+      "signatures": [
+        "(Array[Symbol]? _keys) -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#each": {
+      "kind": "method",
+      "signatures": [
+        "() -> Enumerator[Elements::Cell, void]",
+        "() { (Elements::Cell) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#each_cell": {
+      "kind": "method",
+      "signatures": [
+        "() -> Enumerator[Elements::Cell, void]",
+        "() { (Elements::Cell) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#empty?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#errors": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#formatted_values": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String?]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#formula_expressions": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String?]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#hidden?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#inspect": {
+      "kind": "method",
+      "signatures": [
+        "() -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#pad_empty_cells?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#raw_values": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String?]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#unmapped_data": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[untyped, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#valid?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamRow#values": {
+      "kind": "method",
+      "signatures": [
+        "(?type_cast: bool) -> Array[untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#auto_filter": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#background_image": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::BackgroundImage?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#cell_watches": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#charts": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Chart]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#code_name": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#column_breaks": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::PageBreak]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#column_range": {
+      "kind": "method",
+      "signatures": [
+        "() -> Range[Integer]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#columns": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Column]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#comment": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::Comment?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#comments": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Comment]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#comments_by_ref": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[String, Elements::Comment]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#conditional_formats": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::ConditionalFormat]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#data_validations": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::DataValidation]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#date1904?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#dimension": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#dimension_bounds": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, Integer]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#each": {
+      "kind": "method",
+      "signatures": [
+        "(?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[StreamRow | Elements::Row, void]",
+        "(?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (StreamRow | Elements::Row) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#each_cell": {
+      "kind": "method",
+      "signatures": [
+        "() -> Enumerator[Elements::Cell, void]",
+        "() { (Elements::Cell) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#each_row": {
+      "kind": "method",
+      "signatures": [
+        "(?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[StreamRow | Elements::Row, void]",
+        "(?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (StreamRow | Elements::Row) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#each_row_values": {
+      "kind": "method",
+      "signatures": [
+        "(?type_cast: bool, ?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Array[untyped], void]",
+        "(?type_cast: bool, ?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Array[untyped]) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#errors": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#filter_columns": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Integer, Elements::FilterColumn]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#fit_to_page?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#freeze_pane": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::FreezePane?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#full_calc_on_load?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#header_footer": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::HeaderFooter"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#header_footer_images": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::HeaderFooterImage]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#hidden?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#hyperlink": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::Hyperlink?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#hyperlinks": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[String, Elements::Hyperlink]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#ignored_errors": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::IgnoredError]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#images": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Image]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#images_at": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Array[Elements::Image]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#load": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::Worksheet"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#merged_cells": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#name": {
+      "kind": "attr_reader",
+      "signatures": [
+        "untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#outline_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#pad_empty_cells?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#pad_empty_rows?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#page_margins": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PageMargins?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#page_setup": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PageSetup"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#phonetic_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PhoneticProperties?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#pivot_tables": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::PivotTable]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#print_area": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#print_options": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PrintOptions"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#print_titles": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PrintTitles?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#protected_ranges": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::ProtectedRange]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#row_breaks": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::PageBreak]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#row_range": {
+      "kind": "method",
+      "signatures": [
+        "() -> Range[Integer]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#selection": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::Selection?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#shapes": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Shape]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#sheet_calc_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetCalcProperties?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#sheet_format": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetFormat"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#sheet_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetProperties"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#sheet_protection": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetProtection?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#sheet_view": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetView"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#sort_state": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SortState?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#sparkline_groups": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::SparklineGroup]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#split_pane": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SplitPane?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#state": {
+      "kind": "attr_reader",
+      "signatures": [
+        "untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#styles": {
+      "kind": "attr_reader",
+      "signatures": [
+        "untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#tab_color": {
+      "kind": "method",
+      "signatures": [
+        "() -> (String | Hash[Symbol, untyped])?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#tables": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Table]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#threaded_comment": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::ThreadedComment?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#threaded_comments": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::ThreadedComment]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#threaded_comments_at": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Array[Elements::ThreadedComment]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#threaded_comments_by_ref": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[String, Array[Elements::ThreadedComment]]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#trim_empty_rows?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#unmapped_data": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#valid?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#very_hidden?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#visible?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#<<": {
+      "kind": "method",
+      "signatures": [
+        "(Array[untyped] | Hash[untyped, untyped] values) -> self"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#[]": {
+      "kind": "method",
+      "signatures": [
+        "(?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetProxy) -> void } -> WorksheetProxy"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#active_sheet": {
+      "kind": "attr_accessor",
+      "signatures": [
+        "String | Symbol | Integer | nil"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#app_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::AppProperties",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#app_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::AppProperties props) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#array_formula": {
+      "kind": "method",
+      "signatures": [
+        "(String expression, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil, **untyped attrs) -> Elements::Formula"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#auto_filter": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#auto_filter=": {
+      "kind": "method",
+      "signatures": [
+        "(String? range) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#background_image": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::BackgroundImage?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#background_image=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped val) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#cell_error": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Elements::CellError code) -> Elements::CellError"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#cell_watch": {
+      "kind": "method",
+      "signatures": [
+        "(String ref) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#chart": {
+      "kind": "method",
+      "signatures": [
+        "(?Symbol | String? type, **untyped options) ?{ (ChartBuilder) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#close": {
+      "kind": "method",
+      "signatures": [
+        "() -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#code_name": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#code_name=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | nil val) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#column": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#column_break": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | Symbol col) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#columns": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Column]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#comment": {
+      "kind": "method",
+      "signatures": [
+        "(String | Integer cell, String text, ?author: ::String, ?visible: bool) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#conditional_format": {
+      "kind": "method",
+      "signatures": [
+        "(?String? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#core_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::CoreProperties",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#core_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::CoreProperties props) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#custom_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[String, Elements::CustomProperty]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#custom_property": {
+      "kind": "method",
+      "signatures": [
+        "(String name, String | Integer | Float | bool | Time value, ?type: ::Symbol) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#data_validation": {
+      "kind": "method",
+      "signatures": [
+        "(?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#default_font": {
+      "kind": "method",
+      "signatures": [
+        "(?String | Hash[Symbol, untyped]? name, ?Float | Integer | nil size, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#defined_name": {
+      "kind": "method",
+      "signatures": [
+        "(String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#defined_names": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::DefinedName]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#filter_column": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | Symbol col_id, Hash[untyped, untyped] | Array[untyped] filter) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#first_sheet": {
+      "kind": "attr_accessor",
+      "signatures": [
+        "String | Symbol | Integer | nil"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#fit_to_page=": {
+      "kind": "method",
+      "signatures": [
+        "(bool? enabled) -> bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#fit_to_page?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#formula": {
+      "kind": "method",
+      "signatures": [
+        "(String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#freeze_pane": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::FreezePane?",
+        "(?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#freeze_pane=": {
+      "kind": "method",
+      "signatures": [
+        "(Elements::FreezePane | Hash[Symbol, untyped] | nil opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#group_columns": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#group_rows": {
+      "kind": "method",
+      "signatures": [
+        "(?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) ?{ (self) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#header_footer": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::HeaderFooter",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#header_footer=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::HeaderFooter opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#hyperlink": {
+      "kind": "method",
+      "signatures": [
+        "(String | Integer cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#ignored_error": {
+      "kind": "method",
+      "signatures": [
+        "(String sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#ignored_errors": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::IgnoredError]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#image": {
+      "kind": "method",
+      "signatures": [
+        "(String file_data, ?ext: ::String, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#merge": {
+      "kind": "method",
+      "signatures": [
+        "(String range) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#outline_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]",
+        "(?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?, ?apply_styles: bool?, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#outline_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#page_margins": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PageMargins?",
+        "(?left: Float?, ?right: Float?, ?top: Float?, ?bottom: Float?, ?header: Float?, ?footer: Float?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#page_margins=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::PageMargins | nil opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#page_setup": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PageSetup",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#page_setup=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::PageSetup opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#phonetic_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PhoneticProperties?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#phonetic_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Integer | nil spec) -> (Hash[Symbol, untyped] | Integer | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#pivot_table": {
+      "kind": "method",
+      "signatures": [
+        "(untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#print_area": {
+      "kind": "method",
+      "signatures": [
+        "(?sheet: String?) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#print_area=": {
+      "kind": "method",
+      "signatures": [
+        "(String? range) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#print_options": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PrintOptions",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#print_options=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::PrintOptions opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#print_titles": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PrintTitles?",
+        "(?rows: (String | Integer | Range[Integer])?, ?columns: (String | Integer | Symbol | Range[untyped])?, ?sheet: String?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#print_titles=": {
+      "kind": "method",
+      "signatures": [
+        "(Elements::PrintTitles | Hash[Symbol, untyped] | nil opts) -> (Elements::PrintTitles | Hash[Symbol, untyped] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#properties": {
+      "kind": "method",
+      "signatures": [
+        "(?core: Hash[Symbol, String | Integer | Time]?, ?app: Hash[Symbol, String | Integer | Time]?, ?custom: Hash[String | Symbol, untyped]?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#protected_range": {
+      "kind": "method",
+      "signatures": [
+        "(String name, String sqref, ?password: String?, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#repeat_columns": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String first, ?(Integer | String)? last, ?sheet: String?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#repeat_rows": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String first, ?(Integer | String)? last, ?sheet: String?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#rich_text": {
+      "kind": "method",
+      "signatures": [
+        "(*Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#row": {
+      "kind": "method",
+      "signatures": [
+        "(Array[untyped] | Hash[untyped, untyped] values, ?cell_styles: untyped, ?row_style: untyped, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#row_break": {
+      "kind": "method",
+      "signatures": [
+        "(Integer row_index) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#selection": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Elements::Selection | Array[Elements::Selection])?",
+        "(?String? active_cell, ?sqref: String?, ?pane: (String | Symbol)?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#selection=": {
+      "kind": "method",
+      "signatures": [
+        "(Elements::Selection | Array[Elements::Selection | Hash[Symbol, untyped]] | Hash[Symbol, untyped] | nil opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#shape": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#shared_formula": {
+      "kind": "method",
+      "signatures": [
+        "(?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil) -> Elements::Formula"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#shared_strings?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#sheet": {
+      "kind": "method",
+      "signatures": [
+        "(?String? name, ?state: Symbol | String | nil, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetProxy) -> void } -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#sheet_calc_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetCalcProperties?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#sheet_calc_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped]? spec) -> Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#sheet_format": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetFormat",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#sheet_format=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::SheetFormat opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#sheet_names": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#sheet_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetProperties",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#sheet_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::SheetProperties opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#sheet_protection": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetProtection?",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#sheet_protection=": {
+      "kind": "method",
+      "signatures": [
+        "(Elements::SheetProtection | Hash[Symbol, untyped] | bool | nil opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#sheet_view": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetView",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#sheet_view=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::SheetView opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#show_sheet_tabs": {
+      "kind": "attr_writer",
+      "signatures": [
+        "untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#show_sheet_tabs?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#skip_rows": {
+      "kind": "method",
+      "signatures": [
+        "(?Integer count) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#sort_state": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SortState?",
+        "(?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: String?, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#sort_state=": {
+      "kind": "method",
+      "signatures": [
+        "(Elements::SortState | Hash[Symbol, untyped] | nil opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#sparkline_group": {
+      "kind": "method",
+      "signatures": [
+        "(sparklines: untyped, ?type: untyped, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#split_pane": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SplitPane?",
+        "(?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#split_pane=": {
+      "kind": "method",
+      "signatures": [
+        "(Elements::SplitPane | Hash[Symbol, untyped] | nil opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#state": {
+      "kind": "method",
+      "signatures": [
+        "() -> Symbol"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#state=": {
+      "kind": "method",
+      "signatures": [
+        "(Symbol | String new_state) -> Symbol"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#tab_color": {
+      "kind": "method",
+      "signatures": [
+        "() -> (String | Hash[Symbol, untyped] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#tab_color=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Hash[Symbol, untyped] | nil spec) -> (String | Hash[Symbol, untyped] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#tab_ratio": {
+      "kind": "attr_accessor",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#table": {
+      "kind": "method",
+      "signatures": [
+        "(?String? ref, ?columns: untyped, ?name: untyped, ?display_name: untyped, ?style: untyped, **untyped opts) ?{ (TableBuilder) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#threaded_comment": {
+      "kind": "method",
+      "signatures": [
+        "(String | Integer cell, String text, ?author: untyped, ?timestamp: untyped, ?id: String?, ?parent_id: String?, ?done: bool?, ?user_id: String?, ?provider_id: String?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#workbook_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::WorkbookProperties",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#workbook_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped props) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#workbook_protection": {
+      "kind": "method",
+      "signatures": [
+        "(**String | Integer | bool | nil opts) -> (Elements::WorkbookProtection | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#workbook_protection=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#<<": {
+      "kind": "method",
+      "signatures": [
+        "(Array[untyped] | Hash[untyped, untyped] values) -> self"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#array_formula": {
+      "kind": "method",
+      "signatures": [
+        "(String expression, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil, **untyped attrs) -> Elements::Formula"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#auto_filter": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#auto_filter=": {
+      "kind": "method",
+      "signatures": [
+        "(String? range) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#background_image": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::BackgroundImage?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#background_image=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped val) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#cell_error": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Elements::CellError code) -> Elements::CellError"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#cell_watch": {
+      "kind": "method",
+      "signatures": [
+        "(String ref) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#chart": {
+      "kind": "method",
+      "signatures": [
+        "(?Symbol | String? type, **untyped options) ?{ (ChartBuilder) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#code_name": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#code_name=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | nil val) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#column": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#column_break": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | Symbol col) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#columns": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Column]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#comment": {
+      "kind": "method",
+      "signatures": [
+        "(String | Integer cell, String text, ?author: String, ?visible: bool) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#conditional_format": {
+      "kind": "method",
+      "signatures": [
+        "(?String? sqref, ?type: String | Symbol, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#data_validation": {
+      "kind": "method",
+      "signatures": [
+        "(?String? range, ?type: (String | Symbol)?, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#defined_name": {
+      "kind": "method",
+      "signatures": [
+        "(String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#filter_column": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | Symbol col_id, Hash[untyped, untyped] | Array[untyped] filter) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#fit_to_page=": {
+      "kind": "method",
+      "signatures": [
+        "(bool? enabled) -> bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#fit_to_page?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#formula": {
+      "kind": "method",
+      "signatures": [
+        "(String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#freeze_pane": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::FreezePane?",
+        "(?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#freeze_pane=": {
+      "kind": "method",
+      "signatures": [
+        "(Elements::FreezePane | Hash[Symbol, untyped] | nil opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#group_columns": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#group_rows": {
+      "kind": "method",
+      "signatures": [
+        "(?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) ?{ (self) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#header_footer": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::HeaderFooter",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#header_footer=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::HeaderFooter opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#hyperlink": {
+      "kind": "method",
+      "signatures": [
+        "(String | Integer cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#ignored_error": {
+      "kind": "method",
+      "signatures": [
+        "(String sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#ignored_errors": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::IgnoredError]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#image": {
+      "kind": "method",
+      "signatures": [
+        "(String file_data, ?ext: String, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#merge": {
+      "kind": "method",
+      "signatures": [
+        "(String range) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#name": {
+      "kind": "method",
+      "signatures": [
+        "() -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#outline_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]",
+        "(?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?, ?apply_styles: bool?, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#outline_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#page_margins": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PageMargins?",
+        "(?left: Float | nil, ?right: Float | nil, ?top: Float | nil, ?bottom: Float | nil, ?header: Float | nil, ?footer: Float | nil) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#page_margins=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::PageMargins | nil opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#page_setup": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PageSetup",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#page_setup=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::PageSetup opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#phonetic_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PhoneticProperties?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#phonetic_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Integer | nil spec) -> (Hash[Symbol, untyped] | Integer | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#pivot_table": {
+      "kind": "method",
+      "signatures": [
+        "(String source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: String?, ?name: String?, ?field_names: untyped, ?items: untyped, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#print_area": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#print_area=": {
+      "kind": "method",
+      "signatures": [
+        "(String? range) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#print_options": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PrintOptions",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#print_options=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::PrintOptions opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#print_titles": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PrintTitles?",
+        "(?rows: (String | Integer | Range[Integer])?, ?columns: (String | Integer | Symbol | Range[untyped])?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#print_titles=": {
+      "kind": "method",
+      "signatures": [
+        "(Elements::PrintTitles | Hash[Symbol, untyped] | nil opts) -> (Elements::PrintTitles | Hash[Symbol, untyped] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#protected_range": {
+      "kind": "method",
+      "signatures": [
+        "(String name, String sqref, ?password: String?, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#repeat_columns": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String first, ?(Integer | String)? last) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#repeat_rows": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String first, ?(Integer | String)? last) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#rich_text": {
+      "kind": "method",
+      "signatures": [
+        "(*Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#row": {
+      "kind": "method",
+      "signatures": [
+        "(Array[untyped] | Hash[untyped, untyped] values, ?cell_styles: untyped, ?row_style: untyped, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#row_break": {
+      "kind": "method",
+      "signatures": [
+        "(Integer row_index) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#selection": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Elements::Selection | Array[Elements::Selection])?",
+        "(?String? active_cell, ?sqref: String?, ?pane: (String | Symbol)?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#selection=": {
+      "kind": "method",
+      "signatures": [
+        "(Elements::Selection | Array[Elements::Selection | Hash[Symbol, untyped]] | Hash[Symbol, untyped] | nil opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#shape": {
+      "kind": "method",
+      "signatures": [
+        "(?preset: String, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#shared_formula": {
+      "kind": "method",
+      "signatures": [
+        "(?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil) -> Elements::Formula"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#sheet_calc_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetCalcProperties?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#sheet_calc_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped]? spec) -> Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#sheet_format": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetFormat",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#sheet_format=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::SheetFormat opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#sheet_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetProperties",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#sheet_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::SheetProperties opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#sheet_protection": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetProtection?",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#sheet_protection=": {
+      "kind": "method",
+      "signatures": [
+        "(Elements::SheetProtection | Hash[Symbol, untyped] | bool | nil opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#sheet_view": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetView",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#sheet_view=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::SheetView opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#skip_rows": {
+      "kind": "method",
+      "signatures": [
+        "(?Integer count) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#sort_state": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SortState?",
+        "(?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#sort_state=": {
+      "kind": "method",
+      "signatures": [
+        "(Elements::SortState | Hash[Symbol, untyped] | nil opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#sparkline_group": {
+      "kind": "method",
+      "signatures": [
+        "(sparklines: Array[Hash[Symbol, untyped]], ?type: (String | Symbol)?, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#split_pane": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SplitPane?",
+        "(?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#split_pane=": {
+      "kind": "method",
+      "signatures": [
+        "(Elements::SplitPane | Hash[Symbol, untyped] | nil opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#state": {
+      "kind": "method",
+      "signatures": [
+        "() -> Symbol"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#state=": {
+      "kind": "method",
+      "signatures": [
+        "(Symbol | String new_state) -> Symbol"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#style": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol name, **untyped opts) ?{ (Xlsxrb::StyleBuilder) -> void } -> Xlsxrb::StyleBuilder"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#tab_color": {
+      "kind": "method",
+      "signatures": [
+        "() -> (String | Hash[Symbol, untyped] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#tab_color=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Hash[Symbol, untyped] | nil spec) -> (String | Hash[Symbol, untyped] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#table": {
+      "kind": "method",
+      "signatures": [
+        "(?String? ref, ?columns: untyped, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#threaded_comment": {
+      "kind": "method",
+      "signatures": [
+        "(String | Integer cell, String text, ?author: untyped, ?timestamp: untyped, ?id: String?, ?parent_id: String?, ?done: bool?, ?user_id: String?, ?provider_id: String?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#align_horizontal": {
+      "kind": "method",
+      "signatures": [
+        "() -> (String | Symbol | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#align_horizontal=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol value) -> (String | Symbol)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#align_vertical": {
+      "kind": "method",
+      "signatures": [
+        "() -> (String | Symbol | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#align_vertical=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol value) -> (String | Symbol)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#alignment": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]",
+        "(?horizontal: (String | Symbol)?, ?vertical: (String | Symbol)?, ?wrap_text: bool?, ?text_rotation: Integer?, ?indent: Integer?, ?shrink_to_fit: bool?, ?reading_order: Integer?, ?justify_last_line: bool?, ?relative_indent: Integer?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#alignment=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#apply_options!": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped) -> self"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#bold=": {
+      "kind": "method",
+      "signatures": [
+        "(bool value) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#bold?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#border": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]",
+        "(?all: Hash[Symbol, untyped]?, ?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#border=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#border_all": {
+      "kind": "method",
+      "signatures": [
+        "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#border_bottom": {
+      "kind": "method",
+      "signatures": [
+        "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#border_diagonal": {
+      "kind": "method",
+      "signatures": [
+        "(?style: String | Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#border_left": {
+      "kind": "method",
+      "signatures": [
+        "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#border_right": {
+      "kind": "method",
+      "signatures": [
+        "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#border_top": {
+      "kind": "method",
+      "signatures": [
+        "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#fill": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]",
+        "(?pattern: untyped, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#fill=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped opts) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#fill_color": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#fill_color=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol color) -> (String | Symbol)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#fill_gradient": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]?",
+        "(?type: untyped, ?degree: Numeric | nil, ?stops: Array[untyped]?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#fill_pattern": {
+      "kind": "method",
+      "signatures": [
+        "() -> (String | Symbol | untyped)",
+        "(?untyped pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#fill_pattern=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped pattern) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#font": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]",
+        "(**untyped) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#font=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#font_color": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#font_color=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol color) -> (String | Symbol)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#font_name": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#font_name=": {
+      "kind": "method",
+      "signatures": [
+        "(String name) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#font_size": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Integer | Float | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#font_size=": {
+      "kind": "method",
+      "signatures": [
+        "(Numeric size_value) -> Numeric"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#hidden=": {
+      "kind": "method",
+      "signatures": [
+        "(bool value) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#hidden?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#indent": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Integer | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#indent=": {
+      "kind": "method",
+      "signatures": [
+        "(Numeric value) -> Numeric"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#italic=": {
+      "kind": "method",
+      "signatures": [
+        "(bool value) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#italic?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#locked=": {
+      "kind": "method",
+      "signatures": [
+        "(bool value) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#locked?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#number_format": {
+      "kind": "method",
+      "signatures": [
+        "() -> (String | Integer | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#number_format=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Integer num_fmt_id) -> (String | Integer)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#protection": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]",
+        "(?locked: bool?, ?hidden: bool?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#protection=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#shrink_to_fit=": {
+      "kind": "method",
+      "signatures": [
+        "(bool value) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#shrink_to_fit?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#strike=": {
+      "kind": "method",
+      "signatures": [
+        "(bool value) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#strike?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#subscript=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped val) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#subscript?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#superscript=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped val) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#superscript?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#text_rotation": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Numeric | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#text_rotation=": {
+      "kind": "method",
+      "signatures": [
+        "(Numeric value) -> Numeric"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#underline": {
+      "kind": "method",
+      "signatures": [
+        "() -> (String | Symbol | bool | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#underline=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | bool val) -> (String | Symbol | bool)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#underline?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#vert_align": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#vert_align=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped val) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#wrap_text=": {
+      "kind": "method",
+      "signatures": [
+        "(bool value) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#wrap_text?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#columns": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::TableColumn]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#[]": {
+      "kind": "method",
+      "signatures": [
+        "(?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetBuilder) -> void } -> DeferredWorksheet"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::WorkbookBuilder#active_sheet": {
+      "kind": "attr_accessor",
+      "signatures": [
+        "untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#app_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::AppProperties",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#app_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::AppProperties props) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#array_formula": {
+      "kind": "method",
+      "signatures": [
+        "(String expression, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil, **untyped attrs) -> Elements::Formula"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#build": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::Workbook"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#cell_error": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Elements::CellError code) -> Elements::CellError"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#code_name": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#code_name=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | nil name) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#core_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::CoreProperties",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#core_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::CoreProperties props) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#custom_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[String, Elements::CustomProperty]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#custom_property": {
+      "kind": "method",
+      "signatures": [
+        "(String name, String | Integer | Float | bool | Time value, ?type: ::Symbol) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#default_font": {
+      "kind": "method",
+      "signatures": [
+        "(?String | Hash[Symbol, untyped]? name, ?Float | Integer | nil size, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#defined_name": {
+      "kind": "method",
+      "signatures": [
+        "(String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#defined_names": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::DefinedName]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#first_sheet": {
+      "kind": "attr_accessor",
+      "signatures": [
+        "untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#formula": {
+      "kind": "method",
+      "signatures": [
+        "(String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#print_area": {
+      "kind": "method",
+      "signatures": [
+        "(?sheet: String?) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#print_area=": {
+      "kind": "method",
+      "signatures": [
+        "(String? range) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#print_titles": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PrintTitles?",
+        "(?rows: (String | Integer | Range[Integer])?, ?columns: (String | Integer | Symbol | Range[untyped])?, ?sheet: String?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#print_titles=": {
+      "kind": "method",
+      "signatures": [
+        "(Elements::PrintTitles | Hash[Symbol, untyped] | nil opts) -> (Elements::PrintTitles | Hash[Symbol, untyped] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#properties": {
+      "kind": "method",
+      "signatures": [
+        "(?core: Hash[Symbol, String | Integer | Time]?, ?app: Hash[Symbol, String | Integer | Time]?, ?custom: Hash[String | Symbol, untyped]?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#repeat_columns": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String first, ?(Integer | String)? last, ?sheet: String?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#repeat_rows": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String first, ?(Integer | String)? last, ?sheet: String?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#rich_text": {
+      "kind": "method",
+      "signatures": [
+        "(*Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#shared_formula": {
+      "kind": "method",
+      "signatures": [
+        "(?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil) -> Elements::Formula"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#sheet": {
+      "kind": "method",
+      "signatures": [
+        "(?String? name, ?state: Symbol | String | nil, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetBuilder) -> void } -> DeferredWorksheet"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#sheet_names": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#show_sheet_tabs": {
+      "kind": "attr_writer",
+      "signatures": [
+        "untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#show_sheet_tabs?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#style": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol name, **untyped opts) ?{ (StyleBuilder) -> void } -> StyleBuilder"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#tab_ratio": {
+      "kind": "attr_accessor",
+      "signatures": [
+        "untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#workbook_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::WorkbookProperties",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#workbook_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped props) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#workbook_protection": {
+      "kind": "method",
+      "signatures": [
+        "(**String | Integer | bool | nil opts) -> (Elements::WorkbookProtection | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#workbook_protection=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#<<": {
+      "kind": "method",
+      "signatures": [
+        "(Array[untyped] | Hash[untyped, untyped] values) -> self"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#array_formula": {
+      "kind": "method",
+      "signatures": [
+        "(String expression, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil, **untyped attrs) -> Elements::Formula"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#auto_filter": {
+      "kind": "attr_reader",
+      "signatures": [
+        "untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#auto_filter=": {
+      "kind": "method",
+      "signatures": [
+        "(String? range) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#background_image": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::BackgroundImage?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#background_image=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped val) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#build": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::Worksheet"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::WorksheetBuilder#cell_error": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Elements::CellError code) -> Elements::CellError"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#cell_watch": {
+      "kind": "method",
+      "signatures": [
+        "(String ref) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#chart": {
+      "kind": "method",
+      "signatures": [
+        "(?Symbol | String? type, **untyped options) ?{ (ChartBuilder) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#code_name": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#code_name=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | nil val) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#column": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#column_break": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | Symbol col) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#columns": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Column]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#comment": {
+      "kind": "method",
+      "signatures": [
+        "(String | Integer cell, String text, ?author: ::String, ?visible: bool) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#conditional_format": {
+      "kind": "method",
+      "signatures": [
+        "(?String? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#data_validation": {
+      "kind": "method",
+      "signatures": [
+        "(?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#defined_name": {
+      "kind": "method",
+      "signatures": [
+        "(String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#filter_column": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | Symbol col_id, Hash[untyped, untyped] | Array[untyped] filter) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#fit_to_page=": {
+      "kind": "method",
+      "signatures": [
+        "(bool? enabled) -> bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#fit_to_page?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#formula": {
+      "kind": "method",
+      "signatures": [
+        "(String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#freeze_pane": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::FreezePane?",
+        "(?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#freeze_pane=": {
+      "kind": "method",
+      "signatures": [
+        "(Elements::FreezePane | Hash[Symbol, untyped] | nil opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#group_columns": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#group_rows": {
+      "kind": "method",
+      "signatures": [
+        "(?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) ?{ (self) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#header_footer": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::HeaderFooter",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#header_footer=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::HeaderFooter opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#hyperlink": {
+      "kind": "method",
+      "signatures": [
+        "(String | Integer cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#ignored_error": {
+      "kind": "method",
+      "signatures": [
+        "(String sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#ignored_errors": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::IgnoredError]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#image": {
+      "kind": "method",
+      "signatures": [
+        "(String file_data, ?ext: ::String, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#merge": {
+      "kind": "method",
+      "signatures": [
+        "(String range) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#outline_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]",
+        "(?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?, ?apply_styles: bool?, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#outline_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#page_margins": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PageMargins?",
+        "(?left: Float?, ?right: Float?, ?top: Float?, ?bottom: Float?, ?header: Float?, ?footer: Float?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#page_margins=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::PageMargins | nil opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#page_setup": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PageSetup",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#page_setup=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::PageSetup opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#phonetic_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PhoneticProperties?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#phonetic_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Integer | nil spec) -> (Hash[Symbol, untyped] | Integer | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#pivot_table": {
+      "kind": "method",
+      "signatures": [
+        "(String source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?ref: String?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#print_area": {
+      "kind": "attr_reader",
+      "signatures": [
+        "untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#print_area=": {
+      "kind": "method",
+      "signatures": [
+        "(String? range) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#print_options": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PrintOptions",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#print_options=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::PrintOptions opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#print_titles": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PrintTitles?",
+        "(?rows: (String | Integer | Range[Integer])?, ?columns: (String | Integer | Symbol | Range[untyped])?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#print_titles=": {
+      "kind": "method",
+      "signatures": [
+        "(Elements::PrintTitles | Hash[Symbol, untyped] | nil opts) -> (Elements::PrintTitles | Hash[Symbol, untyped] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#protected_range": {
+      "kind": "method",
+      "signatures": [
+        "(String name, String sqref, ?password: String?, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#repeat_columns": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String first, ?(Integer | String)? last) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#repeat_rows": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String first, ?(Integer | String)? last) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#rich_text": {
+      "kind": "method",
+      "signatures": [
+        "(*Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#row": {
+      "kind": "method",
+      "signatures": [
+        "(Array[untyped] | Hash[untyped, untyped] values, ?cell_styles: untyped, ?row_style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#row_break": {
+      "kind": "method",
+      "signatures": [
+        "(Integer row_index) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#selection": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Elements::Selection | Array[Elements::Selection])?",
+        "(?String? active_cell, ?sqref: String?, ?pane: (String | Symbol)?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#selection=": {
+      "kind": "method",
+      "signatures": [
+        "(Elements::Selection | Array[Elements::Selection | Hash[Symbol, untyped]] | Hash[Symbol, untyped] | nil opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#shape": {
+      "kind": "method",
+      "signatures": [
+        "(?preset: String, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#shared_formula": {
+      "kind": "method",
+      "signatures": [
+        "(?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil) -> Elements::Formula"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#sheet_calc_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetCalcProperties?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#sheet_calc_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped]? spec) -> Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#sheet_format": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetFormat",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#sheet_format=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::SheetFormat opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#sheet_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetProperties",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#sheet_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::SheetProperties opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#sheet_protection": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetProtection?",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#sheet_protection=": {
+      "kind": "method",
+      "signatures": [
+        "(Elements::SheetProtection | Hash[Symbol, untyped] | bool | nil opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#sheet_view": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetView",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#sheet_view=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped] | Elements::SheetView opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#skip_rows": {
+      "kind": "method",
+      "signatures": [
+        "(?Integer count) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#sort_state": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SortState?",
+        "(?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: String?, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#sort_state=": {
+      "kind": "method",
+      "signatures": [
+        "(Elements::SortState | Hash[Symbol, untyped] | nil opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#sparkline_group": {
+      "kind": "method",
+      "signatures": [
+        "(sparklines: Array[String | Hash[Symbol, untyped]], ?type: (String | Symbol)?, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#split_pane": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SplitPane?",
+        "(?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#split_pane=": {
+      "kind": "method",
+      "signatures": [
+        "(Elements::SplitPane | Hash[Symbol, untyped] | nil opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#state": {
+      "kind": "attr_reader",
+      "signatures": [
+        "untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#state=": {
+      "kind": "method",
+      "signatures": [
+        "(Symbol | String new_state) -> Symbol"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#style": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol name, **untyped opts) ?{ (StyleBuilder) -> void } -> StyleBuilder"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#tab_color": {
+      "kind": "method",
+      "signatures": [
+        "() -> (String | Hash[Symbol, untyped] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#tab_color=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Hash[Symbol, untyped] | nil spec) -> (String | Hash[Symbol, untyped] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#table": {
+      "kind": "method",
+      "signatures": [
+        "(?String? ref, ?columns: Array[String | Hash[Symbol, untyped]]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#threaded_comment": {
+      "kind": "method",
+      "signatures": [
+        "(String | Integer cell, String text, ?author: untyped, ?timestamp: untyped, ?id: String?, ?parent_id: String?, ?done: bool?, ?user_id: String?, ?provider_id: String?) -> void"
+      ],
+      "deprecated": false
+    }
+  }
+}

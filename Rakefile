@@ -1240,3 +1240,15 @@ namespace :fuzz do
     abort("Structured OOXML fuzzer detected #{result[:failures].size} unexpected failure(s); reproducers saved under #{output_dir}")
   end
 end
+
+namespace :api do
+  desc "Regenerate @api public interface snapshot from sig/generated/*.rbs"
+  task :snapshot do
+    require_relative "test/support/public_api_snapshot"
+
+    snapshot = Xlsxrb::Quality::PublicApiSnapshot.extract(sig_dir: File.expand_path("sig/generated", __dir__))
+    path = File.expand_path("test/fixtures/public_api_snapshot.json", __dir__)
+    File.write(path, Xlsxrb::Quality::PublicApiSnapshot.format_json(snapshot))
+    puts "Wrote #{path} (#{snapshot["containers"].size} containers, #{snapshot["members"].size} members)"
+  end
+end

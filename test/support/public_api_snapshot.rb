@@ -1,0 +1,144 @@
+# frozen_string_literal: true
+
+require "json"
+require "rbs"
+
+module Xlsxrb
+  module Quality
+    # Extracts and diffs normalized RBS signatures for `@api public` containers and members.
+    module PublicApiSnapshot
+      module_function
+
+      def extract(sig_dir: "sig/generated")
+        containers = {}
+        members = {}
+
+        Dir.glob(File.join(sig_dir, "**", "*.rbs")).each do |path|
+          _, _, decls = RBS::Parser.parse_signature(File.read(path, encoding: Encoding::UTF_8))
+          walk_declarations(decls, [], containers, members)
+        end
+
+        {
+          "containers" => containers.sort.to_h,
+          "members" => members.sort.to_h
+        }
+      end
+
+      def format_json(snapshot)
+        "#{JSON.pretty_generate(snapshot)}\n"
+      end
+
+      def diff(expected, actual)
+        exp_containers = expected.fetch("containers", {})
+        act_containers = actual.fetch("containers", {})
+        exp_members = expected.fetch("members", {})
+        act_members = actual.fetch("members", {})
+
+        removed = []
+        added = []
+        changed = []
+
+        compare_maps(exp_containers, act_containers, removed, added, changed, prefix: "container ")
+        compare_maps(exp_members, act_members, removed, added, changed)
+
+        {
+          removed: removed.sort,
+          added: added.sort,
+          changed: changed.sort_by { |c| c[:key] }
+        }
+      end
+
+      def compare_maps(expected_map, actual_map, removed, added, changed, prefix: "")
+        expected_map.each do |key, exp_val|
+          if actual_map.key?(key)
+            act_val = actual_map[key]
+            changed << { key: "#{prefix}#{key}", expected: exp_val, actual: act_val } if exp_val != act_val
+          else
+            removed << "#{prefix}#{key}"
+          end
+        end
+
+        actual_map.each_key do |key|
+          added << "#{prefix}#{key}" unless expected_map.key?(key)
+        end
+      end
+
+      def walk_declarations(decls, namespace, containers, members)
+        decls.each do |decl|
+          next unless decl.is_a?(RBS::AST::Declarations::Class) || decl.is_a?(RBS::AST::Declarations::Module)
+
+          name = decl.name.name.to_s
+          full_name = (namespace + [name]).join("::")
+          comment = decl.comment&.string.to_s
+          if comment.include?("@api public")
+            kind = decl.is_a?(RBS::AST::Declarations::Module) ? "module" : "class"
+            containers[full_name] = {
+              "kind" => kind,
+              "deprecated" => comment.include?("@deprecated")
+            }
+          end
+
+          decl.members.each do |member|
+            if member.is_a?(RBS::AST::Declarations::Class) || member.is_a?(RBS::AST::Declarations::Module)
+              walk_declarations([member], namespace + [name], containers, members)
+            else
+              record_member(full_name, member, members)
+            end
+          end
+        end
+      end
+
+      def record_member(namespace, member, members)
+        case member
+        when RBS::AST::Members::MethodDefinition
+          comment = member.comment&.string.to_s
+          return unless comment.include?("@api public")
+
+          deprecated = comment.include?("@deprecated")
+          signatures = member.overloads.map { |overload| normalize_sig(overload.method_type.to_s) }.sort
+          separators = case member.kind
+                       when :singleton then ["."]
+                       when :singleton_instance then [".", "#"]
+                       else ["#"]
+                       end
+          separators.each do |sep|
+            members["#{namespace}#{sep}#{member.name}"] = {
+              "kind" => "method",
+              "signatures" => signatures,
+              "deprecated" => deprecated
+            }
+          end
+        when RBS::AST::Members::AttrReader, RBS::AST::Members::AttrWriter, RBS::AST::Members::AttrAccessor
+          comment = member.comment&.string.to_s
+          return unless comment.include?("@api public")
+
+          kind = case member
+                 when RBS::AST::Members::AttrReader then "attr_reader"
+                 when RBS::AST::Members::AttrWriter then "attr_writer"
+                 else "attr_accessor"
+                 end
+          sep = member.kind == :singleton ? "." : "#"
+          members["#{namespace}#{sep}#{member.name}"] = {
+            "kind" => kind,
+            "signatures" => [normalize_sig(member.type.to_s)],
+            "deprecated" => comment.include?("@deprecated")
+          }
+        when RBS::AST::Members::Alias
+          comment = member.comment&.string.to_s
+          return unless comment.include?("@api public")
+
+          sep = member.kind == :singleton ? "." : "#"
+          members["#{namespace}#{sep}#{member.new_name}"] = {
+            "kind" => "alias",
+            "signatures" => [member.old_name.to_s],
+            "deprecated" => comment.include?("@deprecated")
+          }
+        end
+      end
+
+      def normalize_sig(sig)
+        sig.gsub(/\s+/, " ").strip
+      end
+    end
+  end
+end
