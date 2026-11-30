@@ -2057,6 +2057,7 @@ module Xlsxrb
       link[:tooltip] = tooltip if tooltip
       link[:location] = location if location
       @current_hyperlinks << link
+      nil
     end
 
     # Returns the auto-filter range on the active sheet, or nil if none.
@@ -2157,6 +2158,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       normalized_list = DslHelpers.normalize_data_validation(sqref, **opts, &)
       @current_data_validations.concat(normalized_list)
+      nil
     end
 
     # Adds a conditional formatting rule.
@@ -2174,6 +2176,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       normalized_list = DslHelpers.normalize_conditional_format(sqref, **opts, &)
       @current_conditional_formats.concat(normalized_list)
+      nil
     end
 
     # Adds an Excel Table (ListObject).
@@ -2205,6 +2208,7 @@ module Xlsxrb
       raise ArgumentError, "table columns must be provided" if columns.nil?
 
       @current_tables << DslHelpers.normalize_table_options(ref, columns: columns, name: name, display_name: display_name, style: style, **opts)
+      nil
     end
 
     # Adds a Pivot Table.
@@ -2300,6 +2304,7 @@ module Xlsxrb
       group[:type] = type if type
       group.merge!(validated)
       @current_sparkline_groups << group
+      nil
     end
 
     # Merges a range of cells into a single cell.
@@ -2315,6 +2320,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       canonical = DslHelpers.normalize_merge_range(range, strict_excel_mode: @strict_excel_mode)
       @current_merge_cells << canonical unless @current_merge_cells.include?(canonical)
+      nil
     end
 
     # Configures or queries freeze panes (<pane state="frozen">).
@@ -2666,6 +2672,7 @@ module Xlsxrb
       img = { file_data: file_data, ext: ext, from_column: fc, from_row: from_row, to_column: tc, to_row: to_row }
       img.merge!(opts)
       @current_images << img
+      nil
     end
 
     # Worksheet background image (<picture>).
@@ -2751,6 +2758,7 @@ module Xlsxrb
       shape_data[:name] = opts.delete(:name) || "Shape #{@current_shapes.size + 1}"
       shape_data.merge!(opts)
       @current_shapes << shape_data
+      nil
     end
 
     # Gets the sheet visibility state (:visible, :hidden, or :very_hidden).
@@ -2909,6 +2917,7 @@ module Xlsxrb
     def row_break(row_index)
       sheet if @current_sheet.nil?
       @current_row_breaks << { id: row_index, max: 16_383, man: 1 }
+      nil
     end
 
     # Inserts a vertical page break after the given column.
@@ -2921,6 +2930,7 @@ module Xlsxrb
       col_index = Elements::Cell._column_index(col)
       sheet if @current_sheet.nil?
       @current_col_breaks << { id: col_index, max: 1_048_575, man: 1 }
+      nil
     end
 
     # Adds a protected range to the current sheet.
@@ -2938,6 +2948,7 @@ module Xlsxrb
       entry[:password] = password if password
       entry.merge!(opts) unless opts.empty?
       @current_protected_ranges << DslHelpers.normalize_protection_options(entry, element_class: Elements::ProtectedRange)
+      nil
     end
 
     # Adds a cell watch to the current sheet.
@@ -2949,6 +2960,7 @@ module Xlsxrb
     def cell_watch(ref)
       sheet if @current_sheet.nil?
       @current_cell_watches << ref.to_s
+      nil
     end
 
     # Adds an ignored error entry to the current sheet.
@@ -2961,6 +2973,7 @@ module Xlsxrb
     def ignored_error(sqref, **opts)
       sheet if @current_sheet.nil?
       @current_ignored_errors << DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: sqref.to_s))
+      nil
     end
 
     # Returns the ignored error entries configured for the current sheet.

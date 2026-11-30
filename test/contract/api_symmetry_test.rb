@@ -482,4 +482,39 @@ class ApiSymmetryTest < Test::Unit::TestCase
     style_listed = listener::STYLE_BUILDER_ITEMS.map { |i| i[:label] }
     assert_empty style_actual - style_listed, "StyleBuilder methods missing from Ruby LSP completions: #{(style_actual - style_listed).inspect}"
   end
+
+  def test_void_typed_worksheet_dsl_commands_return_nil_in_both_modes
+    png = [
+      0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+      0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+      0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+      0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53,
+      0xDE, 0x00, 0x00, 0x00, 0x0C, 0x49, 0x44, 0x41,
+      0x54, 0x08, 0xD7, 0x63, 0xF8, 0xCF, 0xC0, 0x00,
+      0x00, 0x00, 0x02, 0x00, 0x01, 0xE2, 0x21, 0xBC,
+      0x33, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E,
+      0x44, 0xAE, 0x42, 0x60, 0x82
+    ].pack("C*").freeze
+
+    exercise = lambda do |sheet|
+      sheet.row([1, 2, 3, 4])
+      sheet.row([5, 6, 7, 8])
+      assert_nil(sheet.merge("A1:B1"))
+      assert_nil(sheet.hyperlink("A1", "https://example.com"))
+      assert_nil(sheet.image(png, ext: "png", from_column: 5, from_row: 0, to_column: 6, to_row: 2))
+      assert_nil(sheet.table("A1:B2", name: "VoidTbl", columns: %w[C1 C2]))
+      assert_nil(sheet.shape(preset: "rect", text: "ok", from_column: 5, from_row: 3, to_column: 6, to_row: 4))
+      assert_nil(sheet.data_validation("C1:C2", list: %w[A B]))
+      assert_nil(sheet.conditional_format("D1:D2", type: :cell_is, operator: :greaterThan, formula: "0", priority: 1, fill_color: "FFDBEAFE"))
+      assert_nil(sheet.row_break(1))
+      assert_nil(sheet.column_break(1))
+      assert_nil(sheet.sparkline_group(sparklines: [{ location: "E1", formula: "A1:B1" }]))
+      assert_nil(sheet.ignored_error("A1", number_stored_as_text: true))
+      assert_nil(sheet.protected_range("R1", "A1:B1"))
+      assert_nil(sheet.cell_watch("A1"))
+    end
+
+    Xlsxrb.build { |wb| wb.sheet("S", &exercise) }
+    Xlsxrb.write(StringIO.new) { |wb| wb.sheet("S", &exercise) }
+  end
 end
