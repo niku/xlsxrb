@@ -54,6 +54,14 @@
         --color-neutral-800: #292524;
         --color-neutral-900: #1c1917;
 
+        /* Code highlighting colors aligned with Aliki */
+        --code-blue: #1d4ed8;
+        --code-green: #047857;
+        --code-orange: #d97706;
+        --code-purple: #7e22ce;
+        --code-red: #dc2626;
+        --code-gray: #78716c;
+
         /* Semantic - Light Theme */
         --color-text-primary: var(--color-neutral-900);
         --color-text-secondary: var(--color-neutral-600);
@@ -79,7 +87,7 @@
         --font-code: var(--font-family-mono);
 
         /* Dimensions & Radius */
-        --layout-header-height: 60px;
+        --layout-header-height: 64px;
         --radius-sm: 4px;
         --radius-md: 6px;
         --radius-lg: 8px;
@@ -97,6 +105,13 @@
 
       /* Dark Theme */
       [data-theme="dark"] {
+        --code-blue: #93c5fd;
+        --code-green: #34d399;
+        --code-orange: #fbbf24;
+        --code-purple: #c084fc;
+        --code-red: #f87171;
+        --code-gray: #a8a29e;
+
         --color-text-primary: var(--color-neutral-50);
         --color-text-secondary: var(--color-neutral-200);
         --color-text-tertiary: var(--color-neutral-400);
@@ -140,12 +155,12 @@
         background-color: var(--color-background-primary);
         border-bottom: 1px solid var(--color-border-default);
         height: var(--layout-header-height);
-        padding: 0 20px;
+        padding: 0 24px;
+        box-sizing: border-box;
         display: flex;
         justify-content: space-between;
         align-items: center;
         z-index: 20;
-        box-shadow: var(--shadow-sm);
         flex-shrink: 0;
         gap: 16px;
       }
@@ -154,7 +169,8 @@
         display: flex;
         align-items: center;
         gap: 12px;
-        flex-shrink: 0;
+        flex: 1 1 auto;
+        min-width: 0;
       }
 
       .navbar-brand {
@@ -166,6 +182,7 @@
         display: flex;
         align-items: center;
         gap: 8px;
+        white-space: nowrap;
         transition: color var(--transition-fast);
       }
 
@@ -186,28 +203,10 @@
         white-space: nowrap;
       }
 
-      .badge {
-        background-color: var(--color-primary-50);
-        color: var(--color-primary-700);
-        border: 1px solid var(--color-primary-200);
-        font-size: 0.75rem;
-        font-weight: 500;
-        padding: 2px 8px;
-        border-radius: 9999px;
-        letter-spacing: 0.02em;
-        white-space: nowrap;
-      }
-
-      [data-theme="dark"] .badge {
-        background-color: rgba(235, 84, 79, 0.15);
-        color: var(--color-primary-300);
-        border-color: rgba(235, 84, 79, 0.35);
-      }
-
       .navbar-nav {
         display: flex;
         align-items: center;
-        gap: 16px;
+        gap: 8px;
         margin-left: 12px;
       }
 
@@ -233,17 +232,42 @@
         background-color: var(--color-accent-subtle);
       }
 
-      .header-controls {
+      .navbar-right {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
         flex-shrink: 0;
       }
 
-      .control-group {
+      /* Playground Secondary Control Bar */
+      .playground-toolbar {
+        background-color: var(--color-background-secondary);
+        border-bottom: 1px solid var(--color-border-default);
+        min-height: 50px;
+        padding: 7px 24px;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        flex-shrink: 0;
+        z-index: 19;
+      }
+
+      .playground-toolbar-left {
         display: flex;
         align-items: center;
         gap: 8px;
+        flex: 1 1 220px;
+        min-width: 0;
+      }
+
+      .playground-toolbar-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
       }
 
       .select-label {
@@ -258,12 +282,52 @@
         color: var(--color-text-primary);
         border: 1px solid var(--color-border-default);
         border-radius: var(--radius-md);
-        padding: 6px 12px;
+        height: 36px;
+        padding: 0 12px;
         font-size: 0.85rem;
+        line-height: 1;
         font-family: inherit;
+        box-sizing: border-box;
         outline: none;
         cursor: pointer;
+        width: clamp(180px, 32vw, 340px);
+        min-width: 140px;
+        max-width: 100%;
+        flex: 0 1 340px;
         transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+      }
+
+      .nav-link-mobile-gallery {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        height: 36px;
+        padding: 0 12px;
+        font-size: 0.85rem;
+        line-height: 1;
+        box-sizing: border-box;
+        background-color: var(--color-background-primary);
+        color: var(--color-text-primary);
+        text-decoration: none;
+        font-weight: 500;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--color-border-default);
+        white-space: nowrap;
+        transition: all var(--transition-fast);
+      }
+
+      .nav-link-mobile-gallery:hover {
+        color: var(--color-accent-primary);
+        border-color: var(--color-accent-primary);
+        background-color: var(--color-background-secondary);
+      }
+
+      [data-theme="dark"] .nav-link-mobile-gallery {
+        background-color: var(--color-background-secondary);
+      }
+
+      [data-theme="dark"] .nav-link-mobile-gallery:hover {
+        background-color: var(--color-background-tertiary);
       }
 
       .example-select:focus {
@@ -276,33 +340,29 @@
       }
 
       .btn-run {
-        background-color: var(--color-primary-600);
+        background-color: var(--color-accent-primary);
         color: #ffffff;
-        border: 1px solid var(--color-primary-700);
+        border: 1px solid var(--color-accent-primary);
         border-radius: var(--radius-md);
-        padding: 7px 16px;
+        height: 36px;
+        padding: 0 14px;
         font-size: 0.85rem;
+        line-height: 1;
         font-weight: 600;
         font-family: inherit;
+        box-sizing: border-box;
         cursor: pointer;
-        display: flex;
+        display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 8px;
-        box-shadow: var(--shadow-sm);
-        transition: all var(--transition-fast);
+        transition: background-color var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast);
         white-space: nowrap;
       }
 
       .btn-run:hover:not(:disabled) {
-        background-color: var(--color-primary-700);
-        border-color: var(--color-primary-800);
-        box-shadow: var(--shadow-md);
-        transform: translateY(-1px);
-      }
-
-      .btn-run:active:not(:disabled) {
-        transform: translateY(0);
-        box-shadow: var(--shadow-sm);
+        background-color: var(--color-accent-hover);
+        border-color: var(--color-accent-hover);
       }
 
       .btn-run:disabled {
@@ -310,27 +370,53 @@
         color: var(--color-text-tertiary);
         border-color: var(--color-border-subtle);
         cursor: not-allowed;
-        box-shadow: none;
-        transform: none;
         opacity: 0.7;
-      }
-
-      [data-theme="dark"] .btn-run {
-        background-color: var(--color-primary-500);
-        color: #ffffff;
-        border-color: var(--color-primary-600);
-        box-shadow: var(--shadow-sm);
-      }
-
-      [data-theme="dark"] .btn-run:hover:not(:disabled) {
-        background-color: var(--color-primary-400);
-        border-color: var(--color-primary-500);
       }
 
       [data-theme="dark"] .btn-run:disabled {
         background-color: var(--color-background-secondary);
         color: var(--color-text-tertiary);
         border-color: var(--color-border-default);
+      }
+
+      .btn-secondary {
+        background-color: var(--color-background-primary);
+        color: var(--color-text-primary);
+        border: 1px solid var(--color-border-default);
+        border-radius: var(--radius-md);
+        height: 36px;
+        padding: 0 12px;
+        font-size: 0.85rem;
+        line-height: 1;
+        font-weight: 500;
+        font-family: inherit;
+        box-sizing: border-box;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        transition: all var(--transition-fast);
+        white-space: nowrap;
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        border-color: var(--color-accent-primary);
+        color: var(--color-accent-primary);
+        background-color: var(--color-background-secondary);
+      }
+
+      .btn-secondary:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      [data-theme="dark"] .btn-secondary {
+        background-color: var(--color-background-secondary);
+      }
+
+      [data-theme="dark"] .btn-secondary:hover:not(:disabled) {
+        background-color: var(--color-background-tertiary);
       }
 
       /* Theme toggle button in header - reset absolute positioning from rdoc.css */
@@ -344,27 +430,40 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        padding: 6px;
-        background: transparent;
+        padding: 0;
+        background-color: var(--color-background-primary);
         border: 1px solid var(--color-border-default);
         border-radius: var(--radius-md);
         color: var(--color-text-primary);
         cursor: pointer;
-        transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+        transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
         font-size: 1.1rem;
         line-height: 1;
+        box-sizing: border-box;
         width: 36px;
         height: 36px;
         flex-shrink: 0;
       }
 
+      [data-theme="dark"] header.top-navbar .theme-toggle,
+      [data-theme="dark"] .header-controls .theme-toggle,
+      [data-theme="dark"] .theme-toggle {
+        background-color: var(--color-background-secondary);
+      }
+
       header.top-navbar .theme-toggle:hover,
       .header-controls .theme-toggle:hover,
       .theme-toggle:hover {
-        background: var(--color-background-secondary);
+        background-color: var(--color-background-secondary);
         border-color: var(--color-accent-primary);
         color: var(--color-accent-primary);
-        transform: scale(1.05) !important;
+        transform: none !important;
+      }
+
+      [data-theme="dark"] header.top-navbar .theme-toggle:hover,
+      [data-theme="dark"] .header-controls .theme-toggle:hover,
+      [data-theme="dark"] .theme-toggle:hover {
+        background-color: var(--color-background-tertiary);
       }
 
       .theme-toggle:focus {
@@ -375,16 +474,73 @@
 
       .theme-toggle-icon {
         display: inline-block;
-        transition: transform var(--transition-base);
-      }
-
-      .theme-toggle:hover .theme-toggle-icon {
-        transform: rotate(15deg) scale(1.1);
+        transition: color var(--transition-fast);
       }
 
       /* Workspace Layout */
+      .workspace-tabs {
+        display: none;
+        background-color: var(--color-background-secondary);
+        border-bottom: 1px solid var(--color-border-default);
+        padding: 0 12px;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+
+      .workspace-tab-btn {
+        background: transparent;
+        border: none;
+        border-bottom: 2px solid transparent;
+        color: var(--color-text-secondary);
+        font-family: inherit;
+        font-size: 0.85rem;
+        font-weight: 600;
+        padding: 10px 14px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: color var(--transition-fast), border-color var(--transition-fast);
+      }
+
+      .workspace-tab-btn:hover {
+        color: var(--color-text-primary);
+      }
+
+      .workspace-tab-btn.active {
+        color: var(--color-accent-primary);
+        border-bottom-color: var(--color-accent-primary);
+      }
+
+      .tab-status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background-color: var(--color-neutral-400);
+        display: inline-block;
+      }
+
+      .tab-status-dot.status-loading {
+        background-color: var(--code-orange, #d97706);
+        animation: pulse-dot 1.5s ease-in-out infinite;
+      }
+
+      .tab-status-dot.status-ready {
+        background-color: var(--color-green-500, #22c55e);
+      }
+
+      .tab-status-dot.status-busy {
+        background-color: var(--color-primary-500, #eb544f);
+        animation: pulse-dot 1s ease-in-out infinite;
+      }
+
+      .tab-status-dot.status-error {
+        background-color: var(--code-red, #dc2626);
+      }
+
       .main-workspace {
         flex: 1;
+        min-height: 0;
         display: flex;
         overflow: hidden;
         position: relative;
@@ -394,7 +550,7 @@
       /* Split Layout */
       .editor-pane {
         width: 45%;
-        min-width: 340px;
+        min-width: 280px;
         background-color: var(--color-background-secondary);
         border-right: 1px solid var(--color-border-default);
         display: flex;
@@ -402,8 +558,44 @@
         height: 100%;
       }
 
+      .workspace-splitter {
+        width: 6px;
+        cursor: col-resize;
+        background-color: transparent;
+        flex-shrink: 0;
+        position: relative;
+        z-index: 15;
+        transition: background-color var(--transition-fast);
+      }
+
+      .workspace-splitter::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 2px;
+        transform: translateY(-50%);
+        width: 2px;
+        height: 36px;
+        border-radius: 2px;
+        background-color: var(--color-border-emphasis);
+        opacity: 0.5;
+        transition: opacity var(--transition-fast), background-color var(--transition-fast);
+      }
+
+      .workspace-splitter:hover,
+      .workspace-splitter.dragging {
+        background-color: var(--color-accent-subtle);
+      }
+
+      .workspace-splitter:hover::after,
+      .workspace-splitter.dragging::after {
+        opacity: 1;
+        background-color: var(--color-accent-primary);
+      }
+
       .preview-pane {
         flex: 1;
+        min-width: 0;
         background-color: var(--color-background-primary);
         position: relative;
         display: flex;
@@ -414,7 +606,9 @@
       .pane-header {
         background-color: var(--color-background-secondary);
         border-bottom: 1px solid var(--color-border-default);
-        padding: 10px 16px;
+        min-height: 44px;
+        padding: 6px 14px;
+        box-sizing: border-box;
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -426,14 +620,179 @@
       }
 
       .pane-badge {
+        display: inline-flex;
+        align-items: center;
+        height: 24px;
+        padding: 0 7px;
+        font-family: var(--font-family-mono);
         font-size: 0.7rem;
+        line-height: 1;
         font-weight: 500;
         text-transform: none;
-        padding: 2px 7px;
         border-radius: var(--radius-sm);
-        background: var(--color-background-tertiary);
+        box-sizing: border-box;
+        background: transparent;
         color: var(--color-text-tertiary);
         border: 1px solid var(--color-border-subtle);
+      }
+
+      .pane-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        text-transform: none;
+      }
+
+      .pane-action-btn {
+        background-color: var(--color-background-primary);
+        color: var(--color-text-primary);
+        border: 1px solid var(--color-border-default);
+        border-radius: var(--radius-md);
+        height: 28px;
+        padding: 0 10px;
+        font-size: 0.775rem;
+        line-height: 1;
+        font-weight: 500;
+        font-family: inherit;
+        box-sizing: border-box;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        transition: all var(--transition-fast);
+        white-space: nowrap;
+      }
+
+      .pane-action-btn:hover:not(:disabled) {
+        color: var(--color-accent-primary);
+        border-color: var(--color-accent-primary);
+        background-color: var(--color-background-secondary);
+      }
+
+      .pane-action-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      [data-theme="dark"] .pane-action-btn {
+        background-color: var(--color-background-secondary);
+      }
+
+      [data-theme="dark"] .pane-action-btn:hover:not(:disabled) {
+        background-color: var(--color-background-tertiary);
+      }
+
+      .uploaded-file-bar {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 14px;
+        background-color: var(--color-accent-subtle);
+        border-bottom: 1px solid var(--color-border-default);
+        font-size: 0.775rem;
+        color: var(--color-text-primary);
+        flex-wrap: wrap;
+      }
+
+      .uploaded-file-bar.visible {
+        display: flex;
+      }
+
+      .uploaded-file-info {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 600;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .uploaded-file-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .btn-xs {
+        background-color: var(--color-background-primary);
+        color: var(--color-text-primary);
+        border: 1px solid var(--color-border-default);
+        border-radius: var(--radius-md);
+        height: 26px;
+        padding: 0 8px;
+        font-size: 0.725rem;
+        line-height: 1;
+        font-weight: 500;
+        font-family: inherit;
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all var(--transition-fast);
+      }
+
+      .btn-xs:hover {
+        border-color: var(--color-accent-primary);
+        color: var(--color-accent-primary);
+        background-color: var(--color-background-secondary);
+      }
+
+      [data-theme="dark"] .btn-xs {
+        background-color: var(--color-background-secondary);
+      }
+
+      [data-theme="dark"] .btn-xs:hover {
+        background-color: var(--color-background-tertiary);
+      }
+
+      .editor-pane {
+        position: relative;
+      }
+
+      .drop-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 50;
+        background-color: rgba(230, 41, 35, 0.08);
+        border: 2px dashed var(--color-accent-primary);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+      }
+
+      .drop-overlay.active {
+        display: flex;
+      }
+
+      .drop-overlay-box {
+        background-color: var(--color-background-primary);
+        border: 1px solid var(--color-accent-primary);
+        border-radius: var(--radius-lg);
+        padding: 16px 24px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--color-text-primary);
+        box-shadow: var(--shadow-lg);
+      }
+
+      .monaco-error-line {
+        background-color: rgba(220, 38, 38, 0.14);
+      }
+
+      .monaco-error-glyph {
+        background-color: var(--code-red);
+        border-radius: 50%;
+        width: 8px !important;
+        height: 8px !important;
+        margin-left: 5px;
+        margin-top: 6px;
       }
 
       /* Live status indicator with status dot */
@@ -549,21 +908,37 @@
         border-bottom: 1px solid var(--color-border-subtle);
       }
 
+      .console-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
       .console-clear-btn {
         background: transparent;
         border: none;
         color: var(--color-text-tertiary);
+        height: 24px;
+        padding: 0 8px;
         font-size: 0.725rem;
+        font-weight: 500;
+        line-height: 1;
         font-family: inherit;
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
         cursor: pointer;
-        padding: 2px 6px;
-        border-radius: var(--radius-sm);
-        transition: color var(--transition-fast), background var(--transition-fast);
+        border-radius: var(--radius-md);
+        transition: color var(--transition-fast), background-color var(--transition-fast);
       }
 
       .console-clear-btn:hover {
         color: var(--color-text-primary);
         background: var(--color-background-tertiary);
+      }
+
+      .console-pane.collapsed .console-log {
+        display: none;
       }
 
       .console-log {
@@ -578,15 +953,281 @@
         white-space: pre-wrap;
       }
 
-      /* Preview Canvas */
-      .canvas-container {
+      .console-line-error {
+        color: var(--code-red);
+        font-weight: 600;
+      }
+
+      /* Preview Canvas & Sub-tabs */
+      .preview-subtabs {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 2px;
+        background-color: var(--color-background-tertiary);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-md);
+        text-transform: none;
+      }
+
+      .preview-subtab-btn {
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: calc(var(--radius-md) - 2px);
+        color: var(--color-text-secondary);
+        font-family: inherit;
+        height: 26px;
+        padding: 0 10px;
+        font-size: 0.775rem;
+        line-height: 1;
+        font-weight: 500;
+        box-sizing: border-box;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: all var(--transition-fast);
+      }
+
+      .preview-subtab-btn:hover {
+        color: var(--color-text-primary);
+      }
+
+      .preview-subtab-btn.active {
+        color: var(--color-text-primary);
+        font-weight: 600;
+        background-color: var(--color-background-primary);
+        border-color: var(--color-border-default);
+        box-shadow: var(--shadow-sm);
+      }
+
+      [data-theme="dark"] .preview-subtab-btn.active {
+        background-color: var(--color-background-secondary);
+      }
+
+      .xml-count-badge {
+        font-size: 0.675rem;
+        padding: 1px 5px;
+        border-radius: 9999px;
+        background-color: var(--color-background-tertiary);
+        color: var(--color-text-secondary);
+      }
+
+      .preview-body {
         flex: 1;
+        min-height: 0;
         position: relative;
+        overflow: hidden;
+        background-color: var(--color-background-primary);
+      }
+
+      .canvas-container {
+        position: absolute;
+        inset: 0;
         display: flex;
         justify-content: center;
         align-items: center;
         overflow: hidden;
         background-color: var(--color-background-primary);
+        z-index: 2;
+        visibility: visible;
+        pointer-events: auto;
+      }
+
+      .preview-pane[data-subtab="xml"] .canvas-container {
+        z-index: 1;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .xml-inspector-container {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        overflow: hidden;
+        background-color: var(--color-background-primary);
+        z-index: 1;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .preview-pane[data-subtab="xml"] .xml-inspector-container {
+        z-index: 2;
+        visibility: visible;
+        pointer-events: auto;
+      }
+
+      .xml-sidebar {
+        width: 240px;
+        min-width: 180px;
+        border-right: 1px solid var(--color-border-default);
+        background-color: var(--color-background-secondary);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .xml-sidebar-header {
+        padding: 8px 12px;
+        font-size: 0.725rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--color-text-secondary);
+        border-bottom: 1px solid var(--color-border-subtle);
+      }
+
+      .xml-file-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .xml-file-item {
+        text-align: left;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: var(--radius-sm);
+        padding: 6px 8px;
+        font-family: var(--font-family-mono);
+        font-size: 0.75rem;
+        color: var(--color-text-primary);
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+      }
+
+      .xml-file-item:hover {
+        background-color: var(--color-background-tertiary);
+      }
+
+      .xml-file-item.active {
+        background-color: var(--color-accent-subtle);
+        border-color: var(--color-accent-primary);
+        color: var(--color-accent-primary);
+        font-weight: 600;
+      }
+
+      .xml-file-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .xml-file-size {
+        font-size: 0.675rem;
+        color: var(--color-text-tertiary);
+        flex-shrink: 0;
+      }
+
+      .xml-viewer-pane {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .xml-viewer-header {
+        padding: 6px 14px;
+        background-color: var(--color-background-secondary);
+        border-bottom: 1px solid var(--color-border-subtle);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 0.775rem;
+      }
+
+      .xml-entry-title {
+        font-family: var(--font-family-mono);
+        font-weight: 600;
+        color: var(--color-text-primary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .xml-viewer-body {
+        flex: 1;
+        overflow: auto;
+        padding: 12px 16px;
+        background-color: var(--color-code-bg);
+      }
+
+      .xml-pre {
+        margin: 0;
+        font-family: var(--font-family-mono);
+        font-size: 0.775rem;
+        line-height: 1.55;
+        color: var(--color-text-primary);
+        white-space: pre;
+      }
+
+      .xml-tag { color: var(--code-blue); }
+      .xml-attr-name { color: var(--code-orange); }
+      .xml-attr-val { color: var(--code-green); }
+      .xml-comment { color: var(--code-gray); font-style: italic; }
+      .xml-decl { color: var(--code-purple); }
+
+      .xml-media-preview {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: 24px;
+      }
+
+      .xml-media-preview img {
+        max-width: 100%;
+        max-height: 360px;
+        background: #ffffff;
+        padding: 8px;
+        border: 1px solid var(--color-border-default);
+        border-radius: var(--radius-md);
+      }
+
+      .progress-bar-wrap {
+        width: min(320px, 80vw);
+        margin-top: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        align-items: center;
+      }
+
+      .progress-bar-track {
+        width: 100%;
+        height: 8px;
+        background-color: var(--color-background-tertiary);
+        border: 1px solid var(--color-border-default);
+        border-radius: 9999px;
+        overflow: hidden;
+      }
+
+      .progress-bar-fill {
+        width: 0%;
+        height: 100%;
+        background: var(--color-accent-primary);
+        transition: width 150ms ease;
+      }
+
+      .progress-meta {
+        font-size: 0.75rem;
+        color: var(--color-text-secondary);
+        font-family: var(--font-family-mono);
+      }
+
+      .overlay-actions {
+        margin-top: 14px;
+        display: flex;
+        gap: 8px;
       }
 
       #qtcanvas {
@@ -652,17 +1293,39 @@
       }
 
       /* Drawer / iframe Integration Styles */
-      body.iframe-mode header.top-navbar {
+      body.iframe-mode header.top-navbar,
+      body.iframe-mode .playground-toolbar {
+        display: none !important;
+      }
+      body.iframe-mode .workspace-tabs,
+      body.iframe-mode .workspace-splitter,
+      body.iframe-mode .preview-subtabs,
+      body.iframe-mode .uploaded-file-bar,
+      body.iframe-mode .overlay-actions {
+        display: none !important;
+      }
+      body.iframe-mode .preview-pane .canvas-container {
+        z-index: 2 !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+      }
+      body.iframe-mode .preview-pane .xml-inspector-container {
         display: none !important;
       }
       body.iframe-mode .editor-pane {
         display: none !important;
       }
       body.iframe-mode .preview-pane {
+        position: static !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+        z-index: 2 !important;
         width: 100% !important;
+        height: 100% !important;
         flex: 1 !important;
       }
       body.iframe-mode .main-workspace {
+        display: flex !important;
         height: 100vh !important;
         border: none !important;
       }
@@ -691,22 +1354,69 @@
       }
 
       /* Responsive Layout */
+      @media (max-width: 1220px) {
+        .navbar-title,
+        .navbar-separator {
+          display: none;
+        }
+        .navbar-nav {
+          gap: 4px;
+          margin-left: 8px;
+        }
+        .nav-link {
+          padding: 6px 8px;
+        }
+      }
+
       @media (max-width: 900px) {
         .navbar-nav {
           display: none;
         }
+        .nav-link-mobile-gallery {
+          display: inline-flex;
+          align-items: center;
+        }
+        .workspace-tabs {
+          display: flex;
+        }
+        .workspace-splitter {
+          display: none;
+        }
         .main-workspace {
-          flex-direction: column;
+          display: block;
+          position: relative;
+          flex: 1;
+          min-height: 0;
+          overflow: hidden;
+        }
+        .editor-pane,
+        .preview-pane {
+          position: absolute;
+          inset: 0;
+          width: 100% !important;
+          min-width: 0 !important;
+          height: 100% !important;
+          border-right: none;
         }
         .editor-pane {
-          width: 100%;
-          height: 48%;
-          border-right: none;
-          border-bottom: 1px solid var(--color-border-default);
+          z-index: 2;
+          visibility: visible;
+          pointer-events: auto;
         }
         .preview-pane {
-          width: 100%;
-          height: 52%;
+          z-index: 1;
+          visibility: hidden;
+          pointer-events: none;
+        }
+        .main-workspace[data-active-tab="preview"] .editor-pane {
+          z-index: 1;
+          visibility: hidden;
+          pointer-events: none;
+        }
+        .main-workspace[data-active-tab="preview"] .preview-pane {
+          z-index: 2;
+          visibility: visible;
+          pointer-events: auto;
         }
       }
 
@@ -715,16 +1425,32 @@
           padding: 0 12px;
           gap: 8px;
         }
-        .navbar-title,
-        .navbar-separator,
-        .badge {
-          display: none;
+        .playground-toolbar {
+          padding: 7px 12px;
+          gap: 8px;
+        }
+        .playground-toolbar-left {
+          flex: 1 1 140px;
         }
         .select-label {
           display: none;
         }
         .example-select {
-          max-width: 160px;
+          flex: 1 1 140px;
+          width: auto;
+          min-width: 0;
+        }
+        .btn-label-optional {
+          display: none;
+        }
+        .xml-inspector-container {
+          flex-direction: column;
+        }
+        .xml-sidebar {
+          width: 100%;
+          height: 150px;
+          border-right: none;
+          border-bottom: 1px solid var(--color-border-default);
         }
       }
     </style>
@@ -735,7 +1461,6 @@
         <a href="index.html" class="navbar-brand">xlsxrb</a>
         <span class="navbar-separator">/</span>
         <span class="navbar-title">Live Playground</span>
-        <span class="badge">Wasm &amp; LibreOffice</span>
         <nav class="navbar-nav">
           <a href="index.html" class="nav-link">Documentation</a>
           <a href="docs/visual/VisualGallery_md.html" class="nav-link">Visual Gallery</a>
@@ -744,80 +1469,176 @@
         </nav>
       </div>
 
-      <div class="header-controls">
-        <div class="control-group">
-          <label for="exampleSelector" class="select-label">Preset:</label>
-          <select id="exampleSelector" class="example-select" onchange="onPresetSelected(this.value)">
-            <option value="quick_start" selected>Quick Start (Dashboard with Chart &amp; Logo)</option>
-            <option value="sales_report">Sales Report (Advanced Layout)</option>
-            <option value="chart_bar">Bar Chart</option>
-            <option value="chart_line">Line Chart</option>
-            <option value="chart_pie">Pie Chart</option>
-            <option value="table_styles">Excel Table</option>
-            <option value="styles_borders">Styles &amp; Borders</option>
-            <option value="number_formats">Numbers, Dates &amp; Currencies</option>
-            <option value="conditional_formatting">Conditional Formatting</option>
-            <option value="hyperlinks">Hyperlinks</option>
-            <option value="japanese_text">Japanese Text</option>
-            <option value="sheet_properties">Sheet Views &amp; Properties</option>
-          </select>
-        </div>
-
-        <button class="btn-run" id="btnPreview" onclick="generateAndPreview()" disabled title="Run code and preview in LibreOffice (Ctrl+Enter)">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-            <polygon points="5 3 19 12 5 21 5 3"></polygon>
-          </svg>
-          <span>Run &amp; Preview</span>
-        </button>
-
+      <div class="navbar-right">
+        <a href="docs/visual/VisualGallery_md.html" class="nav-link-mobile-gallery">Gallery</a>
         <button id="theme-toggle" class="theme-toggle" aria-label="Switch to dark mode" type="button">
-          <span class="theme-toggle-icon" aria-hidden="true">🌙</span>
+          <svg class="theme-toggle-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
         </button>
       </div>
     </header>
 
-    <div class="main-workspace">
+    <div class="playground-toolbar" role="toolbar" aria-label="Playground controls">
+      <div class="playground-toolbar-left">
+        <label for="exampleSelector" class="select-label">Preset:</label>
+        <select id="exampleSelector" class="example-select" onchange="onPresetSelected(this.value)">
+          <option value="quick_start" selected>Quick Start (Dashboard with Chart &amp; Logo)</option>
+          <option value="sales_report">Sales Report (Advanced Layout)</option>
+          <option value="chart_bar">Bar Chart</option>
+          <option value="chart_line">Line Chart</option>
+          <option value="chart_pie">Pie Chart</option>
+          <option value="table_styles">Excel Table</option>
+          <option value="styles_borders">Styles &amp; Borders</option>
+          <option value="number_formats">Numbers, Dates &amp; Currencies</option>
+          <option value="conditional_formatting">Conditional Formatting</option>
+          <option value="hyperlinks">Hyperlinks</option>
+          <option value="japanese_text">Japanese Text</option>
+          <option value="sheet_properties">Sheet Views &amp; Properties</option>
+        </select>
+      </div>
+
+      <div class="playground-toolbar-right">
+        <button class="btn-run" id="btnPreview" onclick="generateAndPreview()" disabled title="Run code and preview in LibreOffice (Ctrl+Enter)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span id="btnPreviewLabel">Run (Ruby)</span>
+        </button>
+
+        <button class="btn-secondary" id="btnDownload" onclick="downloadLastXlsx()" disabled title="Download generated .xlsx file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span class="btn-label-optional">Download</span>
+        </button>
+
+        <button class="btn-secondary" id="btnShare" onclick="shareCurrentCode()" title="Copy shareable link with current code">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="18" cy="5" r="3"></circle>
+            <circle cx="6" cy="12" r="3"></circle>
+            <circle cx="18" cy="19" r="3"></circle>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+          </svg>
+          <span class="btn-label-optional" id="btnShareLabel">Share</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="workspace-tabs" id="workspaceTabs" role="tablist">
+      <button type="button" class="workspace-tab-btn active" id="tabCode" data-tab="code" role="tab" aria-selected="true" onclick="setActiveWorkspaceTab('code')">
+        Code
+      </button>
+      <button type="button" class="workspace-tab-btn" id="tabPreview" data-tab="preview" role="tab" aria-selected="false" onclick="setActiveWorkspaceTab('preview')">
+        Preview
+        <span class="tab-status-dot status-loading" id="tabStatusDot" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <div class="main-workspace" id="mainWorkspace" data-active-tab="code">
       <!-- Left: Editor & Console -->
-      <div class="editor-pane">
+      <div class="editor-pane" id="editorPane">
+        <div class="drop-overlay" id="editorDropOverlay">
+          <div class="drop-overlay-box">Drop .xlsx file to load into Ruby VFS as uploaded.xlsx</div>
+        </div>
         <div class="pane-header">
           <span>Ruby Code Editor</span>
-          <span class="pane-badge">Ctrl+Enter to Run</span>
+          <div class="pane-header-actions">
+            <input type="file" id="xlsxFileInput" accept=".xlsx" style="display: none;">
+            <button type="button" class="pane-action-btn" id="btnUpload" onclick="triggerXlsxUpload()" title="Upload a local .xlsx file for Xlsxrb.read / Xlsxrb.load / XML inspection">Upload .xlsx</button>
+            <button type="button" class="pane-action-btn" id="btnCopyCode" onclick="copyEditorCode()" title="Copy Ruby code">Copy</button>
+            <button type="button" class="pane-action-btn" id="btnResetCode" onclick="resetEditorCode()" title="Reset code to preset default">Reset</button>
+            <span class="pane-badge">Ctrl+Enter</span>
+          </div>
+        </div>
+        <div class="uploaded-file-bar" id="uploadedFileBar">
+          <span class="uploaded-file-info" id="uploadedFileInfo">uploaded.xlsx ready</span>
+          <div class="uploaded-file-actions">
+            <button type="button" class="btn-xs" onclick="selectPresetAndRun('load_inspect')">Load</button>
+            <button type="button" class="btn-xs" onclick="selectPresetAndRun('read_streaming')">Read</button>
+            <button type="button" class="btn-xs" onclick="inspectUploadedInXml()">Inspect XML</button>
+            <button type="button" class="btn-xs" onclick="clearUploadedFile()" title="Remove uploaded file">&times;</button>
+          </div>
         </div>
         <div class="editor-container">
           <div class="code-editor" id="monacoEditor"></div>
         </div>
-        <div class="console-pane">
+        <div class="console-pane" id="consolePane">
           <div class="console-header">
             <span>Console Output</span>
-            <button type="button" class="console-clear-btn" onclick="clearConsole()">Clear</button>
+            <div class="console-header-actions">
+              <button type="button" class="console-clear-btn" id="consoleToggleBtn" onclick="toggleConsole()" aria-expanded="true">Collapse</button>
+              <button type="button" class="console-clear-btn" onclick="clearConsole()">Clear</button>
+            </div>
           </div>
           <div class="console-log" id="consoleLog">Console ready. Loading engines...</div>
         </div>
       </div>
 
-      <!-- Right: LibreOffice Canvas -->
-      <div class="preview-pane">
+      <div class="workspace-splitter" id="workspaceSplitter" role="separator" aria-orientation="vertical" aria-label="Resize editor and preview panes"></div>
+
+      <!-- Right: LibreOffice Canvas & XML Inspector -->
+      <div class="preview-pane" id="previewPane" data-subtab="libreoffice">
         <div class="pane-header">
-          <span>LibreOffice Spreadsheet Preview</span>
+          <div class="preview-subtabs" role="tablist">
+            <button type="button" class="preview-subtab-btn active" id="subtabLibreOffice" role="tab" aria-selected="true" onclick="setPreviewSubtab('libreoffice')">LibreOffice Preview</button>
+            <button type="button" class="preview-subtab-btn" id="subtabXml" role="tab" aria-selected="false" onclick="setPreviewSubtab('xml')">
+              XML Inspector
+              <span class="xml-count-badge" id="xmlEntryCount">0</span>
+            </button>
+          </div>
           <span class="status-indicator status-loading" id="previewStatus">
             <span class="status-dot"></span>
             <span class="status-text">Initializing...</span>
           </span>
         </div>
-        <div class="canvas-container" onselectstart="event.preventDefault()">
-          <!-- Loading Overlay -->
-          <div id="loadingOverlay" class="overlay">
-            <div class="spinner"></div>
-            <div class="overlay-text" id="loadingText">Initializing Engines...</div>
-            <div class="overlay-subtext" id="loadingSubtext">Downloading Ruby and LibreOffice Wasm binaries...</div>
+        <div class="preview-body">
+          <div class="canvas-container" onselectstart="event.preventDefault()">
+            <!-- Loading Overlay -->
+            <div id="loadingOverlay" class="overlay">
+              <div class="spinner"></div>
+              <div class="overlay-text" id="loadingText">Initializing Engines...</div>
+              <div class="overlay-subtext" id="loadingSubtext">Downloading Ruby and LibreOffice Wasm binaries...</div>
+              <div class="progress-bar-wrap" id="loadingProgressWrap" style="display: none;">
+                <div class="progress-bar-track">
+                  <div class="progress-bar-fill" id="loadingProgressFill"></div>
+                </div>
+                <div class="progress-meta" id="loadingProgressText">0%</div>
+              </div>
+              <div class="overlay-actions" id="loadingOverlayActions" style="display: none;">
+                <button type="button" class="btn-secondary" onclick="setPreviewSubtab('xml')">Open XML Inspector</button>
+              </div>
+            </div>
+
+            <canvas
+              id="qtcanvas" contenteditable="true"
+              oncontextmenu="event.preventDefault()" onkeydown="event.preventDefault()"
+              style="width: 100%; height: 100%; visibility: hidden;">
+              <!-- Canvas target for LibreOffice rendering -->
+            </canvas>
           </div>
 
-          <canvas
-            id="qtcanvas" contenteditable="true"
-            oncontextmenu="event.preventDefault()" onkeydown="event.preventDefault()"
-            style="width: 100%; height: 100%; visibility: hidden;">
-            <!-- Canvas target for LibreOffice rendering -->
-          </canvas>
+          <div class="xml-inspector-container" id="xmlInspectorContainer">
+            <div class="xml-sidebar">
+              <div class="xml-sidebar-header" id="xmlSidebarTitle">OOXML Entries</div>
+              <div class="xml-file-list" id="xmlFileList">
+                <div style="padding: 12px; font-size: 0.775rem; color: var(--color-text-tertiary);">Run a script or upload an .xlsx file to inspect its internal OOXML parts.</div>
+              </div>
+            </div>
+            <div class="xml-viewer-pane">
+              <div class="xml-viewer-header">
+                <span class="xml-entry-title" id="xmlEntryName">No file selected</span>
+                <div class="pane-header-actions">
+                  <span class="pane-badge" id="xmlEntrySize">0 B</span>
+                  <button type="button" class="pane-action-btn" id="btnCopyXml" onclick="copySelectedXml()" disabled>Copy XML</button>
+                </div>
+              </div>
+              <div class="xml-viewer-body" id="xmlViewerBody">
+                <pre class="xml-pre" id="xmlCodeViewer">Select an entry from the left panel to inspect XML.</pre>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1262,10 +2083,42 @@ puts "Sheet properties workbook generated!"`
       const loadingOverlay = document.getElementById('loadingOverlay');
       const loadingText = document.getElementById('loadingText');
       const loadingSubtext = document.getElementById('loadingSubtext');
+      const loadingProgressWrap = document.getElementById('loadingProgressWrap');
+      const loadingProgressFill = document.getElementById('loadingProgressFill');
+      const loadingProgressText = document.getElementById('loadingProgressText');
+      const loadingOverlayActions = document.getElementById('loadingOverlayActions');
       const btnPreview = document.getElementById('btnPreview');
+      const btnPreviewLabel = document.getElementById('btnPreviewLabel');
+      const btnDownload = document.getElementById('btnDownload');
+      const btnShare = document.getElementById('btnShare');
+      const btnShareLabel = document.getElementById('btnShareLabel');
+      const btnCopyCode = document.getElementById('btnCopyCode');
+      const xlsxFileInput = document.getElementById('xlsxFileInput');
+      const uploadedFileBar = document.getElementById('uploadedFileBar');
+      const uploadedFileInfoEl = document.getElementById('uploadedFileInfo');
+      const editorDropOverlay = document.getElementById('editorDropOverlay');
       const consoleLog = document.getElementById('consoleLog');
+      const consolePane = document.getElementById('consolePane');
+      const consoleToggleBtn = document.getElementById('consoleToggleBtn');
       const exampleSelector = document.getElementById('exampleSelector');
       const previewStatus = document.getElementById('previewStatus');
+      const tabStatusDot = document.getElementById('tabStatusDot');
+      const mainWorkspace = document.getElementById('mainWorkspace');
+      const editorPane = document.getElementById('editorPane');
+      const previewPane = document.getElementById('previewPane');
+      const workspaceSplitter = document.getElementById('workspaceSplitter');
+      const tabCode = document.getElementById('tabCode');
+      const tabPreview = document.getElementById('tabPreview');
+      const subtabLibreOffice = document.getElementById('subtabLibreOffice');
+      const subtabXml = document.getElementById('subtabXml');
+      const xmlEntryCount = document.getElementById('xmlEntryCount');
+      const xmlSidebarTitle = document.getElementById('xmlSidebarTitle');
+      const xmlFileList = document.getElementById('xmlFileList');
+      const xmlEntryName = document.getElementById('xmlEntryName');
+      const xmlEntrySize = document.getElementById('xmlEntrySize');
+      const xmlViewerBody = document.getElementById('xmlViewerBody');
+      const xmlCodeViewer = document.getElementById('xmlCodeViewer');
+      const btnCopyXml = document.getElementById('btnCopyXml');
 
       function clearConsole() {
         if (consoleLog) {
@@ -1273,26 +2126,646 @@ puts "Sheet properties workbook generated!"`
         }
       }
 
-      function setPreviewStatus(state, label) {
-        if (!previewStatus) return;
-        previewStatus.className = `status-indicator status-${state}`;
-        const textEl = previewStatus.querySelector('.status-text');
-        if (textEl) {
-          textEl.textContent = label;
-        } else {
-          previewStatus.textContent = label;
+      function toggleConsole(forceExpand) {
+        if (!consolePane) return;
+        const shouldCollapse = (typeof forceExpand === 'boolean') ? !forceExpand : !consolePane.classList.contains('collapsed');
+        consolePane.classList.toggle('collapsed', shouldCollapse);
+        if (consoleToggleBtn) {
+          consoleToggleBtn.textContent = shouldCollapse ? 'Expand' : 'Collapse';
+          consoleToggleBtn.setAttribute('aria-expanded', shouldCollapse ? 'false' : 'true');
         }
+        if (editor && isMonacoReady) {
+          requestAnimationFrame(() => editor.layout());
+        }
+      }
+
+      function setPreviewStatus(state, label) {
+        if (previewStatus) {
+          previewStatus.className = `status-indicator status-${state}`;
+          const textEl = previewStatus.querySelector('.status-text');
+          if (textEl) {
+            textEl.textContent = label;
+          } else {
+            previewStatus.textContent = label;
+          }
+        }
+        if (tabStatusDot) {
+          tabStatusDot.className = `tab-status-dot status-${state}`;
+        }
+      }
+
+      function setActiveWorkspaceTab(tab) {
+        if (!mainWorkspace) return;
+        const nextTab = (tab === 'preview') ? 'preview' : 'code';
+        mainWorkspace.dataset.activeTab = nextTab;
+        if (tabCode) {
+          const isCode = nextTab === 'code';
+          tabCode.classList.toggle('active', isCode);
+          tabCode.setAttribute('aria-selected', isCode ? 'true' : 'false');
+        }
+        if (tabPreview) {
+          const isPreview = nextTab === 'preview';
+          tabPreview.classList.toggle('active', isPreview);
+          tabPreview.setAttribute('aria-selected', isPreview ? 'true' : 'false');
+        }
+        if (nextTab === 'code' && editor && isMonacoReady) {
+          requestAnimationFrame(() => editor.layout());
+        } else if (nextTab === 'preview' && isZetaLoaded) {
+          requestAnimationFrame(() => {
+            const syntheticEvent = new Event('resize');
+            syntheticEvent.isSynthetic = true;
+            window.dispatchEvent(syntheticEvent);
+          });
+        }
+      }
+
+      function initWorkspaceSplitter() {
+        if (!workspaceSplitter || !mainWorkspace || !editorPane) return;
+        let isDragging = false;
+
+        workspaceSplitter.addEventListener('pointerdown', (event) => {
+          if (window.innerWidth <= 900 || document.body.classList.contains('iframe-mode')) return;
+          isDragging = true;
+          workspaceSplitter.classList.add('dragging');
+          if (canvas) canvas.style.pointerEvents = 'none';
+          workspaceSplitter.setPointerCapture(event.pointerId);
+          event.preventDefault();
+        });
+
+        workspaceSplitter.addEventListener('pointermove', (event) => {
+          if (!isDragging) return;
+          const rect = mainWorkspace.getBoundingClientRect();
+          if (rect.width <= 0) return;
+          const pct = ((event.clientX - rect.left) / rect.width) * 100;
+          const clampedPct = Math.min(75, Math.max(25, pct));
+          editorPane.style.width = `${clampedPct}%`;
+          if (editor && isMonacoReady) {
+            editor.layout();
+          }
+        });
+
+        function stopDragging(event) {
+          if (!isDragging) return;
+          isDragging = false;
+          workspaceSplitter.classList.remove('dragging');
+          if (canvas) canvas.style.pointerEvents = '';
+          if (event && workspaceSplitter.hasPointerCapture(event.pointerId)) {
+            workspaceSplitter.releasePointerCapture(event.pointerId);
+          }
+          if (editor && isMonacoReady) {
+            editor.layout();
+          }
+          if (isZetaLoaded) {
+            const syntheticEvent = new Event('resize');
+            syntheticEvent.isSynthetic = true;
+            window.dispatchEvent(syntheticEvent);
+          }
+        }
+
+        workspaceSplitter.addEventListener('pointerup', stopDragging);
+        workspaceSplitter.addEventListener('pointercancel', stopDragging);
       }
 
       let rubyVM = null;
       let zetaPort = null;
       let isZetaLoaded = false;
       let isRubyLoaded = false;
+      let isZetaFailed = false;
       let pendingCodeRun = null;
+      let hasRunInitial = false;
+      let catalogPromise = null;
 
       let editor = null;
       let currentCode = PRESET_EXAMPLES.quick_start;
+      let currentPresetId = 'quick_start';
+      let currentPresetCode = PRESET_EXAMPLES.quick_start;
       let isMonacoReady = false;
+      let errorDecorations = [];
+
+      let lastGeneratedBytes = null;
+      let lastGeneratedFilename = 'output.xlsx';
+      let uploadedFileInfo = null;
+      let pendingUploadedFile = null;
+      let xmlEntries = [];
+      let selectedXmlEntry = null;
+
+      const CATALOG_BY_ID = Object.create(null);
+      const CATALOG_ALIASES = {
+        styles_borders: 'styles_fonts_fills',
+        number_formats: 'cell_numbers'
+      };
+      Object.keys(PRESET_EXAMPLES).forEach((key) => {
+        CATALOG_BY_ID[key] = { id: key, title: key, mode: 'write', code: PRESET_EXAMPLES[key] };
+      });
+
+      const zetaProgress = {
+        wasmReady: false,
+        dataLoaded: 0,
+        dataTotal: 99500000
+      };
+
+      function formatBytes(bytes) {
+        if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      function updateZetaProgress() {
+        if (isZetaLoaded || isZetaFailed) return;
+        const dataRatio = Math.min(1, zetaProgress.dataLoaded / Math.max(1, zetaProgress.dataTotal));
+        const pct = zetaProgress.wasmReady
+          ? Math.min(99, 50 + Math.round(dataRatio * 49))
+          : Math.max(5, Math.round(dataRatio * 50));
+        if (loadingProgressWrap) loadingProgressWrap.style.display = 'flex';
+        if (loadingProgressFill) loadingProgressFill.style.width = `${pct}%`;
+        if (loadingProgressText) {
+          if (zetaProgress.wasmReady && dataRatio >= 1) {
+            loadingProgressText.textContent = `${pct}% · Initializing LibreOffice...`;
+          } else if (zetaProgress.dataLoaded > 0) {
+            loadingProgressText.textContent = `${pct}% · Assets ${formatBytes(zetaProgress.dataLoaded)} / ${formatBytes(zetaProgress.dataTotal)}`;
+          } else {
+            loadingProgressText.textContent = 'Streaming LibreOffice Wasm (~155 MB)...';
+          }
+        }
+      }
+
+      function setPreviewSubtab(subtab) {
+        if (!previewPane) return;
+        const next = (subtab === 'xml') ? 'xml' : 'libreoffice';
+        previewPane.dataset.subtab = next;
+        if (subtabLibreOffice) {
+          const isLo = next === 'libreoffice';
+          subtabLibreOffice.classList.toggle('active', isLo);
+          subtabLibreOffice.setAttribute('aria-selected', isLo ? 'true' : 'false');
+        }
+        if (subtabXml) {
+          const isXml = next === 'xml';
+          subtabXml.classList.toggle('active', isXml);
+          subtabXml.setAttribute('aria-selected', isXml ? 'true' : 'false');
+        }
+        if (next === 'libreoffice' && isZetaLoaded) {
+          requestAnimationFrame(() => {
+            const syntheticEvent = new Event('resize');
+            syntheticEvent.isSynthetic = true;
+            window.dispatchEvent(syntheticEvent);
+          });
+        }
+      }
+
+      function bytesToBase64(bytes) {
+        let binary = '';
+        const chunkSize = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+        }
+        return btoa(binary);
+      }
+
+      function base64ToBytes(b64) {
+        const binary = atob(b64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return bytes;
+      }
+
+      function toBase64Url(bytes) {
+        return bytesToBase64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function fromBase64Url(str) {
+        let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        return base64ToBytes(b64);
+      }
+
+      async function encodeSharedCode(code) {
+        const rawBytes = new TextEncoder().encode(code);
+        if (typeof CompressionStream === 'function') {
+          try {
+            const cs = new CompressionStream('deflate-raw');
+            const writer = cs.writable.getWriter();
+            writer.write(rawBytes);
+            writer.close();
+            const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+            return 'z:' + toBase64Url(compressed);
+          } catch (_) {}
+        }
+        return 'b:' + toBase64Url(rawBytes);
+      }
+
+      async function decodeSharedCode(payload) {
+        if (!payload) return null;
+        try {
+          if (payload.startsWith('z:') && typeof DecompressionStream === 'function') {
+            const compressed = fromBase64Url(payload.slice(2));
+            const ds = new DecompressionStream('deflate-raw');
+            const writer = ds.writable.getWriter();
+            writer.write(compressed);
+            writer.close();
+            const decompressed = new Uint8Array(await new Response(ds.readable).arrayBuffer());
+            return new TextDecoder().decode(decompressed);
+          }
+          if (payload.startsWith('b:')) {
+            return new TextDecoder().decode(fromBase64Url(payload.slice(2)));
+          }
+          return new TextDecoder().decode(fromBase64Url(payload));
+        } catch (err) {
+          console.warn('Failed to decode shared code from URL hash:', err);
+          return null;
+        }
+      }
+
+      async function shareCurrentCode() {
+        const encoded = await encodeSharedCode(getEditorCode());
+        const base = window.location.href.split('#')[0];
+        const shareUrl = `${base}#code=${encoded}`;
+        try {
+          window.history.replaceState(null, '', shareUrl);
+        } catch (_) {}
+
+        let copied = false;
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try {
+            await navigator.clipboard.writeText(shareUrl);
+            copied = true;
+          } catch (_) {}
+        }
+        if (btnShareLabel) {
+          btnShareLabel.textContent = copied ? 'Copied!' : 'URL Updated';
+          setTimeout(() => { btnShareLabel.textContent = 'Share'; }, 1800);
+        }
+        logToConsole(copied ? 'Shareable playground link copied to clipboard.' : 'Shareable link written to address bar.');
+      }
+
+      async function copyEditorCode() {
+        const code = getEditorCode();
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try {
+            await navigator.clipboard.writeText(code);
+            if (btnCopyCode) {
+              btnCopyCode.textContent = 'Copied!';
+              setTimeout(() => { btnCopyCode.textContent = 'Copy'; }, 1500);
+            }
+          } catch (err) {
+            logToConsole(`Copy failed: ${err.message}`, 'error');
+          }
+        }
+      }
+
+      function resetEditorCode() {
+        setEditorCode(currentPresetCode || PRESET_EXAMPLES.quick_start);
+        clearEditorError();
+        if (window.location.hash && window.location.hash.startsWith('#code=')) {
+          try {
+            window.history.replaceState(null, '', window.location.href.split('#')[0]);
+          } catch (_) {}
+        }
+        if (isRubyLoaded && rubyVM) {
+          generateAndPreview();
+        }
+      }
+
+      function downloadLastXlsx() {
+        if (!lastGeneratedBytes) return;
+        const blob = new Blob([lastGeneratedBytes], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = lastGeneratedFilename || 'output.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      }
+
+      function clearEditorError() {
+        if (window.monaco && editor) {
+          const model = editor.getModel();
+          if (model) {
+            window.monaco.editor.setModelMarkers(model, 'xlsxrb-runtime', []);
+          }
+          errorDecorations = editor.deltaDecorations(errorDecorations, []);
+        }
+      }
+
+      function setEditorError(lineNumber, message) {
+        if (!window.monaco || !editor) return;
+        const model = editor.getModel();
+        if (!model) return;
+        const lineCount = model.getLineCount();
+        const line = Math.min(Math.max(1, lineNumber || 1), lineCount);
+        const maxCol = model.getLineMaxColumn(line);
+
+        window.monaco.editor.setModelMarkers(model, 'xlsxrb-runtime', [{
+          severity: window.monaco.MarkerSeverity.Error,
+          message: message,
+          startLineNumber: line,
+          startColumn: 1,
+          endLineNumber: line,
+          endColumn: maxCol
+        }]);
+
+        errorDecorations = editor.deltaDecorations(errorDecorations, [{
+          range: new window.monaco.Range(line, 1, line, 1),
+          options: {
+            isWholeLine: true,
+            className: 'monaco-error-line',
+            glyphMarginClassName: 'monaco-error-glyph'
+          }
+        }]);
+
+        editor.revealLineInCenter(line);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatXml(xml) {
+        const normalized = xml.replace(/>\s+</g, '><').trim();
+        const tokens = normalized.replace(/(>)(<)(\/*)/g, '$1\n$2$3').split('\n');
+        let indent = 0;
+        const lines = [];
+        for (let i = 0; i < tokens.length; i++) {
+          const line = tokens[i];
+          const isClosing = /^<\/[^>]+>$/.test(line);
+          const isSelfClosing = /\/>$/.test(line) || /^<\?/.test(line) || /^<!/.test(line);
+          const isOpeningAndClosing = /^<[^/?!][^>]*>[^<]*<\/[^>]+>$/.test(line);
+          if (isClosing && indent > 0) indent--;
+          lines.push('  '.repeat(indent) + line);
+          if (!isClosing && !isSelfClosing && !isOpeningAndClosing && /^<[^/?!]/.test(line)) {
+            indent++;
+          }
+        }
+        return lines.join('\n');
+      }
+
+      function highlightXml(prettyXml) {
+        const placeholders = [];
+        function addPlaceholder(htmlSnippet) {
+          const id = `\x00XMLHL${placeholders.length}\x00`;
+          placeholders.push({ id, htmlSnippet });
+          return id;
+        }
+
+        let html = escapeHtml(prettyXml);
+        html = html.replace(/(&lt;!--[\s\S]*?--&gt;)/g, (m) => addPlaceholder(`<span class="xml-comment">${m}</span>`));
+        html = html.replace(/(&lt;\?[\s\S]*?\?&gt;)/g, (m) => addPlaceholder(`<span class="xml-decl">${m}</span>`));
+        html = html.replace(/(&lt;\/?)([\w:.-]+)((?:(?!&gt;)[\s\S])*?)(\/?&gt;)/g, function (_m, open, name, attrs, close) {
+          const styledAttrs = attrs.replace(/([\w:.-]+)=(&quot;(?:(?!&quot;)[\s\S])*?&quot;)/g, '<span class="xml-attr-name">$1</span>=<span class="xml-attr-val">$2</span>');
+          return `<span class="xml-tag">${open}${name}</span>${styledAttrs}<span class="xml-tag">${close}</span>`;
+        });
+        for (let i = placeholders.length - 1; i >= 0; i--) {
+          html = html.replace(placeholders[i].id, placeholders[i].htmlSnippet);
+        }
+        return html;
+      }
+
+      const XML_PRIORITY_ORDER = [
+        '[Content_Types].xml',
+        '_rels/.rels',
+        'xl/workbook.xml',
+        'xl/_rels/workbook.xml.rels',
+        'xl/styles.xml',
+        'xl/sharedStrings.xml'
+      ];
+
+      function sortXmlEntryNames(entries) {
+        return entries.slice().sort((a, b) => {
+          const ia = XML_PRIORITY_ORDER.indexOf(a.name);
+          const ib = XML_PRIORITY_ORDER.indexOf(b.name);
+          if (ia !== -1 || ib !== -1) {
+            if (ia === -1) return 1;
+            if (ib === -1) return -1;
+            return ia - ib;
+          }
+          return a.name.localeCompare(b.name);
+        });
+      }
+
+      function renderXmlEntry(entry) {
+        selectedXmlEntry = entry;
+        if (xmlFileList) {
+          xmlFileList.querySelectorAll('.xml-file-item').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.entryName === entry.name);
+          });
+        }
+        if (xmlEntryName) xmlEntryName.textContent = entry.name;
+        if (xmlEntrySize) xmlEntrySize.textContent = formatBytes(entry.bytes.length);
+
+        const lower = entry.name.toLowerCase();
+        const isImage = /\.(png|jpe?g|gif|webp)$/.test(lower);
+        const isText = /\.(xml|rels|txt)$/.test(lower);
+
+        if (isImage && xmlViewerBody) {
+          const ext = lower.endsWith('.png') ? 'png' : (lower.endsWith('.gif') ? 'gif' : 'jpeg');
+          const b64 = bytesToBase64(entry.bytes);
+          xmlViewerBody.innerHTML = `<div class="xml-media-preview"><img src="data:image/${ext};base64,${b64}" alt="${escapeHtml(entry.name)}" /><div>${escapeHtml(entry.name)} (${formatBytes(entry.bytes.length)})</div></div>`;
+          if (btnCopyXml) btnCopyXml.disabled = true;
+          return;
+        }
+
+        if (xmlViewerBody) {
+          const pre = document.createElement('pre');
+          pre.className = 'xml-pre';
+          if (isText) {
+            const rawText = new TextDecoder('utf-8', { fatal: false }).decode(entry.bytes);
+            const formatted = formatXml(rawText);
+            entry.formattedText = formatted;
+            pre.innerHTML = highlightXml(formatted);
+            if (btnCopyXml) btnCopyXml.disabled = false;
+          } else {
+            entry.formattedText = null;
+            pre.textContent = `Binary entry (${formatBytes(entry.bytes.length)})`;
+            if (btnCopyXml) btnCopyXml.disabled = true;
+          }
+          xmlViewerBody.innerHTML = '';
+          xmlViewerBody.appendChild(pre);
+        }
+      }
+
+      function inspectXlsxBytes(bytes, label) {
+        if (!rubyVM || !bytes || !bytes.length) return;
+        try {
+          const b64 = bytesToBase64(bytes);
+          const escapedB64 = b64.replace(/[^A-Za-z0-9+/=]/g, '');
+          const dump = rubyVM.eval(`
+            require "stringio"
+            raw = "${escapedB64}".unpack1("m0")
+            out = []
+            Xlsxrb::Ooxml::ZipReader.open(StringIO.new(raw)) do |zr|
+              zr.read_all.each do |name, data|
+                out << "#{name}\\t#{[data || ""].pack("m0")}"
+              end
+            end
+            out.join("\\n")
+          `).toString();
+
+          const parsed = [];
+          if (dump) {
+            dump.split('\n').forEach((line) => {
+              const tabIdx = line.indexOf('\t');
+              if (tabIdx === -1) return;
+              const name = line.slice(0, tabIdx);
+              const entryB64 = line.slice(tabIdx + 1);
+              parsed.push({ name: name, bytes: base64ToBytes(entryB64) });
+            });
+          }
+          xmlEntries = sortXmlEntryNames(parsed);
+          if (xmlEntryCount) xmlEntryCount.textContent = String(xmlEntries.length);
+          if (xmlSidebarTitle) xmlSidebarTitle.textContent = label ? `Parts · ${label}` : 'OOXML Entries';
+
+          if (xmlFileList) {
+            xmlFileList.innerHTML = '';
+            xmlEntries.forEach((entry) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'xml-file-item';
+              btn.dataset.entryName = entry.name;
+              btn.innerHTML = `<span class="xml-file-name">${escapeHtml(entry.name)}</span><span class="xml-file-size">${formatBytes(entry.bytes.length)}</span>`;
+              btn.addEventListener('click', () => renderXmlEntry(entry));
+              xmlFileList.appendChild(btn);
+            });
+          }
+
+          const preferred = xmlEntries.find((e) => e.name === 'xl/worksheets/sheet1.xml') || xmlEntries[0];
+          if (preferred) renderXmlEntry(preferred);
+        } catch (err) {
+          logToConsole(`XML Inspector error: ${err.message}`, 'error');
+        }
+      }
+
+      async function copySelectedXml() {
+        if (!selectedXmlEntry || !selectedXmlEntry.formattedText) return;
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try {
+            await navigator.clipboard.writeText(selectedXmlEntry.formattedText);
+            if (btnCopyXml) {
+              btnCopyXml.textContent = 'Copied!';
+              setTimeout(() => { btnCopyXml.textContent = 'Copy XML'; }, 1500);
+            }
+          } catch (_) {}
+        }
+      }
+
+      function writeUploadedXlsxToRubyVfs(bytes) {
+        if (!rubyVM || !bytes) return;
+        const b64 = bytesToBase64(bytes).replace(/[^A-Za-z0-9+/=]/g, '');
+        rubyVM.eval(`File.binwrite("uploaded.xlsx", "${b64}".unpack1("m0"))`);
+      }
+
+      async function handleXlsxFile(file) {
+        if (!file) return;
+        if (!file.name.toLowerCase().endsWith('.xlsx')) {
+          logToConsole(`Unsupported file "${file.name}". Please select a .xlsx file.`, 'error');
+          return;
+        }
+        try {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          uploadedFileInfo = { name: file.name, size: bytes.length, bytes: bytes };
+          if (uploadedFileInfoEl) {
+            uploadedFileInfoEl.textContent = `${file.name} (${formatBytes(bytes.length)}) → uploaded.xlsx`;
+          }
+          if (uploadedFileBar) uploadedFileBar.classList.add('visible');
+
+          if (isRubyLoaded && rubyVM) {
+            writeUploadedXlsxToRubyVfs(bytes);
+            inspectXlsxBytes(bytes, file.name);
+            logToConsole(`Loaded "${file.name}" into Ruby VFS as "uploaded.xlsx" (${formatBytes(bytes.length)}).`);
+          } else {
+            pendingUploadedFile = uploadedFileInfo;
+            logToConsole(`Queued "${file.name}" (${formatBytes(bytes.length)}) for Ruby VFS.`);
+          }
+        } catch (err) {
+          logToConsole(`Failed to read uploaded file: ${err.message}`, 'error');
+        }
+      }
+
+      function triggerXlsxUpload() {
+        if (xlsxFileInput) {
+          xlsxFileInput.value = '';
+          xlsxFileInput.click();
+        }
+      }
+
+      function clearUploadedFile() {
+        uploadedFileInfo = null;
+        pendingUploadedFile = null;
+        if (uploadedFileBar) uploadedFileBar.classList.remove('visible');
+        if (rubyVM) {
+          try { rubyVM.eval('File.delete("uploaded.xlsx") if File.exist?("uploaded.xlsx")'); } catch (_) {}
+        }
+        logToConsole('Removed uploaded.xlsx from Ruby VFS.');
+      }
+
+      function inspectUploadedInXml() {
+        if (!uploadedFileInfo) return;
+        inspectXlsxBytes(uploadedFileInfo.bytes, uploadedFileInfo.name);
+        setPreviewSubtab('xml');
+        if (window.innerWidth <= 900 && !document.body.classList.contains('iframe-mode')) {
+          setActiveWorkspaceTab('preview');
+        }
+      }
+
+      function selectPresetAndRun(id) {
+        const resolved = resolveCatalogEntry(id);
+        if (!resolved) return;
+        if (exampleSelector) exampleSelector.value = resolved.id;
+        currentPresetId = resolved.id;
+        currentPresetCode = resolved.code;
+        setEditorCode(resolved.code);
+        clearEditorError();
+        if (isRubyLoaded && rubyVM) {
+          generateAndPreview();
+        }
+      }
+
+      function initUploadHandlers() {
+        if (xlsxFileInput) {
+          xlsxFileInput.addEventListener('change', (event) => {
+            const file = event.target.files && event.target.files[0];
+            if (file) handleXlsxFile(file);
+          });
+        }
+        if (!editorPane) return;
+        let dragDepth = 0;
+        editorPane.addEventListener('dragenter', (event) => {
+          event.preventDefault();
+          dragDepth++;
+          if (editorDropOverlay) editorDropOverlay.classList.add('active');
+        });
+        editorPane.addEventListener('dragover', (event) => {
+          event.preventDefault();
+        });
+        editorPane.addEventListener('dragleave', () => {
+          dragDepth = Math.max(0, dragDepth - 1);
+          if (dragDepth === 0 && editorDropOverlay) editorDropOverlay.classList.remove('active');
+        });
+        editorPane.addEventListener('drop', (event) => {
+          event.preventDefault();
+          dragDepth = 0;
+          if (editorDropOverlay) editorDropOverlay.classList.remove('active');
+          const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+          if (file) handleXlsxFile(file);
+        });
+      }
+
+      function resolveCatalogEntry(id) {
+        if (!id) return null;
+        if (CATALOG_BY_ID[id]) return CATALOG_BY_ID[id];
+        const aliasTarget = CATALOG_ALIASES[id];
+        if (aliasTarget && CATALOG_BY_ID[aliasTarget]) return CATALOG_BY_ID[aliasTarget];
+        return null;
+      }
 
       function getEditorCode() {
         return (editor && isMonacoReady) ? editor.getValue() : currentCode;
@@ -1368,7 +2841,34 @@ puts "Sheet properties workbook generated!"`
                     insertText: 'Xlsxrb.write("${1:output.xlsx}") do |wb|\\n  ${2}\\nend',
                     insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
                     documentation: 'Create and write an Excel workbook (.xlsx)',
-                    detail: 'xlsxrb workbook writer',
+                    detail: 'xlsxrb streaming workbook writer',
+                    range: range
+                  },
+                  {
+                    label: 'Xlsxrb.read',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 'Xlsxrb.read("${1:uploaded.xlsx}") do |sheet|\\n  sheet.each_row do |row|\\n    puts row.values(type_cast: true).inspect\\n  end\\nend',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Stream rows from an existing XLSX workbook with O(1) memory',
+                    detail: 'xlsxrb streaming reader',
+                    range: range
+                  },
+                  {
+                    label: 'Xlsxrb.load',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 'wb = Xlsxrb.load("${1:uploaded.xlsx}")\\nsheet = wb.sheets.first\\nputs sheet["A1"]&.value',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Load an XLSX workbook into memory for random access',
+                    detail: 'xlsxrb in-memory loader',
+                    range: range
+                  },
+                  {
+                    label: 'Xlsxrb.build',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 'wb = Xlsxrb.build do |b|\\n  b.sheet("${1:Report}") do |s|\\n    s.row(["${2:Header}", "${3:Value}"])\\n  end\\nend',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Build an in-memory Elements::Workbook',
+                    detail: 'xlsxrb in-memory builder',
                     range: range
                   },
                   {
@@ -1399,6 +2899,24 @@ puts "Sheet properties workbook generated!"`
                     range: range
                   },
                   {
+                    label: 'wb.defined_name',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 'wb.defined_name("${1:TargetRange}", range: "${2:A1:C10}", sheet: "${3:Sheet1}")',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Define a workbook or sheet scoped named range',
+                    detail: 'xlsxrb defined name',
+                    range: range
+                  },
+                  {
+                    label: 'wb.default_font',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 'wb.default_font("${1:Calibri}", ${2:11})',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Set the default workbook font name and size',
+                    detail: 'xlsxrb default font',
+                    range: range
+                  },
+                  {
                     label: 's.row',
                     kind: monaco.languages.CompletionItemKind.Snippet,
                     insertText: 's.row([${1:"Item", 100}], height: ${2:20}, cell_styles: [${3:nil, :bold}])',
@@ -1414,6 +2932,33 @@ puts "Sheet properties workbook generated!"`
                     insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
                     documentation: 'Set width for a 0-indexed column',
                     detail: 'xlsxrb column width',
+                    range: range
+                  },
+                  {
+                    label: 's.formula',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 's.formula("${1:SUM(A2:A10)}")',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Create an Excel formula cell value',
+                    detail: 'xlsxrb formula',
+                    range: range
+                  },
+                  {
+                    label: 's.array_formula',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 's.array_formula("${1:SUM(B2:B5*C2:C5)}", ref: "${2:D2}")',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Create an array formula cell value',
+                    detail: 'xlsxrb array formula',
+                    range: range
+                  },
+                  {
+                    label: 's.rich_text',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 's.rich_text(["${1:Bold }", { bold: true }], ["${2:Red}", { color: "DC2626" }])',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Create a multi-run rich text cell value',
+                    detail: 'xlsxrb rich text',
                     range: range
                   },
                   {
@@ -1444,6 +2989,15 @@ puts "Sheet properties workbook generated!"`
                     range: range
                   },
                   {
+                    label: 's.pivot_table',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 's.pivot_table("${1:A1:D10}", row_fields: ["${2:Region}"], data_fields: [{ name: "${3:Sales}", subtotal: :sum }], ref: "${4:F2}", name: "${5:SalesPivot}")',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Create a native Excel PivotTable',
+                    detail: 'xlsxrb pivot table',
+                    range: range
+                  },
+                  {
                     label: 's.merge',
                     kind: monaco.languages.CompletionItemKind.Snippet,
                     insertText: 's.merge("${1:A1:B2}")',
@@ -1462,12 +3016,39 @@ puts "Sheet properties workbook generated!"`
                     range: range
                   },
                   {
+                    label: 's.data_validation',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 's.data_validation("${1:A2:A10}", type: :list, formula1: "\\"Option A,Option B,Option C\\"")',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Add data validation rules (list, whole, decimal, date, time, textLength, custom)',
+                    detail: 'xlsxrb data validation',
+                    range: range
+                  },
+                  {
                     label: 's.hyperlink',
                     kind: monaco.languages.CompletionItemKind.Snippet,
                     insertText: 's.hyperlink("${1:A1}", "${2:https://example.com}", display: "${3:Click Here}")',
                     insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
                     documentation: 'Add a hyperlink to a cell',
                     detail: 'xlsxrb cell hyperlink',
+                    range: range
+                  },
+                  {
+                    label: 's.comment',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 's.comment("${1:A1}", "${2:Review note}", author: "${3:Reviewer}")',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Attach a cell comment',
+                    detail: 'xlsxrb cell comment',
+                    range: range
+                  },
+                  {
+                    label: 's.threaded_comment',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 's.threaded_comment("${1:A1}", "${2:Threaded reply}", author: "${3:Author}")',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Attach a modern threaded comment',
+                    detail: 'xlsxrb threaded comment',
                     range: range
                   },
                   {
@@ -1480,6 +3061,24 @@ puts "Sheet properties workbook generated!"`
                     range: range
                   },
                   {
+                    label: 's.shape',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 's.shape(preset: "${1|rect,roundRect,rightArrow,ellipse|}", text: "${2:Label}", from_column: ${3:1}, from_row: ${4:1}, to_column: ${5:4}, to_row: ${6:4}, fill_color: "${7:2563EB}")',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Draw a vector shape with optional text label',
+                    detail: 'xlsxrb vector shape',
+                    range: range
+                  },
+                  {
+                    label: 's.sparkline_group',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 's.sparkline_group(type: :${1|line,column,stacked|}, sparklines: [{ location: "${2:E2}", formula: "${3:B2:D2}" }])',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Add a sparkline group to cells',
+                    detail: 'xlsxrb sparkline group',
+                    range: range
+                  },
+                  {
                     label: 's.freeze_pane',
                     kind: monaco.languages.CompletionItemKind.Snippet,
                     insertText: 's.freeze_pane(row: ${1:1}, column: ${2:1})',
@@ -1489,12 +3088,93 @@ puts "Sheet properties workbook generated!"`
                     range: range
                   },
                   {
+                    label: 's.split_pane',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 's.split_pane(x_split: ${1:2000}, y_split: ${2:2000})',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Split the worksheet pane at pixel/twip offsets',
+                    detail: 'xlsxrb split pane',
+                    range: range
+                  },
+                  {
+                    label: 's.group_rows',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 's.group_rows(${1:2..5}, level: ${2:1})',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Create an outline group over a range of 0-based rows',
+                    detail: 'xlsxrb row grouping',
+                    range: range
+                  },
+                  {
+                    label: 's.group_columns',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 's.group_columns(${1:1..3}, level: ${2:1})',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Create an outline group over a range of 0-based columns',
+                    detail: 'xlsxrb column grouping',
+                    range: range
+                  },
+                  {
                     label: 's.auto_filter',
                     kind: monaco.languages.CompletionItemKind.Snippet,
                     insertText: 's.auto_filter = "${1:A1:D10}"',
                     insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
                     documentation: 'Enable AutoFilter for cell range',
                     detail: 'xlsxrb autofilter',
+                    range: range
+                  },
+                  {
+                    label: 's.sheet_protection',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 's.sheet_protection(password: "${1:secret}", select_locked_cells: true, select_unlocked_cells: true)',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Configure worksheet protection permissions',
+                    detail: 'xlsxrb sheet protection',
+                    range: range
+                  },
+                  {
+                    label: 's.page_setup',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 's.page_setup(orientation: :${1|portrait,landscape|}, paper_size: ${2:9}, fit_to_width: ${3:1}, fit_to_height: ${4:1})',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Configure page setup for printing',
+                    detail: 'xlsxrb page setup',
+                    range: range
+                  },
+                  {
+                    label: 's.page_margins',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 's.page_margins(left: ${1:0.7}, right: ${2:0.7}, top: ${3:0.75}, bottom: ${4:0.75})',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Configure page margins in inches',
+                    detail: 'xlsxrb page margins',
+                    range: range
+                  },
+                  {
+                    label: 's.header_footer',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 's.header_footer(odd_header: "${1:&CReport Title}", odd_footer: "${2:&RPage &P of &N}")',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Set printed headers and footers',
+                    detail: 'xlsxrb header and footer',
+                    range: range
+                  },
+                  {
+                    label: 's.print_options',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 's.print_options(grid_lines: ${1:true}, headings: ${2:true})',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Configure gridlines and headings printing options',
+                    detail: 'xlsxrb print options',
+                    range: range
+                  },
+                  {
+                    label: 's.repeat_rows',
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    insertText: 's.repeat_rows(${1:0}, ${2:0})',
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: 'Repeat 0-based header rows on every printed page',
+                    detail: 'xlsxrb print titles',
                     range: range
                   }
                 ];
@@ -1539,6 +3219,9 @@ puts "Sheet properties workbook generated!"`
             editor.onDidBlurEditorWidget(() => {
               editorElement.classList.remove('focused');
             });
+            editor.onDidChangeModelContent(() => {
+              clearEditorError();
+            });
 
             isMonacoReady = true;
             window.editor = editor;
@@ -1546,6 +3229,16 @@ puts "Sheet properties workbook generated!"`
             resolve(editor);
           });
         });
+      }
+
+      const THEME_SUN_SVG = '<svg class="theme-toggle-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
+      const THEME_MOON_SVG = '<svg class="theme-toggle-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+
+      function renderThemeToggleIcon(isDark) {
+        const toggleBtn = document.getElementById('theme-toggle');
+        if (!toggleBtn) return;
+        toggleBtn.innerHTML = isDark ? THEME_SUN_SVG : THEME_MOON_SVG;
+        toggleBtn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
       }
 
       // Observe theme changes to dynamically sync Monaco Editor and UI controls
@@ -1556,10 +3249,7 @@ puts "Sheet properties workbook generated!"`
             if (window.monaco && window.editor) {
               window.monaco.editor.setTheme(isDark ? 'vs-dark' : 'vs');
             }
-            const icon = document.querySelector('#theme-toggle .theme-toggle-icon');
-            if (icon) {
-              icon.textContent = isDark ? '☀️' : '🌙';
-            }
+            renderThemeToggleIcon(isDark);
           }
         }
       });
@@ -1568,10 +3258,8 @@ puts "Sheet properties workbook generated!"`
       function initThemeSync() {
         const toggleBtn = document.getElementById('theme-toggle');
         if (!toggleBtn) return;
-        const icon = toggleBtn.querySelector('.theme-toggle-icon');
         const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        if (icon) icon.textContent = isDark ? '☀️' : '🌙';
-        toggleBtn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+        renderThemeToggleIcon(isDark);
 
         if (window.__theme_toggle_failed) {
           toggleBtn.addEventListener('click', () => {
@@ -1579,8 +3267,7 @@ puts "Sheet properties workbook generated!"`
             const next = currentlyDark ? 'light' : 'dark';
             document.documentElement.setAttribute('data-theme', next);
             try { localStorage.setItem('rdoc-theme', next); } catch (_) {}
-            if (icon) icon.textContent = next === 'dark' ? '☀️' : '🌙';
-            toggleBtn.setAttribute('aria-label', next === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+            renderThemeToggleIcon(next === 'dark');
             if (window.monaco && window.editor) {
               window.monaco.editor.setTheme(next === 'dark' ? 'vs-dark' : 'vs');
             }
@@ -1588,26 +3275,108 @@ puts "Sheet properties workbook generated!"`
         }
       }
 
+      function populateSelectorFromCatalog(catalog) {
+        if (!exampleSelector || !catalog) return;
+        const previousVal = exampleSelector.value;
+        exampleSelector.innerHTML = '';
+
+        const featuredItems = Array.isArray(catalog.featured) ? catalog.featured : [];
+        const featuredMain = featuredItems.filter((item) => item.category === 'Featured');
+        const readItems = featuredItems.filter((item) => item.category !== 'Featured');
+
+        function appendGroup(label, items) {
+          if (!items.length) return;
+          const group = document.createElement('optgroup');
+          group.label = label;
+          items.forEach((item) => {
+            CATALOG_BY_ID[item.id] = item;
+            const opt = document.createElement('option');
+            opt.value = item.id;
+            opt.textContent = item.title;
+            group.appendChild(opt);
+          });
+          exampleSelector.appendChild(group);
+        }
+
+        appendGroup('Featured', featuredMain);
+        appendGroup('Read, Load & Streaming', readItems);
+
+        (catalog.categories || []).forEach((cat) => {
+          appendGroup(cat.name, cat.items || []);
+        });
+
+        if (catalog.aliases) {
+          Object.assign(CATALOG_ALIASES, catalog.aliases);
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const exampleParam = urlParams.get('example');
+        const resolved = resolveCatalogEntry(exampleParam) || resolveCatalogEntry(previousVal);
+        if (resolved) {
+          exampleSelector.value = resolved.id;
+        }
+      }
+
+      async function loadPlaygroundCatalog() {
+        try {
+          const resp = await fetch(base_dir + 'playground_examples.json');
+          if (!resp.ok) return null;
+          const catalog = await resp.json();
+          populateSelectorFromCatalog(catalog);
+
+          const hasCodeHash = window.location.hash && window.location.hash.startsWith('#code=');
+          if (!hasCodeHash) {
+            const urlParams = new URLSearchParams(window.location.search);
+            const exampleParam = urlParams.get('example');
+            const resolved = resolveCatalogEntry(exampleParam);
+            if (resolved) {
+              if (exampleSelector) exampleSelector.value = resolved.id;
+              currentPresetId = resolved.id;
+              currentPresetCode = resolved.code;
+              setEditorCode(resolved.code);
+            }
+          }
+          return catalog;
+        } catch (err) {
+          console.warn('Could not load playground_examples.json:', err);
+          return null;
+        }
+      }
+
       // Select preset code
       function onPresetSelected(key) {
-        if (PRESET_EXAMPLES[key]) {
-          setEditorCode(PRESET_EXAMPLES[key]);
-          if (isZetaLoaded && isRubyLoaded && rubyVM) {
+        const entry = resolveCatalogEntry(key);
+        if (entry) {
+          currentPresetId = entry.id;
+          currentPresetCode = entry.code;
+          setEditorCode(entry.code);
+          clearEditorError();
+          if (isRubyLoaded && rubyVM) {
             generateAndPreview();
           }
         }
       }
 
-      // Load initial code from URL or preset
-      function setupInitialCode() {
+      // Load initial code from URL hash, query param, or default preset
+      async function setupInitialCode() {
+        const hash = window.location.hash || '';
+        if (hash.startsWith('#code=')) {
+          const decoded = await decodeSharedCode(hash.slice('#code='.length));
+          if (decoded) {
+            currentPresetId = 'custom';
+            currentPresetCode = decoded;
+            setEditorCode(decoded);
+            return;
+          }
+        }
         const urlParams = new URLSearchParams(window.location.search);
         const exampleParam = urlParams.get('example');
-        if (exampleParam && PRESET_EXAMPLES[exampleParam]) {
-          exampleSelector.value = exampleParam;
-          setEditorCode(PRESET_EXAMPLES[exampleParam]);
-        } else {
-          exampleSelector.value = 'quick_start';
-          setEditorCode(PRESET_EXAMPLES.quick_start);
+        const resolved = resolveCatalogEntry(exampleParam) || resolveCatalogEntry('quick_start');
+        if (resolved) {
+          if (exampleSelector) exampleSelector.value = resolved.id;
+          currentPresetId = resolved.id;
+          currentPresetCode = resolved.code;
+          setEditorCode(resolved.code);
         }
       }
 
@@ -1622,8 +3391,10 @@ puts "Sheet properties workbook generated!"`
         }
         if (event.data.action === "load_code") {
           const code = event.data.code;
+          currentPresetCode = code;
           setEditorCode(code);
-          if (isZetaLoaded && isRubyLoaded && rubyVM) {
+          clearEditorError();
+          if (isRubyLoaded && rubyVM) {
             generateAndPreview();
           } else {
             pendingCodeRun = code;
@@ -1727,7 +3498,7 @@ puts "Sheet properties workbook generated!"`
             });
           }).catch(err => {
             console.warn('CJK font installation failed:', err);
-          }).finally(() => removeDep('cjk-fonts'));
+          }).finally(() => { cjkFontsPromise = null; removeDep('cjk-fonts'); });
         }],
         uno_scripts: ['./zeta.js', './office_thread.js'],
         locateFile: function(path, prefix) { return (prefix || soffice_base_url) + path; },
@@ -1737,33 +3508,57 @@ puts "Sheet properties workbook generated!"`
         instantiateWasm: function(info, receiveInstance) {
           const wasmUrl = soffice_base_url + "soffice.wasm";
 
+          function isOutOfMemoryError(err) {
+            const msg = String((err && err.message) || err || "");
+            return /out of memory|memory/i.test(msg);
+          }
+
           async function doInstantiate() {
             try {
+              updateZetaProgress();
               if (typeof WebAssembly.instantiateStreaming === 'function') {
                 try {
-                  const output = await WebAssembly.instantiateStreaming(fetch(wasmUrl, { credentials: "same-origin" }), info);
+                  const output = await WebAssembly.instantiateStreaming(
+                    fetch(wasmUrl, { credentials: "same-origin" }),
+                    info
+                  );
+                  zetaProgress.wasmReady = true;
+                  updateZetaProgress();
                   receiveInstance(output.instance, output.module);
                   return;
                 } catch (streamingErr) {
+                  if (isOutOfMemoryError(streamingErr)) throw streamingErr;
                   console.warn("instantiateStreaming failed, trying compileStreaming fallback:", streamingErr);
-                  const module = await WebAssembly.compileStreaming(fetch(wasmUrl, { credentials: "same-origin" }));
+                  const module = await WebAssembly.compileStreaming(
+                    fetch(wasmUrl, { credentials: "same-origin" })
+                  );
                   const instance = new WebAssembly.Instance(module, info);
+                  zetaProgress.wasmReady = true;
+                  updateZetaProgress();
                   receiveInstance(instance, module);
                   return;
                 }
               }
               const resp = await fetch(wasmUrl, { credentials: "same-origin" });
+              if (!resp.ok) throw new Error(`HTTP ${resp.status} fetching soffice.wasm`);
               const buf = await resp.arrayBuffer();
               const output = await WebAssembly.instantiate(buf, info);
+              zetaProgress.wasmReady = true;
+              updateZetaProgress();
               receiveInstance(output.instance, output.module);
             } catch (err) {
+              isZetaFailed = true;
               console.error("ZetaOffice Wasm instantiation error:", err);
               logToConsole(`ZetaOffice Wasm compilation failed: ${err.message || err}`, 'error');
-              setPreviewStatus('error', 'Error');
+              setPreviewStatus('error', 'LibreOffice Unavailable');
               if (loadingText) {
-                loadingText.textContent = "WebAssembly Memory Limit";
-                loadingSubtext.textContent = "Failed to allocate memory for LibreOffice WebAssembly (~160MB). Please close background tabs, restart browser, or use a 64-bit browser.";
+                loadingText.textContent = "LibreOffice Preview Unavailable";
               }
+              if (loadingSubtext) {
+                loadingSubtext.textContent = "Out of memory initializing LibreOffice WebAssembly (~1GB shared memory). Close other Playground/Gallery tabs or open in a fresh tab to free memory. Ruby execution, Download XLSX, and XML Inspector remain available.";
+              }
+              if (loadingProgressWrap) loadingProgressWrap.style.display = 'none';
+              if (loadingOverlayActions) loadingOverlayActions.style.display = 'flex';
               if (loadingOverlay) {
                 loadingOverlay.style.display = 'flex';
               }
@@ -1772,6 +3567,27 @@ puts "Sheet properties workbook generated!"`
 
           doInstantiate();
           return {};
+        },
+        setStatus: function(text) {
+          if (!text || isZetaLoaded || isZetaFailed) return;
+          const match = text.match(/\((\d+)\/(\d+)\)/);
+          if (match) {
+            zetaProgress.dataLoaded = parseInt(match[1], 10);
+            zetaProgress.dataTotal = Math.max(1, parseInt(match[2], 10));
+            updateZetaProgress();
+          } else if (Module.dataFileDownloads) {
+            let loaded = 0;
+            let total = 0;
+            Object.values(Module.dataFileDownloads).forEach((entry) => {
+              loaded += entry.loaded || 0;
+              total += entry.total || 0;
+            });
+            if (total > 0) {
+              zetaProgress.dataLoaded = loaded;
+              zetaProgress.dataTotal = total;
+              updateZetaProgress();
+            }
+          }
         },
         print: function(text) {
           if (typeof text === 'string' && text.startsWith('QRect(')) return;
@@ -1791,8 +3607,16 @@ puts "Sheet properties workbook generated!"`
       function logToConsole(message, type = 'info') {
         const timestamp = new Date().toLocaleTimeString();
         const prefix = `[${timestamp}] `;
-        consoleLog.textContent += `\n${prefix}${message}`;
-        consoleLog.scrollTop = consoleLog.scrollHeight;
+        if (consoleLog) {
+          const line = document.createElement('div');
+          line.className = `console-line console-line-${type}`;
+          line.textContent = `${prefix}${message}`;
+          consoleLog.appendChild(line);
+          consoleLog.scrollTop = consoleLog.scrollHeight;
+        }
+        if (type === 'error' && consolePane && consolePane.classList.contains('collapsed')) {
+          toggleConsole(true);
+        }
         console.log(`${prefix}${message}`);
       }
 
@@ -1848,9 +3672,18 @@ puts "Sheet properties workbook generated!"`
           }
 
           const { vm } = await vmInit;
+          module = null;
           rubyVM = vm;
           isRubyLoaded = true;
           logToConsole("Ruby WebAssembly Engine initialized successfully!");
+          if (pendingUploadedFile && pendingUploadedFile.bytes) {
+            writeUploadedXlsxToRubyVfs(pendingUploadedFile.bytes);
+            inspectXlsxBytes(pendingUploadedFile.bytes, pendingUploadedFile.name);
+            pendingUploadedFile = null;
+          }
+          if (catalogPromise) {
+            try { await catalogPromise; } catch (_) {}
+          }
           checkEnginesReady();
         } catch (e) {
           logToConsole(`Error initializing Ruby Wasm: ${e.message}`, 'error');
@@ -1858,23 +3691,46 @@ puts "Sheet properties workbook generated!"`
         }
       }
 
-      // Check if both engines are loaded
+      // Check engine readiness: Ruby can run & export immediately; LibreOffice enhances with visual canvas
       function checkEnginesReady() {
-        if (isRubyLoaded && isZetaLoaded) {
-          loadingOverlay.style.display = 'none';
+        if (isRubyLoaded) {
           btnPreview.disabled = false;
-          logToConsole("All engines are ready. Click 'Run & Preview' to view your sheet.");
+          if (btnPreviewLabel) {
+            btnPreviewLabel.textContent = isZetaLoaded ? 'Run & Preview' : 'Run (Ruby)';
+          }
+        }
+
+        if (isRubyLoaded && isZetaLoaded) {
+          if (loadingProgressWrap) loadingProgressWrap.style.display = 'none';
+          if (loadingOverlayActions) loadingOverlayActions.style.display = 'none';
+          logToConsole("All engines are ready. LibreOffice Preview enabled.");
           if (pendingCodeRun) {
             logToConsole("Auto-running incoming playground code...");
-            generateAndPreview();
             pendingCodeRun = null;
+            generateAndPreview();
+          } else if (!hasRunInitial) {
+            hasRunInitial = true;
+            generateAndPreview();
+          } else if (lastGeneratedBytes) {
+            uploadBytesToLibreOffice(lastGeneratedBytes);
           } else {
-            // Automatically run initial preset
+            loadingOverlay.style.display = 'none';
+          }
+        } else if (isRubyLoaded && !isZetaFailed) {
+          loadingText.textContent = "Loading LibreOffice Wasm...";
+          loadingSubtext.textContent = "Ruby is ready — you can run code, download XLSX, or inspect XML while LibreOffice loads.";
+          if (loadingOverlayActions && !document.body.classList.contains('iframe-mode')) {
+            loadingOverlayActions.style.display = 'flex';
+          }
+          updateZetaProgress();
+          if (pendingCodeRun) {
+            logToConsole("Running incoming playground code in Ruby Wasm...");
+            pendingCodeRun = null;
+            generateAndPreview();
+          } else if (!hasRunInitial) {
+            hasRunInitial = true;
             generateAndPreview();
           }
-        } else if (isRubyLoaded) {
-          loadingText.textContent = "Loading LibreOffice Wasm...";
-          loadingSubtext.textContent = "ZetaOffice engine is downloading/compiling (~80MB, please wait)...";
         }
       }
 
@@ -1941,72 +3797,149 @@ puts "Sheet properties workbook generated!"`
         document.body.appendChild(soffice_js);
       }
 
-      // 4. Run & Preview Action
-      async function generateAndPreview() {
-        if (!rubyVM || !zetaPort) return;
-
-        btnPreview.disabled = true;
+      function uploadBytesToLibreOffice(fileData) {
+        if (!isZetaLoaded || !zetaPort || !fileData) return false;
+        const fsObject = window.FS || Module.FS;
+        if (!fsObject) return false;
         setPreviewStatus('busy', 'Rendering...');
-        loadingOverlay.style.display = 'flex';
-        loadingText.textContent = "Generating spreadsheet...";
-        loadingSubtext.textContent = "Running xlsxrb in Ruby Wasm VM...";
+        if (loadingOverlay) loadingOverlay.style.display = 'flex';
+        loadingText.textContent = "Loading into LibreOffice...";
+        loadingSubtext.textContent = "Writing file to ZetaOffice memory VFS...";
+        if (loadingProgressWrap) loadingProgressWrap.style.display = 'none';
         canvas.style.visibility = 'hidden';
+        try { fsObject.mkdir('/tmp/office'); } catch (e) {}
+        fsObject.writeFile('/tmp/office/preview.xlsx', fileData);
+        logToConsole("Triggering LibreOffice renderer...");
+        zetaPort.postMessage({ cmd: 'upload', filename: 'preview.xlsx' });
+        return true;
+      }
 
-        logToConsole("Running Ruby script to generate XLSX...");
-        let code = getEditorCode();
-        if (!code.includes('require "xlsxrb"') && !code.includes("require 'xlsxrb'")) {
-          code = 'require "xlsxrb"\n' + code;
+      function parseRubyErrorPayload(raw) {
+        const parts = String(raw || '').split('\n');
+        const errClass = parts[0] || 'Error';
+        const lineNum = parseInt(parts[1] || '1', 10) || 1;
+        const msg = parts.slice(2).join('\n') || 'Execution failed';
+        return { errClass, lineNum, msg };
+      }
+
+      // 4. Run & Preview Action (supports Ruby-only execution while LibreOffice loads, and Read-only scripts)
+      async function generateAndPreview() {
+        if (!rubyVM || !isRubyLoaded) return;
+
+        clearEditorError();
+
+        if (window.innerWidth <= 900 && !document.body.classList.contains('iframe-mode') && isZetaLoaded) {
+          setActiveWorkspaceTab('preview');
         }
 
-        // Clean old files in Ruby VFS to avoid collisions
+        btnPreview.disabled = true;
+        setPreviewStatus('busy', 'Running Ruby...');
+        if (isZetaLoaded) {
+          loadingOverlay.style.display = 'flex';
+          loadingText.textContent = "Generating spreadsheet...";
+          loadingSubtext.textContent = "Running xlsxrb in Ruby Wasm VM...";
+          canvas.style.visibility = 'hidden';
+        }
+
+        logToConsole("Running Ruby script...");
+        let userCode = getEditorCode();
+        let lineOffset = 0;
+        if (!/require\s+['"]xlsxrb['"]/.test(userCode)) {
+          userCode = 'require "xlsxrb"\n' + userCode;
+          lineOffset = 1;
+        }
+
+        // Preserve uploaded.xlsx while cleaning prior generated .xlsx outputs
         try {
-          rubyVM.eval('Dir.glob("*.xlsx").each { |f| File.delete(f) rescue nil }');
-        } catch(e) {}
+          rubyVM.eval('Dir.glob("*.xlsx").reject { |f| f == "uploaded.xlsx" }.each { |f| File.delete(f) rescue nil }');
+        } catch (e) {}
 
         try {
-          rubyVM.eval(code);
+          const encodedUserCode = bytesToBase64(new TextEncoder().encode(userCode)).replace(/[^A-Za-z0-9+/=]/g, '');
+          const result = rubyVM.eval(`
+            $_xlsxrb_run_err = nil
+            begin
+              _src = "${encodedUserCode}".unpack1("m0").force_encoding("UTF-8")
+              TOPLEVEL_BINDING.eval(_src, "(playground)", 1)
+              "OK"
+            rescue Exception => e
+              _line = nil
+              if e.message =~ /\\(playground\\):(\\d+):/
+                _line = $1.to_i
+              elsif e.backtrace
+                _bt = e.backtrace.find { |b| b.start_with?("(playground):") }
+                _line = $1.to_i if _bt && _bt =~ /\\(playground\\):(\\d+)/
+              end
+              "ERR\\n#{e.class}\\n#{_line || 1}\\n#{e.message}"
+            end
+          `).toString();
 
-          // Dynamically detect generated output file name in VFS root
-          const generatedFile = rubyVM.eval('Dir.glob("*.xlsx").first').toString();
-          if (!generatedFile || generatedFile === "nil" || generatedFile.length === 0) {
-            throw new Error("No .xlsx file was generated by the script.");
+          if (result.startsWith('ERR\n')) {
+            const { errClass, lineNum, msg } = parseRubyErrorPayload(result.slice(4));
+            const userLine = Math.max(1, lineNum - lineOffset);
+            setEditorError(userLine, `${errClass}: ${msg}`);
+            throw new Error(`${errClass} (line ${userLine}): ${msg}`);
           }
 
-          // Read generated binary from Ruby VFS using hex bridge
-          const hexData = rubyVM.eval(`File.binread("${generatedFile}").unpack1("H*")`).toString();
-          const len = hexData.length;
-          const fileData = new Uint8Array(len / 2);
-          for (let i = 0; i < len; i += 2) {
-            fileData[i / 2] = parseInt(hexData.substr(i, 2), 16);
+          // Detect newly generated .xlsx output (excluding uploaded.xlsx)
+          const generatedFile = rubyVM.eval('Dir.glob("*.xlsx").reject { |f| f == "uploaded.xlsx" }.first').toString();
+          if (generatedFile && generatedFile !== "nil" && generatedFile.length > 0) {
+            const safePath = generatedFile.replace(/["\\]/g, '');
+            const b64Data = rubyVM.eval(`[File.binread("${safePath}")].pack("m0")`).toString();
+            const fileData = base64ToBytes(b64Data);
+            lastGeneratedBytes = fileData;
+            lastGeneratedFilename = generatedFile;
+            if (btnDownload) btnDownload.disabled = false;
+
+            logToConsole(`Generated ${generatedFile} (${formatBytes(fileData.length)}).`);
+            inspectXlsxBytes(fileData, generatedFile);
+
+            if (isZetaLoaded && zetaPort) {
+              uploadBytesToLibreOffice(fileData);
+            } else {
+              btnPreview.disabled = false;
+              setPreviewStatus(isZetaFailed ? 'ready' : 'loading', isZetaFailed ? 'XLSX Ready (No LO)' : 'Generated (LO Loading...)');
+            }
+          } else {
+            // Read / Load script completed without generating an output XLSX
+            logToConsole("Execution finished (no output XLSX written — see Console Output).");
+            if (consolePane && consolePane.classList.contains('collapsed')) {
+              toggleConsole(true);
+            }
+            if (uploadedFileInfo && xmlEntries.length === 0) {
+              inspectXlsxBytes(uploadedFileInfo.bytes, uploadedFileInfo.name);
+            }
+            if (isZetaLoaded) {
+              loadingOverlay.style.display = 'none';
+              canvas.style.visibility = 'visible';
+            }
+            btnPreview.disabled = false;
+            setPreviewStatus('ready', 'Read OK');
+            if (window.innerWidth <= 900 && !document.body.classList.contains('iframe-mode')) {
+              setActiveWorkspaceTab('code');
+            }
           }
-          logToConsole(`Generated ${generatedFile} successfully. Size: ${fileData.length} bytes.`);
-
-          loadingText.textContent = "Loading into LibreOffice...";
-          loadingSubtext.textContent = "Writing file to ZetaOffice memory VFS...";
-
-          // Write file into ZetaOffice Emscripten VFS
-          const fsObject = window.FS || Module.FS;
-          if (!fsObject) {
-            throw new Error("LibreOffice WebAssembly FileSystem (FS) is not initialized yet.");
-          }
-          try { fsObject.mkdir('/tmp/office'); } catch(e) {}
-          fsObject.writeFile('/tmp/office/preview.xlsx', fileData);
-
-          logToConsole("Triggering LibreOffice renderer...");
-          zetaPort.postMessage({ cmd: 'upload', filename: 'preview.xlsx' });
         } catch (e) {
           logToConsole(`Error executing Ruby script: ${e.message}`, 'error');
-          loadingOverlay.style.display = 'none';
+          if (isZetaLoaded) {
+            loadingOverlay.style.display = 'none';
+          }
           btnPreview.disabled = false;
           setPreviewStatus('error', 'Error');
+          if (window.innerWidth <= 900 && !document.body.classList.contains('iframe-mode')) {
+            setActiveWorkspaceTab('code');
+          }
         }
       }
 
       // Start loading engines on page load safely
-      window.addEventListener("load", () => {
+      window.addEventListener("load", async () => {
         initThemeSync();
-        setupInitialCode();
+        await setupInitialCode();
+        catalogPromise = loadPlaygroundCatalog();
         initMonacoEditor();
+        initWorkspaceSplitter();
+        initUploadHandlers();
 
         if (!window.isSecureContext) {
           const warnMsg = "Secure Context Required: Please access via 'localhost' or 'HTTPS' to enable preview.";
@@ -2055,6 +3988,19 @@ puts "Sheet properties workbook generated!"`
           syntheticEvent.isSynthetic = true;
           window.dispatchEvent(syntheticEvent);
         }, 150);
+      });
+
+      window.addEventListener('pagehide', () => {
+        try {
+          if (typeof Module !== 'undefined' && Module && Module.PThread && typeof Module.PThread.terminateAllThreads === 'function') {
+            Module.PThread.terminateAllThreads();
+          }
+        } catch (_) {}
+        zetaPort = null;
+        rubyVM = null;
+        lastGeneratedBytes = null;
+        uploadedFileInfo = null;
+        xmlEntries = [];
       });
     </script>
   </body>

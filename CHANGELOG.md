@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Changed
+- Sync all 90 `examples/visual/*.rb` examples and 3 compound report examples into the Visual Gallery and Live Playground (`doc/playground_examples.json`), linking every gallery entry directly to `?example=<name>`.
+- Trim whitespace margins on Visual Gallery preview images (keeping full-page framing on page-layout and multi-page report examples), replace the overview table with a responsive card grid with category pills, keyword search, and a click-to-zoom lightbox, and replace the inline preview drawer, inline editor, and doc-page Wasm downloads in `docs/wasm/wasm_doc_helper.js` with `Open in Playground` links on executable `Xlsxrb.write` snippets outside the Visual Gallery.
+- Add XLSX download, `#code=` URL sharing, copy/reset controls, draggable desktop pane splitting, Code/Preview tab switching on narrow viewports, Ruby-only immediate execution with a LibreOffice download progress bar, Monaco error line markers, `.xlsx` file upload/drag-and-drop with `Xlsxrb.read`/`Xlsxrb.load` presets, and an OOXML XML Inspector sub-tab to `docs/preview.html`.
+
 ### Fixed
 - Validate unknown `sheet_properties` keyword options identically via `Elements::StrictKeywords` in `StreamWriter` and `WorksheetBuilder` instead of silently ignoring unknown keys in `StreamWriter`.
 - Validate unknown keyword options for workbook and worksheet metadata DSL methods (`core_properties`, `app_properties`, `workbook_properties`, `workbook_protection`, `default_font`, `sheet_view`, `sheet_format`, `sheet_protection`, `page_setup`, `header_footer`, `print_options`, `outline_properties`, `data_validation`, `ignored_error`, `protected_range`, `sparkline_group`, `sort_state`, and their `=` setters) identically in `WorkbookBuilder`, `WorksheetBuilder`, and `StreamWriter`.

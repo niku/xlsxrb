@@ -459,8 +459,9 @@ task doc: %i[wasm fetch_assets] do
   FileUtils.cp_r(Dir.glob("test/visual/baselines/*"), "doc/test/visual/baselines")
   FileUtils.cp_r(Dir.glob("test/visual/support/illustrations/*.png"), "doc/test/visual/support/illustrations")
 
-  FileUtils.mkdir_p("doc/docs/visual/files")
-  FileUtils.cp_r(Dir.glob("docs/visual/files/*"), "doc/docs/visual/files")
+  require_relative "test/visual/support/gallery_generator"
+  Xlsxrb::Visual::GalleryGenerator.build_doc_assets(doc_visual_dir: "doc/docs/visual")
+  Xlsxrb::Visual::GalleryGenerator.build_playground_catalog("doc/playground_examples.json")
 
   FileUtils.mkdir_p("doc/docs/assets")
   FileUtils.cp_r(Dir.glob("docs/assets/*"), "doc/docs/assets")
@@ -659,17 +660,30 @@ task doc: %i[wasm fetch_assets] do
       %(<svg class="theme-toggle-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>)
     )
 
-    # Style gallery playground links cleanly without broken emoji glyph
-    html_content.gsub!(
-      %r{<p><a href="([^"]*preview\.html[^"]*)">👉\s*Run and edit in Live Playground</a></p>},
-      %(<p><a href="\\1" class="gallery-playground-link"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 6px;"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>Run and edit in Live Playground</a></p>)
-    )
-
     # Determine current context for header navigation active states
     is_gallery = html_path.include?("VisualGallery")
     is_doc_home = ["doc/index.html", "doc/README_md.html"].include?(html_path)
     is_guide = html_path.include?("doc/docs/") && !is_gallery
     is_api = html_path.include?("Xlsxrb") || html_path.include?("RubyLsp")
+
+    # Style gallery playground links cleanly without broken emoji glyph
+    play_svg = %(<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 6px;"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>)
+
+    if is_gallery
+      html_content.gsub!(%r{(?:\.\./)+test/visual/baselines/([^/]+)/page-(\d+)\.png}, 'images/\1_page-\2.png')
+      html_content.gsub!(%r{(?:\.\./)+test/visual/support/illustrations/([^"]+)_page-2\.png}, 'images/\1_illustration.png')
+
+      html_content.gsub!(%r{<p><a href="([^"]*preview\.html\?example=([a-z0-9_]+))">👉\s*Run and edit in Live Playground</a></p>}) do
+        url = Regexp.last_match(1)
+        play_btn = %(<a href="#{url}" class="gallery-playground-link">#{play_svg}Run and edit in Live Playground</a>)
+        %(<div class="gallery-detail-actions">#{play_btn}</div>)
+      end
+    end
+
+    html_content.gsub!(
+      %r{<p><a href="([^"]*preview\.html[^"]*)">👉\s*Run and edit in Live Playground</a></p>},
+      %(<p><a href="\\1" class="gallery-playground-link">#{play_svg}Run and edit in Live Playground</a></p>)
+    )
 
     section_subtitle = if is_gallery
                          "Visual Gallery"
@@ -792,6 +806,7 @@ task doc: %i[wasm fetch_assets] do
   puts "Validating generated documentation assets..."
   required_assets = [
     { path: "doc/preview.html", min_size: 1_000 },
+    { path: "doc/playground_examples.json", min_size: 10_000 },
     { path: "doc/coi-serviceworker.js", min_size: 500 },
     { path: "doc/wasm/ruby.wasm", min_size: 1_000_000, magic: "\x00asm" },
     { path: "doc/zetaoffice/soffice.wasm", min_size: 10_000_000, magic: "\x00asm" },
@@ -841,6 +856,7 @@ namespace :doc do
     begin
       checks = [
         { path: "/preview.html", expected_status: 200, content_type: %r{\Atext/html}, magic: "<!DOCTYPE html" },
+        { path: "/playground_examples.json", expected_status: 200, content_type: %r{\Aapplication/json} },
         { path: "/wasm/ruby.wasm", expected_status: 200, content_type: %r{\Aapplication/wasm}, magic: "\x00asm" },
         { path: "/zetaoffice/soffice.wasm", expected_status: 200, content_type: %r{\Aapplication/wasm}, magic: "\x00asm" },
         { path: "/zetaoffice/soffice.data", expected_status: 200, content_type: %r{\Aapplication/octet-stream}, magic: "PK\x03\x04" },
@@ -879,8 +895,22 @@ namespace :doc do
       server_thread.join
     end
 
+    # Verify Visual Gallery image references (images/*.png)
+    puts "Verifying Visual Gallery image references..."
+    gallery_html_path = File.expand_path("doc/docs/visual/VisualGallery_md.html", __dir__)
+    gallery_html = File.read(gallery_html_path, encoding: Encoding::UTF_8)
+    gallery_refs = gallery_html.scan(%r{src="(images/[^"]+\.png)"}).flatten.uniq
+    raise "No Visual Gallery image references found in #{gallery_html_path}" if gallery_refs.empty?
+
+    gallery_refs.each do |rel_ref|
+      full_ref = File.expand_path(File.join("doc/docs/visual", rel_ref), __dir__)
+      raise "Broken Visual Gallery image reference: #{rel_ref}" unless File.exist?(full_ref) && File.size(full_ref).positive?
+    end
+    puts "  ✓ #{gallery_refs.size} Visual Gallery image references verified!"
+
     # Verify all Playground preset code examples execute without errors
     puts "Verifying Playground preset code examples..."
+    require "json"
     require "tmpdir"
     preview_html_path = File.expand_path("doc/preview.html", __dir__)
     content = File.read(preview_html_path, encoding: Encoding::UTF_8)
@@ -888,7 +918,7 @@ namespace :doc do
     raise "No PRESET_EXAMPLES found in #{preview_html_path}" unless presets
 
     Dir.mktmpdir("xlsxrb_preset_verify") do |tmp_dir|
-      presets.scan(/([a-z_]+):\s*`([^`]+)`/m).each do |name, code|
+      presets.scan(/([a-z0-9_]+):\s*`([^`]+)`/m).each do |name, code|
         tmp_file = File.join(tmp_dir, "#{name}.xlsx")
         run_code = code.gsub(/Xlsxrb\.write\("[^"]+"\)/, "Xlsxrb.write(#{tmp_file.inspect})")
         # rubocop:disable Security/Eval
@@ -899,6 +929,28 @@ namespace :doc do
         puts "  ✓ preset :#{name} executed successfully (#{File.size(tmp_file)} bytes)"
       end
     end
+
+    # Verify all examples in playground_examples.json (featured, read/load/transform, and all 90 visual examples)
+    puts "Verifying Playground JSON catalog examples..."
+    catalog_path = File.expand_path("doc/playground_examples.json", __dir__)
+    catalog = JSON.parse(File.read(catalog_path, encoding: Encoding::UTF_8))
+    all_catalog_items = (catalog["featured"] || []) + (catalog["categories"] || []).flat_map { |c| c["items"] || [] }
+    raise "No catalog examples found in #{catalog_path}" if all_catalog_items.empty?
+
+    all_catalog_items.each do |item|
+      Dir.mktmpdir("xlsxrb_catalog_#{item["id"]}") do |item_dir|
+        Dir.chdir(item_dir) do
+          # rubocop:disable Security/Eval
+          eval(item["code"], TOPLEVEL_BINDING)
+          # rubocop:enable Security/Eval
+          if item["mode"] == "write"
+            written = Dir.glob("*.xlsx")
+            raise "Catalog example #{item["id"]} failed to write an XLSX file" if written.empty? || File.size(written.first) <= 100
+          end
+        end
+      end
+    end
+    puts "  ✓ #{all_catalog_items.size} Playground catalog examples verified!"
     puts "All Playground preset code examples verified!"
   end
 

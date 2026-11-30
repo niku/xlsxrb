@@ -9,590 +9,976 @@ This gallery showcases `xlsxrb` DSL usage side-by-side with the visual rendering
 
 ## Capability Overview
 
+<div id="galleryFilterBar" class="gallery-filter-bar"></div>
+
 ### Fundamentals & Data Types
 
-<table>
-<thead>
-<tr>
-<th align="left">Feature</th>
-<th align="center">Visual Preview</th>
-<th align="center">Actions</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Basic Data</td>
-<td align="center"><img src="../../test/visual/baselines/basic_data/page-1.png" width="160" alt="Basic Data"/></td>
-<td align="center"><a href="#basic-data">View Code</a><br/><a href="../preview.html?example=quick_start">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cell Numbers</td>
-<td align="center"><img src="../../test/visual/baselines/cell_numbers/page-1.png" width="160" alt="Cell Numbers"/></td>
-<td align="center"><a href="#cell-numbers">View Code</a><br/><a href="../preview.html?example=number_formats">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cell Dates</td>
-<td align="center"><img src="../../test/visual/baselines/cell_dates/page-1.png" width="160" alt="Cell Dates"/></td>
-<td align="center"><a href="#cell-dates">View Code</a><br/><a href="../preview.html?example=number_formats">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cell Times</td>
-<td align="center"><img src="../../test/visual/baselines/cell_times/page-1.png" width="160" alt="Cell Times"/></td>
-<td align="center"><a href="#cell-times">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cell Booleans</td>
-<td align="center"><img src="../../test/visual/baselines/cell_booleans/page-1.png" width="160" alt="Cell Booleans"/></td>
-<td align="center"><a href="#cell-booleans">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cell Rich Text</td>
-<td align="center"><img src="../../test/visual/baselines/cell_rich_text/page-1.png" width="160" alt="Cell Rich Text"/></td>
-<td align="center"><a href="#cell-rich-text">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cell Formulas</td>
-<td align="center"><img src="../../test/visual/baselines/cell_formulas/page-1.png" width="160" alt="Cell Formulas"/></td>
-<td align="center"><a href="#cell-formulas">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Japanese Text</td>
-<td align="center"><img src="../../test/visual/baselines/japanese_text/page-1.png" width="160" alt="Japanese Text"/></td>
-<td align="center"><a href="#japanese-text">View Code</a><br/><a href="../preview.html?example=japanese_text">Live Playground</a></td>
-</tr>
-</tbody>
-</table>
+<div class="gallery-grid" data-category="Fundamentals &amp; Data Types">
+<div class="gallery-card" data-name="basic_data" data-title="Basic Data" data-category="Fundamentals &amp; Data Types" data-desc="Demonstrates simple tabular data writing with basic Ruby types (Strings, Numbers, Dates, Booleans).">
+<a class="gallery-card-thumb" href="#basic-data"><img src="../../test/visual/baselines/basic_data/page-1.png" alt="Basic Data" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#basic-data">Basic Data</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#basic-data">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=basic_data">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cell_numbers" data-title="Cell Numbers" data-category="Fundamentals &amp; Data Types" data-desc="Demonstrates custom formatting for integers, floating point numbers, currencies, and percentages.">
+<a class="gallery-card-thumb" href="#cell-numbers"><img src="../../test/visual/baselines/cell_numbers/page-1.png" alt="Cell Numbers" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cell-numbers">Cell Numbers</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cell-numbers">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cell_numbers">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cell_dates" data-title="Cell Dates" data-category="Fundamentals &amp; Data Types" data-desc="Demonstrates dates serialized natively and formatted with standard or custom format strings.">
+<a class="gallery-card-thumb" href="#cell-dates"><img src="../../test/visual/baselines/cell_dates/page-1.png" alt="Cell Dates" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cell-dates">Cell Dates</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cell-dates">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cell_dates">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cell_times" data-title="Cell Times" data-category="Fundamentals &amp; Data Types" data-desc="Demonstrates timestamp values serialized natively and formatted showing hours, minutes, and seconds.">
+<a class="gallery-card-thumb" href="#cell-times"><img src="../../test/visual/baselines/cell_times/page-1.png" alt="Cell Times" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cell-times">Cell Times</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cell-times">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cell_times">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cell_booleans" data-title="Cell Booleans" data-category="Fundamentals &amp; Data Types" data-desc="Demonstrates boolean values serialized and rendered.">
+<a class="gallery-card-thumb" href="#cell-booleans"><img src="../../test/visual/baselines/cell_booleans/page-1.png" alt="Cell Booleans" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cell-booleans">Cell Booleans</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cell-booleans">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cell_booleans">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cell_rich_text" data-title="Cell Rich Text" data-category="Fundamentals &amp; Data Types" data-desc="Demonstrates Rich Text cells with multiple font weights, styles, and colors in a single cell.">
+<a class="gallery-card-thumb" href="#cell-rich-text"><img src="../../test/visual/baselines/cell_rich_text/page-1.png" alt="Cell Rich Text" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cell-rich-text">Cell Rich Text</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cell-rich-text">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cell_rich_text">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cell_formulas" data-title="Cell Formulas" data-category="Fundamentals &amp; Data Types" data-desc="Demonstrates standard spreadsheet calculations and formulas (SUM, AVERAGE).">
+<a class="gallery-card-thumb" href="#cell-formulas"><img src="../../test/visual/baselines/cell_formulas/page-1.png" alt="Cell Formulas" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cell-formulas">Cell Formulas</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cell-formulas">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cell_formulas">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="japanese_text" data-title="Japanese Text" data-category="Fundamentals &amp; Data Types" data-desc="Demonstrates writing multi-byte Japanese text and setting appropriate Japanese font names (e.g., Noto Sans CJK JP).">
+<a class="gallery-card-thumb" href="#japanese-text"><img src="../../test/visual/baselines/japanese_text/page-1.png" alt="Japanese Text" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#japanese-text">Japanese Text</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#japanese-text">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=japanese_text">Live Playground</a>
+</div>
+</div>
+</div>
+</div>
 
 ### Styles & Formatting
 
-<table>
-<thead>
-<tr>
-<th align="left">Feature</th>
-<th align="center">Visual Preview</th>
-<th align="center">Actions</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Styles Fonts Fills</td>
-<td align="center"><img src="../../test/visual/baselines/styles_fonts_fills/page-1.png" width="160" alt="Styles Fonts Fills"/></td>
-<td align="center"><a href="#styles-fonts-fills">View Code</a><br/><a href="../preview.html?example=styles_borders">Live Playground</a></td>
-</tr>
-<tr>
-<td>Column Styles</td>
-<td align="center"><img src="../../test/visual/baselines/column_styles/page-1.png" width="160" alt="Column Styles"/></td>
-<td align="center"><a href="#column-styles">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Fonts</td>
-<td align="center"><img src="../../test/visual/baselines/fonts/page-1.png" width="160" alt="Fonts"/></td>
-<td align="center"><a href="#fonts">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Borders</td>
-<td align="center"><img src="../../test/visual/baselines/borders/page-1.png" width="160" alt="Borders"/></td>
-<td align="center"><a href="#borders">View Code</a><br/><a href="../preview.html?example=styles_borders">Live Playground</a></td>
-</tr>
-<tr>
-<td>Fill Solid Colors</td>
-<td align="center"><img src="../../test/visual/baselines/fill_solid_colors/page-1.png" width="160" alt="Fill Solid Colors"/></td>
-<td align="center"><a href="#fill-solid-colors">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Fill Patterns</td>
-<td align="center"><img src="../../test/visual/baselines/fill_patterns/page-1.png" width="160" alt="Fill Patterns"/></td>
-<td align="center"><a href="#fill-patterns">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Fill Gradients</td>
-<td align="center"><img src="../../test/visual/baselines/fill_gradients/page-1.png" width="160" alt="Fill Gradients"/></td>
-<td align="center"><a href="#fill-gradients">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Sheet Tab Colors</td>
-<td align="center"><img src="../../test/visual/baselines/sheet_tab_colors/page-1.png" width="160" alt="Sheet Tab Colors"/></td>
-<td align="center"><a href="#sheet-tab-colors">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-</tbody>
-</table>
+<div class="gallery-grid" data-category="Styles &amp; Formatting">
+<div class="gallery-card" data-name="styles_fonts_fills" data-title="Styles Fonts Fills" data-category="Styles &amp; Formatting" data-desc="Demonstrates cell formatting, including custom font sizing, bold/italic text, custom text colors, and background fill colors.">
+<a class="gallery-card-thumb" href="#styles-fonts-fills"><img src="../../test/visual/baselines/styles_fonts_fills/page-1.png" alt="Styles Fonts Fills" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#styles-fonts-fills">Styles Fonts Fills</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#styles-fonts-fills">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=styles_fonts_fills">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="column_styles" data-title="Column Styles" data-category="Styles &amp; Formatting" data-desc="Demonstrates setting default cell styles and number formats at the column level so data rows automatically inherit them without per-cell style mapping.">
+<a class="gallery-card-thumb" href="#column-styles"><img src="../../test/visual/baselines/column_styles/page-1.png" alt="Column Styles" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#column-styles">Column Styles</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#column-styles">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=column_styles">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="fonts" data-title="Fonts" data-category="Styles &amp; Formatting" data-desc="Demonstrates cell fonts properties (Arial, Georgia, Courier New, Times New Roman, Tahoma, sizes 10pt/16pt/24pt, red/green/blue colors, bold/italic/underline/double underline/strike-through styles, superscript/subscript).">
+<a class="gallery-card-thumb" href="#fonts"><img src="../../test/visual/baselines/fonts/page-1.png" alt="Fonts" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#fonts">Fonts</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#fonts">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=fonts">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="borders" data-title="Borders" data-category="Styles &amp; Formatting" data-desc="Demonstrates border styles (thin, medium, thick, hair, dashed, medium dashed, dotted, double, dash-dot, medium dash-dot, dash-dot-dot, slanted, and diagonal cross borders) applied to cell ranges.">
+<a class="gallery-card-thumb" href="#borders"><img src="../../test/visual/baselines/borders/page-1.png" alt="Borders" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#borders">Borders</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#borders">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=borders">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="fill_solid_colors" data-title="Fill Solid Colors" data-category="Styles &amp; Formatting" data-desc="Demonstrates solid cell background fill colors.">
+<a class="gallery-card-thumb" href="#fill-solid-colors"><img src="../../test/visual/baselines/fill_solid_colors/page-1.png" alt="Fill Solid Colors" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#fill-solid-colors">Fill Solid Colors</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#fill-solid-colors">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=fill_solid_colors">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="fill_patterns" data-title="Fill Patterns" data-category="Styles &amp; Formatting" data-desc="Demonstrates standard pattern fills (darkGray, darkGrid) in cell backgrounds.">
+<a class="gallery-card-thumb" href="#fill-patterns"><img src="../../test/visual/baselines/fill_patterns/page-1.png" alt="Fill Patterns" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#fill-patterns">Fill Patterns</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#fill-patterns">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=fill_patterns">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="fill_gradients" data-title="Fill Gradients" data-category="Styles &amp; Formatting" data-desc="Demonstrates linear gradients inside cell backgrounds.">
+<a class="gallery-card-thumb" href="#fill-gradients"><img src="../../test/visual/baselines/fill_gradients/page-1.png" alt="Fill Gradients" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#fill-gradients">Fill Gradients</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#fill-gradients">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=fill_gradients">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="sheet_tab_colors" data-title="Sheet Tab Colors" data-category="Styles &amp; Formatting" data-desc="Demonstrates customizing tab colors of individual worksheets.">
+<a class="gallery-card-thumb" href="#sheet-tab-colors"><img src="../../test/visual/baselines/sheet_tab_colors/page-1.png" alt="Sheet Tab Colors" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#sheet-tab-colors">Sheet Tab Colors</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#sheet-tab-colors">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=sheet_tab_colors">Live Playground</a>
+</div>
+</div>
+</div>
+</div>
 
 ### Alignment & Layout
 
-<table>
-<thead>
-<tr>
-<th align="left">Feature</th>
-<th align="center">Visual Preview</th>
-<th align="center">Actions</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Align Horizontal</td>
-<td align="center"><img src="../../test/visual/baselines/align_horizontal/page-1.png" width="160" alt="Align Horizontal"/></td>
-<td align="center"><a href="#align-horizontal">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Align Horizontal Fill</td>
-<td align="center"><img src="../../test/visual/baselines/align_horizontal_fill/page-1.png" width="160" alt="Align Horizontal Fill"/></td>
-<td align="center"><a href="#align-horizontal-fill">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Align Horizontal Justify</td>
-<td align="center"><img src="../../test/visual/baselines/align_horizontal_justify/page-1.png" width="160" alt="Align Horizontal Justify"/></td>
-<td align="center"><a href="#align-horizontal-justify">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Align Vertical</td>
-<td align="center"><img src="../../test/visual/baselines/align_vertical/page-1.png" width="160" alt="Align Vertical"/></td>
-<td align="center"><a href="#align-vertical">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Align Text Wrap</td>
-<td align="center"><img src="../../test/visual/baselines/align_text_wrap/page-1.png" width="160" alt="Align Text Wrap"/></td>
-<td align="center"><a href="#align-text-wrap">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Align Text Rotation</td>
-<td align="center"><img src="../../test/visual/baselines/align_text_rotation/page-1.png" width="160" alt="Align Text Rotation"/></td>
-<td align="center"><a href="#align-text-rotation">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Align Indent</td>
-<td align="center"><img src="../../test/visual/baselines/align_indent/page-1.png" width="160" alt="Align Indent"/></td>
-<td align="center"><a href="#align-indent">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Col Widths</td>
-<td align="center"><img src="../../test/visual/baselines/col_widths/page-1.png" width="160" alt="Col Widths"/></td>
-<td align="center"><a href="#col-widths">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Col Width Tall</td>
-<td align="center"><img src="../../test/visual/baselines/col_width_tall/page-1.png" width="160" alt="Col Width Tall"/></td>
-<td align="center"><a href="#col-width-tall">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Row Heights</td>
-<td align="center"><img src="../../test/visual/baselines/row_heights/page-1.png" width="160" alt="Row Heights"/></td>
-<td align="center"><a href="#row-heights">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Row Height Tall</td>
-<td align="center"><img src="../../test/visual/baselines/row_height_tall/page-1.png" width="160" alt="Row Height Tall"/></td>
-<td align="center"><a href="#row-height-tall">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Merge Freeze</td>
-<td align="center"><img src="../../test/visual/baselines/merge_freeze/page-1.png" width="160" alt="Merge Freeze"/></td>
-<td align="center"><a href="#merge-freeze">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Col Grouping</td>
-<td align="center"><img src="../../test/visual/baselines/col_grouping/page-1.png" width="160" alt="Col Grouping"/></td>
-<td align="center"><a href="#col-grouping">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Row Grouping</td>
-<td align="center"><img src="../../test/visual/baselines/row_grouping/page-1.png" width="160" alt="Row Grouping"/></td>
-<td align="center"><a href="#row-grouping">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-</tbody>
-</table>
+<div class="gallery-grid" data-category="Alignment &amp; Layout">
+<div class="gallery-card" data-name="align_horizontal" data-title="Align Horizontal" data-category="Alignment &amp; Layout" data-desc="Demonstrates horizontal text alignment (left, center, right).">
+<a class="gallery-card-thumb" href="#align-horizontal"><img src="../../test/visual/baselines/align_horizontal/page-1.png" alt="Align Horizontal" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#align-horizontal">Align Horizontal</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#align-horizontal">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=align_horizontal">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="align_horizontal_fill" data-title="Align Horizontal Fill" data-category="Alignment &amp; Layout" data-desc="Demonstrates horizontal fill alignment (repeats value to fill cell width).">
+<a class="gallery-card-thumb" href="#align-horizontal-fill"><img src="../../test/visual/baselines/align_horizontal_fill/page-1.png" alt="Align Horizontal Fill" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#align-horizontal-fill">Align Horizontal Fill</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#align-horizontal-fill">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=align_horizontal_fill">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="align_horizontal_justify" data-title="Align Horizontal Justify" data-category="Alignment &amp; Layout" data-desc="Demonstrates horizontal justify text alignment.">
+<a class="gallery-card-thumb" href="#align-horizontal-justify"><img src="../../test/visual/baselines/align_horizontal_justify/page-1.png" alt="Align Horizontal Justify" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#align-horizontal-justify">Align Horizontal Justify</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#align-horizontal-justify">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=align_horizontal_justify">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="align_vertical" data-title="Align Vertical" data-category="Alignment &amp; Layout" data-desc="Demonstrates vertical text alignment (top, center, bottom).">
+<a class="gallery-card-thumb" href="#align-vertical"><img src="../../test/visual/baselines/align_vertical/page-1.png" alt="Align Vertical" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#align-vertical">Align Vertical</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#align-vertical">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=align_vertical">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="align_text_wrap" data-title="Align Text Wrap" data-category="Alignment &amp; Layout" data-desc="Demonstrates auto-wrapping multi-line text inside narrow cells.">
+<a class="gallery-card-thumb" href="#align-text-wrap"><img src="../../test/visual/baselines/align_text_wrap/page-1.png" alt="Align Text Wrap" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#align-text-wrap">Align Text Wrap</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#align-text-wrap">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=align_text_wrap">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="align_text_rotation" data-title="Align Text Rotation" data-category="Alignment &amp; Layout" data-desc="Demonstrates text rotated by specific angles (45, 90 degrees).">
+<a class="gallery-card-thumb" href="#align-text-rotation"><img src="../../test/visual/baselines/align_text_rotation/page-1.png" alt="Align Text Rotation" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#align-text-rotation">Align Text Rotation</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#align-text-rotation">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=align_text_rotation">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="align_indent" data-title="Align Indent" data-category="Alignment &amp; Layout" data-desc="Demonstrates text indentation inside cells.">
+<a class="gallery-card-thumb" href="#align-indent"><img src="../../test/visual/baselines/align_indent/page-1.png" alt="Align Indent" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#align-indent">Align Indent</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#align-indent">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=align_indent">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="col_widths" data-title="Col Widths" data-category="Alignment &amp; Layout" data-desc="Demonstrates setting custom column widths.">
+<a class="gallery-card-thumb" href="#col-widths"><img src="../../test/visual/baselines/col_widths/page-1.png" alt="Col Widths" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#col-widths">Col Widths</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#col-widths">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=col_widths">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="col_width_tall" data-title="Col Width Tall" data-category="Alignment &amp; Layout" data-desc="Demonstrates setting very wide column widths.">
+<a class="gallery-card-thumb" href="#col-width-tall"><img src="../../test/visual/baselines/col_width_tall/page-1.png" alt="Col Width Tall" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#col-width-tall">Col Width Tall</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#col-width-tall">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=col_width_tall">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="row_heights" data-title="Row Heights" data-category="Alignment &amp; Layout" data-desc="Demonstrates setting custom row heights.">
+<a class="gallery-card-thumb" href="#row-heights"><img src="../../test/visual/baselines/row_heights/page-1.png" alt="Row Heights" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#row-heights">Row Heights</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#row-heights">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=row_heights">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="row_height_tall" data-title="Row Height Tall" data-category="Alignment &amp; Layout" data-desc="Demonstrates setting very tall row heights.">
+<a class="gallery-card-thumb" href="#row-height-tall"><img src="../../test/visual/baselines/row_height_tall/page-1.png" alt="Row Height Tall" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#row-height-tall">Row Height Tall</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#row-height-tall">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=row_height_tall">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="merge_freeze" data-title="Merge Freeze" data-category="Alignment &amp; Layout" data-desc="Demonstrates merging a cell range into a single cell, and freezing the top rows of a sheet.">
+<a class="gallery-card-thumb" href="#merge-freeze"><img src="../../test/visual/baselines/merge_freeze/page-1.png" alt="Merge Freeze" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#merge-freeze">Merge Freeze</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#merge-freeze">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=merge_freeze">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="col_grouping" data-title="Col Grouping" data-category="Alignment &amp; Layout" data-desc="Demonstrates outline grouping for columns.">
+<a class="gallery-card-thumb" href="#col-grouping"><img src="../../test/visual/baselines/col_grouping/page-1.png" alt="Col Grouping" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#col-grouping">Col Grouping</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#col-grouping">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=col_grouping">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="row_grouping" data-title="Row Grouping" data-category="Alignment &amp; Layout" data-desc="Demonstrates outline grouping for rows.">
+<a class="gallery-card-thumb" href="#row-grouping"><img src="../../test/visual/baselines/row_grouping/page-1.png" alt="Row Grouping" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#row-grouping">Row Grouping</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#row-grouping">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=row_grouping">Live Playground</a>
+</div>
+</div>
+</div>
+</div>
 
 ### Number Formats & Currencies
 
-<table>
-<thead>
-<tr>
-<th align="left">Feature</th>
-<th align="center">Visual Preview</th>
-<th align="center">Actions</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Cell Num Currency Jpy</td>
-<td align="center"><img src="../../test/visual/baselines/cell_num_currency_jpy/page-1.png" width="160" alt="Cell Num Currency Jpy"/></td>
-<td align="center"><a href="#cell-num-currency-jpy">View Code</a><br/><a href="../preview.html?example=number_formats">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cell Num Percent Decimals</td>
-<td align="center"><img src="../../test/visual/baselines/cell_num_percent_decimals/page-1.png" width="160" alt="Cell Num Percent Decimals"/></td>
-<td align="center"><a href="#cell-num-percent-decimals">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cell Num Scientific</td>
-<td align="center"><img src="../../test/visual/baselines/cell_num_scientific/page-1.png" width="160" alt="Cell Num Scientific"/></td>
-<td align="center"><a href="#cell-num-scientific">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cell Num Fractions</td>
-<td align="center"><img src="../../test/visual/baselines/cell_num_fractions/page-1.png" width="160" alt="Cell Num Fractions"/></td>
-<td align="center"><a href="#cell-num-fractions">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cell Num Custom Colors</td>
-<td align="center"><img src="../../test/visual/baselines/cell_num_custom_colors/page-1.png" width="160" alt="Cell Num Custom Colors"/></td>
-<td align="center"><a href="#cell-num-custom-colors">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-</tbody>
-</table>
+<div class="gallery-grid" data-category="Number Formats &amp; Currencies">
+<div class="gallery-card" data-name="cell_num_currency_jpy" data-title="Cell Num Currency Jpy" data-category="Number Formats &amp; Currencies" data-desc="Demonstrates Yen Currency format code formatting.">
+<a class="gallery-card-thumb" href="#cell-num-currency-jpy"><img src="../../test/visual/baselines/cell_num_currency_jpy/page-1.png" alt="Cell Num Currency Jpy" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cell-num-currency-jpy">Cell Num Currency Jpy</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cell-num-currency-jpy">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cell_num_currency_jpy">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cell_num_percent_decimals" data-title="Cell Num Percent Decimals" data-category="Number Formats &amp; Currencies" data-desc="Demonstrates percentages with two decimal places (0.00%).">
+<a class="gallery-card-thumb" href="#cell-num-percent-decimals"><img src="../../test/visual/baselines/cell_num_percent_decimals/page-1.png" alt="Cell Num Percent Decimals" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cell-num-percent-decimals">Cell Num Percent Decimals</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cell-num-percent-decimals">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cell_num_percent_decimals">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cell_num_scientific" data-title="Cell Num Scientific" data-category="Number Formats &amp; Currencies" data-desc="Demonstrates scientific number formats (0.00E+00).">
+<a class="gallery-card-thumb" href="#cell-num-scientific"><img src="../../test/visual/baselines/cell_num_scientific/page-1.png" alt="Cell Num Scientific" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cell-num-scientific">Cell Num Scientific</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cell-num-scientific">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cell_num_scientific">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cell_num_fractions" data-title="Cell Num Fractions" data-category="Number Formats &amp; Currencies" data-desc="Demonstrates fraction number formats (# ?/?).">
+<a class="gallery-card-thumb" href="#cell-num-fractions"><img src="../../test/visual/baselines/cell_num_fractions/page-1.png" alt="Cell Num Fractions" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cell-num-fractions">Cell Num Fractions</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cell-num-fractions">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cell_num_fractions">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cell_num_custom_colors" data-title="Cell Num Custom Colors" data-category="Number Formats &amp; Currencies" data-desc="Demonstrates custom colored formats for positive and negative numbers.">
+<a class="gallery-card-thumb" href="#cell-num-custom-colors"><img src="../../test/visual/baselines/cell_num_custom_colors/page-1.png" alt="Cell Num Custom Colors" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cell-num-custom-colors">Cell Num Custom Colors</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cell-num-custom-colors">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cell_num_custom_colors">Live Playground</a>
+</div>
+</div>
+</div>
+</div>
 
 ### Conditional Formatting
 
-<table>
-<thead>
-<tr>
-<th align="left">Feature</th>
-<th align="center">Visual Preview</th>
-<th align="center">Actions</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Conditional Formatting</td>
-<td align="center"><img src="../../test/visual/baselines/conditional_formatting/page-1.png" width="160" alt="Conditional Formatting"/></td>
-<td align="center"><a href="#conditional-formatting">View Code</a><br/><a href="../preview.html?example=conditional_formatting">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cf Color Scale</td>
-<td align="center"><img src="../../test/visual/baselines/cf_color_scale/page-1.png" width="160" alt="Cf Color Scale"/></td>
-<td align="center"><a href="#cf-color-scale">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cf Data Bar</td>
-<td align="center"><img src="../../test/visual/baselines/cf_data_bar/page-1.png" width="160" alt="Cf Data Bar"/></td>
-<td align="center"><a href="#cf-data-bar">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cf Icon Set</td>
-<td align="center"><img src="../../test/visual/baselines/cf_icon_set/page-1.png" width="160" alt="Cf Icon Set"/></td>
-<td align="center"><a href="#cf-icon-set">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cf Cell Greater Than</td>
-<td align="center"><img src="../../test/visual/baselines/cf_cell_greater_than/page-1.png" width="160" alt="Cf Cell Greater Than"/></td>
-<td align="center"><a href="#cf-cell-greater-than">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cf Cell Less Than</td>
-<td align="center"><img src="../../test/visual/baselines/cf_cell_less_than/page-1.png" width="160" alt="Cf Cell Less Than"/></td>
-<td align="center"><a href="#cf-cell-less-than">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cf Cell Equal To</td>
-<td align="center"><img src="../../test/visual/baselines/cf_cell_equal_to/page-1.png" width="160" alt="Cf Cell Equal To"/></td>
-<td align="center"><a href="#cf-cell-equal-to">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cf Cell Between</td>
-<td align="center"><img src="../../test/visual/baselines/cf_cell_between/page-1.png" width="160" alt="Cf Cell Between"/></td>
-<td align="center"><a href="#cf-cell-between">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cf Cell Greater Equal</td>
-<td align="center"><img src="../../test/visual/baselines/cf_cell_greater_equal/page-1.png" width="160" alt="Cf Cell Greater Equal"/></td>
-<td align="center"><a href="#cf-cell-greater-equal">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cf Contains Text</td>
-<td align="center"><img src="../../test/visual/baselines/cf_contains_text/page-1.png" width="160" alt="Cf Contains Text"/></td>
-<td align="center"><a href="#cf-contains-text">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cf Begins With</td>
-<td align="center"><img src="../../test/visual/baselines/cf_begins_with/page-1.png" width="160" alt="Cf Begins With"/></td>
-<td align="center"><a href="#cf-begins-with">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cf Ends With</td>
-<td align="center"><img src="../../test/visual/baselines/cf_ends_with/page-1.png" width="160" alt="Cf Ends With"/></td>
-<td align="center"><a href="#cf-ends-with">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Cf Expression Formula</td>
-<td align="center"><img src="../../test/visual/baselines/cf_expression_formula/page-1.png" width="160" alt="Cf Expression Formula"/></td>
-<td align="center"><a href="#cf-expression-formula">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-</tbody>
-</table>
+<div class="gallery-grid" data-category="Conditional Formatting">
+<div class="gallery-card" data-name="conditional_formatting" data-title="Conditional Formatting" data-category="Conditional Formatting" data-desc="Demonstrates adding conditional formatting rules that style cells automatically based on value ranges.">
+<a class="gallery-card-thumb" href="#conditional-formatting"><img src="../../test/visual/baselines/conditional_formatting/page-1.png" alt="Conditional Formatting" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#conditional-formatting">Conditional Formatting</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#conditional-formatting">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=conditional_formatting">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cf_color_scale" data-title="Cf Color Scale" data-category="Conditional Formatting" data-desc="Demonstrates color scale/heatmap conditional formatting.">
+<a class="gallery-card-thumb" href="#cf-color-scale"><img src="../../test/visual/baselines/cf_color_scale/page-1.png" alt="Cf Color Scale" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cf-color-scale">Cf Color Scale</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cf-color-scale">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cf_color_scale">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cf_data_bar" data-title="Cf Data Bar" data-category="Conditional Formatting" data-desc="Demonstrates data bar visual conditional formatting indicators.">
+<a class="gallery-card-thumb" href="#cf-data-bar"><img src="../../test/visual/baselines/cf_data_bar/page-1.png" alt="Cf Data Bar" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cf-data-bar">Cf Data Bar</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cf-data-bar">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cf_data_bar">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cf_icon_set" data-title="Cf Icon Set" data-category="Conditional Formatting" data-desc="Demonstrates icon set indicators (red/yellow/green arrows).">
+<a class="gallery-card-thumb" href="#cf-icon-set"><img src="../../test/visual/baselines/cf_icon_set/page-1.png" alt="Cf Icon Set" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cf-icon-set">Cf Icon Set</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cf-icon-set">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cf_icon_set">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cf_cell_greater_than" data-title="Cf Cell Greater Than" data-category="Conditional Formatting" data-desc="Demonstrates conditional formatting highlighting cells greater than a threshold.">
+<a class="gallery-card-thumb" href="#cf-cell-greater-than"><img src="../../test/visual/baselines/cf_cell_greater_than/page-1.png" alt="Cf Cell Greater Than" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cf-cell-greater-than">Cf Cell Greater Than</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cf-cell-greater-than">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cf_cell_greater_than">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cf_cell_less_than" data-title="Cf Cell Less Than" data-category="Conditional Formatting" data-desc="Demonstrates conditional formatting highlighting cells less than a threshold.">
+<a class="gallery-card-thumb" href="#cf-cell-less-than"><img src="../../test/visual/baselines/cf_cell_less_than/page-1.png" alt="Cf Cell Less Than" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cf-cell-less-than">Cf Cell Less Than</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cf-cell-less-than">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cf_cell_less_than">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cf_cell_equal_to" data-title="Cf Cell Equal To" data-category="Conditional Formatting" data-desc="Demonstrates conditional formatting highlighting cells equal to a target value.">
+<a class="gallery-card-thumb" href="#cf-cell-equal-to"><img src="../../test/visual/baselines/cf_cell_equal_to/page-1.png" alt="Cf Cell Equal To" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cf-cell-equal-to">Cf Cell Equal To</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cf-cell-equal-to">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cf_cell_equal_to">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cf_cell_between" data-title="Cf Cell Between" data-category="Conditional Formatting" data-desc="Demonstrates conditional formatting highlighting cells within a range.">
+<a class="gallery-card-thumb" href="#cf-cell-between"><img src="../../test/visual/baselines/cf_cell_between/page-1.png" alt="Cf Cell Between" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cf-cell-between">Cf Cell Between</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cf-cell-between">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cf_cell_between">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cf_cell_greater_equal" data-title="Cf Cell Greater Equal" data-category="Conditional Formatting" data-desc="Demonstrates conditional formatting highlighting cells greater than or equal to a threshold.">
+<a class="gallery-card-thumb" href="#cf-cell-greater-equal"><img src="../../test/visual/baselines/cf_cell_greater_equal/page-1.png" alt="Cf Cell Greater Equal" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cf-cell-greater-equal">Cf Cell Greater Equal</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cf-cell-greater-equal">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cf_cell_greater_equal">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cf_contains_text" data-title="Cf Contains Text" data-category="Conditional Formatting" data-desc="Demonstrates conditional formatting highlighting cells containing specific text.">
+<a class="gallery-card-thumb" href="#cf-contains-text"><img src="../../test/visual/baselines/cf_contains_text/page-1.png" alt="Cf Contains Text" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cf-contains-text">Cf Contains Text</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cf-contains-text">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cf_contains_text">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cf_begins_with" data-title="Cf Begins With" data-category="Conditional Formatting" data-desc="Demonstrates conditional formatting highlighting cells starting with specific text.">
+<a class="gallery-card-thumb" href="#cf-begins-with"><img src="../../test/visual/baselines/cf_begins_with/page-1.png" alt="Cf Begins With" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cf-begins-with">Cf Begins With</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cf-begins-with">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cf_begins_with">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cf_ends_with" data-title="Cf Ends With" data-category="Conditional Formatting" data-desc="Demonstrates conditional formatting highlighting cells ending with specific text.">
+<a class="gallery-card-thumb" href="#cf-ends-with"><img src="../../test/visual/baselines/cf_ends_with/page-1.png" alt="Cf Ends With" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cf-ends-with">Cf Ends With</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cf-ends-with">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cf_ends_with">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="cf_expression_formula" data-title="Cf Expression Formula" data-category="Conditional Formatting" data-desc="Demonstrates conditional formatting using a custom formula expression.">
+<a class="gallery-card-thumb" href="#cf-expression-formula"><img src="../../test/visual/baselines/cf_expression_formula/page-1.png" alt="Cf Expression Formula" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#cf-expression-formula">Cf Expression Formula</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#cf-expression-formula">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=cf_expression_formula">Live Playground</a>
+</div>
+</div>
+</div>
+</div>
 
 ### Charts & Sparklines
 
-<table>
-<thead>
-<tr>
-<th align="left">Feature</th>
-<th align="center">Visual Preview</th>
-<th align="center">Actions</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Chart Bar</td>
-<td align="center"><img src="../../test/visual/baselines/chart_bar/page-1.png" width="160" alt="Chart Bar"/></td>
-<td align="center"><a href="#chart-bar">View Code</a><br/><a href="../preview.html?example=chart_bar">Live Playground</a></td>
-</tr>
-<tr>
-<td>Chart Bar Stacked</td>
-<td align="center"><img src="../../test/visual/baselines/chart_bar_stacked/page-1.png" width="160" alt="Chart Bar Stacked"/></td>
-<td align="center"><a href="#chart-bar-stacked">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Chart Bar Percent Stacked</td>
-<td align="center"><img src="../../test/visual/baselines/chart_bar_percent_stacked/page-1.png" width="160" alt="Chart Bar Percent Stacked"/></td>
-<td align="center"><a href="#chart-bar-percent-stacked">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Chart Line</td>
-<td align="center"><img src="../../test/visual/baselines/chart_line/page-1.png" width="160" alt="Chart Line"/></td>
-<td align="center"><a href="#chart-line">View Code</a><br/><a href="../preview.html?example=chart_line">Live Playground</a></td>
-</tr>
-<tr>
-<td>Chart Line Stacked</td>
-<td align="center"><img src="../../test/visual/baselines/chart_line_stacked/page-1.png" width="160" alt="Chart Line Stacked"/></td>
-<td align="center"><a href="#chart-line-stacked">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Chart Area</td>
-<td align="center"><img src="../../test/visual/baselines/chart_area/page-1.png" width="160" alt="Chart Area"/></td>
-<td align="center"><a href="#chart-area">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Chart Area Stacked</td>
-<td align="center"><img src="../../test/visual/baselines/chart_area_stacked/page-1.png" width="160" alt="Chart Area Stacked"/></td>
-<td align="center"><a href="#chart-area-stacked">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Chart Pie</td>
-<td align="center"><img src="../../test/visual/baselines/chart_pie/page-1.png" width="160" alt="Chart Pie"/></td>
-<td align="center"><a href="#chart-pie">View Code</a><br/><a href="../preview.html?example=chart_pie">Live Playground</a></td>
-</tr>
-<tr>
-<td>Chart Doughnut</td>
-<td align="center"><img src="../../test/visual/baselines/chart_doughnut/page-1.png" width="160" alt="Chart Doughnut"/></td>
-<td align="center"><a href="#chart-doughnut">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Chart Scatter</td>
-<td align="center"><img src="../../test/visual/baselines/chart_scatter/page-1.png" width="160" alt="Chart Scatter"/></td>
-<td align="center"><a href="#chart-scatter">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Chart Radar</td>
-<td align="center"><img src="../../test/visual/baselines/chart_radar/page-1.png" width="160" alt="Chart Radar"/></td>
-<td align="center"><a href="#chart-radar">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Sparkline Line</td>
-<td align="center"><img src="../../test/visual/baselines/sparkline_line/page-1.png" width="160" alt="Sparkline Line"/></td>
-<td align="center"><a href="#sparkline-line">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Sparkline Column</td>
-<td align="center"><img src="../../test/visual/baselines/sparkline_column/page-1.png" width="160" alt="Sparkline Column"/></td>
-<td align="center"><a href="#sparkline-column">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-</tbody>
-</table>
+<div class="gallery-grid" data-category="Charts &amp; Sparklines">
+<div class="gallery-card" data-name="chart_bar" data-title="Chart Bar" data-category="Charts &amp; Sparklines" data-desc="Demonstrates embedding a standard 2D Bar Chart referencing worksheet cell ranges.">
+<a class="gallery-card-thumb" href="#chart-bar"><img src="../../test/visual/baselines/chart_bar/page-1.png" alt="Chart Bar" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#chart-bar">Chart Bar</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#chart-bar">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=chart_bar">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="chart_bar_stacked" data-title="Chart Bar Stacked" data-category="Charts &amp; Sparklines" data-desc="Demonstrates embedding a stacked 2D Bar Chart.">
+<a class="gallery-card-thumb" href="#chart-bar-stacked"><img src="../../test/visual/baselines/chart_bar_stacked/page-1.png" alt="Chart Bar Stacked" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#chart-bar-stacked">Chart Bar Stacked</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#chart-bar-stacked">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=chart_bar_stacked">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="chart_bar_percent_stacked" data-title="Chart Bar Percent Stacked" data-category="Charts &amp; Sparklines" data-desc="Demonstrates embedding a 100% stacked 2D Bar Chart.">
+<a class="gallery-card-thumb" href="#chart-bar-percent-stacked"><img src="../../test/visual/baselines/chart_bar_percent_stacked/page-1.png" alt="Chart Bar Percent Stacked" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#chart-bar-percent-stacked">Chart Bar Percent Stacked</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#chart-bar-percent-stacked">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=chart_bar_percent_stacked">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="chart_line" data-title="Chart Line" data-category="Charts &amp; Sparklines" data-desc="Demonstrates embedding a standard 2D Line Chart.">
+<a class="gallery-card-thumb" href="#chart-line"><img src="../../test/visual/baselines/chart_line/page-1.png" alt="Chart Line" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#chart-line">Chart Line</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#chart-line">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=chart_line">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="chart_line_stacked" data-title="Chart Line Stacked" data-category="Charts &amp; Sparklines" data-desc="Demonstrates embedding a stacked 2D Line Chart.">
+<a class="gallery-card-thumb" href="#chart-line-stacked"><img src="../../test/visual/baselines/chart_line_stacked/page-1.png" alt="Chart Line Stacked" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#chart-line-stacked">Chart Line Stacked</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#chart-line-stacked">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=chart_line_stacked">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="chart_area" data-title="Chart Area" data-category="Charts &amp; Sparklines" data-desc="Demonstrates embedding a standard 2D Area Chart.">
+<a class="gallery-card-thumb" href="#chart-area"><img src="../../test/visual/baselines/chart_area/page-1.png" alt="Chart Area" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#chart-area">Chart Area</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#chart-area">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=chart_area">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="chart_area_stacked" data-title="Chart Area Stacked" data-category="Charts &amp; Sparklines" data-desc="Demonstrates embedding a stacked 2D Area Chart.">
+<a class="gallery-card-thumb" href="#chart-area-stacked"><img src="../../test/visual/baselines/chart_area_stacked/page-1.png" alt="Chart Area Stacked" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#chart-area-stacked">Chart Area Stacked</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#chart-area-stacked">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=chart_area_stacked">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="chart_pie" data-title="Chart Pie" data-category="Charts &amp; Sparklines" data-desc="Demonstrates embedding a standard 2D Pie Chart.">
+<a class="gallery-card-thumb" href="#chart-pie"><img src="../../test/visual/baselines/chart_pie/page-1.png" alt="Chart Pie" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#chart-pie">Chart Pie</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#chart-pie">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=chart_pie">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="chart_doughnut" data-title="Chart Doughnut" data-category="Charts &amp; Sparklines" data-desc="Demonstrates embedding a standard 2D Doughnut Chart.">
+<a class="gallery-card-thumb" href="#chart-doughnut"><img src="../../test/visual/baselines/chart_doughnut/page-1.png" alt="Chart Doughnut" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#chart-doughnut">Chart Doughnut</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#chart-doughnut">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=chart_doughnut">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="chart_scatter" data-title="Chart Scatter" data-category="Charts &amp; Sparklines" data-desc="Demonstrates embedding a standard 2D Scatter Plot.">
+<a class="gallery-card-thumb" href="#chart-scatter"><img src="../../test/visual/baselines/chart_scatter/page-1.png" alt="Chart Scatter" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#chart-scatter">Chart Scatter</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#chart-scatter">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=chart_scatter">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="chart_radar" data-title="Chart Radar" data-category="Charts &amp; Sparklines" data-desc="Demonstrates embedding a standard 2D Radar Chart.">
+<a class="gallery-card-thumb" href="#chart-radar"><img src="../../test/visual/baselines/chart_radar/page-1.png" alt="Chart Radar" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#chart-radar">Chart Radar</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#chart-radar">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=chart_radar">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="sparkline_line" data-title="Sparkline Line" data-category="Charts &amp; Sparklines" data-desc="Demonstrates embedded line sparklines in cell ranges.">
+<a class="gallery-card-thumb" href="#sparkline-line"><img src="../../test/visual/baselines/sparkline_line/page-1.png" alt="Sparkline Line" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#sparkline-line">Sparkline Line</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#sparkline-line">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=sparkline_line">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="sparkline_column" data-title="Sparkline Column" data-category="Charts &amp; Sparklines" data-desc="Demonstrates embedded column sparklines in cell ranges.">
+<a class="gallery-card-thumb" href="#sparkline-column"><img src="../../test/visual/baselines/sparkline_column/page-1.png" alt="Sparkline Column" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#sparkline-column">Sparkline Column</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#sparkline-column">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=sparkline_column">Live Playground</a>
+</div>
+</div>
+</div>
+</div>
 
 ### Tables, Shapes & Pivot
 
-<table>
-<thead>
-<tr>
-<th align="left">Feature</th>
-<th align="center">Visual Preview</th>
-<th align="center">Actions</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Table Styles</td>
-<td align="center"><img src="../../test/visual/baselines/table_styles/page-1.png" width="160" alt="Table Styles"/></td>
-<td align="center"><a href="#table-styles">View Code</a><br/><a href="../preview.html?example=table_styles">Live Playground</a></td>
-</tr>
-<tr>
-<td>Pivot Table</td>
-<td align="center"><img src="../../test/visual/baselines/pivot_table/page-1.png" width="160" alt="Pivot Table"/></td>
-<td align="center"><a href="#pivot-table">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Drawing Shapes</td>
-<td align="center"><img src="../../test/visual/baselines/drawing_shapes/page-1.png" width="160" alt="Drawing Shapes"/></td>
-<td align="center"><a href="#drawing-shapes">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Embedded Images</td>
-<td align="center"><img src="../../test/visual/baselines/embedded_images/page-1.png" width="160" alt="Embedded Images"/></td>
-<td align="center"><a href="#embedded-images">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-</tbody>
-</table>
+<div class="gallery-grid" data-category="Tables, Shapes &amp; Pivot">
+<div class="gallery-card" data-name="table_styles" data-title="Table Styles" data-category="Tables, Shapes &amp; Pivot" data-desc="Demonstrates creating native Excel formatted tables (ListObjects) with named table styles, headers, and column definitions.">
+<a class="gallery-card-thumb" href="#table-styles"><img src="../../test/visual/baselines/table_styles/page-1.png" alt="Table Styles" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#table-styles">Table Styles</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#table-styles">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=table_styles">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="pivot_table" data-title="Pivot Table" data-category="Tables, Shapes &amp; Pivot" data-desc="Demonstrates embedding native Excel Pivot Tables summarizing regional data across quarters with sum aggregation.">
+<a class="gallery-card-thumb" href="#pivot-table"><img src="../../test/visual/baselines/pivot_table/page-1.png" alt="Pivot Table" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#pivot-table">Pivot Table</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#pivot-table">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=pivot_table">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="drawing_shapes" data-title="Drawing Shapes" data-category="Tables, Shapes &amp; Pivot" data-desc="Demonstrates embedding vector shapes (rectangles, rounded rectangles, block arrows) with labels in worksheet drawings.">
+<a class="gallery-card-thumb" href="#drawing-shapes"><img src="../../test/visual/baselines/drawing_shapes/page-1.png" alt="Drawing Shapes" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#drawing-shapes">Drawing Shapes</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#drawing-shapes">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=drawing_shapes">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="embedded_images" data-title="Embedded Images" data-category="Tables, Shapes &amp; Pivot" data-desc="Demonstrates embedding raster PNG images in cell ranges.">
+<a class="gallery-card-thumb" href="#embedded-images"><img src="../../test/visual/baselines/embedded_images/page-1.png" alt="Embedded Images" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#embedded-images">Embedded Images</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#embedded-images">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=embedded_images">Live Playground</a>
+</div>
+</div>
+</div>
+</div>
 
 ### Page Setup & Printing
 
-<table>
-<thead>
-<tr>
-<th align="left">Feature</th>
-<th align="center">Visual Preview</th>
-<th align="center">Actions</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Page Orientation Landscape</td>
-<td align="center"><img src="../../test/visual/baselines/page_orientation_landscape/page-1.png" width="160" alt="Page Orientation Landscape"/></td>
-<td align="center"><a href="#page-orientation-landscape">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Page Paper Size A3</td>
-<td align="center"><img src="../../test/visual/baselines/page_paper_size_a3/page-1.png" width="160" alt="Page Paper Size A3"/></td>
-<td align="center"><a href="#page-paper-size-a3">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Page Margins Narrow</td>
-<td align="center"><img src="../../test/visual/baselines/page_margins_narrow/page-1.png" width="160" alt="Page Margins Narrow"/></td>
-<td align="center"><a href="#page-margins-narrow">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Page Margins Wide</td>
-<td align="center"><img src="../../test/visual/baselines/page_margins_wide/page-1.png" width="160" alt="Page Margins Wide"/></td>
-<td align="center"><a href="#page-margins-wide">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Page Header Footer</td>
-<td align="center"><img src="../../test/visual/baselines/page_header_footer/page-1.png" width="160" alt="Page Header Footer"/></td>
-<td align="center"><a href="#page-header-footer">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Page Grid Lines Print</td>
-<td align="center"><img src="../../test/visual/baselines/page_grid_lines_print/page-1.png" width="160" alt="Page Grid Lines Print"/></td>
-<td align="center"><a href="#page-grid-lines-print">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Page Headings Print</td>
-<td align="center"><img src="../../test/visual/baselines/page_headings_print/page-1.png" width="160" alt="Page Headings Print"/></td>
-<td align="center"><a href="#page-headings-print">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Page Repeat Rows</td>
-<td align="center"><img src="../../test/visual/baselines/page_repeat_rows/page-1.png" width="160" alt="Page Repeat Rows"/></td>
-<td align="center"><a href="#page-repeat-rows">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-</tbody>
-</table>
+<div class="gallery-grid" data-category="Page Setup &amp; Printing">
+<div class="gallery-card" data-name="page_orientation_landscape" data-title="Page Orientation Landscape" data-category="Page Setup &amp; Printing" data-desc="Demonstrates landscape page setup for printing.">
+<a class="gallery-card-thumb gallery-card-thumb--page" href="#page-orientation-landscape"><img src="../../test/visual/baselines/page_orientation_landscape/page-1.png" alt="Page Orientation Landscape" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#page-orientation-landscape">Page Orientation Landscape</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#page-orientation-landscape">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=page_orientation_landscape">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="page_paper_size_a3" data-title="Page Paper Size A3" data-category="Page Setup &amp; Printing" data-desc="Demonstrates setting paper size to A3 (paper size 8).">
+<a class="gallery-card-thumb gallery-card-thumb--page" href="#page-paper-size-a3"><img src="../../test/visual/baselines/page_paper_size_a3/page-1.png" alt="Page Paper Size A3" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#page-paper-size-a3">Page Paper Size A3</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#page-paper-size-a3">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=page_paper_size_a3">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="page_margins_narrow" data-title="Page Margins Narrow" data-category="Page Setup &amp; Printing" data-desc="Demonstrates setting narrow page margins.">
+<a class="gallery-card-thumb gallery-card-thumb--page" href="#page-margins-narrow"><img src="../../test/visual/baselines/page_margins_narrow/page-1.png" alt="Page Margins Narrow" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#page-margins-narrow">Page Margins Narrow</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#page-margins-narrow">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=page_margins_narrow">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="page_margins_wide" data-title="Page Margins Wide" data-category="Page Setup &amp; Printing" data-desc="Demonstrates setting wide page margins.">
+<a class="gallery-card-thumb gallery-card-thumb--page" href="#page-margins-wide"><img src="../../test/visual/baselines/page_margins_wide/page-1.png" alt="Page Margins Wide" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#page-margins-wide">Page Margins Wide</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#page-margins-wide">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=page_margins_wide">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="page_header_footer" data-title="Page Header Footer" data-category="Page Setup &amp; Printing" data-desc="Demonstrates setting odd page headers and footers.">
+<a class="gallery-card-thumb gallery-card-thumb--page" href="#page-header-footer"><img src="../../test/visual/baselines/page_header_footer/page-1.png" alt="Page Header Footer" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#page-header-footer">Page Header Footer</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#page-header-footer">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=page_header_footer">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="page_grid_lines_print" data-title="Page Grid Lines Print" data-category="Page Setup &amp; Printing" data-desc="Demonstrates enabling printing of grid lines.">
+<a class="gallery-card-thumb" href="#page-grid-lines-print"><img src="../../test/visual/baselines/page_grid_lines_print/page-1.png" alt="Page Grid Lines Print" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#page-grid-lines-print">Page Grid Lines Print</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#page-grid-lines-print">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=page_grid_lines_print">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="page_headings_print" data-title="Page Headings Print" data-category="Page Setup &amp; Printing" data-desc="Demonstrates enabling printing of row and column headings.">
+<a class="gallery-card-thumb" href="#page-headings-print"><img src="../../test/visual/baselines/page_headings_print/page-1.png" alt="Page Headings Print" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#page-headings-print">Page Headings Print</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#page-headings-print">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=page_headings_print">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="page_repeat_rows" data-title="Page Repeat Rows" data-category="Page Setup &amp; Printing" data-desc="Demonstrates repeating table header rows at the top of every printed page for multipage print layouts.">
+<a class="gallery-card-thumb gallery-card-thumb--page" href="#page-repeat-rows"><img src="../../test/visual/baselines/page_repeat_rows/page-1.png" alt="Page Repeat Rows" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#page-repeat-rows">Page Repeat Rows</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#page-repeat-rows">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=page_repeat_rows">Live Playground</a>
+</div>
+</div>
+</div>
+</div>
 
 ### Interactive & Sheet Features
 
-<table>
-<thead>
-<tr>
-<th align="left">Feature</th>
-<th align="center">Visual Preview</th>
-<th align="center">Actions</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Hyperlinks</td>
-<td align="center"><img src="../../test/visual/baselines/hyperlinks/page-1.png" width="160" alt="Hyperlinks"/></td>
-<td align="center"><a href="#hyperlinks">View Code</a><br/><a href="../preview.html?example=hyperlinks">Live Playground</a></td>
-</tr>
-<tr>
-<td>Sheet Protection</td>
-<td align="center"><img src="../../test/visual/baselines/sheet_protection/page-1.png" width="160" alt="Sheet Protection"/></td>
-<td align="center"><a href="#sheet-protection">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Sheet Properties</td>
-<td align="center"><img src="../../test/visual/baselines/sheet_properties/page-1.png" width="160" alt="Sheet Properties"/></td>
-<td align="center"><a href="#sheet-properties">View Code</a><br/><a href="../preview.html?example=sheet_properties">Live Playground</a></td>
-</tr>
-<tr>
-<td>Interactive Autofilter</td>
-<td align="center"><img src="../../test/visual/baselines/interactive_autofilter/page-1.png" width="160" alt="Interactive Autofilter"/></td>
-<td align="center"><a href="#interactive-autofilter">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Interactive Comments</td>
-<td align="center"><img src="../../test/visual/baselines/interactive_comments/page-1.png" width="160" alt="Interactive Comments"/></td>
-<td align="center"><a href="#interactive-comments">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Interactive Validation List</td>
-<td align="center"><img src="../../test/visual/baselines/interactive_validation_list/page-1.png" width="160" alt="Interactive Validation List"/></td>
-<td align="center"><a href="#interactive-validation-list">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Interactive Validation Range</td>
-<td align="center"><img src="../../test/visual/baselines/interactive_validation_range/page-1.png" width="160" alt="Interactive Validation Range"/></td>
-<td align="center"><a href="#interactive-validation-range">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Interactive Validation Date</td>
-<td align="center"><img src="../../test/visual/baselines/interactive_validation_date/page-1.png" width="160" alt="Interactive Validation Date"/></td>
-<td align="center"><a href="#interactive-validation-date">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Interactive Validation Time</td>
-<td align="center"><img src="../../test/visual/baselines/interactive_validation_time/page-1.png" width="160" alt="Interactive Validation Time"/></td>
-<td align="center"><a href="#interactive-validation-time">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Interactive Validation Text Length</td>
-<td align="center"><img src="../../test/visual/baselines/interactive_validation_text_length/page-1.png" width="160" alt="Interactive Validation Text Length"/></td>
-<td align="center"><a href="#interactive-validation-text-length">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Interactive Validation Custom</td>
-<td align="center"><img src="../../test/visual/baselines/interactive_validation_custom/page-1.png" width="160" alt="Interactive Validation Custom"/></td>
-<td align="center"><a href="#interactive-validation-custom">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>View Show Grid Lines</td>
-<td align="center"><img src="../../test/visual/baselines/view_show_grid_lines/page-1.png" width="160" alt="View Show Grid Lines"/></td>
-<td align="center"><a href="#view-show-grid-lines">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>View Zoom Scale</td>
-<td align="center"><img src="../../test/visual/baselines/view_zoom_scale/page-1.png" width="160" alt="View Zoom Scale"/></td>
-<td align="center"><a href="#view-zoom-scale">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-<tr>
-<td>Workbook Three Sheets</td>
-<td align="center"><img src="../../test/visual/baselines/workbook_three_sheets/page-1.png" width="160" alt="Workbook Three Sheets"/></td>
-<td align="center"><a href="#workbook-three-sheets">View Code</a><br/><a href="../preview.html">Live Playground</a></td>
-</tr>
-</tbody>
-</table>
+<div class="gallery-grid" data-category="Interactive &amp; Sheet Features">
+<div class="gallery-card" data-name="hyperlinks" data-title="Hyperlinks" data-category="Interactive &amp; Sheet Features" data-desc="Demonstrates cell hyperlinks to external web URLs with custom tooltips, and internal workbook links jumping to specific sheets.">
+<a class="gallery-card-thumb" href="#hyperlinks"><img src="../../test/visual/baselines/hyperlinks/page-1.png" alt="Hyperlinks" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#hyperlinks">Hyperlinks</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#hyperlinks">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=hyperlinks">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="sheet_protection" data-title="Sheet Protection" data-category="Interactive &amp; Sheet Features" data-desc="Demonstrates locking and password-protecting worksheets against modifications while configuring user interaction permissions.">
+<a class="gallery-card-thumb" href="#sheet-protection"><img src="../../test/visual/baselines/sheet_protection/page-1.png" alt="Sheet Protection" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#sheet-protection">Sheet Protection</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#sheet-protection">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=sheet_protection">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="sheet_properties" data-title="Sheet Properties" data-category="Interactive &amp; Sheet Features" data-desc="Demonstrates advanced worksheet and workbook properties, including tab colors, active tab, fit to page, code names, calculation options, error check suppression, phonetic properties, and background images.">
+<a class="gallery-card-thumb" href="#sheet-properties"><img src="../../test/visual/baselines/sheet_properties/page-1.png" alt="Sheet Properties" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#sheet-properties">Sheet Properties</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#sheet-properties">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=sheet_properties">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="interactive_autofilter" data-title="Interactive Autofilter" data-category="Interactive &amp; Sheet Features" data-desc="Demonstrates enabling auto-filter sorting headers on tables. Download the sheet to interactively filter and sort columns.">
+<a class="gallery-card-thumb" href="#interactive-autofilter"><img src="../../test/visual/baselines/interactive_autofilter/page-1.png" alt="Interactive Autofilter" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#interactive-autofilter">Interactive Autofilter</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#interactive-autofilter">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=interactive_autofilter">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="interactive_comments" data-title="Interactive Comments" data-category="Interactive &amp; Sheet Features" data-desc="Demonstrates cell pop-up comments. Open the sheet in Excel and hover your mouse over the cell with the red triangle to view the comment.">
+<a class="gallery-card-thumb" href="#interactive-comments"><img src="../../test/visual/baselines/interactive_comments/page-1.png" alt="Interactive Comments" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#interactive-comments">Interactive Comments</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#interactive-comments">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=interactive_comments">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="interactive_validation_list" data-title="Interactive Validation List" data-category="Interactive &amp; Sheet Features" data-desc="Demonstrates dropdown list data validations. Open the sheet in Excel and select cell A1/A2 to see the dropdown list in action.">
+<a class="gallery-card-thumb" href="#interactive-validation-list"><img src="../../test/visual/baselines/interactive_validation_list/page-1.png" alt="Interactive Validation List" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#interactive-validation-list">Interactive Validation List</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#interactive-validation-list">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=interactive_validation_list">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="interactive_validation_range" data-title="Interactive Validation Range" data-category="Interactive &amp; Sheet Features" data-desc="Demonstrates range constraints for whole number validations. Open the sheet in Excel and try entering a value outside 10-100 to trigger the warning.">
+<a class="gallery-card-thumb" href="#interactive-validation-range"><img src="../../test/visual/baselines/interactive_validation_range/page-1.png" alt="Interactive Validation Range" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#interactive-validation-range">Interactive Validation Range</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#interactive-validation-range">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=interactive_validation_range">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="interactive_validation_date" data-title="Interactive Validation Date" data-category="Interactive &amp; Sheet Features" data-desc="Demonstrates interactive date range constraints validation rules.">
+<a class="gallery-card-thumb" href="#interactive-validation-date"><img src="../../test/visual/baselines/interactive_validation_date/page-1.png" alt="Interactive Validation Date" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#interactive-validation-date">Interactive Validation Date</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#interactive-validation-date">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=interactive_validation_date">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="interactive_validation_time" data-title="Interactive Validation Time" data-category="Interactive &amp; Sheet Features" data-desc="Demonstrates interactive time validation rules.">
+<a class="gallery-card-thumb" href="#interactive-validation-time"><img src="../../test/visual/baselines/interactive_validation_time/page-1.png" alt="Interactive Validation Time" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#interactive-validation-time">Interactive Validation Time</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#interactive-validation-time">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=interactive_validation_time">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="interactive_validation_text_length" data-title="Interactive Validation Text Length" data-category="Interactive &amp; Sheet Features" data-desc="Demonstrates interactive text length validation rules.">
+<a class="gallery-card-thumb" href="#interactive-validation-text-length"><img src="../../test/visual/baselines/interactive_validation_text_length/page-1.png" alt="Interactive Validation Text Length" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#interactive-validation-text-length">Interactive Validation Text Length</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#interactive-validation-text-length">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=interactive_validation_text_length">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="interactive_validation_custom" data-title="Interactive Validation Custom" data-category="Interactive &amp; Sheet Features" data-desc="Demonstrates interactive custom formula validation rules.">
+<a class="gallery-card-thumb" href="#interactive-validation-custom"><img src="../../test/visual/baselines/interactive_validation_custom/page-1.png" alt="Interactive Validation Custom" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#interactive-validation-custom">Interactive Validation Custom</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#interactive-validation-custom">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=interactive_validation_custom">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="view_show_grid_lines" data-title="View Show Grid Lines" data-category="Interactive &amp; Sheet Features" data-desc="Demonstrates disabling visible grid lines in spreadsheet view.">
+<a class="gallery-card-thumb" href="#view-show-grid-lines"><img src="../../test/visual/baselines/view_show_grid_lines/page-1.png" alt="View Show Grid Lines" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#view-show-grid-lines">View Show Grid Lines</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#view-show-grid-lines">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=view_show_grid_lines">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="view_zoom_scale" data-title="View Zoom Scale" data-category="Interactive &amp; Sheet Features" data-desc="Demonstrates setting custom zoom scale in sheet view (e.g. 150%).">
+<a class="gallery-card-thumb" href="#view-zoom-scale"><img src="../../test/visual/baselines/view_zoom_scale/page-1.png" alt="View Zoom Scale" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#view-zoom-scale">View Zoom Scale</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#view-zoom-scale">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=view_zoom_scale">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="workbook_three_sheets" data-title="Workbook Three Sheets" data-category="Interactive &amp; Sheet Features" data-desc="Demonstrates creating workbooks with multiple worksheets.">
+<a class="gallery-card-thumb" href="#workbook-three-sheets"><img src="../../test/visual/baselines/workbook_three_sheets/page-1.png" alt="Workbook Three Sheets" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#workbook-three-sheets">Workbook Three Sheets</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#workbook-three-sheets">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=workbook_three_sheets">Live Playground</a>
+</div>
+</div>
+</div>
+</div>
+
+### Compound Business Reports
+
+<div class="gallery-grid" data-category="Compound Business Reports">
+<div class="gallery-card" data-name="report_invoice" data-title="Report Invoice" data-category="Compound Business Reports" data-desc="Demonstrates a compound Japanese business invoice combining merged title banners, borders, fills, JPY number formats, formulas, column widths, row heights, and portrait A4 page setup.">
+<a class="gallery-card-thumb gallery-card-thumb--page" href="#report-invoice"><img src="../../test/visual/baselines/report_invoice/page-1.png" alt="Report Invoice" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#report-invoice">Report Invoice</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#report-invoice">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=report_invoice">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="report_sales_dashboard" data-title="Report Sales Dashboard" data-category="Compound Business Reports" data-desc="Demonstrates a compound quarterly regional sales dashboard combining native Excel tables, formulas, currency/percentage formats, conditional formatting color scales, freeze panes, and an embedded bar chart.">
+<a class="gallery-card-thumb" href="#report-sales-dashboard"><img src="../../test/visual/baselines/report_sales_dashboard/page-1.png" alt="Report Sales Dashboard" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#report-sales-dashboard">Report Sales Dashboard</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#report-sales-dashboard">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=report_sales_dashboard">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="report_multipage_ja" data-title="Report Multipage Ja" data-category="Compound Business Reports" data-desc="Demonstrates a multi-page Japanese report with wrapped multi-line text, thin borders, custom row heights, repeating header rows, print area, and page headers/footers.">
+<a class="gallery-card-thumb gallery-card-thumb--page" href="#report-multipage-ja"><img src="../../test/visual/baselines/report_multipage_ja/page-1.png" alt="Report Multipage Ja" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#report-multipage-ja">Report Multipage Ja</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#report-multipage-ja">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=report_multipage_ja">Live Playground</a>
+</div>
+</div>
+</div>
+</div>
 
 ---
 
 ## Basic Data
 
-[👉 Run and edit in Live Playground](../preview.html?example=quick_start)
-
 Demonstrates simple tabular data writing with basic Ruby types (Strings, Numbers, Dates, Booleans).
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/basic_data/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/basic_data/page-1.png" alt="Basic Data preview" loading="lazy"/></div>
 
 ### DSL Code
 
+[👉 Run and edit in Live Playground](../preview.html?example=basic_data)
+
 ```ruby
-# frozen_string_literal: true
-
 require "xlsxrb"
-require "date"
 
-output_path = ARGV[0] || "basic_data.xlsx"
-
-Xlsxrb.write(output_path) do |wb|
+Xlsxrb.write("basic_data.xlsx") do |wb|
   wb.style("currency") { |style| style.number_format = "$#,##0.00" }
   wb.style("date") { |style| style.number_format = "yyyy-mm-dd" }
   wb.sheet("Basic Data") do |sheet|
@@ -611,22 +997,20 @@ end
 
 ## Cell Numbers
 
-[👉 Run and edit in Live Playground](../preview.html?example=number_formats)
-
 Demonstrates custom formatting for integers, floating point numbers, currencies, and percentages.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cell_numbers/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cell_numbers/page-1.png" alt="Cell Numbers preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cell_numbers)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cell_numbers.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cell_numbers.xlsx") do |wb|
   wb.style("currency") { |s| s.number_format = "$#,##0.00" }
   wb.style("percent") { |s| s.number_format = "0.0%" }
   wb.sheet("Numbers") do |s|
@@ -645,23 +1029,20 @@ end
 
 ## Cell Dates
 
-[👉 Run and edit in Live Playground](../preview.html?example=number_formats)
-
 Demonstrates dates serialized natively and formatted with standard or custom format strings.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cell_dates/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cell_dates/page-1.png" alt="Cell Dates preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cell_dates)
 
+```ruby
 require "xlsxrb"
-require "date"
-output_path = ARGV[0] || "cell_dates.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cell_dates.xlsx") do |wb|
   wb.style("custom_date") { |s| s.number_format = "yyyy-mm-dd" }
   wb.sheet("Dates") do |s|
     s.column(0, width: 25)
@@ -677,23 +1058,20 @@ end
 
 ## Cell Times
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates timestamp values serialized natively and formatted showing hours, minutes, and seconds.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cell_times/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cell_times/page-1.png" alt="Cell Times preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cell_times)
 
+```ruby
 require "xlsxrb"
-require "time"
-output_path = ARGV[0] || "cell_times.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cell_times.xlsx") do |wb|
   wb.style("time_fmt") { |s| s.number_format = "hh:mm:ss" }
   wb.sheet("Times") do |s|
     s.column(0, width: 25)
@@ -709,22 +1087,20 @@ end
 
 ## Cell Booleans
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates boolean values serialized and rendered.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cell_booleans/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cell_booleans/page-1.png" alt="Cell Booleans preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cell_booleans)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cell_booleans.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cell_booleans.xlsx") do |wb|
   wb.sheet("Booleans") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -739,22 +1115,20 @@ end
 
 ## Cell Rich Text
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates Rich Text cells with multiple font weights, styles, and colors in a single cell.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cell_rich_text/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cell_rich_text/page-1.png" alt="Cell Rich Text preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cell_rich_text)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cell_rich_text.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cell_rich_text.xlsx") do |wb|
   rt = Xlsxrb.rich_text(
     { text: "Normal " },
     { text: "BOLD RED ", font: { bold: true, color: "FFC00000", sz: 16 } },
@@ -773,22 +1147,20 @@ end
 
 ## Cell Formulas
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates standard spreadsheet calculations and formulas (SUM, AVERAGE).
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cell_formulas/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cell_formulas/page-1.png" alt="Cell Formulas preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cell_formulas)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cell_formulas.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cell_formulas.xlsx") do |wb|
   wb.sheet("Formulas") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -805,24 +1177,20 @@ end
 
 ## Japanese Text
 
-[👉 Run and edit in Live Playground](../preview.html?example=japanese_text)
-
 Demonstrates writing multi-byte Japanese text and setting appropriate Japanese font names (e.g., Noto Sans CJK JP).
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/japanese_text/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/japanese_text/page-1.png" alt="Japanese Text preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=japanese_text)
 
+```ruby
 require "xlsxrb"
 
-output_path = ARGV[0] || "japanese_text.xlsx"
-
-Xlsxrb.write(output_path) do |wb|
+Xlsxrb.write("japanese_text.xlsx") do |wb|
   wb.style("ja_font") do |style|
     style.font_name = "Noto Sans CJK JP"
     style.font_size = 12
@@ -841,24 +1209,20 @@ end
 
 ## Styles Fonts Fills
 
-[👉 Run and edit in Live Playground](../preview.html?example=styles_borders)
-
 Demonstrates cell formatting, including custom font sizing, bold/italic text, custom text colors, and background fill colors.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/styles_fonts_fills/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/styles_fonts_fills/page-1.png" alt="Styles Fonts Fills preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=styles_fonts_fills)
 
+```ruby
 require "xlsxrb"
 
-output_path = ARGV[0] || "styles_fonts_fills.xlsx"
-
-Xlsxrb.write(output_path) do |wb|
+Xlsxrb.write("styles_fonts_fills.xlsx") do |wb|
   wb.style("header") do |style|
     style.bold = true
     style.font_size = 14
@@ -885,25 +1249,20 @@ end
 
 ## Column Styles
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates setting default cell styles and number formats at the column level so data rows automatically inherit them without per-cell style mapping.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/column_styles/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/column_styles/page-1.png" alt="Column Styles preview" loading="lazy"/></div>
 
 ### DSL Code
 
+[👉 Run and edit in Live Playground](../preview.html?example=column_styles)
+
 ```ruby
-# frozen_string_literal: true
-
 require "xlsxrb"
-require "date"
 
-output_path = ARGV[0] || "column_styles.xlsx"
-
-Xlsxrb.write(output_path) do |wb|
+Xlsxrb.write("column_styles.xlsx") do |wb|
   wb.style(:header, bold: true, fill_color: "D9E1F2", align_horizontal: :center)
   wb.style(:currency, number_format: "$#,##0.00", align_horizontal: :right)
   wb.style(:date, number_format: "yyyy-mm-dd", align_horizontal: :center)
@@ -928,24 +1287,20 @@ end
 
 ## Fonts
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates cell fonts properties (Arial, Georgia, Courier New, Times New Roman, Tahoma, sizes 10pt/16pt/24pt, red/green/blue colors, bold/italic/underline/double underline/strike-through styles, superscript/subscript).
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/fonts/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/fonts/page-1.png" alt="Fonts preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=fonts)
 
+```ruby
 require "xlsxrb"
 
-output_path = ARGV[0] || "fonts.xlsx"
-
-Xlsxrb.write(output_path) do |wb|
+Xlsxrb.write("fonts.xlsx") do |wb|
   # Font Families (using nested hash options)
   wb.style("f_arial", font: { name: "Arial" })
   wb.style("f_times", font: { name: "Times New Roman" })
@@ -1013,24 +1368,20 @@ end
 
 ## Borders
 
-[👉 Run and edit in Live Playground](../preview.html?example=styles_borders)
-
 Demonstrates border styles (thin, medium, thick, hair, dashed, medium dashed, dotted, double, dash-dot, medium dash-dot, dash-dot-dot, slanted, and diagonal cross borders) applied to cell ranges.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/borders/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/borders/page-1.png" alt="Borders preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=borders)
 
+```ruby
 require "xlsxrb"
 
-output_path = ARGV[0] || "borders.xlsx"
-
-Xlsxrb.write(output_path) do |wb|
+Xlsxrb.write("borders.xlsx") do |wb|
   wb.style("thin") { |s| s.border_all(style: "thin", color: "FF000000") }
   wb.style("medium") { |s| s.border_all(style: "medium", color: "FF000000") }
   wb.style("thick") { |s| s.border_all(style: "thick", color: "FF000000") }
@@ -1042,7 +1393,7 @@ Xlsxrb.write(output_path) do |wb|
   wb.style("dash_dot") { |s| s.border_all(style: "dashDot", color: "FF000000") }
   wb.style("medium_dash_dot") { |s| s.border_all(style: "mediumDashDot", color: "FF000000") }
   wb.style("dash_dot_dot") { |s| s.border_all(style: "dashDotDot", color: "FF000000") }
-  wb.style("slanted") { |s| s.border_all(style: "slantedDashDot", color: "FF000000") }
+  wb.style("slanted") { |s| s.border_all(style: "slantDashDot", color: "FF000000") }
   wb.style("diagonal") { |s| s.border_diagonal(style: "thin", color: "FF000000", up: true, down: true) }
 
   wb.sheet("Borders") do |s|
@@ -1074,22 +1425,20 @@ end
 
 ## Fill Solid Colors
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates solid cell background fill colors.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/fill_solid_colors/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/fill_solid_colors/page-1.png" alt="Fill Solid Colors preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=fill_solid_colors)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "fill_solid_colors.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("fill_solid_colors.xlsx") do |wb|
   wb.style("red_fill") { |s| s.fill_color = "FFFFC7CE" }
   wb.style("green_fill") { |s| s.fill_color = "FFC6EFCE" }
   wb.sheet("Fills") do |s|
@@ -1106,22 +1455,20 @@ end
 
 ## Fill Patterns
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates standard pattern fills (darkGray, darkGrid) in cell backgrounds.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/fill_patterns/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/fill_patterns/page-1.png" alt="Fill Patterns preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=fill_patterns)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "fill_patterns.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("fill_patterns.xlsx") do |wb|
   wb.style("dark_gray") { |s| s.fill(pattern: "darkGray", fg_color: "FFC0C0C0", bg_color: "FFFFFFFF") }
   wb.style("grid_fill") { |s| s.fill(pattern: "darkGrid", fg_color: "FFC0C0C0", bg_color: "FFFFFFFF") }
   wb.sheet("Patterns") do |s|
@@ -1138,22 +1485,20 @@ end
 
 ## Fill Gradients
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates linear gradients inside cell backgrounds.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/fill_gradients/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/fill_gradients/page-1.png" alt="Fill Gradients preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=fill_gradients)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "fill_gradients.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("fill_gradients.xlsx") do |wb|
   wb.style("gradient") do |style|
     style.fill_gradient(type: "linear", degree: 45, stops: [
                           { position: 0, color: "FFFFFFFF" },
@@ -1172,26 +1517,24 @@ end
 
 ## Sheet Tab Colors
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates customizing tab colors of individual worksheets.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/sheet_tab_colors/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/sheet_tab_colors/page-1.png" alt="Sheet Tab Colors preview" loading="lazy"/></div>
 
-<div><img src="../../test/visual/baselines/sheet_tab_colors/page-2.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/sheet_tab_colors/page-2.png" alt="Sheet Tab Colors preview" loading="lazy"/></div>
 
-<div><img src="../../test/visual/support/illustrations/sheet_tab_colors_page-2.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/support/illustrations/sheet_tab_colors_page-2.png" alt="Sheet Tab Colors preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=sheet_tab_colors)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "sheet_tab_colors.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("sheet_tab_colors.xlsx") do |wb|
   wb.sheet("Red Tab") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -1209,22 +1552,20 @@ end
 
 ## Align Horizontal
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates horizontal text alignment (left, center, right).
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/align_horizontal/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/align_horizontal/page-1.png" alt="Align Horizontal preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=align_horizontal)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "align_horizontal.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("align_horizontal.xlsx") do |wb|
   wb.style("left") { |s| s.align_horizontal = "left" }
   wb.style("center") { |s| s.align_horizontal = "center" }
   wb.style("right") { |s| s.align_horizontal = "right" }
@@ -1242,22 +1583,20 @@ end
 
 ## Align Horizontal Fill
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates horizontal fill alignment (repeats value to fill cell width).
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/align_horizontal_fill/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/align_horizontal_fill/page-1.png" alt="Align Horizontal Fill preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=align_horizontal_fill)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "align_horizontal_fill.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("align_horizontal_fill.xlsx") do |wb|
   wb.style("fill_align") { |s| s.align_horizontal = "fill" }
   wb.sheet("Alignment") do |s|
     s.column(0, width: 30)
@@ -1270,22 +1609,20 @@ end
 
 ## Align Horizontal Justify
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates horizontal justify text alignment.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/align_horizontal_justify/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/align_horizontal_justify/page-1.png" alt="Align Horizontal Justify preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=align_horizontal_justify)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "align_horizontal_justify.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("align_horizontal_justify.xlsx") do |wb|
   wb.style("justify_align") do |s|
     s.align_horizontal = "justify"
     s.wrap_text = true
@@ -1301,22 +1638,20 @@ end
 
 ## Align Vertical
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates vertical text alignment (top, center, bottom).
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/align_vertical/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/align_vertical/page-1.png" alt="Align Vertical preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=align_vertical)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "align_vertical.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("align_vertical.xlsx") do |wb|
   wb.style("top") { |s| s.align_vertical = "top" }
   wb.style("center") { |s| s.align_vertical = "center" }
   wb.style("bottom") { |s| s.align_vertical = "bottom" }
@@ -1333,22 +1668,20 @@ end
 
 ## Align Text Wrap
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates auto-wrapping multi-line text inside narrow cells.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/align_text_wrap/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/align_text_wrap/page-1.png" alt="Align Text Wrap preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=align_text_wrap)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "align_text_wrap.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("align_text_wrap.xlsx") do |wb|
   wb.style("wrap") { |s| s.wrap_text = true }
   wb.sheet("Text Wrap") do |s|
     s.print_options(grid_lines: true)
@@ -1362,22 +1695,20 @@ end
 
 ## Align Text Rotation
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates text rotated by specific angles (45, 90 degrees).
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/align_text_rotation/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/align_text_rotation/page-1.png" alt="Align Text Rotation preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=align_text_rotation)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "align_text_rotation.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("align_text_rotation.xlsx") do |wb|
   wb.style("rot_45") { |s| s.text_rotation = 45 }
   wb.style("rot_90") { |s| s.text_rotation = 90 }
   wb.sheet("Rotation") do |s|
@@ -1393,22 +1724,20 @@ end
 
 ## Align Indent
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates text indentation inside cells.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/align_indent/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/align_indent/page-1.png" alt="Align Indent preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=align_indent)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "align_indent.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("align_indent.xlsx") do |wb|
   wb.style("indent_1") do |s|
     s.align_horizontal = "left"
     s.indent = 1
@@ -1432,22 +1761,20 @@ end
 
 ## Col Widths
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates setting custom column widths.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/col_widths/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/col_widths/page-1.png" alt="Col Widths preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=col_widths)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "col_widths.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("col_widths.xlsx") do |wb|
   wb.style("border") { |style| style.border_all(style: "thin", color: "FF000000") }
   wb.sheet("Widths") do |s|
     s.column(0, width: 30)
@@ -1461,22 +1788,20 @@ end
 
 ## Col Width Tall
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates setting very wide column widths.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/col_width_tall/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/col_width_tall/page-1.png" alt="Col Width Tall preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=col_width_tall)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "col_width_tall.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("col_width_tall.xlsx") do |wb|
   wb.style("border") { |style| style.border_all(style: "thin", color: "FF000000") }
   wb.sheet("Col Width") do |s|
     s.column(0, width: 50)
@@ -1490,22 +1815,20 @@ end
 
 ## Row Heights
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates setting custom row heights.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/row_heights/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/row_heights/page-1.png" alt="Row Heights preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=row_heights)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "row_heights.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("row_heights.xlsx") do |wb|
   wb.style("border") { |style| style.border_all(style: "thin", color: "FF000000") }
   wb.sheet("Heights") do |s|
     s.column(0, width: 25)
@@ -1520,22 +1843,20 @@ end
 
 ## Row Height Tall
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates setting very tall row heights.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/row_height_tall/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/row_height_tall/page-1.png" alt="Row Height Tall preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=row_height_tall)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "row_height_tall.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("row_height_tall.xlsx") do |wb|
   wb.style("border") { |style| style.border_all(style: "thin", color: "FF000000") }
   wb.sheet("Row Height") do |s|
     s.column(0, width: 25)
@@ -1550,24 +1871,20 @@ end
 
 ## Merge Freeze
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates merging a cell range into a single cell, and freezing the top rows of a sheet.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/merge_freeze/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/merge_freeze/page-1.png" alt="Merge Freeze preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=merge_freeze)
 
+```ruby
 require "xlsxrb"
 
-output_path = ARGV[0] || "merge_freeze.xlsx"
-
-Xlsxrb.write(output_path) do |wb|
+Xlsxrb.write("merge_freeze.xlsx") do |wb|
   wb.style("title") do |style|
     style.border_all(style: "thin", color: "FF000000")
     style.align_horizontal = "center"
@@ -1594,22 +1911,20 @@ end
 
 ## Col Grouping
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates outline grouping for columns.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/col_grouping/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/col_grouping/page-1.png" alt="Col Grouping preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=col_grouping)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "col_grouping.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("col_grouping.xlsx") do |wb|
   wb.style("border") { |style| style.border_all(style: "thin", color: "FF000000") }
   wb.sheet("Col Grouping") do |s|
     s.sheet_properties(fit_to_page: true)
@@ -1626,22 +1941,20 @@ end
 
 ## Row Grouping
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates outline grouping for rows.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/row_grouping/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/row_grouping/page-1.png" alt="Row Grouping preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=row_grouping)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "row_grouping.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("row_grouping.xlsx") do |wb|
   wb.style("parent") do |style|
     style.border_all(style: "thin", color: "FF000000")
     style.bold = true
@@ -1665,22 +1978,20 @@ end
 
 ## Cell Num Currency Jpy
 
-[👉 Run and edit in Live Playground](../preview.html?example=number_formats)
-
 Demonstrates Yen Currency format code formatting.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cell_num_currency_jpy/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cell_num_currency_jpy/page-1.png" alt="Cell Num Currency Jpy preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cell_num_currency_jpy)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cell_num_currency_jpy.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cell_num_currency_jpy.xlsx") do |wb|
   wb.style("jpy") { |s| s.number_format = "¥#,##0;[Red]¥-#,##0" }
   wb.sheet("JPY Currency") do |s|
     s.column(0, width: 25)
@@ -1696,22 +2007,20 @@ end
 
 ## Cell Num Percent Decimals
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates percentages with two decimal places (0.00%).
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cell_num_percent_decimals/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cell_num_percent_decimals/page-1.png" alt="Cell Num Percent Decimals preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cell_num_percent_decimals)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cell_num_percent_decimals.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cell_num_percent_decimals.xlsx") do |wb|
   wb.style("pct2") { |s| s.number_format = "0.00%" }
   wb.sheet("Percents") do |s|
     s.column(0, width: 25)
@@ -1726,22 +2035,20 @@ end
 
 ## Cell Num Scientific
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates scientific number formats (0.00E+00).
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cell_num_scientific/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cell_num_scientific/page-1.png" alt="Cell Num Scientific preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cell_num_scientific)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cell_num_scientific.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cell_num_scientific.xlsx") do |wb|
   wb.style("sci") { |s| s.number_format = "0.00E+00" }
   wb.sheet("Scientific") do |s|
     s.column(0, width: 25)
@@ -1757,22 +2064,20 @@ end
 
 ## Cell Num Fractions
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates fraction number formats (# ?/?).
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cell_num_fractions/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cell_num_fractions/page-1.png" alt="Cell Num Fractions preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cell_num_fractions)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cell_num_fractions.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cell_num_fractions.xlsx") do |wb|
   wb.style("frac") { |s| s.number_format = "# ?/?" }
   wb.sheet("Fractions") do |s|
     s.column(0, width: 25)
@@ -1789,22 +2094,20 @@ end
 
 ## Cell Num Custom Colors
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates custom colored formats for positive and negative numbers.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cell_num_custom_colors/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cell_num_custom_colors/page-1.png" alt="Cell Num Custom Colors preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cell_num_custom_colors)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cell_num_custom_colors.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cell_num_custom_colors.xlsx") do |wb|
   wb.style("custom_color") { |s| s.number_format = "[Green]#,##0;[Red]-#,##0" }
   wb.sheet("Custom Colors") do |s|
     s.column(0, width: 25)
@@ -1820,24 +2123,20 @@ end
 
 ## Conditional Formatting
 
-[👉 Run and edit in Live Playground](../preview.html?example=conditional_formatting)
-
 Demonstrates adding conditional formatting rules that style cells automatically based on value ranges.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/conditional_formatting/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/conditional_formatting/page-1.png" alt="Conditional Formatting preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=conditional_formatting)
 
+```ruby
 require "xlsxrb"
 
-output_path = ARGV[0] || "conditional_formatting.xlsx"
-
-Xlsxrb.write(output_path) do |wb|
+Xlsxrb.write("conditional_formatting.xlsx") do |wb|
   wb.style("center") { |style| style.align_horizontal = "center" }
   wb.sheet("Scores") do |s|
     s.column(0, width: 25)
@@ -1856,22 +2155,20 @@ end
 
 ## Cf Color Scale
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates color scale/heatmap conditional formatting.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cf_color_scale/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cf_color_scale/page-1.png" alt="Cf Color Scale preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cf_color_scale)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cf_color_scale.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cf_color_scale.xlsx") do |wb|
   wb.style("center") { |style| style.align_horizontal = "center" }
   wb.sheet("Colors") do |s|
     s.column(0, width: 25)
@@ -1888,22 +2185,20 @@ end
 
 ## Cf Data Bar
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates data bar visual conditional formatting indicators.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cf_data_bar/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cf_data_bar/page-1.png" alt="Cf Data Bar preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cf_data_bar)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cf_data_bar.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cf_data_bar.xlsx") do |wb|
   wb.style("center") { |style| style.align_horizontal = "center" }
   wb.sheet("Data Bars") do |s|
     s.column(0, width: 25)
@@ -1920,22 +2215,20 @@ end
 
 ## Cf Icon Set
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates icon set indicators (red/yellow/green arrows).
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cf_icon_set/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cf_icon_set/page-1.png" alt="Cf Icon Set preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cf_icon_set)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cf_icon_set.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cf_icon_set.xlsx") do |wb|
   wb.style("center") { |style| style.align_horizontal = "center" }
   wb.sheet("Icons") do |s|
     s.column(0, width: 25)
@@ -1952,22 +2245,20 @@ end
 
 ## Cf Cell Greater Than
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates conditional formatting highlighting cells greater than a threshold.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cf_cell_greater_than/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cf_cell_greater_than/page-1.png" alt="Cf Cell Greater Than preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cf_cell_greater_than)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cf_cell_greater_than.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cf_cell_greater_than.xlsx") do |wb|
   wb.style("center") { |style| style.align_horizontal = "center" }
   wb.sheet("CF Greater") do |s|
     s.column(0, width: 25)
@@ -1985,22 +2276,20 @@ end
 
 ## Cf Cell Less Than
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates conditional formatting highlighting cells less than a threshold.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cf_cell_less_than/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cf_cell_less_than/page-1.png" alt="Cf Cell Less Than preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cf_cell_less_than)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cf_cell_less_than.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cf_cell_less_than.xlsx") do |wb|
   wb.style("center") { |style| style.align_horizontal = "center" }
   wb.sheet("CF Less") do |s|
     s.column(0, width: 25)
@@ -2018,22 +2307,20 @@ end
 
 ## Cf Cell Equal To
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates conditional formatting highlighting cells equal to a target value.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cf_cell_equal_to/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cf_cell_equal_to/page-1.png" alt="Cf Cell Equal To preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cf_cell_equal_to)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cf_cell_equal_to.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cf_cell_equal_to.xlsx") do |wb|
   wb.style("center") { |style| style.align_horizontal = "center" }
   wb.sheet("CF Equal") do |s|
     s.column(0, width: 25)
@@ -2051,22 +2338,20 @@ end
 
 ## Cf Cell Between
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates conditional formatting highlighting cells within a range.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cf_cell_between/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cf_cell_between/page-1.png" alt="Cf Cell Between preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cf_cell_between)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cf_cell_between.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cf_cell_between.xlsx") do |wb|
   wb.style("center") { |style| style.align_horizontal = "center" }
   wb.sheet("CF Between") do |s|
     s.column(0, width: 25)
@@ -2084,22 +2369,20 @@ end
 
 ## Cf Cell Greater Equal
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates conditional formatting highlighting cells greater than or equal to a threshold.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cf_cell_greater_equal/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cf_cell_greater_equal/page-1.png" alt="Cf Cell Greater Equal preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cf_cell_greater_equal)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cf_cell_greater_equal.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cf_cell_greater_equal.xlsx") do |wb|
   wb.style("center") { |style| style.align_horizontal = "center" }
   wb.sheet("CF Greater Equal") do |s|
     s.column(0, width: 25)
@@ -2117,22 +2400,20 @@ end
 
 ## Cf Contains Text
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates conditional formatting highlighting cells containing specific text.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cf_contains_text/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cf_contains_text/page-1.png" alt="Cf Contains Text preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cf_contains_text)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cf_contains_text.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cf_contains_text.xlsx") do |wb|
   wb.sheet("CF Contains") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -2149,22 +2430,20 @@ end
 
 ## Cf Begins With
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates conditional formatting highlighting cells starting with specific text.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cf_begins_with/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cf_begins_with/page-1.png" alt="Cf Begins With preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cf_begins_with)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cf_begins_with.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cf_begins_with.xlsx") do |wb|
   wb.sheet("CF Begins") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -2181,22 +2460,20 @@ end
 
 ## Cf Ends With
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates conditional formatting highlighting cells ending with specific text.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cf_ends_with/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cf_ends_with/page-1.png" alt="Cf Ends With preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cf_ends_with)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cf_ends_with.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cf_ends_with.xlsx") do |wb|
   wb.sheet("CF Ends") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -2213,22 +2490,20 @@ end
 
 ## Cf Expression Formula
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates conditional formatting using a custom formula expression.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/cf_expression_formula/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/cf_expression_formula/page-1.png" alt="Cf Expression Formula preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=cf_expression_formula)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "cf_expression_formula.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("cf_expression_formula.xlsx") do |wb|
   wb.style("center") { |style| style.align_horizontal = "center" }
   wb.sheet("CF Expression") do |s|
     s.column(0, width: 25)
@@ -2247,24 +2522,20 @@ end
 
 ## Chart Bar
 
-[👉 Run and edit in Live Playground](../preview.html?example=chart_bar)
-
 Demonstrates embedding a standard 2D Bar Chart referencing worksheet cell ranges.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/chart_bar/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/chart_bar/page-1.png" alt="Chart Bar preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=chart_bar)
 
+```ruby
 require "xlsxrb"
 
-output_path = ARGV[0] || "chart_bar.xlsx"
-
-Xlsxrb.write(output_path) do |wb|
+Xlsxrb.write("chart_bar.xlsx") do |wb|
   wb.sheet("Sales Data") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
@@ -2293,22 +2564,20 @@ end
 
 ## Chart Bar Stacked
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates embedding a stacked 2D Bar Chart.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/chart_bar_stacked/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/chart_bar_stacked/page-1.png" alt="Chart Bar Stacked preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=chart_bar_stacked)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "chart_bar_stacked.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("chart_bar_stacked.xlsx") do |wb|
   wb.sheet("Data") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -2336,22 +2605,20 @@ end
 
 ## Chart Bar Percent Stacked
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates embedding a 100% stacked 2D Bar Chart.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/chart_bar_percent_stacked/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/chart_bar_percent_stacked/page-1.png" alt="Chart Bar Percent Stacked preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=chart_bar_percent_stacked)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "chart_bar_percent_stacked.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("chart_bar_percent_stacked.xlsx") do |wb|
   wb.sheet("Data") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -2379,22 +2646,20 @@ end
 
 ## Chart Line
 
-[👉 Run and edit in Live Playground](../preview.html?example=chart_line)
-
 Demonstrates embedding a standard 2D Line Chart.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/chart_line/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/chart_line/page-1.png" alt="Chart Line preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=chart_line)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "chart_line.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("chart_line.xlsx") do |wb|
   wb.sheet("Data") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
@@ -2418,22 +2683,20 @@ end
 
 ## Chart Line Stacked
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates embedding a stacked 2D Line Chart.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/chart_line_stacked/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/chart_line_stacked/page-1.png" alt="Chart Line Stacked preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=chart_line_stacked)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "chart_line_stacked.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("chart_line_stacked.xlsx") do |wb|
   wb.sheet("Data") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -2461,22 +2724,20 @@ end
 
 ## Chart Area
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates embedding a standard 2D Area Chart.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/chart_area/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/chart_area/page-1.png" alt="Chart Area preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=chart_area)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "chart_area.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("chart_area.xlsx") do |wb|
   wb.sheet("Data") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
@@ -2499,22 +2760,20 @@ end
 
 ## Chart Area Stacked
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates embedding a stacked 2D Area Chart.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/chart_area_stacked/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/chart_area_stacked/page-1.png" alt="Chart Area Stacked preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=chart_area_stacked)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "chart_area_stacked.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("chart_area_stacked.xlsx") do |wb|
   wb.sheet("Data") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -2542,22 +2801,20 @@ end
 
 ## Chart Pie
 
-[👉 Run and edit in Live Playground](../preview.html?example=chart_pie)
-
 Demonstrates embedding a standard 2D Pie Chart.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/chart_pie/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/chart_pie/page-1.png" alt="Chart Pie preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=chart_pie)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "chart_pie.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("chart_pie.xlsx") do |wb|
   wb.sheet("Data") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
@@ -2587,22 +2844,20 @@ end
 
 ## Chart Doughnut
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates embedding a standard 2D Doughnut Chart.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/chart_doughnut/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/chart_doughnut/page-1.png" alt="Chart Doughnut preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=chart_doughnut)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "chart_doughnut.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("chart_doughnut.xlsx") do |wb|
   wb.sheet("Data") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
@@ -2632,22 +2887,20 @@ end
 
 ## Chart Scatter
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates embedding a standard 2D Scatter Plot.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/chart_scatter/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/chart_scatter/page-1.png" alt="Chart Scatter preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=chart_scatter)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "chart_scatter.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("chart_scatter.xlsx") do |wb|
   wb.sheet("Data") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
@@ -2670,22 +2923,20 @@ end
 
 ## Chart Radar
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates embedding a standard 2D Radar Chart.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/chart_radar/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/chart_radar/page-1.png" alt="Chart Radar preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=chart_radar)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "chart_radar.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("chart_radar.xlsx") do |wb|
   wb.sheet("Data") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
@@ -2708,24 +2959,22 @@ end
 
 ## Sparkline Line
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates embedded line sparklines in cell ranges.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/sparkline_line/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/sparkline_line/page-1.png" alt="Sparkline Line preview" loading="lazy"/></div>
 
-<div><img src="../../test/visual/support/illustrations/sparkline_line_page-2.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/support/illustrations/sparkline_line_page-2.png" alt="Sparkline Line preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=sparkline_line)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "sparkline_line.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("sparkline_line.xlsx") do |wb|
   wb.sheet("Sparkline") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
@@ -2747,22 +2996,20 @@ end
 
 ## Sparkline Column
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates embedded column sparklines in cell ranges.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/sparkline_column/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/sparkline_column/page-1.png" alt="Sparkline Column preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=sparkline_column)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "sparkline_column.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("sparkline_column.xlsx") do |wb|
   wb.sheet("Sparkline") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
@@ -2781,24 +3028,20 @@ end
 
 ## Table Styles
 
-[👉 Run and edit in Live Playground](../preview.html?example=table_styles)
-
 Demonstrates creating native Excel formatted tables (ListObjects) with named table styles, headers, and column definitions.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/table_styles/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/table_styles/page-1.png" alt="Table Styles preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=table_styles)
 
+```ruby
 require "xlsxrb"
 
-output_path = ARGV[0] || "table_styles.xlsx"
-
-Xlsxrb.write(output_path) do |wb|
+Xlsxrb.write("table_styles.xlsx") do |wb|
   wb.sheet("Table Example") do |sheet|
     sheet.column(0, width: 8)
     sheet.column(1, width: 16)
@@ -2819,24 +3062,20 @@ end
 
 ## Pivot Table
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates embedding native Excel Pivot Tables summarizing regional data across quarters with sum aggregation.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/pivot_table/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/pivot_table/page-1.png" alt="Pivot Table preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=pivot_table)
 
+```ruby
 require "xlsxrb"
 
-output_path = ARGV[0] || "pivot_table.xlsx"
-
-Xlsxrb.write(output_path) do |wb|
+Xlsxrb.write("pivot_table.xlsx") do |wb|
   wb.sheet("SalesData") do |sheet|
     sheet.column(0..3, width: 14)
     sheet.row(%w[Region Quarter Sales Rep])
@@ -2859,8 +3098,9 @@ Xlsxrb.write(output_path) do |wb|
 
     sheet.pivot_table(
       "SalesData!A1:D7",
+      field_names: %w[Region Quarter Sales Rep],
       row_fields: ["Region"],
-      data_fields: [{ name: "Sales", subtotal: "sum" }],
+      data_fields: [{ field: "Sales", name: "Sum of Sales", subtotal: "sum" }],
       column_fields: ["Quarter"],
       ref: "A10",
       name: "RegionalSalesSummary"
@@ -2873,24 +3113,20 @@ end
 
 ## Drawing Shapes
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates embedding vector shapes (rectangles, rounded rectangles, block arrows) with labels in worksheet drawings.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/drawing_shapes/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/drawing_shapes/page-1.png" alt="Drawing Shapes preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=drawing_shapes)
 
+```ruby
 require "xlsxrb"
 
-output_path = ARGV[0] || "drawing_shapes.xlsx"
-
-Xlsxrb.write(output_path) do |wb|
+Xlsxrb.write("drawing_shapes.xlsx") do |wb|
   wb.sheet("Shapes") do |sheet|
     sheet.column(0..4, width: 12)
     sheet.row(["Diagram with shapes and annotations"])
@@ -2906,22 +3142,18 @@ end
 
 ## Embedded Images
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates embedding raster PNG images in cell ranges.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/embedded_images/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/embedded_images/page-1.png" alt="Embedded Images preview" loading="lazy"/></div>
 
 ### DSL Code
 
+[👉 Run and edit in Live Playground](../preview.html?example=embedded_images)
+
 ```ruby
-# frozen_string_literal: true
-
 require "xlsxrb"
-output_path = ARGV[0] || "embedded_images.xlsx"
-
 require "zlib"
 
 def make_png(width, height, red, green, blue)
@@ -2943,7 +3175,7 @@ end
 
 dummy_png = make_png(100, 100, 255, 0, 0)
 
-Xlsxrb.write(output_path) do |wb|
+Xlsxrb.write("embedded_images.xlsx") do |wb|
   wb.style("center") { |st| st.align_horizontal = :center }
   wb.sheet("Images") do |s|
     s.column(0, width: 20)
@@ -2964,22 +3196,20 @@ end
 
 ## Page Orientation Landscape
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates landscape page setup for printing.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/page_orientation_landscape/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview gallery-preview--page"><img src="../../test/visual/baselines/page_orientation_landscape/page-1.png" alt="Page Orientation Landscape preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=page_orientation_landscape)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "page_orientation_landscape.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("page_orientation_landscape.xlsx") do |wb|
   wb.sheet("Landscape") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -2993,22 +3223,20 @@ end
 
 ## Page Paper Size A3
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates setting paper size to A3 (paper size 8).
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/page_paper_size_a3/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview gallery-preview--page"><img src="../../test/visual/baselines/page_paper_size_a3/page-1.png" alt="Page Paper Size A3 preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=page_paper_size_a3)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "page_paper_size_a3.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("page_paper_size_a3.xlsx") do |wb|
   wb.sheet("A3 Sheet") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -3022,22 +3250,20 @@ end
 
 ## Page Margins Narrow
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates setting narrow page margins.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/page_margins_narrow/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview gallery-preview--page"><img src="../../test/visual/baselines/page_margins_narrow/page-1.png" alt="Page Margins Narrow preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=page_margins_narrow)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "page_margins_narrow.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("page_margins_narrow.xlsx") do |wb|
   wb.sheet("Narrow Margins") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -3051,22 +3277,20 @@ end
 
 ## Page Margins Wide
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates setting wide page margins.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/page_margins_wide/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview gallery-preview--page"><img src="../../test/visual/baselines/page_margins_wide/page-1.png" alt="Page Margins Wide preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=page_margins_wide)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "page_margins_wide.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("page_margins_wide.xlsx") do |wb|
   wb.sheet("Wide Margins") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -3080,22 +3304,20 @@ end
 
 ## Page Header Footer
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates setting odd page headers and footers.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/page_header_footer/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview gallery-preview--page"><img src="../../test/visual/baselines/page_header_footer/page-1.png" alt="Page Header Footer preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=page_header_footer)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "page_header_footer.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("page_header_footer.xlsx") do |wb|
   wb.sheet("Header Footer") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -3109,22 +3331,20 @@ end
 
 ## Page Grid Lines Print
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates enabling printing of grid lines.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/page_grid_lines_print/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/page_grid_lines_print/page-1.png" alt="Page Grid Lines Print preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=page_grid_lines_print)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "page_grid_lines_print.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("page_grid_lines_print.xlsx") do |wb|
   wb.sheet("Print Grid Lines") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -3138,22 +3358,20 @@ end
 
 ## Page Headings Print
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates enabling printing of row and column headings.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/page_headings_print/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/page_headings_print/page-1.png" alt="Page Headings Print preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=page_headings_print)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "page_headings_print.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("page_headings_print.xlsx") do |wb|
   wb.sheet("Print Headings") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -3167,24 +3385,20 @@ end
 
 ## Page Repeat Rows
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates repeating table header rows at the top of every printed page for multipage print layouts.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/page_repeat_rows/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview gallery-preview--page"><img src="../../test/visual/baselines/page_repeat_rows/page-1.png" alt="Page Repeat Rows preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=page_repeat_rows)
 
+```ruby
 require "xlsxrb"
 
-output_path = ARGV[0] || "page_repeat_rows.xlsx"
-
-Xlsxrb.write(output_path) do |wb|
+Xlsxrb.write("page_repeat_rows.xlsx") do |wb|
   wb.style(:header, bold: true, fill_color: "4F81BD", font_color: "FFFFFF", align_horizontal: :center)
   wb.style(:border, border_all: { style: :thin, color: "D9D9D9" })
 
@@ -3209,26 +3423,22 @@ end
 
 ## Hyperlinks
 
-[👉 Run and edit in Live Playground](../preview.html?example=hyperlinks)
-
 Demonstrates cell hyperlinks to external web URLs with custom tooltips, and internal workbook links jumping to specific sheets.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/hyperlinks/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/hyperlinks/page-1.png" alt="Hyperlinks preview" loading="lazy"/></div>
 
-<div><img src="../../test/visual/baselines/hyperlinks/page-2.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/hyperlinks/page-2.png" alt="Hyperlinks preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=hyperlinks)
 
+```ruby
 require "xlsxrb"
 
-output_path = ARGV[0] || "hyperlinks.xlsx"
-
-Xlsxrb.write(output_path) do |wb|
+Xlsxrb.write("hyperlinks.xlsx") do |wb|
   wb.style(:header, bold: true, fill_color: "4F81BD", font_color: "FFFFFF", align_horizontal: :center)
   wb.style(:link, font_color: "0000FF", underline: true)
   wb.style(:border, border_all: { style: :thin, color: "D9D9D9" })
@@ -3256,24 +3466,20 @@ end
 
 ## Sheet Protection
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates locking and password-protecting worksheets against modifications while configuring user interaction permissions.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/sheet_protection/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/sheet_protection/page-1.png" alt="Sheet Protection preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=sheet_protection)
 
+```ruby
 require "xlsxrb"
 
-output_path = ARGV[0] || "sheet_protection.xlsx"
-
-Xlsxrb.write(output_path) do |wb|
+Xlsxrb.write("sheet_protection.xlsx") do |wb|
   wb.style(:header, bold: true, fill_color: "4F81BD", font_color: "FFFFFF")
   wb.style(:cell, border_all: { style: :thin, color: "D9D9D9" })
 
@@ -3296,31 +3502,27 @@ end
 
 ## Sheet Properties
 
-[👉 Run and edit in Live Playground](../preview.html?example=sheet_properties)
-
 Demonstrates advanced worksheet and workbook properties, including tab colors, active tab, fit to page, code names, calculation options, error check suppression, phonetic properties, and background images.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/sheet_properties/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/sheet_properties/page-1.png" alt="Sheet Properties preview" loading="lazy"/></div>
 
-<div><img src="../../test/visual/baselines/sheet_properties/page-2.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/sheet_properties/page-2.png" alt="Sheet Properties preview" loading="lazy"/></div>
 
 ### DSL Code
 
+[👉 Run and edit in Live Playground](../preview.html?example=sheet_properties)
+
 ```ruby
-# frozen_string_literal: true
-
 require "xlsxrb"
-
-output_path = ARGV[0] || "sheet_properties.xlsx"
 
 # 1x1 subtle neutral pixel as background image
 subtle_bg = [
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg=="
 ].pack("m")
 
-Xlsxrb.write(output_path) do |wb|
+Xlsxrb.write("sheet_properties.xlsx") do |wb|
   wb.tab_ratio = 600
   wb.active_sheet = "Active Summary"
 
@@ -3371,27 +3573,25 @@ end
 
 ## Interactive Autofilter
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 > [!TIP]
-> **Interactive Feature**: This example uses interactive Excel behaviors (such as validation dropdowns, comments, or autofilters). Since the static visual preview below represents a printed page layout, open the [Live Playground](../preview.html) or download the file to interact with it.
+> **Interactive Feature**: This example uses interactive Excel behaviors (such as validation dropdowns, comments, or autofilters). Since the static visual preview below represents a printed page layout, open the [Live Playground](../preview.html?example=interactive_autofilter) to interact with it or download the generated file.
 
 Demonstrates enabling auto-filter sorting headers on tables. Download the sheet to interactively filter and sort columns.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/interactive_autofilter/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/interactive_autofilter/page-1.png" alt="Interactive Autofilter preview" loading="lazy"/></div>
 
-<div><img src="../../test/visual/support/illustrations/interactive_autofilter_page-2.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/support/illustrations/interactive_autofilter_page-2.png" alt="Interactive Autofilter preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=interactive_autofilter)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "interactive_autofilter.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("interactive_autofilter.xlsx") do |wb|
   wb.sheet("Filter") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -3408,27 +3608,25 @@ end
 
 ## Interactive Comments
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 > [!TIP]
-> **Interactive Feature**: This example uses interactive Excel behaviors (such as validation dropdowns, comments, or autofilters). Since the static visual preview below represents a printed page layout, open the [Live Playground](../preview.html) or download the file to interact with it.
+> **Interactive Feature**: This example uses interactive Excel behaviors (such as validation dropdowns, comments, or autofilters). Since the static visual preview below represents a printed page layout, open the [Live Playground](../preview.html?example=interactive_comments) to interact with it or download the generated file.
 
 Demonstrates cell pop-up comments. Open the sheet in Excel and hover your mouse over the cell with the red triangle to view the comment.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/interactive_comments/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/interactive_comments/page-1.png" alt="Interactive Comments preview" loading="lazy"/></div>
 
-<div><img src="../../test/visual/support/illustrations/interactive_comments_page-2.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/support/illustrations/interactive_comments_page-2.png" alt="Interactive Comments preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=interactive_comments)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "interactive_comments.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("interactive_comments.xlsx") do |wb|
   wb.sheet("Comments") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -3442,27 +3640,25 @@ end
 
 ## Interactive Validation List
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 > [!TIP]
-> **Interactive Feature**: This example uses interactive Excel behaviors (such as validation dropdowns, comments, or autofilters). Since the static visual preview below represents a printed page layout, open the [Live Playground](../preview.html) or download the file to interact with it.
+> **Interactive Feature**: This example uses interactive Excel behaviors (such as validation dropdowns, comments, or autofilters). Since the static visual preview below represents a printed page layout, open the [Live Playground](../preview.html?example=interactive_validation_list) to interact with it or download the generated file.
 
 Demonstrates dropdown list data validations. Open the sheet in Excel and select cell A1/A2 to see the dropdown list in action.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/interactive_validation_list/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/interactive_validation_list/page-1.png" alt="Interactive Validation List preview" loading="lazy"/></div>
 
-<div><img src="../../test/visual/support/illustrations/interactive_validation_list_page-2.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/support/illustrations/interactive_validation_list_page-2.png" alt="Interactive Validation List preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=interactive_validation_list)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "interactive_validation_list.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("interactive_validation_list.xlsx") do |wb|
   wb.sheet("List Validation") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -3476,27 +3672,25 @@ end
 
 ## Interactive Validation Range
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 > [!TIP]
-> **Interactive Feature**: This example uses interactive Excel behaviors (such as validation dropdowns, comments, or autofilters). Since the static visual preview below represents a printed page layout, open the [Live Playground](../preview.html) or download the file to interact with it.
+> **Interactive Feature**: This example uses interactive Excel behaviors (such as validation dropdowns, comments, or autofilters). Since the static visual preview below represents a printed page layout, open the [Live Playground](../preview.html?example=interactive_validation_range) to interact with it or download the generated file.
 
 Demonstrates range constraints for whole number validations. Open the sheet in Excel and try entering a value outside 10-100 to trigger the warning.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/interactive_validation_range/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/interactive_validation_range/page-1.png" alt="Interactive Validation Range preview" loading="lazy"/></div>
 
-<div><img src="../../test/visual/support/illustrations/interactive_validation_range_page-2.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/support/illustrations/interactive_validation_range_page-2.png" alt="Interactive Validation Range preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=interactive_validation_range)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "interactive_validation_range.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("interactive_validation_range.xlsx") do |wb|
   wb.sheet("Range Validation") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -3510,27 +3704,25 @@ end
 
 ## Interactive Validation Date
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 > [!TIP]
-> **Interactive Feature**: This example uses interactive Excel behaviors (such as validation dropdowns, comments, or autofilters). Since the static visual preview below represents a printed page layout, open the [Live Playground](../preview.html) or download the file to interact with it.
+> **Interactive Feature**: This example uses interactive Excel behaviors (such as validation dropdowns, comments, or autofilters). Since the static visual preview below represents a printed page layout, open the [Live Playground](../preview.html?example=interactive_validation_date) to interact with it or download the generated file.
 
 Demonstrates interactive date range constraints validation rules.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/interactive_validation_date/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/interactive_validation_date/page-1.png" alt="Interactive Validation Date preview" loading="lazy"/></div>
 
-<div><img src="../../test/visual/support/illustrations/interactive_validation_date_page-2.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/support/illustrations/interactive_validation_date_page-2.png" alt="Interactive Validation Date preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=interactive_validation_date)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "interactive_validation_date.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("interactive_validation_date.xlsx") do |wb|
   wb.sheet("Date Validation") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -3544,27 +3736,25 @@ end
 
 ## Interactive Validation Time
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 > [!TIP]
-> **Interactive Feature**: This example uses interactive Excel behaviors (such as validation dropdowns, comments, or autofilters). Since the static visual preview below represents a printed page layout, open the [Live Playground](../preview.html) or download the file to interact with it.
+> **Interactive Feature**: This example uses interactive Excel behaviors (such as validation dropdowns, comments, or autofilters). Since the static visual preview below represents a printed page layout, open the [Live Playground](../preview.html?example=interactive_validation_time) to interact with it or download the generated file.
 
 Demonstrates interactive time validation rules.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/interactive_validation_time/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/interactive_validation_time/page-1.png" alt="Interactive Validation Time preview" loading="lazy"/></div>
 
-<div><img src="../../test/visual/support/illustrations/interactive_validation_time_page-2.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/support/illustrations/interactive_validation_time_page-2.png" alt="Interactive Validation Time preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=interactive_validation_time)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "interactive_validation_time.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("interactive_validation_time.xlsx") do |wb|
   wb.sheet("Time Validation") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -3578,27 +3768,25 @@ end
 
 ## Interactive Validation Text Length
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 > [!TIP]
-> **Interactive Feature**: This example uses interactive Excel behaviors (such as validation dropdowns, comments, or autofilters). Since the static visual preview below represents a printed page layout, open the [Live Playground](../preview.html) or download the file to interact with it.
+> **Interactive Feature**: This example uses interactive Excel behaviors (such as validation dropdowns, comments, or autofilters). Since the static visual preview below represents a printed page layout, open the [Live Playground](../preview.html?example=interactive_validation_text_length) to interact with it or download the generated file.
 
 Demonstrates interactive text length validation rules.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/interactive_validation_text_length/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/interactive_validation_text_length/page-1.png" alt="Interactive Validation Text Length preview" loading="lazy"/></div>
 
-<div><img src="../../test/visual/support/illustrations/interactive_validation_text_length_page-2.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/support/illustrations/interactive_validation_text_length_page-2.png" alt="Interactive Validation Text Length preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=interactive_validation_text_length)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "interactive_validation_text_length.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("interactive_validation_text_length.xlsx") do |wb|
   wb.sheet("Text Length") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -3612,27 +3800,25 @@ end
 
 ## Interactive Validation Custom
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 > [!TIP]
-> **Interactive Feature**: This example uses interactive Excel behaviors (such as validation dropdowns, comments, or autofilters). Since the static visual preview below represents a printed page layout, open the [Live Playground](../preview.html) or download the file to interact with it.
+> **Interactive Feature**: This example uses interactive Excel behaviors (such as validation dropdowns, comments, or autofilters). Since the static visual preview below represents a printed page layout, open the [Live Playground](../preview.html?example=interactive_validation_custom) to interact with it or download the generated file.
 
 Demonstrates interactive custom formula validation rules.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/interactive_validation_custom/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/interactive_validation_custom/page-1.png" alt="Interactive Validation Custom preview" loading="lazy"/></div>
 
-<div><img src="../../test/visual/support/illustrations/interactive_validation_custom_page-2.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/support/illustrations/interactive_validation_custom_page-2.png" alt="Interactive Validation Custom preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=interactive_validation_custom)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "interactive_validation_custom.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("interactive_validation_custom.xlsx") do |wb|
   wb.sheet("Custom Rule") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -3647,22 +3833,20 @@ end
 
 ## View Show Grid Lines
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates disabling visible grid lines in spreadsheet view.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/view_show_grid_lines/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/view_show_grid_lines/page-1.png" alt="View Show Grid Lines preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=view_show_grid_lines)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "view_show_grid_lines.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("view_show_grid_lines.xlsx") do |wb|
   wb.sheet("Hide Grid Lines") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -3676,22 +3860,20 @@ end
 
 ## View Zoom Scale
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates setting custom zoom scale in sheet view (e.g. 150%).
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/view_zoom_scale/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/view_zoom_scale/page-1.png" alt="View Zoom Scale preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=view_zoom_scale)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "view_zoom_scale.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("view_zoom_scale.xlsx") do |wb|
   wb.sheet("Zoom 150") do |s|
     s.column(0, width: 25)
     s.column(1, width: 25)
@@ -3705,29 +3887,243 @@ end
 
 ## Workbook Three Sheets
 
-[👉 Run and edit in Live Playground](../preview.html)
-
 Demonstrates creating workbooks with multiple worksheets.
 
 ### Rendered Output (LibreOffice Calc)
 
-<div><img src="../../test/visual/baselines/workbook_three_sheets/page-1.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/workbook_three_sheets/page-1.png" alt="Workbook Three Sheets preview" loading="lazy"/></div>
 
-<div><img src="../../test/visual/baselines/workbook_three_sheets/page-2.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/workbook_three_sheets/page-2.png" alt="Workbook Three Sheets preview" loading="lazy"/></div>
 
-<div><img src="../../test/visual/baselines/workbook_three_sheets/page-3.png" width="100%" alt="Preview"/></div>
+<div class="gallery-preview"><img src="../../test/visual/baselines/workbook_three_sheets/page-3.png" alt="Workbook Three Sheets preview" loading="lazy"/></div>
 
 ### DSL Code
 
-```ruby
-# frozen_string_literal: true
+[👉 Run and edit in Live Playground](../preview.html?example=workbook_three_sheets)
 
+```ruby
 require "xlsxrb"
-output_path = ARGV[0] || "workbook_three_sheets.xlsx"
-Xlsxrb.write(output_path) do |wb|
+
+Xlsxrb.write("workbook_three_sheets.xlsx") do |wb|
   wb.sheet("First Sheet") { |s| s.row(["First Sheet Data"]) }
   wb.sheet("Second Sheet") { |s| s.row(["Second Sheet Data"]) }
   wb.sheet("Third Sheet") { |s| s.row(["Third Sheet Data"]) }
+end
+```
+
+<hr/>
+
+## Report Invoice
+
+Demonstrates a compound Japanese business invoice combining merged title banners, borders, fills, JPY number formats, formulas, column widths, row heights, and portrait A4 page setup.
+
+### Rendered Output (LibreOffice Calc)
+
+<div class="gallery-preview gallery-preview--page"><img src="../../test/visual/baselines/report_invoice/page-1.png" alt="Report Invoice preview" loading="lazy"/></div>
+
+### DSL Code
+
+[👉 Run and edit in Live Playground](../preview.html?example=report_invoice)
+
+```ruby
+require "xlsxrb"
+
+Xlsxrb.write("report_invoice.xlsx") do |wb|
+  wb.style(:title, font: { name: "Noto Sans CJK JP", size: 16, bold: true, color: "FFFFFFFF" },
+                   fill: { pattern: "solid", fg_color: "FF1E3A8A" },
+                   alignment: { horizontal: :center, vertical: :center })
+  wb.style(:section_label, font: { name: "Noto Sans CJK JP", size: 10, bold: true, color: "FF1E3A8A" },
+                           border: { bottom: { style: :medium, color: "FF1E3A8A" } })
+  wb.style(:meta, font: { name: "Noto Sans CJK JP", size: 10 })
+  wb.style(:header, font: { name: "Noto Sans CJK JP", size: 10, bold: true, color: "FFFFFFFF" },
+                    fill: { pattern: "solid", fg_color: "FF334155" },
+                    border_all: { style: :thin, color: "FF94A3B8" },
+                    alignment: { horizontal: :center, vertical: :center })
+  wb.style(:cell, font: { name: "Noto Sans CJK JP", size: 10 },
+                  border_all: { style: :thin, color: "FFCBD5E1" },
+                  alignment: { vertical: :center })
+  wb.style(:qty, font: { name: "Noto Sans CJK JP", size: 10 },
+                 number_format: "#,##0",
+                 border_all: { style: :thin, color: "FFCBD5E1" },
+                 alignment: { horizontal: :right, vertical: :center })
+  wb.style(:jpy, font: { name: "Noto Sans CJK JP", size: 10 },
+                 number_format: "¥#,##0",
+                 border_all: { style: :thin, color: "FFCBD5E1" },
+                 alignment: { horizontal: :right, vertical: :center })
+  wb.style(:total_label, font: { name: "Noto Sans CJK JP", size: 10, bold: true },
+                         fill: { pattern: "solid", fg_color: "FFF1F5F9" },
+                         border_all: { style: :thin, color: "FF94A3B8" },
+                         alignment: { horizontal: :right, vertical: :center })
+  wb.style(:total_jpy, font: { name: "Noto Sans CJK JP", size: 11, bold: true, color: "FF0F172A" },
+                       fill: { pattern: "solid", fg_color: "FFE2E8F0" },
+                       number_format: "¥#,##0",
+                       border_all: { style: :thin, color: "FF94A3B8" },
+                       alignment: { horizontal: :right, vertical: :center })
+
+  wb.sheet("請求書") do |s|
+    s.page_setup(orientation: :portrait, paper_size: 9, fit_to_width: 1, fit_to_height: 1)
+    s.sheet_properties(fit_to_page: true)
+    s.header_footer(odd_header: "&C御請求書", odd_footer: "&L株式会社サンプル&RPage &P")
+    s.print_options(grid_lines: false)
+
+    s.column(0, width: 28)
+    s.column(1, width: 10)
+    s.column(2, width: 14)
+    s.column(3, width: 16)
+
+    s.merge("A1:D1")
+    s.row(["御 請 求 書", nil, nil, nil], cell_styles: :title, height: 32)
+    s.row([])
+    s.row(["請求先: サンプル商事株式会社 御中", nil, "発行日:", "2026-05-01"], cell_styles: %i[section_label section_label meta meta])
+    s.row(["件名: 2026年4月度システム利用料", nil, "請求番号:", "INV-2026-0401"], cell_styles: :meta)
+    s.row([])
+
+    s.row(%w[品目 数量 単価 金額], cell_styles: :header, height: 22)
+    s.row(["クラウド基盤基本利用料", 1, 120_000, s.formula("B7*C7", cached_value: 120_000)], cell_styles: %i[cell qty jpy jpy], height: 20)
+    s.row(["帳票出力エンジン追加ノード", 3, 25_000, s.formula("B8*C8", cached_value: 75_000)], cell_styles: %i[cell qty jpy jpy], height: 20)
+    s.row(["導入・運用サポート", 2, 15_000, s.formula("B9*C9", cached_value: 30_000)], cell_styles: %i[cell qty jpy jpy], height: 20)
+
+    s.row([nil, nil, "小計", s.formula("SUM(D7:D9)", cached_value: 225_000)], cell_styles: [nil, nil, :total_label, :total_jpy], height: 22)
+    s.row([nil, nil, "消費税 (10%)", s.formula("ROUND(D10*0.1,0)", cached_value: 22_500)], cell_styles: [nil, nil, :total_label, :total_jpy], height: 22)
+    s.row([nil, nil, "合計金額", s.formula("D10+D11", cached_value: 247_500)], cell_styles: [nil, nil, :total_label, :total_jpy], height: 24)
+  end
+end
+```
+
+<hr/>
+
+## Report Sales Dashboard
+
+Demonstrates a compound quarterly regional sales dashboard combining native Excel tables, formulas, currency/percentage formats, conditional formatting color scales, freeze panes, and an embedded bar chart.
+
+### Rendered Output (LibreOffice Calc)
+
+<div class="gallery-preview"><img src="../../test/visual/baselines/report_sales_dashboard/page-1.png" alt="Report Sales Dashboard preview" loading="lazy"/></div>
+
+### DSL Code
+
+[👉 Run and edit in Live Playground](../preview.html?example=report_sales_dashboard)
+
+```ruby
+require "xlsxrb"
+
+Xlsxrb.write("report_sales_dashboard.xlsx") do |wb|
+  wb.style(:banner, font: { size: 14, bold: true, color: "FFFFFFFF" },
+                    fill: { pattern: "solid", fg_color: "FF0F172A" },
+                    alignment: { horizontal: :center, vertical: :center })
+  wb.style(:header, font: { bold: true, color: "FFFFFFFF" },
+                    fill: { pattern: "solid", fg_color: "FF1D4ED8" },
+                    alignment: { horizontal: :center })
+  wb.style(:currency, number_format: "$#,##0", border_all: { style: :thin, color: "FFE2E8F0" })
+  wb.style(:pct, number_format: "0.0%", border_all: { style: :thin, color: "FFE2E8F0" })
+  wb.style(:label, border_all: { style: :thin, color: "FFE2E8F0" })
+  wb.style(:total_row, font: { bold: true },
+                       fill: { pattern: "solid", fg_color: "FFF1F5F9" },
+                       number_format: "$#,##0",
+                       border_all: { style: :thin, color: "FF94A3B8" })
+
+  wb.sheet("Sales Dashboard", tab_color: "FF1D4ED8") do |s|
+    s.freeze_pane(row: 2, column: 0)
+    s.sheet_properties(fit_to_page: true)
+    s.page_setup(orientation: :landscape, paper_size: 9, fit_to_width: 1, fit_to_height: 1)
+
+    s.column(0, width: 16)
+    s.column(1..3, width: 14)
+    s.column(4, width: 12)
+
+    s.merge("A1:E1")
+    s.row(["Regional Sales Dashboard (H1 2026)", nil, nil, nil, nil], cell_styles: :banner, height: 26)
+    s.row(%w[Region Q1 Q2 Total Share], cell_styles: :header, height: 20)
+
+    s.row(["East", 120_000, 145_000, s.formula("SUM(B3:C3)", cached_value: 265_000), s.formula("D3/$D$7", cached_value: 265_000.0 / 633_000.0)],
+          cell_styles: %i[label currency currency currency pct])
+    s.row(["West", 98_000, 112_000, s.formula("SUM(B4:C4)", cached_value: 210_000), s.formula("D4/$D$7", cached_value: 210_000.0 / 633_000.0)],
+          cell_styles: %i[label currency currency currency pct])
+    s.row(["North", 72_000, 86_000, s.formula("SUM(B5:C5)", cached_value: 158_000), s.formula("D5/$D$7", cached_value: 158_000.0 / 633_000.0)],
+          cell_styles: %i[label currency currency currency pct])
+    s.row(["South", 64_000, 74_000, s.formula("SUM(B6:C6)", cached_value: 138_000), s.formula("D6/$D$7", cached_value: 138_000.0 / 633_000.0)],
+          cell_styles: %i[label currency currency currency pct])
+
+    s.table("A2:E6", columns: %w[Region Q1 Q2 Total Share], name: "DashboardSales", style: "TableStyleMedium2")
+    s.conditional_format("D3:D6", type: :colorScale, priority: 1)
+
+    s.row([
+            "Grand Total",
+            s.formula("SUM(B3:B6)", cached_value: 354_000),
+            s.formula("SUM(C3:C6)", cached_value: 417_000),
+            s.formula("SUM(D3:D6)", cached_value: 771_000),
+            1.0
+          ], cell_styles: %i[total_row total_row total_row total_row pct])
+
+    s.chart(
+      type: :bar,
+      title: "Q1 vs Q2 Regional Sales",
+      from_column: 0,
+      from_row: 8,
+      to_column: 5,
+      to_row: 20,
+      series: [
+        { name: "Q1", cat_ref: "'Sales Dashboard'!$A$3:$A$6", val_ref: "'Sales Dashboard'!$B$3:$B$6", fill_color: "2563EB" },
+        { name: "Q2", cat_ref: "'Sales Dashboard'!$A$3:$A$6", val_ref: "'Sales Dashboard'!$C$3:$C$6", fill_color: "10B981" }
+      ]
+    )
+  end
+end
+```
+
+<hr/>
+
+## Report Multipage Ja
+
+Demonstrates a multi-page Japanese report with wrapped multi-line text, thin borders, custom row heights, repeating header rows, print area, and page headers/footers.
+
+### Rendered Output (LibreOffice Calc)
+
+<div class="gallery-preview gallery-preview--page"><img src="../../test/visual/baselines/report_multipage_ja/page-1.png" alt="Report Multipage Ja preview" loading="lazy"/></div>
+
+<div class="gallery-preview gallery-preview--page"><img src="../../test/visual/baselines/report_multipage_ja/page-2.png" alt="Report Multipage Ja preview" loading="lazy"/></div>
+
+### DSL Code
+
+[👉 Run and edit in Live Playground](../preview.html?example=report_multipage_ja)
+
+```ruby
+require "xlsxrb"
+
+Xlsxrb.write("report_multipage_ja.xlsx") do |wb|
+  wb.style(:header, font: { name: "Noto Sans CJK JP", size: 10, bold: true, color: "FFFFFFFF" },
+                    fill: { pattern: "solid", fg_color: "FF1E40AF" },
+                    border_all: { style: :thin, color: "FF94A3B8" },
+                    alignment: { horizontal: :center, vertical: :center })
+  wb.style(:id_col, font: { name: "Noto Sans CJK JP", size: 10 },
+                    border_all: { style: :thin, color: "FFCBD5E1" },
+                    alignment: { horizontal: :center, vertical: :top })
+  wb.style(:wrap_col, font: { name: "Noto Sans CJK JP", size: 10 },
+                      border_all: { style: :thin, color: "FFCBD5E1" },
+                      alignment: { wrap_text: true, vertical: :top })
+  wb.style(:amount_col, font: { name: "Noto Sans CJK JP", size: 10 },
+                        number_format: "¥#,##0",
+                        border_all: { style: :thin, color: "FFCBD5E1" },
+                        alignment: { horizontal: :right, vertical: :top })
+
+  wb.sheet("監査明細") do |s|
+    s.repeat_rows("1:1")
+    s.print_area = "A1:C37"
+    s.page_setup(orientation: :portrait, paper_size: 9)
+    s.page_margins(left: 0.5, right: 0.5, top: 0.6, bottom: 0.6)
+    s.header_footer(odd_header: "&C月次監査詳細レポート", odd_footer: "&L機密&RPage &P / &N")
+
+    s.column(0, width: 10)
+    s.column(1, width: 34)
+    s.column(2, width: 16)
+
+    s.row(%w[項目ID 詳細内容 予算金額], cell_styles: :header, height: 22)
+    36.times do |i|
+      idx = i + 1
+      note = "第#{idx}件目: 日本語複数行折り返し表示およびページ見出し繰返し印刷の検証用レコード"
+      s.row([idx, note, 10_000 + (idx * 500)], cell_styles: %i[id_col wrap_col amount_col], height: 34)
+    end
+  end
 end
 ```
 

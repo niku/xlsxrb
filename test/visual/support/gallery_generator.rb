@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
+require "cgi"
 require "fileutils"
+require "json"
 require "open3"
 
 module Xlsxrb
@@ -132,22 +134,265 @@ module Xlsxrb
         ]
       }.freeze
 
-      PLAYGROUND_PRESETS = {
-        "basic_data" => "quick_start",
-        "chart_bar" => "chart_bar",
-        "chart_line" => "chart_line",
-        "chart_pie" => "chart_pie",
-        "table_styles" => "table_styles",
-        "styles_fonts_fills" => "styles_borders",
-        "borders" => "styles_borders",
-        "cell_numbers" => "number_formats",
-        "cell_dates" => "number_formats",
-        "cell_num_currency_jpy" => "number_formats",
-        "conditional_formatting" => "conditional_formatting",
-        "hyperlinks" => "hyperlinks",
-        "japanese_text" => "japanese_text",
-        "sheet_properties" => "sheet_properties"
-      }.freeze
+      FULL_PAGE_EXAMPLES = %w[
+        page_orientation_landscape
+        page_paper_size_a3
+        page_margins_narrow
+        page_margins_wide
+        page_header_footer
+        page_repeat_rows
+        report_invoice
+        report_multipage_ja
+      ].freeze
+
+      READ_PRESETS = [
+        {
+          id: "read_streaming",
+          title: "Streaming Read (Xlsxrb.read)",
+          category: "Read, Load & Streaming",
+          mode: "read",
+          description: "Streams rows with O(1) memory from uploaded.xlsx or an in-memory sample workbook.",
+          code: <<~'RUBY'.chomp
+            require "xlsxrb"
+            require "stringio"
+            require "date"
+
+            source = if File.exist?("uploaded.xlsx")
+                       puts "Reading uploaded.xlsx..."
+                       "uploaded.xlsx"
+                     else
+                       puts "No uploaded file detected; generating sample workbook in memory..."
+                       wb = Xlsxrb.build do |b|
+                         b.sheet("Sales") do |s|
+                           s.row(%w[Date Region Revenue Active])
+                           s.row([Date.new(2026, 1, 15), "East", 120_000, true])
+                           s.row([Date.new(2026, 2, 20), "West", 98_500, false])
+                           s.row([Date.new(2026, 3, 10), "North", 142_000, true])
+                         end
+                       end
+                       StringIO.new(Xlsxrb.write(wb))
+                     end
+
+            Xlsxrb.read(source) do |sheet|
+              puts "=== Sheet: #{sheet.name} ==="
+              sheet.each_row do |row|
+                puts "Row #{row.index + 1}: #{row.values(type_cast: true).inspect}"
+              end
+            end
+          RUBY
+        },
+        {
+          id: "load_inspect",
+          title: "In-Memory Load & Inspect (Xlsxrb.load)",
+          category: "Read, Load & Streaming",
+          mode: "read",
+          description: "Loads uploaded.xlsx or a sample workbook into Elements::Workbook for random access and metadata inspection.",
+          code: <<~'RUBY'.chomp
+            require "xlsxrb"
+            require "stringio"
+
+            source = if File.exist?("uploaded.xlsx")
+                       puts "Loading uploaded.xlsx..."
+                       "uploaded.xlsx"
+                     else
+                       puts "No uploaded file detected; generating sample workbook in memory..."
+                       built = Xlsxrb.build do |b|
+                         b.sheet("Summary") do |s|
+                           s.column(0, width: 20)
+                           s.column(1, width: 14)
+                           s.merge("A1:B1")
+                           s.row(["Quarterly Report", nil])
+                           s.row(["Revenue", 250_000])
+                           s.row(["Tax (10%)", s.formula("B2*0.1", cached_value: 25_000)])
+                           s.hyperlink("A4", "https://github.com/niku/xlsxrb", display: "Project Home")
+                         end
+                       end
+                       StringIO.new(Xlsxrb.write(built))
+                     end
+
+            wb = Xlsxrb.load(source)
+            puts "Sheets (#{wb.sheets.size}): #{wb.sheets.map(&:name).join(', ')}"
+            wb.sheets.each do |sheet|
+              puts "\n[#{sheet.name}] rows=#{sheet.rows.size} cols=#{sheet.columns.map { |c| [c.index, c.width] }.inspect}"
+              puts "  Merged: #{sheet.merged_cells.inspect}" unless sheet.merged_cells.empty?
+              formulas = sheet.rows.flat_map(&:cells).select(&:formula?).map { |c| "#{c.ref}=#{c.formula}" }
+              puts "  Formulas: #{formulas.join(', ')}" unless formulas.empty?
+              puts "  Hyperlinks: #{sheet.hyperlinks.size}" unless sheet.hyperlinks.empty?
+            end
+          RUBY
+        },
+        {
+          id: "streaming_transform",
+          title: "Streaming Transform (Read -> Write)",
+          category: "Read, Load & Streaming",
+          mode: "write",
+          description: "Streams rows from uploaded.xlsx or a generated source workbook and writes a scaled output workbook.",
+          code: <<~RUBY.chomp
+            require "xlsxrb"
+            require "stringio"
+            require "date"
+
+            source = if File.exist?("uploaded.xlsx")
+                       puts "Transforming uploaded.xlsx..."
+                       "uploaded.xlsx"
+                     else
+                       puts "No uploaded file detected; transforming generated sample workbook..."
+                       wb = Xlsxrb.build do |b|
+                         b.sheet("Pipeline") do |s|
+                           s.row(%w[Quarter Date Baseline])
+                           s.row(["Q1", Date.new(2026, 1, 1), 1000])
+                           s.row(["Q2", Date.new(2026, 4, 1), 1500])
+                           s.row(["Q3", Date.new(2026, 7, 1), 2200])
+                         end
+                       end
+                       StringIO.new(Xlsxrb.write(wb))
+                     end
+
+            Xlsxrb.write("transformed.xlsx") do |out_wb|
+              out_wb.style(:hdr, font: { bold: true, color: "FFFFFF" }, fill_color: "1E293B", align_horizontal: :center)
+              Xlsxrb.read(source) do |in_sheet|
+                out_wb.sheet(in_sheet.name) do |out_sheet|
+                  in_sheet.each_row.with_index do |row, idx|
+                    values = row.values(type_cast: true)
+                    if idx.zero?
+                      out_sheet.row(values, cell_styles: :hdr)
+                    else
+                      scaled = values.map { |v| v.is_a?(Numeric) ? (v * 1.1).round(2) : v }
+                      out_sheet.row(scaled)
+                    end
+                  end
+                end
+              end
+            end
+
+            puts "Transformed workbook written to transformed.xlsx!"
+          RUBY
+        }
+      ].freeze
+
+      def self.find_imagemagick_cmd
+        %w[magick convert].find { |cmd| system("command -v #{cmd} >/dev/null 2>&1") }
+      end
+
+      def self.prepare_gallery_image(src_path, dest_path, trim:)
+        if trim && (cmd = find_imagemagick_cmd)
+          _stdout, _stderr, status = Open3.capture3(
+            cmd, src_path, "-fuzz", "2%", "-trim", "+repage",
+            "-bordercolor", "white", "-border", "24", dest_path
+          )
+          return if status.success? && File.exist?(dest_path) && File.size(dest_path).positive?
+        end
+        FileUtils.cp(src_path, dest_path)
+      end
+
+      def self.playground_code_for(example_path)
+        code = File.read(example_path, encoding: Encoding::UTF_8)
+        code = code.sub(/\A# frozen_string_literal: true\r?\n+/, "")
+        code = code.gsub(/^require ["'](?:date|time)["']\r?\n/, "")
+        if code =~ /^output_path\s*=\s*ARGV\[0\]\s*\|\|\s*"([^"]+)"\r?\n+/
+          default_filename = Regexp.last_match(1)
+          code = code.sub(/^output_path\s*=\s*ARGV\[0\]\s*\|\|\s*"[^"]+"\r?\n+/, "")
+          code = code.gsub(/\bXlsxrb\.write\(\s*output_path\b/, "Xlsxrb.write(#{default_filename.inspect}")
+        end
+        code = code.sub(/\A((?:require [^\n]+\n)+)\n*/, "\\1\n")
+        code.strip
+      end
+
+      def self.extract_preview_presets(preview_html_path = File.expand_path("../../../docs/preview.html", __dir__))
+        return {} unless File.exist?(preview_html_path)
+
+        content = File.read(preview_html_path, encoding: Encoding::UTF_8)
+        presets_block = content[%r{const PRESET_EXAMPLES = \{(.*?)\};\s*// Detect if running}m, 1]
+        return {} unless presets_block
+
+        presets_block.scan(/([a-z0-9_]+):\s*`([^`]*)`/m).to_h
+      end
+
+      def self.build_doc_assets(
+        doc_visual_dir:,
+        examples_dir: File.expand_path("../../../examples/visual", __dir__),
+        baselines_dir: File.expand_path("../../../test/visual/baselines", __dir__),
+        illustrations_dir: File.expand_path("illustrations", __dir__)
+      )
+        images_dir = File.join(doc_visual_dir, "images")
+        FileUtils.rm_rf(images_dir)
+        FileUtils.mkdir_p(images_dir)
+
+        examples = Dir.glob(File.join(examples_dir, "*.rb"))
+        examples.each do |example_path|
+          name = File.basename(example_path, ".rb")
+
+          baseline_dir = File.join(baselines_dir, name)
+          full_page = FULL_PAGE_EXAMPLES.include?(name)
+          if File.directory?(baseline_dir)
+            Dir.glob(File.join(baseline_dir, "page-*.png")).each do |png_path|
+              page_num = png_path.match(/page-(\d+)\.png/)[1]
+              dest_path = File.join(images_dir, "#{name}_page-#{page_num}.png")
+              prepare_gallery_image(png_path, dest_path, trim: !full_page)
+            end
+          end
+
+          illustration_src = File.join(illustrations_dir, "#{name}_page-2.png")
+          FileUtils.cp(illustration_src, File.join(images_dir, "#{name}_illustration.png")) if File.exist?(illustration_src)
+        end
+      end
+
+      def self.build_playground_catalog(
+        output_path,
+        examples_dir: File.expand_path("../../../examples/visual", __dir__),
+        preview_html_path: File.expand_path("../../../docs/preview.html", __dir__)
+      )
+        inline_presets = extract_preview_presets(preview_html_path)
+        featured = [
+          {
+            id: "quick_start",
+            title: "Quick Start (Dashboard with Chart & Logo)",
+            category: "Featured",
+            mode: "write",
+            description: "Executive dashboard combining KPI cards, formulas, embedded PNG logo, and a clustered bar chart.",
+            code: inline_presets["quick_start"] || ""
+          },
+          {
+            id: "sales_report",
+            title: "Sales Report (Advanced Layout)",
+            category: "Featured",
+            mode: "write",
+            description: "Styled product sales summary table with merged banners, currency formatting, and SUM formulas.",
+            code: inline_presets["sales_report"] || ""
+          }
+        ].reject { |item| item[:code].empty? } + READ_PRESETS
+
+        categories = CATEGORIES.filter_map do |cat_name, example_names|
+          items = example_names.filter_map do |name|
+            example_path = File.join(examples_dir, "#{name}.rb")
+            next unless File.exist?(example_path)
+
+            title = name.split("_").map(&:capitalize).join(" ")
+            {
+              id: name,
+              title: title,
+              category: cat_name,
+              mode: "write",
+              description: EXPLANATIONS[name] || "Visual demonstration for #{title}.",
+              code: playground_code_for(example_path)
+            }
+          end
+          next if items.empty?
+
+          { name: cat_name, items: items }
+        end
+
+        catalog = {
+          featured: featured,
+          categories: categories,
+          aliases: {
+            "styles_borders" => "styles_fonts_fills",
+            "number_formats" => "cell_numbers"
+          }
+        }
+        FileUtils.mkdir_p(File.dirname(output_path))
+        File.write(output_path, JSON.pretty_generate(catalog))
+      end
 
       def self.generate
         require_relative "screenshot_capturer"
@@ -158,13 +403,12 @@ module Xlsxrb
         baselines_dir = File.expand_path("../../../test/visual/baselines", __dir__)
         illustrations_dir = File.expand_path("illustrations", __dir__)
 
-        # 0. Clean and recreate target directories
+        # 0. Clean and recreate target directories, then capture interactive GUI screenshots if tools exist
         FileUtils.rm_rf(images_dir)
         FileUtils.rm_rf(files_dir)
         FileUtils.mkdir_p(images_dir)
         FileUtils.mkdir_p(files_dir)
 
-        # 1. Run all examples to generate XLSX files for download
         examples = Dir.glob(File.expand_path("../../../examples/visual/*.rb", __dir__))
         examples.each do |example_path|
           name = File.basename(example_path, ".rb")
@@ -172,10 +416,10 @@ module Xlsxrb
           system("ruby", "-Ilib", example_path, xlsx_path)
         end
 
-        # 2. Capture interactive GUI screenshots if tools are available
         ScreenshotCapturer.capture_all
+        build_doc_assets(doc_visual_dir: gallery_dir, examples_dir: File.expand_path("../../../examples/visual", __dir__), baselines_dir: baselines_dir, illustrations_dir: illustrations_dir)
 
-        # 3. Build gallery items by copying images from baselines
+        # 1. Build gallery items metadata referencing tracked relative image paths (for GitHub rendering)
         ordered_names = CATEGORIES.values.flatten
         examples = examples.sort_by do |example_path|
           name = File.basename(example_path, ".rb")
@@ -191,8 +435,8 @@ module Xlsxrb
 
           puts "Generating gallery item: #{title}..."
 
-          # Copy baseline PNGs to docs/visual/images/
           baseline_dir = File.join(baselines_dir, name)
+          full_page = FULL_PAGE_EXAMPLES.include?(name)
           copied_pngs = []
 
           if File.directory?(baseline_dir)
@@ -200,29 +444,17 @@ module Xlsxrb
               path.match(/page-(\d+)\.png/)[1].to_i
             end
 
-            baseline_pngs.each_with_index do |png_path, idx|
-              dest_name = "#{name}_page-#{idx + 1}.png"
-              dest_path = File.join(images_dir, dest_name)
-              FileUtils.cp(png_path, dest_path)
-              copied_pngs << "../../test/visual/baselines/#{name}/page-#{idx + 1}.png"
+            baseline_pngs.each_with_index do |_png_path, idx|
+              copied_pngs << { path: "../../test/visual/baselines/#{name}/page-#{idx + 1}.png", page_frame: full_page }
             end
           else
             puts "  WARNING: No baseline found for #{name}, skipping images."
           end
 
-          # If an illustration exists (e.g. interactive UI screenshots), copy it as an additional page
           illustration_src = File.join(illustrations_dir, "#{name}_page-2.png")
-          if File.exist?(illustration_src)
-            dest_name = "#{name}_page-#{copied_pngs.size + 1}.png"
-            dest_path = File.join(images_dir, dest_name)
-            FileUtils.cp(illustration_src, dest_path)
-            copied_pngs << "../../test/visual/support/illustrations/#{name}_page-2.png"
-          end
+          copied_pngs << { path: "../../test/visual/support/illustrations/#{name}_page-2.png", page_frame: false } if File.exist?(illustration_src)
 
-          # Read example code
-          code = File.read(example_path)
-
-          # Run example to capture console output
+          code = playground_code_for(example_path)
           xlsx_path = File.join(files_dir, "#{name}.xlsx")
           stdout, _stderr, _status = Open3.capture3("ruby", "-Ilib", example_path, xlsx_path)
           console_output = stdout && !stdout.strip.empty? ? stdout : nil
@@ -233,6 +465,7 @@ module Xlsxrb
             explanation: explanation,
             code: code,
             pngs: copied_pngs,
+            full_page: full_page,
             console_output: console_output
           }
         end
@@ -247,65 +480,62 @@ module Xlsxrb
         markdown << "> **Interactive WebAssembly Playground**: Experiment with `xlsxrb` directly in your browser. Open the [WebAssembly Live Playground](../preview.html) to run Ruby code and preview spreadsheets rendered in LibreOffice Calc without local installation.\n\n"
         markdown << "[◄ Back to README](../../README.md)\n\n"
 
-        # 1. Add Visual Capability Grid (TOC) categorized
+        # 1. Add Visual Capability Grid (TOC) categorized with interactive filter bar placeholder
         markdown << "## Capability Overview\n\n"
+        markdown << "<div id=\"galleryFilterBar\" class=\"gallery-filter-bar\"></div>\n\n"
 
         CATEGORIES.each do |cat_name, example_names|
           cat_items = example_names.map { |n| items_by_name[n] }.compact
           next if cat_items.empty?
 
+          esc_cat = CGI.escapeHTML(cat_name)
           markdown << "### #{cat_name}\n\n"
-          markdown << "<table>\n"
-          markdown << "<thead>\n"
-          markdown << "<tr>\n"
-          markdown << "<th align=\"left\">Feature</th>\n"
-          markdown << "<th align=\"center\">Visual Preview</th>\n"
-          markdown << "<th align=\"center\">Actions</th>\n"
-          markdown << "</tr>\n"
-          markdown << "</thead>\n"
-          markdown << "<tbody>\n"
+          markdown << "<div class=\"gallery-grid\" data-category=\"#{esc_cat}\">\n"
           cat_items.each do |item|
-            first_page = item[:pngs].first
+            first_page = item[:pngs].first&.fetch(:path)
             anchor = item[:title].downcase.gsub(" ", "-")
-            preset = PLAYGROUND_PRESETS[item[:name]]
-            playground_link = if preset
-                                %(<a href="../preview.html?example=#{preset}">Live Playground</a>)
-                              else
-                                %(<a href="../preview.html">Live Playground</a>)
-                              end
-            markdown << "<tr>\n"
-            markdown << "<td>#{item[:title]}</td>\n"
-            markdown << "<td align=\"center\"><img src=\"#{first_page}\" width=\"160\" alt=\"#{item[:title]}\"/></td>\n"
-            markdown << "<td align=\"center\"><a href=\"##{anchor}\">View Code</a><br/>#{playground_link}</td>\n"
-            markdown << "</tr>\n"
+            playground_url = "../preview.html?example=#{item[:name]}"
+            thumb_class = item[:full_page] ? "gallery-card-thumb gallery-card-thumb--page" : "gallery-card-thumb"
+            esc_title = CGI.escapeHTML(item[:title])
+            esc_desc = CGI.escapeHTML(item[:explanation])
+
+            markdown << "<div class=\"gallery-card\" data-name=\"#{item[:name]}\" data-title=\"#{esc_title}\" data-category=\"#{esc_cat}\" data-desc=\"#{esc_desc}\">\n"
+            markdown << "<a class=\"#{thumb_class}\" href=\"##{anchor}\"><img src=\"#{first_page}\" alt=\"#{esc_title}\" loading=\"lazy\"/></a>\n" if first_page
+            markdown << "<div class=\"gallery-card-body\">\n"
+            markdown << "<div class=\"gallery-card-title\"><a href=\"##{anchor}\">#{esc_title}</a></div>\n"
+            markdown << "<div class=\"gallery-card-actions\">\n"
+            markdown << "<a class=\"gallery-action-code\" href=\"##{anchor}\">View Code</a>\n"
+            markdown << "<a class=\"gallery-action-playground\" href=\"#{playground_url}\">Live Playground</a>\n"
+            markdown << "</div>\n"
+            markdown << "</div>\n"
+            markdown << "</div>\n"
           end
-          markdown << "</tbody>\n"
-          markdown << "</table>\n\n"
+          markdown << "</div>\n\n"
         end
 
         markdown << "---\n\n"
 
         # 2. Add Detailed Sections
         items.each do |item|
-          preset = PLAYGROUND_PRESETS[item[:name]]
-          playground_url = preset ? "../preview.html?example=#{preset}" : "../preview.html"
+          playground_url = "../preview.html?example=#{item[:name]}"
 
           markdown << "## #{item[:title]}\n\n"
-          markdown << "[👉 Run and edit in Live Playground](#{playground_url})\n\n"
 
           if item[:name].start_with?("interactive_")
             markdown << "> [!TIP]\n"
-            markdown << "> **Interactive Feature**: This example uses interactive Excel behaviors (such as validation dropdowns, comments, or autofilters). Since the static visual preview below represents a printed page layout, open the [Live Playground](#{playground_url}) or download the file to interact with it.\n\n"
+            markdown << "> **Interactive Feature**: This example uses interactive Excel behaviors (such as validation dropdowns, comments, or autofilters). Since the static visual preview below represents a printed page layout, open the [Live Playground](#{playground_url}) to interact with it or download the generated file.\n\n"
           end
 
           markdown << "#{item[:explanation]}\n\n"
 
           markdown << "### Rendered Output (LibreOffice Calc)\n\n"
-          item[:pngs].each do |png_path|
-            markdown << "<div><img src=\"#{png_path}\" width=\"100%\" alt=\"Preview\"/></div>\n\n"
+          item[:pngs].each do |png_entry|
+            preview_class = png_entry[:page_frame] ? "gallery-preview gallery-preview--page" : "gallery-preview"
+            markdown << "<div class=\"#{preview_class}\"><img src=\"#{png_entry[:path]}\" alt=\"#{CGI.escapeHTML(item[:title])} preview\" loading=\"lazy\"/></div>\n\n"
           end
 
           markdown << "### DSL Code\n\n"
+          markdown << "[👉 Run and edit in Live Playground](#{playground_url})\n\n"
           markdown << "```ruby\n"
           markdown << item[:code].strip << "\n"
           markdown << "```\n\n"
