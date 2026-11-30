@@ -1163,3 +1163,28 @@ namespace :audit do
     end
   end
 end
+
+namespace :fuzz do
+  desc "Run structured OOXML mutation fuzzer with shrinking"
+  task :ooxml do
+    $LOAD_PATH.unshift(File.expand_path("lib", __dir__))
+    require_relative "test/support/structured_ooxml_fuzzer"
+
+    iterations = Integer(ENV.fetch("FUZZ_ITERATIONS", "500"))
+    raw_seed = ENV.fetch("FUZZ_SEED", "").strip
+    seed = raw_seed.empty? ? Random.new_seed : Integer(raw_seed)
+    timeout_seconds = Float(ENV.fetch("FUZZ_TIMEOUT", "2.0"))
+    output_dir = ENV.fetch("FUZZ_OUTPUT_DIR", "tmp/fuzz_failures")
+
+    fuzzer = Xlsxrb::Fuzz::StructuredOoxmlFuzzer.new(timeout_seconds: timeout_seconds)
+    result = fuzzer.run(iterations: iterations, seed: seed, output_dir: output_dir)
+
+    puts "Fuzzed #{result[:iterations]} OOXML inputs (seed=#{result[:seed]}): #{result[:passed]} parsed, #{result[:allowed_errors]} allowed errors, #{result[:failures].size} unexpected failures"
+    next if result[:failures].empty?
+
+    result[:failures].each do |failure|
+      warn "FAILURE iter=#{failure[:iteration]} seed_name=#{failure[:seed_name]} mode=#{failure[:mode]} #{failure[:exception_class]}: #{failure[:message]} (#{failure[:original_bytesize]} -> #{failure[:minimized_bytesize]} bytes)"
+    end
+    abort("Structured OOXML fuzzer detected #{result[:failures].size} unexpected failure(s); reproducers saved under #{output_dir}")
+  end
+end

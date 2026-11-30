@@ -1,0 +1,42 @@
+name: Scheduled OOXML Fuzzer
+
+on:
+  schedule:
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+    inputs:
+      iterations:
+        description: 'Number of fuzzer iterations'
+        required: false
+        default: '2000'
+      seed:
+        description: 'Optional RNG seed for reproducibility'
+        required: false
+        default: ''
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    name: Structured OOXML Mutation Fuzzer
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+          bundler-cache: true
+      - name: Run Structured OOXML Fuzzer
+        env:
+          FUZZ_ITERATIONS: ${{ inputs.iterations || '2000' }}
+          FUZZ_SEED: ${{ inputs.seed }}
+          FUZZ_OUTPUT_DIR: tmp/fuzz_failures
+        run: bundle exec rake fuzz:ooxml
+      - name: Upload Minimized Failure Reproducers
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-failure-reproducers
+          path: tmp/fuzz_failures/
+          retention-days: 30
