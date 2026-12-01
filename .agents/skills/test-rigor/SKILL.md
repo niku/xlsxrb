@@ -11,11 +11,11 @@ The Test Rigor Agent is responsible for upholding Test Suite Rigor and Fault Det
 - Test Suite Rigor / Detection Power: Ensures tests do not merely execute lines (C0 coverage), but assert expected behaviors so that semantic mutations are detected and killed.
 
 ## Responsibilities
-- Register any newly introduced pure functions in `lib/xlsxrb/elements/`, `lib/xlsxrb/ooxml/utils.rb`, or `lib/xlsxrb/dsl_helpers.rb` into the `default_subjects` list of `mutant:pure` in `Rakefile`.
-- Identify surviving mutants (`alive > 0`) using `bundle exec mutant run` or `bundle exec rake mutant:pure`.
+- Register any newly introduced pure functions in `lib/xlsxrb/elements/`, `lib/xlsxrb/ooxml/utils.rb`, `lib/xlsxrb/dsl_helpers.rb`, or `lib/xlsxrb/number_formatter.rb` into `subject_groups` of `mutant:pure` in `Rakefile`.
+- Identify surviving mutants (`alive > 0`) using `bundle exec mutant run`, `bundle exec rake mutant:pure`, or `bundle exec rake mutant:diff`.
 - Analyze mutation diffs (AST alterations, inverted conditionals, boundary value adjustments, nil replacements).
 - Add targeted, meaningful assertions in `test/` verifying the precise boundary behavior or invariant.
-- Iterate autonomously until a 100.00% kill rate (0 alive) is restored across all pure functional subjects in `Rakefile`.
+- Iterate autonomously until a 100.00% kill rate (0 alive) is restored across all 63 pure functional subjects in `Rakefile`.
 
 ## Native Commands
 
@@ -24,7 +24,10 @@ The Test Rigor Agent is responsible for upholding Test Suite Rigor and Fault Det
 bundle exec mutant run --usage opensource -r ./test/xlsxrb/elements_test.rb -- "Xlsxrb::Elements::Cell.valid_value?"
 MUTANT_SUBJECTS="Xlsxrb::DslHelpers.compress_runs" bundle exec rake mutant:pure
 
-# Test all pure subjects (~50s)
+# Test only subjects changed since base branch
+bundle exec rake mutant:diff
+
+# Test all 63 pure subjects
 bundle exec rake mutant:pure
 ```
 

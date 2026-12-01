@@ -33,10 +33,10 @@ Guidelines for LLM-powered coding assistants (Claude, Cursor, Copilot, Gemini, A
 
 When modifying specific parts of the codebase, the following verification standards must be satisfied:
 
-1. Pure algorithms and coordinate logic (`lib/xlsxrb/elements/`, `lib/xlsxrb/ooxml/utils.rb`, `lib/xlsxrb/dsl_helpers.rb`):
+1. Pure algorithms and coordinate logic (`lib/xlsxrb/elements/`, `lib/xlsxrb/ooxml/utils.rb`, `lib/xlsxrb/dsl_helpers.rb`, `lib/xlsxrb/number_formatter.rb`):
    - Quality Attribute: Test Suite Rigor / Detection Power
-   - Verification: `bundle exec rake mutant:pure`
-   - Requirement: Maintain a 100.00% mutation kill rate across all 56 subjects. Do not accept surviving mutants.
+   - Verification: `bundle exec rake mutant:pure` and `bundle exec rake mutant:diff`
+   - Requirement: Maintain a 100.00% mutation kill rate across all 63 subjects. Do not accept surviving mutants.
 
 2. Public interfaces and method signatures (`lib/`, `sig/`):
    - Quality Attribute: Type Safety (Static & Dynamic)
@@ -45,7 +45,7 @@ When modifying specific parts of the codebase, the following verification standa
 
 3. XML serialization and OpenXML writers (`lib/xlsxrb/ooxml/writer*`):
    - Quality Attribute: Specification Conformance / Interoperability
-   - Verification: `bundle exec ruby -Ilib -Itest test/xsd_validation_test.rb` and `bundle exec ruby -Ilib -Itest test/contract/excel_rules_test.rb`
+   - Verification: `bundle exec ruby -Ilib -Itest test/xsd_validation_test.rb`, `bundle exec ruby -Ilib -Itest test/contract/excel_rules_test.rb`, `bundle exec rake audit:unmapped`, and `bundle exec rake audit:xsd_coverage`
    - Requirement: Compliance with ECMA-376 Part 4 XML Schema sequence constraints (`xs:sequence`), and no violations of the rules in `test/support/excel_rules.rb`, which Excel enforces beyond the schemas (a file that breaks them can pass schema validation and still make Excel repair it or crash).
 
 4. Streaming pipelines and row iteration (`lib/xlsxrb/stream_*`):
@@ -55,17 +55,17 @@ When modifying specific parts of the codebase, the following verification standa
 
 5. Throughput and computational complexity (`lib/xlsxrb/ooxml/worksheet_parser.rb`, `lib/xlsxrb/ooxml/xml_builder.rb`, `lib/xlsxrb/number_formatter.rb`):
    - Quality Attribute: Processing Speed / Linear Complexity ($O(N)$) & Low GC Churn
-   - Verification: `bundle exec ruby -Ilib -Itest test/performance/throughput_test.rb` and `bundle exec rake benchmark:ips`
-   - Requirement: Allocation caps (< 25 objects/row write, < 15 objects/row read), scaling ratio $\le 15.0\times$ on $10\times$ input growth.
+   - Verification: `bundle exec ruby -Ilib -Itest test/performance/throughput_test.rb` (with `test/performance/baseline.json` / `bundle exec rake perf:baseline`) and `bundle exec rake benchmark:ips`
+   - Requirement: Allocation caps (< 25 objects/row write, < 15 objects/row read), regression within `test/performance/baseline.json` tolerance (`1.20x`), scaling ratio $\le 15.0\times$ on $10\times$ input growth.
 
 6. Security, DoS defense, and regular expressions (`lib/xlsxrb/ooxml/`, `lib/xlsxrb/ooxml/crypto/`):
    - Quality Attribute: Availability / Attack Resilience
-   - Verification: `bundle exec ruby -Ilib -Itest test/security_resilience_test.rb test/dos_protection_test.rb test/zip_bomb_test.rb test/encryption_security_audit_test.rb` and `bundle exec rake bundle:audit`
+   - Verification: `bundle exec ruby -Ilib -Itest test/security_resilience_test.rb test/dos_protection_test.rb test/zip_bomb_test.rb test/encryption_security_audit_test.rb test/xlsxrb/fuzz_regressions_test.rb`, `bundle exec rake fuzz:ooxml`, and `bundle exec rake bundle:audit`
    - Requirement: Zero ReDoS catastrophic backtracking (< 50ms on 10k+ adversarial inputs), ZIP bomb bounds, zero CVEs. Every XML writer outside the row-rate hot paths (`Ooxml::WorksheetWriter`, `Ooxml::WorkbookWriter#write_shared_strings_xml`) builds XML through `Ooxml::XmlBuilder` (`test_xml_builder_writers_emit_no_raw_start_tags` fails on raw start-tag literals in `writer.rb`, `writer/*.rb`, or `crypto/agile.rb`). In the hot-path writers, every attribute value is escaped (`escape_xml`), converted to an Integer, or a constant; `test_writers_escape_every_attribute_value` fails otherwise and rejects raw attribute construction in any other file under `lib/`. An unescaped hot-path attribute expression is listed with its reason in `UNESCAPED_ATTRIBUTE_VALUES` in `test/security_resilience_test.rb` and needs a test passing a value containing `"` and `<` through it.
 
 7. Builder / Reader API consistency (`lib/xlsxrb/worksheet_builder.rb`, `lib/xlsxrb/stream_writer.rb`, `lib/xlsxrb/elements/worksheet.rb`, `lib/xlsxrb/stream_sheet.rb`):
    - Quality Attribute: API Symmetry / Lossless Round-Trip Fidelity
-   - Verification: `bundle exec ruby -Ilib -Itest test/contract/api_symmetry_test.rb` and `bundle exec rake test:contract test:pbt`
+   - Verification: `bundle exec ruby -Ilib -Itest test/contract/api_symmetry_test.rb`, `test/contract/public_api_snapshot_test.rb` (`bundle exec rake api:snapshot`), `test/contract/combinatorial_round_trip_test.rb`, `test/contract/adr_invariants_test.rb`, `bundle exec rake doc:test`, `bundle exec rake coverage:diff`, and `bundle exec rake test:contract test:pbt`
    - Requirement: 0 method or arity discrepancies between builders, lossless `Read(Write(X)) = X`.
 
 8. Concurrency, thread safety, and Ractor isolation (`lib/`):
@@ -75,7 +75,7 @@ When modifying specific parts of the codebase, the following verification standa
 
 9. Visual rendering and WebAssembly playground (`examples/visual/`, `docs/visual/`, `docs/preview.html`):
    - Quality Attribute: Visual Rendering Fidelity / WebAssembly Compatibility
-   - Verification: `bundle exec rake test:visual` and `bundle exec rake doc:check`
+   - Verification: `bundle exec rake test:visual`, `bundle exec rake doc:check`, and `bundle exec rake doc:e2e`
    - Requirement: Pixel difference within thresholds ($\le 100$px tables, $\le 500$px charts), 100% passing Wasm playground presets with COOP/COEP headers.
 
 Detailed procedural playbooks are documented in `.agents/skills/` and [docs/QA_AGENTS.md](docs/QA_AGENTS.md). For local environment setup (Dev Container) and test command references, see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
