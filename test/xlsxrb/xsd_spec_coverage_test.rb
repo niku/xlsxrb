@@ -29,13 +29,49 @@ class XsdSpecCoverageTest < Test::Unit::TestCase
     refute_includes(worksheet[:elements][:missing_both], "autoFilter")
     refute_includes(worksheet[:elements][:missing_both], "hyperlinks")
     refute_includes(worksheet[:elements][:missing_both], "tableParts")
-    assert_operator(worksheet[:elements][:missing_both].size, :>, 0)
+    assert_includes(worksheet[:elements][:missing_both], "legacyDrawingHF")
+    assert_includes(worksheet[:elements][:out_of_scope], "oleObjects")
+    refute_includes(worksheet[:elements][:missing_both], "oleObjects")
+
+    wb = by_type.fetch("CT_Workbook")
+    assert_includes(wb[:elements][:out_of_scope], "smartTagPr")
+    refute_includes(wb[:elements][:missing_both], "smartTagPr")
+
+    wb_prot = by_type.fetch("CT_WorkbookProtection")
+    refute_includes(wb_prot[:attributes][:missing_write], "workbookAlgorithmName")
+
+    border = by_type.fetch("CT_Border")
+    refute_includes(border[:elements][:missing_write], "diagonal")
+
+    props = by_type.fetch("CT_Properties")
+    assert_includes(props[:elements][:out_of_scope], "HiddenSlides")
+    refute_includes(props[:elements][:missing_both], "HiddenSlides")
+    assert_includes(props[:elements][:missing_both], "DocSecurity")
+
+    targets = report[:recommended_targets]
+    refute_empty(targets)
+    tiers = targets.map { |t| t[:tier] }
+    assert_equal(tiers.sort, tiers)
+    assert_includes(tiers, 1)
+    assert_includes(tiers, 2)
+
+    target_pairs = targets.map { |t| [t[:complex_type], t[:name]] }
+    assert_includes(target_pairs, %w[CT_PlotArea serAx])
+    assert_includes(target_pairs, %w[CT_Table totalsRowShown])
+    assert_includes(target_pairs, %w[CT_Properties DocSecurity])
+    refute_includes(target_pairs, %w[CT_Worksheet mergeCells])
+    refute_includes(target_pairs, %w[CT_Worksheet extLst])
+    refute_includes(target_pairs, %w[CT_Properties HiddenSlides])
+    refute_includes(target_pairs, %w[CT_Worksheet oleObjects])
 
     markdown = Xlsxrb::Audit::XsdSpecCoverage.format_markdown(report)
     assert_includes(markdown, "# ECMA-376 XSD Specification Coverage")
     assert_includes(markdown, "| sml.xsd | CT_Worksheet |")
+    assert_includes(markdown, "## Recommended Next Targets")
+    refute_includes(markdown, "ADR 0015")
 
     parsed = JSON.parse(Xlsxrb::Audit::XsdSpecCoverage.format_json(report))
     assert_equal(summary[:types_count], parsed["summary"]["types_count"])
+    assert_equal(targets.size, parsed["recommended_targets"].size)
   end
 end
