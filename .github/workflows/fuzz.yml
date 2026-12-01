@@ -14,6 +14,10 @@ on:
         required: false
         default: ''
 
+permissions:
+  contents: read
+  issues: write
+
 jobs:
   fuzz:
     runs-on: ubuntu-latest
@@ -40,3 +44,67 @@ jobs:
           name: fuzz-failure-reproducers
           path: tmp/fuzz_failures/
           retention-days: 30
+      - name: Open GitHub Issue on Fuzz Failure
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const path = require("path");
+            const dir = "tmp/fuzz_failures";
+            if (!fs.existsSync(dir)) return;
+
+            const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
+            if (files.length === 0) return;
+
+            const sample = JSON.parse(fs.readFileSync(path.join(dir, files[0]), "utf8"));
+            const title = `[fuzz] ${sample.exception_class} in ${sample.mode} (${sample.seed_name})`;
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const body = [
+              `The scheduled OOXML fuzzer detected ${files.length} unexpected failure(s).`,
+              "",
+              `- Workflow run: ${runUrl}`,
+              `- Seed / Iteration: \`${sample.seed}\` / \`${sample.iteration}\``,
+              `- Mode / Seed name: \`${sample.mode}\` / \`${sample.seed_name}\``,
+              `- Minimized payload: \`${sample.original_bytesize}\` -> \`${sample.minimized_bytesize}\` bytes (\`${files[0].replace(/\.json$/, ".xlsx")}\`)`,
+              `- Exception: \`${sample.exception_class}: ${sample.message}\``,
+              "",
+              "<details>",
+              "<summary>Minimized operations and backtrace</summary>",
+              "",
+              "```json",
+              JSON.stringify(sample.operations, null, 2),
+              "```",
+              "",
+              "```",
+              (sample.backtrace || []).join("\n"),
+              "```",
+              "</details>",
+              "",
+              "To promote the minimized artifact into CI permanently, save it under `test/fixtures/regressions/` and run `bundle exec ruby -Ilib -Itest test/xlsxrb/fuzz_regressions_test.rb`."
+            ].join("\n");
+
+            const openIssues = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              per_page: 100
+            });
+            const existing = openIssues.data.find((issue) => issue.title === title);
+
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+                labels: ["bug"]
+              });
+            }
