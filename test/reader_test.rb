@@ -4490,6 +4490,54 @@ class ReaderTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
+  test "round-trips border start, end, vertical, horizontal, and outline across Ooxml and Workbook load/write" do
+    xlsx_tempfile = Tempfile.new(["xlsxrb-border-ext-rt", ".xlsx"])
+    xlsx_path = xlsx_tempfile.path
+    xlsx_tempfile.close
+
+    writer = Xlsxrb::Ooxml::Writer.new
+    brd_id = writer.add_border(
+      start: { style: "thin", color: "FF112233" },
+      end: { style: "medium", color: "FF445566" },
+      vertical: { style: "dotted", color: "FF778899" },
+      horizontal: { style: "dashed" },
+      outline: false
+    )
+    style_id = writer.add_cell_style(border_id: brd_id)
+    writer.set_cell("A1", "ext-border")
+    writer.set_cell_style("A1", style_id)
+    writer.write(xlsx_path)
+
+    reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
+    border = reader.cell_styles["A1"][:border]
+    assert_equal("thin", border[:start][:style])
+    assert_equal("medium", border[:end][:style])
+    assert_equal("dotted", border[:vertical][:style])
+    assert_equal("dashed", border[:horizontal][:style])
+    assert_equal(false, border[:outline])
+
+    loaded = Xlsxrb.load(xlsx_path)
+    elem_xf = loaded.styles.cell_xf(loaded.sheet(0)["A1"].style_index)
+    elem_border = loaded.styles.border(elem_xf.border_id)
+    assert_equal("thin", elem_border.start[:style])
+    assert_equal("medium", elem_border.end[:style])
+    assert_equal("dotted", elem_border.vertical[:style])
+    assert_equal("dashed", elem_border.horizontal[:style])
+    assert_false(elem_border.outline?)
+
+    rewritten_bytes = Xlsxrb.write(loaded)
+    reloaded = Xlsxrb.load(StringIO.new(rewritten_bytes))
+    reloaded_xf = reloaded.styles.cell_xf(reloaded.sheet(0)["A1"].style_index)
+    reloaded_border = reloaded.styles.border(reloaded_xf.border_id)
+    assert_equal("thin", reloaded_border.start[:style])
+    assert_equal("medium", reloaded_border.end[:style])
+    assert_equal("dotted", reloaded_border.vertical[:style])
+    assert_equal("dashed", reloaded_border.horizontal[:style])
+    assert_false(reloaded_border.outline?)
+  ensure
+    File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
+  end
+
   test "round-trips font auto color" do
     xlsx_tempfile = Tempfile.new(["xlsxrb-roundtrip", ".xlsx"])
     xlsx_path = xlsx_tempfile.path

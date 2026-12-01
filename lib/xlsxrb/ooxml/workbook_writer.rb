@@ -937,7 +937,19 @@ module Xlsxrb
             border_attrs = {}
             border_attrs[:diagonalUp] = "1" if border_props[:diagonal_up]
             border_attrs[:diagonalDown] = "1" if border_props[:diagonal_down]
+            border_attrs[:outline] = "0" if border_props[:outline] == false
             b.tag("border", border_attrs) do |_|
+              %i[start end].each do |side|
+                side_data = border_props[side]
+                next unless side_data
+
+                c_attrs = color_tag_attrs(side_data[:color])
+                if c_attrs
+                  b.tag(side.to_s, { style: side_data[:style] }) { |_| b.empty_tag("color", c_attrs) }
+                else
+                  b.empty_tag(side.to_s, { style: side_data[:style] })
+                end
+              end
               %i[left right top bottom diagonal].each do |side|
                 side_data = border_props[side]
                 if side_data
@@ -947,6 +959,17 @@ module Xlsxrb
                   end
                 else
                   b.empty_tag(side.to_s)
+                end
+              end
+              %i[vertical horizontal].each do |side|
+                side_data = border_props[side]
+                next unless side_data
+
+                c_attrs = color_tag_attrs(side_data[:color])
+                if c_attrs
+                  b.tag(side.to_s, { style: side_data[:style] }) { |_| b.empty_tag("color", c_attrs) }
+                else
+                  b.empty_tag(side.to_s, { style: side_data[:style] })
                 end
               end
             end
@@ -1175,9 +1198,10 @@ module Xlsxrb
         border_attrs = {}
         border_attrs[:diagonalUp] = "1" if border[:diagonal_up]
         border_attrs[:diagonalDown] = "1" if border[:diagonal_down]
+        border_attrs[:outline] = "0" if border[:outline] == false
 
         builder.tag("border", border_attrs) do |_|
-          %i[left right top bottom diagonal].each do |side|
+          %i[start end left right top bottom diagonal vertical horizontal].each do |side|
             side_data = border[side]
             next unless side_data
 

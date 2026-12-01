@@ -117,8 +117,10 @@ module Xlsxrb
               @current_border = {}
               @current_border[:diagonal_up] = true if boolean_val(attrs["diagonalUp"])
               @current_border[:diagonal_down] = true if boolean_val(attrs["diagonalDown"])
+              ol = attrs["outline"]
+              @current_border[:outline] = boolean_val(ol) unless ol.nil?
             end
-          when "left", "right", "top", "bottom", "diagonal"
+          when "start", "end", "left", "right", "top", "bottom", "diagonal", "vertical", "horizontal"
             handle_border_side(localname, attrs)
           when "cellXfs"
             @in_cell_xfs = true
@@ -179,7 +181,7 @@ module Xlsxrb
               end
               @current_border = nil
             end
-          when "left", "right", "top", "bottom", "diagonal"
+          when "start", "end", "left", "right", "top", "bottom", "diagonal", "vertical", "horizontal"
             @current_border_side = nil
           when "cellXfs"
             @in_cell_xfs = false

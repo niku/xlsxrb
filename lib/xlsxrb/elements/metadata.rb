@@ -2130,14 +2130,19 @@ module Xlsxrb
 
     # Border style definition in stylesheet (<border>).
     # @api public
-    Border = Data.define(:left, :right, :top, :bottom, :diagonal, :diagonal_up, :diagonal_down) do
+    Border = Data.define(:left, :right, :top, :bottom, :diagonal, :diagonal_up, :diagonal_down, :start, :end, :vertical, :horizontal, :outline) do
       include MetadataRecord
 
-      private :diagonal_up, :diagonal_down
+      private :diagonal_up, :diagonal_down, :outline
 
-      #: (?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?diagonal_up: bool?, ?diagonal_down: bool?) -> void
-      def initialize(left: nil, right: nil, top: nil, bottom: nil, diagonal: nil, diagonal_up: nil, diagonal_down: nil)
-        super(**{ left: left, right: right, top: top, bottom: bottom, diagonal: diagonal, diagonal_up: diagonal_up, diagonal_down: diagonal_down })
+      #: (?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?diagonal_up: bool?, ?diagonal_down: bool?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void
+      def initialize(left: nil, right: nil, top: nil, bottom: nil, diagonal: nil, diagonal_up: nil, diagonal_down: nil, start: nil, end: nil, vertical: nil, horizontal: nil, outline: nil)
+        super(**{
+          left: left, right: right, top: top, bottom: bottom, diagonal: diagonal,
+          diagonal_up: diagonal_up, diagonal_down: diagonal_down,
+          start: start, end: binding.local_variable_get(:end),
+          vertical: vertical, horizontal: horizontal, outline: outline
+        })
       end
 
       # Returns whether diagonal up border is enabled.
@@ -2154,6 +2159,14 @@ module Xlsxrb
       #: () -> bool
       def diagonal_down?
         diagonal_down ? true : false
+      end
+
+      # Returns whether outline borders are enabled (defaults to true per ECMA-376).
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def outline?
+        outline != false
       end
     end
 

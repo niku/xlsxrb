@@ -41,6 +41,8 @@ class XsdSpecCoverageTest < Test::Unit::TestCase
     refute_includes(wb_prot[:attributes][:missing_write], "workbookAlgorithmName")
 
     border = by_type.fetch("CT_Border")
+    refute_includes(border[:elements][:missing_write], "start")
+    refute_includes(border[:elements][:missing_write], "end")
     refute_includes(border[:elements][:missing_write], "diagonal")
 
     props = by_type.fetch("CT_Properties")
@@ -52,10 +54,12 @@ class XsdSpecCoverageTest < Test::Unit::TestCase
     refute_empty(targets)
     tiers = targets.map { |t| t[:tier] }
     assert_equal(tiers.sort, tiers)
-    assert_includes(tiers, 1)
+    refute_includes(tiers, 1)
     assert_includes(tiers, 2)
 
     target_pairs = targets.map { |t| [t[:complex_type], t[:name]] }
+    refute_includes(target_pairs, %w[CT_Border start])
+    refute_includes(target_pairs, %w[CT_Border end])
     refute_includes(target_pairs, %w[CT_PlotArea serAx])
     refute_includes(target_pairs, %w[CT_Table totalsRowShown])
     assert_includes(target_pairs, %w[CT_Properties DocSecurity])

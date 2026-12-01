@@ -349,12 +349,19 @@ module Xlsxrb
 
         # : (XmlBuilder xml, untyped bdr) -> void
         def write_border_xml(xml, bdr)
+          bdr = bdr.to_h if bdr.is_a?(Elements::MetadataRecord)
           b_attrs = {
             diagonalUp: bdr[:diagonal_up] ? 1 : nil,
             diagonalDown: bdr[:diagonal_down] ? 1 : nil,
             outline: bdr[:outline] == false ? 0 : nil
           }
           xml.tag("border", b_attrs) do
+            %i[start end].each do |side|
+              s = bdr[side]
+              next unless s.is_a?(Hash)
+
+              xml.tag(side.to_s, { style: s[:style] || "" }) { write_color_xml(xml, s) }
+            end
             %i[left right top bottom diagonal vertical horizontal].each do |side|
               s = bdr[side]
               if s.is_a?(Hash)

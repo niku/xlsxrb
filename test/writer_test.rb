@@ -3245,6 +3245,64 @@ class WriterTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
+  test "border emits start, end, vertical, horizontal in XSD sequence order across writers" do
+    writer = Xlsxrb::Ooxml::Writer.new
+    brd_id = writer.add_border(
+      start: { style: "thin", color: "FF112233" },
+      end: { style: "medium", color: "FF445566" },
+      left: { style: "thin" },
+      vertical: { style: "dotted" },
+      horizontal: { style: "dashed" },
+      outline: false
+    )
+    style_id = writer.add_cell_style(border_id: brd_id)
+    writer.set_cell("A1", "logical-borders")
+    writer.set_cell_style("A1", style_id)
+
+    xlsx_tempfile = Tempfile.new(["xlsxrb-border-ext", ".xlsx"])
+    xlsx_path = xlsx_tempfile.path
+    xlsx_tempfile.close
+    writer.write(xlsx_path)
+
+    xml_content = read_xml_from_xlsx(xlsx_path, "xl/styles.xml")
+    assert_match(
+      %r{<border[^>]*outline="0"[^>]*>\s*<start style="thin"><color rgb="FF112233"/></start>\s*<end style="medium"><color rgb="FF445566"/></end>\s*<left style="thin">.*<diagonal/>\s*<vertical style="dotted">.*<horizontal style="dashed">}m,
+      xml_content
+    )
+
+    wb_border = Xlsxrb::Elements::Border.new(
+      start: { style: "thin", color: "FF112233" },
+      end: { style: "medium", color: "FF445566" },
+      vertical: { style: "dotted" },
+      horizontal: { style: "dashed" },
+      outline: false
+    )
+    wb_styles = {
+      fonts: [{ name: "Calibri", size: 11 }],
+      fills: [{ pattern: "none" }, { pattern: "gray125" }],
+      borders: [{}, wb_border],
+      cell_xfs: [{ num_fmt_id: 0, font_id: 0, fill_id: 0, border_id: 1 }]
+    }
+    wb_bytes = Xlsxrb.write(
+      Xlsxrb::Elements::Workbook.new(
+        sheets: [
+          Xlsxrb::Elements::Worksheet.new(
+            name: "Sheet1",
+            rows: [Xlsxrb::Elements::Row.new(index: 0, cells: [Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "B", style_index: 0)])]
+          )
+        ],
+        styles: wb_styles
+      )
+    )
+    wb_styles_xml = read_xml_from_xlsx(StringIO.new(wb_bytes), "xl/styles.xml")
+    assert_match(
+      %r{<border[^>]*outline="0"[^>]*>\s*<start style="thin"><color rgb="FF112233"/></start>\s*<end style="medium"><color rgb="FF445566"/></end>\s*<left/>.*<diagonal/>\s*<vertical style="dotted"/>\s*<horizontal style="dashed"/>}m,
+      wb_styles_xml
+    )
+  ensure
+    File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
+  end
+
   test "font with auto color emits auto attribute" do
     writer = Xlsxrb::Ooxml::Writer.new
     font_id = writer.add_font(auto: true, size: 11, name: "Calibri")

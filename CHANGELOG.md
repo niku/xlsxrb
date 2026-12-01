@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Added
+- Support logical `start`/`end`, `vertical`/`horizontal`, and `outline?` border properties on `Xlsxrb::Elements::Border`, `Ooxml::Writer`, and `Ooxml::WorkbookWriter`.
 - Parse and round-trip 3D chart series axis (`serAx`) properties across `ChartTypeListener`, `Ooxml::Reader`, `Xlsxrb.load`, `Ooxml::Writer`, and `Ooxml::WorkbookWriter`.
 - Parse and emit the table `totalsRowShown` attribute (`CT_Table`) across `Ooxml::Reader::TableListener`, `Ooxml::Writer`, and `Ooxml::WorkbookWriter`.
 - Promote `end_index` onto `Xlsxrb::Elements::Column` to represent 0-based `<col min="..." max="..."/>` column spans directly and avoid populating `Column#unmapped_data` with `:min`, `:max`, or `:style_index` during `Xlsxrb.load` and `StreamSheet#columns`.

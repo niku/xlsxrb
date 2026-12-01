@@ -1419,12 +1419,22 @@ module Xlsxrb
 
       attr_reader diagonal_down(): untyped
 
-      def self.new: (untyped left, untyped right, untyped top, untyped bottom, untyped diagonal, untyped diagonal_up, untyped diagonal_down) -> instance
-                  | (left: untyped, right: untyped, top: untyped, bottom: untyped, diagonal: untyped, diagonal_up: untyped, diagonal_down: untyped) -> instance
+      attr_reader start(): untyped
 
-      def self.members: () -> [ :left, :right, :top, :bottom, :diagonal, :diagonal_up, :diagonal_down ]
+      attr_reader end(): untyped
 
-      def members: () -> [ :left, :right, :top, :bottom, :diagonal, :diagonal_up, :diagonal_down ]
+      attr_reader vertical(): untyped
+
+      attr_reader horizontal(): untyped
+
+      attr_reader outline(): untyped
+
+      def self.new: (untyped left, untyped right, untyped top, untyped bottom, untyped diagonal, untyped diagonal_up, untyped diagonal_down, untyped start, untyped end, untyped vertical, untyped horizontal, untyped outline) -> instance
+                  | (left: untyped, right: untyped, top: untyped, bottom: untyped, diagonal: untyped, diagonal_up: untyped, diagonal_down: untyped, start: untyped, end: untyped, vertical: untyped, horizontal: untyped, outline: untyped) -> instance
+
+      def self.members: () -> [ :left, :right, :top, :bottom, :diagonal, :diagonal_up, :diagonal_down, :start, :end, :vertical, :horizontal, :outline ]
+
+      def members: () -> [ :left, :right, :top, :bottom, :diagonal, :diagonal_up, :diagonal_down, :start, :end, :vertical, :horizontal, :outline ]
     end
 
     # Alignment style definition in stylesheet (<alignment>).

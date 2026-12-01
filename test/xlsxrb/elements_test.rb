@@ -3153,14 +3153,32 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(cf_f.stop_if_true?)
     assert_false(cf_f.pivot?)
 
-    # Border predicates
-    b_t = Xlsxrb::Elements::Border.new(diagonal_up: true, diagonal_down: true)
+    # Border predicates and extended properties
+    b_t = Xlsxrb::Elements::Border.new(diagonal_up: true, diagonal_down: true, outline: true)
     assert_true(b_t.diagonal_up?)
     assert_true(b_t.diagonal_down?)
+    assert_true(b_t.outline?)
 
-    b_f = Xlsxrb::Elements::Border.new
+    b_f = Xlsxrb::Elements::Border.new(outline: false)
     assert_false(b_f.diagonal_up?)
     assert_false(b_f.diagonal_down?)
+    assert_false(b_f.outline?)
+
+    b_default = Xlsxrb::Elements::Border.new
+    assert_true(b_default.outline?)
+
+    b_ext = Xlsxrb::Elements::Border.new(
+      start: { style: "thin" },
+      end: { style: "medium" },
+      vertical: { style: "dotted" },
+      horizontal: { style: "dashed" },
+      outline: false
+    )
+    assert_equal({ style: "thin" }, b_ext.start)
+    assert_equal({ style: "medium" }, b_ext.end)
+    assert_equal({ style: "dotted" }, b_ext.vertical)
+    assert_equal({ style: "dashed" }, b_ext.horizontal)
+    assert_false(b_ext.outline?)
 
     # TableStyleInfo predicates
     tsi_t = Xlsxrb::Elements::TableStyleInfo.new(show_first_column: true, show_last_column: true, show_row_stripes: true, show_column_stripes: true)

@@ -760,4 +760,41 @@ class XsdValidationTest < Test::Unit::TestCase
       tmp.close!
     end
   end
+
+  def test_extended_border_properties_xsd_validation
+    tmp = Tempfile.new(["xsd_borders", ".xlsx"])
+    begin
+      writer = Xlsxrb::Ooxml::Writer.new
+      brd_id = writer.add_border(
+        start: { style: "thin", color: "FF112233" },
+        end: { style: "medium", color: "FF445566" },
+        left: { style: "thin" },
+        right: { style: "thin" },
+        top: { style: "thin" },
+        bottom: { style: "thin" },
+        diagonal: { style: "dotted" },
+        vertical: { style: "dashed" },
+        horizontal: { style: "hair" },
+        diagonal_up: true,
+        outline: false
+      )
+      style_id = writer.add_cell_style(border_id: brd_id)
+      writer.set_cell("A1", "Bordered")
+      writer.set_cell_style("A1", style_id)
+      writer.write(tmp.path)
+
+      validate_xlsx_file(tmp.path)
+
+      wb = Xlsxrb.load(tmp.path)
+      tmp2 = Tempfile.new(["xsd_borders_wb", ".xlsx"])
+      begin
+        Xlsxrb.write(tmp2.path, wb)
+        validate_xlsx_file(tmp2.path)
+      ensure
+        tmp2.close!
+      end
+    ensure
+      tmp.close!
+    end
+  end
 end
