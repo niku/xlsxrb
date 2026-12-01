@@ -139,7 +139,7 @@ jobs:
 
       - name: Run LibreOffice UNO Oracle Tests
         run: |
-          docker run --rm --user $(id -u):$(id -g) -e CI_REQUIRE_LIBREOFFICE=1 -v ${{ github.workspace }}:/workspaces/xlsxrb xlsxrb-test-env bundle exec ruby -Ilib -Itest -e 'ARGV.each { |f| require File.expand_path(f) }' test/e2e/libreoffice_recalc_oracle_test.rb test/e2e/libreoffice_encryption_interop_test.rb
+          docker run --rm --user $(id -u):$(id -g) -e CI_REQUIRE_LIBREOFFICE=1 -v ${{ github.workspace }}:/workspaces/xlsxrb xlsxrb-test-env bundle exec ruby -Ilib -Itest -e 'ARGV.each { |f| require File.expand_path(f) }' test/e2e/libreoffice_recalc_oracle_test.rb test/e2e/libreoffice_encryption_interop_test.rb test/e2e/libreoffice_number_format_oracle_test.rb
 
       - name: Upload Visual Output on Mismatch
         if: failure()
