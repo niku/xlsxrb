@@ -7,6 +7,7 @@ if ENV["COVERAGE"] == "1" || ENV["CI"] == "true"
   SimpleCov.start do
     enable_coverage :branch
     skip "/test/"
+    skip { |src| File.basename(src.filename).casecmp?("rakefile") }
     merging true
     merge_timeout 3600
     formatter SimpleCov::Formatter::JSONFormatter
