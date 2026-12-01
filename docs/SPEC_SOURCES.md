@@ -46,3 +46,11 @@ When implementing features or fixing bugs that depend on specific behaviors defi
 | Document Encryption (Agile) | [MS-OFFCRYPTO] | §2.3.4 (Agile Encryption) | AES-256-CBC, PBKDF2/SHA-512, HMAC-SHA512 data integrity |
 | Document Encryption (Standard) | [MS-OFFCRYPTO] | §2.3.6 (Standard Encryption) | AES-128-ECB, SHA-1 with CryptoAPI 50,000-spin key derivation |
 | Encryption Container | [MS-CFB] | §2 (Compound File Structure) | Mini Stream, FAT/MiniFAT sectors, and Red-Black tree directory |
+
+## Specification Scope and Non-Goals
+
+`xlsxrb` targets SpreadsheetML interoperability rather than non-spreadsheet document models, legacy COM/ActiveX containers, or binary runtime execution. When expanding specification coverage with `bundle exec rake audit:xsd_coverage` and `bundle exec rake audit:unmapped`, the following categories are excluded as Non-Goals:
+
+1. Non-SpreadsheetML extended document properties belonging to Word or PowerPoint: slide, word, line, paragraph, page, character, note, multimedia clip, presentation format, template, total time, digital signature, and hyperlink-pair counters in `docProps/app.xml` (`Characters`, `CharactersWithSpaces`, `DigSig`, `HLinks`, `HiddenSlides`, `Lines`, `MMClips`, `Notes`, `Pages`, `Paragraphs`, `PresentationFormat`, `Slides`, `Template`, `TotalTime`, `Words`).
+2. Legacy Office 2003, COM/ActiveX, OLE embedding, and Web publishing constructs (`smartTagPr`, `smartTagTypes`, `smartTags`, `webPublishing`, `webPublishObjects`, `webPublishItems`, `oleObjects`, `oleSize`, `controls`, `functionGroups`, `customWorkbookViews`, `customSheetViews`, worksheet binary `customProperties`, `drawingHF`).
+3. Binary macro execution (VBA runtime) and platform-specific opaque binary parts (`xl/printerSettings/*.bin`, `docProps/thumbnail.*`), which are recognized as opaque parts rather than modeled as XML domain objects.

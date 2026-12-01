@@ -46,7 +46,7 @@ When modifying specific parts of the codebase, the following verification standa
 3. XML serialization and OpenXML writers (`lib/xlsxrb/ooxml/writer*`):
    - Quality Attribute: Specification Conformance / Interoperability
    - Verification: `bundle exec ruby -Ilib -Itest test/xsd_validation_test.rb`, `bundle exec ruby -Ilib -Itest test/contract/excel_rules_test.rb`, `bundle exec rake audit:unmapped`, and `bundle exec rake audit:xsd_coverage`
-   - Requirement: Compliance with ECMA-376 Part 4 XML Schema sequence constraints (`xs:sequence`), and no violations of the rules in `test/support/excel_rules.rb`, which Excel enforces beyond the schemas (a file that breaks them can pass schema validation and still make Excel repair it or crash).
+   - Requirement: Compliance with ECMA-376 Part 4 XML Schema sequence constraints (`xs:sequence`), no violations of the rules in `test/support/excel_rules.rb` (a file that breaks them can pass schema validation and still make Excel repair it or crash), OOXML scope boundaries defined in `docs/SPEC_SOURCES.md`, and target selection rules in `.agents/skills/spec-compliance/SKILL.md`.
 
 4. Streaming pipelines and row iteration (`lib/xlsxrb/stream_*`):
    - Quality Attribute: Resource Efficiency / Memory Stability ($O(1)$)

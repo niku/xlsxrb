@@ -23,7 +23,17 @@ bundle exec ruby -Ilib -Itest test/xsd_validation_test.rb
 
 # Run Microsoft .NET Open XML SDK E2E tests (opt-in)
 bundle exec rake test:e2e
+
+# Audit OOXML unmapped corpus gaps and XSD specification coverage / prioritized targets
+bundle exec rake audit:unmapped
+bundle exec rake audit:xsd_coverage
 ```
+
+## Target Selection & Scope Policy
+Follow the OOXML Non-Goals in `docs/SPEC_SOURCES.md` (excluding Word/PowerPoint `docProps/app.xml` counters, ActiveX/OLE/SmartTags/Web-publishing constructs, and VBA runtime execution) and prioritize new work in order:
+1. Read/Write symmetry: close single-direction gaps (`read_only` / `write_only`) without widening public scope.
+2. Observed corpus demand and oracle-verifiable gaps: implement in-scope ECMA-376 elements/attributes and corpus extensions (`audit:unmapped`) verifiable against the Open XML SDK and/or LibreOffice Calc.
+3. Minimal public surface area: fit capabilities onto existing `Elements::*` value objects and DSLs before introducing new top-level classes or methods, backed by round-trip and XSD/SDK/LibreOffice verification.
 
 ## Schema Violation Patterns & Fixes
 
