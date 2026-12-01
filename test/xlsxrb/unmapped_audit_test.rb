@@ -50,7 +50,42 @@ class UnmappedAuditTest < Test::Unit::TestCase
       parsed = JSON.parse(Xlsxrb::Audit::UnmappedAudit.format_json(report))
       assert_equal 2, parsed["scanned_files"]
       assert_equal 1, parsed["skipped_encrypted"]
+      assert_equal 0, parsed["skipped_regressions"]
       assert_equal 1, parsed.dig("unknown_parts", "xl/slicers/slicerN.xml", "count")
     end
+  end
+
+  test "scan skips regressions subdirectories unless explicitly targeted" do
+    Dir.mktmpdir("xlsxrb_unmapped_regressions") do |dir|
+      clean_path = File.join(dir, "clean.xlsx")
+      Xlsxrb.write(clean_path) { |w| w.sheet("Data") { |s| s.row([1]) } }
+
+      regressions_dir = File.join(dir, "regressions")
+      Dir.mkdir(regressions_dir)
+      File.binwrite(File.join(regressions_dir, "corrupt.xlsx"), "not a zip")
+
+      report = Xlsxrb::Audit::UnmappedAudit.scan([dir])
+      assert_equal 1, report[:scanned_files]
+      assert_equal 1, report[:skipped_regressions]
+      assert_empty report[:errors]
+      assert_includes Xlsxrb::Audit::UnmappedAudit.format_markdown(report), "Skipped regression fixtures: 1"
+
+      explicit_report = Xlsxrb::Audit::UnmappedAudit.scan([regressions_dir])
+      assert_equal 1, explicit_report[:scanned_files]
+      assert_equal 0, explicit_report[:skipped_regressions]
+      assert_equal 1, explicit_report[:errors].size
+    end
+  end
+
+  test "repository fixtures and docs corpus produce zero unmapped findings" do
+    corpus = %w[test/fixtures vendor/docs].select { |dir| File.directory?(dir) }
+    report = Xlsxrb::Audit::UnmappedAudit.scan(corpus)
+
+    assert_operator report[:scanned_files], :>, 0
+    assert_empty report[:errors]
+    assert_empty report[:unknown_parts]
+    assert_empty report[:unknown_ext_uris]
+    assert_empty report[:unknown_xml_elements]
+    assert_empty report[:element_unmapped]
   end
 end

@@ -13,20 +13,21 @@ module Xlsxrb
       KNOWN_PART_PATTERNS = [
         /\A\[Content_Types\]\.xml\z/,
         %r{\A_rels/\.rels\z},
-        %r{\AdocProps/(?:core|app|custom)\.xml\z},
+        %r{\AdocProps/(?:core|app|custom)\d*\.xml\z},
         %r{\Apackage/services/metadata/core-properties/.+\.psmdcp\z},
         %r{\Axl/workbook\.xml\z},
         %r{\Axl/_rels/workbook\.xml\.rels\z},
         %r{\Axl/styles\.xml\z},
         %r{\Axl/sharedStrings\.xml\z},
         %r{\Axl/calcChain\.xml\z},
-        %r{\Axl/theme/theme\d+\.xml\z},
-        %r{\Axl/worksheets/sheet\d+\.xml\z},
-        %r{\Axl/worksheets/_rels/sheet\d+\.xml\.rels\z},
+        %r{\Axl/theme/theme\d*\.xml\z},
+        %r{\Axl/worksheets/sheet\d*\.xml\z},
+        %r{\Axl/worksheets/_rels/sheet\d*\.xml\.rels\z},
         %r{\Axl/tables/table\d+\.xml\z},
-        %r{\Axl/drawings/drawing\d+\.xml\z},
+        %r{\Axl/drawings/(?:worksheet)?drawing\d*\.xml\z},
         %r{\Axl/drawings/_rels/drawing\d+\.xml\.rels\z},
         %r{\Axl/drawings/vmlDrawing\d*\.vml\z}i,
+        %r{\Axl/printerSettings/printerSettings\d*\.bin\z}i,
         %r{\Axl/(?:drawings/)?charts/chart\d+\.xml\z},
         %r{\Axl/(?:drawings/)?charts/_rels/chart\d+\.xml\.rels\z},
         %r{\Axl/comments\d+\.xml\z},
@@ -83,11 +84,6 @@ module Xlsxrb
         header_footer_images auto_filter print_area print_titles merged_cells
       ].freeze
 
-      STRUCTURED_IMAGE_KEYS = %i[
-        embed_rid id name from_col from_colOff from_row from_rowOff
-        to_col to_colOff to_row to_rowOff cx cy
-      ].freeze
-
       # SAX2 listener collecting unknown root children and <ext uri="..."> elements.
       class XmlAuditListener
         include REXML::SAX2Listener
@@ -124,10 +120,11 @@ module Xlsxrb
       module_function
 
       def scan(corpus_dirs = ["test/fixtures"])
-        files = collect_xlsx_files(corpus_dirs)
+        corpus = collect_corpus_files(corpus_dirs)
         report = {
           scanned_files: 0,
           skipped_encrypted: 0,
+          skipped_regressions: corpus[:skipped_regressions],
           errors: [],
           unknown_parts: {},
           unknown_ext_uris: {},
@@ -135,7 +132,7 @@ module Xlsxrb
           element_unmapped: {}
         }
 
-        files.each do |path|
+        corpus[:files].each do |path|
           scan_file(path, report)
         end
 
@@ -143,15 +140,35 @@ module Xlsxrb
       end
 
       def collect_xlsx_files(corpus_dirs)
-        Array(corpus_dirs).flat_map do |entry|
+        collect_corpus_files(corpus_dirs)[:files]
+      end
+
+      def collect_corpus_files(corpus_dirs)
+        files = []
+        skipped_regressions = 0
+
+        Array(corpus_dirs).each do |entry|
           if File.directory?(entry)
-            Dir.glob(File.join(entry, "**", "*.xlsx"))
+            explicit_regressions = File.basename(File.expand_path(entry)) == "regressions"
+            Dir.glob(File.join(entry, "**", "*.xlsx")).each do |path|
+              if !explicit_regressions && regression_fixture_path?(entry, path)
+                skipped_regressions += 1
+              else
+                files << path
+              end
+            end
           elsif File.file?(entry)
-            [entry]
-          else
-            []
+            files << entry
           end
-        end.uniq.sort
+        end
+
+        { files: files.uniq.sort, skipped_regressions: skipped_regressions }
+      end
+
+      def regression_fixture_path?(base_dir, path)
+        prefix = "#{File.expand_path(base_dir)}/"
+        rel = File.expand_path(path).delete_prefix(prefix)
+        File.dirname(rel).split(File::SEPARATOR).include?("regressions")
       end
 
       def scan_file(path, report)
@@ -188,11 +205,12 @@ module Xlsxrb
       end
 
       def known_part?(entry_name)
-        KNOWN_PART_PATTERNS.any? { |pattern| pattern.match?(entry_name) }
+        normalized = entry_name.tr("\\", "/")
+        KNOWN_PART_PATTERNS.any? { |pattern| pattern.match?(normalized) }
       end
 
       def normalize_part_name(entry_name)
-        entry_name.gsub(/\d+/, "N")
+        entry_name.tr("\\", "/").gsub(/\d+/, "N")
       end
 
       def xml_audit_target?(entry_name)
@@ -224,7 +242,7 @@ module Xlsxrb
         wb.sheets.each do |sheet|
           collect_unmapped_hash(sheet.unmapped_data, "sheet", STRUCTURED_SHEET_KEYS, path, report)
           sheet.columns.each { |col| collect_unmapped_hash(col.unmapped_data, "column", [], path, report) }
-          sheet.images.each { |img| collect_unmapped_hash(img.unmapped_data, "image", STRUCTURED_IMAGE_KEYS, path, report) }
+          sheet.images.each { |img| collect_unmapped_hash(img.unmapped_data, "image", [], path, report) }
           sheet.rows.each do |row|
             collect_unmapped_hash(row.unmapped_data, "row", [], path, report)
             row.cells.each { |cell| collect_unmapped_hash(cell.unmapped_data, "cell", [], path, report) }
@@ -263,9 +281,10 @@ module Xlsxrb
           "",
           "- Scanned files: #{report[:scanned_files]}",
           "- Skipped encrypted files: #{report[:skipped_encrypted]}",
+          ("- Skipped regression fixtures: #{report[:skipped_regressions]}" if report[:skipped_regressions]&.positive?),
           "- Load errors: #{report[:errors].size}",
           ""
-        ]
+        ].compact
 
         sections = [
           ["Unknown ZIP Parts", report[:unknown_parts]],
