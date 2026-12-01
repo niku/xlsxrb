@@ -1200,7 +1200,8 @@ module Xlsxrb
       class PrintPageListener
         include REXML::SAX2Listener
 
-        attr_reader :print_options, :page_margins, :page_setup, :header_footer, :row_breaks, :col_breaks, :column_breaks
+        attr_reader :print_options, :page_margins, :page_setup, :header_footer, :row_breaks, :col_breaks, :column_breaks,
+                    :legacy_drawing_hf_rid
 
         def initialize
           @print_options = {}
@@ -1210,6 +1211,7 @@ module Xlsxrb
           @row_breaks = []
           @col_breaks = []
           @column_breaks = @col_breaks
+          @legacy_drawing_hf_rid = nil
           @inside_header_footer = false
           @inside_row_breaks = false
           @inside_col_breaks = false
@@ -1303,6 +1305,8 @@ module Xlsxrb
               @row_breaks << brk if @inside_row_breaks
               @col_breaks << brk if @inside_col_breaks
             end
+          when "legacyDrawingHF"
+            @legacy_drawing_hf_rid = attributes["r:id"] || attributes["id"]
           end
         end
 

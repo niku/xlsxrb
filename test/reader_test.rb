@@ -11941,4 +11941,62 @@ class ReaderTest < Test::Unit::TestCase
     Xlsxrb::Ooxml::XmlParser.parse(sheet_xml, listener)
     assert_equal({ "A1" => "", "B1" => "" }, listener.cells)
   end
+
+  test "writes and round-trips worksheet header/footer images alongside comments and background image via load and stream_read" do
+    png_lh = "\x89PNG\r\n\x1a\nHEADER_LH".b
+    png_rf = "\x89PNG\r\n\x1a\nFOOTER_RF".b
+    bg_png = "\x89PNG\r\n\x1a\nBACKGROUND".b
+
+    wb = Xlsxrb::Elements::Workbook.new(
+      sheets: [
+        Xlsxrb::Elements::Worksheet.new(
+          name: "HFImages",
+          rows: [
+            Xlsxrb::Elements::Row.new(
+              index: 0,
+              cells: [Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "Report")]
+            )
+          ],
+          comments: [Xlsxrb::Elements::Comment.new(ref: "A1", text: "VML comment")],
+          unmapped_data: {
+            header_footer: { odd_header: "&L&G", odd_footer: "&R&G" },
+            header_footer_images: [
+              Xlsxrb::Elements::HeaderFooterImage.new(position: "LH", extension: "png", data: png_lh),
+              Xlsxrb::Elements::HeaderFooterImage.new(position: "RF", extension: "png", data: png_rf)
+            ],
+            background_image: { extension: "png", data: bg_png }
+          }
+        )
+      ]
+    )
+
+    bytes = Xlsxrb.write(wb)
+
+    loaded = Xlsxrb.load(StringIO.new(bytes))
+    loaded_sheet = loaded.sheet(0)
+    assert_equal(2, loaded_sheet.header_footer_images.size)
+    lh, rf = loaded_sheet.header_footer_images
+    assert_equal("LH", lh.position)
+    assert_equal("png", lh.extension)
+    assert_equal("image/png", lh.content_type)
+    assert_equal(png_lh, lh.data)
+    assert_equal("RF", rf.position)
+    assert_equal("png", rf.extension)
+    assert_equal("image/png", rf.content_type)
+    assert_equal(png_rf, rf.data)
+    assert_equal(1, loaded_sheet.comments.size)
+    assert_equal(bg_png, loaded_sheet.background_image.data)
+
+    rewritten_bytes = Xlsxrb.write(loaded)
+    reloaded = Xlsxrb.load(StringIO.new(rewritten_bytes))
+    assert_equal([png_lh, png_rf], reloaded.sheet(0).header_footer_images.map(&:data))
+
+    stream_hf_images = nil
+    Xlsxrb.read(StringIO.new(bytes)) do |stream_sheet|
+      stream_hf_images = stream_sheet.header_footer_images
+    end
+    assert_equal(2, stream_hf_images.size)
+    assert_equal(%w[LH RF], stream_hf_images.map(&:position))
+    assert_equal([png_lh, png_rf], stream_hf_images.map(&:data))
+  end
 end

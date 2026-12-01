@@ -616,7 +616,7 @@ module Xlsxrb
                  hyperlinks: nil, print_options: nil, page_margins: nil,
                  page_setup: nil, header_footer: nil, row_breaks: nil,
                  col_breaks: nil, column_breaks: nil, cell_watches: nil, ignored_errors: nil, tables: nil, table_start_rid: nil,
-                 legacy_drawing_rid: nil, sparkline_groups: nil, phonetic_pr: nil, sheet_calc_pr: nil)
+                 legacy_drawing_rid: nil, legacy_drawing_hf_rid: nil, sparkline_groups: nil, phonetic_pr: nil, sheet_calc_pr: nil)
         return if @finished
 
         start unless @started
@@ -657,6 +657,7 @@ module Xlsxrb
         write_ignored_errors(ignored_errors) if ignored_errors && !ignored_errors.empty?
         @builder.empty_tag("drawing", { "r:id": drawing_rid }) if drawing_rid
         @builder.empty_tag("legacyDrawing", { "r:id": legacy_drawing_rid }) if legacy_drawing_rid
+        @builder.empty_tag("legacyDrawingHF", { "r:id": legacy_drawing_hf_rid }) if legacy_drawing_hf_rid
         @builder.empty_tag("picture", { "r:id": picture_rid }) if picture_rid
         write_table_parts(tables, table_start_rid) if tables && !tables.empty?
         write_sparklines(sparkline_groups) if sparkline_groups && !sparkline_groups.empty?

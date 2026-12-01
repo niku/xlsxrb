@@ -29,7 +29,7 @@ class XsdSpecCoverageTest < Test::Unit::TestCase
     refute_includes(worksheet[:elements][:missing_both], "autoFilter")
     refute_includes(worksheet[:elements][:missing_both], "hyperlinks")
     refute_includes(worksheet[:elements][:missing_both], "tableParts")
-    assert_includes(worksheet[:elements][:missing_both], "legacyDrawingHF")
+    refute_includes(worksheet[:elements][:missing_both], "legacyDrawingHF")
     assert_includes(worksheet[:elements][:out_of_scope], "oleObjects")
     refute_includes(worksheet[:elements][:missing_both], "oleObjects")
 
@@ -65,6 +65,7 @@ class XsdSpecCoverageTest < Test::Unit::TestCase
     refute_includes(target_pairs, %w[CT_PlotArea serAx])
     refute_includes(target_pairs, %w[CT_Table totalsRowShown])
     refute_includes(target_pairs, %w[CT_Properties DocSecurity])
+    refute_includes(target_pairs, %w[CT_Worksheet legacyDrawingHF])
     refute_includes(target_pairs, %w[CT_Worksheet mergeCells])
     refute_includes(target_pairs, %w[CT_Worksheet extLst])
     refute_includes(target_pairs, %w[CT_Properties HiddenSlides])

@@ -9669,6 +9669,55 @@ class WriterTest < Test::Unit::TestCase
     assert_equal("CFO", ws.threaded_comment("A1").author)
   end
 
+  test "writes worksheet header/footer VML images via legacyDrawingHF in XSD order without colliding with comments or background picture" do
+    png_lh = "\x89PNG\r\n\x1a\nLH_IMAGE".b
+    png_rf = "\x89PNG\r\n\x1a\nRF_IMAGE".b
+    bg_png = "\x89PNG\r\n\x1a\nBG_IMAGE".b
+
+    wb = Xlsxrb::Elements::Workbook.new(
+      sheets: [
+        Xlsxrb::Elements::Worksheet.new(
+          name: "HeaderFooterSheet",
+          rows: [
+            Xlsxrb::Elements::Row.new(
+              index: 0,
+              cells: [Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "LogoCell")]
+            )
+          ],
+          comments: [Xlsxrb::Elements::Comment.new(ref: "A1", text: "Note")],
+          unmapped_data: {
+            header_footer: { odd_header: "&L&G", odd_footer: "&R&G" },
+            header_footer_images: [
+              Xlsxrb::Elements::HeaderFooterImage.new(position: "LH", extension: "png", data: png_lh),
+              Xlsxrb::Elements::HeaderFooterImage.new(position: "RF", extension: "png", data: png_rf)
+            ],
+            background_image: { extension: "png", data: bg_png }
+          }
+        )
+      ]
+    )
+
+    bytes = Xlsxrb.write(wb)
+    sheet_xml = read_xml_from_xlsx(StringIO.new(bytes), "xl/worksheets/sheet1.xml")
+    assert_match(
+      %r{<legacyDrawing r:id="rId\d+"\s*/>.*<legacyDrawingHF r:id="rId\d+"\s*/>.*<picture r:id="rId\d+"\s*/>},
+      sheet_xml
+    )
+
+    vml_hf_xml = read_xml_from_xlsx(StringIO.new(bytes), "xl/drawings/vmlDrawingHF1.vml")
+    assert_match(/<v:shape[^>]*id="LH"/, vml_hf_xml)
+    assert_match(/<v:shape[^>]*id="RF"/, vml_hf_xml)
+
+    vml_hf_rels = read_xml_from_xlsx(StringIO.new(bytes), "xl/drawings/_rels/vmlDrawingHF1.vml.rels")
+    assert_includes(vml_hf_rels, "../media/hf_image1.png")
+    assert_includes(vml_hf_rels, "../media/hf_image2.png")
+
+    reader = Xlsxrb::Ooxml::Reader.new(StringIO.new(bytes))
+    assert_equal(png_lh, reader.raw_entry("xl/media/hf_image1.png").b)
+    assert_equal(png_rf, reader.raw_entry("xl/media/hf_image2.png").b)
+    assert_not_nil(reader.raw_entry("xl/drawings/vmlDrawing1.vml"))
+  end
+
   def read_xml_from_xlsx(xlsx_path, entry_name)
     require "xlsxrb/ooxml/reader"
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)

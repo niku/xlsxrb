@@ -96,6 +96,9 @@ module Xlsxrb
       # : (untyped ext) -> String
       def media_extension: (untyped ext) -> String
 
+      # : (String ext) -> String
+      def media_content_type: (String ext) -> String
+
       def escape_xml: (untyped value) -> untyped
 
       # Escapes cell text: encodes it as ST_Xstring (XmlBuilder.encode_xstring), so that
@@ -105,7 +108,7 @@ module Xlsxrb
 
       def write_shared_strings_xml: (untyped zip) -> untyped
 
-      def write_worksheet_xml: (untyped io, untyped sheet, ?drawing_rid: untyped, ?picture_rid: untyped, ?sheet_protection: untyped, ?protected_ranges: untyped, ?auto_filter: untyped, ?filter_columns: untyped, ?sort_state: untyped, ?merge_cells: untyped, ?conditional_formats: untyped, ?data_validations: untyped, ?hyperlinks: untyped, ?print_options: untyped, ?page_margins: untyped, ?page_setup: untyped, ?header_footer: untyped, ?row_breaks: untyped, ?col_breaks: untyped, ?column_breaks: untyped, ?cell_watches: untyped, ?ignored_errors: untyped, ?freeze_pane: untyped, ?split_pane: untyped, ?selection: untyped, ?sheet_view: untyped, ?sheet_properties: untyped, ?sheet_format: untyped, ?tables: untyped, ?table_start_rid: untyped, ?legacy_drawing_rid: untyped, ?sparkline_groups: untyped, ?phonetic_pr: untyped, ?sheet_calc_pr: untyped) -> untyped
+      def write_worksheet_xml: (untyped io, untyped sheet, ?drawing_rid: untyped, ?picture_rid: untyped, ?sheet_protection: untyped, ?protected_ranges: untyped, ?auto_filter: untyped, ?filter_columns: untyped, ?sort_state: untyped, ?merge_cells: untyped, ?conditional_formats: untyped, ?data_validations: untyped, ?hyperlinks: untyped, ?print_options: untyped, ?page_margins: untyped, ?page_setup: untyped, ?header_footer: untyped, ?row_breaks: untyped, ?col_breaks: untyped, ?column_breaks: untyped, ?cell_watches: untyped, ?ignored_errors: untyped, ?freeze_pane: untyped, ?split_pane: untyped, ?selection: untyped, ?sheet_view: untyped, ?sheet_properties: untyped, ?sheet_format: untyped, ?tables: untyped, ?table_start_rid: untyped, ?legacy_drawing_rid: untyped, ?legacy_drawing_hf_rid: untyped, ?sparkline_groups: untyped, ?phonetic_pr: untyped, ?sheet_calc_pr: untyped) -> untyped
 
       def build_table_xml: (untyped tbl, untyped table_id) -> untyped
 
@@ -118,6 +121,8 @@ module Xlsxrb
       def resolve_active_tab_index: () -> untyped
 
       def resolve_first_sheet_index: () -> untyped
+
+      def build_vml_hf_drawing_xml: (untyped shapes) -> untyped
     end
   end
 end

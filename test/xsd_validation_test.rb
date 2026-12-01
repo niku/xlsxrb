@@ -842,4 +842,36 @@ class XsdValidationTest < Test::Unit::TestCase
       tmp_ooxml.close!
     end
   end
+
+  def test_legacy_drawing_hf_with_comments_and_background_picture_xsd_validation
+    tmp = Tempfile.new(["xsd_legacy_drawing_hf", ".xlsx"])
+    begin
+      png_data = "\x89PNG\r\n\x1a\nXSD_HF".b
+      wb = Xlsxrb::Elements::Workbook.new(
+        sheets: [
+          Xlsxrb::Elements::Worksheet.new(
+            name: "HFSheet",
+            rows: [
+              Xlsxrb::Elements::Row.new(
+                index: 0,
+                cells: [Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "Header")]
+              )
+            ],
+            comments: [Xlsxrb::Elements::Comment.new(ref: "A1", text: "Annotated")],
+            unmapped_data: {
+              header_footer: { odd_header: "&L&G" },
+              header_footer_images: [
+                Xlsxrb::Elements::HeaderFooterImage.new(position: "LH", extension: "png", data: png_data)
+              ],
+              background_image: { extension: "png", data: png_data }
+            }
+          )
+        ]
+      )
+      Xlsxrb.write(tmp.path, wb)
+      validate_xlsx_file(tmp.path)
+    ensure
+      tmp.close!
+    end
+  end
 end

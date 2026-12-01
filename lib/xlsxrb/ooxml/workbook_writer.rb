@@ -60,6 +60,7 @@ module Xlsxrb
         @drawing_count = 0
         @chart_count = 0
         @comment_count = 0
+        @vml_hf_count = 0
         @table_count = 0
         @pivot_cache_count = 0
         @pivot_table_count = 0
@@ -123,6 +124,7 @@ module Xlsxrb
               tables: sheet_tables,
               table_start_rid: info[:table_start_rid],
               legacy_drawing_rid: info[:vml_rid],
+              legacy_drawing_hf_rid: info[:vml_hf_rid],
               sparkline_groups: sheet[:sparkline_groups]
             )
             zip.finish_entry
@@ -147,6 +149,7 @@ module Xlsxrb
         sheet_rels = []
         drawing_rid = nil
         vml_rid = nil
+        vml_hf_rid = nil
         table_start_rid = nil
         picture_rid = nil
         hyperlink_rels = []
@@ -235,12 +238,44 @@ module Xlsxrb
           end
         end
 
+        hf_items = (sheet[:header_footer_images] || []).filter_map do |img|
+          img_data = img.respond_to?(:data) ? img.data : (img[:data] || img[:file_data])
+          next if img_data.nil? || img_data.empty?
+
+          raw_ext = if img.respond_to?(:extension) && img.extension
+                      img.extension
+                    elsif img.is_a?(Hash) && (img[:extension] || img[:ext])
+                      img[:extension] || img[:ext]
+                    else
+                      raw_path = img.respond_to?(:path) ? img.path : (img[:path] || img[:filename])
+                      ext_from_path = raw_path ? File.extname(raw_path.to_s).delete_prefix(".") : ""
+                      ext_from_path.empty? ? "png" : ext_from_path
+                    end
+          hf_ext = media_extension(raw_ext.to_s.downcase)
+          position = (img.respond_to?(:position) ? img.position : img[:position]) || "LH"
+          raw_title = if img.respond_to?(:title) && img.title
+                        img.title
+                      elsif img.is_a?(Hash) && img[:title]
+                        img[:title]
+                      end
+          { position: position.to_s, data: img_data.b, ext: hf_ext, title: raw_title&.to_s }
+        end
+
+        unless hf_items.empty?
+          @vml_hf_count += 1
+          vml_hf_rid_num = sheet_rels.size + 1
+          vml_hf_rid = "rId#{vml_hf_rid_num}"
+          sheet_rels << { id: vml_hf_rid, type: "#{DOC_REL}/vmlDrawing", target: "../drawings/vmlDrawingHF#{@vml_hf_count}.vml" }
+          sheet[:_hf_images] = { vml_index: @vml_hf_count, items: hf_items }
+        end
+
         sheet[:_prepared_rels] = sheet_rels
         sheet[:_enriched_hyperlinks] = enriched_hyperlinks
 
         {
           drawing_rid: drawing_rid,
           vml_rid: vml_rid,
+          vml_hf_rid: vml_hf_rid,
           table_start_rid: table_start_rid,
           picture_rid: picture_rid,
           enriched_hyperlinks: enriched_hyperlinks,
@@ -252,6 +287,7 @@ module Xlsxrb
         drawing_idx = 0
         chart_idx = 0
         media_idx = 0
+        hf_media_idx = 0
         comment_idx = 0
         tc_idx = 0
         tc_writer = nil
@@ -396,6 +432,26 @@ module Xlsxrb
 
           zip.add_binary_entry(sheet[:_bg_media][:path], sheet[:_bg_media][:data]) if sheet[:_bg_media]
 
+          if (hf_bundle = sheet[:_hf_images])
+            vml_hf_idx = hf_bundle[:vml_index]
+            vml_hf_rels = []
+            vml_shapes = []
+            hf_bundle[:items].each_with_index do |item, item_i|
+              hf_media_idx += 1
+              media_name = "hf_image#{hf_media_idx}.#{item[:ext]}"
+              zip.add_binary_entry("xl/media/#{media_name}", item[:data])
+              rel_id = "rId#{item_i + 1}"
+              vml_hf_rels << { id: rel_id, type: "#{DOC_REL}/image", target: "../media/#{media_name}" }
+              vml_shapes << {
+                position: item[:position],
+                rel_id: rel_id,
+                title: item[:title] || "hf_image#{hf_media_idx}"
+              }
+            end
+            zip.add_entry("xl/drawings/vmlDrawingHF#{vml_hf_idx}.vml", build_vml_hf_drawing_xml(vml_shapes))
+            zip.add_entry("xl/drawings/_rels/vmlDrawingHF#{vml_hf_idx}.vml.rels", build_sheet_rels_from_list(vml_hf_rels))
+          end
+
           zip.add_entry("xl/worksheets/_rels/sheet#{idx + 1}.xml.rels", build_sheet_rels_from_list(sheet_rels)) unless sheet_rels.empty?
         end
 
@@ -534,16 +590,7 @@ module Xlsxrb
               ext = img[:ext] || "png"
               next if image_exts[ext]
 
-              mime = case ext
-                     when "png" then "image/png"
-                     when "jpg", "jpeg" then "image/jpeg"
-                     when "gif" then "image/gif"
-                     when "bmp" then "image/bmp"
-                     when "emf" then "image/x-emf"
-                     when "wmf" then "image/x-wmf"
-                     else "application/octet-stream"
-                     end
-              b.empty_tag("Default", { Extension: ext, ContentType: mime })
+              b.empty_tag("Default", { Extension: ext, ContentType: media_content_type(ext) })
               image_exts[ext] = true
             end
           end
@@ -551,18 +598,17 @@ module Xlsxrb
           if sheet[:_bg_media]
             bg_ext = sheet[:_bg_media][:ext]
             unless image_exts[bg_ext]
-              mime = case bg_ext
-                     when "png" then "image/png"
-                     when "jpg", "jpeg" then "image/jpeg"
-                     when "gif" then "image/gif"
-                     when "bmp" then "image/bmp"
-                     when "emf" then "image/x-emf"
-                     when "wmf" then "image/x-wmf"
-                     else "application/octet-stream"
-                     end
-              b.empty_tag("Default", { Extension: bg_ext, ContentType: mime })
+              b.empty_tag("Default", { Extension: bg_ext, ContentType: media_content_type(bg_ext) })
               image_exts[bg_ext] = true
             end
+          end
+
+          (sheet[:_hf_images]&.[](:items) || []).each do |item|
+            hf_ext = item[:ext]
+            next if image_exts[hf_ext]
+
+            b.empty_tag("Default", { Extension: hf_ext, ContentType: media_content_type(hf_ext) })
+            image_exts[hf_ext] = true
           end
 
           if sheet_comments.any?
@@ -1303,6 +1349,19 @@ module Xlsxrb
         str
       end
 
+      #: (String ext) -> String
+      def media_content_type(ext)
+        case ext
+        when "png" then "image/png"
+        when "jpg", "jpeg" then "image/jpeg"
+        when "gif" then "image/gif"
+        when "bmp" then "image/bmp"
+        when "emf" then "image/x-emf"
+        when "wmf" then "image/x-wmf"
+        else "application/octet-stream"
+        end
+      end
+
       def escape_xml(value)
         str = value.to_s
         str = str.dup.force_encoding(Encoding::UTF_8) if str.encoding == Encoding::BINARY
@@ -1398,7 +1457,8 @@ module Xlsxrb
                               cell_watches: nil, ignored_errors: nil, freeze_pane: nil, split_pane: nil,
                               selection: nil, sheet_view: nil, sheet_properties: nil,
                               sheet_format: nil, tables: nil, table_start_rid: nil,
-                              legacy_drawing_rid: nil, sparkline_groups: nil, phonetic_pr: nil,
+                              legacy_drawing_rid: nil, legacy_drawing_hf_rid: nil,
+                              sparkline_groups: nil, phonetic_pr: nil,
                               sheet_calc_pr: nil)
         date1904 = @workbook_properties&.[](:date1904) ? true : false
         ws = WorksheetWriter.new(io, date1904: date1904)
@@ -1457,6 +1517,7 @@ module Xlsxrb
           tables: tables,
           table_start_rid: table_start_rid,
           legacy_drawing_rid: legacy_drawing_rid,
+          legacy_drawing_hf_rid: legacy_drawing_hf_rid,
           sparkline_groups: sparkline_groups,
           phonetic_pr: phonetic_pr,
           sheet_calc_pr: sheet_calc_pr
@@ -1738,6 +1799,70 @@ module Xlsxrb
         end
 
         first_sheet
+      end
+
+      def build_vml_hf_drawing_xml(shapes)
+        XmlBuilder.build do |xml|
+          xml.tag(
+            "xml",
+            {
+              "xmlns:v": "urn:schemas-microsoft-com:vml",
+              "xmlns:o": "urn:schemas-microsoft-com:office:office",
+              "xmlns:x": "urn:schemas-microsoft-com:office:excel"
+            }
+          ) do
+            xml.tag("o:shapelayout", { "v:ext": "edit" }) do
+              xml.empty_tag("o:idmap", { "v:ext": "edit", data: 1 })
+            end
+            xml.tag(
+              "v:shapetype",
+              {
+                id: "_x0000_t75",
+                coordsize: "21600,21600",
+                "o:spt": 75,
+                "o:preferrelative": "t",
+                path: "m@4@5l@4@11@9@11@9@5xe",
+                filled: "f",
+                stroked: "f"
+              }
+            ) do
+              xml.empty_tag("v:stroke", { joinstyle: "miter" })
+              xml.tag("v:formulas") do
+                [
+                  "if lineDrawn pixelLineWidth 0",
+                  "sum @0 1 0",
+                  "sum 0 0 @1",
+                  "prod @2 1 2",
+                  "prod @3 21600 pixelWidth",
+                  "prod @3 21600 pixelHeight",
+                  "sum @0 0 1",
+                  "prod @6 1 2",
+                  "prod @7 21600 pixelWidth",
+                  "sum @8 21600 0",
+                  "prod @7 21600 pixelHeight",
+                  "sum @10 21600 0"
+                ].each { |eqn| xml.empty_tag("v:f", { eqn: eqn }) }
+              end
+              xml.empty_tag("v:path", { "o:extrusionok": "f", gradientshapeok: "t", "o:connecttype": "rect" })
+              xml.empty_tag("o:lock", { "v:ext": "edit", aspectratio: "t" })
+            end
+
+            shapes.each_with_index do |shape, idx|
+              xml.tag(
+                "v:shape",
+                {
+                  id: shape[:position],
+                  "o:spid": "_x0000_s#{1025 + idx}",
+                  type: "#_x0000_t75",
+                  style: "position:absolute;margin-left:0;margin-top:0;width:72pt;height:36pt;z-index:#{idx + 1}"
+                }
+              ) do
+                xml.empty_tag("v:imagedata", { "o:relid": shape[:rel_id], "o:title": shape[:title] })
+                xml.empty_tag("o:lock", { "v:ext": "edit", rotation: "t" })
+              end
+            end
+          end
+        end
       end
     end
   end
