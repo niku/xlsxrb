@@ -334,6 +334,8 @@ class ApiSymmetryTest < Test::Unit::TestCase
   ].freeze
 
   def test_metadata_dsl_unknown_keywords_raise_in_both_modes
+    omit "Passes unknown keywords rejected by RBS::Test runtime hooks before method validation" if defined?(RBS::Test)
+
     run_both = lambda do |&blk|
       mem_err = assert_raise(ArgumentError) { Xlsxrb.build(&blk) }
       stream_err = assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new, &blk) }
@@ -470,7 +472,8 @@ class ApiSymmetryTest < Test::Unit::TestCase
     end
 
     chart_internal = %w[options]
-    chart_actual = Xlsxrb::ChartBuilder.public_instance_methods(false).map(&:to_s) - chart_internal
+    chart_actual = Xlsxrb::ChartBuilder.public_instance_methods(false).map(&:to_s)
+                                       .reject { |m| m.include?("__with__RBS_TEST_") || m.include?("__without__RBS_TEST_") } - chart_internal
     chart_listed = listener::CHART_BUILDER_ITEMS.map { |i| i[:label] }
     assert_empty chart_actual - chart_listed, "ChartBuilder methods missing from Ruby LSP completions: #{(chart_actual - chart_listed).inspect}"
 
@@ -478,7 +481,8 @@ class ApiSymmetryTest < Test::Unit::TestCase
       alignment= apply_options! border= border_props fill= fill_pattern= fill_props
       font= font_props name protection= register_with same_format? with_number_format
     ]
-    style_actual = Xlsxrb::StyleBuilder.public_instance_methods(false).map(&:to_s) - style_internal
+    style_actual = Xlsxrb::StyleBuilder.public_instance_methods(false).map(&:to_s)
+                                       .reject { |m| m.include?("__with__RBS_TEST_") || m.include?("__without__RBS_TEST_") } - style_internal
     style_listed = listener::STYLE_BUILDER_ITEMS.map { |i| i[:label] }
     assert_empty style_actual - style_listed, "StyleBuilder methods missing from Ruby LSP completions: #{(style_actual - style_listed).inspect}"
   end
