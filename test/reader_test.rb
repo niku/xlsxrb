@@ -495,6 +495,102 @@ class ReaderTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
+  test "round-trips all SpreadsheetML extended app properties across Ooxml, build, and stream writers" do
+    xlsx_tempfile = Tempfile.new(["xlsxrb-app-props", ".xlsx"])
+    xlsx_path = xlsx_tempfile.path
+    xlsx_tempfile.close
+
+    writer = Xlsxrb::Ooxml::Writer.new
+    writer.set_cell("A1", "hello")
+    writer.app_property(:app_name, "Xlsxrb")
+    writer.app_property(:app_version, "16.0300")
+    writer.app_property(:doc_security, 0)
+    writer.app_property(:scale_crop, false)
+    writer.app_property(:heading_pairs, [["Worksheets", 1]])
+    writer.app_property(:titles_of_parts, ["Sheet1"])
+    writer.app_property(:manager, "Alice Manager")
+    writer.app_property(:company, "Acme Corp")
+    writer.app_property(:links_up_to_date, true)
+    writer.app_property(:shared_doc, false)
+    writer.app_property(:hyperlink_base, "https://example.com/")
+    writer.app_property(:hyperlinks_changed, true)
+    writer.write(xlsx_path)
+
+    reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
+    props = reader.app_properties
+    assert_equal("Xlsxrb", props[:app_name])
+    assert_equal("16.0300", props[:app_version])
+    assert_equal(0, props[:doc_security])
+    assert_equal(false, props[:scale_crop])
+    assert_equal([["Worksheets", 1]], props[:heading_pairs])
+    assert_equal(["Sheet1"], props[:titles_of_parts])
+    assert_equal("Alice Manager", props[:manager])
+    assert_equal("Acme Corp", props[:company])
+    assert_equal(true, props[:links_up_to_date])
+    assert_equal(false, props[:shared_doc])
+    assert_equal("https://example.com/", props[:hyperlink_base])
+    assert_equal(true, props[:hyperlinks_changed])
+
+    built = Xlsxrb.build do |w|
+      w.app_properties(
+        app_name: "XlsxrbBuild",
+        app_version: "1.2.3",
+        doc_security: 4,
+        scale_crop: true,
+        heading_pairs: [["Worksheets", 1]],
+        titles_of_parts: ["Data"],
+        manager: "Bob Manager",
+        company: "Beta LLC",
+        links_up_to_date: false,
+        shared_doc: true,
+        hyperlink_base: "https://build.example/",
+        hyperlinks_changed: false
+      )
+      w.sheet("Data") { |s| s.row(["ok"]) }
+    end
+    loaded_build = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
+    app = loaded_build.app_properties
+    assert_equal("XlsxrbBuild", app.app_name)
+    assert_equal("1.2.3", app.app_version)
+    assert_equal(4, app.doc_security)
+    assert_true(app.scale_crop?)
+    assert_equal([["Worksheets", 1]], app.heading_pairs)
+    assert_equal(["Data"], app.titles_of_parts)
+    assert_equal("Bob Manager", app.manager)
+    assert_equal("Beta LLC", app.company)
+    assert_false(app.links_up_to_date?)
+    assert_true(app.shared_doc?)
+    assert_equal("https://build.example/", app.hyperlink_base)
+    assert_false(app.hyperlinks_changed?)
+
+    stream_bytes = Xlsxrb.write do |w|
+      w.app_properties(
+        application: "XlsxrbStream",
+        app_version: "2.0",
+        doc_security: 0,
+        scale_crop: false,
+        manager: "Carol",
+        company: "Gamma",
+        links_up_to_date: true,
+        shared_doc: false,
+        hyperlink_base: "https://stream.example/",
+        hyperlinks_changed: true
+      )
+      w.sheet("S1") { |s| s.row(["v"]) }
+    end
+    loaded_stream = Xlsxrb.load(StringIO.new(stream_bytes))
+    sapp = loaded_stream.app_properties
+    assert_equal("XlsxrbStream", sapp.app_name)
+    assert_equal(0, sapp.doc_security)
+    assert_false(sapp.scale_crop?)
+    assert_true(sapp.links_up_to_date?)
+    assert_false(sapp.shared_doc?)
+    assert_equal("https://stream.example/", sapp.hyperlink_base)
+    assert_true(sapp.hyperlinks_changed?)
+  ensure
+    File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
+  end
+
   test "round-trips workbook properties and views" do
     xlsx_tempfile = Tempfile.new(["xlsxrb-roundtrip", ".xlsx"])
     xlsx_path = xlsx_tempfile.path

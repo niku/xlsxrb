@@ -334,6 +334,41 @@ class WriterTest < Test::Unit::TestCase
     assert_equal(%w[Sheet1 Data], props[:titles_of_parts])
   end
 
+  test "writes all SpreadsheetML extended app properties in docProps/app.xml" do
+    writer = Xlsxrb::Ooxml::Writer.new
+    writer.set_cell("A1", "ok")
+    writer.app_property(:app_name, "Xlsxrb")
+    writer.app_property(:app_version, "1.5")
+    writer.app_property(:doc_security, 0)
+    writer.app_property(:scale_crop, false)
+    writer.app_property(:heading_pairs, [["Worksheets", 1]])
+    writer.app_property(:titles_of_parts, ["Sheet1"])
+    writer.app_property(:manager, "Alice")
+    writer.app_property(:company, "Acme")
+    writer.app_property(:links_up_to_date, true)
+    writer.app_property(:shared_doc, false)
+    writer.app_property(:hyperlink_base, "https://example.org/")
+    writer.app_property(:hyperlinks_changed, true)
+
+    tmp = Tempfile.new(["xlsxrb-app-props", ".xlsx"])
+    tmp.close
+    writer.write(tmp.path)
+
+    app_xml = read_xml_from_xlsx(tmp.path, "docProps/app.xml")
+    assert_match(%r{<Application>Xlsxrb</Application>}, app_xml)
+    assert_match(%r{<AppVersion>1\.5</AppVersion>}, app_xml)
+    assert_match(%r{<DocSecurity>0</DocSecurity>}, app_xml)
+    assert_match(%r{<ScaleCrop>false</ScaleCrop>}, app_xml)
+    assert_match(%r{<Manager>Alice</Manager>}, app_xml)
+    assert_match(%r{<Company>Acme</Company>}, app_xml)
+    assert_match(%r{<LinksUpToDate>true</LinksUpToDate>}, app_xml)
+    assert_match(%r{<SharedDoc>false</SharedDoc>}, app_xml)
+    assert_match(%r{<HyperlinkBase>https://example\.org/</HyperlinkBase>}, app_xml)
+    assert_match(%r{<HyperlinksChanged>true</HyperlinksChanged>}, app_xml)
+  ensure
+    tmp&.close!
+  end
+
   test "stores workbook properties" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_workbook_property(:date1904, false)

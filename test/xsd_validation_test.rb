@@ -797,4 +797,49 @@ class XsdValidationTest < Test::Unit::TestCase
       tmp.close!
     end
   end
+
+  def test_extended_app_properties_xsd_validation
+    tmp_stream = Tempfile.new(["xsd_app_stream", ".xlsx"])
+    tmp_ooxml = Tempfile.new(["xsd_app_ooxml", ".xlsx"])
+    begin
+      Xlsxrb.write(tmp_stream.path) do |w|
+        w.app_properties(
+          app_name: "Xlsxrb",
+          app_version: "16.0300",
+          doc_security: 0,
+          scale_crop: false,
+          heading_pairs: [["Worksheets", 1]],
+          titles_of_parts: ["AppPropsSheet"],
+          manager: "Alice",
+          company: "Acme Corp",
+          links_up_to_date: true,
+          shared_doc: false,
+          hyperlink_base: "https://example.com/",
+          hyperlinks_changed: false
+        )
+        w.sheet("AppPropsSheet") { |s| s.row(["value"]) }
+      end
+      validate_xlsx_file(tmp_stream.path)
+
+      writer = Xlsxrb::Ooxml::Writer.new
+      writer.set_cell("A1", "value")
+      writer.app_property(:app_name, "Xlsxrb")
+      writer.app_property(:app_version, "16.0300")
+      writer.app_property(:doc_security, 2)
+      writer.app_property(:scale_crop, true)
+      writer.app_property(:heading_pairs, [["Worksheets", 1]])
+      writer.app_property(:titles_of_parts, ["Sheet1"])
+      writer.app_property(:manager, "Bob")
+      writer.app_property(:company, "Beta Inc")
+      writer.app_property(:links_up_to_date, false)
+      writer.app_property(:shared_doc, true)
+      writer.app_property(:hyperlink_base, "https://example.net/")
+      writer.app_property(:hyperlinks_changed, true)
+      writer.write(tmp_ooxml.path)
+      validate_xlsx_file(tmp_ooxml.path)
+    ensure
+      tmp_stream.close!
+      tmp_ooxml.close!
+    end
+  end
 end

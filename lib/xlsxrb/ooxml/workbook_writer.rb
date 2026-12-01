@@ -1603,10 +1603,36 @@ module Xlsxrb
                      xmlns: "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties",
                      "xmlns:vt": "http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"
                    })
-        app_val = @app_properties[:application] || @app_properties[:app_name]
-        b.tag("Application") { |_| b.text(app_val) } if app_val
-        b.tag("Company") { |_| b.text(@app_properties[:company]) } if @app_properties[:company]
-        b.tag("Manager") { |_| b.text(@app_properties[:manager]) } if @app_properties[:manager]
+        app_val = @app_properties[:app_name] || @app_properties[:application]
+        b.text_tag("Application", app_val) if app_val
+        b.text_tag("AppVersion", @app_properties[:app_version]) if @app_properties[:app_version]
+        b.text_tag("DocSecurity", @app_properties[:doc_security].to_s) unless @app_properties[:doc_security].nil?
+        b.text_tag("ScaleCrop", @app_properties[:scale_crop] ? "true" : "false") unless @app_properties[:scale_crop].nil?
+        if @app_properties[:heading_pairs]
+          hp = @app_properties[:heading_pairs]
+          b.tag("HeadingPairs") do |_|
+            b.tag("vt:vector", { size: (hp.size * 2).to_s, baseType: "variant" }) do |_|
+              hp.each do |label, count|
+                b.tag("vt:variant") { |_| b.text_tag("vt:lpstr", label.to_s) }
+                b.tag("vt:variant") { |_| b.text_tag("vt:i4", count.to_s) }
+              end
+            end
+          end
+        end
+        if @app_properties[:titles_of_parts]
+          tp = @app_properties[:titles_of_parts]
+          b.tag("TitlesOfParts") do |_|
+            b.tag("vt:vector", { size: tp.size.to_s, baseType: "lpstr" }) do |_|
+              tp.each { |t| b.text_tag("vt:lpstr", t.to_s) }
+            end
+          end
+        end
+        b.text_tag("Manager", @app_properties[:manager]) if @app_properties[:manager]
+        b.text_tag("Company", @app_properties[:company]) if @app_properties[:company]
+        b.text_tag("LinksUpToDate", @app_properties[:links_up_to_date] ? "true" : "false") unless @app_properties[:links_up_to_date].nil?
+        b.text_tag("SharedDoc", @app_properties[:shared_doc] ? "true" : "false") unless @app_properties[:shared_doc].nil?
+        b.text_tag("HyperlinkBase", @app_properties[:hyperlink_base]) if @app_properties[:hyperlink_base]
+        b.text_tag("HyperlinksChanged", @app_properties[:hyperlinks_changed] ? "true" : "false") unless @app_properties[:hyperlinks_changed].nil?
         b.close_tag("Properties")
         io.string
       end

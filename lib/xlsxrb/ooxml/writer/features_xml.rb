@@ -769,9 +769,12 @@ module Xlsxrb
             xml.tag("Properties", { xmlns: APP_NS, "xmlns:vt": VT_NS }) do
               xml.text_tag("Application", app_val) if app_val
               xml.text_tag("AppVersion", @app_properties[:app_version]) if @app_properties[:app_version]
-              if @app_properties[:heading_pairs] && @app_properties[:titles_of_parts]
+              xml.text_tag("DocSecurity", @app_properties[:doc_security].to_s) unless @app_properties[:doc_security].nil?
+              unless @app_properties[:scale_crop].nil?
+                xml.text_tag("ScaleCrop", @app_properties[:scale_crop] ? "true" : "false")
+              end
+              if @app_properties[:heading_pairs]
                 hp = @app_properties[:heading_pairs]
-                tp = @app_properties[:titles_of_parts]
                 xml.tag("HeadingPairs") do
                   xml.tag("vt:vector", { size: hp.size * 2, baseType: "variant" }) do
                     hp.each do |label, count|
@@ -780,11 +783,24 @@ module Xlsxrb
                     end
                   end
                 end
+              end
+              if @app_properties[:titles_of_parts]
+                tp = @app_properties[:titles_of_parts]
                 xml.tag("TitlesOfParts") do
                   xml.tag("vt:vector", { size: tp.size, baseType: "lpstr" }) do
                     tp.each { |t| xml.text_tag("vt:lpstr", t) }
                   end
                 end
+              end
+              xml.text_tag("Manager", @app_properties[:manager]) if @app_properties[:manager]
+              xml.text_tag("Company", @app_properties[:company]) if @app_properties[:company]
+              unless @app_properties[:links_up_to_date].nil?
+                xml.text_tag("LinksUpToDate", @app_properties[:links_up_to_date] ? "true" : "false")
+              end
+              xml.text_tag("SharedDoc", @app_properties[:shared_doc] ? "true" : "false") unless @app_properties[:shared_doc].nil?
+              xml.text_tag("HyperlinkBase", @app_properties[:hyperlink_base]) if @app_properties[:hyperlink_base]
+              unless @app_properties[:hyperlinks_changed].nil?
+                xml.text_tag("HyperlinksChanged", @app_properties[:hyperlinks_changed] ? "true" : "false")
               end
             end
           end

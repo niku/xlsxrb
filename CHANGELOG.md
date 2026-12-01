@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Added
+- Read and write all SpreadsheetML `docProps/app.xml` extended properties (`DocSecurity`, `ScaleCrop`, `LinksUpToDate`, `SharedDoc`, `HyperlinkBase`, `HyperlinksChanged`, `Manager`, `Company`, `HeadingPairs`, `TitlesOfParts`) across `Ooxml::Reader::AppPropertiesListener`, `Ooxml::Writer`, and `Ooxml::WorkbookWriter`.
 - Support logical `start`/`end`, `vertical`/`horizontal`, and `outline?` border properties on `Xlsxrb::Elements::Border`, `Ooxml::Writer`, and `Ooxml::WorkbookWriter`.
 - Parse and round-trip 3D chart series axis (`serAx`) properties across `ChartTypeListener`, `Ooxml::Reader`, `Xlsxrb.load`, `Ooxml::Writer`, and `Ooxml::WorkbookWriter`.
 - Parse and emit the table `totalsRowShown` attribute (`CT_Table`) across `Ooxml::Reader::TableListener`, `Ooxml::Writer`, and `Ooxml::WorkbookWriter`.

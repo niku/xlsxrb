@@ -48,7 +48,9 @@ class XsdSpecCoverageTest < Test::Unit::TestCase
     props = by_type.fetch("CT_Properties")
     assert_includes(props[:elements][:out_of_scope], "HiddenSlides")
     refute_includes(props[:elements][:missing_both], "HiddenSlides")
-    assert_includes(props[:elements][:missing_both], "DocSecurity")
+    %w[DocSecurity ScaleCrop LinksUpToDate SharedDoc HyperlinkBase HyperlinksChanged].each do |el|
+      refute_includes(props[:elements][:missing_both], el)
+    end
 
     targets = report[:recommended_targets]
     refute_empty(targets)
@@ -62,7 +64,7 @@ class XsdSpecCoverageTest < Test::Unit::TestCase
     refute_includes(target_pairs, %w[CT_Border end])
     refute_includes(target_pairs, %w[CT_PlotArea serAx])
     refute_includes(target_pairs, %w[CT_Table totalsRowShown])
-    assert_includes(target_pairs, %w[CT_Properties DocSecurity])
+    refute_includes(target_pairs, %w[CT_Properties DocSecurity])
     refute_includes(target_pairs, %w[CT_Worksheet mergeCells])
     refute_includes(target_pairs, %w[CT_Worksheet extLst])
     refute_includes(target_pairs, %w[CT_Properties HiddenSlides])

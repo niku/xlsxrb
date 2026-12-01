@@ -205,7 +205,8 @@ module Xlsxrb
         def start_element(_uri, local_name, qname, _attributes)
           name = element_name(local_name, qname)
           case name
-          when "Application", "AppVersion", "Company", "Manager"
+          when "Application", "AppVersion", "Company", "Manager", "DocSecurity", "ScaleCrop",
+               "LinksUpToDate", "SharedDoc", "HyperlinkBase", "HyperlinksChanged"
             @current_field = name
             @text_buffer = +""
           when "HeadingPairs"
@@ -240,6 +241,24 @@ module Xlsxrb
             @current_field = nil
           when "Manager"
             @properties[:manager] = @text_buffer.dup
+            @current_field = nil
+          when "DocSecurity"
+            @properties[:doc_security] = @text_buffer.to_i
+            @current_field = nil
+          when "ScaleCrop"
+            @properties[:scale_crop] = %w[true 1].include?(@text_buffer)
+            @current_field = nil
+          when "LinksUpToDate"
+            @properties[:links_up_to_date] = %w[true 1].include?(@text_buffer)
+            @current_field = nil
+          when "SharedDoc"
+            @properties[:shared_doc] = %w[true 1].include?(@text_buffer)
+            @current_field = nil
+          when "HyperlinkBase"
+            @properties[:hyperlink_base] = @text_buffer.dup
+            @current_field = nil
+          when "HyperlinksChanged"
+            @properties[:hyperlinks_changed] = %w[true 1].include?(@text_buffer)
             @current_field = nil
           when "lpstr"
             if @inside_titles_of_parts
