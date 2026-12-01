@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+### Added
+- Promote structured drawing properties (`from_column_offset`, `from_row_offset`, `to_column_offset`, `to_row_offset`, `description`, `title`, `hidden?`, `macro`, `no_change_aspect?`, `no_crop?`, `line_color`, `line_width`, `rotation`, `src_rect`, `alpha_mod_fix`, `edit_as`, `locks_with_sheet?`, `prints_with_sheet?`, `published?`) onto `Xlsxrb::Elements::Image` and keep known drawing attributes out of `Image#unmapped_data` during load and round-trip serialization.
+
 ### Changed
 - Sync all 90 `examples/visual/*.rb` examples and 3 compound report examples into the Visual Gallery and Live Playground (`doc/playground_examples.json`), linking every gallery entry directly to `?example=<name>`.
 - Trim whitespace margins on Visual Gallery preview images (keeping full-page framing on page-layout and multi-page report examples), replace the overview table with a responsive card grid with category pills, keyword search, and a click-to-zoom lightbox, and replace the inline preview drawer, inline editor, and doc-page Wasm downloads in `docs/wasm/wasm_doc_helper.js` with `Open in Playground` links on executable `Xlsxrb.write` snippets outside the Visual Gallery.

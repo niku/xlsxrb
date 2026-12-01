@@ -258,8 +258,16 @@ module Xlsxrb
           rid = "rId#{part[:rid_index]}"
           ea = img[:edit_as] || "oneCell"
           xml.tag("xdr:twoCellAnchor", { editAs: ea, fPublished: (1 if img[:published]) }) do
-            write_anchor_xml(xml, "from", img[:from_column] || img[:from_col], img[:from_row], col_off: img[:from_col_off] || 0, row_off: img[:from_row_off] || 0)
-            write_anchor_xml(xml, "to", img[:to_column] || img[:to_col], img[:to_row], col_off: img[:to_col_off] || 0, row_off: img[:to_row_off] || 0)
+            write_anchor_xml(
+              xml, "from", img[:from_column] || img[:from_col], img[:from_row],
+              col_off: img[:from_column_offset] || img[:from_col_off] || 0,
+              row_off: img[:from_row_offset] || img[:from_row_off] || 0
+            )
+            write_anchor_xml(
+              xml, "to", img[:to_column] || img[:to_col], img[:to_row],
+              col_off: img[:to_column_offset] || img[:to_col_off] || 0,
+              row_off: img[:to_row_offset] || img[:to_row_off] || 0
+            )
             xml.tag("xdr:pic", { macro: img[:macro] }) do
               xml.tag("xdr:nvPicPr") do
                 xml.empty_tag(

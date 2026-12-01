@@ -15,7 +15,16 @@ module Xlsxrb
     #   image.data           #=> "\x89PNG..."
     #
     # @api public
-    class Image < Data.define(:name, :filename, :content_type, :data, :from_column, :from_row, :to_column, :to_row, :cx, :cy, :unmapped_data)
+    class Image < Data.define(
+      :name, :filename, :content_type, :data,
+      :from_column, :from_row, :to_column, :to_row, :cx, :cy, :unmapped_data,
+      :from_column_offset, :from_row_offset, :to_column_offset, :to_row_offset,
+      :description, :title, :hidden, :macro, :no_change_aspect, :no_crop,
+      :line_color, :line_width, :rotation, :src_rect, :alpha_mod_fix,
+      :edit_as, :locks_with_sheet, :prints_with_sheet, :published
+    )
+      private :hidden, :no_change_aspect, :no_crop, :locks_with_sheet, :prints_with_sheet, :published
+
       MIME_TYPES = {
         "png" => "image/png",
         "jpg" => "image/jpeg",
@@ -41,14 +50,39 @@ module Xlsxrb
       # @param cx [Integer, nil] Extent width in EMUs (English Metric Units).
       # @param cy [Integer, nil] Extent height in EMUs (English Metric Units).
       # @param unmapped_data [Hash] Additional metadata from drawing XML.
-      #: (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?cx: Integer?, ?cy: Integer?, ?unmapped_data: Hash[untyped, untyped]) -> void
+      # @param from_column_offset [Integer, nil] Top-left horizontal offset in EMUs.
+      # @param from_row_offset [Integer, nil] Top-left vertical offset in EMUs.
+      # @param to_column_offset [Integer, nil] Bottom-right horizontal offset in EMUs.
+      # @param to_row_offset [Integer, nil] Bottom-right vertical offset in EMUs.
+      # @param description [String, nil] Alternative text description (`descr`).
+      # @param title [String, nil] Image title (`title`).
+      # @param hidden [Boolean, nil] Whether the image is hidden.
+      # @param macro [String, nil] Assigned macro name.
+      # @param no_change_aspect [Boolean, nil] Whether aspect ratio lock (`noChangeAspect`) is set.
+      # @param no_crop [Boolean, nil] Whether crop lock (`noCrop`) is set.
+      # @param line_color [String, Hash, nil] Border line RGB hex string or `{ scheme: }` hash.
+      # @param line_width [Integer, nil] Border line width in EMUs.
+      # @param rotation [Integer, nil] Rotation angle in 60,000ths of a degree.
+      # @param src_rect [Hash, nil] Source crop rectangle (`{ top:, bottom:, left:, right: }`).
+      # @param alpha_mod_fix [Integer, nil] Fixed alpha opacity modifier in 1,000ths of a percent.
+      # @param edit_as [String, nil] Anchor resize behavior (`twoCell`, `oneCell`, `absolute`).
+      # @param locks_with_sheet [Boolean, nil] Whether object locks with worksheet protection (`fLocksWithSheet`).
+      # @param prints_with_sheet [Boolean, nil] Whether object is printed with worksheet (`fPrintsWithSheet`).
+      # @param published [Boolean, nil] Whether object is published (`fPublished`).
+      #: (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?cx: Integer?, ?cy: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line_color: (String | Hash[Symbol, untyped])?, ?line_width: Integer?, ?rotation: Integer?, ?src_rect: Hash[Symbol, Integer]?, ?alpha_mod_fix: Integer?, ?edit_as: String?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
       # rubocop:disable Naming/MethodParameterName
       def initialize(filename:, name: nil, content_type: nil, data: nil, from_column: nil, from_row: 0,
-                     to_column: nil, to_row: nil, cx: nil, cy: nil, unmapped_data: EMPTY_HASH)
+                     to_column: nil, to_row: nil, cx: nil, cy: nil, unmapped_data: EMPTY_HASH,
+                     from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil,
+                     description: nil, title: nil, hidden: nil, macro: nil, no_change_aspect: nil, no_crop: nil,
+                     line_color: nil, line_width: nil, rotation: nil, src_rect: nil, alpha_mod_fix: nil,
+                     edit_as: nil, locks_with_sheet: nil, prints_with_sheet: nil, published: nil)
         # rubocop:enable Naming/MethodParameterName
         from_column ||= 0
         ext = File.extname(filename).delete_prefix(".").downcase
         mime = content_type || MIME_TYPES[ext] || "application/octet-stream"
+        frozen_line_color = line_color.is_a?(Hash) ? line_color.dup.freeze : line_color
+        frozen_src_rect = src_rect.is_a?(Hash) ? src_rect.dup.freeze : src_rect
         super(**{
           name: name,
           filename: filename,
@@ -60,8 +94,81 @@ module Xlsxrb
           to_row: to_row,
           cx: cx,
           cy: cy,
-          unmapped_data: unmapped_data
+          unmapped_data: unmapped_data,
+          from_column_offset: from_column_offset,
+          from_row_offset: from_row_offset,
+          to_column_offset: to_column_offset,
+          to_row_offset: to_row_offset,
+          description: description,
+          title: title,
+          hidden: hidden,
+          macro: macro,
+          no_change_aspect: no_change_aspect,
+          no_crop: no_crop,
+          line_color: frozen_line_color,
+          line_width: line_width,
+          rotation: rotation,
+          src_rect: frozen_src_rect,
+          alpha_mod_fix: alpha_mod_fix,
+          edit_as: edit_as,
+          locks_with_sheet: locks_with_sheet,
+          prints_with_sheet: prints_with_sheet,
+          published: published
         })
+      end
+
+      # Returns whether the image is hidden.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def hidden?
+        hidden ? true : false
+      end
+
+      # Returns whether the image aspect ratio lock (`noChangeAspect`) is enabled.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def no_change_aspect?
+        no_change_aspect ? true : false
+      end
+
+      # Returns whether the image crop lock (`noCrop`) is enabled.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def no_crop?
+        no_crop ? true : false
+      end
+
+      # Returns whether the image locks with the sheet when protected (`fLocksWithSheet`).
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def locks_with_sheet?
+        locks_with_sheet != false
+      end
+
+      # Returns whether the image is printed with the sheet (`fPrintsWithSheet`).
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def prints_with_sheet?
+        prints_with_sheet != false
+      end
+
+      # Returns whether the image is marked published (`fPublished`).
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def published?
+        published ? true : false
       end
 
       # Returns the top-left cell coordinate reference string (e.g. "A1").

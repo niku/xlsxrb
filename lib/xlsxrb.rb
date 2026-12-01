@@ -61,6 +61,20 @@ module Xlsxrb
   PRINT_PAGE_TAG_RE = /<(?:pageSetup|pageMargins|headerFooter|printOptions|rowBreaks|colBreaks)\b/
   private_constant :PRINT_PAGE_TAG_RE
 
+  KNOWN_RAW_IMAGE_KEYS = %i[
+    embed_rid id name from_column from_col from_colOff from_col_off from_row from_rowOff from_row_off
+    to_column to_col to_colOff to_col_off to_row to_rowOff to_row_off cx cy
+    description title hidden macro no_change_aspect no_crop line_color line_width rotation
+    src_rect alpha_mod_fix edit_as locks_with_sheet prints_with_sheet published
+  ].freeze
+  private_constant :KNOWN_RAW_IMAGE_KEYS
+
+  IMAGE_WRITE_OPTION_KEYS = %i[
+    description title hidden macro no_change_aspect no_crop line_color line_width rotation
+    src_rect alpha_mod_fix edit_as locks_with_sheet prints_with_sheet published
+  ].freeze
+  private_constant :IMAGE_WRITE_OPTION_KEYS
+
   # ZIP deflate level used when no compression_level is given.
   # See docs/adr/0009-default-zip-compression-level.md.
   DEFAULT_COMPRESSION_LEVEL = 1
@@ -1182,7 +1196,16 @@ module Xlsxrb
         sd[:images] = ws.images.map do |img|
           if img.is_a?(Elements::Image)
             ext = img.filename ? File.extname(img.filename).delete_prefix(".").downcase : "png"
-            opts = img.unmapped_data ? img.unmapped_data.dup : {}
+            opts = img.unmapped_data && !img.unmapped_data.empty? ? img.unmapped_data.dup : {}
+            img_hash = img.to_h
+            IMAGE_WRITE_OPTION_KEYS.each do |key|
+              val = img_hash[key]
+              opts[key] = val unless val.nil?
+            end
+            opts[:from_col_off] = img.from_column_offset if img.from_column_offset
+            opts[:from_row_off] = img.from_row_offset if img.from_row_offset
+            opts[:to_col_off] = img.to_column_offset if img.to_column_offset
+            opts[:to_row_off] = img.to_row_offset if img.to_row_offset
             opts[:name] ||= img.name
             opts[:file_data] = img.data
             opts[:ext] = ext
@@ -1190,6 +1213,8 @@ module Xlsxrb
             opts[:from_row] = img.from_row
             opts[:to_column] = img.to_column
             opts[:to_row] = img.to_row
+            opts[:cx] ||= img.cx if img.cx
+            opts[:cy] ||= img.cy if img.cy
             opts
           else
             img
@@ -1955,6 +1980,7 @@ module Xlsxrb
         cy = raw_img[:cy]
         name = raw_img[:name]
 
+        remaining = raw_img.except(*KNOWN_RAW_IMAGE_KEYS)
         Elements::Image.new(
           filename: filename || "image.png",
           name: name,
@@ -1965,7 +1991,26 @@ module Xlsxrb
           to_row: to_row,
           cx: cx,
           cy: cy,
-          unmapped_data: raw_img
+          from_column_offset: raw_img[:from_col_off] || raw_img[:from_colOff],
+          from_row_offset: raw_img[:from_row_off] || raw_img[:from_rowOff],
+          to_column_offset: raw_img[:to_col_off] || raw_img[:to_colOff],
+          to_row_offset: raw_img[:to_row_off] || raw_img[:to_rowOff],
+          description: raw_img[:description],
+          title: raw_img[:title],
+          hidden: raw_img[:hidden],
+          macro: raw_img[:macro],
+          no_change_aspect: raw_img[:no_change_aspect],
+          no_crop: raw_img[:no_crop],
+          line_color: raw_img[:line_color],
+          line_width: raw_img[:line_width],
+          rotation: raw_img[:rotation],
+          src_rect: raw_img[:src_rect],
+          alpha_mod_fix: raw_img[:alpha_mod_fix],
+          edit_as: raw_img[:edit_as],
+          locks_with_sheet: raw_img[:locks_with_sheet],
+          prints_with_sheet: raw_img[:prints_with_sheet],
+          published: raw_img[:published],
+          unmapped_data: remaining.empty? ? Elements::EMPTY_HASH : remaining
         )
       end
     end

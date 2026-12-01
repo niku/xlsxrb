@@ -1847,6 +1847,131 @@ class ElementsTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
+  test "image exposes structured drawing attributes and predicates with empty unmapped_data" do
+    png_bytes = "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDAT\x08\xd7c\xf8\xcf\xc0\x00\x00\x00\x02\x00\x01\xe2!\xbc3\x00\x00\x00\x00IEND\xaeB`\x82".b
+    direct = Xlsxrb::Elements::Image.new(
+      filename: "logo.png",
+      name: "Logo",
+      data: png_bytes,
+      from_column: 1,
+      from_row: 2,
+      to_column: 4,
+      to_row: 6,
+      from_column_offset: 12_700,
+      from_row_offset: 25_400,
+      to_column_offset: 38_100,
+      to_row_offset: 50_800,
+      description: "Company logo",
+      title: "Logo Title",
+      hidden: true,
+      macro: "OnLogoClick",
+      no_change_aspect: true,
+      no_crop: true,
+      line_color: { scheme: "accent1" },
+      line_width: 25_400,
+      rotation: 5_400_000,
+      src_rect: { top: 10_000, bottom: 20_000, left: 5_000, right: 15_000 },
+      alpha_mod_fix: 75_000,
+      edit_as: "twoCell",
+      locks_with_sheet: false,
+      prints_with_sheet: false,
+      published: true
+    )
+
+    assert_equal(12_700, direct.from_column_offset)
+    assert_equal(25_400, direct.from_row_offset)
+    assert_equal(38_100, direct.to_column_offset)
+    assert_equal(50_800, direct.to_row_offset)
+    assert_equal("Company logo", direct.description)
+    assert_equal("Logo Title", direct.title)
+    assert_true(direct.hidden?)
+    assert_equal("OnLogoClick", direct.macro)
+    assert_true(direct.no_change_aspect?)
+    assert_true(direct.no_crop?)
+    assert_equal({ scheme: "accent1" }, direct.line_color)
+    assert_true(direct.line_color.frozen?)
+    assert_equal(25_400, direct.line_width)
+    assert_equal(5_400_000, direct.rotation)
+    assert_equal({ top: 10_000, bottom: 20_000, left: 5_000, right: 15_000 }, direct.src_rect)
+    assert_true(direct.src_rect.frozen?)
+    assert_equal(75_000, direct.alpha_mod_fix)
+    assert_equal("twoCell", direct.edit_as)
+    assert_false(direct.locks_with_sheet?)
+    assert_false(direct.prints_with_sheet?)
+    assert_true(direct.published?)
+    assert_equal({}, direct.unmapped_data)
+
+    image_opts = {
+      ext: "png",
+      from_column: 1,
+      from_row: 2,
+      to_column: 4,
+      to_row: 6,
+      from_column_offset: 12_700,
+      from_row_offset: 25_400,
+      to_column_offset: 38_100,
+      to_row_offset: 50_800,
+      name: "Logo",
+      description: "Company logo",
+      title: "Logo Title",
+      hidden: true,
+      macro: "OnLogoClick",
+      no_change_aspect: true,
+      no_crop: true,
+      line_color: "FF3366",
+      line_width: 25_400,
+      rotation: 5_400_000,
+      src_rect: { top: 10_000, bottom: 20_000, left: 5_000, right: 15_000 },
+      alpha_mod_fix: 75_000,
+      edit_as: "twoCell",
+      locks_with_sheet: false,
+      prints_with_sheet: false,
+      published: true
+    }
+
+    build_bytes = Xlsxrb.build do |wb|
+      wb.sheet("Images") { |s| s.image(png_bytes, **image_opts) }
+    end.to_data
+    stream_bytes = Xlsxrb.write do |wb|
+      wb.sheet("Images") { |s| s.image(png_bytes, **image_opts) }
+    end
+
+    [build_bytes, stream_bytes].each do |initial_bytes|
+      wb1 = Xlsxrb.load(StringIO.new(initial_bytes))
+      resaved_bytes = Xlsxrb.write(wb1)
+      wb2 = Xlsxrb.load(StringIO.new(resaved_bytes))
+
+      [wb1.sheet(0).images.first, wb2.sheet(0).images.first].each do |loaded|
+        assert_equal({}, loaded.unmapped_data)
+        assert_equal(12_700, loaded.from_column_offset)
+        assert_equal(25_400, loaded.from_row_offset)
+        assert_equal(38_100, loaded.to_column_offset)
+        assert_equal(50_800, loaded.to_row_offset)
+        assert_equal("Company logo", loaded.description)
+        assert_equal("Logo Title", loaded.title)
+        assert_true(loaded.hidden?)
+        assert_equal("OnLogoClick", loaded.macro)
+        assert_true(loaded.no_change_aspect?)
+        assert_true(loaded.no_crop?)
+        assert_equal("FF3366", loaded.line_color)
+        assert_equal(25_400, loaded.line_width)
+        assert_equal(5_400_000, loaded.rotation)
+        assert_equal({ top: 10_000, bottom: 20_000, left: 5_000, right: 15_000 }, loaded.src_rect)
+        assert_equal(75_000, loaded.alpha_mod_fix)
+        assert_equal("twoCell", loaded.edit_as)
+        assert_false(loaded.locks_with_sheet?)
+        assert_false(loaded.prints_with_sheet?)
+        assert_true(loaded.published?)
+      end
+
+      Xlsxrb.read(StringIO.new(resaved_bytes)) do |stream_sheet|
+        s_img = stream_sheet.images.first
+        assert_equal(wb1.sheet(0).images.first, s_img)
+        assert_equal({}, s_img.unmapped_data)
+      end
+    end
+  end
+
   test "worksheet print_area and print_titles initialization and accessors" do
     ws = Xlsxrb::Elements::Worksheet.new(
       name: "PrintTest",

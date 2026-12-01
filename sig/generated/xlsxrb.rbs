@@ -22,6 +22,10 @@ module Xlsxrb
 
   PRINT_PAGE_TAG_RE: ::Regexp
 
+  KNOWN_RAW_IMAGE_KEYS: untyped
+
+  IMAGE_WRITE_OPTION_KEYS: untyped
+
   # ZIP deflate level used when no compression_level is given.
   # See docs/adr/0009-default-zip-compression-level.md.
   DEFAULT_COMPRESSION_LEVEL: ::Integer
