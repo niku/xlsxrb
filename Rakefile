@@ -1272,6 +1272,20 @@ namespace :audit do
       puts Xlsxrb::Audit::UnmappedAudit.format_markdown(report)
     end
   end
+
+  desc "Audit ECMA-376 XSD elements and attributes against Reader/Writer support"
+  task :xsd_coverage do
+    $LOAD_PATH.unshift(File.expand_path("lib", __dir__))
+    require_relative "test/support/xsd_spec_coverage"
+
+    all_types = ENV["ALL_TYPES"] == "1"
+    report = Xlsxrb::Audit::XsdSpecCoverage.analyze(all_types: all_types)
+    if ENV["FORMAT"] == "json"
+      puts Xlsxrb::Audit::XsdSpecCoverage.format_json(report)
+    else
+      puts Xlsxrb::Audit::XsdSpecCoverage.format_markdown(report)
+    end
+  end
 end
 
 namespace :fuzz do
