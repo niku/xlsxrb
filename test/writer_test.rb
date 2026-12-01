@@ -977,6 +977,34 @@ class WriterTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
+  test "emits explicit totalsRowShown in Ooxml::Writer and WorkbookWriter" do
+    writer = Xlsxrb::Ooxml::Writer.new
+    writer.set_cell("A1", "Item")
+    writer.set_cell("B1", "Price")
+    writer.add_table("A1:B3", columns: %w[Item Price], totals_row_shown: true)
+
+    Tempfile.create(["xlsxrb-trs-w", ".xlsx"]) do |f|
+      f.close
+      writer.write(f.path)
+      xml_content = read_xml_from_xlsx(f.path, "xl/tables/table1.xml")
+      assert_match(/totalsRowShown="1"/, xml_content)
+    end
+
+    stream_bytes = Xlsxrb.write do |wb|
+      wb.sheet("S1") do |s|
+        s.row(%w[Item Price])
+        s.row(["A", 1])
+        s.table("A1:B2", name: "T0", columns: %w[Item Price], totals_row_shown: false)
+        s.table("A1:B2", name: "T1", columns: %w[Item Price], totals_row_shown: true)
+      end
+    end
+
+    Xlsxrb::Ooxml::ZipReader.open(StringIO.new(stream_bytes)) do |zip|
+      assert_match(/totalsRowShown="0"/, zip.read_entry("xl/tables/table1.xml"))
+      assert_match(/totalsRowShown="1"/, zip.read_entry("xl/tables/table2.xml"))
+    end
+  end
+
   test "enables shared string table mode" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.use_shared_strings!

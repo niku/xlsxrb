@@ -1244,6 +1244,50 @@ class ReaderTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
+  test "parses and round-trips table totalsRowShown attribute" do
+    xlsx_bytes = Xlsxrb.write do |wb|
+      wb.sheet("S1") do |s|
+        s.row(%w[Name Value])
+        s.row(["A", 10])
+        s.table("A1:B2", name: "TFalse", columns: %w[Name Value], totals_row_shown: false)
+        s.table("A1:B2", name: "TTrue", columns: %w[Name Value], totals_row_shown: true)
+      end
+    end
+
+    loaded = Xlsxrb.load(StringIO.new(xlsx_bytes))
+    tables = loaded.sheet(0).tables
+    assert_equal(false, tables[0].totals_row_shown?)
+    assert_equal(true, tables[1].totals_row_shown?)
+
+    Xlsxrb.read(StringIO.new(xlsx_bytes)) do |stream_sheet|
+      s_tables = stream_sheet.tables
+      assert_equal(false, s_tables[0].totals_row_shown?)
+      assert_equal(true, s_tables[1].totals_row_shown?)
+    end
+
+    writer = Xlsxrb::Ooxml::Writer.new
+    writer.set_cell("A1", "Name")
+    writer.set_cell("B1", "Value")
+    writer.add_table("A1:B2", columns: %w[Name Value], totals_row_shown: true)
+    writer_bytes = Tempfile.create(["xlsxrb-trs", ".xlsx"]) do |f|
+      f.close
+      writer.write(f.path)
+      File.binread(f.path)
+    end
+
+    Xlsxrb.read(StringIO.new(writer_bytes)) do |stream_sheet|
+      assert_equal(true, stream_sheet.tables[0].totals_row_shown?)
+    end
+
+    Tempfile.create(["xlsxrb-trs-reader", ".xlsx"]) do |f|
+      f.binmode
+      f.write(writer_bytes)
+      f.flush
+      tbl = Xlsxrb::Ooxml::Reader.new(f.path).tables.first
+      assert_equal(true, tbl[:totals_row_shown])
+    end
+  end
+
   test "round-trips chart with multiple series and axis titles" do
     xlsx_tempfile = Tempfile.new(["xlsxrb-test", ".xlsx"])
     xlsx_path = xlsx_tempfile.path

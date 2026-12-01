@@ -1453,6 +1453,7 @@ module Xlsxrb
           ref: tbl[:ref]
         }
         t_attrs[:totalsRowCount] = tbl[:totals_row_count].to_s if tbl[:totals_row_count]&.positive?
+        t_attrs[:totalsRowShown] = tbl[:totals_row_shown] ? "1" : "0" unless tbl[:totals_row_shown].nil?
         b.open_tag("table", t_attrs)
 
         # Preserve table autoFilter from loaded tables, or emit by default for new tables unless auto_filter: false.

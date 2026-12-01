@@ -968,7 +968,7 @@ module Xlsxrb
           totals_row_count: totals_row_count
         }
         tbl[:style] = style if style
-        %i[header_row_count published comment insert_row insert_row_shift
+        %i[header_row_count totals_row_shown published comment insert_row insert_row_shift
            header_row_dxf_id data_dxf_id totals_row_dxf_id
            header_row_border_dxf_id table_border_dxf_id totals_row_border_dxf_id
            header_row_cell_style totals_row_cell_style connection_id table_type
@@ -2696,6 +2696,11 @@ module Xlsxrb
                            end
         show_column_stripes = style.key?(:show_column_stripes) ? style[:show_column_stripes] : tbl[:show_column_stripes]
 
+        totals_row_shown_attr = if tbl[:totals_row_shown].nil?
+                                  (0 if trc.zero?)
+                                else
+                                  (tbl[:totals_row_shown] ? 1 : 0)
+                                end
         XmlBuilder.build(declaration: :plain) do |xml|
           xml.tag(
             "table",
@@ -2710,7 +2715,7 @@ module Xlsxrb
               insertRow: (1 if tbl[:insert_row]),
               insertRowShift: (1 if tbl[:insert_row_shift]),
               totalsRowCount: (trc if trc.positive?),
-              totalsRowShown: (0 if trc.zero?),
+              totalsRowShown: totals_row_shown_attr,
               published: (1 if tbl[:published]),
               headerRowDxfId: tbl[:header_row_dxf_id],
               dataDxfId: tbl[:data_dxf_id],
