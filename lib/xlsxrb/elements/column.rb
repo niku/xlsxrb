@@ -12,7 +12,7 @@ module Xlsxrb
     #
     # @api public
     # rubocop:disable Style/DataInheritance -- Required as class syntax for mutant subject matcher
-    class Column < Data.define(:index, :width, :hidden, :custom_width, :outline_level, :style_index, :unmapped_data, :errors, :best_fit, :collapsed)
+    class Column < Data.define(:index, :width, :hidden, :custom_width, :outline_level, :style_index, :unmapped_data, :errors, :best_fit, :collapsed, :end_index)
       # rubocop:enable Style/DataInheritance
 
       undef_method :hidden, :custom_width, :best_fit, :collapsed
@@ -26,9 +26,11 @@ module Xlsxrb
       # @param errors [Array<String>, nil] Validation errors.
       # @param best_fit [Boolean] Whether the column automatically fits content.
       # @param collapsed [Boolean] Whether the column is collapsed.
-      #: (index: Integer, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?style_index: (Integer | String | Symbol | Hash[Symbol, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?best_fit: bool, ?collapsed: bool) -> void
+      # @param end_index [Integer, nil] Optional 0-based inclusive ending column index for column ranges (`<col min max>`).
+      #: (index: Integer, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?style_index: (Integer | String | Symbol | Hash[Symbol, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?best_fit: bool, ?collapsed: bool, ?end_index: Integer?) -> void
       def initialize(index:, width: nil, hidden: false, custom_width: false, outline_level: nil,
-                     style_index: nil, unmapped_data: {}, errors: nil, best_fit: false, collapsed: false)
+                     style_index: nil, unmapped_data: EMPTY_HASH, errors: nil, best_fit: false, collapsed: false,
+                     end_index: nil)
         @hidden = hidden ? true : false
         @custom_width = custom_width ? true : false
         @best_fit = best_fit ? true : false
@@ -36,7 +38,8 @@ module Xlsxrb
         computed_errors = errors || self.class.validate(index)
         super(**{ index: index, width: width, hidden: @hidden, custom_width: @custom_width,
                   outline_level: outline_level, style_index: style_index, unmapped_data: unmapped_data,
-                  errors: computed_errors.freeze, best_fit: @best_fit, collapsed: @collapsed })
+                  errors: computed_errors.freeze, best_fit: @best_fit, collapsed: @collapsed,
+                  end_index: end_index })
       end
 
       # Returns whether the column definition is valid according to OOXML specifications.

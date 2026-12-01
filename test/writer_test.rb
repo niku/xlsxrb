@@ -8192,8 +8192,9 @@ class WriterTest < Test::Unit::TestCase
 
     sheet = Xlsxrb.send(:build_worksheet, "Sheet1", xml, [], nil)
     col = sheet.columns.first
-    assert_equal(1, col.unmapped_data[:min])
-    assert_equal(10, col.unmapped_data[:max])
+    assert_equal(0, col.index)
+    assert_equal(9, col.end_index)
+    assert_equal({}, col.unmapped_data)
 
     out = StringIO.new
     writer = Xlsxrb::Ooxml::WorksheetWriter.new(out)

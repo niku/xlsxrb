@@ -1124,9 +1124,10 @@ module Xlsxrb
       columns = ws.columns.map do |col|
         # simplecov:disable
         # Edge case / untested delegation block
-        style_idx = col.unmapped_data&.[](:style_index) || col.unmapped_data&.[](:style) || (col.respond_to?(:style_index) && col.style_index)
-        min = col.unmapped_data&.[](:min)
-        max = col.unmapped_data&.[](:max)
+        style_idx = (col.respond_to?(:style_index) && col.style_index) || col.unmapped_data&.[](:style_index) || col.unmapped_data&.[](:style)
+        min = col.unmapped_data&.[](:min) || (col.index + 1)
+        end_idx = col.respond_to?(:end_index) ? col.end_index : nil
+        max = col.unmapped_data&.[](:max) || ((end_idx || col.index) + 1)
         { index: col.index, width: col.width, hidden: col.hidden?, custom_width: col.custom_width?, best_fit: col.best_fit?, collapsed: col.collapsed?, outline_level: col.outline_level, style_index: style_idx, min: min, max: max }
         # simplecov:enable
       end
@@ -1690,12 +1691,10 @@ module Xlsxrb
 
       sheet_columns = columns || (col_listener ? col_listener.columns : []).map do |rc|
         # Columns from OOXML are 1-based min/max ranges; convert to 0-based
-        col_unmapped = {}
-        col_unmapped[:style_index] = rc[:style_index] if rc[:style_index]
-        col_unmapped[:min] = rc[:min] if rc[:min]
-        col_unmapped[:max] = rc[:max] if rc[:max]
+        start_idx = (rc[:min] || 1) - 1
+        end_idx = rc[:max] ? rc[:max] - 1 : nil
         Elements::Column.new(
-          index: (rc[:min] || 1) - 1,
+          index: start_idx,
           width: rc[:width],
           hidden: rc[:hidden] || false,
           custom_width: rc[:custom_width] || false,
@@ -1703,7 +1702,8 @@ module Xlsxrb
           collapsed: rc[:collapsed] || false,
           outline_level: rc[:outline_level],
           style_index: rc[:style_index],
-          unmapped_data: col_unmapped
+          end_index: (end_idx && end_idx != start_idx ? end_idx : nil),
+          unmapped_data: Elements::EMPTY_HASH
         )
       end
 

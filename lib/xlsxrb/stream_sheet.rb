@@ -1073,12 +1073,10 @@ module Xlsxrb
       @columns ||= begin
         raw_columns = Ooxml::WorksheetParser.parse_columns(raw_sheet_xml)
         raw_columns.map do |rc|
-          col_unmapped = {}
-          col_unmapped[:style_index] = rc[:style_index] if rc[:style_index]
-          col_unmapped[:min] = rc[:min] if rc[:min]
-          col_unmapped[:max] = rc[:max] if rc[:max]
+          start_idx = (rc[:min] || 1) - 1
+          end_idx = rc[:max] ? rc[:max] - 1 : nil
           Elements::Column.new(
-            index: (rc[:min] || 1) - 1,
+            index: start_idx,
             width: rc[:width],
             hidden: rc[:hidden] || false,
             custom_width: rc[:custom_width] || false,
@@ -1086,7 +1084,8 @@ module Xlsxrb
             collapsed: rc[:collapsed] || false,
             outline_level: rc[:outline_level],
             style_index: rc[:style_index],
-            unmapped_data: col_unmapped
+            end_index: (end_idx && end_idx != start_idx ? end_idx : nil),
+            unmapped_data: Elements::EMPTY_HASH
           )
         end
       end

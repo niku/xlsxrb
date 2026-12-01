@@ -673,6 +673,59 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(false, Xlsxrb::Elements::Column.valid_index?(nil))
   end
 
+  test "column end_index stores multi-column spans without duplicating min/max/style in unmapped_data" do
+    direct = Xlsxrb::Elements::Column.new(index: 0, end_index: 4, width: 14.0, style_index: 2)
+    assert_equal(0, direct.index)
+    assert_equal(4, direct.end_index)
+    assert_equal({}, direct.unmapped_data)
+
+    xml = <<~XML
+      <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+        <cols>
+          <col min="1" max="10" width="15.5" customWidth="1" style="2"/>
+          <col min="12" max="12" width="12.0" customWidth="1"/>
+        </cols>
+        <sheetData>
+          <row r="1"><c r="A1"><v>1</v></c></row>
+        </sheetData>
+      </worksheet>
+    XML
+
+    buf = StringIO.new
+    Xlsxrb::Ooxml::ZipWriter.open(buf) do |zip|
+      zip.add_entry("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>')
+      zip.add_entry("_rels/.rels", '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>')
+      zip.add_entry("xl/workbook.xml", '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>')
+      zip.add_entry("xl/_rels/workbook.xml.rels", '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>')
+      zip.add_entry("xl/worksheets/sheet1.xml", xml)
+    end
+    xlsx_bytes = buf.string
+
+    wb = Xlsxrb.load(StringIO.new(xlsx_bytes))
+    cols = wb.sheet(0).columns
+    assert_equal(2, cols.size)
+    assert_equal(0, cols[0].index)
+    assert_equal(9, cols[0].end_index)
+    assert_equal(2, cols[0].style_index)
+    assert_equal({}, cols[0].unmapped_data)
+    assert_equal(11, cols[1].index)
+    assert_nil(cols[1].end_index)
+    assert_equal({}, cols[1].unmapped_data)
+
+    Xlsxrb.read(StringIO.new(xlsx_bytes)) do |stream_sheet|
+      assert_equal(cols, stream_sheet.columns)
+    end
+
+    resaved = Xlsxrb.write(wb)
+    wb2 = Xlsxrb.load(StringIO.new(resaved))
+    cols2 = wb2.sheet(0).columns
+    assert_equal(0, cols2[0].index)
+    assert_equal(9, cols2[0].end_index)
+    assert_equal({}, cols2[0].unmapped_data)
+    assert_equal(11, cols2[1].index)
+    assert_nil(cols2[1].end_index)
+  end
+
   # --- Worksheet ---
 
   test "worksheet creates a valid worksheet" do

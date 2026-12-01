@@ -114,7 +114,7 @@ module Xlsxrb
             if col.is_a?(Elements::Column)
               s = col.style_index
               min = col.unmapped_data[:min] ? col.unmapped_data[:min] - 1 : col.index
-              max = col.unmapped_data[:max] ? col.unmapped_data[:max] - 1 : col.index
+              max = col.unmapped_data[:max] ? col.unmapped_data[:max] - 1 : (col.end_index || col.index)
             else
               s = col[:style_index] || col[:style]
               min = col[:min] ? col[:min] - 1 : (col[:index] || 0)
@@ -1692,7 +1692,7 @@ module Xlsxrb
         columns.each do |col|
           if col.is_a?(Elements::Column)
             min = col.unmapped_data[:min] || (col.index + 1)
-            max = col.unmapped_data[:max] || (col.index + 1)
+            max = col.unmapped_data[:max] || ((col.end_index || col.index) + 1)
             style_id = col.style_index
             width = col.width || (style_id ? default_width : nil)
             hidden = col.hidden?

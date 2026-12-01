@@ -889,7 +889,6 @@ module Xlsxrb
           else
             unmapped = (col.unmapped_data || {}).dup
             unmapped[:style_name] = raw_col_style
-            unmapped[:style_index] = resolved_col_style if resolved_col_style
             Elements::Column.new(
               index: col.index,
               width: col.width,
@@ -899,6 +898,7 @@ module Xlsxrb
               collapsed: col.collapsed?,
               outline_level: col.outline_level,
               style_index: resolved_col_style,
+              end_index: col.end_index,
               unmapped_data: unmapped,
               errors: col.errors
             )
