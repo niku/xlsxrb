@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Added
+- Parse and round-trip 3D chart series axis (`serAx`) properties across `ChartTypeListener`, `Ooxml::Reader`, `Xlsxrb.load`, `Ooxml::Writer`, and `Ooxml::WorkbookWriter`.
 - Parse and emit the table `totalsRowShown` attribute (`CT_Table`) across `Ooxml::Reader::TableListener`, `Ooxml::Writer`, and `Ooxml::WorkbookWriter`.
 - Promote `end_index` onto `Xlsxrb::Elements::Column` to represent 0-based `<col min="..." max="..."/>` column spans directly and avoid populating `Column#unmapped_data` with `:min`, `:max`, or `:style_index` during `Xlsxrb.load` and `StreamSheet#columns`.
 - Promote structured drawing properties (`from_column_offset`, `from_row_offset`, `to_column_offset`, `to_row_offset`, `description`, `title`, `hidden?`, `macro`, `no_change_aspect?`, `no_crop?`, `line_color`, `line_width`, `rotation`, `src_rect`, `alpha_mod_fix`, `edit_as`, `locks_with_sheet?`, `prints_with_sheet?`, `published?`) onto `Xlsxrb::Elements::Image` and keep known drawing attributes out of `Image#unmapped_data` during load and round-trip serialization.

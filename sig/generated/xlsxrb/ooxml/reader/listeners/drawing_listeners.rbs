@@ -428,6 +428,22 @@ module Xlsxrb
 
         attr_reader chart_font: untyped
 
+        attr_reader ser_axis_orientation: untyped
+
+        attr_reader ser_axis_delete: untyped
+
+        attr_reader ser_axis_pos: untyped
+
+        attr_reader ser_axis_tick_lbl_pos: untyped
+
+        attr_reader ser_axis_major_tick_mark: untyped
+
+        attr_reader ser_axis_minor_tick_mark: untyped
+
+        attr_reader ser_axis_tick_lbl_skip: untyped
+
+        attr_reader ser_axis_tick_mark_skip: untyped
+
         CHART_TYPES: untyped
 
         def chart_type: () -> untyped

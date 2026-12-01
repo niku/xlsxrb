@@ -4888,6 +4888,29 @@ class WriterTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
+  test "emits serAx options in 3D chart XML" do
+    writer = Xlsxrb::Ooxml::Writer.new
+    writer.set_cell("A1", 1)
+    writer.add_chart(
+      type: :surface3d,
+      series: [{ val_ref: "Sheet1!$A$1" }],
+      ser_axis_orientation: "maxMin",
+      ser_axis_delete: true,
+      ser_axis_pos: "t",
+      ser_axis_major_tick_mark: "cross",
+      ser_axis_minor_tick_mark: "none",
+      ser_axis_tick_lbl_pos: "low",
+      ser_axis_tick_lbl_skip: 2,
+      ser_axis_tick_mark_skip: 4
+    )
+    Tempfile.create(["xlsxrb-serax-w", ".xlsx"]) do |f|
+      f.close
+      writer.write(f.path)
+      xml = read_xml_from_xlsx(f.path, "xl/charts/chart1.xml")
+      assert_match(%r{<c:serAx>.*<c:orientation val="maxMin"/>.*<c:delete val="1"/>.*<c:axPos val="t"/>.*<c:majorTickMark val="cross"/>.*<c:minorTickMark val="none"/>.*<c:tickLblPos val="low"/>.*<c:crossAx val="2"/>.*<c:tickLblSkip val="2"/>.*<c:tickMarkSkip val="4"/>.*</c:serAx>}m, xml)
+    end
+  end
+
   test "emits dTable with all boolean children" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)

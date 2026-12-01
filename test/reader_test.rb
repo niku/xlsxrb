@@ -6768,6 +6768,57 @@ class ReaderTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
+  test "round-trips 3D chart serAx axis properties" do
+    xlsx_bytes = Xlsxrb.write do |wb|
+      wb.sheet("S1") do |s|
+        s.row(["A", 1, 2])
+        s.chart(
+          type: :surface3d,
+          series: [{ val_ref: "S1!$B$1:$C$1" }],
+          ser_axis_orientation: "maxMin",
+          ser_axis_delete: true,
+          ser_axis_pos: "t",
+          ser_axis_major_tick_mark: "out",
+          ser_axis_minor_tick_mark: "in",
+          ser_axis_tick_lbl_pos: "high",
+          ser_axis_tick_lbl_skip: 2,
+          ser_axis_tick_mark_skip: 3
+        )
+      end
+    end
+
+    loaded = Xlsxrb.load(StringIO.new(xlsx_bytes))
+    resaved = Xlsxrb.write(loaded)
+    reloaded = Xlsxrb.load(StringIO.new(resaved))
+
+    [loaded, reloaded].each do |wb|
+      chart = wb.sheet(0).charts.first.to_h
+      assert_equal("maxMin", chart[:ser_axis_orientation])
+      assert_equal(true, chart[:ser_axis_delete])
+      assert_equal("t", chart[:ser_axis_pos])
+      assert_equal("out", chart[:ser_axis_major_tick_mark])
+      assert_equal("in", chart[:ser_axis_minor_tick_mark])
+      assert_equal("high", chart[:ser_axis_tick_lbl_pos])
+      assert_equal(2, chart[:ser_axis_tick_lbl_skip])
+      assert_equal(3, chart[:ser_axis_tick_mark_skip])
+    end
+
+    Tempfile.create(["xlsxrb-serax", ".xlsx"]) do |f|
+      f.binmode
+      f.write(resaved)
+      f.flush
+      chart = Xlsxrb::Ooxml::Reader.new(f.path).charts.first
+      assert_equal("maxMin", chart[:ser_axis_orientation])
+      assert_equal(true, chart[:ser_axis_delete])
+      assert_equal("t", chart[:ser_axis_pos])
+      assert_equal("out", chart[:ser_axis_major_tick_mark])
+      assert_equal("in", chart[:ser_axis_minor_tick_mark])
+      assert_equal("high", chart[:ser_axis_tick_lbl_pos])
+      assert_equal(2, chart[:ser_axis_tick_lbl_skip])
+      assert_equal(3, chart[:ser_axis_tick_mark_skip])
+    end
+  end
+
   test "round-trips chart plot_area_fill" do
     xlsx_tempfile = Tempfile.new(["xlsxrb-roundtrip", ".xlsx"])
     xlsx_path = xlsx_tempfile.path

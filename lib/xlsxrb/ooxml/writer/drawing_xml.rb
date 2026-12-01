@@ -1698,10 +1698,15 @@ module Xlsxrb
 
           xml.tag("c:serAx") do
             xml.empty_tag("c:axId", { val: 3 })
-            xml.tag("c:scaling") { xml.empty_tag("c:orientation", { val: "minMax" }) }
-            xml.empty_tag("c:delete", { val: 0 })
-            xml.empty_tag("c:axPos", { val: "b" })
+            xml.tag("c:scaling") { xml.empty_tag("c:orientation", { val: chart[:ser_axis_orientation] || "minMax" }) }
+            xml.empty_tag("c:delete", { val: chart[:ser_axis_delete] ? 1 : 0 })
+            xml.empty_tag("c:axPos", { val: chart[:ser_axis_pos] || "b" })
+            xml.empty_tag("c:majorTickMark", { val: chart[:ser_axis_major_tick_mark] }) if chart[:ser_axis_major_tick_mark]
+            xml.empty_tag("c:minorTickMark", { val: chart[:ser_axis_minor_tick_mark] }) if chart[:ser_axis_minor_tick_mark]
+            xml.empty_tag("c:tickLblPos", { val: chart[:ser_axis_tick_lbl_pos] }) if chart[:ser_axis_tick_lbl_pos]
             xml.empty_tag("c:crossAx", { val: 2 })
+            xml.empty_tag("c:tickLblSkip", { val: chart[:ser_axis_tick_lbl_skip] }) if chart[:ser_axis_tick_lbl_skip]
+            xml.empty_tag("c:tickMarkSkip", { val: chart[:ser_axis_tick_mark_skip] }) if chart[:ser_axis_tick_mark_skip]
           end
         end
 

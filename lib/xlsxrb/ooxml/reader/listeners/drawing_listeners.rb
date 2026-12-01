@@ -1141,7 +1141,10 @@ module Xlsxrb
                     :title_layout, :cat_axis_title_layout, :val_axis_title_layout,
                     :title_rotation, :cat_axis_title_rotation, :val_axis_title_rotation,
                     :chart_fill, :chart_no_fill, :chart_line_color, :chart_line_width, :chart_line_dash,
-                    :protection, :print_settings, :chart_font
+                    :protection, :print_settings, :chart_font,
+                    :ser_axis_orientation, :ser_axis_delete, :ser_axis_pos, :ser_axis_tick_lbl_pos,
+                    :ser_axis_major_tick_mark, :ser_axis_minor_tick_mark,
+                    :ser_axis_tick_lbl_skip, :ser_axis_tick_mark_skip
 
         CHART_TYPES = %w[barChart lineChart pieChart areaChart scatterChart doughnutChart radarChart
                          bar3DChart line3DChart pie3DChart area3DChart surfaceChart surface3DChart stockChart bubbleChart
@@ -1250,6 +1253,15 @@ module Xlsxrb
           @rounded_corners = nil
           @cat_axis_tick_lbl_pos = nil
           @val_axis_tick_lbl_pos = nil
+          @inside_ser_ax = false
+          @ser_axis_orientation = nil
+          @ser_axis_delete = nil
+          @ser_axis_pos = nil
+          @ser_axis_tick_lbl_pos = nil
+          @ser_axis_major_tick_mark = nil
+          @ser_axis_minor_tick_mark = nil
+          @ser_axis_tick_lbl_skip = nil
+          @ser_axis_tick_mark_skip = nil
           @cat_axis_major_gridlines = false
           @val_axis_major_gridlines = false
           @cat_axis_minor_gridlines = false
@@ -2267,6 +2279,8 @@ module Xlsxrb
                 else
                   @val_axis_delete = attributes["val"] == "1"
                 end
+              elsif @inside_ser_ax
+                @ser_axis_delete = attributes["val"] == "1"
               end
             end
           when "overlay"
@@ -2362,8 +2376,10 @@ module Xlsxrb
             @inside_val_ax = true
             @val_ax_count += 1
             @is_secondary_val_ax = (@val_ax_count > 1)
+          when "serAx"
+            @inside_ser_ax = true
           when "scaling"
-            @inside_scaling = true if @inside_cat_ax || @inside_val_ax
+            @inside_scaling = true if @inside_cat_ax || @inside_val_ax || @inside_ser_ax
           when "logBase"
             if @inside_scaling && attributes["val"]
               if @inside_cat_ax
@@ -2410,6 +2426,8 @@ module Xlsxrb
                 else
                   @val_axis_orientation = attributes["val"]
                 end
+              elsif @inside_ser_ax
+                @ser_axis_orientation = attributes["val"]
               end
             end
           when "numFmt"
@@ -2458,6 +2476,8 @@ module Xlsxrb
                 else
                   @val_axis_major_tick_mark = attributes["val"]
                 end
+              elsif @inside_ser_ax
+                @ser_axis_major_tick_mark = attributes["val"]
               end
             end
           when "minorTickMark"
@@ -2470,6 +2490,8 @@ module Xlsxrb
                 else
                   @val_axis_minor_tick_mark = attributes["val"]
                 end
+              elsif @inside_ser_ax
+                @ser_axis_minor_tick_mark = attributes["val"]
               end
             end
           when "crosses"
@@ -2497,9 +2519,21 @@ module Xlsxrb
               end
             end
           when "tickLblSkip"
-            @cat_axis_tick_lbl_skip = attributes["val"]&.to_i if attributes["val"] && @inside_cat_ax
+            if attributes["val"]
+              if @inside_cat_ax
+                @cat_axis_tick_lbl_skip = attributes["val"]&.to_i
+              elsif @inside_ser_ax
+                @ser_axis_tick_lbl_skip = attributes["val"]&.to_i
+              end
+            end
           when "tickMarkSkip"
-            @cat_axis_tick_mark_skip = attributes["val"]&.to_i if attributes["val"] && @inside_cat_ax
+            if attributes["val"]
+              if @inside_cat_ax
+                @cat_axis_tick_mark_skip = attributes["val"]&.to_i
+              elsif @inside_ser_ax
+                @ser_axis_tick_mark_skip = attributes["val"]&.to_i
+              end
+            end
           when "auto"
             @cat_axis_auto = attributes["val"] == "1" if attributes["val"] && @inside_cat_ax
           when "lblAlgn"
@@ -2518,6 +2552,8 @@ module Xlsxrb
                 else
                   @val_axis_pos = attributes["val"]
                 end
+              elsif @inside_ser_ax
+                @ser_axis_pos = attributes["val"]
               end
             end
           when "crossBetween"
@@ -2626,6 +2662,8 @@ module Xlsxrb
                 else
                   @val_axis_tick_lbl_pos = attributes["val"]
                 end
+              elsif @inside_ser_ax
+                @ser_axis_tick_lbl_pos = attributes["val"]
               end
             end
           when "majorGridlines"
@@ -3169,6 +3207,8 @@ module Xlsxrb
             @inside_disp_units_lbl_ln = false
             @inside_disp_units_lbl_solid_fill = false
             @disp_units_lbl_font = nil
+          when "serAx"
+            @inside_ser_ax = false
           when "dispUnits"
             @inside_disp_units = false
             @inside_disp_units_lbl = false

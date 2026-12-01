@@ -777,6 +777,14 @@ module Xlsxrb
           chart[:val_axis_delete] = cl.val_axis_delete unless cl.val_axis_delete.nil?
           chart[:cat_axis_orientation] = cl.cat_axis_orientation if cl.cat_axis_orientation
           chart[:val_axis_orientation] = cl.val_axis_orientation if cl.val_axis_orientation
+          chart[:ser_axis_orientation] = cl.ser_axis_orientation if cl.ser_axis_orientation
+          chart[:ser_axis_delete] = cl.ser_axis_delete unless cl.ser_axis_delete.nil?
+          chart[:ser_axis_pos] = cl.ser_axis_pos if cl.ser_axis_pos
+          chart[:ser_axis_tick_lbl_pos] = cl.ser_axis_tick_lbl_pos if cl.ser_axis_tick_lbl_pos
+          chart[:ser_axis_major_tick_mark] = cl.ser_axis_major_tick_mark if cl.ser_axis_major_tick_mark
+          chart[:ser_axis_minor_tick_mark] = cl.ser_axis_minor_tick_mark if cl.ser_axis_minor_tick_mark
+          chart[:ser_axis_tick_lbl_skip] = cl.ser_axis_tick_lbl_skip if cl.ser_axis_tick_lbl_skip
+          chart[:ser_axis_tick_mark_skip] = cl.ser_axis_tick_mark_skip if cl.ser_axis_tick_mark_skip
           chart[:gap_width] = cl.gap_width if cl.gap_width
           chart[:overlap] = cl.overlap if cl.overlap
           chart[:gap_depth] = cl.gap_depth if cl.gap_depth

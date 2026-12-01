@@ -347,6 +347,37 @@ class XsdValidationTest < Test::Unit::TestCase
     end
   end
 
+  def test_surface3d_ser_ax_xsd_validation
+    tmp = Tempfile.new(["xsd_surface3d_serax", ".xlsx"])
+    begin
+      Xlsxrb.write(tmp.path) do |w|
+        w.sheet("Surface") do |s|
+          s.row(%w[A 1 2])
+          s.row(["B", 3, 4])
+          s.chart(
+            type: :surface3d,
+            series: [
+              { name: "S1", cat_ref: "Surface!$A$1:$A$2", val_ref: "Surface!$B$1:$B$2" },
+              { name: "S2", cat_ref: "Surface!$A$1:$A$2", val_ref: "Surface!$C$1:$C$2" }
+            ],
+            ser_axis_orientation: "maxMin",
+            ser_axis_delete: true,
+            ser_axis_pos: "t",
+            ser_axis_major_tick_mark: "out",
+            ser_axis_minor_tick_mark: "in",
+            ser_axis_tick_lbl_pos: "high",
+            ser_axis_tick_lbl_skip: 2,
+            ser_axis_tick_mark_skip: 3
+          )
+        end
+      end
+
+      validate_xlsx_file(tmp.path)
+    ensure
+      tmp.close!
+    end
+  end
+
   # 10. Shared strings rich text XML validation
   def test_rich_text_shared_strings_validation
     tmp = Tempfile.new(["xsd_rich_text", ".xlsx"])

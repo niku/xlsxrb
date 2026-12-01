@@ -56,8 +56,8 @@ class XsdSpecCoverageTest < Test::Unit::TestCase
     assert_includes(tiers, 2)
 
     target_pairs = targets.map { |t| [t[:complex_type], t[:name]] }
-    assert_includes(target_pairs, %w[CT_PlotArea serAx])
-    assert_includes(target_pairs, %w[CT_Table totalsRowShown])
+    refute_includes(target_pairs, %w[CT_PlotArea serAx])
+    refute_includes(target_pairs, %w[CT_Table totalsRowShown])
     assert_includes(target_pairs, %w[CT_Properties DocSecurity])
     refute_includes(target_pairs, %w[CT_Worksheet mergeCells])
     refute_includes(target_pairs, %w[CT_Worksheet extLst])
