@@ -7,6 +7,9 @@
 - Expose `data_table`/`data_table=`, `series_axis`/`series_axis=`, `gap_width`/`gap_width=`, `hole_size`/`hole_size=`, and `first_slice_ang`/`first_slice_ang=` on `ChartBuilder` (with `series_axis:` Hash unpacking in `Ooxml::Writer#add_chart`).
 - Expose `header_footer_image(data, position:, ext:)` (`legacyDrawingHF`) on `WorksheetBuilder` and `StreamWriter` (including `StreamWriter::WorksheetProxy`), accept `anchor:` on `comment`, and add `header_row_count`/`header_row_count=` and `totals_row_shown?`/`totals_row_shown=` to `TableBuilder`.
 
+### Fixed
+- Install ImageMagick in `.github/workflows/deploy_docs.yml`, verify in `rake doc:check` that non-full-page Visual Gallery images are smaller than source baselines, and tighten gallery border padding (`-border 12`) and preview framing in `GalleryGenerator` and `docs/wasm/wasm_doc_helper.css` so GitHub Pages previews do not fall back to untrimmed full-page margins.
+
 ## [0.2.4] - 2026-12-02
 
 ### Added

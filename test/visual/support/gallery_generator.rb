@@ -280,11 +280,12 @@ module Xlsxrb
         %w[magick convert].find { |cmd| system("command -v #{cmd} >/dev/null 2>&1") }
       end
 
-      def self.prepare_gallery_image(src_path, dest_path, trim:)
-        if trim && (cmd = find_imagemagick_cmd)
+      def self.prepare_gallery_image(src_path, dest_path, trim:, imagemagick_cmd: :detect)
+        cmd = imagemagick_cmd == :detect ? find_imagemagick_cmd : imagemagick_cmd
+        if trim && cmd
           _stdout, _stderr, status = Open3.capture3(
             cmd, src_path, "-fuzz", "2%", "-trim", "+repage",
-            "-bordercolor", "white", "-border", "24", dest_path
+            "-bordercolor", "white", "-border", "12", dest_path
           )
           return if status.success? && File.exist?(dest_path) && File.size(dest_path).positive?
         end
@@ -324,6 +325,9 @@ module Xlsxrb
         FileUtils.rm_rf(images_dir)
         FileUtils.mkdir_p(images_dir)
 
+        imagemagick_cmd = find_imagemagick_cmd
+        warn "WARNING: ImageMagick (magick/convert) not found; Visual Gallery images will not be trimmed." if imagemagick_cmd.nil?
+
         examples = Dir.glob(File.join(examples_dir, "*.rb"))
         examples.each do |example_path|
           name = File.basename(example_path, ".rb")
@@ -334,7 +338,7 @@ module Xlsxrb
             Dir.glob(File.join(baseline_dir, "page-*.png")).each do |png_path|
               page_num = png_path.match(/page-(\d+)\.png/)[1]
               dest_path = File.join(images_dir, "#{name}_page-#{page_num}.png")
-              prepare_gallery_image(png_path, dest_path, trim: !full_page)
+              prepare_gallery_image(png_path, dest_path, trim: !full_page, imagemagick_cmd: imagemagick_cmd)
             end
           end
 

@@ -352,7 +352,7 @@ header.top-navbar .theme-toggle:hover .theme-toggle-icon {
    ========================================================================== */
 .gallery-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: 16px;
   margin: 16px 0 32px;
 }
@@ -378,9 +378,9 @@ header.top-navbar .theme-toggle:hover .theme-toggle-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 170px;
-  padding: 12px;
-  background-color: #ffffff;
+  height: 160px;
+  padding: 8px;
+  background-color: var(--color-background-secondary, #f8fafc);
   border-bottom: 1px solid var(--color-border-subtle);
   text-decoration: none;
   overflow: hidden;
@@ -394,11 +394,15 @@ header.top-navbar .theme-toggle:hover .theme-toggle-icon {
   object-fit: contain;
   display: block;
   margin: 0;
+  background-color: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
 }
 
 .gallery-card-thumb--page img {
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
 }
 
 .gallery-card-body {
@@ -613,8 +617,8 @@ header.top-navbar .theme-toggle:hover .theme-toggle-icon {
 /* Full rendered preview containers in detailed sections */
 .gallery-preview {
   margin: 12px 0 20px;
-  padding: 16px;
-  background-color: #ffffff;
+  padding: 12px;
+  background-color: var(--color-background-secondary, #f8fafc);
   border: 1px solid var(--color-border-subtle);
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
@@ -628,6 +632,10 @@ header.top-navbar .theme-toggle:hover .theme-toggle-icon {
   height: auto;
   margin: 0 auto;
   cursor: zoom-in;
+  background-color: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
 }
 
 .gallery-preview--page img {
@@ -747,7 +755,7 @@ table td img[src*="baselines"] {
   display: block;
   background: #ffffff;
   border-radius: var(--radius-md);
-  padding: 12px;
+  padding: 8px;
   border: 1px solid var(--color-border-subtle);
 }
 
@@ -758,7 +766,7 @@ table td img[src*="baselines"] {
 
 [data-theme="dark"] .gallery-preview,
 [data-theme="dark"] .gallery-card-thumb {
-  background-color: #ffffff;
+  background-color: var(--color-background-tertiary, #27272a);
 }
 
 /* Action buttons inside Capability Overview table */

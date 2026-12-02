@@ -908,6 +908,38 @@ namespace :doc do
     end
     puts "  ✓ #{gallery_refs.size} Visual Gallery image references verified!"
 
+    require_relative "test/visual/support/gallery_generator"
+    full_page_examples = Xlsxrb::Visual::GalleryGenerator::FULL_PAGE_EXAMPLES
+    png_dimensions = lambda do |path|
+      header = File.binread(path, 24)
+      raise "Invalid PNG header: #{path}" unless header&.start_with?("\x89PNG\r\n\x1A\n".b)
+
+      header.unpack("x16N2")
+    end
+
+    trimmed_checked = 0
+    gallery_refs.each do |rel_ref|
+      match = rel_ref.match(%r{\Aimages/(.+)_page-(\d+)\.png\z})
+      next unless match
+
+      name, page_num = match.captures
+      next if full_page_examples.include?(name)
+
+      trimmed_path = File.expand_path(File.join("doc/docs/visual", rel_ref), __dir__)
+      baseline_path = File.expand_path(File.join("test/visual/baselines", name, "page-#{page_num}.png"), __dir__)
+      trimmed_w, trimmed_h = png_dimensions.call(trimmed_path)
+      base_w, base_h = png_dimensions.call(baseline_path)
+      if trimmed_w >= base_w && trimmed_h >= base_h
+        raise "Visual Gallery image #{rel_ref} was not trimmed (#{trimmed_w}x#{trimmed_h} vs baseline #{base_w}x#{base_h}). " \
+              "Ensure ImageMagick (magick/convert) is installed."
+      end
+
+      trimmed_checked += 1
+    end
+    raise "No trimmed Visual Gallery images verified" unless trimmed_checked.positive?
+
+    puts "  ✓ #{trimmed_checked} trimmed Visual Gallery images verified smaller than baselines!"
+
     # Verify all Playground preset code examples execute without errors
     puts "Verifying Playground preset code examples..."
     require "json"

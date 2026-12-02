@@ -51,6 +51,11 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Install ImageMagick
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+
       - name: Build and Verify RDoc with WebAssembly Playground
         run: |
           bundle exec rake doc:check
