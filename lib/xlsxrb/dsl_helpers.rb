@@ -896,6 +896,88 @@ module Xlsxrb
     ].freeze
     DEFAULT_FONT_KEYS = %i[name size sz family charset scheme color bold italic strike underline].freeze
 
+    HEADER_FOOTER_IMAGE_POSITIONS = {
+      left_header: "LH",
+      center_header: "CH",
+      right_header: "RH",
+      left_footer: "LF",
+      center_footer: "CF",
+      right_footer: "RF",
+      left_header_even: "LHEVEN",
+      center_header_even: "CHEVEN",
+      right_header_even: "RHEVEN",
+      left_footer_even: "LFEVEN",
+      center_footer_even: "CFEVEN",
+      right_footer_even: "RFEVEN",
+      left_header_first: "LHFIRST",
+      center_header_first: "CHFIRST",
+      right_header_first: "RHFIRST",
+      left_footer_first: "LFFIRST",
+      center_footer_first: "CFFIRST",
+      right_footer_first: "RFFIRST",
+      "LH" => "LH",
+      "CH" => "CH",
+      "RH" => "RH",
+      "LF" => "LF",
+      "CF" => "CF",
+      "RF" => "RF",
+      "LHEVEN" => "LHEVEN",
+      "CHEVEN" => "CHEVEN",
+      "RHEVEN" => "RHEVEN",
+      "LFEVEN" => "LFEVEN",
+      "CFEVEN" => "CFEVEN",
+      "RFEVEN" => "RFEVEN",
+      "LHFIRST" => "LHFIRST",
+      "CHFIRST" => "CHFIRST",
+      "RHFIRST" => "RHFIRST",
+      "LFFIRST" => "LFFIRST",
+      "CFFIRST" => "CFFIRST",
+      "RFFIRST" => "RFFIRST"
+    }.each_value(&:freeze).freeze
+
+    # Normalizes a header/footer VML image specification into a canonical Hash.
+    #
+    # A String +data+ is always treated as raw binary image bytes and never as a file path (ADR 0012).
+    #
+    # @param data [String] Non-empty raw binary image bytes.
+    # @param position [Symbol, String] Header/footer slot (:left_header, :center_header, :right_header,
+    #   :left_footer, :center_footer, :right_footer, *_even, *_first, or OOXML codes like "LH").
+    # @param ext [String, Symbol] Image extension (e.g. "png", "jpg", "emf").
+    # @return [Hash{Symbol => String}]
+    # @raise [ArgumentError] If +data+ is empty/non-String or +position+ is invalid.
+    #: (String data, ?position: Symbol | String, ?ext: String | Symbol) -> Hash[Symbol, String]
+    def self.normalize_header_footer_image(data, position: :left_header, ext: "png")
+      raise ArgumentError, "header_footer_image data must be a non-empty String of binary image bytes" unless data.is_a?(String) && !data.empty?
+
+      canonical_pos = if position.is_a?(Symbol)
+                        HEADER_FOOTER_IMAGE_POSITIONS[position]
+                      elsif position.is_a?(String)
+                        HEADER_FOOTER_IMAGE_POSITIONS[position.upcase]
+                      end
+      canonical_pos ||= begin
+        allowed = HEADER_FOOTER_IMAGE_POSITIONS.keys.grep(Symbol).map(&:inspect).join(", ")
+        raise ArgumentError, "Invalid header_footer_image position: #{position.inspect}. Allowed positions: #{allowed}"
+      end
+
+      raw_ext = ext.to_s.downcase.delete_prefix(".")
+      raw_ext = "png" if raw_ext.empty?
+      content_type = case raw_ext
+                     when "png" then "image/png"
+                     when "jpg", "jpeg" then "image/jpeg"
+                     when "gif" then "image/gif"
+                     when "emf" then "image/x-emf"
+                     when "wmf" then "image/x-wmf"
+                     else "application/octet-stream"
+                     end
+
+      {
+        position: canonical_pos,
+        extension: raw_ext,
+        data: data.b,
+        content_type: content_type
+      }
+    end
+
     # Symbolizes keys and validates +opts+ against an {Elements::StrictKeywords} metadata class.
     #
     # @param klass [Class] Target Elements metadata class.

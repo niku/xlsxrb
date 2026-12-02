@@ -497,10 +497,11 @@ module Xlsxrb
       # @param text [String] The comment text.
       # @param author [String] The author name.
       # @param visible [Boolean] Whether the comment is always shown instead of on hover.
+      # @param anchor [Array<Integer>, nil] Optional 8-integer VML anchor coordinates.
       # @return [void]
       # @api public
-      # : (String | Integer cell, String text, ?author: String, ?visible: bool) -> void
-      def comment: (String | Integer cell, String text, ?author: String, ?visible: bool) -> void
+      # : (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?anchor: Array[Integer]?) -> void
+      def comment: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?anchor: Array[Integer]?) -> void
 
       # Adds a threaded comment to a cell.
       #
@@ -884,6 +885,19 @@ module Xlsxrb
       # @api public
       # : (untyped val) -> untyped
       def background_image=: (untyped val) -> untyped
+
+      # Embeds an image into a print header or footer slot (<legacyDrawingHF>).
+      #
+      # Excel renders the embedded image wherever `&G` appears in the matching `header_footer`
+      # field. As required by ADR 0012, `data` is always raw binary image bytes and is never read as a path.
+      #
+      # @param data [String] Raw binary image bytes.
+      # @param position [Symbol, String] Target header/footer slot (`:left_header`, `:center_header`, etc.).
+      # @param ext [String, Symbol] Image format extension (e.g. `"png"`, `"jpg"`, `"emf"`).
+      # @return [void]
+      # @api public
+      # : (String data, ?position: Symbol | String, ?ext: String | Symbol) -> void
+      def header_footer_image: (String data, ?position: Symbol | String, ?ext: String | Symbol) -> void
 
       # Configures or gets sheet view settings (zoom scale, grid lines visibility).
       #
@@ -1348,10 +1362,12 @@ module Xlsxrb
     # @param text [String] Comment text.
     # @param author [String] Author name.
     # @param visible [Boolean] Whether the comment is always shown instead of on hover.
+    # @param anchor [Array<Integer>, nil] Optional 8-integer VML anchor coordinates
+    #   ([left_col, dx1, top_row, dy1, right_col, dx2, bottom_row, dy2]).
     # @return [void]
     # @api public
-    # : (String | Integer cell, String text, ?author: ::String, ?visible: bool) -> void
-    def comment: (String | Integer cell, String text, ?author: ::String, ?visible: bool) -> void
+    # : (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?anchor: Array[Integer]?) -> void
+    def comment: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?anchor: Array[Integer]?) -> void
 
     # Adds a threaded comment to a cell.
     #
@@ -1602,6 +1618,22 @@ module Xlsxrb
     # @api public
     # : (untyped val) -> untyped
     def background_image=: (untyped val) -> untyped
+
+    # Embeds an image into a print header or footer slot (<legacyDrawingHF>).
+    #
+    # Excel renders the embedded image wherever `&G` appears in the matching `header_footer`
+    # field (for example `header_footer(odd_header: "&L&G")` with `position: :left_header`).
+    # As required by ADR 0012, `data` is always raw binary image bytes and is never read as a path.
+    #
+    # @param data [String] Raw binary image bytes.
+    # @param position [Symbol, String] Target header/footer slot (`:left_header`, `:center_header`,
+    #   `:right_header`, `:left_footer`, `:center_footer`, `:right_footer`, `*_even`, `*_first`,
+    #   or canonical VML ids like `"LH"`).
+    # @param ext [String, Symbol] Image format extension (e.g. `"png"`, `"jpg"`, `"emf"`).
+    # @return [void]
+    # @api public
+    # : (String data, ?position: Symbol | String, ?ext: String | Symbol) -> void
+    def header_footer_image: (String data, ?position: Symbol | String, ?ext: String | Symbol) -> void
 
     # Inserts a drawing shape.
     #

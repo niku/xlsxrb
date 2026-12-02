@@ -1620,16 +1620,16 @@ module Xlsxrb
 
     # OpenXML Table (<table id=... ref=...>).
     # @api public
-    Table = Data.define(:id, :name, :display_name, :ref, :totals_row_count, :header_row_count, :columns, :style_info, :auto_filter) do
+    Table = Data.define(:id, :name, :display_name, :ref, :totals_row_count, :header_row_count, :columns, :style_info, :auto_filter, :totals_row_shown) do
       include MetadataRecord
+
+      private :totals_row_shown
 
       #: (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped]]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped])?, ?auto_filter: Hash[Symbol, untyped]?, ?totals_row_shown: bool?, ?header_row_shown: bool?, **untyped) -> void
       def initialize(id: nil, name: nil, display_name: nil, ref: nil, totals_row_count: nil, header_row_count: nil, columns: nil, style_info: nil, auto_filter: nil, totals_row_shown: nil, header_row_shown: nil, **extra)
+        trs = totals_row_shown.nil? ? extra[:totals_row_shown] : totals_row_shown
         trc = totals_row_count
-        if trc.nil?
-          trs = totals_row_shown.nil? ? extra[:totals_row_shown] : totals_row_shown
-          trc = trs ? 1 : 0 unless trs.nil?
-        end
+        trc = trs ? 1 : 0 if trc.nil? && !trs.nil?
         hrc = header_row_count
         if hrc.nil?
           hrs = header_row_shown.nil? ? extra[:header_row_shown] : header_row_shown
@@ -1640,7 +1640,8 @@ module Xlsxrb
         super(**{
           id: id, name: name, display_name: display_name, ref: ref,
           totals_row_count: trc, header_row_count: hrc,
-          columns: wrapped_cols, style_info: wrapped_si, auto_filter: auto_filter
+          columns: wrapped_cols, style_info: wrapped_si, auto_filter: auto_filter,
+          totals_row_shown: trs
         })
       end
 
@@ -1663,6 +1664,8 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def totals_row_shown?
+        return totals_row_shown ? true : false unless totals_row_shown.nil?
+
         (totals_row_count || 0).positive?
       end
 

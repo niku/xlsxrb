@@ -193,9 +193,14 @@ module RubyLsp
           documentation: "Inserts an image into the worksheet."
         },
         {
+          label: "header_footer_image",
+          detail: "(data, position: :left_header, ext: \"png\") -> void",
+          documentation: "Embeds a header/footer image (`legacyDrawingHF`) rendered where `&G` appears in `header_footer`."
+        },
+        {
           label: "comment",
-          detail: "(cell, text, author: nil, visible: false) -> void",
-          documentation: "Adds an author comment / note to a cell."
+          detail: "(cell, text, author: \"Author\", visible: false, anchor: nil) -> void",
+          documentation: "Adds an author comment / note to a cell with an optional 8-integer VML anchor."
         },
         {
           label: "sparkline_group",

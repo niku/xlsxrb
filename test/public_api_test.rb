@@ -5099,4 +5099,78 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
   end
+
+  test "header_footer_image, comment anchor, and TableBuilder header/totals options roundtrip via build and stream" do
+    png = [
+      0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+      0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+      0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+      0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53,
+      0xDE, 0x00, 0x00, 0x00, 0x0C, 0x49, 0x44, 0x41,
+      0x54, 0x08, 0xD7, 0x63, 0xF8, 0xCF, 0xC0, 0x00,
+      0x00, 0x00, 0x02, 0x00, 0x01, 0xE2, 0x21, 0xBC,
+      0x33, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E,
+      0x44, 0xAE, 0x42, 0x60, 0x82
+    ].pack("C*").freeze
+    anchor = [2, 10, 1, 5, 5, 10, 6, 4].freeze
+
+    populate = lambda do |wb|
+      wb.sheet("S1") do |s|
+        s.row(%w[Alpha Beta])
+        s.row([10, 20])
+        s.header_footer(odd_header: "&L&G", different_first: true, first_footer: "&R&G")
+        s.header_footer_image(png, position: :left_header, ext: "png")
+        s.header_footer_image(png, position: "RFFIRST", ext: "png")
+        s.comment("A1", "Custom anchored note", author: "QA", visible: true, anchor: anchor)
+        s.table("A1:B2", name: "NoHeaderTbl", columns: %w[Alpha Beta]) do |t|
+          assert_nil(t.header_row_count)
+          t.header_row_count = 0
+          assert_equal(0, t.header_row_count)
+          t.totals_row = true
+          t.totals_row_shown = false
+          assert_false(t.totals_row_shown?)
+        end
+      end
+    end
+
+    mem_bytes = Xlsxrb.write(Xlsxrb.build(&populate))
+    stream_bytes = Xlsxrb.write(&populate)
+
+    [mem_bytes, stream_bytes].each do |bytes|
+      assert_empty(ExcelRules.check(bytes).map(&:to_s))
+
+      reader = Xlsxrb::Ooxml::Reader.new(bytes)
+      table_xml = reader.raw_entry("xl/tables/table1.xml")
+      assert_match(/headerRowCount="0"/, table_xml)
+      assert_match(/totalsRowShown="0"/, table_xml)
+      assert_no_match(/<autoFilter\b/, table_xml)
+
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      resaved = Xlsxrb.load(StringIO.new(loaded.to_data))
+
+      [loaded, resaved].each do |wb|
+        ws = wb.sheet("S1")
+        assert_equal(%w[LH RFFIRST], ws.header_footer_images.map(&:position))
+        assert_equal([png, png], ws.header_footer_images.map(&:data))
+        assert_equal("png", ws.header_footer_images.first.extension)
+
+        cm = ws.comments.first
+        assert_equal("Custom anchored note", cm.text)
+        assert_true(cm.visible?)
+        assert_equal(anchor, cm.anchor)
+
+        tbl = ws.tables.first
+        assert_equal(0, tbl.header_row_count)
+        assert_false(tbl.header_row_shown?)
+        assert_false(tbl.totals_row_shown?)
+      end
+    end
+
+    [->(&blk) { Xlsxrb.build(&blk) }, ->(&blk) { Xlsxrb.write(StringIO.new, &blk) }].each do |runner|
+      assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.header_footer_image("", position: :left_header) } } }
+      assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.header_footer_image(png, position: :bogus) } } }
+      assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.comment("A1", "bad", anchor: [1, 2]) } } }
+      assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.table("A1:A1", columns: %w[A]) { |t| t.header_row_count = -1 } } } }
+    end
+  end
 end

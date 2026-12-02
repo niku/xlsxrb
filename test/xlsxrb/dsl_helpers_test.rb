@@ -823,4 +823,19 @@ class DslHelpersTest < Test::Unit::TestCase
     end
     assert_match(/unknown keyword: :bogus_dv_key for Xlsxrb::Elements::DataValidation/, err.message)
   end
+
+  test "normalize_header_footer_image validates bytes, position, and extension" do
+    res = Xlsxrb::DslHelpers.normalize_header_footer_image("PNGDATA", position: :left_header, ext: ".JPG")
+    assert_equal("LH", res[:position])
+    assert_equal("jpg", res[:extension])
+    assert_equal("PNGDATA".b, res[:data])
+    assert_equal("image/jpeg", res[:content_type])
+
+    res2 = Xlsxrb::DslHelpers.normalize_header_footer_image("GIF", position: "rffirst", ext: :gif)
+    assert_equal("RFFIRST", res2[:position])
+    assert_equal("gif", res2[:content_type] == "image/gif" ? "gif" : "unexpected")
+
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image("", position: :left_header) }
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image("PNG", position: :unknown_slot) }
+  end
 end

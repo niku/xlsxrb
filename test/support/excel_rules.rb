@@ -173,10 +173,21 @@ module ExcelRules
   # Each comment has a note shape in the sheet's legacy VML drawing at the same cell.
   def comment_notes(parts, docs)
     parts.keys.grep(%r{\Axl/worksheets/_rels/[^/]+\.rels\z}).flat_map do |rels|
-      targets = elements(docs[rels], "Relationship").to_h { |r| [r.attributes["Type"].split("/").last, resolve("xl/worksheets", r.attributes["Target"])] }
-      comments = targets["comments"]
-      vml = targets["vmlDrawing"]
+      rel_els = elements(docs[rels], "Relationship")
+      by_id = rel_els.to_h { |r| [r.attributes["Id"], resolve("xl/worksheets", r.attributes["Target"])] }
+      comments_rel = rel_els.find { |r| r.attributes["Type"].end_with?("/comments") }
+      comments = comments_rel && resolve("xl/worksheets", comments_rel.attributes["Target"])
       next [] unless comments && parts.key?(comments)
+
+      sheet_part = rels.sub(%r{_rels/([^/]+)\.rels\z}, '\1')
+      legacy_el = parts.key?(sheet_part) ? elements(docs[sheet_part], "legacyDrawing").first : nil
+      legacy_rid = legacy_el&.attributes&.[]("r:id") || legacy_el&.attributes&.[]("id")
+      vml = if legacy_rid
+              by_id[legacy_rid]
+            else
+              vml_rel = rel_els.find { |r| r.attributes["Type"].end_with?("/vmlDrawing") }
+              vml_rel && resolve("xl/worksheets", vml_rel.attributes["Target"])
+            end
       next [Violation.new(:comment_notes, comments, "comments without a VML drawing")] unless vml && parts.key?(vml)
 
       notes = parts[vml].split("</v:shape>").filter_map do |shape|

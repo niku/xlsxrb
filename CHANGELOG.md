@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Added
+- Expose `header_footer_image(data, position:, ext:)` (`legacyDrawingHF`) on `WorksheetBuilder` and `StreamWriter` (including `StreamWriter::WorksheetProxy`), accept `anchor:` on `comment`, and add `header_row_count`/`header_row_count=` and `totals_row_shown?`/`totals_row_shown=` to `TableBuilder`.
+
 ## [0.2.4] - 2026-12-02
 
 ### Added

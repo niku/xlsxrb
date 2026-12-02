@@ -1048,12 +1048,14 @@ module Xlsxrb
 
       attr_reader auto_filter(): untyped
 
-      def self.new: (untyped id, untyped name, untyped display_name, untyped ref, untyped totals_row_count, untyped header_row_count, untyped columns, untyped style_info, untyped auto_filter) -> instance
-                  | (id: untyped, name: untyped, display_name: untyped, ref: untyped, totals_row_count: untyped, header_row_count: untyped, columns: untyped, style_info: untyped, auto_filter: untyped) -> instance
+      attr_reader totals_row_shown(): untyped
 
-      def self.members: () -> [ :id, :name, :display_name, :ref, :totals_row_count, :header_row_count, :columns, :style_info, :auto_filter ]
+      def self.new: (untyped id, untyped name, untyped display_name, untyped ref, untyped totals_row_count, untyped header_row_count, untyped columns, untyped style_info, untyped auto_filter, untyped totals_row_shown) -> instance
+                  | (id: untyped, name: untyped, display_name: untyped, ref: untyped, totals_row_count: untyped, header_row_count: untyped, columns: untyped, style_info: untyped, auto_filter: untyped, totals_row_shown: untyped) -> instance
 
-      def members: () -> [ :id, :name, :display_name, :ref, :totals_row_count, :header_row_count, :columns, :style_info, :auto_filter ]
+      def self.members: () -> [ :id, :name, :display_name, :ref, :totals_row_count, :header_row_count, :columns, :style_info, :auto_filter, :totals_row_shown ]
+
+      def members: () -> [ :id, :name, :display_name, :ref, :totals_row_count, :header_row_count, :columns, :style_info, :auto_filter, :totals_row_shown ]
     end
 
     # Single sparkline definition (<x14:sparkline>).

@@ -2768,6 +2768,10 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(tbl0.totals_row_shown?)
     assert_false(tbl0.header_row_shown?)
 
+    tbl_hidden_totals = Xlsxrb::Elements::Table.new(id: 1, name: "T1", ref: "A1:B2", totals_row_count: 1, totals_row_shown: false)
+    assert_false(tbl_hidden_totals.totals_row_shown?)
+    assert_equal(false, tbl_hidden_totals.to_h[:totals_row_shown])
+
     # SparklineGroup
     sg1 = Xlsxrb::Elements::SparklineGroup.new(markers: true, high: true, low: true, first: true, last: true, negative: true)
     assert_true(sg1.markers?)

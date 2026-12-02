@@ -325,6 +325,21 @@ module Xlsxrb
 
     DEFAULT_FONT_KEYS: untyped
 
+    HEADER_FOOTER_IMAGE_POSITIONS: untyped
+
+    # Normalizes a header/footer VML image specification into a canonical Hash.
+    #
+    # A String +data+ is always treated as raw binary image bytes and never as a file path (ADR 0012).
+    #
+    # @param data [String] Non-empty raw binary image bytes.
+    # @param position [Symbol, String] Header/footer slot (:left_header, :center_header, :right_header,
+    #   :left_footer, :center_footer, :right_footer, *_even, *_first, or OOXML codes like "LH").
+    # @param ext [String, Symbol] Image extension (e.g. "png", "jpg", "emf").
+    # @return [Hash{Symbol => String}]
+    # @raise [ArgumentError] If +data+ is empty/non-String or +position+ is invalid.
+    # : (String data, ?position: Symbol | String, ?ext: String | Symbol) -> Hash[Symbol, String]
+    def self.normalize_header_footer_image: (String data, ?position: Symbol | String, ?ext: String | Symbol) -> Hash[Symbol, String]
+
     # Symbolizes keys and validates +opts+ against an {Elements::StrictKeywords} metadata class.
     #
     # @param klass [Class] Target Elements metadata class.

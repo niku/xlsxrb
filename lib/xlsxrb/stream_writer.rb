@@ -119,6 +119,7 @@ module Xlsxrb
       @current_phonetic_properties = nil
       @current_sheet_calc_pr = nil
       @current_background_image = nil
+      @current_header_footer_images = []
       @current_print_area = nil
       @current_print_titles = nil
       @current_row_outline_level = nil
@@ -734,9 +735,10 @@ module Xlsxrb
       # @param text [String] The comment text.
       # @param author [String] The author name.
       # @param visible [Boolean] Whether the comment is always shown instead of on hover.
+      # @param anchor [Array<Integer>, nil] Optional 8-integer VML anchor coordinates.
       # @return [void]
       # @api public
-      #: (String | Integer cell, String text, ?author: String, ?visible: bool) -> void
+      #: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?anchor: Array[Integer]?) -> void
       def comment(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1268,6 +1270,23 @@ module Xlsxrb
         @writer.background_image = val
       end
 
+      # Embeds an image into a print header or footer slot (<legacyDrawingHF>).
+      #
+      # Excel renders the embedded image wherever `&G` appears in the matching `header_footer`
+      # field. As required by ADR 0012, `data` is always raw binary image bytes and is never read as a path.
+      #
+      # @param data [String] Raw binary image bytes.
+      # @param position [Symbol, String] Target header/footer slot (`:left_header`, `:center_header`, etc.).
+      # @param ext [String, Symbol] Image format extension (e.g. `"png"`, `"jpg"`, `"emf"`).
+      # @return [void]
+      # @api public
+      #: (String data, ?position: Symbol | String, ?ext: String | Symbol) -> void
+      def header_footer_image(...)
+        raise inactive_sheet_error if @writer.current_sheet != @sheet_name
+
+        @writer.header_footer_image(...)
+      end
+
       # Configures or gets sheet view settings (zoom scale, grid lines visibility).
       #
       # @param opts [Hash] Additional options.
@@ -1634,6 +1653,7 @@ module Xlsxrb
       @current_phonetic_properties = nil
       @current_sheet_calc_pr = nil
       @current_background_image = nil
+      @current_header_footer_images = []
       @current_print_area = nil
       @current_print_titles = nil
       @current_row_outline_level = nil
@@ -2245,13 +2265,19 @@ module Xlsxrb
     # @param text [String] Comment text.
     # @param author [String] Author name.
     # @param visible [Boolean] Whether the comment is always shown instead of on hover.
+    # @param anchor [Array<Integer>, nil] Optional 8-integer VML anchor coordinates
+    #   ([left_col, dx1, top_row, dy1, right_col, dx2, bottom_row, dy2]).
     # @return [void]
     # @api public
-    #: (String | Integer cell, String text, ?author: ::String, ?visible: bool) -> void
-    def comment(cell, text, author: "Author", visible: false)
+    #: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?anchor: Array[Integer]?) -> void
+    def comment(cell, text, author: "Author", visible: false, anchor: nil)
+      raise ArgumentError, "comment anchor must be an Array of 8 Integers, got #{anchor.inspect}" unless anchor.nil? || (anchor.is_a?(Array) && anchor.size == 8 && anchor.all?(Integer))
+
       sheet if @current_sheet.nil?
       ref_str = cell.to_s
-      @current_comments << { ref: ref_str, text: text, author: author, visible: visible }
+      entry = { ref: ref_str, text: text.to_s, author: author.to_s, visible: visible ? true : false }
+      entry[:anchor] = anchor.dup.freeze if anchor
+      @current_comments << entry
       nil
     end
 
@@ -2736,6 +2762,27 @@ module Xlsxrb
         content_type: mime
       }.merge(opts).freeze
       val
+    end
+
+    # Embeds an image into a print header or footer slot (<legacyDrawingHF>).
+    #
+    # Excel renders the embedded image wherever `&G` appears in the matching `header_footer`
+    # field (for example `header_footer(odd_header: "&L&G")` with `position: :left_header`).
+    # As required by ADR 0012, `data` is always raw binary image bytes and is never read as a path.
+    #
+    # @param data [String] Raw binary image bytes.
+    # @param position [Symbol, String] Target header/footer slot (`:left_header`, `:center_header`,
+    #   `:right_header`, `:left_footer`, `:center_footer`, `:right_footer`, `*_even`, `*_first`,
+    #   or canonical VML ids like `"LH"`).
+    # @param ext [String, Symbol] Image format extension (e.g. `"png"`, `"jpg"`, `"emf"`).
+    # @return [void]
+    # @api public
+    #: (String data, ?position: Symbol | String, ?ext: String | Symbol) -> void
+    def header_footer_image(data, position: :left_header, ext: "png")
+      normalized = DslHelpers.normalize_header_footer_image(data, position: position, ext: ext)
+      sheet if @current_sheet.nil?
+      @current_header_footer_images << normalized
+      nil
     end
 
     # Inserts a drawing shape.
@@ -3686,7 +3733,8 @@ module Xlsxrb
         ignored_errors: @current_ignored_errors,
         phonetic_properties: @current_phonetic_properties,
         sheet_calc_pr: @current_sheet_calc_pr,
-        background_image: @current_background_image
+        background_image: @current_background_image,
+        header_footer_images: @current_header_footer_images
       }
       sheet_data[:cells] = @current_cells if @current_cells && !@current_cells.empty?
       @current_cells = nil
@@ -3721,6 +3769,7 @@ module Xlsxrb
         tables: @current_tables.empty? ? nil : @current_tables,
         table_start_rid: info[:table_start_rid],
         legacy_drawing_rid: info[:vml_rid],
+        legacy_drawing_hf_rid: info[:vml_hf_rid],
         sparkline_groups: @current_sparkline_groups.empty? ? nil : @current_sparkline_groups
       )
 

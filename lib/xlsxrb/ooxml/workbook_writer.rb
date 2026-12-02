@@ -1537,15 +1537,17 @@ module Xlsxrb
           displayName: tbl[:display_name] || tbl_name,
           ref: tbl[:ref]
         }
+        hrc = tbl[:header_row_count]
+        t_attrs[:headerRowCount] = hrc.to_s if hrc && hrc != 1
         t_attrs[:totalsRowCount] = tbl[:totals_row_count].to_s if tbl[:totals_row_count]&.positive?
         t_attrs[:totalsRowShown] = tbl[:totals_row_shown] ? "1" : "0" unless tbl[:totals_row_shown].nil?
         b.open_tag("table", t_attrs)
 
-        # Preserve table autoFilter from loaded tables, or emit by default for new tables unless auto_filter: false.
+        # Preserve table autoFilter from loaded tables, or emit by default for new tables unless auto_filter: false or headerless.
         af = tbl[:auto_filter]
         if af.is_a?(Hash) && af[:ref]
           b.empty_tag("autoFilter", { ref: af[:ref] })
-        elsif af != false && !(tbl[:id] && af.nil?)
+        elsif af != false && !(tbl[:id] && af.nil?) && hrc != 0
           b.empty_tag("autoFilter", { ref: tbl[:ref] })
         end
 

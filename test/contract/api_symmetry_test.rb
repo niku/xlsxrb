@@ -506,6 +506,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
       assert_nil(sheet.merge("A1:B1"))
       assert_nil(sheet.hyperlink("A1", "https://example.com"))
       assert_nil(sheet.image(png, ext: "png", from_column: 5, from_row: 0, to_column: 6, to_row: 2))
+      assert_nil(sheet.header_footer_image(png, position: :left_header, ext: "png"))
       assert_nil(sheet.table("A1:B2", name: "VoidTbl", columns: %w[C1 C2]))
       assert_nil(sheet.shape(preset: "rect", text: "ok", from_column: 5, from_row: 3, to_column: 6, to_row: 4))
       assert_nil(sheet.data_validation("C1:C2", list: %w[A B]))

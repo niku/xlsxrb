@@ -58,6 +58,7 @@ module Xlsxrb
       @phonetic_properties = nil
       @sheet_calc_pr = nil
       @background_image = nil
+      @header_footer_images = []
       @print_area = nil
       @print_titles = nil
       @defined_names = []
@@ -730,12 +731,18 @@ module Xlsxrb
     # @param text [String] The comment text.
     # @param author [String] Author name.
     # @param visible [Boolean] Whether the comment is always shown instead of on hover.
+    # @param anchor [Array<Integer>, nil] Optional 8-integer VML anchor coordinates
+    #   ([left_col, dx1, top_row, dy1, right_col, dx2, bottom_row, dy2]).
     # @return [void]
     # @api public
-    #: (String | Integer cell, String text, ?author: ::String, ?visible: bool) -> void
-    def comment(cell, text, author: "Author", visible: false)
+    #: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?anchor: Array[Integer]?) -> void
+    def comment(cell, text, author: "Author", visible: false, anchor: nil)
+      raise ArgumentError, "comment anchor must be an Array of 8 Integers, got #{anchor.inspect}" unless anchor.nil? || (anchor.is_a?(Array) && anchor.size == 8 && anchor.all?(Integer))
+
       ref_str = cell.to_s
-      @comments << { ref: ref_str, text: text, author: author, visible: visible }
+      entry = { ref: ref_str, text: text.to_s, author: author.to_s, visible: visible ? true : false }
+      entry[:anchor] = anchor.dup.freeze if anchor
+      @comments << entry
       nil
     end
 
@@ -1356,6 +1363,25 @@ module Xlsxrb
       val
     end
 
+    # Embeds an image into a print header or footer slot (<legacyDrawingHF>).
+    #
+    # Excel renders the embedded image wherever `&G` appears in the matching `header_footer`
+    # field (for example `header_footer(odd_header: "&L&G")` with `position: :left_header`).
+    # As required by ADR 0012, `data` is always raw binary image bytes and is never read as a path.
+    #
+    # @param data [String] Raw binary image bytes.
+    # @param position [Symbol, String] Target header/footer slot (`:left_header`, `:center_header`,
+    #   `:right_header`, `:left_footer`, `:center_footer`, `:right_footer`, `*_even`, `*_first`,
+    #   or canonical VML ids like `"LH"`).
+    # @param ext [String, Symbol] Image format extension (e.g. `"png"`, `"jpg"`, `"emf"`).
+    # @return [void]
+    # @api public
+    #: (String data, ?position: Symbol | String, ?ext: String | Symbol) -> void
+    def header_footer_image(data, position: :left_header, ext: "png")
+      @header_footer_images << DslHelpers.normalize_header_footer_image(data, position: position, ext: ext)
+      nil
+    end
+
     # Inserts a drawing shape (e.g. rectangle, callout, arrow).
     #
     # @param preset [String] Shape preset name (e.g. "rect", "roundRect").
@@ -1868,7 +1894,8 @@ module Xlsxrb
         phonetic_properties: @phonetic_properties,
         selection: @selection,
         sheet_calc_properties: @sheet_calc_pr,
-        background_image: @background_image
+        background_image: @background_image,
+        header_footer_images: @header_footer_images
       )
       Snapshot.new(frame, rows, hl_hash, cm_hash, tc_hash, @column_style_clocks.dup)
     end
@@ -2730,6 +2757,58 @@ module Xlsxrb
     def totals_row=(val)
       @options[:totals_row_count] = val ? 1 : 0
       val
+    end
+
+    # Returns the number of header rows in the table (`headerRowCount`), or nil for the default of 1.
+    #
+    # @return [Integer, nil]
+    # @api public
+    #: () -> Integer?
+    def header_row_count
+      @options[:header_row_count]
+    end
+
+    # Sets the number of header rows in the table (`headerRowCount`, e.g. `0` for a headerless table).
+    #
+    # @param count [Integer, nil] Non-negative header row count, or nil to clear.
+    # @return [Integer, nil]
+    # @api public
+    #: (Integer? count) -> Integer?
+    def header_row_count=(count)
+      raise ArgumentError, "header_row_count must be a non-negative Integer, got #{count.inspect}" unless count.nil? || (count.is_a?(Integer) && count >= 0)
+
+      if count.nil?
+        @options.delete(:header_row_count)
+      else
+        @options[:header_row_count] = count
+      end
+      count
+    end
+
+    # Returns whether the table's totals row is shown (`totalsRowShown`).
+    #
+    # @return [Boolean]
+    # @api public
+    #: () -> bool
+    def totals_row_shown?
+      return (@options[:totals_row_shown] ? true : false) if @options.key?(:totals_row_shown) && !@options[:totals_row_shown].nil?
+
+      totals_row?
+    end
+
+    # Sets whether the table's totals row is shown (`totalsRowShown`).
+    #
+    # @param val [Boolean, nil] Whether to show the totals row, or nil to inherit default behavior.
+    # @return [Boolean, nil]
+    # @api public
+    #: (bool? val) -> bool?
+    def totals_row_shown=(val)
+      if val.nil?
+        @options.delete(:totals_row_shown)
+        nil
+      else
+        @options[:totals_row_shown] = val ? true : false
+      end
     end
 
     #: () -> bool
