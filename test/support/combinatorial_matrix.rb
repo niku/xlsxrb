@@ -14,7 +14,7 @@ module Xlsxrb
       FEATURE_DSL_COVERAGE = {
         date1904: %i[workbook_properties],
         encryption: [],
-        styles_and_number_formats: %i[style column],
+        styles_and_number_formats: %i[style cell_style column],
         formulas: %i[formula shared_formula array_formula cell_error],
         rich_text_and_unicode: %i[rich_text],
         merged_cells: %i[merge],
@@ -30,7 +30,7 @@ module Xlsxrb
         pivot_tables: %i[pivot_table],
         multi_sheet_and_defined_names: %i[sheet defined_name repeat_rows repeat_columns active_sheet first_sheet tab_ratio show_sheet_tabs= state tab_color],
         outline_and_breaks: %i[group_rows group_columns outline_properties row_break column_break],
-        page_and_print_setup: %i[page_setup page_margins header_footer print_options print_area print_titles fit_to_page=],
+        page_and_print_setup: %i[page_setup page_margins header_footer header_footer_image print_options print_area print_titles fit_to_page=],
         views_and_protection: %i[sheet_view sheet_format sheet_properties sheet_protection protected_range freeze_pane selection code_name sheet_calc_properties phonetic_properties background_image],
         sparklines_and_metadata: %i[sparkline_group ignored_error cell_watch],
         workbook_metadata: %i[core_properties app_properties custom_property default_font workbook_protection properties]
@@ -148,6 +148,7 @@ module Xlsxrb
           company: wb.app_properties&.company,
           custom_properties: wb.custom_properties.transform_values(&:value),
           defined_names: wb.defined_names.map { |dn| [dn.name, dn.value] }.sort,
+          cell_styles: wb.styles.cell_styles.map(&:name).sort,
           sheets: wb.sheets.map do |ws|
             {
               name: ws.name,
@@ -170,6 +171,7 @@ module Xlsxrb
               cell_watches: ws.cell_watches.sort,
               protected: ws.sheet_protection&.sheet? || false,
               orientation: ws.page_setup&.orientation,
+              header_footer_images: ws.header_footer_images.map(&:position).sort,
               auto_filter: ws.auto_filter,
               sort_state: ws.sort_state&.ref,
               row_breaks: ws.row_breaks.size,
@@ -217,6 +219,7 @@ module Xlsxrb
         if feature_set[:styles_and_number_formats]
           workbook.style(:hdr, bold: true, fill_color: "FF1F4E78", font_color: "FFFFFFFF")
           workbook.style(:amt, number_format: "#,##0", font_color: "FF0F172A")
+          workbook.cell_style("MatrixAccent", builtin_id: 16, bold: true, font_color: "FF1F4E78")
         end
 
         return unless feature_set[:multi_sheet_and_defined_names]
@@ -323,7 +326,8 @@ module Xlsxrb
         if feature_set[:page_and_print_setup]
           sheet.page_setup(orientation: :landscape, paper_size: 9)
           sheet.page_margins(left: 0.5, right: 0.5, top: 0.6, bottom: 0.6)
-          sheet.header_footer(odd_header: "&CReport", odd_footer: "&P")
+          sheet.header_footer(odd_header: "&L&G&CReport", odd_footer: "&P")
+          sheet.header_footer_image(KitchenSinkWorkbook::MINIMAL_PNG, position: :left_header, ext: "png")
           sheet.print_options(grid_lines: true)
           sheet.print_area = "A1:E5"
           sheet.print_titles(rows: "1:1")
