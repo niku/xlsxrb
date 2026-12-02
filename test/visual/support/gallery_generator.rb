@@ -96,6 +96,12 @@ module Xlsxrb
         "pivot_table" => "Demonstrates embedding native Excel Pivot Tables summarizing regional data across quarters with sum aggregation.",
         "table_styles" => "Demonstrates creating native Excel formatted tables (ListObjects) with named table styles, headers, and column definitions.",
         "sheet_properties" => "Demonstrates advanced worksheet and workbook properties, including tab colors, active tab, fit to page, code names, calculation options, error check suppression, phonetic properties, and background images.",
+        "chart_data_table" => "Demonstrates embedding a chart data table (<c:dTable>) beneath a clustered column chart along with custom bar gap width using ChartBuilder.",
+        "chart_doughnut_options" => "Demonstrates configuring doughnut chart hole size (70%) and first slice starting angle (90 degrees) via ChartBuilder.",
+        "table_header_and_totals" => "Demonstrates TableBuilder configuration for visible totals rows with SUBTOTAL formulas and headerless tables with header_row_count = 0.",
+        "styles_named_cell_styles" => "Demonstrates workbook-level named cell styles (<cellStyles> / <cellStyleXfs>) defined with WorkbookBuilder#cell_style and StreamWriter#cell_style.",
+        "styles_font_decorations" => "Demonstrates extended font decorations (outline, shadow, condense, extend) configured on StyleBuilder.",
+        "interactive_comment_anchor" => "Demonstrates placing an always-visible cell comment box at explicit VML anchor coordinates ([left_col, dx1, top_row, dy1, right_col, dx2, bottom_row, dy2]).",
         "report_invoice" => "Demonstrates a compound Japanese business invoice combining merged title banners, borders, fills, JPY number formats, formulas, column widths, row heights, and portrait A4 page setup.",
         "report_sales_dashboard" => "Demonstrates a compound quarterly regional sales dashboard combining native Excel tables, formulas, currency/percentage formats, conditional formatting color scales, freeze panes, and an embedded bar chart.",
         "report_multipage_ja" => "Demonstrates a multi-page Japanese report with wrapped multi-line text, thin borders, custom row heights, repeating header rows, print area, and page headers/footers."
@@ -106,7 +112,7 @@ module Xlsxrb
           basic_data cell_numbers cell_dates cell_times cell_booleans cell_rich_text cell_formulas japanese_text
         ],
         "Styles & Formatting" => %w[
-          styles_fonts_fills column_styles fonts borders fill_solid_colors fill_patterns fill_gradients sheet_tab_colors
+          styles_fonts_fills styles_named_cell_styles styles_font_decorations column_styles fonts borders fill_solid_colors fill_patterns fill_gradients sheet_tab_colors
         ],
         "Alignment & Layout" => %w[
           align_horizontal align_horizontal_fill align_horizontal_justify align_vertical align_text_wrap align_text_rotation align_indent col_widths col_width_tall row_heights row_height_tall merge_freeze col_grouping row_grouping
@@ -118,16 +124,16 @@ module Xlsxrb
           conditional_formatting cf_color_scale cf_data_bar cf_icon_set cf_cell_greater_than cf_cell_less_than cf_cell_equal_to cf_cell_between cf_cell_greater_equal cf_contains_text cf_begins_with cf_ends_with cf_expression_formula
         ],
         "Charts & Sparklines" => %w[
-          chart_bar chart_bar_stacked chart_bar_percent_stacked chart_line chart_line_stacked chart_area chart_area_stacked chart_pie chart_doughnut chart_scatter chart_radar sparkline_line sparkline_column
+          chart_bar chart_bar_stacked chart_bar_percent_stacked chart_data_table chart_line chart_line_stacked chart_area chart_area_stacked chart_pie chart_doughnut chart_doughnut_options chart_scatter chart_radar sparkline_line sparkline_column
         ],
         "Tables, Shapes & Pivot" => %w[
-          table_styles pivot_table drawing_shapes embedded_images
+          table_styles table_header_and_totals pivot_table drawing_shapes embedded_images
         ],
         "Page Setup & Printing" => %w[
           page_orientation_landscape page_paper_size_a3 page_margins_narrow page_margins_wide page_header_footer page_grid_lines_print page_headings_print page_repeat_rows
         ],
         "Interactive & Sheet Features" => %w[
-          hyperlinks sheet_protection sheet_properties interactive_autofilter interactive_comments interactive_validation_list interactive_validation_range interactive_validation_date interactive_validation_time interactive_validation_text_length interactive_validation_custom view_show_grid_lines view_zoom_scale workbook_three_sheets
+          hyperlinks sheet_protection sheet_properties interactive_autofilter interactive_comments interactive_comment_anchor interactive_validation_list interactive_validation_range interactive_validation_date interactive_validation_time interactive_validation_text_length interactive_validation_custom view_show_grid_lines view_zoom_scale workbook_three_sheets
         ],
         "Compound Business Reports" => %w[
           report_invoice report_sales_dashboard report_multipage_ja

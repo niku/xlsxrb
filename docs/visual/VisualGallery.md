@@ -109,6 +109,26 @@ This gallery showcases `xlsxrb` DSL usage side-by-side with the visual rendering
 </div>
 </div>
 </div>
+<div class="gallery-card" data-name="styles_named_cell_styles" data-title="Styles Named Cell Styles" data-category="Styles &amp; Formatting" data-desc="Demonstrates workbook-level named cell styles (&lt;cellStyles&gt; / &lt;cellStyleXfs&gt;) defined with WorkbookBuilder#cell_style and StreamWriter#cell_style.">
+<a class="gallery-card-thumb" href="#styles-named-cell-styles"><img src="../../test/visual/baselines/styles_named_cell_styles/page-1.png" alt="Styles Named Cell Styles" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#styles-named-cell-styles">Styles Named Cell Styles</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#styles-named-cell-styles">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=styles_named_cell_styles">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="styles_font_decorations" data-title="Styles Font Decorations" data-category="Styles &amp; Formatting" data-desc="Demonstrates extended font decorations (outline, shadow, condense, extend) configured on StyleBuilder.">
+<a class="gallery-card-thumb" href="#styles-font-decorations"><img src="../../test/visual/baselines/styles_font_decorations/page-1.png" alt="Styles Font Decorations" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#styles-font-decorations">Styles Font Decorations</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#styles-font-decorations">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=styles_font_decorations">Live Playground</a>
+</div>
+</div>
+</div>
 <div class="gallery-card" data-name="column_styles" data-title="Column Styles" data-category="Styles &amp; Formatting" data-desc="Demonstrates setting default cell styles and number formats at the column level so data rows automatically inherit them without per-cell style mapping.">
 <a class="gallery-card-thumb" href="#column-styles"><img src="../../test/visual/baselines/column_styles/page-1.png" alt="Column Styles" loading="lazy"/></a>
 <div class="gallery-card-body">
@@ -549,6 +569,16 @@ This gallery showcases `xlsxrb` DSL usage side-by-side with the visual rendering
 </div>
 </div>
 </div>
+<div class="gallery-card" data-name="chart_data_table" data-title="Chart Data Table" data-category="Charts &amp; Sparklines" data-desc="Demonstrates embedding a chart data table (&lt;c:dTable&gt;) beneath a clustered column chart along with custom bar gap width using ChartBuilder.">
+<a class="gallery-card-thumb" href="#chart-data-table"><img src="../../test/visual/baselines/chart_data_table/page-1.png" alt="Chart Data Table" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#chart-data-table">Chart Data Table</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#chart-data-table">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=chart_data_table">Live Playground</a>
+</div>
+</div>
+</div>
 <div class="gallery-card" data-name="chart_line" data-title="Chart Line" data-category="Charts &amp; Sparklines" data-desc="Demonstrates embedding a standard 2D Line Chart.">
 <a class="gallery-card-thumb" href="#chart-line"><img src="../../test/visual/baselines/chart_line/page-1.png" alt="Chart Line" loading="lazy"/></a>
 <div class="gallery-card-body">
@@ -609,6 +639,16 @@ This gallery showcases `xlsxrb` DSL usage side-by-side with the visual rendering
 </div>
 </div>
 </div>
+<div class="gallery-card" data-name="chart_doughnut_options" data-title="Chart Doughnut Options" data-category="Charts &amp; Sparklines" data-desc="Demonstrates configuring doughnut chart hole size (70%) and first slice starting angle (90 degrees) via ChartBuilder.">
+<a class="gallery-card-thumb" href="#chart-doughnut-options"><img src="../../test/visual/baselines/chart_doughnut_options/page-1.png" alt="Chart Doughnut Options" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#chart-doughnut-options">Chart Doughnut Options</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#chart-doughnut-options">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=chart_doughnut_options">Live Playground</a>
+</div>
+</div>
+</div>
 <div class="gallery-card" data-name="chart_scatter" data-title="Chart Scatter" data-category="Charts &amp; Sparklines" data-desc="Demonstrates embedding a standard 2D Scatter Plot.">
 <a class="gallery-card-thumb" href="#chart-scatter"><img src="../../test/visual/baselines/chart_scatter/page-1.png" alt="Chart Scatter" loading="lazy"/></a>
 <div class="gallery-card-body">
@@ -661,6 +701,16 @@ This gallery showcases `xlsxrb` DSL usage side-by-side with the visual rendering
 <div class="gallery-card-actions">
 <a class="gallery-action-code" href="#table-styles">View Code</a>
 <a class="gallery-action-playground" href="../preview.html?example=table_styles">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="table_header_and_totals" data-title="Table Header And Totals" data-category="Tables, Shapes &amp; Pivot" data-desc="Demonstrates TableBuilder configuration for visible totals rows with SUBTOTAL formulas and headerless tables with header_row_count = 0.">
+<a class="gallery-card-thumb" href="#table-header-and-totals"><img src="../../test/visual/baselines/table_header_and_totals/page-1.png" alt="Table Header And Totals" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#table-header-and-totals">Table Header And Totals</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#table-header-and-totals">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=table_header_and_totals">Live Playground</a>
 </div>
 </div>
 </div>
@@ -831,6 +881,16 @@ This gallery showcases `xlsxrb` DSL usage side-by-side with the visual rendering
 <div class="gallery-card-actions">
 <a class="gallery-action-code" href="#interactive-comments">View Code</a>
 <a class="gallery-action-playground" href="../preview.html?example=interactive_comments">Live Playground</a>
+</div>
+</div>
+</div>
+<div class="gallery-card" data-name="interactive_comment_anchor" data-title="Interactive Comment Anchor" data-category="Interactive &amp; Sheet Features" data-desc="Demonstrates placing an always-visible cell comment box at explicit VML anchor coordinates ([left_col, dx1, top_row, dy1, right_col, dx2, bottom_row, dy2]).">
+<a class="gallery-card-thumb" href="#interactive-comment-anchor"><img src="../../test/visual/baselines/interactive_comment_anchor/page-1.png" alt="Interactive Comment Anchor" loading="lazy"/></a>
+<div class="gallery-card-body">
+<div class="gallery-card-title"><a href="#interactive-comment-anchor">Interactive Comment Anchor</a></div>
+<div class="gallery-card-actions">
+<a class="gallery-action-code" href="#interactive-comment-anchor">View Code</a>
+<a class="gallery-action-playground" href="../preview.html?example=interactive_comment_anchor">Live Playground</a>
 </div>
 </div>
 </div>
@@ -1241,6 +1301,79 @@ Xlsxrb.write("styles_fonts_fills.xlsx") do |wb|
     sheet.column(1, width: 25)
     sheet.row(["Header 1", "Header 2"], cell_styles: "header")
     sheet.row(["Normal Text", "Highlighted Text"], cell_styles: [nil, "highlight"])
+  end
+end
+```
+
+<hr/>
+
+## Styles Named Cell Styles
+
+Demonstrates workbook-level named cell styles (<cellStyles> / <cellStyleXfs>) defined with WorkbookBuilder#cell_style and StreamWriter#cell_style.
+
+### Rendered Output (LibreOffice Calc)
+
+<div class="gallery-preview"><img src="../../test/visual/baselines/styles_named_cell_styles/page-1.png" alt="Styles Named Cell Styles preview" loading="lazy"/></div>
+
+### DSL Code
+
+[👉 Run and edit in Live Playground](../preview.html?example=styles_named_cell_styles)
+
+```ruby
+require "xlsxrb"
+
+Xlsxrb.write("styles_named_cell_styles.xlsx") do |wb|
+  wb.cell_style("Heading 1", builtin_id: 16, bold: true, font_size: 16, font_color: "1F4E79",
+                             border_bottom: { style: :medium, color: "4F81BD" })
+  wb.cell_style("Accent Banner", bold: true, font_color: "1F4E79", fill_color: "D9E1F2", align_horizontal: :center)
+  wb.cell_style("Good Metric", bold: true, font_color: "006100", fill_color: "C6EFCE", number_format: "$#,##0")
+  wb.cell_style("Muted Note", italic: true, font_color: "64748B")
+
+  wb.sheet("Cell Styles") do |s|
+    s.column(0, width: 28)
+    s.column(1, width: 18)
+
+    s.row(["Q4 Executive Overview", nil], cell_styles: ["Heading 1", "Heading 1"], height: 26)
+    s.row(%w[Metric Value], cell_styles: "Accent Banner")
+    s.row(["Net Revenue", 482_500], cell_styles: [nil, "Good Metric"])
+    s.row(["Styled via workbook-level cell_style (<cellStyles>).", nil], cell_styles: ["Muted Note", nil])
+  end
+end
+```
+
+<hr/>
+
+## Styles Font Decorations
+
+Demonstrates extended font decorations (outline, shadow, condense, extend) configured on StyleBuilder.
+
+### Rendered Output (LibreOffice Calc)
+
+<div class="gallery-preview"><img src="../../test/visual/baselines/styles_font_decorations/page-1.png" alt="Styles Font Decorations preview" loading="lazy"/></div>
+
+### DSL Code
+
+[👉 Run and edit in Live Playground](../preview.html?example=styles_font_decorations)
+
+```ruby
+require "xlsxrb"
+
+Xlsxrb.write("styles_font_decorations.xlsx") do |wb|
+  wb.style(:hdr, bold: true, font_color: "FFFFFF", fill_color: "1E293B")
+  wb.style(:outline_f, font: { name: "Arial", size: 16, bold: true, outline: true, color: "1E40AF" })
+  wb.style(:shadow_f, font: { name: "Arial", size: 16, bold: true, shadow: true, color: "0F766E" })
+  wb.style(:condense_f, font: { name: "Arial", size: 14, condense: true })
+  wb.style(:extend_f, font: { name: "Arial", size: 14, extend: true })
+
+  wb.sheet("Font Decorations") do |s|
+    s.column(0, width: 22)
+    s.column(1, width: 32)
+
+    s.row(%w[Decoration Preview], cell_styles: :hdr)
+    s.row(["Outline", "Outlined Text"], cell_styles: [nil, :outline_f], height: 26)
+    s.row(["Shadow", "Shadowed Text"], cell_styles: [nil, :shadow_f], height: 26)
+    s.row(["Condense", "Condensed Text"], cell_styles: [nil, :condense_f], height: 24)
+    s.row(["Extend", "Extended Text"], cell_styles: [nil, :extend_f], height: 24)
   end
 end
 ```
@@ -2644,6 +2777,47 @@ end
 
 <hr/>
 
+## Chart Data Table
+
+Demonstrates embedding a chart data table (<c:dTable>) beneath a clustered column chart along with custom bar gap width using ChartBuilder.
+
+### Rendered Output (LibreOffice Calc)
+
+<div class="gallery-preview"><img src="../../test/visual/baselines/chart_data_table/page-1.png" alt="Chart Data Table preview" loading="lazy"/></div>
+
+### DSL Code
+
+[👉 Run and edit in Live Playground](../preview.html?example=chart_data_table)
+
+```ruby
+require "xlsxrb"
+
+Xlsxrb.write("chart_data_table.xlsx") do |wb|
+  wb.sheet("Sales") do |s|
+    s.sheet_properties(fit_to_page: true)
+    s.page_setup(fit_to_width: 1, fit_to_height: 1)
+    s.column(0, width: 14)
+    s.column(1, width: 12)
+    s.column(2, width: 12)
+
+    s.row(%w[Quarter North South])
+    s.row(["Q1", 120, 95])
+    s.row(["Q2", 150, 110])
+    s.row(["Q3", 180, 145])
+    s.row(["Q4", 210, 175])
+
+    s.chart(:column, title: "Quarterly Sales with Data Table", from_column: 0, from_row: 6, to_column: 8, to_row: 22) do |c|
+      c.series(name: "Sales!$B$1", categories: "Sales!$A$2:$A$5", values: "Sales!$B$2:$B$5", fill_color: "2563EB")
+      c.series(name: "Sales!$C$1", categories: "Sales!$A$2:$A$5", values: "Sales!$C$2:$C$5", fill_color: "F59E0B")
+      c.gap_width = 65
+      c.data_table(show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true)
+    end
+  end
+end
+```
+
+<hr/>
+
 ## Chart Line
 
 Demonstrates embedding a standard 2D Line Chart.
@@ -2885,6 +3059,54 @@ end
 
 <hr/>
 
+## Chart Doughnut Options
+
+Demonstrates configuring doughnut chart hole size (70%) and first slice starting angle (90 degrees) via ChartBuilder.
+
+### Rendered Output (LibreOffice Calc)
+
+<div class="gallery-preview"><img src="../../test/visual/baselines/chart_doughnut_options/page-1.png" alt="Chart Doughnut Options preview" loading="lazy"/></div>
+
+### DSL Code
+
+[👉 Run and edit in Live Playground](../preview.html?example=chart_doughnut_options)
+
+```ruby
+require "xlsxrb"
+
+Xlsxrb.write("chart_doughnut_options.xlsx") do |wb|
+  wb.sheet("Share") do |s|
+    s.sheet_properties(fit_to_page: true)
+    s.page_setup(fit_to_width: 1, fit_to_height: 1)
+    s.column(0, width: 16)
+    s.column(1, width: 12)
+
+    s.row(%w[Segment Share])
+    s.row(["Enterprise", 45])
+    s.row(["Mid-Market", 30])
+    s.row(["SMB", 25])
+
+    s.chart(:doughnut, title: "Market Share (Hole 70%, 90 deg)", from_column: 3, from_row: 0, to_column: 10, to_row: 14) do |c|
+      c.hole_size = 70
+      c.first_slice_ang = 90
+      c.legend(position: "r")
+      c.series(
+        name: "Share!$B$1",
+        categories: "Share!$A$2:$A$4",
+        values: "Share!$B$2:$B$4",
+        data_points: [
+          { idx: 0, fill_color: "1E40AF" },
+          { idx: 1, fill_color: "3B82F6" },
+          { idx: 2, fill_color: "93C5FD" }
+        ]
+      )
+    end
+  end
+end
+```
+
+<hr/>
+
 ## Chart Scatter
 
 Demonstrates embedding a standard 2D Scatter Plot.
@@ -3054,6 +3276,59 @@ Xlsxrb.write("table_styles.xlsx") do |wb|
     sheet.row([104, "David Brown", "Engineering", 130_000])
 
     sheet.table("A1:D5", columns: %w[ID Name Department Salary], name: "EmployeeTable", style: "TableStyleMedium9", total_row: false)
+  end
+end
+```
+
+<hr/>
+
+## Table Header And Totals
+
+Demonstrates TableBuilder configuration for visible totals rows with SUBTOTAL formulas and headerless tables with header_row_count = 0.
+
+### Rendered Output (LibreOffice Calc)
+
+<div class="gallery-preview"><img src="../../test/visual/baselines/table_header_and_totals/page-1.png" alt="Table Header And Totals preview" loading="lazy"/></div>
+
+### DSL Code
+
+[👉 Run and edit in Live Playground](../preview.html?example=table_header_and_totals)
+
+```ruby
+require "xlsxrb"
+
+Xlsxrb.write("table_header_and_totals.xlsx") do |wb|
+  wb.style(:currency, number_format: "$#,##0")
+
+  wb.sheet("Tables") do |s|
+    s.column(0, width: 18)
+    s.column(1, width: 12)
+    s.column(2, width: 14)
+
+    s.row(%w[Product Units Revenue])
+    s.row(["Laptop", 12, 18_000], cell_styles: [nil, nil, :currency])
+    s.row(["Monitor", 25, 10_000], cell_styles: [nil, nil, :currency])
+    s.row(
+      ["Total", s.formula("SUBTOTAL(109,B2:B3)", cached_value: 37), s.formula("SUBTOTAL(109,C2:C3)", cached_value: 28_000)],
+      cell_styles: [nil, nil, :currency]
+    )
+
+    s.table("A1:C4", name: "SalesWithTotals", style: "TableStyleMedium2") do |t|
+      t.column("Product", totals_row_label: "Total")
+      t.column("Units", totals_row_function: :sum)
+      t.column("Revenue", totals_row_function: :sum)
+      t.totals_row = true
+      t.totals_row_shown = true
+    end
+
+    s.skip_rows(1)
+    s.row(["Region East", 42, 51_000], cell_styles: [nil, nil, :currency])
+    s.row(["Region West", 31, 39_000], cell_styles: [nil, nil, :currency])
+
+    s.table("A6:C7", name: "HeaderlessTbl", style: "TableStyleLight9", columns: %w[Region Units Revenue]) do |t|
+      t.header_row_count = 0
+      t.totals_row_shown = false
+    end
   end
 end
 ```
@@ -3632,6 +3907,45 @@ Xlsxrb.write("interactive_comments.xlsx") do |wb|
     s.column(1, width: 25)
     s.row(["Item A", "Item B"])
     s.comment("A1", "This is an important comment.", author: "System")
+  end
+end
+```
+
+<hr/>
+
+## Interactive Comment Anchor
+
+> [!TIP]
+> **Interactive Feature**: This example uses interactive Excel behaviors (such as validation dropdowns, comments, or autofilters). Since the static visual preview below represents a printed page layout, open the [Live Playground](../preview.html?example=interactive_comment_anchor) to interact with it or download the generated file.
+
+Demonstrates placing an always-visible cell comment box at explicit VML anchor coordinates ([left_col, dx1, top_row, dy1, right_col, dx2, bottom_row, dy2]).
+
+### Rendered Output (LibreOffice Calc)
+
+<div class="gallery-preview"><img src="../../test/visual/baselines/interactive_comment_anchor/page-1.png" alt="Interactive Comment Anchor preview" loading="lazy"/></div>
+
+### DSL Code
+
+[👉 Run and edit in Live Playground](../preview.html?example=interactive_comment_anchor)
+
+```ruby
+require "xlsxrb"
+
+Xlsxrb.write("interactive_comment_anchor.xlsx") do |wb|
+  wb.sheet("Comment Anchor") do |s|
+    s.sheet_properties(fit_to_page: true)
+    s.page_setup(orientation: :landscape, fit_to_width: 1, fit_to_height: 1)
+    (0..6).each { |col| s.column(col, width: 16) }
+
+    s.row(%w[Metric Value Status])
+    s.row(["Revenue", 125_000, "Reviewed"])
+    s.comment(
+      "B2",
+      "Verified against Q4 ledger.\nAnchored at columns D..F.",
+      author: "Auditor",
+      visible: true,
+      anchor: [3, 15, 0, 10, 6, 15, 4, 4]
+    )
   end
 end
 ```

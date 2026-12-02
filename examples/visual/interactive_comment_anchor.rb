@@ -1,0 +1,23 @@
+# frozen_string_literal: true
+
+require "xlsxrb"
+
+output_path = ARGV[0] || "interactive_comment_anchor.xlsx"
+
+Xlsxrb.write(output_path) do |wb|
+  wb.sheet("Comment Anchor") do |s|
+    s.sheet_properties(fit_to_page: true)
+    s.page_setup(orientation: :landscape, fit_to_width: 1, fit_to_height: 1)
+    (0..6).each { |col| s.column(col, width: 16) }
+
+    s.row(%w[Metric Value Status])
+    s.row(["Revenue", 125_000, "Reviewed"])
+    s.comment(
+      "B2",
+      "Verified against Q4 ledger.\nAnchored at columns D..F.",
+      author: "Auditor",
+      visible: true,
+      anchor: [3, 15, 0, 10, 6, 15, 4, 4]
+    )
+  end
+end
