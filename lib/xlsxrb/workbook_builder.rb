@@ -33,6 +33,7 @@ module Xlsxrb
       @style_log = StyleLog.new # When each style is defined, for the rows that use it
       @defined_names = []
       @styles = {}
+      @named_cell_styles = []
       @core_properties = {}
       @app_properties = {}
       @custom_properties = []
@@ -90,6 +91,42 @@ module Xlsxrb
       @styles[style_name] = style_builder
       @style_log.record(style_name, style_builder)
       ReturnedStyleBuilder.new(style_builder)
+    end
+
+    # Defines a workbook-level named cell style (<cellStyle> / <cellStyleXfs>) visible in
+    # Excel's Cell Styles gallery. The style name can also be referenced in `cell_styles:`
+    # on rows or columns.
+    #
+    # @example Define Heading 1 built-in cell style
+    #   workbook.cell_style("Heading 1", builtin_id: 16, bold: true, font_size: 15, font_color: "1F4E79")
+    #
+    # @param name [String, Symbol] Display name of the cell style.
+    # @param builtin_id [Integer, nil] Optional Excel built-in style ID (e.g. 16 for Heading 1).
+    # @param i_level [Integer, nil] Optional outline level for built-in heading/outline styles.
+    # @param hidden [Boolean, nil] Whether to hide the style from Excel's style gallery UI.
+    # @param custom_builtin [Boolean, nil] Whether this overrides a built-in style definition.
+    # @param opts [Hash] Style options accepted by {StyleBuilder}.
+    # @yield [style_builder]
+    # @yieldparam style_builder [Xlsxrb::StyleBuilder]
+    # @return [void]
+    # @api public
+    #: (String | Symbol name, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void
+    def cell_style(name, builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil, **opts)
+      style_name = name.to_s
+      style_builder = StyleBuilder.new(style_name)
+      style_builder.apply_options!(**opts) unless opts.empty?
+      yield style_builder if block_given?
+      @named_cell_styles << {
+        name: style_name,
+        builder: style_builder,
+        builtin_id: builtin_id,
+        i_level: i_level,
+        hidden: hidden,
+        custom_builtin: custom_builtin
+      }
+      @styles[style_name] = style_builder
+      @style_log.record(style_name, style_builder)
+      nil
     end
 
     # Creates an {Elements::Formula} object.
@@ -838,7 +875,7 @@ module Xlsxrb
       version_builders.each { |key, builder| all_style_builders[key] ||= builder if used_versions.key?(key) }
       variant_builders.each { |name, builder| all_style_builders[name] ||= builder }
 
-      if all_style_builders.empty?
+      if all_style_builders.empty? && @named_cell_styles.empty?
         named_sheets = sheets.map(&:worksheet)
         if @default_font
           temp_writer = Ooxml::Writer.new(default_font: @default_font)
@@ -850,7 +887,22 @@ module Xlsxrb
       # Create a temporary writer to register styles and get numeric IDs
       temp_writer = Ooxml::Writer.new(default_font: @default_font)
       style_name_to_id = {}
+      named_builders = {}
+      @named_cell_styles.each do |entry|
+        _, style_id = StyleBuilder.register_named_cell_style(
+          entry[:builder], temp_writer,
+          name: entry[:name],
+          builtin_id: entry[:builtin_id],
+          i_level: entry[:i_level],
+          hidden: entry[:hidden],
+          custom_builtin: entry[:custom_builtin]
+        )
+        style_name_to_id[entry[:name]] = style_id
+        named_builders[entry[:name]] = entry[:builder]
+      end
       all_style_builders.each do |name, builder|
+        next if named_builders[name.to_s].equal?(builder)
+
         style_id = builder.register_with(temp_writer)
         style_name_to_id[name.to_s] = style_id
       end
@@ -1056,8 +1108,8 @@ module Xlsxrb
     #: (untyped writer) -> Hash[Symbol, untyped]
     def extract_styles_from_writer(writer)
       # Extract style definitions from the writer that can be reused
-      # This captures the fonts, fills, borders, and xf entries that were created
-      {
+      # This captures the fonts, fills, borders, xf entries, and named cell styles
+      result = {
         fonts: writer.fonts.dup,
         fills: writer.fills.dup,
         borders: writer.borders.dup,
@@ -1065,6 +1117,11 @@ module Xlsxrb
         xf_entries: writer.xf_entries.dup,
         num_fmts: writer.num_fmts.dup
       }
+      if @named_cell_styles.any?
+        result[:cell_style_xfs] = writer.cell_style_xfs.dup
+        result[:cell_styles] = writer.cell_style_names.dup
+      end
+      result
     end
   end
 end

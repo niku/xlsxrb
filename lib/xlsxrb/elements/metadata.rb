@@ -2357,12 +2357,39 @@ module Xlsxrb
 
     # Named cell style in stylesheet (<cellStyle> in <cellStyles>).
     # @api public
-    CellStyle = Data.define(:name, :xf_id, :builtin_id) do
+    CellStyle = Data.define(:name, :xf_id, :builtin_id, :i_level, :hidden, :custom_builtin) do
       include MetadataRecord
 
-      #: (?name: String?, ?xf_id: Integer?, ?builtin_id: Integer?) -> void
-      def initialize(name: nil, xf_id: nil, builtin_id: nil)
-        super(**{ name: name, xf_id: xf_id, builtin_id: builtin_id })
+      private :hidden, :custom_builtin
+
+      #: (?name: String?, ?xf_id: Integer?, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> void
+      def initialize(name: nil, xf_id: nil, builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil)
+        super(**{
+          name: name,
+          xf_id: xf_id,
+          builtin_id: builtin_id,
+          i_level: i_level,
+          hidden: hidden,
+          custom_builtin: custom_builtin
+        })
+      end
+
+      # Returns whether the cell style is hidden from Excel's style gallery UI.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def hidden?
+        hidden ? true : false
+      end
+
+      # Returns whether this built-in cell style definition has been customized.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def custom_builtin?
+        custom_builtin ? true : false
       end
     end
 

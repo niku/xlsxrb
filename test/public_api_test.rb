@@ -5353,4 +5353,56 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
   end
+
+  test "WorkbookBuilder#cell_style and StreamWriter#cell_style define named cell styles and roundtrip via load" do
+    populate = lambda do |wb|
+      assert_nil(wb.cell_style("Heading 1", builtin_id: 16, bold: true, font_size: 15, font_color: "1F4E79", align_horizontal: :left))
+      assert_nil(wb.cell_style("Custom Accent", i_level: 1, hidden: true, custom_builtin: true) { |s| s.fill_color = "D9E1F2" })
+      wb.sheet("Styled") do |s|
+        s.row(["Quarterly Report"], cell_styles: "Heading 1")
+        s.row(["Section"], cell_styles: "Custom Accent")
+      end
+    end
+
+    mem_bytes = Xlsxrb.write(Xlsxrb.build(&populate))
+    stream_bytes = Xlsxrb.write(&populate)
+
+    [mem_bytes, stream_bytes].each do |bytes|
+      assert_empty(ExcelRules.check(bytes).map(&:to_s))
+
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      resaved = Xlsxrb.load(StringIO.new(loaded.to_data))
+
+      [loaded, resaved].each do |wb|
+        styles_by_name = wb.styles.cell_styles.to_h { |cs| [cs.name, cs] }
+        assert_include(styles_by_name.keys, "Normal")
+        assert_include(styles_by_name.keys, "Heading 1")
+        assert_include(styles_by_name.keys, "Custom Accent")
+
+        h1 = styles_by_name.fetch("Heading 1")
+        assert_equal(16, h1.builtin_id)
+        assert_false(h1.hidden?)
+        assert_false(h1.custom_builtin?)
+
+        ca = styles_by_name.fetch("Custom Accent")
+        assert_equal(1, ca.i_level)
+        assert_true(ca.hidden?)
+        assert_true(ca.custom_builtin?)
+
+        base_xf = wb.styles.cell_style_xf(h1.xf_id)
+        assert_equal(15, wb.styles.font(base_xf.font_id).size)
+        assert_equal("left", base_xf.alignment.horizontal)
+
+        ws = wb.sheet("Styled")
+        cell_a1_xf = wb.styles.cell_xf(ws["A1"].style_index)
+        assert_equal(h1.xf_id, cell_a1_xf.xf_id)
+      end
+    end
+
+    [->(&blk) { Xlsxrb.build(&blk) }, ->(&blk) { Xlsxrb.write(StringIO.new, &blk) }].each do |runner|
+      assert_raise(ArgumentError) do
+        runner.call { |wb| wb.cell_style("Bad", unknown_style_option: true) }
+      end
+    end
+  end
 end

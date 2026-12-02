@@ -1062,7 +1062,17 @@ module Xlsxrb
         unless cell_styles.empty?
           b.tag("cellStyles", { count: cell_styles.size.to_s }) do |_|
             cell_styles.each do |cs|
-              b.empty_tag("cellStyle", { name: cs[:name], xfId: cs[:xf_id].to_i.to_s, builtinId: cs[:builtin_id]&.to_s }.compact)
+              b.empty_tag(
+                "cellStyle",
+                {
+                  name: cs[:name],
+                  xfId: cs[:xf_id].to_i.to_s,
+                  builtinId: cs[:builtin_id]&.to_s,
+                  iLevel: cs[:i_level]&.to_s,
+                  hidden: (cs[:hidden] ? "1" : nil),
+                  customBuiltin: (cs[:custom_builtin] ? "1" : nil)
+                }.compact
+              )
             end
           end
         end

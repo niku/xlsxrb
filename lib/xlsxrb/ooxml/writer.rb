@@ -36,7 +36,7 @@ module Xlsxrb
       MAX_ROW = 1_048_576
       MAX_COLUMN_INDEX = 16_384 # XFD
 
-      attr_reader :fonts, :fills, :borders, :xf_entries, :num_fmts, :dxfs
+      attr_reader :fonts, :fills, :borders, :xf_entries, :num_fmts, :dxfs, :cell_style_xfs, :cell_style_names
 
       # : (?default_font: untyped?) -> void
       def initialize(default_font: nil)
@@ -507,10 +507,12 @@ module Xlsxrb
 
       # Registers a base style definition (cellStyleXf) and a named cellStyle.
       # Returns the xfId for the new base style.
-      # : (name: untyped, ?num_fmt_id: ::Integer, ?font_id: ::Integer, ?fill_id: ::Integer, ?border_id: ::Integer, ?builtin_id: untyped?, ?i_level: untyped?, ?hidden: untyped?, ?custom_builtin: untyped?) -> untyped
-      def add_named_cell_style(name:, num_fmt_id: 0, font_id: 0, fill_id: 0, border_id: 0, builtin_id: nil,
-                               i_level: nil, hidden: nil, custom_builtin: nil)
+      # : (name: untyped, ?num_fmt_id: ::Integer, ?font_id: ::Integer, ?fill_id: ::Integer, ?border_id: ::Integer, ?alignment: untyped?, ?protection: untyped?, ?builtin_id: untyped?, ?i_level: untyped?, ?hidden: untyped?, ?custom_builtin: untyped?) -> untyped
+      def add_named_cell_style(name:, num_fmt_id: 0, font_id: 0, fill_id: 0, border_id: 0, alignment: nil, protection: nil,
+                               builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil)
         entry = { num_fmt_id: num_fmt_id, font_id: font_id, fill_id: fill_id, border_id: border_id }
+        entry[:alignment] = alignment if alignment
+        entry[:protection] = protection if protection
         @cell_style_xfs << entry
         xf_id = @cell_style_xfs.size - 1
         cs = { name: name, xf_id: xf_id }

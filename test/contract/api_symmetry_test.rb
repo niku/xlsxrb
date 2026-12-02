@@ -320,6 +320,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
   OPEN_KWARGS_DSL_ALLOWLIST = %i[
     array_formula
     cell_error
+    cell_style
     chart
     conditional_format
     formula

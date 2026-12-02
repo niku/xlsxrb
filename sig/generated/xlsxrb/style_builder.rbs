@@ -666,8 +666,15 @@ module Xlsxrb
 
     # Register this style with the given Writer, returning the style_id.
     # writer:: Xlsxrb::Ooxml::Writer instance
-    # : (untyped writer) -> Integer
-    def register_with: (untyped writer) -> Integer
+    # : (untyped writer, ?xf_id: Integer) -> Integer
+    def register_with: (untyped writer, ?xf_id: Integer) -> Integer
+
+    # Registers a named cell style (<cellStyle> / <cellStyleXfs>) and its linked cellXf
+    # entry with the given Writer, returning [xf_id, style_id].
+    #
+    # @api private
+    # : (StyleBuilder style_builder, untyped writer, name: String, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> [Integer, Integer]
+    def self.register_named_cell_style: (StyleBuilder style_builder, untyped writer, name: String, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> [ Integer, Integer ]
 
     # Returns whether +other+ describes the same cell format, whatever the names.
     #
@@ -693,6 +700,12 @@ module Xlsxrb
 
     # : (Symbol side, ?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def set_border_side: (Symbol side, ?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+
+    # : (untyped writer) -> Hash[Symbol, untyped]
+    def register_components: (untyped writer) -> Hash[Symbol, untyped]
+
+    # : (untyped writer, name: String, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> [Integer, Integer]
+    def register_named_cell_style_with: (untyped writer, name: String, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> [ Integer, Integer ]
   end
 
   # What +style+ returns in the 0.2 series, in place of the definition it records. It
@@ -946,8 +959,8 @@ module Xlsxrb
     # : (String | Integer num_fmt_id) -> (String | Integer)
     def number_format=: (String | Integer num_fmt_id) -> (String | Integer)
 
-    # : (untyped writer) -> Integer
-    def register_with: (untyped writer) -> Integer
+    # : (untyped writer, ?xf_id: Integer) -> Integer
+    def register_with: (untyped writer, ?xf_id: Integer) -> Integer
 
     # : (StyleBuilder other) -> bool
     def same_format?: (StyleBuilder other) -> bool

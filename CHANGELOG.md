@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Added
+- Expose named cell style definition (`cell_style(name, builtin_id:, i_level:, hidden:, custom_builtin:, **opts)`) on `WorkbookBuilder` and `StreamWriter`, emitting `<cellStyles>` and `<cellStyleXfs>` entries and adding `hidden?` and `custom_builtin?` predicates with `i_level` round-tripping on `Elements::CellStyle`.
 - Expose extended border options (`start`, `end`, `vertical`, `horizontal`, `outline`, and `border_start`, `border_end`, `border_vertical`, `border_horizontal`, `border_outline`) and font decorations (`outline`, `shadow`, `condense`, `extend`, with predicates/setters) on `StyleBuilder` and `ReturnedStyleBuilder`, and emit `<outline/>`, `<shadow/>`, `<condense/>`, `<extend/>` in `WorkbookWriter`.
 - Expose `data_table`/`data_table=`, `series_axis`/`series_axis=`, `gap_width`/`gap_width=`, `hole_size`/`hole_size=`, and `first_slice_ang`/`first_slice_ang=` on `ChartBuilder` (with `series_axis:` Hash unpacking in `Ooxml::Writer#add_chart`).
 - Expose `header_footer_image(data, position:, ext:)` (`legacyDrawingHF`) on `WorksheetBuilder` and `StreamWriter` (including `StreamWriter::WorksheetProxy`), accept `anchor:` on `comment`, and add `header_row_count`/`header_row_count=` and `totals_row_shown?`/`totals_row_shown=` to `TableBuilder`.

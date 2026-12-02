@@ -22,6 +22,11 @@ module RubyLsp
           documentation: "Registers a reusable named cell style (font, fill, border, alignment, number_format).\n\n```ruby\nwb.style(:bold_blue, font: { bold: true, color: \"0000FF\" })\n```"
         },
         {
+          label: "cell_style",
+          detail: "(name, builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil, **opts) { |style_builder| ... } -> void",
+          documentation: "Defines a workbook-level named cell style (`<cellStyle>` / `<cellStyleXfs>`) visible in Excel's Cell Styles gallery."
+        },
+        {
           label: "workbook_properties",
           detail: "(**opts) -> Elements::WorkbookProperties | void",
           documentation: "Configures or queries workbook-level properties (e.g. `:update_links`).\n\n```ruby\nwb.workbook_properties(update_links: \"never\")\n```"
@@ -83,6 +88,11 @@ module RubyLsp
           label: "style",
           detail: "(name, **opts) { |style_builder| ... } -> StyleBuilder",
           documentation: "Defines a named style in the workbook builder."
+        },
+        {
+          label: "cell_style",
+          detail: "(name, builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil, **opts) { |style_builder| ... } -> void",
+          documentation: "Defines a workbook-level named cell style (`<cellStyle>` / `<cellStyleXfs>`) visible in Excel's Cell Styles gallery."
         },
         {
           label: "build",

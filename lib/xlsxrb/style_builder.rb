@@ -1378,32 +1378,21 @@ module Xlsxrb
 
     # Register this style with the given Writer, returning the style_id.
     # writer:: Xlsxrb::Ooxml::Writer instance
-    #: (untyped writer) -> Integer
-    def register_with(writer)
-      font_id = 0
-      fill_id = 0
-      border_id = 0
-
-      font_id = writer.add_font(**@font_props) if @font_props.any?
-      fill_id = writer.add_fill(**@fill_props) if @fill_props.any?
-      border_id = writer.add_border(**@border_props) if @border_props.any?
-
-      resolved_num_fmt_id = if @num_fmt_id.is_a?(String)
-                              writer.add_number_format(@num_fmt_id)
-                            else
-                              @num_fmt_id
-                            end
-
-      cell_style_opts = {
-        num_fmt_id: resolved_num_fmt_id,
-        font_id: font_id,
-        fill_id: fill_id,
-        border_id: border_id
-      }
-      cell_style_opts[:alignment] = @alignment if @alignment.any?
-      cell_style_opts[:protection] = @protection if @protection.any?
-
+    #: (untyped writer, ?xf_id: Integer) -> Integer
+    def register_with(writer, xf_id: 0)
+      cell_style_opts = register_components(writer)
+      cell_style_opts[:xf_id] = xf_id
       writer.add_cell_style(**cell_style_opts)
+    end
+
+    # Registers a named cell style (<cellStyle> / <cellStyleXfs>) and its linked cellXf
+    # entry with the given Writer, returning [xf_id, style_id].
+    #
+    # @api private
+    #: (StyleBuilder style_builder, untyped writer, name: String, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> [Integer, Integer]
+    def self.register_named_cell_style(style_builder, writer, name:, builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil)
+      style_builder.send(:register_named_cell_style_with, writer, name: name, builtin_id: builtin_id, i_level: i_level,
+                                                                  hidden: hidden, custom_builtin: custom_builtin)
     end
 
     # Returns whether +other+ describes the same cell format, whatever the names.
@@ -1464,6 +1453,44 @@ module Xlsxrb
       norm_style = self.class.border_style!(style)
       @border_props[side] = { style: norm_style, color: resolve_color(color) }.compact
       nil
+    end
+
+    #: (untyped writer) -> Hash[Symbol, untyped]
+    def register_components(writer)
+      font_id = @font_props.any? ? writer.add_font(**@font_props) : 0
+      fill_id = @fill_props.any? ? writer.add_fill(**@fill_props) : 0
+      border_id = @border_props.any? ? writer.add_border(**@border_props) : 0
+      resolved_num_fmt_id = @num_fmt_id.is_a?(String) ? writer.add_number_format(@num_fmt_id) : @num_fmt_id
+
+      opts = {
+        num_fmt_id: resolved_num_fmt_id,
+        font_id: font_id,
+        fill_id: fill_id,
+        border_id: border_id
+      }
+      opts[:alignment] = @alignment if @alignment.any?
+      opts[:protection] = @protection if @protection.any?
+      opts
+    end
+
+    #: (untyped writer, name: String, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> [Integer, Integer]
+    def register_named_cell_style_with(writer, name:, builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil)
+      opts = register_components(writer)
+      xf_id = writer.add_named_cell_style(
+        name: name,
+        num_fmt_id: opts[:num_fmt_id] || 0,
+        font_id: opts[:font_id],
+        fill_id: opts[:fill_id],
+        border_id: opts[:border_id],
+        alignment: opts[:alignment],
+        protection: opts[:protection],
+        builtin_id: builtin_id,
+        i_level: i_level,
+        hidden: hidden,
+        custom_builtin: custom_builtin
+      )
+      style_id = writer.add_cell_style(**opts, xf_id: xf_id)
+      [xf_id, style_id]
     end
   end
 
@@ -1785,8 +1812,8 @@ module Xlsxrb
       definition_for_use.number_format = num_fmt_id
     end
 
-    #: (untyped writer) -> Integer
-    def register_with(writer) = definition_for_use.register_with(writer)
+    #: (untyped writer, ?xf_id: Integer) -> Integer
+    def register_with(writer, xf_id: 0) = definition_for_use.register_with(writer, xf_id: xf_id)
 
     #: (StyleBuilder other) -> bool
     def same_format?(other) = definition_for_use.same_format?(other)

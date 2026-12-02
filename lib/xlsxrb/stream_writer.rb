@@ -129,6 +129,7 @@ module Xlsxrb
       @styles = {} # { style_name => StyleBuilder }
       @style_writer = Ooxml::Writer.new(default_font: default_font)
       @style_name_to_id = {}
+      @has_named_cell_styles = false
       @time_like_style_ids = {} # cell style id => style id for Time-like values, see time_like_style_id
       style("__xlsxrb_date", number_format: DslHelpers::DATE_NUMBER_FORMAT)
       style("__xlsxrb_time", number_format: DslHelpers::TIME_NUMBER_FORMAT)
@@ -235,6 +236,44 @@ module Xlsxrb
       @time_like_style_ids.clear
 
       ReturnedStyleBuilder.new(style_builder)
+    end
+
+    # Defines a workbook-level named cell style (<cellStyle> / <cellStyleXfs>) visible in
+    # Excel's Cell Styles gallery. The style name can also be referenced in `cell_styles:`
+    # on rows or columns.
+    #
+    # @param name [String, Symbol] Display name of the cell style.
+    # @param builtin_id [Integer, nil] Optional Excel built-in style ID (e.g. 16 for Heading 1).
+    # @param i_level [Integer, nil] Optional outline level for built-in heading/outline styles.
+    # @param hidden [Boolean, nil] Whether to hide the style from Excel's style gallery UI.
+    # @param custom_builtin [Boolean, nil] Whether this overrides a built-in style definition.
+    # @param opts [Hash] Style options accepted by {StyleBuilder}.
+    # @yield [style_builder]
+    # @yieldparam style_builder [Xlsxrb::StyleBuilder]
+    # @return [void]
+    # @api public
+    #: (String | Symbol name, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void
+    def cell_style(name, builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil, **opts)
+      style_name = name.to_s
+      style_builder = StyleBuilder.new(style_name)
+      style_builder.apply_options!(**opts) unless opts.empty?
+      yield style_builder if block_given?
+      _, style_id = StyleBuilder.register_named_cell_style(
+        style_builder, @style_writer,
+        name: style_name,
+        builtin_id: builtin_id,
+        i_level: i_level,
+        hidden: hidden,
+        custom_builtin: custom_builtin
+      )
+      @styles[style_name] = style_builder
+      @style_name_to_id[style_name] = style_id
+      @style_name_to_id.delete("#{style_name}__xlsxrb_date")
+      @style_name_to_id.delete("#{style_name}__xlsxrb_time")
+      @current_row_writer&.forget_column_style_ids
+      @time_like_style_ids.clear
+      @has_named_cell_styles = true
+      nil
     end
 
     # Sets or configures the workbook-wide default font.
@@ -3474,6 +3513,10 @@ module Xlsxrb
         num_fmts: @style_writer.num_fmts.dup,
         dxfs: @dxfs || []
       }
+      if @has_named_cell_styles
+        styles_definition[:cell_style_xfs] = @style_writer.cell_style_xfs.dup
+        styles_definition[:cell_styles] = @style_writer.cell_style_names.dup
+      end
 
       resolved_names = resolve_defined_names(@defined_names, @sheets)
 

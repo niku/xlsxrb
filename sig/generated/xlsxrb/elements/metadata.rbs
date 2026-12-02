@@ -1556,12 +1556,18 @@ module Xlsxrb
 
       attr_reader builtin_id(): untyped
 
-      def self.new: (untyped name, untyped xf_id, untyped builtin_id) -> instance
-                  | (name: untyped, xf_id: untyped, builtin_id: untyped) -> instance
+      attr_reader i_level(): untyped
 
-      def self.members: () -> [ :name, :xf_id, :builtin_id ]
+      attr_reader hidden(): untyped
 
-      def members: () -> [ :name, :xf_id, :builtin_id ]
+      attr_reader custom_builtin(): untyped
+
+      def self.new: (untyped name, untyped xf_id, untyped builtin_id, untyped i_level, untyped hidden, untyped custom_builtin) -> instance
+                  | (name: untyped, xf_id: untyped, builtin_id: untyped, i_level: untyped, hidden: untyped, custom_builtin: untyped) -> instance
+
+      def self.members: () -> [ :name, :xf_id, :builtin_id, :i_level, :hidden, :custom_builtin ]
+
+      def members: () -> [ :name, :xf_id, :builtin_id, :i_level, :hidden, :custom_builtin ]
     end
 
     # Color definition in stylesheet (<color>).

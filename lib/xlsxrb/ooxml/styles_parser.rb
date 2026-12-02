@@ -127,7 +127,11 @@ module Xlsxrb
           when "cellStyleXfs"
             @in_cell_style_xfs = true
           when "cellStyle"
-            @result[:cell_styles] << { name: attrs["name"], xf_id: attrs["xfId"]&.to_i, builtin_id: attrs["builtinId"]&.to_i }.compact
+            entry = { name: attrs["name"], xf_id: attrs["xfId"]&.to_i, builtin_id: attrs["builtinId"]&.to_i }
+            entry[:i_level] = attrs["iLevel"].to_i if attrs["iLevel"]
+            entry[:hidden] = true if boolean_val(attrs["hidden"])
+            entry[:custom_builtin] = true if boolean_val(attrs["customBuiltin"])
+            @result[:cell_styles] << entry.compact
           when "xf"
             handle_xf(attrs)
           when "alignment"

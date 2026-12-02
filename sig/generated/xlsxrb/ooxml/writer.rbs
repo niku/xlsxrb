@@ -52,6 +52,10 @@ module Xlsxrb
 
       attr_reader dxfs: untyped
 
+      attr_reader cell_style_xfs: untyped
+
+      attr_reader cell_style_names: untyped
+
       # : (?default_font: untyped?) -> void
       def initialize: (?default_font: untyped) -> untyped
 
@@ -196,8 +200,8 @@ module Xlsxrb
 
       # Registers a base style definition (cellStyleXf) and a named cellStyle.
       # Returns the xfId for the new base style.
-      # : (name: untyped, ?num_fmt_id: ::Integer, ?font_id: ::Integer, ?fill_id: ::Integer, ?border_id: ::Integer, ?builtin_id: untyped?, ?i_level: untyped?, ?hidden: untyped?, ?custom_builtin: untyped?) -> untyped
-      def add_named_cell_style: (name: untyped, ?num_fmt_id: untyped, ?font_id: untyped, ?fill_id: untyped, ?border_id: untyped, ?builtin_id: untyped, ?i_level: untyped, ?hidden: untyped, ?custom_builtin: untyped) -> untyped
+      # : (name: untyped, ?num_fmt_id: ::Integer, ?font_id: ::Integer, ?fill_id: ::Integer, ?border_id: ::Integer, ?alignment: untyped?, ?protection: untyped?, ?builtin_id: untyped?, ?i_level: untyped?, ?hidden: untyped?, ?custom_builtin: untyped?) -> untyped
+      def add_named_cell_style: (name: untyped, ?num_fmt_id: untyped, ?font_id: untyped, ?fill_id: untyped, ?border_id: untyped, ?alignment: untyped, ?protection: untyped, ?builtin_id: untyped, ?i_level: untyped, ?hidden: untyped, ?custom_builtin: untyped) -> untyped
 
       # Sets a cell style by xf index (from add_cell_style).
       # : (untyped cell_address, untyped style_id, ?sheet: untyped?) -> untyped

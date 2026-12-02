@@ -2843,6 +2843,17 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(ie0.two_digit_text_year?)
     assert_false(ie0.number_stored_as_text?)
     assert_false(ie0.formula?)
+
+    # CellStyle
+    cs1 = Xlsxrb::Elements::CellStyle.new(name: "Heading 1", xf_id: 1, builtin_id: 16, i_level: 1, hidden: true, custom_builtin: true)
+    assert_equal("Heading 1", cs1.name)
+    assert_equal(1, cs1.i_level)
+    assert_true(cs1.hidden?)
+    assert_true(cs1.custom_builtin?)
+
+    cs0 = Xlsxrb::Elements::CellStyle.new(name: "Normal", xf_id: 0, builtin_id: 0)
+    assert_false(cs0.hidden?)
+    assert_false(cs0.custom_builtin?)
     assert_false(ie0.formula_range?)
     assert_false(ie0.unlocked_formula?)
     assert_false(ie0.empty_cell_reference?)

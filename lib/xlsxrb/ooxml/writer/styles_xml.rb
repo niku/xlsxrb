@@ -38,12 +38,20 @@ module Xlsxrb
               # cellStyleXfs
               xml.tag("cellStyleXfs", { count: @cell_style_xfs.size }) do
                 @cell_style_xfs.each do |xf|
-                  xml.empty_tag("xf", {
-                                  numFmtId: xf[:num_fmt_id] || "",
-                                  fontId: xf[:font_id] || "",
-                                  fillId: xf[:fill_id] || "",
-                                  borderId: xf[:border_id] || ""
-                                })
+                  xf_attrs = {
+                    numFmtId: xf[:num_fmt_id] || "",
+                    fontId: xf[:font_id] || "",
+                    fillId: xf[:fill_id] || "",
+                    borderId: xf[:border_id] || ""
+                  }
+                  if xf[:alignment] || xf[:protection]
+                    xml.tag("xf", xf_attrs) do
+                      write_alignment_xml(xml, xf[:alignment]) if xf[:alignment]
+                      write_protection_xml(xml, xf[:protection]) if xf[:protection]
+                    end
+                  else
+                    xml.empty_tag("xf", xf_attrs)
+                  end
                 end
               end
 
