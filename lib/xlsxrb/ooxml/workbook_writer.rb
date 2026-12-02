@@ -900,6 +900,10 @@ module Xlsxrb
               b.empty_tag("b") if font_props[:bold]
               b.empty_tag("i") if font_props[:italic]
               b.empty_tag("strike") if font_props[:strike]
+              b.empty_tag("outline") if font_props[:outline]
+              b.empty_tag("shadow") if font_props[:shadow]
+              b.empty_tag("condense") if font_props[:condense]
+              b.empty_tag("extend") if font_props[:extend]
               if font_props[:underline]
                 u_val = font_props[:underline]
                 if u_val == true || u_val.to_s == "single"

@@ -4272,7 +4272,7 @@
       "kind": "method",
       "signatures": [
         "() -> Hash[Symbol, untyped]",
-        "(?all: Hash[Symbol, untyped]?, ?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?) -> void"
+        "(?all: Hash[Symbol, untyped]?, ?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void"
       ],
       "deprecated": false
     },
@@ -4304,10 +4304,31 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::StyleBuilder#border_end": {
+      "kind": "method",
+      "signatures": [
+        "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#border_horizontal": {
+      "kind": "method",
+      "signatures": [
+        "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::StyleBuilder#border_left": {
       "kind": "method",
       "signatures": [
         "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#border_outline": {
+      "kind": "method",
+      "signatures": [
+        "(?bool value) -> void"
       ],
       "deprecated": false
     },
@@ -4318,10 +4339,52 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::StyleBuilder#border_start": {
+      "kind": "method",
+      "signatures": [
+        "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::StyleBuilder#border_top": {
       "kind": "method",
       "signatures": [
         "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#border_vertical": {
+      "kind": "method",
+      "signatures": [
+        "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#condense=": {
+      "kind": "method",
+      "signatures": [
+        "(bool value) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#condense?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#extend=": {
+      "kind": "method",
+      "signatures": [
+        "(bool value) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#extend?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
       ],
       "deprecated": false
     },
@@ -4504,6 +4567,20 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::StyleBuilder#outline=": {
+      "kind": "method",
+      "signatures": [
+        "(bool value) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#outline?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::StyleBuilder#protection": {
       "kind": "method",
       "signatures": [
@@ -4516,6 +4593,20 @@
       "kind": "method",
       "signatures": [
         "(Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#shadow=": {
+      "kind": "method",
+      "signatures": [
+        "(bool value) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#shadow?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
       ],
       "deprecated": false
     },

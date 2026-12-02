@@ -156,6 +156,58 @@ module Xlsxrb
     # : () -> bool
     def italic?: () -> bool
 
+    # Sets the font outline decoration.
+    # @param value [Boolean]
+    # @return [Boolean]
+    # @api public
+    # : (bool value) -> bool
+    def outline=: (bool value) -> bool
+
+    # Returns whether font outline is enabled.
+    # @return [Boolean]
+    # @api public
+    # : () -> bool
+    def outline?: () -> bool
+
+    # Sets the font shadow decoration.
+    # @param value [Boolean]
+    # @return [Boolean]
+    # @api public
+    # : (bool value) -> bool
+    def shadow=: (bool value) -> bool
+
+    # Returns whether font shadow is enabled.
+    # @return [Boolean]
+    # @api public
+    # : () -> bool
+    def shadow?: () -> bool
+
+    # Sets the font condense decoration.
+    # @param value [Boolean]
+    # @return [Boolean]
+    # @api public
+    # : (bool value) -> bool
+    def condense=: (bool value) -> bool
+
+    # Returns whether font condense is enabled.
+    # @return [Boolean]
+    # @api public
+    # : () -> bool
+    def condense?: () -> bool
+
+    # Sets the font extend decoration.
+    # @param value [Boolean]
+    # @return [Boolean]
+    # @api public
+    # : (bool value) -> bool
+    def extend=: (bool value) -> bool
+
+    # Returns whether font extend is enabled.
+    # @return [Boolean]
+    # @api public
+    # : () -> bool
+    def extend?: () -> bool
+
     # Gets the font size in points.
     # @return [Integer, Float, nil]
     # @api public
@@ -334,12 +386,17 @@ module Xlsxrb
     # @param top [Hash, nil] Options for top border.
     # @param bottom [Hash, nil] Options for bottom border.
     # @param diagonal [Hash, nil] Options for diagonal border.
+    # @param start [Hash, nil] Options for logical start border (`<start>`).
+    # @param end [Hash, nil] Options for logical end border (`<end>`).
+    # @param vertical [Hash, nil] Options for inner vertical border (`<vertical>`).
+    # @param horizontal [Hash, nil] Options for inner horizontal border (`<horizontal>`).
+    # @param outline [Boolean, nil] Whether border applies to the outer outline (`outline` attribute).
     # @return [Hash, void]
     # @api public
     # : () -> Hash[Symbol, untyped]
-    # : (?all: Hash[Symbol, untyped]?, ?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?) -> void
+    # : (?all: Hash[Symbol, untyped]?, ?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void
     def border: () -> Hash[Symbol, untyped]
-              | (?all: Hash[Symbol, untyped]?, ?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?) -> void
+              | (?all: Hash[Symbol, untyped]?, ?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void
 
     # Sets border options.
     # @param opts [Hash]
@@ -398,6 +455,46 @@ module Xlsxrb
     # @api public
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void
     def border_diagonal: (?style: String | Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void
+
+    # Sets the logical start border (`<start>`).
+    # @param style [String, Symbol, Integer] The border style.
+    # @param color [String, Symbol, nil] The color.
+    # @return [void]
+    # @api public
+    # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+    def border_start: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+
+    # Sets the logical end border (`<end>`).
+    # @param style [String, Symbol, Integer] The border style.
+    # @param color [String, Symbol, nil] The color.
+    # @return [void]
+    # @api public
+    # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+    def border_end: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+
+    # Sets the inner vertical border (`<vertical>`).
+    # @param style [String, Symbol, Integer] The border style.
+    # @param color [String, Symbol, nil] The color.
+    # @return [void]
+    # @api public
+    # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+    def border_vertical: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+
+    # Sets the inner horizontal border (`<horizontal>`).
+    # @param style [String, Symbol, Integer] The border style.
+    # @param color [String, Symbol, nil] The color.
+    # @return [void]
+    # @api public
+    # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+    def border_horizontal: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+
+    # Sets whether border applies to the outer outline (`outline` attribute on `<border>`).
+    # @param value [Boolean] Whether outline border behavior is enabled.
+    # @return [void]
+    # @api public
+    # : (?bool value) -> void
+    # rubocop:disable Style/OptionalBooleanParameter
+    def border_outline: (?bool value) -> void
 
     # Configures or returns alignment properties.
     # When called with 0 arguments/keywords, returns the current alignment Hash.
@@ -593,6 +690,9 @@ module Xlsxrb
     def unknown_option_message: (untyped key, untyped allowed, untyped kind) -> untyped
 
     def resolve_color: (untyped color) -> untyped
+
+    # : (Symbol side, ?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+    def set_border_side: (Symbol side, ?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
   end
 
   # What +style+ returns in the 0.2 series, in place of the definition it records. It
@@ -644,6 +744,30 @@ module Xlsxrb
 
     # : () -> bool
     def italic?: () -> bool
+
+    # : (bool value) -> bool
+    def outline=: (bool value) -> bool
+
+    # : () -> bool
+    def outline?: () -> bool
+
+    # : (bool value) -> bool
+    def shadow=: (bool value) -> bool
+
+    # : () -> bool
+    def shadow?: () -> bool
+
+    # : (bool value) -> bool
+    def condense=: (bool value) -> bool
+
+    # : () -> bool
+    def condense?: () -> bool
+
+    # : (bool value) -> bool
+    def extend=: (bool value) -> bool
+
+    # : () -> bool
+    def extend?: () -> bool
 
     # : () -> (Integer | Float | nil)
     def font_size: () -> (Integer | Float | nil)
@@ -717,8 +841,8 @@ module Xlsxrb
     # : (?type: untyped, ?degree: Numeric | nil, ?stops: Array[untyped]?) -> void
     def fill_gradient: (?type: untyped, ?degree: Numeric | nil, ?stops: Array[untyped]?) -> void
 
-    # : (?all: Hash[Symbol, untyped]?, ?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?) -> void
-    def border: (?all: Hash[Symbol, untyped]?, ?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?) -> void
+    # : (?all: Hash[Symbol, untyped]?, ?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void
+    def border: (?all: Hash[Symbol, untyped]?, ?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void
 
     # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def border=: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
@@ -740,6 +864,21 @@ module Xlsxrb
 
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void
     def border_diagonal: (?style: String | Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void
+
+    # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+    def border_start: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+
+    # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+    def border_end: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+
+    # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+    def border_vertical: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+
+    # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+    def border_horizontal: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+
+    # : (?bool value) -> void
+    def border_outline: (?bool value) -> void
 
     # : (?horizontal: (String | Symbol)?, ?vertical: (String | Symbol)?, ?wrap_text: bool?, ?text_rotation: Integer?, ?indent: Integer?, ?shrink_to_fit: bool?, ?reading_order: Integer?, ?justify_last_line: bool?, ?relative_indent: Integer?) -> void
     def alignment: (?horizontal: (String | Symbol)?, ?vertical: (String | Symbol)?, ?wrap_text: bool?, ?text_rotation: Integer?, ?indent: Integer?, ?shrink_to_fit: bool?, ?reading_order: Integer?, ?justify_last_line: bool?, ?relative_indent: Integer?) -> void

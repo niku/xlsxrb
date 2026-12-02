@@ -5259,4 +5259,98 @@ class PublicApiTest < Test::Unit::TestCase
     end
     assert_match(%r{<c:dTable>.*<c:showKeys val="1"/>.*</c:dTable>}m, Xlsxrb::Ooxml::Reader.new(dt_bytes).raw_entry("xl/charts/chart1.xml"))
   end
+
+  test "StyleBuilder extended border and font properties roundtrip via build and stream" do
+    populate = lambda do |wb|
+      wb.style(:flat, outline: true, shadow: true, condense: true, extend: true,
+                      border_start: { style: :thin, color: "112233" },
+                      border_end: { style: :medium, color: "445566" },
+                      border_vertical: { style: :dashed, color: "778899" },
+                      border_horizontal: { style: :dotted, color: "AABBCC" },
+                      border_outline: false)
+
+      wb.style(:nested,
+               font: { name: "Arial", outline: true, shadow: false, condense: true, extend: false },
+               border: { start: { style: :double, color: "00FF00" }, end: { style: :thick }, vertical: { style: :hair },
+                         horizontal: { style: :thin }, diagonal: { style: :thin, up: true }, outline: true })
+
+      wb.style(:block_style) do |s|
+        s.outline = true
+        s.shadow = true
+        s.condense = true
+        s.extend = true
+        assert_true(s.outline?)
+        assert_true(s.shadow?)
+        assert_true(s.condense?)
+        assert_true(s.extend?)
+        assert_nil(s.border_start(style: :thin, color: "FF0000"))
+        assert_nil(s.border_end(style: :medium))
+        assert_nil(s.border_vertical(style: :dashed))
+        assert_nil(s.border_horizontal(style: :dotted))
+        assert_nil(s.border_outline(false))
+      end
+
+      wb.sheet("Styled") do |s|
+        s.row(%w[Flat Nested Block], cell_styles: %i[flat nested block_style])
+      end
+    end
+
+    mem_bytes = Xlsxrb.write(Xlsxrb.build(&populate))
+    stream_bytes = Xlsxrb.write(&populate)
+
+    [mem_bytes, stream_bytes].each do |bytes|
+      assert_empty(ExcelRules.check(bytes).map(&:to_s))
+
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      resaved = Xlsxrb.load(StringIO.new(loaded.to_data))
+
+      [loaded, resaved].each do |wb|
+        ws = wb.sheet("Styled")
+        cell_flat, cell_nested, cell_block = ws.row_at(0).cells
+
+        [cell_flat, cell_block].each do |c|
+          xf = wb.styles.cell_xf(c.style_index)
+          font = wb.styles.font(xf.font_id)
+          assert_true(font.outline?)
+          assert_true(font.shadow?)
+          assert_true(font.condense?)
+          assert_true(font.extend?)
+
+          bdr = wb.styles.border(xf.border_id)
+          assert_not_nil(bdr.start)
+          assert_not_nil(bdr.end)
+          assert_equal("dashed", bdr.vertical[:style])
+          assert_equal("dotted", bdr.horizontal[:style])
+          assert_false(bdr.outline?)
+        end
+
+        nested_xf = wb.styles.cell_xf(cell_nested.style_index)
+        nested_font = wb.styles.font(nested_xf.font_id)
+        assert_true(nested_font.outline?)
+        assert_false(nested_font.shadow?)
+        assert_true(nested_font.condense?)
+        assert_false(nested_font.extend?)
+
+        nested_bdr = wb.styles.border(nested_xf.border_id)
+        assert_equal("double", nested_bdr.start[:style])
+        assert_equal("thick", nested_bdr.end[:style])
+        assert_equal("hair", nested_bdr.vertical[:style])
+        assert_equal("thin", nested_bdr.horizontal[:style])
+        assert_true(nested_bdr.outline?)
+      end
+    end
+
+    [->(&blk) { Xlsxrb.build(&blk) }, ->(&blk) { Xlsxrb.write(StringIO.new, &blk) }].each do |runner|
+      assert_raise(ArgumentError) do
+        runner.call do |wb|
+          wb.style(:conflict, border: { start: { style: :thin } }, border_start: { style: :thick })
+        end
+      end
+      assert_raise(ArgumentError) do
+        runner.call do |wb|
+          wb.style(:conflict_font, font: { outline: true }, outline: false)
+        end
+      end
+    end
+  end
 end

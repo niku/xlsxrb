@@ -724,6 +724,46 @@ module RubyLsp
           documentation: "Returns whether font is italic."
         },
         {
+          label: "outline=",
+          detail: "(bool) -> bool",
+          documentation: "Sets font outline decoration."
+        },
+        {
+          label: "outline?",
+          detail: "() -> Boolean",
+          documentation: "Returns whether font outline is enabled."
+        },
+        {
+          label: "shadow=",
+          detail: "(bool) -> bool",
+          documentation: "Sets font shadow decoration."
+        },
+        {
+          label: "shadow?",
+          detail: "() -> Boolean",
+          documentation: "Returns whether font shadow is enabled."
+        },
+        {
+          label: "condense=",
+          detail: "(bool) -> bool",
+          documentation: "Sets font condense decoration."
+        },
+        {
+          label: "condense?",
+          detail: "() -> Boolean",
+          documentation: "Returns whether font condense is enabled."
+        },
+        {
+          label: "extend=",
+          detail: "(bool) -> bool",
+          documentation: "Sets font extend decoration."
+        },
+        {
+          label: "extend?",
+          detail: "() -> Boolean",
+          documentation: "Returns whether font extend is enabled."
+        },
+        {
           label: "font_size=",
           detail: "(Numeric) -> Numeric",
           documentation: "Sets font size in points."
@@ -947,6 +987,31 @@ module RubyLsp
           label: "border_diagonal",
           detail: "(style: 'thin', color: nil, up: false, down: false) -> void",
           documentation: "Sets diagonal border style and color."
+        },
+        {
+          label: "border_start",
+          detail: "(style: 'thin', color: nil) -> void",
+          documentation: "Sets logical start border style and color."
+        },
+        {
+          label: "border_end",
+          detail: "(style: 'thin', color: nil) -> void",
+          documentation: "Sets logical end border style and color."
+        },
+        {
+          label: "border_vertical",
+          detail: "(style: 'thin', color: nil) -> void",
+          documentation: "Sets inner vertical border style and color."
+        },
+        {
+          label: "border_horizontal",
+          detail: "(style: 'thin', color: nil) -> void",
+          documentation: "Sets inner horizontal border style and color."
+        },
+        {
+          label: "border_outline",
+          detail: "(value = true) -> void",
+          documentation: "Sets whether border outline attribute is enabled."
         },
         {
           label: "font",
