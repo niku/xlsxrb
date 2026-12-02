@@ -5173,4 +5173,90 @@ class PublicApiTest < Test::Unit::TestCase
       assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.table("A1:A1", columns: %w[A]) { |t| t.header_row_count = -1 } } } }
     end
   end
+
+  test "ChartBuilder data_table, series_axis, gap_width, hole_size, and first_slice_ang roundtrip via build and stream" do
+    populate = lambda do |wb|
+      wb.sheet("Charts") do |s|
+        s.row(%w[Category Q1 Q2])
+        s.row(["North", 10, 20])
+        s.row(["South", 15, 25])
+
+        s.chart(:bar, title: "Sales Bar", from_column: 4, from_row: 0, to_column: 10, to_row: 12) do |c|
+          c.series(values: "Charts!$B$2:$B$3", categories: "Charts!$A$2:$A$3", name: "Q1")
+          assert_nil(c.gap_width)
+          c.gap_width = 75
+          assert_equal(75, c.gap_width)
+          assert_nil(c.data_table)
+          assert_nil(c.data_table(show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true))
+          assert_equal({ show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true }, c.data_table)
+        end
+
+        s.chart(:doughnut, title: "Donut", from_column: 4, from_row: 13, to_column: 10, to_row: 25) do |c|
+          c.series(values: "Charts!$B$2:$B$3", categories: "Charts!$A$2:$A$3", name: "Share")
+          c.hole_size = 60
+          c.first_slice_ang = 90
+          assert_equal(60, c.hole_size)
+          assert_equal(90, c.first_slice_ang)
+          c.data_table = true
+          assert_equal({ show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true }, c.data_table)
+          c.data_table = false
+          assert_nil(c.data_table)
+        end
+
+        s.chart(:surface3d, title: "Surface 3D", from_column: 11, from_row: 0, to_column: 17, to_row: 12) do |c|
+          c.series(values: "Charts!$B$2:$B$3", categories: "Charts!$A$2:$A$3", name: "Q1")
+          c.series(values: "Charts!$C$2:$C$3", categories: "Charts!$A$2:$A$3", name: "Q2")
+          assert_nil(c.series_axis(orientation: "maxMin", pos: "b", tick_lbl_pos: "nextTo", tick_lbl_skip: 2))
+          assert_equal({ orientation: "maxMin", pos: "b", tick_lbl_pos: "nextTo", tick_lbl_skip: 2 }, c.series_axis)
+          c.series_axis = { orientation: "maxMin", pos: "b", tick_lbl_pos: "nextTo", tick_lbl_skip: 2 }
+        end
+      end
+    end
+
+    mem_bytes = Xlsxrb.write(Xlsxrb.build(&populate))
+    stream_bytes = Xlsxrb.write(&populate)
+
+    [mem_bytes, stream_bytes].each do |bytes|
+      assert_empty(ExcelRules.check(bytes).map(&:to_s))
+
+      reader = Xlsxrb::Ooxml::Reader.new(bytes)
+      chart1_xml = reader.raw_entry("xl/charts/chart1.xml")
+      chart2_xml = reader.raw_entry("xl/charts/chart2.xml")
+      chart3_xml = reader.raw_entry("xl/charts/chart3.xml")
+
+      assert_match(%r{<c:gapWidth val="75"/>}, chart1_xml)
+      assert_match(%r{<c:dTable>.*<c:showHorzBorder val="1"/>.*<c:showKeys val="1"/>.*</c:dTable>}m, chart1_xml)
+      assert_match(%r{<c:firstSliceAng val="90"/>}, chart2_xml)
+      assert_match(%r{<c:holeSize val="60"/>}, chart2_xml)
+      assert_no_match(/<c:dTable>/, chart2_xml)
+      assert_match(%r{<c:serAx>.*<c:orientation val="maxMin"/>.*<c:tickLblPos val="nextTo"/>.*<c:tickLblSkip val="2"/>.*</c:serAx>}m, chart3_xml)
+
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      resaved = Xlsxrb.load(StringIO.new(loaded.to_data))
+
+      [loaded, resaved].each do |wb|
+        charts = wb.sheet("Charts").charts
+        assert_equal(75, charts[0].gap_width)
+        assert_equal({ show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true }, charts[0].options[:data_table])
+        assert_equal(60, charts[1].options[:hole_size])
+        assert_equal(90, charts[1].options[:first_slice_ang])
+        assert_nil(charts[1].options[:data_table])
+        assert_equal("maxMin", charts[2].options[:ser_axis_orientation])
+        assert_equal("nextTo", charts[2].options[:ser_axis_tick_lbl_pos])
+        assert_equal(2, charts[2].options[:ser_axis_tick_lbl_skip])
+      end
+    end
+
+    dt_bytes = Xlsxrb.write do |wb|
+      wb.sheet("S") do |s|
+        s.row(%w[A B])
+        s.row(["X", 10])
+        s.chart(:column) do |c|
+          c.series(values: "S!$B$2:$B$2", categories: "S!$A$2:$A$2")
+          c.data_table = true
+        end
+      end
+    end
+    assert_match(%r{<c:dTable>.*<c:showKeys val="1"/>.*</c:dTable>}m, Xlsxrb::Ooxml::Reader.new(dt_bytes).raw_entry("xl/charts/chart1.xml"))
+  end
 end

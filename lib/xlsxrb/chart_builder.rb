@@ -403,6 +403,131 @@ module Xlsxrb
       @options[:secondary_value_axis] = value
     end
 
+    # Gets or configures the chart data table (`<c:dTable>`).
+    #
+    # @overload data_table
+    #   Returns the configured data table options.
+    #   @return [Object]
+    # @overload data_table(**kwargs)
+    #   Configures data table options (e.g. `show_horz_border:`, `show_vert_border:`,
+    #   `show_outline:`, `show_keys:`).
+    #   @return [void]
+    # @api public
+    #: (**untyped kwargs) -> untyped
+    def data_table(**kwargs)
+      if kwargs.empty?
+        @options[:data_table]
+      else
+        @options[:data_table] = kwargs
+        nil
+      end
+    end
+
+    # Sets the chart data table configuration (`<c:dTable>`).
+    # Passing `true` enables horizontal/vertical borders, outline, and legend keys.
+    #
+    # @param value [Boolean, Hash, nil]
+    # @return [Object]
+    # @api public
+    #: (untyped value) -> untyped
+    def data_table=(value)
+      if value == true
+        @options[:data_table] = { show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true }
+      elsif value == false || value.nil?
+        @options.delete(:data_table)
+      else
+        @options[:data_table] = value
+      end
+      value
+    end
+
+    # Gets or configures the series axis (`<c:serAx>`) properties for 3D charts.
+    #
+    # @overload series_axis
+    #   Returns the configured series axis property.
+    #   @return [Object]
+    # @overload series_axis(**kwargs)
+    #   Configures series axis using keyword arguments (`orientation:`, `delete:`, `pos:`,
+    #   `major_tick_mark:`, `minor_tick_mark:`, `tick_lbl_pos:`, `tick_lbl_skip:`, `tick_mark_skip:`).
+    #   @return [void]
+    # @api public
+    #: (**untyped kwargs) -> untyped
+    def series_axis(**kwargs)
+      if kwargs.empty?
+        @options[:series_axis]
+      else
+        @options[:series_axis] = kwargs
+        nil
+      end
+    end
+
+    # Sets series axis (`<c:serAx>`) properties for 3D charts.
+    #
+    # @param value [Object]
+    # @return [Object]
+    # @api public
+    #: (untyped value) -> untyped
+    def series_axis=(value)
+      @options[:series_axis] = value
+    end
+
+    # Returns the gap width percentage between bar/column clusters (`<c:gapWidth>`), or nil.
+    #
+    # @return [Integer, nil]
+    # @api public
+    #: () -> Integer?
+    def gap_width
+      @options[:gap_width]
+    end
+
+    # Sets the gap width percentage between bar/column clusters (`<c:gapWidth>`).
+    #
+    # @param value [Integer, nil]
+    # @return [Integer, nil]
+    # @api public
+    #: (Integer? value) -> Integer?
+    def gap_width=(value)
+      @options[:gap_width] = value
+    end
+
+    # Returns the doughnut hole size percentage (`<c:holeSize>`), or nil.
+    #
+    # @return [Integer, nil]
+    # @api public
+    #: () -> Integer?
+    def hole_size
+      @options[:hole_size]
+    end
+
+    # Sets the doughnut hole size percentage (`<c:holeSize>`, 10..90).
+    #
+    # @param value [Integer, nil]
+    # @return [Integer, nil]
+    # @api public
+    #: (Integer? value) -> Integer?
+    def hole_size=(value)
+      @options[:hole_size] = value
+    end
+
+    # Returns the angle of the first pie/doughnut slice in degrees (`<c:firstSliceAng>`), or nil.
+    #
+    # @return [Integer, nil]
+    # @api public
+    #: () -> Integer?
+    def first_slice_ang
+      @options[:first_slice_ang]
+    end
+
+    # Sets the angle of the first pie/doughnut slice in degrees (`<c:firstSliceAng>`, 0..360).
+    #
+    # @param value [Integer, nil]
+    # @return [Integer, nil]
+    # @api public
+    #: (Integer? value) -> Integer?
+    def first_slice_ang=(value)
+      @options[:first_slice_ang] = value
+    end
+
     # Returns whether to show the legend key in data labels.
     #
     # @return [Boolean]

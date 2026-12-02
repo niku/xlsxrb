@@ -649,6 +649,56 @@ module RubyLsp
           label: "show_legend_key=",
           detail: "(value) -> bool?",
           documentation: "Sets whether to show the legend key in data labels."
+        },
+        {
+          label: "data_table",
+          detail: "(**kwargs) -> Object?",
+          documentation: "Gets or configures the chart data table (`<c:dTable>`)."
+        },
+        {
+          label: "data_table=",
+          detail: "(value) -> Object?",
+          documentation: "Sets the chart data table (`true` or options Hash)."
+        },
+        {
+          label: "series_axis",
+          detail: "(**kwargs) -> Object?",
+          documentation: "Gets or configures 3D series axis (`<c:serAx>`) properties."
+        },
+        {
+          label: "series_axis=",
+          detail: "(value) -> Object?",
+          documentation: "Sets 3D series axis (`<c:serAx>`) properties."
+        },
+        {
+          label: "gap_width",
+          detail: "() -> Integer?",
+          documentation: "Gets the gap width percentage (`<c:gapWidth>`)."
+        },
+        {
+          label: "gap_width=",
+          detail: "(value) -> Integer?",
+          documentation: "Sets the gap width percentage (`<c:gapWidth>`)."
+        },
+        {
+          label: "hole_size",
+          detail: "() -> Integer?",
+          documentation: "Gets the doughnut hole size percentage (`<c:holeSize>`)."
+        },
+        {
+          label: "hole_size=",
+          detail: "(value) -> Integer?",
+          documentation: "Sets the doughnut hole size percentage (`<c:holeSize>`, 10..90)."
+        },
+        {
+          label: "first_slice_ang",
+          detail: "() -> Integer?",
+          documentation: "Gets the first pie/doughnut slice angle in degrees (`<c:firstSliceAng>`)."
+        },
+        {
+          label: "first_slice_ang=",
+          detail: "(value) -> Integer?",
+          documentation: "Sets the first pie/doughnut slice angle in degrees (`<c:firstSliceAng>`, 0..360)."
         }
       ].freeze
 

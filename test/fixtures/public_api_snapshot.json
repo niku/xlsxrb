@@ -568,6 +568,20 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::ChartBuilder#data_table": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped kwargs) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#data_table=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::ChartBuilder#display_blanks_as": {
       "kind": "method",
       "signatures": [
@@ -579,6 +593,48 @@
       "kind": "method",
       "signatures": [
         "(String? value) -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#first_slice_ang": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#first_slice_ang=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? value) -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#gap_width": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#gap_width=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? value) -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#hole_size": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#hole_size=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? value) -> Integer?"
       ],
       "deprecated": false
     },
@@ -649,6 +705,20 @@
       "kind": "method",
       "signatures": [
         "(Array[Hash[Symbol, untyped]] | Hash[Symbol, untyped] value) -> (Array[Hash[Symbol, untyped]] | Hash[Symbol, untyped])"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#series_axis": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped kwargs) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#series_axis=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
       ],
       "deprecated": false
     },
