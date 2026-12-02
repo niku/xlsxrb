@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.2.4] - 2026-12-02
 
 ### Added
 - Write worksheet header/footer VML drawings and embedded media (`legacyDrawingHF`) in `Ooxml::WorksheetWriter` and `Ooxml::WorkbookWriter`, and parse `legacyDrawingHF` relationship IDs in `PrintPageListener`.
