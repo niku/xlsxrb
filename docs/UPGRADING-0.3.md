@@ -1,0 +1,35 @@
+# Preparing for 0.3.0 (0.2.x Deprecations)
+
+This guide lists every deprecation warning currently emitted in the 0.2.x series and every behavior change scheduled for 0.3.0. In 0.2.x, deprecated calls emit a `[Xlsxrb DEPRECATION]` message via `Kernel.warn` (from `Xlsxrb::Deprecation.warn`). Resolving all `[Xlsxrb DEPRECATION]` warnings in 0.2.x and reviewing the silent behavior changes below prepares code for 0.3.0.
+
+## Reading
+
+| Deprecated in 0.2.x | Replacement | In 0.3.0 | Reference |
+| :--- | :--- | :--- | :--- |
+| Passing xlsx data as a `String` to `Xlsxrb.load(data)` or `Xlsxrb.read(data)` | Pass an IO stream, such as `Xlsxrb.load(StringIO.new(data))` | A `String` source is always treated as a file path | [ADR 0012](adr/0012-the-argument-fixes-what-a-string-means.md) |
+
+## Writing and Encryption
+
+| Deprecated in 0.2.x | Replacement | In 0.3.0 | Reference |
+| :--- | :--- | :--- | :--- |
+| `Xlsxrb.write(path, password: "...", encryption_mode: :standard)` | Pass `encryption_mode: :agile`, or omit `encryption_mode:` once upgraded to 0.3.0 | `:standard` raises `ArgumentError`; password-protected writes always use Agile encryption (Excel 2010+). Files encrypted with Standard encryption remain readable | [ADR 0013](adr/0013-write-agile-encryption-read-both.md) |
+
+## Building and Streaming Workbooks
+
+| Deprecated in 0.2.x | Replacement | In 0.3.0 | Reference |
+| :--- | :--- | :--- | :--- |
+| Creating a sheet via `WorkbookBuilder#[name_or_index]` | Create sheets with `WorkbookBuilder#sheet` | `#[]` returns the `WorksheetBuilder` of an existing sheet and raises for a sheet that does not exist | [ADR 0010](adr/0010-one-dsl-for-built-and-streamed-workbooks.md) |
+| Calling `WorkbookBuilder#[]` without an argument after a sheet exists to add another sheet | Add new sheets with `WorkbookBuilder#sheet` | `#[]` without an argument returns the current sheet instead of adding one | [ADR 0010](adr/0010-one-dsl-for-built-and-streamed-workbooks.md) |
+| Using the `DeferredWorksheet` returned by `WorkbookBuilder#sheet` or `WorkbookBuilder#[]` | Read the built worksheet from the `Elements::Workbook` returned by `Xlsxrb.build` | `WorkbookBuilder#sheet` returns the sheet's `WorksheetBuilder`, and `#[]` returns the `WorksheetBuilder` of an existing sheet | [ADR 0010](adr/0010-one-dsl-for-built-and-streamed-workbooks.md) |
+| Calling `WorksheetBuilder#build` directly | Read the sheet from the `Elements::Workbook` returned by `Xlsxrb.build` | `WorksheetBuilder#build` becomes private | — |
+| Mutating or reading the `ReturnedStyleBuilder` returned by `style(...)` on builders, sheets, or stream writers | Configure styles via keyword options or in the block passed to `style(...)` | `style(...)` returns `nil` | [ADR 0010](adr/0010-one-dsl-for-built-and-streamed-workbooks.md) |
+| Looking up a non-existent sheet via `StreamWriter#[]` | Create the sheet first with `StreamWriter#sheet` | Raises `ArgumentError` | [ADR 0010](adr/0010-one-dsl-for-built-and-streamed-workbooks.md) |
+| Calling pre-row `StreamWriter` sheet settings after rows have been written (`column`, `freeze_pane`, `split_pane`, `selection`, `sheet_view`, `sheet_format`, `sheet_properties`, `outline_properties`, `tab_color=`, `code_name=`, `fit_to_page=`, and `page_setup` with `fit_to_width` or `fit_to_height`) | Configure these settings before writing the first row | Raises `Xlsxrb::Error` (previously ignored silently once about 64 KB of rows flushed the sheet header) | [ADR 0010](adr/0010-one-dsl-for-built-and-streamed-workbooks.md) |
+
+## Behavior changes without warnings
+
+These changes cannot be detected reliably at call time in 0.2.x and therefore do not emit runtime warnings (they are recorded in [CHANGELOG.md](../CHANGELOG.md)):
+
+- Default encryption scheme with `password:` ([ADR 0013](adr/0013-write-agile-encryption-read-both.md)): `Xlsxrb.write(path, password: "...")` without `encryption_mode:` switches from Standard encryption (AES-128 ECB) to Agile encryption (AES-256 CBC with SHA-512 and HMAC). Files written with Standard encryption remain readable in `Xlsxrb.read` and `Xlsxrb.load`.
+- `StreamWriter#sheet` return value ([ADR 0010](adr/0010-one-dsl-for-built-and-streamed-workbooks.md)): returns the sheet's `WorksheetProxy` writer instead of the sheet name `String`, matching `WorkbookBuilder#sheet` returning `WorksheetBuilder`. Code that looks up the sheet by the returned name (such as `writer[writer.sheet("Data")]`) should use the returned writer directly.
+- Built cell style metadata ([ADR 0010](adr/0010-one-dsl-for-built-and-streamed-workbooks.md)): on cells produced by `Xlsxrb.build`, `Cell#format_code` reports the number format of the cell's resolved style (matching `Xlsxrb.load`), `:default` and `:none` styles resolve to style index `0` without retaining the symbol/name in `Cell#style`, and numeric style references given in `cell_styles` are recorded only in `Cell#style_index`.

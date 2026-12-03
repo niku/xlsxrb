@@ -568,6 +568,20 @@ task doc: %i[wasm fetch_assets] do
             "snippet" => "<p>ISO/IEC 29500 (ECMA-376) and MS-OFFCRYPTO specification sources and reference mapping.</p>"
           },
           {
+            "name" => "Upgrading to 0.2.0",
+            "full_name" => "Upgrading from 0.1.x to 0.2.0",
+            "type" => "page",
+            "path" => "docs/UPGRADING-0_2_md.html",
+            "snippet" => "<p>Removed 0.1.x APIs, replacements, and changed defaults in 0.2.0.</p>"
+          },
+          {
+            "name" => "Upgrading to 0.3.0",
+            "full_name" => "Preparing for 0.3.0 (0.2.x Deprecations)",
+            "type" => "page",
+            "path" => "docs/UPGRADING-0_3_md.html",
+            "snippet" => "<p>Inventory of 0.2.x deprecation warnings and scheduled 0.3.0 behavior changes.</p>"
+          },
+          {
             "name" => "Changelog",
             "full_name" => "Release Changelog",
             "type" => "page",
@@ -592,6 +606,8 @@ task doc: %i[wasm fetch_assets] do
     "QA_AGENTS" => "QA Agents Playbook",
     "QUALITY_ASSURANCE" => "Quality Assurance",
     "SPEC_SOURCES" => "Specification Sources",
+    "UPGRADING-0.2" => "Upgrading to 0.2.0",
+    "UPGRADING-0.3" => "Upgrading to 0.3.0",
     "VisualGallery" => "Visual Gallery",
     "CHANGELOG" => "Changelog",
     "CODE_OF_CONDUCT" => "Code of Conduct"

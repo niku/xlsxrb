@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Added
+- Document all remaining public API classes, attributes, and builder accessors in RDoc, and add [docs/UPGRADING-0.3.md](docs/UPGRADING-0.3.md) cataloging every `0.2.x` deprecation warning and scheduled `0.3.0` behavior change.
 - Support `CT_Comment#commentPr`, `CT_SheetView#pivotSelection`, and `CT_Chart#pivotFmts` across `Ooxml::Writer`, `Ooxml::Writer::DrawingXml`, `Ooxml::Writer::FeaturesXml`, `Ooxml::WorksheetWriter`, `CommentsListener`, `SheetViewListener`, `ChartTypeListener`, and `Ooxml::Reader`, completing all in-scope ECMA-376 XSD coverage targets.
 - Support `CT_Row#spans` and `CT_Cell#cm`/`#vm` metadata attributes across `Ooxml::Writer` (`set_row_spans`, `set_cell_metadata`), `Ooxml::Writer::FeaturesXml`, `WorksheetListener`, and `Ooxml::Reader` (`row_attributes`, `cell_metadata`).
 - Support `workbookPasswordCharacterSet` and `revisionsPasswordCharacterSet` on `workbookProtection` (`Elements::WorkbookProtection`, `WorkbookParser`, `WorkbookMetadataListener`, `Ooxml::Writer`, `Ooxml::WorkbookWriter`) and `linkTarget` on custom document properties (`Elements::CustomProperty`, `WorkbookBuilder#custom_property`, `StreamWriter#custom_property`, `CustomPropertiesListener`, `Ooxml::Writer`, `Ooxml::WorkbookWriter`).
