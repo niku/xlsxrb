@@ -4,8 +4,8 @@ require "xlsxrb"
 output_path = ARGV[0] || "cell_formulas.xlsx"
 Xlsxrb.write(output_path) do |wb|
   wb.sheet("Formulas") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 11)
+    s.column(1, width: 10)
     s.row(%w[Item Value])
     s.row(["A", 10])
     s.row(["B", 20])

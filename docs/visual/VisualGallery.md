@@ -1044,8 +1044,11 @@ Xlsxrb.write("basic_data.xlsx") do |wb|
   wb.sheet("Basic Data") do |sheet|
     sheet.sheet_properties(fit_to_page: true)
     sheet.page_setup(fit_to_width: 1, fit_to_height: 1)
-    sheet.column(0, width: 25)
-    sheet.column(1, width: 25)
+    sheet.column(0, width: 12)
+    sheet.column(1, width: 8)
+    sheet.column(2, width: 11)
+    sheet.column(3, width: 13)
+    sheet.column(4, width: 9)
     sheet.row(%w[Product Qty Price Date Active])
     sheet.row(["Gadget A", 10, 99.99, Date.new(2026, 1, 15), true], cell_styles: { 2 => "currency", 3 => "date" })
     sheet.row(["Widget B", 5, 49.50, Date.new(2026, 2, 20), false], cell_styles: { 2 => "currency", 3 => "date" })
@@ -1074,8 +1077,8 @@ Xlsxrb.write("cell_numbers.xlsx") do |wb|
   wb.style("currency") { |s| s.number_format = "$#,##0.00" }
   wb.style("percent") { |s| s.number_format = "0.0%" }
   wb.sheet("Numbers") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 14)
+    s.column(1, width: 14)
     s.row(%w[Format Value])
     s.row(["Integer", 12_345])
     s.row(["Float", 123.456])
@@ -1105,8 +1108,8 @@ require "xlsxrb"
 Xlsxrb.write("cell_dates.xlsx") do |wb|
   wb.style("custom_date") { |s| s.number_format = "yyyy-mm-dd" }
   wb.sheet("Dates") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 16)
+    s.column(1, width: 14)
     s.row(["Format", "Date Value"])
     s.row(["Default Date", Date.new(2026, 7, 1)])
     s.row(["Formatted Date", Date.new(2026, 12, 25)], cell_styles: { 1 => "custom_date" })
@@ -1134,8 +1137,8 @@ require "xlsxrb"
 Xlsxrb.write("cell_times.xlsx") do |wb|
   wb.style("time_fmt") { |s| s.number_format = "hh:mm:ss" }
   wb.sheet("Times") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 13)
+    s.column(1, width: 20)
     s.row(["Format", "Time Value"])
     s.row(["DateTime", Time.new(2026, 7, 1, 12, 34, 56)])
     s.row(["Time Only", Time.new(2026, 7, 1, 9, 15, 0)], cell_styles: { 1 => "time_fmt" })
@@ -1162,8 +1165,8 @@ require "xlsxrb"
 
 Xlsxrb.write("cell_booleans.xlsx") do |wb|
   wb.sheet("Booleans") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 13)
+    s.column(1, width: 15)
     s.row(["Label", "Boolean Value"])
     s.row(["Is Active", true])
     s.row(["Is Pending", false])
@@ -1195,8 +1198,8 @@ Xlsxrb.write("cell_rich_text.xlsx") do |wb|
     { text: "ITALIC BLUE", font: { italic: true, color: :blue, sz: 20 } }
   )
   wb.sheet("Rich Text") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 16)
+    s.column(1, width: 36)
     s.row(%w[Format Value])
     s.row(["Rich Text Cell", rt])
   end
@@ -1222,8 +1225,8 @@ require "xlsxrb"
 
 Xlsxrb.write("cell_formulas.xlsx") do |wb|
   wb.sheet("Formulas") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 11)
+    s.column(1, width: 10)
     s.row(%w[Item Value])
     s.row(["A", 10])
     s.row(["B", 20])
@@ -1257,8 +1260,8 @@ Xlsxrb.write("japanese_text.xlsx") do |wb|
   end
 
   wb.sheet("Japanese") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 16)
+    s.column(1, width: 12)
     s.row(%w[日本語ラベル 値], cell_styles: { 0 => "ja_font", 1 => "ja_font" })
     s.row(["売上", 12_500], cell_styles: { 0 => "ja_font" })
   end
@@ -1297,8 +1300,8 @@ Xlsxrb.write("styles_fonts_fills.xlsx") do |wb|
   end
 
   wb.sheet("Styles") do |sheet|
-    sheet.column(0, width: 25)
-    sheet.column(1, width: 25)
+    sheet.column(0, width: 14)
+    sheet.column(1, width: 18)
     sheet.row(["Header 1", "Header 2"], cell_styles: "header")
     sheet.row(["Normal Text", "Highlighted Text"], cell_styles: [nil, "highlight"])
   end
@@ -1466,8 +1469,8 @@ Xlsxrb.write("fonts.xlsx") do |wb|
   wb.style("bg_light", fill: { color: "FFDCE6F1" })
 
   wb.sheet("Fonts") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 35)
+    s.column(0, width: 23)
+    s.column(1, width: 32)
 
     s.row(["Font Feature", "Text Preview"], cell_styles: "header")
 
@@ -1530,8 +1533,8 @@ Xlsxrb.write("borders.xlsx") do |wb|
   wb.style("diagonal") { |s| s.border_diagonal(style: "thin", color: "FF000000", up: true, down: true) }
 
   wb.sheet("Borders") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 18)
+    s.column(1, width: 18)
     s.print_options(grid_lines: true)
 
     s.row(["Border Style", "Cell Preview"])
@@ -1575,8 +1578,8 @@ Xlsxrb.write("fill_solid_colors.xlsx") do |wb|
   wb.style("red_fill") { |s| s.fill_color = "FFFFC7CE" }
   wb.style("green_fill") { |s| s.fill_color = "FFC6EFCE" }
   wb.sheet("Fills") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 11)
+    s.column(1, width: 13)
     s.row(%w[Color Preview])
     s.row(["Red", "Red Fill"], cell_styles: { 1 => "red_fill" })
     s.row(["Green", "Green Fill"], cell_styles: { 1 => "green_fill" })
@@ -1605,8 +1608,8 @@ Xlsxrb.write("fill_patterns.xlsx") do |wb|
   wb.style("dark_gray") { |s| s.fill(pattern: "darkGray", fg_color: "FFC0C0C0", bg_color: "FFFFFFFF") }
   wb.style("grid_fill") { |s| s.fill(pattern: "darkGrid", fg_color: "FFC0C0C0", bg_color: "FFFFFFFF") }
   wb.sheet("Patterns") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 13)
+    s.column(1, width: 14)
     s.row(%w[Pattern Preview])
     s.row(["Dark Gray", "Pattern Fill"], cell_styles: { 1 => "dark_gray" })
     s.row(["Dark Grid", "Grid Fill"], cell_styles: { 1 => "grid_fill" })
@@ -1639,8 +1642,8 @@ Xlsxrb.write("fill_gradients.xlsx") do |wb|
                         ])
   end
   wb.sheet("Gradients") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 14)
+    s.column(1, width: 15)
     s.row(["Normal Cell", "Gradient Cell"], cell_styles: { 1 => "gradient" })
   end
 end
@@ -1669,8 +1672,7 @@ require "xlsxrb"
 
 Xlsxrb.write("sheet_tab_colors.xlsx") do |wb|
   wb.sheet("Red Tab") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 18)
     s.sheet_properties(tab_color: :red)
     s.row(["Red tab sheet"])
   end
@@ -1789,8 +1791,9 @@ Xlsxrb.write("align_vertical.xlsx") do |wb|
   wb.style("center") { |s| s.align_vertical = "center" }
   wb.style("bottom") { |s| s.align_vertical = "bottom" }
   wb.sheet("Vertical Alignment") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 10)
+    s.column(1, width: 10)
+    s.column(2, width: 10)
     s.print_options(grid_lines: true)
     s.row(%w[Top Center Bottom], cell_styles: { 0 => "top", 1 => "center", 2 => "bottom" }, height: 40)
   end
@@ -1845,8 +1848,8 @@ Xlsxrb.write("align_text_rotation.xlsx") do |wb|
   wb.style("rot_45") { |s| s.text_rotation = 45 }
   wb.style("rot_90") { |s| s.text_rotation = 90 }
   wb.sheet("Rotation") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 14)
+    s.column(1, width: 10)
     s.print_options(grid_lines: true)
     s.row(["Rotated 45", "Rotated 90"], cell_styles: { 0 => "rot_45", 1 => "rot_90" }, height: 50)
   end
@@ -1880,8 +1883,7 @@ Xlsxrb.write("align_indent.xlsx") do |wb|
     s.indent = 3
   end
   wb.sheet("Indent") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 16)
     s.print_options(grid_lines: true)
     s.row(["No Indent"])
     s.row(["Indent 1"], cell_styles: { 0 => "indent_1" })
@@ -1964,8 +1966,8 @@ require "xlsxrb"
 Xlsxrb.write("row_heights.xlsx") do |wb|
   wb.style("border") { |style| style.border_all(style: "thin", color: "FF000000") }
   wb.sheet("Heights") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 14)
+    s.column(1, width: 8)
     s.row(["Normal Row", ""], cell_styles: %w[border border])
     s.row(["Tall Row", ""], height: 40, cell_styles: %w[border border])
   end
@@ -1992,8 +1994,8 @@ require "xlsxrb"
 Xlsxrb.write("row_height_tall.xlsx") do |wb|
   wb.style("border") { |style| style.border_all(style: "thin", color: "FF000000") }
   wb.sheet("Row Height") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 26)
+    s.column(1, width: 8)
     s.row(["Very Tall Row (Height 60)", ""], height: 60, cell_styles: %w[border border])
     s.row(["Normal Row", ""], cell_styles: %w[border border])
   end
@@ -2026,9 +2028,9 @@ Xlsxrb.write("merge_freeze.xlsx") do |wb|
   wb.sheet("Merge & Freeze") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
-    s.column(0, width: 25)
-    s.column(1, width: 25)
-    s.column(2, width: 25)
+    s.column(0, width: 14)
+    s.column(1, width: 14)
+    s.column(2, width: 14)
     s.freeze_pane(row: 2, column: 0)
     s.row(["Merged Title Row", nil, nil], cell_styles: %w[title title title])
     s.row(["Header A", "Header B", "Header C"], cell_styles: %w[border border border])
@@ -2062,9 +2064,9 @@ Xlsxrb.write("col_grouping.xlsx") do |wb|
   wb.sheet("Col Grouping") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
-    s.column(0, width: 25, outline_level: 0)
-    s.column(1, width: 25, outline_level: 1)
-    s.column(2, width: 25, outline_level: 1)
+    s.column(0, width: 10, outline_level: 0)
+    s.column(1, width: 17, outline_level: 1)
+    s.column(2, width: 17, outline_level: 1)
     s.row(["Col A", "Col B (Grouped)", "Col C (Grouped)"], cell_styles: %w[border border border])
   end
 end
@@ -2098,8 +2100,8 @@ Xlsxrb.write("row_grouping.xlsx") do |wb|
     style.indent = 2
   end
   wb.sheet("Row Grouping") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 16)
+    s.column(1, width: 8)
     s.row(["Parent Row 1", ""], cell_styles: %w[parent parent])
     s.row(["Child Row 1.1", ""], outline_level: 1, cell_styles: %w[child child])
     s.row(["Child Row 1.2", ""], outline_level: 1, cell_styles: %w[child child])
@@ -2127,8 +2129,8 @@ require "xlsxrb"
 Xlsxrb.write("cell_num_currency_jpy.xlsx") do |wb|
   wb.style("jpy") { |s| s.number_format = "¥#,##0;[Red]¥-#,##0" }
   wb.sheet("JPY Currency") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 15)
+    s.column(1, width: 13)
     s.row(%w[Format Value])
     s.row(["Positive Yen", 12_500], cell_styles: { 1 => "jpy" })
     s.row(["Negative Yen", -8000], cell_styles: { 1 => "jpy" })
@@ -2156,8 +2158,8 @@ require "xlsxrb"
 Xlsxrb.write("cell_num_percent_decimals.xlsx") do |wb|
   wb.style("pct2") { |s| s.number_format = "0.00%" }
   wb.sheet("Percents") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 24)
+    s.column(1, width: 12)
     s.row(%w[Format Value])
     s.row(["Percent with 2 Decimals", 0.12345], cell_styles: { 1 => "pct2" })
   end
@@ -2184,8 +2186,8 @@ require "xlsxrb"
 Xlsxrb.write("cell_num_scientific.xlsx") do |wb|
   wb.style("sci") { |s| s.number_format = "0.00E+00" }
   wb.sheet("Scientific") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 18)
+    s.column(1, width: 14)
     s.row(%w[Format Value])
     s.row(["Scientific", 123_456_789.0], cell_styles: { 1 => "sci" })
     s.row(["Small Scientific", 0.00001234], cell_styles: { 1 => "sci" })
@@ -2213,8 +2215,8 @@ require "xlsxrb"
 Xlsxrb.write("cell_num_fractions.xlsx") do |wb|
   wb.style("frac") { |s| s.number_format = "# ?/?" }
   wb.sheet("Fractions") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 11)
+    s.column(1, width: 10)
     s.row(%w[Format Value])
     s.row(["Half", 0.5], cell_styles: { 1 => "frac" })
     s.row(["Third", 0.3333], cell_styles: { 1 => "frac" })
@@ -2243,8 +2245,8 @@ require "xlsxrb"
 Xlsxrb.write("cell_num_custom_colors.xlsx") do |wb|
   wb.style("custom_color") { |s| s.number_format = "[Green]#,##0;[Red]-#,##0" }
   wb.sheet("Custom Colors") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 18)
+    s.column(1, width: 13)
     s.row(%w[Format Value])
     s.row(["Positive (Green)", 5000], cell_styles: { 1 => "custom_color" })
     s.row(["Negative (Red)", -2500], cell_styles: { 1 => "custom_color" })
@@ -2272,8 +2274,10 @@ require "xlsxrb"
 Xlsxrb.write("conditional_formatting.xlsx") do |wb|
   wb.style("center") { |style| style.align_horizontal = "center" }
   wb.sheet("Scores") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 10)
+    s.column(1, width: 10)
+    s.column(2, width: 10)
+    s.column(3, width: 10)
     s.row([90, 45, 72, 88], cell_styles: %w[center center center center])
 
     s.conditional_format("A1:D1",
@@ -2304,8 +2308,7 @@ require "xlsxrb"
 Xlsxrb.write("cf_color_scale.xlsx") do |wb|
   wb.style("center") { |style| style.align_horizontal = "center" }
   wb.sheet("Colors") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 12)
     s.row([10], cell_styles: "center")
     s.row([50], cell_styles: "center")
     s.row([90], cell_styles: "center")
@@ -2334,8 +2337,7 @@ require "xlsxrb"
 Xlsxrb.write("cf_data_bar.xlsx") do |wb|
   wb.style("center") { |style| style.align_horizontal = "center" }
   wb.sheet("Data Bars") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 14)
     s.row([20], cell_styles: "center")
     s.row([60], cell_styles: "center")
     s.row([100], cell_styles: "center")
@@ -2364,8 +2366,7 @@ require "xlsxrb"
 Xlsxrb.write("cf_icon_set.xlsx") do |wb|
   wb.style("center") { |style| style.align_horizontal = "center" }
   wb.sheet("Icons") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 14)
     s.row([25], cell_styles: "center")
     s.row([50], cell_styles: "center")
     s.row([75], cell_styles: "center")
@@ -2394,8 +2395,7 @@ require "xlsxrb"
 Xlsxrb.write("cf_cell_greater_than.xlsx") do |wb|
   wb.style("center") { |style| style.align_horizontal = "center" }
   wb.sheet("CF Greater") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 12)
     s.row(["Values"])
     s.row([25], cell_styles: "center")
     s.row([75], cell_styles: "center")
@@ -2425,8 +2425,7 @@ require "xlsxrb"
 Xlsxrb.write("cf_cell_less_than.xlsx") do |wb|
   wb.style("center") { |style| style.align_horizontal = "center" }
   wb.sheet("CF Less") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 12)
     s.row(["Values"])
     s.row([25], cell_styles: "center")
     s.row([75], cell_styles: "center")
@@ -2456,8 +2455,7 @@ require "xlsxrb"
 Xlsxrb.write("cf_cell_equal_to.xlsx") do |wb|
   wb.style("center") { |style| style.align_horizontal = "center" }
   wb.sheet("CF Equal") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 12)
     s.row(["Values"])
     s.row([10], cell_styles: "center")
     s.row([20], cell_styles: "center")
@@ -2487,8 +2485,7 @@ require "xlsxrb"
 Xlsxrb.write("cf_cell_between.xlsx") do |wb|
   wb.style("center") { |style| style.align_horizontal = "center" }
   wb.sheet("CF Between") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 12)
     s.row(["Values"])
     s.row([15], cell_styles: "center")
     s.row([25], cell_styles: "center")
@@ -2518,8 +2515,7 @@ require "xlsxrb"
 Xlsxrb.write("cf_cell_greater_equal.xlsx") do |wb|
   wb.style("center") { |style| style.align_horizontal = "center" }
   wb.sheet("CF Greater Equal") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 12)
     s.row(["Values"])
     s.row([10], cell_styles: "center")
     s.row([50], cell_styles: "center")
@@ -2548,8 +2544,7 @@ require "xlsxrb"
 
 Xlsxrb.write("cf_contains_text.xlsx") do |wb|
   wb.sheet("CF Contains") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 12)
     s.row(["Status"])
     s.row(["Error"])
     s.row(["Success"])
@@ -2578,8 +2573,7 @@ require "xlsxrb"
 
 Xlsxrb.write("cf_begins_with.xlsx") do |wb|
   wb.sheet("CF Begins") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 12)
     s.row(["Code"])
     s.row(["A-100"])
     s.row(["B-200"])
@@ -2608,8 +2602,7 @@ require "xlsxrb"
 
 Xlsxrb.write("cf_ends_with.xlsx") do |wb|
   wb.sheet("CF Ends") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 12)
     s.row(["Code"])
     s.row(["100-Z"])
     s.row(["200-Y"])
@@ -2639,8 +2632,7 @@ require "xlsxrb"
 Xlsxrb.write("cf_expression_formula.xlsx") do |wb|
   wb.style("center") { |style| style.align_horizontal = "center" }
   wb.sheet("CF Expression") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 12)
     s.row(["Values"])
     s.row([10], cell_styles: "center")
     s.row([20], cell_styles: "center")
@@ -2672,8 +2664,8 @@ Xlsxrb.write("chart_bar.xlsx") do |wb|
   wb.sheet("Sales Data") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 10)
+    s.column(1, width: 10)
     s.row(%w[Month Value])
     s.row(["Jan", 100])
     s.row(["Feb", 200])
@@ -2681,9 +2673,9 @@ Xlsxrb.write("chart_bar.xlsx") do |wb|
     s.chart(
       type: :bar,
       title: "Monthly Sales",
-      from_column: 3,
+      from_column: 2,
       from_row: 0,
-      to_column: 8,
+      to_column: 7,
       to_row: 12,
       series: [
         { cat_ref: "'Sales Data'!$A$2:$A$3", val_ref: "'Sales Data'!$B$2:$B$3", fill_color: "4F81BD" }
@@ -2712,8 +2704,9 @@ require "xlsxrb"
 
 Xlsxrb.write("chart_bar_stacked.xlsx") do |wb|
   wb.sheet("Data") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 10)
+    s.column(1, width: 11)
+    s.column(2, width: 11)
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
     s.row(["Year", "Sales A", "Sales B"])
@@ -2724,7 +2717,7 @@ Xlsxrb.write("chart_bar_stacked.xlsx") do |wb|
       type: :bar,
       grouping: :stacked,
       title: "Stacked Bar Chart",
-      from_column: 0, from_row: 5, to_column: 6, to_row: 17,
+      from_column: 0, from_row: 5, to_column: 7, to_row: 17,
       series: [
         { cat_ref: "'Data'!$A$2:$A$4", val_ref: "'Data'!$B$2:$B$4", name: "'Data'!$B$1", fill_color: "4F81BD" },
         { cat_ref: "'Data'!$A$2:$A$4", val_ref: "'Data'!$C$2:$C$4", name: "'Data'!$C$1", fill_color: "C0504D" }
@@ -2753,8 +2746,9 @@ require "xlsxrb"
 
 Xlsxrb.write("chart_bar_percent_stacked.xlsx") do |wb|
   wb.sheet("Data") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 10)
+    s.column(1, width: 11)
+    s.column(2, width: 11)
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
     s.row(["Year", "Sales A", "Sales B"])
@@ -2765,7 +2759,7 @@ Xlsxrb.write("chart_bar_percent_stacked.xlsx") do |wb|
       type: :bar,
       grouping: :percentStacked,
       title: "100% Stacked Bar Chart",
-      from_column: 0, from_row: 5, to_column: 6, to_row: 17,
+      from_column: 0, from_row: 5, to_column: 7, to_row: 17,
       series: [
         { cat_ref: "'Data'!$A$2:$A$4", val_ref: "'Data'!$B$2:$B$4", name: "'Data'!$B$1", fill_color: "4F81BD" },
         { cat_ref: "'Data'!$A$2:$A$4", val_ref: "'Data'!$C$2:$C$4", name: "'Data'!$C$1", fill_color: "C0504D" }
@@ -2837,8 +2831,8 @@ Xlsxrb.write("chart_line.xlsx") do |wb|
   wb.sheet("Data") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 10)
+    s.column(1, width: 10)
     s.row(%w[Day Value])
     s.row(["Mon", 10])
     s.row(["Tue", 15])
@@ -2846,7 +2840,7 @@ Xlsxrb.write("chart_line.xlsx") do |wb|
     s.chart(
       type: :line,
       title: "Daily Value",
-      from_column: 3, from_row: 0, to_column: 8, to_row: 12,
+      from_column: 2, from_row: 0, to_column: 7, to_row: 12,
       series: [{ cat_ref: "Data!$A$2:$A$4", val_ref: "Data!$B$2:$B$4", line_color: "4F81BD", line_width: 2.0 }]
     )
   end
@@ -2872,8 +2866,9 @@ require "xlsxrb"
 
 Xlsxrb.write("chart_line_stacked.xlsx") do |wb|
   wb.sheet("Data") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 10)
+    s.column(1, width: 11)
+    s.column(2, width: 11)
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
     s.row(["Year", "Sales A", "Sales B"])
@@ -2884,7 +2879,7 @@ Xlsxrb.write("chart_line_stacked.xlsx") do |wb|
       type: :line,
       grouping: :stacked,
       title: "Stacked Line Chart",
-      from_column: 0, from_row: 5, to_column: 6, to_row: 17,
+      from_column: 0, from_row: 5, to_column: 7, to_row: 17,
       series: [
         { cat_ref: "'Data'!$A$2:$A$4", val_ref: "'Data'!$B$2:$B$4", name: "'Data'!$B$1", line_color: "4F81BD", line_width: 2.0 },
         { cat_ref: "'Data'!$A$2:$A$4", val_ref: "'Data'!$C$2:$C$4", name: "'Data'!$C$1", line_color: "C0504D", line_width: 2.0 }
@@ -2915,15 +2910,15 @@ Xlsxrb.write("chart_area.xlsx") do |wb|
   wb.sheet("Data") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 10)
+    s.column(1, width: 10)
     s.row(%w[Day Value])
     s.row(["Mon", 10])
     s.row(["Tue", 15])
     s.chart(
       type: :area,
       title: "Daily Area",
-      from_column: 3, from_row: 0, to_column: 8, to_row: 12,
+      from_column: 2, from_row: 0, to_column: 7, to_row: 12,
       series: [{ cat_ref: "Data!$A$2:$A$3", val_ref: "Data!$B$2:$B$3", fill_color: "4F81BD" }]
     )
   end
@@ -2949,8 +2944,9 @@ require "xlsxrb"
 
 Xlsxrb.write("chart_area_stacked.xlsx") do |wb|
   wb.sheet("Data") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 10)
+    s.column(1, width: 11)
+    s.column(2, width: 11)
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
     s.row(["Year", "Sales A", "Sales B"])
@@ -2961,7 +2957,7 @@ Xlsxrb.write("chart_area_stacked.xlsx") do |wb|
       type: :area,
       grouping: :stacked,
       title: "Stacked Area Chart",
-      from_column: 0, from_row: 5, to_column: 6, to_row: 17,
+      from_column: 0, from_row: 5, to_column: 7, to_row: 17,
       series: [
         { cat_ref: "'Data'!$A$2:$A$4", val_ref: "'Data'!$B$2:$B$4", name: "'Data'!$B$1", fill_color: "4F81BD" },
         { cat_ref: "'Data'!$A$2:$A$4", val_ref: "'Data'!$C$2:$C$4", name: "'Data'!$C$1", fill_color: "C0504D" }
@@ -2992,15 +2988,15 @@ Xlsxrb.write("chart_pie.xlsx") do |wb|
   wb.sheet("Data") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 10)
+    s.column(1, width: 10)
     s.row(%w[Label Percent])
     s.row(["Yes", 70])
     s.row(["No", 30])
     s.chart(
       type: :pie,
       title: "Responses",
-      from_column: 3, from_row: 0, to_column: 8, to_row: 12,
+      from_column: 2, from_row: 0, to_column: 7, to_row: 12,
       series: [{
         cat_ref: "Data!$A$2:$A$3",
         val_ref: "Data!$B$2:$B$3",
@@ -3035,15 +3031,15 @@ Xlsxrb.write("chart_doughnut.xlsx") do |wb|
   wb.sheet("Data") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 10)
+    s.column(1, width: 10)
     s.row(%w[Label Percent])
     s.row(["A", 40])
     s.row(["B", 60])
     s.chart(
       type: :doughnut,
       title: "Ratio",
-      from_column: 3, from_row: 0, to_column: 8, to_row: 12,
+      from_column: 2, from_row: 0, to_column: 7, to_row: 12,
       series: [{
         cat_ref: "Data!$A$2:$A$3",
         val_ref: "Data!$B$2:$B$3",
@@ -3126,15 +3122,15 @@ Xlsxrb.write("chart_scatter.xlsx") do |wb|
   wb.sheet("Data") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 10)
+    s.column(1, width: 10)
     s.row(%w[X Y])
     s.row([1, 10])
     s.row([2, 15])
     s.chart(
       type: :scatter,
       title: "Scatter Plot",
-      from_column: 3, from_row: 0, to_column: 8, to_row: 12,
+      from_column: 2, from_row: 0, to_column: 7, to_row: 12,
       series: [{ cat_ref: "Data!$A$2:$A$3", val_ref: "Data!$B$2:$B$3", line_color: "4F81BD", line_width: 2.0 }]
     )
   end
@@ -3162,15 +3158,15 @@ Xlsxrb.write("chart_radar.xlsx") do |wb|
   wb.sheet("Data") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 10)
+    s.column(1, width: 10)
     s.row(%w[Stat Value])
     s.row(["Atk", 80])
     s.row(["Def", 60])
     s.chart(
       type: :radar,
       title: "Stats",
-      from_column: 3, from_row: 0, to_column: 8, to_row: 12,
+      from_column: 2, from_row: 0, to_column: 7, to_row: 12,
       series: [{ cat_ref: "Data!$A$2:$A$3", val_ref: "Data!$B$2:$B$3", line_color: "4F81BD", line_width: 2.0 }]
     )
   end
@@ -3200,8 +3196,11 @@ Xlsxrb.write("sparkline_line.xlsx") do |wb|
   wb.sheet("Sparkline") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 8)
+    s.column(1, width: 8)
+    s.column(2, width: 8)
+    s.column(3, width: 8)
+    s.column(4, width: 14)
     s.row([10, 20, 15, 30, nil])
     s.sparkline_group(
       type: :line,
@@ -3235,8 +3234,11 @@ Xlsxrb.write("sparkline_column.xlsx") do |wb|
   wb.sheet("Sparkline") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 8)
+    s.column(1, width: 8)
+    s.column(2, width: 8)
+    s.column(3, width: 8)
+    s.column(4, width: 14)
     s.row([5, 12, 8, 15, nil])
     s.sparkline_group(
       type: :column,
@@ -3621,8 +3623,7 @@ require "xlsxrb"
 
 Xlsxrb.write("page_grid_lines_print.xlsx") do |wb|
   wb.sheet("Print Grid Lines") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 24)
     s.print_options(grid_lines: true)
     s.row(["Grid Lines Printed sheet"])
   end
@@ -3648,8 +3649,7 @@ require "xlsxrb"
 
 Xlsxrb.write("page_headings_print.xlsx") do |wb|
   wb.sheet("Print Headings") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 30)
     s.print_options(headings: true)
     s.row(["Row/Col Headings Printed sheet"])
   end
@@ -3868,8 +3868,8 @@ require "xlsxrb"
 
 Xlsxrb.write("interactive_autofilter.xlsx") do |wb|
   wb.sheet("Filter") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 12)
+    s.column(1, width: 14)
     s.row(%w[Name Department])
     s.row(%w[Alice HR])
     s.row(%w[Bob Eng])
@@ -3903,8 +3903,8 @@ require "xlsxrb"
 
 Xlsxrb.write("interactive_comments.xlsx") do |wb|
   wb.sheet("Comments") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 12)
+    s.column(1, width: 12)
     s.row(["Item A", "Item B"])
     s.comment("A1", "This is an important comment.", author: "System")
   end
@@ -3935,7 +3935,8 @@ Xlsxrb.write("interactive_comment_anchor.xlsx") do |wb|
   wb.sheet("Comment Anchor") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(orientation: :landscape, fit_to_width: 1, fit_to_height: 1)
-    (0..6).each { |col| s.column(col, width: 16) }
+    (0..2).each { |col| s.column(col, width: 11) }
+    (3..5).each { |col| s.column(col, width: 12) }
 
     s.row(%w[Metric Value Status])
     s.row(["Revenue", 125_000, "Reviewed"])
@@ -3944,7 +3945,7 @@ Xlsxrb.write("interactive_comment_anchor.xlsx") do |wb|
       "Verified against Q4 ledger.\nAnchored at columns D..F.",
       author: "Auditor",
       visible: true,
-      anchor: [3, 15, 0, 10, 6, 15, 4, 4]
+      anchor: [3, 15, 0, 10, 5, 15, 4, 4]
     )
   end
 end
@@ -3974,8 +3975,8 @@ require "xlsxrb"
 
 Xlsxrb.write("interactive_validation_list.xlsx") do |wb|
   wb.sheet("List Validation") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 14)
+    s.column(1, width: 12)
     s.row(["Department", "Select:"])
     s.data_validation("B2", list: %w[HR Sales Engineering])
   end
@@ -4006,8 +4007,8 @@ require "xlsxrb"
 
 Xlsxrb.write("interactive_validation_range.xlsx") do |wb|
   wb.sheet("Range Validation") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 10)
+    s.column(1, width: 18)
     s.row(["Age", "Enter (18-99):"])
     s.data_validation("B2", type: "whole", operator: "between", formula1: "18", formula2: "99", show_error_message: true, error_title: "Invalid Age", error: "Age must be between 18 and 99!")
   end
@@ -4038,8 +4039,8 @@ require "xlsxrb"
 
 Xlsxrb.write("interactive_validation_date.xlsx") do |wb|
   wb.sheet("Date Validation") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 13)
+    s.column(1, width: 20)
     s.row(["Date Range", "Enter Date (2026):"])
     s.data_validation("B2", type: "date", operator: "between", formula1: "Date(2026,1,1)", formula2: "Date(2026,12,31)", show_error_message: true, error_title: "Invalid Date", error: "Must be a date in 2026")
   end
@@ -4070,7 +4071,7 @@ require "xlsxrb"
 
 Xlsxrb.write("interactive_validation_time.xlsx") do |wb|
   wb.sheet("Time Validation") do |s|
-    s.column(0, width: 25)
+    s.column(0, width: 12)
     s.column(1, width: 25)
     s.row(["Schedule", "Enter Time (after 08:00):"])
     s.data_validation("B2", type: "time", operator: "greaterThan", formula1: "0.33333", show_error_message: true, error_title: "Too Early", error: "Time must be after 08:00 AM")
@@ -4102,8 +4103,8 @@ require "xlsxrb"
 
 Xlsxrb.write("interactive_validation_text_length.xlsx") do |wb|
   wb.sheet("Text Length") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 13)
+    s.column(1, width: 21)
     s.row(["Username", "Enter (< 10 chars):"])
     s.data_validation("B2", type: "textLength", operator: "lessThan", formula1: "10", show_error_message: true, error_title: "Too Long", error: "Username must be under 10 characters")
   end
@@ -4134,8 +4135,8 @@ require "xlsxrb"
 
 Xlsxrb.write("interactive_validation_custom.xlsx") do |wb|
   wb.sheet("Custom Rule") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 12)
+    s.column(1, width: 28)
     s.row(["Number A", "Number B (Must be larger A)"])
     s.row([10, ""])
     s.data_validation("B2", type: "custom", formula1: "B2>A2", show_error_message: true, error_title: "Validation Error", error: "Number B must be greater than Number A")
@@ -4162,8 +4163,7 @@ require "xlsxrb"
 
 Xlsxrb.write("view_show_grid_lines.xlsx") do |wb|
   wb.sheet("Hide Grid Lines") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 24)
     s.sheet_view(show_grid_lines: false)
     s.row(["No Grid Lines displayed"])
   end
@@ -4189,8 +4189,7 @@ require "xlsxrb"
 
 Xlsxrb.write("view_zoom_scale.xlsx") do |wb|
   wb.sheet("Zoom 150") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 26)
     s.sheet_view(zoom_scale: 150)
     s.row(["Zoom scale is set to 150%"])
   end

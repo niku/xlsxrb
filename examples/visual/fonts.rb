@@ -37,8 +37,8 @@ Xlsxrb.write(output_path) do |wb|
   wb.style("bg_light", fill: { color: "FFDCE6F1" })
 
   wb.sheet("Fonts") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 35)
+    s.column(0, width: 23)
+    s.column(1, width: 32)
 
     s.row(["Font Feature", "Text Preview"], cell_styles: "header")
 

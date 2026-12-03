@@ -13,9 +13,9 @@ Xlsxrb.write(output_path) do |wb|
   wb.sheet("Merge & Freeze") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
-    s.column(0, width: 25)
-    s.column(1, width: 25)
-    s.column(2, width: 25)
+    s.column(0, width: 14)
+    s.column(1, width: 14)
+    s.column(2, width: 14)
     s.freeze_pane(row: 2, column: 0)
     s.row(["Merged Title Row", nil, nil], cell_styles: %w[title title title])
     s.row(["Header A", "Header B", "Header C"], cell_styles: %w[border border border])

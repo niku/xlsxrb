@@ -20,8 +20,8 @@ Xlsxrb.write(output_path) do |wb|
   wb.style("diagonal") { |s| s.border_diagonal(style: "thin", color: "FF000000", up: true, down: true) }
 
   wb.sheet("Borders") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 18)
+    s.column(1, width: 18)
     s.print_options(grid_lines: true)
 
     s.row(["Border Style", "Cell Preview"])

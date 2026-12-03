@@ -9,8 +9,8 @@ Xlsxrb.write(output_path) do |wb|
     { text: "ITALIC BLUE", font: { italic: true, color: :blue, sz: 20 } }
   )
   wb.sheet("Rich Text") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 16)
+    s.column(1, width: 36)
     s.row(%w[Format Value])
     s.row(["Rich Text Cell", rt])
   end

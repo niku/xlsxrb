@@ -4,8 +4,7 @@ require "xlsxrb"
 output_path = ARGV[0] || "cf_begins_with.xlsx"
 Xlsxrb.write(output_path) do |wb|
   wb.sheet("CF Begins") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 12)
     s.row(["Code"])
     s.row(["A-100"])
     s.row(["B-200"])

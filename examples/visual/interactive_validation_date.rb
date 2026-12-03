@@ -4,8 +4,8 @@ require "xlsxrb"
 output_path = ARGV[0] || "interactive_validation_date.xlsx"
 Xlsxrb.write(output_path) do |wb|
   wb.sheet("Date Validation") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 13)
+    s.column(1, width: 20)
     s.row(["Date Range", "Enter Date (2026):"])
     s.data_validation("B2", type: "date", operator: "between", formula1: "Date(2026,1,1)", formula2: "Date(2026,12,31)", show_error_message: true, error_title: "Invalid Date", error: "Must be a date in 2026")
   end

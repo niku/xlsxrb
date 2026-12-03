@@ -4,8 +4,8 @@ require "xlsxrb"
 output_path = ARGV[0] || "interactive_autofilter.xlsx"
 Xlsxrb.write(output_path) do |wb|
   wb.sheet("Filter") do |s|
-    s.column(0, width: 25)
-    s.column(1, width: 25)
+    s.column(0, width: 12)
+    s.column(1, width: 14)
     s.row(%w[Name Department])
     s.row(%w[Alice HR])
     s.row(%w[Bob Eng])
