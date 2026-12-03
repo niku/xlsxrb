@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Added
+- Support `CT_Row#spans` and `CT_Cell#cm`/`#vm` metadata attributes across `Ooxml::Writer` (`set_row_spans`, `set_cell_metadata`), `Ooxml::Writer::FeaturesXml`, `WorksheetListener`, and `Ooxml::Reader` (`row_attributes`, `cell_metadata`).
 - Support `workbookPasswordCharacterSet` and `revisionsPasswordCharacterSet` on `workbookProtection` (`Elements::WorkbookProtection`, `WorkbookParser`, `WorkbookMetadataListener`, `Ooxml::Writer`, `Ooxml::WorkbookWriter`) and `linkTarget` on custom document properties (`Elements::CustomProperty`, `WorkbookBuilder#custom_property`, `StreamWriter#custom_property`, `CustomPropertiesListener`, `Ooxml::Writer`, `Ooxml::WorkbookWriter`).
 - Add 6 Visual Gallery and Live Playground examples (`chart_data_table`, `chart_doughnut_options`, `table_header_and_totals`, `styles_named_cell_styles`, `styles_font_decorations`, `interactive_comment_anchor`) covering the newly exposed DSL features.
 - Expose named cell style definition (`cell_style(name, builtin_id:, i_level:, hidden:, custom_builtin:, **opts)`) on `WorkbookBuilder` and `StreamWriter`, emitting `<cellStyles>` and `<cellStyleXfs>` entries and adding `hidden?` and `custom_builtin?` predicates with `i_level` round-tripping on `Elements::CellStyle`.

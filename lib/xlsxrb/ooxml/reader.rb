@@ -66,6 +66,14 @@ module Xlsxrb
         parse_worksheet_cell_phonetic(worksheet_xml)
       end
 
+      # Returns cell metadata indices as { "A1" => { cm: 1, vm: 2 } }.
+      def cell_metadata(sheet: nil)
+        worksheet_xml = load_worksheet_xml(sheet)
+        return {} if worksheet_xml.nil? || worksheet_xml.empty?
+
+        parse_worksheet_cell_metadata(worksheet_xml)
+      end
+
       # Returns merged cell ranges as ["A1:B2", "C3:D4"].
       def merged_cells(sheet: nil)
         worksheet_xml = load_worksheet_xml(sheet)
@@ -1491,6 +1499,14 @@ module Xlsxrb
         parser.listen(listener)
         parser.parse
         listener.cell_phonetic
+      end
+
+      def parse_worksheet_cell_metadata(xml)
+        parser = XmlParser.sax2_parser(xml)
+        listener = WorksheetListener.new([])
+        parser.listen(listener)
+        parser.parse
+        listener.cell_metadata
       end
 
       def parse_worksheet_merge_cells(xml)

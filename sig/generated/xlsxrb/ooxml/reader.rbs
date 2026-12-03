@@ -24,6 +24,9 @@ module Xlsxrb
       # Returns cell addresses marked as phonetic: { "A1" => true }.
       def cell_phonetic: (?sheet: untyped) -> untyped
 
+      # Returns cell metadata indices as { "A1" => { cm: 1, vm: 2 } }.
+      def cell_metadata: (?sheet: untyped) -> untyped
+
       # Returns merged cell ranges as ["A1:B2", "C3:D4"].
       def merged_cells: (?sheet: untyped) -> untyped
 
@@ -323,6 +326,8 @@ module Xlsxrb
       def parse_worksheet_row_attributes: (untyped xml) -> untyped
 
       def parse_worksheet_cell_phonetic: (untyped xml) -> untyped
+
+      def parse_worksheet_cell_metadata: (untyped xml) -> untyped
 
       def parse_worksheet_merge_cells: (untyped xml) -> untyped
 

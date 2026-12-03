@@ -32,6 +32,8 @@ module Xlsxrb
 
         attr_reader cell_phonetic: untyped
 
+        attr_reader cell_metadata: untyped
+
         def initialize: (?untyped shared_strings) -> untyped
 
         def start_element: (untyped _uri, untyped local_name, untyped qname, untyped attributes) -> untyped

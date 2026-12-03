@@ -119,6 +119,10 @@ module Xlsxrb
       # : (untyped row_num, ?phonetic: bool, ?sheet: untyped?) -> untyped
       def set_row_phonetic: (untyped row_num, ?phonetic: untyped, ?sheet: untyped) -> untyped
 
+      # Sets explicit row column spans attribute (e.g. "1:3").
+      # : (Integer row_num, String? spans, ?sheet: untyped?) -> untyped
+      def set_row_spans: (untyped row_num, untyped spans, ?sheet: untyped) -> untyped
+
       # Returns row attributes for the first (or given) sheet.
       # : (?sheet: untyped?) -> untyped
       def row_attributes: (?sheet: untyped) -> untyped
@@ -210,6 +214,10 @@ module Xlsxrb
       # Marks a cell as containing phonetic text (ph="1" on the <c> element).
       # : (untyped cell_address, ?sheet: untyped?) -> untyped
       def set_cell_phonetic: (untyped cell_address, ?sheet: untyped) -> untyped
+
+      # Sets cell metadata (cm) and/or value metadata (vm) indices on the <c> element.
+      # : (untyped cell_address, ?cm: Integer?, ?vm: Integer?, ?sheet: untyped?) -> untyped
+      def set_cell_metadata: (untyped cell_address, ?cm: untyped, ?vm: untyped, ?sheet: untyped) -> untyped
 
       # Registers a differential format (dxf) for conditional formatting. Returns dxf_id.
       # Opts: font (hash), fill (hash), border (hash), num_fmt (hash).
@@ -717,8 +725,8 @@ module Xlsxrb
       # : () -> (nil | ::String)
       def generate_calc_chain_xml: () -> untyped
 
-      # : (untyped sheet_cells, untyped sheet_col_widths, untyped sheet_col_attrs, untyped sheet_row_attrs, untyped sheet_auto_filter, untyped sheet_filter_cols, untyped sheet_sort, untyped sheet_merge_cells, untyped sheet_hyperlinks, untyped sheet_cell_styles, untyped sheet_props, untyped sheet_fmt, untyped sheet_sv, untyped sheet_fp, untyped sheet_sel, untyped sheet_po, untyped sheet_pm, untyped sheet_ps, untyped sheet_hf, untyped sheet_rb, untyped sheet_cb, untyped sheet_dv, untyped sheet_cf, ?untyped? sst, ?untyped sheet_tables, ?::Integer hyperlink_count, ?has_drawing: bool, ?has_comments: bool, ?sheet_prot: untyped?, ?vml_rid: untyped?, ?phonetic_pr: untyped?, ?dv_options: ::Hash[untyped, untyped], ?prot_ranges: untyped, ?cell_watches: untyped, ?ignored_errors: untyped, ?data_consol: untyped?, ?sheet_scenarios: untyped?, ?cell_phonetic: ::Hash[untyped, untyped]) -> ::String
-      def generate_worksheet_xml: (untyped sheet_cells, untyped sheet_col_widths, untyped sheet_col_attrs, untyped sheet_row_attrs, untyped sheet_auto_filter, untyped sheet_filter_cols, untyped sheet_sort, untyped sheet_merge_cells, untyped sheet_hyperlinks, untyped sheet_cell_styles, untyped sheet_props, untyped sheet_fmt, untyped sheet_sv, untyped sheet_fp, untyped sheet_sel, untyped sheet_po, untyped sheet_pm, untyped sheet_ps, untyped sheet_hf, untyped sheet_rb, untyped sheet_cb, untyped sheet_dv, untyped sheet_cf, ?untyped sst, ?untyped sheet_tables, ?untyped hyperlink_count, ?has_drawing: untyped, ?has_comments: untyped, ?sheet_prot: untyped, ?vml_rid: untyped, ?phonetic_pr: untyped, ?dv_options: untyped, ?prot_ranges: untyped, ?cell_watches: untyped, ?ignored_errors: untyped, ?data_consol: untyped, ?sheet_scenarios: untyped, ?cell_phonetic: untyped) -> untyped
+      # : (untyped sheet_cells, untyped sheet_col_widths, untyped sheet_col_attrs, untyped sheet_row_attrs, untyped sheet_auto_filter, untyped sheet_filter_cols, untyped sheet_sort, untyped sheet_merge_cells, untyped sheet_hyperlinks, untyped sheet_cell_styles, untyped sheet_props, untyped sheet_fmt, untyped sheet_sv, untyped sheet_fp, untyped sheet_sel, untyped sheet_po, untyped sheet_pm, untyped sheet_ps, untyped sheet_hf, untyped sheet_rb, untyped sheet_cb, untyped sheet_dv, untyped sheet_cf, ?untyped? sst, ?untyped sheet_tables, ?::Integer hyperlink_count, ?has_drawing: bool, ?has_comments: bool, ?sheet_prot: untyped?, ?vml_rid: untyped?, ?phonetic_pr: untyped?, ?dv_options: ::Hash[untyped, untyped], ?prot_ranges: untyped, ?cell_watches: untyped, ?ignored_errors: untyped, ?data_consol: untyped?, ?sheet_scenarios: untyped?, ?cell_phonetic: ::Hash[untyped, untyped], ?cell_metadata: ::Hash[untyped, untyped]) -> ::String
+      def generate_worksheet_xml: (untyped sheet_cells, untyped sheet_col_widths, untyped sheet_col_attrs, untyped sheet_row_attrs, untyped sheet_auto_filter, untyped sheet_filter_cols, untyped sheet_sort, untyped sheet_merge_cells, untyped sheet_hyperlinks, untyped sheet_cell_styles, untyped sheet_props, untyped sheet_fmt, untyped sheet_sv, untyped sheet_fp, untyped sheet_sel, untyped sheet_po, untyped sheet_pm, untyped sheet_ps, untyped sheet_hf, untyped sheet_rb, untyped sheet_cb, untyped sheet_dv, untyped sheet_cf, ?untyped sst, ?untyped sheet_tables, ?untyped hyperlink_count, ?has_drawing: untyped, ?has_comments: untyped, ?sheet_prot: untyped, ?vml_rid: untyped, ?phonetic_pr: untyped, ?dv_options: untyped, ?prot_ranges: untyped, ?cell_watches: untyped, ?ignored_errors: untyped, ?data_consol: untyped, ?sheet_scenarios: untyped, ?cell_phonetic: untyped, ?cell_metadata: untyped) -> untyped
 
       # : () -> ::Array[untyped]
       def build_shared_string_table: () -> untyped
@@ -765,8 +773,8 @@ module Xlsxrb
       # : (XmlBuilder xml, untyped sheet_sv, untyped sheet_fp, untyped sheet_sel) -> void
       def write_sheet_views_xml: (untyped xml, untyped sheet_sv, untyped sheet_fp, untyped sheet_sel) -> untyped
 
-      # : (XmlBuilder xml, untyped sheet_cells, untyped sheet_row_attrs, untyped sheet_cell_styles, untyped? sst, untyped cell_phonetic) -> void
-      def write_sheet_data_xml: (untyped xml, untyped sheet_cells, untyped sheet_row_attrs, untyped sheet_cell_styles, untyped sst, untyped cell_phonetic) -> untyped
+      # : (XmlBuilder xml, untyped sheet_cells, untyped sheet_row_attrs, untyped sheet_cell_styles, untyped? sst, untyped cell_phonetic, ?untyped cell_metadata) -> void
+      def write_sheet_data_xml: (untyped xml, untyped sheet_cells, untyped sheet_row_attrs, untyped sheet_cell_styles, untyped sst, untyped cell_phonetic, ?untyped cell_metadata) -> untyped
 
       # : (XmlBuilder xml, untyped sheet_prot) -> void
       def write_sheet_protection_xml: (untyped xml, untyped sheet_prot) -> untyped

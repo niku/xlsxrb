@@ -136,15 +136,18 @@ module Xlsxrb
       class WorksheetListener
         include REXML::SAX2Listener
 
-        attr_reader :cells, :row_attributes, :cell_phonetic
+        attr_reader :cells, :row_attributes, :cell_phonetic, :cell_metadata
 
         def initialize(shared_strings = [])
           @shared_strings = shared_strings
           @cells = {}
           @row_attributes = {}
           @cell_phonetic = {}
+          @cell_metadata = {}
           @current_cell_ref = nil
           @current_cell_type = nil
+          @current_cell_cm = nil
+          @current_cell_vm = nil
           @inside_value = false
           @inside_inline_text = false
           @inside_formula = false
@@ -175,6 +178,10 @@ module Xlsxrb
             @current_cell_ref = attributes["r"]
             @current_cell_type = attributes["t"]
             @current_cell_ph = %w[1 true].include?(attributes["ph"])
+            cm = attributes["cm"]
+            vm = attributes["vm"]
+            @current_cell_cm = cm&.to_i
+            @current_cell_vm = vm&.to_i
             @has_inline_text = false
             @value_buffer = +""
             @inline_text_buffer = +""
@@ -310,8 +317,16 @@ module Xlsxrb
           when "c"
             store_cell_value
             @cell_phonetic[@current_cell_ref] = true if @current_cell_ph
+            if @current_cell_ref && (@current_cell_cm || @current_cell_vm)
+              meta = {}
+              meta[:cm] = @current_cell_cm if @current_cell_cm
+              meta[:vm] = @current_cell_vm if @current_cell_vm
+              @cell_metadata[@current_cell_ref] = meta
+            end
             @current_cell_ref = nil
             @current_cell_type = nil
+            @current_cell_cm = nil
+            @current_cell_vm = nil
             @value_buffer = +""
             @inline_text_buffer = +""
             @formula_buffer = +""
@@ -338,6 +353,7 @@ module Xlsxrb
           attrs[:thick_top] = true if attributes["thickTop"] == "1"
           attrs[:thick_bot] = true if attributes["thickBot"] == "1"
           attrs[:ph] = true if attributes["ph"] == "1"
+          attrs[:spans] = attributes["spans"] if attributes["spans"]
           @row_attributes[row_num] = attrs unless attrs.empty?
         end
 

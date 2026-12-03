@@ -39,8 +39,8 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped rich_text) -> void
         def write_rich_text_xml: (untyped xml, untyped rich_text) -> untyped
 
-        # : (XmlBuilder xml, untyped cell_ref, untyped value, untyped style_idx, ?untyped? sst, ?ph: untyped?) -> void
-        def write_cell_xml: (untyped xml, untyped cell_ref, untyped value, untyped style_idx, ?untyped sst, ?ph: untyped) -> untyped
+        # : (XmlBuilder xml, untyped cell_ref, untyped value, untyped style_idx, ?untyped? sst, ?ph: untyped?, ?cm: ::Integer?, ?vm: ::Integer?) -> void
+        def write_cell_xml: (untyped xml, untyped cell_ref, untyped value, untyped style_idx, ?untyped sst, ?ph: untyped, ?cm: untyped, ?vm: untyped) -> untyped
 
         # Returns the numFmtId for dates, registering it on first use.
         # : () -> untyped

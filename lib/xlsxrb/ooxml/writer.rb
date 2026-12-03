@@ -48,6 +48,7 @@ module Xlsxrb
         @hyperlinks = { "Sheet1" => {} }
         @cell_styles = { "Sheet1" => {} }
         @cell_phonetic = { "Sheet1" => {} }
+        @cell_metadata = { "Sheet1" => {} }
         @auto_filters = { "Sheet1" => nil }
         @filter_columns = { "Sheet1" => {} }
         @sort_state = { "Sheet1" => nil }
@@ -127,6 +128,7 @@ module Xlsxrb
         @hyperlinks[name] = {}
         @cell_styles[name] = {}
         @cell_phonetic[name] = {}
+        @cell_metadata[name] = {}
         @auto_filters[name] = nil
         @filter_columns[name] = {}
         @sort_state[name] = nil
@@ -305,6 +307,21 @@ module Xlsxrb
 
         @row_attrs[sheet_name][row_num] ||= {}
         @row_attrs[sheet_name][row_num][:ph] = phonetic
+      end
+
+      # Sets explicit row column spans attribute (e.g. "1:3").
+      # : (Integer row_num, String? spans, ?sheet: untyped?) -> untyped
+      def set_row_spans(row_num, spans, sheet: nil)
+        sheet_name = sheet || @sheet_order.first
+        raise ArgumentError, "unknown sheet: #{sheet_name}" unless @row_attrs.key?(sheet_name)
+        raise ArgumentError, "row must be a positive Integer" unless row_num.is_a?(Integer) && row_num >= 1
+
+        @row_attrs[sheet_name][row_num] ||= {}
+        if spans.nil?
+          @row_attrs[sheet_name][row_num].delete(:spans)
+        else
+          @row_attrs[sheet_name][row_num][:spans] = spans
+        end
       end
 
       # Returns row attributes for the first (or given) sheet.
@@ -542,6 +559,23 @@ module Xlsxrb
         raise ArgumentError, "unknown sheet: #{sheet_name}" unless @cell_phonetic.key?(sheet_name)
 
         @cell_phonetic[sheet_name][cell_address] = true
+      end
+
+      # Sets cell metadata (cm) and/or value metadata (vm) indices on the <c> element.
+      # : (untyped cell_address, ?cm: Integer?, ?vm: Integer?, ?sheet: untyped?) -> untyped
+      def set_cell_metadata(cell_address, cm: nil, vm: nil, sheet: nil) # rubocop:disable Naming/MethodParameterName
+        validate_cell_address!(cell_address)
+        sheet_name = sheet || @sheet_order.first
+        raise ArgumentError, "unknown sheet: #{sheet_name}" unless @cell_metadata.key?(sheet_name)
+
+        meta = {}
+        meta[:cm] = cm unless cm.nil?
+        meta[:vm] = vm unless vm.nil?
+        if meta.empty?
+          @cell_metadata[sheet_name].delete(cell_address)
+        else
+          @cell_metadata[sheet_name][cell_address] = meta
+        end
       end
 
       # Registers a differential format (dxf) for conditional formatting. Returns dxf_id.
@@ -2023,7 +2057,8 @@ module Xlsxrb
             ignored_errors: @ignored_errors[sheet_name],
             data_consol: @data_consolidate[sheet_name],
             sheet_scenarios: @scenarios[sheet_name],
-            cell_phonetic: @cell_phonetic[sheet_name]
+            cell_phonetic: @cell_phonetic[sheet_name],
+            cell_metadata: @cell_metadata[sheet_name]
           )
 
           # Generate drawing XML + media + chart entries.
@@ -2434,8 +2469,8 @@ module Xlsxrb
         end
       end
 
-      # : (untyped sheet_cells, untyped sheet_col_widths, untyped sheet_col_attrs, untyped sheet_row_attrs, untyped sheet_auto_filter, untyped sheet_filter_cols, untyped sheet_sort, untyped sheet_merge_cells, untyped sheet_hyperlinks, untyped sheet_cell_styles, untyped sheet_props, untyped sheet_fmt, untyped sheet_sv, untyped sheet_fp, untyped sheet_sel, untyped sheet_po, untyped sheet_pm, untyped sheet_ps, untyped sheet_hf, untyped sheet_rb, untyped sheet_cb, untyped sheet_dv, untyped sheet_cf, ?untyped? sst, ?untyped sheet_tables, ?::Integer hyperlink_count, ?has_drawing: bool, ?has_comments: bool, ?sheet_prot: untyped?, ?vml_rid: untyped?, ?phonetic_pr: untyped?, ?dv_options: ::Hash[untyped, untyped], ?prot_ranges: untyped, ?cell_watches: untyped, ?ignored_errors: untyped, ?data_consol: untyped?, ?sheet_scenarios: untyped?, ?cell_phonetic: ::Hash[untyped, untyped]) -> ::String
-      def generate_worksheet_xml(sheet_cells, sheet_col_widths, sheet_col_attrs, sheet_row_attrs, sheet_auto_filter, sheet_filter_cols, sheet_sort, sheet_merge_cells, sheet_hyperlinks, sheet_cell_styles, sheet_props, sheet_fmt, sheet_sv, sheet_fp, sheet_sel, sheet_po, sheet_pm, sheet_ps, sheet_hf, sheet_rb, sheet_cb, sheet_dv, sheet_cf, sst = nil, sheet_tables = [], hyperlink_count = 0, has_drawing: false, has_comments: false, sheet_prot: nil, vml_rid: nil, phonetic_pr: nil, dv_options: {}, prot_ranges: [], cell_watches: [], ignored_errors: [], data_consol: nil, sheet_scenarios: nil, cell_phonetic: {})
+      # : (untyped sheet_cells, untyped sheet_col_widths, untyped sheet_col_attrs, untyped sheet_row_attrs, untyped sheet_auto_filter, untyped sheet_filter_cols, untyped sheet_sort, untyped sheet_merge_cells, untyped sheet_hyperlinks, untyped sheet_cell_styles, untyped sheet_props, untyped sheet_fmt, untyped sheet_sv, untyped sheet_fp, untyped sheet_sel, untyped sheet_po, untyped sheet_pm, untyped sheet_ps, untyped sheet_hf, untyped sheet_rb, untyped sheet_cb, untyped sheet_dv, untyped sheet_cf, ?untyped? sst, ?untyped sheet_tables, ?::Integer hyperlink_count, ?has_drawing: bool, ?has_comments: bool, ?sheet_prot: untyped?, ?vml_rid: untyped?, ?phonetic_pr: untyped?, ?dv_options: ::Hash[untyped, untyped], ?prot_ranges: untyped, ?cell_watches: untyped, ?ignored_errors: untyped, ?data_consol: untyped?, ?sheet_scenarios: untyped?, ?cell_phonetic: ::Hash[untyped, untyped], ?cell_metadata: ::Hash[untyped, untyped]) -> ::String
+      def generate_worksheet_xml(sheet_cells, sheet_col_widths, sheet_col_attrs, sheet_row_attrs, sheet_auto_filter, sheet_filter_cols, sheet_sort, sheet_merge_cells, sheet_hyperlinks, sheet_cell_styles, sheet_props, sheet_fmt, sheet_sv, sheet_fp, sheet_sel, sheet_po, sheet_pm, sheet_ps, sheet_hf, sheet_rb, sheet_cb, sheet_dv, sheet_cf, sst = nil, sheet_tables = [], hyperlink_count = 0, has_drawing: false, has_comments: false, sheet_prot: nil, vml_rid: nil, phonetic_pr: nil, dv_options: {}, prot_ranges: [], cell_watches: [], ignored_errors: [], data_consol: nil, sheet_scenarios: nil, cell_phonetic: {}, cell_metadata: {})
         needs_r_ns = !sheet_hyperlinks.empty? || sheet_tables.any? || has_drawing || has_comments
         XmlBuilder.build(declaration: :plain) do |xml|
           xml.tag("worksheet", { xmlns: SSML_NS, "xmlns:r": (DOC_REL_NS if needs_r_ns) }) do
@@ -2486,7 +2521,7 @@ module Xlsxrb
               end
             end
 
-            write_sheet_data_xml(xml, sheet_cells, sheet_row_attrs, sheet_cell_styles, sst, cell_phonetic)
+            write_sheet_data_xml(xml, sheet_cells, sheet_row_attrs, sheet_cell_styles, sst, cell_phonetic, cell_metadata)
             xml.empty_tag("sheetCalcPr", { fullCalcOnLoad: 1 }) if sheet_props[:full_calc_on_load]
             write_sheet_protection_xml(xml, sheet_prot) if sheet_prot
             write_protected_ranges_xml(xml, prot_ranges) unless prot_ranges.empty?
@@ -3159,8 +3194,8 @@ module Xlsxrb
         end
       end
 
-      # : (XmlBuilder xml, untyped sheet_cells, untyped sheet_row_attrs, untyped sheet_cell_styles, untyped? sst, untyped cell_phonetic) -> void
-      def write_sheet_data_xml(xml, sheet_cells, sheet_row_attrs, sheet_cell_styles, sst, cell_phonetic)
+      # : (XmlBuilder xml, untyped sheet_cells, untyped sheet_row_attrs, untyped sheet_cell_styles, untyped? sst, untyped cell_phonetic, ?untyped cell_metadata) -> void
+      def write_sheet_data_xml(xml, sheet_cells, sheet_row_attrs, sheet_cell_styles, sst, cell_phonetic, cell_metadata = {})
         xml.tag("sheetData") do
           cells_by_row = {}
           sheet_cells.each do |address, value|
@@ -3190,12 +3225,14 @@ module Xlsxrb
               row_attrs[:thickTop] = 1 if ra[:thick_top]
               row_attrs[:thickBot] = 1 if ra[:thick_bot]
               row_attrs[:ph] = 1 if ra[:ph]
+              row_attrs[:spans] = ra[:spans] if ra[:spans]
             end
             xml.tag("row", row_attrs) do
               row_cells.sort_by { |col, _| column_letter_to_index(col) }.each do |col_letter, value|
                 cell_ref = "#{col_letter}#{row_num}"
                 style_idx = resolve_style_index(sheet_cell_styles[cell_ref])
-                write_cell_xml(xml, cell_ref, value, style_idx, sst, ph: cell_phonetic[cell_ref])
+                meta = cell_metadata[cell_ref]
+                write_cell_xml(xml, cell_ref, value, style_idx, sst, ph: cell_phonetic[cell_ref], cm: meta&.[](:cm), vm: meta&.[](:vm))
               end
             end
           end

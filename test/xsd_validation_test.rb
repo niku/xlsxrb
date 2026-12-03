@@ -919,4 +919,25 @@ class XsdValidationTest < Test::Unit::TestCase
       tmp_ooxml.close!
     end
   end
+
+  def test_row_spans_and_cell_metadata_xsd_and_roundtrip
+    tmp = Tempfile.new(["xsd_row_spans_cell_meta", ".xlsx"])
+    begin
+      writer = Xlsxrb::Ooxml::Writer.new
+      writer.set_cell("A1", "Metric")
+      writer.set_cell("B1", 42)
+      writer.set_cell("C1", true)
+      writer.set_row_spans(1, "1:3")
+      writer.set_cell_metadata("A1", cm: 1)
+      writer.set_cell_metadata("B1", cm: 2, vm: 3)
+      writer.write(tmp.path)
+      validate_xlsx_file(tmp.path)
+
+      reader = Xlsxrb::Ooxml::Reader.new(tmp.path)
+      assert_equal "1:3", reader.row_attributes[1][:spans]
+      assert_equal({ "A1" => { cm: 1 }, "B1" => { cm: 2, vm: 3 } }, reader.cell_metadata)
+    ensure
+      tmp.close!
+    end
+  end
 end

@@ -400,12 +400,12 @@ module Xlsxrb
           end
         end
 
-        # : (XmlBuilder xml, untyped cell_ref, untyped value, untyped style_idx, ?untyped? sst, ?ph: untyped?) -> void
-        def write_cell_xml(xml, cell_ref, value, style_idx, sst = nil, ph: nil) # rubocop:disable Naming/MethodParameterName
+        # : (XmlBuilder xml, untyped cell_ref, untyped value, untyped style_idx, ?untyped? sst, ?ph: untyped?, ?cm: ::Integer?, ?vm: ::Integer?) -> void
+        def write_cell_xml(xml, cell_ref, value, style_idx, sst = nil, ph: nil, cm: nil, vm: nil) # rubocop:disable Naming/MethodParameterName
           ph_val = ph ? 1 : nil
           case value
           when Xlsxrb::Elements::CellError
-            xml.tag("c", { r: cell_ref || "", t: "e", s: style_idx, ph: ph_val }) do
+            xml.tag("c", { r: cell_ref || "", t: "e", s: style_idx, ph: ph_val, cm: cm, vm: vm }) do
               xml.text_tag("v", value.code)
             end
           when Xlsxrb::Elements::Formula
@@ -440,7 +440,7 @@ module Xlsxrb
               t_val = "b"
               cached_val_str = "0"
             end
-            xml.tag("c", { r: cell_ref || "", t: t_val, s: style_idx, ph: ph_val }) do
+            xml.tag("c", { r: cell_ref || "", t: t_val, s: style_idx, ph: ph_val, cm: cm, vm: vm }) do
               if value.expression && !value.expression.empty?
                 xml.text_tag("f", value.expression, f_attrs)
               else
@@ -451,38 +451,38 @@ module Xlsxrb
           when Xlsxrb::Elements::RichText
             if sst
               rt_sst, = sst
-              xml.tag("c", { r: cell_ref || "", t: "s", s: style_idx, ph: ph_val }) do
+              xml.tag("c", { r: cell_ref || "", t: "s", s: style_idx, ph: ph_val, cm: cm, vm: vm }) do
                 xml.text_tag("v", rt_sst[value])
               end
             else
-              xml.tag("c", { r: cell_ref || "", t: "inlineStr", s: style_idx, ph: ph_val }) do
+              xml.tag("c", { r: cell_ref || "", t: "inlineStr", s: style_idx, ph: ph_val, cm: cm, vm: vm }) do
                 xml.tag("is") { write_rich_text_xml(xml, value) }
               end
             end
           when true, false
-            xml.tag("c", { r: cell_ref || "", t: "b", s: style_idx, ph: ph_val }) do
+            xml.tag("c", { r: cell_ref || "", t: "b", s: style_idx, ph: ph_val, cm: cm, vm: vm }) do
               xml.text_tag("v", value ? 1 : 0)
             end
           when Time
             date1904 = @workbook_properties&.[](:date1904) ? true : false
             serial = Xlsxrb::Ooxml::Utils.datetime_to_serial(value, date1904: date1904)
             s_val = style_idx || resolve_style_index(datetime_num_fmt_id)
-            xml.tag("c", { r: cell_ref || "", s: s_val, ph: ph_val }) { xml.text_tag("v", serial) }
+            xml.tag("c", { r: cell_ref || "", s: s_val, ph: ph_val, cm: cm, vm: vm }) { xml.text_tag("v", serial) }
           when Date
             date1904 = @workbook_properties&.[](:date1904) ? true : false
             serial = Xlsxrb::Ooxml::Utils.date_to_serial(value, date1904: date1904)
             s_val = style_idx || resolve_style_index(date_num_fmt_id)
-            xml.tag("c", { r: cell_ref || "", s: s_val, ph: ph_val }) { xml.text_tag("v", serial) }
+            xml.tag("c", { r: cell_ref || "", s: s_val, ph: ph_val, cm: cm, vm: vm }) { xml.text_tag("v", serial) }
           when Numeric
-            xml.tag("c", { r: cell_ref || "", s: style_idx, ph: ph_val }) { xml.text_tag("v", value) }
+            xml.tag("c", { r: cell_ref || "", s: style_idx, ph: ph_val, cm: cm, vm: vm }) { xml.text_tag("v", value) }
           else
             if sst
               _, str_sst = sst
-              xml.tag("c", { r: cell_ref || "", t: "s", s: style_idx, ph: ph_val }) do
+              xml.tag("c", { r: cell_ref || "", t: "s", s: style_idx, ph: ph_val, cm: cm, vm: vm }) do
                 xml.text_tag("v", str_sst[value.to_s])
               end
             else
-              xml.tag("c", { r: cell_ref || "", t: "inlineStr", s: style_idx, ph: ph_val }) do
+              xml.tag("c", { r: cell_ref || "", t: "inlineStr", s: style_idx, ph: ph_val, cm: cm, vm: vm }) do
                 xml.tag("is") { xml.tag("t") { xml.xstring_text(value) } }
               end
             end
