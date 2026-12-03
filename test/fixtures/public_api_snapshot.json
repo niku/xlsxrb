@@ -3044,7 +3044,7 @@
     "Xlsxrb::StreamWriter#custom_property": {
       "kind": "method",
       "signatures": [
-        "(String name, String | Integer | Float | bool | Time value, ?type: ::Symbol) -> void"
+        "(String name, String | Integer | Float | bool | Time value, ?type: ::Symbol, ?link_target: String?) -> void"
       ],
       "deprecated": false
     },
@@ -4867,7 +4867,7 @@
     "Xlsxrb::WorkbookBuilder#custom_property": {
       "kind": "method",
       "signatures": [
-        "(String name, String | Integer | Float | bool | Time value, ?type: ::Symbol) -> void"
+        "(String name, String | Integer | Float | bool | Time value, ?type: ::Symbol, ?link_target: String?) -> void"
       ],
       "deprecated": false
     },

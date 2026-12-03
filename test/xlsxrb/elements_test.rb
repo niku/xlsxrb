@@ -3269,5 +3269,38 @@ class ElementsTest < Test::Unit::TestCase
     )
     assert_equal(false, wb_arr_str.custom_properties["Flag"].value)
     assert_equal("ok", wb_arr_str.custom_properties["Str"].value)
+
+    wb_prot = Xlsxrb::Elements::WorkbookProtection.new(
+      workbook_password_character_set: "ISO-8859-1",
+      revisions_password_character_set: "UTF-8"
+    )
+    assert_equal("ISO-8859-1", wb_prot.workbook_password_character_set)
+    assert_equal("UTF-8", wb_prot.revisions_password_character_set)
+
+    custom_linked = Xlsxrb::Elements::CustomProperty.new(
+      name: "BookmarkProp",
+      value: "Val",
+      type: :string,
+      link_target: "Sheet1!$A$1"
+    )
+    assert_equal("Sheet1!$A$1", custom_linked.link_target)
+
+    wb_hash_link = Xlsxrb::Elements::Workbook.new(
+      custom_properties: {
+        "LinkedHash" => { value: "v1", type: :string, link_target: "S!$A$1" },
+        "LinkedStr" => { "value" => "v2", "type" => :string, "link_target" => "S!$B$1" }
+      }
+    )
+    assert_equal("S!$A$1", wb_hash_link.custom_properties["LinkedHash"].link_target)
+    assert_equal("S!$B$1", wb_hash_link.custom_properties["LinkedStr"].link_target)
+
+    wb_arr_link = Xlsxrb::Elements::Workbook.new(
+      custom_properties: [
+        { name: "LinkedArr", value: "v3", type: :string, link_target: "S!$C$1" },
+        { "name" => "LinkedArrStr", "value" => "v4", "type" => :string, "link_target" => "S!$D$1" }
+      ]
+    )
+    assert_equal("S!$C$1", wb_arr_link.custom_properties["LinkedArr"].link_target)
+    assert_equal("S!$D$1", wb_arr_link.custom_properties["LinkedArrStr"].link_target)
   end
 end

@@ -812,9 +812,14 @@ module Xlsxrb
           list = if @custom_properties.is_a?(Hash)
                    @custom_properties.map do |name, val|
                      if val.is_a?(Elements::CustomProperty) || (val.respond_to?(:name) && val.respond_to?(:value))
-                       { name: val.name || name.to_s, value: val.value, type: val.type }
+                       {
+                         name: val.name || name.to_s,
+                         value: val.value,
+                         type: val.type,
+                         link_target: val.respond_to?(:link_target) ? val.link_target : nil
+                       }
                      elsif val.is_a?(Hash)
-                       { name: val[:name] || name.to_s, value: val[:value], type: val[:type] }
+                       { name: val[:name] || name.to_s, value: val[:value], type: val[:type], link_target: val[:link_target] }
                      else
                        { name: name.to_s, value: val, type: nil }
                      end
@@ -822,7 +827,12 @@ module Xlsxrb
                  else
                    @custom_properties.map do |prop|
                      if prop.is_a?(Elements::CustomProperty) || (prop.respond_to?(:name) && prop.respond_to?(:value))
-                       { name: prop.name, value: prop.value, type: prop.type }
+                       {
+                         name: prop.name,
+                         value: prop.value,
+                         type: prop.type,
+                         link_target: prop.respond_to?(:link_target) ? prop.link_target : nil
+                       }
                      else
                        prop
                      end
@@ -833,7 +843,7 @@ module Xlsxrb
             xml.tag("Properties", { xmlns: custom_ns, "xmlns:vt": VT_NS }) do
               list.each_with_index do |prop, idx|
                 fmtid = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}"
-                xml.tag("property", { fmtid: fmtid, pid: idx + 2, name: prop[:name] || "" }) do
+                xml.tag("property", { fmtid: fmtid, pid: idx + 2, name: prop[:name] || "", linkTarget: prop[:link_target] }) do
                   case prop[:type]
                   when :number, :int, :i4
                     xml.text_tag("vt:i4", prop[:value])

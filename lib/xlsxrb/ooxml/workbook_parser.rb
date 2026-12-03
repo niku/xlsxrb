@@ -44,10 +44,12 @@ module Xlsxrb
 
         WORKBOOK_PROTECTION_ATTRIBUTES = {
           "workbookPassword" => %i[workbook_password string],
+          "workbookPasswordCharacterSet" => %i[workbook_password_character_set string],
           "lockStructure" => %i[lock_structure bool],
           "lockWindows" => %i[lock_windows bool],
           "lockRevision" => %i[lock_revision bool],
           "revisionsPassword" => %i[revisions_password string],
+          "revisionsPasswordCharacterSet" => %i[revisions_password_character_set string],
           "workbookAlgorithmName" => %i[algorithm_name string],
           "workbookHashValue" => %i[hash_value string],
           "workbookSaltValue" => %i[salt_value string],

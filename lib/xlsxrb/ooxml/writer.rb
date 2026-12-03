@@ -672,9 +672,11 @@ module Xlsxrb
       end
 
       # Adds a custom document property. type: :string (default), :number, :bool, :date.
-      # : (untyped name, untyped value, ?type: ::Symbol) -> untyped
-      def custom_property(name, value, type: :string)
-        @custom_properties << { name: name, value: value, type: type }
+      # : (untyped name, untyped value, ?type: ::Symbol, ?link_target: ::String?) -> untyped
+      def custom_property(name, value, type: :string, link_target: nil)
+        entry = { name: name, value: value, type: type }
+        entry[:link_target] = link_target if link_target
+        @custom_properties << entry
       end
 
       # Returns custom properties array.
@@ -2299,6 +2301,7 @@ module Xlsxrb
             write_workbook_file_version_xml(xml)
             write_workbook_file_sharing_xml(xml)
             write_workbook_pr_xml(xml)
+            write_workbook_protection_xml(xml) if @workbook_protection
             write_workbook_views_xml(xml)
 
             xml.tag("sheets") do
@@ -2310,8 +2313,6 @@ module Xlsxrb
                 xml.empty_tag("sheet", { name: name || "", sheetId: i + 1, state: state_attr, "r:id": "rId#{i + 1}" })
               end
             end
-
-            write_workbook_protection_xml(xml) if @workbook_protection
 
             unless @external_links.empty?
               # rId for external links: after sheets + styles + optional SST + pivot caches
@@ -2946,6 +2947,8 @@ module Xlsxrb
       def write_workbook_protection_xml(xml)
         wp = @workbook_protection
         attrs = {
+          workbookPasswordCharacterSet: wp[:workbook_password_character_set],
+          revisionsPasswordCharacterSet: wp[:revisions_password_character_set],
           lockStructure: (1 if wp[:lock_structure]),
           lockWindows: (1 if wp[:lock_windows]),
           lockRevision: (1 if wp[:lock_revision])

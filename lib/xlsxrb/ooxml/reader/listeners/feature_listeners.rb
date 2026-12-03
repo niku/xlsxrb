@@ -360,6 +360,7 @@ module Xlsxrb
         def initialize
           @properties = []
           @current_name = nil
+          @current_link_target = nil
           @current_type = nil
           @text_buffer = +""
         end
@@ -369,6 +370,7 @@ module Xlsxrb
           case name
           when "property"
             @current_name = attributes["name"]
+            @current_link_target = attributes["linkTarget"]
           when "lpwstr"
             @current_type = :string
             @text_buffer = +""
@@ -396,6 +398,7 @@ module Xlsxrb
           case name
           when "property"
             @current_name = nil
+            @current_link_target = nil
           when "lpwstr", "i4", "r8", "bool", "filetime"
             if @current_name
               value = case @current_type
@@ -404,7 +407,9 @@ module Xlsxrb
                       when :bool then @text_buffer == "true"
                       else @text_buffer.dup
                       end
-              @properties << { name: @current_name, value: value, type: @current_type }
+              entry = { name: @current_name, value: value, type: @current_type }
+              entry[:link_target] = @current_link_target if @current_link_target
+              @properties << entry
             end
             @current_type = nil
           end

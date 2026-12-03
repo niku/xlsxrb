@@ -614,6 +614,10 @@ module Xlsxrb
             end
             rp = attributes["revisionsPassword"]
             prot[:revisions_password] = rp if rp
+            wpcs = attributes["workbookPasswordCharacterSet"]
+            prot[:workbook_password_character_set] = wpcs if wpcs
+            rpcs = attributes["revisionsPasswordCharacterSet"]
+            prot[:revisions_password_character_set] = rpcs if rpcs
             @workbook_protection = prot unless prot.empty?
           when "definedName"
             @inside_defined_name = true

@@ -874,4 +874,49 @@ class XsdValidationTest < Test::Unit::TestCase
       tmp.close!
     end
   end
+
+  def test_workbook_protection_charsets_and_custom_property_link_target_xsd_and_roundtrip
+    tmp_stream = Tempfile.new(["xsd_wp_charset_stream", ".xlsx"])
+    tmp_ooxml = Tempfile.new(["xsd_wp_charset_ooxml", ".xlsx"])
+    begin
+      Xlsxrb.write(tmp_stream.path) do |w|
+        w.workbook_protection(
+          workbook_password: "ABCD",
+          workbook_password_character_set: "ISO-8859-1",
+          revisions_password: "1234",
+          revisions_password_character_set: "UTF-8",
+          lock_structure: true
+        )
+        w.custom_property("LinkedRange", "TargetValue", link_target: "Summary!$A$1")
+        w.sheet("Summary") { |s| s.row(["TargetValue"]) }
+      end
+      validate_xlsx_file(tmp_stream.path)
+
+      loaded = Xlsxrb.load(tmp_stream.path)
+      assert_equal "ISO-8859-1", loaded.workbook_protection.workbook_password_character_set
+      assert_equal "UTF-8", loaded.workbook_protection.revisions_password_character_set
+      assert_equal "Summary!$A$1", loaded.custom_properties["LinkedRange"].link_target
+
+      writer = Xlsxrb::Ooxml::Writer.new
+      writer.set_cell("A1", "value")
+      writer.set_workbook_protection(
+        password: "ABCD",
+        workbook_password_character_set: "ISO-8859-1",
+        revisions_password: "1234",
+        revisions_password_character_set: "UTF-8",
+        lock_structure: true
+      )
+      writer.custom_property("LinkedRange", "TargetValue", link_target: "Sheet1!$A$1")
+      writer.write(tmp_ooxml.path)
+      validate_xlsx_file(tmp_ooxml.path)
+
+      reader = Xlsxrb::Ooxml::Reader.new(tmp_ooxml.path)
+      assert_equal "ISO-8859-1", reader.workbook_protection[:workbook_password_character_set]
+      assert_equal "UTF-8", reader.workbook_protection[:revisions_password_character_set]
+      assert_equal "Sheet1!$A$1", reader.custom_properties.find { |p| p[:name] == "LinkedRange" }[:link_target]
+    ensure
+      tmp_stream.close!
+      tmp_ooxml.close!
+    end
+  end
 end

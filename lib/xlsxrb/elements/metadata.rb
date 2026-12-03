@@ -249,20 +249,24 @@ module Xlsxrb
     # Workbook protection settings (<workbookProtection>).
     # @api public
     WorkbookProtection = Data.define(
-      :workbook_password, :lock_structure, :lock_windows, :revisions_password,
-      :lock_revision, :algorithm_name, :hash_value, :salt_value, :spin_count,
+      :workbook_password, :workbook_password_character_set, :lock_structure, :lock_windows, :revisions_password,
+      :revisions_password_character_set, :lock_revision, :algorithm_name, :hash_value, :salt_value, :spin_count,
       :revisions_algorithm_name, :revisions_hash_value, :revisions_salt_value, :revisions_spin_count
     ) do
       include MetadataRecord
 
       private :lock_structure, :lock_windows, :lock_revision
 
-      #: (?workbook_password: String?, ?lock_structure: bool?, ?lock_windows: bool?, ?revisions_password: String?, ?lock_revision: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?, ?revisions_algorithm_name: String?, ?revisions_hash_value: String?, ?revisions_salt_value: String?, ?revisions_spin_count: Integer?) -> void
-      def initialize(workbook_password: nil, lock_structure: nil, lock_windows: nil, revisions_password: nil, lock_revision: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil, revisions_algorithm_name: nil, revisions_hash_value: nil, revisions_salt_value: nil, revisions_spin_count: nil)
+      #: (?workbook_password: String?, ?workbook_password_character_set: String?, ?lock_structure: bool?, ?lock_windows: bool?, ?revisions_password: String?, ?revisions_password_character_set: String?, ?lock_revision: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?, ?revisions_algorithm_name: String?, ?revisions_hash_value: String?, ?revisions_salt_value: String?, ?revisions_spin_count: Integer?) -> void
+      def initialize(workbook_password: nil, workbook_password_character_set: nil, lock_structure: nil, lock_windows: nil, revisions_password: nil, revisions_password_character_set: nil, lock_revision: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil, revisions_algorithm_name: nil, revisions_hash_value: nil, revisions_salt_value: nil, revisions_spin_count: nil)
         super(**{
-          workbook_password: workbook_password, lock_structure: lock_structure, lock_windows: lock_windows,
-          revisions_password: revisions_password, lock_revision: lock_revision, algorithm_name: algorithm_name,
-          hash_value: hash_value, salt_value: salt_value, spin_count: spin_count, revisions_algorithm_name: revisions_algorithm_name, revisions_hash_value: revisions_hash_value, revisions_salt_value: revisions_salt_value, revisions_spin_count: revisions_spin_count
+          workbook_password: workbook_password, workbook_password_character_set: workbook_password_character_set,
+          lock_structure: lock_structure, lock_windows: lock_windows,
+          revisions_password: revisions_password, revisions_password_character_set: revisions_password_character_set,
+          lock_revision: lock_revision, algorithm_name: algorithm_name,
+          hash_value: hash_value, salt_value: salt_value, spin_count: spin_count,
+          revisions_algorithm_name: revisions_algorithm_name, revisions_hash_value: revisions_hash_value,
+          revisions_salt_value: revisions_salt_value, revisions_spin_count: revisions_spin_count
         })
       end
 
@@ -1118,12 +1122,12 @@ module Xlsxrb
 
     # User-defined custom document property (<property>).
     # @api public
-    CustomProperty = Data.define(:name, :value, :type) do
+    CustomProperty = Data.define(:name, :value, :type, :link_target) do
       include MetadataRecord
 
-      #: (?name: String?, ?value: untyped, ?type: Symbol?) -> void
-      def initialize(name: nil, value: nil, type: nil)
-        super(**{ name: name, value: value, type: type })
+      #: (?name: String?, ?value: untyped, ?type: Symbol?, ?link_target: String?) -> void
+      def initialize(name: nil, value: nil, type: nil, link_target: nil)
+        super(**{ name: name, value: value, type: type, link_target: link_target })
       end
 
       # @return [String]

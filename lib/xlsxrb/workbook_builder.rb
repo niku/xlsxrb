@@ -631,11 +631,14 @@ module Xlsxrb
     # @param name [String] Property name.
     # @param value [String, Integer, Float, Boolean, Time] Property value.
     # @param type [Symbol] Value type (:string, :number, :bool, :date).
+    # @param link_target [String, nil] Optional bookmark or named-range link target.
     # @return [void]
     # @api public
-    #: (String name, String | Integer | Float | bool | Time value, ?type: ::Symbol) -> void
-    def custom_property(name, value, type: :string)
-      @custom_properties << { name: name, value: value, type: type }
+    #: (String name, String | Integer | Float | bool | Time value, ?type: ::Symbol, ?link_target: String?) -> void
+    def custom_property(name, value, type: :string, link_target: nil)
+      entry = { name: name, value: value, type: type }
+      entry[:link_target] = link_target if link_target
+      @custom_properties << entry
     end
 
     # Returns custom document properties.
@@ -649,7 +652,12 @@ module Xlsxrb
                  cp
                else
                  val = cp.key?(:value) ? cp[:value] : cp["value"]
-                 Elements::CustomProperty.new(name: (cp[:name] || cp["name"]).to_s, value: val, type: cp[:type] || cp["type"] || :string)
+                 Elements::CustomProperty.new(
+                   name: (cp[:name] || cp["name"]).to_s,
+                   value: val,
+                   type: cp[:type] || cp["type"] || :string,
+                   link_target: cp[:link_target] || cp["link_target"]
+                 )
                end
         [prop.name.to_s, prop]
       end.freeze

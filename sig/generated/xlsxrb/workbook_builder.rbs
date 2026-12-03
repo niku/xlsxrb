@@ -398,10 +398,11 @@ module Xlsxrb
     # @param name [String] Property name.
     # @param value [String, Integer, Float, Boolean, Time] Property value.
     # @param type [Symbol] Value type (:string, :number, :bool, :date).
+    # @param link_target [String, nil] Optional bookmark or named-range link target.
     # @return [void]
     # @api public
-    # : (String name, String | Integer | Float | bool | Time value, ?type: ::Symbol) -> void
-    def custom_property: (String name, String | Integer | Float | bool | Time value, ?type: ::Symbol) -> void
+    # : (String name, String | Integer | Float | bool | Time value, ?type: ::Symbol, ?link_target: String?) -> void
+    def custom_property: (String name, String | Integer | Float | bool | Time value, ?type: ::Symbol, ?link_target: String?) -> void
 
     # Returns custom document properties.
     #

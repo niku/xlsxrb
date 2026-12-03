@@ -274,8 +274,8 @@ module Xlsxrb
       def app_properties: () -> untyped
 
       # Adds a custom document property. type: :string (default), :number, :bool, :date.
-      # : (untyped name, untyped value, ?type: ::Symbol) -> untyped
-      def custom_property: (untyped name, untyped value, ?type: untyped) -> untyped
+      # : (untyped name, untyped value, ?type: ::Symbol, ?link_target: ::String?) -> untyped
+      def custom_property: (untyped name, untyped value, ?type: untyped, ?link_target: untyped) -> untyped
 
       # Returns custom properties array.
       # : () -> untyped

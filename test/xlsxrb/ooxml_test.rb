@@ -1836,6 +1836,18 @@ class OoxmlTest < Test::Unit::TestCase
     assert_equal(false, sheet2["D1"].value)
   end
 
+  test "WorkbookParser parses workbookPasswordCharacterSet and revisionsPasswordCharacterSet" do
+    xml = <<~XML
+      <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+        <workbookProtection workbookPassword="ABCD" workbookPasswordCharacterSet="ISO-8859-1" revisionsPassword="1234" revisionsPasswordCharacterSet="UTF-8"/>
+        <sheets><sheet name="S1" sheetId="1" r:id="rId1" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/></sheets>
+      </workbook>
+    XML
+    parsed = Xlsxrb::Ooxml::WorkbookParser.parse_with_properties(xml)
+    assert_equal("ISO-8859-1", parsed[:workbook_protection][:workbook_password_character_set])
+    assert_equal("UTF-8", parsed[:workbook_protection][:revisions_password_character_set])
+  end
+
   private
 
   # Cross-checks an archive with Info-ZIP `unzip -t`, which validates ZIP64 records and CRCs.

@@ -705,10 +705,12 @@ module Xlsxrb
           wp = @workbook_protection
           legacy_password = wp[:workbook_password] || wp[:password]
           wp_attrs[:workbookPassword] = legacy_password.to_s if legacy_password
+          wp_attrs[:workbookPasswordCharacterSet] = wp[:workbook_password_character_set].to_s if wp[:workbook_password_character_set]
           wp_attrs[:lockStructure] = "1" if wp[:lock_structure]
           wp_attrs[:lockWindows] = "1" if wp[:lock_windows]
           wp_attrs[:lockRevision] = "1" if wp[:lock_revision]
           wp_attrs[:revisionsPassword] = wp[:revisions_password].to_s if wp[:revisions_password]
+          wp_attrs[:revisionsPasswordCharacterSet] = wp[:revisions_password_character_set].to_s if wp[:revisions_password_character_set]
           if wp[:algorithm_name]
             wp_attrs[:workbookAlgorithmName] = wp[:algorithm_name].to_s
             wp_attrs[:workbookHashValue] = wp[:hash_value].to_s if wp[:hash_value]
@@ -1725,9 +1727,14 @@ module Xlsxrb
         list = if @custom_properties.is_a?(Hash)
                  @custom_properties.map do |name, val|
                    if val.is_a?(Elements::CustomProperty) || (val.respond_to?(:name) && val.respond_to?(:value))
-                     { name: val.name || name.to_s, value: val.value, type: val.type }
+                     {
+                       name: val.name || name.to_s,
+                       value: val.value,
+                       type: val.type,
+                       link_target: val.respond_to?(:link_target) ? val.link_target : nil
+                     }
                    elsif val.is_a?(Hash)
-                     { name: val[:name] || name.to_s, value: val[:value], type: val[:type] }
+                     { name: val[:name] || name.to_s, value: val[:value], type: val[:type], link_target: val[:link_target] }
                    else
                      { name: name.to_s, value: val, type: nil }
                    end
@@ -1735,14 +1742,21 @@ module Xlsxrb
                else
                  @custom_properties.map do |prop|
                    if prop.is_a?(Elements::CustomProperty) || (prop.respond_to?(:name) && prop.respond_to?(:value))
-                     { name: prop.name, value: prop.value, type: prop.type }
+                     {
+                       name: prop.name,
+                       value: prop.value,
+                       type: prop.type,
+                       link_target: prop.respond_to?(:link_target) ? prop.link_target : nil
+                     }
                    else
                      prop
                    end
                  end
                end
         list.each_with_index do |prop, idx|
-          b.open_tag("property", { fmtid: "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}", pid: (idx + 2).to_s, name: prop[:name] })
+          prop_attrs = { fmtid: "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}", pid: (idx + 2).to_s, name: prop[:name] }
+          prop_attrs[:linkTarget] = prop[:link_target].to_s if prop[:link_target]
+          b.open_tag("property", prop_attrs)
           case prop[:type]
           when :number, :int, :i4
             b.tag("vt:i4") { |_| b.text(prop[:value].to_s) }
