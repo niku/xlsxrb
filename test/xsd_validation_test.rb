@@ -940,4 +940,117 @@ class XsdValidationTest < Test::Unit::TestCase
       tmp.close!
     end
   end
+
+  def test_comment_pr_pivot_selection_and_chart_pivot_fmts_xsd_and_roundtrip
+    tmp = Tempfile.new(["xsd_comment_pr_pivot_sel_fmts", ".xlsx"])
+    begin
+      writer = Xlsxrb::Ooxml::Writer.new
+      writer.set_cell("A1", "Region")
+      writer.set_cell("B1", "Sales")
+      writer.set_cell("A2", "North")
+      writer.set_cell("B2", 100)
+      writer.set_cell("A3", "South")
+      writer.set_cell("B3", 200)
+
+      writer.add_comment(
+        "B2",
+        "Pivot note",
+        author: "Analyst",
+        comment_pr: {
+          locked: true,
+          default_size: false,
+          print: true,
+          disabled: false,
+          auto_fill: true,
+          auto_line: true,
+          alt_text: "Note box",
+          text_h_align: "left",
+          text_v_align: "top",
+          lock_text: true,
+          just_last_x: false,
+          auto_scale: false,
+          anchor: {
+            move_with_cells: true,
+            size_with_cells: false,
+            from: { col: 2, col_off: 1000, row: 1, row_off: 2000 },
+            to: { col: 4, col_off: 3000, row: 5, row_off: 4000 }
+          }
+        }
+      )
+
+      writer.add_pivot_selection(
+        pane: "topLeft",
+        show_header: true,
+        label: true,
+        data: false,
+        count: 1,
+        axis: "axisRow",
+        dimension: 0,
+        active_row: 1,
+        active_col: 0,
+        r_id: "rId1",
+        pivot_area: {
+          field: 0,
+          type: "normal",
+          data_only: false,
+          label_only: true,
+          outline: true,
+          offset: "A1:B3",
+          references: [
+            { field: 0, count: 1, selected: true, values: [0] }
+          ]
+        }
+      )
+
+      writer.add_chart(
+        type: :bar,
+        title: "Regional Pivot Chart",
+        cat_ref: "Sheet1!$A$2:$A$3",
+        val_ref: "Sheet1!$B$2:$B$3",
+        pivot_fmts: [
+          {
+            idx: 0,
+            fill_color: "4F81BD",
+            line_color: "1F497D",
+            line_width: 1.5,
+            line_dash: "solid",
+            marker: { symbol: "circle", size: 7 }
+          }
+        ]
+      )
+
+      writer.write(tmp.path)
+      validate_xlsx_file(tmp.path)
+
+      reader = Xlsxrb::Ooxml::Reader.new(tmp.path)
+      comments = reader.comments
+      assert_equal 1, comments.size
+      cp = comments.first[:comment_pr]
+      assert_equal true, cp[:locked]
+      assert_equal false, cp[:default_size]
+      assert_equal "Note box", cp[:alt_text]
+      assert_equal true, cp[:anchor][:move_with_cells]
+      assert_equal({ col: 2, col_off: 1000, row: 1, row_off: 2000 }, cp[:anchor][:from])
+      assert_equal({ col: 4, col_off: 3000, row: 5, row_off: 4000 }, cp[:anchor][:to])
+
+      sels = reader.pivot_selections
+      assert_equal 1, sels.size
+      assert_equal "axisRow", sels.first[:axis]
+      assert_equal "rId1", sels.first[:r_id]
+      assert_equal "A1:B3", sels.first[:pivot_area][:offset]
+      assert_equal [0], sels.first[:pivot_area][:references].first[:values]
+
+      charts = reader.charts
+      assert_equal 1, charts.size
+      pfs = charts.first[:pivot_fmts]
+      assert_equal 1, pfs.size
+      assert_equal 0, pfs.first[:idx]
+      assert_equal "4F81BD", pfs.first[:fill_color]
+      assert_equal "1F497D", pfs.first[:line_color]
+      assert_equal "solid", pfs.first[:line_dash]
+      assert_equal({ symbol: "circle", size: 7 }, pfs.first[:marker])
+    ensure
+      tmp.close!
+    end
+  end
 end

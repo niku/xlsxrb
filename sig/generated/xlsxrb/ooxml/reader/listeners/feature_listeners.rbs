@@ -244,6 +244,8 @@ module Xlsxrb
 
         attr_reader selection: untyped
 
+        attr_reader pivot_selections: untyped
+
         def initialize: () -> untyped
 
         def start_element: (untyped _uri, untyped local_name, untyped qname, untyped attributes) -> untyped

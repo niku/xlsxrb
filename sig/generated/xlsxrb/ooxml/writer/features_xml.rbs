@@ -79,6 +79,15 @@ module Xlsxrb
         # : () -> untyped
         def generate_custom_properties_xml: () -> untyped
 
+        # : (XmlBuilder xml, Hash[Symbol, untyped] pivot_sel) -> void
+        def self.write_pivot_selection_xml: (untyped xml, untyped pivot_sel) -> untyped
+
+        # : (XmlBuilder xml, Hash[Symbol, untyped] pivot_area) -> void
+        def self.write_pivot_area_xml: (untyped xml, untyped pivot_area) -> untyped
+
+        # : (untyped val) -> (nil | ::Integer)
+        def self.bool_attr_value: (untyped val) -> untyped
+
         private
 
         # : (untyped val) -> (nil | ::Integer)

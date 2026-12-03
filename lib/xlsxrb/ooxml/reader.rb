@@ -440,6 +440,14 @@ module Xlsxrb
         parse_worksheet_sheet_view(worksheet_xml)[:selection]
       end
 
+      # Returns pivot table selections inside sheetViews for the given sheet.
+      def pivot_selections(sheet: nil)
+        worksheet_xml = load_worksheet_xml(sheet)
+        return [] if worksheet_xml.nil? || worksheet_xml.empty?
+
+        parse_worksheet_sheet_view(worksheet_xml)[:pivot_selections]
+      end
+
       # Returns print options for the given sheet.
       def print_options(sheet: nil)
         worksheet_xml = load_worksheet_xml(sheet)
@@ -773,6 +781,7 @@ module Xlsxrb
           chart[:disp_blanks_as] = cl.disp_blanks_as if cl.disp_blanks_as
           chart[:style] = cl.style if cl.style
           chart[:auto_title_deleted] = cl.auto_title_deleted unless cl.auto_title_deleted.nil?
+          chart[:pivot_fmts] = cl.pivot_fmts unless cl.pivot_fmts.empty?
           chart[:rounded_corners] = cl.rounded_corners unless cl.rounded_corners.nil?
           chart[:cat_axis_tick_lbl_pos] = cl.cat_axis_tick_lbl_pos if cl.cat_axis_tick_lbl_pos
           chart[:val_axis_tick_lbl_pos] = cl.val_axis_tick_lbl_pos if cl.val_axis_tick_lbl_pos
@@ -1650,7 +1659,7 @@ module Xlsxrb
         listener = SheetViewListener.new
         parser.listen(listener)
         parser.parse
-        { view: listener.view, pane: listener.pane, selection: listener.selection }
+        { view: listener.view, pane: listener.pane, selection: listener.selection, pivot_selections: listener.pivot_selections }
       end
 
       def parse_worksheet_print_page(xml)

@@ -53,23 +53,29 @@ class XsdSpecCoverageTest < Test::Unit::TestCase
     end
 
     targets = report[:recommended_targets]
-    refute_empty(targets)
-    tiers = targets.map { |t| t[:tier] }
-    assert_equal(tiers.sort, tiers)
-    refute_includes(tiers, 1)
-    assert_includes(tiers, 2)
+    assert_empty(targets)
 
-    target_pairs = targets.map { |t| [t[:complex_type], t[:name]] }
-    refute_includes(target_pairs, %w[CT_Border start])
-    refute_includes(target_pairs, %w[CT_Border end])
-    refute_includes(target_pairs, %w[CT_PlotArea serAx])
-    refute_includes(target_pairs, %w[CT_Table totalsRowShown])
-    refute_includes(target_pairs, %w[CT_Properties DocSecurity])
-    refute_includes(target_pairs, %w[CT_Worksheet legacyDrawingHF])
-    refute_includes(target_pairs, %w[CT_Worksheet mergeCells])
-    refute_includes(target_pairs, %w[CT_Worksheet extLst])
-    refute_includes(target_pairs, %w[CT_Properties HiddenSlides])
-    refute_includes(target_pairs, %w[CT_Worksheet oleObjects])
+    comment = by_type.fetch("CT_Comment")
+    refute_includes(comment[:elements][:missing_both], "commentPr")
+
+    sheet_view = by_type.fetch("CT_SheetView")
+    refute_includes(sheet_view[:elements][:missing_both], "pivotSelection")
+
+    chart = by_type.fetch("CT_Chart")
+    refute_includes(chart[:elements][:missing_both], "pivotFmts")
+
+    row = by_type.fetch("CT_Row")
+    refute_includes(row[:attributes][:missing_both], "spans")
+
+    cell = by_type.fetch("CT_Cell")
+    refute_includes(cell[:attributes][:missing_both], "cm")
+    refute_includes(cell[:attributes][:missing_both], "vm")
+
+    custom_prop = by_type.fetch("CT_Property")
+    refute_includes(custom_prop[:attributes][:missing_both], "linkTarget")
+
+    refute_includes(wb_prot[:attributes][:missing_both], "workbookPasswordCharacterSet")
+    refute_includes(wb_prot[:attributes][:missing_both], "revisionsPasswordCharacterSet")
 
     markdown = Xlsxrb::Audit::XsdSpecCoverage.format_markdown(report)
     assert_includes(markdown, "# ECMA-376 XSD Specification Coverage")

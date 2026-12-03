@@ -1042,6 +1042,7 @@ module Xlsxrb
             @builder.empty_tag("selection", sel_attrs) unless sel_attrs.empty?
           end
         end
+        sheet_view[:pivot_selections].each { |ps| Writer::FeaturesXml.write_pivot_selection_xml(@builder, ps) } if sheet_view && sheet_view[:pivot_selections]&.any?
         @builder.close_tag("sheetView")
         @builder.close_tag("sheetViews")
       end

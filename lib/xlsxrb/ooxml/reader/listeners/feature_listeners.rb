@@ -856,13 +856,17 @@ module Xlsxrb
       class SheetViewListener
         include REXML::SAX2Listener
 
-        attr_reader :view, :pane, :selection
+        attr_reader :view, :pane, :selection, :pivot_selections
 
         def initialize
           @view = {}
           @pane = nil
           @selection = nil
+          @pivot_selections = []
           @inside_sheet_views = false
+          @current_pivot_selection = nil
+          @current_pivot_area = nil
+          @current_pivot_ref = nil
         end
 
         def start_element(_uri, local_name, qname, attributes)
@@ -951,12 +955,68 @@ module Xlsxrb
             acid = attributes["activeCellId"]
             sel[:active_cell_id] = acid.to_i if acid
             @selection = sel if ac || sq || pn || acid
+          when "pivotSelection"
+            return unless @inside_sheet_views
+
+            ps = {}
+            ps[:pane] = attributes["pane"] if attributes["pane"]
+            %w[showHeader label data extendable].each do |b_attr|
+              val = attributes[b_attr]
+              ps[b_attr.gsub(/([A-Z])/, "_\\1").downcase.to_sym] = %w[1 true].include?(val) unless val.nil?
+            end
+            %w[count dimension start min max activeRow activeCol previousRow previousCol click].each do |i_attr|
+              val = attributes[i_attr]
+              ps[i_attr.gsub(/([A-Z])/, "_\\1").downcase.to_sym] = val.to_i if val
+            end
+            ps[:axis] = attributes["axis"] if attributes["axis"]
+            rid = attributes["r:id"] || attributes["id"]
+            ps[:r_id] = rid if rid
+            @current_pivot_selection = ps
+          when "pivotArea"
+            return unless @current_pivot_selection
+
+            pa = {}
+            pa[:field] = attributes["field"].to_i if attributes["field"]
+            pa[:type] = attributes["type"] if attributes["type"]
+            %w[dataOnly labelOnly grandRow grandCol cacheIndex outline collapsedLevelsAreSubtotals].each do |b_attr|
+              val = attributes[b_attr]
+              pa[b_attr.gsub(/([A-Z])/, "_\\1").downcase.to_sym] = %w[1 true].include?(val) unless val.nil?
+            end
+            pa[:offset] = attributes["offset"] if attributes["offset"]
+            pa[:axis] = attributes["axis"] if attributes["axis"]
+            pa[:field_position] = attributes["fieldPosition"].to_i if attributes["fieldPosition"]
+            @current_pivot_area = pa
+          when "reference"
+            return unless @current_pivot_area
+
+            ref = {}
+            ref[:field] = attributes["field"].to_i if attributes["field"]
+            ref[:count] = attributes["count"].to_i if attributes["count"]
+            %w[selected byPosition relative].each do |b_attr|
+              val = attributes[b_attr]
+              ref[b_attr.gsub(/([A-Z])/, "_\\1").downcase.to_sym] = %w[1 true].include?(val) unless val.nil?
+            end
+            @current_pivot_ref = ref
+          when "x"
+            (@current_pivot_ref[:values] ||= []) << attributes["v"].to_i if @current_pivot_ref && attributes["v"]
           end
         end
 
         def end_element(_uri, local_name, qname)
           name = element_name(local_name, qname)
-          @inside_sheet_views = false if name == "sheetViews"
+          case name
+          when "reference"
+            (@current_pivot_area[:references] ||= []) << @current_pivot_ref if @current_pivot_area && @current_pivot_ref
+            @current_pivot_ref = nil
+          when "pivotArea"
+            @current_pivot_selection[:pivot_area] = @current_pivot_area if @current_pivot_selection && @current_pivot_area
+            @current_pivot_area = nil
+          when "pivotSelection"
+            @pivot_selections << @current_pivot_selection if @current_pivot_selection
+            @current_pivot_selection = nil
+          when "sheetViews"
+            @inside_sheet_views = false
+          end
         end
 
         private

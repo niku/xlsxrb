@@ -61,6 +61,7 @@ module Xlsxrb
               xml.tag("c:chart") do
                 write_chart_top_title_xml(xml, chart)
                 xml.empty_tag("c:autoTitleDeleted", { val: chart[:auto_title_deleted] ? 1 : 0 }) unless chart[:auto_title_deleted].nil?
+                write_chart_pivot_fmts_xml(xml, chart[:pivot_fmts]) if chart[:pivot_fmts] && !chart[:pivot_fmts].empty?
                 write_view_3d_xml(xml, chart[:view_3d]) if chart[:view_3d]
                 write_chart_walls_xml(xml, chart)
 
@@ -91,8 +92,9 @@ module Xlsxrb
         # : (untyped sheet_comments) -> ::String
         def generate_comments_xml(sheet_comments)
           authors = sheet_comments.map { |c| c[:author] }.uniq
+          has_comment_pr = sheet_comments.any? { |c| c[:comment_pr] }
           XmlBuilder.build(declaration: :plain) do |xml|
-            xml.tag("comments", { xmlns: SSML_NS }) do
+            xml.tag("comments", { xmlns: SSML_NS, "xmlns:xdr": (XDR_NS if has_comment_pr) }) do
               xml.tag("authors") do
                 authors.each { |a| xml.text_tag("author", a || "") }
               end
@@ -107,9 +109,41 @@ module Xlsxrb
                         xml.tag("r") { xml.text_tag("t", c[:text] || "") }
                       end
                     end
+                    write_comment_pr_xml(xml, c[:comment_pr]) if c[:comment_pr]
                   end
                 end
               end
+            end
+          end
+        end
+
+        # : (XmlBuilder xml, Hash[Symbol, untyped] comment_pr) -> void
+        def write_comment_pr_xml(xml, comment_pr)
+          cp_attrs = {
+            locked: xml_bool_attr(comment_pr[:locked]),
+            defaultSize: xml_bool_attr(comment_pr[:default_size]),
+            print: xml_bool_attr(comment_pr[:print]),
+            disabled: xml_bool_attr(comment_pr[:disabled]),
+            autoFill: xml_bool_attr(comment_pr[:auto_fill]),
+            autoLine: xml_bool_attr(comment_pr[:auto_line]),
+            altText: comment_pr[:alt_text],
+            textHAlign: comment_pr[:text_h_align],
+            textVAlign: comment_pr[:text_v_align],
+            lockText: xml_bool_attr(comment_pr[:lock_text]),
+            justLastX: xml_bool_attr(comment_pr[:just_last_x]),
+            autoScale: xml_bool_attr(comment_pr[:auto_scale])
+          }
+          anchor = comment_pr[:anchor] || {}
+          anchor_attrs = {
+            moveWithCells: xml_bool_attr(anchor[:move_with_cells]),
+            sizeWithCells: xml_bool_attr(anchor[:size_with_cells])
+          }
+          from_m = anchor[:from] || {}
+          to_m = anchor[:to] || {}
+          xml.tag("commentPr", cp_attrs) do
+            xml.tag("anchor", anchor_attrs) do
+              write_anchor_xml(xml, "from", from_m[:col] || 0, from_m[:row] || 0, col_off: from_m[:col_off] || 0, row_off: from_m[:row_off] || 0)
+              write_anchor_xml(xml, "to", to_m[:col] || 0, to_m[:row] || 0, col_off: to_m[:col_off] || 0, row_off: to_m[:row_off] || 0)
             end
           end
         end
@@ -1603,6 +1637,24 @@ module Xlsxrb
             xml.tag("c:minus") { xml.tag("c:numRef") { xml.text_tag("c:f", err_bars[:minus]) } } if err_bars[:minus]
             xml.empty_tag("c:val", { val: err_bars[:val] }) if err_bars[:val]
             write_simple_sp_pr_from_hash(xml, err_bars)
+          end
+        end
+
+        # : (XmlBuilder xml, untyped pivot_fmts) -> void
+        def write_chart_pivot_fmts_xml(xml, pivot_fmts)
+          xml.tag("c:pivotFmts") do
+            pivot_fmts.each do |pf|
+              xml.tag("c:pivotFmt") do
+                xml.empty_tag("c:idx", { val: pf[:idx] || 0 })
+                write_simple_sp_pr_from_hash(xml, pf)
+                if (m = pf[:marker])
+                  xml.tag("c:marker") do
+                    xml.empty_tag("c:symbol", { val: m[:symbol] }) if m[:symbol]
+                    xml.empty_tag("c:size", { val: m[:size] }) if m[:size]
+                  end
+                end
+              end
+            end
           end
         end
 

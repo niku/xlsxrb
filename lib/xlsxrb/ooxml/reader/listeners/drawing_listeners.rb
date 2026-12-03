@@ -1120,7 +1120,7 @@ module Xlsxrb
                     :scatter_style, :radar_style,
                     :cat_axis_pos, :val_axis_pos,
                     :wireframe,
-                    :band_fmts,
+                    :band_fmts, :pivot_fmts,
                     :of_pie_type, :split_type, :split_pos, :cust_split, :second_pie_size,
                     :data_table,
                     :plot_area_fill, :plot_area_no_fill, :plot_area_line_color, :plot_area_line_width, :plot_area_line_dash,
@@ -1355,6 +1355,7 @@ module Xlsxrb
           @val_axis_pos = nil
           @wireframe = nil
           @band_fmts = nil
+          @pivot_fmts = []
           @of_pie_type = nil
           @split_type = nil
           @split_pos = nil
@@ -1367,6 +1368,13 @@ module Xlsxrb
           @inside_band_fmt_ln = false
           @inside_band_fmt_solid_fill = false
           @current_band_fmt = nil
+          @inside_pivot_fmts = false
+          @inside_pivot_fmt = false
+          @inside_pivot_fmt_sp_pr = false
+          @inside_pivot_fmt_ln = false
+          @inside_pivot_fmt_solid_fill = false
+          @inside_pivot_fmt_marker = false
+          @current_pivot_fmt = nil
           @data_table = nil
           @plot_area_fill = nil
           @plot_area_no_fill = nil
@@ -1614,7 +1622,10 @@ module Xlsxrb
               @current_ser[:explosion] = attributes["val"].to_i
             end
           when "marker"
-            if @inside_dpt
+            if @inside_pivot_fmt
+              @inside_pivot_fmt_marker = true
+              (@current_pivot_fmt ||= {})[:marker] ||= {}
+            elsif @inside_dpt
               @inside_dpt_marker = true
             elsif attributes["val"] && !@inside_ser
               @marker = attributes["val"] == "1"
@@ -1622,13 +1633,17 @@ module Xlsxrb
               @inside_ser_marker = true
             end
           when "symbol"
-            if @inside_dpt_marker && @current_dpt && attributes["val"]
+            if @inside_pivot_fmt_marker && @current_pivot_fmt && attributes["val"]
+              (@current_pivot_fmt[:marker] ||= {})[:symbol] = attributes["val"]
+            elsif @inside_dpt_marker && @current_dpt && attributes["val"]
               @current_dpt[:marker_symbol] = attributes["val"]
             elsif @inside_ser_marker && @current_ser && attributes["val"]
               @current_ser[:marker_symbol] = attributes["val"]
             end
           when "size"
-            if @inside_dpt_marker && @current_dpt && attributes["val"]
+            if @inside_pivot_fmt_marker && @current_pivot_fmt && attributes["val"]
+              (@current_pivot_fmt[:marker] ||= {})[:size] = attributes["val"].to_i
+            elsif @inside_dpt_marker && @current_dpt && attributes["val"]
               @current_dpt[:marker_size] = attributes["val"].to_i
             elsif @inside_ser_marker && @current_ser && attributes["val"]
               @current_ser[:marker_size] = attributes["val"].to_i
@@ -1675,6 +1690,13 @@ module Xlsxrb
             if @inside_band_fmts
               @inside_band_fmt = true
               @current_band_fmt = {}
+            end
+          when "pivotFmts"
+            @inside_pivot_fmts = true
+          when "pivotFmt"
+            if @inside_pivot_fmts
+              @inside_pivot_fmt = true
+              @current_pivot_fmt = {}
             end
           when "ser"
             @inside_ser = true
@@ -1734,7 +1756,9 @@ module Xlsxrb
               @text_buffer = +""
             end
           when "spPr"
-            if @inside_band_fmt
+            if @inside_pivot_fmt
+              @inside_pivot_fmt_sp_pr = true
+            elsif @inside_band_fmt
               @inside_band_fmt_sp_pr = true
             elsif @inside_dpt_marker
               @inside_dpt_marker_sp_pr = true
@@ -1786,7 +1810,10 @@ module Xlsxrb
               @inside_chart_space_sp_pr = true
             end
           when "ln"
-            if @inside_band_fmt_sp_pr && @current_band_fmt
+            if @inside_pivot_fmt_sp_pr && @current_pivot_fmt
+              @inside_pivot_fmt_ln = true
+              @current_pivot_fmt[:line_width] = attributes["w"].to_i / 12_700.0 if attributes["w"]
+            elsif @inside_band_fmt_sp_pr && @current_band_fmt
               @inside_band_fmt_ln = true
               @current_band_fmt[:line_width] = attributes["w"].to_i / 12_700.0 if attributes["w"]
             elsif @inside_dpt_marker_sp_pr && @current_dpt
@@ -1916,7 +1943,9 @@ module Xlsxrb
           when "bevel"
             @current_ser[:line_join] = "bevel" if @inside_ser && @inside_ser_ln && @current_ser
           when "prstDash"
-            if @inside_band_fmt_ln && @current_band_fmt && attributes["val"]
+            if @inside_pivot_fmt_ln && @current_pivot_fmt && attributes["val"]
+              @current_pivot_fmt[:line_dash] = attributes["val"]
+            elsif @inside_band_fmt_ln && @current_band_fmt && attributes["val"]
               @current_band_fmt[:line_dash] = attributes["val"]
             elsif @inside_gridlines_ln && @gridlines_target && attributes["val"]
               gl = instance_variable_get(:"@#{@gridlines_target}")
@@ -1997,7 +2026,9 @@ module Xlsxrb
               @current_ser[:line_miter_limit] = attributes["lim"].to_i if attributes["lim"]
             end
           when "solidFill"
-            if @inside_band_fmt_sp_pr
+            if @inside_pivot_fmt_sp_pr
+              @inside_pivot_fmt_solid_fill = true
+            elsif @inside_band_fmt_sp_pr
               @inside_band_fmt_solid_fill = true
             elsif @inside_dpt_marker_sp_pr
               @inside_dpt_marker_solid_fill = true
@@ -2049,7 +2080,9 @@ module Xlsxrb
               @inside_chart_space_solid_fill = true
             end
           when "noFill"
-            if @inside_band_fmt_sp_pr && @current_band_fmt
+            if @inside_pivot_fmt_sp_pr && @current_pivot_fmt
+              @current_pivot_fmt[:no_fill] = true
+            elsif @inside_band_fmt_sp_pr && @current_band_fmt
               @current_band_fmt[:no_fill] = true
             elsif @inside_dpt_marker_sp_pr && @inside_dpt_marker_ln && @current_dpt
               @current_dpt[:marker_no_line] = true
@@ -2256,7 +2289,9 @@ module Xlsxrb
               @current_legend_entry = {}
             end
           when "idx"
-            if @inside_band_fmt && @current_band_fmt && attributes["val"]
+            if @inside_pivot_fmt && @current_pivot_fmt && attributes["val"]
+              @current_pivot_fmt[:idx] = attributes["val"].to_i
+            elsif @inside_band_fmt && @current_band_fmt && attributes["val"]
               @current_band_fmt[:idx] = attributes["val"].to_i
             elsif @inside_dlbl && @current_dlbl && attributes["val"]
               @current_dlbl[:idx] = attributes["val"].to_i
@@ -2939,7 +2974,11 @@ module Xlsxrb
             @inside_marker_ln = false
             @inside_marker_solid_fill = false
           when "spPr"
-            if @inside_band_fmt_sp_pr
+            if @inside_pivot_fmt_sp_pr
+              @inside_pivot_fmt_sp_pr = false
+              @inside_pivot_fmt_ln = false
+              @inside_pivot_fmt_solid_fill = false
+            elsif @inside_band_fmt_sp_pr
               @inside_band_fmt_sp_pr = false
               @inside_band_fmt_ln = false
               @inside_band_fmt_solid_fill = false
@@ -3039,6 +3078,7 @@ module Xlsxrb
               @inside_chart_space_solid_fill = false
             end
           when "ln"
+            @inside_pivot_fmt_ln = false if @inside_pivot_fmt_sp_pr
             @inside_band_fmt_ln = false if @inside_band_fmt_sp_pr
             @inside_dpt_marker_ln = false if @inside_dpt_marker_sp_pr
             @inside_dpt_ln = false if @inside_dpt
@@ -3065,7 +3105,9 @@ module Xlsxrb
             @inside_plot_area_ln = false if @inside_plot_area_sp_pr
             @inside_chart_space_ln = false if @inside_chart_space_sp_pr
           when "marker"
-            if @inside_dpt
+            if @inside_pivot_fmt
+              @inside_pivot_fmt_marker = false
+            elsif @inside_dpt
               @inside_dpt_marker = false
             elsif @inside_ser
               @inside_ser_marker = false
@@ -3074,7 +3116,9 @@ module Xlsxrb
             @inside_title_rpr = false
             @inside_ax_title_rpr = false
           when "solidFill"
-            if @inside_band_fmt_sp_pr
+            if @inside_pivot_fmt_sp_pr
+              @inside_pivot_fmt_solid_fill = false
+            elsif @inside_band_fmt_sp_pr
               @inside_band_fmt_solid_fill = false
             elsif @inside_dpt_marker_sp_pr
               @inside_dpt_marker_solid_fill = false
@@ -3333,6 +3377,18 @@ module Xlsxrb
             end
           when "bandFmts"
             @inside_band_fmts = false
+          when "pivotFmt"
+            if @inside_pivot_fmt && @current_pivot_fmt
+              @pivot_fmts << @current_pivot_fmt
+              @current_pivot_fmt = nil
+              @inside_pivot_fmt = false
+              @inside_pivot_fmt_sp_pr = false
+              @inside_pivot_fmt_ln = false
+              @inside_pivot_fmt_solid_fill = false
+              @inside_pivot_fmt_marker = false
+            end
+          when "pivotFmts"
+            @inside_pivot_fmts = false
           when "leaderLines"
             @inside_leader_lines = false
             @inside_leader_lines_sp_pr = false
@@ -3407,6 +3463,10 @@ module Xlsxrb
             elsif @inside_val_ax
               @val_axis_title_fill = color_value
             end
+          elsif @inside_pivot_fmt_sp_pr && @inside_pivot_fmt_ln && @inside_pivot_fmt_solid_fill && @current_pivot_fmt
+            @current_pivot_fmt[:line_color] = color_value
+          elsif @inside_pivot_fmt_sp_pr && @inside_pivot_fmt_solid_fill && @current_pivot_fmt
+            @current_pivot_fmt[:fill_color] = color_value
           elsif @inside_band_fmt_sp_pr && @inside_band_fmt_ln && @inside_band_fmt_solid_fill && @current_band_fmt
             @current_band_fmt[:line_color] = color_value
           elsif @inside_band_fmt_sp_pr && @inside_band_fmt_solid_fill && @current_band_fmt
@@ -3540,6 +3600,19 @@ module Xlsxrb
       class CommentsListener
         include REXML::SAX2Listener
 
+        COMMENT_PR_BOOL_ATTRS = {
+          "locked" => :locked,
+          "defaultSize" => :default_size,
+          "print" => :print,
+          "disabled" => :disabled,
+          "autoFill" => :auto_fill,
+          "autoLine" => :auto_line,
+          "lockText" => :lock_text,
+          "justLastX" => :just_last_x,
+          "autoScale" => :auto_scale
+        }.freeze
+        private_constant :COMMENT_PR_BOOL_ATTRS
+
         attr_reader :comments
 
         def initialize
@@ -3552,6 +3625,12 @@ module Xlsxrb
           @inside_r = false
           @inside_rpr = false
           @inside_t = false
+          @inside_comment_pr = false
+          @inside_cp_anchor = false
+          @cp_anchor_side = nil
+          @cp_marker_tag = nil
+          @cp_marker_buf = +""
+          @current_comment_pr = nil
           @current_comment = nil
           @text_buffer = +""
           @runs = []
@@ -3630,11 +3709,45 @@ module Xlsxrb
               @inside_t = true
               @text_buffer = +"" if @inside_r
             end
+          when "commentPr"
+            if @inside_comment
+              @inside_comment_pr = true
+              cp = {}
+              COMMENT_PR_BOOL_ATTRS.each do |xml_attr, key|
+                val = attributes[xml_attr]
+                cp[key] = %w[1 true].include?(val) unless val.nil?
+              end
+              cp[:alt_text] = attributes["altText"] if attributes["altText"]
+              cp[:text_h_align] = attributes["textHAlign"] if attributes["textHAlign"]
+              cp[:text_v_align] = attributes["textVAlign"] if attributes["textVAlign"]
+              @current_comment_pr = cp
+            end
+          when "anchor"
+            if @inside_comment_pr && @current_comment_pr
+              @inside_cp_anchor = true
+              anchor = {}
+              mwc = attributes["moveWithCells"]
+              swc = attributes["sizeWithCells"]
+              anchor[:move_with_cells] = %w[1 true].include?(mwc) unless mwc.nil?
+              anchor[:size_with_cells] = %w[1 true].include?(swc) unless swc.nil?
+              @current_comment_pr[:anchor] = anchor
+            end
+          when "from", "to"
+            if @inside_cp_anchor && @current_comment_pr&.key?(:anchor)
+              @cp_anchor_side = name.to_sym
+              @current_comment_pr[:anchor][@cp_anchor_side] = {}
+            end
+          when "col", "colOff", "row", "rowOff"
+            if @cp_anchor_side
+              @cp_marker_tag = name
+              @cp_marker_buf = +""
+            end
           end
         end
 
         def characters(text)
           @text_buffer << text if @inside_author || @inside_t
+          @cp_marker_buf << text if @cp_marker_tag
         end
 
         def end_element(_uri, local_name, qname)
@@ -3675,6 +3788,21 @@ module Xlsxrb
               @runs << run
               @inside_r = false
             end
+          when "col", "colOff", "row", "rowOff"
+            if @cp_marker_tag == name && @cp_anchor_side && @current_comment_pr
+              key = { "col" => :col, "colOff" => :col_off, "row" => :row, "rowOff" => :row_off }[name]
+              @current_comment_pr[:anchor][@cp_anchor_side][key] = @cp_marker_buf.to_i
+              @cp_marker_tag = nil
+              @cp_marker_buf = +""
+            end
+          when "from", "to"
+            @cp_anchor_side = nil if @cp_anchor_side&.to_s == name
+          when "anchor"
+            @inside_cp_anchor = false
+          when "commentPr"
+            @current_comment[:comment_pr] = @current_comment_pr if @current_comment && @current_comment_pr
+            @inside_comment_pr = false
+            @current_comment_pr = nil
           end
         end
 

@@ -136,6 +136,9 @@ module Xlsxrb
       # Returns selection for the given sheet.
       def selection: (?sheet: untyped) -> untyped
 
+      # Returns pivot table selections inside sheetViews for the given sheet.
+      def pivot_selections: (?sheet: untyped) -> untyped
+
       # Returns print options for the given sheet.
       def print_options: (?sheet: untyped) -> untyped
 

@@ -17,6 +17,9 @@ module Xlsxrb
         # : (untyped sheet_comments) -> ::String
         def generate_comments_xml: (untyped sheet_comments) -> untyped
 
+        # : (XmlBuilder xml, Hash[Symbol, untyped] comment_pr) -> void
+        def write_comment_pr_xml: (untyped xml, untyped comment_pr) -> untyped
+
         # : (untyped sheet_comments) -> ::String
         def generate_vml_drawing_xml: (untyped sheet_comments) -> untyped
 
@@ -174,6 +177,9 @@ module Xlsxrb
 
         # : (XmlBuilder xml, untyped err_bars) -> void
         def write_error_bars_xml: (untyped xml, untyped err_bars) -> untyped
+
+        # : (XmlBuilder xml, untyped pivot_fmts) -> void
+        def write_chart_pivot_fmts_xml: (untyped xml, untyped pivot_fmts) -> untyped
 
         # : (XmlBuilder xml, untyped band_fmts) -> void
         def write_band_fmts_xml: (untyped xml, untyped band_fmts) -> untyped

@@ -304,6 +304,8 @@ module Xlsxrb
 
         attr_reader band_fmts: untyped
 
+        attr_reader pivot_fmts: untyped
+
         attr_reader of_pie_type: untyped
 
         attr_reader split_type: untyped
@@ -468,6 +470,8 @@ module Xlsxrb
       # SAX2 listener for parsing comments XML.
       class CommentsListener
         include REXML::SAX2Listener
+
+        COMMENT_PR_BOOL_ATTRS: untyped
 
         attr_reader comments: untyped
 

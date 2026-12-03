@@ -862,6 +862,83 @@ module Xlsxrb
           end
         end
 
+        # : (XmlBuilder xml, Hash[Symbol, untyped] pivot_sel) -> void
+        def self.write_pivot_selection_xml(xml, pivot_sel)
+          attrs = {
+            pane: pivot_sel[:pane],
+            showHeader: bool_attr_value(pivot_sel[:show_header]),
+            label: bool_attr_value(pivot_sel[:label]),
+            data: bool_attr_value(pivot_sel[:data]),
+            extendable: bool_attr_value(pivot_sel[:extendable]),
+            count: pivot_sel[:count],
+            axis: pivot_sel[:axis],
+            dimension: pivot_sel[:dimension],
+            start: pivot_sel[:start],
+            min: pivot_sel[:min],
+            max: pivot_sel[:max],
+            activeRow: pivot_sel[:active_row],
+            activeCol: pivot_sel[:active_col],
+            previousRow: pivot_sel[:previous_row],
+            previousCol: pivot_sel[:previous_col],
+            click: pivot_sel[:click],
+            "r:id": pivot_sel[:r_id]
+          }
+          xml.tag("pivotSelection", attrs) do
+            write_pivot_area_xml(xml, pivot_sel[:pivot_area] || {})
+          end
+        end
+
+        # : (XmlBuilder xml, Hash[Symbol, untyped] pivot_area) -> void
+        def self.write_pivot_area_xml(xml, pivot_area)
+          attrs = {
+            field: pivot_area[:field],
+            type: pivot_area[:type],
+            dataOnly: bool_attr_value(pivot_area[:data_only]),
+            labelOnly: bool_attr_value(pivot_area[:label_only]),
+            grandRow: bool_attr_value(pivot_area[:grand_row]),
+            grandCol: bool_attr_value(pivot_area[:grand_col]),
+            cacheIndex: bool_attr_value(pivot_area[:cache_index]),
+            outline: bool_attr_value(pivot_area[:outline]),
+            offset: pivot_area[:offset],
+            collapsedLevelsAreSubtotals: bool_attr_value(pivot_area[:collapsed_levels_are_subtotals]),
+            axis: pivot_area[:axis],
+            fieldPosition: pivot_area[:field_position]
+          }
+          refs = pivot_area[:references] || []
+          if refs.empty?
+            xml.empty_tag("pivotArea", attrs)
+          else
+            xml.tag("pivotArea", attrs) do
+              xml.tag("references", { count: refs.size }) do
+                refs.each do |ref|
+                  ref_attrs = {
+                    field: ref[:field],
+                    count: ref[:count] || ref[:values]&.size,
+                    selected: bool_attr_value(ref[:selected]),
+                    byPosition: bool_attr_value(ref[:by_position]),
+                    relative: bool_attr_value(ref[:relative])
+                  }
+                  vals = ref[:values] || []
+                  if vals.empty?
+                    xml.empty_tag("reference", ref_attrs)
+                  else
+                    xml.tag("reference", ref_attrs) do
+                      vals.each { |v| xml.empty_tag("x", { v: v }) }
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+
+        # : (untyped val) -> (nil | ::Integer)
+        def self.bool_attr_value(val)
+          return nil if val.nil?
+
+          val ? 1 : 0
+        end
+
         private
 
         # : (untyped val) -> (nil | ::Integer)
