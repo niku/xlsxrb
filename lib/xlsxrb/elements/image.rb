@@ -25,6 +25,7 @@ module Xlsxrb
     )
       private :hidden, :no_change_aspect, :no_crop, :locks_with_sheet, :prints_with_sheet, :published
 
+      # Mapping from supported image file extensions to MIME content types.
       MIME_TYPES = {
         "png" => "image/png",
         "jpg" => "image/jpeg",

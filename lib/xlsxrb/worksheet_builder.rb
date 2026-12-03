@@ -68,9 +68,11 @@ module Xlsxrb
       @pending_row_attributes = {}
     end
 
+    # Worksheet name.
     #: String
     attr_reader :name
 
+    # Defined names scoped to this worksheet.
     #: Array[Hash[Symbol, untyped]]
     attr_reader :defined_names
 
@@ -1906,7 +1908,7 @@ module Xlsxrb
     # style names, so that its cells are created once.
     #
     # @api private
-    class PendingRow
+    class PendingRow # :nodoc: all
       #: Integer
       attr_reader :index
       # Cell values; Hashes with :formula and rich text runs are already converted.
@@ -2028,7 +2030,7 @@ module Xlsxrb
     # pending rows, and the hyperlinks and comments to attach to their cells.
     #
     # @api private
-    class Snapshot
+    class Snapshot # :nodoc: all
       # The worksheet with every part except its rows.
       #: Elements::Worksheet
       attr_reader :frame
@@ -2092,10 +2094,10 @@ module Xlsxrb
   class DeferredWorksheet
     DEPRECATION_MESSAGE = "Using the sheet that WorkbookBuilder#sheet and #[] return is deprecated; " \
                           "read it from the workbook that Xlsxrb.build returns. In version 0.3.0, sheet will return " \
-                          "the sheet's WorksheetBuilder, and #[] will return the WorksheetBuilder of an existing sheet."
+                          "the sheet's WorksheetBuilder, and #[] will return the WorksheetBuilder of an existing sheet." # :nodoc:
 
     #: (WorksheetBuilder::Snapshot snapshot) -> void
-    def initialize(snapshot)
+    def initialize(snapshot) # :nodoc:
       @snapshot = snapshot
       @built_worksheet = nil
     end
@@ -2107,6 +2109,7 @@ module Xlsxrb
     #: () -> Elements::Worksheet
     def worksheet = built_worksheet
 
+    # :stopdoc:
     #: (untyped other) -> bool
     def ==(other)
       built_worksheet == (other.is_a?(DeferredWorksheet) ? other.built_worksheet : other)
@@ -2565,6 +2568,7 @@ module Xlsxrb
 
     #: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
     def zip(...) = built_worksheet.zip(...)
+    # :startdoc:
 
     protected
 
@@ -2599,11 +2603,13 @@ module Xlsxrb
       @options[:style] = style if style
     end
 
+    # Returns the cell range reference for the table.
     #: () -> String?
     def ref
       @options[:ref]
     end
 
+    # Sets the cell range reference for the table.
     #: (String val) -> String
     def ref=(val)
       @options[:ref] = val.to_s
@@ -2626,6 +2632,7 @@ module Xlsxrb
       end
     end
 
+    # Sets the column definitions for the table.
     #: (untyped cols) -> untyped
     def columns=(cols)
       @options[:columns] = cols.is_a?(Array) ? cols : [cols]
@@ -2660,81 +2667,97 @@ module Xlsxrb
       column(name, formula: formula, **opts)
     end
 
+    # Returns the internal name identifier of the table.
     #: () -> String?
     def name
       @options[:name]
     end
 
+    # Sets the internal name identifier of the table.
     #: (String val) -> String
     def name=(val)
       @options[:name] = val.to_s
     end
 
+    # Returns the table display name used in structured formulas.
     #: () -> String?
     def display_name
       @options[:display_name]
     end
 
+    # Sets the table display name used in structured formulas.
     #: (String val) -> String
     def display_name=(val)
       @options[:display_name] = val.to_s
     end
 
+    # Returns the built-in Excel table style name (e.g. "TableStyleMedium2").
     #: () -> String?
     def style
       @options[:style]
     end
 
+    # Sets the built-in Excel table style name.
     #: (String val) -> String
     def style=(val)
       @options[:style] = val.to_s
     end
 
+    # Returns whether alternating row stripes are shown.
     #: () -> bool
     def show_row_stripes?
       @options[:show_row_stripes] ? true : false
     end
 
+    # Sets whether alternating row stripes are shown.
     #: (bool val) -> bool
     def show_row_stripes=(val)
       @options[:show_row_stripes] = val ? true : false
     end
 
+    # Returns whether alternating column stripes are shown.
     #: () -> bool
     def show_column_stripes?
       @options[:show_column_stripes] ? true : false
     end
 
+    # Sets whether alternating column stripes are shown.
     #: (bool val) -> bool
     def show_column_stripes=(val)
       @options[:show_column_stripes] = val ? true : false
     end
 
+    # Returns whether special formatting is applied to the first column.
     #: () -> bool
     def show_first_column?
       @options[:show_first_column] ? true : false
     end
 
+    # Sets whether special formatting is applied to the first column.
     #: (bool val) -> bool
     def show_first_column=(val)
       @options[:show_first_column] = val ? true : false
     end
 
+    # Returns whether special formatting is applied to the last column.
     #: () -> bool
     def show_last_column?
       @options[:show_last_column] ? true : false
     end
 
+    # Sets whether special formatting is applied to the last column.
     #: (bool val) -> bool
     def show_last_column=(val)
       @options[:show_last_column] = val ? true : false
     end
 
+    # Returns the number of totals rows in the table.
     #: () -> Integer?
     def totals_row_count
       @options[:totals_row_count]
     end
 
+    # Sets the number of totals rows in the table.
     #: (Integer val) -> Integer
     def totals_row_count=(val)
       @options[:totals_row_count] = val.to_i
@@ -2753,6 +2776,7 @@ module Xlsxrb
       end
     end
 
+    # Enables or disables the table totals row (sets totals_row_count to 1 or 0).
     #: (bool val) -> bool
     def totals_row=(val)
       @options[:totals_row_count] = val ? 1 : 0
@@ -2811,16 +2835,19 @@ module Xlsxrb
       end
     end
 
+    # Returns whether AutoFilter dropdowns are enabled on the table header row.
     #: () -> bool
     def auto_filter?
       @options[:auto_filter] != false
     end
 
+    # Enables or disables AutoFilter dropdowns on the table header row.
     #: (bool val) -> bool
     def auto_filter=(val)
       @options[:auto_filter] = val ? true : false
     end
 
+    # Returns the table configuration options Hash.
     #: () -> Hash[Symbol, untyped]
     def to_h
       @options.dup
@@ -2839,41 +2866,49 @@ module Xlsxrb
       @options[:sqref] = sqref if sqref
     end
 
+    # Returns the target cell or range reference.
     #: () -> String?
     def sqref
       @options[:sqref]
     end
 
+    # Sets the target cell or range reference.
     #: (String val) -> String
     def sqref=(val)
       @options[:sqref] = val.to_s
     end
 
+    # Returns the target column selector for this rule.
     #: () -> untyped
     def columns
       @options[:columns]
     end
 
+    # Sets the target column selector for this rule.
     #: (untyped val) -> untyped
     def columns=(val)
       @options[:columns] = val
     end
 
+    # Returns the target row selector for this rule.
     #: () -> untyped
     def rows
       @options[:rows]
     end
 
+    # Sets the target row selector for this rule.
     #: (untyped val) -> untyped
     def rows=(val)
       @options[:rows] = val
     end
 
+    # Returns row indices excluded from this rule.
     #: () -> untyped
     def except_rows
       @options[:except_rows]
     end
 
+    # Sets row indices excluded from this rule.
     #: (untyped val) -> untyped
     def except_rows=(val)
       @options[:except_rows] = val
@@ -2891,131 +2926,157 @@ module Xlsxrb
       @options[:list]
     end
 
+    # Sets the list validation choices.
     #: (Array[untyped] val) -> untyped
     def list=(val)
       @options[:list] = val
     end
 
+    # Returns the validation type (e.g. :list, :whole, :decimal, :date, :custom).
     #: () -> untyped
     def type
       @options[:type]
     end
 
+    # Sets the validation type.
     #: (untyped val) -> untyped
     def type=(val)
       @options[:type] = val
     end
 
+    # Returns the comparison operator (e.g. :between, :greaterThan).
     #: () -> untyped
     def operator
       @options[:operator]
     end
 
+    # Sets the comparison operator.
     #: (untyped val) -> untyped
     def operator=(val)
       @options[:operator] = val
     end
 
+    # Returns the primary formula or lower bound expression.
     #: () -> untyped
     def formula1
       @options[:formula1]
     end
 
+    # Sets the primary formula or lower bound expression.
     #: (untyped val) -> untyped
     def formula1=(val)
       @options[:formula1] = val
     end
 
+    # Returns the secondary formula or upper bound expression.
     #: () -> untyped
     def formula2
       @options[:formula2]
     end
 
+    # Sets the secondary formula or upper bound expression.
     #: (untyped val) -> untyped
     def formula2=(val)
       @options[:formula2] = val
     end
 
+    # Returns whether empty cells are permitted.
     #: () -> bool
     def allow_blank?
       @options[:allow_blank] ? true : false
     end
 
+    # Sets whether empty cells are permitted.
     #: (bool val) -> bool
     def allow_blank=(val)
       @options[:allow_blank] = val ? true : false
     end
 
+    # Returns whether the input prompt tooltip is shown when selected.
     #: () -> bool
     def show_input_message?
       @options[:show_input_message] ? true : false
     end
 
+    # Sets whether the input prompt tooltip is shown when selected.
     #: (bool val) -> bool
     def show_input_message=(val)
       @options[:show_input_message] = val ? true : false
     end
 
+    # Returns whether the error alert dialog is shown on invalid input.
     #: () -> bool
     def show_error_message?
       @options[:show_error_message] ? true : false
     end
 
+    # Sets whether the error alert dialog is shown on invalid input.
     #: (bool val) -> bool
     def show_error_message=(val)
       @options[:show_error_message] = val ? true : false
     end
 
+    # Returns the error alert dialog title.
     #: () -> String?
     def error_title
       @options[:error_title]
     end
 
+    # Sets the error alert dialog title.
     #: (String val) -> String
     def error_title=(val)
       @options[:error_title] = val.to_s
     end
 
+    # Returns the error alert dialog message body.
     #: () -> String?
     def error_message
       @options[:error]
     end
 
+    # Sets the error alert dialog message body.
     #: (String val) -> String
     def error_message=(val)
       @options[:error] = val.to_s
     end
 
+    # Returns the input prompt tooltip title.
     #: () -> String?
     def prompt_title
       @options[:prompt_title]
     end
 
+    # Sets the input prompt tooltip title.
     #: (String val) -> String
     def prompt_title=(val)
       @options[:prompt_title] = val.to_s
     end
 
+    # Returns the input prompt tooltip body text.
     #: () -> String?
     def prompt_message
       @options[:prompt]
     end
 
+    # Sets the input prompt tooltip body text.
     #: (String val) -> String
     def prompt_message=(val)
       @options[:prompt] = val.to_s
     end
 
+    # Returns the error alert icon style (:stop, :warning, or :information).
     #: () -> untyped
     def error_style
       @options[:error_style]
     end
 
+    # Sets the error alert icon style.
     #: (untyped val) -> untyped
     def error_style=(val)
       @options[:error_style] = val
     end
 
+    # Returns the data validation configuration options Hash.
     #: () -> Hash[Symbol, untyped]
     def to_h
       @options.dup
@@ -3034,301 +3095,361 @@ module Xlsxrb
       @options[:sqref] = sqref if sqref
     end
 
+    # Returns the target cell or range reference.
     #: () -> String?
     def sqref
       @options[:sqref]
     end
 
+    # Sets the target cell or range reference.
     #: (String val) -> String
     def sqref=(val)
       @options[:sqref] = val.to_s
     end
 
+    # Returns the target column selector for this rule.
     #: () -> untyped
     def columns
       @options[:columns]
     end
 
+    # Sets the target column selector for this rule.
     #: (untyped val) -> untyped
     def columns=(val)
       @options[:columns] = val
     end
 
+    # Returns the target row selector for this rule.
     #: () -> untyped
     def rows
       @options[:rows]
     end
 
+    # Sets the target row selector for this rule.
     #: (untyped val) -> untyped
     def rows=(val)
       @options[:rows] = val
     end
 
+    # Returns row indices excluded from this rule.
     #: () -> untyped
     def except_rows
       @options[:except_rows]
     end
 
+    # Sets row indices excluded from this rule.
     #: (untyped val) -> untyped
     def except_rows=(val)
       @options[:except_rows] = val
     end
 
+    # Returns the conditional formatting rule type (e.g. :cell_is, :color_scale, :data_bar, :icon_set).
     #: () -> untyped
     def type
       @options[:type]
     end
 
+    # Sets the conditional formatting rule type.
     #: (untyped val) -> untyped
     def type=(val)
       @options[:type] = val
     end
 
+    # Returns the comparison operator (e.g. :greaterThan, :between, :containsText).
     #: () -> untyped
     def operator
       @options[:operator]
     end
 
+    # Sets the comparison operator.
     #: (untyped val) -> untyped
     def operator=(val)
       @options[:operator] = val
     end
 
+    # Returns the formula or operand expression(s) for the rule.
     #: () -> untyped
     def formula
       @options[:formula]
     end
 
+    # Sets the formula or operand expression(s) for the rule.
     #: (untyped val) -> untyped
     def formula=(val)
       @options[:formula] = val
     end
 
+    # Returns the font styling options Hash for matching cells.
     #: () -> untyped
     def font
       @options[:font]
     end
 
+    # Sets the font styling options Hash for matching cells.
     #: (untyped val) -> untyped
     def font=(val)
       @options[:font] = val
     end
 
+    # Returns the fill styling options Hash for matching cells.
     #: () -> untyped
     def fill
       @options[:fill]
     end
 
+    # Sets the fill styling options Hash for matching cells.
     #: (untyped val) -> untyped
     def fill=(val)
       @options[:fill] = val
     end
 
+    # Returns the background fill color for matching cells.
     #: () -> untyped
     def fill_color
       @options[:fill_color]
     end
 
+    # Sets the background fill color for matching cells.
     #: (untyped val) -> untyped
     def fill_color=(val)
       @options[:fill_color] = val
     end
 
+    # Returns the font color for matching cells.
     #: () -> untyped
     def font_color
       @options[:font_color]
     end
 
+    # Sets the font color for matching cells.
     #: (untyped val) -> untyped
     def font_color=(val)
       @options[:font_color] = val
     end
 
+    # Returns whether matching cells use bold text.
     #: () -> bool
     def bold?
       @options[:bold] ? true : false
     end
 
+    # Sets whether matching cells use bold text.
     #: (bool val) -> bool
     def bold=(val)
       @options[:bold] = val ? true : false
     end
 
+    # Returns whether matching cells use italic text.
     #: () -> bool
     def italic?
       @options[:italic] ? true : false
     end
 
+    # Sets whether matching cells use italic text.
     #: (bool val) -> bool
     def italic=(val)
       @options[:italic] = val ? true : false
     end
 
+    # Returns the underline style for matching cells.
     #: () -> untyped
     def underline
       @options[:underline]
     end
 
+    # Sets the underline style for matching cells.
     #: (untyped val) -> untyped
     def underline=(val)
       @options[:underline] = val
     end
 
+    # Returns the font family name for matching cells.
     #: () -> String?
     def font_name
       @options[:font_name]
     end
 
+    # Sets the font family name for matching cells.
     #: (String val) -> String
     def font_name=(val)
       @options[:font_name] = val.to_s
     end
 
+    # Returns the font size in points for matching cells.
     #: () -> untyped
     def font_size
       @options[:font_size]
     end
 
+    # Sets the font size in points for matching cells.
     #: (untyped val) -> untyped
     def font_size=(val)
       @options[:font_size] = val
     end
 
+    # Returns whether evaluation stops after this rule matches.
     #: () -> bool
     def stop_if_true?
       @options[:stop_if_true] ? true : false
     end
 
+    # Sets whether evaluation stops after this rule matches.
     #: (bool val) -> bool
     def stop_if_true=(val)
       @options[:stop_if_true] = val ? true : false
     end
 
+    # Returns the evaluation priority of the rule (lower values take precedence).
     #: () -> Integer?
     def priority
       @options[:priority]
     end
 
+    # Sets the evaluation priority of the rule.
     #: (Integer val) -> Integer
     def priority=(val)
       @options[:priority] = val.to_i
     end
 
+    # Returns whether an :above_average rule matches values above the average.
     #: () -> bool
     def above_average?
       @options[:above_average] ? true : false
     end
 
+    # Sets whether an :above_average rule matches values above the average.
     #: (bool val) -> bool
     def above_average=(val)
       @options[:above_average] = val ? true : false
     end
 
+    # Returns whether an :above_average rule includes values equal to the average.
     #: () -> bool
     def equal_average?
       @options[:equal_average] ? true : false
     end
 
+    # Sets whether an :above_average rule includes values equal to the average.
     #: (bool val) -> bool
     def equal_average=(val)
       @options[:equal_average] = val ? true : false
     end
 
+    # Returns the number of standard deviations from the mean for :above_average rules.
     #: () -> Integer?
     def std_dev
       @options[:std_dev]
     end
 
+    # Sets the number of standard deviations from the mean for :above_average rules.
     #: (Integer val) -> Integer
     def std_dev=(val)
       @options[:std_dev] = val.to_i
     end
 
+    # Returns the N value for :top10 rules.
     #: () -> Integer?
     def rank
       @options[:rank]
     end
 
+    # Sets the N value for :top10 rules.
     #: (Integer val) -> Integer
     def rank=(val)
       @options[:rank] = val.to_i
     end
 
+    # Returns whether the :top10 rank is interpreted as a percentage.
     #: () -> bool
     def percent?
       @options[:percent] ? true : false
     end
 
+    # Sets whether the :top10 rank is interpreted as a percentage.
     #: (bool val) -> bool
     def percent=(val)
       @options[:percent] = val ? true : false
     end
 
+    # Returns whether a :top10 rule selects the bottom values instead of the top values.
     #: () -> bool
     def bottom?
       @options[:bottom] ? true : false
     end
 
+    # Sets whether a :top10 rule selects the bottom values.
     #: (bool val) -> bool
     def bottom=(val)
       @options[:bottom] = val ? true : false
     end
 
+    # Returns the target text pattern for text-matching rules.
     #: () -> String?
     def text
       @options[:text]
     end
 
+    # Sets the target text pattern for text-matching rules.
     #: (String val) -> String
     def text=(val)
       @options[:text] = val.to_s
     end
 
+    # Returns the time period constant for :time_period rules.
     #: () -> untyped
     def time_period
       @options[:time_period]
     end
 
+    # Sets the time period constant for :time_period rules.
     #: (untyped val) -> untyped
     def time_period=(val)
       @options[:time_period] = val
     end
 
+    # Returns the color scale configuration Hash.
     #: () -> untyped
     def color_scale
       @options[:color_scale]
     end
 
+    # Sets the color scale configuration Hash.
     #: (untyped val) -> untyped
     def color_scale=(val)
       @options[:color_scale] = val
     end
 
+    # Returns the data bar configuration Hash.
     #: () -> untyped
     def data_bar
       @options[:data_bar]
     end
 
+    # Sets the data bar configuration Hash.
     #: (untyped val) -> untyped
     def data_bar=(val)
       @options[:data_bar] = val
     end
 
+    # Returns the icon set configuration Hash.
     #: () -> untyped
     def icon_set
       @options[:icon_set]
     end
 
+    # Sets the icon set configuration Hash.
     #: (untyped val) -> untyped
     def icon_set=(val)
       @options[:icon_set] = val
     end
 
+    # Returns the differential formatting options Hash (`dxf`).
     #: () -> untyped
     def dxf
       @options[:dxf]
     end
 
+    # Sets the differential formatting options Hash (`dxf`).
     #: (untyped val) -> untyped
     def dxf=(val)
       @options[:dxf] = val
@@ -3353,6 +3474,7 @@ module Xlsxrb
       @options[:dxf_id] = val.to_i
     end
 
+    # Returns the conditional formatting configuration options Hash.
     #: () -> Hash[Symbol, untyped]
     def to_h
       @options.dup

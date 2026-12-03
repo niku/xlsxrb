@@ -551,6 +551,7 @@ module Xlsxrb
     #
     # @api public
     class SeriesBuilder
+      # Creates a new builder for a chart series definition.
       #: () -> void
       def initialize
         @options = {}

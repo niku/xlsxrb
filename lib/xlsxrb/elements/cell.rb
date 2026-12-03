@@ -16,30 +16,43 @@ module Xlsxrb
     #
     # @api public
     class Cell
+      # 0-based row index of the cell.
       #: Integer
       attr_reader :row_index
+      # 0-based column index of the cell.
       #: Integer
       attr_reader :column_index
+      # Parsed value of the cell (String, Numeric, Boolean, Date, Time, RichText, CellError, or nil).
       #: untyped
       attr_reader :value
+      # Formula associated with the cell, or nil.
       #: Elements::Formula?
       attr_reader :formula
+      # Style name, symbol, or inline Hash assigned during building, or nil.
       #: (String | Symbol | Hash[Symbol, untyped])?
       attr_reader :style
+      # 0-based resolved style index in the workbook style table, or nil.
       #: Integer?
       attr_reader :style_index
+      # Preserved OpenXML attributes or elements not mapped to first-class accessors.
       #: Hash[untyped, untyped]
       attr_reader :unmapped_data
+      # Validation error messages recorded for this cell.
       #: Array[String]
       attr_reader :errors
+      # Hyperlink metadata associated with the cell, or nil.
       #: Elements::Hyperlink?
       attr_reader :hyperlink
+      # Legacy cell note comment associated with the cell, or nil.
       #: Elements::Comment?
       attr_reader :comment
+      # Unparsed raw string representation of the cell value, or nil.
       #: String?
       attr_reader :raw_value
+      # Resolved OpenXML number format code for this cell, or nil.
       #: String?
       attr_reader :format_code
+      # Threaded comments attached to this cell.
       #: Array[Elements::ThreadedComment]
       attr_reader :threaded_comments
 
@@ -163,6 +176,10 @@ module Xlsxrb
         end
       end
 
+      # Returns whether another cell has identical attributes.
+      #
+      # @param other [Object]
+      # @return [Boolean]
       def ==(other)
         other.is_a?(Cell) &&
           row_index == other.row_index &&
@@ -181,10 +198,16 @@ module Xlsxrb
       end
       alias eql? ==
 
+      # Computes hash code based on all cell attributes.
+      #
+      # @return [Integer]
       def hash
         [row_index, column_index, value, formula, style, style_index, unmapped_data, errors, hyperlink, comment, raw_value, format_code, threaded_comments].hash
       end
 
+      # Support array pattern matching on cell attributes.
+      #
+      # @return [Array<Object>]
       def deconstruct
         [row_index, column_index, value, formula, style_index || style, unmapped_data, errors, hyperlink, comment, raw_value, format_code, threaded_comments]
       end
@@ -210,6 +233,10 @@ module Xlsxrb
         }
       end
 
+      # Returns a new Cell with specified attribute overrides.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Elements::Cell]
       def with(**changes)
         self.class.new(
           row_index: changes.fetch(:row_index, row_index),

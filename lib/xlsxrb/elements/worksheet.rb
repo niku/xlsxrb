@@ -33,88 +33,130 @@ module Xlsxrb
       #: Array[Elements::ConditionalFormat]
       attr_reader :conditional_formats
 
+      # Worksheet name displayed on the sheet tab, or nil when unnamed.
       #: String?
       attr_reader :name
+      # Rows contained in this worksheet.
       #: Array[Elements::Row]
       attr_reader :rows
+      # Column definitions (widths, styles, outline levels) in this worksheet.
       #: Array[Elements::Column]
       attr_reader :columns
+      # Embedded charts anchored in this worksheet.
       #: Array[Elements::Chart]
       attr_reader :charts
+      # Data validation rules configured on this worksheet.
       #: Array[Elements::DataValidation]
       attr_reader :data_validations
+      # Preserved OpenXML worksheet attributes or parts not mapped to first-class accessors.
       #: Hash[untyped, untyped]
       attr_reader :unmapped_data
+      # Validation error messages recorded for this worksheet.
       #: Array[String]
       attr_reader :errors
+      # Sheet visibility state (:visible, :hidden, or :very_hidden).
       #: Symbol
       attr_reader :state
+      # Hyperlinks keyed by uppercase cell reference (e.g. "A1").
       #: Hash[String, Elements::Hyperlink]
       attr_reader :hyperlinks
+      # Legacy cell note comments in this worksheet.
       #: Array[Elements::Comment]
       attr_reader :comments
+      # Embedded images anchored in this worksheet.
       #: Array[Elements::Image]
       attr_reader :images
+      # Workbook styles table reference associated with this worksheet, or nil.
       #: (Elements::Styles | Hash[untyped, untyped])?
       attr_reader :styles
+      # Print area range reference (e.g. "A1:D20"), or nil.
       #: String?
       attr_reader :print_area
+      # Repeating print title row/column settings, or nil.
       #: Elements::PrintTitles?
       attr_reader :print_titles
+      # Sparkline groups defined in this worksheet.
       #: Array[Elements::SparklineGroup]
       attr_reader :sparkline_groups
+      # Merged cell range references (e.g. ["A1:C1"]).
       #: Array[String]
       attr_reader :merged_cells
+      # Auto-filter range reference (e.g. "A1:D10"), or nil.
       #: String?
       attr_reader :auto_filter
+      # Structured Excel tables defined in this worksheet.
       #: Array[Elements::Table]
       attr_reader :tables
+      # Drawing shapes anchored in this worksheet.
       #: Array[Elements::Shape]
       attr_reader :shapes
+      # Freeze pane configuration, or nil.
       #: Elements::FreezePane?
       attr_reader :freeze_pane
+      # Page setup configuration for printing.
       #: Elements::PageSetup
       attr_reader :page_setup
+      # Page margin configuration for printing, or nil.
       #: Elements::PageMargins?
       attr_reader :page_margins
+      # Header and footer text configuration for printing.
       #: Elements::HeaderFooter
       attr_reader :header_footer
+      # Print options configuration (grid lines, headings, centering).
       #: Elements::PrintOptions
       attr_reader :print_options
+      # Worksheet protection settings, or nil.
       #: Elements::SheetProtection?
       attr_reader :sheet_protection
+      # Sheet view configuration (zoom, grid lines, selection).
       #: Elements::SheetView
       attr_reader :sheet_view
+      # Sheet properties (tab color, outline, code name, page fit).
       #: Elements::SheetProperties
       attr_reader :sheet_properties
+      # Sheet format properties (default row height and column width).
       #: Elements::SheetFormat
       attr_reader :sheet_format
+      # Horizontal page break definitions.
       #: Array[Elements::PageBreak]
       attr_reader :row_breaks
+      # Vertical page break definitions.
       #: Array[Elements::PageBreak]
       attr_reader :column_breaks
+      # Protected cell ranges enabled when sheet protection is active.
       #: Array[Elements::ProtectedRange]
       attr_reader :protected_ranges
+      # Cell watch formulas displayed in the Watch Window.
       #: Array[String]
       attr_reader :cell_watches
+      # Ignored error rules for this worksheet.
       #: Array[Elements::IgnoredError]
       attr_reader :ignored_errors
+      # Phonetic guide properties, or nil.
       #: Elements::PhoneticProperties?
       attr_reader :phonetic_properties
+      # Active cell and range selection in the sheet view, or nil.
       #: (Elements::Selection | Array[Elements::Selection])?
       attr_reader :selection
+      # Sheet background image metadata and binary data, or nil.
       #: Elements::BackgroundImage?
       attr_reader :background_image
+      # Modern threaded comments in this worksheet.
       #: Array[Elements::ThreadedComment]
       attr_reader :threaded_comments
+      # Pivot tables referencing this worksheet.
       #: Array[Elements::PivotTable]
       attr_reader :pivot_tables
+      # Split pane configuration, or nil.
       #: Elements::SplitPane?
       attr_reader :split_pane
+      # Auto-filter column criteria keyed by 0-based column index.
       #: Hash[Integer, Elements::FilterColumn]
       attr_reader :filter_columns
+      # Auto-filter sort state, or nil.
       #: Elements::SortState?
       attr_reader :sort_state
+      # Header and footer VML images attached to this worksheet.
       #: Array[Elements::HeaderFooterImage]
       attr_reader :header_footer_images
 
@@ -1025,6 +1067,9 @@ module Xlsxrb
       end
       alias eql? ==
 
+      # Computes hash code based on worksheet attributes.
+      #
+      # @return [Integer]
       #: () -> Integer
       def hash
         [

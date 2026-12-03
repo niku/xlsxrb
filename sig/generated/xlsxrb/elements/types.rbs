@@ -49,10 +49,11 @@ module Xlsxrb
       def members: () -> [ :expression, :cached_value, :type, :ref, :shared_index, :calculate_always, :aca, :bx, :dt2d, :dtr, :r1, :r2 ]
     end
 
-    # Represents a cell error value (e.g. #N/A, #REF!, #DIV/0!).
+    # Valid Excel error value strings recognized by CellError.
     # @api public
     VALID_ERROR_CODES: untyped
 
+    # Represents a cell error value (e.g. #N/A, #REF!, #DIV/0!).
     class CellError < Data
       attr_reader code(): untyped
 
@@ -64,29 +65,37 @@ module Xlsxrb
       def members: () -> [ :code ]
     end
 
+    # Represents an Excel cell error value (e.g. +#N/A+, +#REF!+, +#DIV/0!+).
     class CellError
-      # Predefined frozen CellError constants
+      # Predefined frozen CellError constant for +#NULL!+.
       # : Elements::CellError
       NULL: untyped
 
+      # Predefined frozen CellError constant for +#DIV/0!+.
       # : Elements::CellError
       DIV0: untyped
 
+      # Predefined frozen CellError constant for +#VALUE!+.
       # : Elements::CellError
       VALUE: untyped
 
+      # Predefined frozen CellError constant for +#REF!+.
       # : Elements::CellError
       REF: untyped
 
+      # Predefined frozen CellError constant for +#NAME?+.
       # : Elements::CellError
       NAME: untyped
 
+      # Predefined frozen CellError constant for +#NUM!+.
       # : Elements::CellError
       NUM: untyped
 
+      # Predefined frozen CellError constant for +#N/A+.
       # : Elements::CellError
       NA: untyped
 
+      # Predefined frozen CellError constant for +#GETTING_DATA+.
       # : Elements::CellError
       GETTING_DATA: untyped
     end

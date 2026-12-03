@@ -19,12 +19,16 @@ module Xlsxrb
   class StreamRow
     [Enumerable].each { |m| include m }
 
+    # 0-based row index.
     #: Integer
     attr_reader :index
+    # Explicit row height in points, or nil when using default height.
     #: (Float | Integer)?
     attr_reader :height
+    # Row outline/grouping level (0..7), or nil when ungrouped.
     #: Integer?
     attr_reader :outline_level
+    # 0-based row style index, or nil when unstyled.
     #: Integer?
     attr_reader :style_index
 

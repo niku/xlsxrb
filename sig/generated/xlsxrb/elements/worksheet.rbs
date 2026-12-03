@@ -29,129 +29,171 @@ module Xlsxrb
       # : Array[Elements::ConditionalFormat]
       attr_reader conditional_formats: untyped
 
+      # Worksheet name displayed on the sheet tab, or nil when unnamed.
       # : String?
       attr_reader name: untyped
 
+      # Rows contained in this worksheet.
       # : Array[Elements::Row]
       attr_reader rows: untyped
 
+      # Column definitions (widths, styles, outline levels) in this worksheet.
       # : Array[Elements::Column]
       attr_reader columns: untyped
 
+      # Embedded charts anchored in this worksheet.
       # : Array[Elements::Chart]
       attr_reader charts: untyped
 
+      # Data validation rules configured on this worksheet.
       # : Array[Elements::DataValidation]
       attr_reader data_validations: untyped
 
+      # Preserved OpenXML worksheet attributes or parts not mapped to first-class accessors.
       # : Hash[untyped, untyped]
       attr_reader unmapped_data: untyped
 
+      # Validation error messages recorded for this worksheet.
       # : Array[String]
       attr_reader errors: untyped
 
+      # Sheet visibility state (:visible, :hidden, or :very_hidden).
       # : Symbol
       attr_reader state: untyped
 
+      # Hyperlinks keyed by uppercase cell reference (e.g. "A1").
       # : Hash[String, Elements::Hyperlink]
       attr_reader hyperlinks: untyped
 
+      # Legacy cell note comments in this worksheet.
       # : Array[Elements::Comment]
       attr_reader comments: untyped
 
+      # Embedded images anchored in this worksheet.
       # : Array[Elements::Image]
       attr_reader images: untyped
 
+      # Workbook styles table reference associated with this worksheet, or nil.
       # : (Elements::Styles | Hash[untyped, untyped])?
       attr_reader styles: untyped
 
+      # Print area range reference (e.g. "A1:D20"), or nil.
       # : String?
       attr_reader print_area: untyped
 
+      # Repeating print title row/column settings, or nil.
       # : Elements::PrintTitles?
       attr_reader print_titles: untyped
 
+      # Sparkline groups defined in this worksheet.
       # : Array[Elements::SparklineGroup]
       attr_reader sparkline_groups: untyped
 
+      # Merged cell range references (e.g. ["A1:C1"]).
       # : Array[String]
       attr_reader merged_cells: untyped
 
+      # Auto-filter range reference (e.g. "A1:D10"), or nil.
       # : String?
       attr_reader auto_filter: untyped
 
+      # Structured Excel tables defined in this worksheet.
       # : Array[Elements::Table]
       attr_reader tables: untyped
 
+      # Drawing shapes anchored in this worksheet.
       # : Array[Elements::Shape]
       attr_reader shapes: untyped
 
+      # Freeze pane configuration, or nil.
       # : Elements::FreezePane?
       attr_reader freeze_pane: untyped
 
+      # Page setup configuration for printing.
       # : Elements::PageSetup
       attr_reader page_setup: untyped
 
+      # Page margin configuration for printing, or nil.
       # : Elements::PageMargins?
       attr_reader page_margins: untyped
 
+      # Header and footer text configuration for printing.
       # : Elements::HeaderFooter
       attr_reader header_footer: untyped
 
+      # Print options configuration (grid lines, headings, centering).
       # : Elements::PrintOptions
       attr_reader print_options: untyped
 
+      # Worksheet protection settings, or nil.
       # : Elements::SheetProtection?
       attr_reader sheet_protection: untyped
 
+      # Sheet view configuration (zoom, grid lines, selection).
       # : Elements::SheetView
       attr_reader sheet_view: untyped
 
+      # Sheet properties (tab color, outline, code name, page fit).
       # : Elements::SheetProperties
       attr_reader sheet_properties: untyped
 
+      # Sheet format properties (default row height and column width).
       # : Elements::SheetFormat
       attr_reader sheet_format: untyped
 
+      # Horizontal page break definitions.
       # : Array[Elements::PageBreak]
       attr_reader row_breaks: untyped
 
+      # Vertical page break definitions.
       # : Array[Elements::PageBreak]
       attr_reader column_breaks: untyped
 
+      # Protected cell ranges enabled when sheet protection is active.
       # : Array[Elements::ProtectedRange]
       attr_reader protected_ranges: untyped
 
+      # Cell watch formulas displayed in the Watch Window.
       # : Array[String]
       attr_reader cell_watches: untyped
 
+      # Ignored error rules for this worksheet.
       # : Array[Elements::IgnoredError]
       attr_reader ignored_errors: untyped
 
+      # Phonetic guide properties, or nil.
       # : Elements::PhoneticProperties?
       attr_reader phonetic_properties: untyped
 
+      # Active cell and range selection in the sheet view, or nil.
       # : (Elements::Selection | Array[Elements::Selection])?
       attr_reader selection: untyped
 
+      # Sheet background image metadata and binary data, or nil.
       # : Elements::BackgroundImage?
       attr_reader background_image: untyped
 
+      # Modern threaded comments in this worksheet.
       # : Array[Elements::ThreadedComment]
       attr_reader threaded_comments: untyped
 
+      # Pivot tables referencing this worksheet.
       # : Array[Elements::PivotTable]
       attr_reader pivot_tables: untyped
 
+      # Split pane configuration, or nil.
       # : Elements::SplitPane?
       attr_reader split_pane: untyped
 
+      # Auto-filter column criteria keyed by 0-based column index.
       # : Hash[Integer, Elements::FilterColumn]
       attr_reader filter_columns: untyped
 
+      # Auto-filter sort state, or nil.
       # : Elements::SortState?
       attr_reader sort_state: untyped
 
+      # Header and footer VML images attached to this worksheet.
       # : Array[Elements::HeaderFooterImage]
       attr_reader header_footer_images: untyped
 
@@ -494,6 +536,9 @@ module Xlsxrb
 
       alias eql? ==
 
+      # Computes hash code based on worksheet attributes.
+      #
+      # @return [Integer]
       # : () -> Integer
       def hash: () -> Integer
 

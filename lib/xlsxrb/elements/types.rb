@@ -4,10 +4,10 @@
 
 module Xlsxrb
   module Elements
-    EMPTY_ERRORS = [].freeze
-    EMPTY_HASH = {}.freeze
-    EMPTY_CELLS = [].freeze
-    EMPTY_ARRAY = [].freeze
+    EMPTY_ERRORS = [].freeze # :nodoc:
+    EMPTY_HASH = {}.freeze # :nodoc:
+    EMPTY_CELLS = [].freeze # :nodoc:
+    EMPTY_ARRAY = [].freeze # :nodoc:
 
     # Represents an Excel formula with an optional cached value and calculation properties.
     #
@@ -117,9 +117,11 @@ module Xlsxrb
       end
     end
 
-    # Represents a cell error value (e.g. #N/A, #REF!, #DIV/0!).
+    # Valid Excel error value strings recognized by CellError.
     # @api public
     VALID_ERROR_CODES = %w[#NULL! #DIV/0! #VALUE! #REF! #NAME? #NUM! #N/A #GETTING_DATA].freeze
+
+    # Represents a cell error value (e.g. #N/A, #REF!, #DIV/0!).
     CellError = Data.define(:code) do
       # @param code [String] Valid error code string (e.g. "#N/A").
       #: (code: String) -> void
@@ -137,22 +139,30 @@ module Xlsxrb
       end
     end
 
+    # Represents an Excel cell error value (e.g. +#N/A+, +#REF!+, +#DIV/0!+).
     class CellError
-      # Predefined frozen CellError constants
+      # Predefined frozen CellError constant for +#NULL!+.
       #: Elements::CellError
       NULL = new(code: "#NULL!").freeze
+      # Predefined frozen CellError constant for +#DIV/0!+.
       #: Elements::CellError
       DIV0 = new(code: "#DIV/0!").freeze
+      # Predefined frozen CellError constant for +#VALUE!+.
       #: Elements::CellError
       VALUE = new(code: "#VALUE!").freeze
+      # Predefined frozen CellError constant for +#REF!+.
       #: Elements::CellError
       REF = new(code: "#REF!").freeze
+      # Predefined frozen CellError constant for +#NAME?+.
       #: Elements::CellError
       NAME = new(code: "#NAME?").freeze
+      # Predefined frozen CellError constant for +#NUM!+.
       #: Elements::CellError
       NUM = new(code: "#NUM!").freeze
+      # Predefined frozen CellError constant for +#N/A+.
       #: Elements::CellError
       NA = new(code: "#N/A").freeze
+      # Predefined frozen CellError constant for +#GETTING_DATA+.
       #: Elements::CellError
       GETTING_DATA = new(code: "#GETTING_DATA").freeze
     end

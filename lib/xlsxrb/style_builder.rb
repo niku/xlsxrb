@@ -217,6 +217,7 @@ module Xlsxrb
       13 => :slantDashDot
     }.freeze
 
+    # Mapping from Ruby underline option symbols to OpenXML underline attribute strings.
     UNDERLINE_MAP = {
       single: "single",
       double: "double",
@@ -225,6 +226,7 @@ module Xlsxrb
       none: "none"
     }.freeze
 
+    # Mapping from Ruby vertical alignment symbols to OpenXML vertAlign strings.
     VERT_ALIGN_MAP = {
       superscript: "superscript",
       super: "superscript",
@@ -349,6 +351,9 @@ module Xlsxrb
       color.to_s
     end
 
+    # Creates a new style definition builder.
+    #
+    # @param name [String, nil] Optional style name.
     #: (?String? name) -> void
     def initialize(name = nil)
       @name = name
@@ -360,6 +365,7 @@ module Xlsxrb
       @protection = {}
     end
 
+    # Style name, or nil when anonymous.
     #: (String | Symbol)?
     attr_reader :name
 
@@ -1407,6 +1413,9 @@ module Xlsxrb
 
     protected
 
+    # Returns the internal array of style property hashes and number format used to compare formats.
+    #
+    # @return [Array<Object>]
     #: () -> Array[untyped]
     def format_signature
       [@font_props, @fill_props, @border_props, @num_fmt_id, @alignment, @protection]
@@ -1503,17 +1512,17 @@ module Xlsxrb
   # @api public
   class ReturnedStyleBuilder < StyleBuilder
     DEPRECATION_MESSAGE = "Using the value that style returns is deprecated; configure the style with options " \
-                          "or in the block given to style. In version 0.3.0, style will return nil."
+                          "or in the block given to style. In version 0.3.0, style will return nil." # :nodoc:
 
     # @api private
     #: (StyleBuilder definition) -> void
-    def initialize(definition) # rubocop:disable Lint/MissingSuper
+    def initialize(definition) # :nodoc: # rubocop:disable Lint/MissingSuper
       @definition = definition
       @warned = false
     end
 
     #: () -> (String | Symbol)?
-    def name = definition_for_use.name
+    def name = definition_for_use.name # :nodoc:
 
     #: () -> Hash[Symbol, untyped]
     def font_props = definition_for_use.font_props
@@ -1842,7 +1851,7 @@ module Xlsxrb
   # {StreamWriter} does.
   #
   # @api private
-  class StyleLog
+  class StyleLog # :nodoc: all
     # Number of definitions so far.
     #: Integer
     attr_reader :clock

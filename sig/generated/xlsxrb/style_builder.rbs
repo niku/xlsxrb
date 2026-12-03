@@ -13,8 +13,10 @@ module Xlsxrb
 
     BORDER_INDEX_MAP: untyped
 
+    # Mapping from Ruby underline option symbols to OpenXML underline attribute strings.
     UNDERLINE_MAP: untyped
 
+    # Mapping from Ruby vertical alignment symbols to OpenXML vertAlign strings.
     VERT_ALIGN_MAP: untyped
 
     # Normalizes a color definition (CSS color name, hex code, or RGB integer) to an OpenXML hex color string.
@@ -64,9 +66,13 @@ module Xlsxrb
     # : (untyped color) -> String?
     def self.resolve_color: (untyped color) -> String?
 
+    # Creates a new style definition builder.
+    #
+    # @param name [String, nil] Optional style name.
     # : (?String? name) -> void
     def initialize: (?String? name) -> void
 
+    # Style name, or nil when anonymous.
     # : (String | Symbol)?
     attr_reader name: untyped
 
@@ -684,6 +690,9 @@ module Xlsxrb
     # : (StyleBuilder other) -> bool
     def same_format?: (StyleBuilder other) -> bool
 
+    # Returns the internal array of style property hashes and number format used to compare formats.
+    #
+    # @return [Array<Object>]
     # : () -> Array[untyped]
     def format_signature: () -> Array[untyped]
 

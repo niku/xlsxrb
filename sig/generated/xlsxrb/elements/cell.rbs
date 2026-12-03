@@ -14,42 +14,55 @@ module Xlsxrb
     #
     # @api public
     class Cell
+      # 0-based row index of the cell.
       # : Integer
       attr_reader row_index: untyped
 
+      # 0-based column index of the cell.
       # : Integer
       attr_reader column_index: untyped
 
+      # Parsed value of the cell (String, Numeric, Boolean, Date, Time, RichText, CellError, or nil).
       # : untyped
       attr_reader value: untyped
 
+      # Formula associated with the cell, or nil.
       # : Elements::Formula?
       attr_reader formula: untyped
 
+      # Style name, symbol, or inline Hash assigned during building, or nil.
       # : (String | Symbol | Hash[Symbol, untyped])?
       attr_reader style: untyped
 
+      # 0-based resolved style index in the workbook style table, or nil.
       # : Integer?
       attr_reader style_index: untyped
 
+      # Preserved OpenXML attributes or elements not mapped to first-class accessors.
       # : Hash[untyped, untyped]
       attr_reader unmapped_data: untyped
 
+      # Validation error messages recorded for this cell.
       # : Array[String]
       attr_reader errors: untyped
 
+      # Hyperlink metadata associated with the cell, or nil.
       # : Elements::Hyperlink?
       attr_reader hyperlink: untyped
 
+      # Legacy cell note comment associated with the cell, or nil.
       # : Elements::Comment?
       attr_reader comment: untyped
 
+      # Unparsed raw string representation of the cell value, or nil.
       # : String?
       attr_reader raw_value: untyped
 
+      # Resolved OpenXML number format code for this cell, or nil.
       # : String?
       attr_reader format_code: untyped
 
+      # Threaded comments attached to this cell.
       # : Array[Elements::ThreadedComment]
       attr_reader threaded_comments: untyped
 
@@ -83,12 +96,22 @@ module Xlsxrb
       # : (untyped formula) -> Elements::Formula?
       def self.normalize_formula: (untyped formula) -> Elements::Formula?
 
+      # Returns whether another cell has identical attributes.
+      #
+      # @param other [Object]
+      # @return [Boolean]
       def ==: (untyped other) -> untyped
 
       alias eql? ==
 
+      # Computes hash code based on all cell attributes.
+      #
+      # @return [Integer]
       def hash: () -> untyped
 
+      # Support array pattern matching on cell attributes.
+      #
+      # @return [Array<Object>]
       def deconstruct: () -> untyped
 
       # Deconstructs cell attributes for pattern matching.
@@ -99,6 +122,10 @@ module Xlsxrb
       # : (Array[Symbol]? _keys) -> Hash[Symbol, untyped]
       def deconstruct_keys: (Array[Symbol]? _keys) -> Hash[Symbol, untyped]
 
+      # Returns a new Cell with specified attribute overrides.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Elements::Cell]
       def with: (**untyped changes) -> untyped
 
       # Returns whether the cell is valid according to OOXML specifications.

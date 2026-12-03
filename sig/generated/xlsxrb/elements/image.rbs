@@ -14,6 +14,7 @@ module Xlsxrb
     #
     # @api public
     class Image
+      # Mapping from supported image file extensions to MIME content types.
       MIME_TYPES: untyped
 
       # @param filename [String] Target filename (e.g. "image1.png").

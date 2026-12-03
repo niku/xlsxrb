@@ -1,5 +1,6 @@
 # Generated from lib/xlsxrb/version.rb with RBS::Inline
 
 module Xlsxrb
+  # Current semantic version string of the xlsxrb gem.
   VERSION: ::String
 end

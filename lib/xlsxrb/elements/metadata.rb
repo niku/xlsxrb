@@ -14,7 +14,7 @@ module Xlsxrb
     # the new name.
     #
     # @api private
-    module StrictKeywords
+    module StrictKeywords # :nodoc: all
       #: (*untyped args, **untyped kwargs) -> untyped
       def new(*args, **kwargs)
         return super if kwargs.empty?
@@ -69,7 +69,7 @@ module Xlsxrb
     # @api public
     module MetadataRecord
       #: (Module base) -> void
-      def self.included(base)
+      def self.included(base) # :nodoc:
         base.singleton_class.prepend(StrictKeywords)
       end
 
