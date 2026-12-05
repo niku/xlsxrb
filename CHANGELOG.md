@@ -14,6 +14,9 @@
 ### Changed
 - Tighten column widths, chart anchors, and comment anchor column spacing across Visual Gallery examples (`examples/visual/*.rb` and baseline PNGs) so rendered preview thumbnails and tables use horizontal space more compactly.
 
+### Deprecated
+- In version 0.3.0, all data values, domain models, metadata records, collections (retained and derived), nested strings, and values read back from builders or streaming readers will be deeply frozen ([ADR 0015](docs/adr/0015-freeze-returned-values.md)); only stateful builder/streaming handles themselves and the binary `String` returned by `Xlsxrb.write` in memory will remain unfrozen. Mutating returned values in place cannot be warned on at call time; copy returned collections or strings with `.dup` or use non-mutating operations to prepare for 0.3.0.
+
 ### Fixed
 - Install ImageMagick in `.github/workflows/deploy_docs.yml`, verify in `rake doc:check` that non-full-page Visual Gallery images are smaller than source baselines, and tighten gallery border padding (`-border 12`) and preview framing in `GalleryGenerator` and `docs/wasm/wasm_doc_helper.css` so GitHub Pages previews do not fall back to untrimmed full-page margins.
 
