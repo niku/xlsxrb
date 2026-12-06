@@ -37,14 +37,15 @@ module Xlsxrb
 
         attr_reader :data_offset, :compressed_size, :compression_method
 
-        #: (untyped io, Integer data_offset, Integer compressed_size, Integer compression_method, ?max_uncompressed_size: Integer?, ?encoding: Encoding?) -> void
-        def initialize(io, data_offset, compressed_size, compression_method, max_uncompressed_size: nil, encoding: nil)
+        #: (untyped io, Integer data_offset, Integer compressed_size, Integer compression_method, ?max_uncompressed_size: Integer?, ?encoding: Encoding?, ?normalize_bom: bool) -> void
+        def initialize(io, data_offset, compressed_size, compression_method, max_uncompressed_size: nil, encoding: nil, normalize_bom: true)
           @io = io
           @data_offset = data_offset
           @compressed_size = compressed_size
           @compression_method = compression_method
           @max_uncompressed_size = max_uncompressed_size || ZipReader::MAX_UNCOMPRESSED_SIZE
           @encoding = encoding
+          @normalize_bom = normalize_bom
           @buffer = +"".b
           # Read offset into @buffer. Consuming by offset instead of slice! avoids moving the
           # rest of the inflated chunk (often ten times the requested length) on every read.
@@ -215,7 +216,7 @@ module Xlsxrb
         end
 
         def check_bom_encoding!
-          return if @bom_checked
+          return if @bom_checked || !@normalize_bom
 
           @bom_checked = true
           peek = fetch_chunk(DEFAULT_CHUNK_SIZE)
@@ -315,10 +316,11 @@ module Xlsxrb
                 io.seek(entry.data_offset, IO::SEEK_SET)
                 io.read(entry.compressed_size)
               end
-        data = decompress(raw, entry.method)
+        is_xml = xml_part?(entry.name)
+        data = decompress(raw, entry.method, normalize_bom: is_xml)
         # Bytes that are not UTF-8 in an XML part become U+FFFD, so that the parsers and the
         # strings they return never hold an invalid sequence. Other parts are left as they are.
-        data = data.scrub if data.encoding == Encoding::UTF_8 && !data.valid_encoding? && entry.name.end_with?(*XML_PART_SUFFIXES)
+        data = data.scrub if is_xml && data.encoding == Encoding::UTF_8 && !data.valid_encoding?
         data
       end
 
@@ -340,11 +342,12 @@ module Xlsxrb
         raise ZipError, "Entry not found in archive: #{entry_name}" unless entry
 
         verify_entry_bounds!(entry)
+        is_xml = xml_part?(entry_name) || xml_part?(entry.name)
         resolved_encoding = if encoding == false
                               nil
                             elsif encoding
                               encoding.is_a?(String) ? Encoding.find(encoding) : encoding
-                            elsif entry_name.end_with?(".xml", ".rels") || entry.name.end_with?(".xml", ".rels")
+                            elsif is_xml
                               Encoding::UTF_8
                             end
 
@@ -354,7 +357,8 @@ module Xlsxrb
           entry.compressed_size,
           entry.method,
           max_uncompressed_size: @max_uncompressed_size,
-          encoding: resolved_encoding
+          encoding: resolved_encoding,
+          normalize_bom: is_xml
         )
       end
 
@@ -370,11 +374,12 @@ module Xlsxrb
             raise ZipError, "Entry not found in archive: #{entry_name}" unless entry
 
             verify_entry_bounds!(entry)
+            is_xml = xml_part?(entry_name) || xml_part?(entry.name)
             resolved_encoding = if encoding == false
                                   nil
                                 elsif encoding
                                   encoding.is_a?(String) ? Encoding.find(encoding) : encoding
-                                elsif entry_name.end_with?(".xml", ".rels") || entry.name.end_with?(".xml", ".rels")
+                                elsif is_xml
                                   Encoding::UTF_8
                                 end
 
@@ -384,7 +389,8 @@ module Xlsxrb
               entry.compressed_size,
               entry.method,
               max_uncompressed_size: @max_uncompressed_size,
-              encoding: resolved_encoding
+              encoding: resolved_encoding,
+              normalize_bom: is_xml
             )
             begin
               stream.each_chunk(chunk_size, &block)
@@ -697,7 +703,8 @@ module Xlsxrb
         [compressed_size, uncompressed_size, descriptor_crc]
       end
 
-      def decompress(raw, method)
+      #: (String raw, Integer method, ?normalize_bom: bool) -> String
+      def decompress(raw, method, normalize_bom: true)
         data = case method
                when 0
                  limit = @max_uncompressed_size || MAX_UNCOMPRESSED_SIZE
@@ -707,7 +714,7 @@ module Xlsxrb
                when 8 then safe_inflate(raw || "", -Zlib::MAX_WBITS)
                else raise ZipError, "Unsupported ZIP compression method: #{method}"
                end
-        normalize_text_encoding(data)
+        normalize_bom ? normalize_text_encoding(data) : data.force_encoding(Encoding::UTF_8)
       rescue Zlib::Error => e
         raise ZipError, "Corrupt ZIP entry data: #{e.message}"
       end
@@ -747,6 +754,11 @@ module Xlsxrb
         end
 
         result.force_encoding("UTF-8")
+      end
+
+      #: (String name) -> bool
+      def xml_part?(name)
+        name.downcase.end_with?(*XML_PART_SUFFIXES)
       end
 
       def normalize_entry_name(name)

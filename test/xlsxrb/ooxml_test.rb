@@ -201,6 +201,38 @@ class OoxmlTest < Test::Unit::TestCase
     stream_bom.close
   end
 
+  test "zip_reader preserves BOM bytes in non-XML binary entries while normalizing uppercase XML parts" do
+    feff = "\xFE\xFF".b
+    fffe = "\xFF\xFE\x00\x01".b
+    utf8_bom = "\xEF\xBB\xBF\x89PNG".b
+    upper_xml = "\uFEFF<root/>".encode(Encoding::UTF_16BE).b
+
+    io = StringIO.new
+    Xlsxrb::Ooxml::ZipWriter.open(io) do |w|
+      w.add_binary_entry("feff.bin", feff)
+      w.add_binary_entry("fffe.bin", fffe)
+      w.add_binary_entry("utf8bom.bin", utf8_bom)
+      w.add_binary_entry("UPPER.XML", upper_xml)
+    end
+    io.rewind
+
+    reader = Xlsxrb::Ooxml::ZipReader.new(io)
+    assert_equal(feff, reader.read_entry("feff.bin").b)
+    assert_equal(fffe, reader.read_entry("fffe.bin").b)
+    assert_equal(utf8_bom, reader.read_entry("utf8bom.bin").b)
+    assert_equal("<root/>", reader.read_entry("UPPER.XML"))
+
+    { "feff.bin" => feff, "fffe.bin" => fffe, "utf8bom.bin" => utf8_bom }.each do |entry_name, expected|
+      s = reader.open_entry_io(entry_name)
+      assert_equal(expected, s.read.b)
+      s.close
+    end
+
+    xml_raw_stream = reader.open_entry_io("UPPER.XML", encoding: false)
+    assert_equal("<root/>".b, xml_raw_stream.read)
+    xml_raw_stream.close
+  end
+
   test "zip_reader streaming yields UTF-8 chunks for XML and rels entries and respects encoding option" do
     xml_data = "<worksheet><sheetData><row r=\"1\"><c r=\"A1\"><is><t>日本語テスト</t></is></c></row></sheetData></worksheet>"
     txt_data = "plain binary text"

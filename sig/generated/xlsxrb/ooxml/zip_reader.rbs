@@ -41,8 +41,8 @@ module Xlsxrb
 
         attr_reader compression_method: untyped
 
-        # : (untyped io, Integer data_offset, Integer compressed_size, Integer compression_method, ?max_uncompressed_size: Integer?, ?encoding: Encoding?) -> void
-        def initialize: (untyped io, Integer data_offset, Integer compressed_size, Integer compression_method, ?max_uncompressed_size: Integer?, ?encoding: Encoding?) -> void
+        # : (untyped io, Integer data_offset, Integer compressed_size, Integer compression_method, ?max_uncompressed_size: Integer?, ?encoding: Encoding?, ?normalize_bom: bool) -> void
+        def initialize: (untyped io, Integer data_offset, Integer compressed_size, Integer compression_method, ?max_uncompressed_size: Integer?, ?encoding: Encoding?, ?normalize_bom: bool) -> void
 
         # : (?Integer? length) -> String?
         def read: (?Integer? length) -> String?
@@ -142,7 +142,8 @@ module Xlsxrb
       # : (untyped io, Integer method, ?zip64: bool) -> [Integer, Integer, Integer?]
       def scan_data_descriptor_entry: (untyped io, Integer method, ?zip64: bool) -> [ Integer, Integer, Integer? ]
 
-      def decompress: (untyped raw, untyped method) -> untyped
+      # : (String raw, Integer method, ?normalize_bom: bool) -> String
+      def decompress: (String raw, Integer method, ?normalize_bom: bool) -> String
 
       # Raises ZipError when the entry's data would lie outside the archive, so that a
       # forged size is never passed to IO#read as a length to allocate.
@@ -150,6 +151,9 @@ module Xlsxrb
       def verify_entry_bounds!: (Entry entry) -> void
 
       def safe_inflate: (untyped raw, untyped wbits) -> untyped
+
+      # : (String name) -> bool
+      def xml_part?: (String name) -> bool
 
       def normalize_entry_name: (untyped name) -> untyped
 
