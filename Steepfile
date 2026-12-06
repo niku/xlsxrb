@@ -11,6 +11,9 @@ target :lib do
   library "pathname"
   library "tempfile"
   library "bigdecimal"
+  library "fileutils"
+  library "stringio"
+  library "zlib"
 
   repo_path "sig"
 

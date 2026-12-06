@@ -1,6 +1,0 @@
-module Zip
-  module NullInputStream
-    include NullDecompressor
-    include IOExtras::AbstractInputStream
-  end
-end

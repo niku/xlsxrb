@@ -36,7 +36,7 @@ TEST_WORKERS=1 bundle exec rake test:rbs
 1. Outdated Generated RBS (`sig/generated`):
    - When modifying inline annotations `#: (...) -> ...`, re-run `bundle exec rake sig`.
 2. Missing Declarations (`Cannot find declaration of ...`):
-   - Check `rbs_collection.yaml` or define missing types in `sig/handwritten/`.
+   - Add missing stdlib/gem `library` entries in `Steepfile` (and `RBS_TEST_OPT` in `test/test_helper.rb`) or define missing types in `sig/`.
 3. Nilability (`Type X | nil is not compatible with X`):
    - Introduce guard clauses or update signatures to accept optional types (`Integer?`).
 4. Union Types & Polymorphic Values:

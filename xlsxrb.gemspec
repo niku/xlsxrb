@@ -28,8 +28,7 @@ Gem::Specification.new do |spec|
       (f == gemspec) ||
         f.start_with?(*%w[
                         bin/ Gemfile .gitignore test/ .github/ .rubocop.yml docs/ vendor/ examples/ tmp/
-                        .gem_rbs_collection/ .agents/ .devcontainer/ benchmark.rb .mutant.yml Steepfile Rakefile AGENTS.md
-                        rbs_collection.yaml rbs_collection.lock.yaml
+                        .agents/ .devcontainer/ benchmark.rb .mutant.yml Steepfile Rakefile AGENTS.md
                       ])
     end
   end

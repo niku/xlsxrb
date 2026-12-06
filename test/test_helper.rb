@@ -8,6 +8,7 @@ require_relative "test_helper_simplecov"
 # selectively in CI via `bundle exec rake test:rbs`.
 if ENV["RBS_TEST"] == "1"
   ENV["RBS_TEST_TARGET"] ||= "Xlsxrb::*"
+  ENV["RBS_TEST_OPT"] ||= "-I sig -r bigdecimal -r date -r fileutils -r openssl -r pathname -r securerandom -r stringio -r tempfile -r time -r zlib"
   require "rbs/test/setup"
 end
 

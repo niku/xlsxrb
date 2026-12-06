@@ -1,5 +1,0 @@
-module Zip
-  class StreamableDirectory < Entry
-    def initialize: (String zipfile, Entry entry, ?String? src_path, ?Integer? permission) -> void
-  end
-end

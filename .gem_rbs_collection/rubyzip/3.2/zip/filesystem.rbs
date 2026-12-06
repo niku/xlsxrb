@@ -1,7 +1,0 @@
-module Zip
-  module FileSystem
-    def dir: () -> FileSystem::Dir
-
-    def file: () -> FileSystem::File
-  end
-end
