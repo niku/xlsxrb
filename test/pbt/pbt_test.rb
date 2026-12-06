@@ -49,7 +49,7 @@ class PbtTest < Test::Unit::TestCase
 
   # Generates sheet names (1-31 chars, alphanumeric)
   def sheet_name_generator
-    Pbt.alphanumeric_string(min: 1, max: 31)
+    Pbt.alphanumeric_string(min: 1, max: 31).filter { |s| !s.casecmp?("History") }
   end
 
   # Generates raw descriptors for the entire union type domain:
@@ -213,7 +213,7 @@ class PbtTest < Test::Unit::TestCase
   test "property-based test: comprehensive build and read consistency across full union type domain" do
     Pbt.assert(num_runs: 35) do
       Pbt.property(
-        Pbt.array(sheet_name_generator, min: 1, max: 3).filter { |a| a.size == a.uniq.size && !a.empty? },
+        Pbt.array(sheet_name_generator, min: 1, max: 3).filter { |a| a.size == a.uniq(&:downcase).size && !a.empty? },
         Pbt.array(Pbt.array(cell_value_descriptor_generator, min: 1, max: 5), min: 1, max: 5)
       ) do |sheet_names, raw_rows_data|
         rows_data = raw_rows_data.map do |row|
