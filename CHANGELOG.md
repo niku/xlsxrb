@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.2.5] - 2026-12-06
 
 ### Added
 - Add `TableBuilder#header_row_shown?`/`header_row_shown=`, `DataValidationBuilder#show_drop_down?`/`show_drop_down=`, `ime_mode`/`ime_mode=`, `error`/`error=`, `prompt`/`prompt=`, and `ConditionalFormatBuilder#colors`/`colors=`, `icon_style`/`icon_style=`, `color`/`color=`, `pivot?`/`pivot=` (with `<conditionalFormatting pivot="1">` XML emission), register all three sub-builders in Ruby LSP completions, and mark `WorksheetBuilder#name` `@api public`.
