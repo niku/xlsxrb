@@ -366,24 +366,20 @@ module Xlsxrb
     end
 
     # Style name, or nil when anonymous.
-    #: (String | Symbol)?
-    attr_reader :name
+    attr_reader :name #: (String | Symbol)?
 
     # @api private
-    #: Hash[Symbol, untyped]
-    attr_reader :font_props
+    attr_reader :font_props #: Hash[Symbol, untyped]
 
     # @api private
-    #: Hash[Symbol, untyped]
-    attr_reader :fill_props
+    attr_reader :fill_props #: Hash[Symbol, untyped]
 
     # @api private
-    #: Hash[Symbol, untyped]
-    attr_reader :border_props
+    attr_reader :border_props #: Hash[Symbol, untyped]
 
     # Top-level keys accepted by #apply_options!.
     OPTION_KEYS = %i[
-      font bold italic font_size font_name font_color underline strike outline shadow condense extend vert_align superscript subscript
+      font bold italic font_size font_name font_color underline strike outline shadow condense extend vert_align vertical_align superscript subscript
       fill fill_color fill_pattern fill_gradient
       border border_all border_left border_right border_top border_bottom border_start border_end border_vertical border_horizontal border_outline
       number_format
@@ -393,7 +389,7 @@ module Xlsxrb
 
     # Keys accepted inside the nested option hashes.
     NESTED_OPTION_KEYS = {
-      font: %i[bold italic size name color underline strike outline shadow condense extend vert_align superscript subscript].freeze,
+      font: %i[bold italic size name color underline strike outline shadow condense extend vert_align vertical_align superscript subscript].freeze,
       fill: %i[color pattern fg_color bg_color].freeze,
       fill_pattern: %i[pattern fg_color bg_color].freeze,
       border: %i[all left right top bottom diagonal start end vertical horizontal outline].freeze,
@@ -403,7 +399,7 @@ module Xlsxrb
 
     # Flat keys that the nested form of each group replaces; giving both is ambiguous.
     FLAT_KEYS_BY_GROUP = {
-      font: %i[bold italic font_size font_name font_color underline strike outline shadow condense extend vert_align superscript subscript].freeze,
+      font: %i[bold italic font_size font_name font_color underline strike outline shadow condense extend vert_align vertical_align superscript subscript].freeze,
       fill: %i[fill_color fill_pattern].freeze,
       border: %i[border_all border_left border_right border_top border_bottom border_start border_end border_vertical border_horizontal border_outline].freeze,
       alignment: %i[align_horizontal align_vertical wrap_text text_rotation indent shrink_to_fit].freeze,
@@ -466,7 +462,8 @@ module Xlsxrb
         self.shadow = font_opts[:shadow] if font_opts.key?(:shadow)
         self.condense = font_opts[:condense] if font_opts.key?(:condense)
         self.extend = font_opts[:extend] if font_opts.key?(:extend)
-        self.vert_align = font_opts[:vert_align] if font_opts.key?(:vert_align)
+        self.vertical_align = font_opts[:vertical_align] if font_opts.key?(:vertical_align)
+        self.vertical_align = font_opts[:vert_align] if font_opts.key?(:vert_align)
         self.superscript = font_opts[:superscript] if font_opts.key?(:superscript)
         self.subscript = font_opts[:subscript] if font_opts.key?(:subscript)
       else
@@ -481,7 +478,8 @@ module Xlsxrb
         self.shadow = opts[:shadow] if opts.key?(:shadow)
         self.condense = opts[:condense] if opts.key?(:condense)
         self.extend = opts[:extend] if opts.key?(:extend)
-        self.vert_align = opts[:vert_align] if opts.key?(:vert_align)
+        self.vertical_align = opts[:vertical_align] if opts.key?(:vertical_align)
+        self.vertical_align = opts[:vert_align] if opts.key?(:vert_align)
         self.superscript = opts[:superscript] if opts.key?(:superscript)
         self.subscript = opts[:subscript] if opts.key?(:subscript)
       end
@@ -522,7 +520,7 @@ module Xlsxrb
         border_end(**border_opts[:end]) if border_opts.key?(:end) && border_opts[:end]
         border_vertical(**border_opts[:vertical]) if border_opts.key?(:vertical) && border_opts[:vertical]
         border_horizontal(**border_opts[:horizontal]) if border_opts.key?(:horizontal) && border_opts[:horizontal]
-        border_outline(border_opts[:outline]) if border_opts.key?(:outline) && !border_opts[:outline].nil?
+        self.border_outline = border_opts[:outline] if border_opts.key?(:outline) && !border_opts[:outline].nil?
       else
         border_all(**opts[:border_all]) if opts.key?(:border_all) && opts[:border_all]
         border_left(**opts[:border_left]) if opts.key?(:border_left) && opts[:border_left]
@@ -533,7 +531,7 @@ module Xlsxrb
         border_end(**opts[:border_end]) if opts.key?(:border_end) && opts[:border_end]
         border_vertical(**opts[:border_vertical]) if opts.key?(:border_vertical) && opts[:border_vertical]
         border_horizontal(**opts[:border_horizontal]) if opts.key?(:border_horizontal) && opts[:border_horizontal]
-        border_outline(opts[:border_outline]) if opts.key?(:border_outline) && !opts[:border_outline].nil?
+        self.border_outline = opts[:border_outline] if opts.key?(:border_outline) && !opts[:border_outline].nil?
       end
 
       self.number_format = opts[:number_format] if opts.key?(:number_format)
@@ -589,7 +587,8 @@ module Xlsxrb
       self.shadow = opts[:shadow] if opts.key?(:shadow)
       self.condense = opts[:condense] if opts.key?(:condense)
       self.extend = opts[:extend] if opts.key?(:extend)
-      self.vert_align = opts[:vert_align] if opts.key?(:vert_align)
+      self.vertical_align = opts[:vertical_align] if opts.key?(:vertical_align)
+      self.vertical_align = opts[:vert_align] if opts.key?(:vert_align)
       self.superscript = opts[:superscript] if opts.key?(:superscript)
       self.subscript = opts[:subscript] if opts.key?(:subscript)
       nil
@@ -815,28 +814,63 @@ module Xlsxrb
     # @return [String, nil]
     # @api public
     #: () -> String?
-    def vert_align
+    def vertical_align
       @font_props[:vert_align]
     end
 
     # Sets the vertical alignment of the font.
-    # @param val [String, Symbol]
-    # @return [Object]
+    # @param val [String, Symbol, nil] Vertical alignment (:superscript, :subscript, :baseline, or nil).
+    # @return [String, Symbol, nil]
+    # @raise [ArgumentError] If +val+ is not a recognized vertical alignment value.
     # @api public
-    #: (untyped val) -> untyped
-    def vert_align=(val)
-      mapped = VERT_ALIGN_MAP[val.to_sym] || val.to_s
-      @font_props[:vert_align] = mapped
+    #: (String | Symbol | nil val) -> (String | Symbol | nil)
+    def vertical_align=(val)
+      if val.nil?
+        @font_props.delete(:vert_align)
+      else
+        mapped = val.respond_to?(:to_sym) ? VERT_ALIGN_MAP[val.to_sym] : nil
+        unless mapped
+          allowed = VERT_ALIGN_MAP.keys.map(&:inspect).join(", ")
+          raise ArgumentError, "Invalid vertical_align: #{val.inspect}. Expected one of #{allowed}"
+        end
+
+        @font_props[:vert_align] = mapped
+      end
       val
+    end
+
+    # Gets the vertical alignment of the font.
+    # @deprecated Use {#vertical_align} instead. Removed in 0.3.0.
+    # @return [String, nil]
+    # @api public
+    #: () -> String?
+    def vert_align
+      Deprecation.warn("StyleBuilder#vert_align is deprecated and will be removed in 0.3.0; use vertical_align instead.", uplevel: 1)
+      vertical_align
+    end
+
+    # Sets the vertical alignment of the font.
+    # @deprecated Use {#vertical_align=} instead. Removed in 0.3.0.
+    # @param val [String, Symbol, nil]
+    # @return [String, Symbol, nil]
+    # @api public
+    #: (String | Symbol | nil val) -> (String | Symbol | nil)
+    def vert_align=(val)
+      Deprecation.warn("StyleBuilder#vert_align= is deprecated and will be removed in 0.3.0; use vertical_align= instead.", uplevel: 1)
+      self.vertical_align = val
     end
 
     # Sets the font to superscript.
     # @param val [Boolean]
     # @return [Boolean]
     # @api public
-    #: (untyped val) -> untyped
+    #: (bool val) -> bool
     def superscript=(val)
-      @font_props[:vert_align] = val ? "superscript" : "baseline"
+      if val
+        @font_props[:vert_align] = "superscript"
+      elsif @font_props[:vert_align] == "superscript"
+        @font_props.delete(:vert_align)
+      end
       val
     end
 
@@ -852,9 +886,13 @@ module Xlsxrb
     # @param val [Boolean]
     # @return [Boolean]
     # @api public
-    #: (untyped val) -> untyped
+    #: (bool val) -> bool
     def subscript=(val)
-      @font_props[:vert_align] = val ? "subscript" : "baseline"
+      if val
+        @font_props[:vert_align] = "subscript"
+      elsif @font_props[:vert_align] == "subscript"
+        @font_props.delete(:vert_align)
+      end
       val
     end
 
@@ -874,15 +912,15 @@ module Xlsxrb
     # @param bg_color [String, Symbol, nil] The background color.
     # @return [String, Symbol, void, nil]
     # @api public
-    #: () -> (String | Symbol | untyped)
+    #: () -> (String | Symbol | nil)
     #: (?untyped pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
     def fill_pattern(pattern = nil, fg_color: nil, bg_color: nil)
       return @fill_props[:pattern] if pattern.nil? && fg_color.nil? && bg_color.nil?
 
       @fill_props.delete(:gradient)
       @fill_props[:pattern] = pattern if pattern
-      @fill_props[:fg_color] = fg_color if fg_color
-      @fill_props[:bg_color] = bg_color if bg_color
+      @fill_props[:fg_color] = resolve_color(fg_color) if fg_color
+      @fill_props[:bg_color] = resolve_color(bg_color) if bg_color
       nil
     end
 
@@ -925,17 +963,20 @@ module Xlsxrb
 
     # Configures fill properties or returns current fill properties.
     # @param pattern [String, Symbol, nil]
+    # @param color [String, Symbol, nil] Shorthand foreground fill color (cannot be combined with +fg_color:+).
     # @param fg_color [String, Symbol, nil]
     # @param bg_color [String, Symbol, nil]
     # @return [Hash, void]
+    # @raise [ArgumentError] If both +color:+ and +fg_color:+ are supplied.
     # @api public
     #: () -> Hash[Symbol, untyped]
-    #: (?pattern: untyped, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
-    def fill(pattern: nil, fg_color: nil, bg_color: nil)
-      return @fill_props if pattern.nil? && fg_color.nil? && bg_color.nil?
+    #: (?pattern: untyped, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    def fill(pattern: nil, color: nil, fg_color: nil, bg_color: nil)
+      return @fill_props if pattern.nil? && color.nil? && fg_color.nil? && bg_color.nil?
+      raise ArgumentError, "Specify either color: or fg_color: for StyleBuilder#fill, not both" if !color.nil? && !fg_color.nil?
 
       pat = pattern || "solid"
-      fill_pattern(pat, fg_color: resolve_color(fg_color), bg_color: resolve_color(bg_color))
+      fill_pattern(pat, fg_color: fg_color || color, bg_color: bg_color)
       nil
     end
 
@@ -1145,14 +1186,33 @@ module Xlsxrb
       set_border_side(:horizontal, style: style, color: color)
     end
 
+    # Returns whether border applies to the outer outline (`outline` attribute on `<border>`).
+    # @return [Boolean]
+    # @api public
+    #: () -> bool
+    def border_outline?
+      @border_props[:outline] ? true : false
+    end
+
     # Sets whether border applies to the outer outline (`outline` attribute on `<border>`).
+    # @param value [Boolean] Whether outline border behavior is enabled.
+    # @return [Boolean]
+    # @api public
+    #: (bool value) -> bool
+    def border_outline=(value)
+      @border_props[:outline] = value ? true : false
+    end
+
+    # Sets whether border applies to the outer outline (`outline` attribute on `<border>`).
+    # @deprecated Use {#border_outline=} instead. Removed in 0.3.0.
     # @param value [Boolean] Whether outline border behavior is enabled.
     # @return [void]
     # @api public
     #: (?bool value) -> void
     # rubocop:disable Style/OptionalBooleanParameter
     def border_outline(value = true)
-      @border_props[:outline] = value ? true : false
+      Deprecation.warn("StyleBuilder#border_outline is deprecated and will be removed in 0.3.0; use border_outline= instead.", uplevel: 1)
+      self.border_outline = value
       nil
     end
     # rubocop:enable Style/OptionalBooleanParameter
@@ -1550,6 +1610,7 @@ module Xlsxrb
       self
     end
 
+    #: () -> Hash[Symbol, untyped]
     #: (**untyped) -> void
     def font(**opts) = definition_for_use.font(**opts)
 
@@ -1650,14 +1711,22 @@ module Xlsxrb
     def strike? = definition_for_use.strike?
 
     #: () -> String?
+    def vertical_align = definition_for_use.vertical_align
+
+    #: (String | Symbol | nil val) -> (String | Symbol | nil)
+    def vertical_align=(val)
+      definition_for_use.vertical_align = val
+    end
+
+    #: () -> String?
     def vert_align = definition_for_use.vert_align
 
-    #: (untyped val) -> untyped
+    #: (String | Symbol | nil val) -> (String | Symbol | nil)
     def vert_align=(val)
       definition_for_use.vert_align = val
     end
 
-    #: (untyped val) -> untyped
+    #: (bool val) -> bool
     def superscript=(val)
       definition_for_use.superscript = val
     end
@@ -1665,7 +1734,7 @@ module Xlsxrb
     #: () -> bool
     def superscript? = definition_for_use.superscript?
 
-    #: (untyped val) -> untyped
+    #: (bool val) -> bool
     def subscript=(val)
       definition_for_use.subscript = val
     end
@@ -1673,6 +1742,7 @@ module Xlsxrb
     #: () -> bool
     def subscript? = definition_for_use.subscript?
 
+    #: () -> (String | Symbol | nil)
     #: (?untyped pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
     def fill_pattern(...) = definition_for_use.fill_pattern(...)
 
@@ -1689,7 +1759,8 @@ module Xlsxrb
       definition_for_use.fill_color = color
     end
 
-    #: (?pattern: untyped, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    #: () -> Hash[Symbol, untyped]
+    #: (?pattern: untyped, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
     def fill(...) = definition_for_use.fill(...)
 
     #: (untyped opts) -> untyped
@@ -1737,6 +1808,14 @@ module Xlsxrb
 
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_horizontal(...) = definition_for_use.border_horizontal(...)
+
+    #: () -> bool
+    def border_outline? = definition_for_use.border_outline?
+
+    #: (bool value) -> bool
+    def border_outline=(value)
+      definition_for_use.border_outline = value
+    end
 
     #: (?bool value) -> void
     def border_outline(...) = definition_for_use.border_outline(...)
@@ -1861,11 +1940,9 @@ module Xlsxrb
   # @api private
   class StyleLog # :nodoc: all
     # Number of definitions so far.
-    #: Integer
-    attr_reader :clock
+    attr_reader :clock #: Integer
     # Each name's definitions, as [clock, builder] pairs in the order they were made.
-    #: Hash[String, Array[[Integer, StyleBuilder]]]
-    attr_reader :definitions
+    attr_reader :definitions #: Hash[String, Array[[Integer, StyleBuilder]]]
 
     #: () -> void
     def initialize

@@ -17,8 +17,7 @@ module Xlsxrb
 
     # @return [String, nil] Name of the currently active worksheet.
     # @api private
-    # : String?
-    attr_reader current_sheet: untyped
+    attr_reader current_sheet: String?
 
     # Returns whether the shared strings table is enabled.
     #
@@ -28,12 +27,10 @@ module Xlsxrb
     def shared_strings?: () -> bool
 
     # @return [Integer] The ZIP deflate compression level (0..9).
-    # : Integer
-    attr_reader compression_level: untyped
+    attr_reader compression_level: Integer
 
     # @return [Hash{String => StyleBuilder}]
-    # : Hash[String, StyleBuilder]
-    attr_reader styles: untyped
+    attr_reader styles: Hash[String, StyleBuilder]
 
     # Initializes a streaming writer context.
     #
@@ -69,7 +66,7 @@ module Xlsxrb
     # @param visible [Boolean, nil]
     # @return [Boolean, nil]
     # @api public
-    attr_writer show_sheet_tabs: untyped
+    attr_writer show_sheet_tabs: bool?
 
     # Returns whether sheet tabs are visible in the workbook window.
     # @return [Boolean]

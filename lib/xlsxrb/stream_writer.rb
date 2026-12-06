@@ -29,8 +29,7 @@ module Xlsxrb
 
     # @return [String, nil] Name of the currently active worksheet.
     # @api private
-    #: String?
-    attr_reader :current_sheet
+    attr_reader :current_sheet #: String?
 
     # Returns whether the shared strings table is enabled.
     #
@@ -42,12 +41,10 @@ module Xlsxrb
     end
 
     # @return [Integer] The ZIP deflate compression level (0..9).
-    #: Integer
-    attr_reader :compression_level
+    attr_reader :compression_level #: Integer
 
     # @return [Hash{String => StyleBuilder}]
-    #: Hash[String, StyleBuilder]
-    attr_reader :styles
+    attr_reader :styles #: Hash[String, StyleBuilder]
 
     # Initializes a streaming writer context.
     #
@@ -165,7 +162,7 @@ module Xlsxrb
     # @param visible [Boolean, nil]
     # @return [Boolean, nil]
     # @api public
-    attr_writer :show_sheet_tabs #: (bool?) -> bool?
+    attr_writer :show_sheet_tabs #: bool?
 
     # Returns whether sheet tabs are visible in the workbook window.
     # @return [Boolean]
@@ -1604,7 +1601,7 @@ module Xlsxrb
       _sheet_sheet_properties(**opts) unless opts.empty?
 
       yield WorksheetProxy.new(self, @current_sheet) if block_given?
-      @current_sheet
+      @current_sheet || name
     end
 
     UNKNOWN_SHEET_MESSAGE = "Looking up a sheet that does not exist with StreamWriter#[] is deprecated; " \
@@ -3298,7 +3295,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       warn_late_sheet_setting("outline_properties") unless summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
 
-      return @current_sheet_properties.slice(:summary_below, :summary_right, :show_outline_symbols, :apply_styles) if summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
+      return (@current_sheet_properties[:outline_properties] || {}).merge(@current_sheet_properties.slice(:summary_below, :summary_right, :show_outline_symbols, :apply_styles)) if summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
 
       validated = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
       props = (@current_sheet_properties[:outline_properties] || {}).dup

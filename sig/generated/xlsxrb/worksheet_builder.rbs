@@ -13,12 +13,10 @@ module Xlsxrb
     def initialize: (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog) -> void
 
     # Worksheet name.
-    # : String
-    attr_reader name: untyped
+    attr_reader name: String
 
     # Defined names scoped to this worksheet.
-    # : Array[Hash[Symbol, untyped]]
-    attr_reader defined_names: untyped
+    attr_reader defined_names: Array[Hash[Symbol, untyped]]
 
     # Defines or configures a named cell style.
     #
@@ -225,8 +223,7 @@ module Xlsxrb
     #
     # @return [String, nil]
     # @api public
-    # : () -> String?
-    attr_reader auto_filter: untyped
+    attr_reader auto_filter: String?
 
     # Sets the auto-filter range for the worksheet.
     #
@@ -570,8 +567,7 @@ module Xlsxrb
     #
     # @return [String, nil]
     # @api public
-    # : () -> String?
-    attr_reader print_area: untyped
+    attr_reader print_area: String?
 
     # Sets the print area for the worksheet.
     #
@@ -727,8 +723,7 @@ module Xlsxrb
     #
     # @return [Symbol]
     # @api public
-    # : Symbol
-    attr_reader state: untyped
+    attr_reader state: Symbol
 
     # Sets the sheet visibility state (:visible, :hidden, or :very_hidden).
     #
@@ -945,8 +940,7 @@ module Xlsxrb
 
     # Internal: returns styles for later processing by WorkbookBuilder
     # @return [Hash{String => StyleBuilder}]
-    # : Hash[String, StyleBuilder]
-    attr_reader styles: untyped
+    attr_reader styles: Hash[String, StyleBuilder]
 
     private
 
@@ -975,47 +969,36 @@ module Xlsxrb
     #
     # @api private
     class PendingRow
-      # : Integer
-      attr_reader index: untyped
+      # :nodoc: all
+      attr_reader index: Integer
 
       # Cell values; Hashes with :formula and rich text runs are already converted.
-      # : Array[untyped]
-      attr_reader values: untyped
+      attr_reader values: Array[untyped]
 
       # Style of each cell: a name, an index, or nil; or one of these for every cell.
-      # : untyped
       attr_reader styles: untyped
 
       # Number format codes of the cells' sheet styles: an Array, one code, or nil.
-      # : untyped
       attr_reader format_codes: untyped
 
       # Number of columns the row spans, including styled cells past the last value.
-      # : Integer
-      attr_reader width: untyped
+      attr_reader width: Integer
 
-      # : (Float | Integer)?
-      attr_reader height: untyped
+      attr_reader height: (Float | Integer)?
 
-      # : untyped
       attr_reader hidden: untyped
 
-      # : bool
-      attr_reader custom_height: untyped
+      attr_reader custom_height: bool
 
-      # : untyped
       attr_reader collapsed: untyped
 
-      # : Integer?
-      attr_reader outline_level: untyped
+      attr_reader outline_level: Integer?
 
       # The row style as given: a name, an index, an inline Hash, or nil.
-      # : untyped
       attr_reader style: untyped
 
       # The style log clock when the row was added: its styles are the definitions made before.
-      # : Integer
-      attr_reader clock: untyped
+      attr_reader clock: Integer
 
       # : (Integer index, Array[untyped] values, untyped styles, untyped format_codes, Integer width, (Float | Integer)? height, untyped hidden, bool custom_height, untyped collapsed, Integer? outline_level, untyped style, Integer clock) -> void
       def initialize: (Integer index, Array[untyped] values, untyped styles, untyped format_codes, Integer width, (Float | Integer)? height, untyped hidden, bool custom_height, untyped collapsed, Integer? outline_level, untyped style, Integer clock) -> void
@@ -1047,15 +1030,12 @@ module Xlsxrb
     # @api private
     class Snapshot
       # The worksheet with every part except its rows.
-      # : Elements::Worksheet
-      attr_reader frame: untyped
+      attr_reader frame: Elements::Worksheet
 
-      # : Array[PendingRow]
-      attr_reader rows: untyped
+      attr_reader rows: Array[PendingRow]
 
       # The style log clock when each column's style was set.
-      # : Hash[Integer, Integer]
-      attr_reader column_style_clocks: untyped
+      attr_reader column_style_clocks: Hash[Integer, Integer]
 
       # : (Elements::Worksheet frame, Array[PendingRow] rows, Hash[String, untyped] hyperlinks, Hash[String, untyped] comments, Hash[String, Array[untyped]] threaded_comments, Hash[Integer, Integer] column_style_clocks) -> void
       def initialize: (Elements::Worksheet frame, Array[PendingRow] rows, Hash[String, untyped] hyperlinks, Hash[String, untyped] comments, Hash[String, Array[untyped]] threaded_comments, Hash[Integer, Integer] column_style_clocks) -> void

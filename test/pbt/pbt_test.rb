@@ -4243,7 +4243,7 @@ class PbtTest < Test::Unit::TestCase
       case args[:va]
       when :super then sb.superscript = true
       when :sub then sb.subscript = true
-      else sb.vert_align = :baseline
+      else sb.vertical_align = :baseline
       end
       sb.font_size = args[:font_size]
       sb.font_name = args[:font_name]
@@ -4454,7 +4454,7 @@ class PbtTest < Test::Unit::TestCase
             assert_equal exp[:italic], sb.italic?
             assert_equal exp[:strike], sb.strike?
             assert_equal exp[:underline], sb.underline
-            assert_equal exp[:vert_align], sb.vert_align
+            assert_equal exp[:vert_align], sb.vertical_align
             assert_equal exp[:font_size], sb.font_size
             assert_equal exp[:font_name], sb.font_name
             assert_equal exp[:font_color], sb.font_color

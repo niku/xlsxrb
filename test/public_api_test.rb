@@ -2582,10 +2582,10 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal true, builder.font_props[:strike]
   end
 
-  test "StyleBuilder#vert_align= method" do
+  test "StyleBuilder#vertical_align= method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.vert_align = "superscript"
-    assert_equal "superscript", builder.vert_align
+    builder.vertical_align = "superscript"
+    assert_equal "superscript", builder.vertical_align
     assert_equal "superscript", builder.font_props[:vert_align]
   end
 
@@ -4275,6 +4275,28 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(1, nested_direct_err.scan("[Xlsxrb DEPRECATION] StreamWriter#row is deprecated").size)
   end
 
+  test "outline_properties 0-arg getter returns show_outline_symbols and apply_styles in both modes" do
+    Xlsxrb.build do |wb|
+      wb.sheet("Outlines") do |s|
+        s.outline_properties(summary_below: false, summary_right: false, show_outline_symbols: false, apply_styles: true)
+        assert_equal(
+          { summary_below: false, summary_right: false, show_outline_symbols: false, apply_styles: true },
+          s.outline_properties
+        )
+      end
+    end
+
+    Xlsxrb.write(StringIO.new) do |wb|
+      wb.sheet("Outlines") do |s|
+        s.outline_properties(summary_below: false, summary_right: false, show_outline_symbols: false, apply_styles: true)
+        assert_equal(
+          { summary_below: false, summary_right: false, show_outline_symbols: false, apply_styles: true },
+          s.outline_properties
+        )
+      end
+    end
+  end
+
   test "DeferredWorksheet defines every public method of Elements::Worksheet" do
     omit "RBS::Test runtime hooks add aliased methods to the classes" if defined?(RBS::Test)
     missing = Xlsxrb::Elements::Worksheet.public_instance_methods - Xlsxrb::DeferredWorksheet.public_instance_methods
@@ -5383,7 +5405,7 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
-  test "ChartBuilder data_table, series_axis, gap_width, hole_size, and first_slice_ang roundtrip via build and stream" do
+  test "ChartBuilder data_table, series_axis, gap_width, hole_size, and first_slice_angle roundtrip via build and stream" do
     populate = lambda do |wb|
       wb.sheet("Charts") do |s|
         s.row(%w[Category Q1 Q2])
@@ -5403,9 +5425,9 @@ class PublicApiTest < Test::Unit::TestCase
         s.chart(:doughnut, title: "Donut", from_column: 4, from_row: 13, to_column: 10, to_row: 25) do |c|
           c.series(values: "Charts!$B$2:$B$3", categories: "Charts!$A$2:$A$3", name: "Share")
           c.hole_size = 60
-          c.first_slice_ang = 90
+          c.first_slice_angle = 90
           assert_equal(60, c.hole_size)
-          assert_equal(90, c.first_slice_ang)
+          assert_equal(90, c.first_slice_angle)
           c.data_table = true
           assert_equal({ show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true }, c.data_table)
           c.data_table = false
@@ -5496,7 +5518,8 @@ class PublicApiTest < Test::Unit::TestCase
         assert_nil(s.border_end(style: :medium))
         assert_nil(s.border_vertical(style: :dashed))
         assert_nil(s.border_horizontal(style: :dotted))
-        assert_nil(s.border_outline(false))
+        s.border_outline = false
+        assert_equal(false, s.border_outline?)
       end
 
       wb.sheet("Styled") do |s|

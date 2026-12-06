@@ -66,8 +66,7 @@ module Xlsxrb
     end
 
     # @return [Hash{String => StyleBuilder}]
-    #: Hash[String, StyleBuilder]
-    attr_reader :styles
+    attr_reader :styles #: Hash[String, StyleBuilder]
 
     # Defines or configures a named cell style at the workbook level.
     #
@@ -192,23 +191,20 @@ module Xlsxrb
     #
     # @return [String, Symbol, Integer, nil]
     # @api public
-    #: (String | Symbol | Integer | nil)
-    attr_accessor :active_sheet
+    attr_accessor :active_sheet #: (String | Symbol | Integer | nil)
 
     # Gets or sets the first sheet tab visible in the sheet tab scroll area.
     #
     # @return [String, Symbol, Integer, nil]
     # @api public
-    #: (String | Symbol | Integer | nil)
-    attr_accessor :first_sheet
+    attr_accessor :first_sheet #: (String | Symbol | Integer | nil)
 
     # Sets whether sheet tabs are visible in the workbook window.
     #
     # @param visible [Boolean, nil]
     # @return [Boolean, nil]
     # @api public
-    #: (bool? visible) -> bool?
-    attr_writer :show_sheet_tabs
+    attr_writer :show_sheet_tabs #: bool?
 
     # Returns whether sheet tabs are visible in the workbook window.
     #
@@ -223,8 +219,7 @@ module Xlsxrb
     #
     # @return [Integer, nil]
     # @api public
-    #: Integer?
-    attr_accessor :tab_ratio
+    attr_accessor :tab_ratio #: Integer?
 
     # Gets the internal code name of the workbook.
     #

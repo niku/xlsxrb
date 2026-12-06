@@ -209,4 +209,28 @@ class ChartBuilderTest < Test::Unit::TestCase
       assert_match(/unknown keyword: :__unknown_opt__/, err.message)
     end
   end
+
+  test "first_slice_angle and deprecated first_slice_ang" do
+    builder = Xlsxrb::ChartBuilder.new
+    assert_nil(builder.first_slice_angle)
+    builder.first_slice_angle = 90
+    assert_equal(90, builder.first_slice_angle)
+    assert_equal(90, builder.options[:first_slice_ang])
+
+    require "stringio"
+    orig_stderr = $stderr
+    orig_verbose = $VERBOSE
+    buf = StringIO.new
+    begin
+      $stderr = buf
+      $VERBOSE = false
+      builder.first_slice_ang = 45
+      assert_equal(45, builder.first_slice_ang)
+    ensure
+      $VERBOSE = orig_verbose
+      $stderr = orig_stderr
+    end
+    assert_include(buf.string, "ChartBuilder#first_slice_ang= is deprecated")
+    assert_include(buf.string, "ChartBuilder#first_slice_ang is deprecated")
+  end
 end

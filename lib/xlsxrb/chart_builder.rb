@@ -57,8 +57,7 @@ module Xlsxrb
     end
 
     # @return [Hash{Symbol => Object}]
-    #: Hash[Symbol, untyped]
-    attr_reader :options
+    attr_reader :options #: Hash[Symbol, untyped]
 
     # Gets the chart type (e.g. :line, :bar, :pie, :area, :radar, :scatter).
     #
@@ -547,7 +546,7 @@ module Xlsxrb
     # @return [Integer, nil]
     # @api public
     #: () -> Integer?
-    def first_slice_ang
+    def first_slice_angle
       @options[:first_slice_ang]
     end
 
@@ -557,8 +556,31 @@ module Xlsxrb
     # @return [Integer, nil]
     # @api public
     #: (Integer? value) -> Integer?
-    def first_slice_ang=(value)
+    def first_slice_angle=(value)
       @options[:first_slice_ang] = value
+    end
+
+    # Returns the angle of the first pie/doughnut slice in degrees (`<c:firstSliceAng>`), or nil.
+    #
+    # @deprecated Use {#first_slice_angle} instead. Removed in 0.3.0.
+    # @return [Integer, nil]
+    # @api public
+    #: () -> Integer?
+    def first_slice_ang
+      Deprecation.warn("ChartBuilder#first_slice_ang is deprecated and will be removed in 0.3.0; use first_slice_angle instead.", uplevel: 1)
+      first_slice_angle
+    end
+
+    # Sets the angle of the first pie/doughnut slice in degrees (`<c:firstSliceAng>`, 0..360).
+    #
+    # @deprecated Use {#first_slice_angle=} instead. Removed in 0.3.0.
+    # @param value [Integer, nil]
+    # @return [Integer, nil]
+    # @api public
+    #: (Integer? value) -> Integer?
+    def first_slice_ang=(value)
+      Deprecation.warn("ChartBuilder#first_slice_ang= is deprecated and will be removed in 0.3.0; use first_slice_angle= instead.", uplevel: 1)
+      self.first_slice_angle = value
     end
 
     # Returns whether to show the legend key in data labels.
@@ -602,8 +624,7 @@ module Xlsxrb
       end
 
       # @return [Hash{Symbol => Object}]
-      #: Hash[Symbol, untyped]
-      attr_reader :options
+      attr_reader :options #: Hash[Symbol, untyped]
 
       # Gets categories reference for this series (e.g. "Sheet1!$A$2:$A$10").
       #

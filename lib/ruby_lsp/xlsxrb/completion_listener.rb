@@ -701,14 +701,24 @@ module RubyLsp
           documentation: "Sets the doughnut hole size percentage (`<c:holeSize>`, 10..90)."
         },
         {
-          label: "first_slice_ang",
+          label: "first_slice_angle",
           detail: "() -> Integer?",
           documentation: "Gets the first pie/doughnut slice angle in degrees (`<c:firstSliceAng>`)."
         },
         {
-          label: "first_slice_ang=",
+          label: "first_slice_angle=",
           detail: "(value) -> Integer?",
           documentation: "Sets the first pie/doughnut slice angle in degrees (`<c:firstSliceAng>`, 0..360)."
+        },
+        {
+          label: "first_slice_ang",
+          detail: "() -> Integer?",
+          documentation: "Deprecated alias for `first_slice_angle`."
+        },
+        {
+          label: "first_slice_ang=",
+          detail: "(value) -> Integer?",
+          documentation: "Deprecated alias for `first_slice_angle=`."
         }
       ].freeze
 
@@ -829,14 +839,24 @@ module RubyLsp
           documentation: "Returns whether font has strikethrough."
         },
         {
+          label: "vertical_align=",
+          detail: "(val) -> String | Symbol | nil",
+          documentation: "Sets font vertical alignment (:superscript, :subscript, :baseline, or nil)."
+        },
+        {
+          label: "vertical_align",
+          detail: "() -> String?",
+          documentation: "Returns font vertical alignment."
+        },
+        {
           label: "vert_align=",
           detail: "(val) -> Object",
-          documentation: "Sets font vertical alignment (superscript/subscript)."
+          documentation: "Deprecated alias for `vertical_align=`."
         },
         {
           label: "vert_align",
           detail: "() -> String?",
-          documentation: "Returns font vertical alignment."
+          documentation: "Deprecated alias for `vertical_align`."
         },
         {
           label: "superscript=",
@@ -1019,9 +1039,19 @@ module RubyLsp
           documentation: "Sets inner horizontal border style and color."
         },
         {
+          label: "border_outline?",
+          detail: "() -> bool",
+          documentation: "Returns whether border outline attribute is enabled."
+        },
+        {
+          label: "border_outline=",
+          detail: "(bool) -> bool",
+          documentation: "Sets whether border outline attribute is enabled."
+        },
+        {
           label: "border_outline",
           detail: "(value = true) -> void",
-          documentation: "Sets whether border outline attribute is enabled."
+          documentation: "Deprecated; use `border_outline=` instead."
         },
         {
           label: "font",

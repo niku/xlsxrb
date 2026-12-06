@@ -979,7 +979,7 @@ module Xlsxrb
       val_axis_cross_between val_axis_major_unit val_axis_minor_unit
       cat_axis_scaling_max cat_axis_scaling_min val_axis_scaling_max val_axis_scaling_min
       cat_axis_log_base val_axis_log_base val_axis_disp_units
-      gap_width gap_depth overlap first_slice_ang hole_size smooth marker
+      gap_width gap_depth overlap first_slice_ang first_slice_angle hole_size smooth marker
       scatter_style radar_style bar_shape bubble_3d bubble_scale show_neg_bubbles
       size_represents wireframe grouping bar_dir vary_colors style rounded_corners view_3d
       cat_axis_pos val_axis_pos name description frame_title frame_hidden frame_macro frame_no_grp

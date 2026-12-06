@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Added
+- Add `ChartBuilder#first_slice_angle`/`first_slice_angle=` (and `first_slice_angle:` on `Ooxml::Writer#add_chart`), `StyleBuilder#vertical_align`/`vertical_align=`, and `StyleBuilder#border_outline?`/`border_outline=` (mirrored on `ReturnedStyleBuilder`).
 - Document all remaining public API classes, attributes, and builder accessors in RDoc, and add [docs/UPGRADING-0.3.md](docs/UPGRADING-0.3.md) cataloging every `0.2.x` deprecation warning and scheduled `0.3.0` behavior change.
 - Support `CT_Comment#commentPr`, `CT_SheetView#pivotSelection`, and `CT_Chart#pivotFmts` across `Ooxml::Writer`, `Ooxml::Writer::DrawingXml`, `Ooxml::Writer::FeaturesXml`, `Ooxml::WorksheetWriter`, `CommentsListener`, `SheetViewListener`, `ChartTypeListener`, and `Ooxml::Reader`, completing all in-scope ECMA-376 XSD coverage targets.
 - Support `CT_Row#spans` and `CT_Cell#cm`/`#vm` metadata attributes across `Ooxml::Writer` (`set_row_spans`, `set_cell_metadata`), `Ooxml::Writer::FeaturesXml`, `WorksheetListener`, and `Ooxml::Reader` (`row_attributes`, `cell_metadata`).
@@ -18,11 +19,13 @@
 - Tighten column widths, chart anchors, and comment anchor column spacing across Visual Gallery examples (`examples/visual/*.rb` and baseline PNGs) so rendered preview thumbnails and tables use horizontal space more compactly.
 
 ### Deprecated
+- Deprecate `ChartBuilder#first_slice_ang`/`first_slice_ang=` (use `first_slice_angle`/`first_slice_angle=`), `StyleBuilder#vert_align`/`vert_align=` (use `vertical_align`/`vertical_align=`), and command-style `StyleBuilder#border_outline(value)` (use `border_outline=`/`border_outline?`); all emit `Xlsxrb::Deprecation` warnings and are scheduled for removal in 0.3.0.
 - Deprecate the 67 sheet-level methods directly on `Xlsxrb::StreamWriter` (`row`, `<<`, `column`, `merge`, `chart`, `state=`, etc.); call them on the `WorksheetProxy` yielded or returned by `StreamWriter#sheet` instead. Direct calls emit `Xlsxrb::Deprecation` warnings in 0.2.x and are scheduled for removal in 0.3.0.
 - Deprecate `Elements::Workbook#save` and `Elements::Workbook#to_data` (use `Xlsxrb.write(path, workbook)` and `Xlsxrb.write(workbook)` instead), `Xlsxrb.palette_color` and `Xlsxrb.to_hex_color` (use `Xlsxrb::Colors.palette_color` and `Xlsxrb::Colors.to_hex` instead), `Elements::Cell#format_code` (use `Elements::Cell#number_format` instead), and `StyleBuilder#apply_options!` (pass options to `style(...)` or configure inside its block instead); all emit `Xlsxrb::Deprecation` warnings and are scheduled for removal in 0.3.0.
 - In version 0.3.0, all data values, domain models, metadata records, collections (retained and derived), nested strings, and values read back from builders or streaming readers will be deeply frozen ([ADR 0015](docs/adr/0015-freeze-returned-values.md)); only stateful builder/streaming handles themselves and the binary `String` returned by `Xlsxrb.write` in memory will remain unfrozen. Mutating returned values in place cannot be warned on at call time; copy returned collections or strings with `.dup` or use non-mutating operations to prepare for 0.3.0.
 
 ### Fixed
+- Return `:show_outline_symbols` and `:apply_styles` from the 0-arg `outline_properties` getter in `WorksheetBuilder` and `StreamWriter`, stop `StyleBuilder#superscript=`/`#subscript=` from overwriting the opposite mode on `false`, resolve symbol/CSS colors in `StyleBuilder#fill_pattern` (and `fill_pattern=`), accept `color:` in `StyleBuilder#fill`, and fix `rbs-inline` `attr_*` annotations across builder classes.
 - Install ImageMagick in `.github/workflows/deploy_docs.yml`, verify in `rake doc:check` that non-full-page Visual Gallery images are smaller than source baselines, and tighten gallery border padding (`-border 12`) and preview framing in `GalleryGenerator` and `docs/wasm/wasm_doc_helper.css` so GitHub Pages previews do not fall back to untrimmed full-page margins.
 
 ## [0.2.4] - 2026-12-02

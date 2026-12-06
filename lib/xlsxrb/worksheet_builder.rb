@@ -69,12 +69,10 @@ module Xlsxrb
     end
 
     # Worksheet name.
-    #: String
-    attr_reader :name
+    attr_reader :name #: String
 
     # Defined names scoped to this worksheet.
-    #: Array[Hash[Symbol, untyped]]
-    attr_reader :defined_names
+    attr_reader :defined_names #: Array[Hash[Symbol, untyped]]
 
     # Defines or configures a named cell style.
     #
@@ -488,7 +486,7 @@ module Xlsxrb
     #: () -> Hash[Symbol, untyped]
     #: (?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?, ?apply_styles: bool?, **untyped opts) -> void
     def outline_properties(summary_below: nil, summary_right: nil, show_outline_symbols: nil, apply_styles: nil, **opts)
-      return @sheet_properties.slice(:summary_below, :summary_right, :show_outline_symbols, :apply_styles) if summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
+      return (@sheet_properties[:outline_properties] || {}).merge(@sheet_properties.slice(:summary_below, :summary_right, :show_outline_symbols, :apply_styles)) if summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
 
       validated = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
       props = (@sheet_properties[:outline_properties] || {}).dup
@@ -571,8 +569,7 @@ module Xlsxrb
     #
     # @return [String, nil]
     # @api public
-    #: () -> String?
-    attr_reader :auto_filter
+    attr_reader :auto_filter #: String?
 
     # Sets the auto-filter range for the worksheet.
     #
@@ -1136,8 +1133,7 @@ module Xlsxrb
     #
     # @return [String, nil]
     # @api public
-    #: () -> String?
-    attr_reader :print_area
+    attr_reader :print_area #: String?
 
     # Sets the print area for the worksheet.
     #
@@ -1414,8 +1410,7 @@ module Xlsxrb
     #
     # @return [Symbol]
     # @api public
-    #: Symbol
-    attr_reader :state
+    attr_reader :state #: Symbol
 
     # Sets the sheet visibility state (:visible, :hidden, or :very_hidden).
     #
@@ -1759,8 +1754,7 @@ module Xlsxrb
 
     # Internal: returns styles for later processing by WorkbookBuilder
     # @return [Hash{String => StyleBuilder}]
-    #: Hash[String, StyleBuilder]
-    attr_reader :styles
+    attr_reader :styles #: Hash[String, StyleBuilder]
 
     private
 
@@ -1913,36 +1907,24 @@ module Xlsxrb
     #
     # @api private
     class PendingRow # :nodoc: all
-      #: Integer
-      attr_reader :index
+      attr_reader :index #: Integer
       # Cell values; Hashes with :formula and rich text runs are already converted.
-      #: Array[untyped]
-      attr_reader :values
+      attr_reader :values #: Array[untyped]
       # Style of each cell: a name, an index, or nil; or one of these for every cell.
-      #: untyped
-      attr_reader :styles
+      attr_reader :styles #: untyped
       # Number format codes of the cells' sheet styles: an Array, one code, or nil.
-      #: untyped
-      attr_reader :format_codes
+      attr_reader :format_codes #: untyped
       # Number of columns the row spans, including styled cells past the last value.
-      #: Integer
-      attr_reader :width
-      #: (Float | Integer)?
-      attr_reader :height
-      #: untyped
-      attr_reader :hidden
-      #: bool
-      attr_reader :custom_height
-      #: untyped
-      attr_reader :collapsed
-      #: Integer?
-      attr_reader :outline_level
+      attr_reader :width #: Integer
+      attr_reader :height #: (Float | Integer)?
+      attr_reader :hidden #: untyped
+      attr_reader :custom_height #: bool
+      attr_reader :collapsed #: untyped
+      attr_reader :outline_level #: Integer?
       # The row style as given: a name, an index, an inline Hash, or nil.
-      #: untyped
-      attr_reader :style
+      attr_reader :style #: untyped
       # The style log clock when the row was added: its styles are the definitions made before.
-      #: Integer
-      attr_reader :clock
+      attr_reader :clock #: Integer
 
       #: (Integer index, Array[untyped] values, untyped styles, untyped format_codes, Integer width, (Float | Integer)? height, untyped hidden, bool custom_height, untyped collapsed, Integer? outline_level, untyped style, Integer clock) -> void
       def initialize(index, values, styles, format_codes, width, height, hidden, custom_height, collapsed, outline_level, style, clock)
@@ -2036,13 +2018,10 @@ module Xlsxrb
     # @api private
     class Snapshot # :nodoc: all
       # The worksheet with every part except its rows.
-      #: Elements::Worksheet
-      attr_reader :frame
-      #: Array[PendingRow]
-      attr_reader :rows
+      attr_reader :frame #: Elements::Worksheet
+      attr_reader :rows #: Array[PendingRow]
       # The style log clock when each column's style was set.
-      #: Hash[Integer, Integer]
-      attr_reader :column_style_clocks
+      attr_reader :column_style_clocks #: Hash[Integer, Integer]
 
       #: (Elements::Worksheet frame, Array[PendingRow] rows, Hash[String, untyped] hyperlinks, Hash[String, untyped] comments, Hash[String, Array[untyped]] threaded_comments, Hash[Integer, Integer] column_style_clocks) -> void
       def initialize(frame, rows, hyperlinks, comments, threaded_comments, column_style_clocks)

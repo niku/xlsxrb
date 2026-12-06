@@ -42,8 +42,7 @@ module Xlsxrb
     def initialize: () -> void
 
     # @return [Hash{Symbol => Object}]
-    # : Hash[Symbol, untyped]
-    attr_reader options: untyped
+    attr_reader options: Hash[Symbol, untyped]
 
     # Gets the chart type (e.g. :line, :bar, :pie, :area, :radar, :scatter).
     #
@@ -388,10 +387,27 @@ module Xlsxrb
     # @return [Integer, nil]
     # @api public
     # : () -> Integer?
+    def first_slice_angle: () -> Integer?
+
+    # Sets the angle of the first pie/doughnut slice in degrees (`<c:firstSliceAng>`, 0..360).
+    #
+    # @param value [Integer, nil]
+    # @return [Integer, nil]
+    # @api public
+    # : (Integer? value) -> Integer?
+    def first_slice_angle=: (Integer? value) -> Integer?
+
+    # Returns the angle of the first pie/doughnut slice in degrees (`<c:firstSliceAng>`), or nil.
+    #
+    # @deprecated Use {#first_slice_angle} instead. Removed in 0.3.0.
+    # @return [Integer, nil]
+    # @api public
+    # : () -> Integer?
     def first_slice_ang: () -> Integer?
 
     # Sets the angle of the first pie/doughnut slice in degrees (`<c:firstSliceAng>`, 0..360).
     #
+    # @deprecated Use {#first_slice_angle=} instead. Removed in 0.3.0.
     # @param value [Integer, nil]
     # @return [Integer, nil]
     # @api public
@@ -432,8 +448,7 @@ module Xlsxrb
       def initialize: () -> void
 
       # @return [Hash{Symbol => Object}]
-      # : Hash[Symbol, untyped]
-      attr_reader options: untyped
+      attr_reader options: Hash[Symbol, untyped]
 
       # Gets categories reference for this series (e.g. "Sheet1!$A$2:$A$10").
       #

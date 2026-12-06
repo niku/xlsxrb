@@ -73,20 +73,16 @@ module Xlsxrb
     def initialize: (?String? name) -> void
 
     # Style name, or nil when anonymous.
-    # : (String | Symbol)?
-    attr_reader name: untyped
+    attr_reader name: (String | Symbol)?
 
     # @api private
-    # : Hash[Symbol, untyped]
-    attr_reader font_props: untyped
+    attr_reader font_props: Hash[Symbol, untyped]
 
     # @api private
-    # : Hash[Symbol, untyped]
-    attr_reader fill_props: untyped
+    attr_reader fill_props: Hash[Symbol, untyped]
 
     # @api private
-    # : Hash[Symbol, untyped]
-    attr_reader border_props: untyped
+    attr_reader border_props: Hash[Symbol, untyped]
 
     # Top-level keys accepted by #apply_options!.
     OPTION_KEYS: untyped
@@ -293,21 +289,37 @@ module Xlsxrb
     # @return [String, nil]
     # @api public
     # : () -> String?
+    def vertical_align: () -> String?
+
+    # Sets the vertical alignment of the font.
+    # @param val [String, Symbol, nil] Vertical alignment (:superscript, :subscript, :baseline, or nil).
+    # @return [String, Symbol, nil]
+    # @raise [ArgumentError] If +val+ is not a recognized vertical alignment value.
+    # @api public
+    # : (String | Symbol | nil val) -> (String | Symbol | nil)
+    def vertical_align=: (String | Symbol | nil val) -> (String | Symbol | nil)
+
+    # Gets the vertical alignment of the font.
+    # @deprecated Use {#vertical_align} instead. Removed in 0.3.0.
+    # @return [String, nil]
+    # @api public
+    # : () -> String?
     def vert_align: () -> String?
 
     # Sets the vertical alignment of the font.
-    # @param val [String, Symbol]
-    # @return [Object]
+    # @deprecated Use {#vertical_align=} instead. Removed in 0.3.0.
+    # @param val [String, Symbol, nil]
+    # @return [String, Symbol, nil]
     # @api public
-    # : (untyped val) -> untyped
-    def vert_align=: (untyped val) -> untyped
+    # : (String | Symbol | nil val) -> (String | Symbol | nil)
+    def vert_align=: (String | Symbol | nil val) -> (String | Symbol | nil)
 
     # Sets the font to superscript.
     # @param val [Boolean]
     # @return [Boolean]
     # @api public
-    # : (untyped val) -> untyped
-    def superscript=: (untyped val) -> untyped
+    # : (bool val) -> bool
+    def superscript=: (bool val) -> bool
 
     # Returns whether superscript is enabled.
     # @return [Boolean]
@@ -319,8 +331,8 @@ module Xlsxrb
     # @param val [Boolean]
     # @return [Boolean]
     # @api public
-    # : (untyped val) -> untyped
-    def subscript=: (untyped val) -> untyped
+    # : (bool val) -> bool
+    def subscript=: (bool val) -> bool
 
     # Returns whether subscript is enabled.
     # @return [Boolean]
@@ -334,9 +346,9 @@ module Xlsxrb
     # @param bg_color [String, Symbol, nil] The background color.
     # @return [String, Symbol, void, nil]
     # @api public
-    # : () -> (String | Symbol | untyped)
+    # : () -> (String | Symbol | nil)
     # : (?untyped pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
-    def fill_pattern: () -> (String | Symbol | untyped)
+    def fill_pattern: () -> (String | Symbol | nil)
                     | (?untyped pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
 
     # Sets the fill pattern.
@@ -361,14 +373,16 @@ module Xlsxrb
 
     # Configures fill properties or returns current fill properties.
     # @param pattern [String, Symbol, nil]
+    # @param color [String, Symbol, nil] Shorthand foreground fill color (cannot be combined with +fg_color:+).
     # @param fg_color [String, Symbol, nil]
     # @param bg_color [String, Symbol, nil]
     # @return [Hash, void]
+    # @raise [ArgumentError] If both +color:+ and +fg_color:+ are supplied.
     # @api public
     # : () -> Hash[Symbol, untyped]
-    # : (?pattern: untyped, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    # : (?pattern: untyped, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
     def fill: () -> Hash[Symbol, untyped]
-            | (?pattern: untyped, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+            | (?pattern: untyped, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
 
     # Sets fill options.
     # @param opts [Hash, Object]
@@ -498,7 +512,21 @@ module Xlsxrb
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_horizontal: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
 
+    # Returns whether border applies to the outer outline (`outline` attribute on `<border>`).
+    # @return [Boolean]
+    # @api public
+    # : () -> bool
+    def border_outline?: () -> bool
+
     # Sets whether border applies to the outer outline (`outline` attribute on `<border>`).
+    # @param value [Boolean] Whether outline border behavior is enabled.
+    # @return [Boolean]
+    # @api public
+    # : (bool value) -> bool
+    def border_outline=: (bool value) -> bool
+
+    # Sets whether border applies to the outer outline (`outline` attribute on `<border>`).
+    # @deprecated Use {#border_outline=} instead. Removed in 0.3.0.
     # @param value [Boolean] Whether outline border behavior is enabled.
     # @return [void]
     # @api public
@@ -753,8 +781,10 @@ module Xlsxrb
     # : (**untyped) -> self
     def apply_options!: (**untyped) -> self
 
+    # : () -> Hash[Symbol, untyped]
     # : (**untyped) -> void
-    def font: (**untyped) -> void
+    def font: () -> Hash[Symbol, untyped]
+            | (**untyped) -> void
 
     # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def font=: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
@@ -829,25 +859,33 @@ module Xlsxrb
     def strike?: () -> bool
 
     # : () -> String?
+    def vertical_align: () -> String?
+
+    # : (String | Symbol | nil val) -> (String | Symbol | nil)
+    def vertical_align=: (String | Symbol | nil val) -> (String | Symbol | nil)
+
+    # : () -> String?
     def vert_align: () -> String?
 
-    # : (untyped val) -> untyped
-    def vert_align=: (untyped val) -> untyped
+    # : (String | Symbol | nil val) -> (String | Symbol | nil)
+    def vert_align=: (String | Symbol | nil val) -> (String | Symbol | nil)
 
-    # : (untyped val) -> untyped
-    def superscript=: (untyped val) -> untyped
+    # : (bool val) -> bool
+    def superscript=: (bool val) -> bool
 
     # : () -> bool
     def superscript?: () -> bool
 
-    # : (untyped val) -> untyped
-    def subscript=: (untyped val) -> untyped
+    # : (bool val) -> bool
+    def subscript=: (bool val) -> bool
 
     # : () -> bool
     def subscript?: () -> bool
 
+    # : () -> (String | Symbol | nil)
     # : (?untyped pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
-    def fill_pattern: (?untyped pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    def fill_pattern: () -> (String | Symbol | nil)
+                    | (?untyped pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
 
     # : (untyped pattern) -> untyped
     def fill_pattern=: (untyped pattern) -> untyped
@@ -858,8 +896,10 @@ module Xlsxrb
     # : (String | Symbol color) -> (String | Symbol)
     def fill_color=: (String | Symbol color) -> (String | Symbol)
 
-    # : (?pattern: untyped, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
-    def fill: (?pattern: untyped, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    # : () -> Hash[Symbol, untyped]
+    # : (?pattern: untyped, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    def fill: () -> Hash[Symbol, untyped]
+            | (?pattern: untyped, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
 
     # : (untyped opts) -> untyped
     def fill=: (untyped opts) -> untyped
@@ -902,6 +942,12 @@ module Xlsxrb
 
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_horizontal: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+
+    # : () -> bool
+    def border_outline?: () -> bool
+
+    # : (bool value) -> bool
+    def border_outline=: (bool value) -> bool
 
     # : (?bool value) -> void
     def border_outline: (?bool value) -> void
@@ -996,12 +1042,10 @@ module Xlsxrb
   # @api private
   class StyleLog
     # Number of definitions so far.
-    # : Integer
-    attr_reader clock: untyped
+    attr_reader clock: Integer
 
     # Each name's definitions, as [clock, builder] pairs in the order they were made.
-    # : Hash[String, Array[[Integer, StyleBuilder]]]
-    attr_reader definitions: untyped
+    attr_reader definitions: Hash[String, Array[[ Integer, StyleBuilder ]]]
 
     # : () -> void
     def initialize: () -> void

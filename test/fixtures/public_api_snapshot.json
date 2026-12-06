@@ -604,9 +604,23 @@
       "signatures": [
         "() -> Integer?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::ChartBuilder#first_slice_ang=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? value) -> Integer?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::ChartBuilder#first_slice_angle": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#first_slice_angle=": {
       "kind": "method",
       "signatures": [
         "(Integer? value) -> Integer?"
@@ -3472,7 +3486,7 @@
     "Xlsxrb::StreamWriter#show_sheet_tabs": {
       "kind": "attr_writer",
       "signatures": [
-        "untyped"
+        "bool?"
       ],
       "deprecated": false
     },
@@ -4326,6 +4340,20 @@
       "signatures": [
         "(?bool value) -> void"
       ],
+      "deprecated": true
+    },
+    "Xlsxrb::StyleBuilder#border_outline=": {
+      "kind": "method",
+      "signatures": [
+        "(bool value) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#border_outline?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_right": {
@@ -4388,7 +4416,7 @@
       "kind": "method",
       "signatures": [
         "() -> Hash[Symbol, untyped]",
-        "(?pattern: untyped, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void"
+        "(?pattern: untyped, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void"
       ],
       "deprecated": false
     },
@@ -4424,7 +4452,7 @@
     "Xlsxrb::StyleBuilder#fill_pattern": {
       "kind": "method",
       "signatures": [
-        "() -> (String | Symbol | untyped)",
+        "() -> (String | Symbol | nil)",
         "(?untyped pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void"
       ],
       "deprecated": false
@@ -4637,7 +4665,7 @@
     "Xlsxrb::StyleBuilder#subscript=": {
       "kind": "method",
       "signatures": [
-        "(untyped val) -> untyped"
+        "(bool val) -> bool"
       ],
       "deprecated": false
     },
@@ -4651,7 +4679,7 @@
     "Xlsxrb::StyleBuilder#superscript=": {
       "kind": "method",
       "signatures": [
-        "(untyped val) -> untyped"
+        "(bool val) -> bool"
       ],
       "deprecated": false
     },
@@ -4702,12 +4730,26 @@
       "signatures": [
         "() -> String?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::StyleBuilder#vert_align=": {
       "kind": "method",
       "signatures": [
-        "(untyped val) -> untyped"
+        "(String | Symbol | nil val) -> (String | Symbol | nil)"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::StyleBuilder#vertical_align": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#vertical_align=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | nil val) -> (String | Symbol | nil)"
       ],
       "deprecated": false
     },
@@ -4770,7 +4812,7 @@
     "Xlsxrb::WorkbookBuilder#active_sheet": {
       "kind": "attr_accessor",
       "signatures": [
-        "untyped"
+        "String | Symbol | Integer | nil"
       ],
       "deprecated": false
     },
@@ -4884,7 +4926,7 @@
     "Xlsxrb::WorkbookBuilder#first_sheet": {
       "kind": "attr_accessor",
       "signatures": [
-        "untyped"
+        "String | Symbol | Integer | nil"
       ],
       "deprecated": false
     },
@@ -4976,7 +5018,7 @@
     "Xlsxrb::WorkbookBuilder#show_sheet_tabs": {
       "kind": "attr_writer",
       "signatures": [
-        "untyped"
+        "bool?"
       ],
       "deprecated": false
     },
@@ -4997,7 +5039,7 @@
     "Xlsxrb::WorkbookBuilder#tab_ratio": {
       "kind": "attr_accessor",
       "signatures": [
-        "untyped"
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -5047,7 +5089,7 @@
     "Xlsxrb::WorksheetBuilder#auto_filter": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "String?"
       ],
       "deprecated": false
     },
@@ -5346,7 +5388,7 @@
     "Xlsxrb::WorksheetBuilder#print_area": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "String?"
       ],
       "deprecated": false
     },
@@ -5579,7 +5621,7 @@
     "Xlsxrb::WorksheetBuilder#state": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "Symbol"
       ],
       "deprecated": false
     },
