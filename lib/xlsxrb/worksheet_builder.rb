@@ -526,6 +526,7 @@ module Xlsxrb
     # @api public
     #: (?Symbol | String? type, **untyped options) ?{ (ChartBuilder) -> void } -> void
     def chart(type = nil, **options)
+      options = options.empty? ? {} : DslHelpers.validate_allowed_keywords(options, allowed: DslHelpers::CHART_KEYS, context: "chart")
       options = options.merge(type: type) if type
       if block_given?
         builder = ChartBuilder.new
@@ -715,6 +716,7 @@ module Xlsxrb
     # @api public
     #: (String source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?ref: String?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void
     def pivot_table(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts)
+      opts = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::PIVOT_TABLE_KEYS, context: "pivot_table")
       c_fields = column_fields || []
       target_ref = ref || "E1"
       @pivot_tables ||= []
@@ -1296,6 +1298,7 @@ module Xlsxrb
     # @api public
     #: (String file_data, ?ext: ::String, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
     def image(file_data, ext: "png", from_column: nil, from_row: 0, to_column: nil, to_row: 10, **opts)
+      opts = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::IMAGE_KEYS, context: "image")
       fc = from_column || 0
       tc = to_column || 5
       img = { file_data: file_data, ext: ext, from_column: fc, from_row: from_row, to_column: tc, to_row: to_row }
@@ -1397,6 +1400,7 @@ module Xlsxrb
     # @api public
     #: (?preset: String, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
     def shape(preset: "rect", text: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 5, **opts)
+      opts = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SHAPE_KEYS, context: "shape")
       fc = from_column || 0
       tc = to_column || 5
       shape_data = { preset: preset, text: text, from_column: fc, from_row: from_row, to_column: tc, to_row: to_row }
@@ -2595,7 +2599,7 @@ module Xlsxrb
     # @param opts [Hash] Additional table properties.
     #: (?String? ref, ?columns: untyped, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) -> void
     def initialize(ref = nil, columns: nil, name: nil, display_name: nil, style: nil, **opts)
-      @options = opts.dup
+      @options = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::TABLE_KEYS, context: "TableBuilder")
       @options[:ref] = ref if ref
       @options[:columns] = columns.is_a?(Array) ? columns.dup : [columns] if columns
       @options[:name] = name if name
@@ -2645,12 +2649,14 @@ module Xlsxrb
     # @return [void]
     #: (String | Symbol | Hash[Symbol, untyped] col, **untyped opts) -> void
     def column(col, **opts)
-      col_spec = if opts.empty?
+      validated_opts = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::TABLE_COLUMN_KEYS, context: "TableBuilder#column")
+      col_spec = if col.is_a?(Hash)
+                   validated_col = DslHelpers.validate_allowed_keywords(col, allowed: DslHelpers::TABLE_COLUMN_KEYS, context: "TableBuilder#column")
+                   validated_opts.empty? ? validated_col : validated_col.merge(validated_opts)
+                 elsif validated_opts.empty?
                    col
-                 elsif col.is_a?(Hash)
-                   col.merge(opts)
                  else
-                   opts.merge(name: col.to_s)
+                   validated_opts.merge(name: col.to_s)
                  end
       (@options[:columns] ||= []) << col_spec
       nil
@@ -2862,7 +2868,7 @@ module Xlsxrb
     # @param opts [Hash] Additional validation properties.
     #: (?String? sqref, **untyped opts) -> void
     def initialize(sqref = nil, **opts)
-      @options = opts.dup
+      @options = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::CONDITIONAL_FORMAT_KEYS, context: "ConditionalFormatBuilder")
       @options[:sqref] = sqref if sqref
     end
 
@@ -3091,7 +3097,7 @@ module Xlsxrb
     # @param opts [Hash] Additional conditional formatting properties.
     #: (?String? sqref, **untyped opts) -> void
     def initialize(sqref = nil, **opts)
-      @options = opts.dup
+      @options = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::CONDITIONAL_FORMAT_KEYS, context: "ConditionalFormatBuilder")
       @options[:sqref] = sqref if sqref
     end
 

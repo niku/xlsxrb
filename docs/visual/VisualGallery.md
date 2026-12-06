@@ -3277,7 +3277,7 @@ Xlsxrb.write("table_styles.xlsx") do |wb|
     sheet.row([103, "Carol White", "Sales", 110_000])
     sheet.row([104, "David Brown", "Engineering", 130_000])
 
-    sheet.table("A1:D5", columns: %w[ID Name Department Salary], name: "EmployeeTable", style: "TableStyleMedium9", total_row: false)
+    sheet.table("A1:D5", columns: %w[ID Name Department Salary], name: "EmployeeTable", style: "TableStyleMedium9", totals_row: false)
   end
 end
 ```

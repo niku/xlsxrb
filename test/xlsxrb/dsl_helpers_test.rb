@@ -82,14 +82,14 @@ class DslHelpersTest < Test::Unit::TestCase
       name: "Products",
       display_name: "ProductsTable",
       style: "TableStyleMedium2",
-      show_filter: true
+      auto_filter: false
     )
     assert_equal("A1:C10", tbl[:ref])
     assert_equal(%w[ID Name Price], tbl[:columns])
     assert_equal("Products", tbl[:name])
     assert_equal("ProductsTable", tbl[:display_name])
     assert_equal("TableStyleMedium2", tbl[:style])
-    assert_equal(true, tbl[:show_filter])
+    assert_equal(false, tbl[:auto_filter])
 
     # Minimal table options without optional keys
     min_tbl = Xlsxrb::DslHelpers.normalize_table_options("B2:D5", columns: %w[X Y])
@@ -837,5 +837,51 @@ class DslHelpersTest < Test::Unit::TestCase
 
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image("", position: :left_header) }
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image("PNG", position: :unknown_slot) }
+  end
+
+  test "normalize_table_options and TableBuilder reject unknown keywords" do
+    omit "Passes unknown keywords rejected by RBS::Test runtime hooks before method validation" if defined?(RBS::Test)
+
+    assert_match(
+      /unknown keyword: :bogus_tbl/,
+      assert_raise(ArgumentError) do
+        Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: %w[A B], bogus_tbl: true)
+      end.message
+    )
+    assert_match(
+      /unknown keyword: :bogus_col/,
+      assert_raise(ArgumentError) do
+        Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: [{ name: "A", bogus_col: 1 }])
+      end.message
+    )
+    assert_match(
+      /unknown keyword: :bogus_tbl/,
+      assert_raise(ArgumentError) { Xlsxrb::TableBuilder.new("A1:B2", columns: %w[A B], bogus_tbl: true) }.message
+    )
+
+    tb = Xlsxrb::TableBuilder.new("A1:B2")
+    assert_match(
+      /unknown keyword: :bogus_col/,
+      assert_raise(ArgumentError) { tb.column("A", bogus_col: true) }.message
+    )
+    assert_match(
+      /unknown keyword: :bogus_col/,
+      assert_raise(ArgumentError) { tb.column({ name: "A", bogus_col: true }) }.message
+    )
+  end
+
+  test "normalize_conditional_format and ConditionalFormatBuilder reject unknown keywords" do
+    omit "Passes unknown keywords rejected by RBS::Test runtime hooks before method validation" if defined?(RBS::Test)
+
+    assert_match(
+      /unknown keyword: :bogus_cf/,
+      assert_raise(ArgumentError) do
+        Xlsxrb::DslHelpers.normalize_conditional_format("A1:A5", type: :cell_is, bogus_cf: true)
+      end.message
+    )
+    assert_match(
+      /unknown keyword: :bogus_cf/,
+      assert_raise(ArgumentError) { Xlsxrb::ConditionalFormatBuilder.new("A1:A5", bogus_cf: true) }.message
+    )
   end
 end

@@ -12,6 +12,7 @@
 - Expose `header_footer_image(data, position:, ext:)` (`legacyDrawingHF`) on `WorksheetBuilder` and `StreamWriter` (including `StreamWriter::WorksheetProxy`), accept `anchor:` on `comment`, and add `header_row_count`/`header_row_count=` and `totals_row_shown?`/`totals_row_shown=` to `TableBuilder`.
 
 ### Changed
+- Reject unknown keyword arguments with `ArgumentError` (and closest-match hints) across `StyleBuilder#font`/`#font=`/`#fill_pattern=`, all `ChartBuilder` and `ChartBuilder::SeriesBuilder` keyword-accepting methods, `TableBuilder#initialize`/`#column`, `ConditionalFormatBuilder#initialize`, and the worksheet `chart`, `conditional_format`, `table`, `pivot_table`, `image`, and `shape` DSLs.
 - Remove `@api public` tags from internal OOXML methods `Ooxml::WorksheetParser.parse_hyperlinks` and `Ooxml::Writer#default_font`.
 - Tighten `Xlsxrb.write` RBS signatures into four explicit overloads, support `Pathname` destinations, reject passing both a workbook and a block or an invalid target, and return `nil` consistently when writing to a target.
 - Tighten column widths, chart anchors, and comment anchor column spacing across Visual Gallery examples (`examples/visual/*.rb` and baseline PNGs) so rendered preview thumbnails and tables use horizontal space more compactly.

@@ -397,7 +397,7 @@ module Xlsxrb
       fill: %i[color pattern fg_color bg_color].freeze,
       fill_pattern: %i[pattern fg_color bg_color].freeze,
       border: %i[all left right top bottom diagonal start end vertical horizontal outline].freeze,
-      alignment: %i[horizontal vertical wrap_text text_rotation indent shrink_to_fit].freeze,
+      alignment: %i[horizontal vertical wrap_text text_rotation indent shrink_to_fit reading_order justify_last_line relative_indent].freeze,
       protection: %i[locked hidden].freeze
     }.freeze
 
@@ -577,6 +577,7 @@ module Xlsxrb
     def font(**opts)
       return @font_props if opts.empty?
 
+      opts = DslHelpers.validate_allowed_keywords(opts, allowed: NESTED_OPTION_KEYS[:font], context: "StyleBuilder#font")
       self.bold = opts[:bold] if opts.key?(:bold)
       self.italic = opts[:italic] if opts.key?(:italic)
       self.font_size = opts[:size] if opts.key?(:size)
@@ -892,7 +893,8 @@ module Xlsxrb
     #: (untyped pattern) -> untyped
     def fill_pattern=(pattern)
       if pattern.is_a?(Hash)
-        fill_pattern(pattern[:pattern] || "solid", fg_color: pattern[:fg_color], bg_color: pattern[:bg_color])
+        validated = DslHelpers.validate_allowed_keywords(pattern, allowed: NESTED_OPTION_KEYS[:fill_pattern], context: "StyleBuilder#fill_pattern=")
+        fill_pattern(validated[:pattern] || "solid", fg_color: validated[:fg_color], bg_color: validated[:bg_color])
       else
         @fill_props.delete(:gradient)
         @fill_props[:pattern] = pattern

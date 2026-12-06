@@ -465,7 +465,7 @@ module Xlsxrb
       # Adds conditional formatting to a range.
       #
       # @example Highlight values greater than 100
-      #   s.conditional_format("A1:A10", type: "cellIs", operator: "greaterThan", formula: 100, style: :highlight)
+      #   s.conditional_format("A1:A10", type: "cellIs", operator: "greaterThan", formula: 100, fill_color: "FFDBEAFE", bold: true)
       #
       # @example Hierarchical differential format (dxf)
       #   s.conditional_format("B2:B20", type: :cell_is, operator: "equal", formula: "0",
@@ -1661,8 +1661,8 @@ module Xlsxrb
     # @param opts [Hash] Additional options.
     # @return [void]
     # @api public
-    # : (**untyped opts) -> void
-    def shape: (**untyped opts) -> void
+    # : (?preset: String, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
+    def shape: (?preset: String, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
 
     # Gets the sheet visibility state (:visible, :hidden, or :very_hidden).
     #

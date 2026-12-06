@@ -1759,7 +1759,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#image configures correctly" do
     wb = Xlsxrb.build do |w|
       w.sheet("S") do |s|
-        s.image("test.png", at: "A1")
+        s.image("test.png", from_column: 0, from_row: 0)
       end
     end
     val = wb.sheet(0).unmapped_data.dig(:facade, :images)
@@ -1771,7 +1771,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#shape configures correctly" do
     wb = Xlsxrb.build do |w|
       w.sheet("S") do |s|
-        s.shape(type: :rect, at: "A1")
+        s.shape(preset: "rect", from_column: 0, from_row: 0)
       end
     end
     val = wb.sheet(0).unmapped_data.dig(:facade, :shapes)
@@ -1903,13 +1903,13 @@ class PublicApiTest < Test::Unit::TestCase
   test "ChartBuilder#series adds value directly when no block given" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.chart(target: "A1", type: :bar) do |c|
-          c.series(val: "Sheet1!$B$1:$B$5")
+        s.chart(:bar) do |c|
+          c.series(values: "Sheet1!$B$1:$B$5")
         end
       end
     end
     c = wb.sheet(0).charts.first
-    assert_equal [{ val: "Sheet1!$B$1:$B$5" }], c.series
+    assert_equal [{ values: "Sheet1!$B$1:$B$5" }], c.series
   end
 
   test "WorksheetBuilder#hyperlink captures options properly" do
@@ -2168,20 +2168,20 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#conditional_format captures values" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.conditional_format("A1:A10", type: :cellIs, operator: :greaterThan, formula1: "10")
+        s.conditional_format("A1:A10", type: :cellIs, operator: :greaterThan, formula: "10")
       end
     end
     cf = wb.sheet(0).unmapped_data.dig(:facade, :conditional_formats)
     assert_equal "A1:A10", cf.first[:sqref]
     assert_equal :cellIs, cf.first[:type]
     assert_equal :greaterThan, cf.first[:operator]
-    assert_equal "10", cf.first[:formula1]
+    assert_equal "10", cf.first[:formula]
   end
 
   test "ChartBuilder#title works via method_missing" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.chart(target: "A1", type: :pie) do |c|
+        s.chart(type: :pie) do |c|
           c.title text: "My Chart"
         end
       end
@@ -2193,7 +2193,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "ChartBuilder#legend works via method_missing" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.chart(target: "A1", type: :pie) do |c|
+        s.chart(type: :pie) do |c|
           c.legend position: "b"
         end
       end
@@ -2205,7 +2205,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "ChartBuilder#category_axis works via method_missing" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.chart(target: "A1", type: :pie) do |c|
+        s.chart(type: :pie) do |c|
           c.category_axis title: "X Axis"
         end
       end
@@ -2217,7 +2217,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "ChartBuilder#value_axis works via method_missing" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.chart(target: "A1", type: :pie) do |c|
+        s.chart(type: :pie) do |c|
           c.value_axis title: "Y Axis"
         end
       end
@@ -2229,7 +2229,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#chart without block" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.chart(target: "A1", type: :bar, title: { text: "No Block" })
+        s.chart(type: :bar, title: { text: "No Block" })
       end
     end
     chart = wb.sheet(0).charts.first
@@ -2906,7 +2906,7 @@ class PublicApiTest < Test::Unit::TestCase
       sheet.data_validation("A1", type: "list", formula1: '"A,B,C"')
 
       # chart
-      sheet.chart(type: "bar", anchor: "D1", width: 300, height: 200) do |c|
+      sheet.chart(type: "bar", from_column: 3, from_row: 0, to_column: 8, to_row: 12) do |c|
         c.title = "My Chart"
         c.series do |s|
           s.values = [1, 2, 3]
@@ -2914,7 +2914,7 @@ class PublicApiTest < Test::Unit::TestCase
       end
 
       # image
-      sheet.image("binary_data", anchor: "E1", width: 100, height: 50)
+      sheet.image("binary_data", from_column: 4, from_row: 0, to_column: 6, to_row: 5)
 
       # styles
       sheet.style("mystyle", bold: true, font_size: 14)
@@ -2973,7 +2973,7 @@ class PublicApiTest < Test::Unit::TestCase
       s.categories = %w[Jan Feb]
       s.values = [10, 20]
       s.marker symbol: "circle"
-      s.fill type: "solid"
+      s.fill color: "FF0000"
       s.line color: "FF0000"
       s.trendline type: "linear"
       s.data_labels show_val: false

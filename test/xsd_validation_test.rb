@@ -505,7 +505,7 @@ class XsdValidationTest < Test::Unit::TestCase
             line_width: 2,
             line_join: "miter",
             line_miter_limit: 800_000,
-            font: {
+            text_font: {
               name: "Arial",
               line_color: "0000FF",
               line_width: 1,

@@ -117,11 +117,12 @@ module Xlsxrb
     # @return [Hash]
     #: (String ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
     def self.normalize_table_options(ref, columns:, name: nil, display_name: nil, style: nil, **opts)
+      opts = validate_allowed_keywords(opts, allowed: TABLE_KEYS, context: "table") unless opts.empty?
       tbl = { ref: ref }
       cols = columns.is_a?(Array) ? columns : [columns]
       tbl[:columns] = cols.map do |c|
         if c.is_a?(Hash)
-          col = c.dup
+          col = validate_allowed_keywords(c, allowed: TABLE_COLUMN_KEYS, context: "table column")
           col[:name] = col[:name].to_s if col.key?(:name)
           calc_f = col[:calculated_column_formula] || col[:formula]
           col[:calculated_column_formula] = calc_f.to_s if calc_f
@@ -685,7 +686,7 @@ module Xlsxrb
         yield builder
         opts = builder.to_h
       else
-        opts = opts.dup
+        opts = opts.empty? ? {} : validate_allowed_keywords(opts, allowed: CONDITIONAL_FORMAT_KEYS, context: "conditional_format")
       end
       sqref = opts.delete(:sqref) || sqref
 
@@ -895,6 +896,126 @@ module Xlsxrb
       last negative manual_max manual_min line_weight display_empty max min
     ].freeze
     DEFAULT_FONT_KEYS = %i[name size sz family charset scheme color bold italic strike underline].freeze
+    TABLE_KEYS = %i[
+      id ref columns name display_name style style_info totals_row totals_row_count totals_row_shown
+      header_row_count published comment insert_row insert_row_shift
+      header_row_dxf_id data_dxf_id totals_row_dxf_id
+      header_row_border_dxf_id table_border_dxf_id totals_row_border_dxf_id
+      header_row_cell_style totals_row_cell_style connection_id table_type
+      auto_filter show_first_column show_last_column show_row_stripes show_column_stripes
+    ].freeze
+    TABLE_COLUMN_KEYS = %i[
+      id name unique_name formula data_formula calculated_column_formula totals_row_formula
+      totals_row_function totals_row_label data_dxf_id totals_row_dxf_id header_row_dxf_id
+      data_cell_style header_row_cell_style totals_row_cell_style
+    ].freeze
+    CONDITIONAL_FORMAT_KEYS = %i[
+      sqref columns rows except_rows type operator formula formulas priority dxf dxf_id format_id
+      font fill fill_color font_color bold italic underline font_name font_size stop_if_true
+      above_average equal_average std_dev rank percent bottom text time_period
+      color_scale colors data_bar color icon_set icon_style pivot
+    ].freeze
+    PIVOT_TABLE_KEYS = %i[
+      source_ref row_fields data_fields col_fields column_fields dest_ref destination ref name
+      field_names items fields field_attrs cache cache_id sheet
+      data_caption data_on_rows row_grand_totals col_grand_totals compact outline show_headers
+      source_name grand_total_caption error_caption show_error missing_caption show_missing
+      tag indent published created_version updated_version min_refreshable_version pivot_table_style
+      cache_save_data cache_enable_refresh cache_refreshed_by cache_refreshed_version
+      cache_created_version cache_record_count cache_optimize_memory
+      row_page_count col_page_count column_page_count
+      first_header_row first_data_row first_data_col
+      apply_number_formats apply_border_formats apply_font_formats
+      apply_pattern_formats apply_alignment_formats apply_width_height_formats
+      multiple_field_filters show_drill show_data_tips enable_drill show_member_property_tips
+      item_print_titles field_print_titles preserve_formatting page_over_then_down page_wrap
+      compact_data outline_data show_multiple_label show_data_drop_down
+      edit_data disable_field_list visual_totals print_drill
+    ].freeze
+    IMAGE_KEYS = %i[
+      file_data ext from_column from_col from_row to_column to_col to_row
+      from_column_offset from_col_off from_row_offset from_row_off
+      to_column_offset to_col_off to_row_offset to_row_off
+      edit_as published macro name description title hidden no_change_aspect no_crop
+      alpha_mod_fix src_rect rotation line_color line_width locks_with_sheet prints_with_sheet
+    ].freeze
+    SHAPE_KEYS = %i[
+      preset text name description title hidden macro textlink f_locks_text no_grp no_rot
+      fill_color fill_alpha fill_color_transforms no_fill gradient_fill pattern_fill
+      line_color line_alpha line_color_transforms line_width no_line line_dash line_custom_dash
+      line_cap line_align line_compound line_join line_miter_limit head_end tail_end rotation
+      text_wrap text_anchor text_vert_overflow text_horz_overflow text_spc_first_last_para
+      text_num_col text_spc_col text_rtl_col text_from_word_art text_upright text_compat_ln_spc
+      text_force_aa text_warp text_vertical text_insets text_rot adjust_values text_font
+      text_end_para_rpr text_def_rpr text_align text_font_align text_def_tab_sz text_indent
+      text_anchor_ctr text_spacing text_rtl text_ea_ln_brk text_latin_ln_brk text_hanging_punct
+      text_tab_stops text_bullet text_level text_paragraphs autofit
+      outer_shadow inner_shadow glow soft_edge reflection blur
+      from_column from_col from_row to_column to_col to_row
+      from_column_offset from_col_off from_row_offset from_row_off
+      to_column_offset to_col_off to_row_offset to_row_off
+      edit_as published locks_with_sheet prints_with_sheet
+    ].freeze
+    CHART_KEYS = %i[
+      type title title_overlay title_font title_fill_color title_no_fill title_line_color
+      title_line_width title_line_dash title_rotation auto_title_deleted pivot_fmts
+      cat_ref val_ref series legend data_labels
+      cat_axis_title val_axis_title
+      cat_axis_title_font cat_axis_title_fill cat_axis_title_no_fill
+      cat_axis_title_line_color cat_axis_title_line_width cat_axis_title_line_dash cat_axis_title_rotation
+      val_axis_title_font val_axis_title_fill val_axis_title_no_fill
+      val_axis_title_line_color val_axis_title_line_width val_axis_title_line_dash val_axis_title_rotation
+      cat_axis_tick_lbl_pos val_axis_tick_lbl_pos
+      cat_axis_major_gridlines val_axis_major_gridlines
+      cat_axis_minor_gridlines val_axis_minor_gridlines
+      cat_axis_delete val_axis_delete
+      cat_axis_orientation val_axis_orientation
+      cat_axis_num_fmt val_axis_num_fmt
+      cat_axis_major_tick_mark cat_axis_minor_tick_mark
+      val_axis_major_tick_mark val_axis_minor_tick_mark
+      cat_axis_crosses val_axis_crosses cat_axis_crosses_at val_axis_crosses_at
+      cat_axis_tick_lbl_skip cat_axis_tick_mark_skip cat_axis_lbl_offset
+      cat_axis_auto cat_axis_lbl_algn cat_axis_no_multi_lvl_lbl
+      val_axis_cross_between val_axis_major_unit val_axis_minor_unit
+      cat_axis_scaling_max cat_axis_scaling_min val_axis_scaling_max val_axis_scaling_min
+      cat_axis_log_base val_axis_log_base val_axis_disp_units
+      gap_width gap_depth overlap first_slice_ang hole_size smooth marker
+      scatter_style radar_style bar_shape bubble_3d bubble_scale show_neg_bubbles
+      size_represents wireframe grouping bar_dir vary_colors style rounded_corners view_3d
+      cat_axis_pos val_axis_pos name description frame_title frame_hidden frame_macro frame_no_grp
+      from_column from_col from_row to_column to_col to_row
+      from_column_offset from_col_off from_row_offset from_row_off
+      to_column_offset to_col_off to_row_offset to_row_off
+      edit_as published locks_with_sheet prints_with_sheet
+      plot_vis_only disp_blanks_as show_d_lbls_over_max data_table
+      plot_area_fill plot_area_no_fill plot_area_line_color plot_area_line_width
+      plot_area_line_dash plot_area_layout
+      floor side_wall back_wall drop_lines hi_low_lines ser_lines up_down_bars band_fmts
+      of_pie_type split_type split_pos cust_split second_pie_size
+      cat_axis_label_rotation val_axis_label_rotation cat_axis_font val_axis_font
+      cat_axis_line_color cat_axis_line_width cat_axis_line_dash
+      val_axis_line_color val_axis_line_width val_axis_line_dash
+      cat_axis_fill cat_axis_no_fill val_axis_fill val_axis_no_fill
+      cat_axis_type cat_axis_base_time_unit cat_axis_major_time_unit cat_axis_minor_time_unit
+      cat_axis_major_unit cat_axis_minor_unit
+      chart_fill chart_no_fill chart_line_color chart_line_width chart_line_dash
+      protection print_settings chart_font
+      secondary_value_axis secondary_axis category_axis value_axis series_axis
+      plot_area chart_space view3d plot_visible_only display_blanks_as show_legend_key
+      sec_val_axis_delete sec_val_axis_orientation sec_val_axis_log_base
+      sec_val_axis_scaling_max sec_val_axis_scaling_min sec_val_axis_pos
+      sec_val_axis_major_gridlines sec_val_axis_minor_gridlines sec_val_axis_title sec_val_axis_num_fmt
+      sec_val_axis_title_font sec_val_axis_title_fill sec_val_axis_title_no_fill
+      sec_val_axis_title_line_color sec_val_axis_title_line_width sec_val_axis_title_line_dash sec_val_axis_title_rotation
+      sec_val_axis_major_tick_mark sec_val_axis_minor_tick_mark sec_val_axis_tick_lbl_pos
+      sec_val_axis_line_color sec_val_axis_fill sec_val_axis_no_fill
+      sec_val_axis_line_dash sec_val_axis_line_width sec_val_axis_label_rotation sec_val_axis_font
+      sec_val_axis_crosses sec_val_axis_crosses_at sec_val_axis_cross_between
+      sec_val_axis_major_unit sec_val_axis_minor_unit sec_val_axis_disp_units
+      ser_axis_orientation ser_axis_delete ser_axis_pos
+      ser_axis_major_tick_mark ser_axis_minor_tick_mark ser_axis_tick_lbl_pos
+      ser_axis_tick_lbl_skip ser_axis_tick_mark_skip
+    ].freeze
 
     HEADER_FOOTER_IMAGE_POSITIONS = {
       left_header: "LH",

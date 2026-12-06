@@ -15,6 +15,28 @@ module Xlsxrb
   #
   # @api public
   class ChartBuilder
+    TITLE_KEYS: untyped
+
+    SERIES_KEYS: untyped
+
+    LEGEND_KEYS: untyped
+
+    PLOT_AREA_KEYS: untyped
+
+    CHART_SPACE_KEYS: untyped
+
+    DATA_LABELS_KEYS: untyped
+
+    VIEW3D_KEYS: untyped
+
+    CATEGORY_AXIS_KEYS: untyped
+
+    VALUE_AXIS_KEYS: untyped
+
+    DATA_TABLE_KEYS: untyped
+
+    SERIES_AXIS_KEYS: untyped
+
     # @return [Hash{Symbol => Object}] The configured chart options.
     # : () -> void
     def initialize: () -> void
@@ -395,6 +417,16 @@ module Xlsxrb
     #
     # @api public
     class SeriesBuilder
+      MARKER_KEYS: untyped
+
+      FILL_KEYS: untyped
+
+      LINE_KEYS: untyped
+
+      TRENDLINE_KEYS: untyped
+
+      DATA_LABELS_KEYS: untyped
+
       # Creates a new builder for a chart series definition.
       # : () -> void
       def initialize: () -> void

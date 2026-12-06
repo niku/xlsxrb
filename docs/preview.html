@@ -1961,7 +1961,7 @@ Xlsxrb.write("conditional_formatting.xlsx") do |wb|
     # Highlight scores >= 80 with soft red fill
     s.conditional_format("A2:A7", type: "cellIs", operator: "greaterThanOrEqual", formula: "80", fill_color: "FFC7CE")
     # Color scale heatmap on B2:B7
-    s.conditional_format("B2:B7", type: "colorScale", min_color: "F8696B", mid_color: "FFEB84", max_color: "63BE7B")
+    s.conditional_format("B2:B7", type: "colorScale", colors: %w[F8696B FFEB84 63BE7B])
   end
 end
 

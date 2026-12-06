@@ -35,7 +35,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         s.sheet_protection(sheet: true)
         s.merge("C1:D2")
         s.auto_filter = "A1:D1"
-        s.conditional_format("A1:A5", type: :cellIs, operator: :greaterThan, formula1: "10")
+        s.conditional_format("A1:A5", type: :cellIs, operator: :greaterThan, formula: "10")
         s.data_validation("B1:B5", type: :whole, operator: :between, formula1: "1", formula2: "100")
         s.row_break(5)
         s.column_break(3)
@@ -106,7 +106,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         assert_equal "RoundTripTable", s.tables.first.name
         assert_equal "A1:B5", s.tables.first.ref
         assert_equal [{ name: "ColA" }, { name: "ColB" }], s.tables.first.columns.map(&:to_h)
-        assert_equal [{ sqref: "A1:A5", type: "cellIs", priority: 1, operator: "greaterThan" }], s.conditional_formats.map(&:to_h)
+        assert_equal [{ sqref: "A1:A5", type: "cellIs", priority: 1, operator: "greaterThan", formula: ["10"], formulas: ["10"] }], s.conditional_formats.map(&:to_h)
         assert_equal [{ sqref: "B1:B5", type: "whole", operator: "between", formula1: "1", formula2: "100" }], s.data_validations.map(&:to_h)
         assert_equal({ tab_color: "FFFF0000" }, s.sheet_properties.to_h)
         assert_equal({ default_row_height: 20.0 }, s.sheet_format.to_h)

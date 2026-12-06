@@ -717,7 +717,7 @@ module Xlsxrb
       # Adds conditional formatting to a range.
       #
       # @example Highlight values greater than 100
-      #   s.conditional_format("A1:A10", type: "cellIs", operator: "greaterThan", formula: 100, style: :highlight)
+      #   s.conditional_format("A1:A10", type: "cellIs", operator: "greaterThan", formula: 100, fill_color: "FFDBEAFE", bold: true)
       #
       # @example Hierarchical differential format (dxf)
       #   s.conditional_format("B2:B20", type: :cell_is, operator: "equal", formula: "0",
@@ -2417,7 +2417,7 @@ module Xlsxrb
     # @param opts [Hash] Additional options.
     # @return [void]
     # @api public
-    #: (**untyped opts) -> void
+    #: (?preset: String, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
     def shape(preset: "rect", text: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 5, **opts)
       warn_deprecated_sheet_method(:shape)
       _sheet_shape(preset: preset, text: text, from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row, **opts)
@@ -3325,6 +3325,7 @@ module Xlsxrb
     def _sheet_chart(type = nil, **options)
       sheet if @current_sheet.nil?
 
+      options = options.empty? ? {} : DslHelpers.validate_allowed_keywords(options, allowed: DslHelpers::CHART_KEYS, context: "chart")
       options = options.merge(type: type) if type
       if block_given?
         builder = ChartBuilder.new
@@ -3436,6 +3437,7 @@ module Xlsxrb
 
     def _sheet_pivot_table(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts)
       sheet if @current_sheet.nil?
+      opts = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::PIVOT_TABLE_KEYS, context: "pivot_table")
       c_fields = column_fields || []
       target_ref = ref || "E1"
       @current_pivot_tables ||= []
@@ -3685,6 +3687,7 @@ module Xlsxrb
     end
 
     def _sheet_image(file_data, ext: "png", from_column: nil, from_row: 0, to_column: nil, to_row: 10, **opts)
+      opts = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::IMAGE_KEYS, context: "image")
       fc = from_column || 0
       tc = to_column || 5
       sheet if @current_sheet.nil?
@@ -3750,6 +3753,7 @@ module Xlsxrb
     end
 
     def _sheet_shape(preset: "rect", text: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 5, **opts)
+      opts = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SHAPE_KEYS, context: "shape")
       fc = from_column || 0
       tc = to_column || 5
       sheet if @current_sheet.nil?

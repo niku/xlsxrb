@@ -325,6 +325,20 @@ module Xlsxrb
 
     DEFAULT_FONT_KEYS: untyped
 
+    TABLE_KEYS: untyped
+
+    TABLE_COLUMN_KEYS: untyped
+
+    CONDITIONAL_FORMAT_KEYS: untyped
+
+    PIVOT_TABLE_KEYS: untyped
+
+    IMAGE_KEYS: untyped
+
+    SHAPE_KEYS: untyped
+
+    CHART_KEYS: untyped
+
     HEADER_FOOTER_IMAGE_POSITIONS: untyped
 
     # Normalizes a header/footer VML image specification into a canonical Hash.

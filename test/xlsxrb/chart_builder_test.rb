@@ -95,8 +95,8 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_equal("show_val", builder.data_labels)
 
     # title(**kwargs)
-    assert_nil(builder.title(text: "Sales", font_size: 14))
-    assert_equal({ text: "Sales", font_size: 14 }, builder.title)
+    assert_nil(builder.title(text: "Sales", font: { size: 1400 }))
+    assert_equal({ text: "Sales", font: { size: 1400 } }, builder.title)
 
     # series= direct array assignment
     builder.series = [{ name: "S1" }]
@@ -113,7 +113,7 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_nil(sb.marker(symbol: "circle", size: 5))
     assert_nil(sb.line(color: "FF0000", width: 2.25))
     assert_nil(sb.trendline(type: "linear"))
-    assert_nil(sb.data_labels(value: true))
+    assert_nil(sb.data_labels(show_val: true))
     sb.shape = "pyramid"
     sb.type = "scatter"
 
@@ -121,7 +121,7 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_equal({ symbol: "circle", size: 5 }, sb.marker)
     assert_equal({ color: "FF0000", width: 2.25 }, sb.line)
     assert_equal({ type: "linear" }, sb.trendline)
-    assert_equal({ value: true }, sb.data_labels)
+    assert_equal({ show_val: true }, sb.data_labels)
     assert_equal("pyramid", sb.shape)
     assert_equal("scatter", sb.type)
 
@@ -130,7 +130,7 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_equal({ symbol: "circle", size: 5 }, opts[:marker])
     assert_equal({ color: "FF0000", width: 2.25 }, opts[:line])
     assert_equal({ type: "linear" }, opts[:trendline])
-    assert_equal({ value: true }, opts[:data_labels])
+    assert_equal({ show_val: true }, opts[:data_labels])
     assert_equal("pyramid", opts[:shape])
     assert_equal("scatter", opts[:type])
 
@@ -185,5 +185,28 @@ class ChartBuilderTest < Test::Unit::TestCase
     b2.secondary_value_axis = "sec_axis_spec"
     assert_equal("sec_axis_spec", b2.options[:secondary_value_axis])
     assert_equal("sec_axis_spec", b2.secondary_value_axis)
+  end
+
+  test "chart_builder and series_builder reject unknown keyword arguments" do
+    omit "Passes unknown keywords rejected by RBS::Test runtime hooks before method validation" if defined?(RBS::Test)
+
+    builder = Xlsxrb::ChartBuilder.new
+    %i[
+      title series legend plot_area chart_space data_labels view3d
+      category_axis value_axis secondary_value_axis data_table series_axis
+    ].each do |method_name|
+      err = assert_raise(ArgumentError, "ChartBuilder##{method_name}") do
+        builder.public_send(method_name, __unknown_opt__: true)
+      end
+      assert_match(/unknown keyword: :__unknown_opt__/, err.message)
+    end
+
+    series_builder = Xlsxrb::ChartBuilder::SeriesBuilder.new
+    %i[marker fill line trendline data_labels].each do |method_name|
+      err = assert_raise(ArgumentError, "SeriesBuilder##{method_name}") do
+        series_builder.public_send(method_name, __unknown_opt__: true)
+      end
+      assert_match(/unknown keyword: :__unknown_opt__/, err.message)
+    end
   end
 end

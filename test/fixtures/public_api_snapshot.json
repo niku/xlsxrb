@@ -3363,7 +3363,7 @@
     "Xlsxrb::StreamWriter#shape": {
       "kind": "method",
       "signatures": [
-        "(**untyped opts) -> void"
+        "(?preset: String, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void"
       ],
       "deprecated": true
     },

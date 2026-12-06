@@ -611,13 +611,13 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
     Pbt.assert(num_runs: 40) do
       Pbt.property(Pbt.alphanumeric_string(min: 1, max: 10)) do |ext|
         wb = Xlsxrb.build do |w|
-          w.sheet("Img") { |s| s.image(raw_img, ext: ext, from_column: 0, from_row: 0, width: 10, height: 10) }
+          w.sheet("Img") { |s| s.image(raw_img, ext: ext, from_column: 0, from_row: 0, to_column: 2, to_row: 2) }
         end
         mem_bytes = Xlsxrb.write(wb)
 
         stream_io = StringIO.new
         Xlsxrb.write(stream_io) do |w|
-          w.sheet("Img") { |s| s.image(raw_img, ext: ext, from_column: 0, from_row: 0, width: 10, height: 10) }
+          w.sheet("Img") { |s| s.image(raw_img, ext: ext, from_column: 0, from_row: 0, to_column: 2, to_row: 2) }
         end
         stream_bytes = stream_io.string.b
 
@@ -642,13 +642,13 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
       Pbt.property(bad_ext_arb) do |bad_ext|
         assert_raise(ArgumentError) do
           wb = Xlsxrb.build do |w|
-            w.sheet("Img") { |s| s.image(raw_img, ext: bad_ext, from_column: 0, from_row: 0, width: 10, height: 10) }
+            w.sheet("Img") { |s| s.image(raw_img, ext: bad_ext, from_column: 0, from_row: 0, to_column: 2, to_row: 2) }
           end
           Xlsxrb.write(wb)
         end
         assert_raise(ArgumentError) do
           Xlsxrb.write(StringIO.new) do |w|
-            w.sheet("Img") { |s| s.image(raw_img, ext: bad_ext, from_column: 0, from_row: 0, width: 10, height: 10) }
+            w.sheet("Img") { |s| s.image(raw_img, ext: bad_ext, from_column: 0, from_row: 0, to_column: 2, to_row: 2) }
           end
         end
         assert_raise(ArgumentError) do

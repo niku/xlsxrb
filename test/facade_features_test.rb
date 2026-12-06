@@ -1659,12 +1659,12 @@ class FacadeFeaturesTest < Test::Unit::TestCase
           cf.font_color = "9C0006"
         end
         # 2-color scale
-        s.conditional_format(col: 0, rows: 0..9) do |cf|
+        s.conditional_format(columns: 0, rows: 0..9) do |cf|
           cf.type = :color_scale
           cf.color_scale = { colors: %w[FFFFFF 5B9BD5] }
         end
         # 4-arrows icon set
-        s.conditional_format(col: 1, rows: 0..9) do |cf|
+        s.conditional_format(columns: 1, rows: 0..9) do |cf|
           cf.type = :icon_set
           cf.icon_set = { icon_set: :four_arrows }
         end

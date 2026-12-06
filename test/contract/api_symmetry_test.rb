@@ -321,17 +321,11 @@ class ApiSymmetryTest < Test::Unit::TestCase
     array_formula
     cell_error
     cell_style
-    chart
-    conditional_format
     formula
-    image
-    pivot_table
     rich_text
-    shape
     shared_formula
     sheet
     style
-    table
   ].freeze
 
   def test_metadata_dsl_unknown_keywords_raise_in_both_modes
@@ -373,7 +367,13 @@ class ApiSymmetryTest < Test::Unit::TestCase
       ignored_error: ->(s) { s.ignored_error("A1", __unknown_option__: true) },
       protected_range: ->(s) { s.protected_range("R", "A1:B2", __unknown_option__: true) },
       sparkline_group: ->(s) { s.sparkline_group(sparklines: [{ data_ref: "A1:B1", location_ref: "C1" }], __unknown_option__: true) },
-      sort_state: ->(s) { s.sort_state("A1:B2", [], __unknown_option__: true) }
+      sort_state: ->(s) { s.sort_state("A1:B2", [], __unknown_option__: true) },
+      chart: ->(s) { s.chart(:bar, __unknown_option__: true) },
+      conditional_format: ->(s) { s.conditional_format("A1:A2", type: :cell_is, __unknown_option__: true) },
+      table: ->(s) { s.table("A1:B2", columns: %w[A B], __unknown_option__: true) },
+      pivot_table: ->(s) { s.pivot_table("Data!A1:B2", row_fields: [0], data_fields: [{ field: 1 }], __unknown_option__: true) },
+      image: ->(s) { s.image("PNG", __unknown_option__: true) },
+      shape: ->(s) { s.shape(preset: "rect", __unknown_option__: true) }
     }
 
     worksheet_calls.each do |name, fn|

@@ -704,7 +704,7 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
           c.next_state do |s, _|
             s.with(images_count: s.images_count.merge(s.active_sheet => s.images_count.fetch(s.active_sheet) + 1))
           end
-          c.run { |sut, _| sut.record([:image, { from_column: 4, from_row: 0, width: 40, height: 40 }]) }
+          c.run { |sut, _| sut.record([:image, { from_column: 4, from_row: 0, to_column: 6, to_row: 6 }]) }
         end
 
         m.command :add_chart, weight: 2 do |c|

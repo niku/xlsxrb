@@ -17,6 +17,39 @@ module Xlsxrb
   #
   # @api public
   class ChartBuilder
+    TITLE_KEYS = %i[text font fill_color no_fill line_color line_width line_dash rotation layout overlay].freeze
+    SERIES_KEYS = %i[
+      name categories cat_ref cat_ref_type values val_ref bubble_size_ref type chart_type axis secondary_axis order
+      fill fill_color no_fill line line_color no_line line_width line_cap line_join line_miter_limit line_dash
+      marker marker_symbol marker_size marker_fill marker_no_fill marker_line_color marker_line_width marker_line_dash marker_no_line
+      smooth shape invert_if_negative explosion data_points data_labels trendline trendlines error_bars error_bars_list
+    ].freeze
+    LEGEND_KEYS = %i[position overlay entries layout fill_color no_fill line_color line_width line_dash font].freeze
+    PLOT_AREA_KEYS = %i[fill fill_color no_fill line_color line_width line_dash layout].freeze
+    CHART_SPACE_KEYS = %i[fill fill_color no_fill line_color line_width line_dash font rounded_corners style protection print_settings].freeze
+    DATA_LABELS_KEYS = %i[
+      position show_legend_key show_val show_cat_name show_ser_name show_percent show_bubble_size separator
+      num_fmt font fill_color no_fill line_color line_width line_dash show_leader_lines leader_lines labels
+    ].freeze
+    VIEW3D_KEYS = %i[rot_x rot_y h_percent depth_percent r_ang_ax perspective].freeze
+    CATEGORY_AXIS_KEYS = %i[
+      title num_fmt pos major_gridlines minor_gridlines font line_color line_width line_dash fill no_fill
+      min max label_rotation rotation orientation delete major_tick_mark minor_tick_mark tick_lbl_pos
+      crosses crosses_at auto lbl_algn lbl_offset tick_lbl_skip tick_mark_skip no_multi_lvl_lbl
+      log_base type base_time_unit major_time_unit minor_time_unit major_unit minor_unit
+    ].freeze
+    VALUE_AXIS_KEYS = %i[
+      title num_fmt pos major_gridlines minor_gridlines font line_color line_width line_dash fill no_fill
+      min max major_unit minor_unit label_rotation rotation crosses crosses_at cross_between delete orientation
+      log_base disp_units major_tick_mark minor_tick_mark tick_lbl_pos
+    ].freeze
+    DATA_TABLE_KEYS = %i[show_horz_border show_vert_border show_outline show_keys fill_color no_fill line_color line_width line_dash font].freeze
+    SERIES_AXIS_KEYS = %i[orientation delete pos major_tick_mark minor_tick_mark tick_lbl_pos tick_lbl_skip tick_mark_skip].freeze
+
+    private_constant :TITLE_KEYS, :SERIES_KEYS, :LEGEND_KEYS, :PLOT_AREA_KEYS, :CHART_SPACE_KEYS,
+                     :DATA_LABELS_KEYS, :VIEW3D_KEYS, :CATEGORY_AXIS_KEYS, :VALUE_AXIS_KEYS,
+                     :DATA_TABLE_KEYS, :SERIES_AXIS_KEYS
+
     # @return [Hash{Symbol => Object}] The configured chart options.
     #: () -> void
     def initialize
@@ -60,7 +93,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:title]
       else
-        @options[:title] = kwargs
+        @options[:title] = DslHelpers.validate_allowed_keywords(kwargs, allowed: TITLE_KEYS, context: "ChartBuilder#title")
         nil
       end
     end
@@ -97,7 +130,7 @@ module Xlsxrb
         (@options[:series] ||= []) << sb.options
         nil
       elsif !kwargs.empty?
-        (@options[:series] ||= []) << kwargs
+        (@options[:series] ||= []) << DslHelpers.validate_allowed_keywords(kwargs, allowed: SERIES_KEYS, context: "ChartBuilder#series")
         nil
       else
         @options[:series] || []
@@ -128,7 +161,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:legend]
       else
-        @options[:legend] = kwargs
+        @options[:legend] = DslHelpers.validate_allowed_keywords(kwargs, allowed: LEGEND_KEYS, context: "ChartBuilder#legend")
         nil
       end
     end
@@ -157,7 +190,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:plot_area]
       else
-        @options[:plot_area] = kwargs
+        @options[:plot_area] = DslHelpers.validate_allowed_keywords(kwargs, allowed: PLOT_AREA_KEYS, context: "ChartBuilder#plot_area")
         nil
       end
     end
@@ -186,7 +219,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:chart_space]
       else
-        @options[:chart_space] = kwargs
+        @options[:chart_space] = DslHelpers.validate_allowed_keywords(kwargs, allowed: CHART_SPACE_KEYS, context: "ChartBuilder#chart_space")
         nil
       end
     end
@@ -234,7 +267,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:data_labels]
       else
-        @options[:data_labels] = kwargs
+        @options[:data_labels] = DslHelpers.validate_allowed_keywords(kwargs, allowed: DATA_LABELS_KEYS, context: "ChartBuilder#data_labels")
         nil
       end
     end
@@ -301,7 +334,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:view3d]
       else
-        @options[:view3d] = kwargs
+        @options[:view3d] = DslHelpers.validate_allowed_keywords(kwargs, allowed: VIEW3D_KEYS, context: "ChartBuilder#view3d")
         nil
       end
     end
@@ -330,7 +363,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:category_axis]
       else
-        @options[:category_axis] = kwargs
+        @options[:category_axis] = DslHelpers.validate_allowed_keywords(kwargs, allowed: CATEGORY_AXIS_KEYS, context: "ChartBuilder#category_axis")
         nil
       end
     end
@@ -359,7 +392,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:value_axis]
       else
-        @options[:value_axis] = kwargs
+        @options[:value_axis] = DslHelpers.validate_allowed_keywords(kwargs, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#value_axis")
         nil
       end
     end
@@ -388,7 +421,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:secondary_value_axis]
       else
-        @options[:secondary_value_axis] = kwargs
+        @options[:secondary_value_axis] = DslHelpers.validate_allowed_keywords(kwargs, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#secondary_value_axis")
         nil
       end
     end
@@ -418,7 +451,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:data_table]
       else
-        @options[:data_table] = kwargs
+        @options[:data_table] = DslHelpers.validate_allowed_keywords(kwargs, allowed: DATA_TABLE_KEYS, context: "ChartBuilder#data_table")
         nil
       end
     end
@@ -456,7 +489,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:series_axis]
       else
-        @options[:series_axis] = kwargs
+        @options[:series_axis] = DslHelpers.validate_allowed_keywords(kwargs, allowed: SERIES_AXIS_KEYS, context: "ChartBuilder#series_axis")
         nil
       end
     end
@@ -551,6 +584,17 @@ module Xlsxrb
     #
     # @api public
     class SeriesBuilder
+      MARKER_KEYS = %i[symbol size fill fill_color no_fill line_color line_width line_dash no_line].freeze
+      FILL_KEYS = %i[color fill_color no_fill].freeze
+      LINE_KEYS = %i[color line_color no_line width line_width cap line_cap join line_join miter_limit line_miter_limit dash line_dash].freeze
+      TRENDLINE_KEYS = %i[name type order period forward backward intercept disp_r_sqr disp_eq line_color line_width line_dash label].freeze
+      DATA_LABELS_KEYS = %i[
+        position show_legend_key show_val show_cat_name show_ser_name show_percent show_bubble_size separator
+        num_fmt font fill_color no_fill line_color line_width line_dash show_leader_lines leader_lines labels
+      ].freeze
+
+      private_constant :MARKER_KEYS, :FILL_KEYS, :LINE_KEYS, :TRENDLINE_KEYS, :DATA_LABELS_KEYS
+
       # Creates a new builder for a chart series definition.
       #: () -> void
       def initialize
@@ -632,7 +676,7 @@ module Xlsxrb
         if kwargs.empty?
           @options[:marker]
         else
-          @options[:marker] = kwargs
+          @options[:marker] = DslHelpers.validate_allowed_keywords(kwargs, allowed: MARKER_KEYS, context: "ChartBuilder::SeriesBuilder#marker")
           nil
         end
       end
@@ -661,7 +705,7 @@ module Xlsxrb
         if kwargs.empty?
           @options[:fill]
         else
-          @options[:fill] = kwargs
+          @options[:fill] = DslHelpers.validate_allowed_keywords(kwargs, allowed: FILL_KEYS, context: "ChartBuilder::SeriesBuilder#fill")
           nil
         end
       end
@@ -690,7 +734,7 @@ module Xlsxrb
         if kwargs.empty?
           @options[:line]
         else
-          @options[:line] = kwargs
+          @options[:line] = DslHelpers.validate_allowed_keywords(kwargs, allowed: LINE_KEYS, context: "ChartBuilder::SeriesBuilder#line")
           nil
         end
       end
@@ -719,7 +763,7 @@ module Xlsxrb
         if kwargs.empty?
           @options[:trendline]
         else
-          @options[:trendline] = kwargs
+          @options[:trendline] = DslHelpers.validate_allowed_keywords(kwargs, allowed: TRENDLINE_KEYS, context: "ChartBuilder::SeriesBuilder#trendline")
           nil
         end
       end
@@ -748,7 +792,7 @@ module Xlsxrb
         if kwargs.empty?
           @options[:data_labels]
         else
-          @options[:data_labels] = kwargs
+          @options[:data_labels] = DslHelpers.validate_allowed_keywords(kwargs, allowed: DATA_LABELS_KEYS, context: "ChartBuilder::SeriesBuilder#data_labels")
           nil
         end
       end

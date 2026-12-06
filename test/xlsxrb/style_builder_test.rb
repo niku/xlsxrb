@@ -504,4 +504,13 @@ class StyleBuilderTest < Test::Unit::TestCase
       end
     end
   end
+
+  test "font, font=, and fill_pattern= reject unknown keyword arguments" do
+    omit "Passes unknown keywords rejected by RBS::Test runtime hooks before method validation" if defined?(RBS::Test)
+
+    sb = Xlsxrb::StyleBuilder.new("s")
+    assert_match(/unknown keyword: :sise/, assert_raise(ArgumentError) { sb.font(sise: 14) }.message)
+    assert_match(/unknown keyword: :sise/, assert_raise(ArgumentError) { sb.font = { sise: 14 } }.message)
+    assert_match(/unknown keyword: :patrn/, assert_raise(ArgumentError) { sb.fill_pattern = { patrn: "solid" } }.message)
+  end
 end
