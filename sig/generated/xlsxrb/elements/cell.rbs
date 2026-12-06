@@ -58,10 +58,6 @@ module Xlsxrb
       # : String?
       attr_reader raw_value: untyped
 
-      # Resolved OpenXML number format code for this cell, or nil.
-      # : String?
-      attr_reader format_code: untyped
-
       # Threaded comments attached to this cell.
       # : Array[Elements::ThreadedComment]
       attr_reader threaded_comments: untyped
@@ -225,6 +221,13 @@ module Xlsxrb
       # @api public
       # : () -> String?
       def number_format: () -> String?
+
+      # Returns the raw number format code string.
+      #
+      # @deprecated Use {#number_format} instead. Removed in 0.3.0.
+      # @return [String, nil]
+      # : () -> String?
+      def format_code: () -> String?
 
       # Returns whether the cell has a date, datetime, or time format.
       #

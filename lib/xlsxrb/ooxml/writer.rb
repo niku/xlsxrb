@@ -594,7 +594,7 @@ module Xlsxrb
       # @param size [Float, Integer, nil] Font size in points.
       # @param opts [Hash] Additional font options (e.g. `bold:`, `italic:`, `family:`, `charset:`, `color:`).
       # @return [void]
-      # @api public
+      # @api private
       #: (?String | Hash[Symbol, untyped]? name, ?Float | Integer | nil size, **untyped opts) -> void
       def default_font(name = nil, size = nil, **opts)
         if name.is_a?(Hash)

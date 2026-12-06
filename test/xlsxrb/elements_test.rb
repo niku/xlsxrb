@@ -1307,14 +1307,14 @@ class ElementsTest < Test::Unit::TestCase
     cleared_wb = loaded.with(sheets: [cleared_ws])
     assert_equal(["UserRange"], cleared_wb.defined_names.map(&:name))
 
-    reloaded_cleared = Xlsxrb.load(StringIO.new(cleared_wb.to_data))
+    reloaded_cleared = Xlsxrb.load(StringIO.new(Xlsxrb.write(cleared_wb)))
     assert_nil(reloaded_cleared.sheet(0).print_area)
     assert_nil(reloaded_cleared.sheet(0).print_titles)
     assert_equal(["UserRange"], reloaded_cleared.defined_names.map(&:name))
 
     updated_ws = cleared_ws.with(print_area: "A1:B2,D1:E2", print_titles: { rows: "2:3", columns: "A:B" })
     updated_wb = loaded.with(sheets: [updated_ws])
-    reloaded_updated = Xlsxrb.load(StringIO.new(updated_wb.to_data))
+    reloaded_updated = Xlsxrb.load(StringIO.new(Xlsxrb.write(updated_wb)))
     assert_equal("A1:B2,D1:E2", reloaded_updated.sheet(0).print_area)
     assert_equal("2:3", reloaded_updated.sheet(0).print_titles&.rows)
     assert_equal("A:B", reloaded_updated.sheet(0).print_titles&.columns)
@@ -1339,7 +1339,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_not_nil(built.workbook_protection)
     assert_equal(["UserRange"], built.defined_names.map(&:name))
 
-    reloaded = Xlsxrb.load(StringIO.new(edited.to_data))
+    reloaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(edited)))
     assert_equal("EditedTitle", reloaded.core_properties.title)
     assert_nil(reloaded.workbook_protection)
     assert_empty(reloaded.defined_names)
@@ -1411,7 +1411,9 @@ class ElementsTest < Test::Unit::TestCase
       :saved
     end
     begin
-      ret = wb.save("dummy.xlsx")
+      ret = nil
+      err = capture_stderr { ret = wb.save("dummy.xlsx") }
+      assert_match(/\[Xlsxrb DEPRECATION\] Elements::Workbook#save is deprecated/, err)
       assert_equal(:saved, ret)
       assert_equal("dummy.xlsx", called[:target])
       assert_same(wb, called[:workbook])
@@ -1433,7 +1435,9 @@ class ElementsTest < Test::Unit::TestCase
       :saved_custom
     end
     begin
-      ret = wb.save("out.xlsx", shared_strings: false, compression_level: 4, password: "secret")
+      ret = nil
+      err = capture_stderr { ret = wb.save("out.xlsx", shared_strings: false, compression_level: 4, password: "secret") }
+      assert_match(/\[Xlsxrb DEPRECATION\] Elements::Workbook#save is deprecated/, err)
       assert_equal(:saved_custom, ret)
       assert_equal("out.xlsx", called[:target])
       assert_same(wb, called[:workbook])
@@ -1455,7 +1459,9 @@ class ElementsTest < Test::Unit::TestCase
       "binary_data"
     end
     begin
-      ret = wb.to_data
+      ret = nil
+      err = capture_stderr { ret = wb.to_data }
+      assert_match(/\[Xlsxrb DEPRECATION\] Elements::Workbook#to_data is deprecated/, err)
       assert_equal("binary_data", ret)
       assert_same(wb, called[:workbook])
       assert_equal(true, called[:shared_strings])
@@ -1476,7 +1482,9 @@ class ElementsTest < Test::Unit::TestCase
       "binary_custom"
     end
     begin
-      ret = wb.to_data(shared_strings: false, compression_level: 9, password: "pw")
+      ret = nil
+      err = capture_stderr { ret = wb.to_data(shared_strings: false, compression_level: 9, password: "pw") }
+      assert_match(/\[Xlsxrb DEPRECATION\] Elements::Workbook#to_data is deprecated/, err)
       assert_equal("binary_custom", ret)
       assert_same(wb, called[:workbook])
       assert_equal(false, called[:shared_strings])
@@ -1657,17 +1665,24 @@ class ElementsTest < Test::Unit::TestCase
     assert_match(%r{at xl/worksheets/sheet1.xml row 1 cell A1}, cell.errors.first)
   end
 
-  test "cell raw_value, format_code, and formatted_value" do
+  test "cell raw_value, number_format, and formatted_value" do
     c_empty = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: nil)
     assert_nil(c_empty.formatted_value)
     assert_nil(c_empty.raw_value)
-    assert_nil(c_empty.format_code)
+    assert_nil(c_empty.number_format)
 
     c_num = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 1042, raw_value: "1042", format_code: "#,##0.00")
     assert_equal("1042", c_num.raw_value)
-    assert_equal("#,##0.00", c_num.format_code)
+    assert_equal("#,##0.00", c_num.number_format)
     assert_equal("1,042.00", c_num.formatted_value)
     assert_equal("$1,042.00", c_num.formatted_value("\"$\"#,##0.00"))
+
+    deprecated_val = nil
+    err = capture_stderr { deprecated_val = c_num.format_code }
+    assert_match(/\[Xlsxrb DEPRECATION\] Elements::Cell#format_code is deprecated/, err)
+    assert_equal("#,##0.00", deprecated_val)
+    assert_equal("", capture_stderr { c_num.number_format })
+    assert_equal("", capture_stderr { c_num == c_num.with(value: 1042) })
 
     c_date = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: Date.new(2014, 6, 1), format_code: "yyyy-mm-dd")
     assert_equal("2014-06-01", c_date.formatted_value)
@@ -1982,9 +1997,9 @@ class ElementsTest < Test::Unit::TestCase
       published: true
     }
 
-    build_bytes = Xlsxrb.build do |wb|
+    build_bytes = Xlsxrb.write(Xlsxrb.build do |wb|
       wb.sheet("Images") { |s| s.image(png_bytes, **image_opts) }
-    end.to_data
+    end)
     stream_bytes = Xlsxrb.write do |wb|
       wb.sheet("Images") { |s| s.image(png_bytes, **image_opts) }
     end
@@ -2141,11 +2156,14 @@ class ElementsTest < Test::Unit::TestCase
 
   def capture_stderr
     old_stderr = $stderr
+    old_verbose = $VERBOSE
+    $VERBOSE = false
     $stderr = StringIO.new
     yield
     $stderr.string
   ensure
     $stderr = old_stderr
+    $VERBOSE = old_verbose
   end
 
   # --- PivotTable ---

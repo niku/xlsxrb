@@ -230,7 +230,7 @@ class RowColumnStylesTest < Test::Unit::TestCase
 
     # Cell A1 inherits currency_id and format_code
     assert_equal currency_id, dom_sheet["A1"].style_index
-    assert_equal "$#,##0.00", dom_sheet["A1"].format_code
+    assert_equal "$#,##0.00", dom_sheet["A1"].number_format
 
     # Cell B1 inherits col1_inline_id
     assert_equal col1_inline_id, dom_sheet["B1"].style_index

@@ -222,7 +222,7 @@ module Xlsxrb
     def style(name, **opts)
       style_name = name.to_s
       style_builder = StyleBuilder.new(style_name)
-      style_builder.apply_options!(**opts) unless opts.empty?
+      style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
       @styles[style_name] = style_builder
 
@@ -256,7 +256,7 @@ module Xlsxrb
     def cell_style(name, builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil, **opts)
       style_name = name.to_s
       style_builder = StyleBuilder.new(style_name)
-      style_builder.apply_options!(**opts) unless opts.empty?
+      style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
       _, style_id = StyleBuilder.register_named_cell_style(
         style_builder, @style_writer,

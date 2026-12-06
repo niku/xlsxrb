@@ -669,9 +669,10 @@ module Xlsxrb
 
   # Resolves an ECMA-376 indexed color palette index (0..63) to an RRGGBB hex string (or AARRGGBB if alpha: true).
   #
+  # @deprecated Use {Xlsxrb::Colors.palette_color} instead. Removed in 0.3.0.
   # @example
-  #   Xlsxrb.palette_color(12)               #=> "0000FF"
-  #   Xlsxrb.palette_color(12, alpha: true)  #=> "FF0000FF"
+  #   Xlsxrb::Colors.palette_color(12)               #=> "0000FF"
+  #   Xlsxrb::Colors.palette_color(12, alpha: true)  #=> "FF0000FF"
   #
   # @param index [Object, nil] Palette index (0..63).
   # @param alpha [Boolean] Whether to prefix "FF" alpha channel.
@@ -679,16 +680,18 @@ module Xlsxrb
   # @api public
   #: (untyped index, ?alpha: bool) -> String?
   def self.palette_color(index, alpha: false)
+    Deprecation.warn("Xlsxrb.palette_color is deprecated and will be removed in 0.3.0; use Xlsxrb::Colors.palette_color instead.")
     Colors.palette_color(index, alpha: alpha)
   end
 
   # Converts any supported color representation (palette index 0..63, CSS name, #RGB, #RRGGBB, #AARRGGBB, integer RGB)
   # to a normalized hex string.
   #
+  # @deprecated Use {Xlsxrb::Colors.to_hex} instead. Removed in 0.3.0.
   # @example
-  #   Xlsxrb.to_hex_color(12)                      #=> "0000FF"
-  #   Xlsxrb.to_hex_color(:navy)                   #=> "000080"
-  #   Xlsxrb.to_hex_color("#FF0000")               #=> "FF0000"
+  #   Xlsxrb::Colors.to_hex(12)                      #=> "0000FF"
+  #   Xlsxrb::Colors.to_hex(:navy)                   #=> "000080"
+  #   Xlsxrb::Colors.to_hex("#FF0000")               #=> "FF0000"
   #
   # @param color [Integer, String, Symbol, nil]
   # @param alpha [Boolean] Whether to include the alpha channel (default false -> "RRGGBB").
@@ -696,6 +699,7 @@ module Xlsxrb
   # @api public
   #: (Integer | String | Symbol | nil color, ?alpha: bool) -> String?
   def self.to_hex_color(color, alpha: false)
+    Deprecation.warn("Xlsxrb.to_hex_color is deprecated and will be removed in 0.3.0; use Xlsxrb::Colors.to_hex instead.")
     Colors.to_hex(color, alpha: alpha)
   end
 
@@ -1328,7 +1332,7 @@ module Xlsxrb
   #     end
   #   end
   #
-  # @note Planned for version 0.3.0: Cell#format_code of the built cells will be the
+  # @note Planned for version 0.3.0: Cell#number_format of the built cells will be the
   #   number format of each cell's resolved style, as in a loaded workbook; cells styled
   #   :default or :none will have style index 0; and a style index given in cell_styles
   #   will be kept only in Cell#style_index.
@@ -2615,12 +2619,12 @@ module Xlsxrb
           hl = hyperlinks_map[rc.ref]
           cm = comments_map[rc.ref]
           tcs = threaded_comments_map[rc.ref]
-          fmt = rc.format_code || (NumberFormatter.format_code_for(rc.style_index, styles) if styles && rc.style_index)
-          if hl || cm || tcs || (fmt && rc.format_code != fmt) || (date1904 && !rc.date1904?)
+          fmt = rc.number_format || (NumberFormatter.format_code_for(rc.style_index, styles) if styles && rc.style_index)
+          if hl || cm || tcs || (fmt && rc.number_format != fmt) || (date1904 && !rc.date1904?)
             rc.with(
               hyperlink: hl || rc.hyperlink,
               comment: cm || rc.comment,
-              format_code: fmt || rc.format_code,
+              format_code: fmt || rc.number_format,
               date1904: date1904 || rc.date1904?,
               threaded_comments: (tcs ? (rc.threaded_comments + tcs) : rc.threaded_comments)
             )

@@ -3250,7 +3250,7 @@ class ReaderTest < Test::Unit::TestCase
     end
     assert_equal({ 1 => "A2*2", 2 => "A3*2" }, streamed)
 
-    resaved = loaded.to_data
+    resaved = Xlsxrb.write(loaded)
     resaved_xml = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(resaved)).read_entry("xl/worksheets/sheet1.xml")
     assert_include(resaved_xml, '<f t="shared" si="0" ref="B1:B3">A1*2</f>')
     assert_include(resaved_xml, '<f t="shared" si="0"/>')

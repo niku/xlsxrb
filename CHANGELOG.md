@@ -12,10 +12,12 @@
 - Expose `header_footer_image(data, position:, ext:)` (`legacyDrawingHF`) on `WorksheetBuilder` and `StreamWriter` (including `StreamWriter::WorksheetProxy`), accept `anchor:` on `comment`, and add `header_row_count`/`header_row_count=` and `totals_row_shown?`/`totals_row_shown=` to `TableBuilder`.
 
 ### Changed
+- Remove `@api public` tags from internal OOXML methods `Ooxml::WorksheetParser.parse_hyperlinks` and `Ooxml::Writer#default_font`.
 - Tighten `Xlsxrb.write` RBS signatures into four explicit overloads, support `Pathname` destinations, reject passing both a workbook and a block or an invalid target, and return `nil` consistently when writing to a target.
 - Tighten column widths, chart anchors, and comment anchor column spacing across Visual Gallery examples (`examples/visual/*.rb` and baseline PNGs) so rendered preview thumbnails and tables use horizontal space more compactly.
 
 ### Deprecated
+- Deprecate `Elements::Workbook#save` and `Elements::Workbook#to_data` (use `Xlsxrb.write(path, workbook)` and `Xlsxrb.write(workbook)` instead), `Xlsxrb.palette_color` and `Xlsxrb.to_hex_color` (use `Xlsxrb::Colors.palette_color` and `Xlsxrb::Colors.to_hex` instead), `Elements::Cell#format_code` (use `Elements::Cell#number_format` instead), and `StyleBuilder#apply_options!` (pass options to `style(...)` or configure inside its block instead); all emit `Xlsxrb::Deprecation` warnings and are scheduled for removal in 0.3.0.
 - In version 0.3.0, all data values, domain models, metadata records, collections (retained and derived), nested strings, and values read back from builders or streaming readers will be deeply frozen ([ADR 0015](docs/adr/0015-freeze-returned-values.md)); only stateful builder/streaming handles themselves and the binary `String` returned by `Xlsxrb.write` in memory will remain unfrozen. Mutating returned values in place cannot be warned on at call time; copy returned collections or strings with `.dup` or use non-mutating operations to prepare for 0.3.0.
 
 ### Fixed

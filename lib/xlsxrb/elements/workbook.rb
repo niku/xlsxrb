@@ -300,8 +300,9 @@ module Xlsxrb
 
       # Save the workbook to an XLSX file.
       #
+      # @deprecated Use {Xlsxrb.write} instead. Removed in 0.3.0.
       # @example
-      #   wb.save("output.xlsx")
+      #   Xlsxrb.write("output.xlsx", wb)
       #
       # @param filepath [String, IO, StringIO] Destination file path or IO stream.
       # @param shared_strings [Boolean] Whether to intern strings into a shared strings table.
@@ -311,13 +312,15 @@ module Xlsxrb
       # @api public
       #: (String | IO | StringIO filepath, ?shared_strings: bool, ?compression_level: Integer?, **untyped options) -> void
       def save(filepath, shared_strings: true, compression_level: nil, **options)
+        Xlsxrb::Deprecation.warn("Elements::Workbook#save is deprecated and will be removed in 0.3.0; use Xlsxrb.write(filepath, workbook) instead.")
         Xlsxrb.write(filepath, self, shared_strings: shared_strings, compression_level: compression_level, **options)
       end
 
       # Serializes the workbook to a binary XLSX data string in memory.
       #
+      # @deprecated Use {Xlsxrb.write} instead. Removed in 0.3.0.
       # @example Export workbook bytes
-      #   data = wb.to_data
+      #   data = Xlsxrb.write(wb)
       #
       # @param shared_strings [Boolean] Whether to intern strings into a shared strings table.
       # @param compression_level [Integer, nil] ZIP deflate compression level (0..9).
@@ -326,6 +329,7 @@ module Xlsxrb
       # @api public
       #: (?shared_strings: bool, ?compression_level: Integer?, **untyped options) -> String
       def to_data(shared_strings: true, compression_level: nil, **options)
+        Xlsxrb::Deprecation.warn("Elements::Workbook#to_data is deprecated and will be removed in 0.3.0; use Xlsxrb.write(workbook) instead.")
         Xlsxrb.write(self, shared_strings: shared_strings, compression_level: compression_level, **options)
       end
 

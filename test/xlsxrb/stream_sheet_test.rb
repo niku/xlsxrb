@@ -239,7 +239,7 @@ class StreamSheetTest < Test::Unit::TestCase
     cell_a1 = row["A"]
     assert_not_nil(cell_a1)
     assert_equal("1042", cell_a1.raw_value)
-    assert_equal("#,##0.00", cell_a1.format_code)
+    assert_equal("#,##0.00", cell_a1.number_format)
     assert_equal("1,042.00", cell_a1.formatted_value)
 
     assert_equal([1042, 2084], row.values)

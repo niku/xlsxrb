@@ -445,7 +445,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
           s_wb = Xlsxrb.load(StringIO.new(stream_bytes))
           assert_auxiliary_workbooks_match!(state, m_wb, s_wb, [mem_bytes, stream_bytes])
 
-          resaved = m_wb.to_data(shared_strings: state.shared_strings)
+          resaved = Xlsxrb.write(m_wb, shared_strings: state.shared_strings)
           assert_empty(ExcelRules.check(resaved).map(&:to_s))
           assert_empty(XsdValidator.check(resaved))
           assert_threaded_comment_package_integrity!(resaved, "resaved")
@@ -804,7 +804,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
           assert_workbook_meta_matches!(state, m_wb, "mem")
           assert_workbook_meta_matches!(state, s_wb, "stream")
 
-          resaved = m_wb.to_data
+          resaved = Xlsxrb.write(m_wb)
           assert_empty(ExcelRules.check(resaved).map(&:to_s))
           assert_empty(XsdValidator.check(resaved))
           r_wb = Xlsxrb.load(StringIO.new(resaved))
@@ -814,7 +814,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
             workbook_properties: m_wb.workbook_properties.with(show_sheet_tabs: !m_wb.show_sheet_tabs?),
             app_properties: { company: "MutatedCo" }
           )
-          mut_bytes = mutated.to_data
+          mut_bytes = Xlsxrb.write(mutated)
           assert_empty(ExcelRules.check(mut_bytes).map(&:to_s))
           assert_empty(XsdValidator.check(mut_bytes))
           mw = Xlsxrb.load(StringIO.new(mut_bytes))
@@ -1182,7 +1182,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
           assert_table_filter_sort_stream_matches!(state, mem_bytes, "mem")
           assert_table_filter_sort_stream_matches!(state, stream_bytes, "stream")
 
-          resaved = m_wb.to_data
+          resaved = Xlsxrb.write(m_wb)
           assert_empty(ExcelRules.check(resaved).map(&:to_s))
           assert_empty(XsdValidator.check(resaved))
           r_wb = Xlsxrb.load(StringIO.new(resaved))

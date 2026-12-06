@@ -189,7 +189,7 @@ class DateTimeStyleTest < Test::Unit::TestCase
     assert_equal [nil, :b], styles
     second_row = wb.sheets.first.rows[1]
     assert_nil second_row.cells[0].style_index
-    assert_nil second_row.cells[0].format_code
+    assert_nil second_row.cells[0].number_format
   end
 
   test "stream writer with date1904 property serializes dates with 1904 epoch and reads back correctly" do

@@ -256,8 +256,8 @@ module Xlsxrb
         result = Array.new(max_col + 1)
         cells.each do |c|
           val = c.value
-          if type_cast && val.is_a?(Numeric) && c.format_code
-            fmt_type = NumberFormatter.format_type(c.format_code)
+          if type_cast && val.is_a?(Numeric) && c.number_format
+            fmt_type = NumberFormatter.format_type(c.number_format)
             begin
               case fmt_type
               when :date

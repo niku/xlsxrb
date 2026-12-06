@@ -3262,7 +3262,7 @@ class PbtTest < Test::Unit::TestCase
     end
 
     def save_and_reload!
-      bytes = @wb.to_data
+      bytes = Xlsxrb.write(@wb)
       @wb = Xlsxrb.load(StringIO.new(bytes))
       bytes
     end
@@ -3411,7 +3411,7 @@ class PbtTest < Test::Unit::TestCase
         end
 
         m.invariant(:edit_lifecycle_and_fixed_point) do |state, sut|
-          bytes1 = sut.wb.to_data
+          bytes1 = Xlsxrb.write(sut.wb)
           assert_empty ExcelRules.check(bytes1).map(&:to_s)
           assert_empty XsdValidator.check(bytes1)
           wb1 = Xlsxrb.load(StringIO.new(bytes1))
@@ -3434,7 +3434,7 @@ class PbtTest < Test::Unit::TestCase
           actual_user_dns = wb1.defined_names.reject { |dn| dn.name.start_with?("_xlnm.") }.map { |dn| [dn.name, dn.value] }
           assert_equal state.user_defined_names, actual_user_dns
 
-          bytes2 = wb1.to_data
+          bytes2 = Xlsxrb.write(wb1)
           assert_empty ExcelRules.check(bytes2).map(&:to_s)
           assert_empty XsdValidator.check(bytes2)
           wb2 = Xlsxrb.load(StringIO.new(bytes2))

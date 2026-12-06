@@ -116,7 +116,7 @@ module Xlsxrb
       #
       # @param xml_string [String, nil]
       # @return [Array<Hash[Symbol, untyped]>]
-      # @api public
+      # @api private
       #: (String?) -> Array[Hash[Symbol, untyped]]
       def self.parse_hyperlinks(xml_string)
         return [] if xml_string.nil? || xml_string.empty?

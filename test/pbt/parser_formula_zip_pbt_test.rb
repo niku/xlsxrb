@@ -318,7 +318,7 @@ class ParserFormulaZipPbtTest < Test::Unit::TestCase
         assert_equal(array_expr, ws["E1"].formula_expression)
         assert_equal(:array, ws["E1"].formula.type)
 
-        resaved = loaded.to_data
+        resaved = Xlsxrb.write(loaded)
         assert_empty(ExcelRules.check(resaved).map(&:to_s))
         assert_empty(XsdValidator.check(resaved))
         reloaded = Xlsxrb.load(StringIO.new(resaved)).sheet(0)

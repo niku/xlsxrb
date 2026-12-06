@@ -86,7 +86,7 @@ module Xlsxrb
     def style(name, **opts)
       style_name = name.to_s
       style_builder = StyleBuilder.new(style_name)
-      style_builder.apply_options!(**opts) unless opts.empty?
+      style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
       @styles[style_name] = style_builder
       @style_log.record(style_name, style_builder)
@@ -114,7 +114,7 @@ module Xlsxrb
     def cell_style(name, builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil, **opts)
       style_name = name.to_s
       style_builder = StyleBuilder.new(style_name)
-      style_builder.apply_options!(**opts) unless opts.empty?
+      style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
       @named_cell_styles << {
         name: style_name,
@@ -794,7 +794,7 @@ module Xlsxrb
           next if all_style_builders.key?(inline_name)
 
           sb = StyleBuilder.new(inline_name)
-          sb.apply_options!(**raw_col_style)
+          sb.__send__(:apply_options_internal!, **raw_col_style)
           all_style_builders[inline_name] = sb
         end
 
@@ -806,7 +806,7 @@ module Xlsxrb
           next if all_style_builders.key?(inline_name)
 
           sb = StyleBuilder.new(inline_name)
-          sb.apply_options!(**raw_row_style)
+          sb.__send__(:apply_options_internal!, **raw_row_style)
           all_style_builders[inline_name] = sb
         end
       end

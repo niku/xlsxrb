@@ -355,7 +355,7 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
         Xlsxrb.read(StringIO.new(patched_bytes)) { |ss| ss.each { |r| stream_rows << r.values } }
         assert_equal([%w[Key Val], ["item_#{seeds.first}", 42]], stream_rows)
 
-        resaved = loaded.to_data
+        resaved = Xlsxrb.write(loaded)
         assert_empty(ExcelRules.check(resaved).map(&:to_s))
         assert_empty(XsdValidator.check(resaved))
         reloaded = Xlsxrb.load(StringIO.new(resaved)).sheet(0)
@@ -465,7 +465,7 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
 
           typed_row = sr_typed.first
           mem_row.cells.each_with_index do |cell, idx|
-            expected_fmt = Xlsxrb.format_value(cell.value, cell.format_code, date1904: date1904)
+            expected_fmt = Xlsxrb.format_value(cell.value, cell.number_format, date1904: date1904)
             assert_equal(expected_fmt, cell.formatted_value)
             assert_equal(expected_fmt, mem_row.formatted_values[idx])
 
@@ -838,21 +838,21 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
         assert_nil(Xlsxrb.split_coordinate(nil))
         assert_nil(Xlsxrb.split_coordinate("123"))
 
-        # 3. palette_color / to_hex_color
+        # 3. Colors.palette_color / Colors.to_hex
         pal_idx = r1 % 64
-        pal6 = Xlsxrb.palette_color(pal_idx, alpha: false)
-        pal8 = Xlsxrb.palette_color(pal_idx, alpha: true)
+        pal6 = Xlsxrb::Colors.palette_color(pal_idx, alpha: false)
+        pal8 = Xlsxrb::Colors.palette_color(pal_idx, alpha: true)
         assert_match(/\A\h{6}\z/, pal6)
         assert_equal("FF#{pal6}", pal8)
-        assert_nil(Xlsxrb.palette_color(-1))
-        assert_nil(Xlsxrb.palette_color(64))
-        assert_nil(Xlsxrb.palette_color("invalid"))
+        assert_nil(Xlsxrb::Colors.palette_color(-1))
+        assert_nil(Xlsxrb::Colors.palette_color(64))
+        assert_nil(Xlsxrb::Colors.palette_color("invalid"))
 
-        hex = Xlsxrb.to_hex_color(color_in, alpha: with_alpha)
+        hex = Xlsxrb::Colors.to_hex(color_in, alpha: with_alpha)
         assert_not_nil(hex)
         pattern = with_alpha ? /\A[0-9A-F]{8}\z/ : /\A[0-9A-F]{6}\z/
         assert_match(pattern, hex)
-        assert_equal(hex, Xlsxrb.to_hex_color(hex, alpha: with_alpha), "to_hex_color must be idempotent")
+        assert_equal(hex, Xlsxrb::Colors.to_hex(hex, alpha: with_alpha), "Colors.to_hex must be idempotent")
       end
     end
   end

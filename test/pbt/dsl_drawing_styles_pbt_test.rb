@@ -220,7 +220,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
           m_wb = Xlsxrb.load(StringIO.new(mem_bytes))
           s_wb = Xlsxrb.load(StringIO.new(stream_bytes))
 
-          resaved = m_wb.to_data
+          resaved = Xlsxrb.write(m_wb)
           assert_empty(ExcelRules.check(resaved).map(&:to_s))
           assert_empty(XsdValidator.check(resaved))
           r_wb = Xlsxrb.load(StringIO.new(resaved))
@@ -447,7 +447,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
           Xlsxrb.read(StringIO.new(mem_bytes)) { |ss| m_stream_dvs = normalize_dvs(ss) }
           assert_equal(m_norm, m_stream_dvs)
 
-          resaved = m_wb.to_data
+          resaved = Xlsxrb.write(m_wb)
           assert_empty(ExcelRules.check(resaved).map(&:to_s))
           assert_empty(XsdValidator.check(resaved))
           r_norm = normalize_dvs(Xlsxrb.load(StringIO.new(resaved)).sheet(0))
@@ -659,7 +659,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
             assert_equal(normalize_shapes(m_ws), normalize_shapes(ss))
           end
 
-          resaved = m_wb.to_data
+          resaved = Xlsxrb.write(m_wb)
           assert_empty(ExcelRules.check(resaved).map(&:to_s))
           assert_empty(XsdValidator.check(resaved))
           r_ws = Xlsxrb.load(StringIO.new(resaved)).sheet(0)
@@ -993,7 +993,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
           Xlsxrb.read(StringIO.new(mem_bytes)) { |ss| stream_snap = extract_sheet_meta_snapshot(ss) }
           assert_equal(m_snap.except(:row_outlines), stream_snap.except(:row_outlines), "StreamSheet metadata mismatch")
 
-          resaved = m_wb.to_data
+          resaved = Xlsxrb.write(m_wb)
           assert_empty(ExcelRules.check(resaved).map(&:to_s))
           assert_empty(XsdValidator.check(resaved))
           r_snap = extract_sheet_meta_snapshot(Xlsxrb.load(StringIO.new(resaved)).sheet(0))
@@ -1002,7 +1002,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
           mut_wb = m_wb.with(
             sheets: [m_wb.sheet(0).with(cell_watches: ["B2"], print_options: { grid_lines: true, headings: true })]
           )
-          mut_bytes = mut_wb.to_data
+          mut_bytes = Xlsxrb.write(mut_wb)
           assert_empty(ExcelRules.check(mut_bytes).map(&:to_s))
           assert_empty(XsdValidator.check(mut_bytes))
           mut_ws = Xlsxrb.load(StringIO.new(mut_bytes)).sheet(0)

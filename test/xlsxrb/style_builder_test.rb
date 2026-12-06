@@ -361,9 +361,10 @@ class StyleBuilderTest < Test::Unit::TestCase
     b.number_format = "$#,##0.00"
     assert_equal("$#,##0.00", b.number_format)
 
-    # apply_options! with nested hashes
+    # internal option application with nested hashes
     b_opt = Xlsxrb::StyleBuilder.new
-    b_opt.apply_options!(
+    b_opt.__send__(
+      :apply_options_internal!,
       font: { bold: true, color: :red },
       fill: { color: :yellow },
       border: { all: { style: "thin", color: :black } },
@@ -453,22 +454,22 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal(3, sb.alignment[:relative_indent])
   end
 
-  test "apply_options! rejects unknown keys with a suggestion" do
-    error = assert_raise(ArgumentError) { Xlsxrb::StyleBuilder.new("h").apply_options!(bolt: true) }
+  test "style option validation rejects unknown keys with a suggestion" do
+    error = assert_raise(ArgumentError) { Xlsxrb::StyleBuilder.new("h").__send__(:apply_options_internal!, bolt: true) }
     assert_match(/\AUnknown style option :bolt; did you mean :bold\?/, error.message)
 
-    error = assert_raise(ArgumentError) { Xlsxrb::StyleBuilder.new("h").apply_options!(font: { sise: 14 }) }
+    error = assert_raise(ArgumentError) { Xlsxrb::StyleBuilder.new("h").__send__(:apply_options_internal!, font: { sise: 14 }) }
     assert_match(/\AUnknown font: option :sise; did you mean :size\?/, error.message)
 
-    error = assert_raise(ArgumentError) { Xlsxrb::StyleBuilder.new("h").apply_options!(alignment: { horizontal: :center, wrap: true }) }
+    error = assert_raise(ArgumentError) { Xlsxrb::StyleBuilder.new("h").__send__(:apply_options_internal!, alignment: { horizontal: :center, wrap: true }) }
     assert_match(/\AUnknown alignment: option :wrap/, error.message)
   end
 
-  test "apply_options! rejects a nested group mixed with its flat keys" do
-    error = assert_raise(ArgumentError) { Xlsxrb::StyleBuilder.new("h").apply_options!(font: { size: 14 }, bold: true) }
+  test "style option validation rejects a nested group mixed with its flat keys" do
+    error = assert_raise(ArgumentError) { Xlsxrb::StyleBuilder.new("h").__send__(:apply_options_internal!, font: { size: 14 }, bold: true) }
     assert_equal("Give font options either as font: { ... } or as flat keys, not both (got font: and :bold)", error.message)
 
-    style = Xlsxrb::StyleBuilder.new("h").apply_options!(font: { size: 14, bold: true }, fill_color: "FFFF00")
+    style = Xlsxrb::StyleBuilder.new("h").__send__(:apply_options_internal!, font: { size: 14, bold: true }, fill_color: "FFFF00")
     assert_equal([14, true], [style.font_size, style.bold?])
   end
 

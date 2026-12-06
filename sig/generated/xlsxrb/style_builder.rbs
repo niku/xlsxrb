@@ -112,13 +112,17 @@ module Xlsxrb
 
     # Applies option-style definitions so callers can use add_style(name, **opts)
     # as an alternative to block-based fluent chaining.
-    # Applies option-style definitions so callers can use add_style(name, **opts)
-    # as an alternative to block-based fluent chaining.
+    # Applies option-style definitions so callers can configure a style via Hash options.
+    #
+    # @deprecated Pass options to {WorkbookBuilder#style} / {StreamWriter#style} or configure via the block instead. Removed in 0.3.0.
     # @param opts [Hash] The styling options.
     # @return [self]
     # @api public
     # : (**untyped) -> self
     def apply_options!: (**untyped) -> self
+
+    # : (**untyped) -> self
+    def apply_options_internal!: (**untyped) -> self
 
     # Configures multiple font properties at once or returns font properties.
     # @param opts [Hash] The font properties.

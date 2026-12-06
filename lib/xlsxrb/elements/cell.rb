@@ -49,9 +49,6 @@ module Xlsxrb
       # Unparsed raw string representation of the cell value, or nil.
       #: String?
       attr_reader :raw_value
-      # Resolved OpenXML number format code for this cell, or nil.
-      #: String?
-      attr_reader :format_code
       # Threaded comments attached to this cell.
       #: Array[Elements::ThreadedComment]
       attr_reader :threaded_comments
@@ -193,7 +190,7 @@ module Xlsxrb
           hyperlink == other.hyperlink &&
           comment == other.comment &&
           raw_value == other.raw_value &&
-          format_code == other.format_code &&
+          @format_code == other.number_format &&
           threaded_comments == other.threaded_comments
       end
       alias eql? ==
@@ -202,14 +199,14 @@ module Xlsxrb
       #
       # @return [Integer]
       def hash
-        [row_index, column_index, value, formula, style, style_index, unmapped_data, errors, hyperlink, comment, raw_value, format_code, threaded_comments].hash
+        [row_index, column_index, value, formula, style, style_index, unmapped_data, errors, hyperlink, comment, raw_value, @format_code, threaded_comments].hash
       end
 
       # Support array pattern matching on cell attributes.
       #
       # @return [Array<Object>]
       def deconstruct
-        [row_index, column_index, value, formula, style_index || style, unmapped_data, errors, hyperlink, comment, raw_value, format_code, threaded_comments]
+        [row_index, column_index, value, formula, style_index || style, unmapped_data, errors, hyperlink, comment, raw_value, @format_code, threaded_comments]
       end
 
       # Deconstructs cell attributes for pattern matching.
@@ -250,7 +247,7 @@ module Xlsxrb
           hyperlink: changes.fetch(:hyperlink, hyperlink),
           comment: changes.fetch(:comment, comment),
           raw_value: changes.fetch(:raw_value, raw_value),
-          format_code: changes.fetch(:format_code, format_code),
+          format_code: changes.fetch(:format_code, @format_code),
           date1904: changes.fetch(:date1904, @date1904 || false),
           threaded_comments: changes.fetch(:threaded_comments, threaded_comments)
         )
@@ -402,7 +399,7 @@ module Xlsxrb
       def formatted_value(custom_format_code = nil)
         return nil if value.nil?
 
-        NumberFormatter.format(value, custom_format_code || format_code, date1904: date1904?)
+        NumberFormatter.format(value, custom_format_code || @format_code, date1904: date1904?)
       end
 
       # Returns the classified format category for this cell (:date, :datetime, :time, :number, :text, :general, or nil).
@@ -411,7 +408,7 @@ module Xlsxrb
       # @api public
       #: () -> Symbol?
       def format_type
-        format_code ? NumberFormatter.format_type(format_code) : nil
+        @format_code ? NumberFormatter.format_type(@format_code) : nil
       end
 
       # Returns the number format code for this cell.
@@ -420,7 +417,17 @@ module Xlsxrb
       # @api public
       #: () -> String?
       def number_format
-        format_code
+        @format_code
+      end
+
+      # Returns the raw number format code string.
+      #
+      # @deprecated Use {#number_format} instead. Removed in 0.3.0.
+      # @return [String, nil]
+      #: () -> String?
+      def format_code
+        Xlsxrb::Deprecation.warn("Elements::Cell#format_code is deprecated and will be removed in 0.3.0; use Elements::Cell#number_format instead.")
+        @format_code
       end
 
       # Returns whether the cell has a date, datetime, or time format.
@@ -429,7 +436,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def date_format?
-        format_code ? NumberFormatter.date_format?(format_code) : false
+        @format_code ? NumberFormatter.date_format?(@format_code) : false
       end
 
       # Returns whether the cell has a datetime format (date with time).
@@ -438,7 +445,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def datetime_format?
-        format_code ? NumberFormatter.datetime_format?(format_code) : false
+        @format_code ? NumberFormatter.datetime_format?(@format_code) : false
       end
 
       # Returns whether the cell has a date-only format.
@@ -447,7 +454,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def date_only_format?
-        format_code ? NumberFormatter.date_only_format?(format_code) : false
+        @format_code ? NumberFormatter.date_only_format?(@format_code) : false
       end
 
       # Returns whether the cell has a time-only format.
@@ -456,7 +463,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def time_format?
-        format_code ? NumberFormatter.time_format?(format_code) : false
+        @format_code ? NumberFormatter.time_format?(@format_code) : false
       end
 
       # Returns whether the cell's workbook uses the 1904 date system.

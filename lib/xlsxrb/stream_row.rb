@@ -396,8 +396,8 @@ module Xlsxrb
         if type_cast && val.is_a?(Numeric)
           fmt_type = if c.style_index && @styles
                        NumberFormatter.format_type_for(c.style_index, @styles)
-                     elsif c.format_code
-                       NumberFormatter.format_type(c.format_code)
+                     elsif c.number_format
+                       NumberFormatter.format_type(c.number_format)
                      end
           begin
             case fmt_type

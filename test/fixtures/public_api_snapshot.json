@@ -418,7 +418,7 @@
       "signatures": [
         "(untyped index, ?alpha: bool) -> String?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb.parse_range": {
       "kind": "method",
@@ -503,7 +503,7 @@
       "signatures": [
         "(Integer | String | Symbol | nil color, ?alpha: bool) -> String?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb.truncate_cell_text": {
       "kind": "method",
@@ -1860,7 +1860,7 @@
       "signatures": [
         "(String | IO | StringIO filepath, ?shared_strings: bool, ?compression_level: Integer?, **untyped options) -> void"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Workbook#sheet": {
       "kind": "method",
@@ -1895,7 +1895,7 @@
       "signatures": [
         "(?shared_strings: bool, ?compression_level: Integer?, **untyped options) -> String"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Workbook#with": {
       "kind": "method",
@@ -2185,20 +2185,6 @@
       "kind": "method",
       "signatures": [
         "(Integer? style_index, untyped styles) -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Ooxml::WorksheetParser.parse_hyperlinks": {
-      "kind": "method",
-      "signatures": [
-        "(String?) -> Array[Hash[Symbol, untyped]]"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Ooxml::Writer#default_font": {
-      "kind": "method",
-      "signatures": [
-        "(?String | Hash[Symbol, untyped]? name, ?Float | Integer | nil size, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -4262,7 +4248,7 @@
       "signatures": [
         "(**untyped) -> self"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::StyleBuilder#bold=": {
       "kind": "method",

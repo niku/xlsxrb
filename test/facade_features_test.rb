@@ -1876,7 +1876,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     reloaded_rows = Xlsxrb.load(tmp.path).sheet(0).rows
     assert_equal([false, true, true, false], reloaded_rows.map(&:collapsed?))
-    resaved_rows = Xlsxrb.load(StringIO.new(Xlsxrb.load(tmp.path).to_data)).sheet(0).rows
+    resaved_rows = Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.load(tmp.path)))).sheet(0).rows
     assert_equal([false, true, true, false], resaved_rows.map(&:collapsed?))
   ensure
     tmp&.close!
@@ -1968,7 +1968,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         assert_nil(stream_sheet.tables[1].auto_filter)
       end
 
-      resaved_bytes = loaded.to_data
+      resaved_bytes = Xlsxrb.write(loaded)
       resaved_entries = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(resaved_bytes)).read_all
       assert_include(resaved_entries.fetch("xl/tables/table1.xml"), '<autoFilter ref="A1:C4"/>')
       refute_includes(resaved_entries.fetch("xl/tables/table2.xml"), "<autoFilter")

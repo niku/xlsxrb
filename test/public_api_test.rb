@@ -673,7 +673,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_match(%r{<gradientFill type="linear" degree="90(?:\.0)?"/>}, styles_xml)
 
     loaded = Xlsxrb.load(StringIO.new(data))
-    resaved_styles = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(loaded.to_data)).read_entry("xl/styles.xml")
+    resaved_styles = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(Xlsxrb.write(loaded))).read_entry("xl/styles.xml")
     assert_match(%r{<gradientFill type="linear" degree="45(?:\.0)?"/>}, resaved_styles)
     assert_match(%r{<gradientFill type="linear" degree="90(?:\.0)?"/>}, resaved_styles)
   end
@@ -720,7 +720,7 @@ class PublicApiTest < Test::Unit::TestCase
     loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
     assert_equal("comboChart", loaded.sheet(0).charts.first.type)
 
-    resaved = loaded.to_data
+    resaved = Xlsxrb.write(loaded)
     chart_xml = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(resaved)).read_entry("xl/charts/chart1.xml")
     assert_include(chart_xml, "<c:barChart>")
     assert_include(chart_xml, "<c:lineChart>")
@@ -1407,9 +1407,10 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   # 5. StyleBuilder properties
-  test "StyleBuilder apply_options! configures correctly" do
+  test "StyleBuilder option hash configures correctly" do
     sb = Xlsxrb::StyleBuilder.new("test")
-    sb.apply_options!(
+    sb.__send__(
+      :apply_options_internal!,
       font: { bold: true, color: :red, name: "Arial", size: 14 },
       fill: { color: :blue },
       border: { all: { style: "thick", color: :black } },
@@ -4112,6 +4113,35 @@ class PublicApiTest < Test::Unit::TestCase
                   "Sheet 'A' is no longer active. In streaming mode, you cannot write to a previous sheet."], messages)
   end
 
+  test "StyleBuilder#apply_options! and Xlsxrb color helpers emit deprecation warnings" do
+    err_style = capture_stderr do
+      sb = Xlsxrb::StyleBuilder.new("h")
+      sb.apply_options!(bold: true)
+      assert_true(sb.bold?)
+    end
+    assert_match(/\[Xlsxrb DEPRECATION\] StyleBuilder#apply_options! is deprecated/, err_style)
+
+    err_colors = capture_stderr do
+      assert_equal("0000FF", Xlsxrb.palette_color(12))
+      assert_equal("FF0000FF", Xlsxrb.palette_color(12, alpha: true))
+      assert_equal("0000FF", Xlsxrb.to_hex_color(12))
+      assert_equal("000080", Xlsxrb.to_hex_color(:navy))
+      assert_equal("FF0000", Xlsxrb.to_hex_color("#FF0000"))
+    end
+    assert_equal(2, err_colors.scan("[Xlsxrb DEPRECATION] Xlsxrb.palette_color is deprecated").size)
+    assert_equal(3, err_colors.scan("[Xlsxrb DEPRECATION] Xlsxrb.to_hex_color is deprecated").size)
+
+    clean = capture_stderr do
+      Xlsxrb.build do |b|
+        b.style("h", bold: true)
+        b.sheet("S") { |s| s.row([1], cell_styles: ["h"]) }
+      end
+      assert_equal("0000FF", Xlsxrb::Colors.palette_color(12))
+      assert_equal("000080", Xlsxrb::Colors.to_hex(:navy))
+    end
+    assert_equal("", clean)
+  end
+
   test "DeferredWorksheet defines every public method of Elements::Worksheet" do
     omit "RBS::Test runtime hooks add aliased methods to the classes" if defined?(RBS::Test)
     missing = Xlsxrb::Elements::Worksheet.public_instance_methods - Xlsxrb::DeferredWorksheet.public_instance_methods
@@ -5087,7 +5117,7 @@ class PublicApiTest < Test::Unit::TestCase
       Xlsxrb.read(StringIO.new(bytes)) { |s| stream_authors << s.threaded_comments.map { |c| [c.text, c.author] } }
       assert_equal([[["Root comment", "Alice"], ["Reply comment", "Bob"]], [["Second sheet note", "Alice"]]], stream_authors)
 
-      resaved = Xlsxrb.load(StringIO.new(loaded.to_data))
+      resaved = Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))
       assert_equal([["Second sheet note", "Alice"]], resaved.sheet(1).threaded_comments.map { |c| [c.text, c.author] })
     end
   end
@@ -5111,7 +5141,7 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal(:bool, loaded.custom_properties["Active"].type)
       assert_equal(false, loaded.custom_properties["Active"].value)
 
-      reloaded = Xlsxrb.load(StringIO.new(loaded.to_data))
+      reloaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))
       assert_equal(false, reloaded.custom_properties["Active"].value)
     end
   end
@@ -5143,7 +5173,7 @@ class PublicApiTest < Test::Unit::TestCase
       assert_empty(ExcelRules.check(bytes).map(&:to_s))
 
       loaded = Xlsxrb.load(StringIO.new(bytes))
-      resaved = Xlsxrb.load(StringIO.new(loaded.to_data))
+      resaved = Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))
 
       [loaded, resaved].each do |wb|
         ws = wb.sheet(0)
@@ -5211,7 +5241,7 @@ class PublicApiTest < Test::Unit::TestCase
       assert_no_match(/<autoFilter\b/, table_xml)
 
       loaded = Xlsxrb.load(StringIO.new(bytes))
-      resaved = Xlsxrb.load(StringIO.new(loaded.to_data))
+      resaved = Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))
 
       [loaded, resaved].each do |wb|
         ws = wb.sheet("S1")
@@ -5297,7 +5327,7 @@ class PublicApiTest < Test::Unit::TestCase
       assert_match(%r{<c:serAx>.*<c:orientation val="maxMin"/>.*<c:tickLblPos val="nextTo"/>.*<c:tickLblSkip val="2"/>.*</c:serAx>}m, chart3_xml)
 
       loaded = Xlsxrb.load(StringIO.new(bytes))
-      resaved = Xlsxrb.load(StringIO.new(loaded.to_data))
+      resaved = Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))
 
       [loaded, resaved].each do |wb|
         charts = wb.sheet("Charts").charts
@@ -5367,7 +5397,7 @@ class PublicApiTest < Test::Unit::TestCase
       assert_empty(ExcelRules.check(bytes).map(&:to_s))
 
       loaded = Xlsxrb.load(StringIO.new(bytes))
-      resaved = Xlsxrb.load(StringIO.new(loaded.to_data))
+      resaved = Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))
 
       [loaded, resaved].each do |wb|
         ws = wb.sheet("Styled")
@@ -5436,7 +5466,7 @@ class PublicApiTest < Test::Unit::TestCase
       assert_empty(ExcelRules.check(bytes).map(&:to_s))
 
       loaded = Xlsxrb.load(StringIO.new(bytes))
-      resaved = Xlsxrb.load(StringIO.new(loaded.to_data))
+      resaved = Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))
 
       [loaded, resaved].each do |wb|
         styles_by_name = wb.styles.cell_styles.to_h { |cs| [cs.name, cs] }

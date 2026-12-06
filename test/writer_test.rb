@@ -9129,10 +9129,10 @@ class WriterTest < Test::Unit::TestCase
       rows.map do |r|
         r.cells.map do |c|
           shown = if !c.date_format? then c.value
-                  elsif c.format_code.include?("h") then c.to_time
+                  elsif c.number_format.include?("h") then c.to_time
                   else c.to_date
                   end
-          [shown, c.format_code]
+          [shown, c.number_format]
         end
       end
     end
@@ -9164,7 +9164,7 @@ class WriterTest < Test::Unit::TestCase
     assert_equal([46_024.5, 46_024.5], [Xlsxrb.time_to_serial(dt), Xlsxrb.date_to_serial(dt)])
 
     expected = [[[46_024.5, "yyyy-mm-dd hh:mm:ss"], [46_024, "yyyy-mm-dd"]], [[46_024.5, "yyyy-mm-dd hh:mm:ss"]]]
-    read_back = ->(data) { Xlsxrb.load(StringIO.new(data)).sheets.first.rows.map { |r| r.cells.map { |c| [c.value, c.format_code] } } }
+    read_back = ->(data) { Xlsxrb.load(StringIO.new(data)).sheets.first.rows.map { |r| r.cells.map { |c| [c.value, c.number_format] } } }
 
     io = StringIO.new
     Xlsxrb.write(io) do |w|
@@ -9188,7 +9188,7 @@ class WriterTest < Test::Unit::TestCase
 
   test "StyleBuilder#with_number_format copies the style without changing it" do
     original = Xlsxrb::StyleBuilder.new("hl")
-    original.apply_options!(bold: true, fill_color: "FFFF00")
+    original.__send__(:apply_options_internal!, bold: true, fill_color: "FFFF00")
     copy = original.with_number_format("hl_date", "yyyy-mm-dd")
 
     assert_equal(["hl_date", "yyyy-mm-dd", true], [copy.name, copy.number_format, copy.bold?])
@@ -9215,7 +9215,7 @@ class WriterTest < Test::Unit::TestCase
 
     wb = Xlsxrb.build { |b| b.sheet("Sheet1") { |s| rows.each { |row| s.row(row) } } }
     assert_equal(Xlsxrb.write(wb, compression_level: Xlsxrb::DEFAULT_COMPRESSION_LEVEL), Xlsxrb.write(wb))
-    assert_equal(Xlsxrb.write(wb, compression_level: Xlsxrb::DEFAULT_COMPRESSION_LEVEL), wb.to_data)
+    assert_equal(Xlsxrb.write(wb, compression_level: Xlsxrb::DEFAULT_COMPRESSION_LEVEL), Xlsxrb.write(wb))
   end
 
   test "Xlsxrb.write in-memory supports configurable compression_level" do

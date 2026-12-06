@@ -173,8 +173,9 @@ module Xlsxrb
 
       # Save the workbook to an XLSX file.
       #
+      # @deprecated Use {Xlsxrb.write} instead. Removed in 0.3.0.
       # @example
-      #   wb.save("output.xlsx")
+      #   Xlsxrb.write("output.xlsx", wb)
       #
       # @param filepath [String, IO, StringIO] Destination file path or IO stream.
       # @param shared_strings [Boolean] Whether to intern strings into a shared strings table.
@@ -187,8 +188,9 @@ module Xlsxrb
 
       # Serializes the workbook to a binary XLSX data string in memory.
       #
+      # @deprecated Use {Xlsxrb.write} instead. Removed in 0.3.0.
       # @example Export workbook bytes
-      #   data = wb.to_data
+      #   data = Xlsxrb.write(wb)
       #
       # @param shared_strings [Boolean] Whether to intern strings into a shared strings table.
       # @param compression_level [Integer, nil] ZIP deflate compression level (0..9).
