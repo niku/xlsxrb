@@ -3612,7 +3612,12 @@ class PbtTest < Test::Unit::TestCase
                 elsif spec
                   styles_map.fetch(spec)
                 elsif col_style_spec
-                  col_style_spec.is_a?(Hash) ? col_style_spec : styles_map.fetch(col_style_spec)
+                  date_like = value.is_a?(Date) || value.is_a?(Time)
+                  if date_like && !col_style_spec[:spec].is_a?(Hash)
+                    styles_map.fetch(col_style_spec[:spec])
+                  else
+                    col_style_spec[:snapshot]
+                  end
                 end
 
     bold = style_def&.dig(:bold) || false
@@ -3666,7 +3671,10 @@ class PbtTest < Test::Unit::TestCase
         m.command :set_column_style, weight: 2 do |c|
           c.guard { |s| s.row_cursor.zero? }
           c.arguments(col_idx: Pbt.constant_from(0, 1), style: Pbt.constant_from(:s_a, :s_b, { bold: true, italic: true }))
-          c.next_state { |s, args| s.with(col_styles: s.col_styles.merge(args[:col_idx] => args[:style])) }
+          c.next_state do |s, args|
+            snapshot = args[:style].is_a?(Hash) ? args[:style] : s.styles.fetch(args[:style])
+            s.with(col_styles: s.col_styles.merge(args[:col_idx] => { spec: args[:style], snapshot: snapshot }))
+          end
           c.run { |sut, args| sut.set_column_style(args[:col_idx], style: args[:style]) }
         end
 
