@@ -16,6 +16,10 @@ module Xlsxrb
   # Maximum number of individual cell/range references allowed in a single data validation element by Excel.
   MAX_REFS_PER_VALIDATION: ::Integer
 
+  interface _Writable
+    def write: (String) -> untyped
+  end
+
   EMPTY_RELS: untyped
 
   SHEET_DATA_DELIMS: untyped
@@ -503,7 +507,7 @@ module Xlsxrb
   # @overload write(?target, password: nil, encryption_mode: nil, strict_excel_mode: true, &block)
   #   Streaming write: yields a {StreamWriter} context for high-speed, zero-allocation XLSX generation.
   #   If target is omitted, returns the generated XLSX as an in-memory binary String.
-  #   @param target [String, IO, StringIO, nil] Optional destination file path or writable IO object.
+  #   @param target [String, Pathname, IO, StringIO, nil] Optional destination file path or writable IO object.
   #   @param password [String, nil] Optional password to encrypt the generated XLSX file.
   #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password: `:agile` (AES-256, with a check
   #     that the file is unchanged) or `:standard` (AES-128; deprecated, and an error from 0.3.0). When omitted,
@@ -524,7 +528,7 @@ module Xlsxrb
   #
   # @overload write(target, workbook, password: nil, encryption_mode: nil)
   #   In-memory write: writes the workbook to a file path or IO stream.
-  #   @param target [String, IO, StringIO] Destination file path or writable IO object.
+  #   @param target [String, Pathname, IO, StringIO] Destination file path or writable IO object.
   #   @param workbook [Elements::Workbook] The workbook to write.
   #   @param password [String, nil] Optional password to encrypt the output file.
   #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password: `:agile` (AES-256, with a check
@@ -558,8 +562,14 @@ module Xlsxrb
   # @param compression_level [Integer, nil] ZIP deflate compression level (0..9, or Zlib::DEFAULT_COMPRESSION
   #   for zlib's level 6). Defaults to {DEFAULT_COMPRESSION_LEVEL}. Higher levels write smaller files more slowly;
   #   level 0 stores entries without compression. See docs/adr/0009-default-zip-compression-level.md.
-  # : (?untyped target_or_workbook, ?Elements::Workbook | untyped workbook_or_nil, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: untyped?, ?shared_strings: bool, ?compression_level: Integer | nil) ?{ (StreamWriter) -> void } -> untyped
-  def self.write: (?untyped target_or_workbook, ?Elements::Workbook | untyped workbook_or_nil, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: untyped?, ?shared_strings: bool, ?compression_level: Integer | nil) ?{ (StreamWriter) -> void } -> untyped
+  # : (?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped])?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> String
+  # : (String | Pathname | IO | StringIO | _Writable target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped])?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> void
+  # : (Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> String
+  # : (String | Pathname | IO | StringIO | _Writable target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> void
+  def self.write: (?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped])?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> String
+                | (String | Pathname | IO | StringIO | _Writable target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped])?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> void
+                | (Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> String
+                | (String | Pathname | IO | StringIO | _Writable target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> void
 
   # Builds an in-memory {Elements::Workbook} using a declarative DSL.
   #
@@ -583,6 +593,9 @@ module Xlsxrb
   # @api public
   # : (?strict_excel_mode: bool, ?default_font: untyped?) ?{ (WorkbookBuilder) -> void } -> Elements::Workbook
   def self.build: (?strict_excel_mode: bool, ?default_font: untyped?) ?{ (WorkbookBuilder) -> void } -> Elements::Workbook
+
+  # : (untyped target) -> untyped
+  private def self.normalize_write_target: (untyped target) -> untyped
 
   private def self.resolve_workbook_entry: (untyped zip_reader) -> untyped
 

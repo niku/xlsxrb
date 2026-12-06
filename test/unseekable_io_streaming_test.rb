@@ -186,4 +186,20 @@ class UnseekableIoStreamingTest < Test::Unit::TestCase
     assert_equal %w[Timestamp Status], wb.sheets[0].rows[0].cells.map(&:value)
     assert_equal ["2026-08-15T04:22:00Z", "OK"], wb.sheets[0].rows[1].cells.map(&:value)
   end
+
+  def test_write_workbook_with_minimal_unseekable_sink
+    wb = Xlsxrb.build do |b|
+      b.sheet("Summary") do |s|
+        s.row(%w[Key Value])
+        s.row(%w[Status OK])
+      end
+    end
+
+    sink = MinimalUnseekableSink.new
+    assert_nil Xlsxrb.write(sink, wb)
+
+    loaded = Xlsxrb.load(StringIO.new(sink.buffer))
+    assert_equal %w[Key Value], loaded.sheets[0].rows[0].cells.map(&:value)
+    assert_equal %w[Status OK], loaded.sheets[0].rows[1].cells.map(&:value)
+  end
 end

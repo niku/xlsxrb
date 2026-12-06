@@ -72,14 +72,75 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   test "Xlsxrb.write raises on nil target when two arguments are given" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     ws = Xlsxrb::Elements::Worksheet.new(name: "S")
     wb = Xlsxrb::Elements::Workbook.new(sheets: [ws])
     assert_raise(Xlsxrb::Error) { Xlsxrb.write(nil, wb) }
   end
 
   test "Xlsxrb.write raises on non-workbook" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     assert_raise(Xlsxrb::Error) { Xlsxrb.write("/tmp/test.xlsx", "not a workbook") }
     assert_raise(Xlsxrb::Error) { Xlsxrb.write("not a workbook") }
+  end
+
+  test "Xlsxrb.write rejects passing both workbook and block" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    wb = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S")])
+    err1 = assert_raise(Xlsxrb::Error) { Xlsxrb.write("out.xlsx", wb) { |w| w.sheet("S") { |s| s.row(["x"]) } } }
+    assert_equal("cannot pass both a workbook and a block to Xlsxrb.write", err1.message)
+
+    err2 = assert_raise(Xlsxrb::Error) { Xlsxrb.write(wb) { |w| w.sheet("S") { |s| s.row(["x"]) } } }
+    assert_equal("cannot pass both a workbook and a block to Xlsxrb.write", err2.message)
+  end
+
+  test "Xlsxrb.write validates target in streaming and workbook modes" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    wb = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S")])
+
+    err_nil = assert_raise(Xlsxrb::Error) { Xlsxrb.write(nil) { |w| w.sheet("S") { |s| s.row(["x"]) } } }
+    assert_equal("target is required", err_nil.message)
+
+    [
+      -> { Xlsxrb.write(123) { |w| w.sheet("S") { |s| s.row(["x"]) } } },
+      -> { Xlsxrb.write(123, password: "secret", encryption_mode: :agile) { |w| w.sheet("S") { |s| s.row(["x"]) } } },
+      -> { Xlsxrb.write(123, wb) },
+      -> { Xlsxrb.write(123, wb, password: "secret", encryption_mode: :agile) }
+    ].each do |fn|
+      err = assert_raise(Xlsxrb::Error, &fn)
+      assert_equal("target must be a file path or writable IO", err.message)
+    end
+  end
+
+  test "Xlsxrb.write supports Pathname targets and returns nil when target is given" do
+    require "pathname"
+    wb = Xlsxrb.build { |b| b.sheet("S") { |s| s.row(["hello"]) } }
+
+    Dir.mktmpdir do |dir|
+      stream_path = Pathname.new(dir).join("stream.xlsx")
+      stream_enc_path = Pathname.new(dir).join("stream_enc.xlsx")
+      wb_path = Pathname.new(dir).join("wb.xlsx")
+      wb_enc_path = Pathname.new(dir).join("wb_enc.xlsx")
+
+      assert_nil(Xlsxrb.write(stream_path) { |w| w.sheet("S") { |s| s.row(["hello"]) } })
+      assert_equal([["hello"]], Xlsxrb.load(stream_path).sheet(0).rows.map(&:values))
+
+      assert_nil(Xlsxrb.write(stream_enc_path, password: "pw", encryption_mode: :agile) { |w| w.sheet("S") { |s| s.row(["secret"]) } })
+      assert_equal([["secret"]], Xlsxrb.load(stream_enc_path.to_s, password: "pw").sheet(0).rows.map(&:values))
+
+      assert_nil(Xlsxrb.write(wb_path, wb))
+      assert_equal([["hello"]], Xlsxrb.load(wb_path).sheet(0).rows.map(&:values))
+
+      assert_nil(Xlsxrb.write(wb_enc_path, wb, password: "pw", encryption_mode: :agile))
+      assert_equal([["hello"]], Xlsxrb.load(wb_enc_path.to_s, password: "pw").sheet(0).rows.map(&:values))
+    end
+
+    io = StringIO.new
+    assert_nil(Xlsxrb.write(io, wb, password: "pw", encryption_mode: :agile))
   end
 
   test "load and write a file whose app.xml has HeadingPairs, as Excel writes it" do
@@ -1068,10 +1129,14 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   test "Xlsxrb.write raises on nil target" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     assert_raise(Xlsxrb::Error) { Xlsxrb.write(nil) { |_w| } } # rubocop:disable Lint/EmptyBlock
   end
 
   test "Xlsxrb.write raises without block" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     assert_raise(Xlsxrb::Error) { Xlsxrb.write("/tmp/test.xlsx") }
   end
 

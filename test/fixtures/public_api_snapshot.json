@@ -522,7 +522,10 @@
     "Xlsxrb.write": {
       "kind": "method",
       "signatures": [
-        "(?untyped target_or_workbook, ?Elements::Workbook | untyped workbook_or_nil, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: untyped?, ?shared_strings: bool, ?compression_level: Integer | nil) ?{ (StreamWriter) -> void } -> untyped"
+        "(?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped])?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> String",
+        "(Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> String",
+        "(String | Pathname | IO | StringIO | _Writable target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped])?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> void",
+        "(String | Pathname | IO | StringIO | _Writable target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> void"
       ],
       "deprecated": false
     },

@@ -52,6 +52,11 @@ module Xlsxrb
   # Maximum number of individual cell/range references allowed in a single data validation element by Excel.
   MAX_REFS_PER_VALIDATION = 32_767
 
+  # @rbs!
+  #   interface _Writable
+  #     def write: (String) -> untyped
+  #   end
+
   EMPTY_RELS = { entries: [].freeze, targets: {}.freeze, types: {}.freeze }.freeze
   private_constant :EMPTY_RELS
 
@@ -976,7 +981,7 @@ module Xlsxrb
   # @overload write(?target, password: nil, encryption_mode: nil, strict_excel_mode: true, &block)
   #   Streaming write: yields a {StreamWriter} context for high-speed, zero-allocation XLSX generation.
   #   If target is omitted, returns the generated XLSX as an in-memory binary String.
-  #   @param target [String, IO, StringIO, nil] Optional destination file path or writable IO object.
+  #   @param target [String, Pathname, IO, StringIO, nil] Optional destination file path or writable IO object.
   #   @param password [String, nil] Optional password to encrypt the generated XLSX file.
   #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password: `:agile` (AES-256, with a check
   #     that the file is unchanged) or `:standard` (AES-128; deprecated, and an error from 0.3.0). When omitted,
@@ -997,7 +1002,7 @@ module Xlsxrb
   #
   # @overload write(target, workbook, password: nil, encryption_mode: nil)
   #   In-memory write: writes the workbook to a file path or IO stream.
-  #   @param target [String, IO, StringIO] Destination file path or writable IO object.
+  #   @param target [String, Pathname, IO, StringIO] Destination file path or writable IO object.
   #   @param workbook [Elements::Workbook] The workbook to write.
   #   @param password [String, nil] Optional password to encrypt the output file.
   #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password: `:agile` (AES-256, with a check
@@ -1031,9 +1036,14 @@ module Xlsxrb
   # @param compression_level [Integer, nil] ZIP deflate compression level (0..9, or Zlib::DEFAULT_COMPRESSION
   #   for zlib's level 6). Defaults to {DEFAULT_COMPRESSION_LEVEL}. Higher levels write smaller files more slowly;
   #   level 0 stores entries without compression. See docs/adr/0009-default-zip-compression-level.md.
-  #: (?untyped target_or_workbook, ?Elements::Workbook | untyped workbook_or_nil, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: untyped?, ?shared_strings: bool, ?compression_level: Integer | nil) ?{ (StreamWriter) -> void } -> untyped
+  #: (?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped])?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> String
+  #: (String | Pathname | IO | StringIO | _Writable target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped])?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> void
+  #: (Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> String
+  #: (String | Pathname | IO | StringIO | _Writable target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> void
   def self.write(target_or_workbook = OMITTED_TARGET, workbook_or_nil = nil, password: nil, encryption_mode: nil, strict_excel_mode: true, default_font: nil, shared_strings: true, compression_level: DEFAULT_COMPRESSION_LEVEL, &)
     if block_given?
+      raise Error, "cannot pass both a workbook and a block to Xlsxrb.write" if !workbook_or_nil.nil? || target_or_workbook.is_a?(Elements::Workbook)
+
       if target_or_workbook.equal?(OMITTED_TARGET)
         io = StringIO.new
         io.binmode
@@ -1041,8 +1051,7 @@ module Xlsxrb
         return io.string.b
       end
 
-      target = target_or_workbook
-      raise Error, "target is required" if target.nil?
+      target = normalize_write_target(target_or_workbook)
 
       if password && !password.empty?
         buf = StringIO.new
@@ -1085,9 +1094,8 @@ module Xlsxrb
       return io.string.b
     end
 
-    target = target_or_workbook
+    target = normalize_write_target(target_or_workbook)
     workbook = workbook_or_nil
-    raise Error, "target is required" if target.nil?
     raise Error, "workbook must be an Elements::Workbook" unless workbook.is_a?(Elements::Workbook)
 
     if shared_strings
@@ -1306,6 +1314,8 @@ module Xlsxrb
         compression_level: compression_level
       )
     end
+
+    nil
   end
 
   # Builds an in-memory {Elements::Workbook} using a declarative DSL.
@@ -1339,6 +1349,16 @@ module Xlsxrb
 
   class << self
     private
+
+    #: (untyped target) -> untyped
+    def normalize_write_target(target)
+      raise Error, "target is required" if target.nil?
+
+      normalized = defined?(Pathname) && target.is_a?(Pathname) ? target.to_s : target
+      raise Error, "target must be a file path or writable IO" unless normalized.is_a?(String) || normalized.respond_to?(:write)
+
+      normalized
+    end
 
     def resolve_workbook_entry(zip_reader)
       rels_xml = zip_reader.read_entry("_rels/.rels")
