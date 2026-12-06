@@ -79,7 +79,7 @@ module Xlsxrb
           file_lines_covered = 0
           line_numbers.each do |ln|
             hit = line_hits[ln - 1]
-            next if hit.nil?
+            next unless hit.is_a?(Integer)
 
             file_lines_total += 1
             file_lines_covered += 1 if hit.positive?

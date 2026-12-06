@@ -85,4 +85,25 @@ class DiffCoverageTest < Test::Unit::TestCase
     assert_in_delta(100.0, empty_diff[:line_percent], 0.01)
     assert_in_delta(100.0, empty_diff[:branch_percent], 0.01)
   end
+
+  def test_evaluate_ignores_non_integer_simplecov_entries
+    coverage_data = {
+      "coverage" => {
+        "lib/xlsxrb/example.rb" => {
+          "lines" => [nil, 1, "ignored", "never", 0],
+          "branches" => []
+        }
+      }
+    }
+
+    result = Xlsxrb::Quality::DiffCoverage.evaluate(
+      changed_lines: { "lib/xlsxrb/example.rb" => [1, 2, 3, 4] },
+      coverage_data: coverage_data,
+      min_line: 90.0,
+      min_branch: 80.0
+    )
+    assert_true(result[:passed])
+    assert_equal(1, result[:changed_lines_covered])
+    assert_equal(1, result[:changed_lines_total])
+  end
 end
