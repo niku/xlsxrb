@@ -1236,7 +1236,9 @@ module Xlsxrb
           grouped[sqref] << rule
         end
         grouped.each do |sqref, sqref_rules|
-          @builder.open_tag("conditionalFormatting", { sqref: sqref })
+          cf_attrs = { sqref: sqref }
+          cf_attrs[:pivot] = "1" if sqref_rules.any? { |r| r[:pivot] }
+          @builder.open_tag("conditionalFormatting", cf_attrs)
           sqref_rules.each_with_index do |rule, idx|
             type = rule[:type]
             if type.is_a?(String) || type.is_a?(Symbol)

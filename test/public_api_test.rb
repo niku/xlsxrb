@@ -5637,4 +5637,106 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
   end
+
+  test "TableBuilder, DataValidationBuilder, and ConditionalFormatBuilder accessors and dxf font roundtrip" do
+    populate = lambda do |wb|
+      wb.sheet("SubBuilders") do |s|
+        assert_equal("SubBuilders", s.name)
+        s.row(%w[Name Score Status])
+        s.row(["Alice", 95, "Open"])
+        s.row(["Bob", 40, "Done"])
+
+        s.table("A1:C3", name: "ScoresTable", columns: %w[Name Score Status]) do |t|
+          assert_true(t.header_row_shown?)
+          t.header_row_shown = false
+          assert_false(t.header_row_shown?)
+          t.header_row_shown = true
+          assert_true(t.header_row_shown?)
+        end
+
+        s.data_validation("C2:C3") do |dv|
+          dv.type = :list
+          dv.formula1 = '"Open,Done"'
+          assert_false(dv.show_drop_down?)
+          dv.show_drop_down = true
+          assert_true(dv.show_drop_down?)
+          dv.show_drop_down = false
+          assert_false(dv.show_drop_down?)
+          assert_nil(dv.ime_mode)
+          dv.ime_mode = "hiragana"
+          assert_equal("hiragana", dv.ime_mode)
+          assert_nil(dv.error)
+          dv.error = "Invalid status"
+          assert_equal("Invalid status", dv.error)
+          assert_nil(dv.prompt)
+          dv.prompt = "Choose status"
+          assert_equal("Choose status", dv.prompt)
+        end
+
+        s.conditional_format("B2:B3") do |cf|
+          cf.type = :cell_is
+          cf.operator = :greater_than
+          cf.formula = ["80"]
+          assert_equal(["80"], cf.formula)
+          cf.font_name = "Courier New"
+          cf.font_size = 13
+          cf.font_color = "006100"
+          cf.pivot = true
+          assert_true(cf.pivot?)
+          cf.pivot = false
+          assert_false(cf.pivot?)
+          cf.pivot = true
+        end
+
+        s.conditional_format("B2:B3") do |cf|
+          cf.type = :color_scale
+          cf.colors = %w[F8696B 63BE7B]
+          assert_equal(%w[F8696B 63BE7B], cf.colors)
+        end
+
+        s.conditional_format("B2:B3") do |cf|
+          cf.type = :icon_set
+          cf.icon_style = :three_arrows
+          assert_equal(:three_arrows, cf.icon_style)
+        end
+
+        s.conditional_format("B2:B3") do |cf|
+          cf.type = :data_bar
+          cf.color = "638EC6"
+          assert_equal("638EC6", cf.color)
+        end
+      end
+    end
+
+    mem_bytes = Xlsxrb.write(Xlsxrb.build(&populate))
+    stream_bytes = Xlsxrb.write(&populate)
+
+    [mem_bytes, stream_bytes].each do |bytes|
+      assert_empty(ExcelRules.check(bytes).map(&:to_s))
+
+      reader = Xlsxrb::Ooxml::Reader.new(bytes)
+      sheet_xml = reader.raw_entry("xl/worksheets/sheet1.xml")
+      styles_xml = reader.raw_entry("xl/styles.xml")
+
+      assert_match(/<conditionalFormatting[^>]*pivot="1"/, sheet_xml)
+      assert_match(%r{<dxf>.*<sz val="13"/>.*<name val="Courier New"/>.*</dxf>}m, styles_xml)
+
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      ws = loaded.sheet("SubBuilders")
+      assert_equal(4, ws.conditional_formats.size)
+
+      cf_rule = ws.conditional_formats.first
+      assert_true(cf_rule.pivot?)
+      assert_equal(["80"], cf_rule.formula)
+
+      dxf_font = loaded.styles.dxfs.first.font
+      assert_equal("Courier New", dxf_font.name)
+      assert_equal(13, dxf_font.size)
+
+      dv = ws.data_validations.first
+      assert_equal("hiragana", dv.ime_mode)
+      assert_equal("Invalid status", dv.error)
+      assert_equal("Choose status", dv.prompt)
+    end
+  end
 end

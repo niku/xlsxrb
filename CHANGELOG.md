@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Added
+- Add `TableBuilder#header_row_shown?`/`header_row_shown=`, `DataValidationBuilder#show_drop_down?`/`show_drop_down=`, `ime_mode`/`ime_mode=`, `error`/`error=`, `prompt`/`prompt=`, and `ConditionalFormatBuilder#colors`/`colors=`, `icon_style`/`icon_style=`, `color`/`color=`, `pivot?`/`pivot=` (with `<conditionalFormatting pivot="1">` XML emission), register all three sub-builders in Ruby LSP completions, and mark `WorksheetBuilder#name` `@api public`.
 - Add `ChartBuilder#first_slice_angle`/`first_slice_angle=` (and `first_slice_angle:` on `Ooxml::Writer#add_chart`), `StyleBuilder#vertical_align`/`vertical_align=`, and `StyleBuilder#border_outline?`/`border_outline=` (mirrored on `ReturnedStyleBuilder`).
 - Document all remaining public API classes, attributes, and builder accessors in RDoc, and add [docs/UPGRADING-0.3.md](docs/UPGRADING-0.3.md) cataloging every `0.2.x` deprecation warning and scheduled `0.3.0` behavior change.
 - Support `CT_Comment#commentPr`, `CT_SheetView#pivotSelection`, and `CT_Chart#pivotFmts` across `Ooxml::Writer`, `Ooxml::Writer::DrawingXml`, `Ooxml::Writer::FeaturesXml`, `Ooxml::WorksheetWriter`, `CommentsListener`, `SheetViewListener`, `ChartTypeListener`, and `Ooxml::Reader`, completing all in-scope ECMA-376 XSD coverage targets.
@@ -25,6 +26,7 @@
 - In version 0.3.0, all data values, domain models, metadata records, collections (retained and derived), nested strings, and values read back from builders or streaming readers will be deeply frozen ([ADR 0015](docs/adr/0015-freeze-returned-values.md)); only stateful builder/streaming handles themselves and the binary `String` returned by `Xlsxrb.write` in memory will remain unfrozen. Mutating returned values in place cannot be warned on at call time; copy returned collections or strings with `.dup` or use non-mutating operations to prepare for 0.3.0.
 
 ### Fixed
+- Map `font_size` and `font_name` to `:size` and `:name` in `DslHelpers.extract_dxf_from_rule!` so conditional formatting fonts round-trip in `styles.xml` `<dxf>` entries, handle array `formula:` and full `<dxf>` extraction in `Ooxml::Writer`, restore `@options = opts.dup` in `DataValidationBuilder#initialize`, align `StreamWriter::WorksheetProxy#data_validation`/`#conditional_format` RBS overloads, and clean stale `in:` references from `data_validation` documentation.
 - Return `:show_outline_symbols` and `:apply_styles` from the 0-arg `outline_properties` getter in `WorksheetBuilder` and `StreamWriter`, stop `StyleBuilder#superscript=`/`#subscript=` from overwriting the opposite mode on `false`, resolve symbol/CSS colors in `StyleBuilder#fill_pattern` (and `fill_pattern=`), accept `color:` in `StyleBuilder#fill`, and fix `rbs-inline` `attr_*` annotations across builder classes.
 - Install ImageMagick in `.github/workflows/deploy_docs.yml`, verify in `rake doc:check` that non-full-page Visual Gallery images are smaller than source baselines, and tighten gallery border padding (`-border 12`) and preview framing in `GalleryGenerator` and `docs/wasm/wasm_doc_helper.css` so GitHub Pages previews do not fall back to untrimmed full-page margins.
 

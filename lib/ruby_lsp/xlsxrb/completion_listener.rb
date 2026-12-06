@@ -1080,6 +1080,159 @@ module RubyLsp
         }
       ].freeze
 
+      TABLE_BUILDER_ITEMS = [
+        { label: "ref", detail: "() -> String?", documentation: "Returns the table cell range reference." },
+        { label: "ref=", detail: "(String val) -> String", documentation: "Sets the table cell range reference." },
+        { label: "columns", detail: "() -> Array<Elements::TableColumn>", documentation: "Returns column definitions for the table." },
+        { label: "columns=", detail: "(cols) -> Array", documentation: "Sets the column definitions for the table." },
+        { label: "column", detail: "(col, **opts) -> void", documentation: "Appends a single column name or definition." },
+        { label: "calculated_column", detail: "(name, formula, **opts) -> void", documentation: "Appends a calculated column with formula and options." },
+        { label: "name", detail: "() -> String?", documentation: "Returns the internal table name." },
+        { label: "name=", detail: "(String val) -> String", documentation: "Sets the internal table name." },
+        { label: "display_name", detail: "() -> String?", documentation: "Returns the display name used in formulas." },
+        { label: "display_name=", detail: "(String val) -> String", documentation: "Sets the display name used in formulas." },
+        { label: "style", detail: "() -> String?", documentation: "Returns the built-in table style name." },
+        { label: "style=", detail: "(String val) -> String", documentation: "Sets the built-in table style name." },
+        { label: "show_row_stripes?", detail: "() -> bool", documentation: "Returns whether alternating row stripes are shown." },
+        { label: "show_row_stripes=", detail: "(bool val) -> bool", documentation: "Sets whether alternating row stripes are shown." },
+        { label: "show_column_stripes?", detail: "() -> bool", documentation: "Returns whether alternating column stripes are shown." },
+        { label: "show_column_stripes=", detail: "(bool val) -> bool", documentation: "Sets whether alternating column stripes are shown." },
+        { label: "show_first_column?", detail: "() -> bool", documentation: "Returns whether special formatting is applied to the first column." },
+        { label: "show_first_column=", detail: "(bool val) -> bool", documentation: "Sets whether special formatting is applied to the first column." },
+        { label: "show_last_column?", detail: "() -> bool", documentation: "Returns whether special formatting is applied to the last column." },
+        { label: "show_last_column=", detail: "(bool val) -> bool", documentation: "Sets whether special formatting is applied to the last column." },
+        { label: "totals_row_count", detail: "() -> Integer?", documentation: "Returns the number of totals rows." },
+        { label: "totals_row_count=", detail: "(Integer val) -> Integer", documentation: "Sets the number of totals rows." },
+        { label: "totals_row?", detail: "() -> bool", documentation: "Returns whether the table has a totals row." },
+        { label: "totals_row=", detail: "(bool val) -> bool", documentation: "Enables or disables the table totals row." },
+        { label: "header_row_count", detail: "() -> Integer?", documentation: "Returns the number of header rows." },
+        { label: "header_row_count=", detail: "(Integer? count) -> Integer?", documentation: "Sets the number of header rows (e.g. 0 for headerless)." },
+        { label: "header_row_shown?", detail: "() -> bool", documentation: "Returns whether the table header row is shown." },
+        { label: "header_row_shown=", detail: "(bool val) -> bool", documentation: "Shows or hides the table header row." },
+        { label: "totals_row_shown?", detail: "() -> bool", documentation: "Returns whether the table's totals row is shown." },
+        { label: "totals_row_shown=", detail: "(bool? val) -> bool?", documentation: "Sets whether the table's totals row is shown." },
+        { label: "auto_filter?", detail: "() -> bool", documentation: "Returns whether AutoFilter dropdowns are enabled." },
+        { label: "auto_filter=", detail: "(bool val) -> bool", documentation: "Enables or disables AutoFilter dropdowns." }
+      ].freeze
+
+      DATA_VALIDATION_BUILDER_ITEMS = [
+        { label: "sqref", detail: "() -> String?", documentation: "Returns the target cell or range reference." },
+        { label: "sqref=", detail: "(String val) -> String", documentation: "Sets the target cell or range reference." },
+        { label: "columns", detail: "() -> Object?", documentation: "Returns the target column selector." },
+        { label: "columns=", detail: "(val) -> Object?", documentation: "Sets the target column selector." },
+        { label: "rows", detail: "() -> Object?", documentation: "Returns the target row selector." },
+        { label: "rows=", detail: "(val) -> Object?", documentation: "Sets the target row selector." },
+        { label: "except_rows", detail: "() -> Object?", documentation: "Returns excluded row indices." },
+        { label: "except_rows=", detail: "(val) -> Object?", documentation: "Sets excluded row indices." },
+        { label: "list", detail: "() -> Array?", documentation: "Returns list validation choices." },
+        { label: "list=", detail: "(Array val) -> Array", documentation: "Sets list validation choices." },
+        { label: "type", detail: "() -> Symbol | String | nil", documentation: "Returns the validation type (:list, :whole, :decimal, etc.)." },
+        { label: "type=", detail: "(val) -> Symbol | String | nil", documentation: "Sets the validation type." },
+        { label: "operator", detail: "() -> Symbol | String | nil", documentation: "Returns the comparison operator." },
+        { label: "operator=", detail: "(val) -> Symbol | String | nil", documentation: "Sets the comparison operator." },
+        { label: "formula1", detail: "() -> String | Numeric | nil", documentation: "Returns the primary formula or lower bound." },
+        { label: "formula1=", detail: "(val) -> String | Numeric | nil", documentation: "Sets the primary formula or lower bound." },
+        { label: "formula2", detail: "() -> String | Numeric | nil", documentation: "Returns the secondary formula or upper bound." },
+        { label: "formula2=", detail: "(val) -> String | Numeric | nil", documentation: "Sets the secondary formula or upper bound." },
+        { label: "allow_blank?", detail: "() -> bool", documentation: "Returns whether empty cells are permitted." },
+        { label: "allow_blank=", detail: "(bool val) -> bool", documentation: "Sets whether empty cells are permitted." },
+        { label: "show_drop_down?", detail: "() -> bool", documentation: "Returns whether in-cell list dropdown arrows are suppressed." },
+        { label: "show_drop_down=", detail: "(bool val) -> bool", documentation: "Sets whether in-cell list dropdown arrows are suppressed." },
+        { label: "ime_mode", detail: "() -> String | Symbol | nil", documentation: "Returns the IME input mode." },
+        { label: "ime_mode=", detail: "(val) -> String | Symbol | nil", documentation: "Sets the IME input mode." },
+        { label: "show_input_message?", detail: "() -> bool", documentation: "Returns whether the input prompt tooltip is shown." },
+        { label: "show_input_message=", detail: "(bool val) -> bool", documentation: "Sets whether the input prompt tooltip is shown." },
+        { label: "show_error_message?", detail: "() -> bool", documentation: "Returns whether the error alert dialog is shown." },
+        { label: "show_error_message=", detail: "(bool val) -> bool", documentation: "Sets whether the error alert dialog is shown." },
+        { label: "error_title", detail: "() -> String?", documentation: "Returns the error alert dialog title." },
+        { label: "error_title=", detail: "(String val) -> String", documentation: "Sets the error alert dialog title." },
+        { label: "error", detail: "() -> String?", documentation: "Returns the error alert dialog message body." },
+        { label: "error=", detail: "(String val) -> String", documentation: "Sets the error alert dialog message body." },
+        { label: "error_message", detail: "() -> String?", documentation: "Returns the error alert dialog message body." },
+        { label: "error_message=", detail: "(String val) -> String", documentation: "Sets the error alert dialog message body." },
+        { label: "prompt_title", detail: "() -> String?", documentation: "Returns the input prompt tooltip title." },
+        { label: "prompt_title=", detail: "(String val) -> String", documentation: "Sets the input prompt tooltip title." },
+        { label: "prompt", detail: "() -> String?", documentation: "Returns the input prompt tooltip body text." },
+        { label: "prompt=", detail: "(String val) -> String", documentation: "Sets the input prompt tooltip body text." },
+        { label: "prompt_message", detail: "() -> String?", documentation: "Returns the input prompt tooltip body text." },
+        { label: "prompt_message=", detail: "(String val) -> String", documentation: "Sets the input prompt tooltip body text." },
+        { label: "error_style", detail: "() -> Symbol | String | nil", documentation: "Returns the error alert icon style." },
+        { label: "error_style=", detail: "(val) -> Symbol | String | nil", documentation: "Sets the error alert icon style." }
+      ].freeze
+
+      CONDITIONAL_FORMAT_BUILDER_ITEMS = [
+        { label: "sqref", detail: "() -> String?", documentation: "Returns the target cell or range reference." },
+        { label: "sqref=", detail: "(String val) -> String", documentation: "Sets the target cell or range reference." },
+        { label: "columns", detail: "() -> Object?", documentation: "Returns the target column selector." },
+        { label: "columns=", detail: "(val) -> Object?", documentation: "Sets the target column selector." },
+        { label: "rows", detail: "() -> Object?", documentation: "Returns the target row selector." },
+        { label: "rows=", detail: "(val) -> Object?", documentation: "Sets the target row selector." },
+        { label: "except_rows", detail: "() -> Object?", documentation: "Returns excluded row indices." },
+        { label: "except_rows=", detail: "(val) -> Object?", documentation: "Sets excluded row indices." },
+        { label: "type", detail: "() -> Symbol | String | nil", documentation: "Returns the conditional formatting rule type." },
+        { label: "type=", detail: "(val) -> Symbol | String | nil", documentation: "Sets the conditional formatting rule type." },
+        { label: "operator", detail: "() -> Symbol | String | nil", documentation: "Returns the comparison operator." },
+        { label: "operator=", detail: "(val) -> Symbol | String | nil", documentation: "Sets the comparison operator." },
+        { label: "formula", detail: "() -> Object?", documentation: "Returns the formula or operand expression(s)." },
+        { label: "formula=", detail: "(val) -> Object?", documentation: "Sets the formula or operand expression(s)." },
+        { label: "font", detail: "() -> Hash?", documentation: "Returns the font styling options Hash." },
+        { label: "font=", detail: "(val) -> Hash?", documentation: "Sets the font styling options Hash." },
+        { label: "fill", detail: "() -> Hash?", documentation: "Returns the fill styling options Hash." },
+        { label: "fill=", detail: "(val) -> Hash?", documentation: "Sets the fill styling options Hash." },
+        { label: "fill_color", detail: "() -> String | Symbol | nil", documentation: "Returns the background fill color." },
+        { label: "fill_color=", detail: "(val) -> String | Symbol | nil", documentation: "Sets the background fill color." },
+        { label: "font_color", detail: "() -> String | Symbol | nil", documentation: "Returns the font color." },
+        { label: "font_color=", detail: "(val) -> String | Symbol | nil", documentation: "Sets the font color." },
+        { label: "bold?", detail: "() -> bool", documentation: "Returns whether matching cells use bold text." },
+        { label: "bold=", detail: "(bool val) -> bool", documentation: "Sets whether matching cells use bold text." },
+        { label: "italic?", detail: "() -> bool", documentation: "Returns whether matching cells use italic text." },
+        { label: "italic=", detail: "(bool val) -> bool", documentation: "Sets whether matching cells use italic text." },
+        { label: "underline", detail: "() -> Object?", documentation: "Returns the underline style." },
+        { label: "underline=", detail: "(val) -> Object?", documentation: "Sets the underline style." },
+        { label: "font_name", detail: "() -> String?", documentation: "Returns the font family name." },
+        { label: "font_name=", detail: "(String val) -> String", documentation: "Sets the font family name." },
+        { label: "font_size", detail: "() -> Numeric?", documentation: "Returns the font size in points." },
+        { label: "font_size=", detail: "(Numeric? val) -> Numeric?", documentation: "Sets the font size in points." },
+        { label: "stop_if_true?", detail: "() -> bool", documentation: "Returns whether evaluation stops after this rule matches." },
+        { label: "stop_if_true=", detail: "(bool val) -> bool", documentation: "Sets whether evaluation stops after this rule matches." },
+        { label: "pivot?", detail: "() -> bool", documentation: "Returns whether this rule applies to a PivotTable." },
+        { label: "pivot=", detail: "(bool val) -> bool", documentation: "Sets whether this rule applies to a PivotTable." },
+        { label: "priority", detail: "() -> Integer?", documentation: "Returns the evaluation priority." },
+        { label: "priority=", detail: "(Integer val) -> Integer", documentation: "Sets the evaluation priority." },
+        { label: "above_average?", detail: "() -> bool", documentation: "Returns whether :above_average matches above the average." },
+        { label: "above_average=", detail: "(bool val) -> bool", documentation: "Sets whether :above_average matches above the average." },
+        { label: "equal_average?", detail: "() -> bool", documentation: "Returns whether :above_average includes equal to average." },
+        { label: "equal_average=", detail: "(bool val) -> bool", documentation: "Sets whether :above_average includes equal to average." },
+        { label: "std_dev", detail: "() -> Integer?", documentation: "Returns standard deviations from the mean." },
+        { label: "std_dev=", detail: "(Integer val) -> Integer", documentation: "Sets standard deviations from the mean." },
+        { label: "rank", detail: "() -> Integer?", documentation: "Returns the N value for :top10 rules." },
+        { label: "rank=", detail: "(Integer val) -> Integer", documentation: "Sets the N value for :top10 rules." },
+        { label: "percent?", detail: "() -> bool", documentation: "Returns whether :top10 rank is a percentage." },
+        { label: "percent=", detail: "(bool val) -> bool", documentation: "Sets whether :top10 rank is a percentage." },
+        { label: "bottom?", detail: "() -> bool", documentation: "Returns whether :top10 selects bottom values." },
+        { label: "bottom=", detail: "(bool val) -> bool", documentation: "Sets whether :top10 selects bottom values." },
+        { label: "text", detail: "() -> String?", documentation: "Returns the target text pattern." },
+        { label: "text=", detail: "(String val) -> String", documentation: "Sets the target text pattern." },
+        { label: "time_period", detail: "() -> Symbol | String | nil", documentation: "Returns the time period constant." },
+        { label: "time_period=", detail: "(val) -> Symbol | String | nil", documentation: "Sets the time period constant." },
+        { label: "color_scale", detail: "() -> Hash?", documentation: "Returns the color scale configuration Hash." },
+        { label: "color_scale=", detail: "(val) -> Hash?", documentation: "Sets the color scale configuration Hash." },
+        { label: "colors", detail: "() -> Array?", documentation: "Returns the color scale color stops array." },
+        { label: "colors=", detail: "(val) -> Array?", documentation: "Sets the color scale color stops array." },
+        { label: "data_bar", detail: "() -> Hash?", documentation: "Returns the data bar configuration Hash." },
+        { label: "data_bar=", detail: "(val) -> Hash?", documentation: "Sets the data bar configuration Hash." },
+        { label: "color", detail: "() -> String | Hash | nil", documentation: "Returns the data bar fill color shorthand." },
+        { label: "color=", detail: "(val) -> String | Hash | nil", documentation: "Sets the data bar fill color shorthand." },
+        { label: "icon_set", detail: "() -> Hash?", documentation: "Returns the icon set configuration Hash." },
+        { label: "icon_set=", detail: "(val) -> Hash?", documentation: "Sets the icon set configuration Hash." },
+        { label: "icon_style", detail: "() -> String | Symbol | nil", documentation: "Returns the icon set preset style shorthand." },
+        { label: "icon_style=", detail: "(val) -> String | Symbol | nil", documentation: "Sets the icon set preset style shorthand." },
+        { label: "dxf", detail: "() -> Hash?", documentation: "Returns the differential formatting options Hash." },
+        { label: "dxf=", detail: "(val) -> Hash?", documentation: "Sets the differential formatting options Hash." },
+        { label: "dxf_id", detail: "() -> Integer?", documentation: "Returns the differential format ID (dxfId)." },
+        { label: "dxf_id=", detail: "(Integer val) -> Integer", documentation: "Sets the differential format ID (dxfId)." }
+      ].freeze
+
       CLASS_NAMES = {
         stream_writer: "Xlsxrb::StreamWriter",
         workbook_builder: "Xlsxrb::WorkbookBuilder",
@@ -1090,7 +1243,10 @@ module RubyLsp
         row: "Xlsxrb::Elements::Row",
         cell: "Xlsxrb::Elements::Cell",
         chart_builder: "Xlsxrb::ChartBuilder",
-        style_builder: "Xlsxrb::StyleBuilder"
+        style_builder: "Xlsxrb::StyleBuilder",
+        table_builder: "Xlsxrb::TableBuilder",
+        data_validation_builder: "Xlsxrb::DataValidationBuilder",
+        conditional_format_builder: "Xlsxrb::ConditionalFormatBuilder"
       }.freeze
 
       ITEMS_BY_TYPE = {
@@ -1103,7 +1259,10 @@ module RubyLsp
         row: ROW_ELEMENT_ITEMS,
         cell: CELL_ELEMENT_ITEMS,
         chart_builder: CHART_BUILDER_ITEMS,
-        style_builder: STYLE_BUILDER_ITEMS
+        style_builder: STYLE_BUILDER_ITEMS,
+        table_builder: TABLE_BUILDER_ITEMS,
+        data_validation_builder: DATA_VALIDATION_BUILDER_ITEMS,
+        conditional_format_builder: CONDITIONAL_FORMAT_BUILDER_ITEMS
       }.freeze
 
       def initialize(response_builder, node_context, dispatcher, global_state)
@@ -1164,6 +1323,9 @@ module RubyLsp
           when :sheet then return :worksheet_proxy
           when :chart then return :chart_builder
           when :style then return :style_builder
+          when :table then return :table_builder
+          when :data_validation then return :data_validation_builder
+          when :conditional_format then return :conditional_format_builder
           when :each_row then return :row
           when :each_cell then return :cell
           when :each

@@ -282,7 +282,62 @@ class RubyLspAddonTest < Test::Unit::TestCase
     assert_equal("column", s_results[1].label)
   end
 
-  # 13. Negative test
+  # 13. Sub-builder block parameter completions
+  def test_table_builder_completions
+    source = <<~RUBY
+      Xlsxrb.build do |wb|
+        wb.sheet("Sales") do |s|
+          s.table("A1:B3") do |t|
+            t.
+          end
+        end
+      end
+    RUBY
+
+    results = request_completions(source, line: 3, character: 8)
+    labels = results.map(&:label)
+
+    assert_includes(labels, "header_row_shown=")
+    assert_includes(labels, "totals_row_shown=")
+  end
+
+  def test_data_validation_builder_completions
+    source = <<~RUBY
+      Xlsxrb.build do |wb|
+        wb.sheet("Input") do |s|
+          s.data_validation("A1:A10") do |dv|
+            dv.
+          end
+        end
+      end
+    RUBY
+
+    results = request_completions(source, line: 3, character: 9)
+    labels = results.map(&:label)
+
+    assert_includes(labels, "show_drop_down=")
+    assert_includes(labels, "ime_mode=")
+  end
+
+  def test_conditional_format_builder_completions
+    source = <<~RUBY
+      Xlsxrb.build do |wb|
+        wb.sheet("Data") do |s|
+          s.conditional_format("A1:A10") do |cf|
+            cf.
+          end
+        end
+      end
+    RUBY
+
+    results = request_completions(source, line: 3, character: 9)
+    labels = results.map(&:label)
+
+    assert_includes(labels, "pivot=")
+    assert_includes(labels, "icon_style=")
+  end
+
+  # 14. Negative test
   def test_unrelated_variable_receives_no_xlsxrb_completions
     source = <<~RUBY
       User.find_each do |user|

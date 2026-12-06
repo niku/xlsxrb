@@ -1005,6 +1005,132 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::ConditionalFormatBuilder#above_average=": {
+      "kind": "method",
+      "signatures": [
+        "(bool val) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#above_average?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#bold=": {
+      "kind": "method",
+      "signatures": [
+        "(bool val) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#bold?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#bottom=": {
+      "kind": "method",
+      "signatures": [
+        "(bool val) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#bottom?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#color": {
+      "kind": "method",
+      "signatures": [
+        "() -> (String | Hash[Symbol, untyped] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#color=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Hash[Symbol, untyped] | nil val) -> (String | Hash[Symbol, untyped] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#color_scale": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#color_scale=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#colors": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String | Hash[Symbol, untyped]]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#colors=": {
+      "kind": "method",
+      "signatures": [
+        "(Array[String | Hash[Symbol, untyped]]? val) -> Array[String | Hash[Symbol, untyped]]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#columns": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Integer | String | Symbol | Range[untyped] | Array[untyped] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#columns=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | Symbol | Range[untyped] | Array[untyped] | nil val) -> (Integer | String | Symbol | Range[untyped] | Array[untyped] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#data_bar": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#data_bar=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#dxf": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#dxf=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::ConditionalFormatBuilder#dxf_id": {
       "kind": "method",
       "signatures": [
@@ -1019,10 +1145,661 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::ConditionalFormatBuilder#equal_average=": {
+      "kind": "method",
+      "signatures": [
+        "(bool val) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#equal_average?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#except_rows": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Integer | Range[Integer] | Array[Integer] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#except_rows=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | Range[Integer] | Array[Integer] | nil val) -> (Integer | Range[Integer] | Array[Integer] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#fill": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#fill=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#fill_color": {
+      "kind": "method",
+      "signatures": [
+        "() -> (String | Symbol | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#fill_color=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | nil val) -> (String | Symbol | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#font": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#font=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#font_color": {
+      "kind": "method",
+      "signatures": [
+        "() -> (String | Symbol | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#font_color=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | nil val) -> (String | Symbol | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#font_name": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#font_name=": {
+      "kind": "method",
+      "signatures": [
+        "(String val) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#font_size": {
+      "kind": "method",
+      "signatures": [
+        "() -> Numeric?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#font_size=": {
+      "kind": "method",
+      "signatures": [
+        "(Numeric? val) -> Numeric?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#formula": {
+      "kind": "method",
+      "signatures": [
+        "() -> (String | Numeric | Array[String | Numeric] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#formula=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Numeric | Array[String | Numeric] | nil val) -> (String | Numeric | Array[String | Numeric] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#icon_set": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#icon_set=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#icon_style": {
+      "kind": "method",
+      "signatures": [
+        "() -> (String | Symbol | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#icon_style=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | nil val) -> (String | Symbol | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#initialize": {
+      "kind": "method",
+      "signatures": [
+        "(?String? sqref, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#italic=": {
+      "kind": "method",
+      "signatures": [
+        "(bool val) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#italic?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#operator": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Symbol | String | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#operator=": {
+      "kind": "method",
+      "signatures": [
+        "(Symbol | String | nil val) -> (Symbol | String | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#percent=": {
+      "kind": "method",
+      "signatures": [
+        "(bool val) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#percent?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#pivot=": {
+      "kind": "method",
+      "signatures": [
+        "(bool val) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#pivot?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#priority": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#priority=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer val) -> Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#rank": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#rank=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer val) -> Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#rows": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Integer | Range[Integer] | Array[Integer] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#rows=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | Range[Integer] | Array[Integer] | nil val) -> (Integer | Range[Integer] | Array[Integer] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#sqref": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#sqref=": {
+      "kind": "method",
+      "signatures": [
+        "(String val) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#std_dev": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#std_dev=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer val) -> Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#stop_if_true=": {
+      "kind": "method",
+      "signatures": [
+        "(bool val) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#stop_if_true?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#text": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#text=": {
+      "kind": "method",
+      "signatures": [
+        "(String val) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#time_period": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Symbol | String | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#time_period=": {
+      "kind": "method",
+      "signatures": [
+        "(Symbol | String | nil val) -> (Symbol | String | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#type": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Symbol | String | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#type=": {
+      "kind": "method",
+      "signatures": [
+        "(Symbol | String | nil val) -> (Symbol | String | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#underline": {
+      "kind": "method",
+      "signatures": [
+        "() -> (String | Symbol | bool | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#underline=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | bool | nil val) -> (String | Symbol | bool | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#allow_blank=": {
+      "kind": "method",
+      "signatures": [
+        "(bool val) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#allow_blank?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#columns": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Integer | String | Symbol | Range[untyped] | Array[untyped] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#columns=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | String | Symbol | Range[untyped] | Array[untyped] | nil val) -> (Integer | String | Symbol | Range[untyped] | Array[untyped] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#error": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#error=": {
+      "kind": "method",
+      "signatures": [
+        "(String val) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#error_message": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#error_message=": {
+      "kind": "method",
+      "signatures": [
+        "(String val) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#error_style": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Symbol | String | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#error_style=": {
+      "kind": "method",
+      "signatures": [
+        "(Symbol | String | nil val) -> (Symbol | String | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#error_title": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#error_title=": {
+      "kind": "method",
+      "signatures": [
+        "(String val) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#except_rows": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Integer | Range[Integer] | Array[Integer] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#except_rows=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | Range[Integer] | Array[Integer] | nil val) -> (Integer | Range[Integer] | Array[Integer] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#formula1": {
+      "kind": "method",
+      "signatures": [
+        "() -> (String | Numeric | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#formula1=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Numeric | nil val) -> (String | Numeric | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#formula2": {
+      "kind": "method",
+      "signatures": [
+        "() -> (String | Numeric | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#formula2=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Numeric | nil val) -> (String | Numeric | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#ime_mode": {
+      "kind": "method",
+      "signatures": [
+        "() -> (String | Symbol | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#ime_mode=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | nil val) -> (String | Symbol | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#initialize": {
+      "kind": "method",
+      "signatures": [
+        "(?String? sqref, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::DataValidationBuilder#list": {
       "kind": "method",
       "signatures": [
-        "() -> untyped"
+        "() -> Array[untyped]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#list=": {
+      "kind": "method",
+      "signatures": [
+        "(Array[untyped] val) -> Array[untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#operator": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Symbol | String | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#operator=": {
+      "kind": "method",
+      "signatures": [
+        "(Symbol | String | nil val) -> (Symbol | String | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#prompt": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#prompt=": {
+      "kind": "method",
+      "signatures": [
+        "(String val) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#prompt_message": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#prompt_message=": {
+      "kind": "method",
+      "signatures": [
+        "(String val) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#prompt_title": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#prompt_title=": {
+      "kind": "method",
+      "signatures": [
+        "(String val) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#rows": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Integer | Range[Integer] | Array[Integer] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#rows=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer | Range[Integer] | Array[Integer] | nil val) -> (Integer | Range[Integer] | Array[Integer] | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#show_drop_down=": {
+      "kind": "method",
+      "signatures": [
+        "(bool val) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#show_drop_down?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#show_error_message=": {
+      "kind": "method",
+      "signatures": [
+        "(bool val) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#show_error_message?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#show_input_message=": {
+      "kind": "method",
+      "signatures": [
+        "(bool val) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#show_input_message?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#sqref": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#sqref=": {
+      "kind": "method",
+      "signatures": [
+        "(String val) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#type": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Symbol | String | nil)"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#type=": {
+      "kind": "method",
+      "signatures": [
+        "(Symbol | String | nil val) -> (Symbol | String | nil)"
       ],
       "deprecated": false
     },
@@ -3727,14 +4504,14 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#conditional_format": {
       "kind": "method",
       "signatures": [
-        "(?String? sqref, ?type: String | Symbol, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> void"
+        "(?String? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> void"
       ],
       "deprecated": false
     },
     "Xlsxrb::StreamWriter::WorksheetProxy#data_validation": {
       "kind": "method",
       "signatures": [
-        "(?String? range, ?type: (String | Symbol)?, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void"
+        "(?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void"
       ],
       "deprecated": false
     },
@@ -4767,10 +5544,59 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::TableBuilder#auto_filter=": {
+      "kind": "method",
+      "signatures": [
+        "(bool val) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#auto_filter?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#calculated_column": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol name, String formula, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#column": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Hash[Symbol, untyped] col, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::TableBuilder#columns": {
       "kind": "method",
       "signatures": [
         "() -> Array[Elements::TableColumn]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#columns=": {
+      "kind": "method",
+      "signatures": [
+        "(Array[untyped] | String | Symbol | Hash[Symbol, untyped] | Elements::TableColumn cols) -> Array[untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#display_name": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#display_name=": {
+      "kind": "method",
+      "signatures": [
+        "(String val) -> String"
       ],
       "deprecated": false
     },
@@ -4785,6 +5611,153 @@
       "kind": "method",
       "signatures": [
         "(Integer? count) -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#header_row_shown=": {
+      "kind": "method",
+      "signatures": [
+        "(bool val) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#header_row_shown?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#initialize": {
+      "kind": "method",
+      "signatures": [
+        "(?String? ref, ?columns: Array[untyped]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#name": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#name=": {
+      "kind": "method",
+      "signatures": [
+        "(String val) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#ref": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#ref=": {
+      "kind": "method",
+      "signatures": [
+        "(String val) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#show_column_stripes=": {
+      "kind": "method",
+      "signatures": [
+        "(bool val) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#show_column_stripes?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#show_first_column=": {
+      "kind": "method",
+      "signatures": [
+        "(bool val) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#show_first_column?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#show_last_column=": {
+      "kind": "method",
+      "signatures": [
+        "(bool val) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#show_last_column?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#show_row_stripes=": {
+      "kind": "method",
+      "signatures": [
+        "(bool val) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#show_row_stripes?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#style": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#style=": {
+      "kind": "method",
+      "signatures": [
+        "(String val) -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#totals_row=": {
+      "kind": "method",
+      "signatures": [
+        "(bool val) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#totals_row?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#totals_row_count": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#totals_row_count=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer val) -> Integer"
       ],
       "deprecated": false
     },
@@ -5316,6 +6289,13 @@
       "kind": "method",
       "signatures": [
         "(String range) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#name": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String"
       ],
       "deprecated": false
     },

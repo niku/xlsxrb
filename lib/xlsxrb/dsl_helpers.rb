@@ -659,7 +659,8 @@ module Xlsxrb
       font[:bold] = rule.delete(:bold) if rule.key?(:bold)
       font[:italic] = rule.delete(:italic) if rule.key?(:italic)
       font[:underline] = rule.delete(:underline) if rule.key?(:underline)
-      font[:font_size] = rule.delete(:font_size) if rule.key?(:font_size)
+      font[:size] = rule.delete(:font_size) if rule.key?(:font_size)
+      font[:name] = rule.delete(:font_name) if rule.key?(:font_name)
 
       fill = (rule.delete(:fill) || {}).dup
       if rule.key?(:fill_color)

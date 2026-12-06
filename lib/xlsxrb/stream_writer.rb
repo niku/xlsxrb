@@ -704,7 +704,7 @@ module Xlsxrb
       # @yield [data_validation_builder] Optional configuration block.
       # @return [void]
       # @api public
-      #: (?String? range, ?type: (String | Symbol)?, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void
+      #: (?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void
       def data_validation(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -728,7 +728,7 @@ module Xlsxrb
       # @yield [conditional_format_builder] Optional block for configuration.
       # @return [void]
       # @api public
-      #: (?String? sqref, ?type: String | Symbol, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> void
+      #: (?String? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> void
       def conditional_format(sqref = nil, **opts, &)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2005,7 +2005,7 @@ module Xlsxrb
     #
     # @deprecated Call {#data_validation} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param sqref [String, nil] Cell range.
-    # @param opts [Hash] Validation options (or coordinate keywords: `columns:`, `rows:`, `except_rows:`, `list:`, `in:`).
+    # @param opts [Hash] Validation options (or coordinate keywords: `columns:`, `rows:`, `except_rows:`, `list:`).
     # @yield [data_validation_builder] Optional configuration block.
     # @return [void]
     # @api public

@@ -13,6 +13,9 @@ module Xlsxrb
     def initialize: (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog) -> void
 
     # Worksheet name.
+    #
+    # @return [String]
+    # @api public
     attr_reader name: String
 
     # Defined names scoped to this worksheet.
@@ -270,7 +273,7 @@ module Xlsxrb
     # Adds a data validation rule to a cell, range, or coordinates.
     #
     # @param sqref [String, nil] Target cell or range reference (e.g. "B2:B100").
-    # @param opts [Hash] Validation configuration (e.g. type: :list, formula1: '"Option1,Option2"', or coordinate options `columns:`, `rows:`, `except_rows:`, `list:`, `in:`).
+    # @param opts [Hash] Validation configuration (e.g. type: :list, formula1: '"Option1,Option2"', or coordinate options `columns:`, `rows:`, `except_rows:`, `list:`).
     # @yield [data_validation_builder] Optional configuration block.
     # @return [void]
     # @api public
@@ -1532,20 +1535,30 @@ module Xlsxrb
   #
   # @api public
   class TableBuilder
+    # Initializes a new table builder.
+    #
     # @param ref [String, nil] Table range (e.g. "A1:D10").
-    # @param columns [Array, nil] Column header names or definition hashes.
+    # @param columns [Array<String, Symbol, Hash{Symbol => Object}, Elements::TableColumn>, nil] Column header names or definition hashes.
     # @param name [String, nil] Table name identifier.
     # @param display_name [String, nil] Table display name.
     # @param style [String, nil] Built-in table style name (e.g. "TableStyleMedium2").
     # @param opts [Hash] Additional table properties.
-    # : (?String? ref, ?columns: untyped, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) -> void
-    def initialize: (?String? ref, ?columns: untyped, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) -> void
+    # @api public
+    # : (?String? ref, ?columns: Array[untyped]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) -> void
+    def initialize: (?String? ref, ?columns: Array[untyped]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) -> void
 
     # Returns the cell range reference for the table.
+    #
+    # @return [String, nil]
+    # @api public
     # : () -> String?
     def ref: () -> String?
 
     # Sets the cell range reference for the table.
+    #
+    # @param val [String] Cell range reference (e.g. "A1:D10").
+    # @return [String]
+    # @api public
     # : (String val) -> String
     def ref=: (String val) -> String
 
@@ -1557,14 +1570,19 @@ module Xlsxrb
     def columns: () -> Array[Elements::TableColumn]
 
     # Sets the column definitions for the table.
-    # : (untyped cols) -> untyped
-    def columns=: (untyped cols) -> untyped
+    #
+    # @param cols [Array<String, Symbol, Hash, Elements::TableColumn>, String, Symbol, Hash, Elements::TableColumn]
+    # @return [Array<Object>]
+    # @api public
+    # : (Array[untyped] | String | Symbol | Hash[Symbol, untyped] | Elements::TableColumn cols) -> Array[untyped]
+    def columns=: (Array[untyped] | String | Symbol | Hash[Symbol, untyped] | Elements::TableColumn cols) -> Array[untyped]
 
     # Appends a single column name or column definition.
     #
     # @param col [String, Hash, Symbol] Column header name or definition.
     # @param opts [Hash] Column options (e.g. totals_row_function, totals_row_label, formula, totals_row_formula).
     # @return [void]
+    # @api public
     # : (String | Symbol | Hash[Symbol, untyped] col, **untyped opts) -> void
     def column: (String | Symbol | Hash[Symbol, untyped] col, **untyped opts) -> void
 
@@ -1574,80 +1592,142 @@ module Xlsxrb
     # @param formula [String] The formula for the calculated column (e.g. "[@Qty]*[@Price]").
     # @param opts [Hash] Additional column options.
     # @return [void]
+    # @api public
     # : (String | Symbol name, String formula, **untyped opts) -> void
     def calculated_column: (String | Symbol name, String formula, **untyped opts) -> void
 
     # Returns the internal name identifier of the table.
+    #
+    # @return [String, nil]
+    # @api public
     # : () -> String?
     def name: () -> String?
 
     # Sets the internal name identifier of the table.
+    #
+    # @param val [String] Table name identifier.
+    # @return [String]
+    # @api public
     # : (String val) -> String
     def name=: (String val) -> String
 
     # Returns the table display name used in structured formulas.
+    #
+    # @return [String, nil]
+    # @api public
     # : () -> String?
     def display_name: () -> String?
 
     # Sets the table display name used in structured formulas.
+    #
+    # @param val [String] Table display name.
+    # @return [String]
+    # @api public
     # : (String val) -> String
     def display_name=: (String val) -> String
 
     # Returns the built-in Excel table style name (e.g. "TableStyleMedium2").
+    #
+    # @return [String, nil]
+    # @api public
     # : () -> String?
     def style: () -> String?
 
     # Sets the built-in Excel table style name.
+    #
+    # @param val [String] Built-in table style name.
+    # @return [String]
+    # @api public
     # : (String val) -> String
     def style=: (String val) -> String
 
     # Returns whether alternating row stripes are shown.
+    #
+    # @return [Boolean]
+    # @api public
     # : () -> bool
     def show_row_stripes?: () -> bool
 
     # Sets whether alternating row stripes are shown.
+    #
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
     # : (bool val) -> bool
     def show_row_stripes=: (bool val) -> bool
 
     # Returns whether alternating column stripes are shown.
+    #
+    # @return [Boolean]
+    # @api public
     # : () -> bool
     def show_column_stripes?: () -> bool
 
     # Sets whether alternating column stripes are shown.
+    #
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
     # : (bool val) -> bool
     def show_column_stripes=: (bool val) -> bool
 
     # Returns whether special formatting is applied to the first column.
+    #
+    # @return [Boolean]
+    # @api public
     # : () -> bool
     def show_first_column?: () -> bool
 
     # Sets whether special formatting is applied to the first column.
+    #
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
     # : (bool val) -> bool
     def show_first_column=: (bool val) -> bool
 
     # Returns whether special formatting is applied to the last column.
+    #
+    # @return [Boolean]
+    # @api public
     # : () -> bool
     def show_last_column?: () -> bool
 
     # Sets whether special formatting is applied to the last column.
+    #
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
     # : (bool val) -> bool
     def show_last_column=: (bool val) -> bool
 
     # Returns the number of totals rows in the table.
+    #
+    # @return [Integer, nil]
+    # @api public
     # : () -> Integer?
     def totals_row_count: () -> Integer?
 
     # Sets the number of totals rows in the table.
+    #
+    # @param val [Integer] Number of totals rows.
+    # @return [Integer]
+    # @api public
     # : (Integer val) -> Integer
     def totals_row_count=: (Integer val) -> Integer
 
     # Returns whether the table has a totals row.
     #
     # @return [Boolean]
+    # @api public
     # : () -> bool
     def totals_row?: () -> bool
 
     # Enables or disables the table totals row (sets totals_row_count to 1 or 0).
+    #
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
     # : (bool val) -> bool
     def totals_row=: (bool val) -> bool
 
@@ -1666,6 +1746,21 @@ module Xlsxrb
     # : (Integer? count) -> Integer?
     def header_row_count=: (Integer? count) -> Integer?
 
+    # Returns whether the table header row is shown (`headerRowCount != 0`).
+    #
+    # @return [Boolean]
+    # @api public
+    # : () -> bool
+    def header_row_shown?: () -> bool
+
+    # Shows or hides the table header row by setting `header_row_count` to `1` or `0`.
+    #
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
+    # : (bool val) -> bool
+    def header_row_shown=: (bool val) -> bool
+
     # Returns whether the table's totals row is shown (`totalsRowShown`).
     #
     # @return [Boolean]
@@ -1682,14 +1777,24 @@ module Xlsxrb
     def totals_row_shown=: (bool? val) -> bool?
 
     # Returns whether AutoFilter dropdowns are enabled on the table header row.
+    #
+    # @return [Boolean]
+    # @api public
     # : () -> bool
     def auto_filter?: () -> bool
 
     # Enables or disables AutoFilter dropdowns on the table header row.
+    #
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
     # : (bool val) -> bool
     def auto_filter=: (bool val) -> bool
 
     # Returns the table configuration options Hash.
+    #
+    # @return [Hash{Symbol => Object}]
+    # @api private
     # : () -> Hash[Symbol, untyped]
     def to_h: () -> Hash[Symbol, untyped]
   end
@@ -1698,154 +1803,336 @@ module Xlsxrb
   #
   # @api public
   class DataValidationBuilder
+    # Initializes a new data validation builder.
+    #
     # @param sqref [String, nil] Target cell or range reference.
     # @param opts [Hash] Additional validation properties.
+    # @api public
     # : (?String? sqref, **untyped opts) -> void
     def initialize: (?String? sqref, **untyped opts) -> void
 
     # Returns the target cell or range reference.
+    #
+    # @return [String, nil]
+    # @api public
     # : () -> String?
     def sqref: () -> String?
 
     # Sets the target cell or range reference.
+    #
+    # @param val [String] Target cell or range reference.
+    # @return [String]
+    # @api public
     # : (String val) -> String
     def sqref=: (String val) -> String
 
     # Returns the target column selector for this rule.
-    # : () -> untyped
-    def columns: () -> untyped
+    #
+    # @return [Integer, String, Symbol, Range, Array, nil]
+    # @api public
+    # : () -> (Integer | String | Symbol | Range[untyped] | Array[untyped] | nil)
+    def columns: () -> (Integer | String | Symbol | Range[untyped] | Array[untyped] | nil)
 
     # Sets the target column selector for this rule.
-    # : (untyped val) -> untyped
-    def columns=: (untyped val) -> untyped
+    #
+    # @param val [Integer, String, Symbol, Range, Array, nil]
+    # @return [Integer, String, Symbol, Range, Array, nil]
+    # @api public
+    # : (Integer | String | Symbol | Range[untyped] | Array[untyped] | nil val) -> (Integer | String | Symbol | Range[untyped] | Array[untyped] | nil)
+    def columns=: (Integer | String | Symbol | Range[untyped] | Array[untyped] | nil val) -> (Integer | String | Symbol | Range[untyped] | Array[untyped] | nil)
 
     # Returns the target row selector for this rule.
-    # : () -> untyped
-    def rows: () -> untyped
+    #
+    # @return [Integer, Range, Array, nil]
+    # @api public
+    # : () -> (Integer | Range[Integer] | Array[Integer] | nil)
+    def rows: () -> (Integer | Range[Integer] | Array[Integer] | nil)
 
     # Sets the target row selector for this rule.
-    # : (untyped val) -> untyped
-    def rows=: (untyped val) -> untyped
+    #
+    # @param val [Integer, Range, Array, nil]
+    # @return [Integer, Range, Array, nil]
+    # @api public
+    # : (Integer | Range[Integer] | Array[Integer] | nil val) -> (Integer | Range[Integer] | Array[Integer] | nil)
+    def rows=: (Integer | Range[Integer] | Array[Integer] | nil val) -> (Integer | Range[Integer] | Array[Integer] | nil)
 
     # Returns row indices excluded from this rule.
-    # : () -> untyped
-    def except_rows: () -> untyped
+    #
+    # @return [Integer, Range, Array, nil]
+    # @api public
+    # : () -> (Integer | Range[Integer] | Array[Integer] | nil)
+    def except_rows: () -> (Integer | Range[Integer] | Array[Integer] | nil)
 
     # Sets row indices excluded from this rule.
-    # : (untyped val) -> untyped
-    def except_rows=: (untyped val) -> untyped
+    #
+    # @param val [Integer, Range, Array, nil]
+    # @return [Integer, Range, Array, nil]
+    # @api public
+    # : (Integer | Range[Integer] | Array[Integer] | nil val) -> (Integer | Range[Integer] | Array[Integer] | nil)
+    def except_rows=: (Integer | Range[Integer] | Array[Integer] | nil val) -> (Integer | Range[Integer] | Array[Integer] | nil)
 
-    # Sets or gets the list validation choices.
+    # Gets the list validation choices.
     #
     # @example
     #   b.list = ["Option1", "Option2"]
     #
     # @return [Array<Object>, nil]
     # @api public
-    # : () -> untyped
-    def list: () -> untyped
+    # : () -> Array[untyped]?
+    def list: () -> Array[untyped]?
 
     # Sets the list validation choices.
-    # : (Array[untyped] val) -> untyped
-    def list=: (Array[untyped] val) -> untyped
+    #
+    # @param val [Array<Object>] Allowed choice items.
+    # @return [Array<Object>]
+    # @api public
+    # : (Array[untyped] val) -> Array[untyped]
+    def list=: (Array[untyped] val) -> Array[untyped]
 
     # Returns the validation type (e.g. :list, :whole, :decimal, :date, :custom).
-    # : () -> untyped
-    def type: () -> untyped
+    #
+    # @return [Symbol, String, nil]
+    # @api public
+    # : () -> (Symbol | String | nil)
+    def type: () -> (Symbol | String | nil)
 
     # Sets the validation type.
-    # : (untyped val) -> untyped
-    def type=: (untyped val) -> untyped
+    #
+    # @param val [Symbol, String, nil] Validation type.
+    # @return [Symbol, String, nil]
+    # @api public
+    # : (Symbol | String | nil val) -> (Symbol | String | nil)
+    def type=: (Symbol | String | nil val) -> (Symbol | String | nil)
 
     # Returns the comparison operator (e.g. :between, :greaterThan).
-    # : () -> untyped
-    def operator: () -> untyped
+    #
+    # @return [Symbol, String, nil]
+    # @api public
+    # : () -> (Symbol | String | nil)
+    def operator: () -> (Symbol | String | nil)
 
     # Sets the comparison operator.
-    # : (untyped val) -> untyped
-    def operator=: (untyped val) -> untyped
+    #
+    # @param val [Symbol, String, nil] Comparison operator.
+    # @return [Symbol, String, nil]
+    # @api public
+    # : (Symbol | String | nil val) -> (Symbol | String | nil)
+    def operator=: (Symbol | String | nil val) -> (Symbol | String | nil)
 
     # Returns the primary formula or lower bound expression.
-    # : () -> untyped
-    def formula1: () -> untyped
+    #
+    # @return [String, Numeric, nil]
+    # @api public
+    # : () -> (String | Numeric | nil)
+    def formula1: () -> (String | Numeric | nil)
 
     # Sets the primary formula or lower bound expression.
-    # : (untyped val) -> untyped
-    def formula1=: (untyped val) -> untyped
+    #
+    # @param val [String, Numeric, nil] Primary formula or bound.
+    # @return [String, Numeric, nil]
+    # @api public
+    # : (String | Numeric | nil val) -> (String | Numeric | nil)
+    def formula1=: (String | Numeric | nil val) -> (String | Numeric | nil)
 
     # Returns the secondary formula or upper bound expression.
-    # : () -> untyped
-    def formula2: () -> untyped
+    #
+    # @return [String, Numeric, nil]
+    # @api public
+    # : () -> (String | Numeric | nil)
+    def formula2: () -> (String | Numeric | nil)
 
     # Sets the secondary formula or upper bound expression.
-    # : (untyped val) -> untyped
-    def formula2=: (untyped val) -> untyped
+    #
+    # @param val [String, Numeric, nil] Secondary formula or upper bound.
+    # @return [String, Numeric, nil]
+    # @api public
+    # : (String | Numeric | nil val) -> (String | Numeric | nil)
+    def formula2=: (String | Numeric | nil val) -> (String | Numeric | nil)
 
     # Returns whether empty cells are permitted.
+    #
+    # @return [Boolean]
+    # @api public
     # : () -> bool
     def allow_blank?: () -> bool
 
     # Sets whether empty cells are permitted.
+    #
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
     # : (bool val) -> bool
     def allow_blank=: (bool val) -> bool
 
+    # Returns whether in-cell list dropdown arrows are suppressed (`showDropDown`).
+    #
+    # @return [Boolean]
+    # @api public
+    # : () -> bool
+    def show_drop_down?: () -> bool
+
+    # Sets whether in-cell list dropdown arrows are suppressed (`showDropDown`).
+    #
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
+    # : (bool val) -> bool
+    def show_drop_down=: (bool val) -> bool
+
+    # Returns the IME input mode (e.g. "hiragana", "off").
+    #
+    # @return [String, Symbol, nil]
+    # @api public
+    # : () -> (String | Symbol | nil)
+    def ime_mode: () -> (String | Symbol | nil)
+
+    # Sets the IME input mode (`imeMode`).
+    #
+    # @param val [String, Symbol, nil]
+    # @return [String, Symbol, nil]
+    # @api public
+    # : (String | Symbol | nil val) -> (String | Symbol | nil)
+    def ime_mode=: (String | Symbol | nil val) -> (String | Symbol | nil)
+
     # Returns whether the input prompt tooltip is shown when selected.
+    #
+    # @return [Boolean]
+    # @api public
     # : () -> bool
     def show_input_message?: () -> bool
 
     # Sets whether the input prompt tooltip is shown when selected.
+    #
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
     # : (bool val) -> bool
     def show_input_message=: (bool val) -> bool
 
     # Returns whether the error alert dialog is shown on invalid input.
+    #
+    # @return [Boolean]
+    # @api public
     # : () -> bool
     def show_error_message?: () -> bool
 
     # Sets whether the error alert dialog is shown on invalid input.
+    #
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
     # : (bool val) -> bool
     def show_error_message=: (bool val) -> bool
 
     # Returns the error alert dialog title.
+    #
+    # @return [String, nil]
+    # @api public
     # : () -> String?
     def error_title: () -> String?
 
     # Sets the error alert dialog title.
+    #
+    # @param val [String] Error dialog title.
+    # @return [String]
+    # @api public
     # : (String val) -> String
     def error_title=: (String val) -> String
 
+    # Returns the error alert dialog message body (canonical name matching {Elements::DataValidation#error}).
+    #
+    # @return [String, nil]
+    # @api public
+    # : () -> String?
+    def error: () -> String?
+
+    # Sets the error alert dialog message body.
+    #
+    # @param val [String] Error dialog message body.
+    # @return [String]
+    # @api public
+    # : (String val) -> String
+    def error=: (String val) -> String
+
     # Returns the error alert dialog message body.
+    #
+    # @return [String, nil]
+    # @api public
     # : () -> String?
     def error_message: () -> String?
 
     # Sets the error alert dialog message body.
+    #
+    # @param val [String] Error dialog message body.
+    # @return [String]
+    # @api public
     # : (String val) -> String
     def error_message=: (String val) -> String
 
     # Returns the input prompt tooltip title.
+    #
+    # @return [String, nil]
+    # @api public
     # : () -> String?
     def prompt_title: () -> String?
 
     # Sets the input prompt tooltip title.
+    #
+    # @param val [String] Prompt tooltip title.
+    # @return [String]
+    # @api public
     # : (String val) -> String
     def prompt_title=: (String val) -> String
 
+    # Returns the input prompt tooltip body text (canonical name matching {Elements::DataValidation#prompt}).
+    #
+    # @return [String, nil]
+    # @api public
+    # : () -> String?
+    def prompt: () -> String?
+
+    # Sets the input prompt tooltip body text.
+    #
+    # @param val [String] Prompt tooltip body text.
+    # @return [String]
+    # @api public
+    # : (String val) -> String
+    def prompt=: (String val) -> String
+
     # Returns the input prompt tooltip body text.
+    #
+    # @return [String, nil]
+    # @api public
     # : () -> String?
     def prompt_message: () -> String?
 
     # Sets the input prompt tooltip body text.
+    #
+    # @param val [String] Prompt tooltip body text.
+    # @return [String]
+    # @api public
     # : (String val) -> String
     def prompt_message=: (String val) -> String
 
     # Returns the error alert icon style (:stop, :warning, or :information).
-    # : () -> untyped
-    def error_style: () -> untyped
+    #
+    # @return [Symbol, String, nil]
+    # @api public
+    # : () -> (Symbol | String | nil)
+    def error_style: () -> (Symbol | String | nil)
 
     # Sets the error alert icon style.
-    # : (untyped val) -> untyped
-    def error_style=: (untyped val) -> untyped
+    #
+    # @param val [Symbol, String, nil] Error alert icon style.
+    # @return [Symbol, String, nil]
+    # @api public
+    # : (Symbol | String | nil val) -> (Symbol | String | nil)
+    def error_style=: (Symbol | String | nil val) -> (Symbol | String | nil)
 
     # Returns the data validation configuration options Hash.
+    #
+    # @return [Hash{Symbol => Object}]
+    # @api private
     # : () -> Hash[Symbol, untyped]
     def to_h: () -> Hash[Symbol, untyped]
   end
@@ -1854,250 +2141,523 @@ module Xlsxrb
   #
   # @api public
   class ConditionalFormatBuilder
+    # Initializes a new conditional format builder.
+    #
     # @param sqref [String, nil] Target cell or range reference.
     # @param opts [Hash] Additional conditional formatting properties.
+    # @api public
     # : (?String? sqref, **untyped opts) -> void
     def initialize: (?String? sqref, **untyped opts) -> void
 
     # Returns the target cell or range reference.
+    #
+    # @return [String, nil]
+    # @api public
     # : () -> String?
     def sqref: () -> String?
 
     # Sets the target cell or range reference.
+    #
+    # @param val [String] Target cell or range reference.
+    # @return [String]
+    # @api public
     # : (String val) -> String
     def sqref=: (String val) -> String
 
     # Returns the target column selector for this rule.
-    # : () -> untyped
-    def columns: () -> untyped
+    #
+    # @return [Integer, String, Symbol, Range, Array, nil]
+    # @api public
+    # : () -> (Integer | String | Symbol | Range[untyped] | Array[untyped] | nil)
+    def columns: () -> (Integer | String | Symbol | Range[untyped] | Array[untyped] | nil)
 
     # Sets the target column selector for this rule.
-    # : (untyped val) -> untyped
-    def columns=: (untyped val) -> untyped
+    #
+    # @param val [Integer, String, Symbol, Range, Array, nil]
+    # @return [Integer, String, Symbol, Range, Array, nil]
+    # @api public
+    # : (Integer | String | Symbol | Range[untyped] | Array[untyped] | nil val) -> (Integer | String | Symbol | Range[untyped] | Array[untyped] | nil)
+    def columns=: (Integer | String | Symbol | Range[untyped] | Array[untyped] | nil val) -> (Integer | String | Symbol | Range[untyped] | Array[untyped] | nil)
 
     # Returns the target row selector for this rule.
-    # : () -> untyped
-    def rows: () -> untyped
+    #
+    # @return [Integer, Range, Array, nil]
+    # @api public
+    # : () -> (Integer | Range[Integer] | Array[Integer] | nil)
+    def rows: () -> (Integer | Range[Integer] | Array[Integer] | nil)
 
     # Sets the target row selector for this rule.
-    # : (untyped val) -> untyped
-    def rows=: (untyped val) -> untyped
+    #
+    # @param val [Integer, Range, Array, nil]
+    # @return [Integer, Range, Array, nil]
+    # @api public
+    # : (Integer | Range[Integer] | Array[Integer] | nil val) -> (Integer | Range[Integer] | Array[Integer] | nil)
+    def rows=: (Integer | Range[Integer] | Array[Integer] | nil val) -> (Integer | Range[Integer] | Array[Integer] | nil)
 
     # Returns row indices excluded from this rule.
-    # : () -> untyped
-    def except_rows: () -> untyped
+    #
+    # @return [Integer, Range, Array, nil]
+    # @api public
+    # : () -> (Integer | Range[Integer] | Array[Integer] | nil)
+    def except_rows: () -> (Integer | Range[Integer] | Array[Integer] | nil)
 
     # Sets row indices excluded from this rule.
-    # : (untyped val) -> untyped
-    def except_rows=: (untyped val) -> untyped
+    #
+    # @param val [Integer, Range, Array, nil]
+    # @return [Integer, Range, Array, nil]
+    # @api public
+    # : (Integer | Range[Integer] | Array[Integer] | nil val) -> (Integer | Range[Integer] | Array[Integer] | nil)
+    def except_rows=: (Integer | Range[Integer] | Array[Integer] | nil val) -> (Integer | Range[Integer] | Array[Integer] | nil)
 
     # Returns the conditional formatting rule type (e.g. :cell_is, :color_scale, :data_bar, :icon_set).
-    # : () -> untyped
-    def type: () -> untyped
+    #
+    # @return [Symbol, String, nil]
+    # @api public
+    # : () -> (Symbol | String | nil)
+    def type: () -> (Symbol | String | nil)
 
     # Sets the conditional formatting rule type.
-    # : (untyped val) -> untyped
-    def type=: (untyped val) -> untyped
+    #
+    # @param val [Symbol, String, nil] Rule type.
+    # @return [Symbol, String, nil]
+    # @api public
+    # : (Symbol | String | nil val) -> (Symbol | String | nil)
+    def type=: (Symbol | String | nil val) -> (Symbol | String | nil)
 
     # Returns the comparison operator (e.g. :greaterThan, :between, :containsText).
-    # : () -> untyped
-    def operator: () -> untyped
+    #
+    # @return [Symbol, String, nil]
+    # @api public
+    # : () -> (Symbol | String | nil)
+    def operator: () -> (Symbol | String | nil)
 
     # Sets the comparison operator.
-    # : (untyped val) -> untyped
-    def operator=: (untyped val) -> untyped
+    #
+    # @param val [Symbol, String, nil] Comparison operator.
+    # @return [Symbol, String, nil]
+    # @api public
+    # : (Symbol | String | nil val) -> (Symbol | String | nil)
+    def operator=: (Symbol | String | nil val) -> (Symbol | String | nil)
 
     # Returns the formula or operand expression(s) for the rule.
-    # : () -> untyped
-    def formula: () -> untyped
+    #
+    # @return [String, Numeric, Array<String, Numeric>, nil]
+    # @api public
+    # : () -> (String | Numeric | Array[String | Numeric] | nil)
+    def formula: () -> (String | Numeric | Array[String | Numeric] | nil)
 
     # Sets the formula or operand expression(s) for the rule.
-    # : (untyped val) -> untyped
-    def formula=: (untyped val) -> untyped
+    #
+    # @param val [String, Numeric, Array<String, Numeric>, nil] Formula expression(s).
+    # @return [String, Numeric, Array<String, Numeric>, nil]
+    # @api public
+    # : (String | Numeric | Array[String | Numeric] | nil val) -> (String | Numeric | Array[String | Numeric] | nil)
+    def formula=: (String | Numeric | Array[String | Numeric] | nil val) -> (String | Numeric | Array[String | Numeric] | nil)
 
     # Returns the font styling options Hash for matching cells.
-    # : () -> untyped
-    def font: () -> untyped
+    #
+    # @return [Hash{Symbol => Object}, nil]
+    # @api public
+    # : () -> Hash[Symbol, untyped]?
+    def font: () -> Hash[Symbol, untyped]?
 
     # Sets the font styling options Hash for matching cells.
-    # : (untyped val) -> untyped
-    def font=: (untyped val) -> untyped
+    #
+    # @param val [Hash{Symbol => Object}, nil] Font styling options.
+    # @return [Hash{Symbol => Object}, nil]
+    # @api public
+    # : (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
+    def font=: (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
 
     # Returns the fill styling options Hash for matching cells.
-    # : () -> untyped
-    def fill: () -> untyped
+    #
+    # @return [Hash{Symbol => Object}, nil]
+    # @api public
+    # : () -> Hash[Symbol, untyped]?
+    def fill: () -> Hash[Symbol, untyped]?
 
     # Sets the fill styling options Hash for matching cells.
-    # : (untyped val) -> untyped
-    def fill=: (untyped val) -> untyped
+    #
+    # @param val [Hash{Symbol => Object}, nil] Fill styling options.
+    # @return [Hash{Symbol => Object}, nil]
+    # @api public
+    # : (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
+    def fill=: (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
 
     # Returns the background fill color for matching cells.
-    # : () -> untyped
-    def fill_color: () -> untyped
+    #
+    # @return [String, Symbol, nil]
+    # @api public
+    # : () -> (String | Symbol | nil)
+    def fill_color: () -> (String | Symbol | nil)
 
     # Sets the background fill color for matching cells.
-    # : (untyped val) -> untyped
-    def fill_color=: (untyped val) -> untyped
+    #
+    # @param val [String, Symbol, nil] Fill color.
+    # @return [String, Symbol, nil]
+    # @api public
+    # : (String | Symbol | nil val) -> (String | Symbol | nil)
+    def fill_color=: (String | Symbol | nil val) -> (String | Symbol | nil)
 
     # Returns the font color for matching cells.
-    # : () -> untyped
-    def font_color: () -> untyped
+    #
+    # @return [String, Symbol, nil]
+    # @api public
+    # : () -> (String | Symbol | nil)
+    def font_color: () -> (String | Symbol | nil)
 
     # Sets the font color for matching cells.
-    # : (untyped val) -> untyped
-    def font_color=: (untyped val) -> untyped
+    #
+    # @param val [String, Symbol, nil] Font color.
+    # @return [String, Symbol, nil]
+    # @api public
+    # : (String | Symbol | nil val) -> (String | Symbol | nil)
+    def font_color=: (String | Symbol | nil val) -> (String | Symbol | nil)
 
     # Returns whether matching cells use bold text.
+    #
+    # @return [Boolean]
+    # @api public
     # : () -> bool
     def bold?: () -> bool
 
     # Sets whether matching cells use bold text.
+    #
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
     # : (bool val) -> bool
     def bold=: (bool val) -> bool
 
     # Returns whether matching cells use italic text.
+    #
+    # @return [Boolean]
+    # @api public
     # : () -> bool
     def italic?: () -> bool
 
     # Sets whether matching cells use italic text.
+    #
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
     # : (bool val) -> bool
     def italic=: (bool val) -> bool
 
     # Returns the underline style for matching cells.
-    # : () -> untyped
-    def underline: () -> untyped
+    #
+    # @return [String, Symbol, Boolean, nil]
+    # @api public
+    # : () -> (String | Symbol | bool | nil)
+    def underline: () -> (String | Symbol | bool | nil)
 
     # Sets the underline style for matching cells.
-    # : (untyped val) -> untyped
-    def underline=: (untyped val) -> untyped
+    #
+    # @param val [String, Symbol, Boolean, nil] Underline style.
+    # @return [String, Symbol, Boolean, nil]
+    # @api public
+    # : (String | Symbol | bool | nil val) -> (String | Symbol | bool | nil)
+    def underline=: (String | Symbol | bool | nil val) -> (String | Symbol | bool | nil)
 
     # Returns the font family name for matching cells.
+    #
+    # @return [String, nil]
+    # @api public
     # : () -> String?
     def font_name: () -> String?
 
     # Sets the font family name for matching cells.
+    #
+    # @param val [String] Font family name.
+    # @return [String]
+    # @api public
     # : (String val) -> String
     def font_name=: (String val) -> String
 
     # Returns the font size in points for matching cells.
-    # : () -> untyped
-    def font_size: () -> untyped
+    #
+    # @return [Numeric, nil]
+    # @api public
+    # : () -> Numeric?
+    def font_size: () -> Numeric?
 
     # Sets the font size in points for matching cells.
-    # : (untyped val) -> untyped
-    def font_size=: (untyped val) -> untyped
+    #
+    # @param val [Numeric, nil] Font size in points.
+    # @return [Numeric, nil]
+    # @api public
+    # : (Numeric? val) -> Numeric?
+    def font_size=: (Numeric? val) -> Numeric?
 
     # Returns whether evaluation stops after this rule matches.
+    #
+    # @return [Boolean]
+    # @api public
     # : () -> bool
     def stop_if_true?: () -> bool
 
     # Sets whether evaluation stops after this rule matches.
+    #
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
     # : (bool val) -> bool
     def stop_if_true=: (bool val) -> bool
 
+    # Returns whether this rule applies to a PivotTable (`pivot`).
+    #
+    # @return [Boolean]
+    # @api public
+    # : () -> bool
+    def pivot?: () -> bool
+
+    # Sets whether this rule applies to a PivotTable (`pivot`).
+    #
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
+    # : (bool val) -> bool
+    def pivot=: (bool val) -> bool
+
     # Returns the evaluation priority of the rule (lower values take precedence).
+    #
+    # @return [Integer, nil]
+    # @api public
     # : () -> Integer?
     def priority: () -> Integer?
 
     # Sets the evaluation priority of the rule.
+    #
+    # @param val [Integer] Rule priority.
+    # @return [Integer]
+    # @api public
     # : (Integer val) -> Integer
     def priority=: (Integer val) -> Integer
 
     # Returns whether an :above_average rule matches values above the average.
+    #
+    # @return [Boolean]
+    # @api public
     # : () -> bool
     def above_average?: () -> bool
 
     # Sets whether an :above_average rule matches values above the average.
+    #
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
     # : (bool val) -> bool
     def above_average=: (bool val) -> bool
 
     # Returns whether an :above_average rule includes values equal to the average.
+    #
+    # @return [Boolean]
+    # @api public
     # : () -> bool
     def equal_average?: () -> bool
 
     # Sets whether an :above_average rule includes values equal to the average.
+    #
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
     # : (bool val) -> bool
     def equal_average=: (bool val) -> bool
 
     # Returns the number of standard deviations from the mean for :above_average rules.
+    #
+    # @return [Integer, nil]
+    # @api public
     # : () -> Integer?
     def std_dev: () -> Integer?
 
     # Sets the number of standard deviations from the mean for :above_average rules.
+    #
+    # @param val [Integer] Standard deviation count.
+    # @return [Integer]
+    # @api public
     # : (Integer val) -> Integer
     def std_dev=: (Integer val) -> Integer
 
     # Returns the N value for :top10 rules.
+    #
+    # @return [Integer, nil]
+    # @api public
     # : () -> Integer?
     def rank: () -> Integer?
 
     # Sets the N value for :top10 rules.
+    #
+    # @param val [Integer] Rank count.
+    # @return [Integer]
+    # @api public
     # : (Integer val) -> Integer
     def rank=: (Integer val) -> Integer
 
     # Returns whether the :top10 rank is interpreted as a percentage.
+    #
+    # @return [Boolean]
+    # @api public
     # : () -> bool
     def percent?: () -> bool
 
     # Sets whether the :top10 rank is interpreted as a percentage.
+    #
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
     # : (bool val) -> bool
     def percent=: (bool val) -> bool
 
     # Returns whether a :top10 rule selects the bottom values instead of the top values.
+    #
+    # @return [Boolean]
+    # @api public
     # : () -> bool
     def bottom?: () -> bool
 
     # Sets whether a :top10 rule selects the bottom values.
+    #
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
     # : (bool val) -> bool
     def bottom=: (bool val) -> bool
 
     # Returns the target text pattern for text-matching rules.
+    #
+    # @return [String, nil]
+    # @api public
     # : () -> String?
     def text: () -> String?
 
     # Sets the target text pattern for text-matching rules.
+    #
+    # @param val [String] Target text substring.
+    # @return [String]
+    # @api public
     # : (String val) -> String
     def text=: (String val) -> String
 
     # Returns the time period constant for :time_period rules.
-    # : () -> untyped
-    def time_period: () -> untyped
+    #
+    # @return [Symbol, String, nil]
+    # @api public
+    # : () -> (Symbol | String | nil)
+    def time_period: () -> (Symbol | String | nil)
 
     # Sets the time period constant for :time_period rules.
-    # : (untyped val) -> untyped
-    def time_period=: (untyped val) -> untyped
+    #
+    # @param val [Symbol, String, nil] Time period key.
+    # @return [Symbol, String, nil]
+    # @api public
+    # : (Symbol | String | nil val) -> (Symbol | String | nil)
+    def time_period=: (Symbol | String | nil val) -> (Symbol | String | nil)
 
     # Returns the color scale configuration Hash.
-    # : () -> untyped
-    def color_scale: () -> untyped
+    #
+    # @return [Hash{Symbol => Object}, nil]
+    # @api public
+    # : () -> Hash[Symbol, untyped]?
+    def color_scale: () -> Hash[Symbol, untyped]?
 
     # Sets the color scale configuration Hash.
-    # : (untyped val) -> untyped
-    def color_scale=: (untyped val) -> untyped
+    #
+    # @param val [Hash{Symbol => Object}, nil] Color scale options.
+    # @return [Hash{Symbol => Object}, nil]
+    # @api public
+    # : (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
+    def color_scale=: (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
+
+    # Returns the color scale color stops array shorthand (`colors:`).
+    #
+    # @return [Array<String, Hash{Symbol => Object}>, nil]
+    # @api public
+    # : () -> Array[String | Hash[Symbol, untyped]]?
+    def colors: () -> Array[String | Hash[Symbol, untyped]]?
+
+    # Sets the color scale color stops array shorthand (`colors:`).
+    #
+    # @param val [Array<String, Hash{Symbol => Object}>, nil] Color stops.
+    # @return [Array<String, Hash{Symbol => Object}>, nil]
+    # @api public
+    # : (Array[String | Hash[Symbol, untyped]]? val) -> Array[String | Hash[Symbol, untyped]]?
+    def colors=: (Array[String | Hash[Symbol, untyped]]? val) -> Array[String | Hash[Symbol, untyped]]?
 
     # Returns the data bar configuration Hash.
-    # : () -> untyped
-    def data_bar: () -> untyped
+    #
+    # @return [Hash{Symbol => Object}, nil]
+    # @api public
+    # : () -> Hash[Symbol, untyped]?
+    def data_bar: () -> Hash[Symbol, untyped]?
 
     # Sets the data bar configuration Hash.
-    # : (untyped val) -> untyped
-    def data_bar=: (untyped val) -> untyped
+    #
+    # @param val [Hash{Symbol => Object}, nil] Data bar options.
+    # @return [Hash{Symbol => Object}, nil]
+    # @api public
+    # : (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
+    def data_bar=: (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
+
+    # Returns the data bar fill color shorthand (`color:`).
+    #
+    # @return [String, Hash{Symbol => Object}, nil]
+    # @api public
+    # : () -> (String | Hash[Symbol, untyped] | nil)
+    def color: () -> (String | Hash[Symbol, untyped] | nil)
+
+    # Sets the data bar fill color shorthand (`color:`).
+    #
+    # @param val [String, Hash{Symbol => Object}, nil] Color value or color hash.
+    # @return [String, Hash{Symbol => Object}, nil]
+    # @api public
+    # : (String | Hash[Symbol, untyped] | nil val) -> (String | Hash[Symbol, untyped] | nil)
+    def color=: (String | Hash[Symbol, untyped] | nil val) -> (String | Hash[Symbol, untyped] | nil)
 
     # Returns the icon set configuration Hash.
-    # : () -> untyped
-    def icon_set: () -> untyped
+    #
+    # @return [Hash{Symbol => Object}, nil]
+    # @api public
+    # : () -> Hash[Symbol, untyped]?
+    def icon_set: () -> Hash[Symbol, untyped]?
 
     # Sets the icon set configuration Hash.
-    # : (untyped val) -> untyped
-    def icon_set=: (untyped val) -> untyped
+    #
+    # @param val [Hash{Symbol => Object}, nil] Icon set options.
+    # @return [Hash{Symbol => Object}, nil]
+    # @api public
+    # : (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
+    def icon_set=: (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
+
+    # Returns the icon set preset style shorthand (`icon_style:`).
+    #
+    # @return [String, Symbol, nil]
+    # @api public
+    # : () -> (String | Symbol | nil)
+    def icon_style: () -> (String | Symbol | nil)
+
+    # Sets the icon set preset style shorthand (`icon_style:`).
+    #
+    # @param val [String, Symbol, nil] Icon set style (e.g. :three_arrows, "4Arrows").
+    # @return [String, Symbol, nil]
+    # @api public
+    # : (String | Symbol | nil val) -> (String | Symbol | nil)
+    def icon_style=: (String | Symbol | nil val) -> (String | Symbol | nil)
 
     # Returns the differential formatting options Hash (`dxf`).
-    # : () -> untyped
-    def dxf: () -> untyped
+    #
+    # @return [Hash{Symbol => Object}, nil]
+    # @api public
+    # : () -> Hash[Symbol, untyped]?
+    def dxf: () -> Hash[Symbol, untyped]?
 
     # Sets the differential formatting options Hash (`dxf`).
-    # : (untyped val) -> untyped
-    def dxf=: (untyped val) -> untyped
+    #
+    # @param val [Hash{Symbol => Object}, nil] Differential format options.
+    # @return [Hash{Symbol => Object}, nil]
+    # @api public
+    # : (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
+    def dxf=: (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
 
     # Gets the differential format identifier (dxfId).
     #
@@ -2108,13 +2668,16 @@ module Xlsxrb
 
     # Sets the differential format identifier (dxfId).
     #
-    # @param val [Integer]
+    # @param val [Integer] Differential format ID.
     # @return [Integer]
     # @api public
     # : (Integer val) -> Integer
     def dxf_id=: (Integer val) -> Integer
 
     # Returns the conditional formatting configuration options Hash.
+    #
+    # @return [Hash{Symbol => Object}]
+    # @api private
     # : () -> Hash[Symbol, untyped]
     def to_h: () -> Hash[Symbol, untyped]
   end

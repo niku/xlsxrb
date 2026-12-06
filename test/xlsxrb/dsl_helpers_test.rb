@@ -606,18 +606,22 @@ class DslHelpersTest < Test::Unit::TestCase
       italic: false,
       underline: "single",
       font_size: 12,
+      font_name: "Arial",
       fill_color: "FFFF00",
       formula: "100"
     }
     dxf = Xlsxrb::DslHelpers.extract_dxf_from_rule!(rule)
-    assert_equal({ color: "FF0000", bold: true, italic: false, underline: "single", font_size: 12 }, dxf[:font])
+    assert_equal(
+      { color: "FF0000", bold: true, italic: false, underline: "single", size: 12, name: "Arial" },
+      dxf[:font]
+    )
     assert_equal({ pattern: "solid", fg_color: "FFFF00" }, dxf[:fill])
     assert_equal({ type: :cell_is, formula: "100" }, rule)
 
-    # With font_size key
-    rule_fs = { font_size: 14 }
+    # With font_size and font_name keys
+    rule_fs = { font_size: 14, font_name: "Calibri" }
     dxf_fs = Xlsxrb::DslHelpers.extract_dxf_from_rule!(rule_fs)
-    assert_equal({ font_size: 14 }, dxf_fs[:font])
+    assert_equal({ size: 14, name: "Calibri" }, dxf_fs[:font])
 
     # Empty when no font or fill
     empty_rule = { type: :cell_is, formula: "50" }

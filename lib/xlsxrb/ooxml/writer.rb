@@ -988,11 +988,13 @@ module Xlsxrb
 
         normalized_list = DslHelpers.normalize_conditional_format(sqref, **opts, &)
         normalized_list.each do |rule|
-          if (rule[:dxf] || rule[:font_color] || rule[:fill_color] || rule[:bold] || rule[:italic]) && (rule[:dxf_id] || rule[:format_id]).nil?
+          if (rule[:dxf_id] || rule[:format_id]).nil?
             dxf = rule.delete(:dxf) || DslHelpers.extract_dxf_from_rule!(rule)
-            did = @dxfs.index(dxf) || add_dxf(**dxf) if dxf
-            rule[:dxf_id] = did
-            rule[:format_id] = did
+            if dxf && !dxf.empty?
+              did = @dxfs.index(dxf) || add_dxf(**dxf)
+              rule[:dxf_id] = did
+              rule[:format_id] = did
+            end
           elsif rule[:dxf_id] && rule[:format_id].nil?
             rule[:format_id] = rule[:dxf_id]
           elsif rule[:format_id] && rule[:dxf_id].nil?

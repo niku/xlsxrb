@@ -486,6 +486,17 @@ class ApiSymmetryTest < Test::Unit::TestCase
                                        .reject { |m| m.include?("__with__RBS_TEST_") || m.include?("__without__RBS_TEST_") } - style_internal
     style_listed = listener::STYLE_BUILDER_ITEMS.map { |i| i[:label] }
     assert_empty style_actual - style_listed, "StyleBuilder methods missing from Ruby LSP completions: #{(style_actual - style_listed).inspect}"
+
+    [
+      [Xlsxrb::TableBuilder, listener::TABLE_BUILDER_ITEMS, %w[to_h]],
+      [Xlsxrb::DataValidationBuilder, listener::DATA_VALIDATION_BUILDER_ITEMS, %w[to_h]],
+      [Xlsxrb::ConditionalFormatBuilder, listener::CONDITIONAL_FORMAT_BUILDER_ITEMS, %w[to_h]]
+    ].each do |klass, items, internal|
+      actual = klass.public_instance_methods(false).map(&:to_s)
+                    .reject { |m| m.include?("__with__RBS_TEST_") || m.include?("__without__RBS_TEST_") } - internal
+      listed = items.map { |i| i[:label] }
+      assert_empty actual - listed, "#{klass} methods missing from Ruby LSP completions: #{(actual - listed).inspect}"
+    end
   end
 
   def test_void_typed_worksheet_dsl_commands_return_nil_in_both_modes
