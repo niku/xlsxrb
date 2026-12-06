@@ -6,14 +6,16 @@ require "zip"
 require "tempfile"
 
 class XsdValidationTest < Test::Unit::TestCase
-  SCHEMAS = Dir.chdir(File.expand_path("fixtures/xsd", __dir__)) do
-    {
-      sml: Nokogiri::XML::Schema(File.read("sml.xsd")),
-      drawing: Nokogiri::XML::Schema(File.read("dml-spreadsheetDrawing.xsd")),
-      chart: Nokogiri::XML::Schema(File.read("dml-chart.xsd")),
-      app_props: Nokogiri::XML::Schema(File.read("shared-documentPropertiesExtended.xsd")),
-      custom_props: Nokogiri::XML::Schema(File.read("shared-documentPropertiesCustom.xsd"))
-    }
+  XSD_DIR = File.expand_path("fixtures/xsd", __dir__)
+  SCHEMAS = {
+    sml: "sml.xsd",
+    drawing: "dml-spreadsheetDrawing.xsd",
+    chart: "dml-chart.xsd",
+    app_props: "shared-documentPropertiesExtended.xsd",
+    custom_props: "shared-documentPropertiesCustom.xsd"
+  }.transform_values do |filename|
+    path = File.join(XSD_DIR, filename)
+    Nokogiri::XML::Schema.from_document(Nokogiri::XML(File.read(path), path))
   end
 
   # Helper to validate all relevant XML parts in an XLSX file against ECMA-376 XSD schemas

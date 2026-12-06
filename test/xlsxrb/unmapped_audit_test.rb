@@ -78,7 +78,10 @@ class UnmappedAuditTest < Test::Unit::TestCase
   end
 
   test "repository fixtures and docs corpus produce zero unmapped findings" do
-    corpus = %w[test/fixtures vendor/docs].select { |dir| File.directory?(dir) }
+    corpus = [
+      File.expand_path("../fixtures", __dir__),
+      File.expand_path("../../vendor/docs", __dir__)
+    ].select { |dir| File.directory?(dir) }
     report = Xlsxrb::Audit::UnmappedAudit.scan(corpus)
 
     assert_operator report[:scanned_files], :>, 0

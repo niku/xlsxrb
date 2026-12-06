@@ -148,17 +148,18 @@ module Xlsxrb
         skipped_regressions = 0
 
         Array(corpus_dirs).each do |entry|
-          if File.directory?(entry)
-            explicit_regressions = File.basename(File.expand_path(entry)) == "regressions"
-            Dir.glob(File.join(entry, "**", "*.xlsx")).each do |path|
-              if !explicit_regressions && regression_fixture_path?(entry, path)
+          expanded = File.expand_path(entry)
+          if File.directory?(expanded)
+            explicit_regressions = File.basename(expanded) == "regressions"
+            Dir.glob(File.join(expanded, "**", "*.xlsx")).each do |path|
+              if !explicit_regressions && regression_fixture_path?(expanded, path)
                 skipped_regressions += 1
               else
                 files << path
               end
             end
-          elsif File.file?(entry)
-            files << entry
+          elsif File.file?(expanded)
+            files << expanded
           end
         end
 
