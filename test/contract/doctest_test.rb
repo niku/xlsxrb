@@ -236,7 +236,7 @@ class DoctestTest < Test::Unit::TestCase
         sw.style(:bold, bold: true)
         sw.style(:highlight, fill_color: "FFFFFF00")
         sw.sheet("Sheet1") do |proxy|
-          sw.data_validation("B2:B100") do |dv_builder|
+          proxy.data_validation("B2:B100") do |dv_builder|
             sandbox.define_singleton_method(:writer) { sw }
             sandbox.define_singleton_method(:stream) { sw }
             sandbox.define_singleton_method(:w) { sw }

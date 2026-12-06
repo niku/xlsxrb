@@ -8519,9 +8519,6 @@ class WriterTest < Test::Unit::TestCase
         assert_equal 1, s.ignored_errors.size
         assert_instance_of Xlsxrb::Elements::IgnoredError, s.ignored_errors[0]
         assert s.ignored_errors.frozen?
-        assert_equal 1, w.ignored_errors.size
-        assert_instance_of Xlsxrb::Elements::IgnoredError, w.ignored_errors[0]
-        assert w.ignored_errors.frozen?
       end
     end
 

@@ -69,14 +69,14 @@ class StyleInteroperabilityTest < Test::Unit::TestCase
           style.fill_color = "FFFFC000"
         end
 
-        w.sheet("Data") do
+        w.sheet("Data") do |s|
           # Header row with style
-          w.row(%w[Col1 Col2], cell_styles: { 0 => "header", 1 => "header" })
+          s.row(%w[Col1 Col2], cell_styles: { 0 => "header", 1 => "header" })
 
           # Data rows
           (1..5).each do |i|
             cell_styles = i.even? ? { 0 => "data", 1 => "data" } : nil
-            w.row([i, "Value#{i}"], cell_styles: cell_styles)
+            s.row([i, "Value#{i}"], cell_styles: cell_styles)
           end
         end
       end

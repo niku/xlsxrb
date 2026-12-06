@@ -50,16 +50,16 @@ class StyleTest < Test::Unit::TestCase
           style.fill_color = "FF00FF00"
         end
 
-        w.sheet("Sales") do
+        w.sheet("Sales") do |s|
           # Add header row with heading style
-          w.row(%w[Date Amount], cell_styles: { 0 => "heading", 1 => "heading" })
+          s.row(%w[Date Amount], cell_styles: { 0 => "heading", 1 => "heading" })
 
           # Add data rows
-          w.row([Date.today, 100])
-          w.row([Date.today - 1, 200])
+          s.row([Date.today, 100])
+          s.row([Date.today - 1, 200])
 
           # Add total row with total style
-          w.row(["Total", 300], cell_styles: { 1 => "total" })
+          s.row(["Total", 300], cell_styles: { 1 => "total" })
         end
       end
 

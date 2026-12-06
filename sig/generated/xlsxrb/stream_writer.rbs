@@ -1120,6 +1120,7 @@ module Xlsxrb
 
     # Appends a row of values to the active sheet.
     #
+    # @deprecated Call {#row} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param values [Array<Object>, Hash] The cell values.
     # @param cell_styles [String, Symbol, Array, Hash, nil] Style names or inline style definitions to apply to cells.
     # @param row_style [Integer, Symbol, String, Hash, nil] Row style format or index.
@@ -1135,8 +1136,9 @@ module Xlsxrb
 
     # Appends a row to the worksheet and returns self for chaining.
     #
+    # @deprecated Call {WorksheetProxy#<<} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @example
-    #   writer << ["A", 1] << ["B", 2]
+    #   s << ["A", 1] << ["B", 2]
     #
     # @param values [Array, Hash] Row cell values.
     # @return [self]
@@ -1146,8 +1148,9 @@ module Xlsxrb
 
     # Advances the row cursor by count without writing empty row elements.
     #
+    # @deprecated Call {#skip_rows} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @example Skip multiple rows
-    #   w.skip_rows(3)
+    #   s.skip_rows(3)
     #
     # @param count [Integer] Number of rows to skip (must be >= 1).
     # @return [void]
@@ -1157,6 +1160,7 @@ module Xlsxrb
 
     # Sets column formatting and properties for one or multiple columns.
     #
+    # @deprecated Call {#column} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param index [Integer, String, Symbol, Range, Array] Column index (0-based), letter ("A", :A), range, or array.
     # @param width [Float, Integer, nil] Column width in character units (0 - 255).
     # @param hidden [Boolean] Whether the column is hidden.
@@ -1172,6 +1176,7 @@ module Xlsxrb
 
     # Returns column configurations defined for the active worksheet.
     #
+    # @deprecated Call {#columns} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @return [Array<Elements::Column>]
     # @api public
     # : () -> Array[Elements::Column]
@@ -1179,11 +1184,12 @@ module Xlsxrb
 
     # Groups multiple columns together with outline hierarchy.
     #
+    # @deprecated Call {#group_columns} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @example Group columns B through D
-    #   sheet.group_columns("B".."D", level: 1)
+    #   s.group_columns("B".."D", level: 1)
     #
     # @example Group columns 1 through 3 and collapse
-    #   sheet.group_columns(1..3, level: 1, collapsed: true)
+    #   s.group_columns(1..3, level: 1, collapsed: true)
     #
     # @param index [Integer, String, Range, Array] Column index (0-based), letter, range, or array.
     # @param level [Integer] Grouping outline level (1 to 7).
@@ -1198,10 +1204,11 @@ module Xlsxrb
 
     # Groups multiple rows with outline hierarchy with a block.
     #
+    # @deprecated Call {#group_rows} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @example Group rows with a block
-    #   sheet.group_rows(level: 1, collapsed: true) do
-    #     sheet.row(["Subtotal Item 1"])
-    #     sheet.row(["Subtotal Item 2"])
+    #   s.group_rows(level: 1, collapsed: true) do
+    #     s.row(["Subtotal Item 1"])
+    #     s.row(["Subtotal Item 2"])
     #   end
     #
     # @param rows [Range, Array, Integer, nil] Unused in streaming write (streaming rows are written on the fly).
@@ -1216,11 +1223,9 @@ module Xlsxrb
 
     # Configures or queries worksheet-level outline and grouping view properties.
     #
-    # When called with no arguments, returns the outline properties Hash.
-    # When called with arguments, updates outline properties and returns nil.
-    #
+    # @deprecated Call {#outline_properties} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @example Show summary row below detail rows
-    #   sheet.outline_properties(summary_below: true, summary_right: true)
+    #   s.outline_properties(summary_below: true, summary_right: true)
     #
     # @param summary_below [Boolean, nil] Flag indicating if summary rows appear below detail rows.
     # @param summary_right [Boolean, nil] Flag indicating if summary columns appear to the right of detail columns.
@@ -1236,6 +1241,7 @@ module Xlsxrb
 
     # Sets worksheet outline and grouping view properties.
     #
+    # @deprecated Call {#outline_properties=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash] Outline properties.
     # @return [void]
     # @api public
@@ -1244,6 +1250,7 @@ module Xlsxrb
 
     # Adds a chart to the current worksheet.
     #
+    # @deprecated Call {#chart} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param type [Symbol, String, nil] Optional chart type (e.g. :bar, :line).
     # @param options [Hash] Chart options.
     # @yield [builder]
@@ -1255,6 +1262,7 @@ module Xlsxrb
 
     # Adds a hyperlink on a cell.
     #
+    # @deprecated Call {#hyperlink} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param cell [String, Integer] Cell coordinate (e.g. "A1").
     # @param url [String, nil] Target URL.
     # @param display [String, nil] Display text.
@@ -1267,6 +1275,7 @@ module Xlsxrb
 
     # Returns the auto-filter range on the active sheet, or nil if none.
     #
+    # @deprecated Call {#auto_filter} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @return [String, nil]
     # @api public
     # : () -> String?
@@ -1274,20 +1283,16 @@ module Xlsxrb
 
     # Sets the auto-filter range for the current worksheet.
     #
+    # @deprecated Call {#auto_filter=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param range [String, nil] Cell range (e.g. "A1:E100").
     # @return [String, nil]
     # @api public
     # : (String? range) -> String?
     def auto_filter=: (String? range) -> String?
 
-    # Sets filter criteria on a column in the auto-filter.
-    #
-    # @param col_id [Integer] 0-based column index.
-    # @param filter [Hash] Filter criteria.
-    # @return [void]
-    # @api public
     # Sets filter criteria on an auto-filter column.
     #
+    # @deprecated Call {#filter_column} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param col_id [Integer, String, Symbol] 0-based column index relative to auto-filter or column letter ("A", :B).
     # @param filter [Hash] Filter definition.
     # @return [void]
@@ -1297,9 +1302,7 @@ module Xlsxrb
 
     # Configures or queries column sort state on the active sheet.
     #
-    # When called with no arguments, returns the {Elements::SortState} value object.
-    # When called with arguments, updates sort state and returns nil.
-    #
+    # @deprecated Call {#sort_state} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param ref [String, nil] The sorted range.
     # @param sort_conditions [Array<Hash>, nil] Sort conditions.
     # @param case_sensitive [Boolean] Whether sorting is case sensitive.
@@ -1314,6 +1317,7 @@ module Xlsxrb
 
     # Sets column sort state on the active sheet.
     #
+    # @deprecated Call {#sort_state=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Elements::SortState, Hash, nil] Sort state options.
     # @return [void]
     # @api public
@@ -1322,6 +1326,7 @@ module Xlsxrb
 
     # Adds a data validation rule.
     #
+    # @deprecated Call {#data_validation} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param sqref [String, nil] Cell range.
     # @param opts [Hash] Validation options (or coordinate keywords: `columns:`, `rows:`, `except_rows:`, `list:`, `in:`).
     # @yield [data_validation_builder] Optional configuration block.
@@ -1331,11 +1336,11 @@ module Xlsxrb
     def data_validation: (?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void
 
     # Adds a conditional formatting rule.
-    # Supports block configuration via {ConditionalFormatBuilder} and coordinate targeting (:columns, :rows).
     #
+    # @deprecated Call {#conditional_format} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param sqref [String, nil] Cell range (e.g. "A1:A10").
     # @param opts [Hash] Rule options (e.g. `type:`, `operator:`, `formula:`, `dxf:`, `format_id:`, `font_color:`, `fill_color:`, `bold:`, `italic:`).
-    # @option opts [Hash] :dxf Hierarchical differential format specification (e.g. `dxf: { font: { bold: false, color: { auto: true } }, fill: { pattern: "none", bg_color: "FFFF00" } }`).
+    # @option opts [Hash] :dxf Hierarchical differential format specification.
     # @option opts [Integer] :format_id Pre-registered differential format index (dxfId).
     # @yield [conditional_format_builder] Optional block for configuration.
     # @return [void]
@@ -1345,6 +1350,7 @@ module Xlsxrb
 
     # Adds an Excel Table (ListObject).
     #
+    # @deprecated Call {#table} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param ref [String, nil] Table range.
     # @param columns [Array<String>, nil] Column names.
     # @param name [String, nil] Table name.
@@ -1359,6 +1365,7 @@ module Xlsxrb
 
     # Adds a Pivot Table.
     #
+    # @deprecated Call {#pivot_table} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param source_ref [String] Source data range.
     # @param row_fields [Array<Integer>] 0-based field indices for rows.
     # @param data_fields [Array<Hash>] Data fields.
@@ -1375,12 +1382,12 @@ module Xlsxrb
 
     # Adds a comment to a cell.
     #
+    # @deprecated Call {#comment} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param cell [String, Integer] Cell coordinate (e.g. "A1").
     # @param text [String] Comment text.
     # @param author [String] Author name.
     # @param visible [Boolean] Whether the comment is always shown instead of on hover.
-    # @param anchor [Array<Integer>, nil] Optional 8-integer VML anchor coordinates
-    #   ([left_col, dx1, top_row, dy1, right_col, dx2, bottom_row, dy2]).
+    # @param anchor [Array<Integer>, nil] Optional 8-integer VML anchor coordinates.
     # @return [void]
     # @api public
     # : (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?anchor: Array[Integer]?) -> void
@@ -1388,10 +1395,11 @@ module Xlsxrb
 
     # Adds a threaded comment to a cell.
     #
+    # @deprecated Call {#threaded_comment} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param cell [String, Integer] Cell coordinate (e.g. "A1").
     # @param text [String] Comment text.
     # @param author [String] Author name.
-    # @param visible [Boolean] Whether the comment is always shown instead of on hover.    # @param timestamp [String, Time, nil] Optional ISO 8601 timestamp.
+    # @param timestamp [String, Time, nil] Optional ISO 8601 timestamp.
     # @param id [String, nil] Optional GUID for this comment.
     # @param parent_id [String, nil] Optional parent comment GUID for replies.
     # @param done [Boolean, nil] Optional resolved flag.
@@ -1404,6 +1412,7 @@ module Xlsxrb
 
     # Adds a sparkline group.
     #
+    # @deprecated Call {#sparkline_group} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param sparklines [Array<Hash>] Sparkline definitions.
     # @param type [String, nil] "line", "column", or "stacked".
     # @param opts [Hash] Additional options.
@@ -1414,8 +1423,9 @@ module Xlsxrb
 
     # Merges a range of cells into a single cell.
     #
+    # @deprecated Call {#merge} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @example
-    #   sheet.merge("A1:C1")
+    #   s.merge("A1:C1")
     #
     # @param range [String] Cell range (e.g. "A1:B2").
     # @return [void]
@@ -1425,9 +1435,7 @@ module Xlsxrb
 
     # Configures or queries freeze panes (<pane state="frozen">).
     #
-    # When called with no arguments, returns the {Elements::FreezePane} value object or nil.
-    # When called with arguments, configures the freeze pane and returns nil.
-    #
+    # @deprecated Call {#freeze_pane} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param row [Integer, nil] Number of rows to freeze.
     # @param column [Integer, String, nil] Number of columns to freeze.
     # @param top_left_cell [String, nil] Top-left cell reference in bottom-right pane.
@@ -1441,6 +1449,7 @@ module Xlsxrb
 
     # Sets or clears freeze pane configuration.
     #
+    # @deprecated Call {#freeze_pane=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Elements::FreezePane, Hash, nil] Freeze pane options.
     # @return [void]
     # @api public
@@ -1449,14 +1458,11 @@ module Xlsxrb
 
     # Splits window panes without freezing or queries split pane settings (<pane>).
     #
-    # When called with no arguments, returns the {Elements::SplitPane} value object or nil.
-    # When called with arguments, configures the split pane and returns nil.
-    #
+    # @deprecated Call {#split_pane} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param x_split [Integer, nil] Horizontal split in points.
     # @param y_split [Integer, nil] Vertical split in points.
     # @param top_left_cell [String, nil] Top-left cell reference in bottom-right pane.
     # @param active_pane [String, Symbol, nil] Active pane identifier.
-    # @param state [String, Symbol, nil] Split state.
     # @return [Elements::SplitPane, nil, void]
     # @api public
     # : () -> Elements::SplitPane?
@@ -1466,6 +1472,7 @@ module Xlsxrb
 
     # Sets or clears split pane configuration.
     #
+    # @deprecated Call {#split_pane=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Elements::SplitPane, Hash, nil] Split pane options.
     # @return [void]
     # @api public
@@ -1474,9 +1481,7 @@ module Xlsxrb
 
     # Sets or queries the active cell selection on the current sheet (<selection>).
     #
-    # When called with no arguments, returns the selection ({Elements::Selection}, Array, or nil).
-    # When called with arguments, updates the selection and returns nil.
-    #
+    # @deprecated Call {#selection} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param active_cell [String, nil] Active cell reference (e.g. "A1") or range (e.g. "A1:D10").
     # @param sqref [String, nil] Selection range.
     # @param pane [String, Symbol, nil] Target pane.
@@ -1489,6 +1494,7 @@ module Xlsxrb
 
     # Sets or clears the selection configuration.
     #
+    # @deprecated Call {#selection=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Elements::Selection, Array<Elements::Selection, Hash>, Hash, nil]
     # @return [void]
     # @api public
@@ -1497,9 +1503,7 @@ module Xlsxrb
 
     # Configures or queries page margins in inches for printing (<pageMargins>).
     #
-    # When called with no arguments, returns the {Elements::PageMargins} value object or nil.
-    # When called with arguments, configures page margins and returns nil.
-    #
+    # @deprecated Call {#page_margins} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param left [Float, nil] Left margin.
     # @param right [Float, nil] Right margin.
     # @param top [Float, nil] Top margin.
@@ -1515,6 +1519,7 @@ module Xlsxrb
 
     # Sets or clears page margins configuration.
     #
+    # @deprecated Call {#page_margins=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash, Elements::PageMargins, nil]
     # @return [void]
     # @api public
@@ -1523,9 +1528,7 @@ module Xlsxrb
 
     # Configures or queries page setup configuration (<pageSetup>).
     #
-    # When called with no arguments, returns the {Elements::PageSetup} value object.
-    # When called with keyword arguments, updates page setup and returns nil.
-    #
+    # @deprecated Call {#page_setup} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash] Page setup options (e.g. orientation: :landscape).
     # @return [Elements::PageSetup, void]
     # @api public
@@ -1536,6 +1539,7 @@ module Xlsxrb
 
     # Sets page setup configuration.
     #
+    # @deprecated Call {#page_setup=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash, Elements::PageSetup]
     # @return [void]
     # @api public
@@ -1544,9 +1548,7 @@ module Xlsxrb
 
     # Configures or queries headers and footers for printing (<headerFooter>).
     #
-    # When called with no arguments, returns the {Elements::HeaderFooter} value object.
-    # When called with keyword arguments, updates headers and footers and returns nil.
-    #
+    # @deprecated Call {#header_footer} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash] Header/footer options.
     # @return [Elements::HeaderFooter, void]
     # @api public
@@ -1557,6 +1559,7 @@ module Xlsxrb
 
     # Sets header and footer configuration.
     #
+    # @deprecated Call {#header_footer=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash, Elements::HeaderFooter]
     # @return [void]
     # @api public
@@ -1565,9 +1568,7 @@ module Xlsxrb
 
     # Configures or queries print options (<printOptions>).
     #
-    # When called with no arguments, returns the {Elements::PrintOptions} value object.
-    # When called with keyword options, configures print options and returns nil.
-    #
+    # @deprecated Call {#print_options} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash] Additional print options.
     # @return [Elements::PrintOptions, void]
     # @api public
@@ -1578,6 +1579,7 @@ module Xlsxrb
 
     # Replaces print options with the given hash or {Elements::PrintOptions} object.
     #
+    # @deprecated Call {#print_options=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash, Elements::PrintOptions]
     # @return [void]
     # @api public
@@ -1586,9 +1588,7 @@ module Xlsxrb
 
     # Sets or queries sheet-level protection with optional password hashing (<sheetProtection>).
     #
-    # When called with no arguments, returns the {Elements::SheetProtection} value object or nil.
-    # When called with keyword arguments, sets sheet protection and returns nil.
-    #
+    # @deprecated Call {#sheet_protection} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash] Protection options.
     # @return [Elements::SheetProtection, nil, void]
     # @api public
@@ -1599,6 +1599,7 @@ module Xlsxrb
 
     # Sets or clears sheet protection configuration.
     #
+    # @deprecated Call {#sheet_protection=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Elements::SheetProtection, Hash, Boolean, nil]
     # @return [void]
     # @api public
@@ -1607,6 +1608,7 @@ module Xlsxrb
 
     # Inserts an embedded image into the active sheet.
     #
+    # @deprecated Call {#image} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param file_data [String] Binary image data.
     # @param ext [String] File extension ("png", "jpeg", etc.).
     # @param from_column [Integer, nil] Top-left starting column.
@@ -1621,6 +1623,7 @@ module Xlsxrb
 
     # Worksheet background image (<picture>).
     #
+    # @deprecated Call {#background_image} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @return [Elements::BackgroundImage, nil]
     # @api public
     # : () -> Elements::BackgroundImage?
@@ -1628,9 +1631,8 @@ module Xlsxrb
 
     # Sets the worksheet background image (<picture>).
     #
-    # @param val [String, Hash, Elements::Image, nil] Image binary data, or a Hash with +:data+ and
-    #   +:ext+. A String is always the image itself: to use a file, pass its bytes, as in
-    #   +{ data: File.binread(path), ext: "jpg" }+.
+    # @deprecated Call {#background_image=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
+    # @param val [String, Hash, Elements::Image, nil] Image binary data, or a Hash with +:data+ and +:ext+.
     # @return [untyped]
     # @api public
     # : (untyped val) -> untyped
@@ -1638,15 +1640,10 @@ module Xlsxrb
 
     # Embeds an image into a print header or footer slot (<legacyDrawingHF>).
     #
-    # Excel renders the embedded image wherever `&G` appears in the matching `header_footer`
-    # field (for example `header_footer(odd_header: "&L&G")` with `position: :left_header`).
-    # As required by ADR 0012, `data` is always raw binary image bytes and is never read as a path.
-    #
+    # @deprecated Call {#header_footer_image} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param data [String] Raw binary image bytes.
-    # @param position [Symbol, String] Target header/footer slot (`:left_header`, `:center_header`,
-    #   `:right_header`, `:left_footer`, `:center_footer`, `:right_footer`, `*_even`, `*_first`,
-    #   or canonical VML ids like `"LH"`).
-    # @param ext [String, Symbol] Image format extension (e.g. `"png"`, `"jpg"`, `"emf"`).
+    # @param position [Symbol, String] Target header/footer slot.
+    # @param ext [String, Symbol] Image format extension.
     # @return [void]
     # @api public
     # : (String data, ?position: Symbol | String, ?ext: String | Symbol) -> void
@@ -1654,6 +1651,7 @@ module Xlsxrb
 
     # Inserts a drawing shape.
     #
+    # @deprecated Call {#shape} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param preset [String] Preset shape name.
     # @param text [String, nil] Label text.
     # @param from_column [Integer, nil] Top-left column.
@@ -1668,6 +1666,7 @@ module Xlsxrb
 
     # Gets the sheet visibility state (:visible, :hidden, or :very_hidden).
     #
+    # @deprecated Call {#state} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @return [Symbol]
     # @api public
     # : () -> Symbol
@@ -1675,6 +1674,7 @@ module Xlsxrb
 
     # Sets the sheet visibility state (:visible, :hidden, or :very_hidden).
     #
+    # @deprecated Call {#state=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param new_state [Symbol, String] The new state.
     # @return [Symbol]
     # @api public
@@ -1683,6 +1683,7 @@ module Xlsxrb
 
     # Gets the tab color of the current worksheet.
     #
+    # @deprecated Call {#tab_color} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @return [String, Hash, nil]
     # @api public
     # : () -> (String | Hash[Symbol, untyped] | nil)
@@ -1690,6 +1691,7 @@ module Xlsxrb
 
     # Sets the tab color of the current worksheet.
     #
+    # @deprecated Call {#tab_color=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param spec [String, Hash, Symbol, nil] Tab color hex string or hash options.
     # @return [String, Hash, nil]
     # @api public
@@ -1698,9 +1700,7 @@ module Xlsxrb
 
     # Configures or queries sheet properties (<sheetPr>).
     #
-    # When called with no arguments, returns the {Elements::SheetProperties} value object.
-    # When called with keyword options, configures properties and returns nil.
-    #
+    # @deprecated Call {#sheet_properties} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash] Additional sheet properties.
     # @return [Elements::SheetProperties, void]
     # @api public
@@ -1711,6 +1711,7 @@ module Xlsxrb
 
     # Replaces worksheet properties with the given hash or {Elements::SheetProperties} object.
     #
+    # @deprecated Call {#sheet_properties=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash, Elements::SheetProperties]
     # @return [void]
     # @api public
@@ -1719,9 +1720,7 @@ module Xlsxrb
 
     # Configures or queries sheet view display properties (<sheetView>).
     #
-    # When called with no arguments, returns the {Elements::SheetView} value object.
-    # When called with keyword options, configures view properties and returns nil.
-    #
+    # @deprecated Call {#sheet_view} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash] Additional view properties.
     # @return [Elements::SheetView, void]
     # @api public
@@ -1732,6 +1731,7 @@ module Xlsxrb
 
     # Replaces sheet view properties with the given hash or {Elements::SheetView} object.
     #
+    # @deprecated Call {#sheet_view=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash, Elements::SheetView]
     # @return [void]
     # @api public
@@ -1740,9 +1740,7 @@ module Xlsxrb
 
     # Configures or queries sheet format properties (<sheetFormatPr>).
     #
-    # When called with no arguments, returns the {Elements::SheetFormat} value object.
-    # When called with keyword options, configures format properties and returns nil.
-    #
+    # @deprecated Call {#sheet_format} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash] Keyword arguments for sheet format properties.
     # @return [Elements::SheetFormat, void]
     # @api public
@@ -1753,6 +1751,7 @@ module Xlsxrb
 
     # Replaces sheet format properties with the given hash or {Elements::SheetFormat} object.
     #
+    # @deprecated Call {#sheet_format=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash, Elements::SheetFormat]
     # @return [void]
     # @api public
@@ -1761,6 +1760,7 @@ module Xlsxrb
 
     # Inserts a horizontal page break after the given 0-based row.
     #
+    # @deprecated Call {#row_break} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param row_index [Integer] 0-based row index.
     # @return [void]
     # @api public
@@ -1769,6 +1769,7 @@ module Xlsxrb
 
     # Inserts a vertical page break after the given column.
     #
+    # @deprecated Call {#column_break} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param col [Integer, String, Symbol] 0-based column index or letter ("B", :B).
     # @return [void]
     # @api public
@@ -1777,6 +1778,7 @@ module Xlsxrb
 
     # Adds a protected range to the current sheet.
     #
+    # @deprecated Call {#protected_range} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param name [String] Name of the protected range.
     # @param sqref [String] Cell range (e.g. "A1:B10").
     # @param password [String, nil] Optional password or hash.
@@ -1788,6 +1790,7 @@ module Xlsxrb
 
     # Adds a cell watch to the current sheet.
     #
+    # @deprecated Call {#cell_watch} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param ref [String] Cell reference (e.g. "A1").
     # @return [void]
     # @api public
@@ -1796,6 +1799,7 @@ module Xlsxrb
 
     # Adds an ignored error entry to the current sheet.
     #
+    # @deprecated Call {#ignored_error} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param sqref [String] Cell range reference (e.g. "A1" or "A1:B10").
     # @param opts [Hash] Error check flags to ignore.
     # @return [void]
@@ -1805,6 +1809,7 @@ module Xlsxrb
 
     # Returns the ignored error entries configured for the current sheet.
     #
+    # @deprecated Call {#ignored_errors} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @return [Array<Elements::IgnoredError>]
     # @api public
     # : () -> Array[Elements::IgnoredError]
@@ -1812,6 +1817,7 @@ module Xlsxrb
 
     # Phonetic (furigana) guide properties for the current sheet.
     #
+    # @deprecated Call {#phonetic_properties} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @return [Elements::PhoneticProperties, nil]
     # @api public
     # : () -> Elements::PhoneticProperties?
@@ -1819,6 +1825,7 @@ module Xlsxrb
 
     # Sets phonetic (furigana) guide properties for the current sheet.
     #
+    # @deprecated Call {#phonetic_properties=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param spec [Hash, Integer, nil]
     # @return [Hash[Symbol, untyped], Integer, nil]
     # @api public
@@ -1842,6 +1849,7 @@ module Xlsxrb
 
     # Returns whether page setup fits content to page width/height for the current sheet.
     #
+    # @deprecated Call {#fit_to_page?} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @return [Boolean]
     # @api public
     # : () -> bool
@@ -1849,6 +1857,7 @@ module Xlsxrb
 
     # Sets whether page setup fits content to page width/height for the current sheet.
     #
+    # @deprecated Call {#fit_to_page=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param enabled [Boolean, nil] Whether to fit to page.
     # @return [Boolean]
     # @api public
@@ -1857,8 +1866,9 @@ module Xlsxrb
 
     # Worksheet calculation properties (<sheetCalcPr>) for the current sheet.
     #
+    # @deprecated Call {#sheet_calc_properties} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @example Instruct Excel to recalculate formulas when loading sheet
-    #   w.sheet_calc_properties = { full_calc_on_load: true }
+    #   s.sheet_calc_properties = { full_calc_on_load: true }
     #
     # @return [Elements::SheetCalcProperties, nil]
     # @api public
@@ -1867,6 +1877,7 @@ module Xlsxrb
 
     # Sets worksheet calculation properties (<sheetCalcPr>) for the current sheet.
     #
+    # @deprecated Call {#sheet_calc_properties=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param spec [Hash, nil] Calculation properties hash.
     # @return [Hash, nil]
     # @api public
@@ -2061,6 +2072,146 @@ module Xlsxrb
     def cleanup!: () -> void
 
     private
+
+    # : (Symbol method_name) -> void
+    def warn_deprecated_sheet_method: (Symbol method_name) -> void
+
+    # rubocop:disable Style/OptionalBooleanParameter
+    # : (Array[untyped] | Hash[untyped, untyped] values, ?untyped cell_styles, ?untyped row_style, ?(Float | Integer | nil) height, ?bool hidden, ?bool custom_height, ?bool collapsed, ?(Integer | nil) outline_level) -> void
+    def _sheet_row: (Array[untyped] | Hash[untyped, untyped] values, ?untyped cell_styles, ?untyped row_style, ?Float | Integer | nil height, ?bool hidden, ?bool custom_height, ?bool collapsed, ?Integer | nil outline_level) -> void
+
+    def _sheet_skip_rows: (?untyped count) -> untyped
+
+    def _sheet_column: (untyped index, ?width: untyped, ?hidden: untyped, ?custom_width: untyped, ?outline_level: untyped, ?collapsed: untyped, ?style: untyped, ?best_fit: untyped) -> untyped
+
+    def _sheet_columns: () -> untyped
+
+    def _sheet_group_columns: (untyped index, ?level: untyped, ?collapsed: untyped, ?hidden: untyped, ?width: untyped, ?style: untyped) -> untyped
+
+    # : (?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) ?{ (StreamWriter) -> void } -> nil
+    def _sheet_group_rows: (?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) ?{ (StreamWriter) -> void } -> nil
+
+    def _sheet_outline_properties: (?summary_below: untyped, ?summary_right: untyped, ?show_outline_symbols: untyped, ?apply_styles: untyped, **untyped opts) -> untyped
+
+    def _sheet_outline_properties=: (untyped opts) -> untyped
+
+    # : (?untyped type, **untyped options) ?{ (ChartBuilder) -> void } -> nil
+    def _sheet_chart: (?untyped type, **untyped options) ?{ (ChartBuilder) -> void } -> nil
+
+    def _sheet_hyperlink: (untyped cell, ?untyped url, ?display: untyped, ?tooltip: untyped, ?location: untyped) -> untyped
+
+    def _sheet_auto_filter: () -> untyped
+
+    def _sheet_auto_filter=: (untyped range) -> untyped
+
+    def _sheet_filter_column: (untyped col_id, untyped filter) -> untyped
+
+    def _sheet_sort_state: (?untyped ref, ?untyped sort_conditions, ?case_sensitive: untyped, ?sort_method: untyped, **untyped opts) -> untyped
+
+    def _sheet_sort_state=: (untyped opts) -> untyped
+
+    def _sheet_data_validation: (?untyped sqref, **untyped opts) ?{ (?) -> untyped } -> untyped
+
+    def _sheet_conditional_format: (?untyped sqref, **untyped opts) ?{ (?) -> untyped } -> untyped
+
+    # : (?String? ref, ?columns: untyped, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> nil
+    def _sheet_table: (?String? ref, ?columns: untyped, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> nil
+
+    def _sheet_pivot_table: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) -> untyped
+
+    def _sheet_comment: (untyped cell, untyped text, ?author: untyped, ?visible: untyped, ?anchor: untyped) -> untyped
+
+    def _sheet_threaded_comment: (untyped cell, untyped text, ?author: untyped, ?timestamp: untyped, ?id: untyped, ?parent_id: untyped, ?done: untyped, ?user_id: untyped, ?provider_id: untyped) -> untyped
+
+    def _sheet_sparkline_group: (sparklines: untyped, ?type: untyped, **untyped opts) -> untyped
+
+    def _sheet_merge: (untyped range) -> untyped
+
+    def _sheet_freeze_pane: (?row: untyped, ?column: untyped, ?top_left_cell: untyped, ?active_pane: untyped) -> untyped
+
+    def _sheet_freeze_pane=: (untyped opts) -> untyped
+
+    def _sheet_split_pane: (?x_split: untyped, ?y_split: untyped, ?top_left_cell: untyped, ?active_pane: untyped) -> untyped
+
+    def _sheet_split_pane=: (untyped opts) -> untyped
+
+    def _sheet_selection: (?untyped active_cell, ?sqref: untyped, ?pane: untyped) -> untyped
+
+    def _sheet_selection=: (untyped opts) -> untyped
+
+    def _sheet_page_margins: (?left: untyped, ?right: untyped, ?top: untyped, ?bottom: untyped, ?header: untyped, ?footer: untyped) -> untyped
+
+    def _sheet_page_margins=: (untyped opts) -> untyped
+
+    def _sheet_page_setup: (**untyped opts) -> untyped
+
+    def _sheet_page_setup=: (untyped opts) -> untyped
+
+    def _sheet_header_footer: (**untyped opts) -> untyped
+
+    def _sheet_header_footer=: (untyped opts) -> untyped
+
+    def _sheet_print_options: (**untyped opts) -> untyped
+
+    def _sheet_print_options=: (untyped opts) -> untyped
+
+    def _sheet_sheet_protection: (**untyped opts) -> untyped
+
+    def _sheet_sheet_protection=: (untyped opts) -> untyped
+
+    def _sheet_image: (untyped file_data, ?ext: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, **untyped opts) -> untyped
+
+    def _sheet_background_image: () -> untyped
+
+    def _sheet_background_image=: (untyped val) -> untyped
+
+    def _sheet_header_footer_image: (untyped data, ?position: untyped, ?ext: untyped) -> untyped
+
+    def _sheet_shape: (?preset: untyped, ?text: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, **untyped opts) -> untyped
+
+    def _sheet_state: () -> untyped
+
+    def _sheet_state=: (untyped new_state) -> untyped
+
+    def _sheet_tab_color: () -> untyped
+
+    def _sheet_tab_color=: (untyped spec) -> untyped
+
+    def _sheet_sheet_properties: (**untyped opts) -> untyped
+
+    def _sheet_sheet_properties=: (untyped opts) -> untyped
+
+    def _sheet_sheet_view: (**untyped opts) -> untyped
+
+    def _sheet_sheet_view=: (untyped opts) -> untyped
+
+    def _sheet_sheet_format: (**untyped opts) -> untyped
+
+    def _sheet_sheet_format=: (untyped opts) -> untyped
+
+    def _sheet_row_break: (untyped row_index) -> untyped
+
+    def _sheet_column_break: (untyped col) -> untyped
+
+    def _sheet_protected_range: (untyped name, untyped sqref, ?password: untyped, **untyped opts) -> untyped
+
+    def _sheet_cell_watch: (untyped ref) -> untyped
+
+    def _sheet_ignored_error: (untyped sqref, **untyped opts) -> untyped
+
+    def _sheet_ignored_errors: () -> untyped
+
+    def _sheet_phonetic_properties: () -> untyped
+
+    def _sheet_phonetic_properties=: (untyped spec) -> untyped
+
+    def _sheet_fit_to_page?: () -> untyped
+
+    def _sheet_fit_to_page=: (untyped enabled) -> untyped
+
+    def _sheet_sheet_calc_properties: () -> untyped
+
+    def _sheet_sheet_calc_properties=: (untyped spec) -> untyped
 
     # Raises ArgumentError for any cell style name that has not been defined.
     # : (untyped cell_styles) -> void

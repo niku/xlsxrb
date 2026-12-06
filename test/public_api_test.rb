@@ -1077,10 +1077,11 @@ class PublicApiTest < Test::Unit::TestCase
     tmp = Tempfile.new(["generate_test", ".xlsx"])
     begin
       Xlsxrb.write(tmp.path) do |w|
-        w.sheet("Output")
-        w.row(%w[Name Score])
-        w.row(["Alice", 95])
-        w.row(["Bob", 87])
+        w.sheet("Output") do |s|
+          s.row(%w[Name Score])
+          s.row(["Alice", 95])
+          s.row(["Bob", 87])
+        end
       end
 
       result = Xlsxrb.load(tmp.path)
@@ -1098,10 +1099,8 @@ class PublicApiTest < Test::Unit::TestCase
     tmp = Tempfile.new(["gen_multi", ".xlsx"])
     begin
       Xlsxrb.write(tmp.path) do |w|
-        w.sheet("Sheet1")
-        w.row([1, 2, 3])
-        w.sheet("Sheet2")
-        w.row([4, 5, 6])
+        w.sheet("Sheet1") { |s| s.row([1, 2, 3]) }
+        w.sheet("Sheet2") { |s| s.row([4, 5, 6]) }
       end
 
       result = Xlsxrb.load(tmp.path)
@@ -1117,7 +1116,7 @@ class PublicApiTest < Test::Unit::TestCase
     tmp = Tempfile.new(["gen_implicit", ".xlsx"])
     begin
       Xlsxrb.write(tmp.path) do |w|
-        w.row(["auto"])
+        w.sheet { |s| s.row(["auto"]) }
       end
 
       result = Xlsxrb.load(tmp.path)
@@ -1144,7 +1143,7 @@ class PublicApiTest < Test::Unit::TestCase
     tmp = Tempfile.new(["gen_types", ".xlsx"])
     begin
       Xlsxrb.write(tmp.path) do |w|
-        w.row([true, false, nil, "text", 42])
+        w.sheet { |s| s.row([true, false, nil, "text", 42]) }
       end
 
       result = Xlsxrb.load(tmp.path)
@@ -1165,9 +1164,10 @@ class PublicApiTest < Test::Unit::TestCase
     tmp = Tempfile.new(["large_foreach", ".xlsx"])
     begin
       Xlsxrb.write(tmp.path) do |w|
-        w.sheet("Big")
-        10_000.times do |i|
-          w.row([i, "row#{i}", i * 0.5])
+        w.sheet("Big") do |s|
+          10_000.times do |i|
+            s.row([i, "row#{i}", i * 0.5])
+          end
         end
       end
 
@@ -1191,9 +1191,10 @@ class PublicApiTest < Test::Unit::TestCase
     tmp = Tempfile.new(["large_gen", ".xlsx"])
     begin
       Xlsxrb.write(tmp.path) do |w|
-        w.sheet("Large")
-        10_000.times do |i|
-          w.row([i, "data#{i}"])
+        w.sheet("Large") do |s|
+          10_000.times do |i|
+            s.row([i, "data#{i}"])
+          end
         end
       end
 
@@ -1253,9 +1254,11 @@ class PublicApiTest < Test::Unit::TestCase
     tmp = Tempfile.new(["gen_foreach_rt", ".xlsx"])
     begin
       Xlsxrb.write(tmp.path) do |w|
-        w.row(["x", 1])
-        w.row(["y", 2])
-        w.row(["z", 3])
+        w.sheet do |s|
+          s.row(["x", 1])
+          s.row(["y", 2])
+          s.row(["z", 3])
+        end
       end
 
       values = []
@@ -1278,7 +1281,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.row(%w[Month Value])
         s.row(["Jan", 100])
         s.row(["Feb", 200])
-        w.chart(type: :bar, title: "Sales Data", series: [{ cat_ref: "Sales!$A$2:$A$3", val_ref: "Sales!$B$2:$B$3" }])
+        s.chart(type: :bar, title: "Sales Data", series: [{ cat_ref: "Sales!$A$2:$A$3", val_ref: "Sales!$B$2:$B$3" }])
       end
     end
 
@@ -1340,11 +1343,11 @@ class PublicApiTest < Test::Unit::TestCase
   test "chart supports block form in generate API" do
     tmp = Tempfile.new(["facade_chart_block_stream", ".xlsx"])
     Xlsxrb.write(tmp.path) do |w|
-      w.sheet("Sales") do
-        w.row(%w[Month Value])
-        w.row(["Jan", 100])
-        w.row(["Feb", 200])
-        w.chart do |c|
+      w.sheet("Sales") do |s|
+        s.row(%w[Month Value])
+        s.row(["Jan", 100])
+        s.row(["Feb", 200])
+        s.chart do |c|
           c.type = :bar
           c.title = "Sales Data"
           c.series(cat_ref: "Sales!$A$2:$A$3", val_ref: "Sales!$B$2:$B$3")
@@ -1386,13 +1389,14 @@ class PublicApiTest < Test::Unit::TestCase
       wb.style("italic") { |s| s.italic = true }
       wb.style("red") { |s| s.font_color = :red }
 
-      wb.sheet("Test")
-      wb.column("A".."B", width: 20)
-      wb.column(%w[C D], width: 10)
-      wb.row(
-        { "A" => 1, "B" => 2, "C" => 3, "D" => 4 },
-        cell_styles: { "A" => "bold", "B".."C" => "italic", "D" => "red" }
-      )
+      wb.sheet("Test") do |s|
+        s.column("A".."B", width: 20)
+        s.column(%w[C D], width: 10)
+        s.row(
+          { "A" => 1, "B" => 2, "C" => 3, "D" => 4 },
+          cell_styles: { "A" => "bold", "B".."C" => "italic", "D" => "red" }
+        )
+      end
     end
 
     parsed = Xlsxrb.load(temp_file.path)
@@ -3744,15 +3748,6 @@ class PublicApiTest < Test::Unit::TestCase
         assert_equal :visible, s.send(:state=, "visible")
         assert_raises(ArgumentError) { s.state = :invalid_state }
 
-        # state on StreamWriter directly
-        assert_equal :hidden, (w.state = :hidden)
-        assert_equal :hidden, w.state
-        assert_equal "very_hidden", (w.state = "very_hidden")
-        assert_equal :very_hidden, w.state
-        assert_equal :very_hidden, w.send(:state=, "very_hidden")
-        assert_raises(ArgumentError) { w.state = :invalid_state }
-        assert_equal :visible, (w.state = :visible)
-
         s.row([1])
       end
     end
@@ -3786,9 +3781,10 @@ class PublicApiTest < Test::Unit::TestCase
         s.state = :hidden
         s.row([2])
       end
-      w.sheet("VeryHiddenStream")
-      w.state = :very_hidden
-      w.row([3])
+      w.sheet("VeryHiddenProxy") do |s|
+        s.state = :very_hidden
+        s.row([3])
+      end
     end
     wb2 = Xlsxrb.load(StringIO.new(data2))
     assert_equal :visible, wb2.sheet(0).state
@@ -4140,6 +4136,143 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal("000080", Xlsxrb::Colors.to_hex(:navy))
     end
     assert_equal("", clean)
+  end
+
+  test "StreamWriter direct sheet-level methods emit deprecation warnings once without affecting WorksheetProxy" do
+    png = [
+      0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+      0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+      0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+      0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53,
+      0xDE, 0x00, 0x00, 0x00, 0x0C, 0x49, 0x44, 0x41,
+      0x54, 0x08, 0xD7, 0x63, 0xF8, 0xCF, 0xC0, 0x00,
+      0x00, 0x00, 0x02, 0x00, 0x01, 0xE2, 0x21, 0xBC,
+      0x33, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E,
+      0x44, 0xAE, 0x42, 0x60, 0x82
+    ].pack("C*").freeze
+
+    direct_calls = [
+      [:state, :state.to_proc],
+      [:state=, ->(w) { w.state = :visible }],
+      [:tab_color, :tab_color.to_proc],
+      [:tab_color=, ->(w) { w.tab_color = "FF0000" }],
+      [:sheet_properties, ->(w) { w.sheet_properties(filter_mode: false) }],
+      [:sheet_properties=, ->(w) { w.sheet_properties = { filter_mode: false } }],
+      [:sheet_view, ->(w) { w.sheet_view(show_grid_lines: true) }],
+      [:sheet_view=, ->(w) { w.sheet_view = { show_grid_lines: true } }],
+      [:sheet_format, ->(w) { w.sheet_format(default_row_height: 18) }],
+      [:sheet_format=, ->(w) { w.sheet_format = { default_row_height: 18 } }],
+      [:outline_properties, ->(w) { w.outline_properties(summary_below: true) }],
+      [:outline_properties=, ->(w) { w.outline_properties = { summary_below: true } }],
+      [:freeze_pane, ->(w) { w.freeze_pane(row: 1) }],
+      [:freeze_pane=, ->(w) { w.freeze_pane = nil }],
+      [:split_pane, ->(w) { w.split_pane(x_split: 100) }],
+      [:split_pane=, ->(w) { w.split_pane = nil }],
+      [:selection, ->(w) { w.selection("A1") }],
+      [:selection=, ->(w) { w.selection = { active_cell: "A1" } }],
+      [:fit_to_page?, :fit_to_page?.to_proc],
+      [:fit_to_page=, ->(w) { w.fit_to_page = false }],
+      [:column, ->(w) { w.column(0, width: 15) }],
+      [:columns, :columns.to_proc],
+      [:group_columns, ->(w) { w.group_columns(1..2, level: 1) }],
+      [:row, ->(w) { w.row(%w[A B]) }],
+      [:<<, ->(w) { w << [1, 2] }],
+      [:skip_rows, ->(w) { w.skip_rows(1) }],
+      [:group_rows, ->(w) { w.group_rows(level: 1) { |_wr| nil } }],
+      [:merge, ->(w) { w.merge("A1:B1") }],
+      [:hyperlink, ->(w) { w.hyperlink("A1", "https://example.com") }],
+      [:auto_filter, :auto_filter.to_proc],
+      [:auto_filter=, ->(w) { w.auto_filter = "A1:B2" }],
+      [:filter_column, ->(w) { w.filter_column(0, ["A"]) }],
+      [:sort_state, ->(w) { w.sort_state("A1:B2", [{ ref: "A2:A2" }]) }],
+      [:sort_state=, ->(w) { w.sort_state = nil }],
+      [:data_validation, ->(w) { w.data_validation("A2:A5", type: :list, list: %w[X Y]) }],
+      [:conditional_format, ->(w) { w.conditional_format("A2:A5", type: :cell_is, operator: :greater_than, formula: "0", fill_color: "FFEEAA") }],
+      [:table, ->(w) { w.table("A1:B2", columns: %w[A B]) }],
+      [:pivot_table, ->(w) { w.pivot_table("Data!A1:B2", row_fields: [0], data_fields: [{ field: 1 }]) }],
+      [:comment, ->(w) { w.comment("A1", "Note") }],
+      [:threaded_comment, ->(w) { w.threaded_comment("B1", "Thread") }],
+      [:sparkline_group, ->(w) { w.sparkline_group(sparklines: [{ data_ref: "A2:B2", location_ref: "C2" }]) }],
+      [:chart, ->(w) { w.chart(:bar) { |c| c.series(values: "Data!$B$2:$B$2") } }],
+      [:image, ->(w) { w.image(png) }],
+      [:background_image, :background_image.to_proc],
+      [:background_image=, ->(w) { w.background_image = { data: png, ext: "png" } }],
+      [:header_footer_image, ->(w) { w.header_footer_image(png, position: :left_header, ext: "png") }],
+      [:shape, ->(w) { w.shape(preset: "rect") }],
+      [:page_margins, ->(w) { w.page_margins(left: 0.75) }],
+      [:page_margins=, ->(w) { w.page_margins = { left: 0.75 } }],
+      [:page_setup, ->(w) { w.page_setup(orientation: :landscape) }],
+      [:page_setup=, ->(w) { w.page_setup = { orientation: :portrait } }],
+      [:header_footer, ->(w) { w.header_footer(odd_header: "&CHdr") }],
+      [:header_footer=, ->(w) { w.header_footer = { odd_header: "&CFtr" } }],
+      [:print_options, ->(w) { w.print_options(grid_lines: true) }],
+      [:print_options=, ->(w) { w.print_options = { grid_lines: false } }],
+      [:sheet_protection, ->(w) { w.sheet_protection(sheet: true) }],
+      [:sheet_protection=, ->(w) { w.sheet_protection = false }],
+      [:row_break, ->(w) { w.row_break(0) }],
+      [:column_break, ->(w) { w.column_break(0) }],
+      [:protected_range, ->(w) { w.protected_range("R", "A1:B2") }],
+      [:cell_watch, ->(w) { w.cell_watch("A1") }],
+      [:ignored_error, ->(w) { w.ignored_error("A1", eval_error: true) }],
+      [:ignored_errors, :ignored_errors.to_proc],
+      [:phonetic_properties, :phonetic_properties.to_proc],
+      [:phonetic_properties=, ->(w) { w.phonetic_properties = { font_id: 0 } }],
+      [:sheet_calc_properties, :sheet_calc_properties.to_proc],
+      [:sheet_calc_properties=, ->(w) { w.sheet_calc_properties = { full_calc_on_load: true } }]
+    ]
+
+    direct_calls.each do |name, fn|
+      io = StringIO.new
+      err = capture_stderr do
+        Xlsxrb.write(io) do |w|
+          w.sheet("Data")
+          fn.call(w)
+        end
+      end
+      assert_equal(
+        1,
+        err.scan("[Xlsxrb DEPRECATION] StreamWriter##{name} is deprecated").size,
+        "Expected exactly 1 deprecation warning for StreamWriter##{name}, got: #{err.inspect}"
+      )
+      assert_include(err, "#{__FILE__}:") unless defined?(RBS::Test)
+    end
+
+    # Calling through WorksheetProxy (including inside s.group_rows) emits no sheet-method warnings,
+    # while a direct call on StreamWriter inside the yielded block still warns.
+    clean_err = capture_stderr do
+      Xlsxrb.write(StringIO.new) do |w|
+        w.sheet("Clean") do |s|
+          s.state = :visible
+          s.tab_color = "112233"
+          s.sheet_properties(filter_mode: false)
+          s.sheet_view(show_grid_lines: true)
+          s.sheet_format(default_row_height: 18)
+          s.outline_properties(summary_below: true)
+          s.outline_properties = { summary_below: false }
+          s.column(0, width: 12)
+          s.group_columns(1..2, level: 1)
+          s.row(%w[A B])
+          s << [1, 2]
+          s.group_rows(level: 1) { |sub| sub.row([3, 4]) }
+          s.merge("A1:B1")
+          s.auto_filter = "A1:B2"
+          assert_equal("A1:B2", s.auto_filter)
+          assert_equal(:visible, s.state)
+          s.ignored_error("A1", eval_error: true)
+          assert_equal(1, s.ignored_errors.size)
+        end
+      end
+    end
+    assert_equal("", clean_err)
+
+    nested_direct_err = capture_stderr do
+      Xlsxrb.write(StringIO.new) do |w|
+        w.sheet("Nested") do |s|
+          s.group_rows(level: 1) { |_sub| w.row([1]) }
+        end
+      end
+    end
+    assert_equal(1, nested_direct_err.scan("[Xlsxrb DEPRECATION] StreamWriter#row is deprecated").size)
   end
 
   test "DeferredWorksheet defines every public method of Elements::Worksheet" do
@@ -4517,16 +4650,11 @@ class PublicApiTest < Test::Unit::TestCase
     io = StringIO.new
     Xlsxrb.write(io) do |w|
       w.sheet("StreamSheet") do |proxy|
-        # 0 arguments via proxy and direct writer
+        # 0 arguments via proxy
         assert_instance_of(Xlsxrb::Elements::SheetView, proxy.sheet_view)
         assert_instance_of(Xlsxrb::Elements::SheetFormat, proxy.sheet_format)
         assert_instance_of(Xlsxrb::Elements::SheetProperties, proxy.sheet_properties)
         assert_instance_of(Xlsxrb::Elements::PrintOptions, proxy.print_options)
-
-        assert_instance_of(Xlsxrb::Elements::SheetView, w.sheet_view)
-        assert_instance_of(Xlsxrb::Elements::SheetFormat, w.sheet_format)
-        assert_instance_of(Xlsxrb::Elements::SheetProperties, w.sheet_properties)
-        assert_instance_of(Xlsxrb::Elements::PrintOptions, w.print_options)
 
         # Keyword args return nil
         assert_nil(proxy.sheet_view(show_grid_lines: false, zoom_scale: 125, tab_selected: true))
@@ -4547,7 +4675,7 @@ class PublicApiTest < Test::Unit::TestCase
         assert_true(proxy.print_options.headings?)
         assert_false(proxy.print_options.horizontal_centered?)
 
-        # Setters = on proxy and writer
+        # Setters = on proxy
         proxy.sheet_view = { zoom_scale: 110 }
         assert_equal(110, proxy.sheet_view.zoom_scale)
         proxy.sheet_format = { default_row_height: 32 }
@@ -4556,15 +4684,6 @@ class PublicApiTest < Test::Unit::TestCase
         assert_equal("112233", proxy.sheet_properties.tab_color)
         proxy.print_options = { grid_lines: true }
         assert_true(proxy.print_options.grid_lines?)
-
-        w.sheet_view = { zoom_scale: 100 }
-        assert_equal(100, w.sheet_view.zoom_scale)
-        w.sheet_format = { default_row_height: 20 }
-        assert_equal(20, w.sheet_format.default_row_height)
-        w.sheet_properties = { tab_color: "FFFFFF" }
-        assert_equal("FFFFFF", w.sheet_properties.tab_color)
-        w.print_options = { grid_lines: false }
-        assert_false(w.print_options.grid_lines?)
 
         proxy.row([1, 2, 3])
       end
@@ -4876,21 +4995,16 @@ class PublicApiTest < Test::Unit::TestCase
 
         # auto_filter
         assert_nil s.auto_filter
-        assert_nil w.auto_filter
         s.auto_filter = "A1:C5"
         assert_equal "A1:C5", s.auto_filter
-        assert_equal "A1:C5", w.auto_filter
         s.auto_filter = nil
         assert_nil s.auto_filter
-        assert_nil w.auto_filter
 
         # columns
         assert_equal [], s.columns
-        assert_equal [], w.columns
         s.column(0, width: 20)
         assert_equal 1, s.columns.size
         assert_instance_of Xlsxrb::Elements::Column, s.columns.first
-        assert_equal 1, w.columns.size
 
         # page_setup
         assert_instance_of Xlsxrb::Elements::PageSetup, s.page_setup

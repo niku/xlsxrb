@@ -410,7 +410,7 @@ module Xlsxrb
       def merge(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.merge(...)
+        @writer.__send__(:_sheet_merge, ...)
       end
 
       # Adds a drawing shape to the sheet.
@@ -431,7 +431,7 @@ module Xlsxrb
       def shape(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.shape(...)
+        @writer.__send__(:_sheet_shape, ...)
       end
 
       # Appends a row of cells to the active sheet.
@@ -456,7 +456,7 @@ module Xlsxrb
       def row(values, cell_styles: nil, row_style: nil, height: nil, hidden: false, custom_height: false, collapsed: false, outline_level: nil)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.row(values, cell_styles: cell_styles, row_style: row_style, height: height, hidden: hidden, custom_height: custom_height, collapsed: collapsed, outline_level: outline_level)
+        @writer.__send__(:_sheet_row, values, cell_styles, row_style, height, hidden, custom_height, collapsed, outline_level)
       end
 
       # Appends a row to the worksheet and returns self for chaining.
@@ -485,7 +485,7 @@ module Xlsxrb
       def skip_rows(count = 1)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.skip_rows(count)
+        @writer.__send__(:_sheet_skip_rows, count)
       end
 
       # Configures column width and properties.
@@ -507,7 +507,7 @@ module Xlsxrb
       def column(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.column(...)
+        @writer.__send__(:_sheet_column, ...)
       end
 
       # Groups multiple columns together with outline hierarchy.
@@ -524,7 +524,7 @@ module Xlsxrb
       def group_columns(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.group_columns(...)
+        @writer.__send__(:_sheet_group_columns, ...)
       end
 
       # Groups multiple rows with outline hierarchy with a block.
@@ -541,11 +541,11 @@ module Xlsxrb
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
         if block_given?
-          @writer.group_rows(rows, level: level, collapsed: collapsed, hidden: hidden) do
+          @writer.__send__(:_sheet_group_rows, rows, level: level, collapsed: collapsed, hidden: hidden) do
             yield self
           end
         else
-          @writer.group_rows(rows, level: level, collapsed: collapsed, hidden: hidden)
+          @writer.__send__(:_sheet_group_rows, rows, level: level, collapsed: collapsed, hidden: hidden)
         end
       end
 
@@ -563,7 +563,7 @@ module Xlsxrb
       def outline_properties(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.outline_properties(...)
+        @writer.__send__(:_sheet_outline_properties, ...)
       end
 
       # Sets worksheet-level outline and grouping view properties.
@@ -575,7 +575,7 @@ module Xlsxrb
       def outline_properties=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.outline_properties = opts
+        @writer.__send__(:_sheet_outline_properties=, opts)
       end
 
       # Adds a chart to the active sheet.
@@ -596,7 +596,7 @@ module Xlsxrb
       def chart(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.chart(...)
+        @writer.__send__(:_sheet_chart, ...)
       end
 
       # Adds a hyperlink to a cell.
@@ -618,7 +618,7 @@ module Xlsxrb
       def hyperlink(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.hyperlink(...)
+        @writer.__send__(:_sheet_hyperlink, ...)
       end
 
       # Returns the auto-filter range on the active sheet, or nil if none.
@@ -629,7 +629,7 @@ module Xlsxrb
       def auto_filter
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.auto_filter
+        @writer.__send__(:_sheet_auto_filter)
       end
 
       # Sets the auto-filter range on the active sheet.
@@ -641,7 +641,7 @@ module Xlsxrb
       def auto_filter=(range)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.auto_filter = range
+        @writer.__send__(:_sheet_auto_filter=, range)
       end
 
       # Sets filter criteria for a column in the auto-filter.
@@ -657,7 +657,7 @@ module Xlsxrb
       def filter_column(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.filter_column(...)
+        @writer.__send__(:_sheet_filter_column, ...)
       end
 
       # Configures or queries sort state on a range.
@@ -675,7 +675,7 @@ module Xlsxrb
       def sort_state(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.sort_state(...)
+        @writer.__send__(:_sheet_sort_state, ...)
       end
 
       # Sets sort state configuration for the active sheet.
@@ -687,7 +687,7 @@ module Xlsxrb
       def sort_state=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.sort_state = opts
+        @writer.__send__(:_sheet_sort_state=, opts)
       end
 
       # Adds data validation rules to a range.
@@ -711,7 +711,7 @@ module Xlsxrb
       def data_validation(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.data_validation(...)
+        @writer.__send__(:_sheet_data_validation, ...)
       end
 
       # Adds conditional formatting to a range.
@@ -735,7 +735,7 @@ module Xlsxrb
       def conditional_format(sqref = nil, **opts, &)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.conditional_format(sqref, **opts, &)
+        @writer.__send__(:_sheet_conditional_format, sqref, **opts, &)
       end
 
       # Adds a formatted Excel Table to the sheet.
@@ -762,7 +762,7 @@ module Xlsxrb
       def table(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.table(...)
+        @writer.__send__(:_sheet_table, ...)
       end
 
       # Adds a comment to a cell.
@@ -781,7 +781,7 @@ module Xlsxrb
       def comment(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.comment(...)
+        @writer.__send__(:_sheet_comment, ...)
       end
 
       # Adds a threaded comment to a cell.
@@ -796,7 +796,7 @@ module Xlsxrb
       def threaded_comment(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.threaded_comment(...)
+        @writer.__send__(:_sheet_threaded_comment, ...)
       end
 
       # Adds a Pivot Table to the sheet.
@@ -816,7 +816,7 @@ module Xlsxrb
       def pivot_table(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.pivot_table(...)
+        @writer.__send__(:_sheet_pivot_table, ...)
       end
 
       # Adds sparklines to the sheet.
@@ -833,7 +833,7 @@ module Xlsxrb
       def sparkline_group(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.sparkline_group(...)
+        @writer.__send__(:_sheet_sparkline_group, ...)
       end
 
       # Sets workbook-level properties.
@@ -844,7 +844,7 @@ module Xlsxrb
       # @api public
       #: () -> Symbol
       def state
-        @writer.state
+        @writer.__send__(:_sheet_state)
       end
 
       # Sets the sheet visibility state (:visible, :hidden, or :very_hidden).
@@ -856,8 +856,8 @@ module Xlsxrb
       def state=(new_state)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.state = new_state
-        @writer.state
+        @writer.__send__(:_sheet_state=, new_state)
+        @writer.__send__(:_sheet_state)
       end
 
       # Gets the tab color of this worksheet.
@@ -866,7 +866,7 @@ module Xlsxrb
       # @api public
       #: () -> (String | Hash[Symbol, untyped] | nil)
       def tab_color
-        @writer.tab_color
+        @writer.__send__(:_sheet_tab_color)
       end
 
       # Sets the tab color of this worksheet.
@@ -878,7 +878,7 @@ module Xlsxrb
       def tab_color=(spec)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.tab_color = spec
+        @writer.__send__(:_sheet_tab_color=, spec)
       end
 
       # Configures or queries sheet properties.
@@ -891,7 +891,7 @@ module Xlsxrb
       def sheet_properties(**opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.sheet_properties(**opts)
+        @writer.__send__(:_sheet_sheet_properties, **opts)
       end
 
       # Replaces worksheet properties.
@@ -902,7 +902,7 @@ module Xlsxrb
       def sheet_properties=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.sheet_properties = opts
+        @writer.__send__(:_sheet_sheet_properties=, opts)
       end
 
       # Adds a defined name (named range or formula) scoped to this sheet or workbook.
@@ -949,7 +949,7 @@ module Xlsxrb
       def freeze_pane(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.freeze_pane(...)
+        @writer.__send__(:_sheet_freeze_pane, ...)
       end
 
       # Sets or clears freeze pane configuration.
@@ -961,7 +961,7 @@ module Xlsxrb
       def freeze_pane=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.freeze_pane = opts
+        @writer.__send__(:_sheet_freeze_pane=, opts)
       end
 
       # Returns the print area range for this worksheet, or nil if none.
@@ -1068,7 +1068,7 @@ module Xlsxrb
       def split_pane(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.split_pane(...)
+        @writer.__send__(:_sheet_split_pane, ...)
       end
 
       # Sets or clears split pane configuration.
@@ -1080,7 +1080,7 @@ module Xlsxrb
       def split_pane=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.split_pane = opts
+        @writer.__send__(:_sheet_split_pane=, opts)
       end
 
       # Sets or queries the active/selected cell on the sheet (<selection>).
@@ -1098,7 +1098,7 @@ module Xlsxrb
       def selection(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.selection(...)
+        @writer.__send__(:_sheet_selection, ...)
       end
 
       # Sets or clears the selection configuration.
@@ -1110,7 +1110,7 @@ module Xlsxrb
       def selection=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.selection = opts
+        @writer.__send__(:_sheet_selection=, opts)
       end
 
       # Configures or queries page margins for printing (<pageMargins>).
@@ -1131,7 +1131,7 @@ module Xlsxrb
       def page_margins(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.page_margins(...)
+        @writer.__send__(:_sheet_page_margins, ...)
       end
 
       # Sets or clears page margins configuration.
@@ -1143,7 +1143,7 @@ module Xlsxrb
       def page_margins=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.page_margins = opts
+        @writer.__send__(:_sheet_page_margins=, opts)
       end
 
       # Configures or queries page orientation, paper size, and print setup (<pageSetup>).
@@ -1161,7 +1161,7 @@ module Xlsxrb
       def page_setup(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.page_setup(...)
+        @writer.__send__(:_sheet_page_setup, ...)
       end
 
       # Sets page setup configuration.
@@ -1173,7 +1173,7 @@ module Xlsxrb
       def page_setup=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.page_setup = opts
+        @writer.__send__(:_sheet_page_setup=, opts)
       end
 
       # Configures or queries header and footer text for printing (<headerFooter>).
@@ -1189,7 +1189,7 @@ module Xlsxrb
       def header_footer(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.header_footer(...)
+        @writer.__send__(:_sheet_header_footer, ...)
       end
 
       # Sets header and footer configuration.
@@ -1201,7 +1201,7 @@ module Xlsxrb
       def header_footer=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.header_footer = opts
+        @writer.__send__(:_sheet_header_footer=, opts)
       end
 
       # Configures or gets print options (e.g. gridlines, headings).
@@ -1215,7 +1215,7 @@ module Xlsxrb
       def print_options(**opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.print_options(**opts)
+        @writer.__send__(:_sheet_print_options, **opts)
       end
 
       # Replaces print options.
@@ -1226,7 +1226,7 @@ module Xlsxrb
       def print_options=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.print_options = opts
+        @writer.__send__(:_sheet_print_options=, opts)
       end
 
       # Sets or queries sheet-level protection with optional password hashing (<sheetProtection>).
@@ -1242,7 +1242,7 @@ module Xlsxrb
       def sheet_protection(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.sheet_protection(...)
+        @writer.__send__(:_sheet_sheet_protection, ...)
       end
 
       # Sets or clears sheet protection configuration.
@@ -1254,7 +1254,7 @@ module Xlsxrb
       def sheet_protection=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.sheet_protection = opts
+        @writer.__send__(:_sheet_sheet_protection=, opts)
       end
 
       # Returns column configurations defined for this worksheet.
@@ -1265,7 +1265,7 @@ module Xlsxrb
       def columns
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.columns
+        @writer.__send__(:_sheet_columns)
       end
 
       # Inserts an image into the sheet.
@@ -1283,7 +1283,7 @@ module Xlsxrb
       def image(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.image(...)
+        @writer.__send__(:_sheet_image, ...)
       end
 
       # Gets the worksheet background image (<picture>).
@@ -1292,7 +1292,7 @@ module Xlsxrb
       # @api public
       #: () -> Elements::BackgroundImage?
       def background_image
-        @writer.background_image
+        @writer.__send__(:_sheet_background_image)
       end
 
       # Sets the worksheet background image (<picture>).
@@ -1306,7 +1306,7 @@ module Xlsxrb
       def background_image=(val)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.background_image = val
+        @writer.__send__(:_sheet_background_image=, val)
       end
 
       # Embeds an image into a print header or footer slot (<legacyDrawingHF>).
@@ -1323,7 +1323,7 @@ module Xlsxrb
       def header_footer_image(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.header_footer_image(...)
+        @writer.__send__(:_sheet_header_footer_image, ...)
       end
 
       # Configures or gets sheet view settings (zoom scale, grid lines visibility).
@@ -1336,7 +1336,7 @@ module Xlsxrb
       def sheet_view(**opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.sheet_view(**opts)
+        @writer.__send__(:_sheet_sheet_view, **opts)
       end
 
       # Replaces sheet view properties.
@@ -1347,7 +1347,7 @@ module Xlsxrb
       def sheet_view=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.sheet_view = opts
+        @writer.__send__(:_sheet_sheet_view=, opts)
       end
 
       # Configures or gets sheet format properties (e.g. default_row_height, default_column_width).
@@ -1360,7 +1360,7 @@ module Xlsxrb
       def sheet_format(**opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.sheet_format(**opts)
+        @writer.__send__(:_sheet_sheet_format, **opts)
       end
 
       # Replaces sheet format properties.
@@ -1371,7 +1371,7 @@ module Xlsxrb
       def sheet_format=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.sheet_format = opts
+        @writer.__send__(:_sheet_sheet_format=, opts)
       end
 
       # simplecov:disable
@@ -1385,7 +1385,7 @@ module Xlsxrb
       def row_break(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.row_break(...)
+        @writer.__send__(:_sheet_row_break, ...)
       end
       # simplecov:enable
 
@@ -1400,7 +1400,7 @@ module Xlsxrb
       def column_break(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.column_break(...)
+        @writer.__send__(:_sheet_column_break, ...)
       end
       # simplecov:enable
 
@@ -1416,7 +1416,7 @@ module Xlsxrb
       def protected_range(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.protected_range(...)
+        @writer.__send__(:_sheet_protected_range, ...)
       end
 
       # Adds a cell watch to the sheet.
@@ -1428,7 +1428,7 @@ module Xlsxrb
       def cell_watch(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.cell_watch(...)
+        @writer.__send__(:_sheet_cell_watch, ...)
       end
 
       # Adds an ignored error entry to the sheet.
@@ -1441,7 +1441,7 @@ module Xlsxrb
       def ignored_error(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.ignored_error(...)
+        @writer.__send__(:_sheet_ignored_error, ...)
       end
 
       # Returns the ignored error entries configured for this sheet.
@@ -1450,7 +1450,7 @@ module Xlsxrb
       # @api public
       #: () -> Array[Elements::IgnoredError]
       def ignored_errors
-        @writer.ignored_errors
+        @writer.__send__(:_sheet_ignored_errors)
       end
 
       # Gets phonetic (furigana) guide properties for the sheet.
@@ -1459,7 +1459,7 @@ module Xlsxrb
       # @api public
       #: () -> Elements::PhoneticProperties?
       def phonetic_properties
-        @writer.phonetic_properties
+        @writer.__send__(:_sheet_phonetic_properties)
       end
 
       # Sets phonetic (furigana) guide properties for the sheet.
@@ -1471,7 +1471,7 @@ module Xlsxrb
       def phonetic_properties=(spec)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.phonetic_properties = spec
+        @writer.__send__(:_sheet_phonetic_properties=, spec)
       end
 
       # Gets the internal code name of the worksheet.
@@ -1501,7 +1501,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def fit_to_page?
-        @writer.fit_to_page?
+        @writer.__send__(:_sheet_fit_to_page?)
       end
 
       # Sets whether page setup fits content to page width/height.
@@ -1513,7 +1513,7 @@ module Xlsxrb
       def fit_to_page=(enabled)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.fit_to_page = enabled
+        @writer.__send__(:_sheet_fit_to_page=, enabled)
       end
 
       # Gets worksheet calculation properties (<sheetCalcPr>).
@@ -1522,7 +1522,7 @@ module Xlsxrb
       # @api public
       #: () -> Elements::SheetCalcProperties?
       def sheet_calc_properties
-        @writer.sheet_calc_properties
+        @writer.__send__(:_sheet_sheet_calc_properties)
       end
 
       # Sets worksheet calculation properties (<sheetCalcPr>).
@@ -1534,7 +1534,7 @@ module Xlsxrb
       def sheet_calc_properties=(spec)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.sheet_calc_properties = spec
+        @writer.__send__(:_sheet_sheet_calc_properties=, spec)
       end
 
       private
@@ -1599,9 +1599,9 @@ module Xlsxrb
         @active_sheet = name
         @current_sheet_view[:tab_selected] = true
       end
-      self.tab_color = tab_color if tab_color
+      self._sheet_tab_color = tab_color if tab_color
       self.code_name = code_name if code_name
-      sheet_properties(**opts) unless opts.empty?
+      _sheet_sheet_properties(**opts) unless opts.empty?
 
       yield WorksheetProxy.new(self, @current_sheet) if block_given?
       @current_sheet
@@ -1753,6 +1753,7 @@ module Xlsxrb
 
     # Appends a row of values to the active sheet.
     #
+    # @deprecated Call {#row} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param values [Array<Object>, Hash] The cell values.
     # @param cell_styles [String, Symbol, Array, Hash, nil] Style names or inline style definitions to apply to cells.
     # @param row_style [Integer, Symbol, String, Hash, nil] Row style format or index.
@@ -1765,104 +1766,44 @@ module Xlsxrb
     # @api public
     #: (Array[untyped] | Hash[untyped, untyped] values, ?cell_styles: untyped, ?row_style: untyped, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil) -> void
     def row(values, cell_styles: nil, row_style: nil, height: nil, hidden: false, custom_height: false, collapsed: false, outline_level: nil)
-      sheet if @current_sheet.nil?
-
-      row_index = @current_row_index
-      DslHelpers.validate_row_bounds!(row_index, height, strict_excel_mode: @strict_excel_mode)
-      @current_row_index += 1
-
-      values = DslHelpers.normalize_row_values(values)
-      cell_styles = DslHelpers.normalize_row_styles(cell_styles)
-      check_style_names!(cell_styles) if cell_styles
-      check_style_name!(row_style)
-
-      if @current_charts && !@current_charts.empty?
-        @current_cells ||= {}
-        row_num = row_index + 1
-        values.each_with_index do |val, col_idx|
-          next if val.nil?
-
-          addr = "#{Elements::Cell._column_letter(col_idx)}#{row_num}"
-          @current_cells[addr] = val
-        end
-      end
-
-      raise ArgumentError, "Row contains #{values.length} columns, exceeding Excel limit of 16_384 columns" if @strict_excel_mode && values.length > 16_384
-
-      row_style_id = if row_style.is_a?(Hash)
-                       inline_name = "__inline_row_#{row_style.hash}"
-                       style(inline_name, **row_style) unless @style_name_to_id.key?(inline_name)
-                       @style_name_to_id[inline_name]
-                     else
-                       row_style
-                     end
-      if cell_styles.is_a?(Array) && cell_styles.any?(Hash)
-        cell_styles = cell_styles.map do |cell_style|
-          if cell_style.is_a?(Hash)
-            inline_cell_name = "__inline_#{cell_style.hash}"
-            style(inline_cell_name, **cell_style) unless @style_name_to_id.key?(inline_cell_name)
-            inline_cell_name
-          else
-            cell_style
-          end
-        end
-      end
-      if cell_styles || row_style || !@current_column_style_names.empty?
-        cell_styles = with_date_style_variants(values, cell_styles, row_style.is_a?(Hash) ? inline_name : row_style)
-      end
-
-      effective_outline = outline_level || @current_row_outline_level
-      effective_collapsed = collapsed || @current_row_collapsed
-      effective_hidden = hidden || @current_row_hidden
-
-      attrs = nil
-      if height || effective_hidden || effective_outline || effective_collapsed || row_style_id
-        attrs = {}
-        attrs[:height] = height if height
-        attrs[:hidden] = true if effective_hidden
-        attrs[:custom_height] = custom_height || !height.nil?
-        attrs[:collapsed] = true if effective_collapsed
-        attrs[:outline_level] = effective_outline if effective_outline
-        attrs[:style_index] = row_style_id if row_style_id
-      end
-
-      @current_row_writer.write_row_values(row_index, values, styles: cell_styles, style_map: @style_name_to_id, sst: @sst, sst_index: @sst_index, attrs: attrs)
-      start_sheet_entry if !@sheet_entry_started && @current_row_buffer.bytesize >= 65_536
+      warn_deprecated_sheet_method(:row)
+      _sheet_row(values, cell_styles, row_style, height, hidden, custom_height, collapsed, outline_level)
     end
 
     # Appends a row to the worksheet and returns self for chaining.
     #
+    # @deprecated Call {WorksheetProxy#<<} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @example
-    #   writer << ["A", 1] << ["B", 2]
+    #   s << ["A", 1] << ["B", 2]
     #
     # @param values [Array, Hash] Row cell values.
     # @return [self]
     # @api public
     #: (Array[untyped] | Hash[untyped, untyped] values) -> self
     def <<(values)
-      row(values)
+      warn_deprecated_sheet_method(:<<)
+      _sheet_row(values)
       self
     end
 
     # Advances the row cursor by count without writing empty row elements.
     #
+    # @deprecated Call {#skip_rows} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @example Skip multiple rows
-    #   w.skip_rows(3)
+    #   s.skip_rows(3)
     #
     # @param count [Integer] Number of rows to skip (must be >= 1).
     # @return [void]
     # @api public
     #: (?Integer count) -> void
     def skip_rows(count = 1)
-      raise ArgumentError, "count must be positive: #{count.inspect}" if !count.is_a?(Integer) || count < 1
-
-      sheet if @current_sheet.nil?
-      @current_row_index += count
-      nil
+      warn_deprecated_sheet_method(:skip_rows)
+      _sheet_skip_rows(count)
     end
 
     # Sets column formatting and properties for one or multiple columns.
     #
+    # @deprecated Call {#column} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param index [Integer, String, Symbol, Range, Array] Column index (0-based), letter ("A", :A), range, or array.
     # @param width [Float, Integer, nil] Column width in character units (0 - 255).
     # @param hidden [Boolean] Whether the column is hidden.
@@ -1875,96 +1816,29 @@ module Xlsxrb
     # @api public
     #: (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool) -> void
     def column(index, width: nil, hidden: false, custom_width: false, outline_level: nil, collapsed: false, style: nil, best_fit: false)
-      raise ArgumentError, "Column width #{width} must be between 0 and 255 characters (Excel limitation)" if @strict_excel_mode && width && (width.negative? || width > 255)
-
-      sheet if @current_sheet.nil?
-      warn_late_sheet_setting("column")
-
-      DslHelpers.check_style_name!(style, @style_name_to_id)
-      style_id = if style.is_a?(Hash)
-                   inline_name = "__inline_col_#{style.hash}"
-                   style(inline_name, **style) unless @style_name_to_id.key?(inline_name)
-                   @style_name_to_id[inline_name]
-                 elsif @style_name_to_id && style
-                   @style_name_to_id[style] || @style_name_to_id[style.to_s] || style
-                 else
-                   style
-                 end
-      # The style's name, so that dates in the column can get a variant of it with a date format
-      style_name = if style.is_a?(Hash)
-                     inline_name
-                   elsif style.is_a?(String) || style.is_a?(Symbol)
-                     style.to_s
-                   end
-      DslHelpers.normalize_column_indices(index).each do |idx|
-        if style_name
-          @current_column_style_names[idx] = style_name
-        elsif style
-          @current_column_style_names.delete(idx)
-        end
-        existing = @current_columns.find { |c| c[:index] == idx }
-        if existing
-          existing[:width] = width unless width.nil?
-          existing[:custom_width] = true if custom_width || !width.nil?
-          existing[:hidden] = hidden if hidden
-          existing[:outline_level] = outline_level unless outline_level.nil?
-          existing[:collapsed] = true if collapsed
-          existing[:best_fit] = true if best_fit
-          if style_id
-            existing[:style] = style_id
-            @current_row_writer&.set_column_style(idx, style_id)
-          end
-        else
-          entry = { index: idx, width: width, hidden: hidden, custom_width: custom_width || !width.nil?, outline_level: outline_level }
-          entry[:collapsed] = true if collapsed
-          entry[:best_fit] = true if best_fit
-          if style_id
-            entry[:style] = style_id
-            @current_row_writer&.set_column_style(idx, style_id)
-          end
-          @current_columns << entry
-        end
-      end
-      @current_columns.sort_by! { |c| c[:index] }
-      nil
+      warn_deprecated_sheet_method(:column)
+      _sheet_column(index, width: width, hidden: hidden, custom_width: custom_width, outline_level: outline_level, collapsed: collapsed, style: style, best_fit: best_fit)
     end
 
     # Returns column configurations defined for the active worksheet.
     #
+    # @deprecated Call {#columns} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @return [Array<Elements::Column>]
     # @api public
     #: () -> Array[Elements::Column]
     def columns
-      ensure_sheet_started!
-      @current_columns.map do |c|
-        if c.is_a?(Elements::Column)
-          c
-        else
-          idx = c[:index]
-          style_idx = c[:style] || c[:style_index]
-          unmapped = c.except(:index, :width, :hidden, :custom_width, :outline_level, :style, :style_index, :collapsed, :best_fit)
-          Elements::Column.new(
-            index: idx,
-            width: c[:width],
-            hidden: c[:hidden] ? true : false,
-            custom_width: c[:custom_width] ? true : false,
-            outline_level: c[:outline_level],
-            style_index: style_idx,
-            collapsed: c[:collapsed] ? true : false,
-            best_fit: c[:best_fit] ? true : false,
-            unmapped_data: unmapped
-          )
-        end
-      end
+      warn_deprecated_sheet_method(:columns)
+      _sheet_columns
     end
 
     # Groups multiple columns together with outline hierarchy.
     #
+    # @deprecated Call {#group_columns} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @example Group columns B through D
-    #   sheet.group_columns("B".."D", level: 1)
+    #   s.group_columns("B".."D", level: 1)
     #
     # @example Group columns 1 through 3 and collapse
-    #   sheet.group_columns(1..3, level: 1, collapsed: true)
+    #   s.group_columns(1..3, level: 1, collapsed: true)
     #
     # @param index [Integer, String, Range, Array] Column index (0-based), letter, range, or array.
     # @param level [Integer] Grouping outline level (1 to 7).
@@ -1976,15 +1850,17 @@ module Xlsxrb
     # @api public
     #: (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped) -> void
     def group_columns(index, level: 1, collapsed: false, hidden: false, width: nil, style: nil)
-      column(index, outline_level: level, collapsed: collapsed, hidden: hidden, width: width, style: style)
+      warn_deprecated_sheet_method(:group_columns)
+      _sheet_group_columns(index, level: level, collapsed: collapsed, hidden: hidden, width: width, style: style)
     end
 
     # Groups multiple rows with outline hierarchy with a block.
     #
+    # @deprecated Call {#group_rows} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @example Group rows with a block
-    #   sheet.group_rows(level: 1, collapsed: true) do
-    #     sheet.row(["Subtotal Item 1"])
-    #     sheet.row(["Subtotal Item 2"])
+    #   s.group_rows(level: 1, collapsed: true) do
+    #     s.row(["Subtotal Item 1"])
+    #     s.row(["Subtotal Item 2"])
     #   end
     #
     # @param rows [Range, Array, Integer, nil] Unused in streaming write (streaming rows are written on the fly).
@@ -1995,33 +1871,16 @@ module Xlsxrb
     # @return [void]
     # @api public
     #: (?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) ?{ (self) -> void } -> void
-    def group_rows(rows = nil, level: 1, collapsed: false, hidden: false)
-      _ = rows
-      return unless block_given?
-
-      prev_level = @current_row_outline_level
-      prev_collapsed = @current_row_collapsed
-      prev_hidden = @current_row_hidden
-      @current_row_outline_level = level
-      @current_row_collapsed = collapsed
-      @current_row_hidden = hidden
-      begin
-        yield(self)
-      ensure
-        @current_row_outline_level = prev_level
-        @current_row_collapsed = prev_collapsed
-        @current_row_hidden = prev_hidden
-      end
-      nil
+    def group_rows(rows = nil, level: 1, collapsed: false, hidden: false, &)
+      warn_deprecated_sheet_method(:group_rows)
+      _sheet_group_rows(rows, level: level, collapsed: collapsed, hidden: hidden, &)
     end
 
     # Configures or queries worksheet-level outline and grouping view properties.
     #
-    # When called with no arguments, returns the outline properties Hash.
-    # When called with arguments, updates outline properties and returns nil.
-    #
+    # @deprecated Call {#outline_properties} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @example Show summary row below detail rows
-    #   sheet.outline_properties(summary_below: true, summary_right: true)
+    #   s.outline_properties(summary_below: true, summary_right: true)
     #
     # @param summary_below [Boolean, nil] Flag indicating if summary rows appear below detail rows.
     # @param summary_right [Boolean, nil] Flag indicating if summary columns appear to the right of detail columns.
@@ -2033,40 +1892,25 @@ module Xlsxrb
     #: () -> Hash[Symbol, untyped]
     #: (?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?, ?apply_styles: bool?, **untyped opts) -> void
     def outline_properties(summary_below: nil, summary_right: nil, show_outline_symbols: nil, apply_styles: nil, **opts)
-      sheet if @current_sheet.nil?
-      warn_late_sheet_setting("outline_properties") unless summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
-
-      return @current_sheet_properties.slice(:summary_below, :summary_right, :show_outline_symbols, :apply_styles) if summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
-
-      validated = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
-      props = (@current_sheet_properties[:outline_properties] || {}).dup
-      props[:summary_below] = summary_below unless summary_below.nil?
-      props[:summary_right] = summary_right unless summary_right.nil?
-      props[:show_outline_symbols] = show_outline_symbols unless show_outline_symbols.nil?
-      props[:apply_styles] = apply_styles unless apply_styles.nil?
-      props.merge!(validated)
-      @current_sheet_properties[:outline_properties] = props
-      @current_sheet_properties[:summary_below] = props[:summary_below] unless props[:summary_below].nil?
-      @current_sheet_properties[:summary_right] = props[:summary_right] unless props[:summary_right].nil?
-      nil
+      warn_deprecated_sheet_method(:outline_properties)
+      _sheet_outline_properties(summary_below: summary_below, summary_right: summary_right, show_outline_symbols: show_outline_symbols, apply_styles: apply_styles, **opts)
     end
 
     # Sets worksheet outline and grouping view properties.
     #
+    # @deprecated Call {#outline_properties=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash] Outline properties.
     # @return [void]
     # @api public
     #: (Hash[Symbol, untyped] opts) -> void
     def outline_properties=(opts)
-      sheet if @current_sheet.nil?
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      validated = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
-      outline_properties(**validated)
-      nil
+      warn_deprecated_sheet_method(:outline_properties=)
+      self._sheet_outline_properties = opts
     end
 
     # Adds a chart to the current worksheet.
     #
+    # @deprecated Call {#chart} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param type [Symbol, String, nil] Optional chart type (e.g. :bar, :line).
     # @param options [Hash] Chart options.
     # @yield [builder]
@@ -2074,23 +1918,14 @@ module Xlsxrb
     # @return [void]
     # @api public
     #: (?Symbol | String? type, **untyped options) ?{ (ChartBuilder) -> void } -> void
-    def chart(type = nil, **options)
-      sheet if @current_sheet.nil?
-
-      options = options.merge(type: type) if type
-      if block_given?
-        builder = ChartBuilder.new
-        builder.type = type if type
-        yield builder
-        options = builder.options.merge(options)
-      end
-
-      @current_charts << options
-      nil
+    def chart(type = nil, **options, &)
+      warn_deprecated_sheet_method(:chart)
+      _sheet_chart(type, **options, &)
     end
 
     # Adds a hyperlink on a cell.
     #
+    # @deprecated Call {#hyperlink} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param cell [String, Integer] Cell coordinate (e.g. "A1").
     # @param url [String, nil] Target URL.
     # @param display [String, nil] Display text.
@@ -2100,71 +1935,49 @@ module Xlsxrb
     # @api public
     #: (String | Integer cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
     def hyperlink(cell, url = nil, display: nil, tooltip: nil, location: nil)
-      sheet if @current_sheet.nil?
-      if url.is_a?(Elements::Hyperlink)
-        link = { cell: cell }
-        link[:url] = url.url if url.url
-        link[:display] = url.display || display if url.display || display
-        link[:tooltip] = url.tooltip || tooltip if url.tooltip || tooltip
-        link[:location] = url.location || location if url.location || location
-        @current_hyperlinks << link
-        return
-      end
-      link = { cell: cell }
-      link[:url] = url if url
-      link[:display] = display if display
-      link[:tooltip] = tooltip if tooltip
-      link[:location] = location if location
-      @current_hyperlinks << link
-      nil
+      warn_deprecated_sheet_method(:hyperlink)
+      _sheet_hyperlink(cell, url, display: display, tooltip: tooltip, location: location)
     end
 
     # Returns the auto-filter range on the active sheet, or nil if none.
     #
+    # @deprecated Call {#auto_filter} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @return [String, nil]
     # @api public
     #: () -> String?
     def auto_filter
-      ensure_sheet_started!
-      @current_auto_filter
+      warn_deprecated_sheet_method(:auto_filter)
+      _sheet_auto_filter
     end
 
     # Sets the auto-filter range for the current worksheet.
     #
+    # @deprecated Call {#auto_filter=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param range [String, nil] Cell range (e.g. "A1:E100").
     # @return [String, nil]
     # @api public
     #: (String? range) -> String?
     def auto_filter=(range)
-      ensure_sheet_started!
-      @current_auto_filter = range&.to_s
+      warn_deprecated_sheet_method(:auto_filter=)
+      self._sheet_auto_filter = range
     end
 
-    # Sets filter criteria on a column in the auto-filter.
-    #
-    # @param col_id [Integer] 0-based column index.
-    # @param filter [Hash] Filter criteria.
-    # @return [void]
-    # @api public
     # Sets filter criteria on an auto-filter column.
     #
+    # @deprecated Call {#filter_column} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param col_id [Integer, String, Symbol] 0-based column index relative to auto-filter or column letter ("A", :B).
     # @param filter [Hash] Filter definition.
     # @return [void]
     # @api public
     #: (Integer | String | Symbol col_id, (Hash[untyped, untyped] | Array[untyped]) filter) -> void
     def filter_column(col_id, filter)
-      sheet if @current_sheet.nil?
-      col_id = Elements::Cell._column_index(col_id) if col_id.is_a?(String) || col_id.is_a?(Symbol)
-      @current_filter_columns[col_id] = filter
-      nil
+      warn_deprecated_sheet_method(:filter_column)
+      _sheet_filter_column(col_id, filter)
     end
 
     # Configures or queries column sort state on the active sheet.
     #
-    # When called with no arguments, returns the {Elements::SortState} value object.
-    # When called with arguments, updates sort state and returns nil.
-    #
+    # @deprecated Call {#sort_state} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param ref [String, nil] The sorted range.
     # @param sort_conditions [Array<Hash>, nil] Sort conditions.
     # @param case_sensitive [Boolean] Whether sorting is case sensitive.
@@ -2175,38 +1988,25 @@ module Xlsxrb
     #: () -> Elements::SortState?
     #: (?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: String?, **untyped opts) -> void
     def sort_state(ref = nil, sort_conditions = nil, case_sensitive: false, sort_method: nil, **opts)
-      sheet if @current_sheet.nil?
-      if ref.nil? && sort_conditions.nil?
-        DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState") unless opts.empty?
-        return @current_sort_state ? Elements::SortState.new(**@current_sort_state) : nil
-      end
-
-      validated = DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
-      entry = { ref: ref, sort_conditions: sort_conditions, case_sensitive: case_sensitive }
-      entry[:sort_method] = sort_method if sort_method
-      @current_sort_state = entry.merge(validated)
-      nil
+      warn_deprecated_sheet_method(:sort_state)
+      _sheet_sort_state(ref, sort_conditions, case_sensitive: case_sensitive, sort_method: sort_method, **opts)
     end
 
     # Sets column sort state on the active sheet.
     #
+    # @deprecated Call {#sort_state=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Elements::SortState, Hash, nil] Sort state options.
     # @return [void]
     # @api public
     #: (Elements::SortState | Hash[Symbol, untyped] | nil opts) -> void
     def sort_state=(opts)
-      sheet if @current_sheet.nil?
-      if opts.nil?
-        @current_sort_state = nil
-      else
-        h = opts.respond_to?(:to_h) ? opts.to_h : opts
-        @current_sort_state = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
-      end
-      nil
+      warn_deprecated_sheet_method(:sort_state=)
+      self._sheet_sort_state = opts
     end
 
     # Adds a data validation rule.
     #
+    # @deprecated Call {#data_validation} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param sqref [String, nil] Cell range.
     # @param opts [Hash] Validation options (or coordinate keywords: `columns:`, `rows:`, `except_rows:`, `list:`, `in:`).
     # @yield [data_validation_builder] Optional configuration block.
@@ -2214,32 +2014,29 @@ module Xlsxrb
     # @api public
     #: (?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void
     def data_validation(sqref = nil, **opts, &)
-      sheet if @current_sheet.nil?
-      normalized_list = DslHelpers.normalize_data_validation(sqref, **opts, &)
-      @current_data_validations.concat(normalized_list)
-      nil
+      warn_deprecated_sheet_method(:data_validation)
+      _sheet_data_validation(sqref, **opts, &)
     end
 
     # Adds a conditional formatting rule.
-    # Supports block configuration via {ConditionalFormatBuilder} and coordinate targeting (:columns, :rows).
     #
+    # @deprecated Call {#conditional_format} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param sqref [String, nil] Cell range (e.g. "A1:A10").
     # @param opts [Hash] Rule options (e.g. `type:`, `operator:`, `formula:`, `dxf:`, `format_id:`, `font_color:`, `fill_color:`, `bold:`, `italic:`).
-    # @option opts [Hash] :dxf Hierarchical differential format specification (e.g. `dxf: { font: { bold: false, color: { auto: true } }, fill: { pattern: "none", bg_color: "FFFF00" } }`).
+    # @option opts [Hash] :dxf Hierarchical differential format specification.
     # @option opts [Integer] :format_id Pre-registered differential format index (dxfId).
     # @yield [conditional_format_builder] Optional block for configuration.
     # @return [void]
     # @api public
     #: (?String? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> void
     def conditional_format(sqref = nil, **opts, &)
-      sheet if @current_sheet.nil?
-      normalized_list = DslHelpers.normalize_conditional_format(sqref, **opts, &)
-      @current_conditional_formats.concat(normalized_list)
-      nil
+      warn_deprecated_sheet_method(:conditional_format)
+      _sheet_conditional_format(sqref, **opts, &)
     end
 
     # Adds an Excel Table (ListObject).
     #
+    # @deprecated Call {#table} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param ref [String, nil] Table range.
     # @param columns [Array<String>, nil] Column names.
     # @param name [String, nil] Table name.
@@ -2250,28 +2047,14 @@ module Xlsxrb
     # @return [void]
     # @api public
     #: (?String? ref, ?columns: untyped, ?name: untyped, ?display_name: untyped, ?style: untyped, **untyped opts) ?{ (TableBuilder) -> void } -> void
-    def table(ref = nil, columns: nil, name: nil, display_name: nil, style: nil, **opts)
-      sheet if @current_sheet.nil?
-      opts = opts.dup
-      if block_given?
-        builder = TableBuilder.new(ref, columns: columns, name: name, display_name: display_name, style: style, **opts)
-        yield builder
-        opts = builder.to_h
-        ref = opts.delete(:ref) || ref
-        columns = opts.delete(:columns) || columns
-        name = opts.delete(:name) || name
-        display_name = opts.delete(:display_name) || display_name
-        style = opts.delete(:style) || style
-      end
-      raise ArgumentError, "table ref must be provided" unless ref
-      raise ArgumentError, "table columns must be provided" if columns.nil?
-
-      @current_tables << DslHelpers.normalize_table_options(ref, columns: columns, name: name, display_name: display_name, style: style, **opts)
-      nil
+    def table(ref = nil, columns: nil, name: nil, display_name: nil, style: nil, **opts, &)
+      warn_deprecated_sheet_method(:table)
+      _sheet_table(ref, columns: columns, name: name, display_name: display_name, style: style, **opts, &)
     end
 
     # Adds a Pivot Table.
     #
+    # @deprecated Call {#pivot_table} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param source_ref [String] Source data range.
     # @param row_fields [Array<Integer>] 0-based field indices for rows.
     # @param data_fields [Array<Hash>] Data fields.
@@ -2285,47 +2068,33 @@ module Xlsxrb
     # @api public
     #: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) -> void
     def pivot_table(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts)
-      sheet if @current_sheet.nil?
-      c_fields = column_fields || []
-      target_ref = ref || "E1"
-      @current_pivot_tables ||= []
-      entry = {
-        source_ref: source_ref, row_fields: row_fields,
-        data_fields: data_fields, column_fields: c_fields,
-        ref: target_ref, destination: target_ref, name: name,
-        field_names: field_names, items: items
-      }.merge(opts)
-      @current_pivot_tables << entry
+      warn_deprecated_sheet_method(:pivot_table)
+      _sheet_pivot_table(source_ref, row_fields: row_fields, data_fields: data_fields, column_fields: column_fields, ref: ref, name: name, field_names: field_names, items: items, **opts)
     end
 
     # Adds a comment to a cell.
     #
+    # @deprecated Call {#comment} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param cell [String, Integer] Cell coordinate (e.g. "A1").
     # @param text [String] Comment text.
     # @param author [String] Author name.
     # @param visible [Boolean] Whether the comment is always shown instead of on hover.
-    # @param anchor [Array<Integer>, nil] Optional 8-integer VML anchor coordinates
-    #   ([left_col, dx1, top_row, dy1, right_col, dx2, bottom_row, dy2]).
+    # @param anchor [Array<Integer>, nil] Optional 8-integer VML anchor coordinates.
     # @return [void]
     # @api public
     #: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?anchor: Array[Integer]?) -> void
     def comment(cell, text, author: "Author", visible: false, anchor: nil)
-      raise ArgumentError, "comment anchor must be an Array of 8 Integers, got #{anchor.inspect}" unless anchor.nil? || (anchor.is_a?(Array) && anchor.size == 8 && anchor.all?(Integer))
-
-      sheet if @current_sheet.nil?
-      ref_str = cell.to_s
-      entry = { ref: ref_str, text: text.to_s, author: author.to_s, visible: visible ? true : false }
-      entry[:anchor] = anchor.dup.freeze if anchor
-      @current_comments << entry
-      nil
+      warn_deprecated_sheet_method(:comment)
+      _sheet_comment(cell, text, author: author, visible: visible, anchor: anchor)
     end
 
     # Adds a threaded comment to a cell.
     #
+    # @deprecated Call {#threaded_comment} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param cell [String, Integer] Cell coordinate (e.g. "A1").
     # @param text [String] Comment text.
     # @param author [String] Author name.
-    # @param visible [Boolean] Whether the comment is always shown instead of on hover.    # @param timestamp [String, Time, nil] Optional ISO 8601 timestamp.
+    # @param timestamp [String, Time, nil] Optional ISO 8601 timestamp.
     # @param id [String, nil] Optional GUID for this comment.
     # @param parent_id [String, nil] Optional parent comment GUID for replies.
     # @param done [Boolean, nil] Optional resolved flag.
@@ -2335,27 +2104,13 @@ module Xlsxrb
     # @api public
     #: (String | Integer cell, String text, ?author: untyped, ?timestamp: untyped, ?id: String?, ?parent_id: String?, ?done: bool?, ?user_id: String?, ?provider_id: String?) -> void
     def threaded_comment(cell, text, author: "Author", timestamp: nil, id: nil, parent_id: nil, done: false, user_id: nil, provider_id: nil)
-      sheet if @current_sheet.nil?
-      ref_str = cell.to_s
-      @current_threaded_comments << {
-        ref: ref_str,
-        text: text,
-        author: author,
-        timestamp: timestamp,
-        created_at: timestamp,
-        id: id,
-        parent_id: parent_id,
-        done: done ? true : false,
-        resolved: done ? true : false,
-        user_id: user_id,
-        author_id: user_id,
-        provider_id: provider_id
-      }.compact
-      nil
+      warn_deprecated_sheet_method(:threaded_comment)
+      _sheet_threaded_comment(cell, text, author: author, timestamp: timestamp, id: id, parent_id: parent_id, done: done, user_id: user_id, provider_id: provider_id)
     end
 
     # Adds a sparkline group.
     #
+    # @deprecated Call {#sparkline_group} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param sparklines [Array<Hash>] Sparkline definitions.
     # @param type [String, nil] "line", "column", or "stacked".
     # @param opts [Hash] Additional options.
@@ -2363,36 +2118,28 @@ module Xlsxrb
     # @api public
     #: (sparklines: untyped, ?type: untyped, **untyped opts) -> void
     def sparkline_group(sparklines:, type: nil, **opts)
-      sheet if @current_sheet.nil?
-      validated = DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SPARKLINE_GROUP_KEYS, context: "Xlsxrb::Elements::SparklineGroup")
-      group = { sparklines: sparklines }
-      group[:type] = type if type
-      group.merge!(validated)
-      @current_sparkline_groups << group
-      nil
+      warn_deprecated_sheet_method(:sparkline_group)
+      _sheet_sparkline_group(sparklines: sparklines, type: type, **opts)
     end
 
     # Merges a range of cells into a single cell.
     #
+    # @deprecated Call {#merge} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @example
-    #   sheet.merge("A1:C1")
+    #   s.merge("A1:C1")
     #
     # @param range [String] Cell range (e.g. "A1:B2").
     # @return [void]
     # @api public
     #: (String range) -> void
     def merge(range)
-      sheet if @current_sheet.nil?
-      canonical = DslHelpers.normalize_merge_range(range, strict_excel_mode: @strict_excel_mode)
-      @current_merge_cells << canonical unless @current_merge_cells.include?(canonical)
-      nil
+      warn_deprecated_sheet_method(:merge)
+      _sheet_merge(range)
     end
 
     # Configures or queries freeze panes (<pane state="frozen">).
     #
-    # When called with no arguments, returns the {Elements::FreezePane} value object or nil.
-    # When called with arguments, configures the freeze pane and returns nil.
-    #
+    # @deprecated Call {#freeze_pane} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param row [Integer, nil] Number of rows to freeze.
     # @param column [Integer, String, nil] Number of columns to freeze.
     # @param top_left_cell [String, nil] Top-left cell reference in bottom-right pane.
@@ -2402,95 +2149,53 @@ module Xlsxrb
     #: () -> Elements::FreezePane?
     #: (?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void
     def freeze_pane(row: nil, column: nil, top_left_cell: nil, active_pane: nil)
-      sheet if @current_sheet.nil?
-      warn_late_sheet_setting("freeze_pane") unless row.nil? && column.nil? && top_left_cell.nil? && active_pane.nil?
-      if row.nil? && column.nil? && top_left_cell.nil? && active_pane.nil?
-        return @current_freeze_pane ? Elements::FreezePane.new(**@current_freeze_pane) : nil
-      end
-
-      col_val = column ? Elements::Cell._column_index(column) : 0
-      entry = { row: row || 0, column: col_val }
-      entry[:top_left_cell] = top_left_cell if top_left_cell
-      entry[:active_pane] = active_pane.to_s if active_pane
-      @current_freeze_pane = entry
-      nil
+      warn_deprecated_sheet_method(:freeze_pane)
+      _sheet_freeze_pane(row: row, column: column, top_left_cell: top_left_cell, active_pane: active_pane)
     end
 
     # Sets or clears freeze pane configuration.
     #
+    # @deprecated Call {#freeze_pane=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Elements::FreezePane, Hash, nil] Freeze pane options.
     # @return [void]
     # @api public
     #: (Elements::FreezePane | Hash[Symbol, untyped] | nil opts) -> void
     def freeze_pane=(opts)
-      sheet if @current_sheet.nil?
-      warn_late_sheet_setting("freeze_pane=")
-      if opts.nil?
-        @current_freeze_pane = nil
-      else
-        h = opts.respond_to?(:to_h) ? opts.to_h : opts
-        c = h[:column] || h[:col]
-        c = Elements::Cell._column_index(c) if c
-        entry = { row: h[:row] || 0, column: c || 0 }
-        entry[:top_left_cell] = h[:top_left_cell] if h[:top_left_cell]
-        entry[:active_pane] = h[:active_pane].to_s if h[:active_pane]
-        @current_freeze_pane = entry
-      end
-      nil
+      warn_deprecated_sheet_method(:freeze_pane=)
+      self._sheet_freeze_pane = opts
     end
 
     # Splits window panes without freezing or queries split pane settings (<pane>).
     #
-    # When called with no arguments, returns the {Elements::SplitPane} value object or nil.
-    # When called with arguments, configures the split pane and returns nil.
-    #
+    # @deprecated Call {#split_pane} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param x_split [Integer, nil] Horizontal split in points.
     # @param y_split [Integer, nil] Vertical split in points.
     # @param top_left_cell [String, nil] Top-left cell reference in bottom-right pane.
     # @param active_pane [String, Symbol, nil] Active pane identifier.
-    # @param state [String, Symbol, nil] Split state.
     # @return [Elements::SplitPane, nil, void]
     # @api public
     #: () -> Elements::SplitPane?
     #: (?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void
     def split_pane(x_split: nil, y_split: nil, top_left_cell: nil, active_pane: nil)
-      sheet if @current_sheet.nil?
-      warn_late_sheet_setting("split_pane") unless x_split.nil? && y_split.nil? && top_left_cell.nil? && active_pane.nil?
-      if x_split.nil? && y_split.nil? && top_left_cell.nil? && active_pane.nil?
-        return @current_split_pane ? Elements::SplitPane.new(**@current_split_pane) : nil
-      end
-
-      entry = { x_split: x_split || 0, y_split: y_split || 0, top_left_cell: top_left_cell }
-      entry[:active_pane] = active_pane.to_s if active_pane
-      @current_split_pane = entry
-      nil
+      warn_deprecated_sheet_method(:split_pane)
+      _sheet_split_pane(x_split: x_split, y_split: y_split, top_left_cell: top_left_cell, active_pane: active_pane)
     end
 
     # Sets or clears split pane configuration.
     #
+    # @deprecated Call {#split_pane=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Elements::SplitPane, Hash, nil] Split pane options.
     # @return [void]
     # @api public
     #: (Elements::SplitPane | Hash[Symbol, untyped] | nil opts) -> void
     def split_pane=(opts)
-      sheet if @current_sheet.nil?
-      warn_late_sheet_setting("split_pane=")
-      if opts.nil?
-        @current_split_pane = nil
-      else
-        h = opts.respond_to?(:to_h) ? opts.to_h : opts
-        entry = { x_split: h[:x_split] || 0, y_split: h[:y_split] || 0, top_left_cell: h[:top_left_cell] }
-        entry[:active_pane] = h[:active_pane].to_s if h[:active_pane]
-        @current_split_pane = entry
-      end
-      nil
+      warn_deprecated_sheet_method(:split_pane=)
+      self._sheet_split_pane = opts
     end
 
     # Sets or queries the active cell selection on the current sheet (<selection>).
     #
-    # When called with no arguments, returns the selection ({Elements::Selection}, Array, or nil).
-    # When called with arguments, updates the selection and returns nil.
-    #
+    # @deprecated Call {#selection} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param active_cell [String, nil] Active cell reference (e.g. "A1") or range (e.g. "A1:D10").
     # @param sqref [String, nil] Selection range.
     # @param pane [String, Symbol, nil] Target pane.
@@ -2499,51 +2204,25 @@ module Xlsxrb
     #: () -> (Elements::Selection | Array[Elements::Selection])?
     #: (?String? active_cell, ?sqref: String?, ?pane: (String | Symbol)?) -> void
     def selection(active_cell = nil, sqref: nil, pane: nil)
-      sheet if @current_sheet.nil?
-      warn_late_sheet_setting("selection") unless active_cell.nil? && sqref.nil? && pane.nil?
-      if active_cell.nil? && sqref.nil? && pane.nil?
-        return nil if @current_selection.nil?
-        return @current_selection.map { |s| Elements::Selection.new(**s) } if @current_selection.is_a?(Array)
-
-        return Elements::Selection.new(**@current_selection)
-      end
-
-      if sqref.nil? && active_cell.is_a?(String) && active_cell.include?(":")
-        sqref = active_cell
-        active_cell = sqref.split(":").first
-      else
-        sqref ||= active_cell
-      end
-      sel = { active_cell: active_cell, sqref: sqref }
-      sel[:pane] = pane if pane
-      @current_selection = sel
-      nil
+      warn_deprecated_sheet_method(:selection)
+      _sheet_selection(active_cell, sqref: sqref, pane: pane)
     end
 
     # Sets or clears the selection configuration.
     #
+    # @deprecated Call {#selection=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Elements::Selection, Array<Elements::Selection, Hash>, Hash, nil]
     # @return [void]
     # @api public
     #: (Elements::Selection | Array[Elements::Selection | Hash[Symbol, untyped]] | Hash[Symbol, untyped] | nil opts) -> void
     def selection=(opts)
-      sheet if @current_sheet.nil?
-      warn_late_sheet_setting("selection=")
-      @current_selection = if opts.nil?
-                             nil
-                           elsif opts.is_a?(Array)
-                             opts.map { |o| o.respond_to?(:to_h) ? o.to_h : o }
-                           else
-                             opts.respond_to?(:to_h) ? opts.to_h : opts
-                           end
-      nil
+      warn_deprecated_sheet_method(:selection=)
+      self._sheet_selection = opts
     end
 
     # Configures or queries page margins in inches for printing (<pageMargins>).
     #
-    # When called with no arguments, returns the {Elements::PageMargins} value object or nil.
-    # When called with arguments, configures page margins and returns nil.
-    #
+    # @deprecated Call {#page_margins} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param left [Float, nil] Left margin.
     # @param right [Float, nil] Right margin.
     # @param top [Float, nil] Top margin.
@@ -2555,171 +2234,125 @@ module Xlsxrb
     #: () -> Elements::PageMargins?
     #: (?left: Float?, ?right: Float?, ?top: Float?, ?bottom: Float?, ?header: Float?, ?footer: Float?) -> void
     def page_margins(left: nil, right: nil, top: nil, bottom: nil, header: nil, footer: nil)
-      sheet if @current_sheet.nil?
-      if left.nil? && right.nil? && top.nil? && bottom.nil? && header.nil? && footer.nil?
-        return @current_page_margins ? Elements::PageMargins.new(**@current_page_margins) : nil
-      end
-
-      @current_page_margins = DslHelpers.normalize_page_margins(
-        left: left, right: right, top: top, bottom: bottom, header: header, footer: footer
-      )
-      nil
+      warn_deprecated_sheet_method(:page_margins)
+      _sheet_page_margins(left: left, right: right, top: top, bottom: bottom, header: header, footer: footer)
     end
 
     # Sets or clears page margins configuration.
     #
+    # @deprecated Call {#page_margins=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash, Elements::PageMargins, nil]
     # @return [void]
     # @api public
     #: (Hash[Symbol, untyped] | Elements::PageMargins | nil opts) -> void
     def page_margins=(opts)
-      sheet if @current_sheet.nil?
-      if opts.nil?
-        @current_page_margins = nil
-      else
-        h = opts.respond_to?(:to_h) ? opts.to_h : opts
-        @current_page_margins = DslHelpers.normalize_page_margins(**h)
-      end
-      nil
+      warn_deprecated_sheet_method(:page_margins=)
+      self._sheet_page_margins = opts
     end
 
     # Configures or queries page setup configuration (<pageSetup>).
     #
-    # When called with no arguments, returns the {Elements::PageSetup} value object.
-    # When called with keyword arguments, updates page setup and returns nil.
-    #
+    # @deprecated Call {#page_setup} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash] Page setup options (e.g. orientation: :landscape).
     # @return [Elements::PageSetup, void]
     # @api public
     #: () -> Elements::PageSetup
     #: (**untyped opts) -> void
     def page_setup(**opts)
-      sheet if @current_sheet.nil?
-      warn_late_sheet_setting("page_setup with fit_to_width or fit_to_height") if opts.key?(:fit_to_width) || opts.key?(:fit_to_height)
-      return Elements::PageSetup.new(**@current_page_setup) if opts.empty?
-
-      validated = DslHelpers.validate_strict_keywords(Elements::PageSetup, opts)
-      @current_page_setup.merge!(validated)
-      @current_sheet_properties[:fit_to_page] = true if (validated.key?(:fit_to_width) || validated.key?(:fit_to_height)) && !@current_sheet_properties.key?(:fit_to_page)
-      nil
+      warn_deprecated_sheet_method(:page_setup)
+      _sheet_page_setup(**opts)
     end
 
     # Sets page setup configuration.
     #
+    # @deprecated Call {#page_setup=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash, Elements::PageSetup]
     # @return [void]
     # @api public
     #: (Hash[Symbol, untyped] | Elements::PageSetup opts) -> void
     def page_setup=(opts)
-      sheet if @current_sheet.nil?
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @current_page_setup = DslHelpers.validate_strict_keywords(Elements::PageSetup, h)
-      nil
+      warn_deprecated_sheet_method(:page_setup=)
+      self._sheet_page_setup = opts
     end
 
     # Configures or queries headers and footers for printing (<headerFooter>).
     #
-    # When called with no arguments, returns the {Elements::HeaderFooter} value object.
-    # When called with keyword arguments, updates headers and footers and returns nil.
-    #
+    # @deprecated Call {#header_footer} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash] Header/footer options.
     # @return [Elements::HeaderFooter, void]
     # @api public
     #: () -> Elements::HeaderFooter
     #: (**untyped opts) -> void
     def header_footer(**opts)
-      sheet if @current_sheet.nil?
-      return Elements::HeaderFooter.new(**@current_header_footer) if opts.empty?
-
-      @current_header_footer.merge!(DslHelpers.validate_strict_keywords(Elements::HeaderFooter, opts))
-      nil
+      warn_deprecated_sheet_method(:header_footer)
+      _sheet_header_footer(**opts)
     end
 
     # Sets header and footer configuration.
     #
+    # @deprecated Call {#header_footer=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash, Elements::HeaderFooter]
     # @return [void]
     # @api public
     #: (Hash[Symbol, untyped] | Elements::HeaderFooter opts) -> void
     def header_footer=(opts)
-      sheet if @current_sheet.nil?
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @current_header_footer = DslHelpers.validate_strict_keywords(Elements::HeaderFooter, h)
-      nil
+      warn_deprecated_sheet_method(:header_footer=)
+      self._sheet_header_footer = opts
     end
 
     # Configures or queries print options (<printOptions>).
     #
-    # When called with no arguments, returns the {Elements::PrintOptions} value object.
-    # When called with keyword options, configures print options and returns nil.
-    #
+    # @deprecated Call {#print_options} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash] Additional print options.
     # @return [Elements::PrintOptions, void]
     # @api public
     #: () -> Elements::PrintOptions
     #: (**untyped opts) -> void
     def print_options(**opts)
-      sheet if @current_sheet.nil?
-      return Elements::PrintOptions.new(**@current_print_options) if opts.empty?
-
-      @current_print_options.merge!(DslHelpers.validate_strict_keywords(Elements::PrintOptions, opts))
-      nil
+      warn_deprecated_sheet_method(:print_options)
+      _sheet_print_options(**opts)
     end
 
     # Replaces print options with the given hash or {Elements::PrintOptions} object.
     #
+    # @deprecated Call {#print_options=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash, Elements::PrintOptions]
     # @return [void]
     # @api public
     #: (Hash[Symbol, untyped] | Elements::PrintOptions opts) -> void
     def print_options=(opts)
-      sheet if @current_sheet.nil?
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @current_print_options = DslHelpers.validate_strict_keywords(Elements::PrintOptions, h)
-      nil
+      warn_deprecated_sheet_method(:print_options=)
+      self._sheet_print_options = opts
     end
 
     # Sets or queries sheet-level protection with optional password hashing (<sheetProtection>).
     #
-    # When called with no arguments, returns the {Elements::SheetProtection} value object or nil.
-    # When called with keyword arguments, sets sheet protection and returns nil.
-    #
+    # @deprecated Call {#sheet_protection} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash] Protection options.
     # @return [Elements::SheetProtection, nil, void]
     # @api public
     #: () -> Elements::SheetProtection?
     #: (**untyped opts) -> void
     def sheet_protection(**opts)
-      sheet if @current_sheet.nil?
-      if opts.empty?
-        @current_sheet_protection ? Elements::SheetProtection.new(**@current_sheet_protection) : nil
-      else
-        @current_sheet_protection = DslHelpers.normalize_protection_options(opts, element_class: Elements::SheetProtection)
-        nil
-      end
+      warn_deprecated_sheet_method(:sheet_protection)
+      _sheet_sheet_protection(**opts)
     end
 
     # Sets or clears sheet protection configuration.
     #
+    # @deprecated Call {#sheet_protection=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Elements::SheetProtection, Hash, Boolean, nil]
     # @return [void]
     # @api public
     #: (Elements::SheetProtection | Hash[Symbol, untyped] | bool | nil opts) -> void
     def sheet_protection=(opts)
-      sheet if @current_sheet.nil?
-      if opts.nil? || opts == false
-        @current_sheet_protection = nil
-      elsif opts == true
-        @current_sheet_protection = DslHelpers.normalize_protection_options({ sheet: true }, element_class: Elements::SheetProtection)
-      else
-        h = opts.respond_to?(:to_h) ? opts.to_h : opts
-        @current_sheet_protection = DslHelpers.normalize_protection_options(h, element_class: Elements::SheetProtection)
-      end
-      nil
+      warn_deprecated_sheet_method(:sheet_protection=)
+      self._sheet_sheet_protection = opts
     end
 
     # Inserts an embedded image into the active sheet.
     #
+    # @deprecated Call {#image} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param file_data [String] Binary image data.
     # @param ext [String] File extension ("png", "jpeg", etc.).
     # @param from_column [Integer, nil] Top-left starting column.
@@ -2731,101 +2364,50 @@ module Xlsxrb
     # @api public
     #: (String file_data, ?ext: ::String, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
     def image(file_data, ext: "png", from_column: nil, from_row: 0, to_column: nil, to_row: 10, **opts)
-      fc = from_column || 0
-      tc = to_column || 5
-      sheet if @current_sheet.nil?
-      img = { file_data: file_data, ext: ext, from_column: fc, from_row: from_row, to_column: tc, to_row: to_row }
-      img.merge!(opts)
-      @current_images << img
-      nil
+      warn_deprecated_sheet_method(:image)
+      _sheet_image(file_data, ext: ext, from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row, **opts)
     end
 
     # Worksheet background image (<picture>).
     #
+    # @deprecated Call {#background_image} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @return [Elements::BackgroundImage, nil]
     # @api public
     #: () -> Elements::BackgroundImage?
     def background_image
-      sheet if @current_sheet.nil?
-      return nil unless @current_background_image
-
-      @current_background_image.is_a?(Elements::BackgroundImage) ? @current_background_image : Elements::BackgroundImage.new(**@current_background_image)
+      warn_deprecated_sheet_method(:background_image)
+      _sheet_background_image
     end
 
     # Sets the worksheet background image (<picture>).
     #
-    # @param val [String, Hash, Elements::Image, nil] Image binary data, or a Hash with +:data+ and
-    #   +:ext+. A String is always the image itself: to use a file, pass its bytes, as in
-    #   +{ data: File.binread(path), ext: "jpg" }+.
+    # @deprecated Call {#background_image=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
+    # @param val [String, Hash, Elements::Image, nil] Image binary data, or a Hash with +:data+ and +:ext+.
     # @return [untyped]
     # @api public
     #: (untyped val) -> untyped
     def background_image=(val)
-      sheet if @current_sheet.nil?
-      if val.nil?
-        @current_background_image = nil
-        return
-      end
-
-      data = val
-      inferred_ext = nil
-      # SECURITY NOTE: A String is the image itself and is never read as a path. Reading it
-      # as one let text that names a file put that file's bytes into the workbook (ADR 0012).
-      if data.is_a?(Hash)
-        inferred_ext = data[:ext] || (data[:filename] && File.extname(data[:filename]).delete_prefix("."))
-        data = data[:file_data] || data[:data]
-      elsif data.is_a?(Elements::Image)
-        inferred_ext = File.extname(data.filename).delete_prefix(".").downcase
-        data = data.data
-      end
-
-      final_ext = (inferred_ext || (val.is_a?(Hash) ? val[:ext] : nil) || "png").to_s.delete_prefix(".").downcase
-      mime = case final_ext
-             when "png" then "image/png"
-             when "jpg", "jpeg" then "image/jpeg"
-             when "gif" then "image/gif"
-             when "bmp" then "image/bmp"
-             when "emf" then "image/x-emf"
-             when "wmf" then "image/x-wmf"
-             else "application/octet-stream"
-             end
-
-      opts = val.is_a?(Hash) ? val : {}
-      @current_background_image = {
-        data: data&.b,
-        file_data: data&.b,
-        extension: final_ext,
-        ext: final_ext,
-        path: "background.#{final_ext}",
-        filename: "background.#{final_ext}",
-        content_type: mime
-      }.merge(opts).freeze
-      val
+      warn_deprecated_sheet_method(:background_image=)
+      self._sheet_background_image = val
     end
 
     # Embeds an image into a print header or footer slot (<legacyDrawingHF>).
     #
-    # Excel renders the embedded image wherever `&G` appears in the matching `header_footer`
-    # field (for example `header_footer(odd_header: "&L&G")` with `position: :left_header`).
-    # As required by ADR 0012, `data` is always raw binary image bytes and is never read as a path.
-    #
+    # @deprecated Call {#header_footer_image} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param data [String] Raw binary image bytes.
-    # @param position [Symbol, String] Target header/footer slot (`:left_header`, `:center_header`,
-    #   `:right_header`, `:left_footer`, `:center_footer`, `:right_footer`, `*_even`, `*_first`,
-    #   or canonical VML ids like `"LH"`).
-    # @param ext [String, Symbol] Image format extension (e.g. `"png"`, `"jpg"`, `"emf"`).
+    # @param position [Symbol, String] Target header/footer slot.
+    # @param ext [String, Symbol] Image format extension.
     # @return [void]
     # @api public
     #: (String data, ?position: Symbol | String, ?ext: String | Symbol) -> void
     def header_footer_image(data, position: :left_header, ext: "png")
-      normalized = DslHelpers.normalize_header_footer_image(data, position: position, ext: ext)
-      sheet if @current_sheet.nil?
-      @current_header_footer_images << normalized
-      nil
+      warn_deprecated_sheet_method(:header_footer_image)
+      _sheet_header_footer_image(data, position: position, ext: ext)
     end
 
     # Inserts a drawing shape.
     #
+    # @deprecated Call {#shape} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param preset [String] Preset shape name.
     # @param text [String, nil] Label text.
     # @param from_column [Integer, nil] Top-left column.
@@ -2837,190 +2419,158 @@ module Xlsxrb
     # @api public
     #: (**untyped opts) -> void
     def shape(preset: "rect", text: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 5, **opts)
-      fc = from_column || 0
-      tc = to_column || 5
-      sheet if @current_sheet.nil?
-      shape_data = { preset: preset, text: text, from_column: fc, from_row: from_row, to_column: tc, to_row: to_row }
-      shape_data[:name] = opts.delete(:name) || "Shape #{@current_shapes.size + 1}"
-      shape_data.merge!(opts)
-      @current_shapes << shape_data
-      nil
+      warn_deprecated_sheet_method(:shape)
+      _sheet_shape(preset: preset, text: text, from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row, **opts)
     end
 
     # Gets the sheet visibility state (:visible, :hidden, or :very_hidden).
     #
+    # @deprecated Call {#state} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @return [Symbol]
     # @api public
     #: () -> Symbol
     def state
-      sheet if @current_sheet.nil?
-      @current_sheet_state || :visible
+      warn_deprecated_sheet_method(:state)
+      _sheet_state
     end
 
     # Sets the sheet visibility state (:visible, :hidden, or :very_hidden).
     #
+    # @deprecated Call {#state=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param new_state [Symbol, String] The new state.
     # @return [Symbol]
     # @api public
     #: (Symbol | String new_state) -> Symbol
     def state=(new_state)
-      sheet if @current_sheet.nil?
-      sheet_properties(state: new_state)
-      @current_sheet_state
+      warn_deprecated_sheet_method(:state=)
+      self._sheet_state = new_state
     end
 
     # Gets the tab color of the current worksheet.
     #
+    # @deprecated Call {#tab_color} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @return [String, Hash, nil]
     # @api public
     #: () -> (String | Hash[Symbol, untyped] | nil)
     def tab_color
-      sheet if @current_sheet.nil?
-      @current_sheet_properties[:tab_color]
+      warn_deprecated_sheet_method(:tab_color)
+      _sheet_tab_color
     end
 
     # Sets the tab color of the current worksheet.
     #
+    # @deprecated Call {#tab_color=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param spec [String, Hash, Symbol, nil] Tab color hex string or hash options.
     # @return [String, Hash, nil]
     # @api public
     #: (String | Symbol | Hash[Symbol, untyped] | nil spec) -> (String | Hash[Symbol, untyped] | nil)
     def tab_color=(spec)
-      sheet if @current_sheet.nil?
-      warn_late_sheet_setting("tab_color=")
-      @current_sheet_properties[:tab_color] = spec
+      warn_deprecated_sheet_method(:tab_color=)
+      self._sheet_tab_color = spec
     end
 
     # Configures or queries sheet properties (<sheetPr>).
     #
-    # When called with no arguments, returns the {Elements::SheetProperties} value object.
-    # When called with keyword options, configures properties and returns nil.
-    #
+    # @deprecated Call {#sheet_properties} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash] Additional sheet properties.
     # @return [Elements::SheetProperties, void]
     # @api public
     #: () -> Elements::SheetProperties
     #: (**untyped opts) -> void
     def sheet_properties(**opts)
-      sheet if @current_sheet.nil?
-      warn_late_sheet_setting("sheet_properties") unless opts.empty?
-      return Elements::SheetProperties.new(**@current_sheet_properties) if opts.empty?
-
-      new_state, validated = DslHelpers.normalize_sheet_properties_options(opts, valid_states: VALID_SHEET_STATES)
-      @current_sheet_state = new_state if new_state
-      @current_sheet_properties.merge!(validated)
-      nil
+      warn_deprecated_sheet_method(:sheet_properties)
+      _sheet_sheet_properties(**opts)
     end
 
     # Replaces worksheet properties with the given hash or {Elements::SheetProperties} object.
     #
+    # @deprecated Call {#sheet_properties=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash, Elements::SheetProperties]
     # @return [void]
     # @api public
     #: (Hash[Symbol, untyped] | Elements::SheetProperties opts) -> void
     def sheet_properties=(opts)
-      sheet if @current_sheet.nil?
-      warn_late_sheet_setting("sheet_properties=")
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      new_state, validated = DslHelpers.normalize_sheet_properties_options(h, valid_states: VALID_SHEET_STATES)
-      @current_sheet_state = new_state if new_state
-      @current_sheet_properties = validated
-      nil
+      warn_deprecated_sheet_method(:sheet_properties=)
+      self._sheet_sheet_properties = opts
     end
 
     # Configures or queries sheet view display properties (<sheetView>).
     #
-    # When called with no arguments, returns the {Elements::SheetView} value object.
-    # When called with keyword options, configures view properties and returns nil.
-    #
+    # @deprecated Call {#sheet_view} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash] Additional view properties.
     # @return [Elements::SheetView, void]
     # @api public
     #: () -> Elements::SheetView
     #: (**untyped opts) -> void
     def sheet_view(**opts)
-      sheet if @current_sheet.nil?
-      warn_late_sheet_setting("sheet_view") unless opts.empty?
-      return Elements::SheetView.new(**@current_sheet_view) if opts.empty?
-
-      @current_sheet_view.merge!(DslHelpers.validate_strict_keywords(Elements::SheetView, opts))
-      nil
+      warn_deprecated_sheet_method(:sheet_view)
+      _sheet_sheet_view(**opts)
     end
 
     # Replaces sheet view properties with the given hash or {Elements::SheetView} object.
     #
+    # @deprecated Call {#sheet_view=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash, Elements::SheetView]
     # @return [void]
     # @api public
     #: (Hash[Symbol, untyped] | Elements::SheetView opts) -> void
     def sheet_view=(opts)
-      sheet if @current_sheet.nil?
-      warn_late_sheet_setting("sheet_view=")
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @current_sheet_view = DslHelpers.validate_strict_keywords(Elements::SheetView, h)
-      nil
+      warn_deprecated_sheet_method(:sheet_view=)
+      self._sheet_sheet_view = opts
     end
 
     # Configures or queries sheet format properties (<sheetFormatPr>).
     #
-    # When called with no arguments, returns the {Elements::SheetFormat} value object.
-    # When called with keyword options, configures format properties and returns nil.
-    #
+    # @deprecated Call {#sheet_format} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash] Keyword arguments for sheet format properties.
     # @return [Elements::SheetFormat, void]
     # @api public
     #: () -> Elements::SheetFormat
     #: (**untyped opts) -> void
     def sheet_format(**opts)
-      sheet if @current_sheet.nil?
-      warn_late_sheet_setting("sheet_format") unless opts.empty?
-      return Elements::SheetFormat.new(**@current_sheet_format) if opts.empty?
-
-      @current_sheet_format.merge!(DslHelpers.validate_strict_keywords(Elements::SheetFormat, opts))
-      nil
+      warn_deprecated_sheet_method(:sheet_format)
+      _sheet_sheet_format(**opts)
     end
 
     # Replaces sheet format properties with the given hash or {Elements::SheetFormat} object.
     #
+    # @deprecated Call {#sheet_format=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param opts [Hash, Elements::SheetFormat]
     # @return [void]
     # @api public
     #: (Hash[Symbol, untyped] | Elements::SheetFormat opts) -> void
     def sheet_format=(opts)
-      sheet if @current_sheet.nil?
-      warn_late_sheet_setting("sheet_format=")
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @current_sheet_format = DslHelpers.validate_strict_keywords(Elements::SheetFormat, h)
-      nil
+      warn_deprecated_sheet_method(:sheet_format=)
+      self._sheet_sheet_format = opts
     end
 
     # Inserts a horizontal page break after the given 0-based row.
     #
+    # @deprecated Call {#row_break} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param row_index [Integer] 0-based row index.
     # @return [void]
     # @api public
     #: (Integer row_index) -> void
     def row_break(row_index)
-      sheet if @current_sheet.nil?
-      @current_row_breaks << { id: row_index, max: 16_383, man: 1 }
-      nil
+      warn_deprecated_sheet_method(:row_break)
+      _sheet_row_break(row_index)
     end
 
     # Inserts a vertical page break after the given column.
     #
+    # @deprecated Call {#column_break} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param col [Integer, String, Symbol] 0-based column index or letter ("B", :B).
     # @return [void]
     # @api public
     #: (Integer | String | Symbol col) -> void
     def column_break(col)
-      col_index = Elements::Cell._column_index(col)
-      sheet if @current_sheet.nil?
-      @current_col_breaks << { id: col_index, max: 1_048_575, man: 1 }
-      nil
+      warn_deprecated_sheet_method(:column_break)
+      _sheet_column_break(col)
     end
 
     # Adds a protected range to the current sheet.
     #
+    # @deprecated Call {#protected_range} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param name [String] Name of the protected range.
     # @param sqref [String] Cell range (e.g. "A1:B10").
     # @param password [String, nil] Optional password or hash.
@@ -3029,81 +2579,67 @@ module Xlsxrb
     # @api public
     #: (String name, String sqref, ?password: String?, **untyped opts) -> void
     def protected_range(name, sqref, password: nil, **opts)
-      sheet if @current_sheet.nil?
-      entry = { name: name.to_s, sqref: sqref.to_s }
-      entry[:password] = password if password
-      entry.merge!(opts) unless opts.empty?
-      @current_protected_ranges << DslHelpers.normalize_protection_options(entry, element_class: Elements::ProtectedRange)
-      nil
+      warn_deprecated_sheet_method(:protected_range)
+      _sheet_protected_range(name, sqref, password: password, **opts)
     end
 
     # Adds a cell watch to the current sheet.
     #
+    # @deprecated Call {#cell_watch} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param ref [String] Cell reference (e.g. "A1").
     # @return [void]
     # @api public
     #: (String ref) -> void
     def cell_watch(ref)
-      sheet if @current_sheet.nil?
-      @current_cell_watches << ref.to_s
-      nil
+      warn_deprecated_sheet_method(:cell_watch)
+      _sheet_cell_watch(ref)
     end
 
     # Adds an ignored error entry to the current sheet.
     #
+    # @deprecated Call {#ignored_error} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param sqref [String] Cell range reference (e.g. "A1" or "A1:B10").
     # @param opts [Hash] Error check flags to ignore.
     # @return [void]
     # @api public
     #: (String sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
     def ignored_error(sqref, **opts)
-      sheet if @current_sheet.nil?
-      @current_ignored_errors << DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: sqref.to_s))
-      nil
+      warn_deprecated_sheet_method(:ignored_error)
+      _sheet_ignored_error(sqref, **opts)
     end
 
     # Returns the ignored error entries configured for the current sheet.
     #
+    # @deprecated Call {#ignored_errors} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @return [Array<Elements::IgnoredError>]
     # @api public
     #: () -> Array[Elements::IgnoredError]
     def ignored_errors
-      @current_ignored_errors.map { |ie| ie.is_a?(Elements::IgnoredError) ? ie : Elements::IgnoredError.new(**ie) }.freeze
+      warn_deprecated_sheet_method(:ignored_errors)
+      _sheet_ignored_errors
     end
 
     # Phonetic (furigana) guide properties for the current sheet.
     #
+    # @deprecated Call {#phonetic_properties} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @return [Elements::PhoneticProperties, nil]
     # @api public
     #: () -> Elements::PhoneticProperties?
     def phonetic_properties
-      sheet if @current_sheet.nil?
-      return nil unless @current_phonetic_properties
-
-      @current_phonetic_properties.is_a?(Elements::PhoneticProperties) ? @current_phonetic_properties : Elements::PhoneticProperties.new(**@current_phonetic_properties)
+      warn_deprecated_sheet_method(:phonetic_properties)
+      _sheet_phonetic_properties
     end
 
     # Sets phonetic (furigana) guide properties for the current sheet.
     #
+    # @deprecated Call {#phonetic_properties=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param spec [Hash, Integer, nil]
     # @return [Hash[Symbol, untyped], Integer, nil]
     # @api public
     #: (Hash[Symbol, untyped] | Integer | nil spec) -> (Hash[Symbol, untyped] | Integer | nil)
     def phonetic_properties=(spec)
-      sheet if @current_sheet.nil?
-      if spec.nil?
-        @current_phonetic_properties = nil
-      else
-        props = if spec.is_a?(Hash)
-                  spec.dup
-                elsif spec.is_a?(Integer)
-                  { font_id: spec }
-                else
-                  {}
-                end
-        @current_phonetic_properties = WorksheetBuilder.normalize_phonetic_properties(props)
-      end
-      spec
+      warn_deprecated_sheet_method(:phonetic_properties=)
+      self._sheet_phonetic_properties = spec
     end
 
     # Gets the internal code name of the current worksheet (or workbook if no sheet is open).
@@ -3136,59 +2672,51 @@ module Xlsxrb
 
     # Returns whether page setup fits content to page width/height for the current sheet.
     #
+    # @deprecated Call {#fit_to_page?} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @return [Boolean]
     # @api public
     #: () -> bool
     def fit_to_page?
-      sheet if @current_sheet.nil?
-      @current_sheet_properties[:fit_to_page] ? true : false
+      warn_deprecated_sheet_method(:fit_to_page?)
+      _sheet_fit_to_page?
     end
 
     # Sets whether page setup fits content to page width/height for the current sheet.
     #
+    # @deprecated Call {#fit_to_page=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param enabled [Boolean, nil] Whether to fit to page.
     # @return [Boolean]
     # @api public
     #: (bool? enabled) -> bool?
     def fit_to_page=(enabled)
-      sheet if @current_sheet.nil?
-      warn_late_sheet_setting("fit_to_page=")
-      @current_sheet_properties[:fit_to_page] = enabled ? true : false
+      warn_deprecated_sheet_method(:fit_to_page=)
+      self._sheet_fit_to_page = enabled
     end
 
     # Worksheet calculation properties (<sheetCalcPr>) for the current sheet.
     #
+    # @deprecated Call {#sheet_calc_properties} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @example Instruct Excel to recalculate formulas when loading sheet
-    #   w.sheet_calc_properties = { full_calc_on_load: true }
+    #   s.sheet_calc_properties = { full_calc_on_load: true }
     #
     # @return [Elements::SheetCalcProperties, nil]
     # @api public
     #: () -> Elements::SheetCalcProperties?
     def sheet_calc_properties
-      sheet if @current_sheet.nil?
-      calc = @current_sheet_calc_pr || (@current_sheet_properties[:full_calc_on_load] ? { full_calc_on_load: true } : nil)
-      return nil unless calc
-
-      calc.is_a?(Elements::SheetCalcProperties) ? calc : Elements::SheetCalcProperties.new(**calc)
+      warn_deprecated_sheet_method(:sheet_calc_properties)
+      _sheet_sheet_calc_properties
     end
 
     # Sets worksheet calculation properties (<sheetCalcPr>) for the current sheet.
     #
+    # @deprecated Call {#sheet_calc_properties=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param spec [Hash, nil] Calculation properties hash.
     # @return [Hash, nil]
     # @api public
     #: (Hash[Symbol, untyped]? spec) -> Hash[Symbol, untyped]?
     def sheet_calc_properties=(spec)
-      sheet if @current_sheet.nil?
-      if spec.nil?
-        @current_sheet_properties.delete(:full_calc_on_load)
-        @current_sheet_calc_pr = nil
-      else
-        pr = spec.is_a?(Hash) ? spec.dup : {}
-        @current_sheet_properties[:full_calc_on_load] = pr[:full_calc_on_load] unless pr[:full_calc_on_load].nil?
-        @current_sheet_calc_pr = pr
-      end
-      spec
+      warn_deprecated_sheet_method(:sheet_calc_properties=)
+      self._sheet_sheet_calc_properties = spec
     end
 
     # --- Workbook-Level Methods ---
@@ -3577,6 +3105,831 @@ module Xlsxrb
     end
 
     private
+
+    #: (Symbol method_name) -> void
+    def warn_deprecated_sheet_method(method_name)
+      Deprecation.warn(
+        "StreamWriter##{method_name} is deprecated and will be removed in 0.3.0; call #{method_name} on the sheet yielded by StreamWriter#sheet instead.",
+        uplevel: 2
+      )
+    end
+
+    # rubocop:disable Style/OptionalBooleanParameter
+    #: (Array[untyped] | Hash[untyped, untyped] values, ?untyped cell_styles, ?untyped row_style, ?(Float | Integer | nil) height, ?bool hidden, ?bool custom_height, ?bool collapsed, ?(Integer | nil) outline_level) -> void
+    def _sheet_row(values, cell_styles = nil, row_style = nil, height = nil, hidden = false, custom_height = false, collapsed = false, outline_level = nil)
+      sheet if @current_sheet.nil?
+
+      row_index = @current_row_index
+      DslHelpers.validate_row_bounds!(row_index, height, strict_excel_mode: @strict_excel_mode)
+      @current_row_index += 1
+
+      values = DslHelpers.normalize_row_values(values)
+      cell_styles = DslHelpers.normalize_row_styles(cell_styles)
+      check_style_names!(cell_styles) if cell_styles
+      check_style_name!(row_style)
+
+      if @current_charts && !@current_charts.empty?
+        @current_cells ||= {}
+        row_num = row_index + 1
+        values.each_with_index do |val, col_idx|
+          next if val.nil?
+
+          addr = "#{Elements::Cell._column_letter(col_idx)}#{row_num}"
+          @current_cells[addr] = val
+        end
+      end
+
+      raise ArgumentError, "Row contains #{values.length} columns, exceeding Excel limit of 16_384 columns" if @strict_excel_mode && values.length > 16_384
+
+      row_style_id = if row_style.is_a?(Hash)
+                       inline_name = "__inline_row_#{row_style.hash}"
+                       style(inline_name, **row_style) unless @style_name_to_id.key?(inline_name)
+                       @style_name_to_id[inline_name]
+                     else
+                       row_style
+                     end
+      if cell_styles.is_a?(Array) && cell_styles.any?(Hash)
+        cell_styles = cell_styles.map do |cell_style|
+          if cell_style.is_a?(Hash)
+            inline_cell_name = "__inline_#{cell_style.hash}"
+            style(inline_cell_name, **cell_style) unless @style_name_to_id.key?(inline_cell_name)
+            inline_cell_name
+          else
+            cell_style
+          end
+        end
+      end
+      if cell_styles || row_style || !@current_column_style_names.empty?
+        cell_styles = with_date_style_variants(values, cell_styles, row_style.is_a?(Hash) ? inline_name : row_style)
+      end
+
+      effective_outline = outline_level || @current_row_outline_level
+      effective_collapsed = collapsed || @current_row_collapsed
+      effective_hidden = hidden || @current_row_hidden
+
+      attrs = nil
+      if height || effective_hidden || effective_outline || effective_collapsed || row_style_id
+        attrs = {}
+        attrs[:height] = height if height
+        attrs[:hidden] = true if effective_hidden
+        attrs[:custom_height] = custom_height || !height.nil?
+        attrs[:collapsed] = true if effective_collapsed
+        attrs[:outline_level] = effective_outline if effective_outline
+        attrs[:style_index] = row_style_id if row_style_id
+      end
+
+      @current_row_writer.write_row_values(row_index, values, styles: cell_styles, style_map: @style_name_to_id, sst: @sst, sst_index: @sst_index, attrs: attrs)
+      start_sheet_entry if !@sheet_entry_started && @current_row_buffer.bytesize >= 65_536
+    end
+    # rubocop:enable Style/OptionalBooleanParameter
+
+    def _sheet_skip_rows(count = 1)
+      raise ArgumentError, "count must be positive: #{count.inspect}" if !count.is_a?(Integer) || count < 1
+
+      sheet if @current_sheet.nil?
+      @current_row_index += count
+      nil
+    end
+
+    def _sheet_column(index, width: nil, hidden: false, custom_width: false, outline_level: nil, collapsed: false, style: nil, best_fit: false)
+      raise ArgumentError, "Column width #{width} must be between 0 and 255 characters (Excel limitation)" if @strict_excel_mode && width && (width.negative? || width > 255)
+
+      sheet if @current_sheet.nil?
+      warn_late_sheet_setting("column")
+
+      DslHelpers.check_style_name!(style, @style_name_to_id)
+      style_id = if style.is_a?(Hash)
+                   inline_name = "__inline_col_#{style.hash}"
+                   style(inline_name, **style) unless @style_name_to_id.key?(inline_name)
+                   @style_name_to_id[inline_name]
+                 elsif @style_name_to_id && style
+                   @style_name_to_id[style] || @style_name_to_id[style.to_s] || style
+                 else
+                   style
+                 end
+      style_name = if style.is_a?(Hash)
+                     inline_name
+                   elsif style.is_a?(String) || style.is_a?(Symbol)
+                     style.to_s
+                   end
+      DslHelpers.normalize_column_indices(index).each do |idx|
+        if style_name
+          @current_column_style_names[idx] = style_name
+        elsif style
+          @current_column_style_names.delete(idx)
+        end
+        existing = @current_columns.find { |c| c[:index] == idx }
+        if existing
+          existing[:width] = width unless width.nil?
+          existing[:custom_width] = true if custom_width || !width.nil?
+          existing[:hidden] = hidden if hidden
+          existing[:outline_level] = outline_level unless outline_level.nil?
+          existing[:collapsed] = true if collapsed
+          existing[:best_fit] = true if best_fit
+          if style_id
+            existing[:style] = style_id
+            @current_row_writer&.set_column_style(idx, style_id)
+          end
+        else
+          entry = { index: idx, width: width, hidden: hidden, custom_width: custom_width || !width.nil?, outline_level: outline_level }
+          entry[:collapsed] = true if collapsed
+          entry[:best_fit] = true if best_fit
+          if style_id
+            entry[:style] = style_id
+            @current_row_writer&.set_column_style(idx, style_id)
+          end
+          @current_columns << entry
+        end
+      end
+      @current_columns.sort_by! { |c| c[:index] }
+      nil
+    end
+
+    def _sheet_columns
+      ensure_sheet_started!
+      @current_columns.map do |c|
+        if c.is_a?(Elements::Column)
+          c
+        else
+          idx = c[:index]
+          style_idx = c[:style] || c[:style_index]
+          unmapped = c.except(:index, :width, :hidden, :custom_width, :outline_level, :style, :style_index, :collapsed, :best_fit)
+          Elements::Column.new(
+            index: idx,
+            width: c[:width],
+            hidden: c[:hidden] ? true : false,
+            custom_width: c[:custom_width] ? true : false,
+            outline_level: c[:outline_level],
+            style_index: style_idx,
+            collapsed: c[:collapsed] ? true : false,
+            best_fit: c[:best_fit] ? true : false,
+            unmapped_data: unmapped
+          )
+        end
+      end
+    end
+
+    def _sheet_group_columns(index, level: 1, collapsed: false, hidden: false, width: nil, style: nil)
+      _sheet_column(index, outline_level: level, collapsed: collapsed, hidden: hidden, width: width, style: style)
+    end
+
+    #: (?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) ?{ (StreamWriter) -> void } -> nil
+    def _sheet_group_rows(rows = nil, level: 1, collapsed: false, hidden: false)
+      _ = rows
+      return unless block_given?
+
+      prev_level = @current_row_outline_level
+      prev_collapsed = @current_row_collapsed
+      prev_hidden = @current_row_hidden
+      @current_row_outline_level = level
+      @current_row_collapsed = collapsed
+      @current_row_hidden = hidden
+      begin
+        yield(self)
+      ensure
+        @current_row_outline_level = prev_level
+        @current_row_collapsed = prev_collapsed
+        @current_row_hidden = prev_hidden
+      end
+      nil
+    end
+
+    def _sheet_outline_properties(summary_below: nil, summary_right: nil, show_outline_symbols: nil, apply_styles: nil, **opts)
+      sheet if @current_sheet.nil?
+      warn_late_sheet_setting("outline_properties") unless summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
+
+      return @current_sheet_properties.slice(:summary_below, :summary_right, :show_outline_symbols, :apply_styles) if summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
+
+      validated = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
+      props = (@current_sheet_properties[:outline_properties] || {}).dup
+      props[:summary_below] = summary_below unless summary_below.nil?
+      props[:summary_right] = summary_right unless summary_right.nil?
+      props[:show_outline_symbols] = show_outline_symbols unless show_outline_symbols.nil?
+      props[:apply_styles] = apply_styles unless apply_styles.nil?
+      props.merge!(validated)
+      @current_sheet_properties[:outline_properties] = props
+      @current_sheet_properties[:summary_below] = props[:summary_below] unless props[:summary_below].nil?
+      @current_sheet_properties[:summary_right] = props[:summary_right] unless props[:summary_right].nil?
+      nil
+    end
+
+    def _sheet_outline_properties=(opts)
+      sheet if @current_sheet.nil?
+      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
+      validated = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
+      _sheet_outline_properties(**validated)
+      nil
+    end
+
+    #: (?untyped type, **untyped options) ?{ (ChartBuilder) -> void } -> nil
+    def _sheet_chart(type = nil, **options)
+      sheet if @current_sheet.nil?
+
+      options = options.merge(type: type) if type
+      if block_given?
+        builder = ChartBuilder.new
+        builder.type = type if type
+        yield builder
+        options = builder.options.merge(options)
+      end
+
+      @current_charts << options
+      nil
+    end
+
+    def _sheet_hyperlink(cell, url = nil, display: nil, tooltip: nil, location: nil)
+      sheet if @current_sheet.nil?
+      if url.is_a?(Elements::Hyperlink)
+        link = { cell: cell }
+        link[:url] = url.url if url.url
+        link[:display] = url.display || display if url.display || display
+        link[:tooltip] = url.tooltip || tooltip if url.tooltip || tooltip
+        link[:location] = url.location || location if url.location || location
+        @current_hyperlinks << link
+        return
+      end
+      link = { cell: cell }
+      link[:url] = url if url
+      link[:display] = display if display
+      link[:tooltip] = tooltip if tooltip
+      link[:location] = location if location
+      @current_hyperlinks << link
+      nil
+    end
+
+    def _sheet_auto_filter
+      ensure_sheet_started!
+      @current_auto_filter
+    end
+
+    def _sheet_auto_filter=(range)
+      ensure_sheet_started!
+      @current_auto_filter = range&.to_s
+    end
+
+    def _sheet_filter_column(col_id, filter)
+      sheet if @current_sheet.nil?
+      col_id = Elements::Cell._column_index(col_id) if col_id.is_a?(String) || col_id.is_a?(Symbol)
+      @current_filter_columns[col_id] = filter
+      nil
+    end
+
+    def _sheet_sort_state(ref = nil, sort_conditions = nil, case_sensitive: false, sort_method: nil, **opts)
+      sheet if @current_sheet.nil?
+      if ref.nil? && sort_conditions.nil?
+        DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState") unless opts.empty?
+        return @current_sort_state ? Elements::SortState.new(**@current_sort_state) : nil
+      end
+
+      validated = DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
+      entry = { ref: ref, sort_conditions: sort_conditions, case_sensitive: case_sensitive }
+      entry[:sort_method] = sort_method if sort_method
+      @current_sort_state = entry.merge(validated)
+      nil
+    end
+
+    def _sheet_sort_state=(opts)
+      sheet if @current_sheet.nil?
+      if opts.nil?
+        @current_sort_state = nil
+      else
+        h = opts.respond_to?(:to_h) ? opts.to_h : opts
+        @current_sort_state = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
+      end
+      nil
+    end
+
+    def _sheet_data_validation(sqref = nil, **opts, &)
+      sheet if @current_sheet.nil?
+      normalized_list = DslHelpers.normalize_data_validation(sqref, **opts, &)
+      @current_data_validations.concat(normalized_list)
+      nil
+    end
+
+    def _sheet_conditional_format(sqref = nil, **opts, &)
+      sheet if @current_sheet.nil?
+      normalized_list = DslHelpers.normalize_conditional_format(sqref, **opts, &)
+      @current_conditional_formats.concat(normalized_list)
+      nil
+    end
+
+    #: (?String? ref, ?columns: untyped, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> nil
+    def _sheet_table(ref = nil, columns: nil, name: nil, display_name: nil, style: nil, **opts)
+      sheet if @current_sheet.nil?
+      opts = opts.dup
+      if block_given?
+        builder = TableBuilder.new(ref, columns: columns, name: name, display_name: display_name, style: style, **opts)
+        yield builder
+        opts = builder.to_h
+        ref = opts.delete(:ref) || ref
+        columns = opts.delete(:columns) || columns
+        name = opts.delete(:name) || name
+        display_name = opts.delete(:display_name) || display_name
+        style = opts.delete(:style) || style
+      end
+      raise ArgumentError, "table ref must be provided" unless ref
+      raise ArgumentError, "table columns must be provided" if columns.nil?
+
+      @current_tables << DslHelpers.normalize_table_options(ref, columns: columns, name: name, display_name: display_name, style: style, **opts)
+      nil
+    end
+
+    def _sheet_pivot_table(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts)
+      sheet if @current_sheet.nil?
+      c_fields = column_fields || []
+      target_ref = ref || "E1"
+      @current_pivot_tables ||= []
+      entry = {
+        source_ref: source_ref, row_fields: row_fields,
+        data_fields: data_fields, column_fields: c_fields,
+        ref: target_ref, destination: target_ref, name: name,
+        field_names: field_names, items: items
+      }.merge(opts)
+      @current_pivot_tables << entry
+    end
+
+    def _sheet_comment(cell, text, author: "Author", visible: false, anchor: nil)
+      raise ArgumentError, "comment anchor must be an Array of 8 Integers, got #{anchor.inspect}" unless anchor.nil? || (anchor.is_a?(Array) && anchor.size == 8 && anchor.all?(Integer))
+
+      sheet if @current_sheet.nil?
+      ref_str = cell.to_s
+      entry = { ref: ref_str, text: text.to_s, author: author.to_s, visible: visible ? true : false }
+      entry[:anchor] = anchor.dup.freeze if anchor
+      @current_comments << entry
+      nil
+    end
+
+    def _sheet_threaded_comment(cell, text, author: "Author", timestamp: nil, id: nil, parent_id: nil, done: false, user_id: nil, provider_id: nil)
+      sheet if @current_sheet.nil?
+      ref_str = cell.to_s
+      @current_threaded_comments << {
+        ref: ref_str,
+        text: text,
+        author: author,
+        timestamp: timestamp,
+        created_at: timestamp,
+        id: id,
+        parent_id: parent_id,
+        done: done ? true : false,
+        resolved: done ? true : false,
+        user_id: user_id,
+        author_id: user_id,
+        provider_id: provider_id
+      }.compact
+      nil
+    end
+
+    def _sheet_sparkline_group(sparklines:, type: nil, **opts)
+      sheet if @current_sheet.nil?
+      validated = DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SPARKLINE_GROUP_KEYS, context: "Xlsxrb::Elements::SparklineGroup")
+      group = { sparklines: sparklines }
+      group[:type] = type if type
+      group.merge!(validated)
+      @current_sparkline_groups << group
+      nil
+    end
+
+    def _sheet_merge(range)
+      sheet if @current_sheet.nil?
+      canonical = DslHelpers.normalize_merge_range(range, strict_excel_mode: @strict_excel_mode)
+      @current_merge_cells << canonical unless @current_merge_cells.include?(canonical)
+      nil
+    end
+
+    def _sheet_freeze_pane(row: nil, column: nil, top_left_cell: nil, active_pane: nil)
+      sheet if @current_sheet.nil?
+      warn_late_sheet_setting("freeze_pane") unless row.nil? && column.nil? && top_left_cell.nil? && active_pane.nil?
+      if row.nil? && column.nil? && top_left_cell.nil? && active_pane.nil?
+        return @current_freeze_pane ? Elements::FreezePane.new(**@current_freeze_pane) : nil
+      end
+
+      col_val = column ? Elements::Cell._column_index(column) : 0
+      entry = { row: row || 0, column: col_val }
+      entry[:top_left_cell] = top_left_cell if top_left_cell
+      entry[:active_pane] = active_pane.to_s if active_pane
+      @current_freeze_pane = entry
+      nil
+    end
+
+    def _sheet_freeze_pane=(opts)
+      sheet if @current_sheet.nil?
+      warn_late_sheet_setting("freeze_pane=")
+      if opts.nil?
+        @current_freeze_pane = nil
+      else
+        h = opts.respond_to?(:to_h) ? opts.to_h : opts
+        c = h[:column] || h[:col]
+        c = Elements::Cell._column_index(c) if c
+        entry = { row: h[:row] || 0, column: c || 0 }
+        entry[:top_left_cell] = h[:top_left_cell] if h[:top_left_cell]
+        entry[:active_pane] = h[:active_pane].to_s if h[:active_pane]
+        @current_freeze_pane = entry
+      end
+      nil
+    end
+
+    def _sheet_split_pane(x_split: nil, y_split: nil, top_left_cell: nil, active_pane: nil)
+      sheet if @current_sheet.nil?
+      warn_late_sheet_setting("split_pane") unless x_split.nil? && y_split.nil? && top_left_cell.nil? && active_pane.nil?
+      if x_split.nil? && y_split.nil? && top_left_cell.nil? && active_pane.nil?
+        return @current_split_pane ? Elements::SplitPane.new(**@current_split_pane) : nil
+      end
+
+      entry = { x_split: x_split || 0, y_split: y_split || 0, top_left_cell: top_left_cell }
+      entry[:active_pane] = active_pane.to_s if active_pane
+      @current_split_pane = entry
+      nil
+    end
+
+    def _sheet_split_pane=(opts)
+      sheet if @current_sheet.nil?
+      warn_late_sheet_setting("split_pane=")
+      if opts.nil?
+        @current_split_pane = nil
+      else
+        h = opts.respond_to?(:to_h) ? opts.to_h : opts
+        entry = { x_split: h[:x_split] || 0, y_split: h[:y_split] || 0, top_left_cell: h[:top_left_cell] }
+        entry[:active_pane] = h[:active_pane].to_s if h[:active_pane]
+        @current_split_pane = entry
+      end
+      nil
+    end
+
+    def _sheet_selection(active_cell = nil, sqref: nil, pane: nil)
+      sheet if @current_sheet.nil?
+      warn_late_sheet_setting("selection") unless active_cell.nil? && sqref.nil? && pane.nil?
+      if active_cell.nil? && sqref.nil? && pane.nil?
+        return nil if @current_selection.nil?
+        return @current_selection.map { |s| Elements::Selection.new(**s) } if @current_selection.is_a?(Array)
+
+        return Elements::Selection.new(**@current_selection)
+      end
+
+      if sqref.nil? && active_cell.is_a?(String) && active_cell.include?(":")
+        sqref = active_cell
+        active_cell = sqref.split(":").first
+      else
+        sqref ||= active_cell
+      end
+      sel = { active_cell: active_cell, sqref: sqref }
+      sel[:pane] = pane if pane
+      @current_selection = sel
+      nil
+    end
+
+    def _sheet_selection=(opts)
+      sheet if @current_sheet.nil?
+      warn_late_sheet_setting("selection=")
+      @current_selection = if opts.nil?
+                             nil
+                           elsif opts.is_a?(Array)
+                             opts.map { |o| o.respond_to?(:to_h) ? o.to_h : o }
+                           else
+                             opts.respond_to?(:to_h) ? opts.to_h : opts
+                           end
+      nil
+    end
+
+    def _sheet_page_margins(left: nil, right: nil, top: nil, bottom: nil, header: nil, footer: nil)
+      sheet if @current_sheet.nil?
+      if left.nil? && right.nil? && top.nil? && bottom.nil? && header.nil? && footer.nil?
+        return @current_page_margins ? Elements::PageMargins.new(**@current_page_margins) : nil
+      end
+
+      @current_page_margins = DslHelpers.normalize_page_margins(
+        left: left, right: right, top: top, bottom: bottom, header: header, footer: footer
+      )
+      nil
+    end
+
+    def _sheet_page_margins=(opts)
+      sheet if @current_sheet.nil?
+      if opts.nil?
+        @current_page_margins = nil
+      else
+        h = opts.respond_to?(:to_h) ? opts.to_h : opts
+        @current_page_margins = DslHelpers.normalize_page_margins(**h)
+      end
+      nil
+    end
+
+    def _sheet_page_setup(**opts)
+      sheet if @current_sheet.nil?
+      warn_late_sheet_setting("page_setup with fit_to_width or fit_to_height") if opts.key?(:fit_to_width) || opts.key?(:fit_to_height)
+      return Elements::PageSetup.new(**@current_page_setup) if opts.empty?
+
+      validated = DslHelpers.validate_strict_keywords(Elements::PageSetup, opts)
+      @current_page_setup.merge!(validated)
+      @current_sheet_properties[:fit_to_page] = true if (validated.key?(:fit_to_width) || validated.key?(:fit_to_height)) && !@current_sheet_properties.key?(:fit_to_page)
+      nil
+    end
+
+    def _sheet_page_setup=(opts)
+      sheet if @current_sheet.nil?
+      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
+      @current_page_setup = DslHelpers.validate_strict_keywords(Elements::PageSetup, h)
+      nil
+    end
+
+    def _sheet_header_footer(**opts)
+      sheet if @current_sheet.nil?
+      return Elements::HeaderFooter.new(**@current_header_footer) if opts.empty?
+
+      @current_header_footer.merge!(DslHelpers.validate_strict_keywords(Elements::HeaderFooter, opts))
+      nil
+    end
+
+    def _sheet_header_footer=(opts)
+      sheet if @current_sheet.nil?
+      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
+      @current_header_footer = DslHelpers.validate_strict_keywords(Elements::HeaderFooter, h)
+      nil
+    end
+
+    def _sheet_print_options(**opts)
+      sheet if @current_sheet.nil?
+      return Elements::PrintOptions.new(**@current_print_options) if opts.empty?
+
+      @current_print_options.merge!(DslHelpers.validate_strict_keywords(Elements::PrintOptions, opts))
+      nil
+    end
+
+    def _sheet_print_options=(opts)
+      sheet if @current_sheet.nil?
+      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
+      @current_print_options = DslHelpers.validate_strict_keywords(Elements::PrintOptions, h)
+      nil
+    end
+
+    def _sheet_sheet_protection(**opts)
+      sheet if @current_sheet.nil?
+      if opts.empty?
+        @current_sheet_protection ? Elements::SheetProtection.new(**@current_sheet_protection) : nil
+      else
+        @current_sheet_protection = DslHelpers.normalize_protection_options(opts, element_class: Elements::SheetProtection)
+        nil
+      end
+    end
+
+    def _sheet_sheet_protection=(opts)
+      sheet if @current_sheet.nil?
+      if opts.nil? || opts == false
+        @current_sheet_protection = nil
+      elsif opts == true
+        @current_sheet_protection = DslHelpers.normalize_protection_options({ sheet: true }, element_class: Elements::SheetProtection)
+      else
+        h = opts.respond_to?(:to_h) ? opts.to_h : opts
+        @current_sheet_protection = DslHelpers.normalize_protection_options(h, element_class: Elements::SheetProtection)
+      end
+      nil
+    end
+
+    def _sheet_image(file_data, ext: "png", from_column: nil, from_row: 0, to_column: nil, to_row: 10, **opts)
+      fc = from_column || 0
+      tc = to_column || 5
+      sheet if @current_sheet.nil?
+      img = { file_data: file_data, ext: ext, from_column: fc, from_row: from_row, to_column: tc, to_row: to_row }
+      img.merge!(opts)
+      @current_images << img
+      nil
+    end
+
+    def _sheet_background_image
+      sheet if @current_sheet.nil?
+      return nil unless @current_background_image
+
+      @current_background_image.is_a?(Elements::BackgroundImage) ? @current_background_image : Elements::BackgroundImage.new(**@current_background_image)
+    end
+
+    def _sheet_background_image=(val)
+      sheet if @current_sheet.nil?
+      if val.nil?
+        @current_background_image = nil
+        return
+      end
+
+      data = val
+      inferred_ext = nil
+      if data.is_a?(Hash)
+        inferred_ext = data[:ext] || (data[:filename] && File.extname(data[:filename]).delete_prefix("."))
+        data = data[:file_data] || data[:data]
+      elsif data.is_a?(Elements::Image)
+        inferred_ext = File.extname(data.filename).delete_prefix(".").downcase
+        data = data.data
+      end
+
+      final_ext = (inferred_ext || (val.is_a?(Hash) ? val[:ext] : nil) || "png").to_s.delete_prefix(".").downcase
+      mime = case final_ext
+             when "png" then "image/png"
+             when "jpg", "jpeg" then "image/jpeg"
+             when "gif" then "image/gif"
+             when "bmp" then "image/bmp"
+             when "emf" then "image/x-emf"
+             when "wmf" then "image/x-wmf"
+             else "application/octet-stream"
+             end
+
+      opts = val.is_a?(Hash) ? val : {}
+      @current_background_image = {
+        data: data&.b,
+        file_data: data&.b,
+        extension: final_ext,
+        ext: final_ext,
+        path: "background.#{final_ext}",
+        filename: "background.#{final_ext}",
+        content_type: mime
+      }.merge(opts).freeze
+      val
+    end
+
+    def _sheet_header_footer_image(data, position: :left_header, ext: "png")
+      normalized = DslHelpers.normalize_header_footer_image(data, position: position, ext: ext)
+      sheet if @current_sheet.nil?
+      @current_header_footer_images << normalized
+      nil
+    end
+
+    def _sheet_shape(preset: "rect", text: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 5, **opts)
+      fc = from_column || 0
+      tc = to_column || 5
+      sheet if @current_sheet.nil?
+      shape_data = { preset: preset, text: text, from_column: fc, from_row: from_row, to_column: tc, to_row: to_row }
+      shape_data[:name] = opts.delete(:name) || "Shape #{@current_shapes.size + 1}"
+      shape_data.merge!(opts)
+      @current_shapes << shape_data
+      nil
+    end
+
+    def _sheet_state
+      sheet if @current_sheet.nil?
+      @current_sheet_state || :visible
+    end
+
+    def _sheet_state=(new_state)
+      sheet if @current_sheet.nil?
+      _sheet_sheet_properties(state: new_state)
+      @current_sheet_state
+    end
+
+    def _sheet_tab_color
+      sheet if @current_sheet.nil?
+      @current_sheet_properties[:tab_color]
+    end
+
+    def _sheet_tab_color=(spec)
+      sheet if @current_sheet.nil?
+      warn_late_sheet_setting("tab_color=")
+      @current_sheet_properties[:tab_color] = spec
+    end
+
+    def _sheet_sheet_properties(**opts)
+      sheet if @current_sheet.nil?
+      warn_late_sheet_setting("sheet_properties") unless opts.empty?
+      return Elements::SheetProperties.new(**@current_sheet_properties) if opts.empty?
+
+      new_state, validated = DslHelpers.normalize_sheet_properties_options(opts, valid_states: VALID_SHEET_STATES)
+      @current_sheet_state = new_state if new_state
+      @current_sheet_properties.merge!(validated)
+      nil
+    end
+
+    def _sheet_sheet_properties=(opts)
+      sheet if @current_sheet.nil?
+      warn_late_sheet_setting("sheet_properties=")
+      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
+      new_state, validated = DslHelpers.normalize_sheet_properties_options(h, valid_states: VALID_SHEET_STATES)
+      @current_sheet_state = new_state if new_state
+      @current_sheet_properties = validated
+      nil
+    end
+
+    def _sheet_sheet_view(**opts)
+      sheet if @current_sheet.nil?
+      warn_late_sheet_setting("sheet_view") unless opts.empty?
+      return Elements::SheetView.new(**@current_sheet_view) if opts.empty?
+
+      @current_sheet_view.merge!(DslHelpers.validate_strict_keywords(Elements::SheetView, opts))
+      nil
+    end
+
+    def _sheet_sheet_view=(opts)
+      sheet if @current_sheet.nil?
+      warn_late_sheet_setting("sheet_view=")
+      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
+      @current_sheet_view = DslHelpers.validate_strict_keywords(Elements::SheetView, h)
+      nil
+    end
+
+    def _sheet_sheet_format(**opts)
+      sheet if @current_sheet.nil?
+      warn_late_sheet_setting("sheet_format") unless opts.empty?
+      return Elements::SheetFormat.new(**@current_sheet_format) if opts.empty?
+
+      @current_sheet_format.merge!(DslHelpers.validate_strict_keywords(Elements::SheetFormat, opts))
+      nil
+    end
+
+    def _sheet_sheet_format=(opts)
+      sheet if @current_sheet.nil?
+      warn_late_sheet_setting("sheet_format=")
+      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
+      @current_sheet_format = DslHelpers.validate_strict_keywords(Elements::SheetFormat, h)
+      nil
+    end
+
+    def _sheet_row_break(row_index)
+      sheet if @current_sheet.nil?
+      @current_row_breaks << { id: row_index, max: 16_383, man: 1 }
+      nil
+    end
+
+    def _sheet_column_break(col)
+      col_index = Elements::Cell._column_index(col)
+      sheet if @current_sheet.nil?
+      @current_col_breaks << { id: col_index, max: 1_048_575, man: 1 }
+      nil
+    end
+
+    def _sheet_protected_range(name, sqref, password: nil, **opts)
+      sheet if @current_sheet.nil?
+      entry = { name: name.to_s, sqref: sqref.to_s }
+      entry[:password] = password if password
+      entry.merge!(opts) unless opts.empty?
+      @current_protected_ranges << DslHelpers.normalize_protection_options(entry, element_class: Elements::ProtectedRange)
+      nil
+    end
+
+    def _sheet_cell_watch(ref)
+      sheet if @current_sheet.nil?
+      @current_cell_watches << ref.to_s
+      nil
+    end
+
+    def _sheet_ignored_error(sqref, **opts)
+      sheet if @current_sheet.nil?
+      @current_ignored_errors << DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: sqref.to_s))
+      nil
+    end
+
+    def _sheet_ignored_errors
+      @current_ignored_errors.map { |ie| ie.is_a?(Elements::IgnoredError) ? ie : Elements::IgnoredError.new(**ie) }.freeze
+    end
+
+    def _sheet_phonetic_properties
+      sheet if @current_sheet.nil?
+      return nil unless @current_phonetic_properties
+
+      @current_phonetic_properties.is_a?(Elements::PhoneticProperties) ? @current_phonetic_properties : Elements::PhoneticProperties.new(**@current_phonetic_properties)
+    end
+
+    def _sheet_phonetic_properties=(spec)
+      sheet if @current_sheet.nil?
+      if spec.nil?
+        @current_phonetic_properties = nil
+      else
+        props = if spec.is_a?(Hash)
+                  spec.dup
+                elsif spec.is_a?(Integer)
+                  { font_id: spec }
+                else
+                  {}
+                end
+        @current_phonetic_properties = WorksheetBuilder.normalize_phonetic_properties(props)
+      end
+      spec
+    end
+
+    def _sheet_fit_to_page?
+      sheet if @current_sheet.nil?
+      @current_sheet_properties[:fit_to_page] ? true : false
+    end
+
+    def _sheet_fit_to_page=(enabled)
+      sheet if @current_sheet.nil?
+      warn_late_sheet_setting("fit_to_page=")
+      @current_sheet_properties[:fit_to_page] = enabled ? true : false
+    end
+
+    def _sheet_sheet_calc_properties
+      sheet if @current_sheet.nil?
+      calc = @current_sheet_calc_pr || (@current_sheet_properties[:full_calc_on_load] ? { full_calc_on_load: true } : nil)
+      return nil unless calc
+
+      calc.is_a?(Elements::SheetCalcProperties) ? calc : Elements::SheetCalcProperties.new(**calc)
+    end
+
+    def _sheet_sheet_calc_properties=(spec)
+      sheet if @current_sheet.nil?
+      if spec.nil?
+        @current_sheet_properties.delete(:full_calc_on_load)
+        @current_sheet_calc_pr = nil
+      else
+        pr = spec.is_a?(Hash) ? spec.dup : {}
+        @current_sheet_properties[:full_calc_on_load] = pr[:full_calc_on_load] unless pr[:full_calc_on_load].nil?
+        @current_sheet_calc_pr = pr
+      end
+      spec
+    end
 
     # Raises ArgumentError for any cell style name that has not been defined.
     #: (untyped cell_styles) -> void
