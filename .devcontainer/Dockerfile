@@ -44,6 +44,16 @@ RUN apt-get update && apt-get install -y \
     brotli \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# Install Node.js, Playwright, and Chromium for Live Playground E2E smoke tests (`rake doc:e2e`)
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN apt-get update && apt-get install -y nodejs npm \
+    && mkdir -p /workspaces /ms-playwright \
+    && npm install --prefix /workspaces --no-save playwright \
+    && /workspaces/node_modules/.bin/playwright install-deps chromium \
+    && /workspaces/node_modules/.bin/playwright install chromium \
+    && chmod -R a+rX /workspaces/node_modules /ms-playwright \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
 # Pre-create the workspace folder and assign ownership to the vscode user
 RUN mkdir -p /workspaces/xlsxrb && chown -R ${USERNAME}:${USERNAME} /workspaces
 
