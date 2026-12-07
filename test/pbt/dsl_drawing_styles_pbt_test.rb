@@ -370,9 +370,9 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
             dv.error_style = spec[:error_style]
             if spec[:prompt_title]
               dv.prompt_title = spec[:prompt_title]
-              dv.prompt_message = spec[:prompt]
+              dv.prompt = spec[:prompt]
               dv.error_title = spec[:error_title]
-              dv.error_message = spec[:error]
+              dv.error = spec[:error]
             end
           end
         else

@@ -3407,7 +3407,7 @@ module Xlsxrb
               error: dv[:error],
               promptTitle: dv[:prompt_title],
               prompt: dv[:prompt],
-              showDropDown: (1 if dv[:show_drop_down]),
+              showDropDown: (1 if dv[:hide_drop_down] || dv[:show_drop_down]),
               imeMode: dv[:ime_mode]
             }
             if dv[:formula1] || dv[:formula2]

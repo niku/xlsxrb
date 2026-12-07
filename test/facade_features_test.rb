@@ -152,6 +152,74 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     tmp&.close!
   end
 
+  test "data_validation hide_drop_down round-trips without warning and deprecated aliases warn" do
+    assert_raise(ArgumentError) { Xlsxrb::DataValidationBuilder.new("A1", unknown_dv_opt: true) }
+
+    capture_stderr = lambda do |&blk|
+      orig_stderr = $stderr
+      orig_verbose = $VERBOSE
+      buf = StringIO.new
+      $stderr = buf
+      $VERBOSE = false
+      blk.call
+      buf.string
+    ensure
+      $VERBOSE = orig_verbose
+      $stderr = orig_stderr
+    end
+
+    warn_err = capture_stderr.call do
+      wb = Xlsxrb.build do |w|
+        w.sheet("DV") do |s|
+          s.row(["Value"])
+          s.data_validation("A2:A5", list: %w[A B]) do |dv|
+            dv.hide_drop_down = true
+            assert_true(dv.hide_drop_down?)
+            dv.error = "Invalid choice"
+            dv.prompt = "Select one"
+          end
+        end
+      end
+      assert_true(wb["DV"].data_validations.first.hide_drop_down?)
+      bytes = Xlsxrb.write(wb)
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      assert_true(loaded["DV"].data_validations.first.hide_drop_down?)
+
+      stream_bytes = Xlsxrb.write do |w|
+        w.sheet("DV") do |s|
+          s.row(["Value"])
+          s.data_validation("A2:A5", list: %w[A B], hide_drop_down: true)
+        end
+      end
+      Xlsxrb.read(StringIO.new(stream_bytes)) do |s|
+        assert_true(s.data_validations.first.hide_drop_down?)
+      end
+    end
+    assert_equal("", warn_err)
+
+    dep_err = capture_stderr.call do
+      Xlsxrb.build do |w|
+        w.sheet("DV") do |s|
+          s.row(["Value"])
+          s.data_validation("A2:A5", list: %w[A B]) do |dv|
+            dv.show_drop_down = true
+            assert_true(dv.show_drop_down?)
+            dv.error_message = "Bad"
+            assert_equal("Bad", dv.error_message)
+            dv.prompt_message = "Choose"
+            assert_equal("Choose", dv.prompt_message)
+          end
+        end
+      end
+    end
+    assert_include(dep_err, "DataValidationBuilder#show_drop_down=")
+    assert_include(dep_err, "DataValidationBuilder#show_drop_down?")
+    assert_include(dep_err, "DataValidationBuilder#error_message=")
+    assert_include(dep_err, "DataValidationBuilder#error_message")
+    assert_include(dep_err, "DataValidationBuilder#prompt_message=")
+    assert_include(dep_err, "DataValidationBuilder#prompt_message")
+  end
+
   # =====================================================
   # Conditional Formatting
   # =====================================================

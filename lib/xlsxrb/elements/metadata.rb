@@ -1373,14 +1373,21 @@ module Xlsxrb
 
       private :allow_blank, :show_input_message, :show_error_message, :show_drop_down
 
-      #: (?sqref: String?, ?type: String?, ?error_style: String?, ?operator: String?, ?allow_blank: bool?, ?show_input_message: bool?, ?show_error_message: bool?, ?prompt_title: String?, ?prompt: String?, ?error_title: String?, ?error: String?, ?formula1: String?, ?formula2: String?, ?ime_mode: String?, ?show_drop_down: bool?) -> void
-      def initialize(sqref: nil, type: nil, error_style: nil, operator: nil, allow_blank: nil, show_input_message: nil, show_error_message: nil, prompt_title: nil, prompt: nil, error_title: nil, error: nil, formula1: nil, formula2: nil, ime_mode: nil, show_drop_down: nil)
+      #: (?sqref: String?, ?type: String?, ?error_style: String?, ?operator: String?, ?allow_blank: bool?, ?show_input_message: bool?, ?show_error_message: bool?, ?prompt_title: String?, ?prompt: String?, ?error_title: String?, ?error: String?, ?formula1: String?, ?formula2: String?, ?ime_mode: String?, ?show_drop_down: bool?, ?hide_drop_down: bool?) -> void
+      def initialize(sqref: nil, type: nil, error_style: nil, operator: nil, allow_blank: nil, show_input_message: nil, show_error_message: nil, prompt_title: nil, prompt: nil, error_title: nil, error: nil, formula1: nil, formula2: nil, ime_mode: nil, show_drop_down: nil, hide_drop_down: nil)
+        if hide_drop_down.nil? && !show_drop_down.nil?
+          Xlsxrb::Deprecation.warn(
+            'Elements::DataValidation keyword :show_drop_down is deprecated and will be removed in 0.3.0; use :hide_drop_down instead (OOXML showDropDown="1" hides the dropdown arrow).',
+            uplevel: nil
+          )
+        end
+        effective_hide = hide_drop_down.nil? ? show_drop_down : hide_drop_down
         super(**{
           sqref: sqref, type: type, error_style: error_style, operator: operator,
           allow_blank: allow_blank, show_input_message: show_input_message,
           show_error_message: show_error_message, prompt_title: prompt_title, prompt: prompt,
           error_title: error_title, error: error, formula1: formula1, formula2: formula2,
-          ime_mode: ime_mode, show_drop_down: show_drop_down
+          ime_mode: ime_mode, show_drop_down: effective_hide
         })
       end
 
@@ -1408,11 +1415,23 @@ module Xlsxrb
         show_error_message ? true : false
       end
 
-      # Returns whether the in-cell dropdown is shown.
+      # Returns whether in-cell list dropdown arrows are suppressed (`showDropDown="1"` in OOXML).
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def hide_drop_down?
+        show_drop_down ? true : false
+      end
+
+      # Returns whether the in-cell dropdown is suppressed (`showDropDown="1"` in OOXML).
+      # @deprecated Use {#hide_drop_down?} instead. Removed in 0.3.0.
       # @return [Boolean]
       # @api public
       #: () -> bool
       def show_drop_down?
+        Xlsxrb::Deprecation.warn(
+          "Elements::DataValidation#show_drop_down? is deprecated and will be removed in 0.3.0; use #hide_drop_down? instead."
+        )
         show_drop_down ? true : false
       end
     end

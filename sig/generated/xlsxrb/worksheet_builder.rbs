@@ -1803,6 +1803,8 @@ module Xlsxrb
   #
   # @api public
   class DataValidationBuilder
+    ALLOWED_KEYS: untyped
+
     # Initializes a new data validation builder.
     #
     # @param sqref [String, nil] Target cell or range reference.
@@ -1964,8 +1966,24 @@ module Xlsxrb
     # : (bool val) -> bool
     def allow_blank=: (bool val) -> bool
 
+    # Returns whether in-cell list dropdown arrows are suppressed (`showDropDown="1"` in OOXML).
+    #
+    # @return [Boolean]
+    # @api public
+    # : () -> bool
+    def hide_drop_down?: () -> bool
+
+    # Sets whether in-cell list dropdown arrows are suppressed (`showDropDown="1"` in OOXML).
+    #
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
+    # : (bool val) -> bool
+    def hide_drop_down=: (bool val) -> bool
+
     # Returns whether in-cell list dropdown arrows are suppressed (`showDropDown`).
     #
+    # @deprecated Use {#hide_drop_down?} instead. Removed in 0.3.0.
     # @return [Boolean]
     # @api public
     # : () -> bool
@@ -1973,6 +1991,7 @@ module Xlsxrb
 
     # Sets whether in-cell list dropdown arrows are suppressed (`showDropDown`).
     #
+    # @deprecated Use {#hide_drop_down=} instead. Removed in 0.3.0.
     # @param val [Boolean]
     # @return [Boolean]
     # @api public
@@ -2056,6 +2075,7 @@ module Xlsxrb
 
     # Returns the error alert dialog message body.
     #
+    # @deprecated Use {#error} instead. Removed in 0.3.0.
     # @return [String, nil]
     # @api public
     # : () -> String?
@@ -2063,6 +2083,7 @@ module Xlsxrb
 
     # Sets the error alert dialog message body.
     #
+    # @deprecated Use {#error=} instead. Removed in 0.3.0.
     # @param val [String] Error dialog message body.
     # @return [String]
     # @api public
@@ -2101,6 +2122,7 @@ module Xlsxrb
 
     # Returns the input prompt tooltip body text.
     #
+    # @deprecated Use {#prompt} instead. Removed in 0.3.0.
     # @return [String, nil]
     # @api public
     # : () -> String?
@@ -2108,6 +2130,7 @@ module Xlsxrb
 
     # Sets the input prompt tooltip body text.
     #
+    # @deprecated Use {#prompt=} instead. Removed in 0.3.0.
     # @param val [String] Prompt tooltip body text.
     # @return [String]
     # @api public

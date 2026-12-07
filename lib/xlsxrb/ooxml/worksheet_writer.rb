@@ -1446,7 +1446,7 @@ module Xlsxrb
           dv_attrs[:error] = dv[:error].to_s.gsub(/\r\n|\r|\n/, "_x000a_") if dv[:error]
           dv_attrs[:promptTitle] = dv[:prompt_title].to_s.gsub(/\r\n|\r|\n/, "_x000a_") if dv[:prompt_title]
           dv_attrs[:prompt] = dv[:prompt].to_s.gsub(/\r\n|\r|\n/, "_x000a_") if dv[:prompt]
-          dv_attrs[:showDropDown] = "1" if dv[:show_drop_down]
+          dv_attrs[:showDropDown] = "1" if dv[:hide_drop_down] || dv[:show_drop_down]
           dv_attrs[:imeMode] = dv[:ime_mode].to_s if dv[:ime_mode]
 
           has_formulas = dv[:formula1] || dv[:formula2]

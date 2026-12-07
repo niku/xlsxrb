@@ -1,3 +1,11 @@
+## [Unreleased]
+
+### Added
+- Add `hide_drop_down` (`Elements::DataValidation#hide_drop_down?`, `DataValidationBuilder#hide_drop_down?`/`#hide_drop_down=`, and `data_validation(hide_drop_down:)`) to reflect ECMA-376 `showDropDown="1"` arrow-suppression semantics unambiguously, and reject unknown keyword arguments in `DataValidationBuilder#initialize`.
+
+### Deprecated
+- Deprecate `Elements::DataValidation#show_drop_down?`, `:show_drop_down` on `DataValidation`/`data_validation`, `DataValidationBuilder#show_drop_down?`/`#show_drop_down=` (use `hide_drop_down`), `DataValidationBuilder#error_message`/`#error_message=` (use `error`), and `DataValidationBuilder#prompt_message`/`#prompt_message=` (use `prompt`); all emit `Xlsxrb::Deprecation` warnings and are scheduled for removal in 0.3.0.
+
 ## [0.2.5] - 2026-12-06
 
 ### Added

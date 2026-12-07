@@ -2953,6 +2953,14 @@ module Xlsxrb
   #
   # @api public
   class DataValidationBuilder
+    ALLOWED_KEYS = %i[
+      sqref columns rows except_rows list type operator formula1 formula2
+      allow_blank hide_drop_down show_drop_down ime_mode show_input_message
+      show_error_message error_style error_title error error_message
+      prompt_title prompt prompt_message
+    ].freeze
+    private_constant :ALLOWED_KEYS
+
     # Initializes a new data validation builder.
     #
     # @param sqref [String, nil] Target cell or range reference.
@@ -2960,7 +2968,9 @@ module Xlsxrb
     # @api public
     #: (?String? sqref, **untyped opts) -> void
     def initialize(sqref = nil, **opts)
-      @options = opts.dup
+      validated = DslHelpers.validate_allowed_keywords(opts, allowed: ALLOWED_KEYS, context: "DataValidationBuilder#initialize")
+      DslHelpers.send(:normalize_deprecated_dv_options!, validated)
+      @options = validated
       @options[:sqref] = sqref if sqref
     end
 
@@ -3157,23 +3167,53 @@ module Xlsxrb
       @options[:allow_blank] = val ? true : false
     end
 
-    # Returns whether in-cell list dropdown arrows are suppressed (`showDropDown`).
+    # Returns whether in-cell list dropdown arrows are suppressed (`showDropDown="1"` in OOXML).
     #
     # @return [Boolean]
     # @api public
     #: () -> bool
-    def show_drop_down?
-      @options[:show_drop_down] ? true : false
+    def hide_drop_down?
+      @options[:hide_drop_down] || @options[:show_drop_down] ? true : false
     end
 
-    # Sets whether in-cell list dropdown arrows are suppressed (`showDropDown`).
+    # Sets whether in-cell list dropdown arrows are suppressed (`showDropDown="1"` in OOXML).
     #
     # @param val [Boolean]
     # @return [Boolean]
     # @api public
     #: (bool val) -> bool
+    def hide_drop_down=(val)
+      @options.delete(:show_drop_down)
+      @options[:hide_drop_down] = val ? true : false
+    end
+
+    # Returns whether in-cell list dropdown arrows are suppressed (`showDropDown`).
+    #
+    # @deprecated Use {#hide_drop_down?} instead. Removed in 0.3.0.
+    # @return [Boolean]
+    # @api public
+    #: () -> bool
+    def show_drop_down?
+      Xlsxrb::Deprecation.warn(
+        "DataValidationBuilder#show_drop_down? is deprecated and will be removed in 0.3.0; use #hide_drop_down? instead.",
+        uplevel: 1
+      )
+      hide_drop_down?
+    end
+
+    # Sets whether in-cell list dropdown arrows are suppressed (`showDropDown`).
+    #
+    # @deprecated Use {#hide_drop_down=} instead. Removed in 0.3.0.
+    # @param val [Boolean]
+    # @return [Boolean]
+    # @api public
+    #: (bool val) -> bool
     def show_drop_down=(val)
-      @options[:show_drop_down] = val ? true : false
+      Xlsxrb::Deprecation.warn(
+        "DataValidationBuilder#show_drop_down= is deprecated and will be removed in 0.3.0; use #hide_drop_down= instead.",
+        uplevel: 1
+      )
+      self.hide_drop_down = val
     end
 
     # Returns the IME input mode (e.g. "hiragana", "off").
@@ -3273,20 +3313,30 @@ module Xlsxrb
 
     # Returns the error alert dialog message body.
     #
+    # @deprecated Use {#error} instead. Removed in 0.3.0.
     # @return [String, nil]
     # @api public
     #: () -> String?
     def error_message
+      Xlsxrb::Deprecation.warn(
+        "DataValidationBuilder#error_message is deprecated and will be removed in 0.3.0; use #error instead.",
+        uplevel: 1
+      )
       @options[:error]
     end
 
     # Sets the error alert dialog message body.
     #
+    # @deprecated Use {#error=} instead. Removed in 0.3.0.
     # @param val [String] Error dialog message body.
     # @return [String]
     # @api public
     #: (String val) -> String
     def error_message=(val)
+      Xlsxrb::Deprecation.warn(
+        "DataValidationBuilder#error_message= is deprecated and will be removed in 0.3.0; use #error= instead.",
+        uplevel: 1
+      )
       @options[:error] = val.to_s
     end
 
@@ -3330,20 +3380,30 @@ module Xlsxrb
 
     # Returns the input prompt tooltip body text.
     #
+    # @deprecated Use {#prompt} instead. Removed in 0.3.0.
     # @return [String, nil]
     # @api public
     #: () -> String?
     def prompt_message
+      Xlsxrb::Deprecation.warn(
+        "DataValidationBuilder#prompt_message is deprecated and will be removed in 0.3.0; use #prompt instead.",
+        uplevel: 1
+      )
       @options[:prompt]
     end
 
     # Sets the input prompt tooltip body text.
     #
+    # @deprecated Use {#prompt=} instead. Removed in 0.3.0.
     # @param val [String] Prompt tooltip body text.
     # @return [String]
     # @api public
     #: (String val) -> String
     def prompt_message=(val)
+      Xlsxrb::Deprecation.warn(
+        "DataValidationBuilder#prompt_message= is deprecated and will be removed in 0.3.0; use #prompt= instead.",
+        uplevel: 1
+      )
       @options[:prompt] = val.to_s
     end
 

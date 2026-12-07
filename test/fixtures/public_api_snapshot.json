@@ -1549,14 +1549,14 @@
       "signatures": [
         "() -> String?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::DataValidationBuilder#error_message=": {
       "kind": "method",
       "signatures": [
         "(String val) -> String"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::DataValidationBuilder#error_style": {
       "kind": "method",
@@ -1628,6 +1628,20 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::DataValidationBuilder#hide_drop_down=": {
+      "kind": "method",
+      "signatures": [
+        "(bool val) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::DataValidationBuilder#hide_drop_down?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::DataValidationBuilder#ime_mode": {
       "kind": "method",
       "signatures": [
@@ -1696,14 +1710,14 @@
       "signatures": [
         "() -> String?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::DataValidationBuilder#prompt_message=": {
       "kind": "method",
       "signatures": [
         "(String val) -> String"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::DataValidationBuilder#prompt_title": {
       "kind": "method",
@@ -1738,14 +1752,14 @@
       "signatures": [
         "(bool val) -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::DataValidationBuilder#show_drop_down?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::DataValidationBuilder#show_error_message=": {
       "kind": "method",

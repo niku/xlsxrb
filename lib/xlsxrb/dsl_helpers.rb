@@ -517,13 +517,14 @@ module Xlsxrb
     #: (?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> Array[Hash[Symbol, untyped]]
     def self.normalize_data_validation(sqref = nil, **opts)
       if block_given?
-        builder = DataValidationBuilder.new(sqref, **opts)
+        builder = Xlsxrb::DataValidationBuilder.new(sqref, **opts)
         yield builder
         opts = builder.to_h
       else
         opts = opts.dup
       end
       sqref = opts.delete(:sqref) || sqref
+      normalize_deprecated_dv_options!(opts)
 
       list_val = opts.delete(:list)
       if list_val.is_a?(Array)
@@ -573,9 +574,30 @@ module Xlsxrb
 
       raise ArgumentError, "data validation sqref or coordinates (columns/rows) must be provided" if sqrefs.empty?
 
-      opts = validate_strict_keywords(Elements::DataValidation, opts)
+      opts = validate_strict_keywords(Xlsxrb::Elements::DataValidation, opts)
       sqrefs.map { |ref| opts.merge(sqref: ref) }
     end
+
+    # Normalizes deprecated data validation option aliases with deprecation warnings.
+    #: (Hash[untyped, untyped] opts) -> void
+    def self.normalize_deprecated_dv_options!(opts)
+      {
+        show_drop_down: :hide_drop_down,
+        error_message: :error,
+        prompt_message: :prompt
+      }.each do |old_key, new_key|
+        next unless opts.key?(old_key)
+
+        legacy = opts.delete(old_key)
+        next if opts.key?(new_key)
+
+        Deprecation.warn(
+          "data_validation option :#{old_key} is deprecated and will be removed in 0.3.0; use :#{new_key} instead."
+        )
+        opts[new_key] = legacy
+      end
+    end
+    private_class_method :normalize_deprecated_dv_options!
 
     CF_OPERATORS = {
       greater_than: "greaterThan",

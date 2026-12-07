@@ -2765,17 +2765,42 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(tc_unres.resolved?)
 
     # DataValidation
-    dv1 = Xlsxrb::Elements::DataValidation.new(sqref: "A1", allow_blank: true, show_input_message: true, show_error_message: true, show_drop_down: true)
+    dv1 = Xlsxrb::Elements::DataValidation.new(sqref: "A1", allow_blank: true, show_input_message: true, show_error_message: true, hide_drop_down: true)
     assert_true(dv1.allow_blank?)
     assert_true(dv1.show_input_message?)
     assert_true(dv1.show_error_message?)
-    assert_true(dv1.show_drop_down?)
+    assert_true(dv1.hide_drop_down?)
 
-    dv0 = Xlsxrb::Elements::DataValidation.new(sqref: "A1", allow_blank: false, show_input_message: false, show_error_message: false, show_drop_down: false)
+    dv0 = Xlsxrb::Elements::DataValidation.new(sqref: "A1", allow_blank: false, show_input_message: false, show_error_message: false, hide_drop_down: false)
     assert_false(dv0.allow_blank?)
     assert_false(dv0.show_input_message?)
     assert_false(dv0.show_error_message?)
-    assert_false(dv0.show_drop_down?)
+    assert_false(dv0.hide_drop_down?)
+
+    capture_stderr = lambda do |&blk|
+      orig_stderr = $stderr
+      orig_verbose = $VERBOSE
+      buf = StringIO.new
+      $stderr = buf
+      $VERBOSE = false
+      blk.call
+      buf.string
+    ensure
+      $VERBOSE = orig_verbose
+      $stderr = orig_stderr
+    end
+
+    dv_kw_err = capture_stderr.call do
+      dv_legacy = Xlsxrb::Elements::DataValidation.new(sqref: "A1", show_drop_down: true)
+      assert_true(dv_legacy.hide_drop_down?)
+    end
+    assert_include(dv_kw_err, "[Xlsxrb DEPRECATION] Elements::DataValidation keyword :show_drop_down")
+
+    dv_pred_err = capture_stderr.call do
+      assert_true(dv1.show_drop_down?)
+      assert_false(dv0.show_drop_down?)
+    end
+    assert_include(dv_pred_err, "[Xlsxrb DEPRECATION] Elements::DataValidation#show_drop_down?")
 
     # Table
     tbl1 = Xlsxrb::Elements::Table.new(id: 1, name: "T1", display_name: "T1", ref: "A1:B2", totals_row_shown: true, header_row_shown: true)

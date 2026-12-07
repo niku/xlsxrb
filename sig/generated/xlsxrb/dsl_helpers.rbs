@@ -247,6 +247,10 @@ module Xlsxrb
     # : (?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> Array[Hash[Symbol, untyped]]
     def self.normalize_data_validation: (?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> Array[Hash[Symbol, untyped]]
 
+    # Normalizes deprecated data validation option aliases with deprecation warnings.
+    # : (Hash[untyped, untyped] opts) -> void
+    def self.normalize_deprecated_dv_options!: (Hash[untyped, untyped] opts) -> void
+
     CF_OPERATORS: untyped
 
     CF_TYPES: untyped
