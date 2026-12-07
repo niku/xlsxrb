@@ -4,6 +4,8 @@
 
 module Xlsxrb
   # ECMA-376 Part 4 §18.8.27 Standard Indexed Color Palette and utilities.
+  #
+  # @api public
   module Colors
     # Standard ECMA-376 indexed colors (indices 0 through 63 as 6-character RRGGBB hex strings).
     # Indices 8 through 63 represent the classic 56-color palette.

@@ -66,6 +66,7 @@ module Xlsxrb
     end
 
     # @return [Hash{String => StyleBuilder}]
+    # @api private
     attr_reader :styles #: Hash[String, StyleBuilder]
 
     # Defines or configures a named cell style at the workbook level.
@@ -660,11 +661,20 @@ module Xlsxrb
 
     # Builds and returns the compiled {Elements::Workbook}.
     #
+    # @deprecated Use {Xlsxrb.build} instead. Becomes private in 0.3.0.
     # @return [Elements::Workbook]
     # @raise [ArgumentError] If workbook contains zero sheets in strict mode.
     # @api public
     #: () -> Elements::Workbook
     def build
+      Deprecation.warn("WorkbookBuilder#build is deprecated and will become private in 0.3.0; use Xlsxrb.build instead.")
+      build_workbook
+    end
+
+    private
+
+    #: () -> Elements::Workbook
+    def build_workbook
       if @strict_excel_mode
         raise ArgumentError, "Workbook must contain at least one sheet (Excel limitation)" if @sheets.empty?
         raise ArgumentError, "Workbook must contain at least one visible sheet (Excel limitation)" if @sheets.none? { |s| s.state == :visible }
@@ -734,8 +744,6 @@ module Xlsxrb
         defined_names: dns
       )
     end
-
-    private
 
     #: (String? range, ?sheet: String?) -> String?
     def set_print_area(range, sheet: nil)

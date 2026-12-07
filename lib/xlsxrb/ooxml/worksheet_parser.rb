@@ -1311,7 +1311,7 @@ module Xlsxrb
                           expr = normalize_text(f)
                           expr.empty? ? nil : expr
                         end
-          fmt_code = NumberFormatter.format_code_for(style_idx, styles) if styles && style_idx
+          fmt_code = NumberFormatter._format_code_for(style_idx, styles) if styles && style_idx
           cell = Elements::Cell.fast_create(row_idx, c_idx, val, style_idx, formula_val, raw_val, fmt_code, date1904)
           yield cell
         end
@@ -1345,7 +1345,7 @@ module Xlsxrb
                           expr = normalize_text(f)
                           expr.empty? ? nil : expr
                         end
-          fmt_code = NumberFormatter.format_code_for(style_idx, styles) if styles && style_idx
+          fmt_code = NumberFormatter._format_code_for(style_idx, styles) if styles && style_idx
           cell = Elements::Cell.fast_create(row_idx, c_idx, val, style_idx, formula_val, raw_val, fmt_code, date1904)
           yield cell
         end
@@ -1380,7 +1380,7 @@ module Xlsxrb
           val = resolve_cell_value(t, v, is, shared_strings)
 
           if type_cast && val.is_a?(Numeric) && s_val && styles
-            fmt_type = NumberFormatter.format_type_for(s_val.to_i, styles)
+            fmt_type = NumberFormatter._format_type_for(s_val.to_i, styles)
             begin
               case fmt_type
               when :date
@@ -1411,7 +1411,7 @@ module Xlsxrb
           val = resolve_cell_value(t, v, is, shared_strings)
 
           if type_cast && val.is_a?(Numeric) && s && styles
-            fmt_type = NumberFormatter.format_type_for(s.to_i, styles)
+            fmt_type = NumberFormatter._format_type_for(s.to_i, styles)
             begin
               case fmt_type
               when :date

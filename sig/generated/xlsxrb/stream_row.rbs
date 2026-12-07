@@ -48,6 +48,7 @@ module Xlsxrb
     # @param pad_empty_cells [Boolean] Whether missing cells in this row are padded.
     # @param shared_formulas [Hash{Integer => Hash}, nil] Sheet shared formula masters table.
     # @param type_cast [Boolean] Whether to coerce formatted date/time serials into Date/Time values.
+    # @api private
     # : (index: Integer, xml_bytes: String, from: Integer, to: Integer, shared_strings: Array[String], ?prefix: String, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil, ?style_index: Integer | nil, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?pad_empty_cells: bool, ?shared_formulas: Hash[Integer, Hash[Symbol, untyped]]?, ?type_cast: bool) -> void
     def initialize: (index: Integer, xml_bytes: String, from: Integer, to: Integer, shared_strings: Array[String], ?prefix: String, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil, ?style_index: Integer | nil, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?pad_empty_cells: bool, ?shared_formulas: Hash[Integer, Hash[Symbol, untyped]]?, ?type_cast: bool) -> void
 

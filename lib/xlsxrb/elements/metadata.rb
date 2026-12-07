@@ -1110,6 +1110,8 @@ module Xlsxrb
     end
 
     # Colors palette configuration in stylesheet (<colors>).
+    #
+    # @deprecated Use {Xlsxrb::Elements::ColorPalette} instead. Renamed in 0.3.0 to avoid colliding with {Xlsxrb::Colors}.
     # @api public
     Colors = Data.define(:indexed, :mru) do
       include MetadataRecord
@@ -1119,6 +1121,11 @@ module Xlsxrb
         super(**{ indexed: indexed, mru: mru })
       end
     end
+
+    # Colors palette configuration in stylesheet (<colors>).
+    #
+    # @api public
+    ColorPalette = Colors
 
     # User-defined custom document property (<property>).
     # @api public

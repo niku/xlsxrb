@@ -75,6 +75,7 @@ module Xlsxrb
     attr_reader :name #: String
 
     # Defined names scoped to this worksheet.
+    # @api private
     attr_reader :defined_names #: Array[Hash[Symbol, untyped]]
 
     # Defines or configures a named cell style.
@@ -1757,6 +1758,7 @@ module Xlsxrb
 
     # Internal: returns styles for later processing by WorkbookBuilder
     # @return [Hash{String => StyleBuilder}]
+    # @api private
     attr_reader :styles #: Hash[String, StyleBuilder]
 
     private

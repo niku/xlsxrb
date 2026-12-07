@@ -12,6 +12,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Colors": {
+      "kind": "module",
+      "deprecated": false
+    },
     "Xlsxrb::ConditionalFormatBuilder": {
       "kind": "class",
       "deprecated": false
@@ -48,6 +52,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::CellError": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::CellStyle": {
       "kind": "class",
       "deprecated": false
@@ -66,7 +74,7 @@
     },
     "Xlsxrb::Elements::Colors": {
       "kind": "class",
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Column": {
       "kind": "class",
@@ -2361,63 +2369,63 @@
       "signatures": [
         "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Styles#add_cell_style": {
       "kind": "method",
       "signatures": [
         "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Styles#add_cell_style_xf": {
       "kind": "method",
       "signatures": [
         "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Styles#add_cell_xf": {
       "kind": "method",
       "signatures": [
         "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Styles#add_dxf": {
       "kind": "method",
       "signatures": [
         "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Styles#add_fill": {
       "kind": "method",
       "signatures": [
         "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Styles#add_font": {
       "kind": "method",
       "signatures": [
         "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Styles#add_number_format": {
       "kind": "method",
       "signatures": [
         "(Integer id, String code) -> Integer"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Styles#add_style": {
       "kind": "method",
       "signatures": [
         "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Styles#border": {
       "kind": "method",
@@ -2960,7 +2968,7 @@
       "signatures": [
         "(Integer? style_index, untyped styles) -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::NumberFormatter.date_only_format?": {
       "kind": "method",
@@ -2974,7 +2982,7 @@
       "signatures": [
         "(Integer? style_index, untyped styles) -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::NumberFormatter.datetime_format?": {
       "kind": "method",
@@ -2988,7 +2996,7 @@
       "signatures": [
         "(Integer? style_index, untyped styles) -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::NumberFormatter.format": {
       "kind": "method",
@@ -3002,7 +3010,7 @@
       "signatures": [
         "(Integer? style_index, untyped styles) -> String?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::NumberFormatter.format_type": {
       "kind": "method",
@@ -3016,7 +3024,7 @@
       "signatures": [
         "(Integer? style_index, untyped styles) -> Symbol?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::NumberFormatter.time_format?": {
       "kind": "method",
@@ -3030,7 +3038,7 @@
       "signatures": [
         "(Integer? style_index, untyped styles) -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::StreamRow#[]": {
       "kind": "method",
@@ -5946,7 +5954,7 @@
       "signatures": [
         "() -> Elements::Workbook"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::WorkbookBuilder#cell_error": {
       "kind": "method",

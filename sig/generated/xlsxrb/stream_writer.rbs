@@ -30,6 +30,7 @@ module Xlsxrb
     attr_reader compression_level: Integer
 
     # @return [Hash{String => StyleBuilder}]
+    # @api private
     attr_reader styles: Hash[String, StyleBuilder]
 
     # Initializes a streaming writer context.

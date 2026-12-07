@@ -49,6 +49,7 @@ module Xlsxrb
     # @param pad_empty_cells [Boolean] Whether missing cells in this row are padded.
     # @param shared_formulas [Hash{Integer => Hash}, nil] Sheet shared formula masters table.
     # @param type_cast [Boolean] Whether to coerce formatted date/time serials into Date/Time values.
+    # @api private
     #: (index: Integer, xml_bytes: String, from: Integer, to: Integer, shared_strings: Array[String], ?prefix: String, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil, ?style_index: Integer | nil, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?pad_empty_cells: bool, ?shared_formulas: Hash[Integer, Hash[Symbol, untyped]]?, ?type_cast: bool) -> void
     def initialize(index:, xml_bytes:, from:, to:, shared_strings:, prefix: "", height: nil, hidden: false,
                    custom_height: false, collapsed: false, outline_level: nil, style_index: nil, styles: nil, date1904: false, pad_empty_cells: false, shared_formulas: nil, type_cast: false)
@@ -417,7 +418,7 @@ module Xlsxrb
         val = c.value
         if type_cast && val.is_a?(Numeric)
           fmt_type = if c.style_index && @styles
-                       NumberFormatter.format_type_for(c.style_index, @styles)
+                       NumberFormatter._format_type_for(c.style_index, @styles)
                      elsif c.number_format
                        NumberFormatter.format_type(c.number_format)
                      end

@@ -32,12 +32,17 @@ module Xlsxrb
 
     # Resolves the format code string for a given style index from a styles definition hash.
     #
+    # @deprecated Use {Elements::Styles#number_format} instead. Removed in 0.3.0.
     # @param style_index [Integer, nil] 0-based style index in cellXfs.
     # @param styles [Hash, nil] Parsed styles hash.
     # @return [String, nil] Format code string, or nil if not found.
     # @api public
     # : (Integer? style_index, untyped styles) -> String?
     def self.format_code_for: (Integer? style_index, untyped styles) -> String?
+
+    # @api private
+    # : (Integer? style_index, untyped styles) -> String?
+    def self._format_code_for: (Integer? style_index, untyped styles) -> String?
 
     # Returns the classified format category for a format code string.
     #
@@ -82,8 +87,9 @@ module Xlsxrb
     # : (String? format_code, ?Integer? num_fmt_id) -> bool
     def self.time_format?: (String? format_code, ?Integer? num_fmt_id) -> bool
 
-    # Returns the format category Symbol for a style index and styles definition.
+    # Returns the classified format category Symbol for a style index and styles definition.
     #
+    # @deprecated Use {Elements::Styles#format_type} instead. Removed in 0.3.0.
     # @param style_index [Integer, nil]
     # @param styles [untyped]
     # @return [Symbol, nil]
@@ -91,8 +97,13 @@ module Xlsxrb
     # : (Integer? style_index, untyped styles) -> Symbol?
     def self.format_type_for: (Integer? style_index, untyped styles) -> Symbol?
 
+    # @api private
+    # : (Integer? style_index, untyped styles) -> Symbol?
+    def self._format_type_for: (Integer? style_index, untyped styles) -> Symbol?
+
     # Checks whether a style index represents a date, datetime, or time format.
     #
+    # @deprecated Use {Elements::Styles#date_format?} instead. Removed in 0.3.0.
     # @param style_index [Integer, nil]
     # @param styles [untyped]
     # @return [Boolean]
@@ -102,6 +113,7 @@ module Xlsxrb
 
     # Checks whether a style index represents a datetime format.
     #
+    # @deprecated Use {Elements::Styles#datetime_format?} instead. Removed in 0.3.0.
     # @param style_index [Integer, nil]
     # @param styles [untyped]
     # @return [Boolean]
@@ -111,6 +123,7 @@ module Xlsxrb
 
     # Checks whether a style index represents a time format.
     #
+    # @deprecated Use {Elements::Styles#time_format?} instead. Removed in 0.3.0.
     # @param style_index [Integer, nil]
     # @param styles [untyped]
     # @return [Boolean]
@@ -120,6 +133,7 @@ module Xlsxrb
 
     # Checks whether a style index represents a date-only format.
     #
+    # @deprecated Use {Elements::Styles#date_only_format?} instead. Removed in 0.3.0.
     # @param style_index [Integer, nil]
     # @param styles [untyped]
     # @return [Boolean]

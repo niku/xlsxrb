@@ -140,6 +140,8 @@ module Xlsxrb
     end
 
     # Represents an Excel cell error value (e.g. +#N/A+, +#REF!+, +#DIV/0!+).
+    #
+    # @api public
     class CellError
       # Predefined frozen CellError constant for +#NULL!+.
       #: Elements::CellError

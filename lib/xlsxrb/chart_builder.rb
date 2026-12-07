@@ -57,6 +57,7 @@ module Xlsxrb
     end
 
     # @return [Hash{Symbol => Object}]
+    # @api private
     attr_reader :options #: Hash[Symbol, untyped]
 
     # Gets the chart type (e.g. :line, :bar, :pie, :area, :radar, :scatter).
@@ -633,6 +634,7 @@ module Xlsxrb
       end
 
       # @return [Hash{Symbol => Object}]
+      # @api private
       attr_reader :options #: Hash[Symbol, untyped]
 
       # Gets categories reference for this series (e.g. "Sheet1!$A$2:$A$10").

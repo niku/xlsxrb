@@ -1379,7 +1379,7 @@ module Xlsxrb
 
     builder = WorkbookBuilder.new(strict_excel_mode: strict_excel_mode, default_font: default_font)
     yield builder
-    builder.build
+    builder.__send__(:build_workbook)
   end
 
   class << self
@@ -2650,7 +2650,7 @@ module Xlsxrb
           hl = hyperlinks_map[rc.ref]
           cm = comments_map[rc.ref]
           tcs = threaded_comments_map[rc.ref]
-          fmt = rc.number_format || (NumberFormatter.format_code_for(rc.style_index, styles) if styles && rc.style_index)
+          fmt = rc.number_format || (NumberFormatter._format_code_for(rc.style_index, styles) if styles && rc.style_index)
           cast_val = type_cast ? Elements::Cell.coerce_typed_value(rc.value, fmt, date1904: date1904 || rc.date1904?) : rc.value
           if hl || cm || tcs || (fmt && rc.number_format != fmt) || (date1904 && !rc.date1904?) || !cast_val.equal?(rc.value)
             rc.with(
@@ -2677,7 +2677,7 @@ module Xlsxrb
           hl = hyperlinks_map[ref_key]
           cm = comments_map[ref_key]
           tcs = threaded_comments_map[ref_key]
-          fmt = rc[:format_code] || (NumberFormatter.format_code_for(rc[:style_index], styles) if styles && rc[:style_index])
+          fmt = rc[:format_code] || (NumberFormatter._format_code_for(rc[:style_index], styles) if styles && rc[:style_index])
 
           raw_val = rc[:raw_value] || rc[:value]&.to_s
           val = type_cast ? Elements::Cell.coerce_typed_value(rc[:value], fmt, date1904: date1904) : rc[:value]

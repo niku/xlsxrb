@@ -335,6 +335,7 @@ module Xlsxrb
     #
     # @param color [Symbol, String, Object, nil]
     # @return [String, nil]
+    # @api private
     #: (untyped color) -> String?
     def self.resolve_color(color)
       return nil unless color
@@ -1585,6 +1586,7 @@ module Xlsxrb
 
     # Register this style with the given Writer, returning the style_id.
     # writer:: Xlsxrb::Ooxml::Writer instance
+    # @api private
     #: (untyped writer, ?xf_id: Integer) -> Integer
     def register_with(writer, xf_id: 0)
       cell_style_opts = register_components(writer)

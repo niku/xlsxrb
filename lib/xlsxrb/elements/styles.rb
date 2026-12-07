@@ -272,11 +272,19 @@ module Xlsxrb
 
       # Appends a font entry to the stylesheet and returns its 0-based index.
       #
+      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
       # @param spec [Hash, nil]
       # @return [Integer]
       # @api public
       #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
       def add_font(spec = nil, **kwargs)
+        Deprecation.warn("Elements::Styles#add_font is deprecated and will be removed in 0.3.0 when Elements::Styles becomes deeply frozen; configure styles via WorkbookBuilder#style or StreamWriter#style.")
+        _add_font(spec, **kwargs)
+      end
+
+      # @api private
+      #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
+      def _add_font(spec = nil, **kwargs)
         entry = (spec || kwargs).dup
         entry[:size] ||= entry[:sz] if entry.key?(:sz)
         fonts_arr = (@data[:fonts] ||= [])
@@ -287,11 +295,19 @@ module Xlsxrb
 
       # Appends a fill entry to the stylesheet and returns its 0-based index.
       #
+      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
       # @param spec [Hash, nil]
       # @return [Integer]
       # @api public
       #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
       def add_fill(spec = nil, **kwargs)
+        Deprecation.warn("Elements::Styles#add_fill is deprecated and will be removed in 0.3.0 when Elements::Styles becomes deeply frozen; configure styles via WorkbookBuilder#style or StreamWriter#style.")
+        _add_fill(spec, **kwargs)
+      end
+
+      # @api private
+      #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
+      def _add_fill(spec = nil, **kwargs)
         entry = (spec || kwargs).dup
         entry[:pattern_type] ||= entry[:pattern] if entry.key?(:pattern)
         fills_arr = (@data[:fills] ||= [])
@@ -302,11 +318,19 @@ module Xlsxrb
 
       # Appends a border entry to the stylesheet and returns its 0-based index.
       #
+      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
       # @param spec [Hash, nil]
       # @return [Integer]
       # @api public
       #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
       def add_border(spec = nil, **kwargs)
+        Deprecation.warn("Elements::Styles#add_border is deprecated and will be removed in 0.3.0 when Elements::Styles becomes deeply frozen; configure styles via WorkbookBuilder#style or StreamWriter#style.")
+        _add_border(spec, **kwargs)
+      end
+
+      # @api private
+      #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
+      def _add_border(spec = nil, **kwargs)
         entry = (spec || kwargs).dup
         borders_arr = (@data[:borders] ||= [])
         borders_arr << entry
@@ -316,12 +340,20 @@ module Xlsxrb
 
       # Sets a custom number format code and returns the format id.
       #
+      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
       # @param id [Integer] Format ID (custom formats typically start at 164).
       # @param code [String] Format code pattern.
       # @return [Integer]
       # @api public
       #: (Integer id, String code) -> Integer
       def add_number_format(id, code)
+        Deprecation.warn("Elements::Styles#add_number_format is deprecated and will be removed in 0.3.0 when Elements::Styles becomes deeply frozen; configure styles via WorkbookBuilder#style or StreamWriter#style.")
+        _add_number_format(id, code)
+      end
+
+      # @api private
+      #: (Integer id, String code) -> Integer
+      def _add_number_format(id, code)
         raise ArgumentError, "num_fmt_id must be an Integer" unless id.is_a?(Integer)
         raise ArgumentError, "format_code must be a String" unless code.is_a?(String)
 
@@ -332,11 +364,19 @@ module Xlsxrb
 
       # Appends a cell format (cellXf) entry and returns its 0-based index.
       #
+      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
       # @param spec [Hash, nil]
       # @return [Integer]
       # @api public
       #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
       def add_cell_xf(spec = nil, **kwargs)
+        Deprecation.warn("Elements::Styles#add_cell_xf is deprecated and will be removed in 0.3.0 when Elements::Styles becomes deeply frozen; configure styles via WorkbookBuilder#style or StreamWriter#style.")
+        _add_cell_xf(spec, **kwargs)
+      end
+
+      # @api private
+      #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
+      def _add_cell_xf(spec = nil, **kwargs)
         entry = (spec || kwargs).dup
         xfs_arr = (@data[:cell_xfs] ||= [])
         xfs_arr << entry
@@ -346,11 +386,19 @@ module Xlsxrb
 
       # Appends a differential format (dxf) entry and returns its 0-based index.
       #
+      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
       # @param spec [Hash, nil]
       # @return [Integer]
       # @api public
       #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
       def add_dxf(spec = nil, **kwargs)
+        Deprecation.warn("Elements::Styles#add_dxf is deprecated and will be removed in 0.3.0 when Elements::Styles becomes deeply frozen; configure styles via WorkbookBuilder#style or StreamWriter#style.")
+        _add_dxf(spec, **kwargs)
+      end
+
+      # @api private
+      #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
+      def _add_dxf(spec = nil, **kwargs)
         entry = (spec || kwargs).dup
         dxfs_arr = (@data[:dxfs] ||= [])
         dxfs_arr << entry
@@ -360,11 +408,13 @@ module Xlsxrb
 
       # Appends a cell style format (cellStyleXf) entry and returns its 0-based index.
       #
+      # @deprecated Use {WorkbookBuilder#cell_style} or {StreamWriter#cell_style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
       # @param spec [Hash, nil]
       # @return [Integer]
       # @api public
       #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
       def add_cell_style_xf(spec = nil, **kwargs)
+        Deprecation.warn("Elements::Styles#add_cell_style_xf is deprecated and will be removed in 0.3.0 when Elements::Styles becomes deeply frozen; configure named styles via WorkbookBuilder#cell_style or StreamWriter#cell_style.")
         entry = (spec || kwargs).dup
         xfs_arr = (@data[:cell_style_xfs] ||= [])
         xfs_arr << entry
@@ -374,11 +424,13 @@ module Xlsxrb
 
       # Appends a named cell style entry and returns its 0-based index.
       #
+      # @deprecated Use {WorkbookBuilder#cell_style} or {StreamWriter#cell_style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
       # @param spec [Hash, nil]
       # @return [Integer]
       # @api public
       #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
       def add_cell_style(spec = nil, **kwargs)
+        Deprecation.warn("Elements::Styles#add_cell_style is deprecated and will be removed in 0.3.0 when Elements::Styles becomes deeply frozen; configure named styles via WorkbookBuilder#cell_style or StreamWriter#cell_style.")
         entry = (spec || kwargs).dup
         cs_arr = (@data[:cell_styles] ||= [])
         cs_arr << entry
@@ -389,20 +441,22 @@ module Xlsxrb
       # High-level helper to compose and register a cell format (xf), adding subordinate
       # font, fill, border, and number format definitions as needed. Returns the xf_id.
       #
+      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
       # @param spec [Hash, nil]
       # @return [Integer]
       # @api public
       #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
       def add_style(spec = nil, **kwargs)
+        Deprecation.warn("Elements::Styles#add_style is deprecated and will be removed in 0.3.0 when Elements::Styles becomes deeply frozen; configure styles via WorkbookBuilder#style or StreamWriter#style.")
         opts = (spec || kwargs).dup
-        font_id = opts[:font_id] || (opts[:font] ? add_font(opts[:font]) : 0)
-        fill_id = opts[:fill_id] || (opts[:fill] ? add_fill(opts[:fill]) : 0)
-        border_id = opts[:border_id] || (opts[:border] ? add_border(opts[:border]) : 0)
+        font_id = opts[:font_id] || (opts[:font] ? _add_font(opts[:font]) : 0)
+        fill_id = opts[:fill_id] || (opts[:fill] ? _add_fill(opts[:fill]) : 0)
+        border_id = opts[:border_id] || (opts[:border] ? _add_border(opts[:border]) : 0)
         num_fmt_id = opts[:num_fmt_id] || 0
         if opts[:number_format]
           code = opts[:number_format].to_s
           existing_id = number_formats.key(code) || Ooxml::Utils::BUILTIN_NUM_FMT_CODES.key(code)
-          num_fmt_id = existing_id || add_number_format(next_num_fmt_id, code)
+          num_fmt_id = existing_id || _add_number_format(next_num_fmt_id, code)
         end
 
         xf_spec = {
@@ -420,7 +474,7 @@ module Xlsxrb
         xf_spec[:protection] = opts[:protection] if opts[:protection]
         xf_spec[:apply_protection] = true if opts[:protection] || opts[:apply_protection]
 
-        add_cell_xf(xf_spec)
+        _add_cell_xf(xf_spec)
       end
 
       # Returns true if the styles container has no registered definitions.

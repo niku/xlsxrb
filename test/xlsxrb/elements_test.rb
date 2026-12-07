@@ -3475,6 +3475,24 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(wb.errors.any? { |e| e.include?("Sheet \"\" (index 0):") })
   end
 
+  test "WorkbookBuilder#build emits deprecation warning while Xlsxrb.build does not" do
+    no_warn = capture_stderr_elements do
+      wb = Xlsxrb.build do |b|
+        b.sheet("S1") { |s| s.row([1]) }
+      end
+      assert_equal(1, wb.sheets.size)
+    end
+    assert_equal("", no_warn)
+
+    wb_builder = Xlsxrb::WorkbookBuilder.new
+    wb_builder.sheet("S1") { |s| s.row([1]) }
+    warn_out = capture_stderr_elements do
+      built = wb_builder.build
+      assert_equal(1, built.sheets.size)
+    end
+    assert_include(warn_out, "WorkbookBuilder#build is deprecated")
+  end
+
   private
 
   def capture_stderr_elements

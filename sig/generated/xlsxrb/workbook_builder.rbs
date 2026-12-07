@@ -32,6 +32,7 @@ module Xlsxrb
     def default_font: (?String | Hash[Symbol, untyped]? name, ?Float | Integer | nil size, **untyped opts) -> void
 
     # @return [Hash{String => StyleBuilder}]
+    # @api private
     attr_reader styles: Hash[String, StyleBuilder]
 
     # Defines or configures a named cell style at the workbook level.
@@ -408,6 +409,7 @@ module Xlsxrb
 
     # Builds and returns the compiled {Elements::Workbook}.
     #
+    # @deprecated Use {Xlsxrb.build} instead. Becomes private in 0.3.0.
     # @return [Elements::Workbook]
     # @raise [ArgumentError] If workbook contains zero sheets in strict mode.
     # @api public
@@ -415,6 +417,9 @@ module Xlsxrb
     def build: () -> Elements::Workbook
 
     private
+
+    # : () -> Elements::Workbook
+    def build_workbook: () -> Elements::Workbook
 
     # : (String? range, ?sheet: String?) -> String?
     def set_print_area: (String? range, ?sheet: String?) -> String?

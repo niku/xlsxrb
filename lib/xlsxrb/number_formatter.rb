@@ -77,12 +77,20 @@ module Xlsxrb
 
       # Resolves the format code string for a given style index from a styles definition hash.
       #
+      # @deprecated Use {Elements::Styles#number_format} instead. Removed in 0.3.0.
       # @param style_index [Integer, nil] 0-based style index in cellXfs.
       # @param styles [Hash, nil] Parsed styles hash.
       # @return [String, nil] Format code string, or nil if not found.
       # @api public
       #: (Integer? style_index, untyped styles) -> String?
       def format_code_for(style_index, styles)
+        Deprecation.warn("Xlsxrb::NumberFormatter.format_code_for is deprecated and will be removed in 0.3.0; use Elements::Styles#number_format instead.")
+        _format_code_for(style_index, styles)
+      end
+
+      # @api private
+      #: (Integer? style_index, untyped styles) -> String?
+      def _format_code_for(style_index, styles)
         return nil unless style_index && styles
         return styles.number_format(style_index) if styles.respond_to?(:number_format)
 
@@ -206,73 +214,89 @@ module Xlsxrb
         format_type(code) == :time
       end
 
-      # Returns the format category Symbol for a style index and styles definition.
+      # Returns the classified format category Symbol for a style index and styles definition.
       #
+      # @deprecated Use {Elements::Styles#format_type} instead. Removed in 0.3.0.
       # @param style_index [Integer, nil]
       # @param styles [untyped]
       # @return [Symbol, nil]
       # @api public
       #: (Integer? style_index, untyped styles) -> Symbol?
       def format_type_for(style_index, styles)
+        Deprecation.warn("Xlsxrb::NumberFormatter.format_type_for is deprecated and will be removed in 0.3.0; use Elements::Styles#format_type instead.")
+        _format_type_for(style_index, styles)
+      end
+
+      # @api private
+      #: (Integer? style_index, untyped styles) -> Symbol?
+      def _format_type_for(style_index, styles)
         return styles.format_type(style_index) if styles.respond_to?(:format_type)
 
-        code = format_code_for(style_index, styles)
+        code = _format_code_for(style_index, styles)
         format_type(code)
       end
 
       # Checks whether a style index represents a date, datetime, or time format.
       #
+      # @deprecated Use {Elements::Styles#date_format?} instead. Removed in 0.3.0.
       # @param style_index [Integer, nil]
       # @param styles [untyped]
       # @return [Boolean]
       # @api public
       #: (Integer? style_index, untyped styles) -> bool
       def date_format_for?(style_index, styles)
+        Deprecation.warn("Xlsxrb::NumberFormatter.date_format_for? is deprecated and will be removed in 0.3.0; use Elements::Styles#date_format? instead.")
         return styles.date_format?(style_index) if styles.respond_to?(:date_format?)
 
-        code = format_code_for(style_index, styles)
+        code = _format_code_for(style_index, styles)
         date_format?(code)
       end
 
       # Checks whether a style index represents a datetime format.
       #
+      # @deprecated Use {Elements::Styles#datetime_format?} instead. Removed in 0.3.0.
       # @param style_index [Integer, nil]
       # @param styles [untyped]
       # @return [Boolean]
       # @api public
       #: (Integer? style_index, untyped styles) -> bool
       def datetime_format_for?(style_index, styles)
+        Deprecation.warn("Xlsxrb::NumberFormatter.datetime_format_for? is deprecated and will be removed in 0.3.0; use Elements::Styles#datetime_format? instead.")
         return styles.datetime_format?(style_index) if styles.respond_to?(:datetime_format?)
 
-        code = format_code_for(style_index, styles)
+        code = _format_code_for(style_index, styles)
         datetime_format?(code)
       end
 
       # Checks whether a style index represents a time format.
       #
+      # @deprecated Use {Elements::Styles#time_format?} instead. Removed in 0.3.0.
       # @param style_index [Integer, nil]
       # @param styles [untyped]
       # @return [Boolean]
       # @api public
       #: (Integer? style_index, untyped styles) -> bool
       def time_format_for?(style_index, styles)
+        Deprecation.warn("Xlsxrb::NumberFormatter.time_format_for? is deprecated and will be removed in 0.3.0; use Elements::Styles#time_format? instead.")
         return styles.time_format?(style_index) if styles.respond_to?(:time_format?)
 
-        code = format_code_for(style_index, styles)
+        code = _format_code_for(style_index, styles)
         time_format?(code)
       end
 
       # Checks whether a style index represents a date-only format.
       #
+      # @deprecated Use {Elements::Styles#date_only_format?} instead. Removed in 0.3.0.
       # @param style_index [Integer, nil]
       # @param styles [untyped]
       # @return [Boolean]
       # @api public
       #: (Integer? style_index, untyped styles) -> bool
       def date_only_format_for?(style_index, styles)
+        Deprecation.warn("Xlsxrb::NumberFormatter.date_only_format_for? is deprecated and will be removed in 0.3.0; use Elements::Styles#date_only_format? instead.")
         return styles.date_only_format?(style_index) if styles.respond_to?(:date_only_format?)
 
-        code = format_code_for(style_index, styles)
+        code = _format_code_for(style_index, styles)
         date_only_format?(code)
       end
 

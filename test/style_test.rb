@@ -588,4 +588,35 @@ class StyleTest < Test::Unit::TestCase
       stream_formats[-2..]
     )
   end
+
+  test "Elements::Styles mutators emit deprecation warnings and Elements::ColorPalette aliases Elements::Colors" do
+    assert_same(Xlsxrb::Elements::Colors, Xlsxrb::Elements::ColorPalette)
+    palette = Xlsxrb::Elements::ColorPalette.new(indexed: ["FF000000"])
+    assert_equal(["FF000000"], palette.indexed)
+
+    styles = Xlsxrb::Elements::Styles.new({})
+    orig_stderr = $stderr
+    orig_verbose = $VERBOSE
+    buf = StringIO.new
+    begin
+      $stderr = buf
+      $VERBOSE = false
+      styles.add_font(name: "Arial", sz: 11)
+      styles.add_fill(pattern: "solid", fg_color: "FF000000")
+      styles.add_border(bottom: { style: "thin" })
+      styles.add_number_format(165, "0.00")
+      styles.add_cell_xf(font_id: 0)
+      styles.add_dxf(font: { italic: true })
+      styles.add_cell_style_xf(font_id: 0)
+      styles.add_cell_style(name: "Normal", xf_id: 0)
+      styles.add_style(font: { name: "Courier", sz: 10 }, number_format: "yyyy-mm-dd")
+    ensure
+      $VERBOSE = orig_verbose
+      $stderr = orig_stderr
+    end
+
+    %w[add_font add_fill add_border add_number_format add_cell_xf add_dxf add_cell_style_xf add_cell_style add_style].each do |method_name|
+      assert_include(buf.string, "Elements::Styles##{method_name} is deprecated")
+    end
+  end
 end

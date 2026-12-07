@@ -175,30 +175,46 @@ module Xlsxrb
 
       # Appends a font entry to the stylesheet and returns its 0-based index.
       #
+      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
       # @param spec [Hash, nil]
       # @return [Integer]
       # @api public
       # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
       def add_font: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
 
+      # @api private
+      # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
+      def _add_font: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
+
       # Appends a fill entry to the stylesheet and returns its 0-based index.
       #
+      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
       # @param spec [Hash, nil]
       # @return [Integer]
       # @api public
       # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
       def add_fill: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
 
+      # @api private
+      # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
+      def _add_fill: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
+
       # Appends a border entry to the stylesheet and returns its 0-based index.
       #
+      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
       # @param spec [Hash, nil]
       # @return [Integer]
       # @api public
       # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
       def add_border: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
 
+      # @api private
+      # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
+      def _add_border: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
+
       # Sets a custom number format code and returns the format id.
       #
+      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
       # @param id [Integer] Format ID (custom formats typically start at 164).
       # @param code [String] Format code pattern.
       # @return [Integer]
@@ -206,24 +222,39 @@ module Xlsxrb
       # : (Integer id, String code) -> Integer
       def add_number_format: (Integer id, String code) -> Integer
 
+      # @api private
+      # : (Integer id, String code) -> Integer
+      def _add_number_format: (Integer id, String code) -> Integer
+
       # Appends a cell format (cellXf) entry and returns its 0-based index.
       #
+      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
       # @param spec [Hash, nil]
       # @return [Integer]
       # @api public
       # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
       def add_cell_xf: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
 
+      # @api private
+      # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
+      def _add_cell_xf: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
+
       # Appends a differential format (dxf) entry and returns its 0-based index.
       #
+      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
       # @param spec [Hash, nil]
       # @return [Integer]
       # @api public
       # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
       def add_dxf: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
 
+      # @api private
+      # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
+      def _add_dxf: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
+
       # Appends a cell style format (cellStyleXf) entry and returns its 0-based index.
       #
+      # @deprecated Use {WorkbookBuilder#cell_style} or {StreamWriter#cell_style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
       # @param spec [Hash, nil]
       # @return [Integer]
       # @api public
@@ -232,6 +263,7 @@ module Xlsxrb
 
       # Appends a named cell style entry and returns its 0-based index.
       #
+      # @deprecated Use {WorkbookBuilder#cell_style} or {StreamWriter#cell_style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
       # @param spec [Hash, nil]
       # @return [Integer]
       # @api public
@@ -241,6 +273,7 @@ module Xlsxrb
       # High-level helper to compose and register a cell format (xf), adding subordinate
       # font, fill, border, and number format definitions as needed. Returns the xf_id.
       #
+      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
       # @param spec [Hash, nil]
       # @return [Integer]
       # @api public
