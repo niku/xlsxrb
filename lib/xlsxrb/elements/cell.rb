@@ -598,6 +598,38 @@ module Xlsxrb
         calculate_column_index(str.upcase)
       end
 
+      # Slices +cells+ by column range (Integer, String letter, or Symbol endpoints) and warns when sparse columns are skipped.
+      #
+      # @api private
+      #: (Array[Elements::Cell] cells, (Range[Integer] | Range[String] | Range[Symbol]) range) -> Array[Elements::Cell]
+      def self._slice_row_cells(cells, range)
+        b = range.begin
+        e = range.end
+        b_idx = b.nil? || b.is_a?(Integer) ? b : _column_index(b)
+        e_idx = e.nil? || e.is_a?(Integer) ? e : _column_index(e)
+        Deprecation.warn("Negative column index in Row#[] range will raise ArgumentError in 0.3.0.") if b_idx&.negative? || e_idx&.negative?
+        col_range = Range.new(b_idx, e_idx, range.exclude_end?)
+        matched = cells.select { |c| col_range.cover?(c.column_index) }
+        expected_count = _expected_range_count(b_idx, e_idx, col_range.exclude_end?, cells)
+        Deprecation.warn("Slicing a sparse row with Row#[Range] is deprecated; in 0.3.0 it will return a position-preserving Array with nil for empty columns.") if matched.size < expected_count
+        matched
+      end
+
+      #: (Integer? b_idx, Integer? e_idx, bool exclude_end, Array[Elements::Cell] cells) -> Integer
+      def self._expected_range_count(b_idx, e_idx, exclude_end, cells)
+        start = b_idx.nil? || b_idx.negative? ? 0 : b_idx
+        finish = if e_idx.nil?
+                   max_col = cells.map(&:column_index).max
+                   return 0 unless max_col
+
+                   max_col
+                 else
+                   exclude_end ? e_idx - 1 : e_idx
+                 end
+        finish >= start ? finish - start + 1 : 0
+      end
+      private_class_method :_expected_range_count
+
       # @api private
       def self._parse_ref(ref)
         return nil unless ref

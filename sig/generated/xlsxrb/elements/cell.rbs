@@ -321,6 +321,15 @@ module Xlsxrb
       # @api private
       def self._column_index: (untyped letter) -> untyped
 
+      # Slices +cells+ by column range (Integer, String letter, or Symbol endpoints) and warns when sparse columns are skipped.
+      #
+      # @api private
+      # : (Array[Elements::Cell] cells, (Range[Integer] | Range[String] | Range[Symbol]) range) -> Array[Elements::Cell]
+      def self._slice_row_cells: (Array[Elements::Cell] cells, Range[Integer] | Range[String] | Range[Symbol] range) -> Array[Elements::Cell]
+
+      # : (Integer? b_idx, Integer? e_idx, bool exclude_end, Array[Elements::Cell] cells) -> Integer
+      def self._expected_range_count: (Integer? b_idx, Integer? e_idx, bool exclude_end, Array[Elements::Cell] cells) -> Integer
+
       # @api private
       def self._parse_ref: (untyped ref) -> untyped
 

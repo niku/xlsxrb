@@ -10,7 +10,8 @@ module Xlsxrb
     # @example Access cell by index or symbol
     #   row = sheet.row_at(0)
     #   cell = row[0]       # cell at column 0
-    #   row.to_a            # array of cell values
+    #   row.values          # array of cell values
+    #   row.to_a            # array of Cell objects
     #
     # @api public
     # rubocop:disable Style/DataInheritance -- Required as class syntax for mutant subject matcher
@@ -51,16 +52,25 @@ module Xlsxrb
       #   row["A"]        #=> Cell at column "A"
       #   row[:A]         #=> Cell at column "A"
       #   row[0..2]       #=> [Cell, Cell, ...]
+      #   row["A".."C"]   #=> [Cell, Cell, ...]
+      #   row[:A..:C]     #=> [Cell, Cell, ...]
       #
-      # @param col_index_or_range [Integer, String, Symbol, Range<Integer>] Column index, column letter/Symbol, or column index range.
+      # @param col_index_or_range [Integer, String, Symbol, Range<Integer>, Range<String>, Range<Symbol>] Column index, column letter/Symbol, or column range.
       # @return [Elements::Cell, Array<Elements::Cell>, nil]
       # @api public
       #: (Integer | String | Symbol col_index_or_range) -> Elements::Cell?
-      #: (Range[Integer] col_index_or_range) -> Array[Elements::Cell]
+      #: (Range[Integer] | Range[String] | Range[Symbol] col_index_or_range) -> Array[Elements::Cell]
       def [](col_index_or_range)
         case col_index_or_range
         when Range
-          cells.select { |c| col_index_or_range.cover?(c.column_index) }
+          Cell._slice_row_cells(cells, col_index_or_range)
+        when Integer
+          if col_index_or_range.negative?
+            Deprecation.warn("Negative column index #{col_index_or_range} in Row#[] will raise ArgumentError in 0.3.0.")
+            nil
+          else
+            cell_at(col_index_or_range)
+          end
         else
           cell_at(col_index_or_range)
         end

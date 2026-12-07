@@ -45,8 +45,8 @@ module Xlsxrb
     # Warns that a feature is deprecated, at the location +uplevel+ frames above the caller,
     # or, with +uplevel: nil+, at the first caller outside this library, for methods that
     # are reached both directly and through another xlsxrb method.
-    # : (String message, ?uplevel: Integer?) -> void
-    def self.warn: (String message, ?uplevel: Integer?) -> void
+    # : (String message, ?uplevel: Integer?) -> nil
+    def self.warn: (String message, ?uplevel: Integer?) -> nil
   end
 
   # Raised when parsing malformed or invalid XML structures.
@@ -356,6 +356,7 @@ module Xlsxrb
 
   # Splits an A1-style cell reference into its column name and 1-based row number.
   #
+  # @deprecated Use {Xlsxrb.parse_ref} and {Xlsxrb.column_letter} instead. Removed in 0.3.0.
   # @example
   #   Xlsxrb.split_coordinate("A1")    #=> ["A", 1]
   #   Xlsxrb.split_coordinate("BC100") #=> ["BC", 100]

@@ -3346,4 +3346,101 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("S!$C$1", wb_arr_link.custom_properties["LinkedArr"].link_target)
     assert_equal("S!$D$1", wb_arr_link.custom_properties["LinkedArrStr"].link_target)
   end
+
+  test "CoordinateAccess#[] handles lowercase/symbol refs, [non_int_row, col], and warns on invalid/negative/single-integer args" do
+    c0 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "A1")
+    c1 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: "B1")
+    ws = Xlsxrb::Elements::Worksheet.new(name: "Coords", rows: [Xlsxrb::Elements::Row.new(index: 0, cells: [c0, c1])])
+
+    quiet = capture_stderr_elements do
+      assert_equal(c0, ws["A1"])
+      assert_equal(c0, ws["a1"])
+      assert_equal(c0, ws[:a1])
+      assert_equal(c0, ws[0, 0])
+      assert_equal(c1, ws[0, "B"])
+      assert_nil(ws["0", 0])
+      assert_nil(ws["Z99"])
+    end
+    assert_equal("", quiet)
+
+    w_single = capture_stderr_elements { assert_nil(ws[0]) }
+    assert_equal(
+      "[Xlsxrb DEPRECATION] Worksheet#[row] with a single Integer is deprecated and will raise ArgumentError in 0.3.0; use row_at(0) or sheet[row, col].",
+      w_single.sub(/\A.*?: warning: /, "").strip
+    )
+
+    w_invalid = capture_stderr_elements { assert_nil(ws["invalid"]) }
+    assert_equal(
+      '[Xlsxrb DEPRECATION] Invalid cell reference "invalid" in Worksheet#[] will raise ArgumentError in 0.3.0.',
+      w_invalid.sub(/\A.*?: warning: /, "").strip
+    )
+
+    w_neg_row = capture_stderr_elements { assert_nil(ws[-1, 0]) }
+    assert_equal(
+      "[Xlsxrb DEPRECATION] Negative row or column index in Worksheet#[] will raise ArgumentError in 0.3.0.",
+      w_neg_row.sub(/\A.*?: warning: /, "").strip
+    )
+
+    w_neg_col = capture_stderr_elements { assert_nil(ws[0, -1]) }
+    assert_equal(
+      "[Xlsxrb DEPRECATION] Negative row or column index in Worksheet#[] will raise ArgumentError in 0.3.0.",
+      w_neg_col.sub(/\A.*?: warning: /, "").strip
+    )
+  end
+
+  test "Row#[] supports letter/symbol ranges, warns on sparse slices and negative index, and coordinate helpers warn on invalid inputs" do
+    c0 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "A")
+    c1 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: "B")
+    c2 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 2, value: "C")
+    dense_row = Xlsxrb::Elements::Row.new(index: 0, cells: [c0, c1, c2])
+
+    quiet = capture_stderr_elements do
+      assert_equal([c0, c1, c2], dense_row["A".."C"])
+      assert_equal([c0, c1], dense_row["A"..."C"])
+      assert_equal([c0, c1, c2], dense_row[:A..:C])
+      assert_equal([c1, c2], dense_row["B"..])
+      assert_equal([c0, c1], dense_row[.."B"])
+    end
+    assert_equal("", quiet)
+
+    sparse_row = Xlsxrb::Elements::Row.new(index: 0, cells: [c0, Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 3, value: "D")])
+    sparse_warn = capture_stderr_elements do
+      assert_equal(%w[A D], sparse_row["A".."D"].map(&:value))
+    end
+    assert_include(sparse_warn, "Slicing a sparse row with Row#[Range] is deprecated")
+
+    neg_warn = capture_stderr_elements { assert_nil(sparse_row[-1]) }
+    assert_include(neg_warn, "Negative column index -1 in Row#[]")
+
+    coord_warn = capture_stderr_elements do
+      assert_equal(0, Xlsxrb.column_index("0"))
+      assert_equal(16_384, Xlsxrb.column_index("XFE"))
+      assert_equal(16_384, Xlsxrb.column_index(16_384))
+      assert_nil(Xlsxrb.parse_ref("not_a_ref"))
+      assert_equal(["A", 1], Xlsxrb.split_coordinate("A1"))
+    end
+    assert_include(coord_warn, "Passing numeric string \"0\" to Xlsxrb.column_index is deprecated")
+    assert_include(coord_warn, "Column index 16384 (>= 16384, beyond XFD) in Xlsxrb.column_index will raise ArgumentError in 0.3.0")
+    assert_include(coord_warn, "Invalid cell reference \"not_a_ref\" in Xlsxrb.parse_ref")
+    assert_include(coord_warn, "Xlsxrb.split_coordinate is deprecated")
+
+    nil_ref_warn = capture_stderr_elements { assert_nil(Xlsxrb.parse_ref(nil)) }
+    assert_equal("", nil_ref_warn)
+  end
+
+  private
+
+  def capture_stderr_elements
+    require "stringio"
+    orig_stderr = $stderr
+    orig_verbose = $VERBOSE
+    buf = StringIO.new
+    $stderr = buf
+    $VERBOSE = false
+    yield
+    buf.string
+  ensure
+    $VERBOSE = orig_verbose
+    $stderr = orig_stderr
+  end
 end

@@ -373,4 +373,37 @@ class StreamRowTest < Test::Unit::TestCase
       flunk("StreamRow hash pattern match with style_index failed")
     end
   end
+
+  test "stream_row [] supports column letter/symbol ranges and warns on sparse slices and negative indices" do
+    require "stringio"
+    capture = lambda do |&blk|
+      orig_stderr = $stderr
+      orig_verbose = $VERBOSE
+      buf = StringIO.new
+      $stderr = buf
+      $VERBOSE = false
+      blk.call
+      buf.string
+    ensure
+      $VERBOSE = orig_verbose
+      $stderr = orig_stderr
+    end
+
+    dense_xml = %(<c r="A1"><v>1</v></c><c r="B1"><v>2</v></c><c r="C1"><v>3</v></c>).b
+    dense_row = Xlsxrb::StreamRow.new(index: 0, xml_bytes: dense_xml, from: 0, to: dense_xml.bytesize, shared_strings: [])
+    no_warn = capture.call do
+      assert_equal([1, 2, 3], dense_row["A".."C"].map(&:value))
+      assert_equal([1, 2], dense_row["A"..."C"].map(&:value))
+      assert_equal([1, 2, 3], dense_row[:A..:C].map(&:value))
+    end
+    assert_equal("", no_warn)
+
+    sparse_xml = %(<c r="A1"><v>1</v></c><c r="D1"><v>4</v></c>).b
+    sparse_row = Xlsxrb::StreamRow.new(index: 0, xml_bytes: sparse_xml, from: 0, to: sparse_xml.bytesize, shared_strings: [])
+    sparse_warn = capture.call { assert_equal([1, 4], sparse_row["A".."D"].map(&:value)) }
+    assert_include(sparse_warn, "Slicing a sparse row with Row#[Range] is deprecated")
+
+    neg_warn = capture.call { assert_nil(sparse_row[-1]) }
+    assert_include(neg_warn, "Negative column index -1 in StreamRow#[]")
+  end
 end

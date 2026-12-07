@@ -36,9 +36,20 @@ module Xlsxrb
       #: (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::Cell?
       def [](ref_or_row, col = nil)
         if col
-          row_at(ref_or_row)&.cell_at(col)
+          if (ref_or_row.instance_of?(Integer) && ref_or_row.negative?) || (col.instance_of?(Integer) && col.negative?)
+            Deprecation.warn("Negative row or column index in Worksheet#[] will raise ArgumentError in 0.3.0.")
+          else
+            row_at(ref_or_row)&.cell_at(col)
+          end
+        elsif ref_or_row.instance_of?(Integer)
+          Deprecation.warn("Worksheet#[row] with a single Integer is deprecated and will raise ArgumentError in 0.3.0; use row_at(#{ref_or_row}) or sheet[row, col].")
         else
-          _cells_hash[ref_or_row.to_s.upcase]
+          key = ref_or_row.to_s.upcase
+          if Cell._parse_ref(key)
+            _cells_hash[key]
+          else
+            Deprecation.warn("Invalid cell reference #{ref_or_row.inspect} in Worksheet#[] will raise ArgumentError in 0.3.0.")
+          end
         end
       end
 

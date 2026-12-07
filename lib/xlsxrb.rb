@@ -95,7 +95,7 @@ module Xlsxrb
     # Warns that a feature is deprecated, at the location +uplevel+ frames above the caller,
     # or, with +uplevel: nil+, at the first caller outside this library, for methods that
     # are reached both directly and through another xlsxrb method.
-    #: (String message, ?uplevel: Integer?) -> void
+    #: (String message, ?uplevel: Integer?) -> nil
     def self.warn(message, uplevel: 1)
       uplevel ||= caller_locations(1)&.index { |location| !location.absolute_path.to_s.start_with?(LIB_DIR) } || 0
       Kernel.warn("[Xlsxrb DEPRECATION] #{message}", uplevel: uplevel + 1)
@@ -469,7 +469,9 @@ module Xlsxrb
   # @api public
   #: (String? ref) -> [Integer, Integer]?
   def self.parse_ref(ref)
-    Elements::Cell._parse_ref(ref)
+    result = Elements::Cell._parse_ref(ref)
+    Deprecation.warn("Invalid cell reference #{ref.inspect} in Xlsxrb.parse_ref will raise ArgumentError in 0.3.0.") if !ref.nil? && result.nil?
+    result
   end
 
   # Converts 0-based [row, col] coordinates to an A1-style reference string.
@@ -498,7 +500,10 @@ module Xlsxrb
   # @api public
   #: (String | Symbol | Integer col) -> Integer
   def self.column_index(col)
-    Elements::Cell._column_index(col)
+    idx = Elements::Cell._column_index(col)
+    Deprecation.warn("Passing numeric string #{col.inspect} to Xlsxrb.column_index is deprecated and will raise ArgumentError in 0.3.0; pass an Integer or column letter.") if col.is_a?(String) && col.match?(/\A\d+\z/)
+    Deprecation.warn("Column index #{idx} (>= 16384, beyond XFD) in Xlsxrb.column_index will raise ArgumentError in 0.3.0.") if idx >= 16_384
+    idx
   end
 
   # Converts a 0-based column index to an Excel letter (0 -> "A", 25 -> "Z", 26 -> "AA").
@@ -580,6 +585,7 @@ module Xlsxrb
 
   # Splits an A1-style cell reference into its column name and 1-based row number.
   #
+  # @deprecated Use {Xlsxrb.parse_ref} and {Xlsxrb.column_letter} instead. Removed in 0.3.0.
   # @example
   #   Xlsxrb.split_coordinate("A1")    #=> ["A", 1]
   #   Xlsxrb.split_coordinate("BC100") #=> ["BC", 100]
@@ -589,6 +595,7 @@ module Xlsxrb
   # @api public
   #: (String? cell_ref) -> [String, Integer]?
   def self.split_coordinate(cell_ref)
+    Deprecation.warn("Xlsxrb.split_coordinate is deprecated and will be removed in 0.3.0; use parse_ref and column_letter instead.")
     return nil unless cell_ref
 
     coords = Elements::Cell._parse_ref(cell_ref)

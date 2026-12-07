@@ -246,15 +246,22 @@ module Xlsxrb
 
     # Access a cell by 0-based column index, column letter/Symbol, or column range.
     #
-    # @param col_index_or_range [Integer, String, Symbol, Range<Integer>] Column index, column letter/Symbol, or column index range.
+    # @param col_index_or_range [Integer, String, Symbol, Range<Integer>, Range<String>, Range<Symbol>] Column index, column letter/Symbol, or column range.
     # @return [Elements::Cell, Array<Elements::Cell>, nil]
     # @api public
     #: (Integer | String | Symbol col_index_or_range) -> Elements::Cell?
-    #: (Range[Integer] col_index_or_range) -> Array[Elements::Cell]
+    #: (Range[Integer] | Range[String] | Range[Symbol] col_index_or_range) -> Array[Elements::Cell]
     def [](col_index_or_range)
       case col_index_or_range
       when Range
-        cells.select { |c| col_index_or_range.cover?(c.column_index) }
+        Elements::Cell._slice_row_cells(cells, col_index_or_range)
+      when Integer
+        if col_index_or_range.negative?
+          Deprecation.warn("Negative column index #{col_index_or_range} in StreamRow#[] will raise ArgumentError in 0.3.0.")
+          nil
+        else
+          cell_at(col_index_or_range)
+        end
       else
         cell_at(col_index_or_range)
       end
