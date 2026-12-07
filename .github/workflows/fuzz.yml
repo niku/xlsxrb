@@ -46,7 +46,7 @@ jobs:
           retention-days: 30
       - name: Open GitHub Issue on Fuzz Failure
         if: failure()
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const fs = require("fs");
