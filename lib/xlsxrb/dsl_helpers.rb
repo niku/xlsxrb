@@ -145,6 +145,7 @@ module Xlsxrb
 
       # Normalize total row options
       if opts.key?(:totals_row)
+        Deprecation.warn("Table option totals_row: is deprecated and will be removed in 0.3.0; use totals_row_count: instead.", uplevel: nil)
         tr = opts.delete(:totals_row)
         tbl[:totals_row_count] = if tr == true
                                    1

@@ -87,8 +87,8 @@ module Xlsxrb
     # @overload series(**kwargs)
     #   Adds a series configured via keyword arguments.
     #   @return [void]
-    # @overload series(&block)
-    #   Configures a series using a block.
+    # @overload series(**kwargs, &block)
+    #   Initializes a series with keyword arguments and yields its builder for further configuration.
     #   @yield [series_builder]
     #   @yieldparam series_builder [SeriesBuilder]
     #   @return [void]
@@ -444,8 +444,8 @@ module Xlsxrb
       DATA_LABELS_KEYS: untyped
 
       # Creates a new builder for a chart series definition.
-      # : () -> void
-      def initialize: () -> void
+      # : (**untyped kwargs) -> void
+      def initialize: (**untyped kwargs) -> void
 
       # @return [Hash{Symbol => Object}]
       attr_reader options: Hash[Symbol, untyped]

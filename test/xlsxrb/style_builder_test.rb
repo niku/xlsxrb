@@ -565,6 +565,92 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal(true, b.border_outline?)
   end
 
+  test "border directional setters accept scalars, hashes, and nil without deprecation warnings" do
+    b = Xlsxrb::StyleBuilder.new("bordered")
+    no_warn = capture_stderr_for_style do
+      b.border_all = :thin
+      assert_equal({ style: "thin" }, b.border_props[:left])
+      assert_equal({ style: "thin" }, b.border_props[:bottom])
+
+      b.border_left = { style: :double, color: :red }
+      assert_equal({ style: "double", color: "FFFF0000" }, b.border_props[:left])
+      b.border_left = nil
+      assert_nil(b.border_props[:left])
+
+      b.border_right = "dashed"
+      b.border_top = { color: :green }
+      b.border_bottom = 1
+      b.border_diagonal = { style: :medium, color: :black, up: true, down: false }
+      b.border_start = :thin
+      b.border_end = :medium
+      b.border_vertical = :dotted
+      b.border_horizontal = :dashed
+
+      assert_equal({ style: "dashed" }, b.border_props[:right])
+      assert_equal({ style: "thin", color: "FF00FF00" }, b.border_props[:top])
+      assert_equal({ style: "thin" }, b.border_props[:bottom])
+      assert_equal({ style: "medium", color: "FF000000" }, b.border_props[:diagonal])
+      assert_equal(true, b.border_props[:diagonal_up])
+      assert_nil(b.border_props[:diagonal_down])
+      assert_equal({ style: "thin" }, b.border_props[:start])
+      assert_equal({ style: "medium" }, b.border_props[:end])
+      assert_equal({ style: "dotted" }, b.border_props[:vertical])
+      assert_equal({ style: "dashed" }, b.border_props[:horizontal])
+
+      b.border_diagonal = nil
+      assert_nil(b.border_props[:diagonal])
+      assert_nil(b.border_props[:diagonal_up])
+
+      b.border_all = nil
+      %i[left right top bottom].each { |side| assert_nil(b.border_props[side]) }
+
+      b.border(left: { style: "thick" }, right: { style: "thin" }, outline: false)
+      assert_equal({ style: "thick" }, b.border_props[:left])
+      assert_equal(false, b.border_outline?)
+    end
+    assert_equal("", no_warn)
+
+    assert_raise(ArgumentError) { b.border_left = { style: "thin", unknown_key: true } }
+    assert_raise(ArgumentError) { b.border_all = { style: "thin", unknown_key: true } }
+    assert_raise(ArgumentError) { b.border_diagonal = { style: "thin", unknown_key: true } }
+
+    # ReturnedStyleBuilder delegates all border_*= setters
+    rs = Xlsxrb::ReturnedStyleBuilder.new(b)
+    capture_stderr_for_style do
+      rs.border_all = :thin
+      rs.border_left = :medium
+      rs.border_right = :thick
+      rs.border_top = :dashed
+      rs.border_bottom = :dotted
+      rs.border_diagonal = { style: :thin, up: true }
+      rs.border_start = :thin
+      rs.border_end = :thin
+      rs.border_vertical = :thin
+      rs.border_horizontal = :thin
+    end
+    assert_equal({ style: "medium" }, b.border_props[:left])
+    assert_equal({ style: "thin" }, b.border_props[:horizontal])
+  end
+
+  test "command-style border_* setters emit deprecation warnings" do
+    b = Xlsxrb::StyleBuilder.new("legacy_borders")
+    captured = capture_stderr_for_style do
+      b.border_all(style: "thin")
+      b.border_left(style: "thin")
+      b.border_right(style: "thin")
+      b.border_top(style: "thin")
+      b.border_bottom(style: "thin")
+      b.border_diagonal(style: "thin", up: true)
+      b.border_start(style: "thin")
+      b.border_end(style: "thin")
+      b.border_vertical(style: "thin")
+      b.border_horizontal(style: "thin")
+    end
+    %w[all left right top bottom diagonal start end vertical horizontal].each do |side|
+      assert_include(captured, "StyleBuilder#border_#{side}")
+    end
+  end
+
   private
 
   def capture_stderr_for_style

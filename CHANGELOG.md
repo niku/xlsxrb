@@ -2,9 +2,14 @@
 
 ### Added
 - Add `hide_drop_down` (`Elements::DataValidation#hide_drop_down?`, `DataValidationBuilder#hide_drop_down?`/`#hide_drop_down=`, and `data_validation(hide_drop_down:)`) to reflect ECMA-376 `showDropDown="1"` arrow-suppression semantics unambiguously, and reject unknown keyword arguments in `DataValidationBuilder#initialize`.
+- Add `border_all=`, `border_left=`, `border_right=`, `border_top=`, `border_bottom=`, `border_diagonal=`, `border_start=`, `border_end=`, `border_vertical=`, and `border_horizontal=` setters to `StyleBuilder` (and `ReturnedStyleBuilder`), accepting a border style scalar, validated option Hash, or `nil`.
+
+### Changed
+- Preserve keyword arguments passed alongside a block on `ChartBuilder#series` and validate Hash values assigned via `ChartBuilder` / `ChartBuilder::SeriesBuilder` setters (`title=`, `series=`, `legend=`, `plot_area=`, `chart_space=`, `data_labels=`, `data_table=`, `view3d=`, axis setters, `marker=`, `fill=`, `line=`, `trendline=`).
 
 ### Deprecated
 - Deprecate `Elements::DataValidation#show_drop_down?`, `:show_drop_down` on `DataValidation`/`data_validation`, `DataValidationBuilder#show_drop_down?`/`#show_drop_down=` (use `hide_drop_down`), `DataValidationBuilder#error_message`/`#error_message=` (use `error`), and `DataValidationBuilder#prompt_message`/`#prompt_message=` (use `prompt`); all emit `Xlsxrb::Deprecation` warnings and are scheduled for removal in 0.3.0.
+- Deprecate `TableBuilder#totals_row?`, `TableBuilder#totals_row=`, and the `totals_row:` option (use `totals_row_count` / `totals_row_shown?`), plus command-style `StyleBuilder#border_all`, `#border_left`, `#border_right`, `#border_top`, `#border_bottom`, `#border_diagonal`, `#border_start`, `#border_end`, `#border_vertical`, and `#border_horizontal` (use `border_<side>=` or `border(...)`; in 0.3.0 the side methods become 0-argument getters and `border_all` is removed).
 
 ## [0.2.5] - 2026-12-06
 

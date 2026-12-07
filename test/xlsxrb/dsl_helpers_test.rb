@@ -954,4 +954,44 @@ class DslHelpersTest < Test::Unit::TestCase
       assert_raise(ArgumentError) { Xlsxrb::ConditionalFormatBuilder.new("A1:A5", bogus_cf: true) }.message
     )
   end
+
+  test "TableBuilder#totals_row?, #totals_row=, and totals_row: option emit deprecation warnings" do
+    require "stringio"
+    capture_stderr = lambda do |&blk|
+      orig_stderr = $stderr
+      orig_verbose = $VERBOSE
+      buf = StringIO.new
+      $stderr = buf
+      $VERBOSE = false
+      blk.call
+      buf.string
+    ensure
+      $VERBOSE = orig_verbose
+      $stderr = orig_stderr
+    end
+
+    tb = Xlsxrb::TableBuilder.new("A1:B3", columns: %w[A B], totals_row_count: 1)
+    no_warn = capture_stderr.call { assert_equal(true, tb.totals_row_shown?) }
+    assert_equal("", no_warn)
+
+    tb_warn = capture_stderr.call do
+      assert_equal(true, tb.totals_row?)
+      assert_equal(false, (tb.totals_row = false))
+      assert_equal(0, tb.totals_row_count)
+    end
+    assert_include(tb_warn, "TableBuilder#totals_row? is deprecated")
+    assert_include(tb_warn, "TableBuilder#totals_row= is deprecated")
+
+    opt_warn = capture_stderr.call do
+      norm = Xlsxrb::DslHelpers.normalize_table_options("A1:B3", columns: %w[A B], totals_row: true)
+      assert_equal(1, norm[:totals_row_count])
+    end
+    assert_include(opt_warn, "Table option totals_row: is deprecated")
+
+    builder_opt_warn = capture_stderr.call do
+      tb2 = Xlsxrb::TableBuilder.new("A1:B3", columns: %w[A B], totals_row: true)
+      assert_equal(1, tb2.totals_row_count)
+    end
+    assert_include(builder_opt_warn, "Table option totals_row: is deprecated")
+  end
 end

@@ -84,6 +84,10 @@ module Xlsxrb
     # @api private
     attr_reader border_props: Hash[Symbol, untyped]
 
+    BORDER_SIDE_KEYS: untyped
+
+    BORDER_DIAGONAL_KEYS: untyped
+
     # Top-level keys accepted by #apply_options!.
     OPTION_KEYS: untyped
 
@@ -429,7 +433,15 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def border=: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
 
+    # Sets all outer borders (left, right, top, bottom) from a style value, option hash, or nil to clear.
+    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, nil]
+    # @api public
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_all=: (String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+
     # Sets all borders.
+    # @deprecated Use {#border_all=} or {#border} instead. Removed in 0.3.0.
     # @param style [String, Symbol, Integer] The border style.
     # @param color [String, Symbol, nil] The color.
     # @return [void]
@@ -437,7 +449,15 @@ module Xlsxrb
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_all: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
 
+    # Sets the left border from a style value, option hash, or nil to clear.
+    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, nil]
+    # @api public
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_left=: (String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+
     # Sets the left border.
+    # @deprecated Use {#border_left=} or {#border} instead. In 0.3.0, border_left becomes a 0-arg getter.
     # @param style [String, Symbol, Integer] The border style.
     # @param color [String, Symbol, nil] The color.
     # @return [void]
@@ -445,7 +465,15 @@ module Xlsxrb
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_left: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
 
+    # Sets the right border from a style value, option hash, or nil to clear.
+    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, nil]
+    # @api public
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_right=: (String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+
     # Sets the right border.
+    # @deprecated Use {#border_right=} or {#border} instead. In 0.3.0, border_right becomes a 0-arg getter.
     # @param style [String, Symbol, Integer] The border style.
     # @param color [String, Symbol, nil] The color.
     # @return [void]
@@ -453,7 +481,15 @@ module Xlsxrb
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_right: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
 
+    # Sets the top border from a style value, option hash, or nil to clear.
+    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, nil]
+    # @api public
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_top=: (String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+
     # Sets the top border.
+    # @deprecated Use {#border_top=} or {#border} instead. In 0.3.0, border_top becomes a 0-arg getter.
     # @param style [String, Symbol, Integer] The border style.
     # @param color [String, Symbol, nil] The color.
     # @return [void]
@@ -461,7 +497,15 @@ module Xlsxrb
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_top: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
 
+    # Sets the bottom border from a style value, option hash, or nil to clear.
+    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, nil]
+    # @api public
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_bottom=: (String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+
     # Sets the bottom border.
+    # @deprecated Use {#border_bottom=} or {#border} instead. In 0.3.0, border_bottom becomes a 0-arg getter.
     # @param style [String, Symbol, Integer] The border style.
     # @param color [String, Symbol, nil] The color.
     # @return [void]
@@ -469,8 +513,16 @@ module Xlsxrb
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_bottom: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
 
+    # Sets the diagonal border from a style value, option hash (+{ style:, color:, up:, down: }+), or nil to clear.
+    # @param value [String, Symbol, Integer, Hash, nil] Border style, option hash, or nil.
+    # @return [String, Symbol, Integer, Hash, nil]
+    # @api public
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_diagonal=: (String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+
     # rubocop:disable Naming/MethodParameterName
     # Sets diagonal borders.
+    # @deprecated Use {#border_diagonal=} or {#border} instead. In 0.3.0, border_diagonal becomes a 0-arg getter.
     # @param style [String, Symbol, Integer] The border style.
     # @param color [String, Symbol, nil] The color.
     # @param up [Boolean] Diagonal up.
@@ -480,7 +532,15 @@ module Xlsxrb
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void
     def border_diagonal: (?style: String | Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void
 
+    # Sets the logical start border (`<start>`) from a style value, option hash, or nil to clear.
+    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, nil]
+    # @api public
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_start=: (String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+
     # Sets the logical start border (`<start>`).
+    # @deprecated Use {#border_start=} or {#border} instead. In 0.3.0, border_start becomes a 0-arg getter.
     # @param style [String, Symbol, Integer] The border style.
     # @param color [String, Symbol, nil] The color.
     # @return [void]
@@ -488,7 +548,15 @@ module Xlsxrb
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_start: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
 
+    # Sets the logical end border (`<end>`) from a style value, option hash, or nil to clear.
+    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, nil]
+    # @api public
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_end=: (String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+
     # Sets the logical end border (`<end>`).
+    # @deprecated Use {#border_end=} or {#border} instead. In 0.3.0, border_end becomes a 0-arg getter.
     # @param style [String, Symbol, Integer] The border style.
     # @param color [String, Symbol, nil] The color.
     # @return [void]
@@ -496,7 +564,15 @@ module Xlsxrb
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_end: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
 
+    # Sets the inner vertical border (`<vertical>`) from a style value, option hash, or nil to clear.
+    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, nil]
+    # @api public
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_vertical=: (String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+
     # Sets the inner vertical border (`<vertical>`).
+    # @deprecated Use {#border_vertical=} or {#border} instead. In 0.3.0, border_vertical becomes a 0-arg getter.
     # @param style [String, Symbol, Integer] The border style.
     # @param color [String, Symbol, nil] The color.
     # @return [void]
@@ -504,7 +580,15 @@ module Xlsxrb
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_vertical: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
 
+    # Sets the inner horizontal border (`<horizontal>`) from a style value, option hash, or nil to clear.
+    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, nil]
+    # @api public
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_horizontal=: (String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+
     # Sets the inner horizontal border (`<horizontal>`).
+    # @deprecated Use {#border_horizontal=} or {#border} instead. In 0.3.0, border_horizontal becomes a 0-arg getter.
     # @param style [String, Symbol, Integer] The border style.
     # @param color [String, Symbol, nil] The color.
     # @return [void]
@@ -739,8 +823,11 @@ module Xlsxrb
 
     def resolve_color: (untyped color) -> untyped
 
-    # : (Symbol side, ?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def set_border_side: (Symbol side, ?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+    # : (Symbol side, (String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def assign_border_side: (Symbol side, String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped]) value, context: String, ?diagonal: bool) -> [Hash[Symbol, untyped], Hash[Symbol, untyped]?]
+    def normalize_border_entry: (String | Symbol | Integer | Hash[Symbol, untyped] value, context: String, ?diagonal: bool) -> [ Hash[Symbol, untyped], Hash[Symbol, untyped]? ]
 
     # : (untyped writer) -> Hash[Symbol, untyped]
     def register_components: (untyped writer) -> Hash[Symbol, untyped]
@@ -913,32 +1000,62 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def border=: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
 
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_all=: (String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_all: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_left=: (String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
 
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_left: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
 
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_right=: (String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_right: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_top=: (String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
 
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_top: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
 
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_bottom=: (String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_bottom: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_diagonal=: (String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
 
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void
     def border_diagonal: (?style: String | Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void
 
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_start=: (String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_start: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_end=: (String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
 
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_end: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
 
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_vertical=: (String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_vertical: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+
+    # : ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_horizontal=: (String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
 
     # : (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_horizontal: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void

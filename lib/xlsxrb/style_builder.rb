@@ -377,6 +377,10 @@ module Xlsxrb
     # @api private
     attr_reader :border_props #: Hash[Symbol, untyped]
 
+    BORDER_SIDE_KEYS = %i[style color].freeze
+    BORDER_DIAGONAL_KEYS = %i[style color up down].freeze
+    private_constant :BORDER_SIDE_KEYS, :BORDER_DIAGONAL_KEYS
+
     # Top-level keys accepted by #apply_options!.
     OPTION_KEYS = %i[
       font bold italic font_size font_name font_color underline strike outline shadow condense extend vert_align vertical_align superscript subscript
@@ -510,27 +514,27 @@ module Xlsxrb
 
       if opts.key?(:border)
         border_opts = opts[:border] || {}
-        border_all(**border_opts[:all]) if border_opts.key?(:all) && border_opts[:all]
-        border_left(**border_opts[:left]) if border_opts.key?(:left) && border_opts[:left]
-        border_right(**border_opts[:right]) if border_opts.key?(:right) && border_opts[:right]
-        border_top(**border_opts[:top]) if border_opts.key?(:top) && border_opts[:top]
-        border_bottom(**border_opts[:bottom]) if border_opts.key?(:bottom) && border_opts[:bottom]
-        border_diagonal(**border_opts[:diagonal]) if border_opts.key?(:diagonal) && border_opts[:diagonal]
-        border_start(**border_opts[:start]) if border_opts.key?(:start) && border_opts[:start]
-        border_end(**border_opts[:end]) if border_opts.key?(:end) && border_opts[:end]
-        border_vertical(**border_opts[:vertical]) if border_opts.key?(:vertical) && border_opts[:vertical]
-        border_horizontal(**border_opts[:horizontal]) if border_opts.key?(:horizontal) && border_opts[:horizontal]
+        self.border_all = border_opts[:all] if border_opts.key?(:all) && border_opts[:all]
+        self.border_left = border_opts[:left] if border_opts.key?(:left) && border_opts[:left]
+        self.border_right = border_opts[:right] if border_opts.key?(:right) && border_opts[:right]
+        self.border_top = border_opts[:top] if border_opts.key?(:top) && border_opts[:top]
+        self.border_bottom = border_opts[:bottom] if border_opts.key?(:bottom) && border_opts[:bottom]
+        self.border_diagonal = border_opts[:diagonal] if border_opts.key?(:diagonal) && border_opts[:diagonal]
+        self.border_start = border_opts[:start] if border_opts.key?(:start) && border_opts[:start]
+        self.border_end = border_opts[:end] if border_opts.key?(:end) && border_opts[:end]
+        self.border_vertical = border_opts[:vertical] if border_opts.key?(:vertical) && border_opts[:vertical]
+        self.border_horizontal = border_opts[:horizontal] if border_opts.key?(:horizontal) && border_opts[:horizontal]
         self.border_outline = border_opts[:outline] if border_opts.key?(:outline) && !border_opts[:outline].nil?
       else
-        border_all(**opts[:border_all]) if opts.key?(:border_all) && opts[:border_all]
-        border_left(**opts[:border_left]) if opts.key?(:border_left) && opts[:border_left]
-        border_right(**opts[:border_right]) if opts.key?(:border_right) && opts[:border_right]
-        border_top(**opts[:border_top]) if opts.key?(:border_top) && opts[:border_top]
-        border_bottom(**opts[:border_bottom]) if opts.key?(:border_bottom) && opts[:border_bottom]
-        border_start(**opts[:border_start]) if opts.key?(:border_start) && opts[:border_start]
-        border_end(**opts[:border_end]) if opts.key?(:border_end) && opts[:border_end]
-        border_vertical(**opts[:border_vertical]) if opts.key?(:border_vertical) && opts[:border_vertical]
-        border_horizontal(**opts[:border_horizontal]) if opts.key?(:border_horizontal) && opts[:border_horizontal]
+        self.border_all = opts[:border_all] if opts.key?(:border_all) && opts[:border_all]
+        self.border_left = opts[:border_left] if opts.key?(:border_left) && opts[:border_left]
+        self.border_right = opts[:border_right] if opts.key?(:border_right) && opts[:border_right]
+        self.border_top = opts[:border_top] if opts.key?(:border_top) && opts[:border_top]
+        self.border_bottom = opts[:border_bottom] if opts.key?(:border_bottom) && opts[:border_bottom]
+        self.border_start = opts[:border_start] if opts.key?(:border_start) && opts[:border_start]
+        self.border_end = opts[:border_end] if opts.key?(:border_end) && opts[:border_end]
+        self.border_vertical = opts[:border_vertical] if opts.key?(:border_vertical) && opts[:border_vertical]
+        self.border_horizontal = opts[:border_horizontal] if opts.key?(:border_horizontal) && opts[:border_horizontal]
         self.border_outline = opts[:border_outline] if opts.key?(:border_outline) && !opts[:border_outline].nil?
       end
 
@@ -1040,17 +1044,17 @@ module Xlsxrb
         return @border_props
       end
 
-      border_all(**all) if all
-      border_left(**left) if left
-      border_right(**right) if right
-      border_top(**top) if top
-      border_bottom(**bottom) if bottom
-      border_diagonal(**diagonal) if diagonal
-      border_start(**start) if start
-      border_end(**end_side) if end_side
-      border_vertical(**vertical) if vertical
-      border_horizontal(**horizontal) if horizontal
-      border_outline(outline) unless outline.nil?
+      self.border_all = all if all
+      self.border_left = left if left
+      self.border_right = right if right
+      self.border_top = top if top
+      self.border_bottom = bottom if bottom
+      self.border_diagonal = diagonal if diagonal
+      self.border_start = start if start
+      self.border_end = end_side if end_side
+      self.border_vertical = vertical if vertical
+      self.border_horizontal = horizontal if horizontal
+      self.border_outline = outline unless outline.nil?
       nil
     end
 
@@ -1064,72 +1068,155 @@ module Xlsxrb
       opts
     end
 
+    # Sets all outer borders (left, right, top, bottom) from a style value, option hash, or nil to clear.
+    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, nil]
+    # @api public
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_all=(value)
+      if value.nil?
+        %i[left right top bottom].each { |side| @border_props.delete(side) }
+      else
+        entry, = normalize_border_entry(value, context: "StyleBuilder#border_all=")
+        @border_props[:left] = entry.dup
+        @border_props[:right] = entry.dup
+        @border_props[:top] = entry.dup
+        @border_props[:bottom] = entry.dup
+      end
+      value
+    end
+
     # Sets all borders.
+    # @deprecated Use {#border_all=} or {#border} instead. Removed in 0.3.0.
     # @param style [String, Symbol, Integer] The border style.
     # @param color [String, Symbol, nil] The color.
     # @return [void]
     # @api public
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_all(style: "thin", color: nil)
-      norm_style = self.class.border_style!(style)
-      color_opt = color ? { color: resolve_color(color) } : {}
-      @border_props[:left] = { style: norm_style, **color_opt }
-      @border_props[:right] = { style: norm_style, **color_opt }
-      @border_props[:top] = { style: norm_style, **color_opt }
-      @border_props[:bottom] = { style: norm_style, **color_opt }
+      Deprecation.warn("StyleBuilder#border_all is deprecated and will be removed in 0.3.0; use border_all= or border(all: ...) instead.", uplevel: 1)
+      self.border_all = { style: style, color: color }
       nil
     end
 
+    # Sets the left border from a style value, option hash, or nil to clear.
+    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, nil]
+    # @api public
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_left=(value)
+      assign_border_side(:left, value)
+    end
+
     # Sets the left border.
+    # @deprecated Use {#border_left=} or {#border} instead. In 0.3.0, border_left becomes a 0-arg getter.
     # @param style [String, Symbol, Integer] The border style.
     # @param color [String, Symbol, nil] The color.
     # @return [void]
     # @api public
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_left(style: "thin", color: nil)
-      norm_style = self.class.border_style!(style)
-      @border_props[:left] = { style: norm_style, color: resolve_color(color) }.compact
+      Deprecation.warn("StyleBuilder#border_left with arguments is deprecated; use border_left= or border(left: ...) instead (in 0.3.0, border_left becomes a 0-arg getter).", uplevel: 1)
+      assign_border_side(:left, { style: style, color: color })
       nil
     end
 
+    # Sets the right border from a style value, option hash, or nil to clear.
+    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, nil]
+    # @api public
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_right=(value)
+      assign_border_side(:right, value)
+    end
+
     # Sets the right border.
+    # @deprecated Use {#border_right=} or {#border} instead. In 0.3.0, border_right becomes a 0-arg getter.
     # @param style [String, Symbol, Integer] The border style.
     # @param color [String, Symbol, nil] The color.
     # @return [void]
     # @api public
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_right(style: "thin", color: nil)
-      norm_style = self.class.border_style!(style)
-      @border_props[:right] = { style: norm_style, color: resolve_color(color) }.compact
+      Deprecation.warn("StyleBuilder#border_right with arguments is deprecated; use border_right= or border(right: ...) instead (in 0.3.0, border_right becomes a 0-arg getter).", uplevel: 1)
+      assign_border_side(:right, { style: style, color: color })
       nil
     end
 
+    # Sets the top border from a style value, option hash, or nil to clear.
+    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, nil]
+    # @api public
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_top=(value)
+      assign_border_side(:top, value)
+    end
+
     # Sets the top border.
+    # @deprecated Use {#border_top=} or {#border} instead. In 0.3.0, border_top becomes a 0-arg getter.
     # @param style [String, Symbol, Integer] The border style.
     # @param color [String, Symbol, nil] The color.
     # @return [void]
     # @api public
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_top(style: "thin", color: nil)
-      norm_style = self.class.border_style!(style)
-      @border_props[:top] = { style: norm_style, color: resolve_color(color) }.compact
+      Deprecation.warn("StyleBuilder#border_top with arguments is deprecated; use border_top= or border(top: ...) instead (in 0.3.0, border_top becomes a 0-arg getter).", uplevel: 1)
+      assign_border_side(:top, { style: style, color: color })
       nil
     end
 
+    # Sets the bottom border from a style value, option hash, or nil to clear.
+    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, nil]
+    # @api public
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_bottom=(value)
+      assign_border_side(:bottom, value)
+    end
+
     # Sets the bottom border.
+    # @deprecated Use {#border_bottom=} or {#border} instead. In 0.3.0, border_bottom becomes a 0-arg getter.
     # @param style [String, Symbol, Integer] The border style.
     # @param color [String, Symbol, nil] The color.
     # @return [void]
     # @api public
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_bottom(style: "thin", color: nil)
-      norm_style = self.class.border_style!(style)
-      @border_props[:bottom] = { style: norm_style, color: resolve_color(color) }.compact
+      Deprecation.warn("StyleBuilder#border_bottom with arguments is deprecated; use border_bottom= or border(bottom: ...) instead (in 0.3.0, border_bottom becomes a 0-arg getter).", uplevel: 1)
+      assign_border_side(:bottom, { style: style, color: color })
       nil
+    end
+
+    # Sets the diagonal border from a style value, option hash (+{ style:, color:, up:, down: }+), or nil to clear.
+    # @param value [String, Symbol, Integer, Hash, nil] Border style, option hash, or nil.
+    # @return [String, Symbol, Integer, Hash, nil]
+    # @api public
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_diagonal=(value)
+      if value.nil?
+        @border_props.delete(:diagonal)
+        @border_props.delete(:diagonal_up)
+        @border_props.delete(:diagonal_down)
+      else
+        entry, opts = normalize_border_entry(value, context: "StyleBuilder#border_diagonal=", diagonal: true)
+        @border_props[:diagonal] = entry
+        if opts&.dig(:up)
+          @border_props[:diagonal_up] = true
+        else
+          @border_props.delete(:diagonal_up)
+        end
+        if opts&.dig(:down)
+          @border_props[:diagonal_down] = true
+        else
+          @border_props.delete(:diagonal_down)
+        end
+      end
+      value
     end
 
     # rubocop:disable Naming/MethodParameterName
     # Sets diagonal borders.
+    # @deprecated Use {#border_diagonal=} or {#border} instead. In 0.3.0, border_diagonal becomes a 0-arg getter.
     # @param style [String, Symbol, Integer] The border style.
     # @param color [String, Symbol, nil] The color.
     # @param up [Boolean] Diagonal up.
@@ -1138,52 +1225,98 @@ module Xlsxrb
     # @api public
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void
     def border_diagonal(style: "thin", color: nil, up: false, down: false)
-      norm_style = self.class.border_style!(style)
-      @border_props[:diagonal] = { style: norm_style, color: resolve_color(color) }.compact
-      @border_props[:diagonal_up] = true if up
-      @border_props[:diagonal_down] = true if down
+      Deprecation.warn("StyleBuilder#border_diagonal with arguments is deprecated; use border_diagonal= or border(diagonal: ...) instead (in 0.3.0, border_diagonal becomes a 0-arg getter).", uplevel: 1)
+      self.border_diagonal = { style: style, color: color, up: up, down: down }
       nil
     end
     # rubocop:enable Naming/MethodParameterName
 
+    # Sets the logical start border (`<start>`) from a style value, option hash, or nil to clear.
+    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, nil]
+    # @api public
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_start=(value)
+      assign_border_side(:start, value)
+    end
+
     # Sets the logical start border (`<start>`).
+    # @deprecated Use {#border_start=} or {#border} instead. In 0.3.0, border_start becomes a 0-arg getter.
     # @param style [String, Symbol, Integer] The border style.
     # @param color [String, Symbol, nil] The color.
     # @return [void]
     # @api public
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_start(style: "thin", color: nil)
-      set_border_side(:start, style: style, color: color)
+      Deprecation.warn("StyleBuilder#border_start with arguments is deprecated; use border_start= or border(start: ...) instead (in 0.3.0, border_start becomes a 0-arg getter).", uplevel: 1)
+      assign_border_side(:start, { style: style, color: color })
+      nil
+    end
+
+    # Sets the logical end border (`<end>`) from a style value, option hash, or nil to clear.
+    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, nil]
+    # @api public
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_end=(value)
+      assign_border_side(:end, value)
     end
 
     # Sets the logical end border (`<end>`).
+    # @deprecated Use {#border_end=} or {#border} instead. In 0.3.0, border_end becomes a 0-arg getter.
     # @param style [String, Symbol, Integer] The border style.
     # @param color [String, Symbol, nil] The color.
     # @return [void]
     # @api public
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_end(style: "thin", color: nil)
-      set_border_side(:end, style: style, color: color)
+      Deprecation.warn("StyleBuilder#border_end with arguments is deprecated; use border_end= or border(end: ...) instead (in 0.3.0, border_end becomes a 0-arg getter).", uplevel: 1)
+      assign_border_side(:end, { style: style, color: color })
+      nil
+    end
+
+    # Sets the inner vertical border (`<vertical>`) from a style value, option hash, or nil to clear.
+    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, nil]
+    # @api public
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_vertical=(value)
+      assign_border_side(:vertical, value)
     end
 
     # Sets the inner vertical border (`<vertical>`).
+    # @deprecated Use {#border_vertical=} or {#border} instead. In 0.3.0, border_vertical becomes a 0-arg getter.
     # @param style [String, Symbol, Integer] The border style.
     # @param color [String, Symbol, nil] The color.
     # @return [void]
     # @api public
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_vertical(style: "thin", color: nil)
-      set_border_side(:vertical, style: style, color: color)
+      Deprecation.warn("StyleBuilder#border_vertical with arguments is deprecated; use border_vertical= or border(vertical: ...) instead (in 0.3.0, border_vertical becomes a 0-arg getter).", uplevel: 1)
+      assign_border_side(:vertical, { style: style, color: color })
+      nil
+    end
+
+    # Sets the inner horizontal border (`<horizontal>`) from a style value, option hash, or nil to clear.
+    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, nil]
+    # @api public
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_horizontal=(value)
+      assign_border_side(:horizontal, value)
     end
 
     # Sets the inner horizontal border (`<horizontal>`).
+    # @deprecated Use {#border_horizontal=} or {#border} instead. In 0.3.0, border_horizontal becomes a 0-arg getter.
     # @param style [String, Symbol, Integer] The border style.
     # @param color [String, Symbol, nil] The color.
     # @return [void]
     # @api public
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_horizontal(style: "thin", color: nil)
-      set_border_side(:horizontal, style: style, color: color)
+      Deprecation.warn("StyleBuilder#border_horizontal with arguments is deprecated; use border_horizontal= or border(horizontal: ...) instead (in 0.3.0, border_horizontal becomes a 0-arg getter).", uplevel: 1)
+      assign_border_side(:horizontal, { style: style, color: color })
+      nil
     end
 
     # Returns whether border applies to the outer outline (`outline` attribute on `<border>`).
@@ -1525,11 +1658,30 @@ module Xlsxrb
       self.class.resolve_color(color)
     end
 
-    #: (Symbol side, ?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def set_border_side(side, style: "thin", color: nil)
-      norm_style = self.class.border_style!(style)
-      @border_props[side] = { style: norm_style, color: resolve_color(color) }.compact
-      nil
+    #: (Symbol side, (String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def assign_border_side(side, value)
+      if value.nil?
+        @border_props.delete(side)
+        return nil
+      end
+
+      entry, = normalize_border_entry(value, context: "StyleBuilder#border_#{side}=")
+      @border_props[side] = entry
+      value
+    end
+
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped]) value, context: String, ?diagonal: bool) -> [Hash[Symbol, untyped], Hash[Symbol, untyped]?]
+    def normalize_border_entry(value, context:, diagonal: false)
+      if value.is_a?(Hash)
+        allowed = diagonal ? BORDER_DIAGONAL_KEYS : BORDER_SIDE_KEYS
+        opts = DslHelpers.validate_allowed_keywords(value, allowed: allowed, context: context)
+        style_val = opts.key?(:style) && !opts[:style].nil? ? opts[:style] : "thin"
+        entry = { style: self.class.border_style!(style_val) } #: Hash[Symbol, untyped]
+        entry[:color] = resolve_color(opts[:color]) if opts[:color]
+        [entry, opts]
+      else
+        [{ style: self.class.border_style!(value) }, nil]
+      end
     end
 
     #: (untyped writer) -> Hash[Symbol, untyped]
@@ -1779,32 +1931,82 @@ module Xlsxrb
       definition_for_use.border = opts
     end
 
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_all=(value)
+      definition_for_use.border_all = value
+    end
+
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_all(...) = definition_for_use.border_all(...)
+
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_left=(value)
+      definition_for_use.border_left = value
+    end
 
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_left(...) = definition_for_use.border_left(...)
 
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_right=(value)
+      definition_for_use.border_right = value
+    end
+
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_right(...) = definition_for_use.border_right(...)
+
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_top=(value)
+      definition_for_use.border_top = value
+    end
 
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_top(...) = definition_for_use.border_top(...)
 
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_bottom=(value)
+      definition_for_use.border_bottom = value
+    end
+
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_bottom(...) = definition_for_use.border_bottom(...)
+
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_diagonal=(value)
+      definition_for_use.border_diagonal = value
+    end
 
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void
     def border_diagonal(...) = definition_for_use.border_diagonal(...)
 
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_start=(value)
+      definition_for_use.border_start = value
+    end
+
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_start(...) = definition_for_use.border_start(...)
+
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_end=(value)
+      definition_for_use.border_end = value
+    end
 
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_end(...) = definition_for_use.border_end(...)
 
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_vertical=(value)
+      definition_for_use.border_vertical = value
+    end
+
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_vertical(...) = definition_for_use.border_vertical(...)
+
+    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    def border_horizontal=(value)
+      definition_for_use.border_horizontal = value
+    end
 
     #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_horizontal(...) = definition_for_use.border_horizontal(...)

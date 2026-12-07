@@ -989,54 +989,104 @@ module RubyLsp
           documentation: "Returns custom number format code or built-in ID."
         },
         {
+          label: "border_all=",
+          detail: "(String | Symbol | Integer | Hash | nil) -> Object?",
+          documentation: "Sets all outer borders (left, right, top, bottom)."
+        },
+        {
           label: "border_all",
           detail: "(style: 'thin', color: nil) -> void",
-          documentation: "Sets all borders to the given style and color."
+          documentation: "Deprecated; use `border_all=` or `border(all: ...)` instead."
+        },
+        {
+          label: "border_top=",
+          detail: "(String | Symbol | Integer | Hash | nil) -> Object?",
+          documentation: "Sets top border style/color or clears with nil."
         },
         {
           label: "border_top",
           detail: "(style: 'thin', color: nil) -> void",
-          documentation: "Sets top border style and color."
+          documentation: "Deprecated; use `border_top=` or `border(top: ...)` instead."
+        },
+        {
+          label: "border_bottom=",
+          detail: "(String | Symbol | Integer | Hash | nil) -> Object?",
+          documentation: "Sets bottom border style/color or clears with nil."
         },
         {
           label: "border_bottom",
           detail: "(style: 'thin', color: nil) -> void",
-          documentation: "Sets bottom border style and color."
+          documentation: "Deprecated; use `border_bottom=` or `border(bottom: ...)` instead."
+        },
+        {
+          label: "border_left=",
+          detail: "(String | Symbol | Integer | Hash | nil) -> Object?",
+          documentation: "Sets left border style/color or clears with nil."
         },
         {
           label: "border_left",
           detail: "(style: 'thin', color: nil) -> void",
-          documentation: "Sets left border style and color."
+          documentation: "Deprecated; use `border_left=` or `border(left: ...)` instead."
+        },
+        {
+          label: "border_right=",
+          detail: "(String | Symbol | Integer | Hash | nil) -> Object?",
+          documentation: "Sets right border style/color or clears with nil."
         },
         {
           label: "border_right",
           detail: "(style: 'thin', color: nil) -> void",
-          documentation: "Sets right border style and color."
+          documentation: "Deprecated; use `border_right=` or `border(right: ...)` instead."
+        },
+        {
+          label: "border_diagonal=",
+          detail: "(String | Symbol | Integer | Hash | nil) -> Object?",
+          documentation: "Sets diagonal border style/color/direction or clears with nil."
         },
         {
           label: "border_diagonal",
           detail: "(style: 'thin', color: nil, up: false, down: false) -> void",
-          documentation: "Sets diagonal border style and color."
+          documentation: "Deprecated; use `border_diagonal=` or `border(diagonal: ...)` instead."
+        },
+        {
+          label: "border_start=",
+          detail: "(String | Symbol | Integer | Hash | nil) -> Object?",
+          documentation: "Sets logical start border style/color or clears with nil."
         },
         {
           label: "border_start",
           detail: "(style: 'thin', color: nil) -> void",
-          documentation: "Sets logical start border style and color."
+          documentation: "Deprecated; use `border_start=` or `border(start: ...)` instead."
+        },
+        {
+          label: "border_end=",
+          detail: "(String | Symbol | Integer | Hash | nil) -> Object?",
+          documentation: "Sets logical end border style/color or clears with nil."
         },
         {
           label: "border_end",
           detail: "(style: 'thin', color: nil) -> void",
-          documentation: "Sets logical end border style and color."
+          documentation: "Deprecated; use `border_end=` or `border(end: ...)` instead."
+        },
+        {
+          label: "border_vertical=",
+          detail: "(String | Symbol | Integer | Hash | nil) -> Object?",
+          documentation: "Sets inner vertical border style/color or clears with nil."
         },
         {
           label: "border_vertical",
           detail: "(style: 'thin', color: nil) -> void",
-          documentation: "Sets inner vertical border style and color."
+          documentation: "Deprecated; use `border_vertical=` or `border(vertical: ...)` instead."
+        },
+        {
+          label: "border_horizontal=",
+          detail: "(String | Symbol | Integer | Hash | nil) -> Object?",
+          documentation: "Sets inner horizontal border style/color or clears with nil."
         },
         {
           label: "border_horizontal",
           detail: "(style: 'thin', color: nil) -> void",
-          documentation: "Sets inner horizontal border style and color."
+          documentation: "Deprecated; use `border_horizontal=` or `border(horizontal: ...)` instead."
         },
         {
           label: "border_outline?",

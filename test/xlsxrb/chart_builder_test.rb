@@ -233,4 +233,51 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_include(buf.string, "ChartBuilder#first_slice_ang= is deprecated")
     assert_include(buf.string, "ChartBuilder#first_slice_ang is deprecated")
   end
+
+  test "chart_builder series preserves keyword arguments when block is also given" do
+    builder = Xlsxrb::ChartBuilder.new
+    builder.series(name: "Revenue", axis: :secondary) do |s|
+      s.categories = "Sheet1!$A$2:$A$5"
+      s.values = "Sheet1!$B$2:$B$5"
+    end
+
+    assert_equal(1, builder.series.size)
+    s0 = builder.series.first
+    assert_equal("Revenue", s0[:name])
+    assert_equal(:secondary, s0[:axis])
+    assert_equal(true, s0[:secondary_axis])
+    assert_equal("Sheet1!$A$2:$A$5", s0[:categories])
+    assert_equal("Sheet1!$B$2:$B$5", s0[:values])
+  end
+
+  test "chart_builder and series_builder hash setters reject unknown keys" do
+    builder = Xlsxrb::ChartBuilder.new
+    builder.title = { text: "Ok" }
+    assert_equal({ text: "Ok" }, builder.title)
+    builder.series = [{ name: "Ok", values: "A1:A2" }]
+    assert_equal([{ name: "Ok", values: "A1:A2" }], builder.series)
+
+    %i[
+      title= legend= plot_area= chart_space= data_labels= data_table= view3d=
+      category_axis= value_axis= secondary_value_axis= series_axis=
+    ].each do |setter|
+      err = assert_raise(ArgumentError, "ChartBuilder##{setter}") do
+        builder.public_send(setter, { __unknown_opt__: true })
+      end
+      assert_match(/unknown keyword: :__unknown_opt__/, err.message)
+    end
+
+    assert_match(
+      /unknown keyword: :__unknown_opt__/,
+      assert_raise(ArgumentError) { builder.series = [{ name: "S1", __unknown_opt__: true }] }.message
+    )
+
+    series_builder = Xlsxrb::ChartBuilder::SeriesBuilder.new
+    %i[marker= fill= line= trendline= data_labels=].each do |setter|
+      err = assert_raise(ArgumentError, "SeriesBuilder##{setter}") do
+        series_builder.public_send(setter, { __unknown_opt__: true })
+      end
+      assert_match(/unknown keyword: :__unknown_opt__/, err.message)
+    end
+  end
 end

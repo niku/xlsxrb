@@ -2585,6 +2585,19 @@ module Xlsxrb
     #: (?String? ref, ?columns: Array[untyped]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) -> void
     def initialize(ref = nil, columns: nil, name: nil, display_name: nil, style: nil, **opts)
       @options = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::TABLE_KEYS, context: "TableBuilder")
+      if @options.key?(:totals_row)
+        Deprecation.warn("Table option totals_row: is deprecated and will be removed in 0.3.0; use totals_row_count: instead.", uplevel: nil)
+        tr = @options.delete(:totals_row)
+        unless @options.key?(:totals_row_count)
+          @options[:totals_row_count] = if tr == true
+                                          1
+                                        elsif tr == false
+                                          0
+                                        else
+                                          tr.to_i
+                                        end
+        end
+      end
       @options[:ref] = ref if ref
       @options[:columns] = columns.is_a?(Array) ? columns.dup : [columns] if columns
       @options[:name] = name if name
@@ -2825,10 +2838,12 @@ module Xlsxrb
 
     # Returns whether the table has a totals row.
     #
+    # @deprecated Use {#totals_row_count} or {#totals_row_shown?} instead. Removed in 0.3.0.
     # @return [Boolean]
     # @api public
     #: () -> bool
     def totals_row?
+      Deprecation.warn("TableBuilder#totals_row? is deprecated and will be removed in 0.3.0; use totals_row_count or totals_row_shown? instead.", uplevel: 1)
       rc = @options[:totals_row_count]
       if rc
         rc.positive?
@@ -2839,11 +2854,13 @@ module Xlsxrb
 
     # Enables or disables the table totals row (sets totals_row_count to 1 or 0).
     #
+    # @deprecated Use {#totals_row_count=} instead. Removed in 0.3.0.
     # @param val [Boolean]
     # @return [Boolean]
     # @api public
     #: (bool val) -> bool
     def totals_row=(val)
+      Deprecation.warn("TableBuilder#totals_row= is deprecated and will be removed in 0.3.0; use totals_row_count= instead.", uplevel: 1)
       @options[:totals_row_count] = val ? 1 : 0
       val
     end
@@ -2902,7 +2919,12 @@ module Xlsxrb
     def totals_row_shown?
       return (@options[:totals_row_shown] ? true : false) if @options.key?(:totals_row_shown) && !@options[:totals_row_shown].nil?
 
-      totals_row?
+      rc = @options[:totals_row_count]
+      if rc
+        rc.positive?
+      else
+        @options[:totals_row] ? true : false
+      end
     end
 
     # Sets whether the table's totals row is shown (`totalsRowShown`).

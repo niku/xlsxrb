@@ -5089,12 +5089,26 @@
       "signatures": [
         "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
       ],
+      "deprecated": true
+    },
+    "Xlsxrb::StyleBuilder#border_all=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)"
+      ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_bottom": {
       "kind": "method",
       "signatures": [
         "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::StyleBuilder#border_bottom=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)"
       ],
       "deprecated": false
     },
@@ -5103,12 +5117,26 @@
       "signatures": [
         "(?style: String | Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void"
       ],
+      "deprecated": true
+    },
+    "Xlsxrb::StyleBuilder#border_diagonal=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)"
+      ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_end": {
       "kind": "method",
       "signatures": [
         "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::StyleBuilder#border_end=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)"
       ],
       "deprecated": false
     },
@@ -5117,12 +5145,26 @@
       "signatures": [
         "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
       ],
+      "deprecated": true
+    },
+    "Xlsxrb::StyleBuilder#border_horizontal=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)"
+      ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_left": {
       "kind": "method",
       "signatures": [
         "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::StyleBuilder#border_left=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)"
       ],
       "deprecated": false
     },
@@ -5152,12 +5194,26 @@
       "signatures": [
         "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
       ],
+      "deprecated": true
+    },
+    "Xlsxrb::StyleBuilder#border_right=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)"
+      ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_start": {
       "kind": "method",
       "signatures": [
         "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::StyleBuilder#border_start=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)"
       ],
       "deprecated": false
     },
@@ -5166,12 +5222,26 @@
       "signatures": [
         "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
       ],
+      "deprecated": true
+    },
+    "Xlsxrb::StyleBuilder#border_top=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)"
+      ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_vertical": {
       "kind": "method",
       "signatures": [
         "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::StyleBuilder#border_vertical=": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)"
       ],
       "deprecated": false
     },
@@ -5752,14 +5822,14 @@
       "signatures": [
         "(bool val) -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::TableBuilder#totals_row?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::TableBuilder#totals_row_count": {
       "kind": "method",
