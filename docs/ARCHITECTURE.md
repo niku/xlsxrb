@@ -136,7 +136,7 @@ Core objects:
 
 Design principles:
 * Zero-based indexing: To maintain consistency with Ruby's core language (Arrays/Enumerable), all indices (rows, columns, and worksheets) are 0-based. For Excel-style coordination, use string references like `cell("A1")`.
-* Fail-safe design (lazy validation): Exceptions are not raised during XML parsing. Each class has an `errors` property (Array of String) and a `valid?` method that returns `errors.empty?`.
+* Fail-safe design (lazy validation): Exceptions are not raised during XML parsing. The core structural classes (`Workbook`, `Worksheet`, `Row`, `Column`, `Cell`) each have an `errors` property (Array of String) and a `valid?` method that returns `errors.empty?`.
 * Forward compatibility: All classes have an `unmapped_data` property (Hash) to ensure that any unknown XML attributes or elements are retained, preserving file integrity during round-trips.
 
 ### 3. The Facade / Entrypoint Layer

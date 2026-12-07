@@ -85,6 +85,8 @@ module Xlsxrb
   DEFAULT_COMPRESSION_LEVEL = 1
 
   # Base class for all exceptions raised by Xlsxrb.
+  #
+  # @api public
   class Error < StandardError; end
 
   # @api private
@@ -103,6 +105,8 @@ module Xlsxrb
   end
 
   # Raised when parsing malformed or invalid XML structures.
+  #
+  # @api public
   class ParseError < Error; end
 
   OMITTED_TARGET = Object.new.freeze
@@ -129,21 +133,34 @@ module Xlsxrb
   private_constant :OMITTED_TARGET, :VALID_SHEET_STATES, :OFFICE_DOC_REL_TYPES, :NON_WORKSHEET_REL_SUFFIXES, :NON_WORKSHEET_TARGET_PREFIXES
 
   # Raised when cell, row, or workbook parameters fail specification validation.
+  #
+  # @deprecated Unused exception class; removed in 0.3.0.
+  # @api public
   class ValidationError < Error; end
 
   # Raised when ZIP decompression or entry resolution fails.
+  #
+  # @api public
   class ZipError < Error; end
 
   # Raised when ZIP decompression exceeds size bounds (ZIP bomb defense).
+  #
+  # @api public
   class ZipBombError < ZipError; end
 
   # Base exception for encrypted or password-protected XLSX documents.
+  #
+  # @api public
   class EncryptedFileError < Error; end
 
   # Raised when a password is missing or invalid for an encrypted XLSX file.
+  #
+  # @api public
   class InvalidPasswordError < EncryptedFileError; end
 
   # Raised when encrypted package stream decryption fails.
+  #
+  # @api public
   class DecryptionError < EncryptedFileError; end
 
   # Helper to construct {Elements::RichText} objects with formatted text runs.

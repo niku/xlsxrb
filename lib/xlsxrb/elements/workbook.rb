@@ -373,6 +373,12 @@ module Xlsxrb
             dups = names.select { |n| names.count(n) > 1 }.uniq
             errs << "duplicate sheet name: #{dups.map(&:inspect).join(", ")} — sheet names must be unique"
           end
+          sheets.each_with_index do |sheet, idx|
+            next if sheet.valid?
+
+            label = sheet.name.inspect
+            sheet.errors.each { |err| errs << "Sheet #{label} (index #{idx}): #{err}" }
+          end
         end
         errs
       end

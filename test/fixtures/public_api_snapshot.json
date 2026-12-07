@@ -20,6 +20,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::DecryptionError": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::DeferredWorksheet": {
       "kind": "class",
       "deprecated": true
@@ -280,8 +284,24 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::EncryptedFileError": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Error": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::InvalidPasswordError": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::NumberFormatter": {
       "kind": "module",
+      "deprecated": false
+    },
+    "Xlsxrb::ParseError": {
+      "kind": "class",
       "deprecated": false
     },
     "Xlsxrb::ReturnedStyleBuilder": {
@@ -312,11 +332,23 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::ValidationError": {
+      "kind": "class",
+      "deprecated": true
+    },
     "Xlsxrb::WorkbookBuilder": {
       "kind": "class",
       "deprecated": false
     },
     "Xlsxrb::WorksheetBuilder": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::ZipBombError": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::ZipError": {
       "kind": "class",
       "deprecated": false
     }

@@ -3450,6 +3450,31 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([Date.new(2023, 1, 1), nil, nil, nil, 42.5, "text"], row.values(type_cast: true))
   end
 
+  test "Cell.validate enforces 32,767 UTF-16 code unit limit and Workbook.validate aggregates invalid child sheet errors" do
+    # Exact boundary: 32,767 ASCII chars valid, 32,768 invalid
+    valid_ascii = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "a" * 32_767)
+    assert_true(valid_ascii.valid?)
+
+    over_ascii = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "a" * 32_768)
+    assert_false(over_ascii.valid?)
+    assert_true(over_ascii.errors.any? { |e| e.include?("32,767") && e.include?("32768") })
+
+    # 3-byte UTF-8 char (1 UTF-16 code unit each) above 32,767 bytes but <= 32,767 UTF-16 units is valid
+    valid_utf8 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "あ" * 11_000)
+    assert_true(valid_utf8.valid?)
+
+    # 4-byte emoji (2 UTF-16 code units each) * 16,384 = 32,768 UTF-16 code units is invalid
+    over_emoji = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "😀" * 16_384)
+    assert_false(over_emoji.valid?)
+
+    # Workbook aggregates child sheet errors
+    invalid_ws = Xlsxrb::Elements::Worksheet.new(name: "")
+    assert_false(invalid_ws.valid?)
+    wb = Xlsxrb::Elements::Workbook.new(sheets: [invalid_ws])
+    assert_false(wb.valid?)
+    assert_true(wb.errors.any? { |e| e.include?("Sheet \"\" (index 0):") })
+  end
+
   private
 
   def capture_stderr_elements

@@ -35,6 +35,8 @@ module Xlsxrb
   DEFAULT_COMPRESSION_LEVEL: ::Integer
 
   # Base class for all exceptions raised by Xlsxrb.
+  #
+  # @api public
   class Error < StandardError
   end
 
@@ -50,6 +52,8 @@ module Xlsxrb
   end
 
   # Raised when parsing malformed or invalid XML structures.
+  #
+  # @api public
   class ParseError < Error
   end
 
@@ -64,26 +68,39 @@ module Xlsxrb
   NON_WORKSHEET_TARGET_PREFIXES: untyped
 
   # Raised when cell, row, or workbook parameters fail specification validation.
+  #
+  # @deprecated Unused exception class; removed in 0.3.0.
+  # @api public
   class ValidationError < Error
   end
 
   # Raised when ZIP decompression or entry resolution fails.
+  #
+  # @api public
   class ZipError < Error
   end
 
   # Raised when ZIP decompression exceeds size bounds (ZIP bomb defense).
+  #
+  # @api public
   class ZipBombError < ZipError
   end
 
   # Base exception for encrypted or password-protected XLSX documents.
+  #
+  # @api public
   class EncryptedFileError < Error
   end
 
   # Raised when a password is missing or invalid for an encrypted XLSX file.
+  #
+  # @api public
   class InvalidPasswordError < EncryptedFileError
   end
 
   # Raised when encrypted package stream decryption fails.
+  #
+  # @api public
   class DecryptionError < EncryptedFileError
   end
 
