@@ -484,25 +484,17 @@ class NumberFormatterTest < Test::Unit::TestCase
       num_fmts: {}
     }
 
-    orig_stderr = $stderr
-    orig_verbose = $VERBOSE
-    buf = StringIO.new
-    begin
-      $stderr = buf
-      $VERBOSE = false
+    captured = capture_warnings do
       assert_equal("mm-dd-yy", Xlsxrb::NumberFormatter.format_code_for(0, styles))
       assert_equal(:date, Xlsxrb::NumberFormatter.format_type_for(0, raw_styles))
       assert_true(Xlsxrb::NumberFormatter.date_format_for?(0, raw_styles))
       assert_true(Xlsxrb::NumberFormatter.datetime_format_for?(1, raw_styles))
       assert_true(Xlsxrb::NumberFormatter.time_format_for?(2, raw_styles))
       assert_true(Xlsxrb::NumberFormatter.date_only_format_for?(0, raw_styles))
-    ensure
-      $VERBOSE = orig_verbose
-      $stderr = orig_stderr
     end
 
     %w[format_code_for format_type_for date_format_for? datetime_format_for? time_format_for? date_only_format_for?].each do |m|
-      assert_include(buf.string, "[Xlsxrb DEPRECATION] Xlsxrb::NumberFormatter.#{m} is deprecated")
+      assert_include(captured, "[Xlsxrb DEPRECATION] Xlsxrb::NumberFormatter.#{m} is deprecated")
     end
   end
 end

@@ -89,3 +89,33 @@ class OpenXmlSdkScenarioRunner
     run_single_scenario(scenario_path, xlsx_path)
   end
 end
+
+module XlsxrbThreadLocalWarningCapture
+  def warn(message, *, **)
+    if (buf = Thread.current[:xlsxrb_captured_warnings])
+      buf << message
+      return nil
+    end
+    super
+  end
+end
+Warning.singleton_class.prepend(XlsxrbThreadLocalWarningCapture)
+
+module Test
+  module Unit
+    class TestCase
+      def capture_warnings
+        old_verbose = $VERBOSE
+        $VERBOSE = false if old_verbose.nil?
+        buf = +""
+        prev = Thread.current[:xlsxrb_captured_warnings]
+        Thread.current[:xlsxrb_captured_warnings] = buf
+        yield
+        buf
+      ensure
+        Thread.current[:xlsxrb_captured_warnings] = prev
+        $VERBOSE = old_verbose if old_verbose.nil?
+      end
+    end
+  end
+end

@@ -2154,16 +2154,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(wrapped, keys[:threaded_comments])
   end
 
-  def capture_stderr
-    old_stderr = $stderr
-    old_verbose = $VERBOSE
-    $VERBOSE = false
-    $stderr = StringIO.new
-    yield
-    $stderr.string
-  ensure
-    $stderr = old_stderr
-    $VERBOSE = old_verbose
+  def capture_stderr(&)
+    capture_warnings(&)
   end
 
   # --- PivotTable ---
@@ -2777,26 +2769,13 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(dv0.show_error_message?)
     assert_false(dv0.hide_drop_down?)
 
-    capture_stderr = lambda do |&blk|
-      orig_stderr = $stderr
-      orig_verbose = $VERBOSE
-      buf = StringIO.new
-      $stderr = buf
-      $VERBOSE = false
-      blk.call
-      buf.string
-    ensure
-      $VERBOSE = orig_verbose
-      $stderr = orig_stderr
-    end
-
-    dv_kw_err = capture_stderr.call do
+    dv_kw_err = capture_warnings do
       dv_legacy = Xlsxrb::Elements::DataValidation.new(sqref: "A1", show_drop_down: true)
       assert_true(dv_legacy.hide_drop_down?)
     end
     assert_include(dv_kw_err, "[Xlsxrb DEPRECATION] Elements::DataValidation keyword :show_drop_down")
 
-    dv_pred_err = capture_stderr.call do
+    dv_pred_err = capture_warnings do
       assert_true(dv1.show_drop_down?)
       assert_false(dv0.show_drop_down?)
     end
@@ -3495,17 +3474,7 @@ class ElementsTest < Test::Unit::TestCase
 
   private
 
-  def capture_stderr_elements
-    require "stringio"
-    orig_stderr = $stderr
-    orig_verbose = $VERBOSE
-    buf = StringIO.new
-    $stderr = buf
-    $VERBOSE = false
-    yield
-    buf.string
-  ensure
-    $VERBOSE = orig_verbose
-    $stderr = orig_stderr
+  def capture_stderr_elements(&)
+    capture_warnings(&)
   end
 end

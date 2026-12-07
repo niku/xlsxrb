@@ -3846,23 +3846,8 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
-  # Tests run in parallel threads and $stderr is global, so captures take turns.
-  CAPTURE_STDERR_LOCK = Mutex.new
-
   def capture_stderr(&)
-    CAPTURE_STDERR_LOCK.synchronize { capture_stderr_unlocked(&) }
-  end
-
-  def capture_stderr_unlocked
-    old_stderr = $stderr
-    old_verbose = $VERBOSE
-    $VERBOSE = false
-    $stderr = StringIO.new
-    yield
-    $stderr.string
-  ensure
-    $stderr = old_stderr
-    $VERBOSE = old_verbose
+    capture_warnings(&)
   end
 
   test "top-level Xlsxrb coordinate and date facade" do

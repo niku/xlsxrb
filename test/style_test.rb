@@ -595,12 +595,7 @@ class StyleTest < Test::Unit::TestCase
     assert_equal(["FF000000"], palette.indexed)
 
     styles = Xlsxrb::Elements::Styles.new({})
-    orig_stderr = $stderr
-    orig_verbose = $VERBOSE
-    buf = StringIO.new
-    begin
-      $stderr = buf
-      $VERBOSE = false
+    captured = capture_warnings do
       styles.add_font(name: "Arial", sz: 11)
       styles.add_fill(pattern: "solid", fg_color: "FF000000")
       styles.add_border(bottom: { style: "thin" })
@@ -610,13 +605,10 @@ class StyleTest < Test::Unit::TestCase
       styles.add_cell_style_xf(font_id: 0)
       styles.add_cell_style(name: "Normal", xf_id: 0)
       styles.add_style(font: { name: "Courier", sz: 10 }, number_format: "yyyy-mm-dd")
-    ensure
-      $VERBOSE = orig_verbose
-      $stderr = orig_stderr
     end
 
     %w[add_font add_fill add_border add_number_format add_cell_xf add_dxf add_cell_style_xf add_cell_style add_style].each do |method_name|
-      assert_include(buf.string, "Elements::Styles##{method_name} is deprecated")
+      assert_include(captured, "Elements::Styles##{method_name} is deprecated")
     end
   end
 end

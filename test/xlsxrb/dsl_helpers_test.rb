@@ -490,20 +490,7 @@ class DslHelpersTest < Test::Unit::TestCase
   end
 
   test "normalize_data_validation supports hide_drop_down and warns on deprecated aliases" do
-    capture_stderr = lambda do |&blk|
-      orig_stderr = $stderr
-      orig_verbose = $VERBOSE
-      buf = StringIO.new
-      $stderr = buf
-      $VERBOSE = false
-      blk.call
-      buf.string
-    ensure
-      $VERBOSE = orig_verbose
-      $stderr = orig_stderr
-    end
-
-    out_empty_err = capture_stderr.call do
+    out_empty_err = capture_warnings do
       dvs = Xlsxrb::DslHelpers.normalize_data_validation("A1:A5", list: %w[A B])
       assert_equal(false, dvs.first.key?(:hide_drop_down))
       assert_equal(false, dvs.first.key?(:error))
@@ -511,7 +498,7 @@ class DslHelpersTest < Test::Unit::TestCase
     end
     assert_equal("", out_empty_err)
 
-    out_clean_err = capture_stderr.call do
+    out_clean_err = capture_warnings do
       dvs = Xlsxrb::DslHelpers.normalize_data_validation("A1:A5", list: %w[A B], hide_drop_down: true, error: "Bad", prompt: "Pick")
       assert_equal(true, dvs.first[:hide_drop_down])
       assert_equal("Bad", dvs.first[:error])
@@ -519,7 +506,7 @@ class DslHelpersTest < Test::Unit::TestCase
     end
     assert_equal("", out_clean_err)
 
-    out_dep_err = capture_stderr.call do
+    out_dep_err = capture_warnings do
       dvs = Xlsxrb::DslHelpers.normalize_data_validation("A1:A5", list: %w[A B], show_drop_down: true, error_message: "ErrMsg", prompt_message: "PromptMsg")
       assert_equal(true, dvs.first[:hide_drop_down])
       assert_equal(false, dvs.first.key?(:show_drop_down))
@@ -532,7 +519,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_include(out_dep_err, "[Xlsxrb DEPRECATION] data_validation option :error_message is deprecated and will be removed in 0.3.0; use :error instead.")
     assert_include(out_dep_err, "[Xlsxrb DEPRECATION] data_validation option :prompt_message is deprecated and will be removed in 0.3.0; use :prompt instead.")
 
-    out_single_err = capture_stderr.call do
+    out_single_err = capture_warnings do
       dvs_err = Xlsxrb::DslHelpers.normalize_data_validation("A1:A5", list: %w[A B], error_message: "OnlyErr")
       assert_equal("OnlyErr", dvs_err.first[:error])
       dvs_mix = Xlsxrb::DslHelpers.normalize_data_validation("A1:A5", list: %w[A B], hide_drop_down: false, show_drop_down: true, prompt_message: "OnlyPrompt")
@@ -543,7 +530,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_include(out_single_err, ":prompt_message is deprecated")
     assert_not_include(out_single_err, ":show_drop_down")
 
-    out_both_err = capture_stderr.call do
+    out_both_err = capture_warnings do
       dvs = Xlsxrb::DslHelpers.normalize_data_validation("A1:A5", list: %w[A B], hide_drop_down: false, show_drop_down: true, error: "CanonErr", error_message: "OldErr", prompt: "CanonPr", prompt_message: "OldPr")
       assert_equal(false, dvs.first[:hide_drop_down])
       assert_equal(false, dvs.first.key?(:show_drop_down))
@@ -956,25 +943,11 @@ class DslHelpersTest < Test::Unit::TestCase
   end
 
   test "TableBuilder#totals_row?, #totals_row=, and totals_row: option emit deprecation warnings" do
-    require "stringio"
-    capture_stderr = lambda do |&blk|
-      orig_stderr = $stderr
-      orig_verbose = $VERBOSE
-      buf = StringIO.new
-      $stderr = buf
-      $VERBOSE = false
-      blk.call
-      buf.string
-    ensure
-      $VERBOSE = orig_verbose
-      $stderr = orig_stderr
-    end
-
     tb = Xlsxrb::TableBuilder.new("A1:B3", columns: %w[A B], totals_row_count: 1)
-    no_warn = capture_stderr.call { assert_equal(true, tb.totals_row_shown?) }
+    no_warn = capture_warnings { assert_equal(true, tb.totals_row_shown?) }
     assert_equal("", no_warn)
 
-    tb_warn = capture_stderr.call do
+    tb_warn = capture_warnings do
       assert_equal(true, tb.totals_row?)
       assert_equal(false, (tb.totals_row = false))
       assert_equal(0, tb.totals_row_count)
@@ -982,13 +955,13 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_include(tb_warn, "TableBuilder#totals_row? is deprecated")
     assert_include(tb_warn, "TableBuilder#totals_row= is deprecated")
 
-    opt_warn = capture_stderr.call do
+    opt_warn = capture_warnings do
       norm = Xlsxrb::DslHelpers.normalize_table_options("A1:B3", columns: %w[A B], totals_row: true)
       assert_equal(1, norm[:totals_row_count])
     end
     assert_include(opt_warn, "Table option totals_row: is deprecated")
 
-    builder_opt_warn = capture_stderr.call do
+    builder_opt_warn = capture_warnings do
       tb2 = Xlsxrb::TableBuilder.new("A1:B3", columns: %w[A B], totals_row: true)
       assert_equal(1, tb2.totals_row_count)
     end

@@ -155,20 +155,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   test "data_validation hide_drop_down round-trips without warning and deprecated aliases warn" do
     assert_raise(ArgumentError) { Xlsxrb::DataValidationBuilder.new("A1", unknown_dv_opt: true) }
 
-    capture_stderr = lambda do |&blk|
-      orig_stderr = $stderr
-      orig_verbose = $VERBOSE
-      buf = StringIO.new
-      $stderr = buf
-      $VERBOSE = false
-      blk.call
-      buf.string
-    ensure
-      $VERBOSE = orig_verbose
-      $stderr = orig_stderr
-    end
-
-    warn_err = capture_stderr.call do
+    warn_err = capture_warnings do
       wb = Xlsxrb.build do |w|
         w.sheet("DV") do |s|
           s.row(["Value"])
@@ -197,7 +184,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     assert_equal("", warn_err)
 
-    dep_err = capture_stderr.call do
+    dep_err = capture_warnings do
       Xlsxrb.build do |w|
         w.sheet("DV") do |s|
           s.row(["Value"])
@@ -2083,20 +2070,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
 
     # Blockless Xlsxrb.read deprecation warning
-    require "stringio"
-    orig_stderr = $stderr
-    orig_verbose = $VERBOSE
-    buf = StringIO.new
-    begin
-      $stderr = buf
-      $VERBOSE = false
+    blockless_err = capture_warnings do
       enum = Xlsxrb.read(StringIO.new(bytes), type_cast: true)
       assert_kind_of(Enumerator, enum)
       assert_equal(1, enum.to_a.size)
-    ensure
-      $VERBOSE = orig_verbose
-      $stderr = orig_stderr
     end
-    assert_include(buf.string, "Calling Xlsxrb.read without a block is deprecated")
+    assert_include(blockless_err, "Calling Xlsxrb.read without a block is deprecated")
   end
 end

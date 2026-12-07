@@ -653,17 +653,7 @@ class StyleBuilderTest < Test::Unit::TestCase
 
   private
 
-  def capture_stderr_for_style
-    require "stringio"
-    orig_stderr = $stderr
-    orig_verbose = $VERBOSE
-    buf = StringIO.new
-    $stderr = buf
-    $VERBOSE = false
-    yield
-    buf.string
-  ensure
-    $VERBOSE = orig_verbose
-    $stderr = orig_stderr
+  def capture_stderr_for_style(&)
+    capture_warnings(&)
   end
 end
