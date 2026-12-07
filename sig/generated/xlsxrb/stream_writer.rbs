@@ -2228,6 +2228,9 @@ module Xlsxrb
     # : (String name) -> void
     def warn_late_sheet_setting: (String name) -> void
 
+    # : (bool old_date1904) -> void
+    def warn_if_date1904_changed_after_sheet: (bool old_date1904) -> void
+
     # The style id for a Time-like value (see Ooxml::WorksheetWriter::TimeLike) in a cell
     # whose style id is style_id: the date-time variant of that style when the style has no
     # number format, as a Time in the same cell gets from with_date_style_variants, and

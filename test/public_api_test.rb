@@ -5736,4 +5736,48 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal("Choose status", dv.prompt)
     end
   end
+
+  test "StreamWriter#group_rows without block and late workbook_properties date1904 changes emit deprecation warnings" do
+    blockless_err = capture_stderr do
+      Xlsxrb.write(StringIO.new) do |w|
+        w.sheet("S1") do |s|
+          s.group_rows(0..1, level: 1)
+        end
+      end
+    end
+    assert_include(blockless_err, "[Xlsxrb DEPRECATION] Calling StreamWriter#group_rows without a block")
+
+    block_err = capture_stderr do
+      Xlsxrb.write(StringIO.new) do |w|
+        w.sheet("S1") do |s|
+          s.group_rows(level: 1) { |sub| sub.row([1]) }
+        end
+      end
+    end
+    assert_equal("", block_err)
+
+    early_err = capture_stderr do
+      Xlsxrb.write(StringIO.new) do |w|
+        w.workbook_properties(date1904: true)
+        w.sheet("S1") { |s| s.row([Date.new(2026, 1, 1)]) }
+      end
+    end
+    assert_equal("", early_err)
+
+    late_err = capture_stderr do
+      Xlsxrb.write(StringIO.new) do |w|
+        w.sheet("S1") { |s| s.row([Date.new(2026, 1, 1)]) }
+        w.workbook_properties(date1904: true)
+      end
+    end
+    assert_include(late_err, "[Xlsxrb DEPRECATION] Changing workbook_properties(date1904:) after starting a sheet")
+
+    late_setter_err = capture_stderr do
+      Xlsxrb.write(StringIO.new) do |w|
+        w.sheet("S1") { |s| s.row([Date.new(2026, 1, 1)]) }
+        w.workbook_properties = { date1904: true }
+      end
+    end
+    assert_include(late_setter_err, "[Xlsxrb DEPRECATION] Changing workbook_properties(date1904:) after starting a sheet")
+  end
 end

@@ -191,7 +191,9 @@ module Xlsxrb
     def workbook_properties(**opts)
       return Elements::WorkbookProperties.new(**@workbook_properties) if opts.empty?
 
+      old_date1904 = @workbook_properties[:date1904] ? true : false
       @workbook_properties.merge!(DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, opts))
+      warn_if_date1904_changed_after_sheet(old_date1904)
       nil
     end
 
@@ -202,8 +204,10 @@ module Xlsxrb
     # @api public
     #: (untyped props) -> void
     def workbook_properties=(props)
+      old_date1904 = @workbook_properties[:date1904] ? true : false
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
       @workbook_properties = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, h)
+      warn_if_date1904_changed_after_sheet(old_date1904)
       nil
     end
 
@@ -3274,7 +3278,10 @@ module Xlsxrb
     #: (?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) ?{ (StreamWriter) -> void } -> nil
     def _sheet_group_rows(rows = nil, level: 1, collapsed: false, hidden: false)
       _ = rows
-      return unless block_given?
+      unless block_given?
+        Deprecation.warn("Calling StreamWriter#group_rows without a block is a no-op and will raise ArgumentError in 0.3.0; pass a block to group rows in streaming mode.", uplevel: nil)
+        return
+      end
 
       prev_level = @current_row_outline_level
       prev_collapsed = @current_row_collapsed
@@ -3965,6 +3972,17 @@ module Xlsxrb
       return unless @current_row_index.positive?
 
       Deprecation.warn(format(LATE_SHEET_SETTING_MESSAGE, name), uplevel: nil)
+    end
+
+    #: (bool old_date1904) -> void
+    def warn_if_date1904_changed_after_sheet(old_date1904)
+      new_date1904 = @workbook_properties[:date1904] ? true : false
+      return unless new_date1904 != old_date1904 && (!@sheets.empty? || !@current_sheet.nil?)
+
+      Deprecation.warn(
+        "Changing workbook_properties(date1904:) after starting a sheet produces inconsistent date serials and will raise Xlsxrb::Error in 0.3.0; configure date1904 before calling sheet.",
+        uplevel: 2
+      )
     end
 
     # The style id for a Time-like value (see Ooxml::WorksheetWriter::TimeLike) in a cell
