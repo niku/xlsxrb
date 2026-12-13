@@ -1441,7 +1441,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   test "formula with cached value in build API" do
     workbook = Xlsxrb.build do |w|
       w.sheet("Calc") do |s|
-        s.row([10, 20, Xlsxrb.formula("SUM(A1:B1)", cached_value: "30")])
+        s.row([10, 20, Xlsxrb.formula("SUM(A1:B1)", cached_value: "30"), Xlsxrb.formula("SUM(A1:B1)", cached_value: 30)])
       end
     end
 
@@ -1450,12 +1450,17 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     result = Xlsxrb.load(tmp.path)
     sheet = result.sheet(0)
-    cell = sheet.row_at(0).cell_at(2)
-    assert_not_nil(cell, "Cell at column 2 (C1) should exist")
-    formula_text = cell.formula.is_a?(Xlsxrb::Elements::Formula) ? cell.formula.expression : cell.formula
-    assert_equal("SUM(A1:B1)", formula_text)
-    # Cached value should be readable
-    assert_equal(30, cell.value)
+    str_cell = sheet.row_at(0).cell_at(2)
+    assert_not_nil(str_cell, "Cell at column 2 (C1) should exist")
+    str_formula_text = str_cell.formula.is_a?(Xlsxrb::Elements::Formula) ? str_cell.formula.expression : str_cell.formula
+    assert_equal("SUM(A1:B1)", str_formula_text)
+    assert_equal("30", str_cell.value)
+
+    num_cell = sheet.row_at(0).cell_at(3)
+    assert_not_nil(num_cell, "Cell at column 3 (D1) should exist")
+    num_formula_text = num_cell.formula.is_a?(Xlsxrb::Elements::Formula) ? num_cell.formula.expression : num_cell.formula
+    assert_equal("SUM(A1:B1)", num_formula_text)
+    assert_equal(30, num_cell.value)
   ensure
     tmp&.close!
   end

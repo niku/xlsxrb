@@ -60,6 +60,16 @@ module Xlsxrb
   #   interface _Readable
   #     def read: (*untyped) -> String?
   #   end
+  #
+  #   interface _TimeLike
+  #     def year: () -> Integer
+  #     def month: () -> Integer
+  #     def day: () -> Integer
+  #     def hour: () -> Integer
+  #     def min: () -> Integer
+  #     def sec: () -> Numeric
+  #     def utc_offset: () -> (Integer | Numeric | nil)
+  #   end
 
   EMPTY_RELS = { entries: [].freeze, targets: {}.freeze, types: {}.freeze }.freeze
   private_constant :EMPTY_RELS
@@ -260,7 +270,7 @@ module Xlsxrb
   # @param shared_index [Integer, nil] Shared formula group index (0-based).
   # @return [Elements::Formula]
   # @api public
-  #: (String expression, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
+  #: (String expression, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
   def self.formula(expression, cached_value: nil, type: nil, ref: nil, shared_index: nil)
     Elements::Formula.new(
       expression: expression,
@@ -286,7 +296,7 @@ module Xlsxrb
   # @param cached_value [Object, nil] Optional precomputed value.
   # @return [Elements::Formula]
   # @api public
-  #: (?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: (String | Numeric | bool | Elements::CellError | nil)) -> Elements::Formula
+  #: (?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil)) -> Elements::Formula
   def self.shared_formula(expression = nil, shared_index: nil, ref: nil, cached_value: nil)
     raise ArgumentError, "shared_index is required for shared formula" if shared_index.nil?
 
@@ -313,7 +323,7 @@ module Xlsxrb
   # @param cached_value [Object, nil] Optional precomputed value.
   # @return [Elements::Formula]
   # @api public
-  #: (String expression, ?ref: String?, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), **untyped attrs) -> Elements::Formula
+  #: (String expression, ?ref: String?, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), **untyped attrs) -> Elements::Formula
   def self.array_formula(expression, ref: nil, cached_value: nil, **attrs)
     Elements::Formula.new(
       expression: expression,

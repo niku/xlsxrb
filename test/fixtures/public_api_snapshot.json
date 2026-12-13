@@ -365,7 +365,7 @@
     "Xlsxrb.array_formula": {
       "kind": "method",
       "signatures": [
-        "(String expression, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil, **untyped attrs) -> Elements::Formula"
+        "(String expression, ?ref: String?, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, **untyped attrs) -> Elements::Formula"
       ],
       "deprecated": false
     },
@@ -435,7 +435,7 @@
     "Xlsxrb.formula": {
       "kind": "method",
       "signatures": [
-        "(String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
+        "(String expression, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
       ],
       "deprecated": false
     },
@@ -520,7 +520,7 @@
     "Xlsxrb.shared_formula": {
       "kind": "method",
       "signatures": [
-        "(?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil) -> Elements::Formula"
+        "(?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil) -> Elements::Formula"
       ],
       "deprecated": false
     },

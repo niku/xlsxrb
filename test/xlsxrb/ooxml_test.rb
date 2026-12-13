@@ -1619,7 +1619,7 @@ class OoxmlTest < Test::Unit::TestCase
     writer.finish
 
     xml = io.string
-    assert_include(xml, '<c r="A1"><f>CONCAT(A1, B1)</f><v>A &amp; B &lt; C &gt;</v></c>')
+    assert_include(xml, '<c r="A1" t="str"><f>CONCAT(A1, B1)</f><v>A &amp; B &lt; C &gt;</v></c>')
   end
 
   test "worksheet_writer write_row_values properly serializes styled cell error formula" do
@@ -1716,7 +1716,7 @@ class OoxmlTest < Test::Unit::TestCase
     assert_include(xml, '<c r="A1" t="b"><f>A1&gt;10</f><v>0</v></c>')
     assert_include(xml, '<c r="B1" t="b"><f>A1&gt;5</f><v>1</v></c>')
     assert_include(xml, '<c r="C1"><f>SUM(B1:B5)</f><v>0</v></c>')
-    assert_include(xml, '<c r="D1"><f>CONCAT(A1,B1)</f><v>res</v></c>')
+    assert_include(xml, '<c r="D1" t="str"><f>CONCAT(A1,B1)</f><v>res</v></c>')
     assert_include(xml, '<c r="E1"><f>A1+1</f><v>0</v></c>')
 
     # Row 2 (write_row_values)

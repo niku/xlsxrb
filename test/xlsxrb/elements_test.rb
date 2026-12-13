@@ -3470,6 +3470,17 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal(1, built.sheets.size)
     end
     assert_include(warn_out, "WorkbookBuilder#build is deprecated")
+
+    quiet_formula_err = capture_stderr_elements do
+      Xlsxrb::Elements::Formula.new(expression: "TODAY()", cached_value: Date.new(2026, 1, 1))
+      Xlsxrb::Elements::Formula.new(expression: "NOW()", cached_value: Time.utc(2026, 1, 1, 12, 0, 0))
+    end
+    assert_equal("", quiet_formula_err)
+
+    formula_err = capture_stderr_elements do
+      Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: Object.new)
+    end
+    assert_include(formula_err, "[Xlsxrb DEPRECATION] Unsupported cached_value type Object in Elements::Formula")
   end
 
   private

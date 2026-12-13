@@ -9715,6 +9715,83 @@ class WriterTest < Test::Unit::TestCase
     assert_not_nil(reader.raw_entry("xl/drawings/vmlDrawing1.vml"))
   end
 
+  test "emits t=\"str\" for string formula cached values across all writer paths" do
+    f_num_str = Xlsxrb.formula("TEXT(1,\"000\")", cached_value: "001")
+    h_num_str = { formula: "TEXT(2,\"000\")", cached_value: "002" }
+
+    built_wb = Xlsxrb.build do |w|
+      w.sheet("S") { |s| s.row([f_num_str, h_num_str]) }
+    end
+    built_bytes = Xlsxrb.write(built_wb)
+
+    unstyled_stream_bytes = Xlsxrb.write do |w|
+      w.sheet("S") { |s| s.row([f_num_str, h_num_str]) }
+    end
+
+    styled_stream_bytes = Xlsxrb.write do |w|
+      w.style(:bold, bold: true)
+      w.sheet("S") { |s| s.row([f_num_str, h_num_str], cell_styles: :bold) }
+    end
+
+    [built_bytes, unstyled_stream_bytes, styled_stream_bytes].each do |bytes|
+      sheet_xml = read_xml_from_xlsx(StringIO.new(bytes), "xl/worksheets/sheet1.xml")
+      assert_match(%r{<c r="A1"[^>]*t="str"><f>[^<]+</f><v>001</v></c>}, sheet_xml)
+      assert_match(%r{<c r="B1"[^>]*t="str"><f>[^<]+</f><v>002</v></c>}, sheet_xml)
+
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      assert_equal("001", loaded["S"]["A1"].value)
+      assert_equal("002", loaded["S"]["B1"].value)
+      assert_equal('TEXT(1,"000")', loaded["S"]["A1"].formula.expression)
+      assert_equal('TEXT(2,"000")', loaded["S"]["B1"].formula.expression)
+    end
+  end
+
+  test "converts Date, Time, and TimeLike formula cached values to serials across all writer paths" do
+    d = Date.new(2026, 1, 15)
+    t = Time.utc(2026, 1, 15, 12, 0, 0)
+    time_like = Data.define(:year, :month, :day, :hour, :min, :sec, :utc_offset) do
+      def is_a?(klass)
+        klass == Time || super
+      end
+    end.new(2026, 1, 15, 12, 0, 0, 0)
+
+    [false, true].each do |date1904|
+      expected_d = Xlsxrb::Ooxml::Utils.date_to_serial(d, date1904: date1904)
+      expected_t = Xlsxrb::Ooxml::Utils.datetime_to_serial(t, date1904: date1904)
+
+      f_date = Xlsxrb.formula("DATE(2026,1,15)", cached_value: d)
+      f_time = Xlsxrb.formula("TIME(12,0,0)", cached_value: t)
+      f_tl = Xlsxrb.formula("NOW()", cached_value: time_like)
+
+      built_wb = Xlsxrb.build do |w|
+        w.workbook_properties(date1904: date1904) if date1904
+        w.sheet("S") { |s| s.row([f_date, f_time, f_tl]) }
+      end
+      built_bytes = Xlsxrb.write(built_wb)
+
+      unstyled_stream = Xlsxrb.write do |w|
+        w.workbook_properties(date1904: date1904) if date1904
+        w.sheet("S") { |s| s.row([f_date, f_time, f_tl]) }
+      end
+
+      styled_stream = Xlsxrb.write do |w|
+        w.workbook_properties(date1904: date1904) if date1904
+        w.style(:bold, bold: true)
+        w.sheet("S") { |s| s.row([f_date, f_time, f_tl], cell_styles: :bold) }
+      end
+
+      [built_bytes, unstyled_stream, styled_stream].each do |bytes|
+        sheet_xml = read_xml_from_xlsx(StringIO.new(bytes), "xl/worksheets/sheet1.xml")
+        refute_match(/<c r="[ABC]1"[^>]*t="str"/, sheet_xml)
+
+        loaded = Xlsxrb.load(StringIO.new(bytes))
+        assert_equal(expected_d, loaded["S"]["A1"].value)
+        assert_in_delta(expected_t, loaded["S"]["B1"].value, 1e-6)
+        assert_in_delta(expected_t, loaded["S"]["C1"].value, 1e-6)
+      end
+    end
+  end
+
   def read_xml_from_xlsx(xlsx_path, entry_name)
     require "xlsxrb/ooxml/reader"
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)

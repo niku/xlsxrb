@@ -277,17 +277,7 @@ module Xlsxrb
           raise ArgumentError, "Non-finite Float #{xml_val} is not supported in XLSX" if xml_val.is_a?(Float) && !xml_val.finite?
 
           if formula_expr
-            case xml_val
-            when true
-              type = "b"
-              xml_val = "1"
-            when false
-              type = "b"
-              xml_val = "0"
-            when Xlsxrb::Elements::CellError
-              type = "e"
-              xml_val = xml_val.code
-            end
+            type, xml_val = resolve_formula_cached_value(xml_val)
           elsif !type
             case value
             when String
@@ -474,22 +464,17 @@ module Xlsxrb
                 end
               end
               f_attrs << ' ca="1"' if value.calculate_always?
-              c_type = ""
-              case value.cached_value
-              when true
-                c_type = ' t="b"'
-                v_val = "1"
-              when false
-                c_type = ' t="b"'
-                v_val = "0"
-              when Xlsxrb::Elements::CellError
-                c_type = ' t="e"'
-                v_val = escape_xml(value.cached_value.code)
-              when nil
-                v_val = 0
-              else
-                v_val = value.cached_value.is_a?(Numeric) ? value.cached_value : escape_xml(value.cached_value)
-              end
+              c_type_sym, resolved_v = resolve_formula_cached_value(value.cached_value)
+              c_type = FORMULA_C_TYPE_ATTRS[c_type_sym] || ""
+              v_val = if resolved_v.nil?
+                        0
+                      elsif c_type_sym == "e"
+                        escape_xml(resolved_v)
+                      elsif resolved_v.is_a?(Numeric)
+                        resolved_v
+                      else
+                        escape_text(resolved_v)
+                      end
               f_tag = if formula_expr && !formula_expr.empty? && !(value.type&.to_sym == :shared && value.ref.nil?)
                         "<f#{f_attrs}>#{escape_xml(formula_expr)}</f>"
                       else
@@ -524,19 +509,15 @@ module Xlsxrb
                           end
                 raise ArgumentError, "Non-finite Float #{xml_val} is not supported in XLSX" if xml_val.is_a?(Float) && !xml_val.finite?
 
-                c_type = ""
-                case xml_val
-                when true
-                  c_type = ' t="b"'
-                  xml_val = "1"
-                when false
-                  c_type = ' t="b"'
-                  xml_val = "0"
-                when Xlsxrb::Elements::CellError
-                  c_type = ' t="e"'
-                  xml_val = xml_val.code
-                end
-                xml_val = escape_xml(xml_val) unless xml_val.is_a?(Numeric)
+                c_type_sym, xml_val = resolve_formula_cached_value(xml_val)
+                c_type = FORMULA_C_TYPE_ATTRS[c_type_sym] || ""
+                xml_val = if c_type_sym == "e"
+                            escape_xml(xml_val)
+                          elsif xml_val.is_a?(Numeric)
+                            xml_val
+                          else
+                            escape_text(xml_val)
+                          end
                 f_tag = if formula_expr && !formula_expr.empty? && !(f_type&.to_sym == :shared && value[:ref].nil?)
                           "<f#{f_attrs}>#{escape_xml(formula_expr)}</f>"
                         else
@@ -769,20 +750,7 @@ module Xlsxrb
           formula_type = value.type
           formula_ref = value.ref
           formula_si = value.shared_index
-          xml_val = value.cached_value
-          case value.cached_value
-          when String
-            type = "str"
-          when true
-            type = "b"
-            xml_val = "1"
-          when false
-            type = "b"
-            xml_val = "0"
-          when Xlsxrb::Elements::CellError
-            type = "e"
-            xml_val = value.cached_value.code
-          end
+          type, xml_val = resolve_formula_cached_value(value.cached_value)
         when Hash
           if value.key?(:formula)
             formula_expr = value[:formula] || value[:expression]
@@ -795,19 +763,7 @@ module Xlsxrb
                       elsif value.key?(:cached_value)
                         value[:cached_value]
                       end
-            case xml_val
-            when String
-              type = "str"
-            when true
-              type = "b"
-              xml_val = "1"
-            when false
-              type = "b"
-              xml_val = "0"
-            when Xlsxrb::Elements::CellError
-              type = "e"
-              xml_val = xml_val.code
-            end
+            type, xml_val = resolve_formula_cached_value(xml_val)
           end
         when Xlsxrb::Elements::RichText
           if sst_index
@@ -1888,6 +1844,34 @@ module Xlsxrb
           buf << escape_text(text.to_s) << "</t></r>"
         end
         buf << "</is></c>"
+      end
+
+      FORMULA_C_TYPE_ATTRS = {
+        "str" => ' t="str"',
+        "b" => ' t="b"',
+        "e" => ' t="e"'
+      }.freeze
+      private_constant :FORMULA_C_TYPE_ATTRS
+
+      def resolve_formula_cached_value(val)
+        case val
+        when String
+          ["str", val]
+        when true
+          %w[b 1]
+        when false
+          %w[b 0]
+        when Xlsxrb::Elements::CellError
+          ["e", val.code]
+        when Time, DateTime
+          [nil, Xlsxrb::Ooxml::Utils.datetime_to_serial(val, date1904: @date1904)]
+        when Date
+          [nil, Xlsxrb::Ooxml::Utils.date_to_serial(val, date1904: @date1904)]
+        when TimeLike
+          [nil, Xlsxrb::Ooxml::Utils.datetime_to_serial(TimeLike.to_time(val), date1904: @date1904)]
+        else
+          [nil, val]
+        end
       end
 
       INVALID_XML_CHARS_RE = /[^\x09\x0A\x0D\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/

@@ -32,6 +32,17 @@ module Xlsxrb
       # @param r2 [String, nil] Second table reference.
       #: (expression: String, ?cached_value: untyped, ?type: untyped, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?aca: bool?, ?bx: bool?, ?dt2d: bool?, ?dtr: bool?, ?r1: String?, ?r2: String?) -> void
       def initialize(expression:, cached_value: nil, type: nil, ref: nil, shared_index: nil, calculate_always: nil, aca: nil, bx: nil, dt2d: nil, dtr: nil, r1: nil, r2: nil) # rubocop:disable Naming/MethodParameterName
+        case cached_value
+        when nil, String, Numeric, true, false, Date, CellError
+          nil
+        else
+          unless cached_value.is_a?(Time)
+            Xlsxrb::Deprecation.warn(
+              "Unsupported cached_value type #{cached_value.class} in Elements::Formula is deprecated and will raise ArgumentError in 0.3.0.",
+              uplevel: nil
+            )
+          end
+        end
         super
       end
 

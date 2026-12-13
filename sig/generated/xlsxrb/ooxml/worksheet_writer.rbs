@@ -157,6 +157,10 @@ module Xlsxrb
       # : (String buf, Elements::RichText rich_text) -> void
       def write_inline_rich_text: (String buf, Elements::RichText rich_text) -> void
 
+      FORMULA_C_TYPE_ATTRS: untyped
+
+      def resolve_formula_cached_value: (untyped val) -> untyped
+
       INVALID_XML_CHARS_RE: ::Regexp
 
       ESCAPE_RE: ::Regexp
