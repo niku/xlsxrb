@@ -5780,4 +5780,17 @@ class PublicApiTest < Test::Unit::TestCase
     end
     assert_include(late_setter_err, "[Xlsxrb DEPRECATION] Changing workbook_properties(date1904:) after starting a sheet")
   end
+
+  test "WorkbookBuilder#default_font preserves initial String font name across incremental updates" do
+    wb = Xlsxrb.build(default_font: "Arial") do |w|
+      w.default_font(size: 14)
+      w.sheet("S1") { |s| s.row(["Hello"]) }
+    end
+
+    bytes = Xlsxrb.write(wb)
+    loaded = Xlsxrb.load(StringIO.new(bytes))
+    base_font = loaded.styles.fonts.first
+    assert_equal("Arial", base_font.name)
+    assert_equal(14, base_font.size)
+  end
 end

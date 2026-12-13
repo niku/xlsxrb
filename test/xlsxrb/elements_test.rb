@@ -3481,6 +3481,20 @@ class ElementsTest < Test::Unit::TestCase
       Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: Object.new)
     end
     assert_include(formula_err, "[Xlsxrb DEPRECATION] Unsupported cached_value type Object in Elements::Formula")
+
+    time_like = Data.define(:year, :month, :day, :hour, :min_val, :sec, :utc_offset) do
+      def min = min_val
+
+      def is_a?(klass)
+        klass == Time || super
+      end
+    end.new(2026, 1, 15, 12, 0, 0, 0)
+
+    assert_true(Xlsxrb::Elements::Cell.valid_value?(Date.new(2026, 1, 15)))
+    assert_true(Xlsxrb::Elements::Cell.valid_value?(Time.utc(2026, 1, 15)))
+    assert_true(Xlsxrb::Elements::Cell.valid_value?(time_like))
+    assert_false(Xlsxrb::Elements::Cell.valid_value?(Object.new))
+    assert_true(Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: time_like).valid?)
   end
 
   private

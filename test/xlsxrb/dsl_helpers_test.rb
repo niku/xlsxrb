@@ -649,6 +649,37 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(sanitized.rstrip, sanitized)
   end
 
+  test "sanitize_sheet_name handles empty replace_char and warns on invalid replace_char" do
+    clean_err = capture_warnings do
+      assert_equal("History_", Xlsxrb::DslHelpers.sanitize_sheet_name("History", replace_char: ""))
+      assert_equal("Sheet", Xlsxrb::DslHelpers.sanitize_sheet_name("???", replace_char: ""))
+      assert_equal("Sheet", Xlsxrb::DslHelpers.sanitize_sheet_name("'''", replace_char: ""))
+      assert_equal("Sheet", Xlsxrb::DslHelpers.sanitize_sheet_name("'#{" " * 35}A", replace_char: ""))
+      assert_equal("Sales2026", Xlsxrb::DslHelpers.sanitize_sheet_name("Sales:2026", replace_char: ""))
+      assert_equal("Sales_2026", Xlsxrb::DslHelpers.sanitize_sheet_name("Sales:2026", replace_char: "_"))
+    end
+    assert_equal("", clean_err)
+
+    facade_err = capture_warnings { assert_equal("Sales:2026", Xlsxrb.sanitize_sheet_name("Sales:2026", replace_char: ":")) }
+    assert_include(
+      facade_err,
+      'warning: [Xlsxrb DEPRECATION] Invalid replace_char ":" in Xlsxrb.sanitize_sheet_name is deprecated and will raise ArgumentError in 0.3.0; pass a single valid character or "".'
+    )
+    assert_not_include(facade_err, "lib/xlsxrb.rb:")
+
+    [":", "'", " ", "__", "\u{1F600}"].each do |bad_char|
+      warn_err = capture_warnings { Xlsxrb::DslHelpers.sanitize_sheet_name("Sales:2026", replace_char: bad_char) }
+      assert_include(warn_err, "[Xlsxrb DEPRECATION] Invalid replace_char #{bad_char.inspect} in Xlsxrb.sanitize_sheet_name")
+    end
+
+    unless defined?(RBS::Test)
+      non_str_err = capture_warnings do
+        assert_raise(TypeError) { Xlsxrb::DslHelpers.sanitize_sheet_name("Sales:2026", replace_char: 123) }
+      end
+      assert_include(non_str_err, "[Xlsxrb DEPRECATION] Invalid replace_char 123 in Xlsxrb.sanitize_sheet_name")
+    end
+  end
+
   # --- extract_dxf_from_rule! ---
 
   test "extract_dxf_from_rule! extracts font and fill styles from rule" do

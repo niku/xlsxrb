@@ -128,6 +128,31 @@ class ZipBombTest < Test::Unit::TestCase
     end
   end
 
+  test "ZipReader#open_entry_io yields stream when given a block and closes it on exit or exception" do
+    archive = local_entry("xl/hello.txt", "hello world")
+    captured_stream = nil
+    result = Xlsxrb::Ooxml::ZipReader.open(archive) do |zip|
+      zip.open_entry_io("xl/hello.txt") do |io|
+        captured_stream = io
+        assert_false(io.closed?)
+        io.read
+      end
+    end
+    assert_equal("hello world", result)
+    assert_true(captured_stream.closed?)
+
+    errored_stream = nil
+    assert_raise(RuntimeError) do
+      Xlsxrb::Ooxml::ZipReader.open(archive) do |zip|
+        zip.open_entry_io("xl/hello.txt") do |io|
+          errored_stream = io
+          raise "boom"
+        end
+      end
+    end
+    assert_true(errored_stream.closed?)
+  end
+
   private
 
   def raw_deflate(data)

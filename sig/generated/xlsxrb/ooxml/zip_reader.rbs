@@ -95,8 +95,11 @@ module Xlsxrb
                     | () -> Enumerator[[ String, String? ], void]
 
       # Opens an EntryStreamIO for an entry by name.
+      # When called with a block, yields the stream and ensures it is closed afterward.
       # : (String entry_name, ?encoding: (Encoding | String | false | nil)) -> EntryStreamIO
+      # : [T] (String entry_name, ?encoding: (Encoding | String | false | nil)) { (EntryStreamIO) -> T } -> T
       def open_entry_io: (String entry_name, ?encoding: Encoding | String | false | nil) -> EntryStreamIO
+                       | [T] (String entry_name, ?encoding: Encoding | String | false | nil) { (EntryStreamIO) -> T } -> T
 
       # Yields inflated binary chunks directly from the compressed stream.
       # : (String entry_name, ?chunk_size: Integer, ?encoding: (Encoding | String | false | nil)) { (String) -> void } -> void

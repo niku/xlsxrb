@@ -698,12 +698,12 @@ module Xlsxrb
       #: (untyped value) -> bool
       def self.valid_value?(value)
         case value
-        when nil, String, Numeric, true, false, Date, Time, Formula, RichText, CellError
+        when nil, String, Numeric, true, false, Date, Formula, RichText, CellError
           true
         when Hash
           value.key?(:formula)
         else
-          false
+          value.is_a?(Time)
         end
       end
 

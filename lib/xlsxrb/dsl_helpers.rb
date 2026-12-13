@@ -870,17 +870,31 @@ module Xlsxrb
     # @return [String] Excel-compliant worksheet name.
     #: (untyped name, ?replace_char: String) -> String
     def self.sanitize_sheet_name(name, replace_char: "_")
+      valid_replace = replace_char.instance_of?(String) &&
+                      !replace_char.match?(FORBIDDEN_SHEET_CHARS) &&
+                      !replace_char.include?("'") &&
+                      !replace_char.match?(/\s/) &&
+                      Ooxml::Utils.utf16_length(replace_char) <= 1
+      unless valid_replace
+        Deprecation.warn(
+          "Invalid replace_char #{replace_char.inspect} in Xlsxrb.sanitize_sheet_name is deprecated and will raise ArgumentError in 0.3.0; pass a single valid character or \"\".",
+          uplevel: nil
+        )
+      end
+
       raw = name.to_s.strip
       str = raw.gsub(FORBIDDEN_SHEET_CHARS, replace_char)
       str = str.sub(/\A'+/) { replace_char * Regexp.last_match(0).length }
-      str = "Sheet" if str.empty?
 
       # Excel counts the limit in UTF-16 code units (ADR 0011); keep whole characters.
       units = 0
       base = str.each_char.take_while { |char| (units += Ooxml::Utils.utf16_length(char)) <= MAX_SHEET_NAME_LENGTH }.join
       base = base.rstrip
       base = base.sub(/'+\z/) { replace_char * Regexp.last_match(0).length }
-      return "#{base}#{replace_char}" if base.casecmp?("History")
+      return "Sheet" if base.empty?
+
+      suffix = replace_char.empty? ? "_" : replace_char
+      return "#{base}#{suffix}" if base.casecmp?("History")
 
       base
     end

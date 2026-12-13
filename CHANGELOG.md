@@ -8,17 +8,21 @@
 - Add `Elements::ColorPalette` (alias for `Elements::Colors`) to disambiguate it from `Xlsxrb::Colors`, and document `Xlsxrb::Colors` and `Elements::CellError` as `@api public`.
 
 ### Fixed
+- Preserve an initial String font name when calling `WorkbookBuilder#default_font` incrementally (for example, `Xlsxrb.build(default_font: "Arial") { |wb| wb.default_font(size: 12) }`).
+- Accept `TimeLike` duck-typed temporal objects (such as `ActiveSupport::TimeWithZone`) in `Elements::Cell.valid_value?` and handle `"History"` / whitespace-only inputs cleanly when `replace_char: ""` is passed to `Xlsxrb.sanitize_sheet_name`.
 - Emit `t="str"` for formula cells with `String` cached values in `Ooxml::WorksheetWriter#write_row` and `write_row_values` (matching `write_complex_cell`) so numeric-looking cached formula strings (such as `"001"`) round-trip as strings.
 - Convert `Date`, `Time`, `DateTime`, and `TimeLike` `cached_value` values in `Elements::Formula` / formula Hashes to Excel serial numbers across all writer paths instead of writing stringified dates into numeric `<v>` elements.
 - Aggregate invalid child `Elements::Worksheet#errors` into `Elements::Workbook#errors` so `Workbook#valid?` reflects sheet validity.
 - Enforce Excel's 32,767 UTF-16 code unit string limit in `Elements::Cell.validate` so oversized cell strings report validation errors via `Cell#valid?`/`Cell#errors`.
 
 ### Changed
+- Support an optional block on `Ooxml::ZipReader#open_entry_io`, yielding the `EntryStreamIO` and closing it on exit.
 - Preserve keyword arguments passed alongside a block on `ChartBuilder#series` and validate Hash values assigned via `ChartBuilder` / `ChartBuilder::SeriesBuilder` setters (`title=`, `series=`, `legend=`, `plot_area=`, `chart_space=`, `data_labels=`, `data_table=`, `view3d=`, axis setters, `marker=`, `fill=`, `line=`, `trendline=`).
 - Document all public exception classes (`Error`, `ParseError`, `ZipError`, `ZipBombError`, `EncryptedFileError`, `InvalidPasswordError`, `DecryptionError`) as `@api public`, and clarify structural validation scope (`Workbook`, `Worksheet`, `Row`, `Column`, `Cell`) in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - Tighten RBS signatures for `Xlsxrb.load`/`Xlsxrb.read` (`source` typed as `String | Pathname | IO | StringIO | _Readable`, with encrypted `Pathname` handling) and `Xlsxrb.build` (`default_font:` typed as `(String | Hash[Symbol, untyped] | Elements::Font)?`), and fix inline `attr_reader` type annotations across `Elements::Cell`, `Elements::Worksheet`, `StreamSheet`, and `StreamRow`.
 
 ### Deprecated
+- Deprecate passing an invalid `replace_char` (forbidden characters, `'`, whitespace, or UTF-16 length > 1) to `Xlsxrb.sanitize_sheet_name` (will raise `ArgumentError` in 0.3.0).
 - Deprecate unsupported `cached_value` types on `Elements::Formula` (such as arbitrary objects outside `nil`, `String`, `Numeric`, `Boolean`, `Date`, `Time`, and `Elements::CellError`; will raise `ArgumentError` in 0.3.0).
 - Deprecate calling `StreamWriter#group_rows` without a block (use block form in streaming mode; will raise `ArgumentError` in 0.3.0) and changing `workbook_properties(date1904:)` / `workbook_properties=` after starting a sheet on `StreamWriter` (will raise `Xlsxrb::Error` in 0.3.0).
 - Deprecate `Xlsxrb::ValidationError` (unused exception class; scheduled for removal in 0.3.0).

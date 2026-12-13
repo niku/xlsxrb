@@ -336,7 +336,9 @@ module Xlsxrb
       end
 
       # Opens an EntryStreamIO for an entry by name.
+      # When called with a block, yields the stream and ensures it is closed afterward.
       #: (String entry_name, ?encoding: (Encoding | String | false | nil)) -> EntryStreamIO
+      #: [T] (String entry_name, ?encoding: (Encoding | String | false | nil)) { (EntryStreamIO) -> T } -> T
       def open_entry_io(entry_name, encoding: nil)
         entry = lookup_entry(entry_name)
         raise ZipError, "Entry not found in archive: #{entry_name}" unless entry
@@ -351,7 +353,7 @@ module Xlsxrb
                               Encoding::UTF_8
                             end
 
-        EntryStreamIO.new(
+        stream = EntryStreamIO.new(
           io,
           entry.data_offset,
           entry.compressed_size,
@@ -360,6 +362,13 @@ module Xlsxrb
           encoding: resolved_encoding,
           normalize_bom: is_xml
         )
+        return stream unless block_given?
+
+        begin
+          yield stream
+        ensure
+          stream.close
+        end
       end
 
       # Yields inflated binary chunks directly from the compressed stream.

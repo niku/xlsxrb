@@ -54,7 +54,14 @@ module Xlsxrb
     # @api public
     #: (?String | Hash[Symbol, untyped]? name, ?Float | Integer | nil size, **untyped opts) -> void
     def default_font(name = nil, size = nil, **opts)
-      existing = @default_font.is_a?(Hash) ? @default_font.dup : {}
+      existing = case @default_font
+                 when Hash
+                   @default_font.dup
+                 when String
+                   { name: @default_font }
+                 else
+                   {}
+                 end
       if name.is_a?(Hash)
         opts = name.merge(opts)
         name = opts[:name]
