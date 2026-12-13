@@ -10,6 +10,14 @@ module Xlsxrb
   module Ooxml
     # OOXML-specific utility methods and constants.
     module Utils
+      # @rbs!
+      #   interface _DateTime
+      #     def to_date: () -> Date
+      #     def hour: () -> Integer
+      #     def min: () -> Integer
+      #     def sec: () -> Integer
+      #   end
+
       # Excel 1900 date system epoch.
       EPOCH_1900 = Date.new(1899, 12, 31).freeze # serial 1 = Jan 1, 1900
       EPOCH_1900_JD = EPOCH_1900.jd
@@ -128,7 +136,7 @@ module Xlsxrb
         end
 
         # Converts a Time or DateTime to a fractional Excel serial number (1900 or 1904 system).
-        #: (Time | DateTime time, ?date1904: bool) -> Float
+        #: (Time | _DateTime time, ?date1904: bool) -> Float
         def datetime_to_serial(time, date1904: false)
           date = time.to_date
           day_serial = date_to_serial(date, date1904: date1904)

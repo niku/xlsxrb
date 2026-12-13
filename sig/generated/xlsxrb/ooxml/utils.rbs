@@ -4,6 +4,16 @@ module Xlsxrb
   module Ooxml
     # OOXML-specific utility methods and constants.
     module Utils
+      interface _DateTime
+        def to_date: () -> Date
+
+        def hour: () -> Integer
+
+        def min: () -> Integer
+
+        def sec: () -> Integer
+      end
+
       # Excel 1900 date system epoch.
       EPOCH_1900: untyped
 
@@ -57,8 +67,8 @@ module Xlsxrb
       def self.serial_to_date: (Numeric serial, ?date1904: bool) -> Date
 
       # Converts a Time or DateTime to a fractional Excel serial number (1900 or 1904 system).
-      # : (Time | DateTime time, ?date1904: bool) -> Float
-      def self.datetime_to_serial: (Time | DateTime time, ?date1904: bool) -> Float
+      # : (Time | _DateTime time, ?date1904: bool) -> Float
+      def self.datetime_to_serial: (Time | _DateTime time, ?date1904: bool) -> Float
 
       # Converts a fractional Excel serial number to a Time (1900 or 1904 system, UTC).
       # Excel serial numbers carry no timezone metadata; returned Time objects are in UTC.
