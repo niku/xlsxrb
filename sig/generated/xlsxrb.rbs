@@ -610,12 +610,12 @@ module Xlsxrb
   # @param compression_level [Integer, nil] ZIP deflate compression level (0..9, or Zlib::DEFAULT_COMPRESSION
   #   for zlib's level 6). Defaults to {DEFAULT_COMPRESSION_LEVEL}. Higher levels write smaller files more slowly;
   #   level 0 stores entries without compression. See docs/adr/0009-default-zip-compression-level.md.
-  # : (?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped])?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> String
-  # : (String | Pathname | IO | StringIO | _Writable target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped])?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> void
+  # : (?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> String
+  # : (String | Pathname | IO | StringIO | _Writable target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> void
   # : (Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> String
   # : (String | Pathname | IO | StringIO | _Writable target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> void
-  def self.write: (?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped])?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> String
-                | (String | Pathname | IO | StringIO | _Writable target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped])?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> void
+  def self.write: (?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> String
+                | (String | Pathname | IO | StringIO | _Writable target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> void
                 | (Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> String
                 | (String | Pathname | IO | StringIO | _Writable target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> void
 

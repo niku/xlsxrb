@@ -233,10 +233,10 @@ module Xlsxrb
       #   wb.sheet("Sales")
       #   wb.sheet(:Sales)
       #
-      # @param identifier [Integer, String, Symbol, untyped] 0-based index or sheet name.
+      # @param identifier [Integer, String, Symbol] 0-based index or sheet name.
       # @return [Elements::Worksheet, nil]
       # @api public
-      #: (?Integer | String | Symbol | untyped identifier) -> Elements::Worksheet?
+      #: (?Integer | String | Symbol identifier) -> Elements::Worksheet?
       def sheet(identifier = 0)
         case identifier
         when Integer

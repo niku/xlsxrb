@@ -20,6 +20,7 @@
 - Support an optional block on `Ooxml::ZipReader#open_entry_io`, yielding the `EntryStreamIO` and closing it on exit.
 - Preserve keyword arguments passed alongside a block on `ChartBuilder#series` and validate Hash values assigned via `ChartBuilder` / `ChartBuilder::SeriesBuilder` setters (`title=`, `series=`, `legend=`, `plot_area=`, `chart_space=`, `data_labels=`, `data_table=`, `view3d=`, axis setters, `marker=`, `fill=`, `line=`, `trendline=`).
 - Document all public exception classes (`Error`, `ParseError`, `ZipError`, `ZipBombError`, `EncryptedFileError`, `InvalidPasswordError`, `DecryptionError`) as `@api public`, and clarify structural validation scope (`Workbook`, `Worksheet`, `Row`, `Column`, `Cell`) in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- Tighten RBS signatures for `Xlsxrb.write` and `StreamWriter#initialize` (`default_font:` typed as `(String | Hash[Symbol, untyped] | Elements::Font)?` with `Elements::Font` normalization, and `StreamWriter#initialize` `target` typed with `Pathname` handling) and `Elements::Workbook#sheet` (`identifier` typed as `Integer | String | Symbol`).
 - Tighten RBS signatures for `Xlsxrb.load`/`Xlsxrb.read` (`source` typed as `String | Pathname | IO | StringIO | _Readable`, with encrypted `Pathname` handling) and `Xlsxrb.build` (`default_font:` typed as `(String | Hash[Symbol, untyped] | Elements::Font)?`), and fix inline `attr_reader` type annotations across `Elements::Cell`, `Elements::Worksheet`, `StreamSheet`, and `StreamRow`.
 
 ### Deprecated

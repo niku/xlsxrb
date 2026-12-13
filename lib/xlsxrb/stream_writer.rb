@@ -49,9 +49,9 @@ module Xlsxrb
 
     # Initializes a streaming writer context.
     #
-    # @param target [String, IO, StringIO] Destination file path or writable IO stream.
+    # @param target [String, Pathname, IO, StringIO] Destination file path or writable IO stream.
     # @param strict_excel_mode [Boolean] Whether to enforce Microsoft Excel specification limits.
-    # @param default_font [Hash, nil] Optional default font options (e.g. `{ name: "Arial", size: 12 }`).
+    # @param default_font [String, Hash, Elements::Font, nil] Optional default font name, options Hash (e.g. `{ name: "Arial", size: 12 }`), or {Elements::Font}.
     # @param shared_strings [Boolean] Whether to intern strings into a shared strings table (`xl/sharedStrings.xml`).
     #   When set to `false`, strings are written directly as inline strings (`<c t="inlineStr">`), maintaining flat
     #   $O(1)$ constant memory regardless of row count or unique string cardinality. Note that disabling shared strings
@@ -59,8 +59,9 @@ module Xlsxrb
     # @param compression_level [Integer, nil] ZIP deflate compression level (0..9, or Zlib::DEFAULT_COMPRESSION
     #   for zlib's level 6). Defaults to {Xlsxrb::DEFAULT_COMPRESSION_LEVEL}. Higher levels write smaller files more slowly;
     #   level 0 stores entries without compression. See docs/adr/0009-default-zip-compression-level.md.
-    #: (untyped target, ?strict_excel_mode: bool, ?default_font: untyped?, ?shared_strings: bool, ?compression_level: Integer | nil) -> void
+    #: (String | Pathname | IO | StringIO | _Writable target, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer | nil) -> void
     def initialize(target, strict_excel_mode: true, default_font: nil, shared_strings: true, compression_level: DEFAULT_COMPRESSION_LEVEL)
+      target = target.to_s if defined?(Pathname) && target.is_a?(Pathname)
       @target = target
       @strict_excel_mode = strict_excel_mode
       @shared_strings = shared_strings ? true : false
@@ -125,7 +126,8 @@ module Xlsxrb
       @current_row_hidden = false
       @current_cells = {}
       @styles = {} # { style_name => StyleBuilder }
-      @style_writer = Ooxml::Writer.new(default_font: default_font)
+      normalized_font = default_font.is_a?(Elements::Font) ? default_font.to_h.compact : default_font
+      @style_writer = Ooxml::Writer.new(default_font: normalized_font)
       @style_name_to_id = {}
       @has_named_cell_styles = false
       @time_like_style_ids = {} # cell style id => style id for Time-like values, see time_like_style_id

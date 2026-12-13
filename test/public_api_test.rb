@@ -5793,4 +5793,16 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal("Arial", base_font.name)
     assert_equal(14, base_font.size)
   end
+
+  test "Xlsxrb.write accepts Elements::Font for default_font" do
+    font = Xlsxrb::Elements::Font.new(name: "Georgia", size: 13)
+    bytes = Xlsxrb.write(default_font: font) do |w|
+      w.sheet("S1") { |s| s.row(["Hello"]) }
+    end
+
+    loaded = Xlsxrb.load(StringIO.new(bytes))
+    base_font = loaded.styles.fonts.first
+    assert_equal("Georgia", base_font.name)
+    assert_equal(13, base_font.size)
+  end
 end
