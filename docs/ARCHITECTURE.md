@@ -400,9 +400,9 @@ When the Ooxml layer encounters an XML element or attribute not in its recognize
 1. Capture: The element is stored as a Hash `{ tag: String, attrs: Hash, children: Array, text: String? }`.
 2. Attach: The Hash is pushed onto the nearest recognized parent's `unmapped_children` array.
 3. Surface: The Elements layer receives these as the `unmapped_data` field — a Hash keyed by parent-context (e.g. `{ row: [...], cell: [...], worksheet: [...] }`).
-4. Restore: During write-back (`Ooxml::WorksheetWriter`), `unmapped_data` entries are re-serialized to XML in their original order using `XmlBuilder`, preserving any future spec extensions or vendor-specific markup.
+4. Restore: During write-back (`Ooxml::WorksheetWriter`), worksheet and cell `unmapped_data` entries are re-serialized to XML in their original order using `XmlBuilder`, preserving unrecognized worksheet/row/cell markup across round-trips. (Unknown XML inside auxiliary parts such as workbook-level extension lists is not guaranteed to round-trip.)
 
-This ensures that reading then writing an XLSX file does not silently discard unknown content.
+Note: In 0.2.x, builder-constructed workbooks and worksheets also store internal build state under the `:facade` key in `unmapped_data`; separating that internal metadata out of public `unmapped_data` hashes is scheduled for 0.3.0 ([docs/UPGRADING-0.3.md](UPGRADING-0.3.md)).
 
 ---
 

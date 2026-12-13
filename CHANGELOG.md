@@ -17,6 +17,7 @@
 - Enforce Excel's 32,767 UTF-16 code unit string limit in `Elements::Cell.validate` so oversized cell strings report validation errors via `Cell#valid?`/`Cell#errors`.
 
 ### Changed
+- Expand [docs/UPGRADING-0.3.md](docs/UPGRADING-0.3.md) with all 0.2.x deprecation warnings and scheduled 0.3.0 behavior changes, and clarify `unmapped_data` preservation scope in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - Support an optional block on `Ooxml::ZipReader#open_entry_io`, yielding the `EntryStreamIO` and closing it on exit.
 - Preserve keyword arguments passed alongside a block on `ChartBuilder#series` and validate Hash values assigned via `ChartBuilder` / `ChartBuilder::SeriesBuilder` setters (`title=`, `series=`, `legend=`, `plot_area=`, `chart_space=`, `data_labels=`, `data_table=`, `view3d=`, axis setters, `marker=`, `fill=`, `line=`, `trendline=`).
 - Document all public exception classes (`Error`, `ParseError`, `ZipError`, `ZipBombError`, `EncryptedFileError`, `InvalidPasswordError`, `DecryptionError`) as `@api public`, and clarify structural validation scope (`Workbook`, `Worksheet`, `Row`, `Column`, `Cell`) in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
