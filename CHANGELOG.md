@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.2.6] - 2026-12-13
 
 ### Added
 - Add opt-in `max_total_uncompressed_size:` (archive-wide cumulative decompression cap across entries) and `max_cells:` (workbook-wide cell count cap) keyword arguments to `Xlsxrb.load` and `Xlsxrb.read`, plus `max_total_uncompressed_size:` on `Ooxml::ZipReader` (scheduled to become enabled by default in 0.3.0; [ADR 0018](docs/adr/0018-archive-wide-decompression-and-cell-count-limits.md)).
