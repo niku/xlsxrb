@@ -3950,16 +3950,25 @@ class PublicApiTest < Test::Unit::TestCase
     readers.each do |label, reader|
       err = capture_stderr { reader.call(data) }
       assert_match(message, err, label)
-      assert_equal(1, err.scan("[Xlsxrb DEPRECATION]").size, label)
+      assert_equal(1, err.scan(message).size, label)
+      expected_warnings = label == "read without a block" ? 2 : 1
+      assert_equal(expected_warnings, err.scan("[Xlsxrb DEPRECATION]").size, label)
       # RBS runtime checks wrap each method, so the first caller outside the library is the wrapper.
       assert_match(/#{Regexp.escape(File.basename(__FILE__))}:\d+: warning:/, err, label) unless defined?(RBS::Test)
 
-      assert_equal("", capture_stderr { reader.call(StringIO.new(data)) }, label)
-      Tempfile.create(["book", ".xlsx"]) do |file|
+      stream_err = capture_stderr { reader.call(StringIO.new(data)) }
+      path_err = Tempfile.create(["book", ".xlsx"]) do |file|
         file.binmode
         file.write(data)
         file.close
-        assert_equal("", capture_stderr { reader.call(file.path) }, label)
+        capture_stderr { reader.call(file.path) }
+      end
+      if label == "read without a block"
+        assert_include(stream_err, "Calling Xlsxrb.read without a block is deprecated")
+        assert_include(path_err, "Calling Xlsxrb.read without a block is deprecated")
+      else
+        assert_equal("", stream_err, label)
+        assert_equal("", path_err, label)
       end
     end
   end

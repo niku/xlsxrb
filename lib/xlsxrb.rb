@@ -782,7 +782,10 @@ module Xlsxrb
   def self.read(source, password: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, max_uncompressed_size: nil, &)
     # The prepared source is what the Enumerator reads, so that it is prepared once.
     source = prepare_source_io(source, password)
-    return to_enum(:read, source, password: password, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells, max_uncompressed_size: max_uncompressed_size) unless block_given?
+    unless block_given?
+      Deprecation.warn("Calling Xlsxrb.read without a block is deprecated and will raise ArgumentError in 0.3.0; pass a block or use Xlsxrb.load.")
+      return to_enum(:read, source, password: password, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells, max_uncompressed_size: max_uncompressed_size)
+    end
 
     zip_options = {}
     zip_options[:max_uncompressed_size] = max_uncompressed_size if max_uncompressed_size

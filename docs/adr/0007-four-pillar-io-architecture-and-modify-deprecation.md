@@ -1,6 +1,6 @@
 # ADR 0007: Four-Pillar I/O Architecture and In-Place XML Modification Deprecation
 
-* Status: Accepted
+* Status: Superseded by [ADR 0016](0016-streaming-read-requires-a-block.md)
 * Date: 2026-11-06
 * Deciders: xlsxrb maintainers
 * Relevant Components: [`Xlsxrb`](../../lib/xlsxrb.rb), [`Xlsxrb::Elements::Workbook`](../../lib/xlsxrb/elements/workbook.rb), [`Xlsxrb::Elements::Worksheet`](../../lib/xlsxrb/elements/worksheet.rb), [`Xlsxrb::StreamSheet`](../../lib/xlsxrb/stream_sheet.rb)

@@ -12,6 +12,7 @@
 - Deprecate `Elements::DataValidation#show_drop_down?`, `:show_drop_down` on `DataValidation`/`data_validation`, `DataValidationBuilder#show_drop_down?`/`#show_drop_down=` (use `hide_drop_down`), `DataValidationBuilder#error_message`/`#error_message=` (use `error`), and `DataValidationBuilder#prompt_message`/`#prompt_message=` (use `prompt`); all emit `Xlsxrb::Deprecation` warnings and are scheduled for removal in 0.3.0.
 - Deprecate `TableBuilder#totals_row?`, `TableBuilder#totals_row=`, and the `totals_row:` option (use `totals_row_count` / `totals_row_shown?`), plus command-style `StyleBuilder#border_all`, `#border_left`, `#border_right`, `#border_top`, `#border_bottom`, `#border_diagonal`, `#border_start`, `#border_end`, `#border_vertical`, and `#border_horizontal` (use `border_<side>=` or `border(...)`; in 0.3.0 the side methods become 0-argument getters and `border_all` is removed).
 - Deprecate `Xlsxrb.split_coordinate` (use `Xlsxrb.parse_ref` and `Xlsxrb.column_letter`), single-Integer/invalid/negative coordinates on `Worksheet#[]` (`CoordinateAccess#[]`), negative column indices and sparse-row `Range` slicing on `Row#[]`/`StreamRow#[]` (dense `nil`-preserving slices in 0.3.0), numeric strings / out-of-range indices on `Xlsxrb.column_index`, and invalid references on `Xlsxrb.parse_ref`.
+- Deprecate calling `Xlsxrb.read` without a block (use a block or `Xlsxrb.load`; will raise `ArgumentError` in 0.3.0; [ADR 0016](docs/adr/0016-streaming-read-requires-a-block.md)).
 
 ## [0.2.5] - 2026-12-06
 
