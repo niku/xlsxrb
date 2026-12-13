@@ -4,6 +4,7 @@
 - Add `hide_drop_down` (`Elements::DataValidation#hide_drop_down?`, `DataValidationBuilder#hide_drop_down?`/`#hide_drop_down=`, and `data_validation(hide_drop_down:)`) to reflect ECMA-376 `showDropDown="1"` arrow-suppression semantics unambiguously, and reject unknown keyword arguments in `DataValidationBuilder#initialize`.
 - Add `border_all=`, `border_left=`, `border_right=`, `border_top=`, `border_bottom=`, `border_diagonal=`, `border_start=`, `border_end=`, `border_vertical=`, and `border_horizontal=` setters to `StyleBuilder` (and `ReturnedStyleBuilder`), accepting a border style scalar, validated option Hash, or `nil`.
 - Support column-letter and Symbol `Range` slices (e.g., `row["A".."C"]`, `row[:A..:C]`, `row["A"..."C"]`) on `Elements::Row#[]` and `StreamRow#[]`.
+- Add `Elements::Cell#typed_value` and an opt-in `type_cast: false` keyword argument on `Xlsxrb.load`, `Xlsxrb.read`, `StreamSheet` (`#type_cast?`, `#each_row_values`), and `StreamRow` to coerce numeric serials formatted as date/datetime/time into `Date`/`Time` instances ([ADR 0017](docs/adr/0017-raw-serial-cell-values-with-explicit-temporal-typing.md)).
 
 ### Changed
 - Preserve keyword arguments passed alongside a block on `ChartBuilder#series` and validate Hash values assigned via `ChartBuilder` / `ChartBuilder::SeriesBuilder` setters (`title=`, `series=`, `legend=`, `plot_area=`, `chart_space=`, `data_labels=`, `data_table=`, `view3d=`, axis setters, `marker=`, `fill=`, `line=`, `trendline=`).

@@ -3428,6 +3428,28 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("", nil_ref_warn)
   end
 
+  test "Cell#typed_value coerces date, datetime, and time cells and Row#values(type_cast: true) reuses it" do
+    date_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 44_927, format_code: "yyyy-mm-dd")
+    dt_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: 44_927.5, format_code: "yyyy-mm-dd hh:mm:ss")
+    time_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 2, value: 0.5, format_code: "hh:mm:ss")
+    d1904_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 3, value: 43_465, format_code: "yyyy-mm-dd", date1904: true)
+    num_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 4, value: 42.5, format_code: "#,##0.00")
+    str_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 5, value: "text", format_code: "yyyy-mm-dd")
+    bad_serial = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 6, value: -100_000_000, format_code: "yyyy-mm-dd")
+
+    assert_equal(Date.new(2023, 1, 1), date_cell.typed_value)
+    assert_equal(Time.utc(2023, 1, 1, 12, 0, 0), dt_cell.typed_value)
+    assert_equal(Time.utc(1899, 12, 31, 12, 0, 0), time_cell.typed_value)
+    assert_equal(Date.new(2023, 1, 1), d1904_cell.typed_value)
+    assert_equal(42.5, num_cell.typed_value)
+    assert_equal("text", str_cell.typed_value)
+    assert_equal(-100_000_000, bad_serial.typed_value)
+
+    row = Xlsxrb::Elements::Row.new(index: 0, cells: [date_cell, num_cell, str_cell])
+    assert_equal([44_927, nil, nil, nil, 42.5, "text"], row.values)
+    assert_equal([Date.new(2023, 1, 1), nil, nil, nil, 42.5, "text"], row.values(type_cast: true))
+  end
+
   private
 
   def capture_stderr_elements

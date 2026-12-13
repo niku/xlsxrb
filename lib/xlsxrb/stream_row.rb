@@ -48,9 +48,10 @@ module Xlsxrb
     # @param date1904 [Boolean] Whether the 1904 date system is active.
     # @param pad_empty_cells [Boolean] Whether missing cells in this row are padded.
     # @param shared_formulas [Hash{Integer => Hash}, nil] Sheet shared formula masters table.
-    #: (index: Integer, xml_bytes: String, from: Integer, to: Integer, shared_strings: Array[String], ?prefix: String, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil, ?style_index: Integer | nil, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?pad_empty_cells: bool, ?shared_formulas: Hash[Integer, Hash[Symbol, untyped]]?) -> void
+    # @param type_cast [Boolean] Whether to coerce formatted date/time serials into Date/Time values.
+    #: (index: Integer, xml_bytes: String, from: Integer, to: Integer, shared_strings: Array[String], ?prefix: String, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil, ?style_index: Integer | nil, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?pad_empty_cells: bool, ?shared_formulas: Hash[Integer, Hash[Symbol, untyped]]?, ?type_cast: bool) -> void
     def initialize(index:, xml_bytes:, from:, to:, shared_strings:, prefix: "", height: nil, hidden: false,
-                   custom_height: false, collapsed: false, outline_level: nil, style_index: nil, styles: nil, date1904: false, pad_empty_cells: false, shared_formulas: nil)
+                   custom_height: false, collapsed: false, outline_level: nil, style_index: nil, styles: nil, date1904: false, pad_empty_cells: false, shared_formulas: nil, type_cast: false)
       @index = index
       @xml = xml_bytes.encoding == Encoding::BINARY ? xml_bytes : xml_bytes.b
       @from = from
@@ -67,12 +68,13 @@ module Xlsxrb
       @date1904 = date1904 ? true : false
       @pad_empty_cells = pad_empty_cells ? true : false
       @shared_formulas = shared_formulas
+      @type_cast = type_cast ? true : false
       @cells = nil
     end
 
     # @api private
     # rubocop:disable Style/OptionalBooleanParameter
-    def self.fast_create(index, xml_bytes, from, to, shared_strings, prefix = "", height = nil, hidden = false, custom_height = false, outline_level = nil, style_index = nil, styles = nil, date1904 = false, collapsed = false, pad_empty_cells = false, shared_formulas = nil)
+    def self.fast_create(index, xml_bytes, from, to, shared_strings, prefix = "", height = nil, hidden = false, custom_height = false, outline_level = nil, style_index = nil, styles = nil, date1904 = false, collapsed = false, pad_empty_cells = false, shared_formulas = nil, type_cast = false)
       inst = allocate
       inst.instance_variable_set(:@index, index)
       inst.instance_variable_set(:@xml, xml_bytes.encoding == Encoding::BINARY ? xml_bytes : xml_bytes.b)
@@ -90,6 +92,7 @@ module Xlsxrb
       inst.instance_variable_set(:@date1904, date1904 ? true : false)
       inst.instance_variable_set(:@pad_empty_cells, pad_empty_cells ? true : false)
       inst.instance_variable_set(:@shared_formulas, shared_formulas)
+      inst.instance_variable_set(:@type_cast, type_cast ? true : false)
       inst.instance_variable_set(:@cells, nil)
       inst
     end
@@ -200,6 +203,11 @@ module Xlsxrb
 
       if @cells || @pad_empty_cells
         cells.each(&block)
+      elsif @type_cast
+        Ooxml::WorksheetParser.fast_scan_cells_direct(@xml, @from, @to, @shared_strings, @index, @prefix, @styles, @date1904, @shared_formulas) do |c|
+          tv = c.typed_value
+          block.call(tv.equal?(c.value) ? c : c.with(value: tv))
+        end
       else
         Ooxml::WorksheetParser.fast_scan_cells_direct(@xml, @from, @to, @shared_strings, @index, @prefix, @styles, @date1904, @shared_formulas, &block)
       end
@@ -238,6 +246,12 @@ module Xlsxrb
               padded[c_idx] = cell_map[c_idx] || Elements::Cell.fast_create(@index, c_idx, nil, nil, nil, nil, nil, @date1904)
             end
             arr = padded
+          end
+        end
+        if @type_cast
+          arr.map! do |c|
+            tv = c.typed_value
+            tv.equal?(c.value) ? c : c.with(value: tv)
           end
         end
         arr.freeze
@@ -282,15 +296,16 @@ module Xlsxrb
 
     # Returns cell values as an Array (sparse columns get nil).
     #
-    # @param type_cast [Boolean] Whether to coerce date/time serial numbers into Date/Time instances.
+    # @param type_cast [Boolean, nil] Whether to coerce date/time serial numbers into Date/Time instances (defaults to reader setting).
     # @return [Array<Object>]
     # @api public
-    #: (?type_cast: bool) -> Array[untyped]
-    def values(type_cast: false)
+    #: (?type_cast: bool?) -> Array[untyped]
+    def values(type_cast: nil)
+      cast = type_cast.nil? ? @type_cast : type_cast
       if @cells
-        values_from_cells(type_cast)
+        values_from_cells(cast)
       else
-        Ooxml::WorksheetParser.fast_scan_row_values(@xml, @from, @to, @shared_strings, @styles, @date1904, type_cast: type_cast)
+        Ooxml::WorksheetParser.fast_scan_row_values(@xml, @from, @to, @shared_strings, @styles, @date1904, type_cast: cast)
       end
     end
 

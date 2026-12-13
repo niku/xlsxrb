@@ -265,21 +265,7 @@ module Xlsxrb
         max_col = cells.max_by(&:column_index)&.column_index || 0
         result = Array.new(max_col + 1)
         cells.each do |c|
-          val = c.value
-          if type_cast && val.is_a?(Numeric) && c.number_format
-            fmt_type = NumberFormatter.format_type(c.number_format)
-            begin
-              case fmt_type
-              when :date
-                val = Ooxml::Utils.serial_to_date(val, date1904: c.date1904?)
-              when :datetime, :time
-                val = Ooxml::Utils.serial_to_datetime(val, date1904: c.date1904?)
-              end
-            rescue StandardError
-              # Keep val numeric on failure
-            end
-          end
-          result[c.column_index] = val
+          result[c.column_index] = type_cast ? c.typed_value : c.value
         end
         result
       end

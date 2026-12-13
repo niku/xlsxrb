@@ -769,6 +769,7 @@ module Xlsxrb
   # @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
   # @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
   # @param max_uncompressed_size [Integer, nil] Maximum allowed uncompressed size in bytes per entry (ZIP bomb defense).
+  # @param type_cast [Boolean] Whether to coerce formatted date/time serial numbers into Date/Time instances.
   # @yield [sheet]
   # @yieldparam sheet [StreamSheet] The streaming worksheet object.
   # @return [Enumerator<StreamSheet>, void]
@@ -777,14 +778,14 @@ module Xlsxrb
   # @raise [InvalidPasswordError] If the supplied password is incorrect.
   # @raise [ParseError] If the spreadsheet XML structure is invalid.
   # @api public
-  #: (untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?) { (StreamSheet) -> void } -> void
-  #: (untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?) -> Enumerator[StreamSheet, void]
-  def self.read(source, password: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, max_uncompressed_size: nil, &)
+  #: (untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) { (StreamSheet) -> void } -> void
+  #: (untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Enumerator[StreamSheet, void]
+  def self.read(source, password: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, max_uncompressed_size: nil, type_cast: false, &)
     # The prepared source is what the Enumerator reads, so that it is prepared once.
     source = prepare_source_io(source, password)
     unless block_given?
       Deprecation.warn("Calling Xlsxrb.read without a block is deprecated and will raise ArgumentError in 0.3.0; pass a block or use Xlsxrb.load.")
-      return to_enum(:read, source, password: password, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells, max_uncompressed_size: max_uncompressed_size)
+      return to_enum(:read, source, password: password, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells, max_uncompressed_size: max_uncompressed_size, type_cast: type_cast)
     end
 
     zip_options = {}
@@ -838,7 +839,8 @@ module Xlsxrb
           pad_empty_rows: pad_empty_rows,
           pad_empty_cells: pad_empty_cells,
           defined_names: wb_parsed[:defined_names] || [],
-          sheet_index: current_sheet_idx
+          sheet_index: current_sheet_idx,
+          type_cast: type_cast
         )
         yield stream_sheet
       end
@@ -862,10 +864,11 @@ module Xlsxrb
   # @param pad_empty_rows [Boolean] Whether to pad missing rows with empty row objects.
   # @param pad_empty_cells [Boolean] Whether to pad missing cells within rows with nil cells.
   # @param max_uncompressed_size [Integer, nil] Maximum uncompressed file size threshold in bytes for zip bomb protection.
+  # @param type_cast [Boolean] Whether to coerce formatted date/time serial numbers into Date/Time instances.
   # @return [Elements::Workbook] The fully loaded in-memory workbook.
   # @api public
-  #: (untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?) -> Elements::Workbook
-  def self.load(source, password: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, max_uncompressed_size: nil)
+  #: (untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Elements::Workbook
+  def self.load(source, password: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, max_uncompressed_size: nil, type_cast: false)
     prepared_source = prepare_source_io(source, password)
     zip_options = {}
     zip_options[:max_uncompressed_size] = max_uncompressed_size if max_uncompressed_size
@@ -939,7 +942,8 @@ module Xlsxrb
           pad_empty_cells: pad_empty_cells,
           print_area: pa,
           print_titles: pt,
-          persons_resolver: persons_resolver
+          persons_resolver: persons_resolver,
+          type_cast: type_cast
         )
       end
 
@@ -1450,7 +1454,7 @@ module Xlsxrb
     end
 
     #: (String name, String? sheet_xml, Array[String] shared_strings, untyped styles, ?state: Symbol, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[Hash[Symbol, untyped]]?, ?images: Array[Elements::Image]?, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[Hash[Symbol, untyped]]?, ?shapes: Array[Hash[Symbol, untyped]]?, ?freeze_pane: Hash[Symbol, untyped]?, ?page_setup: Hash[Symbol, untyped]?, ?page_margins: Hash[Symbol, untyped]?, ?header_footer: Hash[Symbol, untyped]?, ?print_options: Hash[Symbol, untyped]?, ?sheet_protection: Hash[Symbol, untyped]?, ?sheet_view: Hash[Symbol, untyped]?, ?sheet_properties: Hash[Symbol, untyped]?, ?sheet_format: Hash[Symbol, untyped]?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?col_breaks: Array[untyped]?, ?protected_ranges: Array[Hash[Symbol, untyped]]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[Hash[Symbol, untyped]]?, ?phonetic_properties: Hash[Symbol, untyped]?, ?selection: (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])?, ?sheet_calc_properties: Hash[Symbol, untyped]?, ?background_image: Hash[Symbol, untyped]?, ?threaded_comments: Array[Hash[Symbol, untyped]]?, ?columns: Array[Elements::Column]?, ?pivot_tables: Array[Hash[Symbol, untyped]]?, ?split_pane: Hash[Symbol, untyped]?, ?filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, ?sort_state: Hash[Symbol, untyped]?, ?header_footer_images: (Array[Elements::HeaderFooterImage] | Array[Hash[Symbol, untyped]])?, ?charts: (Array[Elements::Chart] | Array[Hash[Symbol, untyped]])?, ?sparkline_groups: (Array[Elements::SparklineGroup] | Array[Hash[Symbol, untyped]])?, ?print_area: String?, ?print_titles: (Elements::PrintTitles | Hash[Symbol, untyped])?, ?persons_resolver: untyped?) -> Elements::Worksheet
-    def build_worksheet(name, sheet_xml, shared_strings, styles, state: :visible, zip_reader: nil, entry_name: nil, hyperlinks: nil, comments: nil, images: nil, date1904: false, dimension: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selection: nil, sheet_calc_properties: nil, background_image: nil, threaded_comments: nil, columns: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil, charts: nil, sparkline_groups: nil, print_area: nil, print_titles: nil, persons_resolver: nil)
+    def build_worksheet(name, sheet_xml, shared_strings, styles, state: :visible, zip_reader: nil, entry_name: nil, hyperlinks: nil, comments: nil, images: nil, date1904: false, dimension: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selection: nil, sheet_calc_properties: nil, background_image: nil, threaded_comments: nil, columns: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil, charts: nil, sparkline_groups: nil, print_area: nil, print_titles: nil, persons_resolver: nil, type_cast: false)
       sheet_dimension = dimension || sheet_xml&.slice(/<(?:[a-zA-Z0-9_]+:)?dimension\b[^>]*\bref=["']([^"']+)["']/, 1)
       if sheet_xml.nil? || sheet_xml.empty?
         return Elements::Worksheet.new(
@@ -1534,7 +1538,7 @@ module Xlsxrb
         sparkline_groups: sparkline_groups
       )
 
-      rows = raw_rows.map { |rr| build_row_from_raw(rr, sheet_hyperlinks, sheet_comments, styles, date1904: date1904, threaded_comments: sheet_threaded_comments) }
+      rows = raw_rows.map { |rr| build_row_from_raw(rr, sheet_hyperlinks, sheet_comments, styles, date1904: date1904, threaded_comments: sheet_threaded_comments, type_cast: type_cast) }
       sheet_tables = tables || resolve_tables(zip_reader: zip_reader, entry_name: entry_name, relationships: load_sheet_rels.call[:entries])
       sheet_pivot_tables = pivot_tables || resolve_pivot_tables(zip_reader: zip_reader, entry_name: entry_name, relationships: load_sheet_rels.call[:entries])
       sheet_hf_images = header_footer_images || if metadata_xml.include?("legacyDrawingHF")
@@ -2585,7 +2589,7 @@ module Xlsxrb
     end
 
     #: (untyped raw_row, ?Hash[String, untyped] hyperlinks, ?(Array[untyped] | Hash[String, untyped]) comments, ?Hash[untyped, untyped]? styles, ?date1904: bool, ?threaded_comments: (Array[untyped] | Hash[String, untyped])) -> (Elements::Row | untyped)
-    def build_row_from_raw(raw_row, hyperlinks = {}, comments = [], styles = nil, date1904: false, threaded_comments: [])
+    def build_row_from_raw(raw_row, hyperlinks = {}, comments = [], styles = nil, date1904: false, threaded_comments: [], type_cast: false)
       return raw_row if raw_row.is_a?(Elements::Row)
 
       comments_map = if comments.is_a?(Hash)
@@ -2630,8 +2634,10 @@ module Xlsxrb
           cm = comments_map[rc.ref]
           tcs = threaded_comments_map[rc.ref]
           fmt = rc.number_format || (NumberFormatter.format_code_for(rc.style_index, styles) if styles && rc.style_index)
-          if hl || cm || tcs || (fmt && rc.number_format != fmt) || (date1904 && !rc.date1904?)
+          cast_val = type_cast ? Elements::Cell.coerce_typed_value(rc.value, fmt, date1904: date1904 || rc.date1904?) : rc.value
+          if hl || cm || tcs || (fmt && rc.number_format != fmt) || (date1904 && !rc.date1904?) || !cast_val.equal?(rc.value)
             rc.with(
+              value: cast_val,
               hyperlink: hl || rc.hyperlink,
               comment: cm || rc.comment,
               format_code: fmt || rc.number_format,
@@ -2656,8 +2662,8 @@ module Xlsxrb
           tcs = threaded_comments_map[ref_key]
           fmt = rc[:format_code] || (NumberFormatter.format_code_for(rc[:style_index], styles) if styles && rc[:style_index])
 
-          val = rc[:value]
-          raw_val = rc[:raw_value] || val&.to_s
+          raw_val = rc[:raw_value] || rc[:value]&.to_s
+          val = type_cast ? Elements::Cell.coerce_typed_value(rc[:value], fmt, date1904: date1904) : rc[:value]
           cell_errors = Elements::Cell.validate(row_idx, col_idx, val)
           if !cell_errors.empty? && rc[:source]
             cell_errors = cell_errors.map do |err|

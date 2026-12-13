@@ -29,8 +29,8 @@ module Xlsxrb
       end
 
       # Streaming parse: yields one raw row hash at a time.
-      def self.each_row(xml_source, shared_strings: [], part_name: "xl/worksheets/sheet1.xml", styles: nil, date1904: false, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, &block)
-        return enum_for(:each_row, xml_source, shared_strings: shared_strings, part_name: part_name, styles: styles, date1904: date1904, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells) unless block
+      def self.each_row(xml_source, shared_strings: [], part_name: "xl/worksheets/sheet1.xml", styles: nil, date1904: false, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, type_cast: false, &block)
+        return enum_for(:each_row, xml_source, shared_strings: shared_strings, part_name: part_name, styles: styles, date1904: date1904, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells, type_cast: type_cast) unless block
         return if xml_source.nil? || (xml_source.respond_to?(:empty?) && xml_source.empty?)
 
         row_consumer = if trim_empty_rows
@@ -54,7 +54,7 @@ module Xlsxrb
           row_consumer = lambda do |row|
             while current_expected_idx < row.index
               empty_row = StreamRow.fast_create(
-                current_expected_idx, "".b, 0, 0, shared_strings, "", nil, false, false, nil, nil, styles, date1904, false, pad_empty_cells
+                current_expected_idx, "".b, 0, 0, shared_strings, "", nil, false, false, nil, nil, styles, date1904, false, pad_empty_cells, nil, type_cast
               )
               inner_consumer.call(empty_row)
               current_expected_idx += 1
@@ -65,9 +65,9 @@ module Xlsxrb
         end
 
         if xml_source.is_a?(String)
-          fast_scan_rows_direct(xml_source, shared_strings, part_name, styles, date1904, pad_empty_cells, &row_consumer)
+          fast_scan_rows_direct(xml_source, shared_strings, part_name, styles, date1904, pad_empty_cells, type_cast, &row_consumer)
         else
-          scan_rows_stream(xml_source, shared_strings, part_name, styles, date1904, pad_empty_cells, &row_consumer)
+          scan_rows_stream(xml_source, shared_strings, part_name, styles, date1904, pad_empty_cells, type_cast, &row_consumer)
         end
       end
 
@@ -726,7 +726,7 @@ module Xlsxrb
       end
 
       # rubocop:disable Style/OptionalBooleanParameter
-      def self.fast_scan_rows_direct(xml_src, shared_strings, _part_name, styles = nil, date1904 = false, pad_empty_cells = false, &block)
+      def self.fast_scan_rows_direct(xml_src, shared_strings, _part_name, styles = nil, date1904 = false, pad_empty_cells = false, type_cast = false, &block)
         # rubocop:enable Style/OptionalBooleanParameter
         xml = xml_src.b # force ASCII-8BIT for O(1) byte indexing
 
@@ -822,7 +822,9 @@ module Xlsxrb
               styles,
               date1904,
               attrs[:collapsed] || false,
-              pad_empty_cells
+              pad_empty_cells,
+              nil,
+              type_cast
             )
             block.call(row_obj)
             pos = tag_end + 1
@@ -853,7 +855,8 @@ module Xlsxrb
             date1904,
             attrs[:collapsed] || false,
             pad_empty_cells,
-            shared_formulas
+            shared_formulas,
+            type_cast
           )
           block.call(row_obj)
 
@@ -868,7 +871,7 @@ module Xlsxrb
       private_constant :MAX_STREAM_BUFFER_BYTES
 
       # rubocop:disable Style/OptionalBooleanParameter
-      def self.scan_rows_stream(source, shared_strings, _part_name, styles = nil, date1904 = false, pad_empty_cells = false, &block)
+      def self.scan_rows_stream(source, shared_strings, _part_name, styles = nil, date1904 = false, pad_empty_cells = false, type_cast = false, &block)
         # rubocop:enable Style/OptionalBooleanParameter
         buffer = +""
         buffer.force_encoding(Encoding::BINARY)
@@ -1031,7 +1034,9 @@ module Xlsxrb
                 styles,
                 date1904,
                 attrs[:collapsed] || false,
-                pad_empty_cells
+                pad_empty_cells,
+                nil,
+                type_cast
               )
               block.call(row_obj)
               pos = tag_end + 1
@@ -1060,7 +1065,8 @@ module Xlsxrb
               date1904,
               attrs[:collapsed] || false,
               pad_empty_cells,
-              shared_formulas
+              shared_formulas,
+              type_cast
             )
             block.call(row_obj)
 

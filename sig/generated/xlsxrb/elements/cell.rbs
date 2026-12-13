@@ -257,12 +257,30 @@ module Xlsxrb
       # : () -> bool
       def time_format?: () -> bool
 
-      # Returns whether the cell's workbook uses the 1904 date system.
+      # Returns whether the cell belongs to a workbook using the 1904 date system.
       #
       # @return [Boolean]
       # @api public
       # : () -> bool
       def date1904?: () -> bool
+
+      # Returns the cell value coerced to Date or Time when a numeric value carries
+      # a date, datetime, or time number format; otherwise returns {#value}.
+      #
+      # @example
+      #   cell = Elements::Cell.new(row_index: 0, column_index: 0, value: 46_023, format_code: "yyyy-mm-dd")
+      #   cell.typed_value #=> #<Date: 2026-01-01>
+      #
+      # @return [Object, nil]
+      # @api public
+      # : () -> untyped
+      def typed_value: () -> untyped
+
+      # Coerces a numeric cell value to Date or Time when +format_code+ denotes a date/datetime/time format.
+      #
+      # @api private
+      # : (untyped value, String? format_code, ?date1904: bool) -> untyped
+      def self.coerce_typed_value: (untyped value, String? format_code, ?date1904: bool) -> untyped
 
       # Returns the string representation of the cell value.
       #

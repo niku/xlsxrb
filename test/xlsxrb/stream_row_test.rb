@@ -406,4 +406,34 @@ class StreamRowTest < Test::Unit::TestCase
     neg_warn = capture.call { assert_nil(sparse_row[-1]) }
     assert_include(neg_warn, "Negative column index -1 in StreamRow#[]")
   end
+
+  test "stream_row type_cast: true coerces row values, cells, each_cell, and allows explicit type_cast: false override" do
+    xml = %(<c r="A1" s="1"><v>44927</v></c><c r="B1" s="2"><v>44927.5</v></c><c r="C1"><v>99</v></c>).b
+    styles = Xlsxrb::Elements::Styles.new({
+                                            cell_xfs: [
+                                              { num_fmt_id: 0 },
+                                              { num_fmt_id: 14 },
+                                              { num_fmt_id: 22 }
+                                            ]
+                                          })
+    row = Xlsxrb::StreamRow.new(
+      index: 0,
+      xml_bytes: xml,
+      from: 0,
+      to: xml.bytesize,
+      shared_strings: [],
+      styles: styles,
+      type_cast: true
+    )
+
+    assert_equal([Date.new(2023, 1, 1), Time.utc(2023, 1, 1, 12, 0, 0), 99], row.values)
+    assert_equal([44_927, 44_927.5, 99], row.values(type_cast: false))
+
+    streamed_vals = []
+    row.each_cell { |c| streamed_vals << c.value }
+    assert_equal([Date.new(2023, 1, 1), Time.utc(2023, 1, 1, 12, 0, 0), 99], streamed_vals)
+
+    assert_equal(Date.new(2023, 1, 1), row[0].value)
+    assert_equal([Date.new(2023, 1, 1), Time.utc(2023, 1, 1, 12, 0, 0), 99], row.values)
+  end
 end

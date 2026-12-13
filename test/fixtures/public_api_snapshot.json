@@ -409,7 +409,7 @@
     "Xlsxrb.load": {
       "kind": "method",
       "signatures": [
-        "(untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?) -> Elements::Workbook"
+        "(untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Elements::Workbook"
       ],
       "deprecated": false
     },
@@ -444,8 +444,8 @@
     "Xlsxrb.read": {
       "kind": "method",
       "signatures": [
-        "(untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?) -> Enumerator[StreamSheet, void]",
-        "(untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?) { (StreamSheet) -> void } -> void"
+        "(untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Enumerator[StreamSheet, void]",
+        "(untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) { (StreamSheet) -> void } -> void"
       ],
       "deprecated": false
     },
@@ -1985,6 +1985,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Cell#typed_value": {
+      "kind": "method",
+      "signatures": [
+        "() -> untyped"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Cell#url": {
       "kind": "method",
       "signatures": [
@@ -3146,7 +3153,7 @@
     "Xlsxrb::StreamRow#values": {
       "kind": "method",
       "signatures": [
-        "(?type_cast: bool) -> Array[untyped]"
+        "(?type_cast: bool?) -> Array[untyped]"
       ],
       "deprecated": false
     },
@@ -3289,8 +3296,8 @@
     "Xlsxrb::StreamSheet#each_row_values": {
       "kind": "method",
       "signatures": [
-        "(?type_cast: bool, ?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Array[untyped], void]",
-        "(?type_cast: bool, ?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Array[untyped]) -> void } -> void"
+        "(?type_cast: bool?, ?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Array[untyped], void]",
+        "(?type_cast: bool?, ?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Array[untyped]) -> void } -> void"
       ],
       "deprecated": false
     },
@@ -3624,6 +3631,13 @@
       "deprecated": false
     },
     "Xlsxrb::StreamSheet#trim_empty_rows?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#type_cast?": {
       "kind": "method",
       "signatures": [
         "() -> bool"

@@ -2046,4 +2046,57 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_nil(reloaded.sheet(0).tables[1].auto_filter)
     end
   end
+
+  test "Xlsxrb.load and Xlsxrb.read support type_cast: true and blockless Xlsxrb.read emits deprecation warning" do
+    bytes = Xlsxrb.write do |w|
+      w.style(:d, number_format: "yyyy-mm-dd")
+      w.style(:dt, number_format: "yyyy-mm-dd hh:mm:ss")
+      w.sheet("Dates") do |s|
+        s.row([Date.new(2026, 4, 1), Time.utc(2026, 4, 1, 9, 30, 0), 123], cell_styles: [:d, :dt, nil])
+      end
+    end
+
+    # Default type_cast: false
+    wb_raw = Xlsxrb.load(StringIO.new(bytes))
+    assert_kind_of(Numeric, wb_raw.sheet(0)["A1"].value)
+    assert_equal(Date.new(2026, 4, 1), wb_raw.sheet(0)["A1"].typed_value)
+    assert_equal(Date.new(2026, 4, 1), wb_raw.sheet(0).row_at(0).values(type_cast: true)[0])
+
+    # Opt-in type_cast: true on load
+    wb_typed = Xlsxrb.load(StringIO.new(bytes), type_cast: true)
+    assert_equal(Date.new(2026, 4, 1), wb_typed.sheet(0)["A1"].value)
+    assert_equal(Time.utc(2026, 4, 1, 9, 30, 0), wb_typed.sheet(0)["B1"].value)
+    assert_equal(123, wb_typed.sheet(0)["C1"].value)
+
+    # Opt-in type_cast: true on read
+    Xlsxrb.read(StringIO.new(bytes), type_cast: true) do |ss|
+      assert_true(ss.type_cast?)
+      ss.each_row_values do |vals|
+        assert_equal([Date.new(2026, 4, 1), Time.utc(2026, 4, 1, 9, 30, 0), 123], vals)
+      end
+      ss.each_row do |row|
+        assert_equal([Date.new(2026, 4, 1), Time.utc(2026, 4, 1, 9, 30, 0), 123], row.values)
+        assert_equal(Date.new(2026, 4, 1), row[0].value)
+      end
+      loaded_ws = ss.load
+      assert_equal(Date.new(2026, 4, 1), loaded_ws["A1"].value)
+    end
+
+    # Blockless Xlsxrb.read deprecation warning
+    require "stringio"
+    orig_stderr = $stderr
+    orig_verbose = $VERBOSE
+    buf = StringIO.new
+    begin
+      $stderr = buf
+      $VERBOSE = false
+      enum = Xlsxrb.read(StringIO.new(bytes), type_cast: true)
+      assert_kind_of(Enumerator, enum)
+      assert_equal(1, enum.to_a.size)
+    ensure
+      $VERBOSE = orig_verbose
+      $stderr = orig_stderr
+    end
+    assert_include(buf.string, "Calling Xlsxrb.read without a block is deprecated")
+  end
 end
