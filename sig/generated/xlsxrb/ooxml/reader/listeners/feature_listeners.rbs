@@ -483,8 +483,7 @@ module Xlsxrb
         COLOR_TAG_MAP: untyped
 
         # @return [Array<Hash[Symbol, untyped]>]
-        # : Array[Hash[Symbol, untyped]]
-        attr_reader groups: untyped
+        attr_reader groups: Array[Hash[Symbol, untyped]]
 
         alias sparkline_groups groups
 
@@ -517,8 +516,7 @@ module Xlsxrb
         include REXML::SAX2Listener
 
         # @return [Array<Hash[Symbol, untyped]>]
-        # : Array[Hash[Symbol, untyped]]
-        attr_reader shapes: untyped
+        attr_reader shapes: Array[Hash[Symbol, untyped]]
 
         # : () -> void
         def initialize: () -> void

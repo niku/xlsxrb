@@ -2079,8 +2079,7 @@ module Xlsxrb
         }.freeze
 
         # @return [Array<Hash[Symbol, untyped]>]
-        #: Array[Hash[Symbol, untyped]]
-        attr_reader :groups
+        attr_reader :groups #: Array[Hash[Symbol, untyped]]
         alias sparkline_groups groups
 
         #: () -> void
@@ -2216,8 +2215,7 @@ module Xlsxrb
         include REXML::SAX2Listener
 
         # @return [Array<Hash[Symbol, untyped]>]
-        #: Array[Hash[Symbol, untyped]]
-        attr_reader :shapes
+        attr_reader :shapes #: Array[Hash[Symbol, untyped]]
 
         #: () -> void
         def initialize

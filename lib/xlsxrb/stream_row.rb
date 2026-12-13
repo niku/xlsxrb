@@ -20,17 +20,13 @@ module Xlsxrb
     [Enumerable].each { |m| include m }
 
     # 0-based row index.
-    #: Integer
-    attr_reader :index
+    attr_reader :index #: Integer
     # Explicit row height in points, or nil when using default height.
-    #: (Float | Integer)?
-    attr_reader :height
+    attr_reader :height #: (Float | Integer)?
     # Row outline/grouping level (0..7), or nil when ungrouped.
-    #: Integer?
-    attr_reader :outline_level
+    attr_reader :outline_level #: Integer?
     # 0-based row style index, or nil when unstyled.
-    #: Integer?
-    attr_reader :style_index
+    attr_reader :style_index #: Integer?
 
     # @param index [Integer] 0-based row index.
     # @param xml_bytes [String] Raw ASCII-8BIT XML bytes.
@@ -265,7 +261,7 @@ module Xlsxrb
     # @return [Elements::Cell, Array<Elements::Cell>, nil]
     # @api public
     #: (Integer | String | Symbol col_index_or_range) -> Elements::Cell?
-    #: (Range[Integer] | Range[String] | Range[Symbol] col_index_or_range) -> Array[Elements::Cell]
+    #: (Range[Integer?] | Range[String?] | Range[Symbol?] col_index_or_range) -> Array[Elements::Cell]
     def [](col_index_or_range)
       case col_index_or_range
       when Range

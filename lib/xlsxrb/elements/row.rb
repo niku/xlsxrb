@@ -59,7 +59,7 @@ module Xlsxrb
       # @return [Elements::Cell, Array<Elements::Cell>, nil]
       # @api public
       #: (Integer | String | Symbol col_index_or_range) -> Elements::Cell?
-      #: (Range[Integer] | Range[String] | Range[Symbol] col_index_or_range) -> Array[Elements::Cell]
+      #: (Range[Integer?] | Range[String?] | Range[Symbol?] col_index_or_range) -> Array[Elements::Cell]
       def [](col_index_or_range)
         case col_index_or_range
         when Range

@@ -17,9 +17,9 @@ module Xlsxrb
     OMITTED: untyped
 
     # @param strict_excel_mode [Boolean] Whether to enforce Microsoft Excel specifications.
-    # @param default_font [Hash, nil] Optional default font options (e.g. `{ name: "Arial", size: 12 }`).
-    # : (?strict_excel_mode: bool, ?default_font: untyped?) -> void
-    def initialize: (?strict_excel_mode: bool, ?default_font: untyped?) -> void
+    # @param default_font [String, Hash, Elements::Font, nil] Optional default font name, options Hash, or {Elements::Font}.
+    # : (?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?) -> void
+    def initialize: (?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?) -> void
 
     # Sets or configures the workbook-wide default font.
     #

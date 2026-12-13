@@ -22,11 +22,11 @@ module Xlsxrb
     private_constant :OMITTED
 
     # @param strict_excel_mode [Boolean] Whether to enforce Microsoft Excel specifications.
-    # @param default_font [Hash, nil] Optional default font options (e.g. `{ name: "Arial", size: 12 }`).
-    #: (?strict_excel_mode: bool, ?default_font: untyped?) -> void
+    # @param default_font [String, Hash, Elements::Font, nil] Optional default font name, options Hash, or {Elements::Font}.
+    #: (?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?) -> void
     def initialize(strict_excel_mode: true, default_font: nil)
       @strict_excel_mode = strict_excel_mode
-      @default_font = default_font
+      @default_font = default_font.is_a?(Elements::Font) ? default_font.to_h.compact : default_font
       @sheets = [] # Each sheet without its rows, for its name and state
       @sheet_snapshots = [] # Each sheet as its block left it, rows still pending
       @sheet_builders = [] # Keep track of sheet builders for style processing

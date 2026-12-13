@@ -56,6 +56,10 @@ module Xlsxrb
   #   interface _Writable
   #     def write: (String) -> untyped
   #   end
+  #
+  #   interface _Readable
+  #     def read: (*untyped) -> String?
+  #   end
 
   EMPTY_RELS = { entries: [].freeze, targets: {}.freeze, types: {}.freeze }.freeze
   private_constant :EMPTY_RELS
@@ -780,9 +784,9 @@ module Xlsxrb
   #     end
   #   end
   #
-  # @param source [String, IO, StringIO] File path, binary content string, or readable IO stream.
-  # @param password [String, nil] Optional password to decrypt password-protected XLSX files.
-  # @param trim_empty_rows [Boolean] Whether to omit trailing empty rows during sheet iteration.
+  # @param source [String, Pathname, IO, StringIO, Enumerable<String>] Path to the .xlsx file, readable IO-like stream, or chunk-yielding enumerable.
+  # @param password [String, nil] Password for decrypting password-protected (ECMA-376 Standard/Agile) workbooks.
+  # @param trim_empty_rows [Boolean] Whether to omit trailing empty rows during iteration.
   # @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
   # @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
   # @param max_uncompressed_size [Integer, nil] Maximum allowed uncompressed size in bytes per entry (ZIP bomb defense).
@@ -795,8 +799,8 @@ module Xlsxrb
   # @raise [InvalidPasswordError] If the supplied password is incorrect.
   # @raise [ParseError] If the spreadsheet XML structure is invalid.
   # @api public
-  #: (untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) { (StreamSheet) -> void } -> void
-  #: (untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Enumerator[StreamSheet, void]
+  #: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) { (StreamSheet) -> void } -> void
+  #: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Enumerator[StreamSheet, void]
   def self.read(source, password: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, max_uncompressed_size: nil, type_cast: false, &)
     # The prepared source is what the Enumerator reads, so that it is prepared once.
     source = prepare_source_io(source, password)
@@ -875,7 +879,7 @@ module Xlsxrb
   #   wb = Xlsxrb.load("report.xlsx")
   #   puts wb["Sheet1"]["A1"].value
   #
-  # @param source [String, IO, StringIO] Path to the .xlsx file or an IO-like stream.
+  # @param source [String, Pathname, IO, StringIO, Enumerable<String>] Path to the .xlsx file, readable IO-like stream, or chunk-yielding enumerable.
   # @param password [String, nil] Password for decrypting password-protected (ECMA-376 Standard/Agile) workbooks.
   # @param trim_empty_rows [Boolean] Whether to omit trailing empty rows from worksheet data.
   # @param pad_empty_rows [Boolean] Whether to pad missing rows with empty row objects.
@@ -884,7 +888,7 @@ module Xlsxrb
   # @param type_cast [Boolean] Whether to coerce formatted date/time serial numbers into Date/Time instances.
   # @return [Elements::Workbook] The fully loaded in-memory workbook.
   # @api public
-  #: (untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Elements::Workbook
+  #: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Elements::Workbook
   def self.load(source, password: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, max_uncompressed_size: nil, type_cast: false)
     prepared_source = prepare_source_io(source, password)
     zip_options = {}
@@ -1373,7 +1377,7 @@ module Xlsxrb
   # @yieldparam builder [Xlsxrb::WorkbookBuilder]
   # @return [Elements::Workbook] The compiled in-memory workbook.
   # @api public
-  #: (?strict_excel_mode: bool, ?default_font: untyped?) ?{ (WorkbookBuilder) -> void } -> Elements::Workbook
+  #: (?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?) ?{ (WorkbookBuilder) -> void } -> Elements::Workbook
   def self.build(strict_excel_mode: true, default_font: nil)
     raise Error, "block is required" unless block_given?
 
@@ -2751,6 +2755,7 @@ module Xlsxrb
 
     #: (untyped source, String? password) -> untyped
     def prepare_source_io(source, password)
+      source = source.to_s if defined?(Pathname) && source.is_a?(Pathname)
       if source.is_a?(String)
         bin_source = source.encoding == Encoding::BINARY ? source : source.b
         is_cfb = Ooxml::Cfb::Reader.cfb?(bin_source)

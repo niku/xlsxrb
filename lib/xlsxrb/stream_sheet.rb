@@ -33,22 +33,19 @@ module Xlsxrb
     #
     # @return [String] The sheet name.
     # @api public
-    #: String
-    attr_reader :name
+    attr_reader :name #: String
 
     # Returns the worksheet visibility state (`:visible`, `:hidden`, or `:very_hidden`).
     #
     # @return [Symbol] The sheet visibility state (:visible, :hidden, or :very_hidden).
     # @api public
-    #: Symbol
-    attr_reader :state
+    attr_reader :state #: Symbol
 
     # Returns the parsed styles definition associated with this worksheet.
     #
     # @return [Elements::Styles, Hash, nil] The parsed styles definition.
     # @api public
-    #: (Elements::Styles | Hash[untyped, untyped])?
-    attr_reader :styles
+    attr_reader :styles #: (Elements::Styles | Hash[untyped, untyped])?
 
     # Initializes a streaming worksheet context.
     #

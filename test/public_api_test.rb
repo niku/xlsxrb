@@ -130,13 +130,16 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal([["hello"]], Xlsxrb.load(stream_path).sheet(0).rows.map(&:values))
 
       assert_nil(Xlsxrb.write(stream_enc_path, password: "pw", encryption_mode: :agile) { |w| w.sheet("S") { |s| s.row(["secret"]) } })
-      assert_equal([["secret"]], Xlsxrb.load(stream_enc_path.to_s, password: "pw").sheet(0).rows.map(&:values))
+      assert_equal([["secret"]], Xlsxrb.load(stream_enc_path, password: "pw").sheet(0).rows.map(&:values))
 
       assert_nil(Xlsxrb.write(wb_path, wb))
       assert_equal([["hello"]], Xlsxrb.load(wb_path).sheet(0).rows.map(&:values))
 
       assert_nil(Xlsxrb.write(wb_enc_path, wb, password: "pw", encryption_mode: :agile))
-      assert_equal([["hello"]], Xlsxrb.load(wb_enc_path.to_s, password: "pw").sheet(0).rows.map(&:values))
+      assert_equal([["hello"]], Xlsxrb.load(wb_enc_path, password: "pw").sheet(0).rows.map(&:values))
+      Xlsxrb.read(wb_enc_path, password: "pw") do |ss|
+        assert_equal([["hello"]], ss.each_row_values.to_a)
+      end
     end
 
     io = StringIO.new

@@ -17,41 +17,29 @@ module Xlsxrb
     # @api public
     class Cell
       # 0-based row index of the cell.
-      #: Integer
-      attr_reader :row_index
+      attr_reader :row_index #: Integer
       # 0-based column index of the cell.
-      #: Integer
-      attr_reader :column_index
+      attr_reader :column_index #: Integer
       # Parsed value of the cell (String, Numeric, Boolean, Date, Time, RichText, CellError, or nil).
-      #: untyped
-      attr_reader :value
+      attr_reader :value #: untyped
       # Formula associated with the cell, or nil.
-      #: Elements::Formula?
-      attr_reader :formula
+      attr_reader :formula #: Elements::Formula?
       # Style name, symbol, or inline Hash assigned during building, or nil.
-      #: (String | Symbol | Hash[Symbol, untyped])?
-      attr_reader :style
+      attr_reader :style #: (String | Symbol | Hash[Symbol, untyped])?
       # 0-based resolved style index in the workbook style table, or nil.
-      #: Integer?
-      attr_reader :style_index
+      attr_reader :style_index #: Integer?
       # Preserved OpenXML attributes or elements not mapped to first-class accessors.
-      #: Hash[untyped, untyped]
-      attr_reader :unmapped_data
+      attr_reader :unmapped_data #: Hash[untyped, untyped]
       # Validation error messages recorded for this cell.
-      #: Array[String]
-      attr_reader :errors
+      attr_reader :errors #: Array[String]
       # Hyperlink metadata associated with the cell, or nil.
-      #: Elements::Hyperlink?
-      attr_reader :hyperlink
+      attr_reader :hyperlink #: Elements::Hyperlink?
       # Legacy cell note comment associated with the cell, or nil.
-      #: Elements::Comment?
-      attr_reader :comment
+      attr_reader :comment #: Elements::Comment?
       # Unparsed raw string representation of the cell value, or nil.
-      #: String?
-      attr_reader :raw_value
+      attr_reader :raw_value #: String?
       # Threaded comments attached to this cell.
-      #: Array[Elements::ThreadedComment]
-      attr_reader :threaded_comments
+      attr_reader :threaded_comments #: Array[Elements::ThreadedComment]
 
       # @param row_index [Integer] 0-based row index.
       # @param column_index [Integer] 0-based column index.
@@ -634,7 +622,7 @@ module Xlsxrb
       # Slices +cells+ by column range (Integer, String letter, or Symbol endpoints) and warns when sparse columns are skipped.
       #
       # @api private
-      #: (Array[Elements::Cell] cells, (Range[Integer] | Range[String] | Range[Symbol]) range) -> Array[Elements::Cell]
+      #: (Array[Elements::Cell] cells, (Range[Integer?] | Range[String?] | Range[Symbol?]) range) -> Array[Elements::Cell]
       def self._slice_row_cells(cells, range)
         b = range.begin
         e = range.end

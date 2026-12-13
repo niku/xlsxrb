@@ -20,6 +20,10 @@ module Xlsxrb
     def write: (String) -> untyped
   end
 
+  interface _Readable
+    def read: (*untyped) -> String?
+  end
+
   EMPTY_RELS: untyped
 
   SHEET_DATA_DELIMS: untyped
@@ -484,9 +488,9 @@ module Xlsxrb
   #     end
   #   end
   #
-  # @param source [String, IO, StringIO] File path, binary content string, or readable IO stream.
-  # @param password [String, nil] Optional password to decrypt password-protected XLSX files.
-  # @param trim_empty_rows [Boolean] Whether to omit trailing empty rows during sheet iteration.
+  # @param source [String, Pathname, IO, StringIO, Enumerable<String>] Path to the .xlsx file, readable IO-like stream, or chunk-yielding enumerable.
+  # @param password [String, nil] Password for decrypting password-protected (ECMA-376 Standard/Agile) workbooks.
+  # @param trim_empty_rows [Boolean] Whether to omit trailing empty rows during iteration.
   # @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
   # @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
   # @param max_uncompressed_size [Integer, nil] Maximum allowed uncompressed size in bytes per entry (ZIP bomb defense).
@@ -499,10 +503,10 @@ module Xlsxrb
   # @raise [InvalidPasswordError] If the supplied password is incorrect.
   # @raise [ParseError] If the spreadsheet XML structure is invalid.
   # @api public
-  # : (untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) { (StreamSheet) -> void } -> void
-  # : (untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Enumerator[StreamSheet, void]
-  def self.read: (untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) { (StreamSheet) -> void } -> void
-               | (untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Enumerator[StreamSheet, void]
+  # : (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) { (StreamSheet) -> void } -> void
+  # : (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Enumerator[StreamSheet, void]
+  def self.read: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) { (StreamSheet) -> void } -> void
+               | (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Enumerator[StreamSheet, void]
 
   # Loads all sheets into memory, returning an {Elements::Workbook} where every
   # worksheet is a fully-parsed {Elements::Worksheet} supporting coordinate random access.
@@ -512,7 +516,7 @@ module Xlsxrb
   #   wb = Xlsxrb.load("report.xlsx")
   #   puts wb["Sheet1"]["A1"].value
   #
-  # @param source [String, IO, StringIO] Path to the .xlsx file or an IO-like stream.
+  # @param source [String, Pathname, IO, StringIO, Enumerable<String>] Path to the .xlsx file, readable IO-like stream, or chunk-yielding enumerable.
   # @param password [String, nil] Password for decrypting password-protected (ECMA-376 Standard/Agile) workbooks.
   # @param trim_empty_rows [Boolean] Whether to omit trailing empty rows from worksheet data.
   # @param pad_empty_rows [Boolean] Whether to pad missing rows with empty row objects.
@@ -521,8 +525,8 @@ module Xlsxrb
   # @param type_cast [Boolean] Whether to coerce formatted date/time serial numbers into Date/Time instances.
   # @return [Elements::Workbook] The fully loaded in-memory workbook.
   # @api public
-  # : (untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Elements::Workbook
-  def self.load: (untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Elements::Workbook
+  # : (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Elements::Workbook
+  def self.load: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Elements::Workbook
 
   # Writes an XLSX file or IO stream (streaming or in-memory), or returns a binary string.
   #
@@ -613,8 +617,8 @@ module Xlsxrb
   # @yieldparam builder [Xlsxrb::WorkbookBuilder]
   # @return [Elements::Workbook] The compiled in-memory workbook.
   # @api public
-  # : (?strict_excel_mode: bool, ?default_font: untyped?) ?{ (WorkbookBuilder) -> void } -> Elements::Workbook
-  def self.build: (?strict_excel_mode: bool, ?default_font: untyped?) ?{ (WorkbookBuilder) -> void } -> Elements::Workbook
+  # : (?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?) ?{ (WorkbookBuilder) -> void } -> Elements::Workbook
+  def self.build: (?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?) ?{ (WorkbookBuilder) -> void } -> Elements::Workbook
 
   # : (untyped target) -> untyped
   private def self.normalize_write_target: (untyped target) -> untyped

@@ -3358,7 +3358,7 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal(c0, ws[:a1])
       assert_equal(c0, ws[0, 0])
       assert_equal(c1, ws[0, "B"])
-      assert_nil(ws["0", 0])
+      assert_nil(ws["0", 0]) unless defined?(RBS::Test)
       assert_nil(ws["Z99"])
     end
     assert_equal("", quiet)

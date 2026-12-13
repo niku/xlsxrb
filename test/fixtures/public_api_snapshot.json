@@ -372,7 +372,7 @@
     "Xlsxrb.build": {
       "kind": "method",
       "signatures": [
-        "(?strict_excel_mode: bool, ?default_font: untyped?) ?{ (WorkbookBuilder) -> void } -> Elements::Workbook"
+        "(?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?) ?{ (WorkbookBuilder) -> void } -> Elements::Workbook"
       ],
       "deprecated": false
     },
@@ -449,7 +449,7 @@
     "Xlsxrb.load": {
       "kind": "method",
       "signatures": [
-        "(untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Elements::Workbook"
+        "(String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Elements::Workbook"
       ],
       "deprecated": false
     },
@@ -484,8 +484,8 @@
     "Xlsxrb.read": {
       "kind": "method",
       "signatures": [
-        "(untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Enumerator[StreamSheet, void]",
-        "(untyped source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) { (StreamSheet) -> void } -> void"
+        "(String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Enumerator[StreamSheet, void]",
+        "(String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) { (StreamSheet) -> void } -> void"
       ],
       "deprecated": false
     },
@@ -2246,7 +2246,7 @@
       "kind": "method",
       "signatures": [
         "(Integer | String | Symbol col_index_or_range) -> Elements::Cell?",
-        "(Range[Integer] | Range[String] | Range[Symbol] col_index_or_range) -> Array[Elements::Cell]"
+        "(Range[Integer?] | Range[String?] | Range[Symbol?] col_index_or_range) -> Array[Elements::Cell]"
       ],
       "deprecated": false
     },
@@ -2780,7 +2780,7 @@
     "Xlsxrb::Elements::Worksheet#conditional_formats": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "Array[Elements::ConditionalFormat]"
       ],
       "deprecated": false
     },
@@ -3044,7 +3044,7 @@
       "kind": "method",
       "signatures": [
         "(Integer | String | Symbol col_index_or_range) -> Elements::Cell?",
-        "(Range[Integer] | Range[String] | Range[Symbol] col_index_or_range) -> Array[Elements::Cell]"
+        "(Range[Integer?] | Range[String?] | Range[Symbol?] col_index_or_range) -> Array[Elements::Cell]"
       ],
       "deprecated": false
     },
@@ -3449,7 +3449,7 @@
     "Xlsxrb::StreamSheet#name": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "String"
       ],
       "deprecated": false
     },
@@ -3617,14 +3617,14 @@
     "Xlsxrb::StreamSheet#state": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "Symbol"
       ],
       "deprecated": false
     },
     "Xlsxrb::StreamSheet#styles": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "(Elements::Styles | Hash[untyped, untyped])?"
       ],
       "deprecated": false
     },
