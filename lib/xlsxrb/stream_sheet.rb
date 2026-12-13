@@ -70,8 +70,8 @@ module Xlsxrb
     # @param header_footer_images [Array<Elements::HeaderFooterImage>, nil] Optional preloaded header/footer images.
     # @param type_cast [Boolean] Whether to coerce formatted date/time serial numbers into Date/Time instances.
     # @api private
-    #: (String name, untyped sheet_source, Array[String] shared_strings, ?(Elements::Styles | Hash[untyped, untyped])? styles, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?state: Symbol, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?images: Array[Elements::Image]?, ?defined_names: Array[untyped]?, ?sheet_index: Integer?, ?charts: Array[Elements::Chart]?, ?sparkline_groups: Array[Elements::SparklineGroup]?, ?print_area: String?, ?print_titles: Elements::PrintTitles?, ?header_footer_images: Array[Elements::HeaderFooterImage]?, ?type_cast: bool) -> void
-    def initialize(name, sheet_source, shared_strings, styles = nil, zip_reader: nil, entry_name: nil, state: :visible, date1904: false, dimension: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, images: nil, defined_names: nil, sheet_index: nil, charts: nil, sparkline_groups: nil, print_area: nil, print_titles: nil, header_footer_images: nil, type_cast: false)
+    #: (String name, untyped sheet_source, Array[String] shared_strings, ?(Elements::Styles | Hash[untyped, untyped])? styles, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?state: Symbol, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?images: Array[Elements::Image]?, ?defined_names: Array[untyped]?, ?sheet_index: Integer?, ?charts: Array[Elements::Chart]?, ?sparkline_groups: Array[Elements::SparklineGroup]?, ?print_area: String?, ?print_titles: Elements::PrintTitles?, ?header_footer_images: Array[Elements::HeaderFooterImage]?, ?type_cast: bool, ?max_cells: Integer?, ?cell_counter: Array[Integer]?) -> void
+    def initialize(name, sheet_source, shared_strings, styles = nil, zip_reader: nil, entry_name: nil, state: :visible, date1904: false, dimension: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, images: nil, defined_names: nil, sheet_index: nil, charts: nil, sparkline_groups: nil, print_area: nil, print_titles: nil, header_footer_images: nil, type_cast: false, max_cells: nil, cell_counter: nil)
       @name = name
       @sheet_source = sheet_source
       @shared_strings = shared_strings
@@ -95,6 +95,8 @@ module Xlsxrb
       @print_titles = print_titles
       @header_footer_images = header_footer_images
       @type_cast = type_cast ? true : false
+      @max_cells = max_cells
+      @cell_counter = cell_counter
     end
 
     # Returns whether formatted date/time serials are automatically coerced to Date/Time values.
@@ -258,7 +260,18 @@ module Xlsxrb
                  ->(&blk) { @zip_reader.each_entry_chunk(@entry_name, &blk) }
                end
 
-      Ooxml::WorksheetParser.each_row(source, shared_strings: @shared_strings, styles: @styles, date1904: @date1904, trim_empty_rows: trim, pad_empty_rows: pad_rows, pad_empty_cells: pad_cells, type_cast: @type_cast, &)
+      limit = @max_cells
+      if limit
+        counter = @cell_counter || [0]
+        Ooxml::WorksheetParser.each_row(source, shared_strings: @shared_strings, styles: @styles, date1904: @date1904, trim_empty_rows: trim, pad_empty_rows: pad_rows, pad_empty_cells: pad_cells, type_cast: @type_cast) do |row|
+          counter[0] += row.cells.size
+          raise Xlsxrb::Error, "Resource limit exceeded: cell count exceeds max_cells (#{limit})" if counter[0] > limit
+
+          yield row
+        end
+      else
+        Ooxml::WorksheetParser.each_row(source, shared_strings: @shared_strings, styles: @styles, date1904: @date1904, trim_empty_rows: trim, pad_empty_rows: pad_rows, pad_empty_cells: pad_cells, type_cast: @type_cast, &)
+      end
     end
 
     # Iterates over all cells across all rows continuously with O(1) memory.
@@ -392,7 +405,9 @@ module Xlsxrb
         selection: selection,
         sheet_calc_properties: sheet_calc_properties,
         background_image: background_image,
-        header_footer_images: header_footer_images
+        header_footer_images: header_footer_images,
+        max_cells: @max_cells,
+        cell_counter: @cell_counter
       )
     end
 

@@ -13,7 +13,8 @@ module Xlsxrb
     class ZipReader
       LOCAL_HEADER_SIG = "PK\x03\x04".b.freeze
       MAX_UNCOMPRESSED_SIZE = 500 * 1024 * 1024 # 500MB per file limit
-      attr_accessor :max_uncompressed_size
+      DEFAULT_MAX_TOTAL_UNCOMPRESSED_SIZE = 1024 * 1024 * 1024 # 1GiB scheduled 0.3.0 default per ADR 0018
+      attr_accessor :max_uncompressed_size, :max_total_uncompressed_size #: Integer?
 
       # Metadata record for a single archive entry.
       class Entry
@@ -37,8 +38,8 @@ module Xlsxrb
 
         attr_reader :data_offset, :compressed_size, :compression_method
 
-        #: (untyped io, Integer data_offset, Integer compressed_size, Integer compression_method, ?max_uncompressed_size: Integer?, ?encoding: Encoding?, ?normalize_bom: bool) -> void
-        def initialize(io, data_offset, compressed_size, compression_method, max_uncompressed_size: nil, encoding: nil, normalize_bom: true)
+        #: (untyped io, Integer data_offset, Integer compressed_size, Integer compression_method, ?max_uncompressed_size: Integer?, ?encoding: Encoding?, ?normalize_bom: bool, ?on_bytes: (^(Integer) -> void)?) -> void
+        def initialize(io, data_offset, compressed_size, compression_method, max_uncompressed_size: nil, encoding: nil, normalize_bom: true, on_bytes: nil)
           @io = io
           @data_offset = data_offset
           @compressed_size = compressed_size
@@ -46,6 +47,7 @@ module Xlsxrb
           @max_uncompressed_size = max_uncompressed_size || ZipReader::MAX_UNCOMPRESSED_SIZE
           @encoding = encoding
           @normalize_bom = normalize_bom
+          @on_bytes = on_bytes
           @buffer = +"".b
           # Read offset into @buffer. Consuming by offset instead of slice! avoids moving the
           # rest of the inflated chunk (often ten times the requested length) on every read.
@@ -171,6 +173,8 @@ module Xlsxrb
             @total_uncompressed += raw.bytesize
             raise ZipBombError, "ZIP bomb detected: Uncompressed size exceeds #{@max_uncompressed_size} bytes" if @total_uncompressed > @max_uncompressed_size
 
+            @on_bytes&.call(raw.bytesize)
+
             raw
           elsif @compression_method == 8
             inflated = +""
@@ -208,6 +212,8 @@ module Xlsxrb
 
             @total_uncompressed += inflated.bytesize
             raise ZipBombError, "ZIP bomb detected: Uncompressed size exceeds #{@max_uncompressed_size} bytes" if @total_uncompressed > @max_uncompressed_size
+
+            @on_bytes&.call(inflated.bytesize)
 
             inflated.empty? && @eof ? nil : inflated
           else
@@ -248,8 +254,9 @@ module Xlsxrb
       end
 
       # Opens a ZIP from a file path or IO and yields the reader.
-      #: (untyped source, ?max_uncompressed_size: Integer) ?{ (ZipReader) -> untyped } -> (ZipReader | untyped)
-      def self.open(source, max_uncompressed_size: MAX_UNCOMPRESSED_SIZE)
+      #: (untyped source, ?max_uncompressed_size: Integer, ?max_total_uncompressed_size: Integer?) ?{ (ZipReader) -> untyped } -> (ZipReader | untyped)
+      def self.open(source, max_uncompressed_size: MAX_UNCOMPRESSED_SIZE, max_total_uncompressed_size: nil)
+        validate_positive_limit!(max_total_uncompressed_size, "max_total_uncompressed_size")
         is_binary = source.is_a?(String) && (source.start_with?(LOCAL_HEADER_SIG) || source.include?("\x00"))
         should_close = source.is_a?(String) && !is_binary && File.file?(source)
         io = if should_close
@@ -259,7 +266,13 @@ module Xlsxrb
              else
                source
              end
-        reader = new(io, max_uncompressed_size: max_uncompressed_size, should_close_io: should_close, filepath: (source if should_close))
+        reader = new(
+          io,
+          max_uncompressed_size: max_uncompressed_size,
+          max_total_uncompressed_size: max_total_uncompressed_size,
+          should_close_io: should_close,
+          filepath: (source if should_close)
+        )
         if block_given?
           begin
             yield reader
@@ -271,10 +284,20 @@ module Xlsxrb
         end
       end
 
-      #: (untyped io, ?max_uncompressed_size: Integer, ?should_close_io: bool, ?filepath: String?) -> void
-      def initialize(io, max_uncompressed_size: MAX_UNCOMPRESSED_SIZE, should_close_io: false, filepath: nil)
+      #: (untyped limit, String name) -> Integer?
+      def self.validate_positive_limit!(limit, name)
+        return nil if limit.nil?
+        raise ArgumentError, "#{name} must be a positive Integer" unless limit.is_a?(Integer) && limit.positive?
+
+        limit
+      end
+
+      #: (untyped io, ?max_uncompressed_size: Integer, ?max_total_uncompressed_size: Integer?, ?should_close_io: bool, ?filepath: String?) -> void
+      def initialize(io, max_uncompressed_size: MAX_UNCOMPRESSED_SIZE, max_total_uncompressed_size: nil, should_close_io: false, filepath: nil)
         @raw_io = io
         @max_uncompressed_size = max_uncompressed_size
+        @max_total_uncompressed_size = self.class.validate_positive_limit!(max_total_uncompressed_size, "max_total_uncompressed_size")
+        @total_bytes_decompressed = 0
         @should_close_io = should_close_io
         @filepath = filepath
         @tempfile = nil
@@ -360,7 +383,8 @@ module Xlsxrb
           entry.method,
           max_uncompressed_size: @max_uncompressed_size,
           encoding: resolved_encoding,
-          normalize_bom: is_xml
+          normalize_bom: is_xml,
+          on_bytes: entry_byte_tracker
         )
         return stream unless block_given?
 
@@ -399,7 +423,8 @@ module Xlsxrb
               entry.method,
               max_uncompressed_size: @max_uncompressed_size,
               encoding: resolved_encoding,
-              normalize_bom: is_xml
+              normalize_bom: is_xml,
+              on_bytes: entry_byte_tracker
             )
             begin
               stream.each_chunk(chunk_size, &block)
@@ -681,8 +706,11 @@ module Xlsxrb
             break if chunk.empty?
 
             fed += chunk.bytesize
-            uncompressed_size += inflater.inflate(chunk).bytesize
+            delta = inflater.inflate(chunk).bytesize
+            uncompressed_size += delta
             raise ZipBombError, "ZIP bomb detected: Uncompressed size exceeds #{limit} bytes" if uncompressed_size > limit
+
+            track_total_uncompressed!(delta)
           end
         rescue Zlib::BufError, Zlib::DataError
           # Inflation ended
@@ -717,8 +745,10 @@ module Xlsxrb
         data = case method
                when 0
                  limit = @max_uncompressed_size || MAX_UNCOMPRESSED_SIZE
-                 raise ZipBombError, "ZIP bomb detected: Uncompressed size exceeds #{limit} bytes" if raw && raw.bytesize > limit
+                 bytes = raw ? raw.bytesize : 0
+                 raise ZipBombError, "ZIP bomb detected: Uncompressed size exceeds #{limit} bytes" if bytes > limit
 
+                 track_total_uncompressed!(bytes)
                  raw&.dup || ""
                when 8 then safe_inflate(raw || "", -Zlib::MAX_WBITS)
                else raise ZipError, "Unsupported ZIP compression method: #{method}"
@@ -751,18 +781,38 @@ module Xlsxrb
             inflated = inflater.inflate(chunk)
             raise ZipBombError, "ZIP bomb detected: Uncompressed size exceeds #{limit} bytes" if result.bytesize + inflated.bytesize > limit
 
+            track_total_uncompressed!(inflated.bytesize)
             result << inflated
             offset += chunk_size
           end
           inflated = inflater.finish
           raise ZipBombError, "ZIP bomb detected: Uncompressed size exceeds #{limit} bytes" if result.bytesize + inflated.bytesize > limit
 
+          track_total_uncompressed!(inflated.bytesize)
           result << inflated
         ensure
           inflater.close
         end
 
         result.force_encoding("UTF-8")
+      end
+
+      #: () -> (^(Integer) -> void)?
+      def entry_byte_tracker
+        return nil unless @max_total_uncompressed_size
+
+        ->(bytes) { track_total_uncompressed!(bytes) }
+      end
+
+      #: (Integer bytes) -> void
+      def track_total_uncompressed!(bytes)
+        limit = @max_total_uncompressed_size
+        return unless limit && bytes.positive?
+
+        @total_bytes_decompressed += bytes
+        return if @total_bytes_decompressed <= limit
+
+        raise ZipBombError, "ZIP bomb detected: Total uncompressed size exceeds #{limit} bytes"
       end
 
       #: (String name) -> bool

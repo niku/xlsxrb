@@ -79,6 +79,8 @@ module Xlsxrb
 
   OMITTED_TARGET: untyped
 
+  DEFAULT_MAX_CELLS: ::Integer
+
   VALID_SHEET_STATES: untyped
 
   OFFICE_DOC_REL_TYPES: untyped
@@ -510,6 +512,8 @@ module Xlsxrb
   # @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
   # @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
   # @param max_uncompressed_size [Integer, nil] Maximum allowed uncompressed size in bytes per entry (ZIP bomb defense).
+  # @param max_total_uncompressed_size [Integer, nil] Maximum cumulative uncompressed size in bytes across all archive entries.
+  # @param max_cells [Integer, nil] Maximum total parsed cell count across all worksheets in the workbook.
   # @param type_cast [Boolean] Whether to coerce formatted date/time serial numbers into Date/Time instances.
   # @yield [sheet]
   # @yieldparam sheet [StreamSheet] The streaming worksheet object.
@@ -519,10 +523,10 @@ module Xlsxrb
   # @raise [InvalidPasswordError] If the supplied password is incorrect.
   # @raise [ParseError] If the spreadsheet XML structure is invalid.
   # @api public
-  # : (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) { (StreamSheet) -> void } -> void
-  # : (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Enumerator[StreamSheet, void]
-  def self.read: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) { (StreamSheet) -> void } -> void
-               | (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Enumerator[StreamSheet, void]
+  # : (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) { (StreamSheet) -> void } -> void
+  # : (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) -> Enumerator[StreamSheet, void]
+  def self.read: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) { (StreamSheet) -> void } -> void
+               | (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) -> Enumerator[StreamSheet, void]
 
   # Loads all sheets into memory, returning an {Elements::Workbook} where every
   # worksheet is a fully-parsed {Elements::Worksheet} supporting coordinate random access.
@@ -538,11 +542,13 @@ module Xlsxrb
   # @param pad_empty_rows [Boolean] Whether to pad missing rows with empty row objects.
   # @param pad_empty_cells [Boolean] Whether to pad missing cells within rows with nil cells.
   # @param max_uncompressed_size [Integer, nil] Maximum uncompressed file size threshold in bytes for zip bomb protection.
+  # @param max_total_uncompressed_size [Integer, nil] Maximum cumulative uncompressed size in bytes across all archive entries.
+  # @param max_cells [Integer, nil] Maximum total parsed cell count across all worksheets in the workbook.
   # @param type_cast [Boolean] Whether to coerce formatted date/time serial numbers into Date/Time instances.
   # @return [Elements::Workbook] The fully loaded in-memory workbook.
   # @api public
-  # : (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Elements::Workbook
-  def self.load: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?type_cast: bool) -> Elements::Workbook
+  # : (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) -> Elements::Workbook
+  def self.load: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) -> Elements::Workbook
 
   # Writes an XLSX file or IO stream (streaming or in-memory), or returns a binary string.
   #
@@ -635,6 +641,9 @@ module Xlsxrb
   # @api public
   # : (?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?) ?{ (WorkbookBuilder) -> void } -> Elements::Workbook
   def self.build: (?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?) ?{ (WorkbookBuilder) -> void } -> Elements::Workbook
+
+  # : (untyped limit, String name) -> Integer?
+  private def self.validate_positive_limit!: (untyped limit, String name) -> Integer?
 
   # : (untyped target) -> untyped
   private def self.normalize_write_target: (untyped target) -> untyped

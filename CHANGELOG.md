@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Added
+- Add opt-in `max_total_uncompressed_size:` (archive-wide cumulative decompression cap across entries) and `max_cells:` (workbook-wide cell count cap) keyword arguments to `Xlsxrb.load` and `Xlsxrb.read`, plus `max_total_uncompressed_size:` on `Ooxml::ZipReader` (scheduled to become enabled by default in 0.3.0; [ADR 0018](docs/adr/0018-archive-wide-decompression-and-cell-count-limits.md)).
 - Add `hide_drop_down` (`Elements::DataValidation#hide_drop_down?`, `DataValidationBuilder#hide_drop_down?`/`#hide_drop_down=`, and `data_validation(hide_drop_down:)`) to reflect ECMA-376 `showDropDown="1"` arrow-suppression semantics unambiguously, and reject unknown keyword arguments in `DataValidationBuilder#initialize`.
 - Add `border_all=`, `border_left=`, `border_right=`, `border_top=`, `border_bottom=`, `border_diagonal=`, `border_start=`, `border_end=`, `border_vertical=`, and `border_horizontal=` setters to `StyleBuilder` (and `ReturnedStyleBuilder`), accepting a border style scalar, validated option Hash, or `nil`.
 - Support column-letter and Symbol `Range` slices (e.g., `row["A".."C"]`, `row[:A..:C]`, `row["A"..."C"]`) on `Elements::Row#[]` and `StreamRow#[]`.

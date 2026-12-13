@@ -9,7 +9,11 @@ module Xlsxrb
 
       MAX_UNCOMPRESSED_SIZE: untyped
 
-      attr_accessor max_uncompressed_size: untyped
+      DEFAULT_MAX_TOTAL_UNCOMPRESSED_SIZE: untyped
+
+      attr_accessor max_uncompressed_size: Integer?
+
+      attr_accessor max_total_uncompressed_size: Integer?
 
       # Metadata record for a single archive entry.
       class Entry
@@ -41,8 +45,8 @@ module Xlsxrb
 
         attr_reader compression_method: untyped
 
-        # : (untyped io, Integer data_offset, Integer compressed_size, Integer compression_method, ?max_uncompressed_size: Integer?, ?encoding: Encoding?, ?normalize_bom: bool) -> void
-        def initialize: (untyped io, Integer data_offset, Integer compressed_size, Integer compression_method, ?max_uncompressed_size: Integer?, ?encoding: Encoding?, ?normalize_bom: bool) -> void
+        # : (untyped io, Integer data_offset, Integer compressed_size, Integer compression_method, ?max_uncompressed_size: Integer?, ?encoding: Encoding?, ?normalize_bom: bool, ?on_bytes: (^(Integer) -> void)?) -> void
+        def initialize: (untyped io, Integer data_offset, Integer compressed_size, Integer compression_method, ?max_uncompressed_size: Integer?, ?encoding: Encoding?, ?normalize_bom: bool, ?on_bytes: (^(Integer) -> void)?) -> void
 
         # : (?Integer? length) -> String?
         def read: (?Integer? length) -> String?
@@ -72,11 +76,14 @@ module Xlsxrb
       end
 
       # Opens a ZIP from a file path or IO and yields the reader.
-      # : (untyped source, ?max_uncompressed_size: Integer) ?{ (ZipReader) -> untyped } -> (ZipReader | untyped)
-      def self.open: (untyped source, ?max_uncompressed_size: Integer) ?{ (ZipReader) -> untyped } -> (ZipReader | untyped)
+      # : (untyped source, ?max_uncompressed_size: Integer, ?max_total_uncompressed_size: Integer?) ?{ (ZipReader) -> untyped } -> (ZipReader | untyped)
+      def self.open: (untyped source, ?max_uncompressed_size: Integer, ?max_total_uncompressed_size: Integer?) ?{ (ZipReader) -> untyped } -> (ZipReader | untyped)
 
-      # : (untyped io, ?max_uncompressed_size: Integer, ?should_close_io: bool, ?filepath: String?) -> void
-      def initialize: (untyped io, ?max_uncompressed_size: Integer, ?should_close_io: bool, ?filepath: String?) -> void
+      # : (untyped limit, String name) -> Integer?
+      def self.validate_positive_limit!: (untyped limit, String name) -> Integer?
+
+      # : (untyped io, ?max_uncompressed_size: Integer, ?max_total_uncompressed_size: Integer?, ?should_close_io: bool, ?filepath: String?) -> void
+      def initialize: (untyped io, ?max_uncompressed_size: Integer, ?max_total_uncompressed_size: Integer?, ?should_close_io: bool, ?filepath: String?) -> void
 
       # Returns a Hash { entry_name => raw_bytes } for all entries.
       # : () -> Hash[String, String?]
@@ -154,6 +161,12 @@ module Xlsxrb
       def verify_entry_bounds!: (Entry entry) -> void
 
       def safe_inflate: (untyped raw, untyped wbits) -> untyped
+
+      # : () -> (^(Integer) -> void)?
+      def entry_byte_tracker: () -> (^(Integer) -> void)?
+
+      # : (Integer bytes) -> void
+      def track_total_uncompressed!: (Integer bytes) -> void
 
       # : (String name) -> bool
       def xml_part?: (String name) -> bool

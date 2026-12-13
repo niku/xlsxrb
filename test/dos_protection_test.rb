@@ -95,6 +95,45 @@ class DosProtectionTest < Test::Unit::TestCase
     assert_not_include error.message, "\n"
   end
 
+  test "Xlsxrb.load and Xlsxrb.read enforce opt-in max_cells limit across sheets" do
+    bytes = Xlsxrb.write do |w|
+      w.sheet("S1") do |s|
+        s.row([1, 2, 3])
+        s.row([4, 5])
+      end
+      w.sheet("S2") do |s|
+        s.row([6, 7])
+      end
+    end
+
+    # Exactly 7 cells succeeds.
+    wb_ok = Xlsxrb.load(StringIO.new(bytes), max_cells: 7)
+    assert_equal(2, wb_ok.sheets.size)
+
+    # 6 cells fails in Xlsxrb.load.
+    err_load = assert_raise(Xlsxrb::Error) { Xlsxrb.load(StringIO.new(bytes), max_cells: 6) }
+    assert_match(/max_cells \(6\)/, err_load.message)
+
+    # 6 cells fails across Xlsxrb.read streaming modes (each_row, each_row_values, each_cell, sheet.load).
+    err_stream = assert_raise(Xlsxrb::Error) do
+      Xlsxrb.read(StringIO.new(bytes), max_cells: 6) { |s| s.each_row(&:values) }
+    end
+    assert_match(/max_cells \(6\)/, err_stream.message)
+
+    assert_raise(Xlsxrb::Error) do
+      Xlsxrb.read(StringIO.new(bytes), max_cells: 6) { |s| s.each_row_values { |_v| nil } }
+    end
+    assert_raise(Xlsxrb::Error) do
+      Xlsxrb.read(StringIO.new(bytes), max_cells: 6) { |s| s.each_cell { |_c| nil } }
+    end
+    assert_raise(Xlsxrb::Error) do
+      Xlsxrb.read(StringIO.new(bytes), max_cells: 6, &:load)
+    end
+
+    assert_raise(ArgumentError) { Xlsxrb.load(StringIO.new(bytes), max_cells: 0) }
+    assert_raise(ArgumentError) { Xlsxrb.read(StringIO.new(bytes), max_cells: -1) { |_s| nil } }
+  end
+
   test "a row number above Excel's last row raises ParseError" do
     ["1048577", "4000000000", "9" * 200_000].each do |number|
       bytes = workbook_bytes(sheet: sheet_xml(%(<row r="#{number}"><c r="A1"><v>1</v></c></row>)))

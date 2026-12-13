@@ -153,6 +153,51 @@ class ZipBombTest < Test::Unit::TestCase
     assert_true(errored_stream.closed?)
   end
 
+  test "max_total_uncompressed_size enforces cumulative limit across multiple small entries" do
+    archive = local_entry("xl/a.bin", "A" * 600) +
+              local_entry("xl/b.bin", "B" * 600)
+
+    Xlsxrb::Ooxml::ZipReader.open(archive, max_uncompressed_size: 1000, max_total_uncompressed_size: 1000) do |zip|
+      assert_equal(600, zip.read_entry("xl/a.bin").bytesize)
+      error = assert_raise(Xlsxrb::ZipBombError) { zip.read_entry("xl/b.bin") }
+      assert_match(/Total uncompressed size exceeds 1000 bytes/, error.message)
+    end
+
+    Xlsxrb::Ooxml::ZipReader.open(archive, max_uncompressed_size: 1000, max_total_uncompressed_size: 1000) do |zip|
+      assert_raise(Xlsxrb::ZipBombError) { zip.read_all }
+    end
+
+    Xlsxrb::Ooxml::ZipReader.open(archive, max_uncompressed_size: 1000, max_total_uncompressed_size: 1000) do |zip|
+      zip.open_entry_io("xl/a.bin", encoding: false, &:read)
+      assert_raise(Xlsxrb::ZipBombError) { zip.open_entry_io("xl/b.bin", encoding: false, &:read) }
+    end
+
+    Xlsxrb::Ooxml::ZipReader.open(archive, max_uncompressed_size: 1000, max_total_uncompressed_size: 1000) do |zip|
+      zip.each_entry_chunk("xl/a.bin") { |_chunk| nil }
+      assert_raise(Xlsxrb::ZipBombError) { zip.each_entry_chunk("xl/b.bin") { |_chunk| nil } }
+    end
+
+    assert_raise(ArgumentError) { Xlsxrb::Ooxml::ZipReader.open(archive, max_total_uncompressed_size: 0) }
+    assert_raise(ArgumentError) { Xlsxrb::Ooxml::ZipReader.open(archive, max_total_uncompressed_size: -5) }
+  end
+
+  test "Xlsxrb.load and Xlsxrb.read enforce max_total_uncompressed_size across workbook parts" do
+    bytes = Xlsxrb.write do |w|
+      w.sheet("S1") { |s| s.row(["X" * 800]) }
+      w.sheet("S2") { |s| s.row(["Y" * 800]) }
+    end
+
+    assert_raise(Xlsxrb::ZipBombError) do
+      Xlsxrb.load(StringIO.new(bytes), max_total_uncompressed_size: 1200)
+    end
+
+    assert_raise(Xlsxrb::ZipBombError) do
+      Xlsxrb.read(StringIO.new(bytes), max_total_uncompressed_size: 1200) do |sheet|
+        sheet.each_row(&:values)
+      end
+    end
+  end
+
   private
 
   def raw_deflate(data)
