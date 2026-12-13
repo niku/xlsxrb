@@ -13,7 +13,13 @@ module Xlsxrb
     #
     # @api private
     module StrictKeywords
+      # rbs-inline emits Data.define constructors with all-required keywords, ignoring
+      # custom initialize defaults. RBS 4.3 resolves receiver signatures when checking
+      # prepended module methods, so runtime hooks on StrictKeywords#new fail against
+      # those generated Data.define signatures.
+      # @rbs %a{rbs:test:skip}
       # : (*untyped args, **untyped kwargs) -> untyped
+      %a{rbs:test:skip}
       def new: (*untyped args, **untyped kwargs) -> untyped
 
       # Removes alias keys whose member is also given; raises for any other unknown key.
