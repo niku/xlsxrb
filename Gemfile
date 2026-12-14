@@ -10,7 +10,7 @@ gemspec
 # Development and test dependencies are listed flatly in alphabetical order:
 # - No `group`: Gemfile is dev-only; grouping does not affect consumers or CI.
 # - No `require: false`: Bundler.require is not used; files are required explicitly.
-# - No version constraints: Gemfile.lock pins versions, and Dependabot manages updates.
+# - No version constraints: Gemfile.lock is gitignored; CI resolves latest compatible versions.
 gem "benchmark-ips"
 gem "bundler-audit"
 gem "irb"
