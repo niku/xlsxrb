@@ -635,6 +635,28 @@ task doc: %i[wasm fetch_assets] do
     html_content.gsub!(%r{<p>\s*rbs_inline:\s*enabled\s*</p>\s*}i, "")
     html_content.gsub!(%r{<p>\s*@api\s+public\s*</p>\s*}i, "")
 
+    # Link relative Xlsxrb namespace type names (Elements::*, Ooxml::*) inside RDoc 8 RBS signature blocks
+    html_content.gsub!(%r{(<pre class="method-type-signature"><code>)(.*?)(</code></pre>)}m) do
+      prefix = Regexp.last_match(1)
+      inner = Regexp.last_match(2)
+      suffix = Regexp.last_match(3)
+      linked_inner = inner.split(%r{(<a\b[^>]*>.*?</a>)}m).map do |segment|
+        if segment.start_with?("<a")
+          segment
+        else
+          segment.gsub(/\b(?:Elements|Ooxml)::[A-Z]\w*(?:::[A-Z]\w*)*/) do |type_name|
+            rel_doc_path = "#{type_name.gsub("::", "/")}.html"
+            if File.exist?(File.join("doc/Xlsxrb", rel_doc_path))
+              %(<a href="#{rel_prefix}Xlsxrb/#{rel_doc_path}" class="rbs-type">#{type_name}</a>)
+            else
+              type_name
+            end
+          end
+        end
+      end.join
+      "#{prefix}#{linked_inner}#{suffix}"
+    end
+
     # Clean up screaming all-caps page titles
     page_titles.each do |raw_title, friendly_title|
       html_content.gsub!(%r{<title>#{raw_title} - xlsxrb Documentation</title>}, "<title>#{friendly_title} - xlsxrb Documentation</title>")
@@ -912,6 +934,41 @@ namespace :doc do
       server.shutdown
       server_thread.join
     end
+
+    # Verify RDoc 8 RBS type signature rendering and cross-links
+    puts "Verifying RDoc RBS type signatures and cross-links..."
+    %w[
+      doc/Xlsxrb.html
+      doc/Xlsxrb/WorkbookBuilder.html
+      doc/Xlsxrb/WorksheetBuilder.html
+      doc/Xlsxrb/StreamWriter.html
+      doc/Xlsxrb/StreamSheet.html
+    ].each do |rel_page|
+      full_page = File.expand_path(rel_page, __dir__)
+      raise "Missing API doc page: #{rel_page}" unless File.exist?(full_page)
+
+      page_html = File.read(full_page, encoding: Encoding::UTF_8)
+      raise "Missing method-type-signature in #{rel_page}" unless page_html.include?('class="method-type-signature"')
+      raise "Missing rbs-type links in #{rel_page}" unless page_html.include?('class="rbs-type"')
+      raise "Leaked rbs_inline marker in #{rel_page}" if page_html.include?("rbs_inline: enabled")
+    end
+
+    root_api_html = File.read(File.expand_path("doc/Xlsxrb.html", __dir__), encoding: Encoding::UTF_8)
+    raise "Expected resolved Elements/Workbook rbs-type link in doc/Xlsxrb.html" unless root_api_html.include?('href="Xlsxrb/Elements/Workbook.html" class="rbs-type"')
+
+    rbs_link_count = 0
+    (Dir.glob(File.expand_path("doc/Xlsxrb*.html", __dir__)) + Dir.glob(File.expand_path("doc/Xlsxrb/**/*.html", __dir__))).each do |page_path|
+      page_html = File.read(page_path, encoding: Encoding::UTF_8)
+      page_html.scan(/<a href="([^"]+)" class="rbs-type">/).each do |href,|
+        target = File.expand_path(href.split("#").first, File.dirname(page_path))
+        raise "Broken rbs-type link #{href} in #{page_path}" unless File.exist?(target)
+
+        rbs_link_count += 1
+      end
+    end
+    raise "No rbs-type links verified across API docs" unless rbs_link_count.positive?
+
+    puts "  ✓ RBS type signatures and #{rbs_link_count} rbs-type links verified!"
 
     # Verify Visual Gallery image references (images/*.png)
     puts "Verifying Visual Gallery image references..."
