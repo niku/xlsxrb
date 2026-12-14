@@ -10,65 +10,266 @@ module Xlsxrb
 
     EMPTY_ARRAY: untyped
 
+    # Rejects keyword arguments that a value object does not have.
+    #
+    # Prepended to the singleton class of each value object, so Klass.new(**opts) raises
+    # ArgumentError for an unknown key instead of dropping it. A class can declare
+    # KEY_ALIASES, mapping old key names to the member they were renamed to: an alias is
+    # dropped when its member is also given (readers emit both), and otherwise raises with
+    # the new name.
+    #
+    # @api private
+    module StrictKeywords
+      # rbs-inline emits Class#new signatures strictly matching initialize defaults, while
+      # KEY_ALIASES and negative tests pass alias/unknown keys at runtime. RBS 4.3 resolves
+      # receiver signatures when checking prepended module methods.
+      # @rbs %a{rbs:test:skip}
+      # : (*untyped args, **untyped kwargs) -> untyped
+      %a{rbs:test:skip}
+      def new: (*untyped args, **untyped kwargs) -> untyped
+
+      # Returns the canonical value attribute names for a value object class.
+      #
+      # @param klass [Class] The value object class.
+      # @return [Array<Symbol>]
+      # : (Class klass) -> Array[Symbol]
+      def self.allowed_keywords: (Class klass) -> Array[Symbol]
+
+      # Removes alias keys whose member is also given; raises for any other unknown key.
+      #
+      # @param klass [Class] The value object class.
+      # @param kwargs [Hash{Symbol => Object}] Keyword arguments given to new.
+      # @return [Hash{Symbol => Object}]
+      # @raise [ArgumentError] for an unknown key or an alias given without its member.
+      # : (Class klass, Hash[Symbol, untyped] kwargs) -> Hash[Symbol, untyped]
+      def self.normalize: (Class klass, Hash[Symbol, untyped] kwargs) -> Hash[Symbol, untyped]
+    end
+
+    # Shared value-object behavior for immutable, frozen {Xlsxrb::Elements} classes.
+    #
+    # Classes that include this module declare their value attributes via
+    # +value_attributes+ and freeze instances at the end of +initialize+.
+    #
+    # @api public
+    module ValueObject
+      # Class-level helper defining the immutable attribute layout of a value object.
+      #
+      # @api private
+      module ClassMethods
+        # Declares the value attributes managed by {ValueObject}.
+        #
+        # @param names [Array<Symbol>] Ordered attribute names stored in matching instance variables.
+        # @return [void]
+        # : (*Symbol names) -> void
+        def value_attributes: (*Symbol names) -> void
+      end
+
+      # Extends the including class with {ClassMethods}.
+      #
+      # @param base [Module] The class including {ValueObject}.
+      # @return [void]
+      # : (Module base) -> void
+      def self.included: (Module base) -> void
+
+      # Returns true if +other+ is an instance of the same class with equal (`==`) attributes.
+      #
+      # @param other [Object]
+      # @return [Boolean]
+      # @api public
+      # : (untyped other) -> bool
+      def ==: (untyped other) -> bool
+
+      # Returns true if +other+ is an instance of the same class with `eql?` attributes.
+      #
+      # @param other [Object]
+      # @return [Boolean]
+      # @api public
+      # : (untyped other) -> bool
+      def eql?: (untyped other) -> bool
+
+      # Computes a hash code derived from the class and all value attributes.
+      #
+      # @return [Integer]
+      # @api public
+      # : () -> Integer
+      def hash: () -> Integer
+
+      # Returns a Hash of attribute values for keyword pattern matching (`in { ... }`).
+      #
+      # @param keys [Array<Symbol>, nil] Optional subset of requested keys, or nil for all keys.
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      # : (Array[Symbol]? keys) -> Hash[Symbol, untyped]
+      def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
+
+      # Returns a new instance with specified keyword attributes replaced.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [self]
+      # @api public
+      # : (**untyped changes) -> self
+      def with: (**untyped changes) -> self
+
+      # Returns a Hash mapping every declared value attribute name to its value.
+      #
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      # : () -> Hash[Symbol, untyped]
+      def to_h: () -> Hash[Symbol, untyped]
+
+      # Returns a human-readable string representation showing class name and attributes.
+      #
+      # @return [String]
+      # @api public
+      # : () -> String
+      def inspect: () -> String
+    end
+
     # Represents an Excel formula with an optional cached value and calculation properties.
     #
     # @example Create a formula
     #   formula = Elements::Formula.new(expression: "SUM(A1:A10)")
     #
     # @api public
-    class Formula < Data
-      attr_reader expression(): untyped
+    class Formula
+      include ValueObject
 
-      attr_reader cached_value(): untyped
+      # Excel formula expression without leading '=' (e.g. "SUM(A1:A10)").
+      attr_reader expression: String
 
-      attr_reader type(): untyped
+      # Optional precomputed cached value.
+      attr_reader cached_value: untyped
 
-      attr_reader ref(): untyped
+      # Formula type (:shared, :array, etc.), or nil.
+      attr_reader type: untyped
 
-      attr_reader shared_index(): untyped
+      # Target cell or range reference, or nil.
+      attr_reader ref: String?
 
-      attr_reader calculate_always(): untyped
+      # Shared formula index, or nil.
+      attr_reader shared_index: Integer?
 
-      attr_reader aca(): untyped
+      # Always calculate array flag, or nil.
+      attr_reader aca: bool?
 
-      attr_reader bx(): untyped
+      # Assigns formula to name flag, or nil.
+      attr_reader bx: bool?
 
-      attr_reader dt2d(): untyped
+      # 2D data table reference flag, or nil.
+      attr_reader dt2d: bool?
 
-      attr_reader dtr(): untyped
+      # 1D data table row reference flag, or nil.
+      attr_reader dtr: bool?
 
-      attr_reader r1(): untyped
+      # First data table reference, or nil.
+      attr_reader r1: String?
 
-      attr_reader r2(): untyped
+      # Second data table reference, or nil.
+      attr_reader r2: String?
 
-      def self.new: (untyped expression, untyped cached_value, untyped type, untyped ref, untyped shared_index, untyped calculate_always, untyped aca, untyped bx, untyped dt2d, untyped dtr, untyped r1, untyped r2) -> instance
-                  | (expression: untyped, cached_value: untyped, type: untyped, ref: untyped, shared_index: untyped, calculate_always: untyped, aca: untyped, bx: untyped, dt2d: untyped, dtr: untyped, r1: untyped, r2: untyped) -> instance
+      # @param expression [String] Excel formula expression without leading '=' (e.g. "SUM(A1:A10)").
+      # @param cached_value [Object, nil] Optional precomputed value.
+      # @param type [Symbol, String, nil] Formula type (:shared, :array, etc.).
+      # @param ref [String, nil] Target cell or range reference.
+      # @param shared_index [Integer, nil] Shared formula index.
+      # @param calculate_always [Boolean, nil] Force Excel to recalculate on open.
+      # @param aca [Boolean, nil] Always calculate array attribute.
+      # @param bx [Boolean, nil] Assigns to array formula.
+      # @param dt2d [Boolean, nil] 2D data table reference.
+      # @param dtr [Boolean, nil] 1D data table reference.
+      # @param r1 [String, nil] First table reference.
+      # @param r2 [String, nil] Second table reference.
+      # : (expression: String, ?cached_value: untyped, ?type: untyped, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?aca: bool?, ?bx: bool?, ?dt2d: bool?, ?dtr: bool?, ?r1: String?, ?r2: String?) -> void
+      def initialize: (expression: String, ?cached_value: untyped, ?type: untyped, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?aca: bool?, ?bx: bool?, ?dt2d: bool?, ?dtr: bool?, ?r1: String?, ?r2: String?) -> void
 
-      def self.members: () -> [ :expression, :cached_value, :type, :ref, :shared_index, :calculate_always, :aca, :bx, :dt2d, :dtr, :r1, :r2 ]
+      # Returns the formula expression string.
+      #
+      # @return [String]
+      # @api public
+      # : () -> String
+      def to_s: () -> String
 
-      def members: () -> [ :expression, :cached_value, :type, :ref, :shared_index, :calculate_always, :aca, :bx, :dt2d, :dtr, :r1, :r2 ]
+      # Returns whether Excel is forced to recalculate on open.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def calculate_always?: () -> bool
+
+      # Returns whether the formula is shared.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def shared?: () -> bool
+
+      # Returns whether the formula is an array formula.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def array?: () -> bool
+
+      # Returns whether the formula is a data table.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def data_table?: () -> bool
+
+      # Returns whether the always calculate array flag is set.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def always_calculate_array?: () -> bool
+
+      # Returns whether the formula is assigned to a defined name.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def assign_to_name?: () -> bool
+
+      # Returns whether this is a 2D data table reference.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def data_table_2d?: () -> bool
+
+      # Returns whether this is a 1D data table row reference.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def data_table_row?: () -> bool
     end
 
     # Valid Excel error value strings recognized by CellError.
     # @api public
     VALID_ERROR_CODES: untyped
 
-    # Represents a cell error value (e.g. #N/A, #REF!, #DIV/0!).
-    class CellError < Data
-      attr_reader code(): untyped
-
-      def self.new: (untyped code) -> instance
-                  | (code: untyped) -> instance
-
-      def self.members: () -> [ :code ]
-
-      def members: () -> [ :code ]
-    end
-
     # Represents an Excel cell error value (e.g. +#N/A+, +#REF!+, +#DIV/0!+).
     #
     # @api public
     class CellError
+      include ValueObject
+
+      # Valid Excel error code string (e.g. "#N/A", "#REF!").
+      attr_reader code: String
+
+      # @param code [String] Valid error code string (e.g. "#N/A").
+      # : (code: String) -> void
+      def initialize: (code: String) -> void
+
+      # Returns the Excel error code string (e.g. "#REF!").
+      #
+      # @return [String]
+      # @api public
+      # : () -> String
+      def to_s: () -> String
+
       # Predefined frozen CellError constant for +#NULL!+.
       # : Elements::CellError
       NULL: untyped
@@ -108,17 +309,33 @@ module Xlsxrb
     #   run = Elements::RichTextRun.new(text: "Hello", font: { bold: true })
     #
     # @api public
-    class RichTextRun < Data
-      attr_reader text(): untyped
+    class RichTextRun
+      include ValueObject
 
-      attr_reader font(): untyped
+      # Plain text for this run.
+      attr_reader text: String
 
-      def self.new: (untyped text, untyped font) -> instance
-                  | (text: untyped, font: untyped) -> instance
+      # Optional font styling properties hash.
+      attr_reader font: Hash[Symbol, untyped]?
 
-      def self.members: () -> [ :text, :font ]
+      # @param text [String] Plain text for this run.
+      # @param font [Hash, nil] Optional font styling properties.
+      # : (?text: String, ?font: Hash[Symbol, untyped]?) -> void
+      def initialize: (?text: String, ?font: Hash[Symbol, untyped]?) -> void
 
-      def members: () -> [ :text, :font ]
+      # Returns the font size in points, if specified.
+      #
+      # @return [Numeric, nil]
+      # @api public
+      # : () -> Numeric?
+      def font_size: () -> Numeric?
+
+      # Returns the plain text of this run.
+      #
+      # @return [String]
+      # @api public
+      # : () -> String
+      def to_s: () -> String
     end
 
     # Represents a rich text string with multiple formatting runs.
@@ -127,15 +344,55 @@ module Xlsxrb
     #   rt = Elements::RichText.new(runs: [{ text: "Hello ", font: { bold: true } }, { text: "World" }])
     #
     # @api public
-    class RichText < Data
-      attr_reader runs(): untyped
+    class RichText
+      include ValueObject
 
-      def self.new: (untyped runs) -> instance
-                  | (runs: untyped) -> instance
+      # Formatting runs in this rich text string.
+      attr_reader runs: Array[Elements::RichTextRun | Hash[Symbol, untyped]]
 
-      def self.members: () -> [ :runs ]
+      # @param runs [Array<Elements::RichTextRun, Hash>] Text runs in this rich text string.
+      # : (runs: Array[Elements::RichTextRun | Hash[Symbol, untyped]]) -> void
+      def initialize: (runs: Array[Elements::RichTextRun | Hash[Symbol, untyped]]) -> void
 
-      def members: () -> [ :runs ]
+      # Iterates over each text run in this rich text string.
+      #
+      # @yield [run]
+      # @yieldparam run [Elements::RichTextRun, Hash]
+      # @return [Enumerator, void]
+      # @api public
+      # : () { (Elements::RichTextRun | Hash[Symbol, untyped]) -> void } -> void
+      # : () -> Enumerator[Elements::RichTextRun | Hash[Symbol, untyped], void]
+      def each: () { (Elements::RichTextRun | Hash[Symbol, untyped]) -> void } -> void
+              | () -> Enumerator[Elements::RichTextRun | Hash[Symbol, untyped], void]
+
+      # Accesses a text run by index.
+      #
+      # @param index [Integer]
+      # @return [Elements::RichTextRun, Hash, nil]
+      # @api public
+      # : (Integer index) -> (Elements::RichTextRun | Hash[Symbol, untyped])?
+      def []: (Integer index) -> (Elements::RichTextRun | Hash[Symbol, untyped])?
+
+      # Returns the number of text runs.
+      #
+      # @return [Integer]
+      # @api public
+      # : () -> Integer
+      def size: () -> Integer
+
+      # Returns whether this rich text contains no text runs.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def empty?: () -> bool
+
+      # Returns concatenated plain text of all runs.
+      #
+      # @return [String]
+      # @api public
+      # : () -> String
+      def to_s: () -> String
     end
 
     # Represents a worksheet hyperlink with an optional target URL, display text, tooltip (ScreenTip), and internal location.
@@ -144,22 +401,50 @@ module Xlsxrb
     #   link = Elements::Hyperlink.new(url: "https://example.com", tooltip: "Visit website")
     #
     # @api public
-    # rubocop:disable Lint/DataDefineOverride -- :display represents the hyperlink display text attribute in OOXML
-    class Hyperlink < Data
-      attr_reader url(): untyped
+    class Hyperlink
+      include ValueObject
 
-      attr_reader display(): untyped
+      # Target external URL or URI, or nil.
+      attr_reader url: String?
 
-      attr_reader tooltip(): untyped
+      # Friendly display label, or nil.
+      attr_reader display: String?
 
-      attr_reader location(): untyped
+      # Hover ScreenTip text, or nil.
+      attr_reader tooltip: String?
 
-      def self.new: (untyped url, untyped display, untyped tooltip, untyped location) -> instance
-                  | (url: untyped, display: untyped, tooltip: untyped, location: untyped) -> instance
+      # Internal sheet/cell reference, or nil.
+      attr_reader location: String?
 
-      def self.members: () -> [ :url, :display, :tooltip, :location ]
+      # @param url [String, nil] Target external URL or URI.
+      # @param display [String, nil] Optional friendly display label.
+      # @param tooltip [String, nil] Optional hover ScreenTip text.
+      # @param location [String, nil] Optional internal sheet/cell reference.
+      # : (?url: String?, ?display: String?, ?tooltip: String?, ?location: String?) -> void
+      def initialize: (?url: String?, ?display: String?, ?tooltip: String?, ?location: String?) -> void
 
-      def members: () -> [ :url, :display, :tooltip, :location ]
+      # Returns whether all attributes are nil or empty.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def empty?: () -> bool
+
+      # Supports Hash conversion.
+      #
+      # @return [Hash{Symbol => String}]
+      # @api public
+      # : () -> Hash[Symbol, String]
+      def to_h: () -> Hash[Symbol, String]
+
+      alias to_hash to_h
+
+      # Returns the target URL or location string.
+      #
+      # @return [String, nil]
+      # @api public
+      # : () -> String?
+      def to_s: () -> String?
     end
   end
 end

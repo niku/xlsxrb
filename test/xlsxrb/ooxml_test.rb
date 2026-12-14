@@ -1626,7 +1626,7 @@ class OoxmlTest < Test::Unit::TestCase
     io = StringIO.new
     writer = Xlsxrb::Ooxml::WorksheetWriter.new(io)
     writer.start
-    formula = Xlsxrb.formula("1/0", cached_value: Xlsxrb::Elements::CellError.new("#DIV/0!"))
+    formula = Xlsxrb.formula("1/0", cached_value: Xlsxrb::Elements::CellError.new(code: "#DIV/0!"))
     writer.write_row_values(0, [formula], styles: { 0 => "warn" }, style_map: { "warn" => 3 })
     writer.finish
 

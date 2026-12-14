@@ -9,15 +9,10 @@ class AdrInvariantsTest < Test::Unit::TestCase
   SIG_DIR = File.expand_path("../../sig/generated", __dir__)
   ADR_DIR = File.expand_path("../../docs/adr", __dir__)
 
-  STRUCTURAL_NON_DATA_ELEMENTS = %i[Cell Styles Worksheet].freeze
+  STRUCTURAL_NON_DATA_ELEMENTS = %i[Cell Styles Worksheet CellError Formula Hyperlink RichText RichTextRun].freeze
   NON_METADATA_RECORD_DATA_ELEMENTS = %i[
-    CellError
     Column
-    Formula
-    Hyperlink
     Image
-    RichText
-    RichTextRun
     Row
     Workbook
   ].freeze

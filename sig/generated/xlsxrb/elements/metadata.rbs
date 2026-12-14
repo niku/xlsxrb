@@ -3,35 +3,6 @@
 module Xlsxrb
   # Immutable value objects that describe workbook content and metadata.
   module Elements
-    # Rejects keyword arguments that a value object does not have.
-    #
-    # Prepended to the singleton class of each value object, so Klass.new(**opts) raises
-    # ArgumentError for an unknown key instead of dropping it. A class can declare
-    # KEY_ALIASES, mapping old key names to the member they were renamed to: an alias is
-    # dropped when its member is also given (readers emit both), and otherwise raises with
-    # the new name.
-    #
-    # @api private
-    module StrictKeywords
-      # rbs-inline emits Data.define constructors with all-required keywords, ignoring
-      # custom initialize defaults. RBS 4.3 resolves receiver signatures when checking
-      # prepended module methods, so runtime hooks on StrictKeywords#new fail against
-      # those generated Data.define signatures.
-      # @rbs %a{rbs:test:skip}
-      # : (*untyped args, **untyped kwargs) -> untyped
-      %a{rbs:test:skip}
-      def new: (*untyped args, **untyped kwargs) -> untyped
-
-      # Removes alias keys whose member is also given; raises for any other unknown key.
-      #
-      # @param klass [Class] The value object class.
-      # @param kwargs [Hash{Symbol => Object}] Keyword arguments given to new.
-      # @return [Hash{Symbol => Object}]
-      # @raise [ArgumentError] for an unknown key or an alias given without its member.
-      # : (Class klass, Hash[Symbol, untyped] kwargs) -> Hash[Symbol, untyped]
-      def self.normalize: (Class klass, Hash[Symbol, untyped] kwargs) -> Hash[Symbol, untyped]
-    end
-
     # Shared mixin for metadata Data value objects.
     #
     # @api public

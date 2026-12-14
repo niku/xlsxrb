@@ -355,7 +355,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, Xlsxrb::Elements::Formula.new(expression: "SUM(A1)")))
     assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, { formula: "SUM(A1)" }))
     assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, Xlsxrb::Elements::RichText.new(runs: [])))
-    assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, Xlsxrb::Elements::CellError.new("#REF!")))
+    assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, Xlsxrb::Elements::CellError.new(code: "#REF!")))
 
     # Combined: invalid row with supported Formula value should only report row error
     errs3 = Xlsxrb::Elements::Cell.validate(-1, 0, Xlsxrb::Elements::Formula.new(expression: "A1"))
@@ -1575,6 +1575,52 @@ class ElementsTest < Test::Unit::TestCase
     # Xlsxrb.rich_text helper accepting RichTextRun
     rt2 = Xlsxrb.rich_text(run, { text: " World" })
     assert_equal("Hello World", rt2.to_s)
+  end
+
+  test "core value types are frozen ValueObjects rather than Data subclasses" do
+    f = Xlsxrb::Elements::Formula.new(expression: "A1+1", cached_value: 2, calculate_always: true)
+    assert_predicate(f, :frozen?)
+    refute_kind_of(Data, f)
+    assert_true(f.calculate_always?)
+    refute_respond_to(f, :calculate_always)
+    assert_same(f, f.with)
+    f2 = f.with(cached_value: 2.0)
+    assert_equal(f, f2)
+    refute(f.eql?(f2))
+    assert_equal({ expression: "A1+1", cached_value: 2 }, f.deconstruct_keys(%i[expression cached_value missing_key]))
+    assert_equal(12, f.deconstruct_keys(nil).size)
+    assert_equal(12, f.to_h.size)
+    assert_match(/\A#<Xlsxrb::Elements::Formula expression="A1\+1"/, f.inspect)
+
+    err = Xlsxrb::Elements::CellError.new(code: "#REF!")
+    assert_predicate(err, :frozen?)
+    refute_kind_of(Data, err)
+    assert_equal(err, err.with)
+    assert_equal(Xlsxrb::Elements::CellError::NA, err.with(code: "#N/A"))
+    assert_equal(Xlsxrb::Elements::CellError::REF.hash, err.hash)
+    assert_equal({ code: "#REF!" }, err.deconstruct_keys(nil))
+    assert_equal('#<Xlsxrb::Elements::CellError code="#REF!">', err.inspect)
+
+    run = Xlsxrb::Elements::RichTextRun.new(text: "Hi", font: { bold: true })
+    assert_predicate(run, :frozen?)
+    refute_kind_of(Data, run)
+    assert_equal(run, run.with(text: "Hi"))
+    assert_equal("Bye", run.with(text: "Bye").text)
+    assert_equal({ text: "Hi", font: { bold: true } }, run.to_h)
+
+    rt = Xlsxrb::Elements::RichText.new(runs: [run])
+    assert_predicate(rt, :frozen?)
+    refute_kind_of(Data, rt)
+    assert_equal(rt, Xlsxrb::Elements::RichText.new(runs: [run]))
+    assert_equal({ runs: [run] }, rt.deconstruct_keys([:runs]))
+
+    hl = Xlsxrb::Elements::Hyperlink.new(url: "https://example.com", tooltip: "Tip")
+    assert_predicate(hl, :frozen?)
+    refute_kind_of(Data, hl)
+    assert_equal({ url: "https://example.com", tooltip: "Tip" }, hl.to_h)
+    assert_equal({ url: "https://example.com", display: nil, tooltip: "Tip", location: nil }, hl.deconstruct_keys(nil))
+    assert_equal("NewTip", hl.with(tooltip: "NewTip").tooltip)
+    refute_equal(hl, "not a hyperlink")
   end
 
   # --- Error message quality ---

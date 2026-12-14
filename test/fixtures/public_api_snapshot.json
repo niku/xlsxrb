@@ -276,6 +276,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::ValueObject": {
+      "kind": "module",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Workbook": {
       "kind": "class",
       "deprecated": false
@@ -2039,6 +2043,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::CellError#to_s": {
+      "kind": "method",
+      "signatures": [
+        "() -> String"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Column#best_fit?": {
       "kind": "method",
       "signatures": [
@@ -2144,6 +2155,90 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Formula#always_calculate_array?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Formula#array?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Formula#assign_to_name?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Formula#calculate_always?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Formula#data_table?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Formula#data_table_2d?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Formula#data_table_row?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Formula#shared?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Formula#to_s": {
+      "kind": "method",
+      "signatures": [
+        "() -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Hyperlink#empty?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Hyperlink#to_h": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, String]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Hyperlink#to_s": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Image#bytesize": {
       "kind": "method",
       "signatures": [
@@ -2239,6 +2334,56 @@
       "kind": "method",
       "signatures": [
         "() -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::RichText#[]": {
+      "kind": "method",
+      "signatures": [
+        "(Integer index) -> (Elements::RichTextRun | Hash[Symbol, untyped])?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::RichText#each": {
+      "kind": "method",
+      "signatures": [
+        "() -> Enumerator[Elements::RichTextRun | Hash[Symbol, untyped], void]",
+        "() { (Elements::RichTextRun | Hash[Symbol, untyped]) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::RichText#empty?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::RichText#size": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::RichText#to_s": {
+      "kind": "method",
+      "signatures": [
+        "() -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::RichTextRun#font_size": {
+      "kind": "method",
+      "signatures": [
+        "() -> Numeric?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::RichTextRun#to_s": {
+      "kind": "method",
+      "signatures": [
+        "() -> String"
       ],
       "deprecated": false
     },
@@ -2634,6 +2779,55 @@
       "kind": "method",
       "signatures": [
         "() -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ValueObject#==": {
+      "kind": "method",
+      "signatures": [
+        "(untyped other) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ValueObject#deconstruct_keys": {
+      "kind": "method",
+      "signatures": [
+        "(Array[Symbol]? keys) -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ValueObject#eql?": {
+      "kind": "method",
+      "signatures": [
+        "(untyped other) -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ValueObject#hash": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ValueObject#inspect": {
+      "kind": "method",
+      "signatures": [
+        "() -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ValueObject#to_h": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ValueObject#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped changes) -> self"
       ],
       "deprecated": false
     },

@@ -9,14 +9,243 @@ module Xlsxrb
     EMPTY_CELLS = [].freeze # :nodoc:
     EMPTY_ARRAY = [].freeze # :nodoc:
 
+    # Rejects keyword arguments that a value object does not have.
+    #
+    # Prepended to the singleton class of each value object, so Klass.new(**opts) raises
+    # ArgumentError for an unknown key instead of dropping it. A class can declare
+    # KEY_ALIASES, mapping old key names to the member they were renamed to: an alias is
+    # dropped when its member is also given (readers emit both), and otherwise raises with
+    # the new name.
+    #
+    # @api private
+    module StrictKeywords # :nodoc: all
+      # rbs-inline emits Class#new signatures strictly matching initialize defaults, while
+      # KEY_ALIASES and negative tests pass alias/unknown keys at runtime. RBS 4.3 resolves
+      # receiver signatures when checking prepended module methods.
+      # @rbs %a{rbs:test:skip}
+      #: (*untyped args, **untyped kwargs) -> untyped
+      def new(*args, **kwargs)
+        return super if kwargs.empty?
+
+        allowed = StrictKeywords.allowed_keywords(self)
+        return super if kwargs.each_key.all? { |key| allowed.include?(key) }
+
+        super(*args, **StrictKeywords.normalize(self, kwargs))
+      end
+
+      # Returns the canonical value attribute names for a value object class.
+      #
+      # @param klass [Class] The value object class.
+      # @return [Array<Symbol>]
+      #: (Class klass) -> Array[Symbol]
+      def self.allowed_keywords(klass)
+        if klass.const_defined?(:VALUE_ATTRIBUTES, false)
+          klass.const_get(:VALUE_ATTRIBUTES, false)
+        else
+          klass.members
+        end
+      end
+
+      # Removes alias keys whose member is also given; raises for any other unknown key.
+      #
+      # @param klass [Class] The value object class.
+      # @param kwargs [Hash{Symbol => Object}] Keyword arguments given to new.
+      # @return [Hash{Symbol => Object}]
+      # @raise [ArgumentError] for an unknown key or an alias given without its member.
+      #: (Class klass, Hash[Symbol, untyped] kwargs) -> Hash[Symbol, untyped]
+      def self.normalize(klass, kwargs)
+        params = klass.instance_method(:initialize).parameters
+        # Value objects with an options member collect other keys there through **extra.
+        return kwargs if params.any? { |type, _| type == :keyrest }
+
+        allowed = allowed_keywords(klass) | params.filter_map { |type, name| name if %i[key keyreq].include?(type) }
+        aliases = klass.const_defined?(:KEY_ALIASES, false) ? klass.const_get(:KEY_ALIASES, false) : {}
+        result = kwargs.dup
+        kwargs.each_key do |key|
+          next if allowed.include?(key)
+
+          member = aliases[key]
+          if member && !kwargs[member].nil?
+            result.delete(key)
+            next
+          end
+
+          message = "unknown keyword: #{key.inspect} for #{klass.name}"
+          if member
+            message << "; use #{member.inspect}"
+          elsif defined?(DidYouMean::SpellChecker) && (suggestion = DidYouMean::SpellChecker.new(dictionary: allowed.map(&:to_s)).correct(key.to_s).first)
+            message << "; did you mean #{suggestion.to_sym.inspect}?"
+          end
+          raise ArgumentError, message
+        end
+        result
+      end
+    end
+
+    # Shared value-object behavior for immutable, frozen {Xlsxrb::Elements} classes.
+    #
+    # Classes that include this module declare their value attributes via
+    # +value_attributes+ and freeze instances at the end of +initialize+.
+    #
+    # @api public
+    module ValueObject
+      # Class-level helper defining the immutable attribute layout of a value object.
+      #
+      # @api private
+      module ClassMethods
+        # Declares the value attributes managed by {ValueObject}.
+        #
+        # @param names [Array<Symbol>] Ordered attribute names stored in matching instance variables.
+        # @return [void]
+        #: (*Symbol names) -> void
+        def value_attributes(*names)
+          const_set(:VALUE_ATTRIBUTES, names.dup.freeze)
+          private_constant :VALUE_ATTRIBUTES
+          const_set(:VALUE_IVARS, names.to_h { |n| [n, :"@#{n}"] }.freeze)
+          private_constant :VALUE_IVARS
+          nil
+        end
+      end
+
+      # Extends the including class with {ClassMethods}.
+      #
+      # @param base [Module] The class including {ValueObject}.
+      # @return [void]
+      #: (Module base) -> void
+      def self.included(base)
+        base.extend(ClassMethods)
+      end
+
+      # Returns true if +other+ is an instance of the same class with equal (`==`) attributes.
+      #
+      # @param other [Object]
+      # @return [Boolean]
+      # @api public
+      #: (untyped other) -> bool
+      def ==(other)
+        return false unless other.instance_of?(self.class)
+
+        self.class.const_get(:VALUE_IVARS, false).each_value do |ivar|
+          return false unless instance_variable_get(ivar) == other.instance_variable_get(ivar)
+        end
+        true
+      end
+
+      # Returns true if +other+ is an instance of the same class with `eql?` attributes.
+      #
+      # @param other [Object]
+      # @return [Boolean]
+      # @api public
+      #: (untyped other) -> bool
+      def eql?(other)
+        return false unless other.instance_of?(self.class)
+
+        self.class.const_get(:VALUE_IVARS, false).each_value do |ivar|
+          return false unless instance_variable_get(ivar).eql?(other.instance_variable_get(ivar))
+        end
+        true
+      end
+
+      # Computes a hash code derived from the class and all value attributes.
+      #
+      # @return [Integer]
+      # @api public
+      #: () -> Integer
+      def hash
+        values = [self.class] #: Array[untyped]
+        self.class.const_get(:VALUE_IVARS, false).each_value do |ivar|
+          values << instance_variable_get(ivar)
+        end
+        values.hash
+      end
+
+      # Returns a Hash of attribute values for keyword pattern matching (`in { ... }`).
+      #
+      # @param keys [Array<Symbol>, nil] Optional subset of requested keys, or nil for all keys.
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      #: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
+      def deconstruct_keys(keys)
+        ivars = self.class.const_get(:VALUE_IVARS, false)
+        return ivars.transform_values { |ivar| instance_variable_get(ivar) } if keys.nil?
+
+        result = {} #: Hash[Symbol, untyped]
+        keys.each do |key|
+          ivar = ivars[key]
+          result[key] = instance_variable_get(ivar) if ivar
+        end
+        result
+      end
+
+      # Returns a new instance with specified keyword attributes replaced.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [self]
+      # @api public
+      #: (**untyped changes) -> self
+      def with(**changes)
+        return self if changes.empty?
+
+        ivars = self.class.const_get(:VALUE_IVARS, false)
+        current = ivars.transform_values { |ivar| instance_variable_get(ivar) }
+        self.class.new(**current, **changes)
+      end
+
+      # Returns a Hash mapping every declared value attribute name to its value.
+      #
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      #: () -> Hash[Symbol, untyped]
+      def to_h
+        self.class.const_get(:VALUE_IVARS, false).transform_values { |ivar| instance_variable_get(ivar) }
+      end
+
+      # Returns a human-readable string representation showing class name and attributes.
+      #
+      # @return [String]
+      # @api public
+      #: () -> String
+      def inspect
+        pairs = self.class.const_get(:VALUE_IVARS, false).map do |name, ivar|
+          "#{name}=#{instance_variable_get(ivar).inspect}"
+        end
+        "#<#{self.class.name} #{pairs.join(", ")}>"
+      end
+    end
+
     # Represents an Excel formula with an optional cached value and calculation properties.
     #
     # @example Create a formula
     #   formula = Elements::Formula.new(expression: "SUM(A1:A10)")
     #
     # @api public
-    Formula = Data.define(:expression, :cached_value, :type, :ref, :shared_index, :calculate_always, :aca, :bx, :dt2d, :dtr, :r1, :r2) do
-      private :calculate_always
+    class Formula
+      include ValueObject
+
+      value_attributes :expression, :cached_value, :type, :ref, :shared_index, :calculate_always, :aca, :bx, :dt2d, :dtr, :r1, :r2
+
+      # Excel formula expression without leading '=' (e.g. "SUM(A1:A10)").
+      attr_reader :expression #: String
+      # Optional precomputed cached value.
+      attr_reader :cached_value #: untyped
+      # Formula type (:shared, :array, etc.), or nil.
+      attr_reader :type #: untyped
+      # Target cell or range reference, or nil.
+      attr_reader :ref #: String?
+      # Shared formula index, or nil.
+      attr_reader :shared_index #: Integer?
+      # Always calculate array flag, or nil.
+      attr_reader :aca #: bool?
+      # Assigns formula to name flag, or nil.
+      attr_reader :bx #: bool?
+      # 2D data table reference flag, or nil.
+      attr_reader :dt2d #: bool?
+      # 1D data table row reference flag, or nil.
+      attr_reader :dtr #: bool?
+      # First data table reference, or nil.
+      attr_reader :r1 #: String?
+      # Second data table reference, or nil.
+      attr_reader :r2 #: String?
 
       # @param expression [String] Excel formula expression without leading '=' (e.g. "SUM(A1:A10)").
       # @param cached_value [Object, nil] Optional precomputed value.
@@ -43,7 +272,19 @@ module Xlsxrb
             )
           end
         end
-        super
+        @expression = expression
+        @cached_value = cached_value
+        @type = type
+        @ref = ref
+        @shared_index = shared_index
+        @calculate_always = calculate_always
+        @aca = aca
+        @bx = bx
+        @dt2d = dt2d
+        @dtr = dtr
+        @r1 = r1
+        @r2 = r2
+        freeze
       end
 
       # Returns the formula expression string.
@@ -61,7 +302,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def calculate_always?
-        calculate_always ? true : false
+        @calculate_always ? true : false
       end
 
       # Returns whether the formula is shared.
@@ -132,28 +373,35 @@ module Xlsxrb
     # @api public
     VALID_ERROR_CODES = %w[#NULL! #DIV/0! #VALUE! #REF! #NAME? #NUM! #N/A #GETTING_DATA].freeze
 
-    # Represents a cell error value (e.g. #N/A, #REF!, #DIV/0!).
-    CellError = Data.define(:code) do
+    # Represents an Excel cell error value (e.g. +#N/A+, +#REF!+, +#DIV/0!+).
+    #
+    # @api public
+    class CellError
+      include ValueObject
+
+      value_attributes :code
+
+      # Valid Excel error code string (e.g. "#N/A", "#REF!").
+      attr_reader :code #: String
+
       # @param code [String] Valid error code string (e.g. "#N/A").
       #: (code: String) -> void
       def initialize(code:)
         raise ArgumentError, "invalid error code: #{code.inspect} (must be one of #{VALID_ERROR_CODES.join(", ")})" unless VALID_ERROR_CODES.include?(code)
 
-        super
+        @code = code
+        freeze
       end
 
+      # Returns the Excel error code string (e.g. "#REF!").
+      #
       # @return [String]
       # @api public
       #: () -> String
       def to_s
         code
       end
-    end
 
-    # Represents an Excel cell error value (e.g. +#N/A+, +#REF!+, +#DIV/0!+).
-    #
-    # @api public
-    class CellError
       # Predefined frozen CellError constant for +#NULL!+.
       #: Elements::CellError
       NULL = new(code: "#NULL!").freeze
@@ -186,12 +434,23 @@ module Xlsxrb
     #   run = Elements::RichTextRun.new(text: "Hello", font: { bold: true })
     #
     # @api public
-    RichTextRun = Data.define(:text, :font) do
+    class RichTextRun
+      include ValueObject
+
+      value_attributes :text, :font
+
+      # Plain text for this run.
+      attr_reader :text #: String
+      # Optional font styling properties hash.
+      attr_reader :font #: Hash[Symbol, untyped]?
+
       # @param text [String] Plain text for this run.
       # @param font [Hash, nil] Optional font styling properties.
       #: (?text: String, ?font: Hash[Symbol, untyped]?) -> void
       def initialize(text: "", font: nil)
-        super
+        @text = text
+        @font = font
+        freeze
       end
 
       # Returns the font size in points, if specified.
@@ -222,8 +481,22 @@ module Xlsxrb
     #   rt = Elements::RichText.new(runs: [{ text: "Hello ", font: { bold: true } }, { text: "World" }])
     #
     # @api public
-    RichText = Data.define(:runs) do
+    class RichText
+      include ValueObject
+
       [Enumerable].each { |m| include m }
+
+      value_attributes :runs
+
+      # Formatting runs in this rich text string.
+      attr_reader :runs #: Array[Elements::RichTextRun | Hash[Symbol, untyped]]
+
+      # @param runs [Array<Elements::RichTextRun, Hash>] Text runs in this rich text string.
+      #: (runs: Array[Elements::RichTextRun | Hash[Symbol, untyped]]) -> void
+      def initialize(runs:)
+        @runs = runs
+        freeze
+      end
 
       # Iterates over each text run in this rich text string.
       #
@@ -283,16 +556,32 @@ module Xlsxrb
     #   link = Elements::Hyperlink.new(url: "https://example.com", tooltip: "Visit website")
     #
     # @api public
-    # rubocop:disable Lint/DataDefineOverride -- :display represents the hyperlink display text attribute in OOXML
-    Hyperlink = Data.define(:url, :display, :tooltip, :location) do
-      # rubocop:enable Lint/DataDefineOverride
+    class Hyperlink
+      include ValueObject
+      singleton_class.prepend(StrictKeywords)
+
+      value_attributes :url, :display, :tooltip, :location
+
+      # Target external URL or URI, or nil.
+      attr_reader :url #: String?
+      # Friendly display label, or nil.
+      attr_reader :display #: String?
+      # Hover ScreenTip text, or nil.
+      attr_reader :tooltip #: String?
+      # Internal sheet/cell reference, or nil.
+      attr_reader :location #: String?
+
       # @param url [String, nil] Target external URL or URI.
       # @param display [String, nil] Optional friendly display label.
       # @param tooltip [String, nil] Optional hover ScreenTip text.
       # @param location [String, nil] Optional internal sheet/cell reference.
       #: (?url: String?, ?display: String?, ?tooltip: String?, ?location: String?) -> void
       def initialize(url: nil, display: nil, tooltip: nil, location: nil)
-        super(**{ url: url, display: display, tooltip: tooltip, location: location })
+        @url = url
+        @display = display
+        @tooltip = tooltip
+        @location = location
+        freeze
       end
 
       # Returns whether all attributes are nil or empty.
@@ -310,7 +599,7 @@ module Xlsxrb
       # @api public
       #: () -> Hash[Symbol, String]
       def to_h
-        h = {}
+        h = {} #: Hash[Symbol, String]
         h[:url] = url if url
         h[:display] = display if display
         h[:tooltip] = tooltip if tooltip
@@ -318,7 +607,7 @@ module Xlsxrb
         h
       end
 
-      alias_method :to_hash, :to_h
+      alias to_hash to_h
 
       # Returns the target URL or location string.
       #
