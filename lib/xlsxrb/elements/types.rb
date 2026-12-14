@@ -27,23 +27,10 @@ module Xlsxrb
       def new(*args, **kwargs)
         return super if kwargs.empty?
 
-        allowed = StrictKeywords.allowed_keywords(self)
+        allowed = const_get(:ALLOWED_KEYWORDS, false)
         return super if kwargs.each_key.all? { |key| allowed.include?(key) }
 
         super(*args, **StrictKeywords.normalize(self, kwargs))
-      end
-
-      # Returns the canonical value attribute names for a value object class.
-      #
-      # @param klass [Class] The value object class.
-      # @return [Array<Symbol>]
-      #: (Class klass) -> Array[Symbol]
-      def self.allowed_keywords(klass)
-        if klass.const_defined?(:VALUE_ATTRIBUTES, false)
-          klass.const_get(:VALUE_ATTRIBUTES, false)
-        else
-          klass.members
-        end
       end
 
       # Removes alias keys whose member is also given; raises for any other unknown key.
@@ -54,11 +41,9 @@ module Xlsxrb
       # @raise [ArgumentError] for an unknown key or an alias given without its member.
       #: (Class klass, Hash[Symbol, untyped] kwargs) -> Hash[Symbol, untyped]
       def self.normalize(klass, kwargs)
-        params = klass.instance_method(:initialize).parameters
-        # Value objects with an options member collect other keys there through **extra.
-        return kwargs if params.any? { |type, _| type == :keyrest }
+        return kwargs if klass.const_get(:OPEN_KEYWORDS, false)
 
-        allowed = allowed_keywords(klass) | params.filter_map { |type, name| name if %i[key keyreq].include?(type) }
+        allowed = klass.const_get(:ALLOWED_KEYWORDS, false)
         aliases = klass.const_defined?(:KEY_ALIASES, false) ? klass.const_get(:KEY_ALIASES, false) : {}
         result = kwargs.dup
         kwargs.each_key do |key|
@@ -96,13 +81,19 @@ module Xlsxrb
         # Declares the value attributes managed by {ValueObject}.
         #
         # @param names [Array<Symbol>] Ordered attribute names stored in matching instance variables.
+        # @param extra_keywords [Array<Symbol>] Additional constructor keywords accepted alongside +names+.
+        # @param open_keywords [Boolean] Whether constructors forward arbitrary unknown keywords via +**extra+.
         # @return [void]
-        #: (*Symbol names) -> void
-        def value_attributes(*names)
-          const_set(:VALUE_ATTRIBUTES, names.dup.freeze)
+        #: (*Symbol names, ?extra_keywords: Array[Symbol], ?open_keywords: bool) -> void
+        def value_attributes(*names, extra_keywords: EMPTY_ARRAY, open_keywords: false)
+          const_set(:VALUE_ATTRIBUTES, names.freeze)
           private_constant :VALUE_ATTRIBUTES
           const_set(:VALUE_IVARS, names.to_h { |n| [n, :"@#{n}"] }.freeze)
           private_constant :VALUE_IVARS
+          const_set(:ALLOWED_KEYWORDS, (names | extra_keywords).freeze)
+          private_constant :ALLOWED_KEYWORDS
+          const_set(:OPEN_KEYWORDS, open_keywords ? true : false)
+          private_constant :OPEN_KEYWORDS
           nil
         end
       end

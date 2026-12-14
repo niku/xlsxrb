@@ -124,15 +124,15 @@ This layer directly handles ZIP extraction, XML parsing (via SAX), and XML gener
 Namespace: `Xlsxrb::Elements` and `Xlsxrb::StreamRow`
 
 Responsibility:
-This layer provides Ruby objects representing Excel concepts, using Ruby 3.2+ `Data` classes for immutability. All domain models are encapsulated here to keep the top-level namespace clean.
+This layer provides immutable, frozen Ruby objects representing Excel concepts. All domain models are encapsulated here to keep the top-level namespace clean.
 
 Core objects:
-* `Xlsxrb::Elements::Workbook`: Represents the entire file structure (`Data` class). Contains `sheets` (Array of Worksheet), shared styles metadata, and `unmapped_data`.
-* `Xlsxrb::Elements::Worksheet`: Represents a single sheet (`Data` class). Contains `name`, `rows` (Array of Row), `columns` (Array of Column), and sheet-level properties.
-* `Xlsxrb::Elements::Row`: Represents one in-memory row (`Data` class). Contains `index` (0-based), `cells` (Array of Cell), and row-level attributes.
+* `Xlsxrb::Elements::Workbook`: Represents the entire file structure (frozen class). Contains `sheets` (Array of Worksheet), shared styles metadata, and `unmapped_data`.
+* `Xlsxrb::Elements::Worksheet`: Represents a single sheet (frozen class). Contains `name`, `rows` (Array of Row), `columns` (Array of Column), and sheet-level properties.
+* `Xlsxrb::Elements::Row`: Represents one in-memory row (frozen class). Contains `index` (0-based), `cells` (Array of Cell), and row-level attributes.
 * `Xlsxrb::StreamRow`: Represents a streaming row with lazy cell parsing. Provides `row.each_cell` / `row.each` for $O(1)$ constant memory streaming, caching cells on-demand if indexed or converted to an array.
-* `Xlsxrb::Elements::Column`: Represents column formatting (`Data` class). Contains `index` (0-based), `width`, and column-level attributes.
-* `Xlsxrb::Elements::Cell`: Represents a single cell (`Data` class). Contains `row_index`, `column_index` (both 0-based), `value` (Ruby native type), `formula`, `style`, and `unmapped_data`.
+* `Xlsxrb::Elements::Column`: Represents column formatting (frozen class). Contains `index` (0-based), `width`, and column-level attributes.
+* `Xlsxrb::Elements::Cell`: Represents a single cell (frozen class). Contains `row_index`, `column_index` (both 0-based), `value` (Ruby native type), `formula`, `style`, and `unmapped_data`.
 
 Design principles:
 * Zero-based indexing: To maintain consistency with Ruby's core language (Arrays/Enumerable), all indices (rows, columns, and worksheets) are 0-based. For Excel-style coordination, use string references like `cell("A1")`.

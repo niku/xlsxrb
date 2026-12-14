@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Changed
+- Migrate all `Xlsxrb::Elements` value classes from `Data.define` to plain frozen Ruby classes backed by `Elements::ValueObject`, removing implicit `Data` inheritance, `.members`, positional constructors, and positional `#deconstruct` on metadata records while preserving immutability, equality, `hash`, `deconstruct_keys`, `with`, `to_h`, and Ractor shareability ([ADR 0019](docs/adr/0019-immutable-frozen-classes-for-elements.md)).
+
 ## [0.2.6] - 2026-12-13
 
 ### Added

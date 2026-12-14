@@ -453,8 +453,8 @@ class ApiSymmetryTest < Test::Unit::TestCase
     end
 
     assert_empty(
-      Xlsxrb::Elements::SparklineGroup.members - Xlsxrb::DslHelpers::SPARKLINE_GROUP_KEYS,
-      "DslHelpers::SPARKLINE_GROUP_KEYS must cover all Elements::SparklineGroup members"
+      Xlsxrb::Elements::SparklineGroup.const_get(:VALUE_ATTRIBUTES, false) - Xlsxrb::DslHelpers::SPARKLINE_GROUP_KEYS,
+      "DslHelpers::SPARKLINE_GROUP_KEYS must cover all Elements::SparklineGroup value attributes"
     )
   end
 

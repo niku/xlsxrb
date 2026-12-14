@@ -15,7 +15,7 @@ require_relative "elements/image"
 
 module Xlsxrb
   # High-level domain model layer.
-  # Provides immutable Data classes representing Excel concepts.
+  # Provides immutable frozen value classes representing Excel concepts.
   module Elements
   end
 end

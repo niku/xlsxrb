@@ -3,10 +3,12 @@
 module Xlsxrb
   # Immutable value objects that describe workbook content and metadata.
   module Elements
-    # Shared mixin for metadata Data value objects.
+    # Shared mixin for immutable metadata value objects.
     #
     # @api public
     module MetadataRecord
+      include ValueObject
+
       # : (Module base) -> void
       def self.included: (Module base) -> void
 
@@ -29,283 +31,437 @@ module Xlsxrb
 
     # Core document properties (docProps/core.xml).
     # @api public
-    class CoreProperties < Data
-      attr_reader title(): untyped
+    class CoreProperties
+      include MetadataRecord
 
-      attr_reader subject(): untyped
+      # Document title.
+      attr_reader title: String?
 
-      attr_reader creator(): untyped
+      # Document subject.
+      attr_reader subject: String?
 
-      attr_reader keywords(): untyped
+      # Document creator/author.
+      attr_reader creator: String?
 
-      attr_reader description(): untyped
+      # Document search keywords.
+      attr_reader keywords: String?
 
-      attr_reader last_modified_by(): untyped
+      # Document description.
+      attr_reader description: String?
 
-      attr_reader revision(): untyped
+      # Last modifier name.
+      attr_reader last_modified_by: String?
 
-      attr_reader created(): untyped
+      # Document revision identifier.
+      attr_reader revision: String?
 
-      attr_reader modified(): untyped
+      # Creation timestamp.
+      attr_reader created: untyped
 
-      attr_reader category(): untyped
+      # Last modification timestamp.
+      attr_reader modified: untyped
 
-      attr_reader content_status(): untyped
+      # Document category.
+      attr_reader category: String?
 
-      attr_reader language(): untyped
+      # Content status.
+      attr_reader content_status: String?
 
-      def self.new: (untyped title, untyped subject, untyped creator, untyped keywords, untyped description, untyped last_modified_by, untyped revision, untyped created, untyped modified, untyped category, untyped content_status, untyped language) -> instance
-                  | (title: untyped, subject: untyped, creator: untyped, keywords: untyped, description: untyped, last_modified_by: untyped, revision: untyped, created: untyped, modified: untyped, category: untyped, content_status: untyped, language: untyped) -> instance
+      # Document language tag.
+      attr_reader language: String?
 
-      def self.members: () -> [ :title, :subject, :creator, :keywords, :description, :last_modified_by, :revision, :created, :modified, :category, :content_status, :language ]
-
-      def members: () -> [ :title, :subject, :creator, :keywords, :description, :last_modified_by, :revision, :created, :modified, :category, :content_status, :language ]
+      # : (?title: String?, ?subject: String?, ?creator: String?, ?keywords: String?, ?description: String?, ?last_modified_by: String?, ?revision: String?, ?created: untyped, ?modified: untyped, ?category: String?, ?content_status: String?, ?language: String?) -> void
+      def initialize: (?title: String?, ?subject: String?, ?creator: String?, ?keywords: String?, ?description: String?, ?last_modified_by: String?, ?revision: String?, ?created: untyped, ?modified: untyped, ?category: String?, ?content_status: String?, ?language: String?) -> void
     end
 
     # Application document properties (docProps/app.xml).
     # @api public
-    class AppProperties < Data
-      attr_reader app_name(): untyped
+    class AppProperties
+      include MetadataRecord
 
-      attr_reader app_version(): untyped
+      # Creating application name.
+      attr_reader app_name: String?
 
-      attr_reader doc_security(): untyped
+      # Creating application version.
+      attr_reader app_version: String?
 
-      attr_reader scale_crop(): untyped
+      # Document security level code.
+      attr_reader doc_security: Integer?
 
-      attr_reader heading_pairs(): untyped
+      # Heading pairs metadata.
+      attr_reader heading_pairs: Array[untyped]?
 
-      attr_reader titles_of_parts(): untyped
+      # Titles of document parts.
+      attr_reader titles_of_parts: Array[untyped]?
 
-      attr_reader manager(): untyped
+      # Manager name.
+      attr_reader manager: String?
 
-      attr_reader company(): untyped
+      # Company name.
+      attr_reader company: String?
 
-      attr_reader links_up_to_date(): untyped
+      # Base URL for relative hyperlinks.
+      attr_reader hyperlink_base: String?
 
-      attr_reader shared_doc(): untyped
+      # : (?app_name: String?, ?app_version: String?, ?doc_security: Integer?, ?scale_crop: bool?, ?heading_pairs: Array[untyped]?, ?titles_of_parts: Array[untyped]?, ?manager: String?, ?company: String?, ?links_up_to_date: bool?, ?shared_doc: bool?, ?hyperlink_base: String?, ?hyperlinks_changed: bool?) -> void
+      def initialize: (?app_name: String?, ?app_version: String?, ?doc_security: Integer?, ?scale_crop: bool?, ?heading_pairs: Array[untyped]?, ?titles_of_parts: Array[untyped]?, ?manager: String?, ?company: String?, ?links_up_to_date: bool?, ?shared_doc: bool?, ?hyperlink_base: String?, ?hyperlinks_changed: bool?) -> void
 
-      attr_reader hyperlink_base(): untyped
+      # Returns whether scale and crop are enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def scale_crop?: () -> bool
 
-      attr_reader hyperlinks_changed(): untyped
+      # Returns whether links are up to date.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def links_up_to_date?: () -> bool
 
-      def self.new: (untyped app_name, untyped app_version, untyped doc_security, untyped scale_crop, untyped heading_pairs, untyped titles_of_parts, untyped manager, untyped company, untyped links_up_to_date, untyped shared_doc, untyped hyperlink_base, untyped hyperlinks_changed) -> instance
-                  | (app_name: untyped, app_version: untyped, doc_security: untyped, scale_crop: untyped, heading_pairs: untyped, titles_of_parts: untyped, manager: untyped, company: untyped, links_up_to_date: untyped, shared_doc: untyped, hyperlink_base: untyped, hyperlinks_changed: untyped) -> instance
+      # Returns whether the document is shared.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def shared_doc?: () -> bool
 
-      def self.members: () -> [ :app_name, :app_version, :doc_security, :scale_crop, :heading_pairs, :titles_of_parts, :manager, :company, :links_up_to_date, :shared_doc, :hyperlink_base, :hyperlinks_changed ]
-
-      def members: () -> [ :app_name, :app_version, :doc_security, :scale_crop, :heading_pairs, :titles_of_parts, :manager, :company, :links_up_to_date, :shared_doc, :hyperlink_base, :hyperlinks_changed ]
+      # Returns whether hyperlinks have changed.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def hyperlinks_changed?: () -> bool
     end
 
     # Workbook-level properties (<workbookPr> and <workbookView>).
     # @api public
-    class WorkbookProperties < Data
-      attr_reader date1904(): untyped
+    class WorkbookProperties
+      include MetadataRecord
 
-      attr_reader code_name(): untyped
+      # VBA or application code name.
+      attr_reader code_name: String?
 
-      attr_reader active_sheet(): untyped
+      # 0-based active worksheet index.
+      attr_reader active_sheet: Integer?
 
-      attr_reader first_sheet(): untyped
+      # Index of the first visible worksheet tab.
+      attr_reader first_sheet: Integer?
 
-      attr_reader show_sheet_tabs(): untyped
+      # Sheet tabs bar to horizontal scroll bar ratio (0..1000).
+      attr_reader tab_ratio: Integer?
 
-      attr_reader tab_ratio(): untyped
+      # Default theme version identifier.
+      attr_reader default_theme_version: String?
 
-      attr_reader full_calc_on_load(): untyped
+      # External link update policy (`none`, `all`, `userSet`, etc.).
+      attr_reader update_links: String?
 
-      attr_reader filter_privacy(): untyped
+      # : (?date1904: bool?, ?code_name: String?, ?active_sheet: Integer?, ?first_sheet: Integer?, ?show_sheet_tabs: bool?, ?tab_ratio: Integer?, ?full_calc_on_load: bool?, ?filter_privacy: bool?, ?default_theme_version: String?, ?refresh_all: bool?, ?update_links: String?) -> void
+      def initialize: (?date1904: bool?, ?code_name: String?, ?active_sheet: Integer?, ?first_sheet: Integer?, ?show_sheet_tabs: bool?, ?tab_ratio: Integer?, ?full_calc_on_load: bool?, ?filter_privacy: bool?, ?default_theme_version: String?, ?refresh_all: bool?, ?update_links: String?) -> void
 
-      attr_reader default_theme_version(): untyped
+      # Returns whether the 1904 date system is used.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def date1904?: () -> bool
 
-      attr_reader refresh_all(): untyped
+      # Returns whether filter privacy is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def filter_privacy?: () -> bool
 
-      attr_reader update_links(): untyped
+      # Returns whether sheet tabs are visible.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_sheet_tabs?: () -> bool
 
-      def self.new: (untyped date1904, untyped code_name, untyped active_sheet, untyped first_sheet, untyped show_sheet_tabs, untyped tab_ratio, untyped full_calc_on_load, untyped filter_privacy, untyped default_theme_version, untyped refresh_all, untyped update_links) -> instance
-                  | (date1904: untyped, code_name: untyped, active_sheet: untyped, first_sheet: untyped, show_sheet_tabs: untyped, tab_ratio: untyped, full_calc_on_load: untyped, filter_privacy: untyped, default_theme_version: untyped, refresh_all: untyped, update_links: untyped) -> instance
+      # Returns whether full calculation is performed on load.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def full_calc_on_load?: () -> bool
 
-      def self.members: () -> [ :date1904, :code_name, :active_sheet, :first_sheet, :show_sheet_tabs, :tab_ratio, :full_calc_on_load, :filter_privacy, :default_theme_version, :refresh_all, :update_links ]
-
-      def members: () -> [ :date1904, :code_name, :active_sheet, :first_sheet, :show_sheet_tabs, :tab_ratio, :full_calc_on_load, :filter_privacy, :default_theme_version, :refresh_all, :update_links ]
+      # Returns whether all external data ranges and PivotTables are refreshed on open.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def refresh_all?: () -> bool
     end
 
     # Workbook protection settings (<workbookProtection>).
     # @api public
-    class WorkbookProtection < Data
-      attr_reader workbook_password(): untyped
+    class WorkbookProtection
+      include MetadataRecord
 
-      attr_reader workbook_password_character_set(): untyped
+      # Legacy 16-bit XOR workbook password hash.
+      attr_reader workbook_password: String?
 
-      attr_reader lock_structure(): untyped
+      # Character set used when hashing the legacy workbook password.
+      attr_reader workbook_password_character_set: String?
 
-      attr_reader lock_windows(): untyped
+      # Legacy 16-bit XOR revisions password hash.
+      attr_reader revisions_password: String?
 
-      attr_reader revisions_password(): untyped
+      # Character set used when hashing the legacy revisions password.
+      attr_reader revisions_password_character_set: String?
 
-      attr_reader revisions_password_character_set(): untyped
+      # Password hash algorithm name (e.g. "SHA-512").
+      attr_reader algorithm_name: String?
 
-      attr_reader lock_revision(): untyped
+      # Base64-encoded password hash value.
+      attr_reader hash_value: String?
 
-      attr_reader algorithm_name(): untyped
+      # Base64-encoded password salt value.
+      attr_reader salt_value: String?
 
-      attr_reader hash_value(): untyped
+      # Password hash iteration spin count.
+      attr_reader spin_count: Integer?
 
-      attr_reader salt_value(): untyped
+      # Revisions password hash algorithm name.
+      attr_reader revisions_algorithm_name: String?
 
-      attr_reader spin_count(): untyped
+      # Base64-encoded revisions password hash value.
+      attr_reader revisions_hash_value: String?
 
-      attr_reader revisions_algorithm_name(): untyped
+      # Base64-encoded revisions password salt value.
+      attr_reader revisions_salt_value: String?
 
-      attr_reader revisions_hash_value(): untyped
+      # Revisions password hash iteration spin count.
+      attr_reader revisions_spin_count: Integer?
 
-      attr_reader revisions_salt_value(): untyped
+      # : (?workbook_password: String?, ?workbook_password_character_set: String?, ?lock_structure: bool?, ?lock_windows: bool?, ?revisions_password: String?, ?revisions_password_character_set: String?, ?lock_revision: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?, ?revisions_algorithm_name: String?, ?revisions_hash_value: String?, ?revisions_salt_value: String?, ?revisions_spin_count: Integer?) -> void
+      def initialize: (?workbook_password: String?, ?workbook_password_character_set: String?, ?lock_structure: bool?, ?lock_windows: bool?, ?revisions_password: String?, ?revisions_password_character_set: String?, ?lock_revision: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?, ?revisions_algorithm_name: String?, ?revisions_hash_value: String?, ?revisions_salt_value: String?, ?revisions_spin_count: Integer?) -> void
 
-      attr_reader revisions_spin_count(): untyped
+      # Returns whether the workbook structure is locked.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def lock_structure?: () -> bool
 
-      def self.new: (untyped workbook_password, untyped workbook_password_character_set, untyped lock_structure, untyped lock_windows, untyped revisions_password, untyped revisions_password_character_set, untyped lock_revision, untyped algorithm_name, untyped hash_value, untyped salt_value, untyped spin_count, untyped revisions_algorithm_name, untyped revisions_hash_value, untyped revisions_salt_value, untyped revisions_spin_count) -> instance
-                  | (workbook_password: untyped, workbook_password_character_set: untyped, lock_structure: untyped, lock_windows: untyped, revisions_password: untyped, revisions_password_character_set: untyped, lock_revision: untyped, algorithm_name: untyped, hash_value: untyped, salt_value: untyped, spin_count: untyped, revisions_algorithm_name: untyped, revisions_hash_value: untyped, revisions_salt_value: untyped, revisions_spin_count: untyped) -> instance
+      # Returns whether workbook windows are locked.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def lock_windows?: () -> bool
 
-      def self.members: () -> [ :workbook_password, :workbook_password_character_set, :lock_structure, :lock_windows, :revisions_password, :revisions_password_character_set, :lock_revision, :algorithm_name, :hash_value, :salt_value, :spin_count, :revisions_algorithm_name, :revisions_hash_value, :revisions_salt_value, :revisions_spin_count ]
-
-      def members: () -> [ :workbook_password, :workbook_password_character_set, :lock_structure, :lock_windows, :revisions_password, :revisions_password_character_set, :lock_revision, :algorithm_name, :hash_value, :salt_value, :spin_count, :revisions_algorithm_name, :revisions_hash_value, :revisions_salt_value, :revisions_spin_count ]
+      # Returns whether workbook revisions are locked.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def lock_revision?: () -> bool
     end
 
     # Worksheet page setup properties (<pageSetup>).
     # @api public
-    class PageSetup < Data
-      attr_reader paper_size(): untyped
+    class PageSetup
+      include MetadataRecord
 
-      attr_reader orientation(): untyped
+      # Paper size code (e.g. 9 for A4, 1 for Letter).
+      attr_reader paper_size: (Integer | String)?
 
-      attr_reader scale(): untyped
+      # Page orientation ("portrait", "landscape", or Symbol).
+      attr_reader orientation: (Symbol | String)?
 
-      attr_reader fit_to_width(): untyped
+      # Print scaling percentage (10..400).
+      attr_reader scale: Integer?
 
-      attr_reader fit_to_height(): untyped
+      # Number of horizontal pages to fit onto.
+      attr_reader fit_to_width: Integer?
 
-      attr_reader first_page_number(): untyped
+      # Number of vertical pages to fit onto.
+      attr_reader fit_to_height: Integer?
 
-      attr_reader use_first_page_number(): untyped
+      # Starting page number.
+      attr_reader first_page_number: Integer?
 
-      attr_reader black_and_white(): untyped
+      # Cell comment printing mode ("none", "asDisplayed", "atEnd").
+      attr_reader cell_comments: String?
 
-      attr_reader draft(): untyped
+      # Number of copies to print.
+      attr_reader copies: Integer?
 
-      attr_reader cell_comments(): untyped
+      # Relationship ID referencing a binary printer settings part.
+      attr_reader id: String?
 
-      attr_reader use_printer_defaults(): untyped
+      # Page numbering order ("downThenOver", "overThenDown").
+      attr_reader page_order: String?
 
-      attr_reader copies(): untyped
+      # Horizontal print resolution in DPI.
+      attr_reader horizontal_dpi: Integer?
 
-      attr_reader horizontal_centered(): untyped
+      # Vertical print resolution in DPI.
+      attr_reader vertical_dpi: Integer?
 
-      attr_reader vertical_centered(): untyped
+      # : (?paper_size: (Integer | String)?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: String?, ?use_printer_defaults: bool?, ?copies: Integer?, ?horizontal_centered: bool?, ?vertical_centered: bool?, ?id: String?, ?page_order: String?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
+      def initialize: (?paper_size: (Integer | String)?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: String?, ?use_printer_defaults: bool?, ?copies: Integer?, ?horizontal_centered: bool?, ?vertical_centered: bool?, ?id: String?, ?page_order: String?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
 
-      attr_reader id(): untyped
+      # Returns whether black and white print mode is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def black_and_white?: () -> bool
 
-      attr_reader page_order(): untyped
+      # Returns whether draft print mode is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def draft?: () -> bool
 
-      attr_reader horizontal_dpi(): untyped
+      # Returns whether first page number is used.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def use_first_page_number?: () -> bool
 
-      attr_reader vertical_dpi(): untyped
+      # Returns whether printer defaults are used.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def use_printer_defaults?: () -> bool
 
-      def self.new: (untyped paper_size, untyped orientation, untyped scale, untyped fit_to_width, untyped fit_to_height, untyped first_page_number, untyped use_first_page_number, untyped black_and_white, untyped draft, untyped cell_comments, untyped use_printer_defaults, untyped copies, untyped horizontal_centered, untyped vertical_centered, untyped id, untyped page_order, untyped horizontal_dpi, untyped vertical_dpi) -> instance
-                  | (paper_size: untyped, orientation: untyped, scale: untyped, fit_to_width: untyped, fit_to_height: untyped, first_page_number: untyped, use_first_page_number: untyped, black_and_white: untyped, draft: untyped, cell_comments: untyped, use_printer_defaults: untyped, copies: untyped, horizontal_centered: untyped, vertical_centered: untyped, id: untyped, page_order: untyped, horizontal_dpi: untyped, vertical_dpi: untyped) -> instance
+      # Returns whether page is horizontally centered.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def horizontal_centered?: () -> bool
 
-      def self.members: () -> [ :paper_size, :orientation, :scale, :fit_to_width, :fit_to_height, :first_page_number, :use_first_page_number, :black_and_white, :draft, :cell_comments, :use_printer_defaults, :copies, :horizontal_centered, :vertical_centered, :id, :page_order, :horizontal_dpi, :vertical_dpi ]
-
-      def members: () -> [ :paper_size, :orientation, :scale, :fit_to_width, :fit_to_height, :first_page_number, :use_first_page_number, :black_and_white, :draft, :cell_comments, :use_printer_defaults, :copies, :horizontal_centered, :vertical_centered, :id, :page_order, :horizontal_dpi, :vertical_dpi ]
+      # Returns whether page is vertically centered.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def vertical_centered?: () -> bool
     end
 
     # Worksheet page margins (<pageMargins>).
     # @api public
-    class PageMargins < Data
-      attr_reader left(): untyped
+    class PageMargins
+      include MetadataRecord
 
-      attr_reader right(): untyped
+      # Left margin in inches.
+      attr_reader left: Float?
 
-      attr_reader top(): untyped
+      # Right margin in inches.
+      attr_reader right: Float?
 
-      attr_reader bottom(): untyped
+      # Top margin in inches.
+      attr_reader top: Float?
 
-      attr_reader header(): untyped
+      # Bottom margin in inches.
+      attr_reader bottom: Float?
 
-      attr_reader footer(): untyped
+      # Header margin in inches.
+      attr_reader header: Float?
 
-      def self.new: (untyped left, untyped right, untyped top, untyped bottom, untyped header, untyped footer) -> instance
-                  | (left: untyped, right: untyped, top: untyped, bottom: untyped, header: untyped, footer: untyped) -> instance
+      # Footer margin in inches.
+      attr_reader footer: Float?
 
-      def self.members: () -> [ :left, :right, :top, :bottom, :header, :footer ]
-
-      def members: () -> [ :left, :right, :top, :bottom, :header, :footer ]
+      # : (?left: Float?, ?right: Float?, ?top: Float?, ?bottom: Float?, ?header: Float?, ?footer: Float?) -> void
+      def initialize: (?left: Float?, ?right: Float?, ?top: Float?, ?bottom: Float?, ?header: Float?, ?footer: Float?) -> void
     end
 
     # Worksheet header and footer (<headerFooter>).
     # @api public
-    class HeaderFooter < Data
-      attr_reader odd_header(): untyped
+    class HeaderFooter
+      include MetadataRecord
 
-      attr_reader odd_footer(): untyped
+      # Header text for odd pages.
+      attr_reader odd_header: String?
 
-      attr_reader even_header(): untyped
+      # Footer text for odd pages.
+      attr_reader odd_footer: String?
 
-      attr_reader even_footer(): untyped
+      # Header text for even pages.
+      attr_reader even_header: String?
 
-      attr_reader first_header(): untyped
+      # Footer text for even pages.
+      attr_reader even_footer: String?
 
-      attr_reader first_footer(): untyped
+      # Header text for the first page.
+      attr_reader first_header: String?
 
-      attr_reader different_odd_even(): untyped
+      # Footer text for the first page.
+      attr_reader first_footer: String?
 
-      attr_reader different_first(): untyped
+      # : (?odd_header: String?, ?odd_footer: String?, ?even_header: String?, ?even_footer: String?, ?first_header: String?, ?first_footer: String?, ?different_odd_even: bool?, ?different_first: bool?, ?scale_with_doc: bool?, ?align_with_margins: bool?) -> void
+      def initialize: (?odd_header: String?, ?odd_footer: String?, ?even_header: String?, ?even_footer: String?, ?first_header: String?, ?first_footer: String?, ?different_odd_even: bool?, ?different_first: bool?, ?scale_with_doc: bool?, ?align_with_margins: bool?) -> void
 
-      attr_reader scale_with_doc(): untyped
+      # Returns whether different first page header/footer is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def different_first?: () -> bool
 
-      attr_reader align_with_margins(): untyped
+      # Returns whether different odd and even page header/footer is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def different_odd_even?: () -> bool
 
-      def self.new: (untyped odd_header, untyped odd_footer, untyped even_header, untyped even_footer, untyped first_header, untyped first_footer, untyped different_odd_even, untyped different_first, untyped scale_with_doc, untyped align_with_margins) -> instance
-                  | (odd_header: untyped, odd_footer: untyped, even_header: untyped, even_footer: untyped, first_header: untyped, first_footer: untyped, different_odd_even: untyped, different_first: untyped, scale_with_doc: untyped, align_with_margins: untyped) -> instance
+      # Returns whether header and footer scale with document.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def scale_with_doc?: () -> bool
 
-      def self.members: () -> [ :odd_header, :odd_footer, :even_header, :even_footer, :first_header, :first_footer, :different_odd_even, :different_first, :scale_with_doc, :align_with_margins ]
-
-      def members: () -> [ :odd_header, :odd_footer, :even_header, :even_footer, :first_header, :first_footer, :different_odd_even, :different_first, :scale_with_doc, :align_with_margins ]
+      # Returns whether header and footer align with page margins.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def align_with_margins?: () -> bool
     end
 
     # Worksheet print options (<printOptions>).
     # @api public
-    class PrintOptions < Data
-      attr_reader grid_lines(): untyped
+    class PrintOptions
+      include MetadataRecord
 
-      attr_reader grid_lines_set(): untyped
+      # : (?grid_lines: bool?, ?grid_lines_set: bool?, ?headings: bool?, ?horizontal_centered: bool?, ?vertical_centered: bool?) -> void
+      def initialize: (?grid_lines: bool?, ?grid_lines_set: bool?, ?headings: bool?, ?horizontal_centered: bool?, ?vertical_centered: bool?) -> void
 
-      attr_reader headings(): untyped
+      # Returns whether grid lines are printed.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def grid_lines?: () -> bool
 
-      attr_reader horizontal_centered(): untyped
+      # Returns whether the grid lines setting was explicitly set.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def grid_lines_set?: () -> bool
 
-      attr_reader vertical_centered(): untyped
+      # Returns whether row and column headings are printed.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def headings?: () -> bool
 
-      def self.new: (untyped grid_lines, untyped grid_lines_set, untyped headings, untyped horizontal_centered, untyped vertical_centered) -> instance
-                  | (grid_lines: untyped, grid_lines_set: untyped, headings: untyped, horizontal_centered: untyped, vertical_centered: untyped) -> instance
+      # Returns whether printing is centered horizontally.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def horizontal_centered?: () -> bool
 
-      def self.members: () -> [ :grid_lines, :grid_lines_set, :headings, :horizontal_centered, :vertical_centered ]
-
-      def members: () -> [ :grid_lines, :grid_lines_set, :headings, :horizontal_centered, :vertical_centered ]
+      # Returns whether printing is centered vertically.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def vertical_centered?: () -> bool
     end
 
     # Worksheet repeating print titles.
     # @api public
-    class PrintTitles < Data
-      attr_reader rows(): untyped
+    class PrintTitles
+      include MetadataRecord
 
-      attr_reader columns(): untyped
+      # Repeating row range (e.g. "1:2"), or nil.
+      attr_reader rows: String?
 
-      def self.new: (untyped rows, untyped columns) -> instance
-                  | (rows: untyped, columns: untyped) -> instance
+      # Repeating column range (e.g. "A:B"), or nil.
+      attr_reader columns: String?
 
-      def self.members: () -> [ :rows, :columns ]
-
-      def members: () -> [ :rows, :columns ]
+      # : (?rows: String?, ?columns: String?) -> void
+      def initialize: (?rows: String?, ?columns: String?) -> void
     end
 
     # Worksheet freeze pane settings (<pane>).
@@ -313,357 +469,579 @@ module Xlsxrb
     #
     # +top_left_cell+ is the first visible cell of the bottom-right pane (the topLeftCell
     # attribute). When nil, the writer uses the cell just past the frozen rows and columns.
-    class FreezePane < Data
-      attr_reader row(): untyped
+    class FreezePane
+      include MetadataRecord
 
-      attr_reader column(): untyped
+      # 0-based count of frozen top rows.
+      attr_reader row: Integer?
 
-      attr_reader top_left_cell(): untyped
+      # 0-based count of frozen left columns or column reference.
+      attr_reader column: (Integer | String | Symbol)?
 
-      attr_reader active_pane(): untyped
+      # Top-left visible cell of the bottom-right pane.
+      attr_reader top_left_cell: String?
 
-      attr_reader state(): untyped
+      # Active pane name (e.g. "bottomRight").
+      attr_reader active_pane: String?
 
-      def self.new: (untyped row, untyped column, untyped top_left_cell, untyped active_pane, untyped state) -> instance
-                  | (row: untyped, column: untyped, top_left_cell: untyped, active_pane: untyped, state: untyped) -> instance
+      # Pane state symbol (:frozen or :frozen_split).
+      attr_reader state: Symbol
 
-      def self.members: () -> [ :row, :column, :top_left_cell, :active_pane, :state ]
-
-      def members: () -> [ :row, :column, :top_left_cell, :active_pane, :state ]
+      # : (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: String?, ?active_pane: String?, ?state: Symbol?) -> void
+      def initialize: (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: String?, ?active_pane: String?, ?state: Symbol?) -> void
     end
 
     # Worksheet split pane settings (<pane>).
     # @api public
     #
     # +top_left_cell+ is the first visible cell of the bottom-right pane (the topLeftCell attribute).
-    class SplitPane < Data
-      attr_reader x_split(): untyped
+    class SplitPane
+      include MetadataRecord
 
-      attr_reader y_split(): untyped
+      # Horizontal split position in twips.
+      attr_reader x_split: (Integer | Float)?
 
-      attr_reader top_left_cell(): untyped
+      # Vertical split position in twips.
+      attr_reader y_split: (Integer | Float)?
 
-      attr_reader active_pane(): untyped
+      # Top-left visible cell of the bottom-right pane.
+      attr_reader top_left_cell: String?
 
-      attr_reader state(): untyped
+      # Active pane name (e.g. "bottomRight").
+      attr_reader active_pane: String?
 
-      def self.new: (untyped x_split, untyped y_split, untyped top_left_cell, untyped active_pane, untyped state) -> instance
-                  | (x_split: untyped, y_split: untyped, top_left_cell: untyped, active_pane: untyped, state: untyped) -> instance
+      # Pane state string or symbol.
+      attr_reader state: (String | Symbol)?
 
-      def self.members: () -> [ :x_split, :y_split, :top_left_cell, :active_pane, :state ]
-
-      def members: () -> [ :x_split, :y_split, :top_left_cell, :active_pane, :state ]
+      # : (?x_split: (Integer | Float)?, ?y_split: (Integer | Float)?, ?top_left_cell: String?, ?active_pane: String?, ?state: (String | Symbol)?) -> void
+      def initialize: (?x_split: (Integer | Float)?, ?y_split: (Integer | Float)?, ?top_left_cell: String?, ?active_pane: String?, ?state: (String | Symbol)?) -> void
     end
 
     # Worksheet selection / active cell (<selection>).
     # @api public
-    class Selection < Data
-      attr_reader pane(): untyped
+    class Selection
+      include MetadataRecord
 
-      attr_reader active_cell(): untyped
+      # Target pane identifier (e.g. "bottomRight").
+      attr_reader pane: (String | Symbol)?
 
-      attr_reader active_cell_id(): untyped
+      # Active cell coordinate reference (e.g. "A1").
+      attr_reader active_cell: String?
 
-      attr_reader sqref(): untyped
+      # 0-based active cell index within +sqref+.
+      attr_reader active_cell_id: Integer?
 
-      def self.new: (untyped pane, untyped active_cell, untyped active_cell_id, untyped sqref) -> instance
-                  | (pane: untyped, active_cell: untyped, active_cell_id: untyped, sqref: untyped) -> instance
+      # Selected range sequence reference.
+      attr_reader sqref: String?
 
-      def self.members: () -> [ :pane, :active_cell, :active_cell_id, :sqref ]
-
-      def members: () -> [ :pane, :active_cell, :active_cell_id, :sqref ]
+      # : (?pane: (String | Symbol)?, ?active_cell: String?, ?active_cell_id: Integer?, ?sqref: String?) -> void
+      def initialize: (?pane: (String | Symbol)?, ?active_cell: String?, ?active_cell_id: Integer?, ?sqref: String?) -> void
     end
 
     # Worksheet protection options (<sheetProtection>).
     # @api public
-    class SheetProtection < Data
-      attr_reader password(): untyped
+    class SheetProtection
+      include MetadataRecord
 
-      attr_reader sheet(): untyped
+      # Legacy 16-bit XOR sheet password hash.
+      attr_reader password: String?
 
-      attr_reader objects(): untyped
+      # Password hash algorithm name (e.g. "SHA-512").
+      attr_reader algorithm_name: String?
 
-      attr_reader scenarios(): untyped
+      # Base64-encoded password hash value.
+      attr_reader hash_value: String?
 
-      attr_reader format_cells(): untyped
+      # Base64-encoded password salt value.
+      attr_reader salt_value: String?
 
-      attr_reader format_columns(): untyped
+      # Password hash iteration spin count.
+      attr_reader spin_count: Integer?
 
-      attr_reader format_rows(): untyped
+      # : (?password: String?, ?sheet: bool?, ?objects: bool?, ?scenarios: bool?, ?format_cells: bool?, ?format_columns: bool?, ?format_rows: bool?, ?insert_columns: bool?, ?insert_rows: bool?, ?insert_hyperlinks: bool?, ?delete_columns: bool?, ?delete_rows: bool?, ?select_locked_cells: bool?, ?select_unlocked_cells: bool?, ?sort: bool?, ?auto_filter: bool?, ?pivot_tables: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
+      def initialize: (?password: String?, ?sheet: bool?, ?objects: bool?, ?scenarios: bool?, ?format_cells: bool?, ?format_columns: bool?, ?format_rows: bool?, ?insert_columns: bool?, ?insert_rows: bool?, ?insert_hyperlinks: bool?, ?delete_columns: bool?, ?delete_rows: bool?, ?select_locked_cells: bool?, ?select_unlocked_cells: bool?, ?sort: bool?, ?auto_filter: bool?, ?pivot_tables: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
 
-      attr_reader insert_columns(): untyped
+      # Returns whether worksheet protection is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def sheet?: () -> bool
 
-      attr_reader insert_rows(): untyped
+      # Returns whether objects are protected.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def objects?: () -> bool
 
-      attr_reader insert_hyperlinks(): untyped
+      # Returns whether scenarios are protected.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def scenarios?: () -> bool
 
-      attr_reader delete_columns(): untyped
+      # Returns whether formatting cells is locked/protected.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def format_cells?: () -> bool
 
-      attr_reader delete_rows(): untyped
+      # Returns whether formatting columns is locked/protected.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def format_columns?: () -> bool
 
-      attr_reader select_locked_cells(): untyped
+      # Returns whether formatting rows is locked/protected.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def format_rows?: () -> bool
 
-      attr_reader select_unlocked_cells(): untyped
+      # Returns whether inserting columns is locked/protected.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def insert_columns?: () -> bool
 
-      attr_reader sort(): untyped
+      # Returns whether inserting rows is locked/protected.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def insert_rows?: () -> bool
 
-      attr_reader auto_filter(): untyped
+      # Returns whether inserting hyperlinks is locked/protected.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def insert_hyperlinks?: () -> bool
 
-      attr_reader pivot_tables(): untyped
+      # Returns whether deleting columns is locked/protected.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def delete_columns?: () -> bool
 
-      attr_reader algorithm_name(): untyped
+      # Returns whether deleting rows is locked/protected.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def delete_rows?: () -> bool
 
-      attr_reader hash_value(): untyped
+      # Returns whether selecting locked cells is allowed/protected.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def select_locked_cells?: () -> bool
 
-      attr_reader salt_value(): untyped
+      # Returns whether selecting unlocked cells is allowed/protected.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def select_unlocked_cells?: () -> bool
 
-      attr_reader spin_count(): untyped
+      # Returns whether sorting is locked/protected.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def sort?: () -> bool
 
-      def self.new: (untyped password, untyped sheet, untyped objects, untyped scenarios, untyped format_cells, untyped format_columns, untyped format_rows, untyped insert_columns, untyped insert_rows, untyped insert_hyperlinks, untyped delete_columns, untyped delete_rows, untyped select_locked_cells, untyped select_unlocked_cells, untyped sort, untyped auto_filter, untyped pivot_tables, untyped algorithm_name, untyped hash_value, untyped salt_value, untyped spin_count) -> instance
-                  | (password: untyped, sheet: untyped, objects: untyped, scenarios: untyped, format_cells: untyped, format_columns: untyped, format_rows: untyped, insert_columns: untyped, insert_rows: untyped, insert_hyperlinks: untyped, delete_columns: untyped, delete_rows: untyped, select_locked_cells: untyped, select_unlocked_cells: untyped, sort: untyped, auto_filter: untyped, pivot_tables: untyped, algorithm_name: untyped, hash_value: untyped, salt_value: untyped, spin_count: untyped) -> instance
+      # Returns whether auto filtering is locked/protected.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def auto_filter?: () -> bool
 
-      def self.members: () -> [ :password, :sheet, :objects, :scenarios, :format_cells, :format_columns, :format_rows, :insert_columns, :insert_rows, :insert_hyperlinks, :delete_columns, :delete_rows, :select_locked_cells, :select_unlocked_cells, :sort, :auto_filter, :pivot_tables, :algorithm_name, :hash_value, :salt_value, :spin_count ]
-
-      def members: () -> [ :password, :sheet, :objects, :scenarios, :format_cells, :format_columns, :format_rows, :insert_columns, :insert_rows, :insert_hyperlinks, :delete_columns, :delete_rows, :select_locked_cells, :select_unlocked_cells, :sort, :auto_filter, :pivot_tables, :algorithm_name, :hash_value, :salt_value, :spin_count ]
+      # Returns whether pivot tables are locked/protected.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def pivot_tables?: () -> bool
     end
 
     # Worksheet properties (<sheetPr>).
     # @api public
-    class SheetProperties < Data
-      attr_reader tab_color(): untyped
+    class SheetProperties
+      include MetadataRecord
 
-      attr_reader filter_mode(): untyped
+      # Worksheet tab color hex string or color specification.
+      attr_reader tab_color: (String | Symbol | Hash[Symbol, untyped])?
 
-      attr_reader enable_format_conditions_calculation(): untyped
+      # Page setup sub-element properties hash.
+      attr_reader page_setup_properties: Hash[Symbol, untyped]?
 
-      attr_reader page_setup_properties(): untyped
+      # Worksheet VBA or application code name.
+      attr_reader code_name: String?
 
-      attr_reader code_name(): untyped
+      # Theme color index for sheet tab color.
+      attr_reader tab_color_theme: Integer?
 
-      attr_reader fit_to_page(): untyped
+      # Color tint adjustment for sheet tab color.
+      attr_reader tab_color_tint: Float?
 
-      attr_reader full_calc_on_load(): untyped
+      # Indexed color table index for sheet tab color.
+      attr_reader tab_color_indexed: Integer?
 
-      attr_reader tab_color_theme(): untyped
+      # Outline sub-element properties hash.
+      attr_reader outline_properties: Hash[Symbol, untyped]?
 
-      attr_reader tab_color_tint(): untyped
+      # Anchor cell reference for horizontal/vertical scroll synchronization.
+      attr_reader sync_ref: String?
 
-      attr_reader tab_color_indexed(): untyped
+      # : (?tab_color: (String | Symbol | Hash[Symbol, untyped])?, ?filter_mode: bool?, ?enable_format_conditions_calculation: bool?, ?page_setup_properties: Hash[Symbol, untyped]?, ?code_name: String?, ?fit_to_page: bool?, ?full_calc_on_load: untyped, ?tab_color_theme: Integer?, ?tab_color_tint: Float?, ?tab_color_indexed: Integer?, ?tab_color_auto: bool?, ?outline_properties: Hash[Symbol, untyped]?, ?auto_page_breaks: bool?, ?sync_horizontal: bool?, ?sync_vertical: bool?, ?sync_ref: String?, ?transition_evaluation: bool?, ?transition_entry: bool?, ?published: bool?, ?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
+      def initialize: (?tab_color: (String | Symbol | Hash[Symbol, untyped])?, ?filter_mode: bool?, ?enable_format_conditions_calculation: bool?, ?page_setup_properties: Hash[Symbol, untyped]?, ?code_name: String?, ?fit_to_page: bool?, ?full_calc_on_load: untyped, ?tab_color_theme: Integer?, ?tab_color_tint: Float?, ?tab_color_indexed: Integer?, ?tab_color_auto: bool?, ?outline_properties: Hash[Symbol, untyped]?, ?auto_page_breaks: bool?, ?sync_horizontal: bool?, ?sync_vertical: bool?, ?sync_ref: String?, ?transition_evaluation: bool?, ?transition_entry: bool?, ?published: bool?, ?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
 
-      attr_reader tab_color_auto(): untyped
+      # Returns whether filter mode is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def filter_mode?: () -> bool
 
-      attr_reader outline_properties(): untyped
+      # Returns whether format conditions calculation is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def enable_format_conditions_calculation?: () -> bool
 
-      attr_reader auto_page_breaks(): untyped
+      # Returns whether full calc on load is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def full_calc_on_load?: () -> bool
 
-      attr_reader sync_horizontal(): untyped
+      # Returns whether tab color is set to automatic.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def tab_color_auto?: () -> bool
 
-      attr_reader sync_vertical(): untyped
+      # Returns whether automatic page breaks are enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def auto_page_breaks?: () -> bool
 
-      attr_reader sync_ref(): untyped
+      # Returns whether horizontal scrolling is synced.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def sync_horizontal?: () -> bool
 
-      attr_reader transition_evaluation(): untyped
+      # Returns whether vertical scrolling is synced.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def sync_vertical?: () -> bool
 
-      attr_reader transition_entry(): untyped
+      # Returns whether transition evaluation is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def transition_evaluation?: () -> bool
 
-      attr_reader published(): untyped
+      # Returns whether transition entry is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def transition_entry?: () -> bool
 
-      attr_reader apply_styles(): untyped
+      # Returns whether sheet is published.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def published?: () -> bool
 
-      attr_reader summary_below(): untyped
+      # Returns whether fit to page is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def fit_to_page?: () -> bool
 
-      attr_reader summary_right(): untyped
+      # Returns whether outline styles are applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_styles?: () -> bool
 
-      attr_reader show_outline_symbols(): untyped
+      # Returns whether summary rows appear below detail rows.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def summary_below?: () -> bool
 
-      def self.new: (untyped tab_color, untyped filter_mode, untyped enable_format_conditions_calculation, untyped page_setup_properties, untyped code_name, untyped fit_to_page, untyped full_calc_on_load, untyped tab_color_theme, untyped tab_color_tint, untyped tab_color_indexed, untyped tab_color_auto, untyped outline_properties, untyped auto_page_breaks, untyped sync_horizontal, untyped sync_vertical, untyped sync_ref, untyped transition_evaluation, untyped transition_entry, untyped published, untyped apply_styles, untyped summary_below, untyped summary_right, untyped show_outline_symbols) -> instance
-                  | (tab_color: untyped, filter_mode: untyped, enable_format_conditions_calculation: untyped, page_setup_properties: untyped, code_name: untyped, fit_to_page: untyped, full_calc_on_load: untyped, tab_color_theme: untyped, tab_color_tint: untyped, tab_color_indexed: untyped, tab_color_auto: untyped, outline_properties: untyped, auto_page_breaks: untyped, sync_horizontal: untyped, sync_vertical: untyped, sync_ref: untyped, transition_evaluation: untyped, transition_entry: untyped, published: untyped, apply_styles: untyped, summary_below: untyped, summary_right: untyped, show_outline_symbols: untyped) -> instance
+      # Returns whether summary columns appear to the right of detail columns.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def summary_right?: () -> bool
 
-      def self.members: () -> [ :tab_color, :filter_mode, :enable_format_conditions_calculation, :page_setup_properties, :code_name, :fit_to_page, :full_calc_on_load, :tab_color_theme, :tab_color_tint, :tab_color_indexed, :tab_color_auto, :outline_properties, :auto_page_breaks, :sync_horizontal, :sync_vertical, :sync_ref, :transition_evaluation, :transition_entry, :published, :apply_styles, :summary_below, :summary_right, :show_outline_symbols ]
-
-      def members: () -> [ :tab_color, :filter_mode, :enable_format_conditions_calculation, :page_setup_properties, :code_name, :fit_to_page, :full_calc_on_load, :tab_color_theme, :tab_color_tint, :tab_color_indexed, :tab_color_auto, :outline_properties, :auto_page_breaks, :sync_horizontal, :sync_vertical, :sync_ref, :transition_evaluation, :transition_entry, :published, :apply_styles, :summary_below, :summary_right, :show_outline_symbols ]
+      # Returns whether outline symbols are shown.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_outline_symbols?: () -> bool
     end
 
     # Worksheet format properties (<sheetFormatPr>).
     # @api public
-    class SheetFormat < Data
-      attr_reader default_row_height(): untyped
+    class SheetFormat
+      include MetadataRecord
 
-      attr_reader default_column_width(): untyped
+      # Default row height in points.
+      attr_reader default_row_height: (Float | Integer)?
 
-      attr_reader custom_height(): untyped
+      # Default column width in characters.
+      attr_reader default_column_width: (Float | Integer)?
 
-      attr_reader zero_height(): untyped
+      # Maximum row outline grouping level.
+      attr_reader outline_level_row: Integer?
 
-      attr_reader thick_top(): untyped
+      # Maximum column outline grouping level.
+      attr_reader outline_level_column: Integer?
 
-      attr_reader thick_bottom(): untyped
+      # Base column width in characters of the Normal font's digit width.
+      attr_reader base_column_width: (Float | Integer)?
 
-      attr_reader outline_level_row(): untyped
+      # : (?default_row_height: (Float | Integer)?, ?default_column_width: (Float | Integer)?, ?custom_height: bool?, ?zero_height: bool?, ?thick_top: bool?, ?thick_bottom: bool?, ?outline_level_row: Integer?, ?outline_level_column: Integer?, ?base_column_width: (Float | Integer)?) -> void
+      def initialize: (?default_row_height: (Float | Integer)?, ?default_column_width: (Float | Integer)?, ?custom_height: bool?, ?zero_height: bool?, ?thick_top: bool?, ?thick_bottom: bool?, ?outline_level_row: Integer?, ?outline_level_column: Integer?, ?base_column_width: (Float | Integer)?) -> void
 
-      attr_reader outline_level_column(): untyped
+      # Returns whether custom row height is set.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def custom_height?: () -> bool
 
-      attr_reader base_column_width(): untyped
+      # Returns whether zero row height is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def zero_height?: () -> bool
 
-      def self.new: (untyped default_row_height, untyped default_column_width, untyped custom_height, untyped zero_height, untyped thick_top, untyped thick_bottom, untyped outline_level_row, untyped outline_level_column, untyped base_column_width) -> instance
-                  | (default_row_height: untyped, default_column_width: untyped, custom_height: untyped, zero_height: untyped, thick_top: untyped, thick_bottom: untyped, outline_level_row: untyped, outline_level_column: untyped, base_column_width: untyped) -> instance
+      # Returns whether thick top border is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def thick_top?: () -> bool
 
-      def self.members: () -> [ :default_row_height, :default_column_width, :custom_height, :zero_height, :thick_top, :thick_bottom, :outline_level_row, :outline_level_column, :base_column_width ]
-
-      def members: () -> [ :default_row_height, :default_column_width, :custom_height, :zero_height, :thick_top, :thick_bottom, :outline_level_row, :outline_level_column, :base_column_width ]
+      # Returns whether thick bottom border is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def thick_bottom?: () -> bool
     end
 
     # Worksheet view configuration (<sheetView>).
     # @api public
-    class SheetView < Data
-      attr_reader workbook_view_id(): untyped
+    class SheetView
+      include MetadataRecord
 
-      attr_reader show_grid_lines(): untyped
+      # Index of the workbookView that this sheetView belongs to.
+      attr_reader workbook_view_id: Integer?
 
-      attr_reader show_row_col_headers(): untyped
+      # Active view zoom percentage (10..400).
+      attr_reader zoom_scale: Integer?
 
-      attr_reader show_ruler(): untyped
+      # Normal view zoom percentage.
+      attr_reader zoom_scale_normal: Integer?
 
-      attr_reader show_zeros(): untyped
+      # Page layout view zoom percentage.
+      attr_reader zoom_scale_page_layout_view: Integer?
 
-      attr_reader right_to_left(): untyped
+      # Page break preview zoom percentage.
+      attr_reader zoom_scale_sheet_layout_view: Integer?
 
-      attr_reader tab_selected(): untyped
+      # View type ("normal", "pageBreakPreview", "pageLayout").
+      attr_reader view: String?
 
-      attr_reader zoom_scale(): untyped
+      # Top-left visible cell coordinate.
+      attr_reader top_left_cell: String?
 
-      attr_reader zoom_scale_normal(): untyped
+      # Grid line color palette index.
+      attr_reader color_id: Integer?
 
-      attr_reader zoom_scale_page_layout_view(): untyped
+      # : (?workbook_view_id: Integer?, ?show_grid_lines: bool?, ?show_row_col_headers: bool?, ?show_ruler: bool?, ?show_zeros: bool?, ?right_to_left: bool?, ?tab_selected: bool?, ?zoom_scale: Integer?, ?zoom_scale_normal: Integer?, ?zoom_scale_page_layout_view: Integer?, ?zoom_scale_sheet_layout_view: Integer?, ?view: String?, ?window_protection: bool?, ?show_formulas: bool?, ?show_outline_symbols: bool?, ?default_grid_color: bool?, ?show_white_space: bool?, ?top_left_cell: String?, ?color_id: Integer?) -> void
+      def initialize: (?workbook_view_id: Integer?, ?show_grid_lines: bool?, ?show_row_col_headers: bool?, ?show_ruler: bool?, ?show_zeros: bool?, ?right_to_left: bool?, ?tab_selected: bool?, ?zoom_scale: Integer?, ?zoom_scale_normal: Integer?, ?zoom_scale_page_layout_view: Integer?, ?zoom_scale_sheet_layout_view: Integer?, ?view: String?, ?window_protection: bool?, ?show_formulas: bool?, ?show_outline_symbols: bool?, ?default_grid_color: bool?, ?show_white_space: bool?, ?top_left_cell: String?, ?color_id: Integer?) -> void
 
-      attr_reader zoom_scale_sheet_layout_view(): untyped
+      # Returns whether window protection is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def window_protection?: () -> bool
 
-      attr_reader view(): untyped
+      # Returns whether formulas are displayed instead of calculated values.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_formulas?: () -> bool
 
-      attr_reader window_protection(): untyped
+      # Returns whether grid lines are shown in the view.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_grid_lines?: () -> bool
 
-      attr_reader show_formulas(): untyped
+      # Returns whether row and column headers are shown.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_row_col_headers?: () -> bool
 
-      attr_reader show_outline_symbols(): untyped
+      # Returns whether zero values are displayed.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_zeros?: () -> bool
 
-      attr_reader default_grid_color(): untyped
+      # Returns whether right-to-left layout is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def right_to_left?: () -> bool
 
-      attr_reader show_white_space(): untyped
+      # Returns whether this sheet tab is selected.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def tab_selected?: () -> bool
 
-      attr_reader top_left_cell(): untyped
+      # Returns whether the ruler is shown in page layout view.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_ruler?: () -> bool
 
-      attr_reader color_id(): untyped
+      # Returns whether outline symbols are shown.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_outline_symbols?: () -> bool
 
-      def self.new: (untyped workbook_view_id, untyped show_grid_lines, untyped show_row_col_headers, untyped show_ruler, untyped show_zeros, untyped right_to_left, untyped tab_selected, untyped zoom_scale, untyped zoom_scale_normal, untyped zoom_scale_page_layout_view, untyped zoom_scale_sheet_layout_view, untyped view, untyped window_protection, untyped show_formulas, untyped show_outline_symbols, untyped default_grid_color, untyped show_white_space, untyped top_left_cell, untyped color_id) -> instance
-                  | (workbook_view_id: untyped, show_grid_lines: untyped, show_row_col_headers: untyped, show_ruler: untyped, show_zeros: untyped, right_to_left: untyped, tab_selected: untyped, zoom_scale: untyped, zoom_scale_normal: untyped, zoom_scale_page_layout_view: untyped, zoom_scale_sheet_layout_view: untyped, view: untyped, window_protection: untyped, show_formulas: untyped, show_outline_symbols: untyped, default_grid_color: untyped, show_white_space: untyped, top_left_cell: untyped, color_id: untyped) -> instance
+      # Returns whether the default grid line color is used.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def default_grid_color?: () -> bool
 
-      def self.members: () -> [ :workbook_view_id, :show_grid_lines, :show_row_col_headers, :show_ruler, :show_zeros, :right_to_left, :tab_selected, :zoom_scale, :zoom_scale_normal, :zoom_scale_page_layout_view, :zoom_scale_sheet_layout_view, :view, :window_protection, :show_formulas, :show_outline_symbols, :default_grid_color, :show_white_space, :top_left_cell, :color_id ]
-
-      def members: () -> [ :workbook_view_id, :show_grid_lines, :show_row_col_headers, :show_ruler, :show_zeros, :right_to_left, :tab_selected, :zoom_scale, :zoom_scale_normal, :zoom_scale_page_layout_view, :zoom_scale_sheet_layout_view, :view, :window_protection, :show_formulas, :show_outline_symbols, :default_grid_color, :show_white_space, :top_left_cell, :color_id ]
+      # Returns whether white space is displayed in page layout view.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_white_space?: () -> bool
     end
 
     # Phonetic text properties (<phoneticPr>).
     # @api public
-    class PhoneticProperties < Data
-      attr_reader font_id(): untyped
+    class PhoneticProperties
+      include MetadataRecord
 
-      attr_reader type(): untyped
+      # Zero-based font index for phonetic text.
+      attr_reader font_id: Integer?
 
-      attr_reader alignment(): untyped
+      # Phonetic character type (`halfwidthKatakana`, `fullwidthKatakana`, `Hiragana`, `noConversion`).
+      attr_reader type: String?
 
-      def self.new: (untyped font_id, untyped type, untyped alignment) -> instance
-                  | (font_id: untyped, type: untyped, alignment: untyped) -> instance
+      # Phonetic text alignment (`noControl`, `left`, `center`, `distributed`).
+      attr_reader alignment: String?
 
-      def self.members: () -> [ :font_id, :type, :alignment ]
-
-      def members: () -> [ :font_id, :type, :alignment ]
+      # : (?font_id: Integer?, ?type: String?, ?alignment: String?) -> void
+      def initialize: (?font_id: Integer?, ?type: String?, ?alignment: String?) -> void
     end
 
     # Worksheet calculation properties (<sheetCalcPr>).
     # @api public
-    class SheetCalcProperties < Data
-      attr_reader full_calc_on_load(): untyped
+    class SheetCalcProperties
+      include MetadataRecord
 
-      def self.new: (untyped full_calc_on_load) -> instance
-                  | (full_calc_on_load: untyped) -> instance
+      # : (?full_calc_on_load: untyped) -> void
+      def initialize: (?full_calc_on_load: untyped) -> void
 
-      def self.members: () -> [ :full_calc_on_load ]
-
-      def members: () -> [ :full_calc_on_load ]
+      # Returns whether full calculation is performed on load.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def full_calc_on_load?: () -> bool
     end
 
     # Sort state configuration (<sortState>).
     # @api public
-    class SortState < Data
-      attr_reader ref(): untyped
+    class SortState
+      include MetadataRecord
 
-      attr_reader case_sensitive(): untyped
+      # Sorted range reference.
+      attr_reader ref: String?
 
-      attr_reader sort_method(): untyped
+      # Sort method (`pinYin`, `stroke`, or `none`).
+      attr_reader sort_method: String?
 
-      attr_reader conditions(): untyped
+      # Sort condition entries.
+      attr_reader conditions: Array[Hash[Symbol, untyped]]?
 
-      def self.new: (untyped ref, untyped case_sensitive, untyped sort_method, untyped conditions) -> instance
-                  | (ref: untyped, case_sensitive: untyped, sort_method: untyped, conditions: untyped) -> instance
+      # : (?ref: String?, ?case_sensitive: bool?, ?sort_method: String?, ?conditions: Array[Hash[Symbol, untyped]]?, **untyped) -> void
+      def initialize: (?ref: String?, ?case_sensitive: bool?, ?sort_method: String?, ?conditions: Array[Hash[Symbol, untyped]]?, **untyped) -> void
 
-      def self.members: () -> [ :ref, :case_sensitive, :sort_method, :conditions ]
-
-      def members: () -> [ :ref, :case_sensitive, :sort_method, :conditions ]
+      # Returns whether sorting is case sensitive.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def case_sensitive?: () -> bool
     end
 
     # Worksheet background image (<picture>).
     # @api public
-    class BackgroundImage < Data
-      attr_reader r_id(): untyped
+    class BackgroundImage
+      include MetadataRecord
 
-      attr_reader path(): untyped
+      # Relationship ID referencing the media part.
+      attr_reader r_id: String?
 
-      attr_reader extension(): untyped
+      # Archive media path (e.g. "xl/media/image1.png").
+      attr_reader path: String?
 
-      attr_reader data(): untyped
+      # Image file extension without leading dot.
+      attr_reader extension: String?
 
-      attr_reader content_type(): untyped
+      # Raw binary image bytes.
+      attr_reader data: String?
 
-      def self.new: (untyped r_id, untyped path, untyped extension, untyped data, untyped content_type) -> instance
-                  | (r_id: untyped, path: untyped, extension: untyped, data: untyped, content_type: untyped) -> instance
+      # MIME content type.
+      attr_reader content_type: String?
 
-      def self.members: () -> [ :r_id, :path, :extension, :data, :content_type ]
-
-      def members: () -> [ :r_id, :path, :extension, :data, :content_type ]
+      # : (?r_id: String?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
+      def initialize: (?r_id: String?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
     end
 
     # Table styles configuration in stylesheet (<tableStyles>).
     # @api public
-    class TableStyles < Data
-      attr_reader default_table_style(): untyped
+    class TableStyles
+      include MetadataRecord
 
-      attr_reader default_pivot_style(): untyped
+      # Default table style name.
+      attr_reader default_table_style: String?
 
-      attr_reader styles(): untyped
+      # Default PivotTable style name.
+      attr_reader default_pivot_style: String?
 
-      def self.new: (untyped default_table_style, untyped default_pivot_style, untyped styles) -> instance
-                  | (default_table_style: untyped, default_pivot_style: untyped, styles: untyped) -> instance
+      # Custom tableStyle entries.
+      attr_reader styles: Array[Hash[Symbol, untyped]]?
 
-      def self.members: () -> [ :default_table_style, :default_pivot_style, :styles ]
-
-      def members: () -> [ :default_table_style, :default_pivot_style, :styles ]
+      # : (?default_table_style: String?, ?default_pivot_style: String?, ?styles: Array[Hash[Symbol, untyped]]?) -> void
+      def initialize: (?default_table_style: String?, ?default_pivot_style: String?, ?styles: Array[Hash[Symbol, untyped]]?) -> void
     end
 
     # Colors palette configuration in stylesheet (<colors>).
     #
     # @deprecated Use {Xlsxrb::Elements::ColorPalette} instead. Renamed in 0.3.0 to avoid colliding with {Xlsxrb::Colors}.
     # @api public
-    class Colors < Data
-      attr_reader indexed(): untyped
+    class Colors
+      include MetadataRecord
 
-      attr_reader mru(): untyped
+      # Indexed RGB hex color entries.
+      attr_reader indexed: Array[String]?
 
-      def self.new: (untyped indexed, untyped mru) -> instance
-                  | (indexed: untyped, mru: untyped) -> instance
+      # Most recently used color entries.
+      attr_reader mru: Array[Hash[Symbol, untyped]]?
 
-      def self.members: () -> [ :indexed, :mru ]
-
-      def members: () -> [ :indexed, :mru ]
+      # : (?indexed: Array[String]?, ?mru: Array[Hash[Symbol, untyped]]?) -> void
+      def initialize: (?indexed: Array[String]?, ?mru: Array[Hash[Symbol, untyped]]?) -> void
     end
 
     # Colors palette configuration in stylesheet (<colors>).
@@ -673,98 +1051,171 @@ module Xlsxrb
 
     # User-defined custom document property (<property>).
     # @api public
-    class CustomProperty < Data
-      attr_reader name(): untyped
+    class CustomProperty
+      include MetadataRecord
 
-      attr_reader value(): untyped
+      # Property name.
+      attr_reader name: String?
 
-      attr_reader type(): untyped
+      # Property value.
+      attr_reader value: untyped
 
-      attr_reader link_target(): untyped
+      # Variant property type symbol (e.g. `:lpwstr`, `:i4`).
+      attr_reader type: Symbol?
 
-      def self.new: (untyped name, untyped value, untyped type, untyped link_target) -> instance
-                  | (name: untyped, value: untyped, type: untyped, link_target: untyped) -> instance
+      # Linked bookmark name (`linkTarget`), or nil.
+      attr_reader link_target: String?
 
-      def self.members: () -> [ :name, :value, :type, :link_target ]
+      # : (?name: String?, ?value: untyped, ?type: Symbol?, ?link_target: String?) -> void
+      def initialize: (?name: String?, ?value: untyped, ?type: Symbol?, ?link_target: String?) -> void
 
-      def members: () -> [ :name, :value, :type, :link_target ]
+      # Returns the string representation of the property value.
+      #
+      # @return [String]
+      # @api public
+      # : () -> String
+      def to_s: () -> String
+
+      # Matches against another CustomProperty or scalar value.
+      # : (untyped other) -> bool
+      def ==: (untyped other) -> bool
     end
 
     # AutoFilter column configuration (<filterColumn>).
     # @api public
-    class FilterColumn < Data
-      attr_reader column_id(): untyped
+    class FilterColumn
+      include MetadataRecord
 
-      attr_reader filters(): untyped
+      # 0-based column index within the autoFilter range.
+      attr_reader column_id: Integer?
 
-      attr_reader custom_filters(): untyped
+      # Discrete filter values.
+      attr_reader filters: Array[untyped]?
 
-      attr_reader dynamic_filter(): untyped
+      # Custom filter condition entries.
+      attr_reader custom_filters: Array[untyped]?
 
-      attr_reader top10(): untyped
+      # Dynamic date filter specification.
+      attr_reader dynamic_filter: Hash[Symbol, untyped]?
 
-      attr_reader color_filter(): untyped
+      # Top/bottom N filter specification.
+      attr_reader top10: Hash[Symbol, untyped]?
 
-      attr_reader icon_filter(): untyped
+      # Color filter specification.
+      attr_reader color_filter: Hash[Symbol, untyped]?
 
-      attr_reader hidden(): untyped
+      # Icon filter specification.
+      attr_reader icon_filter: Hash[Symbol, untyped]?
 
-      attr_reader show_button(): untyped
+      # Whether blank cells match the filter.
+      attr_reader blank: bool?
 
-      attr_reader blank(): untyped
+      # Whether custom filter conditions are joined with AND.
+      attr_reader custom_filters_and: bool?
 
-      attr_reader custom_filters_and(): untyped
+      # : (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[untyped]?, ?dynamic_filter: Hash[Symbol, untyped]?, ?top10: Hash[Symbol, untyped]?, ?color_filter: Hash[Symbol, untyped]?, ?icon_filter: Hash[Symbol, untyped]?, ?hidden: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?) -> void
+      def initialize: (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[untyped]?, ?dynamic_filter: Hash[Symbol, untyped]?, ?top10: Hash[Symbol, untyped]?, ?color_filter: Hash[Symbol, untyped]?, ?icon_filter: Hash[Symbol, untyped]?, ?hidden: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?) -> void
 
-      def self.new: (untyped column_id, untyped filters, untyped custom_filters, untyped dynamic_filter, untyped top10, untyped color_filter, untyped icon_filter, untyped hidden, untyped show_button, untyped blank, untyped custom_filters_and) -> instance
-                  | (column_id: untyped, filters: untyped, custom_filters: untyped, dynamic_filter: untyped, top10: untyped, color_filter: untyped, icon_filter: untyped, hidden: untyped, show_button: untyped, blank: untyped, custom_filters_and: untyped) -> instance
+      # Returns whether the filter column is hidden.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def hidden?: () -> bool
 
-      def self.members: () -> [ :column_id, :filters, :custom_filters, :dynamic_filter, :top10, :color_filter, :icon_filter, :hidden, :show_button, :blank, :custom_filters_and ]
+      # Returns whether the filter dropdown button is shown.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_button?: () -> bool
 
-      def members: () -> [ :column_id, :filters, :custom_filters, :dynamic_filter, :top10, :color_filter, :icon_filter, :hidden, :show_button, :blank, :custom_filters_and ]
+      # Builds a FilterColumn from the filter Hash that the reader and Worksheet#filter_column
+      # use: { type: :filters, values: [...] }, { type: :custom, operator:, val: } or
+      # { type: :custom, filters: [...] }, { type: :dynamic, ... }, { type: :top10, ... },
+      # { type: :color_filter, ... }, or { type: :icon_filter, ... }. A Hash with member
+      # keys and no :type is passed to new as is.
+      #
+      # @param column_id [Integer] 0-based column within the filter range.
+      # @param spec [Hash]
+      # @return [FilterColumn]
+      # @raise [ArgumentError] for an unknown :type.
+      # @api private
+      # : (Integer column_id, Hash[Symbol, untyped] spec) -> FilterColumn
+      def self.from_spec: (Integer column_id, Hash[Symbol, untyped] spec) -> FilterColumn
+
+      # Returns the filter Hash that the worksheet writer emits (see .from_spec).
+      #
+      # @return [Hash{Symbol => Object}]
+      # @api private
+      # : () -> Hash[Symbol, untyped]
+      def to_spec: () -> Hash[Symbol, untyped]
     end
 
     # Workbook defined name (<definedName>).
     # @api public
-    class DefinedName < Data
-      attr_reader name(): untyped
+    class DefinedName
+      include MetadataRecord
 
-      attr_reader value(): untyped
+      # Defined name identifier.
+      attr_reader name: String?
 
-      attr_reader local_sheet_id(): untyped
+      # Formula or range expression.
+      attr_reader value: String
 
-      attr_reader local_sheet_name(): untyped
+      # 0-based sheet index for sheet-scoped names.
+      attr_reader local_sheet_id: Integer?
 
-      attr_reader hidden(): untyped
+      # Worksheet name for sheet-scoped names.
+      attr_reader local_sheet_name: String?
 
-      attr_reader comment(): untyped
+      # Optional descriptive comment.
+      attr_reader comment: String?
 
-      def self.new: (untyped name, untyped value, untyped local_sheet_id, untyped local_sheet_name, untyped hidden, untyped comment) -> instance
-                  | (name: untyped, value: untyped, local_sheet_id: untyped, local_sheet_name: untyped, hidden: untyped, comment: untyped) -> instance
+      # : (?name: String?, ?value: String?, ?local_sheet_id: Integer?, ?local_sheet_name: String?, ?hidden: bool?, ?comment: String?) -> void
+      def initialize: (?name: String?, ?value: String?, ?local_sheet_id: Integer?, ?local_sheet_name: String?, ?hidden: bool?, ?comment: String?) -> void
 
-      def self.members: () -> [ :name, :value, :local_sheet_id, :local_sheet_name, :hidden, :comment ]
+      # Returns whether the defined name is hidden.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def hidden?: () -> bool
 
-      def members: () -> [ :name, :value, :local_sheet_id, :local_sheet_name, :hidden, :comment ]
+      # Returns the defined name formula or range expression string.
+      #
+      # @return [String]
+      # @api public
+      # : () -> String
+      def to_s: () -> String
     end
 
     # Explicit page row or column break (<brk>).
     # @api public
-    class PageBreak < Data
-      attr_reader id(): untyped
+    class PageBreak
+      include MetadataRecord
 
-      attr_reader max(): untyped
+      # Zero-based row or column break index.
+      attr_reader id: Integer?
 
-      attr_reader min(): untyped
+      # Maximum row or column index affected by the break.
+      attr_reader max: Integer?
 
-      attr_reader man(): untyped
+      # Minimum row or column index affected by the break.
+      attr_reader min: Integer?
 
-      attr_reader pt(): untyped
+      # Manual page break flag (`1` / `true` when user-placed).
+      attr_reader man: (Integer | bool)?
 
-      def self.new: (untyped id, untyped max, untyped min, untyped man, untyped pt) -> instance
-                  | (id: untyped, max: untyped, min: untyped, man: untyped, pt: untyped) -> instance
+      # PivotTable automatic break flag.
+      attr_reader pt: bool?
 
-      def self.members: () -> [ :id, :max, :min, :man, :pt ]
+      # : (?id: Integer?, ?max: Integer?, ?min: Integer?, ?man: (Integer | bool)?, ?pt: bool?) -> void
+      #  rubocop:disable Naming/MethodParameterName
+      def initialize: (?id: Integer?, ?max: Integer?, ?min: Integer?, ?man: (Integer | bool)?, ?pt: bool?) -> void
 
-      def members: () -> [ :id, :max, :min, :man, :pt ]
+      # Returns whether the page break is a manual break.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def manual?: () -> bool
     end
 
     # Cell comment or note (<comment>).
@@ -774,602 +1225,1014 @@ module Xlsxrb
     # y offset (0-based columns and rows, offsets in pixels). Without it, the box is placed
     # next to the cell.
     # @api public
-    class Comment < Data
-      attr_reader ref(): untyped
+    class Comment
+      include MetadataRecord
 
-      attr_reader text(): untyped
+      # Target cell coordinate reference (e.g. "A1").
+      attr_reader ref: String?
 
-      attr_reader author(): untyped
+      # Comment text or rich text content.
+      attr_reader text: untyped
 
-      attr_reader r_id(): untyped
+      # Comment author display name.
+      attr_reader author: String?
 
-      attr_reader shape_id(): untyped
+      # Relationship ID referencing the legacy VML note drawing.
+      attr_reader r_id: String?
 
-      attr_reader author_id(): untyped
+      # VML shape identifier.
+      attr_reader shape_id: Integer?
 
-      attr_reader visible(): untyped
+      # Zero-based author index in `<authors>`.
+      attr_reader author_id: Integer?
 
-      attr_reader anchor(): untyped
+      # Eight-integer VML `<x:Anchor>` placement coordinates.
+      attr_reader anchor: Array[Integer]?
 
-      def self.new: (untyped ref, untyped text, untyped author, untyped r_id, untyped shape_id, untyped author_id, untyped visible, untyped anchor) -> instance
-                  | (ref: untyped, text: untyped, author: untyped, r_id: untyped, shape_id: untyped, author_id: untyped, visible: untyped, anchor: untyped) -> instance
+      # : (?ref: String?, ?text: untyped, ?author: String?, ?r_id: String?, ?shape_id: Integer?, ?author_id: Integer?, ?visible: bool?, ?anchor: Array[Integer]?) -> void
+      def initialize: (?ref: String?, ?text: untyped, ?author: String?, ?r_id: String?, ?shape_id: Integer?, ?author_id: Integer?, ?visible: bool?, ?anchor: Array[Integer]?) -> void
 
-      def self.members: () -> [ :ref, :text, :author, :r_id, :shape_id, :author_id, :visible, :anchor ]
+      # Returns whether the comment is visible by default.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def visible?: () -> bool
 
-      def members: () -> [ :ref, :text, :author, :r_id, :shape_id, :author_id, :visible, :anchor ]
+      # The anchor of a comment box without an explicit anchor: next to the cell at the
+      # 0-based +column+ and +row+, two columns wide and four rows high.
+      #
+      # @param column [Integer]
+      # @param row [Integer]
+      # @return [Array<Integer>]
+      # @api private
+      # : (Integer column, Integer row) -> Array[Integer]
+      def self.default_anchor: (Integer column, Integer row) -> Array[Integer]
+
+      # Returns whether the comment has no text.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def empty?: () -> bool
+
+      # Returns the comment text as a string.
+      #
+      # @return [String]
+      # @api public
+      # : () -> String
+      def to_s: () -> String
     end
 
     # Threaded comment (<threadedComment>).
     # @api public
-    class ThreadedComment < Data
-      attr_reader id(): untyped
+    class ThreadedComment
+      include MetadataRecord
 
-      attr_reader ref(): untyped
+      # Unique threaded comment identifier GUID.
+      attr_reader id: String?
 
-      attr_reader text(): untyped
+      # Target cell coordinate reference (e.g. "A1").
+      attr_reader ref: String?
 
-      attr_reader author(): untyped
+      # Comment text content.
+      attr_reader text: String?
 
-      attr_reader author_id(): untyped
+      # Author display name.
+      attr_reader author: String?
 
-      attr_reader created_at(): untyped
+      # Person identifier GUID referencing `<personList>`.
+      attr_reader author_id: String?
 
-      attr_reader parent_id(): untyped
+      # Creation timestamp.
+      attr_reader created_at: untyped
 
-      attr_reader resolved(): untyped
+      # Parent threaded comment identifier for replies.
+      attr_reader parent_id: String?
 
-      attr_reader provider_id(): untyped
+      # Provider identifier string.
+      attr_reader provider_id: String?
 
-      def self.new: (untyped id, untyped ref, untyped text, untyped author, untyped author_id, untyped created_at, untyped parent_id, untyped resolved, untyped provider_id) -> instance
-                  | (id: untyped, ref: untyped, text: untyped, author: untyped, author_id: untyped, created_at: untyped, parent_id: untyped, resolved: untyped, provider_id: untyped) -> instance
+      # : (?id: String?, ?ref: String?, ?text: String?, ?author: String?, ?author_id: String?, ?created_at: untyped, ?parent_id: String?, ?resolved: bool?, ?provider_id: String?) -> void
+      def initialize: (?id: String?, ?ref: String?, ?text: String?, ?author: String?, ?author_id: String?, ?created_at: untyped, ?parent_id: String?, ?resolved: bool?, ?provider_id: String?) -> void
 
-      def self.members: () -> [ :id, :ref, :text, :author, :author_id, :created_at, :parent_id, :resolved, :provider_id ]
+      # Returns whether the threaded comment is resolved.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def resolved?: () -> bool
 
-      def members: () -> [ :id, :ref, :text, :author, :author_id, :created_at, :parent_id, :resolved, :provider_id ]
+      # Returns the threaded comment text as a string.
+      #
+      # @return [String]
+      # @api public
+      # : () -> String
+      def to_s: () -> String
     end
 
     # Data validation rule (<dataValidation>).
     # @api public
-    class DataValidation < Data
-      attr_reader sqref(): untyped
+    class DataValidation
+      include MetadataRecord
 
-      attr_reader type(): untyped
+      # Target cell or range sequence reference.
+      attr_reader sqref: String?
 
-      attr_reader error_style(): untyped
+      # Validation type (`list`, `whole`, `decimal`, `date`, `time`, `textLength`, `custom`).
+      attr_reader type: (String | Symbol)?
 
-      attr_reader operator(): untyped
+      # Error alert icon style (`stop`, `warning`, `information`).
+      attr_reader error_style: (String | Symbol)?
 
-      attr_reader allow_blank(): untyped
+      # Comparison operator (`between`, `notBetween`, `equal`, etc.).
+      attr_reader operator: (String | Symbol)?
 
-      attr_reader show_input_message(): untyped
+      # Input prompt dialog title.
+      attr_reader prompt_title: String?
 
-      attr_reader show_error_message(): untyped
+      # Input prompt dialog body text.
+      attr_reader prompt: String?
 
-      attr_reader prompt_title(): untyped
+      # Error alert dialog title.
+      attr_reader error_title: String?
 
-      attr_reader prompt(): untyped
+      # Error alert dialog message body.
+      attr_reader error: String?
 
-      attr_reader error_title(): untyped
+      # First validation formula or list expression.
+      attr_reader formula1: String?
 
-      attr_reader error(): untyped
+      # Second validation formula expression (for `between` / `notBetween`).
+      attr_reader formula2: String?
 
-      attr_reader formula1(): untyped
+      # IME composition mode string.
+      attr_reader ime_mode: String?
 
-      attr_reader formula2(): untyped
+      # : (?sqref: String?, ?type: (String | Symbol)?, ?error_style: (String | Symbol)?, ?operator: (String | Symbol)?, ?allow_blank: bool?, ?show_input_message: bool?, ?show_error_message: bool?, ?prompt_title: String?, ?prompt: String?, ?error_title: String?, ?error: String?, ?formula1: String?, ?formula2: String?, ?ime_mode: String?, ?show_drop_down: bool?, ?hide_drop_down: bool?) -> void
+      def initialize: (?sqref: String?, ?type: (String | Symbol)?, ?error_style: (String | Symbol)?, ?operator: (String | Symbol)?, ?allow_blank: bool?, ?show_input_message: bool?, ?show_error_message: bool?, ?prompt_title: String?, ?prompt: String?, ?error_title: String?, ?error: String?, ?formula1: String?, ?formula2: String?, ?ime_mode: String?, ?show_drop_down: bool?, ?hide_drop_down: bool?) -> void
 
-      attr_reader ime_mode(): untyped
+      # Returns a new DataValidation with specified keyword attributes replaced.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Elements::DataValidation]
+      # @api public
+      # : (**untyped changes) -> Elements::DataValidation
+      def with: (**untyped changes) -> Elements::DataValidation
 
-      attr_reader show_drop_down(): untyped
+      # Returns whether blank cells are allowed in validation.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def allow_blank?: () -> bool
 
-      def self.new: (untyped sqref, untyped type, untyped error_style, untyped operator, untyped allow_blank, untyped show_input_message, untyped show_error_message, untyped prompt_title, untyped prompt, untyped error_title, untyped error, untyped formula1, untyped formula2, untyped ime_mode, untyped show_drop_down) -> instance
-                  | (sqref: untyped, type: untyped, error_style: untyped, operator: untyped, allow_blank: untyped, show_input_message: untyped, show_error_message: untyped, prompt_title: untyped, prompt: untyped, error_title: untyped, error: untyped, formula1: untyped, formula2: untyped, ime_mode: untyped, show_drop_down: untyped) -> instance
+      # Returns whether the input message prompt is shown.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_input_message?: () -> bool
 
-      def self.members: () -> [ :sqref, :type, :error_style, :operator, :allow_blank, :show_input_message, :show_error_message, :prompt_title, :prompt, :error_title, :error, :formula1, :formula2, :ime_mode, :show_drop_down ]
+      # Returns whether the error alert message is shown.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_error_message?: () -> bool
 
-      def members: () -> [ :sqref, :type, :error_style, :operator, :allow_blank, :show_input_message, :show_error_message, :prompt_title, :prompt, :error_title, :error, :formula1, :formula2, :ime_mode, :show_drop_down ]
+      # Returns whether in-cell list dropdown arrows are suppressed (`showDropDown="1"` in OOXML).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def hide_drop_down?: () -> bool
+
+      # Returns whether the in-cell dropdown is suppressed (`showDropDown="1"` in OOXML).
+      # @deprecated Use {#hide_drop_down?} instead. Removed in 0.3.0.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_drop_down?: () -> bool
     end
 
     # Conditional formatting rule (<cfRule>).
     # @api public
-    class ConditionalFormatRule < Data
-      attr_reader type(): untyped
+    class ConditionalFormatRule
+      include MetadataRecord
 
-      attr_reader dxf_id(): untyped
+      # Rule type (`cellIs`, `expression`, `colorScale`, `dataBar`, `iconSet`, etc.).
+      attr_reader type: (Symbol | String)?
 
-      attr_reader priority(): untyped
+      # Differential formatting record index (`dxfId`).
+      attr_reader dxf_id: Integer?
 
-      attr_reader operator(): untyped
+      # Rule evaluation priority.
+      attr_reader priority: Integer?
 
-      attr_reader formula(): untyped
+      # Comparison operator (`greaterThan`, `lessThan`, `equal`, etc.).
+      attr_reader operator: (Symbol | String)?
 
-      attr_reader text(): untyped
+      # Rule formula expression or array of formulas.
+      attr_reader formula: untyped
 
-      attr_reader time_period(): untyped
+      # Target text substring for text-based rules.
+      attr_reader text: String?
 
-      attr_reader rank(): untyped
+      # Date time period (`today`, `last7Days`, etc.).
+      attr_reader time_period: (Symbol | String)?
 
-      attr_reader std_dev(): untyped
+      # Top/bottom N rank value.
+      attr_reader rank: Integer?
 
-      attr_reader above_average(): untyped
+      # Standard deviation count for `aboveAverage` rules.
+      attr_reader std_dev: Integer?
 
-      attr_reader equal_average(): untyped
+      # Color scale definition hash.
+      attr_reader color_scale: Hash[Symbol, untyped]?
 
-      attr_reader bottom(): untyped
+      # Data bar definition hash.
+      attr_reader data_bar: Hash[Symbol, untyped]?
 
-      attr_reader percent(): untyped
+      # Icon set definition hash.
+      attr_reader icon_set: Hash[Symbol, untyped]?
 
-      attr_reader stop_if_true(): untyped
+      # Additional formatting or DSL options.
+      attr_reader options: Hash[Symbol, untyped]?
 
-      attr_reader color_scale(): untyped
+      # : (?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formula: untyped, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize: (?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formula: untyped, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
 
-      attr_reader data_bar(): untyped
+      # Returns whether rule matches above average values.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def above_average?: () -> bool
 
-      attr_reader icon_set(): untyped
+      # Returns whether rule matches equal average values.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def equal_average?: () -> bool
 
-      attr_reader options(): untyped
+      # Returns whether rule matches bottom values.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def bottom?: () -> bool
 
-      def self.new: (untyped type, untyped dxf_id, untyped priority, untyped operator, untyped formula, untyped text, untyped time_period, untyped rank, untyped std_dev, untyped above_average, untyped equal_average, untyped bottom, untyped percent, untyped stop_if_true, untyped color_scale, untyped data_bar, untyped icon_set, untyped options) -> instance
-                  | (type: untyped, dxf_id: untyped, priority: untyped, operator: untyped, formula: untyped, text: untyped, time_period: untyped, rank: untyped, std_dev: untyped, above_average: untyped, equal_average: untyped, bottom: untyped, percent: untyped, stop_if_true: untyped, color_scale: untyped, data_bar: untyped, icon_set: untyped, options: untyped) -> instance
+      # Returns whether rank is evaluated as a percentage.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def percent?: () -> bool
 
-      def self.members: () -> [ :type, :dxf_id, :priority, :operator, :formula, :text, :time_period, :rank, :std_dev, :above_average, :equal_average, :bottom, :percent, :stop_if_true, :color_scale, :data_bar, :icon_set, :options ]
-
-      def members: () -> [ :type, :dxf_id, :priority, :operator, :formula, :text, :time_period, :rank, :std_dev, :above_average, :equal_average, :bottom, :percent, :stop_if_true, :color_scale, :data_bar, :icon_set, :options ]
+      # Returns whether formatting evaluation stops if rule is true.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def stop_if_true?: () -> bool
     end
 
     # Conditional format definition (<conditionalFormatting> and <cfRule>).
     # @api public
-    class ConditionalFormat < Data
-      attr_reader sqref(): untyped
+    class ConditionalFormat
+      include MetadataRecord
 
-      attr_reader type(): untyped
+      # Target cell or range sequence reference.
+      attr_reader sqref: String?
 
-      attr_reader dxf_id(): untyped
+      # Primary rule type.
+      attr_reader type: (Symbol | String)?
 
-      attr_reader priority(): untyped
+      # Differential formatting record index (`dxfId`).
+      attr_reader dxf_id: Integer?
 
-      attr_reader operator(): untyped
+      # Rule evaluation priority.
+      attr_reader priority: Integer?
 
-      attr_reader formula(): untyped
+      # Comparison operator.
+      attr_reader operator: (Symbol | String)?
 
-      attr_reader text(): untyped
+      # Rule formula expression or array of formulas.
+      attr_reader formula: untyped
 
-      attr_reader time_period(): untyped
+      # Target text substring.
+      attr_reader text: String?
 
-      attr_reader rank(): untyped
+      # Date time period.
+      attr_reader time_period: (Symbol | String)?
 
-      attr_reader std_dev(): untyped
+      # Top/bottom N rank value.
+      attr_reader rank: Integer?
 
-      attr_reader above_average(): untyped
+      # Standard deviation count.
+      attr_reader std_dev: Integer?
 
-      attr_reader equal_average(): untyped
+      # Color scale definition hash.
+      attr_reader color_scale: Hash[Symbol, untyped]?
 
-      attr_reader bottom(): untyped
+      # Data bar definition hash.
+      attr_reader data_bar: Hash[Symbol, untyped]?
 
-      attr_reader percent(): untyped
+      # Icon set definition hash.
+      attr_reader icon_set: Hash[Symbol, untyped]?
 
-      attr_reader stop_if_true(): untyped
+      # Nested rules for multi-rule conditional formatting blocks.
+      attr_reader rules: Array[Elements::ConditionalFormatRule]?
 
-      attr_reader color_scale(): untyped
+      # Additional formatting or DSL options.
+      attr_reader options: Hash[Symbol, untyped]?
 
-      attr_reader data_bar(): untyped
+      # : (?sqref: String?, ?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formula: untyped, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?rules: Array[untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize: (?sqref: String?, ?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formula: untyped, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?rules: Array[untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
 
-      attr_reader icon_set(): untyped
+      # Returns whether rule matches above average values.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def above_average?: () -> bool
 
-      attr_reader pivot(): untyped
+      # Returns whether rule matches equal average values.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def equal_average?: () -> bool
 
-      attr_reader rules(): untyped
+      # Returns whether rule matches bottom values.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def bottom?: () -> bool
 
-      attr_reader options(): untyped
+      # Returns whether rank is evaluated as a percentage.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def percent?: () -> bool
 
-      def self.new: (untyped sqref, untyped type, untyped dxf_id, untyped priority, untyped operator, untyped formula, untyped text, untyped time_period, untyped rank, untyped std_dev, untyped above_average, untyped equal_average, untyped bottom, untyped percent, untyped stop_if_true, untyped color_scale, untyped data_bar, untyped icon_set, untyped pivot, untyped rules, untyped options) -> instance
-                  | (sqref: untyped, type: untyped, dxf_id: untyped, priority: untyped, operator: untyped, formula: untyped, text: untyped, time_period: untyped, rank: untyped, std_dev: untyped, above_average: untyped, equal_average: untyped, bottom: untyped, percent: untyped, stop_if_true: untyped, color_scale: untyped, data_bar: untyped, icon_set: untyped, pivot: untyped, rules: untyped, options: untyped) -> instance
+      # Returns whether formatting evaluation stops if rule is true.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def stop_if_true?: () -> bool
 
-      def self.members: () -> [ :sqref, :type, :dxf_id, :priority, :operator, :formula, :text, :time_period, :rank, :std_dev, :above_average, :equal_average, :bottom, :percent, :stop_if_true, :color_scale, :data_bar, :icon_set, :pivot, :rules, :options ]
-
-      def members: () -> [ :sqref, :type, :dxf_id, :priority, :operator, :formula, :text, :time_period, :rank, :std_dev, :above_average, :equal_average, :bottom, :percent, :stop_if_true, :color_scale, :data_bar, :icon_set, :pivot, :rules, :options ]
+      # Returns whether conditional format applies to pivot table.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def pivot?: () -> bool
     end
 
     # Column definition in an OpenXML table (<tableColumn>).
     # @api public
-    class TableColumn < Data
-      attr_reader id(): untyped
+    class TableColumn
+      include MetadataRecord
 
-      attr_reader name(): untyped
+      # Unique column identifier within the table.
+      attr_reader id: Integer?
 
-      attr_reader totals_row_function(): untyped
+      # Column header name.
+      attr_reader name: String?
 
-      attr_reader totals_row_label(): untyped
+      # Totals row aggregation function (`sum`, `average`, `count`, `custom`, etc.).
+      attr_reader totals_row_function: String?
 
-      attr_reader totals_row_formula(): untyped
+      # Literal text label displayed in the totals row.
+      attr_reader totals_row_label: String?
 
-      attr_reader data_dxf_id(): untyped
+      # Custom formula used when `totals_row_function` is `"custom"`.
+      attr_reader totals_row_formula: String?
 
-      attr_reader calculated_column_formula(): untyped
+      # Differential formatting record index for column data cells.
+      attr_reader data_dxf_id: Integer?
 
-      attr_reader data_cell_style(): untyped
+      # Formula expression shared across the column body cells.
+      attr_reader calculated_column_formula: String?
 
-      def self.new: (untyped id, untyped name, untyped totals_row_function, untyped totals_row_label, untyped totals_row_formula, untyped data_dxf_id, untyped calculated_column_formula, untyped data_cell_style) -> instance
-                  | (id: untyped, name: untyped, totals_row_function: untyped, totals_row_label: untyped, totals_row_formula: untyped, data_dxf_id: untyped, calculated_column_formula: untyped, data_cell_style: untyped) -> instance
+      # Named cell style applied to column data cells.
+      attr_reader data_cell_style: String?
 
-      def self.members: () -> [ :id, :name, :totals_row_function, :totals_row_label, :totals_row_formula, :data_dxf_id, :calculated_column_formula, :data_cell_style ]
-
-      def members: () -> [ :id, :name, :totals_row_function, :totals_row_label, :totals_row_formula, :data_dxf_id, :calculated_column_formula, :data_cell_style ]
+      # : (?id: Integer?, ?name: String?, ?totals_row_function: String?, ?totals_row_label: String?, ?totals_row_formula: String?, ?data_dxf_id: Integer?, ?calculated_column_formula: String?, ?data_cell_style: String?) -> void
+      def initialize: (?id: Integer?, ?name: String?, ?totals_row_function: String?, ?totals_row_label: String?, ?totals_row_formula: String?, ?data_dxf_id: Integer?, ?calculated_column_formula: String?, ?data_cell_style: String?) -> void
     end
 
     # Table style information (<tableStyleInfo>).
     # @api public
-    class TableStyleInfo < Data
-      attr_reader name(): untyped
+    class TableStyleInfo
+      include MetadataRecord
 
-      attr_reader show_first_column(): untyped
+      # Built-in or custom table style name (e.g. "TableStyleMedium2").
+      attr_reader name: String?
 
-      attr_reader show_last_column(): untyped
+      # : (?name: String?, ?show_first_column: bool?, ?show_last_column: bool?, ?show_row_stripes: bool?, ?show_column_stripes: bool?) -> void
+      def initialize: (?name: String?, ?show_first_column: bool?, ?show_last_column: bool?, ?show_row_stripes: bool?, ?show_column_stripes: bool?) -> void
 
-      attr_reader show_row_stripes(): untyped
+      # Returns whether first column is formatted distinctly.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_first_column?: () -> bool
 
-      attr_reader show_column_stripes(): untyped
+      # Returns whether last column is formatted distinctly.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_last_column?: () -> bool
 
-      def self.new: (untyped name, untyped show_first_column, untyped show_last_column, untyped show_row_stripes, untyped show_column_stripes) -> instance
-                  | (name: untyped, show_first_column: untyped, show_last_column: untyped, show_row_stripes: untyped, show_column_stripes: untyped) -> instance
+      # Returns whether row stripes are shown.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_row_stripes?: () -> bool
 
-      def self.members: () -> [ :name, :show_first_column, :show_last_column, :show_row_stripes, :show_column_stripes ]
-
-      def members: () -> [ :name, :show_first_column, :show_last_column, :show_row_stripes, :show_column_stripes ]
+      # Returns whether column stripes are shown.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_column_stripes?: () -> bool
     end
 
     # OpenXML Table (<table id=... ref=...>).
     # @api public
-    class Table < Data
-      attr_reader id(): untyped
+    class Table
+      include MetadataRecord
 
-      attr_reader name(): untyped
+      # Unique numeric table identifier.
+      attr_reader id: Integer?
 
-      attr_reader display_name(): untyped
+      # Internal table name.
+      attr_reader name: String?
 
-      attr_reader ref(): untyped
+      # User-facing display name used in structured references.
+      attr_reader display_name: String?
 
-      attr_reader totals_row_count(): untyped
+      # Range reference covered by the table (e.g. "A1:D10").
+      attr_reader ref: String?
 
-      attr_reader header_row_count(): untyped
+      # Number of totals rows at the bottom of the table.
+      attr_reader totals_row_count: Integer?
 
-      attr_reader columns(): untyped
+      # Number of header rows at the top of the table.
+      attr_reader header_row_count: Integer?
 
-      attr_reader style_info(): untyped
+      # Column definitions within the table.
+      attr_reader columns: Array[Elements::TableColumn]
 
-      attr_reader auto_filter(): untyped
+      # Table style configuration, or nil.
+      attr_reader style_info: Elements::TableStyleInfo?
 
-      attr_reader totals_row_shown(): untyped
+      # AutoFilter settings scoped to the table, or nil.
+      attr_reader auto_filter: (Hash[Symbol, untyped] | bool)?
 
-      def self.new: (untyped id, untyped name, untyped display_name, untyped ref, untyped totals_row_count, untyped header_row_count, untyped columns, untyped style_info, untyped auto_filter, untyped totals_row_shown) -> instance
-                  | (id: untyped, name: untyped, display_name: untyped, ref: untyped, totals_row_count: untyped, header_row_count: untyped, columns: untyped, style_info: untyped, auto_filter: untyped, totals_row_shown: untyped) -> instance
+      # : (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped]]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped])?, ?auto_filter: (Hash[Symbol, untyped] | bool)?, ?totals_row_shown: bool?, ?header_row_shown: bool?, **untyped) -> void
+      def initialize: (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped]]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped])?, ?auto_filter: (Hash[Symbol, untyped] | bool)?, ?totals_row_shown: bool?, ?header_row_shown: bool?, **untyped) -> void
 
-      def self.members: () -> [ :id, :name, :display_name, :ref, :totals_row_count, :header_row_count, :columns, :style_info, :auto_filter, :totals_row_shown ]
+      # Builds the style_info of a table hash whose style is given as :style: a style name with
+      # the show_* flags at the root of the hash, or a Hash or TableStyleInfo as the reader returns.
+      #
+      # @param table [Hash{Symbol => Object}]
+      # @return [Hash, Elements::TableStyleInfo, nil]
+      # @api private
+      # : (Hash[Symbol, untyped] table) -> (Hash[Symbol, untyped] | Elements::TableStyleInfo)?
+      def self.style_info_from: (Hash[Symbol, untyped] table) -> (Hash[Symbol, untyped] | Elements::TableStyleInfo)?
 
-      def members: () -> [ :id, :name, :display_name, :ref, :totals_row_count, :header_row_count, :columns, :style_info, :auto_filter, :totals_row_shown ]
+      # Returns whether the table totals row is shown.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def totals_row_shown?: () -> bool
+
+      # Returns whether the table header row is shown.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def header_row_shown?: () -> bool
+
+      # Returns the table style name.
+      # @return [String, nil]
+      # @api public
+      # : () -> String?
+      def style_name: () -> String?
+
+      # Returns whether first column is formatted distinctly.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_first_column?: () -> bool
+
+      # Returns whether last column is formatted distinctly.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_last_column?: () -> bool
+
+      # Returns whether row stripes are shown.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_row_stripes?: () -> bool
+
+      # Returns whether column stripes are shown.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_column_stripes?: () -> bool
     end
 
     # Single sparkline definition (<x14:sparkline>).
     # @api public
-    class Sparkline < Data
-      attr_reader sqref(): untyped
+    class Sparkline
+      include MetadataRecord
 
-      attr_reader formula(): untyped
+      # Target cell reference displaying the sparkline.
+      attr_reader sqref: String?
 
-      def self.new: (untyped sqref, untyped formula) -> instance
-                  | (sqref: untyped, formula: untyped) -> instance
+      # Data source formula range reference.
+      attr_reader formula: String?
 
-      def self.members: () -> [ :sqref, :formula ]
-
-      def members: () -> [ :sqref, :formula ]
+      # : (?sqref: String?, ?formula: String?) -> void
+      def initialize: (?sqref: String?, ?formula: String?) -> void
     end
 
     # Sparkline group (<x14:sparklineGroup>).
     # @api public
-    class SparklineGroup < Data
-      attr_reader type(): untyped
+    class SparklineGroup
+      include MetadataRecord
 
-      attr_reader color_series(): untyped
+      # Sparkline type (`line`, `column`, or `stacked`).
+      attr_reader type: (String | Symbol)?
 
-      attr_reader color_negative(): untyped
+      # Main series color specification.
+      attr_reader color_series: String?
 
-      attr_reader color_axis(): untyped
+      # Negative point color specification.
+      attr_reader color_negative: String?
 
-      attr_reader color_markers(): untyped
+      # Horizontal axis color specification.
+      attr_reader color_axis: String?
 
-      attr_reader color_first(): untyped
+      # Data marker color specification.
+      attr_reader color_markers: String?
 
-      attr_reader color_last(): untyped
+      # First point color specification.
+      attr_reader color_first: String?
 
-      attr_reader color_high(): untyped
+      # Last point color specification.
+      attr_reader color_last: String?
 
-      attr_reader color_low(): untyped
+      # High point color specification.
+      attr_reader color_high: String?
 
-      attr_reader sparklines(): untyped
+      # Low point color specification.
+      attr_reader color_low: String?
 
-      attr_reader display_empty_cells_as(): untyped
+      # Individual sparklines belonging to this group.
+      attr_reader sparklines: Array[Elements::Sparkline]
 
-      attr_reader markers(): untyped
+      # How empty cells are plotted (`gap`, `zero`, or `span`).
+      attr_reader display_empty_cells_as: (String | Symbol)?
 
-      attr_reader high(): untyped
+      # Explicit vertical axis maximum value.
+      attr_reader manual_max: (Integer | Float)?
 
-      attr_reader low(): untyped
+      # Explicit vertical axis minimum value.
+      attr_reader manual_min: (Integer | Float)?
 
-      attr_reader first(): untyped
+      # Sparkline stroke weight in points.
+      attr_reader line_weight: (Integer | Float)?
 
-      attr_reader last(): untyped
+      # : (?type: (String | Symbol)?, ?color_series: String?, ?color_negative: String?, ?color_axis: String?, ?color_markers: String?, ?color_first: String?, ?color_last: String?, ?color_high: String?, ?color_low: String?, ?sparklines: Array[Elements::Sparkline | Hash[Symbol, untyped]]?, ?display_empty_cells_as: (String | Symbol)?, ?markers: bool?, ?high: bool?, ?low: bool?, ?first: bool?, ?last: bool?, ?negative: bool?, ?manual_max: (Integer | Float)?, ?manual_min: (Integer | Float)?, ?line_weight: (Integer | Float)?, **untyped) -> void
+      def initialize: (?type: (String | Symbol)?, ?color_series: String?, ?color_negative: String?, ?color_axis: String?, ?color_markers: String?, ?color_first: String?, ?color_last: String?, ?color_high: String?, ?color_low: String?, ?sparklines: Array[Elements::Sparkline | Hash[Symbol, untyped]]?, ?display_empty_cells_as: (String | Symbol)?, ?markers: bool?, ?high: bool?, ?low: bool?, ?first: bool?, ?last: bool?, ?negative: bool?, ?manual_max: (Integer | Float)?, ?manual_min: (Integer | Float)?, ?line_weight: (Integer | Float)?, **untyped) -> void
 
-      attr_reader negative(): untyped
+      # Returns whether data markers are displayed.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def markers?: () -> bool
 
-      attr_reader manual_max(): untyped
+      # Returns whether high point markers are highlighted.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def high?: () -> bool
 
-      attr_reader manual_min(): untyped
+      # Returns whether low point markers are highlighted.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def low?: () -> bool
 
-      attr_reader line_weight(): untyped
+      # Returns whether first point markers are highlighted.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def first?: () -> bool
 
-      def self.new: (untyped type, untyped color_series, untyped color_negative, untyped color_axis, untyped color_markers, untyped color_first, untyped color_last, untyped color_high, untyped color_low, untyped sparklines, untyped display_empty_cells_as, untyped markers, untyped high, untyped low, untyped first, untyped last, untyped negative, untyped manual_max, untyped manual_min, untyped line_weight) -> instance
-                  | (type: untyped, color_series: untyped, color_negative: untyped, color_axis: untyped, color_markers: untyped, color_first: untyped, color_last: untyped, color_high: untyped, color_low: untyped, sparklines: untyped, display_empty_cells_as: untyped, markers: untyped, high: untyped, low: untyped, first: untyped, last: untyped, negative: untyped, manual_max: untyped, manual_min: untyped, line_weight: untyped) -> instance
+      # Returns whether last point markers are highlighted.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def last?: () -> bool
 
-      def self.members: () -> [ :type, :color_series, :color_negative, :color_axis, :color_markers, :color_first, :color_last, :color_high, :color_low, :sparklines, :display_empty_cells_as, :markers, :high, :low, :first, :last, :negative, :manual_max, :manual_min, :line_weight ]
-
-      def members: () -> [ :type, :color_series, :color_negative, :color_axis, :color_markers, :color_first, :color_last, :color_high, :color_low, :sparklines, :display_empty_cells_as, :markers, :high, :low, :first, :last, :negative, :manual_max, :manual_min, :line_weight ]
+      # Returns whether negative point markers are highlighted.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def negative?: () -> bool
     end
 
     # Protected range configuration (<protectedRange>).
     # @api public
-    class ProtectedRange < Data
-      attr_reader name(): untyped
+    class ProtectedRange
+      include MetadataRecord
 
-      attr_reader sqref(): untyped
+      # Protected range title.
+      attr_reader name: String?
 
-      attr_reader security_descriptor(): untyped
+      # Protected cell or range sequence reference.
+      attr_reader sqref: String?
 
-      attr_reader password(): untyped
+      # Windows SDDL security descriptor string.
+      attr_reader security_descriptor: String?
 
-      attr_reader algorithm_name(): untyped
+      # Legacy 16-bit XOR password hash.
+      attr_reader password: String?
 
-      attr_reader hash_value(): untyped
+      # Password hash algorithm name (e.g. "SHA-512").
+      attr_reader algorithm_name: String?
 
-      attr_reader salt_value(): untyped
+      # Base64-encoded password hash value.
+      attr_reader hash_value: String?
 
-      attr_reader spin_count(): untyped
+      # Base64-encoded password salt value.
+      attr_reader salt_value: String?
 
-      def self.new: (untyped name, untyped sqref, untyped security_descriptor, untyped password, untyped algorithm_name, untyped hash_value, untyped salt_value, untyped spin_count) -> instance
-                  | (name: untyped, sqref: untyped, security_descriptor: untyped, password: untyped, algorithm_name: untyped, hash_value: untyped, salt_value: untyped, spin_count: untyped) -> instance
+      # Password hash iteration spin count.
+      attr_reader spin_count: Integer?
 
-      def self.members: () -> [ :name, :sqref, :security_descriptor, :password, :algorithm_name, :hash_value, :salt_value, :spin_count ]
-
-      def members: () -> [ :name, :sqref, :security_descriptor, :password, :algorithm_name, :hash_value, :salt_value, :spin_count ]
+      # : (?name: String?, ?sqref: String?, ?security_descriptor: String?, ?password: String?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
+      def initialize: (?name: String?, ?sqref: String?, ?security_descriptor: String?, ?password: String?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
     end
 
     # Ignored error rule (<ignoredError>).
     # @api public
-    class IgnoredError < Data
-      attr_reader sqref(): untyped
+    class IgnoredError
+      include MetadataRecord
 
-      attr_reader eval_error(): untyped
+      # Cell or range sequence reference where error checks are suppressed.
+      attr_reader sqref: String?
 
-      attr_reader two_digit_text_year(): untyped
+      # : (?sqref: String?, ?eval_error: bool?, ?two_digit_text_year: bool?, ?number_stored_as_text: bool?, ?formula: bool?, ?formula_range: bool?, ?unlocked_formula: bool?, ?empty_cell_reference: bool?, ?list_data_validation: bool?, ?calculated_column: bool?) -> void
+      def initialize: (?sqref: String?, ?eval_error: bool?, ?two_digit_text_year: bool?, ?number_stored_as_text: bool?, ?formula: bool?, ?formula_range: bool?, ?unlocked_formula: bool?, ?empty_cell_reference: bool?, ?list_data_validation: bool?, ?calculated_column: bool?) -> void
 
-      attr_reader number_stored_as_text(): untyped
+      # Returns whether evaluation error check is ignored.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def eval_error?: () -> bool
 
-      attr_reader formula(): untyped
+      # Returns whether two-digit text year check is ignored.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def two_digit_text_year?: () -> bool
 
-      attr_reader formula_range(): untyped
+      # Returns whether number stored as text check is ignored.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def number_stored_as_text?: () -> bool
 
-      attr_reader unlocked_formula(): untyped
+      # Returns whether formula syntax check is ignored.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def formula?: () -> bool
 
-      attr_reader empty_cell_reference(): untyped
+      # Returns whether formula range check is ignored.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def formula_range?: () -> bool
 
-      attr_reader list_data_validation(): untyped
+      # Returns whether unlocked formula check is ignored.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def unlocked_formula?: () -> bool
 
-      attr_reader calculated_column(): untyped
+      # Returns whether empty cell reference check is ignored.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def empty_cell_reference?: () -> bool
 
-      def self.new: (untyped sqref, untyped eval_error, untyped two_digit_text_year, untyped number_stored_as_text, untyped formula, untyped formula_range, untyped unlocked_formula, untyped empty_cell_reference, untyped list_data_validation, untyped calculated_column) -> instance
-                  | (sqref: untyped, eval_error: untyped, two_digit_text_year: untyped, number_stored_as_text: untyped, formula: untyped, formula_range: untyped, unlocked_formula: untyped, empty_cell_reference: untyped, list_data_validation: untyped, calculated_column: untyped) -> instance
+      # Returns whether list data validation error check is ignored.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def list_data_validation?: () -> bool
 
-      def self.members: () -> [ :sqref, :eval_error, :two_digit_text_year, :number_stored_as_text, :formula, :formula_range, :unlocked_formula, :empty_cell_reference, :list_data_validation, :calculated_column ]
-
-      def members: () -> [ :sqref, :eval_error, :two_digit_text_year, :number_stored_as_text, :formula, :formula_range, :unlocked_formula, :empty_cell_reference, :list_data_validation, :calculated_column ]
+      # Returns whether calculated column error check is ignored.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def calculated_column?: () -> bool
     end
 
     # Drawing chart entry (<c:chart>).
     # @api public
-    class Chart < Data
-      attr_reader r_id(): untyped
+    class Chart
+      include MetadataRecord
 
-      attr_reader name(): untyped
+      # Relationship ID referencing the chart drawing part.
+      attr_reader r_id: String?
 
-      attr_reader title(): untyped
+      # Chart object name.
+      attr_reader name: String?
 
-      attr_reader type(): untyped
+      # Chart title text or options hash.
+      attr_reader title: (String | Hash[Symbol, untyped])?
 
-      attr_reader anchor(): untyped
+      # Chart type (`bar`, `column`, `line`, `pie`, etc.).
+      attr_reader type: (String | Symbol)?
 
-      attr_reader from(): untyped
+      # Anchor type (`twoCell`, `oneCell`, `absolute`).
+      attr_reader anchor: String?
 
-      attr_reader to(): untyped
+      # Top-left anchor coordinate hash.
+      attr_reader from: untyped
 
-      attr_reader series(): untyped
+      # Bottom-right anchor coordinate hash.
+      attr_reader to: untyped
 
-      attr_reader legend(): untyped
+      # Chart data series specifications.
+      attr_reader series: Array[untyped]?
 
-      attr_reader category_axis(): untyped
+      # Legend configuration.
+      attr_reader legend: untyped
 
-      attr_reader value_axis(): untyped
+      # Primary category axis configuration.
+      attr_reader category_axis: untyped
 
-      attr_reader secondary_value_axis(): untyped
+      # Primary value axis configuration.
+      attr_reader value_axis: untyped
 
-      attr_reader grouping(): untyped
+      # Secondary value axis configuration.
+      attr_reader secondary_value_axis: untyped
 
-      attr_reader gap_width(): untyped
+      # Bar/column grouping mode.
+      attr_reader grouping: untyped
 
-      attr_reader overlap(): untyped
+      # Bar/column gap width percentage.
+      attr_reader gap_width: untyped
 
-      attr_reader target(): untyped
+      # Bar/column overlap percentage.
+      attr_reader overlap: untyped
 
-      attr_reader from_column(): untyped
+      # Chart relationship target path.
+      attr_reader target: untyped
 
-      attr_reader from_row(): untyped
+      # 0-based starting column index.
+      attr_reader from_column: untyped
 
-      attr_reader to_column(): untyped
+      # 0-based starting row index.
+      attr_reader from_row: untyped
 
-      attr_reader to_row(): untyped
+      # 0-based ending column index.
+      attr_reader to_column: untyped
 
-      attr_reader data_labels(): untyped
+      # 0-based ending row index.
+      attr_reader to_row: untyped
 
-      attr_reader options(): untyped
+      # Data labels configuration.
+      attr_reader data_labels: untyped
 
-      def self.new: (untyped r_id, untyped name, untyped title, untyped type, untyped anchor, untyped from, untyped to, untyped series, untyped legend, untyped category_axis, untyped value_axis, untyped secondary_value_axis, untyped grouping, untyped gap_width, untyped overlap, untyped target, untyped from_column, untyped from_row, untyped to_column, untyped to_row, untyped data_labels, untyped options) -> instance
-                  | (r_id: untyped, name: untyped, title: untyped, type: untyped, anchor: untyped, from: untyped, to: untyped, series: untyped, legend: untyped, category_axis: untyped, value_axis: untyped, secondary_value_axis: untyped, grouping: untyped, gap_width: untyped, overlap: untyped, target: untyped, from_column: untyped, from_row: untyped, to_column: untyped, to_row: untyped, data_labels: untyped, options: untyped) -> instance
+      # Additional chart styling or layout options.
+      attr_reader options: Hash[Symbol, untyped]?
 
-      def self.members: () -> [ :r_id, :name, :title, :type, :anchor, :from, :to, :series, :legend, :category_axis, :value_axis, :secondary_value_axis, :grouping, :gap_width, :overlap, :target, :from_column, :from_row, :to_column, :to_row, :data_labels, :options ]
-
-      def members: () -> [ :r_id, :name, :title, :type, :anchor, :from, :to, :series, :legend, :category_axis, :value_axis, :secondary_value_axis, :grouping, :gap_width, :overlap, :target, :from_column, :from_row, :to_column, :to_row, :data_labels, :options ]
+      # : (?r_id: String?, ?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?anchor: String?, ?from: untyped, ?to: untyped, ?series: Array[untyped]?, ?legend: untyped, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?target: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize: (?r_id: String?, ?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?anchor: String?, ?from: untyped, ?to: untyped, ?series: Array[untyped]?, ?legend: untyped, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?target: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
     end
 
     # Drawing shape entry (<xdr:sp>).
     # @api public
-    class Shape < Data
-      attr_reader id(): untyped
+    class Shape
+      include MetadataRecord
 
-      attr_reader name(): untyped
+      # Drawing shape identifier.
+      attr_reader id: Integer?
 
-      attr_reader type(): untyped
+      # Shape name.
+      attr_reader name: String?
 
-      attr_reader anchor(): untyped
+      # Shape element type (`sp`, `cxnSp`, etc.).
+      attr_reader type: String?
 
-      attr_reader from(): untyped
+      # Anchor type (`twoCell`, `oneCell`, `absolute`).
+      attr_reader anchor: String?
 
-      attr_reader to(): untyped
+      # Top-left anchor coordinate specification.
+      attr_reader from: untyped
 
-      attr_reader text(): untyped
+      # Bottom-right anchor coordinate specification.
+      attr_reader to: untyped
 
-      attr_reader preset(): untyped
+      # Text content inside the shape.
+      attr_reader text: String?
 
-      attr_reader width(): untyped
+      # Preset geometry name (e.g. "rect", "ellipse").
+      attr_reader preset: String?
 
-      attr_reader height(): untyped
+      # Extent width in EMUs or points.
+      attr_reader width: (Float | Integer)?
 
-      attr_reader left(): untyped
+      # Extent height in EMUs or points.
+      attr_reader height: (Float | Integer)?
 
-      attr_reader top(): untyped
+      # Absolute left offset.
+      attr_reader left: (Float | Integer)?
 
-      attr_reader options(): untyped
+      # Absolute top offset.
+      attr_reader top: (Float | Integer)?
 
-      def self.new: (untyped id, untyped name, untyped type, untyped anchor, untyped from, untyped to, untyped text, untyped preset, untyped width, untyped height, untyped left, untyped top, untyped options) -> instance
-                  | (id: untyped, name: untyped, type: untyped, anchor: untyped, from: untyped, to: untyped, text: untyped, preset: untyped, width: untyped, height: untyped, left: untyped, top: untyped, options: untyped) -> instance
+      # Additional shape styling or layout options.
+      attr_reader options: Hash[Symbol, untyped]?
 
-      def self.members: () -> [ :id, :name, :type, :anchor, :from, :to, :text, :preset, :width, :height, :left, :top, :options ]
-
-      def members: () -> [ :id, :name, :type, :anchor, :from, :to, :text, :preset, :width, :height, :left, :top, :options ]
+      # : (?id: Integer?, ?name: String?, ?type: String?, ?anchor: String?, ?from: untyped, ?to: untyped, ?text: String?, ?preset: String?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize: (?id: Integer?, ?name: String?, ?type: String?, ?anchor: String?, ?from: untyped, ?to: untyped, ?text: String?, ?preset: String?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
     end
 
     # Pivot table entry (<pivotTableDefinition>).
     # @api public
-    class PivotTable < Data
-      attr_reader name(): untyped
+    class PivotTable
+      include MetadataRecord
 
-      attr_reader ref(): untyped
+      # PivotTable name.
+      attr_reader name: String?
 
-      attr_reader source_ref(): untyped
+      # Target worksheet range where the PivotTable is rendered.
+      attr_reader ref: String?
 
-      attr_reader row_fields(): untyped
+      # Source worksheet range supplying PivotCache data.
+      attr_reader source_ref: String?
 
-      attr_reader column_fields(): untyped
+      # Row field indices or names.
+      attr_reader row_fields: Array[untyped]?
 
-      attr_reader data_fields(): untyped
+      # Column field indices or names.
+      attr_reader column_fields: Array[untyped]
 
-      attr_reader page_fields(): untyped
+      # Data aggregation field specifications.
+      attr_reader data_fields: Array[untyped]?
 
-      attr_reader data_caption(): untyped
+      # Report filter page field specifications.
+      attr_reader page_fields: Array[untyped]?
 
-      attr_reader page_wrap(): untyped
+      # Label displayed for the data values header.
+      attr_reader data_caption: String?
 
-      attr_reader column_grand_totals(): untyped
+      # Number of page filter fields per column/row before wrapping.
+      attr_reader page_wrap: Integer?
 
-      attr_reader row_grand_totals(): untyped
+      # Parsed PivotCache metadata hash, or nil.
+      attr_reader cache: Hash[Symbol, untyped]?
 
-      attr_reader show_row_headers(): untyped
+      # Additional PivotTable layout and style attributes.
+      attr_reader options: Hash[Symbol, untyped]?
 
-      attr_reader show_column_headers(): untyped
+      # : (?name: String?, ?ref: String?, ?source_ref: String?, ?row_fields: Array[untyped]?, ?column_fields: Array[untyped]?, ?data_fields: Array[untyped]?, ?page_fields: Array[untyped]?, ?data_caption: String?, ?page_wrap: Integer?, ?column_grand_totals: bool?, ?row_grand_totals: bool?, ?show_row_headers: bool?, ?show_column_headers: bool?, ?show_row_stripes: bool?, ?show_column_stripes: bool?, ?cache: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize: (?name: String?, ?ref: String?, ?source_ref: String?, ?row_fields: Array[untyped]?, ?column_fields: Array[untyped]?, ?data_fields: Array[untyped]?, ?page_fields: Array[untyped]?, ?data_caption: String?, ?page_wrap: Integer?, ?column_grand_totals: bool?, ?row_grand_totals: bool?, ?show_row_headers: bool?, ?show_column_headers: bool?, ?show_row_stripes: bool?, ?show_column_stripes: bool?, ?cache: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
 
-      attr_reader show_row_stripes(): untyped
+      # Returns whether column grand totals are displayed.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def column_grand_totals?: () -> bool
 
-      attr_reader show_column_stripes(): untyped
+      # Returns whether row grand totals are displayed.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def row_grand_totals?: () -> bool
 
-      attr_reader cache(): untyped
+      # Returns whether row headers formatting is shown.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_row_headers?: () -> bool
 
-      attr_reader options(): untyped
+      # Returns whether column headers formatting is shown.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_column_headers?: () -> bool
 
-      def self.new: (untyped name, untyped ref, untyped source_ref, untyped row_fields, untyped column_fields, untyped data_fields, untyped page_fields, untyped data_caption, untyped page_wrap, untyped column_grand_totals, untyped row_grand_totals, untyped show_row_headers, untyped show_column_headers, untyped show_row_stripes, untyped show_column_stripes, untyped cache, untyped options) -> instance
-                  | (name: untyped, ref: untyped, source_ref: untyped, row_fields: untyped, column_fields: untyped, data_fields: untyped, page_fields: untyped, data_caption: untyped, page_wrap: untyped, column_grand_totals: untyped, row_grand_totals: untyped, show_row_headers: untyped, show_column_headers: untyped, show_row_stripes: untyped, show_column_stripes: untyped, cache: untyped, options: untyped) -> instance
+      # Returns whether row stripe banding is shown.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_row_stripes?: () -> bool
 
-      def self.members: () -> [ :name, :ref, :source_ref, :row_fields, :column_fields, :data_fields, :page_fields, :data_caption, :page_wrap, :column_grand_totals, :row_grand_totals, :show_row_headers, :show_column_headers, :show_row_stripes, :show_column_stripes, :cache, :options ]
-
-      def members: () -> [ :name, :ref, :source_ref, :row_fields, :column_fields, :data_fields, :page_fields, :data_caption, :page_wrap, :column_grand_totals, :row_grand_totals, :show_row_headers, :show_column_headers, :show_row_stripes, :show_column_stripes, :cache, :options ]
+      # Returns whether column stripe banding is shown.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_column_stripes?: () -> bool
     end
 
     # Header or footer embedded image.
     # @api public
-    class HeaderFooterImage < Data
-      attr_reader position(): untyped
+    class HeaderFooterImage
+      include MetadataRecord
 
-      attr_reader r_id(): untyped
+      # Header/footer slot code (`LH`, `CH`, `RH`, `LF`, `CF`, `RF`, etc.).
+      attr_reader position: String?
 
-      attr_reader path(): untyped
+      # Relationship ID referencing the media part.
+      attr_reader r_id: String?
 
-      attr_reader extension(): untyped
+      # Archive media path.
+      attr_reader path: String?
 
-      attr_reader data(): untyped
+      # Image file extension without leading dot.
+      attr_reader extension: String?
 
-      attr_reader content_type(): untyped
+      # Raw binary image bytes.
+      attr_reader data: String?
 
-      def self.new: (untyped position, untyped r_id, untyped path, untyped extension, untyped data, untyped content_type) -> instance
-                  | (position: untyped, r_id: untyped, path: untyped, extension: untyped, data: untyped, content_type: untyped) -> instance
+      # MIME content type.
+      attr_reader content_type: String?
 
-      def self.members: () -> [ :position, :r_id, :path, :extension, :data, :content_type ]
-
-      def members: () -> [ :position, :r_id, :path, :extension, :data, :content_type ]
+      # : (?position: String?, ?r_id: String?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
+      def initialize: (?position: String?, ?r_id: String?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
     end
 
     # Font style definition in stylesheet (<font>).
     # @api public
-    # rubocop:disable Lint/DataDefineOverride
-    class Font < Data
-      attr_reader name(): untyped
+    class Font
+      include MetadataRecord
 
-      attr_reader size(): untyped
+      # Typeface name (e.g. "Calibri").
+      attr_reader name: String?
 
-      attr_reader bold(): untyped
+      # Font size in points.
+      attr_reader size: (Integer | Float | String)?
 
-      attr_reader italic(): untyped
+      # Underline style (`single`, `double`, `singleAccounting`, `doubleAccounting`, or bool).
+      attr_reader underline: (String | bool)?
 
-      attr_reader underline(): untyped
+      # Font color specification hash or hex string.
+      attr_reader color: (Hash[Symbol, untyped] | String | Elements::Color)?
 
-      attr_reader strike(): untyped
+      # Font family numeric identifier.
+      attr_reader family: Integer?
 
-      attr_reader color(): untyped
+      # Theme font scheme (`major`, `minor`, `none`).
+      attr_reader scheme: String?
 
-      attr_reader family(): untyped
+      # Vertical alignment mode (`superscript`, `subscript`, `baseline`).
+      attr_reader vert_align: String?
 
-      attr_reader scheme(): untyped
+      # : (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (String | bool)?, ?strike: bool?, ?color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?family: Integer?, ?scheme: String?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vert_align: String?) -> void
+      def initialize: (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (String | bool)?, ?strike: bool?, ?color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?family: Integer?, ?scheme: String?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vert_align: String?) -> void
 
-      attr_reader outline(): untyped
+      # Returns whether the font is bold.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def bold?: () -> bool
 
-      attr_reader shadow(): untyped
+      # Returns whether the font is italic.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def italic?: () -> bool
 
-      attr_reader condense(): untyped
+      # Returns whether the font has strikethrough.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def strike?: () -> bool
 
-      attr_reader extend(): untyped
+      # Returns whether the font has outline effect.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def outline?: () -> bool
 
-      attr_reader vert_align(): untyped
+      # Returns whether the font has shadow effect.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def shadow?: () -> bool
 
-      def self.new: (untyped name, untyped size, untyped bold, untyped italic, untyped underline, untyped strike, untyped color, untyped family, untyped scheme, untyped outline, untyped shadow, untyped condense, untyped extend, untyped vert_align) -> instance
-                  | (name: untyped, size: untyped, bold: untyped, italic: untyped, underline: untyped, strike: untyped, color: untyped, family: untyped, scheme: untyped, outline: untyped, shadow: untyped, condense: untyped, extend: untyped, vert_align: untyped) -> instance
+      # Returns whether the font is condensed.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def condense?: () -> bool
 
-      def self.members: () -> [ :name, :size, :bold, :italic, :underline, :strike, :color, :family, :scheme, :outline, :shadow, :condense, :extend, :vert_align ]
-
-      def members: () -> [ :name, :size, :bold, :italic, :underline, :strike, :color, :family, :scheme, :outline, :shadow, :condense, :extend, :vert_align ]
+      # Returns whether the font is extended.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def extend?: () -> bool
     end
 
     # Fill style definition in stylesheet (<fill>).
@@ -1377,206 +2240,304 @@ module Xlsxrb
     # +gradient+ describes a <gradientFill> in place of a pattern: { type:, degree:, left:, right:,
     # top:, bottom:, stops: [{ position:, color: { rgb: | theme:, tint: } }] }.
     # @api public
-    class Fill < Data
-      attr_reader pattern_type(): untyped
+    class Fill
+      include MetadataRecord
 
-      attr_reader fg_color(): untyped
+      # Fill pattern type name (e.g. "solid", "gray125").
+      attr_reader pattern_type: String?
 
-      attr_reader bg_color(): untyped
+      # Foreground pattern color specification hash or hex string.
+      attr_reader fg_color: (Hash[Symbol, untyped] | String | Elements::Color)?
 
-      attr_reader gradient(): untyped
+      # Background pattern color specification hash or hex string.
+      attr_reader bg_color: (Hash[Symbol, untyped] | String | Elements::Color)?
 
-      def self.new: (untyped pattern_type, untyped fg_color, untyped bg_color, untyped gradient) -> instance
-                  | (pattern_type: untyped, fg_color: untyped, bg_color: untyped, gradient: untyped) -> instance
+      # Gradient fill specification hash.
+      attr_reader gradient: Hash[Symbol, untyped]?
 
-      def self.members: () -> [ :pattern_type, :fg_color, :bg_color, :gradient ]
-
-      def members: () -> [ :pattern_type, :fg_color, :bg_color, :gradient ]
+      # : (?pattern_type: String?, ?fg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?bg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?gradient: Hash[Symbol, untyped]?) -> void
+      def initialize: (?pattern_type: String?, ?fg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?bg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?gradient: Hash[Symbol, untyped]?) -> void
     end
 
     # Border style definition in stylesheet (<border>).
     # @api public
-    class Border < Data
-      attr_reader left(): untyped
+    class Border
+      include MetadataRecord
 
-      attr_reader right(): untyped
+      # Left border edge specification hash.
+      attr_reader left: Hash[Symbol, untyped]?
 
-      attr_reader top(): untyped
+      # Right border edge specification hash.
+      attr_reader right: Hash[Symbol, untyped]?
 
-      attr_reader bottom(): untyped
+      # Top border edge specification hash.
+      attr_reader top: Hash[Symbol, untyped]?
 
-      attr_reader diagonal(): untyped
+      # Bottom border edge specification hash.
+      attr_reader bottom: Hash[Symbol, untyped]?
 
-      attr_reader diagonal_up(): untyped
+      # Diagonal border edge specification hash.
+      attr_reader diagonal: Hash[Symbol, untyped]?
 
-      attr_reader diagonal_down(): untyped
+      # Leading logical border edge specification hash.
+      attr_reader start: Hash[Symbol, untyped]?
 
-      attr_reader start(): untyped
+      # Trailing logical border edge specification hash.
+      attr_reader end: Hash[Symbol, untyped]?
 
-      attr_reader end(): untyped
+      # Inner vertical border edge specification hash.
+      attr_reader vertical: Hash[Symbol, untyped]?
 
-      attr_reader vertical(): untyped
+      # Inner horizontal border edge specification hash.
+      attr_reader horizontal: Hash[Symbol, untyped]?
 
-      attr_reader horizontal(): untyped
+      # : (?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?diagonal_up: bool?, ?diagonal_down: bool?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void
+      def initialize: (?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?diagonal_up: bool?, ?diagonal_down: bool?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void
 
-      attr_reader outline(): untyped
+      # Returns whether diagonal up border is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def diagonal_up?: () -> bool
 
-      def self.new: (untyped left, untyped right, untyped top, untyped bottom, untyped diagonal, untyped diagonal_up, untyped diagonal_down, untyped start, untyped end, untyped vertical, untyped horizontal, untyped outline) -> instance
-                  | (left: untyped, right: untyped, top: untyped, bottom: untyped, diagonal: untyped, diagonal_up: untyped, diagonal_down: untyped, start: untyped, end: untyped, vertical: untyped, horizontal: untyped, outline: untyped) -> instance
+      # Returns whether diagonal down border is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def diagonal_down?: () -> bool
 
-      def self.members: () -> [ :left, :right, :top, :bottom, :diagonal, :diagonal_up, :diagonal_down, :start, :end, :vertical, :horizontal, :outline ]
-
-      def members: () -> [ :left, :right, :top, :bottom, :diagonal, :diagonal_up, :diagonal_down, :start, :end, :vertical, :horizontal, :outline ]
+      # Returns whether outline borders are enabled (defaults to true per ECMA-376).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def outline?: () -> bool
     end
 
     # Alignment style definition in stylesheet (<alignment>).
     # @api public
-    class Alignment < Data
-      attr_reader horizontal(): untyped
+    class Alignment
+      include MetadataRecord
 
-      attr_reader vertical(): untyped
+      # Horizontal alignment (`left`, `center`, `right`, `fill`, `justify`, etc.).
+      attr_reader horizontal: (String | Symbol)?
 
-      attr_reader wrap_text(): untyped
+      # Vertical alignment (`top`, `center`, `bottom`, `justify`, `distributed`).
+      attr_reader vertical: (String | Symbol)?
 
-      attr_reader text_rotation(): untyped
+      # Text rotation angle in degrees (0..180, or 255 for vertical text).
+      attr_reader text_rotation: Numeric?
 
-      attr_reader indent(): untyped
+      # Horizontal indentation level count.
+      attr_reader indent: Integer?
 
-      attr_reader relative_indent(): untyped
+      # Additional indentation delta in differential formats.
+      attr_reader relative_indent: Integer?
 
-      attr_reader shrink_to_fit(): untyped
+      # Reading order (`0` context, `1` left-to-right, `2` right-to-left).
+      attr_reader reading_order: Integer?
 
-      attr_reader reading_order(): untyped
+      # : (?horizontal: (String | Symbol)?, ?vertical: (String | Symbol)?, ?wrap_text: bool?, ?text_rotation: Numeric?, ?indent: Integer?, ?relative_indent: Integer?, ?shrink_to_fit: bool?, ?reading_order: Integer?, ?justify_last_line: bool?) -> void
+      def initialize: (?horizontal: (String | Symbol)?, ?vertical: (String | Symbol)?, ?wrap_text: bool?, ?text_rotation: Numeric?, ?indent: Integer?, ?relative_indent: Integer?, ?shrink_to_fit: bool?, ?reading_order: Integer?, ?justify_last_line: bool?) -> void
 
-      attr_reader justify_last_line(): untyped
+      # Returns whether text wrapping is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def wrap_text?: () -> bool
 
-      def self.new: (untyped horizontal, untyped vertical, untyped wrap_text, untyped text_rotation, untyped indent, untyped relative_indent, untyped shrink_to_fit, untyped reading_order, untyped justify_last_line) -> instance
-                  | (horizontal: untyped, vertical: untyped, wrap_text: untyped, text_rotation: untyped, indent: untyped, relative_indent: untyped, shrink_to_fit: untyped, reading_order: untyped, justify_last_line: untyped) -> instance
+      # Returns whether shrink to fit is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def shrink_to_fit?: () -> bool
 
-      def self.members: () -> [ :horizontal, :vertical, :wrap_text, :text_rotation, :indent, :relative_indent, :shrink_to_fit, :reading_order, :justify_last_line ]
-
-      def members: () -> [ :horizontal, :vertical, :wrap_text, :text_rotation, :indent, :relative_indent, :shrink_to_fit, :reading_order, :justify_last_line ]
+      # Returns whether justify last line is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def justify_last_line?: () -> bool
     end
 
     # Protection style definition in stylesheet (<protection>).
     # @api public
-    class Protection < Data
-      attr_reader locked(): untyped
+    class Protection
+      include MetadataRecord
 
-      attr_reader hidden(): untyped
+      # : (?locked: bool?, ?hidden: bool?) -> void
+      def initialize: (?locked: bool?, ?hidden: bool?) -> void
 
-      def self.new: (untyped locked, untyped hidden) -> instance
-                  | (locked: untyped, hidden: untyped) -> instance
+      # Returns whether the cell is locked.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def locked?: () -> bool
 
-      def self.members: () -> [ :locked, :hidden ]
-
-      def members: () -> [ :locked, :hidden ]
+      # Returns whether the cell formula is hidden.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def hidden?: () -> bool
     end
 
     # Cell format record in stylesheet (<xf> in <cellXfs> or <cellStyleXfs>).
     # @api public
-    class CellXf < Data
-      attr_reader num_fmt_id(): untyped
+    class CellXf
+      include MetadataRecord
 
-      attr_reader font_id(): untyped
+      # Referenced number format ID (`numFmtId`).
+      attr_reader num_fmt_id: Integer?
 
-      attr_reader fill_id(): untyped
+      # Zero-based font index (`fontId`).
+      attr_reader font_id: Integer?
 
-      attr_reader border_id(): untyped
+      # Zero-based fill index (`fillId`).
+      attr_reader fill_id: Integer?
 
-      attr_reader xf_id(): untyped
+      # Zero-based border index (`borderId`).
+      attr_reader border_id: Integer?
 
-      attr_reader apply_number_format(): untyped
+      # Parent cellStyleXfs index (`xfId`).
+      attr_reader xf_id: Integer?
 
-      attr_reader apply_font(): untyped
+      # Cell alignment configuration, or nil.
+      attr_reader alignment: Elements::Alignment?
 
-      attr_reader apply_fill(): untyped
+      # Cell protection configuration, or nil.
+      attr_reader protection: Elements::Protection?
 
-      attr_reader apply_border(): untyped
+      # : (?num_fmt_id: Integer?, ?font_id: Integer?, ?fill_id: Integer?, ?border_id: Integer?, ?xf_id: Integer?, ?apply_number_format: bool?, ?apply_font: bool?, ?apply_fill: bool?, ?apply_border: bool?, ?apply_alignment: bool?, ?apply_protection: bool?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::Protection | Hash[Symbol, untyped])?, ?quote_prefix: bool?, ?pivot_button: bool?) -> void
+      def initialize: (?num_fmt_id: Integer?, ?font_id: Integer?, ?fill_id: Integer?, ?border_id: Integer?, ?xf_id: Integer?, ?apply_number_format: bool?, ?apply_font: bool?, ?apply_fill: bool?, ?apply_border: bool?, ?apply_alignment: bool?, ?apply_protection: bool?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::Protection | Hash[Symbol, untyped])?, ?quote_prefix: bool?, ?pivot_button: bool?) -> void
 
-      attr_reader apply_alignment(): untyped
+      # Returns whether quote prefix is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def quote_prefix?: () -> bool
 
-      attr_reader apply_protection(): untyped
+      # Returns whether pivot button is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def pivot_button?: () -> bool
 
-      attr_reader alignment(): untyped
+      # Returns whether number format is applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_number_format?: () -> bool
 
-      attr_reader protection(): untyped
+      # Returns whether font is applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_font?: () -> bool
 
-      attr_reader quote_prefix(): untyped
+      # Returns whether fill is applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_fill?: () -> bool
 
-      attr_reader pivot_button(): untyped
+      # Returns whether border is applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_border?: () -> bool
 
-      def self.new: (untyped num_fmt_id, untyped font_id, untyped fill_id, untyped border_id, untyped xf_id, untyped apply_number_format, untyped apply_font, untyped apply_fill, untyped apply_border, untyped apply_alignment, untyped apply_protection, untyped alignment, untyped protection, untyped quote_prefix, untyped pivot_button) -> instance
-                  | (num_fmt_id: untyped, font_id: untyped, fill_id: untyped, border_id: untyped, xf_id: untyped, apply_number_format: untyped, apply_font: untyped, apply_fill: untyped, apply_border: untyped, apply_alignment: untyped, apply_protection: untyped, alignment: untyped, protection: untyped, quote_prefix: untyped, pivot_button: untyped) -> instance
+      # Returns whether alignment is applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_alignment?: () -> bool
 
-      def self.members: () -> [ :num_fmt_id, :font_id, :fill_id, :border_id, :xf_id, :apply_number_format, :apply_font, :apply_fill, :apply_border, :apply_alignment, :apply_protection, :alignment, :protection, :quote_prefix, :pivot_button ]
-
-      def members: () -> [ :num_fmt_id, :font_id, :fill_id, :border_id, :xf_id, :apply_number_format, :apply_font, :apply_fill, :apply_border, :apply_alignment, :apply_protection, :alignment, :protection, :quote_prefix, :pivot_button ]
+      # Returns whether protection is applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_protection?: () -> bool
     end
 
     # Differential format in stylesheet (<dxf> in <dxfs>).
     # @api public
-    class Dxf < Data
-      attr_reader font(): untyped
+    class Dxf
+      include MetadataRecord
 
-      attr_reader fill(): untyped
+      # Differential font override, or nil.
+      attr_reader font: Elements::Font?
 
-      attr_reader border(): untyped
+      # Differential fill override, or nil.
+      attr_reader fill: Elements::Fill?
 
-      attr_reader number_format(): untyped
+      # Differential border override, or nil.
+      attr_reader border: Elements::Border?
 
-      attr_reader alignment(): untyped
+      # Differential number format hash, or nil.
+      attr_reader number_format: Hash[Symbol, untyped]?
 
-      attr_reader protection(): untyped
+      # Differential alignment override, or nil.
+      attr_reader alignment: Elements::Alignment?
 
-      def self.new: (untyped font, untyped fill, untyped border, untyped number_format, untyped alignment, untyped protection) -> instance
-                  | (font: untyped, fill: untyped, border: untyped, number_format: untyped, alignment: untyped, protection: untyped) -> instance
+      # Differential protection override, or nil.
+      attr_reader protection: Elements::Protection?
 
-      def self.members: () -> [ :font, :fill, :border, :number_format, :alignment, :protection ]
-
-      def members: () -> [ :font, :fill, :border, :number_format, :alignment, :protection ]
+      # : (?font: (Elements::Font | Hash[Symbol, untyped])?, ?fill: (Elements::Fill | Hash[Symbol, untyped])?, ?border: (Elements::Border | Hash[Symbol, untyped])?, ?number_format: Hash[Symbol, untyped]?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::Protection | Hash[Symbol, untyped])?) -> void
+      def initialize: (?font: (Elements::Font | Hash[Symbol, untyped])?, ?fill: (Elements::Fill | Hash[Symbol, untyped])?, ?border: (Elements::Border | Hash[Symbol, untyped])?, ?number_format: Hash[Symbol, untyped]?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::Protection | Hash[Symbol, untyped])?) -> void
     end
 
     # Named cell style in stylesheet (<cellStyle> in <cellStyles>).
     # @api public
-    class CellStyle < Data
-      attr_reader name(): untyped
+    class CellStyle
+      include MetadataRecord
 
-      attr_reader xf_id(): untyped
+      # Named cell style title (e.g. "Normal").
+      attr_reader name: String?
 
-      attr_reader builtin_id(): untyped
+      # Referenced cellStyleXfs index (`xfId`).
+      attr_reader xf_id: Integer?
 
-      attr_reader i_level(): untyped
+      # Built-in style index (`builtinId`).
+      attr_reader builtin_id: Integer?
 
-      attr_reader hidden(): untyped
+      # Outline heading level (`iLevel`).
+      attr_reader i_level: Integer?
 
-      attr_reader custom_builtin(): untyped
+      # : (?name: String?, ?xf_id: Integer?, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> void
+      def initialize: (?name: String?, ?xf_id: Integer?, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> void
 
-      def self.new: (untyped name, untyped xf_id, untyped builtin_id, untyped i_level, untyped hidden, untyped custom_builtin) -> instance
-                  | (name: untyped, xf_id: untyped, builtin_id: untyped, i_level: untyped, hidden: untyped, custom_builtin: untyped) -> instance
+      # Returns whether the cell style is hidden from Excel's style gallery UI.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def hidden?: () -> bool
 
-      def self.members: () -> [ :name, :xf_id, :builtin_id, :i_level, :hidden, :custom_builtin ]
-
-      def members: () -> [ :name, :xf_id, :builtin_id, :i_level, :hidden, :custom_builtin ]
+      # Returns whether this built-in cell style definition has been customized.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def custom_builtin?: () -> bool
     end
 
     # Color definition in stylesheet (<color>).
     # @api public
-    class Color < Data
-      attr_reader rgb(): untyped
+    class Color
+      include MetadataRecord
 
-      attr_reader indexed(): untyped
+      # Hex ARGB or RGB color string.
+      attr_reader rgb: String?
 
-      attr_reader theme(): untyped
+      # Indexed color table entry.
+      attr_reader indexed: Integer?
 
-      attr_reader tint(): untyped
+      # Theme color slot index.
+      attr_reader theme: Integer?
 
-      def self.new: (untyped rgb, untyped indexed, untyped theme, untyped tint) -> instance
-                  | (rgb: untyped, indexed: untyped, theme: untyped, tint: untyped) -> instance
+      # Color tint adjustment (-1.0..1.0).
+      attr_reader tint: Float?
 
-      def self.members: () -> [ :rgb, :indexed, :theme, :tint ]
-
-      def members: () -> [ :rgb, :indexed, :theme, :tint ]
+      # : (?rgb: String?, ?indexed: Integer?, ?theme: Integer?, ?tint: Float?) -> void
+      def initialize: (?rgb: String?, ?indexed: Integer?, ?theme: Integer?, ?tint: Float?) -> void
     end
   end
 end

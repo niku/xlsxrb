@@ -1,6 +1,6 @@
 # ADR 0006: Immutable Data Value Objects for Reader Metadata and Collections
 
-* Status: Accepted
+* Status: Superseded by [ADR 0019](0019-immutable-frozen-classes-for-elements.md)
 * Date: 2026-11-06
 * Deciders: xlsxrb maintainers
 * Relevant Components: [`Xlsxrb::Elements::MetadataRecord`](../../lib/xlsxrb/elements/metadata.rb), [`Xlsxrb::Elements`](../../lib/xlsxrb/elements.rb), [`Xlsxrb::StreamSheet`](../../lib/xlsxrb/stream_sheet.rb), [`Xlsxrb::Elements::Styles`](../../lib/xlsxrb/elements/styles.rb)

@@ -28,13 +28,6 @@ module Xlsxrb
       %a{rbs:test:skip}
       def new: (*untyped args, **untyped kwargs) -> untyped
 
-      # Returns the canonical value attribute names for a value object class.
-      #
-      # @param klass [Class] The value object class.
-      # @return [Array<Symbol>]
-      # : (Class klass) -> Array[Symbol]
-      def self.allowed_keywords: (Class klass) -> Array[Symbol]
-
       # Removes alias keys whose member is also given; raises for any other unknown key.
       #
       # @param klass [Class] The value object class.
@@ -59,9 +52,11 @@ module Xlsxrb
         # Declares the value attributes managed by {ValueObject}.
         #
         # @param names [Array<Symbol>] Ordered attribute names stored in matching instance variables.
+        # @param extra_keywords [Array<Symbol>] Additional constructor keywords accepted alongside +names+.
+        # @param open_keywords [Boolean] Whether constructors forward arbitrary unknown keywords via +**extra+.
         # @return [void]
-        # : (*Symbol names) -> void
-        def value_attributes: (*Symbol names) -> void
+        # : (*Symbol names, ?extra_keywords: Array[Symbol], ?open_keywords: bool) -> void
+        def value_attributes: (*Symbol names, ?extra_keywords: Array[Symbol], ?open_keywords: bool) -> void
       end
 
       # Extends the including class with {ClassMethods}.

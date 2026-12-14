@@ -3598,6 +3598,242 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(30, img.to_h.size)
   end
 
+  test "all MetadataRecord classes are frozen non-Data value objects supporting ValueObject and to_h contracts" do
+    bool_attrs = %i[blank custom_filters_and show_drop_down totals_row_shown pt].freeze
+    float_attrs = %i[header footer tab_color_tint tint manual_max manual_min line_weight x_split y_split default_row_height default_column_width base_column_width width height].freeze
+    int_attrs = %i[
+      doc_security active_sheet first_sheet tab_ratio spin_count revisions_spin_count
+      paper_size scale fit_to_width fit_to_height first_page_number copies horizontal_dpi vertical_dpi
+      active_cell_id row outline_level_row outline_level_column workbook_view_id
+      zoom_scale zoom_scale_normal zoom_scale_page_layout_view zoom_scale_sheet_layout_view color_id
+      tab_color_theme tab_color_indexed font_id column_id local_sheet_id id max min man shape_id author_id
+      dxf_id data_dxf_id priority rank std_dev totals_row_count header_row_count page_wrap family
+      text_rotation indent relative_indent reading_order num_fmt_id fill_id border_id xf_id
+      builtin_id i_level indexed theme
+    ].freeze
+    hash_attrs = %i[
+      page_setup_properties outline_properties dynamic_filter top10 color_filter icon_filter
+      color_scale data_bar icon_set auto_filter options cache color fg_color bg_color gradient
+      number_format protection
+    ].freeze
+    array_attrs = %i[
+      heading_pairs titles_of_parts conditions styles indexed mru filters custom_filters
+      series row_fields column_fields data_fields page_fields
+    ].freeze
+    sample_value_for = lambda do |klass, attr, seed|
+      return [1, 2, 3, 4, 5, 6, 7, seed] if attr == :anchor && klass == Xlsxrb::Elements::Comment
+      return [{ priority: seed }] if attr == :rules
+      return [{ name: "Col#{seed}" }] if attr == :columns && klass == Xlsxrb::Elements::Table
+      return { name: "Style#{seed}" } if attr == :style_info
+      return [{ sqref: "A#{seed}", formula: "B#{seed}" }] if attr == :sparklines
+      return Xlsxrb::Elements::Font.new(name: "Font#{seed}", bold: seed.odd?) if attr == :font
+      return Xlsxrb::Elements::Fill.new(pattern_type: "solid") if attr == :fill
+      return Xlsxrb::Elements::Border.new(left: { style: "thin" }) if attr == :border
+      return Xlsxrb::Elements::Alignment.new(horizontal: "center") if attr == :alignment && [Xlsxrb::Elements::Dxf, Xlsxrb::Elements::CellXf].include?(klass)
+      return Xlsxrb::Elements::Protection.new(locked: true) if attr == :protection
+      return { style: seed.even? ? "medium" : "thin" } if %i[left right top bottom diagonal start end vertical horizontal].include?(attr) && klass == Xlsxrb::Elements::Border
+      return seed.to_f if %i[left right top bottom].include?(attr) && [Xlsxrb::Elements::PageMargins, Xlsxrb::Elements::Shape].include?(klass)
+      return :frozen if attr == :state && klass == Xlsxrb::Elements::FreezePane
+      return :lpwstr if attr == :type && klass == Xlsxrb::Elements::CustomProperty
+      return "id#{seed}" if attr == :id && [Xlsxrb::Elements::PageSetup, Xlsxrb::Elements::ThreadedComment].include?(klass)
+      return "author#{seed}" if attr == :author_id && klass == Xlsxrb::Elements::ThreadedComment
+      return ["i#{seed}"] if attr == :indexed && klass == Xlsxrb::Elements::Colors
+      return seed.even? if bool_attrs.include?(attr) || klass.method_defined?(:"#{attr}?")
+      return seed + 0.5 if float_attrs.include?(attr)
+      return seed if int_attrs.include?(attr)
+      return { k: seed } if hash_attrs.include?(attr)
+      return [{ k: seed }] if %i[conditions styles mru].include?(attr)
+      return ["i#{seed}"] if array_attrs.include?(attr)
+
+      "v#{seed}"
+    end
+
+    metadata_classes = Xlsxrb::Elements.constants.filter_map do |const_name|
+      val = Xlsxrb::Elements.const_get(const_name)
+      val if val.is_a?(Class) && val.include?(Xlsxrb::Elements::MetadataRecord)
+    end.uniq
+
+    assert_equal(51, metadata_classes.size)
+
+    empty_defaults = {
+      [Xlsxrb::Elements::FreezePane, :state] => :frozen,
+      [Xlsxrb::Elements::FilterColumn, :hidden] => false,
+      [Xlsxrb::Elements::FilterColumn, :show_button] => true,
+      [Xlsxrb::Elements::DefinedName, :value] => "",
+      [Xlsxrb::Elements::Comment, :visible] => false,
+      [Xlsxrb::Elements::Table, :columns] => [],
+      [Xlsxrb::Elements::SparklineGroup, :sparklines] => [],
+      [Xlsxrb::Elements::PivotTable, :column_fields] => []
+    }.freeze
+
+    metadata_classes.each do |klass|
+      empty_obj = klass.new
+      assert_predicate(empty_obj, :frozen?, "#{klass} instance must be frozen")
+      refute_kind_of(Data, empty_obj, "#{klass} must not inherit from Data")
+      assert_same(empty_obj, empty_obj.with)
+
+      attrs = klass.const_get(:VALUE_ATTRIBUTES, false)
+      empty_deconstructed = empty_obj.deconstruct_keys(nil)
+      expected_empty_h = {}
+      attrs.each do |attr|
+        if empty_defaults.key?([klass, attr])
+          expected_default = empty_defaults.fetch([klass, attr])
+          assert_equal(expected_default, empty_deconstructed[attr], "#{klass}##{attr} default mismatch")
+          expected_empty_h[attr] = expected_default
+        else
+          assert_nil(empty_deconstructed[attr], "#{klass}##{attr} should default to nil")
+        end
+      end
+      assert_equal(expected_empty_h, empty_obj.to_h, "#{klass}.new.to_h mismatch")
+
+      kwargs = {}
+      attrs.each_with_index do |attr, idx|
+        key = klass == Xlsxrb::Elements::DataValidation && attr == :show_drop_down ? :hide_drop_down : attr
+        kwargs[key] = sample_value_for.call(klass, attr, idx + 1)
+      end
+
+      obj = klass.new(**kwargs)
+      obj_dup = klass.new(**kwargs)
+      assert_predicate(obj, :frozen?)
+      assert_equal(obj, obj_dup)
+      assert_true(obj.eql?(obj_dup))
+      assert_equal(obj.hash, obj_dup.hash)
+      refute_equal(obj, Object.new)
+
+      deconstructed = obj.deconstruct_keys(nil)
+      assert_equal(attrs, deconstructed.keys)
+      attrs.each do |attr|
+        expected_val = if klass == Xlsxrb::Elements::Table && attr == :columns
+                         kwargs[:columns].map { |c| Xlsxrb::Elements::TableColumn.new(**c) }
+                       elsif klass == Xlsxrb::Elements::Table && attr == :style_info
+                         Xlsxrb::Elements::TableStyleInfo.new(**kwargs[:style_info])
+                       elsif klass == Xlsxrb::Elements::SparklineGroup && attr == :sparklines
+                         kwargs[:sparklines].map { |s| Xlsxrb::Elements::Sparkline.new(**s) }
+                       elsif klass == Xlsxrb::Elements::ConditionalFormat && attr == :rules
+                         kwargs[:rules].map { |r| Xlsxrb::Elements::ConditionalFormatRule.new(**r) }
+                       elsif klass == Xlsxrb::Elements::DataValidation && attr == :show_drop_down
+                         kwargs[:hide_drop_down]
+                       else
+                         kwargs[attr]
+                       end
+        assert_equal(expected_val, deconstructed[attr], "#{klass}##{attr} deconstruct_keys value mismatch")
+        assert_equal(deconstructed[attr], obj.public_send(attr), "#{klass}##{attr} reader mismatch") if klass.public_method_defined?(attr, false)
+      end
+      first_attr = attrs.first
+      assert_equal({ first_attr => deconstructed[first_attr] }, obj.deconstruct_keys([first_attr, :missing_attr]))
+      assert_equal({}, obj.deconstruct_keys([]))
+
+      updated_key = klass == Xlsxrb::Elements::DataValidation && first_attr == :show_drop_down ? :hide_drop_down : first_attr
+      updated_val = sample_value_for.call(klass, first_attr, 98)
+      updated = obj.with(updated_key => updated_val)
+      assert_equal(updated_val, updated.deconstruct_keys([first_attr])[first_attr]) unless klass == Xlsxrb::Elements::FreezePane && updated_val == :frozen
+      refute_equal(obj, updated)
+
+      as_h = obj.to_h
+      assert_equal(as_h, obj.to_hash)
+      assert_match(/\A#<#{Regexp.escape(klass.name)} /, obj.inspect)
+    end
+  end
+
+  test "ValueObject equality, hashing, inspect, to_h, and StrictKeywords semantics" do
+    f_int = Xlsxrb::Elements::Formula.new(expression: "1", cached_value: 1)
+    f_float = Xlsxrb::Elements::Formula.new(expression: "1", cached_value: 1.0)
+    assert_equal(f_int, f_float)
+    assert_false(f_int.eql?(f_float))
+    assert_equal({ expression: "1", cached_value: 1, type: nil, ref: nil, shared_index: nil, calculate_always: nil, aca: nil, bx: nil, dt2d: nil, dtr: nil, r1: nil, r2: nil }, f_int.to_h)
+
+    vo_class_a = Class.new do
+      include Xlsxrb::Elements::ValueObject
+
+      value_attributes :val
+      attr_reader :val
+
+      def initialize(val: nil)
+        @val = val
+        freeze
+      end
+    end
+    vo_class_b = Class.new do
+      include Xlsxrb::Elements::ValueObject
+
+      value_attributes :val
+      attr_reader :val
+
+      def initialize(val: nil)
+        @val = val
+        freeze
+      end
+    end
+    vo_sub_a = Class.new(vo_class_a)
+
+    inst_a = vo_class_a.new(val: 1)
+    inst_b = vo_class_b.new(val: 1)
+    inst_sub = vo_sub_a.new(val: 1)
+    refute_equal(inst_a, inst_b)
+    assert_false(inst_a.eql?(inst_b))
+    refute_equal(inst_a, inst_sub)
+    assert_false(inst_a.eql?(inst_sub))
+
+    assert_equal({ code: "#REF!" }, Xlsxrb::Elements::CellError::REF.to_h)
+    assert_equal('#<Xlsxrb::Elements::CellError code="#REF!">', Xlsxrb::Elements::CellError::REF.inspect)
+
+    typo_err = assert_raises(ArgumentError) { Xlsxrb::Elements::DataValidation.new(sqre: "A1") }
+    assert_includes(typo_err.message, "unknown keyword: :sqre for Xlsxrb::Elements::DataValidation")
+    assert_includes(typo_err.message, "did you mean :sqref?")
+
+    unknown_err = assert_raises(ArgumentError) { Xlsxrb::Elements::DataValidation.new(zzz_unknown_key: 1) }
+    assert_includes(unknown_err.message, "unknown keyword: :zzz_unknown_key for Xlsxrb::Elements::DataValidation")
+    refute_includes(unknown_err.message, "did you mean")
+
+    alias_err = assert_raises(ArgumentError) { Xlsxrb::Elements::Font.new(sz: 12) }
+    assert_includes(alias_err.message, "use :size")
+
+    font_with_alias = Xlsxrb::Elements::Font.new(size: 12, sz: 12)
+    assert_equal(12, font_with_alias.size)
+  end
+
+  test "DataValidation#with avoids show_drop_down deprecation warnings and preserves options on extensible elements" do
+    dv = Xlsxrb::Elements::DataValidation.new(sqref: "A1:A5", type: "list", formula1: '"A,B"', hide_drop_down: true)
+    copied = nil
+    warn_output = capture_stderr_elements do
+      copied = dv.with(type: "whole")
+    end
+    assert_equal("", warn_output)
+    assert_true(copied.hide_drop_down?)
+    assert_equal("whole", copied.type)
+
+    cleared = nil
+    clear_warn = capture_stderr_elements do
+      cleared = copied.with(hide_drop_down: nil)
+    end
+    assert_equal("", clear_warn)
+    assert_false(cleared.hide_drop_down?)
+
+    explicit_false = nil
+    false_warn = capture_stderr_elements do
+      explicit_false = dv.with(hide_drop_down: false).with(prompt: "Pick one")
+    end
+    assert_equal("", false_warn)
+    assert_equal({ sqref: "A1:A5", type: "list", prompt: "Pick one", formula1: '"A,B"', show_drop_down: false }, explicit_false.to_h)
+
+    [
+      Xlsxrb::Elements::Chart.new(type: "bar", custom_x: 1),
+      Xlsxrb::Elements::Shape.new(preset: "rect", custom_x: 1),
+      Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", custom_x: 1),
+      Xlsxrb::Elements::ConditionalFormatRule.new(type: "cellIs", custom_x: 1),
+      Xlsxrb::Elements::PivotTable.new(name: "PT1", custom_x: 1)
+    ].each do |ext|
+      ext_copy = ext.with(custom_y: 2)
+      assert_equal(1, ext_copy.to_h[:custom_x])
+      assert_equal(2, ext_copy.to_h[:custom_y])
+    end
+
+    cp = Xlsxrb::Elements::CustomProperty.new(name: "Env", value: "prod", type: :lpwstr)
+    assert_equal(cp, cp.with)
+    assert_true(cp == "prod")
+    refute_equal(cp, cp.with(name: "Other"))
+  end
+
   private
 
   def capture_stderr_elements(&)

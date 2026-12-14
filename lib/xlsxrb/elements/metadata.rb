@@ -5,12 +5,15 @@
 module Xlsxrb
   # Immutable value objects that describe workbook content and metadata.
   module Elements
-    # Shared mixin for metadata Data value objects.
+    # Shared mixin for immutable metadata value objects.
     #
     # @api public
     module MetadataRecord
+      include ValueObject
+
       #: (Module base) -> void
       def self.included(base) # :nodoc:
+        base.extend(ValueObject::ClassMethods)
         base.singleton_class.prepend(StrictKeywords)
       end
 
@@ -29,20 +32,25 @@ module Xlsxrb
       # @api public
       #: () -> Hash[Symbol, untyped]
       def to_h
-        res = super.compact.transform_values do |val|
-          if val.is_a?(Array)
-            # Nested Arrays, such as the [name, count] pairs of AppProperties#heading_pairs,
-            # respond to to_h but are not key-value pairs, so they stay as they are.
-            val.map { |v| v.respond_to?(:to_h) && !v.is_a?(String) && !v.is_a?(Array) ? v.to_h : v }
-          elsif val.respond_to?(:to_h) && !val.is_a?(String) && !val.is_a?(Hash) && !val.is_a?(RichText)
-            # RichText is Enumerable over its runs, so Enumerable#to_h would treat each run as a
-            # key-value pair. It stays a value object, which the writers accept as cell and comment text.
-            val.to_h
-          else
-            val
-          end
+        ivars = self.class.const_get(:VALUE_IVARS, false)
+        res = {} #: Hash[Symbol, untyped]
+        ivars.each do |name, ivar|
+          val = instance_variable_get(ivar)
+          next if val.nil?
+
+          res[name] = if val.is_a?(Array)
+                        # Nested Arrays, such as the [name, count] pairs of AppProperties#heading_pairs,
+                        # respond to to_h but are not key-value pairs, so they stay as they are.
+                        val.map { |v| v.respond_to?(:to_h) && !v.is_a?(String) && !v.is_a?(Array) ? v.to_h : v }
+                      elsif val.respond_to?(:to_h) && !val.is_a?(String) && !val.is_a?(Hash) && !val.is_a?(RichText)
+                        # RichText is Enumerable over its runs, so Enumerable#to_h would treat each run as a
+                        # key-value pair. It stays a value object, which the writers accept as cell and comment text.
+                        val.to_h
+                      else
+                        val
+                      end
         end
-        if members.include?(:options) && res[:options].is_a?(Hash)
+        if ivars.key?(:options) && res[:options].is_a?(Hash)
           opts = res.delete(:options)
           opts.each { |ok, ov| res[ok] ||= ov }
         end
@@ -54,42 +62,101 @@ module Xlsxrb
 
     # Core document properties (docProps/core.xml).
     # @api public
-    CoreProperties = Data.define(
-      :title, :subject, :creator, :keywords, :description, :last_modified_by,
-      :revision, :created, :modified, :category, :content_status,
-      :language
-    ) do
+    class CoreProperties
       include MetadataRecord
+
+      value_attributes(
+        :title, :subject, :creator, :keywords, :description, :last_modified_by,
+        :revision, :created, :modified, :category, :content_status,
+        :language
+      )
+
+      # Document title.
+      attr_reader :title #: String?
+      # Document subject.
+      attr_reader :subject #: String?
+      # Document creator/author.
+      attr_reader :creator #: String?
+      # Document search keywords.
+      attr_reader :keywords #: String?
+      # Document description.
+      attr_reader :description #: String?
+      # Last modifier name.
+      attr_reader :last_modified_by #: String?
+      # Document revision identifier.
+      attr_reader :revision #: String?
+      # Creation timestamp.
+      attr_reader :created #: untyped
+      # Last modification timestamp.
+      attr_reader :modified #: untyped
+      # Document category.
+      attr_reader :category #: String?
+      # Content status.
+      attr_reader :content_status #: String?
+      # Document language tag.
+      attr_reader :language #: String?
 
       #: (?title: String?, ?subject: String?, ?creator: String?, ?keywords: String?, ?description: String?, ?last_modified_by: String?, ?revision: String?, ?created: untyped, ?modified: untyped, ?category: String?, ?content_status: String?, ?language: String?) -> void
       def initialize(title: nil, subject: nil, creator: nil, keywords: nil, description: nil, last_modified_by: nil, revision: nil, created: nil, modified: nil, category: nil, content_status: nil, language: nil)
-        super(**{
-          title: title, subject: subject, creator: creator, keywords: keywords, description: description,
-          last_modified_by: last_modified_by, revision: revision, created: created, modified: modified,
-          category: category, content_status: content_status, language: language
-        })
+        @title = title
+        @subject = subject
+        @creator = creator
+        @keywords = keywords
+        @description = description
+        @last_modified_by = last_modified_by
+        @revision = revision
+        @created = created
+        @modified = modified
+        @category = category
+        @content_status = content_status
+        @language = language
+        freeze
       end
     end
 
     # Application document properties (docProps/app.xml).
     # @api public
-    AppProperties = Data.define(
-      :app_name, :app_version, :doc_security, :scale_crop, :heading_pairs,
-      :titles_of_parts, :manager, :company, :links_up_to_date, :shared_doc,
-      :hyperlink_base, :hyperlinks_changed
-    ) do
+    class AppProperties
       include MetadataRecord
 
-      private :scale_crop, :links_up_to_date, :shared_doc, :hyperlinks_changed
+      value_attributes(
+        :app_name, :app_version, :doc_security, :scale_crop, :heading_pairs,
+        :titles_of_parts, :manager, :company, :links_up_to_date, :shared_doc,
+        :hyperlink_base, :hyperlinks_changed
+      )
+
+      # Creating application name.
+      attr_reader :app_name #: String?
+      # Creating application version.
+      attr_reader :app_version #: String?
+      # Document security level code.
+      attr_reader :doc_security #: Integer?
+      # Heading pairs metadata.
+      attr_reader :heading_pairs #: Array[untyped]?
+      # Titles of document parts.
+      attr_reader :titles_of_parts #: Array[untyped]?
+      # Manager name.
+      attr_reader :manager #: String?
+      # Company name.
+      attr_reader :company #: String?
+      # Base URL for relative hyperlinks.
+      attr_reader :hyperlink_base #: String?
 
       #: (?app_name: String?, ?app_version: String?, ?doc_security: Integer?, ?scale_crop: bool?, ?heading_pairs: Array[untyped]?, ?titles_of_parts: Array[untyped]?, ?manager: String?, ?company: String?, ?links_up_to_date: bool?, ?shared_doc: bool?, ?hyperlink_base: String?, ?hyperlinks_changed: bool?) -> void
       def initialize(app_name: nil, app_version: nil, doc_security: nil, scale_crop: nil, heading_pairs: nil, titles_of_parts: nil, manager: nil, company: nil, links_up_to_date: nil, shared_doc: nil, hyperlink_base: nil, hyperlinks_changed: nil)
-        super(**{
-          app_name: app_name, app_version: app_version, doc_security: doc_security, scale_crop: scale_crop,
-          heading_pairs: heading_pairs, titles_of_parts: titles_of_parts, manager: manager, company: company,
-          links_up_to_date: links_up_to_date, shared_doc: shared_doc, hyperlink_base: hyperlink_base,
-          hyperlinks_changed: hyperlinks_changed
-        })
+        @app_name = app_name
+        @app_version = app_version
+        @doc_security = doc_security
+        @scale_crop = scale_crop
+        @heading_pairs = heading_pairs
+        @titles_of_parts = titles_of_parts
+        @manager = manager
+        @company = company
+        @links_up_to_date = links_up_to_date
+        @shared_doc = shared_doc
+        @hyperlink_base = hyperlink_base
+        @hyperlinks_changed = hyperlinks_changed
+        freeze
       end
 
       # Returns whether scale and crop are enabled.
@@ -97,7 +164,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def scale_crop?
-        scale_crop ? true : false
+        @scale_crop ? true : false
       end
 
       # Returns whether links are up to date.
@@ -105,7 +172,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def links_up_to_date?
-        links_up_to_date ? true : false
+        @links_up_to_date ? true : false
       end
 
       # Returns whether the document is shared.
@@ -113,7 +180,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def shared_doc?
-        shared_doc ? true : false
+        @shared_doc ? true : false
       end
 
       # Returns whether hyperlinks have changed.
@@ -121,29 +188,49 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def hyperlinks_changed?
-        hyperlinks_changed ? true : false
+        @hyperlinks_changed ? true : false
       end
     end
 
     # Workbook-level properties (<workbookPr> and <workbookView>).
     # @api public
-    WorkbookProperties = Data.define(
-      :date1904, :code_name, :active_sheet, :first_sheet,
-      :show_sheet_tabs, :tab_ratio, :full_calc_on_load, :filter_privacy,
-      :default_theme_version, :refresh_all,
-      :update_links
-    ) do
+    class WorkbookProperties
       include MetadataRecord
 
-      private :date1904, :show_sheet_tabs, :full_calc_on_load, :filter_privacy, :refresh_all
+      value_attributes(
+        :date1904, :code_name, :active_sheet, :first_sheet,
+        :show_sheet_tabs, :tab_ratio, :full_calc_on_load, :filter_privacy,
+        :default_theme_version, :refresh_all,
+        :update_links
+      )
+
+      # VBA or application code name.
+      attr_reader :code_name #: String?
+      # 0-based active worksheet index.
+      attr_reader :active_sheet #: Integer?
+      # Index of the first visible worksheet tab.
+      attr_reader :first_sheet #: Integer?
+      # Sheet tabs bar to horizontal scroll bar ratio (0..1000).
+      attr_reader :tab_ratio #: Integer?
+      # Default theme version identifier.
+      attr_reader :default_theme_version #: String?
+      # External link update policy (`none`, `all`, `userSet`, etc.).
+      attr_reader :update_links #: String?
 
       #: (?date1904: bool?, ?code_name: String?, ?active_sheet: Integer?, ?first_sheet: Integer?, ?show_sheet_tabs: bool?, ?tab_ratio: Integer?, ?full_calc_on_load: bool?, ?filter_privacy: bool?, ?default_theme_version: String?, ?refresh_all: bool?, ?update_links: String?) -> void
       def initialize(date1904: nil, code_name: nil, active_sheet: nil, first_sheet: nil, show_sheet_tabs: nil, tab_ratio: nil, full_calc_on_load: nil, filter_privacy: nil, default_theme_version: nil, refresh_all: nil, update_links: nil)
-        super(**{
-          date1904: date1904, code_name: code_name, active_sheet: active_sheet, first_sheet: first_sheet,
-          show_sheet_tabs: show_sheet_tabs, tab_ratio: tab_ratio, full_calc_on_load: full_calc_on_load,
-          filter_privacy: filter_privacy, default_theme_version: default_theme_version, refresh_all: refresh_all, update_links: update_links
-        })
+        @date1904 = date1904
+        @code_name = code_name
+        @active_sheet = active_sheet
+        @first_sheet = first_sheet
+        @show_sheet_tabs = show_sheet_tabs
+        @tab_ratio = tab_ratio
+        @full_calc_on_load = full_calc_on_load
+        @filter_privacy = filter_privacy
+        @default_theme_version = default_theme_version
+        @refresh_all = refresh_all
+        @update_links = update_links
+        freeze
       end
 
       # Returns whether the 1904 date system is used.
@@ -151,7 +238,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def date1904?
-        date1904 ? true : false
+        @date1904 ? true : false
       end
 
       # Returns whether filter privacy is enabled.
@@ -159,7 +246,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def filter_privacy?
-        filter_privacy ? true : false
+        @filter_privacy ? true : false
       end
 
       # Returns whether sheet tabs are visible.
@@ -167,7 +254,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_sheet_tabs?
-        show_sheet_tabs != false
+        @show_sheet_tabs != false
       end
 
       # Returns whether full calculation is performed on load.
@@ -175,7 +262,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def full_calc_on_load?
-        full_calc_on_load ? true : false
+        @full_calc_on_load ? true : false
       end
 
       # Returns whether all external data ranges and PivotTables are refreshed on open.
@@ -183,32 +270,64 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def refresh_all?
-        refresh_all ? true : false
+        @refresh_all ? true : false
       end
     end
 
     # Workbook protection settings (<workbookProtection>).
     # @api public
-    WorkbookProtection = Data.define(
-      :workbook_password, :workbook_password_character_set, :lock_structure, :lock_windows, :revisions_password,
-      :revisions_password_character_set, :lock_revision, :algorithm_name, :hash_value, :salt_value, :spin_count,
-      :revisions_algorithm_name, :revisions_hash_value, :revisions_salt_value, :revisions_spin_count
-    ) do
+    class WorkbookProtection
       include MetadataRecord
 
-      private :lock_structure, :lock_windows, :lock_revision
+      value_attributes(
+        :workbook_password, :workbook_password_character_set, :lock_structure, :lock_windows, :revisions_password,
+        :revisions_password_character_set, :lock_revision, :algorithm_name, :hash_value, :salt_value, :spin_count,
+        :revisions_algorithm_name, :revisions_hash_value, :revisions_salt_value, :revisions_spin_count
+      )
+
+      # Legacy 16-bit XOR workbook password hash.
+      attr_reader :workbook_password #: String?
+      # Character set used when hashing the legacy workbook password.
+      attr_reader :workbook_password_character_set #: String?
+      # Legacy 16-bit XOR revisions password hash.
+      attr_reader :revisions_password #: String?
+      # Character set used when hashing the legacy revisions password.
+      attr_reader :revisions_password_character_set #: String?
+      # Password hash algorithm name (e.g. "SHA-512").
+      attr_reader :algorithm_name #: String?
+      # Base64-encoded password hash value.
+      attr_reader :hash_value #: String?
+      # Base64-encoded password salt value.
+      attr_reader :salt_value #: String?
+      # Password hash iteration spin count.
+      attr_reader :spin_count #: Integer?
+      # Revisions password hash algorithm name.
+      attr_reader :revisions_algorithm_name #: String?
+      # Base64-encoded revisions password hash value.
+      attr_reader :revisions_hash_value #: String?
+      # Base64-encoded revisions password salt value.
+      attr_reader :revisions_salt_value #: String?
+      # Revisions password hash iteration spin count.
+      attr_reader :revisions_spin_count #: Integer?
 
       #: (?workbook_password: String?, ?workbook_password_character_set: String?, ?lock_structure: bool?, ?lock_windows: bool?, ?revisions_password: String?, ?revisions_password_character_set: String?, ?lock_revision: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?, ?revisions_algorithm_name: String?, ?revisions_hash_value: String?, ?revisions_salt_value: String?, ?revisions_spin_count: Integer?) -> void
       def initialize(workbook_password: nil, workbook_password_character_set: nil, lock_structure: nil, lock_windows: nil, revisions_password: nil, revisions_password_character_set: nil, lock_revision: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil, revisions_algorithm_name: nil, revisions_hash_value: nil, revisions_salt_value: nil, revisions_spin_count: nil)
-        super(**{
-          workbook_password: workbook_password, workbook_password_character_set: workbook_password_character_set,
-          lock_structure: lock_structure, lock_windows: lock_windows,
-          revisions_password: revisions_password, revisions_password_character_set: revisions_password_character_set,
-          lock_revision: lock_revision, algorithm_name: algorithm_name,
-          hash_value: hash_value, salt_value: salt_value, spin_count: spin_count,
-          revisions_algorithm_name: revisions_algorithm_name, revisions_hash_value: revisions_hash_value,
-          revisions_salt_value: revisions_salt_value, revisions_spin_count: revisions_spin_count
-        })
+        @workbook_password = workbook_password
+        @workbook_password_character_set = workbook_password_character_set
+        @lock_structure = lock_structure
+        @lock_windows = lock_windows
+        @revisions_password = revisions_password
+        @revisions_password_character_set = revisions_password_character_set
+        @lock_revision = lock_revision
+        @algorithm_name = algorithm_name
+        @hash_value = hash_value
+        @salt_value = salt_value
+        @spin_count = spin_count
+        @revisions_algorithm_name = revisions_algorithm_name
+        @revisions_hash_value = revisions_hash_value
+        @revisions_salt_value = revisions_salt_value
+        @revisions_spin_count = revisions_spin_count
+        freeze
       end
 
       # Returns whether the workbook structure is locked.
@@ -216,7 +335,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def lock_structure?
-        lock_structure ? true : false
+        @lock_structure ? true : false
       end
 
       # Returns whether workbook windows are locked.
@@ -224,7 +343,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def lock_windows?
-        lock_windows ? true : false
+        @lock_windows ? true : false
       end
 
       # Returns whether workbook revisions are locked.
@@ -232,32 +351,69 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def lock_revision?
-        lock_revision ? true : false
+        @lock_revision ? true : false
       end
     end
 
     # Worksheet page setup properties (<pageSetup>).
     # @api public
-    PageSetup = Data.define(
-      :paper_size, :orientation, :scale, :fit_to_width, :fit_to_height,
-      :first_page_number, :use_first_page_number, :black_and_white, :draft,
-      :cell_comments, :use_printer_defaults, :copies, :horizontal_centered,
-      :vertical_centered, :id,
-      :page_order, :horizontal_dpi, :vertical_dpi
-    ) do
+    class PageSetup
       include MetadataRecord
 
-      private :use_first_page_number, :black_and_white, :draft, :use_printer_defaults, :horizontal_centered, :vertical_centered
+      value_attributes(
+        :paper_size, :orientation, :scale, :fit_to_width, :fit_to_height,
+        :first_page_number, :use_first_page_number, :black_and_white, :draft,
+        :cell_comments, :use_printer_defaults, :copies, :horizontal_centered,
+        :vertical_centered, :id,
+        :page_order, :horizontal_dpi, :vertical_dpi
+      )
+
+      # Paper size code (e.g. 9 for A4, 1 for Letter).
+      attr_reader :paper_size #: (Integer | String)?
+      # Page orientation ("portrait", "landscape", or Symbol).
+      attr_reader :orientation #: (Symbol | String)?
+      # Print scaling percentage (10..400).
+      attr_reader :scale #: Integer?
+      # Number of horizontal pages to fit onto.
+      attr_reader :fit_to_width #: Integer?
+      # Number of vertical pages to fit onto.
+      attr_reader :fit_to_height #: Integer?
+      # Starting page number.
+      attr_reader :first_page_number #: Integer?
+      # Cell comment printing mode ("none", "asDisplayed", "atEnd").
+      attr_reader :cell_comments #: String?
+      # Number of copies to print.
+      attr_reader :copies #: Integer?
+      # Relationship ID referencing a binary printer settings part.
+      attr_reader :id #: String?
+      # Page numbering order ("downThenOver", "overThenDown").
+      attr_reader :page_order #: String?
+      # Horizontal print resolution in DPI.
+      attr_reader :horizontal_dpi #: Integer?
+      # Vertical print resolution in DPI.
+      attr_reader :vertical_dpi #: Integer?
 
       #: (?paper_size: (Integer | String)?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: String?, ?use_printer_defaults: bool?, ?copies: Integer?, ?horizontal_centered: bool?, ?vertical_centered: bool?, ?id: String?, ?page_order: String?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
       def initialize(paper_size: nil, orientation: nil, scale: nil, fit_to_width: nil, fit_to_height: nil, first_page_number: nil, use_first_page_number: nil, black_and_white: nil, draft: nil, cell_comments: nil, use_printer_defaults: nil, copies: nil, horizontal_centered: nil, vertical_centered: nil, id: nil, page_order: nil, horizontal_dpi: nil, vertical_dpi: nil)
-        super(**{
-          paper_size: paper_size, orientation: orientation, scale: scale, fit_to_width: fit_to_width,
-          fit_to_height: fit_to_height, first_page_number: first_page_number, use_first_page_number: use_first_page_number,
-          black_and_white: black_and_white, draft: draft, cell_comments: cell_comments,
-          use_printer_defaults: use_printer_defaults, copies: copies, horizontal_centered: horizontal_centered,
-          vertical_centered: vertical_centered, id: id, page_order: page_order, horizontal_dpi: horizontal_dpi, vertical_dpi: vertical_dpi
-        })
+        @paper_size = paper_size
+        @orientation = orientation
+        @scale = scale
+        @fit_to_width = fit_to_width
+        @fit_to_height = fit_to_height
+        @first_page_number = first_page_number
+        @use_first_page_number = use_first_page_number
+        @black_and_white = black_and_white
+        @draft = draft
+        @cell_comments = cell_comments
+        @use_printer_defaults = use_printer_defaults
+        @copies = copies
+        @horizontal_centered = horizontal_centered
+        @vertical_centered = vertical_centered
+        @id = id
+        @page_order = page_order
+        @horizontal_dpi = horizontal_dpi
+        @vertical_dpi = vertical_dpi
+        freeze
       end
 
       # Returns whether black and white print mode is enabled.
@@ -265,7 +421,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def black_and_white?
-        black_and_white ? true : false
+        @black_and_white ? true : false
       end
 
       # Returns whether draft print mode is enabled.
@@ -273,7 +429,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def draft?
-        draft ? true : false
+        @draft ? true : false
       end
 
       # Returns whether first page number is used.
@@ -281,7 +437,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def use_first_page_number?
-        use_first_page_number ? true : false
+        @use_first_page_number ? true : false
       end
 
       # Returns whether printer defaults are used.
@@ -289,7 +445,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def use_printer_defaults?
-        use_printer_defaults ? true : false
+        @use_printer_defaults ? true : false
       end
 
       # Returns whether page is horizontally centered.
@@ -297,7 +453,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def horizontal_centered?
-        horizontal_centered ? true : false
+        @horizontal_centered ? true : false
       end
 
       # Returns whether page is vertically centered.
@@ -305,40 +461,79 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def vertical_centered?
-        vertical_centered ? true : false
+        @vertical_centered ? true : false
       end
     end
 
     # Worksheet page margins (<pageMargins>).
     # @api public
-    PageMargins = Data.define(:left, :right, :top, :bottom, :header, :footer) do
+    class PageMargins
       include MetadataRecord
+
+      value_attributes :left, :right, :top, :bottom, :header, :footer
+
+      # Left margin in inches.
+      attr_reader :left #: Float?
+      # Right margin in inches.
+      attr_reader :right #: Float?
+      # Top margin in inches.
+      attr_reader :top #: Float?
+      # Bottom margin in inches.
+      attr_reader :bottom #: Float?
+      # Header margin in inches.
+      attr_reader :header #: Float?
+      # Footer margin in inches.
+      attr_reader :footer #: Float?
 
       #: (?left: Float?, ?right: Float?, ?top: Float?, ?bottom: Float?, ?header: Float?, ?footer: Float?) -> void
       def initialize(left: nil, right: nil, top: nil, bottom: nil, header: nil, footer: nil)
-        super(**{ left: left, right: right, top: top, bottom: bottom, header: header, footer: footer })
+        @left = left
+        @right = right
+        @top = top
+        @bottom = bottom
+        @header = header
+        @footer = footer
+        freeze
       end
     end
 
     # Worksheet header and footer (<headerFooter>).
     # @api public
-    HeaderFooter = Data.define(
-      :odd_header, :odd_footer, :even_header, :even_footer,
-      :first_header, :first_footer, :different_odd_even, :different_first,
-      :scale_with_doc, :align_with_margins
-    ) do
+    class HeaderFooter
       include MetadataRecord
 
-      private :different_odd_even, :different_first, :scale_with_doc, :align_with_margins
+      value_attributes(
+        :odd_header, :odd_footer, :even_header, :even_footer,
+        :first_header, :first_footer, :different_odd_even, :different_first,
+        :scale_with_doc, :align_with_margins
+      )
+
+      # Header text for odd pages.
+      attr_reader :odd_header #: String?
+      # Footer text for odd pages.
+      attr_reader :odd_footer #: String?
+      # Header text for even pages.
+      attr_reader :even_header #: String?
+      # Footer text for even pages.
+      attr_reader :even_footer #: String?
+      # Header text for the first page.
+      attr_reader :first_header #: String?
+      # Footer text for the first page.
+      attr_reader :first_footer #: String?
 
       #: (?odd_header: String?, ?odd_footer: String?, ?even_header: String?, ?even_footer: String?, ?first_header: String?, ?first_footer: String?, ?different_odd_even: bool?, ?different_first: bool?, ?scale_with_doc: bool?, ?align_with_margins: bool?) -> void
       def initialize(odd_header: nil, odd_footer: nil, even_header: nil, even_footer: nil, first_header: nil, first_footer: nil, different_odd_even: nil, different_first: nil, scale_with_doc: nil, align_with_margins: nil)
-        super(**{
-          odd_header: odd_header, odd_footer: odd_footer, even_header: even_header,
-          even_footer: even_footer, first_header: first_header, first_footer: first_footer,
-          different_odd_even: different_odd_even, different_first: different_first,
-          scale_with_doc: scale_with_doc, align_with_margins: align_with_margins
-        })
+        @odd_header = odd_header
+        @odd_footer = odd_footer
+        @even_header = even_header
+        @even_footer = even_footer
+        @first_header = first_header
+        @first_footer = first_footer
+        @different_odd_even = different_odd_even
+        @different_first = different_first
+        @scale_with_doc = scale_with_doc
+        @align_with_margins = align_with_margins
+        freeze
       end
 
       # Returns whether different first page header/footer is enabled.
@@ -346,7 +541,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def different_first?
-        different_first ? true : false
+        @different_first ? true : false
       end
 
       # Returns whether different odd and even page header/footer is enabled.
@@ -354,7 +549,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def different_odd_even?
-        different_odd_even ? true : false
+        @different_odd_even ? true : false
       end
 
       # Returns whether header and footer scale with document.
@@ -362,7 +557,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def scale_with_doc?
-        scale_with_doc ? true : false
+        @scale_with_doc ? true : false
       end
 
       # Returns whether header and footer align with page margins.
@@ -370,23 +565,25 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def align_with_margins?
-        align_with_margins ? true : false
+        @align_with_margins ? true : false
       end
     end
 
     # Worksheet print options (<printOptions>).
     # @api public
-    PrintOptions = Data.define(:grid_lines, :grid_lines_set, :headings, :horizontal_centered, :vertical_centered) do
+    class PrintOptions
       include MetadataRecord
 
-      private :grid_lines, :grid_lines_set, :headings, :horizontal_centered, :vertical_centered
+      value_attributes :grid_lines, :grid_lines_set, :headings, :horizontal_centered, :vertical_centered
 
       #: (?grid_lines: bool?, ?grid_lines_set: bool?, ?headings: bool?, ?horizontal_centered: bool?, ?vertical_centered: bool?) -> void
       def initialize(grid_lines: nil, grid_lines_set: nil, headings: nil, horizontal_centered: nil, vertical_centered: nil)
-        super(**{
-          grid_lines: grid_lines, grid_lines_set: grid_lines_set, headings: headings,
-          horizontal_centered: horizontal_centered, vertical_centered: vertical_centered
-        })
+        @grid_lines = grid_lines
+        @grid_lines_set = grid_lines_set
+        @headings = headings
+        @horizontal_centered = horizontal_centered
+        @vertical_centered = vertical_centered
+        freeze
       end
 
       # Returns whether grid lines are printed.
@@ -394,7 +591,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def grid_lines?
-        grid_lines ? true : false
+        @grid_lines ? true : false
       end
 
       # Returns whether the grid lines setting was explicitly set.
@@ -402,7 +599,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def grid_lines_set?
-        grid_lines_set ? true : false
+        @grid_lines_set ? true : false
       end
 
       # Returns whether row and column headings are printed.
@@ -410,7 +607,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def headings?
-        headings ? true : false
+        @headings ? true : false
       end
 
       # Returns whether printing is centered horizontally.
@@ -418,7 +615,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def horizontal_centered?
-        horizontal_centered ? true : false
+        @horizontal_centered ? true : false
       end
 
       # Returns whether printing is centered vertically.
@@ -426,18 +623,27 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def vertical_centered?
-        vertical_centered ? true : false
+        @vertical_centered ? true : false
       end
     end
 
     # Worksheet repeating print titles.
     # @api public
-    PrintTitles = Data.define(:rows, :columns) do
+    class PrintTitles
       include MetadataRecord
+
+      value_attributes :rows, :columns
+
+      # Repeating row range (e.g. "1:2"), or nil.
+      attr_reader :rows #: String?
+      # Repeating column range (e.g. "A:B"), or nil.
+      attr_reader :columns #: String?
 
       #: (?rows: String?, ?columns: String?) -> void
       def initialize(rows: nil, columns: nil)
-        super(**{ rows: rows, columns: columns })
+        @rows = rows
+        @columns = columns
+        freeze
       end
     end
 
@@ -446,12 +652,30 @@ module Xlsxrb
     #
     # +top_left_cell+ is the first visible cell of the bottom-right pane (the topLeftCell
     # attribute). When nil, the writer uses the cell just past the frozen rows and columns.
-    FreezePane = Data.define(:row, :column, :top_left_cell, :active_pane, :state) do
+    class FreezePane
       include MetadataRecord
+
+      value_attributes :row, :column, :top_left_cell, :active_pane, :state
+
+      # 0-based count of frozen top rows.
+      attr_reader :row #: Integer?
+      # 0-based count of frozen left columns or column reference.
+      attr_reader :column #: (Integer | String | Symbol)?
+      # Top-left visible cell of the bottom-right pane.
+      attr_reader :top_left_cell #: String?
+      # Active pane name (e.g. "bottomRight").
+      attr_reader :active_pane #: String?
+      # Pane state symbol (:frozen or :frozen_split).
+      attr_reader :state #: Symbol
 
       #: (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: String?, ?active_pane: String?, ?state: Symbol?) -> void
       def initialize(row: nil, column: nil, top_left_cell: nil, active_pane: nil, state: :frozen)
-        super(**{ row: row, column: column, top_left_cell: top_left_cell, active_pane: active_pane, state: state || :frozen })
+        @row = row
+        @column = column
+        @top_left_cell = top_left_cell
+        @active_pane = active_pane
+        @state = state || :frozen
+        freeze
       end
     end
 
@@ -459,49 +683,106 @@ module Xlsxrb
     # @api public
     #
     # +top_left_cell+ is the first visible cell of the bottom-right pane (the topLeftCell attribute).
-    SplitPane = Data.define(:x_split, :y_split, :top_left_cell, :active_pane, :state) do
+    class SplitPane
       include MetadataRecord
 
-      #: (?x_split: (Integer | Float)?, ?y_split: (Integer | Float)?, ?top_left_cell: String?, ?active_pane: String?, ?state: String?) -> void
+      value_attributes :x_split, :y_split, :top_left_cell, :active_pane, :state
+
+      # Horizontal split position in twips.
+      attr_reader :x_split #: (Integer | Float)?
+      # Vertical split position in twips.
+      attr_reader :y_split #: (Integer | Float)?
+      # Top-left visible cell of the bottom-right pane.
+      attr_reader :top_left_cell #: String?
+      # Active pane name (e.g. "bottomRight").
+      attr_reader :active_pane #: String?
+      # Pane state string or symbol.
+      attr_reader :state #: (String | Symbol)?
+
+      #: (?x_split: (Integer | Float)?, ?y_split: (Integer | Float)?, ?top_left_cell: String?, ?active_pane: String?, ?state: (String | Symbol)?) -> void
       def initialize(x_split: nil, y_split: nil, top_left_cell: nil, active_pane: nil, state: nil)
-        super(**{ x_split: x_split, y_split: y_split, top_left_cell: top_left_cell, active_pane: active_pane, state: state })
+        @x_split = x_split
+        @y_split = y_split
+        @top_left_cell = top_left_cell
+        @active_pane = active_pane
+        @state = state
+        freeze
       end
     end
 
     # Worksheet selection / active cell (<selection>).
     # @api public
-    Selection = Data.define(:pane, :active_cell, :active_cell_id, :sqref) do
+    class Selection
       include MetadataRecord
 
-      #: (?pane: String?, ?active_cell: String?, ?active_cell_id: Integer?, ?sqref: String?) -> void
+      value_attributes :pane, :active_cell, :active_cell_id, :sqref
+
+      # Target pane identifier (e.g. "bottomRight").
+      attr_reader :pane #: (String | Symbol)?
+      # Active cell coordinate reference (e.g. "A1").
+      attr_reader :active_cell #: String?
+      # 0-based active cell index within +sqref+.
+      attr_reader :active_cell_id #: Integer?
+      # Selected range sequence reference.
+      attr_reader :sqref #: String?
+
+      #: (?pane: (String | Symbol)?, ?active_cell: String?, ?active_cell_id: Integer?, ?sqref: String?) -> void
       def initialize(pane: nil, active_cell: nil, active_cell_id: nil, sqref: nil)
-        super(**{ pane: pane, active_cell: active_cell, active_cell_id: active_cell_id, sqref: sqref })
+        @pane = pane
+        @active_cell = active_cell
+        @active_cell_id = active_cell_id
+        @sqref = sqref
+        freeze
       end
     end
 
     # Worksheet protection options (<sheetProtection>).
     # @api public
-    SheetProtection = Data.define(
-      :password, :sheet, :objects, :scenarios, :format_cells, :format_columns,
-      :format_rows, :insert_columns, :insert_rows, :insert_hyperlinks, :delete_columns,
-      :delete_rows, :select_locked_cells, :select_unlocked_cells, :sort, :auto_filter,
-      :pivot_tables, :algorithm_name, :hash_value, :salt_value, :spin_count
-    ) do
+    class SheetProtection
       include MetadataRecord
 
-      private :sheet, :objects, :scenarios, :format_cells, :format_columns, :format_rows, :insert_columns, :insert_rows, :insert_hyperlinks, :delete_columns, :delete_rows, :select_locked_cells, :select_unlocked_cells, :sort, :auto_filter, :pivot_tables
+      value_attributes(
+        :password, :sheet, :objects, :scenarios, :format_cells, :format_columns,
+        :format_rows, :insert_columns, :insert_rows, :insert_hyperlinks, :delete_columns,
+        :delete_rows, :select_locked_cells, :select_unlocked_cells, :sort, :auto_filter,
+        :pivot_tables, :algorithm_name, :hash_value, :salt_value, :spin_count
+      )
+
+      # Legacy 16-bit XOR sheet password hash.
+      attr_reader :password #: String?
+      # Password hash algorithm name (e.g. "SHA-512").
+      attr_reader :algorithm_name #: String?
+      # Base64-encoded password hash value.
+      attr_reader :hash_value #: String?
+      # Base64-encoded password salt value.
+      attr_reader :salt_value #: String?
+      # Password hash iteration spin count.
+      attr_reader :spin_count #: Integer?
 
       #: (?password: String?, ?sheet: bool?, ?objects: bool?, ?scenarios: bool?, ?format_cells: bool?, ?format_columns: bool?, ?format_rows: bool?, ?insert_columns: bool?, ?insert_rows: bool?, ?insert_hyperlinks: bool?, ?delete_columns: bool?, ?delete_rows: bool?, ?select_locked_cells: bool?, ?select_unlocked_cells: bool?, ?sort: bool?, ?auto_filter: bool?, ?pivot_tables: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
       def initialize(password: nil, sheet: nil, objects: nil, scenarios: nil, format_cells: nil, format_columns: nil, format_rows: nil, insert_columns: nil, insert_rows: nil, insert_hyperlinks: nil, delete_columns: nil, delete_rows: nil, select_locked_cells: nil, select_unlocked_cells: nil, sort: nil, auto_filter: nil, pivot_tables: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil)
-        super(**{
-          password: password, sheet: sheet, objects: objects, scenarios: scenarios,
-          format_cells: format_cells, format_columns: format_columns, format_rows: format_rows,
-          insert_columns: insert_columns, insert_rows: insert_rows, insert_hyperlinks: insert_hyperlinks,
-          delete_columns: delete_columns, delete_rows: delete_rows, select_locked_cells: select_locked_cells,
-          select_unlocked_cells: select_unlocked_cells, sort: sort, auto_filter: auto_filter,
-          pivot_tables: pivot_tables, algorithm_name: algorithm_name, hash_value: hash_value,
-          salt_value: salt_value, spin_count: spin_count
-        })
+        @password = password
+        @sheet = sheet
+        @objects = objects
+        @scenarios = scenarios
+        @format_cells = format_cells
+        @format_columns = format_columns
+        @format_rows = format_rows
+        @insert_columns = insert_columns
+        @insert_rows = insert_rows
+        @insert_hyperlinks = insert_hyperlinks
+        @delete_columns = delete_columns
+        @delete_rows = delete_rows
+        @select_locked_cells = select_locked_cells
+        @select_unlocked_cells = select_unlocked_cells
+        @sort = sort
+        @auto_filter = auto_filter
+        @pivot_tables = pivot_tables
+        @algorithm_name = algorithm_name
+        @hash_value = hash_value
+        @salt_value = salt_value
+        @spin_count = spin_count
+        freeze
       end
 
       # Returns whether worksheet protection is enabled.
@@ -509,7 +790,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def sheet?
-        sheet ? true : false
+        @sheet ? true : false
       end
 
       # Returns whether objects are protected.
@@ -517,7 +798,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def objects?
-        objects ? true : false
+        @objects ? true : false
       end
 
       # Returns whether scenarios are protected.
@@ -525,7 +806,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def scenarios?
-        scenarios ? true : false
+        @scenarios ? true : false
       end
 
       # Returns whether formatting cells is locked/protected.
@@ -533,7 +814,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def format_cells?
-        format_cells ? true : false
+        @format_cells ? true : false
       end
 
       # Returns whether formatting columns is locked/protected.
@@ -541,7 +822,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def format_columns?
-        format_columns ? true : false
+        @format_columns ? true : false
       end
 
       # Returns whether formatting rows is locked/protected.
@@ -549,7 +830,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def format_rows?
-        format_rows ? true : false
+        @format_rows ? true : false
       end
 
       # Returns whether inserting columns is locked/protected.
@@ -557,7 +838,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def insert_columns?
-        insert_columns ? true : false
+        @insert_columns ? true : false
       end
 
       # Returns whether inserting rows is locked/protected.
@@ -565,7 +846,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def insert_rows?
-        insert_rows ? true : false
+        @insert_rows ? true : false
       end
 
       # Returns whether inserting hyperlinks is locked/protected.
@@ -573,7 +854,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def insert_hyperlinks?
-        insert_hyperlinks ? true : false
+        @insert_hyperlinks ? true : false
       end
 
       # Returns whether deleting columns is locked/protected.
@@ -581,7 +862,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def delete_columns?
-        delete_columns ? true : false
+        @delete_columns ? true : false
       end
 
       # Returns whether deleting rows is locked/protected.
@@ -589,7 +870,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def delete_rows?
-        delete_rows ? true : false
+        @delete_rows ? true : false
       end
 
       # Returns whether selecting locked cells is allowed/protected.
@@ -597,7 +878,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def select_locked_cells?
-        select_locked_cells ? true : false
+        @select_locked_cells ? true : false
       end
 
       # Returns whether selecting unlocked cells is allowed/protected.
@@ -605,7 +886,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def select_unlocked_cells?
-        select_unlocked_cells ? true : false
+        @select_unlocked_cells ? true : false
       end
 
       # Returns whether sorting is locked/protected.
@@ -613,7 +894,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def sort?
-        sort ? true : false
+        @sort ? true : false
       end
 
       # Returns whether auto filtering is locked/protected.
@@ -621,7 +902,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def auto_filter?
-        auto_filter ? true : false
+        @auto_filter ? true : false
       end
 
       # Returns whether pivot tables are locked/protected.
@@ -629,24 +910,41 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def pivot_tables?
-        pivot_tables ? true : false
+        @pivot_tables ? true : false
       end
     end
 
     # Worksheet properties (<sheetPr>).
     # @api public
-    SheetProperties = Data.define(
-      :tab_color, :filter_mode, :enable_format_conditions_calculation, :page_setup_properties,
-      :code_name, :fit_to_page, :full_calc_on_load, :tab_color_theme, :tab_color_tint, :tab_color_indexed,
-      :tab_color_auto, :outline_properties, :auto_page_breaks, :sync_horizontal, :sync_vertical, :sync_ref,
-      :transition_evaluation, :transition_entry, :published,
-      :apply_styles, :summary_below, :summary_right, :show_outline_symbols
-    ) do
+    class SheetProperties
       include MetadataRecord
 
-      private :filter_mode, :enable_format_conditions_calculation, :fit_to_page, :full_calc_on_load, :tab_color_auto, :auto_page_breaks, :sync_horizontal, :sync_vertical, :transition_evaluation, :transition_entry, :published, :apply_styles, :summary_below, :summary_right, :show_outline_symbols
+      value_attributes(
+        :tab_color, :filter_mode, :enable_format_conditions_calculation, :page_setup_properties,
+        :code_name, :fit_to_page, :full_calc_on_load, :tab_color_theme, :tab_color_tint, :tab_color_indexed,
+        :tab_color_auto, :outline_properties, :auto_page_breaks, :sync_horizontal, :sync_vertical, :sync_ref,
+        :transition_evaluation, :transition_entry, :published,
+        :apply_styles, :summary_below, :summary_right, :show_outline_symbols
+      )
 
-      #: (?tab_color: String?, ?filter_mode: bool?, ?enable_format_conditions_calculation: bool?, ?page_setup_properties: Hash[Symbol, untyped]?, ?code_name: String?, ?fit_to_page: bool?, ?full_calc_on_load: bool?, ?tab_color_theme: Integer?, ?tab_color_tint: Float?, ?tab_color_indexed: Integer?, ?tab_color_auto: bool?, ?outline_properties: Hash[Symbol, untyped]?, ?auto_page_breaks: bool?, ?sync_horizontal: bool?, ?sync_vertical: bool?, ?sync_ref: String?, ?transition_evaluation: bool?, ?transition_entry: bool?, ?published: bool?, ?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
+      # Worksheet tab color hex string or color specification.
+      attr_reader :tab_color #: (String | Symbol | Hash[Symbol, untyped])?
+      # Page setup sub-element properties hash.
+      attr_reader :page_setup_properties #: Hash[Symbol, untyped]?
+      # Worksheet VBA or application code name.
+      attr_reader :code_name #: String?
+      # Theme color index for sheet tab color.
+      attr_reader :tab_color_theme #: Integer?
+      # Color tint adjustment for sheet tab color.
+      attr_reader :tab_color_tint #: Float?
+      # Indexed color table index for sheet tab color.
+      attr_reader :tab_color_indexed #: Integer?
+      # Outline sub-element properties hash.
+      attr_reader :outline_properties #: Hash[Symbol, untyped]?
+      # Anchor cell reference for horizontal/vertical scroll synchronization.
+      attr_reader :sync_ref #: String?
+
+      #: (?tab_color: (String | Symbol | Hash[Symbol, untyped])?, ?filter_mode: bool?, ?enable_format_conditions_calculation: bool?, ?page_setup_properties: Hash[Symbol, untyped]?, ?code_name: String?, ?fit_to_page: bool?, ?full_calc_on_load: untyped, ?tab_color_theme: Integer?, ?tab_color_tint: Float?, ?tab_color_indexed: Integer?, ?tab_color_auto: bool?, ?outline_properties: Hash[Symbol, untyped]?, ?auto_page_breaks: bool?, ?sync_horizontal: bool?, ?sync_vertical: bool?, ?sync_ref: String?, ?transition_evaluation: bool?, ?transition_entry: bool?, ?published: bool?, ?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
       def initialize(tab_color: nil, filter_mode: nil, enable_format_conditions_calculation: nil, page_setup_properties: nil, code_name: nil, fit_to_page: nil, full_calc_on_load: nil, tab_color_theme: nil, tab_color_tint: nil, tab_color_indexed: nil, tab_color_auto: nil, outline_properties: nil, auto_page_breaks: nil, sync_horizontal: nil, sync_vertical: nil, sync_ref: nil, transition_evaluation: nil, transition_entry: nil, published: nil, apply_styles: nil, summary_below: nil, summary_right: nil, show_outline_symbols: nil)
         psp = page_setup_properties
         ftp = if fit_to_page.nil?
@@ -660,21 +958,30 @@ module Xlsxrb
                 auto_page_breaks
               end
         out_pr = outline_properties || {}
-        app_st = apply_styles.nil? ? out_pr[:apply_styles] : apply_styles
-        sum_b = summary_below.nil? ? out_pr[:summary_below] : summary_below
-        sum_r = summary_right.nil? ? out_pr[:summary_right] : summary_right
-        show_sym = show_outline_symbols.nil? ? out_pr[:show_outline_symbols] : show_outline_symbols
-        super(**{
-          tab_color: tab_color, filter_mode: filter_mode,
-          enable_format_conditions_calculation: enable_format_conditions_calculation,
-          page_setup_properties: psp,
-          code_name: code_name, fit_to_page: ftp, full_calc_on_load: full_calc_on_load,
-          tab_color_theme: tab_color_theme, tab_color_tint: tab_color_tint, tab_color_indexed: tab_color_indexed,
-          tab_color_auto: tab_color_auto, outline_properties: outline_properties, auto_page_breaks: apb,
-          sync_horizontal: sync_horizontal, sync_vertical: sync_vertical, sync_ref: sync_ref,
-          transition_evaluation: transition_evaluation, transition_entry: transition_entry, published: published,
-          apply_styles: app_st, summary_below: sum_b, summary_right: sum_r, show_outline_symbols: show_sym
-        })
+        @tab_color = tab_color
+        @filter_mode = filter_mode
+        @enable_format_conditions_calculation = enable_format_conditions_calculation
+        @page_setup_properties = psp
+        @code_name = code_name
+        @fit_to_page = ftp
+        @full_calc_on_load = full_calc_on_load
+        @tab_color_theme = tab_color_theme
+        @tab_color_tint = tab_color_tint
+        @tab_color_indexed = tab_color_indexed
+        @tab_color_auto = tab_color_auto
+        @outline_properties = outline_properties
+        @auto_page_breaks = apb
+        @sync_horizontal = sync_horizontal
+        @sync_vertical = sync_vertical
+        @sync_ref = sync_ref
+        @transition_evaluation = transition_evaluation
+        @transition_entry = transition_entry
+        @published = published
+        @apply_styles = apply_styles.nil? ? out_pr[:apply_styles] : apply_styles
+        @summary_below = summary_below.nil? ? out_pr[:summary_below] : summary_below
+        @summary_right = summary_right.nil? ? out_pr[:summary_right] : summary_right
+        @show_outline_symbols = show_outline_symbols.nil? ? out_pr[:show_outline_symbols] : show_outline_symbols
+        freeze
       end
 
       # Returns whether filter mode is enabled.
@@ -682,7 +989,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def filter_mode?
-        filter_mode ? true : false
+        @filter_mode ? true : false
       end
 
       # Returns whether format conditions calculation is enabled.
@@ -690,7 +997,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def enable_format_conditions_calculation?
-        enable_format_conditions_calculation ? true : false
+        @enable_format_conditions_calculation ? true : false
       end
 
       # Returns whether full calc on load is enabled.
@@ -698,7 +1005,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def full_calc_on_load?
-        full_calc_on_load ? true : false
+        @full_calc_on_load ? true : false
       end
 
       # Returns whether tab color is set to automatic.
@@ -706,7 +1013,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def tab_color_auto?
-        tab_color_auto ? true : false
+        @tab_color_auto ? true : false
       end
 
       # Returns whether automatic page breaks are enabled.
@@ -714,7 +1021,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def auto_page_breaks?
-        auto_page_breaks ? true : false
+        @auto_page_breaks ? true : false
       end
 
       # Returns whether horizontal scrolling is synced.
@@ -722,7 +1029,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def sync_horizontal?
-        sync_horizontal ? true : false
+        @sync_horizontal ? true : false
       end
 
       # Returns whether vertical scrolling is synced.
@@ -730,7 +1037,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def sync_vertical?
-        sync_vertical ? true : false
+        @sync_vertical ? true : false
       end
 
       # Returns whether transition evaluation is enabled.
@@ -738,7 +1045,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def transition_evaluation?
-        transition_evaluation ? true : false
+        @transition_evaluation ? true : false
       end
 
       # Returns whether transition entry is enabled.
@@ -746,7 +1053,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def transition_entry?
-        transition_entry ? true : false
+        @transition_entry ? true : false
       end
 
       # Returns whether sheet is published.
@@ -754,7 +1061,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def published?
-        published ? true : false
+        @published ? true : false
       end
 
       # Returns whether fit to page is enabled.
@@ -762,7 +1069,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def fit_to_page?
-        fit_to_page ? true : false
+        @fit_to_page ? true : false
       end
 
       # Returns whether outline styles are applied.
@@ -770,7 +1077,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def apply_styles?
-        apply_styles ? true : false
+        @apply_styles ? true : false
       end
 
       # Returns whether summary rows appear below detail rows.
@@ -778,7 +1085,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def summary_below?
-        summary_below ? true : false
+        @summary_below ? true : false
       end
 
       # Returns whether summary columns appear to the right of detail columns.
@@ -786,7 +1093,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def summary_right?
-        summary_right ? true : false
+        @summary_right ? true : false
       end
 
       # Returns whether outline symbols are shown.
@@ -794,28 +1101,43 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_outline_symbols?
-        show_outline_symbols ? true : false
+        @show_outline_symbols ? true : false
       end
     end
 
     # Worksheet format properties (<sheetFormatPr>).
     # @api public
-    SheetFormat = Data.define(
-      :default_row_height, :default_column_width, :custom_height, :zero_height,
-      :thick_top, :thick_bottom, :outline_level_row, :outline_level_column, :base_column_width
-    ) do
+    class SheetFormat
       include MetadataRecord
 
-      private :custom_height, :zero_height, :thick_top, :thick_bottom
+      value_attributes(
+        :default_row_height, :default_column_width, :custom_height, :zero_height,
+        :thick_top, :thick_bottom, :outline_level_row, :outline_level_column, :base_column_width
+      )
+
+      # Default row height in points.
+      attr_reader :default_row_height #: (Float | Integer)?
+      # Default column width in characters.
+      attr_reader :default_column_width #: (Float | Integer)?
+      # Maximum row outline grouping level.
+      attr_reader :outline_level_row #: Integer?
+      # Maximum column outline grouping level.
+      attr_reader :outline_level_column #: Integer?
+      # Base column width in characters of the Normal font's digit width.
+      attr_reader :base_column_width #: (Float | Integer)?
 
       #: (?default_row_height: (Float | Integer)?, ?default_column_width: (Float | Integer)?, ?custom_height: bool?, ?zero_height: bool?, ?thick_top: bool?, ?thick_bottom: bool?, ?outline_level_row: Integer?, ?outline_level_column: Integer?, ?base_column_width: (Float | Integer)?) -> void
       def initialize(default_row_height: nil, default_column_width: nil, custom_height: nil, zero_height: nil, thick_top: nil, thick_bottom: nil, outline_level_row: nil, outline_level_column: nil, base_column_width: nil)
-        super(**{
-          default_row_height: default_row_height, default_column_width: default_column_width,
-          custom_height: custom_height, zero_height: zero_height, thick_top: thick_top,
-          thick_bottom: thick_bottom, outline_level_row: outline_level_row,
-          outline_level_column: outline_level_column, base_column_width: base_column_width
-        })
+        @default_row_height = default_row_height
+        @default_column_width = default_column_width
+        @custom_height = custom_height
+        @zero_height = zero_height
+        @thick_top = thick_top
+        @thick_bottom = thick_bottom
+        @outline_level_row = outline_level_row
+        @outline_level_column = outline_level_column
+        @base_column_width = base_column_width
+        freeze
       end
 
       # Returns whether custom row height is set.
@@ -823,7 +1145,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def custom_height?
-        custom_height ? true : false
+        @custom_height ? true : false
       end
 
       # Returns whether zero row height is enabled.
@@ -831,7 +1153,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def zero_height?
-        zero_height ? true : false
+        @zero_height ? true : false
       end
 
       # Returns whether thick top border is enabled.
@@ -839,7 +1161,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def thick_top?
-        thick_top ? true : false
+        @thick_top ? true : false
       end
 
       # Returns whether thick bottom border is enabled.
@@ -847,22 +1169,39 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def thick_bottom?
-        thick_bottom ? true : false
+        @thick_bottom ? true : false
       end
     end
 
     # Worksheet view configuration (<sheetView>).
     # @api public
-    SheetView = Data.define(
-      :workbook_view_id, :show_grid_lines, :show_row_col_headers, :show_ruler,
-      :show_zeros, :right_to_left, :tab_selected, :zoom_scale, :zoom_scale_normal,
-      :zoom_scale_page_layout_view, :zoom_scale_sheet_layout_view, :view,
-      :window_protection, :show_formulas, :show_outline_symbols, :default_grid_color, :show_white_space,
-      :top_left_cell, :color_id
-    ) do
+    class SheetView
       include MetadataRecord
 
-      private :show_grid_lines, :show_row_col_headers, :show_ruler, :show_zeros, :right_to_left, :tab_selected, :window_protection, :show_formulas, :show_outline_symbols, :default_grid_color, :show_white_space
+      value_attributes(
+        :workbook_view_id, :show_grid_lines, :show_row_col_headers, :show_ruler,
+        :show_zeros, :right_to_left, :tab_selected, :zoom_scale, :zoom_scale_normal,
+        :zoom_scale_page_layout_view, :zoom_scale_sheet_layout_view, :view,
+        :window_protection, :show_formulas, :show_outline_symbols, :default_grid_color, :show_white_space,
+        :top_left_cell, :color_id
+      )
+
+      # Index of the workbookView that this sheetView belongs to.
+      attr_reader :workbook_view_id #: Integer?
+      # Active view zoom percentage (10..400).
+      attr_reader :zoom_scale #: Integer?
+      # Normal view zoom percentage.
+      attr_reader :zoom_scale_normal #: Integer?
+      # Page layout view zoom percentage.
+      attr_reader :zoom_scale_page_layout_view #: Integer?
+      # Page break preview zoom percentage.
+      attr_reader :zoom_scale_sheet_layout_view #: Integer?
+      # View type ("normal", "pageBreakPreview", "pageLayout").
+      attr_reader :view #: String?
+      # Top-left visible cell coordinate.
+      attr_reader :top_left_cell #: String?
+      # Grid line color palette index.
+      attr_reader :color_id #: Integer?
 
       #: (?workbook_view_id: Integer?, ?show_grid_lines: bool?, ?show_row_col_headers: bool?, ?show_ruler: bool?, ?show_zeros: bool?, ?right_to_left: bool?, ?tab_selected: bool?, ?zoom_scale: Integer?, ?zoom_scale_normal: Integer?, ?zoom_scale_page_layout_view: Integer?, ?zoom_scale_sheet_layout_view: Integer?, ?view: String?, ?window_protection: bool?, ?show_formulas: bool?, ?show_outline_symbols: bool?, ?default_grid_color: bool?, ?show_white_space: bool?, ?top_left_cell: String?, ?color_id: Integer?) -> void
       def initialize(
@@ -872,17 +1211,26 @@ module Xlsxrb
         window_protection: nil, show_formulas: nil, show_outline_symbols: nil, default_grid_color: nil, show_white_space: nil,
         top_left_cell: nil, color_id: nil
       )
-        super(**{
-          workbook_view_id: workbook_view_id, show_grid_lines: show_grid_lines,
-          show_row_col_headers: show_row_col_headers, show_ruler: show_ruler,
-          show_zeros: show_zeros, right_to_left: right_to_left, tab_selected: tab_selected,
-          zoom_scale: zoom_scale, zoom_scale_normal: zoom_scale_normal,
-          zoom_scale_page_layout_view: zoom_scale_page_layout_view,
-          zoom_scale_sheet_layout_view: zoom_scale_sheet_layout_view, view: view,
-          window_protection: window_protection, show_formulas: show_formulas,
-          show_outline_symbols: show_outline_symbols, default_grid_color: default_grid_color,
-          show_white_space: show_white_space, top_left_cell: top_left_cell, color_id: color_id
-        })
+        @workbook_view_id = workbook_view_id
+        @show_grid_lines = show_grid_lines
+        @show_row_col_headers = show_row_col_headers
+        @show_ruler = show_ruler
+        @show_zeros = show_zeros
+        @right_to_left = right_to_left
+        @tab_selected = tab_selected
+        @zoom_scale = zoom_scale
+        @zoom_scale_normal = zoom_scale_normal
+        @zoom_scale_page_layout_view = zoom_scale_page_layout_view
+        @zoom_scale_sheet_layout_view = zoom_scale_sheet_layout_view
+        @view = view
+        @window_protection = window_protection
+        @show_formulas = show_formulas
+        @show_outline_symbols = show_outline_symbols
+        @default_grid_color = default_grid_color
+        @show_white_space = show_white_space
+        @top_left_cell = top_left_cell
+        @color_id = color_id
+        freeze
       end
 
       # Returns whether window protection is enabled.
@@ -890,7 +1238,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def window_protection?
-        window_protection ? true : false
+        @window_protection ? true : false
       end
 
       # Returns whether formulas are displayed instead of calculated values.
@@ -898,7 +1246,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_formulas?
-        show_formulas ? true : false
+        @show_formulas ? true : false
       end
 
       # Returns whether grid lines are shown in the view.
@@ -906,7 +1254,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_grid_lines?
-        show_grid_lines ? true : false
+        @show_grid_lines ? true : false
       end
 
       # Returns whether row and column headers are shown.
@@ -914,7 +1262,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_row_col_headers?
-        show_row_col_headers ? true : false
+        @show_row_col_headers ? true : false
       end
 
       # Returns whether zero values are displayed.
@@ -922,7 +1270,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_zeros?
-        show_zeros ? true : false
+        @show_zeros ? true : false
       end
 
       # Returns whether right-to-left layout is enabled.
@@ -930,7 +1278,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def right_to_left?
-        right_to_left ? true : false
+        @right_to_left ? true : false
       end
 
       # Returns whether this sheet tab is selected.
@@ -938,7 +1286,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def tab_selected?
-        tab_selected ? true : false
+        @tab_selected ? true : false
       end
 
       # Returns whether the ruler is shown in page layout view.
@@ -946,7 +1294,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_ruler?
-        show_ruler ? true : false
+        @show_ruler ? true : false
       end
 
       # Returns whether outline symbols are shown.
@@ -954,7 +1302,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_outline_symbols?
-        show_outline_symbols ? true : false
+        @show_outline_symbols ? true : false
       end
 
       # Returns whether the default grid line color is used.
@@ -962,7 +1310,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def default_grid_color?
-        default_grid_color ? true : false
+        @default_grid_color ? true : false
       end
 
       # Returns whether white space is displayed in page layout view.
@@ -970,31 +1318,44 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_white_space?
-        show_white_space ? true : false
+        @show_white_space ? true : false
       end
     end
 
     # Phonetic text properties (<phoneticPr>).
     # @api public
-    PhoneticProperties = Data.define(:font_id, :type, :alignment) do
+    class PhoneticProperties
       include MetadataRecord
+
+      value_attributes :font_id, :type, :alignment
+
+      # Zero-based font index for phonetic text.
+      attr_reader :font_id #: Integer?
+      # Phonetic character type (`halfwidthKatakana`, `fullwidthKatakana`, `Hiragana`, `noConversion`).
+      attr_reader :type #: String?
+      # Phonetic text alignment (`noControl`, `left`, `center`, `distributed`).
+      attr_reader :alignment #: String?
 
       #: (?font_id: Integer?, ?type: String?, ?alignment: String?) -> void
       def initialize(font_id: nil, type: nil, alignment: nil)
-        super(**{ font_id: font_id, type: type, alignment: alignment })
+        @font_id = font_id
+        @type = type
+        @alignment = alignment
+        freeze
       end
     end
 
     # Worksheet calculation properties (<sheetCalcPr>).
     # @api public
-    SheetCalcProperties = Data.define(:full_calc_on_load) do
+    class SheetCalcProperties
       include MetadataRecord
 
-      private :full_calc_on_load
+      value_attributes :full_calc_on_load
 
-      #: (?full_calc_on_load: bool?) -> void
+      #: (?full_calc_on_load: untyped) -> void
       def initialize(full_calc_on_load: nil)
-        super(**{ full_calc_on_load: full_calc_on_load })
+        @full_calc_on_load = full_calc_on_load
+        freeze
       end
 
       # Returns whether full calculation is performed on load.
@@ -1002,21 +1363,31 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def full_calc_on_load?
-        full_calc_on_load ? true : false
+        @full_calc_on_load ? true : false
       end
     end
 
     # Sort state configuration (<sortState>).
     # @api public
-    SortState = Data.define(:ref, :case_sensitive, :sort_method, :conditions) do
+    class SortState
       include MetadataRecord
 
-      private :case_sensitive
+      value_attributes :ref, :case_sensitive, :sort_method, :conditions, open_keywords: true
+
+      # Sorted range reference.
+      attr_reader :ref #: String?
+      # Sort method (`pinYin`, `stroke`, or `none`).
+      attr_reader :sort_method #: String?
+      # Sort condition entries.
+      attr_reader :conditions #: Array[Hash[Symbol, untyped]]?
 
       #: (?ref: String?, ?case_sensitive: bool?, ?sort_method: String?, ?conditions: Array[Hash[Symbol, untyped]]?, **untyped) -> void
       def initialize(ref: nil, case_sensitive: nil, sort_method: nil, conditions: nil, **extra)
-        conds = conditions || extra[:sort_conditions]
-        super(**{ ref: ref, case_sensitive: case_sensitive, sort_method: sort_method, conditions: conds })
+        @ref = ref
+        @case_sensitive = case_sensitive
+        @sort_method = sort_method
+        @conditions = conditions || extra[:sort_conditions]
+        freeze
       end
 
       # Returns whether sorting is case sensitive.
@@ -1024,29 +1395,59 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def case_sensitive?
-        case_sensitive ? true : false
+        @case_sensitive ? true : false
       end
     end
 
     # Worksheet background image (<picture>).
     # @api public
-    BackgroundImage = Data.define(:r_id, :path, :extension, :data, :content_type) do
+    class BackgroundImage
       include MetadataRecord
+
+      value_attributes :r_id, :path, :extension, :data, :content_type
+
+      # Relationship ID referencing the media part.
+      attr_reader :r_id #: String?
+      # Archive media path (e.g. "xl/media/image1.png").
+      attr_reader :path #: String?
+      # Image file extension without leading dot.
+      attr_reader :extension #: String?
+      # Raw binary image bytes.
+      attr_reader :data #: String?
+      # MIME content type.
+      attr_reader :content_type #: String?
 
       #: (?r_id: String?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
       def initialize(r_id: nil, path: nil, extension: nil, data: nil, content_type: nil)
-        super(**{ r_id: r_id, path: path, extension: extension, data: data, content_type: content_type })
+        @r_id = r_id
+        @path = path
+        @extension = extension
+        @data = data
+        @content_type = content_type
+        freeze
       end
     end
 
     # Table styles configuration in stylesheet (<tableStyles>).
     # @api public
-    TableStyles = Data.define(:default_table_style, :default_pivot_style, :styles) do
+    class TableStyles
       include MetadataRecord
+
+      value_attributes :default_table_style, :default_pivot_style, :styles
+
+      # Default table style name.
+      attr_reader :default_table_style #: String?
+      # Default PivotTable style name.
+      attr_reader :default_pivot_style #: String?
+      # Custom tableStyle entries.
+      attr_reader :styles #: Array[Hash[Symbol, untyped]]?
 
       #: (?default_table_style: String?, ?default_pivot_style: String?, ?styles: Array[Hash[Symbol, untyped]]?) -> void
       def initialize(default_table_style: nil, default_pivot_style: nil, styles: nil)
-        super(**{ default_table_style: default_table_style, default_pivot_style: default_pivot_style, styles: styles })
+        @default_table_style = default_table_style
+        @default_pivot_style = default_pivot_style
+        @styles = styles
+        freeze
       end
     end
 
@@ -1054,12 +1455,21 @@ module Xlsxrb
     #
     # @deprecated Use {Xlsxrb::Elements::ColorPalette} instead. Renamed in 0.3.0 to avoid colliding with {Xlsxrb::Colors}.
     # @api public
-    Colors = Data.define(:indexed, :mru) do
+    class Colors
       include MetadataRecord
+
+      value_attributes :indexed, :mru
+
+      # Indexed RGB hex color entries.
+      attr_reader :indexed #: Array[String]?
+      # Most recently used color entries.
+      attr_reader :mru #: Array[Hash[Symbol, untyped]]?
 
       #: (?indexed: Array[String]?, ?mru: Array[Hash[Symbol, untyped]]?) -> void
       def initialize(indexed: nil, mru: nil)
-        super(**{ indexed: indexed, mru: mru })
+        @indexed = indexed
+        @mru = mru
+        freeze
       end
     end
 
@@ -1070,14 +1480,31 @@ module Xlsxrb
 
     # User-defined custom document property (<property>).
     # @api public
-    CustomProperty = Data.define(:name, :value, :type, :link_target) do
+    class CustomProperty
       include MetadataRecord
+
+      value_attributes :name, :value, :type, :link_target
+
+      # Property name.
+      attr_reader :name #: String?
+      # Property value.
+      attr_reader :value #: untyped
+      # Variant property type symbol (e.g. `:lpwstr`, `:i4`).
+      attr_reader :type #: Symbol?
+      # Linked bookmark name (`linkTarget`), or nil.
+      attr_reader :link_target #: String?
 
       #: (?name: String?, ?value: untyped, ?type: Symbol?, ?link_target: String?) -> void
       def initialize(name: nil, value: nil, type: nil, link_target: nil)
-        super(**{ name: name, value: value, type: type, link_target: link_target })
+        @name = name
+        @value = value
+        @type = type
+        @link_target = link_target
+        freeze
       end
 
+      # Returns the string representation of the property value.
+      #
       # @return [String]
       # @api public
       #: () -> String
@@ -1098,14 +1525,44 @@ module Xlsxrb
 
     # AutoFilter column configuration (<filterColumn>).
     # @api public
-    FilterColumn = Data.define(:column_id, :filters, :custom_filters, :dynamic_filter, :top10, :color_filter, :icon_filter, :hidden, :show_button, :blank, :custom_filters_and) do
+    class FilterColumn
       include MetadataRecord
 
-      private :hidden, :show_button
+      value_attributes :column_id, :filters, :custom_filters, :dynamic_filter, :top10, :color_filter, :icon_filter, :hidden, :show_button, :blank, :custom_filters_and
+
+      # 0-based column index within the autoFilter range.
+      attr_reader :column_id #: Integer?
+      # Discrete filter values.
+      attr_reader :filters #: Array[untyped]?
+      # Custom filter condition entries.
+      attr_reader :custom_filters #: Array[untyped]?
+      # Dynamic date filter specification.
+      attr_reader :dynamic_filter #: Hash[Symbol, untyped]?
+      # Top/bottom N filter specification.
+      attr_reader :top10 #: Hash[Symbol, untyped]?
+      # Color filter specification.
+      attr_reader :color_filter #: Hash[Symbol, untyped]?
+      # Icon filter specification.
+      attr_reader :icon_filter #: Hash[Symbol, untyped]?
+      # Whether blank cells match the filter.
+      attr_reader :blank #: bool?
+      # Whether custom filter conditions are joined with AND.
+      attr_reader :custom_filters_and #: bool?
 
       #: (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[untyped]?, ?dynamic_filter: Hash[Symbol, untyped]?, ?top10: Hash[Symbol, untyped]?, ?color_filter: Hash[Symbol, untyped]?, ?icon_filter: Hash[Symbol, untyped]?, ?hidden: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?) -> void
       def initialize(column_id: nil, filters: nil, custom_filters: nil, dynamic_filter: nil, top10: nil, color_filter: nil, icon_filter: nil, hidden: false, show_button: true, blank: nil, custom_filters_and: nil)
-        super(**{ column_id: column_id, filters: filters, custom_filters: custom_filters, dynamic_filter: dynamic_filter, top10: top10, color_filter: color_filter, icon_filter: icon_filter, hidden: hidden || false, show_button: show_button != false, blank: blank, custom_filters_and: custom_filters_and })
+        @column_id = column_id
+        @filters = filters
+        @custom_filters = custom_filters
+        @dynamic_filter = dynamic_filter
+        @top10 = top10
+        @color_filter = color_filter
+        @icon_filter = icon_filter
+        @hidden = hidden || false
+        @show_button = show_button != false
+        @blank = blank
+        @custom_filters_and = custom_filters_and
+        freeze
       end
 
       # Returns whether the filter column is hidden.
@@ -1113,7 +1570,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def hidden?
-        hidden ? true : false
+        @hidden ? true : false
       end
 
       # Returns whether the filter dropdown button is shown.
@@ -1121,7 +1578,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_button?
-        show_button ? true : false
+        @show_button ? true : false
       end
 
       # Builds a FilterColumn from the filter Hash that the reader and Worksheet#filter_column
@@ -1175,14 +1632,31 @@ module Xlsxrb
 
     # Workbook defined name (<definedName>).
     # @api public
-    DefinedName = Data.define(:name, :value, :local_sheet_id, :local_sheet_name, :hidden, :comment) do
+    class DefinedName
       include MetadataRecord
 
-      private :hidden
+      value_attributes :name, :value, :local_sheet_id, :local_sheet_name, :hidden, :comment
+
+      # Defined name identifier.
+      attr_reader :name #: String?
+      # Formula or range expression.
+      attr_reader :value #: String
+      # 0-based sheet index for sheet-scoped names.
+      attr_reader :local_sheet_id #: Integer?
+      # Worksheet name for sheet-scoped names.
+      attr_reader :local_sheet_name #: String?
+      # Optional descriptive comment.
+      attr_reader :comment #: String?
 
       #: (?name: String?, ?value: String?, ?local_sheet_id: Integer?, ?local_sheet_name: String?, ?hidden: bool?, ?comment: String?) -> void
       def initialize(name: nil, value: nil, local_sheet_id: nil, local_sheet_name: nil, hidden: nil, comment: nil)
-        super(**{ name: name, value: value || "", local_sheet_id: local_sheet_id, local_sheet_name: local_sheet_name, hidden: hidden, comment: comment })
+        @name = name
+        @value = value || ""
+        @local_sheet_id = local_sheet_id
+        @local_sheet_name = local_sheet_name
+        @hidden = hidden
+        @comment = comment
+        freeze
       end
 
       # Returns whether the defined name is hidden.
@@ -1190,9 +1664,11 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def hidden?
-        hidden ? true : false
+        @hidden ? true : false
       end
 
+      # Returns the defined name formula or range expression string.
+      #
       # @return [String]
       # @api public
       #: () -> String
@@ -1203,13 +1679,31 @@ module Xlsxrb
 
     # Explicit page row or column break (<brk>).
     # @api public
-    PageBreak = Data.define(:id, :max, :min, :man, :pt) do
+    class PageBreak
       include MetadataRecord
+
+      value_attributes :id, :max, :min, :man, :pt
+
+      # Zero-based row or column break index.
+      attr_reader :id #: Integer?
+      # Maximum row or column index affected by the break.
+      attr_reader :max #: Integer?
+      # Minimum row or column index affected by the break.
+      attr_reader :min #: Integer?
+      # Manual page break flag (`1` / `true` when user-placed).
+      attr_reader :man #: (Integer | bool)?
+      # PivotTable automatic break flag.
+      attr_reader :pt #: bool?
 
       #: (?id: Integer?, ?max: Integer?, ?min: Integer?, ?man: (Integer | bool)?, ?pt: bool?) -> void
       # rubocop:disable Naming/MethodParameterName
       def initialize(id: nil, max: nil, min: nil, man: nil, pt: nil)
-        super(**{ id: id, max: max, min: min, man: man, pt: pt })
+        @id = id
+        @max = max
+        @min = min
+        @man = man
+        @pt = pt
+        freeze
       end
       # rubocop:enable Naming/MethodParameterName
 
@@ -1218,7 +1712,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def manual?
-        [1, true].include?(man)
+        [1, true].include?(@man)
       end
     end
 
@@ -1229,16 +1723,39 @@ module Xlsxrb
     # y offset (0-based columns and rows, offsets in pixels). Without it, the box is placed
     # next to the cell.
     # @api public
-    Comment = Data.define(:ref, :text, :author, :r_id, :shape_id, :author_id, :visible, :anchor) do
+    class Comment
       include MetadataRecord
 
-      private :visible
+      value_attributes :ref, :text, :author, :r_id, :shape_id, :author_id, :visible, :anchor
 
-      #: (?ref: String?, ?text: String?, ?author: String?, ?r_id: String?, ?shape_id: Integer?, ?author_id: Integer?, ?visible: bool?, ?anchor: Array[Integer]?) -> void
+      # Target cell coordinate reference (e.g. "A1").
+      attr_reader :ref #: String?
+      # Comment text or rich text content.
+      attr_reader :text #: untyped
+      # Comment author display name.
+      attr_reader :author #: String?
+      # Relationship ID referencing the legacy VML note drawing.
+      attr_reader :r_id #: String?
+      # VML shape identifier.
+      attr_reader :shape_id #: Integer?
+      # Zero-based author index in `<authors>`.
+      attr_reader :author_id #: Integer?
+      # Eight-integer VML `<x:Anchor>` placement coordinates.
+      attr_reader :anchor #: Array[Integer]?
+
+      #: (?ref: String?, ?text: untyped, ?author: String?, ?r_id: String?, ?shape_id: Integer?, ?author_id: Integer?, ?visible: bool?, ?anchor: Array[Integer]?) -> void
       def initialize(ref: nil, text: nil, author: nil, r_id: nil, shape_id: nil, author_id: nil, visible: false, anchor: nil)
         raise ArgumentError, "comment anchor must be an Array of 8 Integers, got #{anchor.inspect}" unless anchor.nil? || (anchor.is_a?(Array) && anchor.size == 8 && anchor.all?(Integer))
 
-        super(**{ ref: ref, text: text, author: author, r_id: r_id, shape_id: shape_id, author_id: author_id, visible: visible, anchor: anchor&.dup&.freeze })
+        @ref = ref
+        @text = text
+        @author = author
+        @r_id = r_id
+        @shape_id = shape_id
+        @author_id = author_id
+        @visible = visible
+        @anchor = anchor&.dup&.freeze
+        freeze
       end
 
       # Returns whether the comment is visible by default.
@@ -1246,7 +1763,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def visible?
-        visible ? true : false
+        @visible ? true : false
       end
 
       # The anchor of a comment box without an explicit anchor: next to the cell at the
@@ -1270,6 +1787,8 @@ module Xlsxrb
         text.nil? || text.empty?
       end
 
+      # Returns the comment text as a string.
+      #
       # @return [String]
       # @api public
       #: () -> String
@@ -1280,10 +1799,27 @@ module Xlsxrb
 
     # Threaded comment (<threadedComment>).
     # @api public
-    ThreadedComment = Data.define(:id, :ref, :text, :author, :author_id, :created_at, :parent_id, :resolved, :provider_id) do
+    class ThreadedComment
       include MetadataRecord
 
-      private :resolved
+      value_attributes :id, :ref, :text, :author, :author_id, :created_at, :parent_id, :resolved, :provider_id
+
+      # Unique threaded comment identifier GUID.
+      attr_reader :id #: String?
+      # Target cell coordinate reference (e.g. "A1").
+      attr_reader :ref #: String?
+      # Comment text content.
+      attr_reader :text #: String?
+      # Author display name.
+      attr_reader :author #: String?
+      # Person identifier GUID referencing `<personList>`.
+      attr_reader :author_id #: String?
+      # Creation timestamp.
+      attr_reader :created_at #: untyped
+      # Parent threaded comment identifier for replies.
+      attr_reader :parent_id #: String?
+      # Provider identifier string.
+      attr_reader :provider_id #: String?
 
       #: (?id: String?, ?ref: String?, ?text: String?, ?author: String?, ?author_id: String?, ?created_at: untyped, ?parent_id: String?, ?resolved: bool?, ?provider_id: String?) -> void
       def initialize(
@@ -1291,7 +1827,16 @@ module Xlsxrb
         author_id: nil, created_at: nil,
         parent_id: nil, resolved: nil, provider_id: nil
       )
-        super(**{ id: id, ref: ref, text: text, author: author, author_id: author_id, created_at: created_at, parent_id: parent_id, resolved: resolved, provider_id: provider_id })
+        @id = id
+        @ref = ref
+        @text = text
+        @author = author
+        @author_id = author_id
+        @created_at = created_at
+        @parent_id = parent_id
+        @resolved = resolved
+        @provider_id = provider_id
+        freeze
       end
 
       # Returns whether the threaded comment is resolved.
@@ -1299,9 +1844,11 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def resolved?
-        resolved ? true : false
+        @resolved ? true : false
       end
 
+      # Returns the threaded comment text as a string.
+      #
       # @return [String]
       # @api public
       #: () -> String
@@ -1312,16 +1859,40 @@ module Xlsxrb
 
     # Data validation rule (<dataValidation>).
     # @api public
-    DataValidation = Data.define(
-      :sqref, :type, :error_style, :operator, :allow_blank, :show_input_message,
-      :show_error_message, :prompt_title, :prompt, :error_title, :error,
-      :formula1, :formula2, :ime_mode, :show_drop_down
-    ) do
+    class DataValidation
       include MetadataRecord
 
-      private :allow_blank, :show_input_message, :show_error_message, :show_drop_down
+      value_attributes(
+        :sqref, :type, :error_style, :operator, :allow_blank, :show_input_message,
+        :show_error_message, :prompt_title, :prompt, :error_title, :error,
+        :formula1, :formula2, :ime_mode, :show_drop_down,
+        extra_keywords: [:hide_drop_down]
+      )
 
-      #: (?sqref: String?, ?type: String?, ?error_style: String?, ?operator: String?, ?allow_blank: bool?, ?show_input_message: bool?, ?show_error_message: bool?, ?prompt_title: String?, ?prompt: String?, ?error_title: String?, ?error: String?, ?formula1: String?, ?formula2: String?, ?ime_mode: String?, ?show_drop_down: bool?, ?hide_drop_down: bool?) -> void
+      # Target cell or range sequence reference.
+      attr_reader :sqref #: String?
+      # Validation type (`list`, `whole`, `decimal`, `date`, `time`, `textLength`, `custom`).
+      attr_reader :type #: (String | Symbol)?
+      # Error alert icon style (`stop`, `warning`, `information`).
+      attr_reader :error_style #: (String | Symbol)?
+      # Comparison operator (`between`, `notBetween`, `equal`, etc.).
+      attr_reader :operator #: (String | Symbol)?
+      # Input prompt dialog title.
+      attr_reader :prompt_title #: String?
+      # Input prompt dialog body text.
+      attr_reader :prompt #: String?
+      # Error alert dialog title.
+      attr_reader :error_title #: String?
+      # Error alert dialog message body.
+      attr_reader :error #: String?
+      # First validation formula or list expression.
+      attr_reader :formula1 #: String?
+      # Second validation formula expression (for `between` / `notBetween`).
+      attr_reader :formula2 #: String?
+      # IME composition mode string.
+      attr_reader :ime_mode #: String?
+
+      #: (?sqref: String?, ?type: (String | Symbol)?, ?error_style: (String | Symbol)?, ?operator: (String | Symbol)?, ?allow_blank: bool?, ?show_input_message: bool?, ?show_error_message: bool?, ?prompt_title: String?, ?prompt: String?, ?error_title: String?, ?error: String?, ?formula1: String?, ?formula2: String?, ?ime_mode: String?, ?show_drop_down: bool?, ?hide_drop_down: bool?) -> void
       def initialize(sqref: nil, type: nil, error_style: nil, operator: nil, allow_blank: nil, show_input_message: nil, show_error_message: nil, prompt_title: nil, prompt: nil, error_title: nil, error: nil, formula1: nil, formula2: nil, ime_mode: nil, show_drop_down: nil, hide_drop_down: nil)
         if hide_drop_down.nil? && !show_drop_down.nil?
           Xlsxrb::Deprecation.warn(
@@ -1329,14 +1900,38 @@ module Xlsxrb
             uplevel: nil
           )
         end
-        effective_hide = hide_drop_down.nil? ? show_drop_down : hide_drop_down
-        super(**{
-          sqref: sqref, type: type, error_style: error_style, operator: operator,
-          allow_blank: allow_blank, show_input_message: show_input_message,
-          show_error_message: show_error_message, prompt_title: prompt_title, prompt: prompt,
-          error_title: error_title, error: error, formula1: formula1, formula2: formula2,
-          ime_mode: ime_mode, show_drop_down: effective_hide
-        })
+        @sqref = sqref
+        @type = type
+        @error_style = error_style
+        @operator = operator
+        @allow_blank = allow_blank
+        @show_input_message = show_input_message
+        @show_error_message = show_error_message
+        @prompt_title = prompt_title
+        @prompt = prompt
+        @error_title = error_title
+        @error = error
+        @formula1 = formula1
+        @formula2 = formula2
+        @ime_mode = ime_mode
+        @show_drop_down = hide_drop_down.nil? ? show_drop_down : hide_drop_down
+        freeze
+      end
+
+      # Returns a new DataValidation with specified keyword attributes replaced.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Elements::DataValidation]
+      # @api public
+      #: (**untyped changes) -> Elements::DataValidation
+      def with(**changes)
+        return self if changes.empty?
+
+        ivars = self.class.const_get(:VALUE_IVARS, false)
+        current = ivars.transform_values { |ivar| instance_variable_get(ivar) }
+        hide = current.delete(:show_drop_down)
+        current[:hide_drop_down] = hide unless changes.key?(:hide_drop_down) || changes.key?(:show_drop_down) || hide.nil?
+        self.class.new(**current, **changes)
       end
 
       # Returns whether blank cells are allowed in validation.
@@ -1344,7 +1939,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def allow_blank?
-        allow_blank ? true : false
+        @allow_blank ? true : false
       end
 
       # Returns whether the input message prompt is shown.
@@ -1352,7 +1947,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_input_message?
-        show_input_message ? true : false
+        @show_input_message ? true : false
       end
 
       # Returns whether the error alert message is shown.
@@ -1360,7 +1955,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_error_message?
-        show_error_message ? true : false
+        @show_error_message ? true : false
       end
 
       # Returns whether in-cell list dropdown arrows are suppressed (`showDropDown="1"` in OOXML).
@@ -1368,7 +1963,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def hide_drop_down?
-        show_drop_down ? true : false
+        @show_drop_down ? true : false
       end
 
       # Returns whether the in-cell dropdown is suppressed (`showDropDown="1"` in OOXML).
@@ -1380,31 +1975,71 @@ module Xlsxrb
         Xlsxrb::Deprecation.warn(
           "Elements::DataValidation#show_drop_down? is deprecated and will be removed in 0.3.0; use #hide_drop_down? instead."
         )
-        show_drop_down ? true : false
+        @show_drop_down ? true : false
       end
     end
 
     # Conditional formatting rule (<cfRule>).
     # @api public
-    ConditionalFormatRule = Data.define(
-      :type, :dxf_id, :priority, :operator, :formula, :text, :time_period,
-      :rank, :std_dev, :above_average, :equal_average, :bottom, :percent,
-      :stop_if_true, :color_scale, :data_bar, :icon_set, :options
-    ) do
+    class ConditionalFormatRule
       include MetadataRecord
 
-      private :above_average, :equal_average, :bottom, :percent, :stop_if_true
+      value_attributes(
+        :type, :dxf_id, :priority, :operator, :formula, :text, :time_period,
+        :rank, :std_dev, :above_average, :equal_average, :bottom, :percent,
+        :stop_if_true, :color_scale, :data_bar, :icon_set, :options,
+        open_keywords: true
+      )
+
+      # Rule type (`cellIs`, `expression`, `colorScale`, `dataBar`, `iconSet`, etc.).
+      attr_reader :type #: (Symbol | String)?
+      # Differential formatting record index (`dxfId`).
+      attr_reader :dxf_id #: Integer?
+      # Rule evaluation priority.
+      attr_reader :priority #: Integer?
+      # Comparison operator (`greaterThan`, `lessThan`, `equal`, etc.).
+      attr_reader :operator #: (Symbol | String)?
+      # Rule formula expression or array of formulas.
+      attr_reader :formula #: untyped
+      # Target text substring for text-based rules.
+      attr_reader :text #: String?
+      # Date time period (`today`, `last7Days`, etc.).
+      attr_reader :time_period #: (Symbol | String)?
+      # Top/bottom N rank value.
+      attr_reader :rank #: Integer?
+      # Standard deviation count for `aboveAverage` rules.
+      attr_reader :std_dev #: Integer?
+      # Color scale definition hash.
+      attr_reader :color_scale #: Hash[Symbol, untyped]?
+      # Data bar definition hash.
+      attr_reader :data_bar #: Hash[Symbol, untyped]?
+      # Icon set definition hash.
+      attr_reader :icon_set #: Hash[Symbol, untyped]?
+      # Additional formatting or DSL options.
+      attr_reader :options #: Hash[Symbol, untyped]?
 
       #: (?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formula: untyped, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize(type: nil, dxf_id: nil, priority: nil, operator: nil, formula: nil, text: nil, time_period: nil, rank: nil, std_dev: nil, above_average: nil, equal_average: nil, bottom: nil, percent: nil, stop_if_true: nil, color_scale: nil, data_bar: nil, icon_set: nil, options: nil, **extra)
         opts = (options || {}).merge(extra)
-        super(**{
-          type: type, dxf_id: dxf_id, priority: priority, operator: operator, formula: formula,
-          text: text, time_period: time_period, rank: rank, std_dev: std_dev,
-          above_average: above_average, equal_average: equal_average, bottom: bottom,
-          percent: percent, stop_if_true: stop_if_true, color_scale: color_scale,
-          data_bar: data_bar, icon_set: icon_set, options: opts.empty? ? nil : opts
-        })
+        @type = type
+        @dxf_id = dxf_id
+        @priority = priority
+        @operator = operator
+        @formula = formula
+        @text = text
+        @time_period = time_period
+        @rank = rank
+        @std_dev = std_dev
+        @above_average = above_average
+        @equal_average = equal_average
+        @bottom = bottom
+        @percent = percent
+        @stop_if_true = stop_if_true
+        @color_scale = color_scale
+        @data_bar = data_bar
+        @icon_set = icon_set
+        @options = opts.empty? ? nil : opts
+        freeze
       end
 
       # Returns whether rule matches above average values.
@@ -1412,7 +2047,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def above_average?
-        above_average ? true : false
+        @above_average ? true : false
       end
 
       # Returns whether rule matches equal average values.
@@ -1420,7 +2055,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def equal_average?
-        equal_average ? true : false
+        @equal_average ? true : false
       end
 
       # Returns whether rule matches bottom values.
@@ -1428,7 +2063,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def bottom?
-        bottom ? true : false
+        @bottom ? true : false
       end
 
       # Returns whether rank is evaluated as a percentage.
@@ -1436,7 +2071,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def percent?
-        percent ? true : false
+        @percent ? true : false
       end
 
       # Returns whether formatting evaluation stops if rule is true.
@@ -1444,21 +2079,53 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def stop_if_true?
-        stop_if_true ? true : false
+        @stop_if_true ? true : false
       end
     end
 
     # Conditional format definition (<conditionalFormatting> and <cfRule>).
     # @api public
-    ConditionalFormat = Data.define(
-      :sqref, :type, :dxf_id, :priority, :operator, :formula, :text, :time_period,
-      :rank, :std_dev, :above_average, :equal_average, :bottom, :percent,
-      :stop_if_true, :color_scale, :data_bar, :icon_set, :pivot, :rules,
-      :options
-    ) do
+    class ConditionalFormat
       include MetadataRecord
 
-      private :above_average, :equal_average, :bottom, :percent, :stop_if_true, :pivot
+      value_attributes(
+        :sqref, :type, :dxf_id, :priority, :operator, :formula, :text, :time_period,
+        :rank, :std_dev, :above_average, :equal_average, :bottom, :percent,
+        :stop_if_true, :color_scale, :data_bar, :icon_set, :pivot, :rules,
+        :options,
+        open_keywords: true
+      )
+
+      # Target cell or range sequence reference.
+      attr_reader :sqref #: String?
+      # Primary rule type.
+      attr_reader :type #: (Symbol | String)?
+      # Differential formatting record index (`dxfId`).
+      attr_reader :dxf_id #: Integer?
+      # Rule evaluation priority.
+      attr_reader :priority #: Integer?
+      # Comparison operator.
+      attr_reader :operator #: (Symbol | String)?
+      # Rule formula expression or array of formulas.
+      attr_reader :formula #: untyped
+      # Target text substring.
+      attr_reader :text #: String?
+      # Date time period.
+      attr_reader :time_period #: (Symbol | String)?
+      # Top/bottom N rank value.
+      attr_reader :rank #: Integer?
+      # Standard deviation count.
+      attr_reader :std_dev #: Integer?
+      # Color scale definition hash.
+      attr_reader :color_scale #: Hash[Symbol, untyped]?
+      # Data bar definition hash.
+      attr_reader :data_bar #: Hash[Symbol, untyped]?
+      # Icon set definition hash.
+      attr_reader :icon_set #: Hash[Symbol, untyped]?
+      # Nested rules for multi-rule conditional formatting blocks.
+      attr_reader :rules #: Array[Elements::ConditionalFormatRule]?
+      # Additional formatting or DSL options.
+      attr_reader :options #: Hash[Symbol, untyped]?
 
       #: (?sqref: String?, ?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formula: untyped, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?rules: Array[untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize(sqref: nil, type: nil, dxf_id: nil, priority: nil, operator: nil, formula: nil, text: nil, time_period: nil, rank: nil, std_dev: nil, above_average: nil, equal_average: nil, bottom: nil, percent: nil, stop_if_true: nil, color_scale: nil, data_bar: nil, icon_set: nil, pivot: nil, rules: nil, options: nil, **extra)
@@ -1466,14 +2133,28 @@ module Xlsxrb
                           rules.map { |r| r.is_a?(ConditionalFormatRule) ? r : ConditionalFormatRule.new(**r) }
                         end
         opts = (options || {}).merge(extra)
-        super(**{
-          sqref: sqref, type: type, dxf_id: dxf_id, priority: priority, operator: operator, formula: formula,
-          text: text, time_period: time_period, rank: rank, std_dev: std_dev,
-          above_average: above_average, equal_average: equal_average, bottom: bottom,
-          percent: percent, stop_if_true: stop_if_true, color_scale: color_scale,
-          data_bar: data_bar, icon_set: icon_set, pivot: pivot, rules: wrapped_rules,
-          options: opts.empty? ? nil : opts
-        })
+        @sqref = sqref
+        @type = type
+        @dxf_id = dxf_id
+        @priority = priority
+        @operator = operator
+        @formula = formula
+        @text = text
+        @time_period = time_period
+        @rank = rank
+        @std_dev = std_dev
+        @above_average = above_average
+        @equal_average = equal_average
+        @bottom = bottom
+        @percent = percent
+        @stop_if_true = stop_if_true
+        @color_scale = color_scale
+        @data_bar = data_bar
+        @icon_set = icon_set
+        @pivot = pivot
+        @rules = wrapped_rules
+        @options = opts.empty? ? nil : opts
+        freeze
       end
 
       # Returns whether rule matches above average values.
@@ -1481,7 +2162,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def above_average?
-        above_average ? true : false
+        @above_average ? true : false
       end
 
       # Returns whether rule matches equal average values.
@@ -1489,7 +2170,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def equal_average?
-        equal_average ? true : false
+        @equal_average ? true : false
       end
 
       # Returns whether rule matches bottom values.
@@ -1497,7 +2178,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def bottom?
-        bottom ? true : false
+        @bottom ? true : false
       end
 
       # Returns whether rank is evaluated as a percentage.
@@ -1505,7 +2186,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def percent?
-        percent ? true : false
+        @percent ? true : false
       end
 
       # Returns whether formatting evaluation stops if rule is true.
@@ -1513,7 +2194,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def stop_if_true?
-        stop_if_true ? true : false
+        @stop_if_true ? true : false
       end
 
       # Returns whether conditional format applies to pivot table.
@@ -1521,39 +2202,66 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def pivot?
-        pivot ? true : false
+        @pivot ? true : false
       end
     end
 
     # Column definition in an OpenXML table (<tableColumn>).
     # @api public
-    TableColumn = Data.define(:id, :name, :totals_row_function, :totals_row_label, :totals_row_formula, :data_dxf_id, :calculated_column_formula, :data_cell_style) do
+    class TableColumn
       include MetadataRecord
+
+      value_attributes :id, :name, :totals_row_function, :totals_row_label, :totals_row_formula, :data_dxf_id, :calculated_column_formula, :data_cell_style
+
+      # Unique column identifier within the table.
+      attr_reader :id #: Integer?
+      # Column header name.
+      attr_reader :name #: String?
+      # Totals row aggregation function (`sum`, `average`, `count`, `custom`, etc.).
+      attr_reader :totals_row_function #: String?
+      # Literal text label displayed in the totals row.
+      attr_reader :totals_row_label #: String?
+      # Custom formula used when `totals_row_function` is `"custom"`.
+      attr_reader :totals_row_formula #: String?
+      # Differential formatting record index for column data cells.
+      attr_reader :data_dxf_id #: Integer?
+      # Formula expression shared across the column body cells.
+      attr_reader :calculated_column_formula #: String?
+      # Named cell style applied to column data cells.
+      attr_reader :data_cell_style #: String?
 
       #: (?id: Integer?, ?name: String?, ?totals_row_function: String?, ?totals_row_label: String?, ?totals_row_formula: String?, ?data_dxf_id: Integer?, ?calculated_column_formula: String?, ?data_cell_style: String?) -> void
       def initialize(id: nil, name: nil, totals_row_function: nil, totals_row_label: nil, totals_row_formula: nil, data_dxf_id: nil, calculated_column_formula: nil, data_cell_style: nil)
-        super(**{
-          id: id, name: name, totals_row_function: totals_row_function,
-          totals_row_label: totals_row_label, totals_row_formula: totals_row_formula,
-          data_dxf_id: data_dxf_id,
-          calculated_column_formula: calculated_column_formula, data_cell_style: data_cell_style
-        })
+        @id = id
+        @name = name
+        @totals_row_function = totals_row_function
+        @totals_row_label = totals_row_label
+        @totals_row_formula = totals_row_formula
+        @data_dxf_id = data_dxf_id
+        @calculated_column_formula = calculated_column_formula
+        @data_cell_style = data_cell_style
+        freeze
       end
     end
 
     # Table style information (<tableStyleInfo>).
     # @api public
-    TableStyleInfo = Data.define(:name, :show_first_column, :show_last_column, :show_row_stripes, :show_column_stripes) do
+    class TableStyleInfo
       include MetadataRecord
 
-      private :show_first_column, :show_last_column, :show_row_stripes, :show_column_stripes
+      value_attributes :name, :show_first_column, :show_last_column, :show_row_stripes, :show_column_stripes
+
+      # Built-in or custom table style name (e.g. "TableStyleMedium2").
+      attr_reader :name #: String?
 
       #: (?name: String?, ?show_first_column: bool?, ?show_last_column: bool?, ?show_row_stripes: bool?, ?show_column_stripes: bool?) -> void
       def initialize(name: nil, show_first_column: nil, show_last_column: nil, show_row_stripes: nil, show_column_stripes: nil)
-        super(**{
-          name: name, show_first_column: show_first_column, show_last_column: show_last_column,
-          show_row_stripes: show_row_stripes, show_column_stripes: show_column_stripes
-        })
+        @name = name
+        @show_first_column = show_first_column
+        @show_last_column = show_last_column
+        @show_row_stripes = show_row_stripes
+        @show_column_stripes = show_column_stripes
+        freeze
       end
 
       # Returns whether first column is formatted distinctly.
@@ -1561,7 +2269,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_first_column?
-        show_first_column ? true : false
+        @show_first_column ? true : false
       end
 
       # Returns whether last column is formatted distinctly.
@@ -1569,7 +2277,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_last_column?
-        show_last_column ? true : false
+        @show_last_column ? true : false
       end
 
       # Returns whether row stripes are shown.
@@ -1577,7 +2285,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_row_stripes?
-        show_row_stripes ? true : false
+        @show_row_stripes ? true : false
       end
 
       # Returns whether column stripes are shown.
@@ -1585,18 +2293,37 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_column_stripes?
-        show_column_stripes ? true : false
+        @show_column_stripes ? true : false
       end
     end
 
     # OpenXML Table (<table id=... ref=...>).
     # @api public
-    Table = Data.define(:id, :name, :display_name, :ref, :totals_row_count, :header_row_count, :columns, :style_info, :auto_filter, :totals_row_shown) do
+    class Table
       include MetadataRecord
 
-      private :totals_row_shown
+      value_attributes :id, :name, :display_name, :ref, :totals_row_count, :header_row_count, :columns, :style_info, :auto_filter, :totals_row_shown, open_keywords: true
 
-      #: (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped]]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped])?, ?auto_filter: Hash[Symbol, untyped]?, ?totals_row_shown: bool?, ?header_row_shown: bool?, **untyped) -> void
+      # Unique numeric table identifier.
+      attr_reader :id #: Integer?
+      # Internal table name.
+      attr_reader :name #: String?
+      # User-facing display name used in structured references.
+      attr_reader :display_name #: String?
+      # Range reference covered by the table (e.g. "A1:D10").
+      attr_reader :ref #: String?
+      # Number of totals rows at the bottom of the table.
+      attr_reader :totals_row_count #: Integer?
+      # Number of header rows at the top of the table.
+      attr_reader :header_row_count #: Integer?
+      # Column definitions within the table.
+      attr_reader :columns #: Array[Elements::TableColumn]
+      # Table style configuration, or nil.
+      attr_reader :style_info #: Elements::TableStyleInfo?
+      # AutoFilter settings scoped to the table, or nil.
+      attr_reader :auto_filter #: (Hash[Symbol, untyped] | bool)?
+
+      #: (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped]]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped])?, ?auto_filter: (Hash[Symbol, untyped] | bool)?, ?totals_row_shown: bool?, ?header_row_shown: bool?, **untyped) -> void
       def initialize(id: nil, name: nil, display_name: nil, ref: nil, totals_row_count: nil, header_row_count: nil, columns: nil, style_info: nil, auto_filter: nil, totals_row_shown: nil, header_row_shown: nil, **extra)
         trs = totals_row_shown.nil? ? extra[:totals_row_shown] : totals_row_shown
         trc = totals_row_count
@@ -1606,14 +2333,17 @@ module Xlsxrb
           hrs = header_row_shown.nil? ? extra[:header_row_shown] : header_row_shown
           hrc = hrs ? 1 : 0 unless hrs.nil?
         end
-        wrapped_cols = (columns || []).map { |c| c.is_a?(TableColumn) ? c : TableColumn.new(**c) }
-        wrapped_si = style_info.is_a?(Hash) ? TableStyleInfo.new(**style_info) : style_info
-        super(**{
-          id: id, name: name, display_name: display_name, ref: ref,
-          totals_row_count: trc, header_row_count: hrc,
-          columns: wrapped_cols, style_info: wrapped_si, auto_filter: auto_filter,
-          totals_row_shown: trs
-        })
+        @id = id
+        @name = name
+        @display_name = display_name
+        @ref = ref
+        @totals_row_count = trc
+        @header_row_count = hrc
+        @columns = (columns || []).map { |c| c.is_a?(TableColumn) ? c : TableColumn.new(**c) }
+        @style_info = style_info.is_a?(Hash) ? TableStyleInfo.new(**style_info) : style_info
+        @auto_filter = auto_filter
+        @totals_row_shown = trs
+        freeze
       end
 
       # Builds the style_info of a table hash whose style is given as :style: a style name with
@@ -1635,7 +2365,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def totals_row_shown?
-        return totals_row_shown ? true : false unless totals_row_shown.nil?
+        return @totals_row_shown ? true : false unless @totals_row_shown.nil?
 
         (totals_row_count || 0).positive?
       end
@@ -1691,39 +2421,89 @@ module Xlsxrb
 
     # Single sparkline definition (<x14:sparkline>).
     # @api public
-    Sparkline = Data.define(:sqref, :formula) do
+    class Sparkline
       include MetadataRecord
+
+      value_attributes :sqref, :formula
+
+      # Target cell reference displaying the sparkline.
+      attr_reader :sqref #: String?
+      # Data source formula range reference.
+      attr_reader :formula #: String?
 
       #: (?sqref: String?, ?formula: String?) -> void
       def initialize(sqref: nil, formula: nil)
-        super(**{ sqref: sqref, formula: formula })
+        @sqref = sqref
+        @formula = formula
+        freeze
       end
     end
 
     # Sparkline group (<x14:sparklineGroup>).
     # @api public
-    SparklineGroup = Data.define(
-      :type, :color_series, :color_negative, :color_axis, :color_markers,
-      :color_first, :color_last, :color_high, :color_low, :sparklines,
-      :display_empty_cells_as, :markers, :high, :low, :first, :last, :negative,
-      :manual_max, :manual_min, :line_weight
-    ) do
+    class SparklineGroup
       include MetadataRecord
 
-      private :markers, :high, :low, :first, :last, :negative
+      value_attributes(
+        :type, :color_series, :color_negative, :color_axis, :color_markers,
+        :color_first, :color_last, :color_high, :color_low, :sparklines,
+        :display_empty_cells_as, :markers, :high, :low, :first, :last, :negative,
+        :manual_max, :manual_min, :line_weight,
+        open_keywords: true
+      )
 
-      #: (?type: String?, ?color_series: String?, ?color_negative: String?, ?color_axis: String?, ?color_markers: String?, ?color_first: String?, ?color_last: String?, ?color_high: String?, ?color_low: String?, ?sparklines: Array[Elements::Sparkline | Hash[Symbol, untyped]]?, ?display_empty_cells_as: String?, ?markers: bool?, ?high: bool?, ?low: bool?, ?first: bool?, ?last: bool?, ?negative: bool?, ?manual_max: (Integer | Float)?, ?manual_min: (Integer | Float)?, ?line_weight: (Integer | Float)?, **untyped) -> void
+      # Sparkline type (`line`, `column`, or `stacked`).
+      attr_reader :type #: (String | Symbol)?
+      # Main series color specification.
+      attr_reader :color_series #: String?
+      # Negative point color specification.
+      attr_reader :color_negative #: String?
+      # Horizontal axis color specification.
+      attr_reader :color_axis #: String?
+      # Data marker color specification.
+      attr_reader :color_markers #: String?
+      # First point color specification.
+      attr_reader :color_first #: String?
+      # Last point color specification.
+      attr_reader :color_last #: String?
+      # High point color specification.
+      attr_reader :color_high #: String?
+      # Low point color specification.
+      attr_reader :color_low #: String?
+      # Individual sparklines belonging to this group.
+      attr_reader :sparklines #: Array[Elements::Sparkline]
+      # How empty cells are plotted (`gap`, `zero`, or `span`).
+      attr_reader :display_empty_cells_as #: (String | Symbol)?
+      # Explicit vertical axis maximum value.
+      attr_reader :manual_max #: (Integer | Float)?
+      # Explicit vertical axis minimum value.
+      attr_reader :manual_min #: (Integer | Float)?
+      # Sparkline stroke weight in points.
+      attr_reader :line_weight #: (Integer | Float)?
+
+      #: (?type: (String | Symbol)?, ?color_series: String?, ?color_negative: String?, ?color_axis: String?, ?color_markers: String?, ?color_first: String?, ?color_last: String?, ?color_high: String?, ?color_low: String?, ?sparklines: Array[Elements::Sparkline | Hash[Symbol, untyped]]?, ?display_empty_cells_as: (String | Symbol)?, ?markers: bool?, ?high: bool?, ?low: bool?, ?first: bool?, ?last: bool?, ?negative: bool?, ?manual_max: (Integer | Float)?, ?manual_min: (Integer | Float)?, ?line_weight: (Integer | Float)?, **untyped) -> void
       def initialize(type: nil, color_series: nil, color_negative: nil, color_axis: nil, color_markers: nil, color_first: nil, color_last: nil, color_high: nil, color_low: nil, sparklines: nil, display_empty_cells_as: nil, markers: nil, high: nil, low: nil, first: nil, last: nil, negative: nil, manual_max: nil, manual_min: nil, line_weight: nil, **extra)
-        wrapped_sps = (sparklines || []).map { |s| s.is_a?(Sparkline) ? s : Sparkline.new(**s) }
-        lw = line_weight || extra[:line_weight]
-        super(**{
-          type: type, color_series: color_series, color_negative: color_negative,
-          color_axis: color_axis, color_markers: color_markers, color_first: color_first,
-          color_last: color_last, color_high: color_high, color_low: color_low,
-          sparklines: wrapped_sps, display_empty_cells_as: display_empty_cells_as,
-          markers: markers, high: high, low: low, first: first, last: last, negative: negative,
-          manual_max: manual_max, manual_min: manual_min, line_weight: lw
-        })
+        @type = type
+        @color_series = color_series
+        @color_negative = color_negative
+        @color_axis = color_axis
+        @color_markers = color_markers
+        @color_first = color_first
+        @color_last = color_last
+        @color_high = color_high
+        @color_low = color_low
+        @sparklines = (sparklines || []).map { |s| s.is_a?(Sparkline) ? s : Sparkline.new(**s) }
+        @display_empty_cells_as = display_empty_cells_as
+        @markers = markers
+        @high = high
+        @low = low
+        @first = first
+        @last = last
+        @negative = negative
+        @manual_max = manual_max
+        @manual_min = manual_min
+        @line_weight = line_weight || extra[:line_weight]
+        freeze
       end
 
       # Returns whether data markers are displayed.
@@ -1731,7 +2511,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def markers?
-        markers ? true : false
+        @markers ? true : false
       end
 
       # Returns whether high point markers are highlighted.
@@ -1739,7 +2519,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def high?
-        high ? true : false
+        @high ? true : false
       end
 
       # Returns whether low point markers are highlighted.
@@ -1747,7 +2527,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def low?
-        low ? true : false
+        @low ? true : false
       end
 
       # Returns whether first point markers are highlighted.
@@ -1755,7 +2535,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def first?
-        first ? true : false
+        @first ? true : false
       end
 
       # Returns whether last point markers are highlighted.
@@ -1763,7 +2543,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def last?
-        last ? true : false
+        @last ? true : false
       end
 
       # Returns whether negative point markers are highlighted.
@@ -1771,43 +2551,75 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def negative?
-        negative ? true : false
+        @negative ? true : false
       end
     end
 
     # Protected range configuration (<protectedRange>).
     # @api public
-    ProtectedRange = Data.define(:name, :sqref, :security_descriptor, :password, :algorithm_name, :hash_value, :salt_value, :spin_count) do
+    class ProtectedRange
       include MetadataRecord
+
+      value_attributes :name, :sqref, :security_descriptor, :password, :algorithm_name, :hash_value, :salt_value, :spin_count
+
+      # Protected range title.
+      attr_reader :name #: String?
+      # Protected cell or range sequence reference.
+      attr_reader :sqref #: String?
+      # Windows SDDL security descriptor string.
+      attr_reader :security_descriptor #: String?
+      # Legacy 16-bit XOR password hash.
+      attr_reader :password #: String?
+      # Password hash algorithm name (e.g. "SHA-512").
+      attr_reader :algorithm_name #: String?
+      # Base64-encoded password hash value.
+      attr_reader :hash_value #: String?
+      # Base64-encoded password salt value.
+      attr_reader :salt_value #: String?
+      # Password hash iteration spin count.
+      attr_reader :spin_count #: Integer?
 
       #: (?name: String?, ?sqref: String?, ?security_descriptor: String?, ?password: String?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
       def initialize(name: nil, sqref: nil, security_descriptor: nil, password: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil)
-        super(**{
-          name: name, sqref: sqref, security_descriptor: security_descriptor, password: password,
-          algorithm_name: algorithm_name, hash_value: hash_value, salt_value: salt_value, spin_count: spin_count
-        })
+        @name = name
+        @sqref = sqref
+        @security_descriptor = security_descriptor
+        @password = password
+        @algorithm_name = algorithm_name
+        @hash_value = hash_value
+        @salt_value = salt_value
+        @spin_count = spin_count
+        freeze
       end
     end
 
     # Ignored error rule (<ignoredError>).
     # @api public
-    IgnoredError = Data.define(
-      :sqref, :eval_error, :two_digit_text_year, :number_stored_as_text,
-      :formula, :formula_range, :unlocked_formula, :empty_cell_reference,
-      :list_data_validation, :calculated_column
-    ) do
+    class IgnoredError
       include MetadataRecord
 
-      private :eval_error, :two_digit_text_year, :number_stored_as_text, :formula, :formula_range, :unlocked_formula, :empty_cell_reference, :list_data_validation, :calculated_column
+      value_attributes(
+        :sqref, :eval_error, :two_digit_text_year, :number_stored_as_text,
+        :formula, :formula_range, :unlocked_formula, :empty_cell_reference,
+        :list_data_validation, :calculated_column
+      )
+
+      # Cell or range sequence reference where error checks are suppressed.
+      attr_reader :sqref #: String?
 
       #: (?sqref: String?, ?eval_error: bool?, ?two_digit_text_year: bool?, ?number_stored_as_text: bool?, ?formula: bool?, ?formula_range: bool?, ?unlocked_formula: bool?, ?empty_cell_reference: bool?, ?list_data_validation: bool?, ?calculated_column: bool?) -> void
       def initialize(sqref: nil, eval_error: nil, two_digit_text_year: nil, number_stored_as_text: nil, formula: nil, formula_range: nil, unlocked_formula: nil, empty_cell_reference: nil, list_data_validation: nil, calculated_column: nil)
-        super(**{
-          sqref: sqref, eval_error: eval_error, two_digit_text_year: two_digit_text_year,
-          number_stored_as_text: number_stored_as_text, formula: formula, formula_range: formula_range,
-          unlocked_formula: unlocked_formula, empty_cell_reference: empty_cell_reference,
-          list_data_validation: list_data_validation, calculated_column: calculated_column
-        })
+        @sqref = sqref
+        @eval_error = eval_error
+        @two_digit_text_year = two_digit_text_year
+        @number_stored_as_text = number_stored_as_text
+        @formula = formula
+        @formula_range = formula_range
+        @unlocked_formula = unlocked_formula
+        @empty_cell_reference = empty_cell_reference
+        @list_data_validation = list_data_validation
+        @calculated_column = calculated_column
+        freeze
       end
 
       # Returns whether evaluation error check is ignored.
@@ -1815,7 +2627,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def eval_error?
-        eval_error ? true : false
+        @eval_error ? true : false
       end
 
       # Returns whether two-digit text year check is ignored.
@@ -1823,7 +2635,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def two_digit_text_year?
-        two_digit_text_year ? true : false
+        @two_digit_text_year ? true : false
       end
 
       # Returns whether number stored as text check is ignored.
@@ -1831,7 +2643,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def number_stored_as_text?
-        number_stored_as_text ? true : false
+        @number_stored_as_text ? true : false
       end
 
       # Returns whether formula syntax check is ignored.
@@ -1839,7 +2651,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def formula?
-        formula ? true : false
+        @formula ? true : false
       end
 
       # Returns whether formula range check is ignored.
@@ -1847,7 +2659,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def formula_range?
-        formula_range ? true : false
+        @formula_range ? true : false
       end
 
       # Returns whether unlocked formula check is ignored.
@@ -1855,7 +2667,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def unlocked_formula?
-        unlocked_formula ? true : false
+        @unlocked_formula ? true : false
       end
 
       # Returns whether empty cell reference check is ignored.
@@ -1863,7 +2675,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def empty_cell_reference?
-        empty_cell_reference ? true : false
+        @empty_cell_reference ? true : false
       end
 
       # Returns whether list data validation error check is ignored.
@@ -1871,7 +2683,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def list_data_validation?
-        list_data_validation ? true : false
+        @list_data_validation ? true : false
       end
 
       # Returns whether calculated column error check is ignored.
@@ -1879,62 +2691,187 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def calculated_column?
-        calculated_column ? true : false
+        @calculated_column ? true : false
       end
     end
 
     # Drawing chart entry (<c:chart>).
     # @api public
-    Chart = Data.define(
-      :r_id, :name, :title, :type, :anchor, :from, :to, :series, :legend,
-      :category_axis, :value_axis, :secondary_value_axis, :grouping,
-      :gap_width, :overlap, :target, :from_column, :from_row, :to_column,
-      :to_row, :data_labels, :options
-    ) do
+    class Chart
       include MetadataRecord
 
-      #: (?r_id: String?, ?name: String?, ?title: String?, ?type: String?, ?anchor: String?, ?from: untyped, ?to: untyped, ?series: Array[untyped]?, ?legend: untyped, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?target: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      value_attributes(
+        :r_id, :name, :title, :type, :anchor, :from, :to, :series, :legend,
+        :category_axis, :value_axis, :secondary_value_axis, :grouping,
+        :gap_width, :overlap, :target, :from_column, :from_row, :to_column,
+        :to_row, :data_labels, :options,
+        open_keywords: true
+      )
+
+      # Relationship ID referencing the chart drawing part.
+      attr_reader :r_id #: String?
+      # Chart object name.
+      attr_reader :name #: String?
+      # Chart title text or options hash.
+      attr_reader :title #: (String | Hash[Symbol, untyped])?
+      # Chart type (`bar`, `column`, `line`, `pie`, etc.).
+      attr_reader :type #: (String | Symbol)?
+      # Anchor type (`twoCell`, `oneCell`, `absolute`).
+      attr_reader :anchor #: String?
+      # Top-left anchor coordinate hash.
+      attr_reader :from #: untyped
+      # Bottom-right anchor coordinate hash.
+      attr_reader :to #: untyped
+      # Chart data series specifications.
+      attr_reader :series #: Array[untyped]?
+      # Legend configuration.
+      attr_reader :legend #: untyped
+      # Primary category axis configuration.
+      attr_reader :category_axis #: untyped
+      # Primary value axis configuration.
+      attr_reader :value_axis #: untyped
+      # Secondary value axis configuration.
+      attr_reader :secondary_value_axis #: untyped
+      # Bar/column grouping mode.
+      attr_reader :grouping #: untyped
+      # Bar/column gap width percentage.
+      attr_reader :gap_width #: untyped
+      # Bar/column overlap percentage.
+      attr_reader :overlap #: untyped
+      # Chart relationship target path.
+      attr_reader :target #: untyped
+      # 0-based starting column index.
+      attr_reader :from_column #: untyped
+      # 0-based starting row index.
+      attr_reader :from_row #: untyped
+      # 0-based ending column index.
+      attr_reader :to_column #: untyped
+      # 0-based ending row index.
+      attr_reader :to_row #: untyped
+      # Data labels configuration.
+      attr_reader :data_labels #: untyped
+      # Additional chart styling or layout options.
+      attr_reader :options #: Hash[Symbol, untyped]?
+
+      #: (?r_id: String?, ?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?anchor: String?, ?from: untyped, ?to: untyped, ?series: Array[untyped]?, ?legend: untyped, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?target: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize(r_id: nil, name: nil, title: nil, type: nil, anchor: nil, from: nil, to: nil, series: nil, legend: nil, category_axis: nil, value_axis: nil, secondary_value_axis: nil, grouping: nil, gap_width: nil, overlap: nil, target: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, data_labels: nil, options: nil, **extra)
         opts = (options || {}).merge(extra)
-        super(**{
-          r_id: r_id, name: name, title: title, type: type, anchor: anchor, from: from, to: to,
-          series: series, legend: legend, category_axis: category_axis, value_axis: value_axis,
-          secondary_value_axis: secondary_value_axis, grouping: grouping, gap_width: gap_width,
-          overlap: overlap, target: target, from_column: from_column, from_row: from_row,
-          to_column: to_column, to_row: to_row, data_labels: data_labels,
-          options: opts.empty? ? nil : opts
-        })
+        @r_id = r_id
+        @name = name
+        @title = title
+        @type = type
+        @anchor = anchor
+        @from = from
+        @to = to
+        @series = series
+        @legend = legend
+        @category_axis = category_axis
+        @value_axis = value_axis
+        @secondary_value_axis = secondary_value_axis
+        @grouping = grouping
+        @gap_width = gap_width
+        @overlap = overlap
+        @target = target
+        @from_column = from_column
+        @from_row = from_row
+        @to_column = to_column
+        @to_row = to_row
+        @data_labels = data_labels
+        @options = opts.empty? ? nil : opts
+        freeze
       end
     end
 
     # Drawing shape entry (<xdr:sp>).
     # @api public
-    Shape = Data.define(:id, :name, :type, :anchor, :from, :to, :text, :preset, :width, :height, :left, :top, :options) do
+    class Shape
       include MetadataRecord
+
+      value_attributes :id, :name, :type, :anchor, :from, :to, :text, :preset, :width, :height, :left, :top, :options, open_keywords: true
+
+      # Drawing shape identifier.
+      attr_reader :id #: Integer?
+      # Shape name.
+      attr_reader :name #: String?
+      # Shape element type (`sp`, `cxnSp`, etc.).
+      attr_reader :type #: String?
+      # Anchor type (`twoCell`, `oneCell`, `absolute`).
+      attr_reader :anchor #: String?
+      # Top-left anchor coordinate specification.
+      attr_reader :from #: untyped
+      # Bottom-right anchor coordinate specification.
+      attr_reader :to #: untyped
+      # Text content inside the shape.
+      attr_reader :text #: String?
+      # Preset geometry name (e.g. "rect", "ellipse").
+      attr_reader :preset #: String?
+      # Extent width in EMUs or points.
+      attr_reader :width #: (Float | Integer)?
+      # Extent height in EMUs or points.
+      attr_reader :height #: (Float | Integer)?
+      # Absolute left offset.
+      attr_reader :left #: (Float | Integer)?
+      # Absolute top offset.
+      attr_reader :top #: (Float | Integer)?
+      # Additional shape styling or layout options.
+      attr_reader :options #: Hash[Symbol, untyped]?
 
       #: (?id: Integer?, ?name: String?, ?type: String?, ?anchor: String?, ?from: untyped, ?to: untyped, ?text: String?, ?preset: String?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize(id: nil, name: nil, type: nil, anchor: nil, from: nil, to: nil, text: nil, preset: nil, width: nil, height: nil, left: nil, top: nil, options: nil, **extra)
         opts = (options || {}).merge(extra)
-        super(**{
-          id: id, name: name, type: type, anchor: anchor, from: from, to: to,
-          text: text, preset: preset, width: width, height: height, left: left, top: top,
-          options: opts.empty? ? nil : opts
-        })
+        @id = id
+        @name = name
+        @type = type
+        @anchor = anchor
+        @from = from
+        @to = to
+        @text = text
+        @preset = preset
+        @width = width
+        @height = height
+        @left = left
+        @top = top
+        @options = opts.empty? ? nil : opts
+        freeze
       end
     end
 
     # Pivot table entry (<pivotTableDefinition>).
     # @api public
-    PivotTable = Data.define(
-      :name, :ref, :source_ref, :row_fields, :column_fields,
-      :data_fields, :page_fields, :data_caption, :page_wrap,
-      :column_grand_totals, :row_grand_totals, :show_row_headers,
-      :show_column_headers, :show_row_stripes, :show_column_stripes,
-      :cache, :options
-    ) do
+    class PivotTable
       include MetadataRecord
 
-      private :column_grand_totals, :row_grand_totals, :show_row_headers, :show_column_headers, :show_row_stripes, :show_column_stripes
+      value_attributes(
+        :name, :ref, :source_ref, :row_fields, :column_fields,
+        :data_fields, :page_fields, :data_caption, :page_wrap,
+        :column_grand_totals, :row_grand_totals, :show_row_headers,
+        :show_column_headers, :show_row_stripes, :show_column_stripes,
+        :cache, :options,
+        open_keywords: true
+      )
+
+      # PivotTable name.
+      attr_reader :name #: String?
+      # Target worksheet range where the PivotTable is rendered.
+      attr_reader :ref #: String?
+      # Source worksheet range supplying PivotCache data.
+      attr_reader :source_ref #: String?
+      # Row field indices or names.
+      attr_reader :row_fields #: Array[untyped]?
+      # Column field indices or names.
+      attr_reader :column_fields #: Array[untyped]
+      # Data aggregation field specifications.
+      attr_reader :data_fields #: Array[untyped]?
+      # Report filter page field specifications.
+      attr_reader :page_fields #: Array[untyped]?
+      # Label displayed for the data values header.
+      attr_reader :data_caption #: String?
+      # Number of page filter fields per column/row before wrapping.
+      attr_reader :page_wrap #: Integer?
+      # Parsed PivotCache metadata hash, or nil.
+      attr_reader :cache #: Hash[Symbol, untyped]?
+      # Additional PivotTable layout and style attributes.
+      attr_reader :options #: Hash[Symbol, untyped]?
 
       #: (?name: String?, ?ref: String?, ?source_ref: String?, ?row_fields: Array[untyped]?, ?column_fields: Array[untyped]?, ?data_fields: Array[untyped]?, ?page_fields: Array[untyped]?, ?data_caption: String?, ?page_wrap: Integer?, ?column_grand_totals: bool?, ?row_grand_totals: bool?, ?show_row_headers: bool?, ?show_column_headers: bool?, ?show_row_stripes: bool?, ?show_column_stripes: bool?, ?cache: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize(
@@ -1944,17 +2881,25 @@ module Xlsxrb
         show_row_headers: nil, show_column_headers: nil, show_row_stripes: nil, show_column_stripes: nil,
         cache: nil, options: nil, **extra
       )
-        cols = column_fields || []
         merged_opts = (options || {}).merge(extra).freeze
-        super(**{
-          name: name, ref: ref, source_ref: source_ref,
-          row_fields: row_fields, column_fields: cols, data_fields: data_fields, page_fields: page_fields,
-          data_caption: data_caption, page_wrap: page_wrap,
-          column_grand_totals: column_grand_totals, row_grand_totals: row_grand_totals,
-          show_row_headers: show_row_headers, show_column_headers: show_column_headers,
-          show_row_stripes: show_row_stripes, show_column_stripes: show_column_stripes,
-          cache: cache, options: merged_opts.empty? ? nil : merged_opts
-        })
+        @name = name
+        @ref = ref
+        @source_ref = source_ref
+        @row_fields = row_fields
+        @column_fields = column_fields || []
+        @data_fields = data_fields
+        @page_fields = page_fields
+        @data_caption = data_caption
+        @page_wrap = page_wrap
+        @column_grand_totals = column_grand_totals
+        @row_grand_totals = row_grand_totals
+        @show_row_headers = show_row_headers
+        @show_column_headers = show_column_headers
+        @show_row_stripes = show_row_stripes
+        @show_column_stripes = show_column_stripes
+        @cache = cache
+        @options = merged_opts.empty? ? nil : merged_opts
+        freeze
       end
 
       # Returns whether column grand totals are displayed.
@@ -1962,7 +2907,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def column_grand_totals?
-        column_grand_totals ? true : false
+        @column_grand_totals ? true : false
       end
 
       # Returns whether row grand totals are displayed.
@@ -1970,7 +2915,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def row_grand_totals?
-        row_grand_totals ? true : false
+        @row_grand_totals ? true : false
       end
 
       # Returns whether row headers formatting is shown.
@@ -1978,7 +2923,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_row_headers?
-        show_row_headers ? true : false
+        @show_row_headers ? true : false
       end
 
       # Returns whether column headers formatting is shown.
@@ -1986,7 +2931,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_column_headers?
-        show_column_headers ? true : false
+        @show_column_headers ? true : false
       end
 
       # Returns whether row stripe banding is shown.
@@ -1994,7 +2939,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_row_stripes?
-        show_row_stripes ? true : false
+        @show_row_stripes ? true : false
       end
 
       # Returns whether column stripe banding is shown.
@@ -2002,33 +2947,81 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_column_stripes?
-        show_column_stripes ? true : false
+        @show_column_stripes ? true : false
       end
     end
 
     # Header or footer embedded image.
     # @api public
-    HeaderFooterImage = Data.define(:position, :r_id, :path, :extension, :data, :content_type) do
+    class HeaderFooterImage
       include MetadataRecord
+
+      value_attributes :position, :r_id, :path, :extension, :data, :content_type
+
+      # Header/footer slot code (`LH`, `CH`, `RH`, `LF`, `CF`, `RF`, etc.).
+      attr_reader :position #: String?
+      # Relationship ID referencing the media part.
+      attr_reader :r_id #: String?
+      # Archive media path.
+      attr_reader :path #: String?
+      # Image file extension without leading dot.
+      attr_reader :extension #: String?
+      # Raw binary image bytes.
+      attr_reader :data #: String?
+      # MIME content type.
+      attr_reader :content_type #: String?
 
       #: (?position: String?, ?r_id: String?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
       def initialize(position: nil, r_id: nil, path: nil, extension: nil, data: nil, content_type: nil)
-        super(**{ position: position, r_id: r_id, path: path, extension: extension, data: data, content_type: content_type })
+        @position = position
+        @r_id = r_id
+        @path = path
+        @extension = extension
+        @data = data
+        @content_type = content_type
+        freeze
       end
     end
 
     # Font style definition in stylesheet (<font>).
     # @api public
-    # rubocop:disable Lint/DataDefineOverride
-    Font = Data.define(:name, :size, :bold, :italic, :underline, :strike, :color, :family, :scheme, :outline, :shadow, :condense, :extend, :vert_align) do
-      # rubocop:enable Lint/DataDefineOverride
+    class Font
       include MetadataRecord
 
-      private :bold, :italic, :strike, :outline, :shadow, :condense, :extend
+      value_attributes :name, :size, :bold, :italic, :underline, :strike, :color, :family, :scheme, :outline, :shadow, :condense, :extend, :vert_align
 
-      #: (?name: String?, ?size: (Integer | Float)?, ?bold: bool?, ?italic: bool?, ?underline: (String | bool)?, ?strike: bool?, ?color: Hash[Symbol, untyped]?, ?family: Integer?, ?scheme: String?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vert_align: String?) -> void
+      # Typeface name (e.g. "Calibri").
+      attr_reader :name #: String?
+      # Font size in points.
+      attr_reader :size #: (Integer | Float | String)?
+      # Underline style (`single`, `double`, `singleAccounting`, `doubleAccounting`, or bool).
+      attr_reader :underline #: (String | bool)?
+      # Font color specification hash or hex string.
+      attr_reader :color #: (Hash[Symbol, untyped] | String | Elements::Color)?
+      # Font family numeric identifier.
+      attr_reader :family #: Integer?
+      # Theme font scheme (`major`, `minor`, `none`).
+      attr_reader :scheme #: String?
+      # Vertical alignment mode (`superscript`, `subscript`, `baseline`).
+      attr_reader :vert_align #: String?
+
+      #: (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (String | bool)?, ?strike: bool?, ?color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?family: Integer?, ?scheme: String?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vert_align: String?) -> void
       def initialize(name: nil, size: nil, bold: nil, italic: nil, underline: nil, strike: nil, color: nil, family: nil, scheme: nil, outline: nil, shadow: nil, condense: nil, extend: nil, vert_align: nil)
-        super(**{ name: name, size: size, bold: bold, italic: italic, underline: underline, strike: strike, color: color, family: family, scheme: scheme, outline: outline, shadow: shadow, condense: condense, extend: extend, vert_align: vert_align })
+        @name = name
+        @size = size
+        @bold = bold
+        @italic = italic
+        @underline = underline
+        @strike = strike
+        @color = color
+        @family = family
+        @scheme = scheme
+        @outline = outline
+        @shadow = shadow
+        @condense = condense
+        @extend = extend
+        @vert_align = vert_align
+        freeze
       end
 
       # Returns whether the font is bold.
@@ -2036,7 +3029,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def bold?
-        bold ? true : false
+        @bold ? true : false
       end
 
       # Returns whether the font is italic.
@@ -2044,7 +3037,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def italic?
-        italic ? true : false
+        @italic ? true : false
       end
 
       # Returns whether the font has strikethrough.
@@ -2052,7 +3045,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def strike?
-        strike ? true : false
+        @strike ? true : false
       end
 
       # Returns whether the font has outline effect.
@@ -2060,7 +3053,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def outline?
-        outline ? true : false
+        @outline ? true : false
       end
 
       # Returns whether the font has shadow effect.
@@ -2068,7 +3061,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def shadow?
-        shadow ? true : false
+        @shadow ? true : false
       end
 
       # Returns whether the font is condensed.
@@ -2076,7 +3069,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def condense?
-        condense ? true : false
+        @condense ? true : false
       end
 
       # Returns whether the font is extended.
@@ -2084,7 +3077,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def extend?
-        extend ? true : false
+        @extend ? true : false
       end
     end
 
@@ -2093,30 +3086,71 @@ module Xlsxrb
     # +gradient+ describes a <gradientFill> in place of a pattern: { type:, degree:, left:, right:,
     # top:, bottom:, stops: [{ position:, color: { rgb: | theme:, tint: } }] }.
     # @api public
-    Fill = Data.define(:pattern_type, :fg_color, :bg_color, :gradient) do
+    class Fill
       include MetadataRecord
 
-      #: (?pattern_type: String?, ?fg_color: Hash[Symbol, untyped]?, ?bg_color: Hash[Symbol, untyped]?, ?gradient: Hash[Symbol, untyped]?) -> void
+      value_attributes :pattern_type, :fg_color, :bg_color, :gradient
+
+      # Fill pattern type name (e.g. "solid", "gray125").
+      attr_reader :pattern_type #: String?
+      # Foreground pattern color specification hash or hex string.
+      attr_reader :fg_color #: (Hash[Symbol, untyped] | String | Elements::Color)?
+      # Background pattern color specification hash or hex string.
+      attr_reader :bg_color #: (Hash[Symbol, untyped] | String | Elements::Color)?
+      # Gradient fill specification hash.
+      attr_reader :gradient #: Hash[Symbol, untyped]?
+
+      #: (?pattern_type: String?, ?fg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?bg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?gradient: Hash[Symbol, untyped]?) -> void
       def initialize(pattern_type: nil, fg_color: nil, bg_color: nil, gradient: nil)
-        super(**{ pattern_type: pattern_type, fg_color: fg_color, bg_color: bg_color, gradient: gradient })
+        @pattern_type = pattern_type
+        @fg_color = fg_color
+        @bg_color = bg_color
+        @gradient = gradient
+        freeze
       end
     end
 
     # Border style definition in stylesheet (<border>).
     # @api public
-    Border = Data.define(:left, :right, :top, :bottom, :diagonal, :diagonal_up, :diagonal_down, :start, :end, :vertical, :horizontal, :outline) do
+    class Border
       include MetadataRecord
 
-      private :diagonal_up, :diagonal_down, :outline
+      value_attributes :left, :right, :top, :bottom, :diagonal, :diagonal_up, :diagonal_down, :start, :end, :vertical, :horizontal, :outline
+
+      # Left border edge specification hash.
+      attr_reader :left #: Hash[Symbol, untyped]?
+      # Right border edge specification hash.
+      attr_reader :right #: Hash[Symbol, untyped]?
+      # Top border edge specification hash.
+      attr_reader :top #: Hash[Symbol, untyped]?
+      # Bottom border edge specification hash.
+      attr_reader :bottom #: Hash[Symbol, untyped]?
+      # Diagonal border edge specification hash.
+      attr_reader :diagonal #: Hash[Symbol, untyped]?
+      # Leading logical border edge specification hash.
+      attr_reader :start #: Hash[Symbol, untyped]?
+      # Trailing logical border edge specification hash.
+      attr_reader :end #: Hash[Symbol, untyped]?
+      # Inner vertical border edge specification hash.
+      attr_reader :vertical #: Hash[Symbol, untyped]?
+      # Inner horizontal border edge specification hash.
+      attr_reader :horizontal #: Hash[Symbol, untyped]?
 
       #: (?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?diagonal_up: bool?, ?diagonal_down: bool?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void
       def initialize(left: nil, right: nil, top: nil, bottom: nil, diagonal: nil, diagonal_up: nil, diagonal_down: nil, start: nil, end: nil, vertical: nil, horizontal: nil, outline: nil)
-        super(**{
-          left: left, right: right, top: top, bottom: bottom, diagonal: diagonal,
-          diagonal_up: diagonal_up, diagonal_down: diagonal_down,
-          start: start, end: binding.local_variable_get(:end),
-          vertical: vertical, horizontal: horizontal, outline: outline
-        })
+        @left = left
+        @right = right
+        @top = top
+        @bottom = bottom
+        @diagonal = diagonal
+        @diagonal_up = diagonal_up
+        @diagonal_down = diagonal_down
+        @start = start
+        @end = binding.local_variable_get(:end)
+        @vertical = vertical
+        @horizontal = horizontal
+        @outline = outline
+        freeze
       end
 
       # Returns whether diagonal up border is enabled.
@@ -2124,7 +3158,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def diagonal_up?
-        diagonal_up ? true : false
+        @diagonal_up ? true : false
       end
 
       # Returns whether diagonal down border is enabled.
@@ -2132,7 +3166,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def diagonal_down?
-        diagonal_down ? true : false
+        @diagonal_down ? true : false
       end
 
       # Returns whether outline borders are enabled (defaults to true per ECMA-376).
@@ -2140,23 +3174,45 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def outline?
-        outline != false
+        @outline != false
       end
     end
 
     # Alignment style definition in stylesheet (<alignment>).
     # @api public
-    Alignment = Data.define(
-      :horizontal, :vertical, :wrap_text, :text_rotation, :indent,
-      :relative_indent, :shrink_to_fit, :reading_order, :justify_last_line
-    ) do
+    class Alignment
       include MetadataRecord
 
-      private :wrap_text, :shrink_to_fit, :justify_last_line
+      value_attributes(
+        :horizontal, :vertical, :wrap_text, :text_rotation, :indent,
+        :relative_indent, :shrink_to_fit, :reading_order, :justify_last_line
+      )
+
+      # Horizontal alignment (`left`, `center`, `right`, `fill`, `justify`, etc.).
+      attr_reader :horizontal #: (String | Symbol)?
+      # Vertical alignment (`top`, `center`, `bottom`, `justify`, `distributed`).
+      attr_reader :vertical #: (String | Symbol)?
+      # Text rotation angle in degrees (0..180, or 255 for vertical text).
+      attr_reader :text_rotation #: Numeric?
+      # Horizontal indentation level count.
+      attr_reader :indent #: Integer?
+      # Additional indentation delta in differential formats.
+      attr_reader :relative_indent #: Integer?
+      # Reading order (`0` context, `1` left-to-right, `2` right-to-left).
+      attr_reader :reading_order #: Integer?
 
       #: (?horizontal: (String | Symbol)?, ?vertical: (String | Symbol)?, ?wrap_text: bool?, ?text_rotation: Numeric?, ?indent: Integer?, ?relative_indent: Integer?, ?shrink_to_fit: bool?, ?reading_order: Integer?, ?justify_last_line: bool?) -> void
       def initialize(horizontal: nil, vertical: nil, wrap_text: nil, text_rotation: nil, indent: nil, relative_indent: nil, shrink_to_fit: nil, reading_order: nil, justify_last_line: nil)
-        super(**{ horizontal: horizontal, vertical: vertical, wrap_text: wrap_text, text_rotation: text_rotation, indent: indent, relative_indent: relative_indent, shrink_to_fit: shrink_to_fit, reading_order: reading_order, justify_last_line: justify_last_line })
+        @horizontal = horizontal
+        @vertical = vertical
+        @wrap_text = wrap_text
+        @text_rotation = text_rotation
+        @indent = indent
+        @relative_indent = relative_indent
+        @shrink_to_fit = shrink_to_fit
+        @reading_order = reading_order
+        @justify_last_line = justify_last_line
+        freeze
       end
 
       # Returns whether text wrapping is enabled.
@@ -2164,7 +3220,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def wrap_text?
-        wrap_text ? true : false
+        @wrap_text ? true : false
       end
 
       # Returns whether shrink to fit is enabled.
@@ -2172,7 +3228,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def shrink_to_fit?
-        shrink_to_fit ? true : false
+        @shrink_to_fit ? true : false
       end
 
       # Returns whether justify last line is enabled.
@@ -2180,20 +3236,22 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def justify_last_line?
-        justify_last_line ? true : false
+        @justify_last_line ? true : false
       end
     end
 
     # Protection style definition in stylesheet (<protection>).
     # @api public
-    Protection = Data.define(:locked, :hidden) do
+    class Protection
       include MetadataRecord
 
-      private :locked, :hidden
+      value_attributes :locked, :hidden
 
       #: (?locked: bool?, ?hidden: bool?) -> void
       def initialize(locked: nil, hidden: nil)
-        super(**{ locked: locked, hidden: hidden })
+        @locked = locked
+        @hidden = hidden
+        freeze
       end
 
       # Returns whether the cell is locked.
@@ -2201,7 +3259,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def locked?
-        locked ? true : false
+        @locked ? true : false
       end
 
       # Returns whether the cell formula is hidden.
@@ -2209,21 +3267,36 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def hidden?
-        hidden ? true : false
+        @hidden ? true : false
       end
     end
 
     # Cell format record in stylesheet (<xf> in <cellXfs> or <cellStyleXfs>).
     # @api public
-    CellXf = Data.define(
-      :num_fmt_id, :font_id, :fill_id, :border_id, :xf_id,
-      :apply_number_format, :apply_font, :apply_fill, :apply_border,
-      :apply_alignment, :apply_protection, :alignment, :protection,
-      :quote_prefix, :pivot_button
-    ) do
+    class CellXf
       include MetadataRecord
 
-      private :apply_number_format, :apply_font, :apply_fill, :apply_border, :apply_alignment, :apply_protection, :quote_prefix, :pivot_button
+      value_attributes(
+        :num_fmt_id, :font_id, :fill_id, :border_id, :xf_id,
+        :apply_number_format, :apply_font, :apply_fill, :apply_border,
+        :apply_alignment, :apply_protection, :alignment, :protection,
+        :quote_prefix, :pivot_button
+      )
+
+      # Referenced number format ID (`numFmtId`).
+      attr_reader :num_fmt_id #: Integer?
+      # Zero-based font index (`fontId`).
+      attr_reader :font_id #: Integer?
+      # Zero-based fill index (`fillId`).
+      attr_reader :fill_id #: Integer?
+      # Zero-based border index (`borderId`).
+      attr_reader :border_id #: Integer?
+      # Parent cellStyleXfs index (`xfId`).
+      attr_reader :xf_id #: Integer?
+      # Cell alignment configuration, or nil.
+      attr_reader :alignment #: Elements::Alignment?
+      # Cell protection configuration, or nil.
+      attr_reader :protection #: Elements::Protection?
 
       #: (?num_fmt_id: Integer?, ?font_id: Integer?, ?fill_id: Integer?, ?border_id: Integer?, ?xf_id: Integer?, ?apply_number_format: bool?, ?apply_font: bool?, ?apply_fill: bool?, ?apply_border: bool?, ?apply_alignment: bool?, ?apply_protection: bool?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::Protection | Hash[Symbol, untyped])?, ?quote_prefix: bool?, ?pivot_button: bool?) -> void
       def initialize(
@@ -2232,15 +3305,22 @@ module Xlsxrb
         apply_alignment: nil, apply_protection: nil, alignment: nil, protection: nil,
         quote_prefix: nil, pivot_button: nil
       )
-        align_obj = alignment.is_a?(Hash) ? Alignment.new(**alignment) : alignment
-        prot_obj = protection.is_a?(Hash) ? Protection.new(**protection) : protection
-        super(**{
-          num_fmt_id: num_fmt_id, font_id: font_id, fill_id: fill_id, border_id: border_id,
-          xf_id: xf_id, apply_number_format: apply_number_format, apply_font: apply_font,
-          apply_fill: apply_fill, apply_border: apply_border, apply_alignment: apply_alignment,
-          apply_protection: apply_protection, alignment: align_obj, protection: prot_obj,
-          quote_prefix: quote_prefix, pivot_button: pivot_button
-        })
+        @num_fmt_id = num_fmt_id
+        @font_id = font_id
+        @fill_id = fill_id
+        @border_id = border_id
+        @xf_id = xf_id
+        @apply_number_format = apply_number_format
+        @apply_font = apply_font
+        @apply_fill = apply_fill
+        @apply_border = apply_border
+        @apply_alignment = apply_alignment
+        @apply_protection = apply_protection
+        @alignment = alignment.is_a?(Hash) ? Alignment.new(**alignment) : alignment
+        @protection = protection.is_a?(Hash) ? Protection.new(**protection) : protection
+        @quote_prefix = quote_prefix
+        @pivot_button = pivot_button
+        freeze
       end
 
       # Returns whether quote prefix is enabled.
@@ -2248,7 +3328,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def quote_prefix?
-        quote_prefix ? true : false
+        @quote_prefix ? true : false
       end
 
       # Returns whether pivot button is enabled.
@@ -2256,7 +3336,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def pivot_button?
-        pivot_button ? true : false
+        @pivot_button ? true : false
       end
 
       # Returns whether number format is applied.
@@ -2264,7 +3344,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def apply_number_format?
-        apply_number_format ? true : false
+        @apply_number_format ? true : false
       end
 
       # Returns whether font is applied.
@@ -2272,7 +3352,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def apply_font?
-        apply_font ? true : false
+        @apply_font ? true : false
       end
 
       # Returns whether fill is applied.
@@ -2280,7 +3360,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def apply_fill?
-        apply_fill ? true : false
+        @apply_fill ? true : false
       end
 
       # Returns whether border is applied.
@@ -2288,7 +3368,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def apply_border?
-        apply_border ? true : false
+        @apply_border ? true : false
       end
 
       # Returns whether alignment is applied.
@@ -2296,7 +3376,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def apply_alignment?
-        apply_alignment ? true : false
+        @apply_alignment ? true : false
       end
 
       # Returns whether protection is applied.
@@ -2304,45 +3384,69 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def apply_protection?
-        apply_protection ? true : false
+        @apply_protection ? true : false
       end
     end
 
     # Differential format in stylesheet (<dxf> in <dxfs>).
     # @api public
-    Dxf = Data.define(:font, :fill, :border, :number_format, :alignment, :protection) do
+    class Dxf
       include MetadataRecord
+
+      value_attributes :font, :fill, :border, :number_format, :alignment, :protection
+
+      # Differential font override, or nil.
+      attr_reader :font #: Elements::Font?
+      # Differential fill override, or nil.
+      attr_reader :fill #: Elements::Fill?
+      # Differential border override, or nil.
+      attr_reader :border #: Elements::Border?
+      # Differential number format hash, or nil.
+      attr_reader :number_format #: Hash[Symbol, untyped]?
+      # Differential alignment override, or nil.
+      attr_reader :alignment #: Elements::Alignment?
+      # Differential protection override, or nil.
+      attr_reader :protection #: Elements::Protection?
 
       #: (?font: (Elements::Font | Hash[Symbol, untyped])?, ?fill: (Elements::Fill | Hash[Symbol, untyped])?, ?border: (Elements::Border | Hash[Symbol, untyped])?, ?number_format: Hash[Symbol, untyped]?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::Protection | Hash[Symbol, untyped])?) -> void
       def initialize(font: nil, fill: nil, border: nil, number_format: nil, alignment: nil, protection: nil)
-        f = font.is_a?(Hash) ? Font.new(**font) : font
+        @font = font.is_a?(Hash) ? Font.new(**font) : font
         # Differential fills from the styles reader name the pattern :pattern only.
         fill = fill.merge(pattern_type: fill[:pattern]).except(:pattern) if fill.is_a?(Hash) && fill.key?(:pattern) && !fill.key?(:pattern_type)
-        fi = fill.is_a?(Hash) ? Fill.new(**fill) : fill
-        b = border.is_a?(Hash) ? Border.new(**border) : border
-        align = alignment.is_a?(Hash) ? Alignment.new(**alignment) : alignment
-        prot = protection.is_a?(Hash) ? Protection.new(**protection) : protection
-        super(**{ font: f, fill: fi, border: b, number_format: number_format, alignment: align, protection: prot })
+        @fill = fill.is_a?(Hash) ? Fill.new(**fill) : fill
+        @border = border.is_a?(Hash) ? Border.new(**border) : border
+        @number_format = number_format
+        @alignment = alignment.is_a?(Hash) ? Alignment.new(**alignment) : alignment
+        @protection = protection.is_a?(Hash) ? Protection.new(**protection) : protection
+        freeze
       end
     end
 
     # Named cell style in stylesheet (<cellStyle> in <cellStyles>).
     # @api public
-    CellStyle = Data.define(:name, :xf_id, :builtin_id, :i_level, :hidden, :custom_builtin) do
+    class CellStyle
       include MetadataRecord
 
-      private :hidden, :custom_builtin
+      value_attributes :name, :xf_id, :builtin_id, :i_level, :hidden, :custom_builtin
+
+      # Named cell style title (e.g. "Normal").
+      attr_reader :name #: String?
+      # Referenced cellStyleXfs index (`xfId`).
+      attr_reader :xf_id #: Integer?
+      # Built-in style index (`builtinId`).
+      attr_reader :builtin_id #: Integer?
+      # Outline heading level (`iLevel`).
+      attr_reader :i_level #: Integer?
 
       #: (?name: String?, ?xf_id: Integer?, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> void
       def initialize(name: nil, xf_id: nil, builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil)
-        super(**{
-          name: name,
-          xf_id: xf_id,
-          builtin_id: builtin_id,
-          i_level: i_level,
-          hidden: hidden,
-          custom_builtin: custom_builtin
-        })
+        @name = name
+        @xf_id = xf_id
+        @builtin_id = builtin_id
+        @i_level = i_level
+        @hidden = hidden
+        @custom_builtin = custom_builtin
+        freeze
       end
 
       # Returns whether the cell style is hidden from Excel's style gallery UI.
@@ -2351,7 +3455,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def hidden?
-        hidden ? true : false
+        @hidden ? true : false
       end
 
       # Returns whether this built-in cell style definition has been customized.
@@ -2360,18 +3464,33 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def custom_builtin?
-        custom_builtin ? true : false
+        @custom_builtin ? true : false
       end
     end
 
     # Color definition in stylesheet (<color>).
     # @api public
-    Color = Data.define(:rgb, :indexed, :theme, :tint) do
+    class Color
       include MetadataRecord
+
+      value_attributes :rgb, :indexed, :theme, :tint
+
+      # Hex ARGB or RGB color string.
+      attr_reader :rgb #: String?
+      # Indexed color table entry.
+      attr_reader :indexed #: Integer?
+      # Theme color slot index.
+      attr_reader :theme #: Integer?
+      # Color tint adjustment (-1.0..1.0).
+      attr_reader :tint #: Float?
 
       #: (?rgb: String?, ?indexed: Integer?, ?theme: Integer?, ?tint: Float?) -> void
       def initialize(rgb: nil, indexed: nil, theme: nil, tint: nil)
-        super(**{ rgb: rgb, indexed: indexed, theme: theme, tint: tint })
+        @rgb = rgb
+        @indexed = indexed
+        @theme = theme
+        @tint = tint
+        freeze
       end
     end
 

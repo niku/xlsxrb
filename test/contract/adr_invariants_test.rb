@@ -9,37 +9,52 @@ class AdrInvariantsTest < Test::Unit::TestCase
   SIG_DIR = File.expand_path("../../sig/generated", __dir__)
   ADR_DIR = File.expand_path("../../docs/adr", __dir__)
 
-  STRUCTURAL_NON_DATA_ELEMENTS = %i[Cell Styles Worksheet CellError Column Formula Hyperlink Image RichText RichTextRun Row Workbook].freeze
-  NON_METADATA_RECORD_DATA_ELEMENTS = [].freeze
+  STRUCTURAL_ELEMENTS = %i[Cell Styles Worksheet].freeze
+  CORE_VALUE_ELEMENTS = %i[CellError Column Formula Hyperlink Image RichText RichTextRun Row Workbook].freeze
   REMOVED_HASH_COMPAT_METHODS = %i[[] key? dig fetch merge].freeze
 
-  def test_adr_0006_elements_are_immutable_data_and_metadata_records
-    element_classes = Xlsxrb::Elements.constants.filter_map do |const_name|
+  def test_adr_0019_elements_are_frozen_non_data_classes
+    element_classes = Xlsxrb::Elements.constants.each_with_object({}) do |const_name, acc|
       val = Xlsxrb::Elements.const_get(const_name)
-      [const_name, val] if val.is_a?(Class)
+      acc[const_name] = val if val.is_a?(Class)
     end
 
-    unexpected_non_data = element_classes.filter_map do |name, klass|
-      name unless (klass < Data) || STRUCTURAL_NON_DATA_ELEMENTS.include?(name)
-    end
-    assert_empty(unexpected_non_data, "ADR 0006 violation: Elements classes should inherit Data unless allowlisted: #{unexpected_non_data.inspect}")
+    data_subclasses = element_classes.filter_map { |name, klass| name if klass < Data }
+    assert_empty(data_subclasses, "ADR 0019 violation: Elements classes must not inherit from Data: #{data_subclasses.inspect}")
 
-    data_classes = element_classes.select { |_, klass| klass < Data }
-    missing_metadata_record = data_classes.filter_map do |name, klass|
-      name unless klass.include?(Xlsxrb::Elements::MetadataRecord) || NON_METADATA_RECORD_DATA_ELEMENTS.include?(name)
+    value_classes = element_classes.except(*STRUCTURAL_ELEMENTS)
+    missing_value_object = value_classes.filter_map do |name, klass|
+      name unless klass.include?(Xlsxrb::Elements::ValueObject)
     end
-    assert_empty(missing_metadata_record, "ADR 0006 violation: Data value objects must include MetadataRecord: #{missing_metadata_record.inspect}")
+    assert_empty(missing_value_object, "ADR 0019 violation: Elements value classes must include ValueObject: #{missing_value_object.inspect}")
 
-    data_classes.each do |name, klass|
+    missing_metadata_record = value_classes.filter_map do |name, klass|
+      name unless klass.include?(Xlsxrb::Elements::MetadataRecord) || CORE_VALUE_ELEMENTS.include?(name)
+    end
+    assert_empty(missing_metadata_record, "ADR 0019 violation: Metadata value classes must include MetadataRecord: #{missing_metadata_record.inspect}")
+
+    value_classes.each do |name, klass|
+      assert_false(klass.respond_to?(:members), "ADR 0019 violation: #{name} must not expose .members")
+      instance_methods = klass.public_instance_methods(true)
+      assert_not_include(instance_methods, :members, "ADR 0019 violation: #{name} must not expose #members")
+      %i[== eql? hash deconstruct_keys with inspect].each do |meth|
+        assert_include(instance_methods, meth, "ADR 0019: #{name} must define ##{meth}")
+      end
+
       next unless klass.include?(Xlsxrb::Elements::MetadataRecord)
 
-      instance_methods = klass.public_instance_methods(true)
+      assert_not_include(instance_methods, :deconstruct, "ADR 0019 violation: metadata class #{name} must not expose #deconstruct")
       leaked_hash_methods = REMOVED_HASH_COMPAT_METHODS & instance_methods
-      assert_empty(leaked_hash_methods, "ADR 0006 violation: #{name} must not expose removed 0.1.x hash methods: #{leaked_hash_methods.inspect}")
-      assert_include(instance_methods, :to_h, "ADR 0006: #{name} must define #to_h")
-      assert_include(instance_methods, :to_hash, "ADR 0006: #{name} must define #to_hash")
-      assert_include(instance_methods, :empty?, "ADR 0006: #{name} must define #empty?")
+      assert_empty(leaked_hash_methods, "ADR 0019 violation: #{name} must not expose removed 0.1.x hash methods: #{leaked_hash_methods.inspect}")
+      %i[to_h to_hash empty?].each do |meth|
+        assert_include(instance_methods, meth, "ADR 0019: #{name} must define ##{meth}")
+      end
     end
+
+    elements_files = Dir.glob(File.expand_path("../../lib/xlsxrb/elements/**/*.rb", __dir__))
+    elements_files << File.expand_path("../../lib/xlsxrb/elements.rb", __dir__)
+    data_define_uses = elements_files.select { |path| File.read(path, encoding: Encoding::UTF_8).include?("Data.define") }
+    assert_empty(data_define_uses, "ADR 0019 violation: Data.define must not be used in lib/xlsxrb/elements: #{data_define_uses.inspect}")
   end
 
   def test_adr_0005_and_0010_dsl_commands_return_nil_in_both_modes
