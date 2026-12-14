@@ -14,7 +14,7 @@ on:
       - '.github/workflows/deploy_docs.yml'
   push:
     branches:
-      - main
+      - '**'
     paths:
       - 'docs/**'
       - 'examples/visual/**'

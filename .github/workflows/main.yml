@@ -3,8 +3,12 @@ name: Ruby
 on:
   push:
     branches:
-      - main
+      - '**'
   pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   unit:
@@ -35,18 +39,18 @@ jobs:
           COVERAGE_GATE: '1'
         run: bundle exec rake test
       - name: Run Diff Coverage Gate
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref != 'refs/heads/main')
         env:
-          DIFF_COVERAGE_BASE: origin/${{ github.base_ref }}
+          DIFF_COVERAGE_BASE: origin/${{ github.base_ref || 'main' }}
         run: bundle exec rake coverage:diff
       - name: Run Property-Based Tests (PBT)
         run: bundle exec rake test:pbt
       - name: Run Mutation Tests (Pure Logic)
         run: bundle exec rake mutant:pure
       - name: Run Diff-Scoped Mutation Tests
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref != 'refs/heads/main')
         env:
-          MUTANT_BASE: origin/${{ github.base_ref }}
+          MUTANT_BASE: origin/${{ github.base_ref || 'main' }}
           MUTANT_NAMESPACE: "Xlsxrb::Elements* Xlsxrb::DslHelpers* Xlsxrb::Ooxml::Utils* Xlsxrb::Ooxml::XmlBuilder* Xlsxrb::Ooxml::ZipGenerator* Xlsxrb::Ooxml::Cfb* Xlsxrb::StreamRow* Xlsxrb::Colors* Xlsxrb::NumberFormatter.format_type_for Xlsxrb::NumberFormatter.date_format_for? Xlsxrb::NumberFormatter.datetime_format_for? Xlsxrb::NumberFormatter.time_format_for? Xlsxrb::NumberFormatter.date_only_format_for? Xlsxrb::NumberFormatter.split_sections Xlsxrb::NumberFormatter.elapsed_time_format?"
         run: bundle exec rake mutant:diff
       - name: Upload Coverage Report
