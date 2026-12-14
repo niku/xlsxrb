@@ -223,9 +223,11 @@ namespace :visual do
   end
 end
 
+RUBY_WASM_VERSION = "2.10.1"
+
 desc "Build custom packed ruby.wasm from staging bundle"
 task :wasm do
-  original_wasm_cache = File.expand_path("tmp/test_env/ruby.wasm", __dir__)
+  original_wasm_cache = File.expand_path("tmp/test_env/ruby-#{RUBY_WASM_VERSION}.wasm", __dir__)
   packed_wasm_path = File.expand_path("docs/wasm/ruby.wasm", __dir__)
   wasm_bundle_dir = File.expand_path("tmp/wasm_bundle", __dir__)
   bundle_assets_dir = File.expand_path("docs/wasm/bundle_assets", __dir__)
@@ -234,7 +236,7 @@ task :wasm do
   unless File.exist?(original_wasm_cache)
     puts "Downloading original ruby.wasm for caching..."
     require "open-uri"
-    wasm_url = "https://cdn.jsdelivr.net/npm/@ruby/4.0-wasm-wasi@2.9.3-2.9.4/dist/ruby.wasm"
+    wasm_url = "https://cdn.jsdelivr.net/npm/@ruby/4.0-wasm-wasi@#{RUBY_WASM_VERSION}/dist/ruby.wasm"
     FileUtils.mkdir_p(File.dirname(original_wasm_cache))
     # rubocop:disable Security/Open
     URI.open(wasm_url) do |stream|
@@ -416,7 +418,7 @@ task :fetch_assets do
 
   # Fetch Ruby WASI JS
   download_file(
-    "https://cdn.jsdelivr.net/npm/@ruby/wasm-wasi@2.9.3-2.9.4/dist/browser.umd.js",
+    "https://cdn.jsdelivr.net/npm/@ruby/wasm-wasi@#{RUBY_WASM_VERSION}/dist/browser.umd.js",
     "docs/wasm/browser.umd.js"
   )
 

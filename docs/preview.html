@@ -25,7 +25,7 @@
     <!-- RDoc Aliki Theme Stylesheet -->
     <link href="css/rdoc.css" rel="stylesheet">
     <!-- Monaco Editor Stylesheet -->
-    <link rel="stylesheet" data-name="vs/editor/editor.main" href="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/editor/editor.main.css">
+    <link rel="stylesheet" data-name="vs/editor/editor.main" href="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.58.0/min/vs/editor/editor.main.css">
 
     <style>
       /* Design Tokens aligned with Aliki / RDoc Theme */
@@ -1643,21 +1643,11 @@
       </div>
     </div>
 
-    <!-- Monaco Editor AMD Loader & Cross-Origin Isolated Web Worker Environment -->
+    <!-- Monaco Editor AMD Loader -->
     <script>
-      const MONACO_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/';
-      window.MonacoEnvironment = {
-        getWorker: function (moduleId, label) {
-          const workerScript = `
-            self.MonacoEnvironment = { baseUrl: '${MONACO_CDN}' };
-            importScripts('${MONACO_CDN}vs/base/worker/workerMain.js');
-          `;
-          const blob = new Blob([workerScript], { type: 'application/javascript' });
-          return new Worker(URL.createObjectURL(blob));
-        }
-      };
+      const MONACO_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.58.0/min/';
     </script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.58.0/min/vs/loader.min.js"></script>
 
     <!-- Scripts Integration -->
     <script type="text/javascript">
