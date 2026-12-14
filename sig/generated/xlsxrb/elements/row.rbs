@@ -12,8 +12,30 @@ module Xlsxrb
     #   row.to_a            # array of Cell objects
     #
     # @api public
-    # rubocop:disable Style/DataInheritance -- Required as class syntax for mutant subject matcher
     class Row
+      include ValueObject
+
+      # 0-based row index.
+      attr_reader index: Integer
+
+      # Cells in this row.
+      attr_reader cells: Array[Elements::Cell]
+
+      # Row height in points, or nil.
+      attr_reader height: (Float | Integer)?
+
+      # Grouping/outline level, or nil.
+      attr_reader outline_level: Integer?
+
+      # Default row style identifier or index, or nil.
+      attr_reader style_index: (Integer | Symbol | String | Hash[Symbol, untyped])?
+
+      # Preserved OpenXML attributes or elements not mapped to first-class accessors.
+      attr_reader unmapped_data: Hash[untyped, untyped]
+
+      # Validation error messages recorded for this row.
+      attr_reader errors: Array[String]
+
       # @param index [Integer] 0-based row index.
       # @param cells [Array<Elements::Cell>] Cells in this row.
       # @param height [Float, Integer, nil] Row height in points.

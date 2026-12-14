@@ -9,13 +9,8 @@ class AdrInvariantsTest < Test::Unit::TestCase
   SIG_DIR = File.expand_path("../../sig/generated", __dir__)
   ADR_DIR = File.expand_path("../../docs/adr", __dir__)
 
-  STRUCTURAL_NON_DATA_ELEMENTS = %i[Cell Styles Worksheet CellError Formula Hyperlink RichText RichTextRun].freeze
-  NON_METADATA_RECORD_DATA_ELEMENTS = %i[
-    Column
-    Image
-    Row
-    Workbook
-  ].freeze
+  STRUCTURAL_NON_DATA_ELEMENTS = %i[Cell Styles Worksheet CellError Column Formula Hyperlink Image RichText RichTextRun Row Workbook].freeze
+  NON_METADATA_RECORD_DATA_ELEMENTS = [].freeze
   REMOVED_HASH_COMPAT_METHODS = %i[[] key? dig fetch merge].freeze
 
   def test_adr_0006_elements_are_immutable_data_and_metadata_records

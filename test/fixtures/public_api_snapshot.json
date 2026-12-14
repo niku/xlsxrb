@@ -2918,7 +2918,7 @@
     "Xlsxrb::Elements::Workbook#sheet_names": {
       "kind": "method",
       "signatures": [
-        "() -> Array[String]"
+        "() -> Array[String?]"
       ],
       "deprecated": false
     },

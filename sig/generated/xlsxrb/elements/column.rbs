@@ -9,8 +9,30 @@ module Xlsxrb
     #   col = Elements::Column.new(index: 0, width: 25.0)
     #
     # @api public
-    # rubocop:disable Style/DataInheritance -- Required as class syntax for mutant subject matcher
     class Column
+      include ValueObject
+
+      # 0-based column index.
+      attr_reader index: Integer
+
+      # Column width in characters, or nil.
+      attr_reader width: (Float | Integer)?
+
+      # Grouping/outline level, or nil.
+      attr_reader outline_level: Integer?
+
+      # Style identifier or inline style, or nil.
+      attr_reader style_index: (Integer | String | Symbol | Hash[Symbol, untyped])?
+
+      # Preserved OpenXML attributes or elements not mapped to first-class accessors.
+      attr_reader unmapped_data: Hash[untyped, untyped]
+
+      # Validation error messages recorded for this column.
+      attr_reader errors: Array[String]
+
+      # Optional 0-based inclusive ending column index for column ranges (`<col min max>`).
+      attr_reader end_index: Integer?
+
       # @param index [Integer] 0-based column index.
       # @param width [Float, Integer, nil] Column width in characters.
       # @param hidden [Boolean] Whether the column is hidden.

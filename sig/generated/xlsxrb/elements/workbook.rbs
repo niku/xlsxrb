@@ -10,8 +10,42 @@ module Xlsxrb
     #   workbook.each { |s| puts s.name }
     #
     # @api public
-    # Class syntax is required for the mutant subject matcher.
     class Workbook
+      include ValueObject
+
+      # Worksheets in this workbook.
+      attr_reader sheets: Array[Elements::Worksheet]
+
+      # Shared strings table entries.
+      attr_reader shared_strings: Array[String]
+
+      # Workbook stylesheet definitions.
+      attr_reader styles: Elements::Styles
+
+      # Preserved OpenXML workbook attributes or parts not mapped to first-class accessors.
+      attr_reader unmapped_data: Hash[untyped, untyped]
+
+      # Validation error messages recorded for this workbook.
+      attr_reader errors: Array[String]
+
+      # Defined names declared on this workbook.
+      attr_reader defined_names: Array[Elements::DefinedName]
+
+      # Workbook-level properties (<workbookPr> / <workbookView>).
+      attr_reader workbook_properties: Elements::WorkbookProperties
+
+      # Dublin Core document properties (docProps/core.xml).
+      attr_reader core_properties: Elements::CoreProperties
+
+      # Application document properties (docProps/app.xml).
+      attr_reader app_properties: Elements::AppProperties
+
+      # Workbook protection settings (<workbookProtection>), or nil.
+      attr_reader workbook_protection: Elements::WorkbookProtection?
+
+      # User-defined custom document properties keyed by property name.
+      attr_reader custom_properties: Hash[String, Elements::CustomProperty]
+
       STALE_UNMAPPED_KEYS: untyped
 
       # @param sheets [Array<Elements::Worksheet>] Worksheets in the workbook.
@@ -166,10 +200,10 @@ module Xlsxrb
       #
       # Returns an Array of all worksheet names.
       #
-      # @return [Array<String>]
+      # @return [Array<String, nil>]
       # @api public
-      # : () -> Array[String]
-      def sheet_names: () -> Array[String]
+      # : () -> Array[String?]
+      def sheet_names: () -> Array[String?]
 
       # Save the workbook to an XLSX file.
       #

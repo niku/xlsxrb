@@ -14,12 +14,27 @@ module Xlsxrb
     #   row.to_a            # array of Cell objects
     #
     # @api public
-    # rubocop:disable Style/DataInheritance -- Required as class syntax for mutant subject matcher
-    class Row < Data.define(:index, :cells, :height, :hidden, :custom_height, :collapsed, :outline_level, :style_index, :unmapped_data, :errors)
-      # rubocop:enable Style/DataInheritance
+    class Row
+      include ValueObject
+
       [Enumerable].each { |m| include m }
 
-      undef_method :hidden, :custom_height, :collapsed
+      value_attributes :index, :cells, :height, :hidden, :custom_height, :collapsed, :outline_level, :style_index, :unmapped_data, :errors
+
+      # 0-based row index.
+      attr_reader :index #: Integer
+      # Cells in this row.
+      attr_reader :cells #: Array[Elements::Cell]
+      # Row height in points, or nil.
+      attr_reader :height #: (Float | Integer)?
+      # Grouping/outline level, or nil.
+      attr_reader :outline_level #: Integer?
+      # Default row style identifier or index, or nil.
+      attr_reader :style_index #: (Integer | Symbol | String | Hash[Symbol, untyped])?
+      # Preserved OpenXML attributes or elements not mapped to first-class accessors.
+      attr_reader :unmapped_data #: Hash[untyped, untyped]
+      # Validation error messages recorded for this row.
+      attr_reader :errors #: Array[String]
 
       # @param index [Integer] 0-based row index.
       # @param cells [Array<Elements::Cell>] Cells in this row.
@@ -35,14 +50,17 @@ module Xlsxrb
       def initialize(index:, cells: EMPTY_CELLS, height: nil, hidden: false, custom_height: false, collapsed: false,
                      outline_level: nil, style_index: nil, unmapped_data: EMPTY_HASH, errors: nil)
         computed_errors = errors || self.class.validate(index, cells)
-        computed_errors = computed_errors.freeze unless computed_errors.frozen?
-        cells = cells.freeze unless cells.frozen?
+        @index = index
+        @cells = cells.frozen? ? cells : cells.freeze
+        @height = height
         @hidden = hidden ? true : false
         @custom_height = custom_height ? true : false
         @collapsed = collapsed ? true : false
-        super(**{ index: index, cells: cells, height: height, hidden: @hidden,
-                  custom_height: @custom_height, collapsed: @collapsed, outline_level: outline_level,
-                  style_index: style_index, unmapped_data: unmapped_data, errors: computed_errors })
+        @outline_level = outline_level
+        @style_index = style_index
+        @unmapped_data = unmapped_data
+        @errors = computed_errors.frozen? ? computed_errors : computed_errors.freeze
+        freeze
       end
 
       # Access a cell by 0-based column index, column letter/Symbol, or column range.

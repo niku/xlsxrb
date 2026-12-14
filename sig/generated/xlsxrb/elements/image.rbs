@@ -14,6 +14,80 @@ module Xlsxrb
     #
     # @api public
     class Image
+      include ValueObject
+
+      # Image or shape name, or nil.
+      attr_reader name: String?
+
+      # Target filename (e.g. "image1.png").
+      attr_reader filename: String
+
+      # MIME content type (e.g. "image/png").
+      attr_reader content_type: String
+
+      # Raw binary image data, or nil.
+      attr_reader data: String?
+
+      # 0-based starting column index.
+      attr_reader from_column: Integer
+
+      # 0-based starting row index.
+      attr_reader from_row: Integer
+
+      # 0-based ending column index, or nil for 1-cell anchors.
+      attr_reader to_column: Integer?
+
+      # 0-based ending row index, or nil for 1-cell anchors.
+      attr_reader to_row: Integer?
+
+      # Extent width in EMUs (English Metric Units), or nil.
+      attr_reader cx: Integer?
+
+      # Extent height in EMUs (English Metric Units), or nil.
+      attr_reader cy: Integer?
+
+      # Additional metadata from drawing XML.
+      attr_reader unmapped_data: Hash[untyped, untyped]
+
+      # Top-left horizontal offset in EMUs, or nil.
+      attr_reader from_column_offset: Integer?
+
+      # Top-left vertical offset in EMUs, or nil.
+      attr_reader from_row_offset: Integer?
+
+      # Bottom-right horizontal offset in EMUs, or nil.
+      attr_reader to_column_offset: Integer?
+
+      # Bottom-right vertical offset in EMUs, or nil.
+      attr_reader to_row_offset: Integer?
+
+      # Alternative text description (`descr`), or nil.
+      attr_reader description: String?
+
+      # Image title (`title`), or nil.
+      attr_reader title: String?
+
+      # Assigned macro name, or nil.
+      attr_reader macro: String?
+
+      # Border line RGB hex string or scheme hash, or nil.
+      attr_reader line_color: (String | Hash[Symbol, untyped])?
+
+      # Border line width in EMUs, or nil.
+      attr_reader line_width: Integer?
+
+      # Rotation angle in 60,000ths of a degree, or nil.
+      attr_reader rotation: Integer?
+
+      # Source crop rectangle (`{ top:, bottom:, left:, right: }`), or nil.
+      attr_reader src_rect: Hash[Symbol, Integer]?
+
+      # Fixed alpha opacity modifier in 1,000ths of a percent, or nil.
+      attr_reader alpha_mod_fix: Integer?
+
+      # Anchor resize behavior (`twoCell`, `oneCell`, `absolute`), or nil.
+      attr_reader edit_as: String?
+
       # Mapping from supported image file extensions to MIME content types.
       MIME_TYPES: untyped
 

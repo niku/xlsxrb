@@ -15,15 +15,66 @@ module Xlsxrb
     #   image.data           #=> "\x89PNG..."
     #
     # @api public
-    class Image < Data.define(
-      :name, :filename, :content_type, :data,
-      :from_column, :from_row, :to_column, :to_row, :cx, :cy, :unmapped_data,
-      :from_column_offset, :from_row_offset, :to_column_offset, :to_row_offset,
-      :description, :title, :hidden, :macro, :no_change_aspect, :no_crop,
-      :line_color, :line_width, :rotation, :src_rect, :alpha_mod_fix,
-      :edit_as, :locks_with_sheet, :prints_with_sheet, :published
-    )
-      private :hidden, :no_change_aspect, :no_crop, :locks_with_sheet, :prints_with_sheet, :published
+    class Image
+      include ValueObject
+
+      value_attributes(
+        :name, :filename, :content_type, :data,
+        :from_column, :from_row, :to_column, :to_row, :cx, :cy, :unmapped_data,
+        :from_column_offset, :from_row_offset, :to_column_offset, :to_row_offset,
+        :description, :title, :hidden, :macro, :no_change_aspect, :no_crop,
+        :line_color, :line_width, :rotation, :src_rect, :alpha_mod_fix,
+        :edit_as, :locks_with_sheet, :prints_with_sheet, :published
+      )
+
+      # Image or shape name, or nil.
+      attr_reader :name #: String?
+      # Target filename (e.g. "image1.png").
+      attr_reader :filename #: String
+      # MIME content type (e.g. "image/png").
+      attr_reader :content_type #: String
+      # Raw binary image data, or nil.
+      attr_reader :data #: String?
+      # 0-based starting column index.
+      attr_reader :from_column #: Integer
+      # 0-based starting row index.
+      attr_reader :from_row #: Integer
+      # 0-based ending column index, or nil for 1-cell anchors.
+      attr_reader :to_column #: Integer?
+      # 0-based ending row index, or nil for 1-cell anchors.
+      attr_reader :to_row #: Integer?
+      # Extent width in EMUs (English Metric Units), or nil.
+      attr_reader :cx #: Integer?
+      # Extent height in EMUs (English Metric Units), or nil.
+      attr_reader :cy #: Integer?
+      # Additional metadata from drawing XML.
+      attr_reader :unmapped_data #: Hash[untyped, untyped]
+      # Top-left horizontal offset in EMUs, or nil.
+      attr_reader :from_column_offset #: Integer?
+      # Top-left vertical offset in EMUs, or nil.
+      attr_reader :from_row_offset #: Integer?
+      # Bottom-right horizontal offset in EMUs, or nil.
+      attr_reader :to_column_offset #: Integer?
+      # Bottom-right vertical offset in EMUs, or nil.
+      attr_reader :to_row_offset #: Integer?
+      # Alternative text description (`descr`), or nil.
+      attr_reader :description #: String?
+      # Image title (`title`), or nil.
+      attr_reader :title #: String?
+      # Assigned macro name, or nil.
+      attr_reader :macro #: String?
+      # Border line RGB hex string or scheme hash, or nil.
+      attr_reader :line_color #: (String | Hash[Symbol, untyped])?
+      # Border line width in EMUs, or nil.
+      attr_reader :line_width #: Integer?
+      # Rotation angle in 60,000ths of a degree, or nil.
+      attr_reader :rotation #: Integer?
+      # Source crop rectangle (`{ top:, bottom:, left:, right: }`), or nil.
+      attr_reader :src_rect #: Hash[Symbol, Integer]?
+      # Fixed alpha opacity modifier in 1,000ths of a percent, or nil.
+      attr_reader :alpha_mod_fix #: Integer?
+      # Anchor resize behavior (`twoCell`, `oneCell`, `absolute`), or nil.
+      attr_reader :edit_as #: String?
 
       # Mapping from supported image file extensions to MIME content types.
       MIME_TYPES = {
@@ -79,43 +130,38 @@ module Xlsxrb
                      line_color: nil, line_width: nil, rotation: nil, src_rect: nil, alpha_mod_fix: nil,
                      edit_as: nil, locks_with_sheet: nil, prints_with_sheet: nil, published: nil)
         # rubocop:enable Naming/MethodParameterName
-        from_column ||= 0
+        @name = name
+        @filename = filename
         ext = File.extname(filename).delete_prefix(".").downcase
-        mime = content_type || MIME_TYPES[ext] || "application/octet-stream"
-        frozen_line_color = line_color.is_a?(Hash) ? line_color.dup.freeze : line_color
-        frozen_src_rect = src_rect.is_a?(Hash) ? src_rect.dup.freeze : src_rect
-        super(**{
-          name: name,
-          filename: filename,
-          content_type: mime,
-          data: data&.b,
-          from_column: from_column,
-          from_row: from_row,
-          to_column: to_column,
-          to_row: to_row,
-          cx: cx,
-          cy: cy,
-          unmapped_data: unmapped_data,
-          from_column_offset: from_column_offset,
-          from_row_offset: from_row_offset,
-          to_column_offset: to_column_offset,
-          to_row_offset: to_row_offset,
-          description: description,
-          title: title,
-          hidden: hidden,
-          macro: macro,
-          no_change_aspect: no_change_aspect,
-          no_crop: no_crop,
-          line_color: frozen_line_color,
-          line_width: line_width,
-          rotation: rotation,
-          src_rect: frozen_src_rect,
-          alpha_mod_fix: alpha_mod_fix,
-          edit_as: edit_as,
-          locks_with_sheet: locks_with_sheet,
-          prints_with_sheet: prints_with_sheet,
-          published: published
-        })
+        @content_type = content_type || MIME_TYPES[ext] || "application/octet-stream"
+        @data = data&.b
+        @from_column = from_column || 0
+        @from_row = from_row
+        @to_column = to_column
+        @to_row = to_row
+        @cx = cx
+        @cy = cy
+        @unmapped_data = unmapped_data
+        @from_column_offset = from_column_offset
+        @from_row_offset = from_row_offset
+        @to_column_offset = to_column_offset
+        @to_row_offset = to_row_offset
+        @description = description
+        @title = title
+        @hidden = hidden
+        @macro = macro
+        @no_change_aspect = no_change_aspect
+        @no_crop = no_crop
+        @line_color = line_color.is_a?(Hash) ? line_color.dup.freeze : line_color
+        @line_width = line_width
+        @rotation = rotation
+        @src_rect = src_rect.is_a?(Hash) ? src_rect.dup.freeze : src_rect
+        @alpha_mod_fix = alpha_mod_fix
+        @edit_as = edit_as
+        @locks_with_sheet = locks_with_sheet
+        @prints_with_sheet = prints_with_sheet
+        @published = published
+        freeze
       end
 
       # Returns whether the image is hidden.
@@ -124,7 +170,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def hidden?
-        hidden ? true : false
+        @hidden ? true : false
       end
 
       # Returns whether the image aspect ratio lock (`noChangeAspect`) is enabled.
@@ -133,7 +179,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def no_change_aspect?
-        no_change_aspect ? true : false
+        @no_change_aspect ? true : false
       end
 
       # Returns whether the image crop lock (`noCrop`) is enabled.
@@ -142,7 +188,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def no_crop?
-        no_crop ? true : false
+        @no_crop ? true : false
       end
 
       # Returns whether the image locks with the sheet when protected (`fLocksWithSheet`).
@@ -151,7 +197,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def locks_with_sheet?
-        locks_with_sheet != false
+        @locks_with_sheet != false
       end
 
       # Returns whether the image is printed with the sheet (`fPrintsWithSheet`).
@@ -160,7 +206,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def prints_with_sheet?
-        prints_with_sheet != false
+        @prints_with_sheet != false
       end
 
       # Returns whether the image is marked published (`fPublished`).
@@ -169,7 +215,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def published?
-        published ? true : false
+        @published ? true : false
       end
 
       # Returns the top-left cell coordinate reference string (e.g. "A1").

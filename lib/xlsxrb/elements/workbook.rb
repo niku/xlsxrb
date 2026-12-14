@@ -12,9 +12,35 @@ module Xlsxrb
     #   workbook.each { |s| puts s.name }
     #
     # @api public
-    # Class syntax is required for the mutant subject matcher.
-    class Workbook < Data.define(:sheets, :shared_strings, :styles, :unmapped_data, :errors, :defined_names, :workbook_properties, :core_properties, :app_properties, :workbook_protection, :custom_properties)
+    class Workbook
+      include ValueObject
+
       [Enumerable].each { |m| include m }
+
+      value_attributes :sheets, :shared_strings, :styles, :unmapped_data, :errors, :defined_names, :workbook_properties, :core_properties, :app_properties, :workbook_protection, :custom_properties
+
+      # Worksheets in this workbook.
+      attr_reader :sheets #: Array[Elements::Worksheet]
+      # Shared strings table entries.
+      attr_reader :shared_strings #: Array[String]
+      # Workbook stylesheet definitions.
+      attr_reader :styles #: Elements::Styles
+      # Preserved OpenXML workbook attributes or parts not mapped to first-class accessors.
+      attr_reader :unmapped_data #: Hash[untyped, untyped]
+      # Validation error messages recorded for this workbook.
+      attr_reader :errors #: Array[String]
+      # Defined names declared on this workbook.
+      attr_reader :defined_names #: Array[Elements::DefinedName]
+      # Workbook-level properties (<workbookPr> / <workbookView>).
+      attr_reader :workbook_properties #: Elements::WorkbookProperties
+      # Dublin Core document properties (docProps/core.xml).
+      attr_reader :core_properties #: Elements::CoreProperties
+      # Application document properties (docProps/app.xml).
+      attr_reader :app_properties #: Elements::AppProperties
+      # Workbook protection settings (<workbookProtection>), or nil.
+      attr_reader :workbook_protection #: Elements::WorkbookProtection?
+      # User-defined custom document properties keyed by property name.
+      attr_reader :custom_properties #: Hash[String, Elements::CustomProperty]
 
       STALE_UNMAPPED_KEYS = %i[
         defined_names workbook_properties core_properties app_properties workbook_protection custom_properties
@@ -91,12 +117,18 @@ module Xlsxrb
 
         norm_styles = styles.is_a?(Elements::Styles) ? styles : Elements::Styles.new(styles || {})
 
-        super(**{
-          sheets: sheets.freeze, shared_strings: shared_strings.freeze, styles: norm_styles,
-          unmapped_data: unmapped, errors: computed_errors.freeze, defined_names: dns.freeze,
-          workbook_properties: norm_wb_props, core_properties: norm_core, app_properties: norm_app,
-          workbook_protection: norm_prot, custom_properties: norm_custom
-        })
+        @sheets = sheets.freeze
+        @shared_strings = shared_strings.freeze
+        @styles = norm_styles
+        @unmapped_data = unmapped
+        @errors = computed_errors.freeze
+        @defined_names = dns.freeze
+        @workbook_properties = norm_wb_props
+        @core_properties = norm_core
+        @app_properties = norm_app
+        @workbook_protection = norm_prot
+        @custom_properties = norm_custom
+        freeze
       end
 
       # Iterate over worksheets.
@@ -291,9 +323,9 @@ module Xlsxrb
       #
       # Returns an Array of all worksheet names.
       #
-      # @return [Array<String>]
+      # @return [Array<String, nil>]
       # @api public
-      #: () -> Array[String]
+      #: () -> Array[String?]
       def sheet_names
         sheets.map(&:name)
       end
