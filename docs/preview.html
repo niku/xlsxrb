@@ -1643,6 +1643,9 @@
       </div>
     </div>
 
+    <!-- Ruby.wasm UMD runtime (loaded before Monaco AMD loader so window.define is never clobbered) -->
+    <script src="wasm/browser.umd.js"></script>
+
     <!-- Monaco Editor AMD Loader -->
     <script>
       const MONACO_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.58.0/min/';
@@ -3614,7 +3617,8 @@ puts "Sheet properties workbook generated!"`
       async function initRubyWasm() {
         logToConsole("Fetching Ruby WebAssembly binary...");
         try {
-          await loadScript("wasm/browser.umd.js");
+          const rubyWasm = window.rubyWasm || window["ruby-wasm-wasi"];
+          if (!rubyWasm) throw new Error("Ruby Wasm runtime script failed to load");
 
           let module;
           if (typeof WebAssembly.compileStreaming === 'function') {
@@ -3631,7 +3635,6 @@ puts "Sheet properties workbook generated!"`
             module = await WebAssembly.compile(buffer);
           }
 
-          const rubyWasm = window.rubyWasm || window["ruby-wasm-wasi"];
           const DefaultRubyVM = rubyWasm.DefaultRubyVM;
 
           let consoleBuffer = "";
@@ -3722,26 +3725,6 @@ puts "Sheet properties workbook generated!"`
             generateAndPreview();
           }
         }
-      }
-
-      // Helper to dynamically load external scripts without AMD collision
-      function loadScript(src) {
-        return new Promise((resolve, reject) => {
-          const origDefine = window.define;
-          window.define = undefined;
-          const script = document.createElement("script");
-          script.src = src;
-          script.crossOrigin = "anonymous";
-          script.onload = () => {
-            window.define = origDefine;
-            resolve();
-          };
-          script.onerror = (err) => {
-            window.define = origDefine;
-            reject(err);
-          };
-          document.head.appendChild(script);
-        });
       }
 
       // 3. Initialize LibreOffice (ZetaOffice) Wasm
