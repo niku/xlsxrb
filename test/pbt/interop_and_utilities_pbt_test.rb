@@ -169,6 +169,8 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
       Pbt.constant("hello world".b),
       Pbt.constant(("compressible line\n" * 20).b),
       Pbt.constant("\x00\x01\x02\xFE\xFFrandom\x89PNG".b),
+      Pbt.binary_string(min: 0, max: 80),
+      Pbt.utf8_string(min: 0, max: 40).map(&:b),
       Pbt.string(min: 1, max: 60).map(&:b),
       Pbt.printable_string(min: 1, max: 40).map(&:b)
     )
@@ -181,20 +183,12 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
 
     Pbt.assert(num_runs: 25) do
       Pbt.property(
-        Pbt.array(entry_spec_arb, min: 1, max: 6),
+        Pbt.unique_array(entry_spec_arb, min: 1, max: 5) { |spec| spec[:name] },
         Pbt.boolean,
         Pbt.constant_from(0, 1, 6, 9),
         Pbt.constant_from(nil, 64),
         Pbt.boolean
-      ) do |raw_specs, use_unseekable, comp_level, zip64_limit, use_rubyzip_stored|
-        # Deduplicate names to maintain unique archive entries
-        seen = {}
-        entries_spec = raw_specs.each_with_index.map do |spec, idx|
-          name = seen.key?(spec[:name]) ? "e#{idx}_#{spec[:name]}" : spec[:name]
-          seen[name] = true
-          spec.merge(name: name)
-        end
-
+      ) do |entries_spec, use_unseekable, comp_level, zip64_limit, use_rubyzip_stored|
         # Direction A: Xlsxrb::Ooxml::ZipWriter -> rubyzip & ZipReader
         target = use_unseekable ? UnseekableSink.new : StringIO.new
         zw = Xlsxrb::Ooxml::ZipWriter.new(target, compression_level: comp_level)
@@ -648,6 +642,7 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
           c.arguments(
             kind: Pbt.choose(0..4),
             n: Pbt.integer(min: 1, max: 500),
+            bd: Pbt.big_decimal(min: "-9999.99", max: "9999.99", scale: 2),
             txt: Pbt.alphanumeric_string(min: 1, max: 10),
             use_style: Pbt.boolean
           )
@@ -656,7 +651,7 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
             rows = s.rows_by_sheet.fetch(sname)
             val = case args[:kind]
                   when 0 then args[:n]
-                  when 1 then BigDecimal("#{args[:n]}.25")
+                  when 1 then args[:bd]
                   when 2 then Date.new(2026, 4, 1) + (args[:n] % 20)
                   when 3 then FakeTimeWithZone.new(2026, 4, 1, 9, 30, 0, 0, 32_400)
                   else Xlsxrb::Elements::Formula.new(expression: "A1+#{args[:n]}", cached_value: args[:n])
@@ -667,7 +662,7 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
           c.run do |sut, args|
             val = case args[:kind]
                   when 0 then args[:n]
-                  when 1 then BigDecimal("#{args[:n]}.25")
+                  when 1 then args[:bd]
                   when 2 then Date.new(2026, 4, 1) + (args[:n] % 20)
                   when 3 then FakeTimeWithZone.new(2026, 4, 1, 9, 30, 0, 0, 32_400)
                   else Xlsxrb::Elements::Formula.new(expression: "A1+#{args[:n]}", cached_value: args[:n])
@@ -786,6 +781,7 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
       Pbt.constant("😀" * 20),
       Pbt.constant("#{"あ" * 28}😀😀😀"),
       Pbt.string(min: 0, max: 45),
+      Pbt.utf8_string(min: 0, max: 45),
       Pbt.printable_string(min: 0, max: 45),
       Pbt.array(Pbt.char, min: 0, max: 45).map(&:join),
       Pbt.alphanumeric_string(min: 1, max: 35).map { |s| "'#{s}/:?*[]\\'" }
@@ -798,7 +794,14 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
       Pbt.integer(min: 0, max: 0xFF_FF_FF)
     )
 
-    Pbt.assert(num_runs: 60) do
+    pinned_examples = [
+      ["!\u00A0\u00A0\u{10000}\uE000\u00A0 \u00A0 \u00A0\u{10000}\u00A0 \u00A0\u{10000}\u{10000}\u00A0 \uE000\u{10000}\u{10000}\u00A0\uE000  \u00A0", "_", 0, 0, 10, 5, :red, false],
+      ["History", "_", 0, 0, 10, 5, :red, false],
+      ["", "_", 0, 0, 10, 5, :red, false],
+      ["😀" * 20, "_", 0, 0, 10, 5, :red, false]
+    ]
+
+    Pbt.assert(num_runs: 60, examples: pinned_examples) do
       Pbt.property(
         raw_sheet_name_arb,
         Pbt.constant_from("_", "-", "X"),
@@ -900,7 +903,7 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
       )
     end
 
-    Pbt.assert(num_runs: 100) do
+    Pbt.assert do
       Pbt.property(epoch_case_arb) do |tc|
         d1904 = tc[:date1904]
         d1 = tc[:d1]

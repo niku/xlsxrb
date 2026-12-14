@@ -383,13 +383,17 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
     Array.new(length) { rng.rand(256) }.pack("C*").b
   end
 
-  def mutate_xml_bytes(seed_xml, kind, rng)
+  def mutate_xml_bytes(seed_xml, kind, rng, invalid_utf8: nil, random_bytes: nil)
     case kind
     when :truncate
       pos = rng.rand(0..seed_xml.bytesize)
       seed_xml.b.byteslice(0, pos) || +"".b
     when :invalid_utf8
       buf = seed_xml.b.dup
+      if invalid_utf8 && !invalid_utf8.empty?
+        pos = rng.rand(0..buf.bytesize)
+        buf.insert(pos, invalid_utf8.b)
+      end
       rng.rand(1..6).times do
         chunk = INVALID_UTF8_CHUNKS[rng.rand(INVALID_UTF8_CHUNKS.size)]
         pos = rng.rand(0..buf.bytesize)
@@ -417,7 +421,7 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
       count = rng.rand(50..300)
       "<worksheet><sheetData><row r=\"1\">#{'<c r="A1" ' * count}".b
     else
-      random_binary_blob(rng.rand(0..256), rng)
+      random_bytes ? random_bytes.b : random_binary_blob(rng.rand(0..256), rng)
     end
   end
 
@@ -454,10 +458,9 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
     seeds = cached_archive_seeds
     kind_arb = Pbt.constant_from(*seeds.keys)
 
-    Pbt.assert(num_runs: 100) do
-      Pbt.property(kind_arb, Pbt.integer(min: 1, max: 6), Pbt.integer(min: 0, max: (2**31) - 1)) do |kind, ops_count, seed|
+    Pbt.assert do
+      Pbt.property(kind_arb, Pbt.integer(min: 1, max: 6), Pbt.rng) do |kind, ops_count, rng|
         source, password = seeds.fetch(kind)
-        rng = Random.new(seed)
         mutated = mutate_binary_bytes(source, ops_count, rng, sentinels: ZIP_SENTINELS)
 
         Timeout.timeout(FUZZ_TIMEOUT_SECONDS) do
@@ -484,10 +487,9 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
     seeds = cached_cfb_seeds
     kind_arb = Pbt.constant_from(*seeds.keys)
 
-    Pbt.assert(num_runs: 100) do
-      Pbt.property(kind_arb, Pbt.integer(min: 1, max: 6), Pbt.integer(min: 0, max: (2**31) - 1)) do |kind, ops_count, seed|
+    Pbt.assert do
+      Pbt.property(kind_arb, Pbt.integer(min: 1, max: 6), Pbt.rng) do |kind, ops_count, rng|
         source = seeds.fetch(kind)
-        rng = Random.new(seed)
         mutated = mutate_binary_bytes(source, ops_count, rng, sentinels: CFB_SENTINELS)
 
         Timeout.timeout(FUZZ_TIMEOUT_SECONDS) do
@@ -509,10 +511,21 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
     seed_arb = Pbt.constant_from(*xml_seeds.keys)
     mutation_arb = Pbt.constant_from(:truncate, :invalid_utf8, :corrupt_delimiters, :deep_nesting, :unclosed_tags, :random)
 
-    Pbt.assert(num_runs: 100) do
-      Pbt.property(seed_arb, mutation_arb, Pbt.integer(min: 0, max: (2**31) - 1)) do |xml_kind, mut_kind, seed|
-        rng = Random.new(seed)
-        mutated = mutate_xml_bytes(xml_seeds.fetch(xml_kind), mut_kind, rng)
+    Pbt.assert do
+      Pbt.property(
+        seed_arb,
+        mutation_arb,
+        Pbt.rng,
+        Pbt.invalid_utf8_string(min: 1, max: 32),
+        Pbt.binary_string(min: 0, max: 128)
+      ) do |xml_kind, mut_kind, rng, invalid_utf8, random_bytes|
+        mutated = mutate_xml_bytes(
+          xml_seeds.fetch(xml_kind),
+          mut_kind,
+          rng,
+          invalid_utf8: invalid_utf8,
+          random_bytes: random_bytes
+        )
         sst = %w[alpha beta]
         row_count = 0
 

@@ -53,7 +53,7 @@ class PbtTest < Test::Unit::TestCase
   end
 
   # Generates raw descriptors for the entire union type domain:
-  # [type_code (0..13), int_val, float_val, bool_val, str_val, sub_choice (0..7)]
+  # [type_code (0..13), int_val, float_val, bool_val, str_val, sub_choice (0..7), bd_val]
   def cell_value_descriptor_generator
     Pbt.tuple(
       Pbt.choose(0..13),
@@ -61,7 +61,8 @@ class PbtTest < Test::Unit::TestCase
       Pbt.float(min: -10_000.0, max: 10_000.0),
       Pbt.boolean,
       Pbt.printable_ascii_string(max: 20),
-      Pbt.choose(0..7)
+      Pbt.choose(0..7),
+      Pbt.big_decimal(min: "-99999.9999", max: "99999.9999", scale: 4)
     )
   end
 
@@ -79,7 +80,7 @@ class PbtTest < Test::Unit::TestCase
   # - 10: Elements::CellError (#N/A, #DIV/0!, #VALUE!, #REF!, etc.)
   # - 11: Elements::RichText (multiple runs with font formatting)
   def resolve_cell_value(tuple)
-    type_code, int_val, float_val, bool_val, str_val, sub_choice = tuple
+    type_code, int_val, float_val, bool_val, str_val, sub_choice, bd_val = tuple
     case type_code
     when 0
       nil
@@ -134,7 +135,7 @@ class PbtTest < Test::Unit::TestCase
       ]
       Xlsxrb::Elements::RichText.new(runs: runs)
     when 12 # BigDecimal
-      BigDecimal(["123.45", "-0.005", "0"][sub_choice % 3])
+      bd_val
     when 13 # TimeLike (duck-typed Time replacement)
       year = 1900 + (int_val.abs % 150)
       month = 1 + (sub_choice % 12)
@@ -213,7 +214,7 @@ class PbtTest < Test::Unit::TestCase
   test "property-based test: comprehensive build and read consistency across full union type domain" do
     Pbt.assert(num_runs: 35) do
       Pbt.property(
-        Pbt.array(sheet_name_generator, min: 1, max: 3).filter { |a| a.size == a.uniq(&:downcase).size && !a.empty? },
+        Pbt.unique_array(sheet_name_generator, min: 1, max: 3, &:downcase),
         Pbt.array(Pbt.array(cell_value_descriptor_generator, min: 1, max: 5), min: 1, max: 5)
       ) do |sheet_names, raw_rows_data|
         rows_data = raw_rows_data.map do |row|
@@ -531,13 +532,10 @@ class PbtTest < Test::Unit::TestCase
     Pbt.assert(num_runs: 30) do
       Pbt.property(
         sheet_name_generator,
-        Pbt.array(Pbt.tuple(Pbt.choose(0..4), Pbt.choose(0..4), Pbt.choose(1..100)), min: 1, max: 8),
+        Pbt.unique_array(Pbt.tuple(Pbt.choose(0..4), Pbt.choose(0..4), Pbt.choose(1..100)), min: 1, max: 8) { |r, c, _| [r, c] },
         Pbt.choose(1000..2000)
       ) do |sheet_name, cell_specs, _update_val|
-        unique_cells = {}
-        cell_specs.each do |r, c, v|
-          unique_cells[[r, c]] = v
-        end
+        unique_cells = cell_specs.to_h { |r, c, v| [[r, c], v] }
 
         max_r = unique_cells.keys.map(&:first).max || 0
         wb = Xlsxrb.build do |b|
@@ -934,7 +932,7 @@ class PbtTest < Test::Unit::TestCase
   # --- PBT for Pure Functions ---
 
   test "XmlBuilder escape and unescape roundtrip property" do
-    Pbt.assert(num_runs: 100) do
+    Pbt.assert do
       Pbt.property(Pbt.ascii_string) do |str|
         escaped = Xlsxrb::Ooxml::XmlBuilder.escape(str)
         unescaped = Xlsxrb::Ooxml::XmlBuilder.unescape(escaped)
@@ -948,7 +946,7 @@ class PbtTest < Test::Unit::TestCase
     col_idx_gen = Pbt.integer(min: 0, max: 25)
     row_generator = Pbt.integer(min: 1, max: 1_048_576)
 
-    Pbt.assert(num_runs: 100) do
+    Pbt.assert do
       Pbt.property(col_idx_gen, row_generator, col_idx_gen, row_generator) do |c1_idx, r1, c2_idx, r2|
         c1 = ("A".ord + c1_idx).chr
         c2 = ("A".ord + c2_idx).chr
@@ -1269,7 +1267,7 @@ class PbtTest < Test::Unit::TestCase
       Pbt.integer(min: -1000, max: 1000),
       Pbt.alphanumeric_string(min: 1, max: 12),
       Pbt.boolean,
-      Pbt.constant(BigDecimal("123.45")),
+      Pbt.big_decimal(min: "-99999.9999", max: "99999.9999", scale: 4),
       Pbt.constant(Date.new(2026, 4, 1)),
       Pbt.constant(Time.utc(2026, 4, 1, 9, 30, 0)),
       Pbt.constant(FakeTimeWithZone.new(2026, 4, 1, 9, 30, 0, 0, 32_400))
@@ -2369,7 +2367,7 @@ class PbtTest < Test::Unit::TestCase
       [2, Pbt.constant_from("&", "<", ">", "\"", "'", "&#60;", "&amp;lt;")]
     )
 
-    Pbt.assert(num_runs: 100) do
+    Pbt.assert do
       Pbt.property(Pbt.array(segment_arb, min: 0, max: 12)) do |segments|
         str = segments.join
         encoded = Xlsxrb::Ooxml::XmlBuilder.encode_xstring(str)
@@ -2582,7 +2580,7 @@ class PbtTest < Test::Unit::TestCase
       "$#,##0.00"
     )
 
-    Pbt.assert(num_runs: 100) do
+    Pbt.assert do
       Pbt.property(num_arb, fmt_arb) do |val, fmt|
         formatted = Xlsxrb::NumberFormatter.format(val, fmt)
         assert_false formatted.empty?
@@ -2592,7 +2590,7 @@ class PbtTest < Test::Unit::TestCase
       end
     end
 
-    Pbt.assert(num_runs: 100) do
+    Pbt.assert do
       Pbt.property(Pbt.integer(min: 1, max: 2_958_465), Pbt.constant_from("yyyy-mm-dd", "yyyy-mm-dd hh:mm:ss")) do |serial, dfmt|
         formatted = Xlsxrb::NumberFormatter.format(serial, dfmt)
         assert_equal Encoding::UTF_8, formatted.encoding
@@ -2630,7 +2628,7 @@ class PbtTest < Test::Unit::TestCase
       [:text, '"prefix "@']
     )
 
-    Pbt.assert(num_runs: 100) do
+    Pbt.assert do
       Pbt.property(bracket_arb, quoted_arb, esc_arb, core_arb, quoted_arb) do |bracket, q_pre, esc, (expected_type, core), q_post|
         code = "#{bracket}#{q_pre}#{esc}#{core}#{q_post}"
         assert_equal(expected_type, nf.format_type(code), "format_type mismatch for #{code.inspect}")
@@ -3703,7 +3701,11 @@ class PbtTest < Test::Unit::TestCase
 
         m.command :append_styled_row, weight: 4 do |c|
           c.arguments(
-            v0: Pbt.one_of(Pbt.integer(min: 1, max: 500), Pbt.alphanumeric_string(min: 1, max: 8), Pbt.constant(BigDecimal("-12.34"))),
+            v0: Pbt.one_of(
+              Pbt.integer(min: 1, max: 500),
+              Pbt.alphanumeric_string(min: 1, max: 8),
+              Pbt.big_decimal(min: "-99999.9999", max: "99999.9999", scale: 4)
+            ),
             day_off: Pbt.integer(min: 0, max: 20),
             use_hash_cell_styles: Pbt.boolean,
             cs0: Pbt.constant_from(nil, :s_a, :s_b, { bold: true }),

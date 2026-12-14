@@ -21,6 +21,16 @@ begin
 rescue LoadError
   # Mutant is not installed in all environments
 end
+begin
+  require "pbt"
+  Pbt.register_profile(:default, num_runs: 100, max_shrinks: 200, timeout: 180)
+  Pbt.register_profile(:ci, num_runs: 100, max_shrinks: 200, timeout: 180)
+  Pbt.register_profile(:quick, num_runs: 10, max_shrinks: 50, timeout: 180)
+  Pbt.load_profile(:default)
+  Pbt.configure_from_env
+rescue LoadError
+  # Pbt is not installed in all environments
+end
 require "open3"
 require "fileutils"
 

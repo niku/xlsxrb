@@ -86,7 +86,7 @@ class CellXmlParserPbtTest < Test::Unit::TestCase
   end
 
   test "property: fast scan parser and listener parser yield identical cell values on generated XML" do
-    Pbt.assert(num_runs: 100) do
+    Pbt.assert do
       Pbt.property(arbitrary_cell_xml_row) do |cell_specs|
         xml = build_row_xml(cell_specs)
 

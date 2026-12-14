@@ -19,6 +19,8 @@ To run the different tiers of our testing strategy:
 3. Property-Based Tests (PBT):
    ```bash
    bundle exec rake test:pbt
+   # Override run budgets via Pbt 1.1 profiles or env vars (e.g., PBT_PROFILE=quick, PBT_NUM_RUNS=25, PBT_SEED=...):
+   PBT_PROFILE=quick bundle exec rake test:pbt
    ```
 4. Memory & Performance Tests:
    ```bash

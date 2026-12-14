@@ -194,7 +194,7 @@ class ParserFormulaZipPbtTest < Test::Unit::TestCase
       )
     end
 
-    Pbt.assert(num_runs: 100) do
+    Pbt.assert do
       Pbt.property(grid_shift_arb) do |tc|
         col = tc[:col]
         row = tc[:row]
