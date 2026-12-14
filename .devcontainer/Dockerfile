@@ -28,7 +28,7 @@ RUN apt-get update && apt-get install -y sudo ca-certificates \
 # Use dotnet-install so the container works on both arm64 and amd64 hosts.
 RUN apt-get update && apt-get install -y curl ca-certificates && \
     curl -sSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh && \
-    bash /tmp/dotnet-install.sh --channel 8.0 --quality ga --install-dir /usr/share/dotnet && \
+    bash /tmp/dotnet-install.sh --channel 10.0 --quality ga --install-dir /usr/share/dotnet && \
     ln -s /usr/share/dotnet/dotnet /usr/bin/dotnet && \
     rm -f /tmp/dotnet-install.sh && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
@@ -61,11 +61,9 @@ RUN mkdir -p /workspaces/xlsxrb && chown -R ${USERNAME}:${USERNAME} /workspaces
 USER ${USERNAME}
 WORKDIR /workspaces/xlsxrb
 
-# Pre-download DocumentFormat.OpenXml package to the NuGet cache
-RUN mkdir /tmp/nuget_warmup && cd /tmp/nuget_warmup && \
-    dotnet new console && \
-    dotnet add package DocumentFormat.OpenXml --version 3.5.1 && \
-    cd / && rm -rf /tmp/nuget_warmup
+# Pre-download NuGet packages for the Open XML SDK runner to the NuGet cache
+COPY --chown=vscode:vscode vendor/sdk_runner/sdk_runner.csproj ./vendor/sdk_runner/
+RUN dotnet restore vendor/sdk_runner/sdk_runner.csproj
 
 # Install gems (Respect Gemfile.lock, maintain correct user ownership)
 COPY --chown=vscode:vscode Gemfile xlsxrb.gemspec ./

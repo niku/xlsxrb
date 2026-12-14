@@ -31,7 +31,7 @@ def sdk_scenario_dir
 end
 
 def sdk_runner_dll
-  File.expand_path("vendor/sdk_runner/bin/Release/net8.0/sdk_runner.dll", __dir__)
+  File.expand_path("vendor/sdk_runner/bin/Release/net10.0/sdk_runner.dll", __dir__)
 end
 
 def reader_fixture_specs

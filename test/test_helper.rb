@@ -26,7 +26,7 @@ require "fileutils"
 
 class OpenXmlSdkScenarioRunner
   def self.sdk_runner_dll
-    File.expand_path("../vendor/sdk_runner/bin/Release/net8.0/sdk_runner.dll", File.dirname(__FILE__))
+    File.expand_path("../vendor/sdk_runner/bin/Release/net10.0/sdk_runner.dll", File.dirname(__FILE__))
   end
 
   def self.scenario_dir

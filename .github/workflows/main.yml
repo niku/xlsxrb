@@ -102,7 +102,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
       - name: Run E2E Tests
         run: bundle exec rake test:e2e
 
