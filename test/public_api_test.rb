@@ -2750,17 +2750,32 @@ class PublicApiTest < Test::Unit::TestCase
     cells = wb.sheet(0).rows[0].cells
     assert_kind_of Integer, cells[0].style_index
   end
-  test "WorksheetBuilder#row handles Array of Hashes for RichText" do
+  test "WorksheetBuilder#row and StreamWriter#row reject Array cell values and require explicit RichText" do
+    rt = Xlsxrb.rich_text({ text: "Hello", font: { bold: true } }, { text: " World" })
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.row([[{ text: "Hello", bold: true }, { text: " World" }]])
+        err = assert_raises(ArgumentError) do
+          s.row([[{ text: "Hello", bold: true }, { text: " World" }]])
+        end
+        assert_includes err.message, "Xlsxrb.rich_text"
+        s.row([rt])
       end
     end
     val = wb.sheet(0).rows[0].cells[0].value
     assert_kind_of Xlsxrb::Elements::RichText, val
-    assert_equal "Hello", val.runs[0][:text]
-    assert_equal true, val.runs[0][:font][:bold]
-    assert_equal " World", val.runs[1][:text]
+    assert_equal "Hello", val.runs[0].text
+    assert_equal true, val.runs[0].font[:bold]
+    assert_equal " World", val.runs[1].text
+
+    Xlsxrb.write do |w|
+      w.style("styled", bold: true)
+      w.sheet("S1") do |s|
+        err_unstyled = assert_raises(ArgumentError) { s.row([[{ text: "Hello" }]]) }
+        assert_includes err_unstyled.message, "Xlsxrb.rich_text"
+        err_styled = assert_raises(ArgumentError) { s.row([[{ text: "Hello" }]], cell_styles: :styled) }
+        assert_includes err_styled.message, "Xlsxrb.rich_text"
+      end
+    end
   end
   test "WorksheetBuilder#row handles inline Hash styles" do
     wb = Xlsxrb.build do |w|
@@ -2771,15 +2786,31 @@ class PublicApiTest < Test::Unit::TestCase
     cells = wb.sheet(0).rows[0].cells
     assert_kind_of Integer, cells[0].style_index
   end
-  test "WorksheetBuilder#row handles Hash with formula" do
+  test "WorksheetBuilder#row and StreamWriter#row reject Hash cell values and require explicit Formula" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.row([{ formula: "SUM(A1:A2)", value: 3 }])
+        err_formula_hash = assert_raises(ArgumentError) { s.row([{ formula: "SUM(A1:A2)", value: 3 }]) }
+        assert_includes err_formula_hash.message, "Xlsxrb.formula"
+        err_plain_hash = assert_raises(ArgumentError) { s.row([{ arbitrary: 1 }]) }
+        assert_includes err_plain_hash.message, "Xlsxrb.formula"
+        s.row([Xlsxrb.formula("SUM(A1:A2)", cached_value: 3)])
       end
     end
     cell = wb.sheet(0).rows[0].cells[0]
     assert_equal "SUM(A1:A2)", cell.formula.expression
     assert_equal 3, cell.value
+
+    Xlsxrb.write do |w|
+      w.style("styled", bold: true)
+      w.sheet("S1") do |s|
+        err_unstyled = assert_raises(ArgumentError) { s.row([{ formula: "SUM(A1:A2)", value: 3 }]) }
+        assert_includes err_unstyled.message, "Xlsxrb.formula"
+        err_plain = assert_raises(ArgumentError) { s.row([{ arbitrary: 1 }]) }
+        assert_includes err_plain.message, "Xlsxrb.formula"
+        err_styled = assert_raises(ArgumentError) { s.row([{ formula: "SUM(A1:A2)", value: 3 }], cell_styles: :styled) }
+        assert_includes err_styled.message, "Xlsxrb.formula"
+      end
+    end
   end
 
   test "Writer handles all sheet configuration options" do

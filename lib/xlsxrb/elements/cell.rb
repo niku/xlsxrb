@@ -700,8 +700,6 @@ module Xlsxrb
         case value
         when nil, String, Numeric, true, false, Date, Formula, RichText, CellError
           true
-        when Hash
-          value.key?(:formula)
         else
           value.is_a?(Time)
         end

@@ -203,7 +203,7 @@ class SecurityResilienceTest < Test::Unit::TestCase
     files = write_both_modes do |sheet|
       sheet.row([Xlsxrb.array_formula("1+1", ref: ATTRIBUTE_BREAKOUT)])
       sheet.row([Xlsxrb.shared_formula("1+1", shared_index: ATTRIBUTE_BREAKOUT, ref: "A2:A3")])
-      sheet.row([{ formula: "1+1", type: :array, ref: ATTRIBUTE_BREAKOUT }])
+      sheet.row([Xlsxrb::Elements::Formula.new(expression: "1+1", type: :array, ref: ATTRIBUTE_BREAKOUT)])
     end
     files.each do |bytes|
       doc = REXML::Document.new(read_part(bytes, "xl/worksheets/sheet1.xml"))
@@ -367,8 +367,8 @@ class SecurityResilienceTest < Test::Unit::TestCase
 
     files = write_both_modes do |sheet|
       sheet.style(:styled, bold: true)
-      sheet.row([Xlsxrb.formula("1", cached_value: payload), { formula: "1", value: payload }])
-      sheet.row([Xlsxrb.formula("1", cached_value: payload), { formula: "1", value: payload }], cell_styles: :styled)
+      sheet.row([Xlsxrb.formula("1", cached_value: payload), Xlsxrb::Elements::Formula.new(expression: "1", cached_value: payload)])
+      sheet.row([Xlsxrb.formula("1", cached_value: payload), Xlsxrb::Elements::Formula.new(expression: "1", cached_value: payload)], cell_styles: :styled)
     end
     files.each do |bytes|
       sheet_doc = REXML::Document.new(read_part(bytes, "xl/worksheets/sheet1.xml"))
@@ -382,8 +382,8 @@ class SecurityResilienceTest < Test::Unit::TestCase
                    { ref: "A1", value: payload, type: "str" },
                    { ref: "B1", value: payload, type: "e" }
                  ])
-    ws.write_row_values(1, [{ formula: "1", value: sym_payload }])
-    ws.write_row_values(2, [{ formula: "1", value: sym_payload }], styles: 0)
+    ws.write_row_values(1, [Xlsxrb::Elements::Formula.new(expression: "1", cached_value: sym_payload)])
+    ws.write_row_values(2, [Xlsxrb::Elements::Formula.new(expression: "1", cached_value: sym_payload)], styles: 0)
     ws.finish
     ws_doc = REXML::Document.new(io.string)
     assert_empty REXML::XPath.match(ws_doc, "//*[local-name()='injected']")

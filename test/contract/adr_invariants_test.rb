@@ -57,6 +57,39 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_empty(data_define_uses, "ADR 0019 violation: Data.define must not be used in lib/xlsxrb/elements: #{data_define_uses.inspect}")
   end
 
+  def test_adr_0020_row_rejects_implicit_hash_and_array_cell_values
+    assert_false(Xlsxrb::Elements::Cell.valid_value?({ formula: "1+1" }))
+    assert_false(Xlsxrb::Elements::Cell.valid_value?({ arbitrary: 1 }))
+    assert_false(Xlsxrb::Elements::Cell.valid_value?([{ text: "hi" }]))
+    assert_true(Xlsxrb::Elements::Cell.valid_value?(Xlsxrb.formula("1+1")))
+    assert_true(Xlsxrb::Elements::Cell.valid_value?(Xlsxrb.rich_text("hi")))
+
+    formula_err = assert_raises(ArgumentError) { Xlsxrb.build { |wb| wb.sheet("S1") { |s| s.row([{ formula: "1+1", value: 2 }]) } } }
+    assert_includes(formula_err.message, "Xlsxrb.formula")
+    rich_err = assert_raises(ArgumentError) { Xlsxrb.build { |wb| wb.sheet("S1") { |s| s.row([[{ text: "hi", bold: true }]]) } } }
+    assert_includes(rich_err.message, "Xlsxrb.rich_text")
+
+    [nil, :styled].each do |cell_style|
+      Xlsxrb.write do |wb|
+        wb.style(:styled, bold: true) if cell_style
+        wb.sheet("S1") do |s|
+          assert_raises(ArgumentError) { s.row([{ formula: "1+1", value: 2 }], cell_styles: cell_style) }
+          assert_raises(ArgumentError) { s.row([{ random: "x" }], cell_styles: cell_style) }
+          assert_raises(ArgumentError) { s.row([[{ text: "hi" }]], cell_styles: cell_style) }
+        end
+      end
+    end
+
+    # Column-keyed row hashes remain supported when cell values themselves are explicit
+    built = Xlsxrb.build do |wb|
+      wb.sheet("S1") do |s|
+        s.row({ "A" => Xlsxrb.formula("1+1", cached_value: 2), "C" => Xlsxrb.rich_text("Hello", { bold: true }, "!") })
+      end
+    end
+    assert_equal("1+1", built["S1"]["A1"].formula&.expression)
+    assert_equal("Hello!", built["S1"]["C1"].value.to_s)
+  end
+
   def test_adr_0005_and_0010_dsl_commands_return_nil_in_both_modes
     verify_sheet = lambda do |wb|
       wb.sheet("S1") do |sheet|

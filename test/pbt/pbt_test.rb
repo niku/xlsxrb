@@ -76,7 +76,7 @@ class PbtTest < Test::Unit::TestCase
   # - 6: Date
   # - 7: Time
   # - 8: Elements::Formula (expression, cached_value, calculate_always)
-  # - 9: Hash formula representation ({ formula:, value:, calculate_always: })
+  # - 9: Elements::Formula built via Xlsxrb.formula (expression, cached_value, calculate_always)
   # - 10: Elements::CellError (#N/A, #DIV/0!, #VALUE!, #REF!, etc.)
   # - 11: Elements::RichText (multiple runs with font formatting)
   def resolve_cell_value(tuple)
@@ -121,10 +121,11 @@ class PbtTest < Test::Unit::TestCase
       expr = expressions[sub_choice % expressions.size]
       cached = bool_val ? (int_val % 1000) : nil
       Xlsxrb::Elements::Formula.new(expression: expr, cached_value: cached, calculate_always: bool_val)
-    when 9 # Hash formula
+    when 9 # Explicit Formula helper
       expressions = %w[SUM(A1:A5) COUNT(C1:C10) B1+B2 PRODUCT(A1:B2)]
       expr = expressions[sub_choice % expressions.size]
-      { formula: expr, value: bool_val ? (int_val.abs % 500) : nil, calculate_always: bool_val }
+      cached = bool_val ? (int_val.abs % 500) : nil
+      Xlsxrb::Elements::Formula.new(expression: expr, cached_value: cached, calculate_always: bool_val)
     when 10 # Elements::CellError
       code = Xlsxrb::Elements::VALID_ERROR_CODES[sub_choice % Xlsxrb::Elements::VALID_ERROR_CODES.size]
       Xlsxrb::Elements::CellError.new(code: code)
@@ -266,9 +267,6 @@ class PbtTest < Test::Unit::TestCase
                   expected_expr = expected_val.expression.delete_prefix("=")
                   assert_equal expected_expr, actual_formula&.expression
                   assert_equal expected_val.cached_value, actual_val unless expected_val.cached_value.nil?
-                when Hash
-                  expected_expr = expected_val[:formula].delete_prefix("=")
-                  assert_equal expected_expr, actual_formula&.expression
                 when Xlsxrb::Elements::CellError
                   assert_equal expected_val.code, actual_val.to_s
                 when Xlsxrb::Elements::RichText
@@ -2112,6 +2110,8 @@ class PbtTest < Test::Unit::TestCase
               row_vals = op[1].map do |v|
                 if v.is_a?(Hash) && v.key?(:rich_text)
                   Xlsxrb::Elements::RichText.new(runs: [{ text: v[:rich_text][0], font: { bold: true } }, { text: v[:rich_text][1] }])
+                elsif v.is_a?(Hash) && v.key?(:formula)
+                  Xlsxrb.formula(v[:formula], cached_value: v[:value])
                 else
                   v
                 end

@@ -96,10 +96,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(Xlsxrb::Elements::Cell.valid_value?(Date.new(2026, 1, 1)))
     assert_true(Xlsxrb::Elements::Cell.valid_value?(Time.now))
     assert_true(Xlsxrb::Elements::Cell.valid_value?(formula))
-    assert_true(Xlsxrb::Elements::Cell.valid_value?({ formula: "A1" }))
     assert_true(Xlsxrb::Elements::Cell.valid_value?(rich_text))
     assert_true(Xlsxrb::Elements::Cell.valid_value?(cell_err))
 
+    assert_false(Xlsxrb::Elements::Cell.valid_value?({ formula: "A1" }))
+    assert_false(Xlsxrb::Elements::Cell.valid_value?([{ text: "rich" }]))
     assert_false(Xlsxrb::Elements::Cell.valid_value?([1, 2, 3]))
     assert_false(Xlsxrb::Elements::Cell.valid_value?(:symbol))
     assert_false(Xlsxrb::Elements::Cell.valid_value?(Object.new))
@@ -353,7 +354,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, Date.today))
     assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, Time.now))
     assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, Xlsxrb::Elements::Formula.new(expression: "SUM(A1)")))
-    assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, { formula: "SUM(A1)" }))
+    errs_hash = Xlsxrb::Elements::Cell.validate(0, 0, { formula: "SUM(A1)" })
+    assert_equal(1, errs_hash.size)
+    assert_include(errs_hash.first, "unsupported value type")
     assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, Xlsxrb::Elements::RichText.new(runs: [])))
     assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, Xlsxrb::Elements::CellError.new(code: "#REF!")))
 

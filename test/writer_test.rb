@@ -9717,7 +9717,7 @@ class WriterTest < Test::Unit::TestCase
 
   test "emits t=\"str\" for string formula cached values across all writer paths" do
     f_num_str = Xlsxrb.formula("TEXT(1,\"000\")", cached_value: "001")
-    h_num_str = { formula: "TEXT(2,\"000\")", cached_value: "002" }
+    h_num_str = Xlsxrb::Elements::Formula.new(expression: "TEXT(2,\"000\")", cached_value: "002")
 
     built_wb = Xlsxrb.build do |w|
       w.sheet("S") { |s| s.row([f_num_str, h_num_str]) }

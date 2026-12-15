@@ -441,7 +441,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         w.sheet("Formulas") do |s|
           s.row([10, Xlsxrb.shared_formula("A1*2", shared_index: 0, ref: "B1:B3", cached_value: 20)])
           s.row([20, Xlsxrb.shared_formula(shared_index: 0, cached_value: 40)])
-          s.row([30, { type: :shared, shared_index: 0, cached_value: 60 }])
+          s.row([30, Xlsxrb.shared_formula(shared_index: 0, cached_value: 60)])
         end
       end
 

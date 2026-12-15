@@ -231,36 +231,18 @@ module Xlsxrb
       col_index = 0
       while col_index < max_len
         val = col_index < values.size ? values[col_index] : nil
-        raise ArgumentError, "Invalid cell value type or value: #{val.class} for value #{val.inspect}" unless val.nil? || val.is_a?(String) || (val.is_a?(Numeric) && !(val.is_a?(Float) && (val.infinite? || val.nan?))) || val.is_a?(TrueClass) || val.is_a?(FalseClass) || val.is_a?(Date) || val.is_a?(Time) || val.is_a?(Elements::Formula) || (val.is_a?(Hash) && val.key?(:formula)) || val.is_a?(Elements::RichText) || val.is_a?(Elements::CellError) || (val.is_a?(Array) && val.first.is_a?(Hash) && (val.first.key?(:text) || val.first.key?("text")))
+        unless val.nil? || val.is_a?(String) || (val.is_a?(Numeric) && !(val.is_a?(Float) && (val.infinite? || val.nan?))) || val.is_a?(TrueClass) || val.is_a?(FalseClass) || val.is_a?(Date) || val.is_a?(Time) || val.is_a?(Elements::Formula) || val.is_a?(Elements::RichText) || val.is_a?(Elements::CellError)
+          if val.is_a?(Hash)
+            raise ArgumentError, "Hash cell values are not supported; pass Xlsxrb.formula(...) or Elements::Formula.new(...) for formulas"
+          elsif val.is_a?(Array)
+            raise ArgumentError, "Array cell values are not supported; pass Xlsxrb.rich_text(...) or Elements::RichText.new(...) for rich text"
+          else
+            raise ArgumentError, "Invalid cell value type or value: #{val.class} for value #{val.inspect}"
+          end
+        end
 
         # See: https://support.microsoft.com/en-us/office/excel-specifications-and-limits-1672b34d-7043-467e-8e27-269d656771c3
         DslHelpers.check_cell_text_length!(val) if @strict_excel_mode && val.is_a?(String) && val.bytesize > DslHelpers::MAX_CELL_TEXT_LENGTH
-
-        if val.is_a?(Array) || val.is_a?(Hash)
-          unless values_copied
-            values = values.dup
-            values_copied = true
-          end
-          values[col_index] = if val.is_a?(Array)
-                                # Coerce array of hashes to RichText
-                                runs = val.map do |run|
-                                  text = run[:text] || run["text"]
-                                  font = run.reject { |k| k.to_s == "text" }
-                                  { text: text, font: font.empty? ? nil : font }.compact
-                                end
-                                Elements::RichText.new(runs: runs)
-                              else
-                                # A Hash with :formula becomes the cell's formula.
-                                Elements::Formula.new(
-                                  expression: val[:formula] || val[:expression] || "",
-                                  cached_value: val.key?(:value) ? val[:value] : val[:cached_value],
-                                  type: val[:type] || (:shared if val.key?(:shared_index)),
-                                  ref: val[:ref],
-                                  shared_index: val[:shared_index],
-                                  calculate_always: val[:calculate_always]
-                                )
-                              end
-        end
 
         if style_lookup
           style_name = col_index < cell_styles.size ? cell_styles[col_index] : nil

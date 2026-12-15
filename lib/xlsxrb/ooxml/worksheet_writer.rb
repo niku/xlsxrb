@@ -482,49 +482,9 @@ module Xlsxrb
                       end
               buf << "<c r=\"#{col_ref}#{row_num_str}\"#{c_type}>#{f_tag}<v>#{v_val}</v></c>"
             when Hash
-              if value.key?(:formula) || value.key?(:expression) || (value[:type]&.to_sym == :shared && (value.key?(:shared_index) || value.key?(:si)))
-                formula_expr = value[:formula] || value[:expression]
-                formula_expr = formula_expr[1..] if formula_expr.is_a?(String) && formula_expr.start_with?("=")
-                f_attrs = +""
-                f_type = value[:type] || (:shared if value.key?(:shared_index) || value.key?(:si))
-                if f_type
-                  case f_type.to_sym
-                  when :array
-                    f_attrs << ' t="array"'
-                    f_attrs << %( ref="#{escape_xml(value[:ref])}") if value[:ref]
-                  when :shared
-                    f_attrs << ' t="shared"'
-                    si = value[:si] || value[:shared_index]
-                    f_attrs << %( si="#{escape_xml(si)}") if si
-                    f_attrs << %( ref="#{escape_xml(value[:ref])}") if value[:ref]
-                  end
-                end
-                f_attrs << ' ca="1"' if value[:calculate_always]
-                xml_val = if value.key?(:value) && !value[:value].nil?
-                            value[:value]
-                          elsif value.key?(:cached_value) && !value[:cached_value].nil?
-                            value[:cached_value]
-                          else
-                            0
-                          end
-                raise ArgumentError, "Non-finite Float #{xml_val} is not supported in XLSX" if xml_val.is_a?(Float) && !xml_val.finite?
-
-                c_type_sym, xml_val = resolve_formula_cached_value(xml_val)
-                c_type = FORMULA_C_TYPE_ATTRS[c_type_sym] || ""
-                xml_val = if c_type_sym == "e"
-                            escape_xml(xml_val)
-                          elsif xml_val.is_a?(Numeric)
-                            xml_val
-                          else
-                            escape_text(xml_val)
-                          end
-                f_tag = if formula_expr && !formula_expr.empty? && !(f_type&.to_sym == :shared && value[:ref].nil?)
-                          "<f#{f_attrs}>#{escape_xml(formula_expr)}</f>"
-                        else
-                          "<f#{f_attrs}/>"
-                        end
-                buf << "<c r=\"#{col_ref}#{row_num_str}\"#{c_type}>#{f_tag}<v>#{xml_val}</v></c>"
-              end
+              raise ArgumentError, "Hash cell values are not supported; pass Xlsxrb.formula(...) or Elements::Formula.new(...) for formulas"
+            when Array
+              raise ArgumentError, "Array cell values are not supported; pass Xlsxrb.rich_text(...) or Elements::RichText.new(...) for rich text"
             when Xlsxrb::Elements::CellError
               buf << "<c r=\"#{col_ref}#{row_num_str}\" t=\"e\"><v>#{escape_xml(value.code)}</v></c>"
             when BigDecimal
@@ -752,19 +712,9 @@ module Xlsxrb
           formula_si = value.shared_index
           type, xml_val = resolve_formula_cached_value(value.cached_value)
         when Hash
-          if value.key?(:formula)
-            formula_expr = value[:formula] || value[:expression]
-            formula_ca = value[:calculate_always] || false
-            formula_type = value[:type]
-            formula_ref = value[:ref]
-            formula_si = value[:si] || value[:shared_index]
-            xml_val = if value.key?(:value)
-                        value[:value]
-                      elsif value.key?(:cached_value)
-                        value[:cached_value]
-                      end
-            type, xml_val = resolve_formula_cached_value(xml_val)
-          end
+          raise ArgumentError, "Hash cell values are not supported; pass Xlsxrb.formula(...) or Elements::Formula.new(...) for formulas"
+        when Array
+          raise ArgumentError, "Array cell values are not supported; pass Xlsxrb.rich_text(...) or Elements::RichText.new(...) for rich text"
         when Xlsxrb::Elements::RichText
           if sst_index
             idx = sst_index[value]

@@ -98,7 +98,7 @@ class ConcurrentTest < Test::Unit::TestCase
         # 1. Write workbook with multiple data types and styles
         xlsx_bin = Xlsxrb.write do |wb|
           wb.sheet("Data") do |s|
-            s.row(["Worker", i, 123.45, Date.new(2026, 10, 23), { formula: "B1*2", value: i * 2 }])
+            s.row(["Worker", i, 123.45, Date.new(2026, 10, 23), Xlsxrb.formula("B1*2", cached_value: i * 2)])
             s.style("A1", bold: true, font_color: "0000FF")
           end
           wb.sheet("Info") do |s|

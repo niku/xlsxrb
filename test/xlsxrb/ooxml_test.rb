@@ -1567,7 +1567,7 @@ class OoxmlTest < Test::Unit::TestCase
                        Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, formula: formula_obj),
                        Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, formula: formula_with_val)
                      ])
-    writer.write_row_values(1, [{ formula: "A1*2" }, formula_obj, { formula: "NOW()" }])
+    writer.write_row_values(1, [Xlsxrb.formula("A1*2", cached_value: 0), formula_obj, Xlsxrb.formula("NOW()", cached_value: 0)])
     writer.finish
 
     xml = io.string
@@ -1582,7 +1582,7 @@ class OoxmlTest < Test::Unit::TestCase
     io = StringIO.new
     writer = Xlsxrb::Ooxml::WorksheetWriter.new(io)
     writer.start
-    writer.write_row_values(0, [{ formula: "SUM(A1:A5)" }], styles: { 0 => "currency" }, style_map: { "currency" => 5 })
+    writer.write_row_values(0, [Xlsxrb.formula("SUM(A1:A5)", cached_value: 0)], styles: { 0 => "currency" }, style_map: { "currency" => 5 })
     writer.finish
 
     xml = io.string
@@ -1705,9 +1705,9 @@ class OoxmlTest < Test::Unit::TestCase
                               formula_false,
                               formula_true,
                               formula_zero,
-                              { formula: "A1>10", value: false },
-                              { formula: "A1>5", value: true },
-                              { formula: "SUM(A1:A5)", value: 0 }
+                              Xlsxrb::Elements::Formula.new(expression: "A1>10", cached_value: false),
+                              Xlsxrb::Elements::Formula.new(expression: "A1>5", cached_value: true),
+                              Xlsxrb::Elements::Formula.new(expression: "SUM(A1:A5)", cached_value: 0)
                             ])
     writer.finish
 
@@ -1774,12 +1774,12 @@ class OoxmlTest < Test::Unit::TestCase
     end
   end
 
-  test "WorksheetBuilder#row forwards formula type, ref, and shared_index from Hash in round-trip" do
+  test "WorksheetBuilder#row forwards explicit array and shared Formula attributes in round-trip" do
     dom_wb = Xlsxrb.build do |wb|
       wb.sheet("S1") do |s|
         s.row([
-                { formula: "A2:C2*10", type: :array, ref: "A1:C1", value: 10 },
-                { formula: "A2*2", type: :shared, ref: "D1:D5", shared_index: 0, value: 2 }
+                Xlsxrb.array_formula("A2:C2*10", ref: "A1:C1", cached_value: 10),
+                Xlsxrb.shared_formula("A2*2", ref: "D1:D5", shared_index: 0, cached_value: 2)
               ])
       end
     end

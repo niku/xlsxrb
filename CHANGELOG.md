@@ -2,6 +2,7 @@
 
 ### Changed
 - Migrate all `Xlsxrb::Elements` value classes from `Data.define` to plain frozen Ruby classes backed by `Elements::ValueObject`, removing implicit `Data` inheritance, `.members`, positional constructors, and positional `#deconstruct` on metadata records while preserving immutability, equality, `hash`, `deconstruct_keys`, `with`, `to_h`, and Ractor shareability ([ADR 0019](docs/adr/0019-immutable-frozen-classes-for-elements.md)).
+- Remove implicit `Hash` to `Elements::Formula` and `Array` to `Elements::RichText` cell value coercion in `WorksheetBuilder#row`, `StreamWriter` (`WorksheetProxy#row`), `Ooxml::WorksheetWriter#write_row_values`, and `Elements::Cell.valid_value?`; passing a `Hash` or `Array` as a cell value now raises `ArgumentError` with guidance to pass `Xlsxrb.formula(...)` / `Elements::Formula.new(...)` or `Xlsxrb.rich_text(...)` / `Elements::RichText.new(...)` ([ADR 0020](docs/adr/0020-explicit-cell-value-types-for-formulas-and-rich-text.md)).
 
 ## [0.2.6] - 2026-12-13
 
