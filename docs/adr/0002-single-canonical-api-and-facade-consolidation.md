@@ -1,6 +1,6 @@
 # ADR 0002: Single Canonical API Principle and Top-Level Facade Consolidation
 
-* Status: Accepted
+* Status: Superseded by [ADR 0027](0027-single-canonical-api-and-facade-only-value-object-constructors.md)
 * Date: 2026-11-05
 * Deciders: xlsxrb maintainers
 * Relevant Components: [`Xlsxrb`](../../lib/xlsxrb.rb), [`Xlsxrb::Utils`](../../lib/xlsxrb/utils.rb), [`Xlsxrb::Elements::Cell`](../../lib/xlsxrb/elements/cell.rb), [`Xlsxrb::Elements::CellError`](../../lib/xlsxrb/elements/types.rb), [`Xlsxrb::Error`](../../lib/xlsxrb.rb)

@@ -209,7 +209,7 @@ module Xlsxrb
                            s.merge("A1:B1")
                            s.row(["Quarterly Report", nil])
                            s.row(["Revenue", 250_000])
-                           s.row(["Tax (10%)", s.formula("B2*0.1", cached_value: 25_000)])
+                           s.row(["Tax (10%)", Xlsxrb.formula("B2*0.1", cached_value: 25_000)])
                            s.hyperlink("A4", "https://github.com/niku/xlsxrb", display: "Project Home")
                          end
                        end

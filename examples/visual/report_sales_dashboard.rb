@@ -32,13 +32,13 @@ Xlsxrb.write(output_path) do |wb|
     s.row(["Regional Sales Dashboard (H1 2026)", nil, nil, nil, nil], cell_styles: :banner, height: 26)
     s.row(%w[Region Q1 Q2 Total Share], cell_styles: :header, height: 20)
 
-    s.row(["East", 120_000, 145_000, s.formula("SUM(B3:C3)", cached_value: 265_000), s.formula("D3/$D$7", cached_value: 265_000.0 / 633_000.0)],
+    s.row(["East", 120_000, 145_000, Xlsxrb.formula("SUM(B3:C3)", cached_value: 265_000), Xlsxrb.formula("D3/$D$7", cached_value: 265_000.0 / 633_000.0)],
           cell_styles: %i[label currency currency currency pct])
-    s.row(["West", 98_000, 112_000, s.formula("SUM(B4:C4)", cached_value: 210_000), s.formula("D4/$D$7", cached_value: 210_000.0 / 633_000.0)],
+    s.row(["West", 98_000, 112_000, Xlsxrb.formula("SUM(B4:C4)", cached_value: 210_000), Xlsxrb.formula("D4/$D$7", cached_value: 210_000.0 / 633_000.0)],
           cell_styles: %i[label currency currency currency pct])
-    s.row(["North", 72_000, 86_000, s.formula("SUM(B5:C5)", cached_value: 158_000), s.formula("D5/$D$7", cached_value: 158_000.0 / 633_000.0)],
+    s.row(["North", 72_000, 86_000, Xlsxrb.formula("SUM(B5:C5)", cached_value: 158_000), Xlsxrb.formula("D5/$D$7", cached_value: 158_000.0 / 633_000.0)],
           cell_styles: %i[label currency currency currency pct])
-    s.row(["South", 64_000, 74_000, s.formula("SUM(B6:C6)", cached_value: 138_000), s.formula("D6/$D$7", cached_value: 138_000.0 / 633_000.0)],
+    s.row(["South", 64_000, 74_000, Xlsxrb.formula("SUM(B6:C6)", cached_value: 138_000), Xlsxrb.formula("D6/$D$7", cached_value: 138_000.0 / 633_000.0)],
           cell_styles: %i[label currency currency currency pct])
 
     s.table("A2:E6", columns: %w[Region Q1 Q2 Total Share], name: "DashboardSales", style: "TableStyleMedium2")
@@ -46,9 +46,9 @@ Xlsxrb.write(output_path) do |wb|
 
     s.row([
             "Grand Total",
-            s.formula("SUM(B3:B6)", cached_value: 354_000),
-            s.formula("SUM(C3:C6)", cached_value: 417_000),
-            s.formula("SUM(D3:D6)", cached_value: 771_000),
+            Xlsxrb.formula("SUM(B3:B6)", cached_value: 354_000),
+            Xlsxrb.formula("SUM(C3:C6)", cached_value: 417_000),
+            Xlsxrb.formula("SUM(D3:D6)", cached_value: 771_000),
             1.0
           ], cell_styles: %i[total_row total_row total_row total_row pct])
 

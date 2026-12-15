@@ -97,13 +97,13 @@ module KitchenSinkWorkbook
           { text: "Total ", font: { bold: true } },
           { text: "Sales & <KPI>", font: { color: "FFDC2626", italic: true } }
         )
-        s.row([rt, s.formula("SUM('Sales Data (2026)'!E2:E#{last_data_row})"), "Approved", 10_000,
-               s.formula("SUM('日本語シート'!C3:C5)")],
+        s.row([rt, Xlsxrb.formula("SUM('Sales Data (2026)'!E2:E#{last_data_row})"), "Approved", 10_000,
+               Xlsxrb.formula("SUM('日本語シート'!C3:C5)")],
               cell_styles: %i[cell jpy cell jpy jpy])
-        s.row(["Average Deal", s.formula("AVERAGE('Sales Data (2026)'!E2:E#{last_data_row})"), "Open", 25_000,
-               s.formula("AVERAGE('日本語シート'!C3:C5)")],
+        s.row(["Average Deal", Xlsxrb.formula("AVERAGE('Sales Data (2026)'!E2:E#{last_data_row})"), "Open", 25_000,
+               Xlsxrb.formula("AVERAGE('日本語シート'!C3:C5)")],
               cell_styles: %i[cell jpy cell jpy jpy])
-        s.row(["Jump to Data", s.formula("COUNTIF('Sales Data (2026)'!B2:B#{last_data_row},\"East\")"),
+        s.row(["Jump to Data", Xlsxrb.formula("COUNTIF('Sales Data (2026)'!B2:B#{last_data_row},\"East\")"),
                "Closed", 50_000, 0.25],
               cell_styles: %i[cell cell cell jpy pct])
 
@@ -188,9 +188,9 @@ module KitchenSinkWorkbook
 
         s.row(["区分 & メモ <\"テスト\">", "構成比", "税込金額"], cell_styles: :header)
         s.row(%w[注意事項 率 金額], cell_styles: :header)
-        s.row(["東京拠点: 複数行の折り返しテキスト確認 <A&B>", 0.5, s.formula("B3*100000")], cell_styles: %i[wrap pct jpy])
-        s.row(["大阪拠点: '引用符' と \"二重引用符\" を含む明細", 0.3, s.formula("B4*100000")], cell_styles: %i[wrap pct jpy])
-        s.row(["名古屋拠点: サマリー", 0.2, s.formula("B5*100000")], cell_styles: %i[wrap pct jpy])
+        s.row(["東京拠点: 複数行の折り返しテキスト確認 <A&B>", 0.5, Xlsxrb.formula("B3*100000")], cell_styles: %i[wrap pct jpy])
+        s.row(["大阪拠点: '引用符' と \"二重引用符\" を含む明細", 0.3, Xlsxrb.formula("B4*100000")], cell_styles: %i[wrap pct jpy])
+        s.row(["名古屋拠点: サマリー", 0.2, Xlsxrb.formula("B5*100000")], cell_styles: %i[wrap pct jpy])
         s.sheet_protection(sheet: true)
       end
 

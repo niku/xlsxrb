@@ -208,31 +208,6 @@ module Xlsxrb
     # : (?String | Hash[Symbol, untyped]? name, ?Float | Integer | nil size, **untyped opts) -> void
     def default_font: (?String | Hash[Symbol, untyped]? name, ?Float | Integer | nil size, **untyped opts) -> void
 
-    # Creates an {Elements::Formula} object.
-    # @api public
-    # : (String expression, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
-    def formula: (String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
-
-    # Creates an array or dynamic array {Elements::Formula} object.
-    # @api public
-    # : (String expression, ?ref: String?, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), **untyped attrs) -> Elements::Formula
-    def array_formula: (String expression, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil, **untyped attrs) -> Elements::Formula
-
-    # Creates a shared formula {Elements::Formula} object.
-    # @api public
-    # : (?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: (String | Numeric | bool | Elements::CellError | nil)) -> Elements::Formula
-    def shared_formula: (?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil) -> Elements::Formula
-
-    # Creates an {Elements::RichText} object.
-    # @api public
-    # : (*(Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped) runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText
-    def rich_text: (*Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText
-
-    # Creates or returns an {Elements::CellError} object.
-    # @api public
-    # : (String | Symbol | Elements::CellError code) -> Elements::CellError
-    def cell_error: (String | Symbol | Elements::CellError code) -> Elements::CellError
-
     # Proxy object yielded by the `sheet` method to prevent writing to inactive sheets in streaming mode.
     #
     # @api public
@@ -247,31 +222,6 @@ module Xlsxrb
       # @api public
       # : () -> String
       def name: () -> String
-
-      # Creates an {Elements::Formula} object.
-      # @api public
-      # : (String expression, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
-      def formula: (String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
-
-      # Creates an array or dynamic array {Elements::Formula} object.
-      # @api public
-      # : (String expression, ?ref: String?, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), **untyped attrs) -> Elements::Formula
-      def array_formula: (String expression, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil, **untyped attrs) -> Elements::Formula
-
-      # Creates a shared formula {Elements::Formula} object.
-      # @api public
-      # : (?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: (String | Numeric | bool | Elements::CellError | nil)) -> Elements::Formula
-      def shared_formula: (?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil) -> Elements::Formula
-
-      # Creates an {Elements::RichText} object.
-      # @api public
-      # : (*(Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped) runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText
-      def rich_text: (*Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText
-
-      # Creates or returns an {Elements::CellError} object.
-      # @api public
-      # : (String | Symbol | Elements::CellError code) -> Elements::CellError
-      def cell_error: (String | Symbol | Elements::CellError code) -> Elements::CellError
 
       # Defines or configures a named cell style on the active sheet.
       #

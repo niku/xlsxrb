@@ -66,13 +66,13 @@ class WriteOracleTest < Test::Unit::TestCase
         rt = Xlsxrb.rich_text({ text: "Q1 ", font: { bold: true } }, { text: "Metrics", font: { italic: true } })
         s.row([rt, nil, nil, nil], cell_styles: :hdr)
         s.row(%w[Date Qty Price Total], cell_styles: :hdr)
-        s.row([Date.new(2024, 1, 15), 2, 100, s.shared_formula("B3*C3", ref: "D3:D5", shared_index: 0, cached_value: 200)],
+        s.row([Date.new(2024, 1, 15), 2, 100, Xlsxrb.shared_formula("B3*C3", ref: "D3:D5", shared_index: 0, cached_value: 200)],
               cell_styles: [:dt, nil, nil, nil])
-        s.row([Date.new(2024, 2, 15), 3, 150, s.shared_formula(shared_index: 0, cached_value: 450)],
+        s.row([Date.new(2024, 2, 15), 3, 150, Xlsxrb.shared_formula(shared_index: 0, cached_value: 450)],
               cell_styles: [:dt, nil, nil, nil])
-        s.row([Date.new(2024, 3, 15), 4, 200, s.shared_formula(shared_index: 0, cached_value: 800)],
+        s.row([Date.new(2024, 3, 15), 4, 200, Xlsxrb.shared_formula(shared_index: 0, cached_value: 800)],
               cell_styles: [:dt, nil, nil, nil])
-        s.row(["Array", nil, nil, s.array_formula("SUM(B3:B5*C3:C5)", ref: "D6", cached_value: 1450)])
+        s.row(["Array", nil, nil, Xlsxrb.array_formula("SUM(B3:B5*C3:C5)", ref: "D6", cached_value: 1450)])
 
         s.table("A2:D5", columns: %w[Date Qty Price Total], name: "Orders1904", style: "TableStyleMedium4")
         s.conditional_format("D3:D5", type: :cell_is, operator: :greaterThan, formula: "300", priority: 1, fill_color: "FFE2EFDA")

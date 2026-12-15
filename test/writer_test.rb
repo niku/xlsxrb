@@ -14,7 +14,7 @@ class WriterTest < Test::Unit::TestCase
         w.sheet("S") do |s|
           s.row(XSTRING_TEXTS)
           s.row(XSTRING_TEXTS, cell_styles: "b")
-          s.row([w.rich_text({ text: "_x0041_\u0002" }, { text: "b", bold: true })])
+          s.row([Xlsxrb.rich_text({ text: "_x0041_\u0002" }, { text: "b", bold: true })])
         end
       end
     end

@@ -102,41 +102,6 @@ module Xlsxrb
       ReturnedStyleBuilder.new(style_builder)
     end
 
-    # Creates an {Elements::Formula} object.
-    # @api public
-    #: (String expression, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
-    def formula(...)
-      Xlsxrb.formula(...)
-    end
-
-    # Creates an array or dynamic array {Elements::Formula} object.
-    # @api public
-    #: (String expression, ?ref: String?, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), **untyped attrs) -> Elements::Formula
-    def array_formula(...)
-      Xlsxrb.array_formula(...)
-    end
-
-    # Creates a shared formula {Elements::Formula} object.
-    # @api public
-    #: (?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: (String | Numeric | bool | Elements::CellError | nil)) -> Elements::Formula
-    def shared_formula(...)
-      Xlsxrb.shared_formula(...)
-    end
-
-    # Creates an {Elements::RichText} object.
-    # @api public
-    #: (*(Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped) runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText
-    def rich_text(...)
-      Xlsxrb.rich_text(...)
-    end
-
-    # Creates or returns an {Elements::CellError} object.
-    # @api public
-    #: (String | Symbol | Elements::CellError code) -> Elements::CellError
-    def cell_error(...)
-      Xlsxrb.cell_error(...)
-    end
-
     # Appends a row of cells to the worksheet.
     #
     # @example Add a row with values and array styles

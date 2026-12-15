@@ -136,65 +136,6 @@ module Xlsxrb
       nil
     end
 
-    # Creates an {Elements::Formula} object.
-    #
-    # @param expression [String] The formula expression without leading '='.
-    # @param cached_value [Object, nil] Optional precomputed value.
-    # @param type [Symbol, nil] Formula type (:shared, :array, etc.).
-    # @param ref [String, nil] Target cell or range reference.
-    # @param shared_index [Integer, nil] Shared formula group index (0-based).
-    # @return [Elements::Formula]
-    # @api public
-    #: (String expression, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
-    def formula(...)
-      Xlsxrb.formula(...)
-    end
-
-    # Creates an array or dynamic array {Elements::Formula} object.
-    #
-    # @param expression [String] The formula expression without leading '='.
-    # @param ref [String, nil] Target cell or range reference (keyword).
-    # @param cached_value [Object, nil] Optional precomputed value.
-    # @return [Elements::Formula]
-    # @api public
-    #: (String expression, ?ref: String?, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), **untyped attrs) -> Elements::Formula
-    def array_formula(...)
-      Xlsxrb.array_formula(...)
-    end
-
-    # Creates a shared formula {Elements::Formula} object.
-    #
-    # @param expression [String, nil] The formula expression.
-    # @param shared_index [Integer, nil] Shared formula group index (0-based).
-    # @param ref [String, nil] Target range for master cell.
-    # @param cached_value [Object, nil] Optional precomputed value.
-    # @return [Elements::Formula]
-    # @api public
-    #: (?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: (String | Numeric | bool | Elements::CellError | nil)) -> Elements::Formula
-    def shared_formula(...)
-      Xlsxrb.shared_formula(...)
-    end
-
-    # Creates an {Elements::RichText} object.
-    #
-    # @param runs [Array] Text runs or styling options.
-    # @return [Elements::RichText]
-    # @api public
-    #: (*(Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped) runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText
-    def rich_text(...)
-      Xlsxrb.rich_text(...)
-    end
-
-    # Creates or returns an {Elements::CellError} object.
-    #
-    # @param code [String, Symbol, Elements::CellError] Error code or symbol.
-    # @return [Elements::CellError]
-    # @api public
-    #: (String | Symbol | Elements::CellError code) -> Elements::CellError
-    def cell_error(...)
-      Xlsxrb.cell_error(...)
-    end
-
     # Gets the active worksheet tab in the workbook window.
     #
     # @return [String, Symbol, Integer, nil]

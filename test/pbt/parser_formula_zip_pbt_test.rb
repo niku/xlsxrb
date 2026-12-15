@@ -395,13 +395,13 @@ class ParserFormulaZipPbtTest < Test::Unit::TestCase
               [
                 10,
                 20,
-                s.shared_formula(master_expr, shared_index: 0, ref: "C1:C#{slave_count + 1}", cached_value: 30),
-                s.array_formula(array_expr, ref: "D1", cached_value: 99)
+                Xlsxrb.shared_formula(master_expr, shared_index: 0, ref: "C1:C#{slave_count + 1}", cached_value: 30),
+                Xlsxrb.array_formula(array_expr, ref: "D1", cached_value: 99)
               ]
             )
             slave_count.times do |idx|
               row_num = idx + 2
-              s.row([10 + row_num, 20 + row_num, s.shared_formula(shared_index: 0, cached_value: 30 + row_num)])
+              s.row([10 + row_num, 20 + row_num, Xlsxrb.shared_formula(shared_index: 0, cached_value: 30 + row_num)])
             end
             s.row(val_hash, cell_styles: style_hash)
           end

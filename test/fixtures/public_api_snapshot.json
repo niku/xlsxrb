@@ -5105,13 +5105,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::StreamWriter#array_formula": {
-      "kind": "method",
-      "signatures": [
-        "(String expression, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil, **untyped attrs) -> Elements::Formula"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::StreamWriter#auto_filter": {
       "kind": "method",
       "signatures": [
@@ -5152,13 +5145,6 @@
       "kind": "method",
       "signatures": [
         "(untyped props) -> void"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::StreamWriter#cell_error": {
-      "kind": "method",
-      "signatures": [
-        "(String | Symbol | Elements::CellError code) -> Elements::CellError"
       ],
       "deprecated": false
     },
@@ -5330,13 +5316,6 @@
         "() -> bool"
       ],
       "deprecated": true
-    },
-    "Xlsxrb::StreamWriter#formula": {
-      "kind": "method",
-      "signatures": [
-        "(String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
-      ],
-      "deprecated": false
     },
     "Xlsxrb::StreamWriter#freeze_pane": {
       "kind": "method",
@@ -5562,13 +5541,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::StreamWriter#rich_text": {
-      "kind": "method",
-      "signatures": [
-        "(*Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::StreamWriter#row": {
       "kind": "method",
       "signatures": [
@@ -5604,13 +5576,6 @@
         "(?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void"
       ],
       "deprecated": true
-    },
-    "Xlsxrb::StreamWriter#shared_formula": {
-      "kind": "method",
-      "signatures": [
-        "(?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil) -> Elements::Formula"
-      ],
-      "deprecated": false
     },
     "Xlsxrb::StreamWriter#shared_strings?": {
       "kind": "method",
@@ -5872,13 +5837,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::StreamWriter::WorksheetProxy#array_formula": {
-      "kind": "method",
-      "signatures": [
-        "(String expression, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil, **untyped attrs) -> Elements::Formula"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::StreamWriter::WorksheetProxy#auto_filter": {
       "kind": "method",
       "signatures": [
@@ -5904,13 +5862,6 @@
       "kind": "method",
       "signatures": [
         "(untyped val) -> untyped"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::StreamWriter::WorksheetProxy#cell_error": {
-      "kind": "method",
-      "signatures": [
-        "(String | Symbol | Elements::CellError code) -> Elements::CellError"
       ],
       "deprecated": false
     },
@@ -6009,13 +5960,6 @@
       "kind": "method",
       "signatures": [
         "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::StreamWriter::WorksheetProxy#formula": {
-      "kind": "method",
-      "signatures": [
-        "(String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
       ],
       "deprecated": false
     },
@@ -6243,13 +6187,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::StreamWriter::WorksheetProxy#rich_text": {
-      "kind": "method",
-      "signatures": [
-        "(*Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::StreamWriter::WorksheetProxy#row": {
       "kind": "method",
       "signatures": [
@@ -6283,13 +6220,6 @@
       "kind": "method",
       "signatures": [
         "(?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::StreamWriter::WorksheetProxy#shared_formula": {
-      "kind": "method",
-      "signatures": [
-        "(?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil) -> Elements::Formula"
       ],
       "deprecated": false
     },
@@ -7350,13 +7280,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::WorkbookBuilder#array_formula": {
-      "kind": "method",
-      "signatures": [
-        "(String expression, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil, **untyped attrs) -> Elements::Formula"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::WorkbookBuilder#build": {
       "kind": "method",
       "signatures": [
@@ -7376,13 +7299,6 @@
       "kind": "method",
       "signatures": [
         "(untyped props) -> void"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::WorkbookBuilder#cell_error": {
-      "kind": "method",
-      "signatures": [
-        "(String | Symbol | Elements::CellError code) -> Elements::CellError"
       ],
       "deprecated": false
     },
@@ -7471,13 +7387,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::WorkbookBuilder#formula": {
-      "kind": "method",
-      "signatures": [
-        "(String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::WorkbookBuilder#print_area": {
       "kind": "method",
       "signatures": [
@@ -7525,20 +7434,6 @@
       "kind": "method",
       "signatures": [
         "(Integer | String first, ?(Integer | String)? last, ?sheet: String?) -> void"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::WorkbookBuilder#rich_text": {
-      "kind": "method",
-      "signatures": [
-        "(*Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::WorkbookBuilder#shared_formula": {
-      "kind": "method",
-      "signatures": [
-        "(?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil) -> Elements::Formula"
       ],
       "deprecated": false
     },
@@ -7642,13 +7537,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::WorksheetBuilder#array_formula": {
-      "kind": "method",
-      "signatures": [
-        "(String expression, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil, **untyped attrs) -> Elements::Formula"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::WorksheetBuilder#auto_filter": {
       "kind": "attr_reader",
       "signatures": [
@@ -7683,13 +7571,6 @@
         "() -> Elements::Worksheet"
       ],
       "deprecated": true
-    },
-    "Xlsxrb::WorksheetBuilder#cell_error": {
-      "kind": "method",
-      "signatures": [
-        "(String | Symbol | Elements::CellError code) -> Elements::CellError"
-      ],
-      "deprecated": false
     },
     "Xlsxrb::WorksheetBuilder#cell_watch": {
       "kind": "method",
@@ -7786,13 +7667,6 @@
       "kind": "method",
       "signatures": [
         "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::WorksheetBuilder#formula": {
-      "kind": "method",
-      "signatures": [
-        "(String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
       ],
       "deprecated": false
     },
@@ -8020,13 +7894,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::WorksheetBuilder#rich_text": {
-      "kind": "method",
-      "signatures": [
-        "(*Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::WorksheetBuilder#row": {
       "kind": "method",
       "signatures": [
@@ -8060,13 +7927,6 @@
       "kind": "method",
       "signatures": [
         "(?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::WorksheetBuilder#shared_formula": {
-      "kind": "method",
-      "signatures": [
-        "(?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: String | Numeric | bool | Elements::CellError | nil) -> Elements::Formula"
       ],
       "deprecated": false
     },

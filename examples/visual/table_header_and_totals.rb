@@ -16,7 +16,7 @@ Xlsxrb.write(output_path) do |wb|
     s.row(["Laptop", 12, 18_000], cell_styles: [nil, nil, :currency])
     s.row(["Monitor", 25, 10_000], cell_styles: [nil, nil, :currency])
     s.row(
-      ["Total", s.formula("SUBTOTAL(109,B2:B3)", cached_value: 37), s.formula("SUBTOTAL(109,C2:C3)", cached_value: 28_000)],
+      ["Total", Xlsxrb.formula("SUBTOTAL(109,B2:B3)", cached_value: 37), Xlsxrb.formula("SUBTOTAL(109,C2:C3)", cached_value: 28_000)],
       cell_styles: [nil, nil, :currency]
     )
 

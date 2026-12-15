@@ -55,12 +55,12 @@ Xlsxrb.write(output_path) do |wb|
     s.row([])
 
     s.row(%w[品目 数量 単価 金額], cell_styles: :header, height: 22)
-    s.row(["クラウド基盤基本利用料", 1, 120_000, s.formula("B7*C7", cached_value: 120_000)], cell_styles: %i[cell qty jpy jpy], height: 20)
-    s.row(["帳票出力エンジン追加ノード", 3, 25_000, s.formula("B8*C8", cached_value: 75_000)], cell_styles: %i[cell qty jpy jpy], height: 20)
-    s.row(["導入・運用サポート", 2, 15_000, s.formula("B9*C9", cached_value: 30_000)], cell_styles: %i[cell qty jpy jpy], height: 20)
+    s.row(["クラウド基盤基本利用料", 1, 120_000, Xlsxrb.formula("B7*C7", cached_value: 120_000)], cell_styles: %i[cell qty jpy jpy], height: 20)
+    s.row(["帳票出力エンジン追加ノード", 3, 25_000, Xlsxrb.formula("B8*C8", cached_value: 75_000)], cell_styles: %i[cell qty jpy jpy], height: 20)
+    s.row(["導入・運用サポート", 2, 15_000, Xlsxrb.formula("B9*C9", cached_value: 30_000)], cell_styles: %i[cell qty jpy jpy], height: 20)
 
-    s.row([nil, nil, "小計", s.formula("SUM(D7:D9)", cached_value: 225_000)], cell_styles: [nil, nil, :total_label, :total_jpy], height: 22)
-    s.row([nil, nil, "消費税 (10%)", s.formula("ROUND(D10*0.1,0)", cached_value: 22_500)], cell_styles: [nil, nil, :total_label, :total_jpy], height: 22)
-    s.row([nil, nil, "合計金額", s.formula("D10+D11", cached_value: 247_500)], cell_styles: [nil, nil, :total_label, :total_jpy], height: 24)
+    s.row([nil, nil, "小計", Xlsxrb.formula("SUM(D7:D9)", cached_value: 225_000)], cell_styles: [nil, nil, :total_label, :total_jpy], height: 22)
+    s.row([nil, nil, "消費税 (10%)", Xlsxrb.formula("ROUND(D10*0.1,0)", cached_value: 22_500)], cell_styles: [nil, nil, :total_label, :total_jpy], height: 22)
+    s.row([nil, nil, "合計金額", Xlsxrb.formula("D10+D11", cached_value: 247_500)], cell_styles: [nil, nil, :total_label, :total_jpy], height: 24)
   end
 end

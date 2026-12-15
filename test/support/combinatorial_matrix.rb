@@ -250,12 +250,12 @@ module Xlsxrb
           end
 
           if feature_set[:formulas]
-            s.row([s.formula("SUM(E2:E5)", cached_value: 10_000), s.shared_formula("E2*2", shared_index: 0, ref: "B6"), s.array_formula("E2:E3", ref: "C6"), s.cell_error("#N/A"), 0, "", "", ""])
+            s.row([Xlsxrb.formula("SUM(E2:E5)", cached_value: 10_000), Xlsxrb.shared_formula("E2*2", shared_index: 0, ref: "B6"), Xlsxrb.array_formula("E2:E3", ref: "C6"), Xlsxrb.cell_error("#N/A"), 0, "", "", ""])
           else
             s.row(["f1", "f2", "f3", "f4", 0, "", "", ""])
           end
 
-          rich_val = feature_set[:rich_text_and_unicode] ? s.rich_text({ text: "Hi", font: { bold: true } }, { text: " 🚀" }) : "Hi"
+          rich_val = feature_set[:rich_text_and_unicode] ? Xlsxrb.rich_text({ text: "Hi", font: { bold: true } }, { text: " 🚀" }) : "Hi"
           s.row([rich_val, "b7", "c7", "d7", "e7", "f7", "", ""])
           s.row(["a8", "b8", "c8", "d8", "e8", "f8", "", ""])
 

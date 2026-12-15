@@ -167,26 +167,26 @@ class LibreofficeRecalcOracleTest < Test::Unit::TestCase
     author_proc = lambda do |wb|
       wb.sheet("Q1 Sales (2026)") do |s|
         s.row(%w[Region Amount Status FormulaCheck])
-        s.row(["East", 100, "Open", s.formula('IF(B2>150,"High","Low")')])
-        s.row(["West", 200, "Closed", s.formula('IF(B3>150,"High","Low")')])
-        s.row(["East", 300, "Open", s.formula('A4&"-"&C4')])
-        s.row(["North", 400, "Closed", s.formula("SUM(B2:B5)")])
+        s.row(["East", 100, "Open", Xlsxrb.formula('IF(B2>150,"High","Low")')])
+        s.row(["West", 200, "Closed", Xlsxrb.formula('IF(B3>150,"High","Low")')])
+        s.row(["East", 300, "Open", Xlsxrb.formula('A4&"-"&C4')])
+        s.row(["North", 400, "Closed", Xlsxrb.formula("SUM(B2:B5)")])
       end
 
       wb.sheet("売上データ") do |s|
         s.row(%w[Metric Result])
-        s.row(["Total Q1", s.formula("SUM('Q1 Sales (2026)'!B2:B5)")])
-        s.row(["Avg Q1", s.formula("AVERAGE('Q1 Sales (2026)'!B2:B5)")])
-        s.row(["Min Q1", s.formula("MIN('Q1 Sales (2026)'!B2:B5)")])
-        s.row(["Max Q1", s.formula("MAX('Q1 Sales (2026)'!B2:B5)")])
-        s.row(["East Count", s.formula('COUNTIF(\'Q1 Sales (2026)\'!A2:A5,"East")')])
-        s.row(["West Lookup", s.formula('VLOOKUP("West",\'Q1 Sales (2026)\'!A2:B5,2,FALSE)')])
-        s.row(["Stale Override", s.formula("SUM(B2:B2)", cached_value: 99_999)])
+        s.row(["Total Q1", Xlsxrb.formula("SUM('Q1 Sales (2026)'!B2:B5)")])
+        s.row(["Avg Q1", Xlsxrb.formula("AVERAGE('Q1 Sales (2026)'!B2:B5)")])
+        s.row(["Min Q1", Xlsxrb.formula("MIN('Q1 Sales (2026)'!B2:B5)")])
+        s.row(["Max Q1", Xlsxrb.formula("MAX('Q1 Sales (2026)'!B2:B5)")])
+        s.row(["East Count", Xlsxrb.formula('COUNTIF(\'Q1 Sales (2026)\'!A2:A5,"East")')])
+        s.row(["West Lookup", Xlsxrb.formula('VLOOKUP("West",\'Q1 Sales (2026)\'!A2:B5,2,FALSE)')])
+        s.row(["Stale Override", Xlsxrb.formula("SUM(B2:B2)", cached_value: 99_999)])
       end
 
       wb.sheet("Summary") do |s|
         s.sheet_calc_properties = { full_calc_on_load: true }
-        s.row(["Grand Total", s.formula("SUM('売上データ'!B2:B2)")])
+        s.row(["Grand Total", Xlsxrb.formula("SUM('売上データ'!B2:B2)")])
       end
     end
 

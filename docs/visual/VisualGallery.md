@@ -3311,7 +3311,7 @@ Xlsxrb.write("table_header_and_totals.xlsx") do |wb|
     s.row(["Laptop", 12, 18_000], cell_styles: [nil, nil, :currency])
     s.row(["Monitor", 25, 10_000], cell_styles: [nil, nil, :currency])
     s.row(
-      ["Total", s.formula("SUBTOTAL(109,B2:B3)", cached_value: 37), s.formula("SUBTOTAL(109,C2:C3)", cached_value: 28_000)],
+      ["Total", Xlsxrb.formula("SUBTOTAL(109,B2:B3)", cached_value: 37), Xlsxrb.formula("SUBTOTAL(109,C2:C3)", cached_value: 28_000)],
       cell_styles: [nil, nil, :currency]
     )
 
@@ -3829,8 +3829,8 @@ Xlsxrb.write("sheet_properties.xlsx") do |wb|
     s.background_image = subtle_bg
 
     s.row(%w[Metric Calculation], cell_styles: :meta_hdr)
-    s.row(["Total Units", s.formula("SUM('Active Summary'!C2:C4)")], cell_styles: :border_cell)
-    s.row(["Average Stock", s.formula("AVERAGE('Active Summary'!C2:C4)")], cell_styles: :border_cell)
+    s.row(["Total Units", Xlsxrb.formula("SUM('Active Summary'!C2:C4)")], cell_styles: :border_cell)
+    s.row(["Average Stock", Xlsxrb.formula("AVERAGE('Active Summary'!C2:C4)")], cell_styles: :border_cell)
   end
 
   # Sheet 3: Hidden configuration sheet
@@ -4292,13 +4292,13 @@ Xlsxrb.write("report_invoice.xlsx") do |wb|
     s.row([])
 
     s.row(%w[品目 数量 単価 金額], cell_styles: :header, height: 22)
-    s.row(["クラウド基盤基本利用料", 1, 120_000, s.formula("B7*C7", cached_value: 120_000)], cell_styles: %i[cell qty jpy jpy], height: 20)
-    s.row(["帳票出力エンジン追加ノード", 3, 25_000, s.formula("B8*C8", cached_value: 75_000)], cell_styles: %i[cell qty jpy jpy], height: 20)
-    s.row(["導入・運用サポート", 2, 15_000, s.formula("B9*C9", cached_value: 30_000)], cell_styles: %i[cell qty jpy jpy], height: 20)
+    s.row(["クラウド基盤基本利用料", 1, 120_000, Xlsxrb.formula("B7*C7", cached_value: 120_000)], cell_styles: %i[cell qty jpy jpy], height: 20)
+    s.row(["帳票出力エンジン追加ノード", 3, 25_000, Xlsxrb.formula("B8*C8", cached_value: 75_000)], cell_styles: %i[cell qty jpy jpy], height: 20)
+    s.row(["導入・運用サポート", 2, 15_000, Xlsxrb.formula("B9*C9", cached_value: 30_000)], cell_styles: %i[cell qty jpy jpy], height: 20)
 
-    s.row([nil, nil, "小計", s.formula("SUM(D7:D9)", cached_value: 225_000)], cell_styles: [nil, nil, :total_label, :total_jpy], height: 22)
-    s.row([nil, nil, "消費税 (10%)", s.formula("ROUND(D10*0.1,0)", cached_value: 22_500)], cell_styles: [nil, nil, :total_label, :total_jpy], height: 22)
-    s.row([nil, nil, "合計金額", s.formula("D10+D11", cached_value: 247_500)], cell_styles: [nil, nil, :total_label, :total_jpy], height: 24)
+    s.row([nil, nil, "小計", Xlsxrb.formula("SUM(D7:D9)", cached_value: 225_000)], cell_styles: [nil, nil, :total_label, :total_jpy], height: 22)
+    s.row([nil, nil, "消費税 (10%)", Xlsxrb.formula("ROUND(D10*0.1,0)", cached_value: 22_500)], cell_styles: [nil, nil, :total_label, :total_jpy], height: 22)
+    s.row([nil, nil, "合計金額", Xlsxrb.formula("D10+D11", cached_value: 247_500)], cell_styles: [nil, nil, :total_label, :total_jpy], height: 24)
   end
 end
 ```
@@ -4348,13 +4348,13 @@ Xlsxrb.write("report_sales_dashboard.xlsx") do |wb|
     s.row(["Regional Sales Dashboard (H1 2026)", nil, nil, nil, nil], cell_styles: :banner, height: 26)
     s.row(%w[Region Q1 Q2 Total Share], cell_styles: :header, height: 20)
 
-    s.row(["East", 120_000, 145_000, s.formula("SUM(B3:C3)", cached_value: 265_000), s.formula("D3/$D$7", cached_value: 265_000.0 / 633_000.0)],
+    s.row(["East", 120_000, 145_000, Xlsxrb.formula("SUM(B3:C3)", cached_value: 265_000), Xlsxrb.formula("D3/$D$7", cached_value: 265_000.0 / 633_000.0)],
           cell_styles: %i[label currency currency currency pct])
-    s.row(["West", 98_000, 112_000, s.formula("SUM(B4:C4)", cached_value: 210_000), s.formula("D4/$D$7", cached_value: 210_000.0 / 633_000.0)],
+    s.row(["West", 98_000, 112_000, Xlsxrb.formula("SUM(B4:C4)", cached_value: 210_000), Xlsxrb.formula("D4/$D$7", cached_value: 210_000.0 / 633_000.0)],
           cell_styles: %i[label currency currency currency pct])
-    s.row(["North", 72_000, 86_000, s.formula("SUM(B5:C5)", cached_value: 158_000), s.formula("D5/$D$7", cached_value: 158_000.0 / 633_000.0)],
+    s.row(["North", 72_000, 86_000, Xlsxrb.formula("SUM(B5:C5)", cached_value: 158_000), Xlsxrb.formula("D5/$D$7", cached_value: 158_000.0 / 633_000.0)],
           cell_styles: %i[label currency currency currency pct])
-    s.row(["South", 64_000, 74_000, s.formula("SUM(B6:C6)", cached_value: 138_000), s.formula("D6/$D$7", cached_value: 138_000.0 / 633_000.0)],
+    s.row(["South", 64_000, 74_000, Xlsxrb.formula("SUM(B6:C6)", cached_value: 138_000), Xlsxrb.formula("D6/$D$7", cached_value: 138_000.0 / 633_000.0)],
           cell_styles: %i[label currency currency currency pct])
 
     s.table("A2:E6", columns: %w[Region Q1 Q2 Total Share], name: "DashboardSales", style: "TableStyleMedium2")
@@ -4362,9 +4362,9 @@ Xlsxrb.write("report_sales_dashboard.xlsx") do |wb|
 
     s.row([
             "Grand Total",
-            s.formula("SUM(B3:B6)", cached_value: 354_000),
-            s.formula("SUM(C3:C6)", cached_value: 417_000),
-            s.formula("SUM(D3:D6)", cached_value: 771_000),
+            Xlsxrb.formula("SUM(B3:B6)", cached_value: 354_000),
+            Xlsxrb.formula("SUM(C3:C6)", cached_value: 417_000),
+            Xlsxrb.formula("SUM(D3:D6)", cached_value: 771_000),
             1.0
           ], cell_styles: %i[total_row total_row total_row total_row pct])
 

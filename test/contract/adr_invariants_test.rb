@@ -295,6 +295,18 @@ class AdrInvariantsTest < Test::Unit::TestCase
     end
   end
 
+  def test_adr_0027_facade_only_value_object_constructors
+    value_object_methods = %i[formula array_formula shared_formula rich_text cell_error]
+
+    [Xlsxrb::WorkbookBuilder, Xlsxrb::StreamWriter, Xlsxrb::WorksheetBuilder, Xlsxrb::StreamWriter::WorksheetProxy].each do |klass|
+      assert_empty(value_object_methods & klass.public_instance_methods(false), "#{klass} must not expose stateless value-object delegators")
+    end
+
+    value_object_methods.each do |meth|
+      assert_respond_to(Xlsxrb, meth)
+    end
+  end
+
   def test_adr_0009_and_0011_constants_and_utf16_limits
     assert_equal(1, Xlsxrb::DEFAULT_COMPRESSION_LEVEL, "ADR 0009: DEFAULT_COMPRESSION_LEVEL must be 1 (Zlib::BEST_SPEED)")
     assert_equal(31, Xlsxrb::DslHelpers::MAX_SHEET_NAME_LENGTH, "ADR 0011: MAX_SHEET_NAME_LENGTH must be 31 UTF-16 code units")
