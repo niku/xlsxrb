@@ -1883,25 +1883,23 @@ class ContractTest < Test::Unit::TestCase
   end
 
   data(API_PATHS)
-  test "dsl: unified properties with core, app, and custom metadata" do |api_path|
+  test "dsl: core, app, and custom metadata properties" do |api_path|
     tmp = case api_path
           when :streaming
             generate_streaming do |w|
-              w.properties(
-                core: { title: "Contract Doc", creator: "Tester" },
-                app: { company: "Xlsxrb Inc" },
-                custom: { "Environment" => "Production", "ReleaseNumber" => 12 }
-              )
+              w.core_properties(title: "Contract Doc", creator: "Tester")
+              w.app_properties(company: "Xlsxrb Inc")
+              w.custom_property("Environment", "Production")
+              w.custom_property("ReleaseNumber", 12, type: :number)
               w.sheet("Data") { |s| s.row([1]) }
             end
           when :in_memory
             t = Tempfile.new(["contract_props", ".xlsx"])
             wb = Xlsxrb.build do |w|
-              w.properties(
-                core: { title: "Contract Doc", creator: "Tester" },
-                app: { company: "Xlsxrb Inc" },
-                custom: { "Environment" => "Production", "ReleaseNumber" => 12 }
-              )
+              w.core_properties(title: "Contract Doc", creator: "Tester")
+              w.app_properties(company: "Xlsxrb Inc")
+              w.custom_property("Environment", "Production")
+              w.custom_property("ReleaseNumber", 12, type: :number)
               w.sheet("Data") { |s| s.row([1]) }
             end
             Xlsxrb.write(t.path, wb)

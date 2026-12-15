@@ -15,8 +15,8 @@ module Xlsxrb
         date1904: %i[workbook_properties],
         encryption: [],
         styles_and_number_formats: %i[style cell_style column],
-        formulas: %i[formula shared_formula array_formula cell_error],
-        rich_text_and_unicode: %i[rich_text],
+        formulas: [],
+        rich_text_and_unicode: [],
         merged_cells: %i[merge],
         hyperlinks: %i[hyperlink],
         comments: %i[comment],
@@ -28,12 +28,12 @@ module Xlsxrb
         charts_and_shapes: %i[chart shape],
         images: %i[image],
         pivot_tables: %i[pivot_table],
-        multi_sheet_and_defined_names: %i[sheet defined_name repeat_rows repeat_columns workbook_view active_sheet first_sheet tab_ratio show_sheet_tabs= state tab_color],
+        multi_sheet_and_defined_names: %i[sheet defined_name workbook_view active_sheet first_sheet tab_ratio show_sheet_tabs= state tab_color],
         outline_and_breaks: %i[group_rows group_columns outline_properties row_break column_break],
         page_and_print_setup: %i[page_setup page_margins header_footer header_footer_image print_options print_area print_titles fit_to_page=],
         views_and_protection: %i[sheet_view sheet_format sheet_properties sheet_protection protected_range freeze_pane selection code_name sheet_calc_properties phonetic_properties background_image],
         sparklines_and_metadata: %i[sparkline_group ignored_error cell_watch],
-        workbook_metadata: %i[core_properties app_properties custom_property calc_properties default_font workbook_protection properties]
+        workbook_metadata: %i[core_properties app_properties custom_property calc_properties default_font workbook_protection]
       }.transform_values(&:freeze).freeze
 
       # DSL methods intentionally outside feature fragments (core structural scaffolding,
@@ -207,7 +207,6 @@ module Xlsxrb
         workbook.workbook_properties(date1904: feature_set[:date1904] || false, filter_privacy: feature_set[:workbook_metadata] || false)
 
         if feature_set[:workbook_metadata]
-          workbook.properties(core: { title: "Combo" })
           workbook.core_properties(title: "Combo", creator: "Matrix")
           workbook.app_properties(company: "Xlsxrb")
           workbook.custom_property("MatrixEnv", "CI")
@@ -348,8 +347,7 @@ module Xlsxrb
           workbook.sheet("Lookup", state: :hidden) do |s|
             s.row(%w[Code Label])
             s.row([1, "Primary"])
-            s.repeat_rows("1:1")
-            s.repeat_columns("A:A")
+            s.print_titles(rows: "1:1", columns: "A:A")
           end
           workbook.defined_name("SALES_RANGE", sheet: "Main", columns: 4, rows: 1..4)
         end

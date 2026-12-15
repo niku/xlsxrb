@@ -1104,12 +1104,12 @@ class PbtTest < Test::Unit::TestCase
         pair.stream_proxy.comment(comment_ref, comment_text)
       end
       if repeat_row
-        pair.builder_sheet.repeat_rows(repeat_row)
-        pair.stream_proxy.repeat_rows(repeat_row)
+        pair.builder_sheet.print_titles(rows: repeat_row..repeat_row)
+        pair.stream_proxy.print_titles(rows: repeat_row..repeat_row)
       end
       if repeat_col
-        pair.builder_sheet.repeat_columns(repeat_col)
-        pair.stream_proxy.repeat_columns(repeat_col)
+        pair.builder_sheet.print_titles(columns: repeat_col..repeat_col)
+        pair.stream_proxy.print_titles(columns: repeat_col..repeat_col)
       end
       @recorded_ops << [:set_sheet_features, auto_filter, merge_range, comment_ref, comment_text, repeat_row, repeat_col]
       [pair.builder_sheet.print_titles, pair.stream_proxy.print_titles]
@@ -1177,12 +1177,12 @@ class PbtTest < Test::Unit::TestCase
               s_proxy.comment(op[3], op[4])
             end
             if op[5]
-              b_sheet.repeat_rows(op[5])
-              s_proxy.repeat_rows(op[5])
+              b_sheet.print_titles(rows: op[5]..op[5])
+              s_proxy.print_titles(rows: op[5]..op[5])
             end
             if op[6]
-              b_sheet.repeat_columns(op[6])
-              s_proxy.repeat_columns(op[6])
+              b_sheet.print_titles(columns: op[6]..op[6])
+              s_proxy.print_titles(columns: op[6]..op[6])
             end
           when :extended_features
             apply_extended_features_to(b_sheet)

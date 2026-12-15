@@ -251,11 +251,11 @@ class XsdValidationTest < Test::Unit::TestCase
     tmp = Tempfile.new(["xsd_docprops", ".xlsx"])
     begin
       Xlsxrb.write(tmp.path) do |w|
-        w.properties(
-          core: { title: "Financial Report", subject: "FY2026", creator: "Finance Dept" },
-          app: { company: "Acme Corp", manager: "Jane Doe" },
-          custom: { "Department" => "Accounting", "Reviewed" => true, "VersionCode" => 42 }
-        )
+        w.core_properties(title: "Financial Report", subject: "FY2026", creator: "Finance Dept")
+        w.app_properties(company: "Acme Corp", manager: "Jane Doe")
+        w.custom_property("Department", "Accounting")
+        w.custom_property("Reviewed", true, type: :bool)
+        w.custom_property("VersionCode", 42, type: :number)
         w.sheet("Data") do |s|
           s.row(["OK"])
         end

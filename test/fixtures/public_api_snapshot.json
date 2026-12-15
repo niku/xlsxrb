@@ -5484,33 +5484,12 @@
       ],
       "deprecated": true
     },
-    "Xlsxrb::StreamWriter#properties": {
-      "kind": "method",
-      "signatures": [
-        "(?core: Hash[Symbol, String | Integer | Time]?, ?app: Hash[Symbol, String | Integer | Time]?, ?custom: Hash[String | Symbol, untyped]?) -> void"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::StreamWriter#protected_range": {
       "kind": "method",
       "signatures": [
         "(String name, String sqref, ?password: String?, **untyped opts) -> void"
       ],
       "deprecated": true
-    },
-    "Xlsxrb::StreamWriter#repeat_columns": {
-      "kind": "method",
-      "signatures": [
-        "(Integer | String first, ?(Integer | String)? last, ?sheet: String?) -> void"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::StreamWriter#repeat_rows": {
-      "kind": "method",
-      "signatures": [
-        "(Integer | String first, ?(Integer | String)? last, ?sheet: String?) -> void"
-      ],
-      "deprecated": false
     },
     "Xlsxrb::StreamWriter#row": {
       "kind": "method",
@@ -5565,14 +5544,15 @@
     "Xlsxrb::StreamWriter#sheet_calc_properties": {
       "kind": "method",
       "signatures": [
-        "() -> Elements::SheetCalcProperties?"
+        "() -> Elements::SheetCalcProperties?",
+        "(**untyped opts) -> void"
       ],
       "deprecated": true
     },
     "Xlsxrb::StreamWriter#sheet_calc_properties=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped]? spec) -> Hash[Symbol, untyped]?"
+        "((Hash[Symbol, untyped] | Elements::SheetCalcProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalcProperties | nil)"
       ],
       "deprecated": true
     },
@@ -6144,20 +6124,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::StreamWriter::WorksheetProxy#repeat_columns": {
-      "kind": "method",
-      "signatures": [
-        "(Integer | String first, ?(Integer | String)? last) -> void"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::StreamWriter::WorksheetProxy#repeat_rows": {
-      "kind": "method",
-      "signatures": [
-        "(Integer | String first, ?(Integer | String)? last) -> void"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::StreamWriter::WorksheetProxy#row": {
       "kind": "method",
       "signatures": [
@@ -6197,14 +6163,15 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#sheet_calc_properties": {
       "kind": "method",
       "signatures": [
-        "() -> Elements::SheetCalcProperties?"
+        "() -> Elements::SheetCalcProperties?",
+        "(**untyped opts) -> void"
       ],
       "deprecated": false
     },
     "Xlsxrb::StreamWriter::WorksheetProxy#sheet_calc_properties=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped]? spec) -> Hash[Symbol, untyped]?"
+        "((Hash[Symbol, untyped] | Elements::SheetCalcProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalcProperties | nil)"
       ],
       "deprecated": false
     },
@@ -7358,27 +7325,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::WorkbookBuilder#properties": {
-      "kind": "method",
-      "signatures": [
-        "(?core: Hash[Symbol, String | Integer | Time]?, ?app: Hash[Symbol, String | Integer | Time]?, ?custom: Hash[String | Symbol, untyped]?) -> void"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::WorkbookBuilder#repeat_columns": {
-      "kind": "method",
-      "signatures": [
-        "(Integer | String first, ?(Integer | String)? last, ?sheet: String?) -> void"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::WorkbookBuilder#repeat_rows": {
-      "kind": "method",
-      "signatures": [
-        "(Integer | String first, ?(Integer | String)? last, ?sheet: String?) -> void"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::WorkbookBuilder#sheet": {
       "kind": "method",
       "signatures": [
@@ -7822,20 +7768,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::WorksheetBuilder#repeat_columns": {
-      "kind": "method",
-      "signatures": [
-        "(Integer | String first, ?(Integer | String)? last) -> void"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::WorksheetBuilder#repeat_rows": {
-      "kind": "method",
-      "signatures": [
-        "(Integer | String first, ?(Integer | String)? last) -> void"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::WorksheetBuilder#row": {
       "kind": "method",
       "signatures": [
@@ -7875,14 +7807,15 @@
     "Xlsxrb::WorksheetBuilder#sheet_calc_properties": {
       "kind": "method",
       "signatures": [
-        "() -> Elements::SheetCalcProperties?"
+        "() -> Elements::SheetCalcProperties?",
+        "(**untyped opts) -> void"
       ],
       "deprecated": false
     },
     "Xlsxrb::WorksheetBuilder#sheet_calc_properties=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped]? spec) -> Hash[Symbol, untyped]?"
+        "((Hash[Symbol, untyped] | Elements::SheetCalcProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalcProperties | nil)"
       ],
       "deprecated": false
     },

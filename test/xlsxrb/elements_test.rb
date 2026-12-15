@@ -2397,27 +2397,20 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(fc_show_button.show_button?)
   end
 
-  # --- Worksheet and Workbook repeat_rows and repeat_columns ---
+  # --- Worksheet print_titles ---
 
-  test "worksheet and workbook builders repeat_rows and repeat_columns without deprecation warnings" do
+  test "worksheet builder print_titles accepts 0-based rows and columns without deprecation warnings" do
     wb = Xlsxrb::WorkbookBuilder.new
     sheet_builder = nil
     wb.sheet("Data") { |s| sheet_builder = s }
 
     warnings = capture_stderr do
-      sheet_builder.repeat_rows(0, 1)
-      sheet_builder.repeat_columns(0, 1)
+      sheet_builder.print_titles(rows: 0..1, columns: 0..1)
     end
     assert_empty(warnings)
     assert_instance_of(Xlsxrb::Elements::PrintTitles, sheet_builder.print_titles)
     assert_equal("1:2", sheet_builder.print_titles.rows)
     assert_equal("A:B", sheet_builder.print_titles.columns)
-
-    wb_warnings = capture_stderr do
-      wb.repeat_rows(0, 1)
-      wb.repeat_columns(0, 1)
-    end
-    assert_empty(wb_warnings)
   end
 
   # --- Worksheet#full_calc_on_load? ---

@@ -706,24 +706,6 @@ module Xlsxrb
       # : (Elements::PrintTitles | Hash[Symbol, untyped] | nil opts) -> (Elements::PrintTitles | Hash[Symbol, untyped] | nil)
       def print_titles=: (Elements::PrintTitles | Hash[Symbol, untyped] | nil opts) -> (Elements::PrintTitles | Hash[Symbol, untyped] | nil)
 
-      # Sets repeating title rows to appear at the top of each printed page.
-      #
-      # @param first [Integer, String] First row index (0-based) or range string (e.g. "1:2").
-      # @param last [Integer, String, nil] Optional last row index (0-based).
-      # @return [void]
-      # @api public
-      # : (Integer | String first, ?(Integer | String)? last) -> void
-      def repeat_rows: (Integer | String first, ?(Integer | String)? last) -> void
-
-      # Sets repeating title columns to appear at the left of each printed page.
-      #
-      # @param first [Integer, String] First column index (0-based) or column name/range.
-      # @param last [Integer, String, nil] Optional last column index/name.
-      # @return [void]
-      # @api public
-      # : (Integer | String first, ?(Integer | String)? last) -> void
-      def repeat_columns: (Integer | String first, ?(Integer | String)? last) -> void
-
       # Splits sheet view into panes or queries split pane settings (<pane>).
       #
       # When called with no arguments, returns the {Elements::SplitPane} value object or nil.
@@ -1066,20 +1048,26 @@ module Xlsxrb
       # : (bool? enabled) -> bool??
       def fit_to_page=: (bool? enabled) -> bool?
 
-      # Gets worksheet calculation properties (<sheetCalcPr>).
+      # Configures or queries worksheet calculation properties (<sheetCalcPr>).
       #
-      # @return [Elements::SheetCalcProperties, nil]
+      # When called with no arguments, returns the {Elements::SheetCalcProperties} value object or nil.
+      # When called with keyword options, updates calculation properties and returns nil.
+      #
+      # @param opts [Hash] Calculation properties options (e.g. `full_calc_on_load: true`).
+      # @return [Elements::SheetCalcProperties, nil, void]
       # @api public
       # : () -> Elements::SheetCalcProperties?
+      # : (**untyped opts) -> void
       def sheet_calc_properties: () -> Elements::SheetCalcProperties?
+                               | (**untyped opts) -> void
 
       # Sets worksheet calculation properties (<sheetCalcPr>).
       #
-      # @param spec [Hash, nil] Calculation properties hash.
-      # @return [Hash, nil]
+      # @param spec [Hash, Elements::SheetCalcProperties, nil] Calculation properties hash or value object.
+      # @return [Hash, Elements::SheetCalcProperties, nil]
       # @api public
-      # : (Hash[Symbol, untyped]? spec) -> Hash[Symbol, untyped]?
-      def sheet_calc_properties=: (Hash[Symbol, untyped]? spec) -> Hash[Symbol, untyped]?
+      # : ((Hash[Symbol, untyped] | Elements::SheetCalcProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalcProperties | nil)
+      def sheet_calc_properties=: ((Hash[Symbol, untyped] | Elements::SheetCalcProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalcProperties | nil)
 
       private
 
@@ -1886,19 +1874,21 @@ module Xlsxrb
     # @example Instruct Excel to recalculate formulas when loading sheet
     #   s.sheet_calc_properties = { full_calc_on_load: true }
     #
-    # @return [Elements::SheetCalcProperties, nil]
+    # @return [Elements::SheetCalcProperties, nil, void]
     # @api public
     # : () -> Elements::SheetCalcProperties?
+    # : (**untyped opts) -> void
     def sheet_calc_properties: () -> Elements::SheetCalcProperties?
+                             | (**untyped opts) -> void
 
     # Sets worksheet calculation properties (<sheetCalcPr>) for the current sheet.
     #
     # @deprecated Call {#sheet_calc_properties=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
-    # @param spec [Hash, nil] Calculation properties hash.
-    # @return [Hash, nil]
+    # @param spec [Hash, Elements::SheetCalcProperties, nil] Calculation properties hash or value object.
+    # @return [Hash, Elements::SheetCalcProperties, nil]
     # @api public
-    # : (Hash[Symbol, untyped]? spec) -> Hash[Symbol, untyped]?
-    def sheet_calc_properties=: (Hash[Symbol, untyped]? spec) -> Hash[Symbol, untyped]?
+    # : ((Hash[Symbol, untyped] | Elements::SheetCalcProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalcProperties | nil)
+    def sheet_calc_properties=: ((Hash[Symbol, untyped] | Elements::SheetCalcProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalcProperties | nil)
 
     # Adds a defined name.
     #
@@ -1921,32 +1911,6 @@ module Xlsxrb
     # @api public
     # : () -> Array[Elements::DefinedName]
     def defined_names: () -> Array[Elements::DefinedName]
-
-    # Sets repeating title rows for pagination on the current or named sheet.
-    #
-    # @example Repeat first row
-    #   stream.repeat_rows(0)
-    #
-    # @param first [Integer, String] First row index (0-based) or range string (e.g. "1:2").
-    # @param last [Integer, String, nil] Optional last row index (0-based).
-    # @param sheet [String, nil] Target sheet name.
-    # @return [void]
-    # @api public
-    # : (Integer | String first, ?(Integer | String)? last, ?sheet: String?) -> void
-    def repeat_rows: (Integer | String first, ?(Integer | String)? last, ?sheet: String?) -> void
-
-    # Sets repeating title columns for pagination on the current or named sheet.
-    #
-    # @example Repeat columns A through C
-    #   stream.repeat_columns("A", "C")
-    #
-    # @param first [Integer, String] First column index (0-based) or column name/range.
-    # @param last [Integer, String, nil] Optional last column index/name.
-    # @param sheet [String, nil] Target sheet name.
-    # @return [void]
-    # @api public
-    # : (Integer | String first, ?(Integer | String)? last, ?sheet: String?) -> void
-    def repeat_columns: (Integer | String first, ?(Integer | String)? last, ?sheet: String?) -> void
 
     # Sets or returns workbook protection settings.
     #
@@ -2005,16 +1969,6 @@ module Xlsxrb
     # @api public
     # : (Hash[Symbol, untyped] | Elements::AppProperties props) -> void
     def app_properties=: (Hash[Symbol, untyped] | Elements::AppProperties props) -> void
-
-    # Sets multiple core and/or app properties.
-    #
-    # @param core [Hash, nil] Core properties.
-    # @param app [Hash, nil] App properties.
-    # @param custom [Hash, nil] Custom properties.
-    # @return [void]
-    # @api public
-    # : (?core: Hash[Symbol, String | Integer | Time]?, ?app: Hash[Symbol, String | Integer | Time]?, ?custom: Hash[String | Symbol, untyped]?) -> void
-    def properties: (?core: Hash[Symbol, String | Integer | Time]?, ?app: Hash[Symbol, String | Integer | Time]?, ?custom: Hash[String | Symbol, untyped]?) -> void
 
     # Adds a custom document property.
     #
@@ -2186,7 +2140,7 @@ module Xlsxrb
 
     def _sheet_fit_to_page=: (untyped enabled) -> untyped
 
-    def _sheet_sheet_calc_properties: () -> untyped
+    def _sheet_sheet_calc_properties: (**untyped opts) -> untyped
 
     def _sheet_sheet_calc_properties=: (untyped spec) -> untyped
 

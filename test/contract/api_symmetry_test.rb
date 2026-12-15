@@ -47,10 +47,6 @@ class ApiSymmetryTest < Test::Unit::TestCase
 
     # Methods that accept an optional :sheet keyword on StreamWriter because it operates at workbook scope
     workbook_scoped_methods = %i[
-      print_area
-      print_titles
-      repeat_rows
-      repeat_columns
       defined_name
     ]
 
@@ -360,6 +356,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
     worksheet_calls = {
       sheet_view: ->(s) { s.sheet_view(__unknown_option__: true) },
       sheet_format: ->(s) { s.sheet_format(__unknown_option__: true) },
+      sheet_calc_properties: ->(s) { s.sheet_calc_properties(__unknown_option__: true) },
       sheet_protection: ->(s) { s.sheet_protection(__unknown_option__: true) },
       page_setup: ->(s) { s.page_setup(__unknown_option__: true) },
       header_footer: ->(s) { s.header_footer(__unknown_option__: true) },
@@ -413,6 +410,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
     sheet_setter_checks = [
       [:sheet_view=, { show_grid_lines: false }, ->(s) { s.sheet_view.show_grid_lines? }, false],
       [:sheet_format=, { default_row_height: 24.0 }, ->(s) { s.sheet_format.default_row_height }, 24.0],
+      [:sheet_calc_properties=, { full_calc_on_load: true }, lambda(&:full_calc_on_load?), true],
       [:sheet_protection=, { sheet: true }, ->(s) { s.sheet_protection.sheet? }, true],
       [:page_setup=, { orientation: :landscape }, ->(s) { s.page_setup.orientation }, :landscape],
       [:header_footer=, { odd_header: "&CTitle" }, ->(s) { s.header_footer.odd_header }, "&CTitle"],

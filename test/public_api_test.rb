@@ -1856,17 +1856,6 @@ class PublicApiTest < Test::Unit::TestCase
     assert_not_equal({}, val)
   end
 
-  test "WorkbookBuilder#properties configures correctly" do
-    wb = Xlsxrb.build do |w|
-      w.properties(core: { creator: "test" })
-      w.sheet("S")
-    end
-    val = wb.unmapped_data.dig(:facade, :core_properties)
-    assert_not_nil(val)
-    assert_not_equal([], val)
-    assert_not_equal({}, val)
-  end
-
   test "WorksheetBuilder#hyperlink and StreamWriter#hyperlink accept Elements::Hyperlink" do
     hl = Xlsxrb.hyperlink("https://example.com", display: "Example Site", tooltip: "Go to Example")
 
@@ -2111,19 +2100,18 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal "Val1", cp.first[:value]
   end
 
-  test "WorkbookBuilder#print_area captures values" do
+  test "WorksheetBuilder#print_area captures values" do
     wb = Xlsxrb.build do |w|
-      w.sheet("Sheet1")
-      w.print_area = "A1:B10"
+      w.sheet("Sheet1") { |s| s.print_area = "A1:B10" }
     end
     dn = wb.unmapped_data.dig(:facade, :defined_names)
     assert(dn.any? { |d| d[:name] == "_xlnm.Print_Area" })
   end
 
-  test "WorkbookBuilder#properties captures block" do
+  test "WorkbookBuilder#core_properties captures values" do
     wb = Xlsxrb.build do |w|
       w.sheet("S")
-      w.properties(core: { creator: "Dev" })
+      w.core_properties(creator: "Dev")
     end
     cp = wb.unmapped_data.dig(:facade, :core_properties)
     assert_equal "Dev", cp[:creator]
@@ -2892,20 +2880,15 @@ class PublicApiTest < Test::Unit::TestCase
     # Check defined_name
     wb.defined_name("MyName", "Sheet1!$A$1", hidden: true)
 
-    # Check print_area
-    wb.print_area = "A1:D10"
-
-    # Check print_titles
-    wb.print_titles(rows: "1:2", columns: "A:B", sheet: "Sheet1")
-
     # Check properties
     wb.workbook_protection(password: "secret", lock_structure: true)
-    wb.core_properties(title: "Test Title")
-    wb.app_properties(company: "MyCompany")
-    wb.properties(core: { creator: "Me" }, app: { manager: "Boss" })
+    wb.core_properties(title: "Test Title", creator: "Me")
+    wb.app_properties(company: "MyCompany", manager: "Boss")
     wb.custom_property("MyCustomProp", "Value", type: :string)
 
     wb.sheet("Sheet1") do |sheet|
+      sheet.print_area = "A1:D10"
+      sheet.print_titles(rows: "1:2", columns: "A:B")
       sheet.row(["Data"])
     end
 
@@ -3643,12 +3626,21 @@ class PublicApiTest < Test::Unit::TestCase
 
         # sheet_calc_properties
         assert_nil s.sheet_calc_properties
+        s.sheet_properties(full_calc_on_load: true)
+        assert_true(s.sheet_calc_properties.full_calc_on_load?)
         calc_hash = { full_calc_on_load: true }
         assert_equal calc_hash, (s.sheet_calc_properties = calc_hash)
         assert_equal Xlsxrb::Elements::SheetCalcProperties.new(**calc_hash), s.sheet_calc_properties
         assert_nil(s.sheet_calc_properties = nil)
         assert_nil s.sheet_calc_properties
         assert_equal calc_hash, s.send(:sheet_calc_properties=, calc_hash)
+        assert_nil s.sheet_calc_properties(full_calc_on_load: false)
+        assert_false(s.sheet_calc_properties.full_calc_on_load?)
+        assert_equal({}, (s.sheet_calc_properties = {}))
+        assert_false(s.sheet_calc_properties.full_calc_on_load?)
+        calc_obj = Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: true)
+        s.sheet_calc_properties = calc_obj
+        assert_true(s.sheet_calc_properties.full_calc_on_load?)
 
         # phonetic_properties
         assert_nil s.phonetic_properties
@@ -3770,7 +3762,10 @@ class PublicApiTest < Test::Unit::TestCase
       assert_false(w.calc_properties.full_calc_on_load?)
 
       # sheet proxy setters
+      s1_proxy = nil
+      s2_proxy = nil
       w.sheet("S1") do |s|
+        s1_proxy = s
         assert_nil s.tab_color
         assert_equal "AABBCC", (s.tab_color = "AABBCC")
         assert_equal "AABBCC", s.tab_color
@@ -3796,11 +3791,34 @@ class PublicApiTest < Test::Unit::TestCase
 
         calc_hash = { full_calc_on_load: true }
         assert_nil s.sheet_calc_properties
+        s.sheet_properties(full_calc_on_load: true)
+        assert_true(s.sheet_calc_properties.full_calc_on_load?)
         assert_equal calc_hash, (s.sheet_calc_properties = calc_hash)
         assert_equal Xlsxrb::Elements::SheetCalcProperties.new(**calc_hash), s.sheet_calc_properties
         assert_nil(s.sheet_calc_properties = nil)
         assert_nil s.sheet_calc_properties
         assert_equal calc_hash, s.send(:sheet_calc_properties=, calc_hash)
+        assert_nil s.sheet_calc_properties(full_calc_on_load: false)
+        assert_false(s.sheet_calc_properties.full_calc_on_load?)
+        assert_equal({}, (s.sheet_calc_properties = {}))
+        assert_false(s.sheet_calc_properties.full_calc_on_load?)
+        calc_obj = Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: true)
+        s.sheet_calc_properties = calc_obj
+        assert_true(s.sheet_calc_properties.full_calc_on_load?)
+
+        # print_area & print_titles on WorksheetProxy
+        assert_nil s.print_area
+        assert_equal "A1:B2", (s.print_area = "A1:B2")
+        assert_equal "A1:B2", s.print_area
+        assert_nil s.print_titles
+        s.print_titles = { columns: "A:B" }
+        assert_equal Xlsxrb::Elements::PrintTitles.new(columns: "A:B"), s.print_titles
+        s.print_titles(rows: "1:1")
+        assert_equal Xlsxrb::Elements::PrintTitles.new(rows: "1:1", columns: "A:B"), s.print_titles
+        s.print_titles = Xlsxrb::Elements::PrintTitles.new(rows: "2:2")
+        assert_equal Xlsxrb::Elements::PrintTitles.new(rows: "2:2", columns: "A:B"), s.print_titles
+        assert_nil(s.print_titles = nil)
+        assert_nil s.print_titles
 
         props = { font_id: 3, type: :hiragana }
         expected_props = { font_id: 3, type: "Hiragana" }
@@ -3830,6 +3848,19 @@ class PublicApiTest < Test::Unit::TestCase
 
         s.row([1])
       end
+
+      w.sheet("S2") do |s|
+        s2_proxy = s
+        s.row([2])
+      end
+
+      w.sheet("S3") do |s|
+        s.row([3])
+      end
+
+      assert_equal "A1:B2", s1_proxy.print_area
+      assert_nil s2_proxy.print_area
+      assert_raises(Xlsxrb::Error) { s1_proxy.sheet_calc_properties(full_calc_on_load: true) }
     end
   end
 
@@ -4874,10 +4905,8 @@ class PublicApiTest < Test::Unit::TestCase
         w.style(:stream_style, italic: true)
         assert_include(w.styles.keys, "stream_style")
 
-        w.repeat_rows(0)
-        w.repeat_columns("A", "B")
-
         w.sheet("StreamSheet") do |s|
+          s.print_titles(rows: 0, columns: "A:B")
           s.row(["Data", 50])
         end
         assert_equal(["StreamSheet"], w.sheet_names)

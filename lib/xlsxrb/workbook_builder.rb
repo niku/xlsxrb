@@ -465,57 +465,6 @@ module Xlsxrb
       @defined_names.map { |dn| dn.is_a?(Elements::DefinedName) ? dn : Elements::DefinedName.new(**dn) }
     end
 
-    # Sets repeating title rows for pagination on the target or active sheet.
-    #
-    # @example Repeat first row
-    #   wb.repeat_rows(0)
-    #
-    # @param first [Integer, String] First row index (0-based) or range string (e.g. "1:2").
-    # @param last [Integer, String, nil] Optional last row index (0-based).
-    # @param sheet [String, nil] Target sheet name.
-    # @return [void]
-    # @api public
-    #: (Integer | String first, ?(Integer | String)? last, ?sheet: String?) -> void
-    def repeat_rows(first, last = nil, sheet: nil)
-      rows_str = if first.is_a?(String)
-                   first.include?(":") ? first : "#{first}:#{last || first}"
-                 else
-                   last ||= first
-                   "#{first + 1}:#{last + 1}"
-                 end
-      sheet_name = sheet || @sheets.last&.name || "Sheet1"
-      register_print_titles(rows: rows_str, columns: nil, sheet: sheet_name)
-    end
-
-    # Sets repeating title columns for pagination on the target or active sheet.
-    #
-    # @example Repeat columns A through C
-    #   wb.repeat_columns("A", "C")
-    #
-    # @param first [Integer, String] First column index (0-based) or column name/range.
-    # @param last [Integer, String, nil] Optional last column index/name.
-    # @param sheet [String, nil] Target sheet name.
-    # @return [void]
-    # @api public
-    #: (Integer | String first, ?(Integer | String)? last, ?sheet: String?) -> void
-    def repeat_columns(first, last = nil, sheet: nil)
-      cols_str = if first.is_a?(String)
-                   first.include?(":") ? first : "#{first}:#{last || first}"
-                 else
-                   first_name = Elements::Cell._column_letter(first)
-                   last_name = if last.is_a?(Integer)
-                                 Elements::Cell._column_letter(last)
-                               elsif last
-                                 last.to_s
-                               else
-                                 first_name
-                               end
-                   "#{first_name}:#{last_name}"
-                 end
-      sheet_name = sheet || @sheets.last&.name || "Sheet1"
-      register_print_titles(rows: nil, columns: cols_str, sheet: sheet_name)
-    end
-
     # Sets or returns workbook structure and window protection.
     #
     # @param opts [Hash] Protection options (e.g. lock_structure: true, password: "secret").
@@ -597,20 +546,6 @@ module Xlsxrb
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
       @app_properties = DslHelpers.normalize_app_properties(h)
       nil
-    end
-
-    # Sets multiple core, app, and/or custom properties simultaneously.
-    #
-    # @param core [Hash{Symbol => Object}, nil] Core properties map.
-    # @param app [Hash{Symbol => Object}, nil] App properties map.
-    # @param custom [Hash{String, Symbol => Object}, nil] Custom properties map.
-    # @return [void]
-    # @api public
-    #: (?core: Hash[Symbol, String | Integer | Time]?, ?app: Hash[Symbol, String | Integer | Time]?, ?custom: Hash[String | Symbol, untyped]?) -> void
-    def properties(core: nil, app: nil, custom: nil)
-      core_properties(**core) if core
-      app_properties(**app) if app
-      custom&.each { |k, v| custom_property(k.to_s, v) }
     end
 
     # Adds a custom document property.

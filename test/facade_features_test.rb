@@ -912,14 +912,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     tmp&.close!
   end
 
-  test "worksheet-level print_area, repeat_rows, and repeat_columns in build API" do
+  test "worksheet-level print_area and print_titles in build API" do
     workbook = Xlsxrb.build do |w|
       w.sheet("Report") do |s|
         s.row(%w[H1 H2 H3])
         s.row([1, 2, 3])
         s.print_area = "A1:C10"
-        s.repeat_rows(0, 0)
-        s.repeat_columns(0, 1)
+        s.print_titles(rows: 0..0, columns: 0..1)
       end
     end
 
@@ -938,15 +937,14 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "worksheet-level repeat_rows and repeat_columns in streaming write API" do
+  test "worksheet-level print_titles in streaming write API" do
     tmp = Tempfile.new(["facade_sheet_print_stream", ".xlsx"])
     begin
       Xlsxrb.write(tmp.path) do |w|
         w.sheet("Summary") do |s|
           s.row(%w[ColA ColB ColC])
           s.print_area = "A1:C50"
-          s.repeat_rows(0)
-          s.repeat_columns("A", "B")
+          s.print_titles(rows: 0, columns: "A:B")
         end
       end
 
@@ -992,7 +990,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.print_area = "A1:B2"
         s.print_titles(rows: "1:1")
         s.print_titles(columns: expected_cols)
-        s.repeat_rows(1, 2)
+        s.print_titles(rows: 1..2)
         live_build_pt = s.print_titles
       end
     end
@@ -1021,7 +1019,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
           live_stream_first = s.print_titles
           s.print_titles(columns: expected_cols)
           live_stream_merged = s.print_titles
-          s.repeat_rows(1, 2)
+          s.print_titles(rows: 1..2)
           live_stream_updated = s.print_titles
         end
       end

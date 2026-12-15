@@ -1027,7 +1027,7 @@ module Xlsxrb
       # @api public
       #: () -> String?
       def print_area
-        @writer.print_area(sheet: @sheet_name)
+        @writer.__send__(:_sheet_print_area, sheet: @sheet_name)
       end
 
       # Sets the print area for this worksheet.
@@ -1039,7 +1039,7 @@ module Xlsxrb
       def print_area=(range)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.send(:set_print_area, range, sheet: @sheet_name)
+        @writer.__send__(:set_print_area, range, sheet: @sheet_name)
       end
 
       # Sets or gets repeating print titles (rows and/or columns) for pagination.
@@ -1073,38 +1073,11 @@ module Xlsxrb
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
         if opts.nil?
-          @writer.print_titles = nil
+          @writer.__send__(:_sheet_clear_print_titles, sheet: @sheet_name)
         else
-          h = opts.respond_to?(:to_h) ? opts.to_h : opts
-          @writer.print_titles(**h, sheet: @sheet_name)
+          @writer.__send__(:_sheet_print_titles, **opts.to_h, sheet: @sheet_name)
         end
         opts
-      end
-
-      # Sets repeating title rows to appear at the top of each printed page.
-      #
-      # @param first [Integer, String] First row index (0-based) or range string (e.g. "1:2").
-      # @param last [Integer, String, nil] Optional last row index (0-based).
-      # @return [void]
-      # @api public
-      #: (Integer | String first, ?(Integer | String)? last) -> void
-      def repeat_rows(first, last = nil)
-        raise inactive_sheet_error if @writer.current_sheet != @sheet_name
-
-        @writer.repeat_rows(first, last, sheet: @sheet_name)
-      end
-
-      # Sets repeating title columns to appear at the left of each printed page.
-      #
-      # @param first [Integer, String] First column index (0-based) or column name/range.
-      # @param last [Integer, String, nil] Optional last column index/name.
-      # @return [void]
-      # @api public
-      #: (Integer | String first, ?(Integer | String)? last) -> void
-      def repeat_columns(first, last = nil)
-        raise inactive_sheet_error if @writer.current_sheet != @sheet_name
-
-        @writer.repeat_columns(first, last, sheet: @sheet_name)
       end
       # simplecov:enable
 
@@ -1573,21 +1546,32 @@ module Xlsxrb
         @writer.__send__(:_sheet_fit_to_page=, enabled)
       end
 
-      # Gets worksheet calculation properties (<sheetCalcPr>).
+      # Configures or queries worksheet calculation properties (<sheetCalcPr>).
       #
-      # @return [Elements::SheetCalcProperties, nil]
+      # When called with no arguments, returns the {Elements::SheetCalcProperties} value object or nil.
+      # When called with keyword options, updates calculation properties and returns nil.
+      #
+      # @param opts [Hash] Calculation properties options (e.g. `full_calc_on_load: true`).
+      # @return [Elements::SheetCalcProperties, nil, void]
       # @api public
       #: () -> Elements::SheetCalcProperties?
-      def sheet_calc_properties
-        @writer.__send__(:_sheet_sheet_calc_properties)
+      #: (**untyped opts) -> void
+      def sheet_calc_properties(**opts)
+        if opts.empty?
+          @writer.__send__(:_sheet_sheet_calc_properties)
+        else
+          raise inactive_sheet_error if @writer.current_sheet != @sheet_name
+
+          @writer.__send__(:_sheet_sheet_calc_properties, **opts)
+        end
       end
 
       # Sets worksheet calculation properties (<sheetCalcPr>).
       #
-      # @param spec [Hash, nil] Calculation properties hash.
-      # @return [Hash, nil]
+      # @param spec [Hash, Elements::SheetCalcProperties, nil] Calculation properties hash or value object.
+      # @return [Hash, Elements::SheetCalcProperties, nil]
       # @api public
-      #: (Hash[Symbol, untyped]? spec) -> Hash[Symbol, untyped]?
+      #: ((Hash[Symbol, untyped] | Elements::SheetCalcProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalcProperties | nil)
       def sheet_calc_properties=(spec)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2755,21 +2739,22 @@ module Xlsxrb
     # @example Instruct Excel to recalculate formulas when loading sheet
     #   s.sheet_calc_properties = { full_calc_on_load: true }
     #
-    # @return [Elements::SheetCalcProperties, nil]
+    # @return [Elements::SheetCalcProperties, nil, void]
     # @api public
     #: () -> Elements::SheetCalcProperties?
-    def sheet_calc_properties
+    #: (**untyped opts) -> void
+    def sheet_calc_properties(**opts)
       warn_deprecated_sheet_method(:sheet_calc_properties)
-      _sheet_sheet_calc_properties
+      _sheet_sheet_calc_properties(**opts)
     end
 
     # Sets worksheet calculation properties (<sheetCalcPr>) for the current sheet.
     #
     # @deprecated Call {#sheet_calc_properties=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
-    # @param spec [Hash, nil] Calculation properties hash.
-    # @return [Hash, nil]
+    # @param spec [Hash, Elements::SheetCalcProperties, nil] Calculation properties hash or value object.
+    # @return [Hash, Elements::SheetCalcProperties, nil]
     # @api public
-    #: (Hash[Symbol, untyped]? spec) -> Hash[Symbol, untyped]?
+    #: ((Hash[Symbol, untyped] | Elements::SheetCalcProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalcProperties | nil)
     def sheet_calc_properties=(spec)
       warn_deprecated_sheet_method(:sheet_calc_properties=)
       self._sheet_sheet_calc_properties = spec
@@ -2810,55 +2795,6 @@ module Xlsxrb
     #: () -> Array[Elements::DefinedName]
     def defined_names
       @defined_names.map { |dn| dn.is_a?(Elements::DefinedName) ? dn : Elements::DefinedName.new(**dn) }
-    end
-
-    # Sets repeating title rows for pagination on the current or named sheet.
-    #
-    # @example Repeat first row
-    #   stream.repeat_rows(0)
-    #
-    # @param first [Integer, String] First row index (0-based) or range string (e.g. "1:2").
-    # @param last [Integer, String, nil] Optional last row index (0-based).
-    # @param sheet [String, nil] Target sheet name.
-    # @return [void]
-    # @api public
-    #: (Integer | String first, ?(Integer | String)? last, ?sheet: String?) -> void
-    def repeat_rows(first, last = nil, sheet: nil)
-      rows_str = if first.is_a?(String)
-                   first.include?(":") ? first : "#{first}:#{last || first}"
-                 else
-                   last ||= first
-                   "#{first + 1}:#{last + 1}"
-                 end
-      _sheet_print_titles(sheet: sheet || @current_sheet || "Sheet1", rows: rows_str)
-    end
-
-    # Sets repeating title columns for pagination on the current or named sheet.
-    #
-    # @example Repeat columns A through C
-    #   stream.repeat_columns("A", "C")
-    #
-    # @param first [Integer, String] First column index (0-based) or column name/range.
-    # @param last [Integer, String, nil] Optional last column index/name.
-    # @param sheet [String, nil] Target sheet name.
-    # @return [void]
-    # @api public
-    #: (Integer | String first, ?(Integer | String)? last, ?sheet: String?) -> void
-    def repeat_columns(first, last = nil, sheet: nil)
-      cols_str = if first.is_a?(String)
-                   first.include?(":") ? first : "#{first}:#{last || first}"
-                 else
-                   first_name = Elements::Cell._column_letter(first)
-                   last_name = if last.is_a?(Integer)
-                                 Elements::Cell._column_letter(last)
-                               elsif last
-                                 last.to_s
-                               else
-                                 first_name
-                               end
-                   "#{first_name}:#{last_name}"
-                 end
-      _sheet_print_titles(sheet: sheet || @current_sheet || "Sheet1", columns: cols_str)
     end
 
     # Sets or returns workbook protection settings.
@@ -2942,20 +2878,6 @@ module Xlsxrb
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
       @app_properties = DslHelpers.normalize_app_properties(h)
       nil
-    end
-
-    # Sets multiple core and/or app properties.
-    #
-    # @param core [Hash, nil] Core properties.
-    # @param app [Hash, nil] App properties.
-    # @param custom [Hash, nil] Custom properties.
-    # @return [void]
-    # @api public
-    #: (?core: Hash[Symbol, String | Integer | Time]?, ?app: Hash[Symbol, String | Integer | Time]?, ?custom: Hash[String | Symbol, untyped]?) -> void
-    def properties(core: nil, app: nil, custom: nil)
-      core_properties(**core) if core
-      app_properties(**app) if app
-      custom&.each { |k, v| custom_property(k.to_s, v) }
     end
 
     # Adds a custom document property.
@@ -3902,12 +3824,17 @@ module Xlsxrb
       @current_sheet_properties[:fit_to_page] = enabled ? true : false
     end
 
-    def _sheet_sheet_calc_properties
+    def _sheet_sheet_calc_properties(**opts)
       sheet if @current_sheet.nil?
-      calc = @current_sheet_calc_pr || (@current_sheet_properties[:full_calc_on_load] ? { full_calc_on_load: true } : nil)
-      return nil unless calc
+      if opts.empty?
+        calc = @current_sheet_calc_pr || (@current_sheet_properties[:full_calc_on_load] ? { full_calc_on_load: true } : nil)
+        return calc && Elements::SheetCalcProperties.new(**calc)
+      end
 
-      calc.is_a?(Elements::SheetCalcProperties) ? calc : Elements::SheetCalcProperties.new(**calc)
+      validated = DslHelpers.validate_strict_keywords(Elements::SheetCalcProperties, opts)
+      @current_sheet_calc_pr = (@current_sheet_calc_pr || {}).merge(validated)
+      @current_sheet_properties[:full_calc_on_load] = validated[:full_calc_on_load] unless validated[:full_calc_on_load].nil?
+      nil
     end
 
     def _sheet_sheet_calc_properties=(spec)
@@ -3916,9 +3843,13 @@ module Xlsxrb
         @current_sheet_properties.delete(:full_calc_on_load)
         @current_sheet_calc_pr = nil
       else
-        pr = spec.is_a?(Hash) ? spec.dup : {}
-        @current_sheet_properties[:full_calc_on_load] = pr[:full_calc_on_load] unless pr[:full_calc_on_load].nil?
-        @current_sheet_calc_pr = pr
+        validated = DslHelpers.validate_strict_keywords(Elements::SheetCalcProperties, spec.to_h)
+        @current_sheet_calc_pr = validated
+        if validated.key?(:full_calc_on_load)
+          @current_sheet_properties[:full_calc_on_load] = validated[:full_calc_on_load]
+        else
+          @current_sheet_properties.delete(:full_calc_on_load)
+        end
       end
       spec
     end

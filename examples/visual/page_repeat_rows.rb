@@ -19,7 +19,7 @@ Xlsxrb.write(output_path) do |wb|
     end
 
     # Repeat top header row on every printed page
-    s.repeat_rows("1:1")
+    s.print_titles(rows: "1:1")
     s.page_setup(orientation: :portrait, paper_size: 9)
   end
 end

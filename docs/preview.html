@@ -3162,9 +3162,9 @@ puts "Sheet properties workbook generated!"`
                     range: range
                   },
                   {
-                    label: 's.repeat_rows',
+                    label: 's.print_titles',
                     kind: monaco.languages.CompletionItemKind.Snippet,
-                    insertText: 's.repeat_rows(${1:0}, ${2:0})',
+                    insertText: 's.print_titles(rows: ${1:0..0})',
                     insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
                     documentation: 'Repeat 0-based header rows on every printed page',
                     detail: 'xlsxrb print titles',

@@ -319,6 +319,49 @@ class AdrInvariantsTest < Test::Unit::TestCase
     end
   end
 
+  def test_builder_canonical_aliases_removed_and_sheet_calc_properties_aligned
+    [Xlsxrb::WorkbookBuilder, Xlsxrb::StreamWriter].each do |klass|
+      methods = klass.public_instance_methods(false)
+      assert_empty(%i[properties repeat_rows repeat_columns] & methods, "#{klass} must not expose removed duplicate methods")
+    end
+
+    [Xlsxrb::WorksheetBuilder, Xlsxrb::StreamWriter::WorksheetProxy].each do |klass|
+      methods = klass.public_instance_methods(false)
+      assert_empty(%i[repeat_rows repeat_columns] & methods, "#{klass} must not expose removed repeat aliases")
+      assert_empty(%i[sheet_calc_properties sheet_calc_properties=] - methods, "#{klass} must expose canonical sheet_calc_properties methods")
+    end
+
+    mem_wb = Xlsxrb.build do |b|
+      b.sheet("S") do |s|
+        s.sheet_calc_properties(full_calc_on_load: true)
+        assert_true(s.sheet_calc_properties.full_calc_on_load?)
+        s.sheet_calc_properties = Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: true)
+        unless defined?(RBS::Test)
+          assert_raises(ArgumentError) { s.sheet_calc_properties(__unknown__: true) }
+          assert_raises(ArgumentError) { s.sheet_calc_properties = { __unknown__: true } }
+        end
+        s.row([Xlsxrb.formula("1+1", cached_value: 2)])
+      end
+    end
+    assert_true(mem_wb.sheet(0).full_calc_on_load?)
+
+    io = StringIO.new
+    Xlsxrb.write(io) do |w|
+      w.sheet("S") do |s|
+        s.sheet_calc_properties(full_calc_on_load: true)
+        assert_true(s.sheet_calc_properties.full_calc_on_load?)
+        s.sheet_calc_properties = Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: true)
+        unless defined?(RBS::Test)
+          assert_raises(ArgumentError) { s.sheet_calc_properties(__unknown__: true) }
+          assert_raises(ArgumentError) { s.sheet_calc_properties = { __unknown__: true } }
+        end
+        s.row([Xlsxrb.formula("1+1", cached_value: 2)])
+      end
+    end
+    stream_wb = Xlsxrb.load(StringIO.new(io.string))
+    assert_true(stream_wb.sheet(0).full_calc_on_load?)
+  end
+
   def test_adr_0009_and_0011_constants_and_utf16_limits
     assert_equal(1, Xlsxrb::DEFAULT_COMPRESSION_LEVEL, "ADR 0009: DEFAULT_COMPRESSION_LEVEL must be 1 (Zlib::BEST_SPEED)")
     assert_equal(31, Xlsxrb::DslHelpers::MAX_SHEET_NAME_LENGTH, "ADR 0011: MAX_SHEET_NAME_LENGTH must be 31 UTF-16 code units")

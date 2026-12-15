@@ -21,7 +21,7 @@ Xlsxrb.write(output_path) do |wb|
                         alignment: { horizontal: :right, vertical: :top })
 
   wb.sheet("監査明細") do |s|
-    s.repeat_rows("1:1")
+    s.print_titles(rows: "1:1")
     s.print_area = "A1:C37"
     s.page_setup(orientation: :portrait, paper_size: 9)
     s.page_margins(left: 0.5, right: 0.5, top: 0.6, bottom: 0.6)

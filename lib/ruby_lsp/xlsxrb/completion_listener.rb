@@ -52,11 +52,6 @@ module RubyLsp
           documentation: "Adds a workbook-level defined named range or formula expression."
         },
         {
-          label: "properties",
-          detail: "(core: nil, app: nil) -> void",
-          documentation: "Sets multiple core and application metadata properties at once."
-        },
-        {
           label: "core_properties",
           detail: "(**opts) -> Elements::CoreProperties | void",
           documentation: "Configures or queries core document metadata (e.g. `:title`, `:creator`, `:subject`, `:keywords`)."
@@ -123,11 +118,6 @@ module RubyLsp
           label: "defined_name",
           detail: "(name, value, sheet: nil, hidden: false) -> void",
           documentation: "Adds a defined name or formula to the workbook."
-        },
-        {
-          label: "properties",
-          detail: "(core: nil, app: nil) -> void",
-          documentation: "Sets multiple metadata properties."
         },
         {
           label: "core_properties",
@@ -301,6 +291,11 @@ module RubyLsp
           label: "print_titles",
           detail: "(rows: nil, columns: nil) -> Elements::PrintTitles | nil | void",
           documentation: "Configures or queries repeating print titles for pagination (e.g. `s.print_titles(rows: \"1:2\")`)."
+        },
+        {
+          label: "sheet_calc_properties",
+          detail: "(**opts) -> Elements::SheetCalcProperties | nil | void",
+          documentation: "Configures or queries worksheet calculation properties (e.g. `s.sheet_calc_properties(full_calc_on_load: true)`)."
         }
       ].freeze
 

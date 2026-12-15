@@ -112,7 +112,7 @@ module KitchenSinkWorkbook
         s.conditional_format("E3:E4", type: :data_bar, priority: 3, color: "FF0EA5E9")
 
         s.print_area = "A1:E5"
-        s.repeat_rows("1:2")
+        s.print_titles(rows: "1:2")
         s.page_setup(orientation: :landscape, paper_size: 9)
         s.page_margins(left: 0.5, right: 0.5, top: 0.6, bottom: 0.6)
         s.header_footer(odd_header: "&CKitchen Sink Report", odd_footer: "&RPage &P of &N")

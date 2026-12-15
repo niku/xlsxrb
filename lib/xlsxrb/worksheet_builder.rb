@@ -1152,63 +1152,6 @@ module Xlsxrb
       opts
     end
 
-    # Sets repeating title rows to appear at the top of each printed page.
-    # Accepts 0-indexed row numbers (WriteXLSX / xlsxrb convention) or Excel range string ("1:2").
-    #
-    # @example Repeat first row
-    #   sheet.repeat_rows(0)
-    #
-    # @example Repeat rows 1 through 3
-    #   sheet.repeat_rows(0, 2)
-    #
-    # @param first [Integer, String] First row index (0-based) or range string (e.g. "1:2").
-    # @param last [Integer, String, nil] Optional last row index (0-based, defaults to first).
-    # @return [void]
-    # @api public
-    #: (Integer | String first, ?(Integer | String)? last) -> void
-    def repeat_rows(first, last = nil)
-      rows_str = if first.is_a?(String)
-                   first.include?(":") ? first : "#{first}:#{last || first}"
-                 else
-                   last ||= first
-                   "#{first + 1}:#{last + 1}"
-                 end
-      existing_cols = @print_titles&.columns
-      print_titles(rows: rows_str, columns: existing_cols)
-    end
-
-    # Sets repeating title columns to appear at the left of each printed page.
-    # Accepts 0-indexed column numbers (0 => "A"), column names ("A", "B"), or range string ("A:B").
-    #
-    # @example Repeat column A
-    #   sheet.repeat_columns(0)
-    #
-    # @example Repeat columns A through C
-    #   sheet.repeat_columns("A", "C")
-    #
-    # @param first [Integer, String] First column index (0-based) or column name/range.
-    # @param last [Integer, String, nil] Optional last column index/name (defaults to first).
-    # @return [void]
-    # @api public
-    #: (Integer | String first, ?(Integer | String)? last) -> void
-    def repeat_columns(first, last = nil)
-      cols_str = if first.is_a?(String)
-                   first.include?(":") ? first : "#{first}:#{last || first}"
-                 else
-                   first_name = Elements::Cell._column_letter(first)
-                   last_name = if last.is_a?(Integer)
-                                 Elements::Cell._column_letter(last)
-                               elsif last
-                                 last.to_s
-                               else
-                                 first_name
-                               end
-                   "#{first_name}:#{last_name}"
-                 end
-      existing_rows = @print_titles&.rows
-      print_titles(rows: existing_rows, columns: cols_str)
-    end
-
     # Sets or queries sheet-level protection with optional password hashing (<sheetProtection>).
     #
     # When called with no arguments, returns the {Elements::SheetProtection} value object or nil.
@@ -1650,32 +1593,46 @@ module Xlsxrb
       @sheet_properties[:code_name] = val&.to_s
     end
 
-    # Gets worksheet calculation properties (<sheetCalcPr>).
+    # Configures or queries worksheet calculation properties (<sheetCalcPr>).
     #
-    # @return [Elements::SheetCalcProperties, nil]
+    # When called with no arguments, returns the {Elements::SheetCalcProperties} value object or nil.
+    # When called with keyword options, updates calculation properties and returns nil.
+    #
+    # @param opts [Hash] Calculation properties options (e.g. `full_calc_on_load: true`).
+    # @return [Elements::SheetCalcProperties, nil, void]
     # @api public
     #: () -> Elements::SheetCalcProperties?
-    def sheet_calc_properties
-      calc = @sheet_calc_pr || (@sheet_properties[:full_calc_on_load] ? { full_calc_on_load: true } : nil)
-      return nil unless calc
+    #: (**untyped opts) -> void
+    def sheet_calc_properties(**opts)
+      if opts.empty?
+        calc = @sheet_calc_pr || (@sheet_properties[:full_calc_on_load] ? { full_calc_on_load: true } : nil)
+        return calc && Elements::SheetCalcProperties.new(**calc)
+      end
 
-      calc.is_a?(Elements::SheetCalcProperties) ? calc : Elements::SheetCalcProperties.new(**calc)
+      validated = DslHelpers.validate_strict_keywords(Elements::SheetCalcProperties, opts)
+      @sheet_calc_pr = (@sheet_calc_pr || {}).merge(validated)
+      @sheet_properties[:full_calc_on_load] = validated[:full_calc_on_load] unless validated[:full_calc_on_load].nil?
+      nil
     end
 
     # Sets worksheet calculation properties (<sheetCalcPr>).
     #
-    # @param spec [Hash, nil] Calculation properties hash.
-    # @return [Hash, nil]
+    # @param spec [Hash, Elements::SheetCalcProperties, nil] Calculation properties hash or value object.
+    # @return [Hash, Elements::SheetCalcProperties, nil]
     # @api public
-    #: (Hash[Symbol, untyped]? spec) -> Hash[Symbol, untyped]?
+    #: ((Hash[Symbol, untyped] | Elements::SheetCalcProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalcProperties | nil)
     def sheet_calc_properties=(spec)
       if spec.nil?
         @sheet_properties.delete(:full_calc_on_load)
         @sheet_calc_pr = nil
       else
-        pr = spec.is_a?(Hash) ? spec.dup : {}
-        @sheet_properties[:full_calc_on_load] = pr[:full_calc_on_load] unless pr[:full_calc_on_load].nil?
-        @sheet_calc_pr = pr
+        validated = DslHelpers.validate_strict_keywords(Elements::SheetCalcProperties, spec.to_h)
+        @sheet_calc_pr = validated
+        if validated.key?(:full_calc_on_load)
+          @sheet_properties[:full_calc_on_load] = validated[:full_calc_on_load]
+        else
+          @sheet_properties.delete(:full_calc_on_load)
+        end
       end
       spec
     end
