@@ -2522,10 +2522,15 @@ class PublicApiTest < Test::Unit::TestCase
 
   test "Elements::Workbook#sheet finds sheet" do
     s1 = Xlsxrb::Elements::Worksheet.new(name: "S1", rows: [])
-    wb = Xlsxrb::Elements::Workbook.new(sheets: [s1])
+    s2 = Xlsxrb::Elements::Worksheet.new(name: "S2", rows: [])
+    wb = Xlsxrb::Elements::Workbook.new(sheets: [s1, s2], workbook_view: { active_sheet_index: 1, first_sheet_index: 1 })
     assert_equal s1, wb.sheet("S1")
     assert_equal s1, wb.sheet(0)
-    assert_nil wb.sheet("S2")
+    assert_nil wb.sheet("S3")
+    assert_equal 1, wb.active_sheet_index
+    assert_equal s2, wb.active_sheet
+    assert_equal 1, wb.first_sheet_index
+    assert_equal s2, wb.first_sheet
   end
 
   test "Elements::Workbook#each yields sheets" do
@@ -3584,6 +3589,22 @@ class PublicApiTest < Test::Unit::TestCase
       assert_nil b.tab_ratio
       assert_equal 600, b.send(:tab_ratio=, 600)
 
+      # workbook_view and calc_properties
+      assert_instance_of(Xlsxrb::Elements::WorkbookView, b.workbook_view)
+      assert_nil(b.workbook_view(active_sheet_index: 0, tab_ratio: 550))
+      assert_equal(0, b.active_sheet)
+      assert_equal(550, b.tab_ratio)
+      b.workbook_view = { first_sheet_index: 1, show_sheet_tabs: false }
+      assert_nil(b.active_sheet)
+      assert_equal(1, b.first_sheet)
+      assert_false(b.show_sheet_tabs?)
+
+      assert_instance_of(Xlsxrb::Elements::CalcProperties, b.calc_properties)
+      assert_nil(b.calc_properties(full_calc_on_load: true))
+      assert_true(b.calc_properties.full_calc_on_load?)
+      b.calc_properties = { full_calc_on_load: false }
+      assert_false(b.calc_properties.full_calc_on_load?)
+
       # code_name
       assert_nil b.code_name
       assert_equal "WBCode", (b.code_name = "WBCode")
@@ -3730,6 +3751,20 @@ class PublicApiTest < Test::Unit::TestCase
       assert_nil(w.tab_ratio = nil)
       assert_nil w.tab_ratio
       assert_equal 500, w.send(:tab_ratio=, 500)
+
+      assert_instance_of(Xlsxrb::Elements::WorkbookView, w.workbook_view)
+      assert_nil(w.workbook_view(first_sheet_index: 0, show_sheet_tabs: false))
+      assert_equal(0, w.first_sheet)
+      assert_false(w.show_sheet_tabs?)
+      w.workbook_view = {}
+      assert_nil(w.first_sheet)
+      assert_true(w.show_sheet_tabs?)
+
+      assert_instance_of(Xlsxrb::Elements::CalcProperties, w.calc_properties)
+      assert_nil(w.calc_properties(full_calc_on_load: true))
+      assert_true(w.calc_properties.full_calc_on_load?)
+      w.calc_properties = { full_calc_on_load: false }
+      assert_false(w.calc_properties.full_calc_on_load?)
 
       # sheet proxy setters
       w.sheet("S1") do |s|
@@ -4773,6 +4808,14 @@ class PublicApiTest < Test::Unit::TestCase
       assert_true(b.workbook_properties.filter_privacy?)
       assert_instance_of(Xlsxrb::Elements::WorkbookProperties, b.workbook_properties)
 
+      b.workbook_view = { active_sheet_index: 0, first_sheet_index: 0, tab_ratio: 600, show_sheet_tabs: true }
+      assert_equal(0, b.workbook_view.active_sheet_index)
+      assert_instance_of(Xlsxrb::Elements::WorkbookView, b.workbook_view)
+
+      b.calc_properties = { full_calc_on_load: true }
+      assert_true(b.calc_properties.full_calc_on_load?)
+      assert_instance_of(Xlsxrb::Elements::CalcProperties, b.calc_properties)
+
       b.defined_name("TAX_RATE", "0.10")
       assert_equal(1, b.defined_names.size)
       assert_instance_of(Xlsxrb::Elements::DefinedName, b.defined_names.first)
@@ -4811,6 +4854,14 @@ class PublicApiTest < Test::Unit::TestCase
         w.workbook_properties = { update_links: :never, filter_privacy: true }
         assert_true(w.workbook_properties.filter_privacy?)
         assert_instance_of(Xlsxrb::Elements::WorkbookProperties, w.workbook_properties)
+
+        w.workbook_view = { active_sheet_index: 0, first_sheet_index: 0, tab_ratio: 600, show_sheet_tabs: true }
+        assert_equal(0, w.workbook_view.active_sheet_index)
+        assert_instance_of(Xlsxrb::Elements::WorkbookView, w.workbook_view)
+
+        w.calc_properties = { full_calc_on_load: true }
+        assert_true(w.calc_properties.full_calc_on_load?)
+        assert_instance_of(Xlsxrb::Elements::CalcProperties, w.calc_properties)
 
         w.defined_name("DISCOUNT", "0.05")
         assert_equal(1, w.defined_names.size)

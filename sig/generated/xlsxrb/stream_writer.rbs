@@ -48,37 +48,63 @@ module Xlsxrb
     # : (String | Pathname | IO | StringIO | _Writable target, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer | nil) -> void
     def initialize: (String | Pathname | IO | StringIO | _Writable target, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer | nil) -> void
 
-    # Gets or sets the active worksheet tab in the workbook window.
+    # Gets the active worksheet tab in the workbook window.
     #
-    # @param name_or_index [String, Symbol, Integer, nil] Sheet name or 0-based sheet index.
     # @return [String, Symbol, Integer, nil]
     # @api public
-    # Active worksheet tab in the workbook window.
-    # @return [String, Symbol, Integer, nil]
-    # @api public
-    attr_accessor active_sheet: String | Symbol | Integer | nil
+    attr_reader active_sheet: String | Symbol | Integer | nil
 
-    # First sheet tab visible in the sheet tab scroll area.
+    # Sets the active worksheet tab in the workbook window.
+    #
+    # @param value [String, Symbol, Integer, nil] Sheet name or 0-based sheet index.
     # @return [String, Symbol, Integer, nil]
     # @api public
-    attr_accessor first_sheet: String | Symbol | Integer | nil
+    # : ((String | Symbol | Integer)? value) -> (String | Symbol | Integer | nil)
+    def active_sheet=: ((String | Symbol | Integer)? value) -> (String | Symbol | Integer | nil)
+
+    # Gets the first sheet tab visible in the sheet tab scroll area.
+    #
+    # @return [String, Symbol, Integer, nil]
+    # @api public
+    attr_reader first_sheet: String | Symbol | Integer | nil
+
+    # Sets the first sheet tab visible in the sheet tab scroll area.
+    #
+    # @param value [String, Symbol, Integer, nil] Sheet name or 0-based sheet index.
+    # @return [String, Symbol, Integer, nil]
+    # @api public
+    # : ((String | Symbol | Integer)? value) -> (String | Symbol | Integer | nil)
+    def first_sheet=: ((String | Symbol | Integer)? value) -> (String | Symbol | Integer | nil)
 
     # Sets whether sheet tabs are visible in the workbook window.
+    #
     # @param visible [Boolean, nil]
     # @return [Boolean, nil]
     # @api public
-    attr_writer show_sheet_tabs: bool?
+    # : (bool? visible) -> bool?
+    def show_sheet_tabs=: (bool? visible) -> bool?
 
     # Returns whether sheet tabs are visible in the workbook window.
+    #
     # @return [Boolean]
     # @api public
     # : () -> bool
     def show_sheet_tabs?: () -> bool
 
     # Ratio between the sheet tabs bar and the horizontal scroll bar (0-1000).
+    #
     # @return [Integer, nil]
     # @api public
-    attr_accessor tab_ratio: Integer?
+    # : () -> Integer?
+    def tab_ratio: () -> Integer?
+
+    # Sets the ratio between the sheet tabs bar and the horizontal scroll bar (0-1000).
+    #
+    # @param ratio [Integer, nil]
+    # @return [Integer, nil]
+    # @api public
+    # : (Integer? ratio) -> Integer?
+    def tab_ratio=: (Integer? ratio) -> Integer?
 
     # Configures or queries workbook-level properties.
     #
@@ -100,6 +126,48 @@ module Xlsxrb
     # @api public
     # : (untyped props) -> void
     def workbook_properties=: (untyped props) -> void
+
+    # Configures or queries workbook window and tab view settings (<workbookView>).
+    #
+    # When called with no arguments, returns the {Elements::WorkbookView} value object.
+    # When called with keyword options, configures view settings and returns nil.
+    #
+    # @param opts [Hash] Workbook view options map.
+    # @return [Elements::WorkbookView, void]
+    # @api public
+    # : () -> Elements::WorkbookView
+    # : (**untyped opts) -> void
+    def workbook_view: () -> Elements::WorkbookView
+                     | (**untyped opts) -> void
+
+    # Sets workbook window and tab view settings.
+    #
+    # @param view [Hash, Elements::MetadataRecord]
+    # @return [void]
+    # @api public
+    # : (untyped view) -> void
+    def workbook_view=: (untyped view) -> void
+
+    # Configures or queries workbook calculation properties (<calcPr>).
+    #
+    # When called with no arguments, returns the {Elements::CalcProperties} value object.
+    # When called with keyword options, configures calculation properties and returns nil.
+    #
+    # @param opts [Hash] Workbook calculation properties map.
+    # @return [Elements::CalcProperties, void]
+    # @api public
+    # : () -> Elements::CalcProperties
+    # : (**untyped opts) -> void
+    def calc_properties: () -> Elements::CalcProperties
+                       | (**untyped opts) -> void
+
+    # Sets workbook calculation properties.
+    #
+    # @param props [Hash, Elements::MetadataRecord]
+    # @return [void]
+    # @api public
+    # : (untyped props) -> void
+    def calc_properties=: (untyped props) -> void
 
     # Defines or configures a named cell style.
     #

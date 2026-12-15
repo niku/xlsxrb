@@ -192,40 +192,28 @@ module Xlsxrb
       end
     end
 
-    # Workbook-level properties (<workbookPr> and <workbookView>).
+    # Workbook-level properties (<workbookPr>).
     # @api public
     class WorkbookProperties
       include MetadataRecord
 
       value_attributes(
-        :date1904, :code_name, :active_sheet, :first_sheet,
-        :show_sheet_tabs, :tab_ratio, :full_calc_on_load, :filter_privacy,
+        :date1904, :code_name, :filter_privacy,
         :default_theme_version, :refresh_all,
         :update_links
       )
 
       # VBA or application code name.
       attr_reader :code_name #: String?
-      # 0-based active worksheet index.
-      attr_reader :active_sheet #: Integer?
-      # Index of the first visible worksheet tab.
-      attr_reader :first_sheet #: Integer?
-      # Sheet tabs bar to horizontal scroll bar ratio (0..1000).
-      attr_reader :tab_ratio #: Integer?
       # Default theme version identifier.
       attr_reader :default_theme_version #: String?
       # External link update policy (:user_set, :never, :always).
       attr_reader :update_links #: (Symbol | String)?
 
-      #: (?date1904: bool?, ?code_name: String?, ?active_sheet: Integer?, ?first_sheet: Integer?, ?show_sheet_tabs: bool?, ?tab_ratio: Integer?, ?full_calc_on_load: bool?, ?filter_privacy: bool?, ?default_theme_version: String?, ?refresh_all: bool?, ?update_links: (Symbol | String)?) -> void
-      def initialize(date1904: nil, code_name: nil, active_sheet: nil, first_sheet: nil, show_sheet_tabs: nil, tab_ratio: nil, full_calc_on_load: nil, filter_privacy: nil, default_theme_version: nil, refresh_all: nil, update_links: nil)
+      #: (?date1904: bool?, ?code_name: String?, ?filter_privacy: bool?, ?default_theme_version: String?, ?refresh_all: bool?, ?update_links: (Symbol | String)?) -> void
+      def initialize(date1904: nil, code_name: nil, filter_privacy: nil, default_theme_version: nil, refresh_all: nil, update_links: nil)
         @date1904 = date1904
         @code_name = code_name
-        @active_sheet = active_sheet
-        @first_sheet = first_sheet
-        @show_sheet_tabs = show_sheet_tabs
-        @tab_ratio = tab_ratio
-        @full_calc_on_load = full_calc_on_load
         @filter_privacy = filter_privacy
         @default_theme_version = default_theme_version
         @refresh_all = refresh_all
@@ -249,12 +237,58 @@ module Xlsxrb
         @filter_privacy ? true : false
       end
 
+      # Returns whether all external data ranges and PivotTables are refreshed on open.
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def refresh_all?
+        @refresh_all ? true : false
+      end
+    end
+
+    # Workbook window and tab view settings (<workbookView>).
+    # @api public
+    class WorkbookView
+      include MetadataRecord
+
+      value_attributes :active_sheet_index, :first_sheet_index, :show_sheet_tabs, :tab_ratio
+
+      # 0-based active worksheet index.
+      attr_reader :active_sheet_index #: Integer?
+      # 0-based index of the first sheet tab visible in the tab scroll area.
+      attr_reader :first_sheet_index #: Integer?
+      # Sheet tabs bar to horizontal scroll bar ratio (0..1000).
+      attr_reader :tab_ratio #: Integer?
+
+      #: (?active_sheet_index: Integer?, ?first_sheet_index: Integer?, ?show_sheet_tabs: bool?, ?tab_ratio: Integer?) -> void
+      def initialize(active_sheet_index: nil, first_sheet_index: nil, show_sheet_tabs: nil, tab_ratio: nil)
+        @active_sheet_index = active_sheet_index
+        @first_sheet_index = first_sheet_index
+        @show_sheet_tabs = show_sheet_tabs
+        @tab_ratio = tab_ratio
+        freeze
+      end
+
       # Returns whether sheet tabs are visible.
       # @return [Boolean]
       # @api public
       #: () -> bool
       def show_sheet_tabs?
         @show_sheet_tabs != false
+      end
+    end
+
+    # Workbook calculation properties (<calcPr>).
+    # @api public
+    class CalcProperties
+      include MetadataRecord
+
+      value_attributes :full_calc_on_load
+
+      #: (?full_calc_on_load: bool?) -> void
+      def initialize(full_calc_on_load: nil)
+        @full_calc_on_load = full_calc_on_load
+        freeze
       end
 
       # Returns whether full calculation is performed on load.
@@ -263,14 +297,6 @@ module Xlsxrb
       #: () -> bool
       def full_calc_on_load?
         @full_calc_on_load ? true : false
-      end
-
-      # Returns whether all external data ranges and PivotTables are refreshed on open.
-      # @return [Boolean]
-      # @api public
-      #: () -> bool
-      def refresh_all?
-        @refresh_all ? true : false
       end
     end
 
@@ -3528,7 +3554,6 @@ module Xlsxrb
     SheetFormat::KEY_ALIASES = { default_col_width: :default_column_width, base_col_width: :base_column_width, outline_level_col: :outline_level_column }.freeze
     Sparkline::KEY_ALIASES = { data_ref: :formula, location_ref: :sqref }.freeze
     AppProperties::KEY_ALIASES = { application: :app_name }.freeze
-    WorkbookProperties::KEY_ALIASES = { active_sheet_index: :active_sheet }.freeze
     TableColumn::KEY_ALIASES = { data_formula: :calculated_column_formula }.freeze
     Font::KEY_ALIASES = { sz: :size }.freeze
     Fill::KEY_ALIASES = { pattern: :pattern_type }.freeze

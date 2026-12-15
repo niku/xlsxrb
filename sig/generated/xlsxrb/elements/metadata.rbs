@@ -131,7 +131,7 @@ module Xlsxrb
       def hyperlinks_changed?: () -> bool
     end
 
-    # Workbook-level properties (<workbookPr> and <workbookView>).
+    # Workbook-level properties (<workbookPr>).
     # @api public
     class WorkbookProperties
       include MetadataRecord
@@ -139,23 +139,14 @@ module Xlsxrb
       # VBA or application code name.
       attr_reader code_name: String?
 
-      # 0-based active worksheet index.
-      attr_reader active_sheet: Integer?
-
-      # Index of the first visible worksheet tab.
-      attr_reader first_sheet: Integer?
-
-      # Sheet tabs bar to horizontal scroll bar ratio (0..1000).
-      attr_reader tab_ratio: Integer?
-
       # Default theme version identifier.
       attr_reader default_theme_version: String?
 
       # External link update policy (:user_set, :never, :always).
       attr_reader update_links: (Symbol | String)?
 
-      # : (?date1904: bool?, ?code_name: String?, ?active_sheet: Integer?, ?first_sheet: Integer?, ?show_sheet_tabs: bool?, ?tab_ratio: Integer?, ?full_calc_on_load: bool?, ?filter_privacy: bool?, ?default_theme_version: String?, ?refresh_all: bool?, ?update_links: (Symbol | String)?) -> void
-      def initialize: (?date1904: bool?, ?code_name: String?, ?active_sheet: Integer?, ?first_sheet: Integer?, ?show_sheet_tabs: bool?, ?tab_ratio: Integer?, ?full_calc_on_load: bool?, ?filter_privacy: bool?, ?default_theme_version: String?, ?refresh_all: bool?, ?update_links: (Symbol | String)?) -> void
+      # : (?date1904: bool?, ?code_name: String?, ?filter_privacy: bool?, ?default_theme_version: String?, ?refresh_all: bool?, ?update_links: (Symbol | String)?) -> void
+      def initialize: (?date1904: bool?, ?code_name: String?, ?filter_privacy: bool?, ?default_theme_version: String?, ?refresh_all: bool?, ?update_links: (Symbol | String)?) -> void
 
       # Returns whether the 1904 date system is used.
       # @return [Boolean]
@@ -169,23 +160,50 @@ module Xlsxrb
       # : () -> bool
       def filter_privacy?: () -> bool
 
+      # Returns whether all external data ranges and PivotTables are refreshed on open.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def refresh_all?: () -> bool
+    end
+
+    # Workbook window and tab view settings (<workbookView>).
+    # @api public
+    class WorkbookView
+      include MetadataRecord
+
+      # 0-based active worksheet index.
+      attr_reader active_sheet_index: Integer?
+
+      # 0-based index of the first sheet tab visible in the tab scroll area.
+      attr_reader first_sheet_index: Integer?
+
+      # Sheet tabs bar to horizontal scroll bar ratio (0..1000).
+      attr_reader tab_ratio: Integer?
+
+      # : (?active_sheet_index: Integer?, ?first_sheet_index: Integer?, ?show_sheet_tabs: bool?, ?tab_ratio: Integer?) -> void
+      def initialize: (?active_sheet_index: Integer?, ?first_sheet_index: Integer?, ?show_sheet_tabs: bool?, ?tab_ratio: Integer?) -> void
+
       # Returns whether sheet tabs are visible.
       # @return [Boolean]
       # @api public
       # : () -> bool
       def show_sheet_tabs?: () -> bool
+    end
+
+    # Workbook calculation properties (<calcPr>).
+    # @api public
+    class CalcProperties
+      include MetadataRecord
+
+      # : (?full_calc_on_load: bool?) -> void
+      def initialize: (?full_calc_on_load: bool?) -> void
 
       # Returns whether full calculation is performed on load.
       # @return [Boolean]
       # @api public
       # : () -> bool
       def full_calc_on_load?: () -> bool
-
-      # Returns whether all external data ranges and PivotTables are refreshed on open.
-      # @return [Boolean]
-      # @api public
-      # : () -> bool
-      def refresh_all?: () -> bool
     end
 
     # Workbook protection settings (<workbookProtection>).

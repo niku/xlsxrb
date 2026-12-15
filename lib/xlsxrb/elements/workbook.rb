@@ -17,7 +17,7 @@ module Xlsxrb
 
       include ValueObject
 
-      value_attributes :sheets, :shared_strings, :styles, :unmapped_data, :errors, :defined_names, :workbook_properties, :core_properties, :app_properties, :workbook_protection, :custom_properties
+      value_attributes :sheets, :shared_strings, :styles, :unmapped_data, :errors, :defined_names, :workbook_properties, :workbook_view, :calc_properties, :core_properties, :app_properties, :workbook_protection, :custom_properties
 
       # Worksheets in this workbook.
       attr_reader :sheets #: Array[Elements::Worksheet]
@@ -29,8 +29,12 @@ module Xlsxrb
       attr_reader :unmapped_data #: Hash[untyped, untyped]
       # Defined names declared on this workbook.
       attr_reader :defined_names #: Array[Elements::DefinedName]
-      # Workbook-level properties (<workbookPr> / <workbookView>).
+      # Workbook-level properties (<workbookPr>).
       attr_reader :workbook_properties #: Elements::WorkbookProperties
+      # Workbook window and tab view settings (<workbookView>).
+      attr_reader :workbook_view #: Elements::WorkbookView
+      # Workbook calculation properties (<calcPr>).
+      attr_reader :calc_properties #: Elements::CalcProperties
       # Dublin Core document properties (docProps/core.xml).
       attr_reader :core_properties #: Elements::CoreProperties
       # Application document properties (docProps/app.xml).
@@ -41,7 +45,7 @@ module Xlsxrb
       attr_reader :custom_properties #: Hash[String, Elements::CustomProperty]
 
       STALE_UNMAPPED_KEYS = %i[
-        defined_names workbook_properties core_properties app_properties workbook_protection custom_properties
+        defined_names workbook_properties workbook_view calc_properties core_properties app_properties workbook_protection custom_properties
       ].freeze
       VALID_SHEET_STATES = %i[visible hidden very_hidden].freeze
       MERGE_RANGE_PATTERN = /\A[A-Za-z]{1,3}\d+(:[A-Za-z]{1,3}\d+)?\z/
@@ -54,14 +58,17 @@ module Xlsxrb
       # @param errors [Array<String>, nil] Validation errors.
       # @param defined_names [Array<Hash>, nil] Defined names list.
       # @param workbook_properties [Elements::WorkbookProperties, Hash, nil] Workbook properties.
+      # @param workbook_view [Elements::WorkbookView, Hash, nil] Workbook view settings.
+      # @param calc_properties [Elements::CalcProperties, Hash, nil] Workbook calculation properties.
       # @param core_properties [Elements::CoreProperties, Hash, nil] Core properties.
       # @param app_properties [Elements::AppProperties, Hash, nil] App properties.
       # @param workbook_protection [Elements::WorkbookProtection, Hash, nil] Workbook protection.
       # @param custom_properties [Hash, Array, nil] Custom properties.
       # @param date1904 [Boolean] Whether the workbook uses the 1904 date system.
-      #: (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String], ?styles: Elements::Styles | Hash[untyped, untyped], ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
+      #: (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String], ?styles: Elements::Styles | Hash[untyped, untyped], ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calc_properties: (Elements::CalcProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
       def initialize(sheets: [], shared_strings: [], styles: {}, unmapped_data: {}, errors: nil, defined_names: nil,
-                     workbook_properties: nil, core_properties: nil, app_properties: nil, workbook_protection: nil,
+                     workbook_properties: nil, workbook_view: nil, calc_properties: nil,
+                     core_properties: nil, app_properties: nil, workbook_protection: nil,
                      custom_properties: nil, date1904: false)
         dns = (defined_names || unmapped_data[:defined_names] || unmapped_data.dig(:facade, :defined_names) || []).map do |dn|
           dn.is_a?(Elements::DefinedName) ? dn : Elements::DefinedName.new(**dn)
@@ -75,6 +82,12 @@ module Xlsxrb
           unmapped = unmapped.dup
           unmapped[:workbook_properties] = (unmapped[:workbook_properties] || {}).merge(date1904: true)
         end
+
+        raw_wb_view = workbook_view || unmapped[:workbook_view] || unmapped.dig(:facade, :workbook_view) || {}
+        norm_wb_view = raw_wb_view.is_a?(Elements::WorkbookView) ? raw_wb_view : Elements::WorkbookView.new(**raw_wb_view)
+
+        raw_calc_props = calc_properties || unmapped[:calc_properties] || unmapped.dig(:facade, :calc_properties) || {}
+        norm_calc_props = raw_calc_props.is_a?(Elements::CalcProperties) ? raw_calc_props : Elements::CalcProperties.new(**raw_calc_props)
 
         raw_core = core_properties || unmapped[:core_properties] || unmapped.dig(:facade, :core_properties) || {}
         norm_core = raw_core.is_a?(Elements::CoreProperties) ? raw_core : Elements::CoreProperties.new(**raw_core)
@@ -123,6 +136,8 @@ module Xlsxrb
         @errors = errors&.freeze #: Array[String]?
         @defined_names = dns.freeze
         @workbook_properties = norm_wb_props
+        @workbook_view = norm_wb_view
+        @calc_properties = norm_calc_props
         @core_properties = norm_core
         @app_properties = norm_app
         @workbook_protection = norm_prot
@@ -157,7 +172,7 @@ module Xlsxrb
         explicit = @errors
         return explicit unless explicit.nil?
 
-        self.class.validate(@sheets, workbook_properties: @workbook_properties).freeze
+        self.class.validate(@sheets, workbook_view: @workbook_view).freeze
       end
 
       # Returns whether the workbook is valid according to ECMA-376 and Microsoft Excel limits.
@@ -217,7 +232,7 @@ module Xlsxrb
       # @api public
       #: () -> Integer?
       def active_sheet_index
-        workbook_properties.active_sheet
+        workbook_view.active_sheet_index
       end
 
       # Returns the active worksheet in the workbook, or the first worksheet if not set.
@@ -230,13 +245,23 @@ module Xlsxrb
         idx ? sheets[idx] : sheets.first
       end
 
-      # Returns the index of the first sheet tab visible in the sheet tab scroll area.
+      # Returns the 0-based index of the first sheet tab visible in the sheet tab scroll area, or nil if not set.
       #
       # @return [Integer, nil]
       # @api public
       #: () -> Integer?
+      def first_sheet_index
+        workbook_view.first_sheet_index
+      end
+
+      # Returns the first sheet tab visible in the sheet tab scroll area, or the first worksheet if not set.
+      #
+      # @return [Elements::Worksheet, nil]
+      # @api public
+      #: () -> Elements::Worksheet?
       def first_sheet
-        workbook_properties.first_sheet
+        idx = first_sheet_index
+        idx ? sheets[idx] : sheets.first
       end
 
       # Returns whether sheet tabs are displayed in the workbook window.
@@ -245,7 +270,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_sheet_tabs?
-        workbook_properties.show_sheet_tabs?
+        workbook_view.show_sheet_tabs?
       end
 
       # Returns the ratio between the sheet tabs bar and the horizontal scroll bar (0-1000).
@@ -254,7 +279,7 @@ module Xlsxrb
       # @api public
       #: () -> Integer?
       def tab_ratio
-        workbook_properties.tab_ratio
+        workbook_view.tab_ratio
       end
 
       # Returns whether Excel is instructed to perform a full recalculation when loading the workbook.
@@ -263,7 +288,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def full_calc_on_load?
-        workbook_properties.full_calc_on_load?
+        calc_properties.full_calc_on_load?
       end
 
       # Returns the defined name matching name (and optionally sheet), or nil.
@@ -430,18 +455,18 @@ module Xlsxrb
       # Validates workbook structure and Excel specification limits across sheets, rows, columns, and cells.
       #
       # @param sheets [Array<Elements::Worksheet>]
-      # @param workbook_properties [Elements::WorkbookProperties, nil]
+      # @param workbook_view [Elements::WorkbookView, nil]
       # @return [Array<String>] List of error messages.
       # @api private
-      #: (untyped sheets, ?workbook_properties: Elements::WorkbookProperties?) -> Array[String]
-      def self.validate(sheets, workbook_properties: nil)
+      #: (untyped sheets, ?workbook_view: Elements::WorkbookView?) -> Array[String]
+      def self.validate(sheets, workbook_view: nil)
         return ["sheets must be an Array (got #{sheets.class})"] unless sheets.is_a?(Array)
         return ["workbook must have at least one sheet"] if sheets.empty?
 
         errs = [] #: Array[String]
         errs << "workbook must have at least one visible sheet" if sheets.none? { |s| s.state == :visible }
         validate_duplicate_sheet_names_into(sheets, errs)
-        validate_workbook_properties_into(sheets, workbook_properties, errs) if workbook_properties
+        validate_workbook_view_into(sheets, workbook_view, errs) if workbook_view
         sheets.each_with_index { |sheet, idx| validate_sheet_into(sheet, idx, errs) }
         errs
       end
@@ -462,23 +487,23 @@ module Xlsxrb
           errs << "duplicate sheet name: #{dups.map(&:inspect).join(", ")} — sheet names must be unique" unless dups.empty?
         end
 
-        #: (Array[Elements::Worksheet] sheets, Elements::WorkbookProperties props, Array[String] errs) -> void
-        def validate_workbook_properties_into(sheets, props, errs)
-          active_idx = props.active_sheet
+        #: (Array[Elements::Worksheet] sheets, Elements::WorkbookView view, Array[String] errs) -> void
+        def validate_workbook_view_into(sheets, view, errs)
+          active_idx = view.active_sheet_index
           unless active_idx.nil?
             if !active_idx.is_a?(Integer) || active_idx.negative? || active_idx >= sheets.size
-              errs << "active_sheet index #{active_idx.inspect} is out of bounds (0..#{sheets.size - 1})"
+              errs << "active_sheet_index #{active_idx.inspect} is out of bounds (0..#{sheets.size - 1})"
             elsif sheets[active_idx].state != :visible
               target = sheets[active_idx]
               errs << "active_sheet #{target.name.inspect} (index #{active_idx}) must be visible (got #{target.state.inspect})"
             end
           end
 
-          first_idx = props.first_sheet
+          first_idx = view.first_sheet_index
           return if first_idx.nil?
           return if first_idx.is_a?(Integer) && !first_idx.negative? && first_idx < sheets.size
 
-          errs << "first_sheet index #{first_idx.inspect} is out of bounds (0..#{sheets.size - 1})"
+          errs << "first_sheet_index #{first_idx.inspect} is out of bounds (0..#{sheets.size - 1})"
         end
 
         #: (Elements::Worksheet sheet, Integer idx, Array[String] errs) -> void

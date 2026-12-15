@@ -2706,25 +2706,42 @@ class ElementsTest < Test::Unit::TestCase
 
     # WorkbookProperties
     wbp1 = Xlsxrb::Elements::WorkbookProperties.new(
-      date1904: true, filter_privacy: true, show_sheet_tabs: true, full_calc_on_load: true, refresh_all: true
+      date1904: true, filter_privacy: true, refresh_all: true
     )
     assert_true(wbp1.date1904?)
     assert_true(wbp1.filter_privacy?)
-    assert_true(wbp1.show_sheet_tabs?)
-    assert_true(wbp1.full_calc_on_load?)
     assert_true(wbp1.refresh_all?)
     wbp0 = Xlsxrb::Elements::WorkbookProperties.new(
-      date1904: false, filter_privacy: false, show_sheet_tabs: false, full_calc_on_load: false, refresh_all: false
+      date1904: false, filter_privacy: false, refresh_all: false
     )
     assert_false(wbp0.date1904?)
     assert_false(wbp0.filter_privacy?)
-    assert_false(wbp0.show_sheet_tabs?)
-    assert_false(wbp0.full_calc_on_load?)
     assert_false(wbp0.refresh_all?)
     wbp_default = Xlsxrb::Elements::WorkbookProperties.new
-    assert_true(wbp_default.show_sheet_tabs?)
-    assert_false(wbp_default.full_calc_on_load?)
+    assert_false(wbp_default.date1904?)
+    assert_false(wbp_default.filter_privacy?)
     assert_false(wbp_default.refresh_all?)
+
+    # WorkbookView
+    wbv1 = Xlsxrb::Elements::WorkbookView.new(
+      active_sheet_index: 1, first_sheet_index: 2, show_sheet_tabs: true, tab_ratio: 500
+    )
+    assert_equal(1, wbv1.active_sheet_index)
+    assert_equal(2, wbv1.first_sheet_index)
+    assert_true(wbv1.show_sheet_tabs?)
+    assert_equal(500, wbv1.tab_ratio)
+    wbv0 = Xlsxrb::Elements::WorkbookView.new(show_sheet_tabs: false)
+    assert_false(wbv0.show_sheet_tabs?)
+    wbv_default = Xlsxrb::Elements::WorkbookView.new
+    assert_true(wbv_default.show_sheet_tabs?)
+
+    # CalcProperties
+    cp1 = Xlsxrb::Elements::CalcProperties.new(full_calc_on_load: true)
+    assert_true(cp1.full_calc_on_load?)
+    cp0 = Xlsxrb::Elements::CalcProperties.new(full_calc_on_load: false)
+    assert_false(cp0.full_calc_on_load?)
+    cp_default = Xlsxrb::Elements::CalcProperties.new
+    assert_false(cp_default.full_calc_on_load?)
 
     # WorkbookProtection
     wpr1 = Xlsxrb::Elements::WorkbookProtection.new(lock_structure: true, lock_windows: true, lock_revision: true)
@@ -3605,7 +3622,7 @@ class ElementsTest < Test::Unit::TestCase
     bool_attrs = %i[blank custom_filters_and show_drop_down totals_row_shown pt].freeze
     float_attrs = %i[header footer tab_color_tint tint manual_max manual_min line_weight x_split y_split default_row_height default_column_width base_column_width width height].freeze
     int_attrs = %i[
-      doc_security active_sheet first_sheet tab_ratio spin_count revisions_spin_count
+      doc_security active_sheet_index first_sheet_index tab_ratio spin_count revisions_spin_count
       paper_size scale fit_to_width fit_to_height first_page_number copies horizontal_dpi vertical_dpi
       active_cell_id row outline_level_row outline_level_column workbook_view_id
       zoom_scale zoom_scale_normal zoom_scale_page_layout_view zoom_scale_sheet_layout_view color_id
@@ -3656,7 +3673,7 @@ class ElementsTest < Test::Unit::TestCase
       val if val.is_a?(Class) && val.include?(Xlsxrb::Elements::MetadataRecord)
     end.uniq
 
-    assert_equal(51, metadata_classes.size)
+    assert_equal(53, metadata_classes.size)
 
     empty_defaults = {
       [Xlsxrb::Elements::FreezePane, :state] => :frozen,
@@ -3854,29 +3871,99 @@ class ElementsTest < Test::Unit::TestCase
 
     # Active sheet and first sheet bounds and visibility
     vis_ws = Xlsxrb::Elements::Worksheet.new(name: "Visible")
-    wb_neg_active = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws], workbook_properties: { active_sheet: -1 })
+    wb_neg_active = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws], workbook_view: { active_sheet_index: -1 })
     assert_false(wb_neg_active.valid?)
-    assert_true(wb_neg_active.errors.any? { |e| e.include?("active_sheet index") && e.include?("out of bounds") })
+    assert_true(wb_neg_active.errors.any? { |e| e.include?("active_sheet_index") && e.include?("out of bounds") })
 
-    wb_oob_active = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws], workbook_properties: { active_sheet: 1 })
+    wb_oob_active = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws], workbook_view: { active_sheet_index: 1 })
     assert_false(wb_oob_active.valid?)
-    assert_true(wb_oob_active.errors.any? { |e| e.include?("active_sheet index") && e.include?("out of bounds") })
+    assert_true(wb_oob_active.errors.any? { |e| e.include?("active_sheet_index") && e.include?("out of bounds") })
 
-    wb_hidden_active = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws, hidden_ws], workbook_properties: { active_sheet: 1 })
+    wb_hidden_active = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws, hidden_ws], workbook_view: { active_sheet_index: 1 })
     assert_false(wb_hidden_active.valid?)
     assert_true(wb_hidden_active.errors.any? { |e| e.include?("must be visible") && e.include?("HiddenOnly") })
 
-    wb_neg_first = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws], workbook_properties: { first_sheet: -1 })
+    wb_neg_first = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws], workbook_view: { first_sheet_index: -1 })
     assert_false(wb_neg_first.valid?)
-    assert_true(wb_neg_first.errors.any? { |e| e.include?("first_sheet index") && e.include?("out of bounds") })
+    assert_true(wb_neg_first.errors.any? { |e| e.include?("first_sheet_index") && e.include?("out of bounds") })
 
-    wb_oob_first = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws], workbook_properties: { first_sheet: 2 })
+    wb_oob_first = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws], workbook_view: { first_sheet_index: 2 })
     assert_false(wb_oob_first.valid?)
-    assert_true(wb_oob_first.errors.any? { |e| e.include?("first_sheet index") && e.include?("out of bounds") })
+    assert_true(wb_oob_first.errors.any? { |e| e.include?("first_sheet_index") && e.include?("out of bounds") })
 
-    wb_valid_props = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws, hidden_ws], workbook_properties: { active_sheet: 0, first_sheet: 0 })
+    unless defined?(RBS::Test)
+      wb_nonint_active = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws], workbook_view: { active_sheet_index: "Visible" })
+      assert_false(wb_nonint_active.valid?)
+      assert_true(wb_nonint_active.errors.any? { |e| e.include?("active_sheet_index") && e.include?("out of bounds") })
+
+      wb_nonint_first = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws], workbook_view: { first_sheet_index: "Visible" })
+      assert_false(wb_nonint_first.valid?)
+      assert_true(wb_nonint_first.errors.any? { |e| e.include?("first_sheet_index") && e.include?("out of bounds") })
+    end
+
+    wb_valid_props = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws, hidden_ws], workbook_view: { active_sheet_index: 0, first_sheet_index: 0 })
     assert_true(wb_valid_props.valid?)
     assert_equal([], wb_valid_props.errors)
+
+    # Direct Workbook.validate with workbook_view: nil and valid workbook_view
+    assert_equal([], Xlsxrb::Elements::Workbook.validate([vis_ws], workbook_view: nil))
+    assert_equal([], Xlsxrb::Elements::Workbook.validate([vis_ws, hidden_ws], workbook_view: Xlsxrb::Elements::WorkbookView.new(active_sheet_index: 0, first_sheet_index: 1)))
+
+    # Workbook sheet-reference accessors, unmapped_data / facade fallbacks, and with() stale stripping
+    wb_default_view = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws, hidden_ws])
+    assert_nil(wb_default_view.active_sheet_index)
+    assert_equal(vis_ws, wb_default_view.active_sheet)
+    assert_nil(wb_default_view.first_sheet_index)
+    assert_equal(vis_ws, wb_default_view.first_sheet)
+    assert_true(wb_default_view.show_sheet_tabs?)
+    assert_nil(wb_default_view.tab_ratio)
+    assert_false(wb_default_view.full_calc_on_load?)
+
+    wb_explicit_view = Xlsxrb::Elements::Workbook.new(
+      sheets: [vis_ws, hidden_ws],
+      workbook_view: Xlsxrb::Elements::WorkbookView.new(active_sheet_index: 0, first_sheet_index: 1, show_sheet_tabs: false, tab_ratio: 400),
+      calc_properties: Xlsxrb::Elements::CalcProperties.new(full_calc_on_load: true)
+    )
+    assert_equal(0, wb_explicit_view.active_sheet_index)
+    assert_equal(vis_ws, wb_explicit_view.active_sheet)
+    assert_equal(1, wb_explicit_view.first_sheet_index)
+    assert_equal(hidden_ws, wb_explicit_view.first_sheet)
+    assert_false(wb_explicit_view.show_sheet_tabs?)
+    assert_equal(400, wb_explicit_view.tab_ratio)
+    assert_true(wb_explicit_view.full_calc_on_load?)
+
+    wb_from_unmapped = Xlsxrb::Elements::Workbook.new(
+      sheets: [vis_ws, hidden_ws],
+      unmapped_data: {
+        workbook_view: { active_sheet_index: 0, first_sheet_index: 1, show_sheet_tabs: false, tab_ratio: 300 },
+        calc_properties: { full_calc_on_load: true }
+      }
+    )
+    assert_equal(1, wb_from_unmapped.first_sheet_index)
+    assert_equal(hidden_ws, wb_from_unmapped.first_sheet)
+    assert_equal(300, wb_from_unmapped.tab_ratio)
+    assert_true(wb_from_unmapped.full_calc_on_load?)
+
+    wb_from_facade = Xlsxrb::Elements::Workbook.new(
+      sheets: [vis_ws, hidden_ws],
+      unmapped_data: {
+        facade: {
+          workbook_view: { active_sheet_index: 0, first_sheet_index: 1 },
+          calc_properties: { full_calc_on_load: true }
+        }
+      }
+    )
+    assert_equal(1, wb_from_facade.first_sheet_index)
+    assert_true(wb_from_facade.full_calc_on_load?)
+
+    updated_wb = wb_from_facade.with(
+      workbook_view: { first_sheet_index: 0 },
+      calc_properties: { full_calc_on_load: false }
+    )
+    assert_equal(0, updated_wb.first_sheet_index)
+    assert_false(updated_wb.full_calc_on_load?)
+    assert_nil(updated_wb.unmapped_data.dig(:facade, :workbook_view))
+    assert_nil(updated_wb.unmapped_data.dig(:facade, :calc_properties))
 
     # Sheet state, merge range format, column errors/width bounds, row errors/height bounds, and child cells
     bad_col_neg = Xlsxrb::Elements::Column.new(index: 0, width: -0.1)
@@ -3931,11 +4018,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(errs, wb_bad_sheet.deconstruct_keys(nil)[:errors])
     assert_equal({ sheets: [vis_ws, bad_sheet] }, wb_bad_sheet.deconstruct_keys([:sheets]))
 
-    # Workbook#with recomputes errors when sheets or workbook_properties change
+    # Workbook#with recomputes errors when sheets or workbook_view change
     wb_from_vis = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws])
     assert_true(wb_from_vis.valid?)
     assert_false(wb_from_vis.with(sheets: [hidden_ws]).valid?)
-    assert_false(wb_from_vis.with(workbook_properties: { active_sheet: 5 }).valid?)
+    assert_false(wb_from_vis.with(workbook_view: { active_sheet_index: 5 }).valid?)
 
     # Explicit errors: passed to constructor remain fixed
     wb_explicit = Xlsxrb::Elements::Workbook.new(sheets: [], errors: ["custom error"])

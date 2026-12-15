@@ -341,6 +341,8 @@ class ApiSymmetryTest < Test::Unit::TestCase
       core_properties: ->(w) { w.core_properties(__unknown_option__: true) },
       app_properties: ->(w) { w.app_properties(__unknown_option__: true) },
       workbook_properties: ->(w) { w.workbook_properties(__unknown_option__: true) },
+      workbook_view: ->(w) { w.workbook_view(__unknown_option__: true) },
+      calc_properties: ->(w) { w.calc_properties(__unknown_option__: true) },
       workbook_protection: ->(w) { w.workbook_protection(__unknown_option__: true) },
       default_font: ->(w) { w.default_font(__unknown_option__: true) }
     }
@@ -387,6 +389,8 @@ class ApiSymmetryTest < Test::Unit::TestCase
       [:core_properties=, { creator: "Alice" }, ->(w) { w.core_properties.creator }, "Alice"],
       [:app_properties=, { company: "Acme" }, ->(w) { w.app_properties.company }, "Acme"],
       [:workbook_properties=, { code_name: "WB1" }, ->(w) { w.workbook_properties.code_name }, "WB1"],
+      [:workbook_view=, { tab_ratio: 700 }, lambda(&:tab_ratio), 700],
+      [:calc_properties=, { full_calc_on_load: true }, lambda(&:full_calc_on_load?), true],
       [:workbook_protection=, { lock_structure: true }, ->(w) { w.workbook_protection.lock_structure? }, true]
     ]
     setter_checks.each do |setter, valid_opts, reader_fn, expected|

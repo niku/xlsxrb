@@ -28,24 +28,24 @@ module Xlsxrb
         charts_and_shapes: %i[chart shape],
         images: %i[image],
         pivot_tables: %i[pivot_table],
-        multi_sheet_and_defined_names: %i[sheet defined_name repeat_rows repeat_columns active_sheet first_sheet tab_ratio show_sheet_tabs= state tab_color],
+        multi_sheet_and_defined_names: %i[sheet defined_name repeat_rows repeat_columns workbook_view active_sheet first_sheet tab_ratio show_sheet_tabs= state tab_color],
         outline_and_breaks: %i[group_rows group_columns outline_properties row_break column_break],
         page_and_print_setup: %i[page_setup page_margins header_footer header_footer_image print_options print_area print_titles fit_to_page=],
         views_and_protection: %i[sheet_view sheet_format sheet_properties sheet_protection protected_range freeze_pane selection code_name sheet_calc_properties phonetic_properties background_image],
         sparklines_and_metadata: %i[sparkline_group ignored_error cell_watch],
-        workbook_metadata: %i[core_properties app_properties custom_property default_font workbook_protection properties]
+        workbook_metadata: %i[core_properties app_properties custom_property calc_properties default_font workbook_protection properties]
       }.transform_values(&:freeze).freeze
 
       # DSL methods intentionally outside feature fragments (core structural scaffolding,
       # duplicate setters/`=` aliases, getters/predicates, or single-slot pane variant `split_pane`).
       NON_FEATURE_DSL_METHODS = %i[
         [] << row sheet name build close skip_rows split_pane
-        active_sheet= app_properties= auto_filter= background_image= code_name=
+        active_sheet= app_properties= auto_filter= background_image= calc_properties= code_name=
         core_properties= first_sheet= fit_to_page? freeze_pane= header_footer=
         outline_properties= page_margins= page_setup= phonetic_properties=
         print_area= print_options= print_titles= selection= sheet_calc_properties=
         sheet_format= sheet_properties= sheet_protection= sheet_view= sort_state=
-        split_pane= state= tab_color= tab_ratio= workbook_properties= workbook_protection=
+        split_pane= state= tab_color= tab_ratio= workbook_properties= workbook_protection= workbook_view=
         columns custom_properties defined_names ignored_errors sheet_names show_sheet_tabs? styles
       ].freeze
 
@@ -213,6 +213,7 @@ module Xlsxrb
           workbook.custom_property("MatrixEnv", "CI")
           workbook.default_font(name: "Arial", size: 11)
           workbook.workbook_protection(lock_structure: true)
+          workbook.calc_properties(full_calc_on_load: true)
           workbook.code_name = "ThisWorkbook"
         end
 
@@ -224,10 +225,7 @@ module Xlsxrb
 
         return unless feature_set[:multi_sheet_and_defined_names]
 
-        workbook.active_sheet = 0
-        workbook.first_sheet = 0
-        workbook.tab_ratio = 600
-        workbook.show_sheet_tabs = true
+        workbook.workbook_view(active_sheet_index: 0, first_sheet_index: 0, tab_ratio: 600, show_sheet_tabs: true)
       end
 
       def apply_main_sheet(workbook, feature_set)

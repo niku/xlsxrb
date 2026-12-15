@@ -33,11 +33,13 @@ module Xlsxrb
       def self.write(target, sheets:, shared_strings: [], shared_strings_index: nil, styles: nil,
                      defined_names: nil, core_properties: nil, app_properties: nil,
                      custom_properties: nil, workbook_protection: nil, workbook_properties: nil,
+                     workbook_view: nil, calc_properties: nil,
                      compression_level: DEFAULT_COMPRESSION_LEVEL)
         writer = new(sheets: sheets, shared_strings: shared_strings, shared_strings_index: shared_strings_index, styles: styles,
                      defined_names: defined_names, core_properties: core_properties,
                      app_properties: app_properties, custom_properties: custom_properties,
                      workbook_protection: workbook_protection, workbook_properties: workbook_properties,
+                     workbook_view: workbook_view, calc_properties: calc_properties,
                      compression_level: compression_level)
         writer.write_to(target)
       end
@@ -45,6 +47,7 @@ module Xlsxrb
       def initialize(sheets:, shared_strings: [], shared_strings_index: nil, styles: nil,
                      defined_names: nil, core_properties: nil, app_properties: nil,
                      custom_properties: nil, workbook_protection: nil, workbook_properties: nil,
+                     workbook_view: nil, calc_properties: nil,
                      compression_level: DEFAULT_COMPRESSION_LEVEL)
         @sheets = sheets
         @shared_strings = shared_strings || []
@@ -55,7 +58,9 @@ module Xlsxrb
         @app_properties = app_properties.is_a?(Elements::MetadataRecord) ? app_properties.to_h : (app_properties || {})
         @custom_properties = custom_properties || []
         @workbook_protection = workbook_protection.is_a?(Elements::MetadataRecord) ? workbook_protection.to_h : workbook_protection
-        @workbook_properties = workbook_properties.is_a?(Elements::MetadataRecord) ? workbook_properties.to_h : (workbook_properties || { update_links: "never" })
+        @workbook_properties = workbook_properties.is_a?(Elements::MetadataRecord) ? workbook_properties.to_h : (workbook_properties || { update_links: :never })
+        @workbook_view = workbook_view.is_a?(Elements::MetadataRecord) ? workbook_view.to_h : (workbook_view || {})
+        @calc_properties = calc_properties.is_a?(Elements::MetadataRecord) ? calc_properties.to_h : (calc_properties || {})
         @compression_level = compression_level || DEFAULT_COMPRESSION_LEVEL
         @drawing_count = 0
         @chart_count = 0
@@ -729,10 +734,10 @@ module Xlsxrb
         # Workbook view: activeTab, firstSheet, showSheetTabs, tabRatio
         active_tab_idx = resolve_active_tab_index
         first_sheet_idx = resolve_first_sheet_index
-        show_sheet_tabs = @workbook_properties&.[](:show_sheet_tabs)
-        tab_ratio = @workbook_properties&.[](:tab_ratio)
+        show_sheet_tabs = @workbook_view[:show_sheet_tabs]
+        tab_ratio = @workbook_view[:tab_ratio]
 
-        emit_active_tab = !(@workbook_properties&.[](:active_sheet_index) || @workbook_properties&.[](:active_sheet) || @workbook_properties&.[](:active_tab)).nil? || active_tab_idx&.positive?
+        emit_active_tab = !@workbook_view[:active_sheet_index].nil? || active_tab_idx&.positive?
 
         has_book_views = emit_active_tab || first_sheet_idx || !show_sheet_tabs.nil? || tab_ratio
         if has_book_views
@@ -781,7 +786,7 @@ module Xlsxrb
         end
 
         # Calculation properties: ask Excel to recalculate every formula when the file is opened
-        b.empty_tag("calcPr", { fullCalcOnLoad: "1" }) if @workbook_properties&.[](:full_calc_on_load)
+        b.empty_tag("calcPr", { fullCalcOnLoad: "1" }) if @calc_properties[:full_calc_on_load]
 
         # Pivot caches
         total_pivots = @sheets.sum { |s| (s[:pivot_tables] || []).size }
@@ -1776,7 +1781,7 @@ module Xlsxrb
       end
 
       def resolve_active_tab_index
-        active_tab = @workbook_properties&.[](:active_sheet_index) || @workbook_properties&.[](:active_sheet) || @workbook_properties&.[](:active_tab)
+        active_tab = @workbook_view[:active_sheet_index]
         if active_tab.nil?
           first_vis_idx = @sheets.find_index do |s|
             state = s.respond_to?(:state) ? s.state : s[:state]
@@ -1810,7 +1815,7 @@ module Xlsxrb
       end
 
       def resolve_first_sheet_index
-        first_sheet = @workbook_properties&.[](:first_sheet)
+        first_sheet = @workbook_view[:first_sheet_index]
         return nil if first_sheet.nil?
 
         if first_sheet.is_a?(String) || first_sheet.is_a?(Symbol)

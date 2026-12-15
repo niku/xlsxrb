@@ -48,6 +48,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::CalcProperties": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Cell": {
       "kind": "class",
       "deprecated": false
@@ -289,6 +293,10 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::WorkbookProtection": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::WorkbookView": {
       "kind": "class",
       "deprecated": false
     },
@@ -1932,6 +1940,13 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Border#outline?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CalcProperties#full_calc_on_load?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
@@ -3947,6 +3962,13 @@
     "Xlsxrb::Elements::Workbook#first_sheet": {
       "kind": "method",
       "signatures": [
+        "() -> Elements::Worksheet?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#first_sheet_index": {
+      "kind": "method",
+      "signatures": [
         "() -> Integer?"
       ],
       "deprecated": false
@@ -4049,21 +4071,7 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::WorkbookProperties#full_calc_on_load?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::WorkbookProperties#refresh_all?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::WorkbookProperties#show_sheet_tabs?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
@@ -4085,6 +4093,13 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::WorkbookProtection#lock_windows?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::WorkbookView#show_sheet_tabs?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
@@ -5062,9 +5077,16 @@
       "deprecated": false
     },
     "Xlsxrb::StreamWriter#active_sheet": {
-      "kind": "attr_accessor",
+      "kind": "attr_reader",
       "signatures": [
         "String | Symbol | Integer | nil"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#active_sheet=": {
+      "kind": "method",
+      "signatures": [
+        "((String | Symbol | Integer)? value) -> (String | Symbol | Integer | nil)"
       ],
       "deprecated": false
     },
@@ -5117,6 +5139,21 @@
         "(untyped val) -> untyped"
       ],
       "deprecated": true
+    },
+    "Xlsxrb::StreamWriter#calc_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::CalcProperties",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#calc_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped props) -> void"
+      ],
+      "deprecated": false
     },
     "Xlsxrb::StreamWriter#cell_error": {
       "kind": "method",
@@ -5267,9 +5304,16 @@
       "deprecated": true
     },
     "Xlsxrb::StreamWriter#first_sheet": {
-      "kind": "attr_accessor",
+      "kind": "attr_reader",
       "signatures": [
         "String | Symbol | Integer | nil"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#first_sheet=": {
+      "kind": "method",
+      "signatures": [
+        "((String | Symbol | Integer)? value) -> (String | Symbol | Integer | nil)"
       ],
       "deprecated": false
     },
@@ -5663,10 +5707,10 @@
       ],
       "deprecated": true
     },
-    "Xlsxrb::StreamWriter#show_sheet_tabs": {
-      "kind": "attr_writer",
+    "Xlsxrb::StreamWriter#show_sheet_tabs=": {
+      "kind": "method",
       "signatures": [
-        "bool?"
+        "(bool? visible) -> bool?"
       ],
       "deprecated": false
     },
@@ -5750,9 +5794,16 @@
       "deprecated": true
     },
     "Xlsxrb::StreamWriter#tab_ratio": {
-      "kind": "attr_accessor",
+      "kind": "method",
       "signatures": [
-        "Integer?"
+        "() -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#tab_ratio=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? ratio) -> Integer?"
       ],
       "deprecated": false
     },
@@ -5796,6 +5847,21 @@
       "kind": "method",
       "signatures": [
         "(untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#workbook_view": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::WorkbookView",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#workbook_view=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped view) -> void"
       ],
       "deprecated": false
     },
@@ -7256,9 +7322,16 @@
       "deprecated": true
     },
     "Xlsxrb::WorkbookBuilder#active_sheet": {
-      "kind": "attr_accessor",
+      "kind": "attr_reader",
       "signatures": [
         "String | Symbol | Integer | nil"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#active_sheet=": {
+      "kind": "method",
+      "signatures": [
+        "((String | Symbol | Integer)? value) -> (String | Symbol | Integer | nil)"
       ],
       "deprecated": false
     },
@@ -7290,6 +7363,21 @@
         "() -> Elements::Workbook"
       ],
       "deprecated": true
+    },
+    "Xlsxrb::WorkbookBuilder#calc_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::CalcProperties",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#calc_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped props) -> void"
+      ],
+      "deprecated": false
     },
     "Xlsxrb::WorkbookBuilder#cell_error": {
       "kind": "method",
@@ -7370,9 +7458,16 @@
       "deprecated": false
     },
     "Xlsxrb::WorkbookBuilder#first_sheet": {
-      "kind": "attr_accessor",
+      "kind": "attr_reader",
       "signatures": [
         "String | Symbol | Integer | nil"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#first_sheet=": {
+      "kind": "method",
+      "signatures": [
+        "((String | Symbol | Integer)? value) -> (String | Symbol | Integer | nil)"
       ],
       "deprecated": false
     },
@@ -7461,10 +7556,10 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::WorkbookBuilder#show_sheet_tabs": {
-      "kind": "attr_writer",
+    "Xlsxrb::WorkbookBuilder#show_sheet_tabs=": {
+      "kind": "method",
       "signatures": [
-        "bool?"
+        "(bool? visible) -> bool?"
       ],
       "deprecated": false
     },
@@ -7483,9 +7578,16 @@
       "deprecated": false
     },
     "Xlsxrb::WorkbookBuilder#tab_ratio": {
-      "kind": "attr_accessor",
+      "kind": "method",
       "signatures": [
-        "Integer?"
+        "() -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#tab_ratio=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? ratio) -> Integer?"
       ],
       "deprecated": false
     },
@@ -7515,6 +7617,21 @@
       "kind": "method",
       "signatures": [
         "(untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#workbook_view": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::WorkbookView",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#workbook_view=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped view) -> void"
       ],
       "deprecated": false
     },

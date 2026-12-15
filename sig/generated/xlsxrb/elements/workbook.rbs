@@ -28,8 +28,14 @@ module Xlsxrb
       # Defined names declared on this workbook.
       attr_reader defined_names: Array[Elements::DefinedName]
 
-      # Workbook-level properties (<workbookPr> / <workbookView>).
+      # Workbook-level properties (<workbookPr>).
       attr_reader workbook_properties: Elements::WorkbookProperties
+
+      # Workbook window and tab view settings (<workbookView>).
+      attr_reader workbook_view: Elements::WorkbookView
+
+      # Workbook calculation properties (<calcPr>).
+      attr_reader calc_properties: Elements::CalcProperties
 
       # Dublin Core document properties (docProps/core.xml).
       attr_reader core_properties: Elements::CoreProperties
@@ -56,13 +62,15 @@ module Xlsxrb
       # @param errors [Array<String>, nil] Validation errors.
       # @param defined_names [Array<Hash>, nil] Defined names list.
       # @param workbook_properties [Elements::WorkbookProperties, Hash, nil] Workbook properties.
+      # @param workbook_view [Elements::WorkbookView, Hash, nil] Workbook view settings.
+      # @param calc_properties [Elements::CalcProperties, Hash, nil] Workbook calculation properties.
       # @param core_properties [Elements::CoreProperties, Hash, nil] Core properties.
       # @param app_properties [Elements::AppProperties, Hash, nil] App properties.
       # @param workbook_protection [Elements::WorkbookProtection, Hash, nil] Workbook protection.
       # @param custom_properties [Hash, Array, nil] Custom properties.
       # @param date1904 [Boolean] Whether the workbook uses the 1904 date system.
-      # : (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String], ?styles: Elements::Styles | Hash[untyped, untyped], ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
-      def initialize: (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String], ?styles: Elements::Styles | Hash[untyped, untyped], ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
+      # : (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String], ?styles: Elements::Styles | Hash[untyped, untyped], ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calc_properties: (Elements::CalcProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
+      def initialize: (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String], ?styles: Elements::Styles | Hash[untyped, untyped], ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calc_properties: (Elements::CalcProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
 
       # Iterate over worksheets.
       #
@@ -139,12 +147,19 @@ module Xlsxrb
       # : () -> Elements::Worksheet?
       def active_sheet: () -> Elements::Worksheet?
 
-      # Returns the index of the first sheet tab visible in the sheet tab scroll area.
+      # Returns the 0-based index of the first sheet tab visible in the sheet tab scroll area, or nil if not set.
       #
       # @return [Integer, nil]
       # @api public
       # : () -> Integer?
-      def first_sheet: () -> Integer?
+      def first_sheet_index: () -> Integer?
+
+      # Returns the first sheet tab visible in the sheet tab scroll area, or the first worksheet if not set.
+      #
+      # @return [Elements::Worksheet, nil]
+      # @api public
+      # : () -> Elements::Worksheet?
+      def first_sheet: () -> Elements::Worksheet?
 
       # Returns whether sheet tabs are displayed in the workbook window.
       #
@@ -273,17 +288,17 @@ module Xlsxrb
       # Validates workbook structure and Excel specification limits across sheets, rows, columns, and cells.
       #
       # @param sheets [Array<Elements::Worksheet>]
-      # @param workbook_properties [Elements::WorkbookProperties, nil]
+      # @param workbook_view [Elements::WorkbookView, nil]
       # @return [Array<String>] List of error messages.
       # @api private
-      # : (untyped sheets, ?workbook_properties: Elements::WorkbookProperties?) -> Array[String]
-      def self.validate: (untyped sheets, ?workbook_properties: Elements::WorkbookProperties?) -> Array[String]
+      # : (untyped sheets, ?workbook_view: Elements::WorkbookView?) -> Array[String]
+      def self.validate: (untyped sheets, ?workbook_view: Elements::WorkbookView?) -> Array[String]
 
       # : (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
       private def self.validate_duplicate_sheet_names_into: (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
 
-      # : (Array[Elements::Worksheet] sheets, Elements::WorkbookProperties props, Array[String] errs) -> void
-      private def self.validate_workbook_properties_into: (Array[Elements::Worksheet] sheets, Elements::WorkbookProperties props, Array[String] errs) -> void
+      # : (Array[Elements::Worksheet] sheets, Elements::WorkbookView view, Array[String] errs) -> void
+      private def self.validate_workbook_view_into: (Array[Elements::Worksheet] sheets, Elements::WorkbookView view, Array[String] errs) -> void
 
       # : (Elements::Worksheet sheet, Integer idx, Array[String] errs) -> void
       private def self.validate_sheet_into: (Elements::Worksheet sheet, Integer idx, Array[String] errs) -> void

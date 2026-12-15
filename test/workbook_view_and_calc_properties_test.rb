@@ -4,10 +4,12 @@ require_relative "test_helper"
 require "zip"
 
 class WorkbookViewAndCalcPropertiesTest < Test::Unit::TestCase
-  def write_and_read(workbook_properties)
+  def write_and_read(workbook_properties: {}, workbook_view: {}, calc_properties: {})
     workbook = Xlsxrb::Elements::Workbook.new(
       sheets: [Xlsxrb::Elements::Worksheet.new(name: "A"), Xlsxrb::Elements::Worksheet.new(name: "B")],
-      unmapped_data: { workbook_properties: workbook_properties }
+      workbook_properties: workbook_properties,
+      workbook_view: workbook_view,
+      calc_properties: calc_properties
     )
     Tempfile.create(["workbook_view", ".xlsx"]) do |f|
       f.binmode
@@ -17,15 +19,19 @@ class WorkbookViewAndCalcPropertiesTest < Test::Unit::TestCase
     end
   end
 
-  test "write emits the active tab and full calculation on load from workbook properties" do
-    write_and_read({ update_links: "never", active_sheet: 1, full_calc_on_load: true }) do |reader|
+  test "write emits the active tab and full calculation on load from workbook view and calc properties" do
+    write_and_read(
+      workbook_properties: { update_links: :never },
+      workbook_view: { active_sheet_index: 1 },
+      calc_properties: { full_calc_on_load: true }
+    ) do |reader|
       assert_equal(1, reader.workbook_views[:active_tab])
       assert_equal(true, reader.calc_properties[:full_calc_on_load])
     end
   end
 
   test "write omits book views and calc properties unless they are requested" do
-    write_and_read({ update_links: "never" }) do |reader|
+    write_and_read(workbook_properties: { update_links: :never }) do |reader|
       assert_nil(reader.workbook_views[:active_tab])
       assert_nil(reader.calc_properties[:full_calc_on_load])
     end
@@ -48,7 +54,8 @@ class WorkbookViewAndCalcPropertiesTest < Test::Unit::TestCase
       read_wb = Xlsxrb.load(f.path)
       assert_equal(1, read_wb.active_sheet_index)
       assert_equal("Second", read_wb.active_sheet&.name)
-      assert_equal(1, read_wb.first_sheet)
+      assert_equal(1, read_wb.first_sheet_index)
+      assert_equal("Second", read_wb.first_sheet&.name)
       assert_equal(false, read_wb.show_sheet_tabs?)
       assert_equal(750, read_wb.tab_ratio)
 
@@ -79,10 +86,69 @@ class WorkbookViewAndCalcPropertiesTest < Test::Unit::TestCase
       read_wb = Xlsxrb.load(f.path)
       assert_equal(1, read_wb.active_sheet_index)
       assert_equal("S2", read_wb.active_sheet&.name)
-      assert_equal(1, read_wb.first_sheet)
+      assert_equal(1, read_wb.first_sheet_index)
+      assert_equal("S2", read_wb.first_sheet&.name)
       assert_equal(false, read_wb.show_sheet_tabs?)
       assert_equal(600, read_wb.tab_ratio)
     end
+  end
+
+  test "WorkbookBuilder and StreamWriter support workbook_view and calc_properties and sync with top-level view accessors" do
+    wb = Xlsxrb.build do |b|
+      b.workbook_view(active_sheet_index: 1, first_sheet_index: 2, show_sheet_tabs: false, tab_ratio: 420)
+      assert_equal(1, b.active_sheet)
+      assert_equal(2, b.first_sheet)
+      assert_equal(false, b.show_sheet_tabs?)
+      assert_equal(420, b.tab_ratio)
+      assert_equal(1, b.workbook_view.active_sheet_index)
+
+      b.calc_properties(full_calc_on_load: true)
+      assert_true(b.calc_properties.full_calc_on_load?)
+
+      b.active_sheet = "Second"
+      assert_nil(b.workbook_view.active_sheet_index)
+      b.first_sheet = "First"
+      assert_nil(b.workbook_view.first_sheet_index)
+
+      b.sheet("First") { |s| s.row([1]) }
+      b.sheet("Second") { |s| s.row([2]) }
+      b.sheet("Third") { |s| s.row([3]) }
+      b.workbook_view = { active_sheet_index: 2, first_sheet_index: 1, show_sheet_tabs: true, tab_ratio: 650 }
+      b.calc_properties = { full_calc_on_load: false }
+    end
+
+    assert_equal(2, wb.active_sheet_index)
+    assert_equal("Third", wb.active_sheet&.name)
+    assert_equal(1, wb.first_sheet_index)
+    assert_equal("Second", wb.first_sheet&.name)
+    assert_true(wb.show_sheet_tabs?)
+    assert_equal(650, wb.tab_ratio)
+    assert_false(wb.full_calc_on_load?)
+
+    io = StringIO.new
+    Xlsxrb.write(io) do |w|
+      w.workbook_view(active_sheet_index: 1, first_sheet_index: 2, show_sheet_tabs: false, tab_ratio: 420)
+      assert_equal(1, w.active_sheet)
+      assert_equal(2, w.first_sheet)
+      assert_equal(false, w.show_sheet_tabs?)
+      assert_equal(420, w.tab_ratio)
+
+      w.calc_properties(full_calc_on_load: true)
+      assert_true(w.calc_properties.full_calc_on_load?)
+
+      w.sheet("First") { |s| s.row([1]) }
+      w.sheet("Second") { |s| s.row([2]) }
+      w.sheet("Third") { |s| s.row([3]) }
+    end
+
+    loaded = Xlsxrb.load(StringIO.new(io.string))
+    assert_equal(1, loaded.active_sheet_index)
+    assert_equal("Second", loaded.active_sheet&.name)
+    assert_equal(2, loaded.first_sheet_index)
+    assert_equal("Third", loaded.first_sheet&.name)
+    assert_false(loaded.show_sheet_tabs?)
+    assert_equal(420, loaded.tab_ratio)
+    assert_true(loaded.full_calc_on_load?)
   end
 
   test "raises ArgumentError when setting hidden sheet as active sheet" do

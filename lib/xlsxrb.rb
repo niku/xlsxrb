@@ -1006,14 +1006,20 @@ module Xlsxrb
       wb_unmapped = {}
       wb_props = {}
       wb_props[:date1904] = true if is_date1904
-      wb_props[:active_sheet] = wb_parsed[:active_tab] unless wb_parsed[:active_tab].nil?
-      wb_props[:active_sheet_index] = wb_parsed[:active_tab] unless wb_parsed[:active_tab].nil?
-      wb_props[:first_sheet] = wb_parsed[:first_sheet] unless wb_parsed[:first_sheet].nil?
-      wb_props[:show_sheet_tabs] = wb_parsed[:show_sheet_tabs] unless wb_parsed[:show_sheet_tabs].nil?
-      wb_props[:tab_ratio] = wb_parsed[:tab_ratio] unless wb_parsed[:tab_ratio].nil?
-      wb_props[:full_calc_on_load] = wb_parsed[:full_calc_on_load] unless wb_parsed[:full_calc_on_load].nil?
       wb_props[:code_name] = wb_parsed[:code_name] if wb_parsed[:code_name]
       wb_unmapped[:workbook_properties] = wb_props unless wb_props.empty?
+
+      wb_view = {}
+      wb_view[:active_sheet_index] = wb_parsed[:active_tab] unless wb_parsed[:active_tab].nil?
+      wb_view[:first_sheet_index] = wb_parsed[:first_sheet] unless wb_parsed[:first_sheet].nil?
+      wb_view[:show_sheet_tabs] = wb_parsed[:show_sheet_tabs] unless wb_parsed[:show_sheet_tabs].nil?
+      wb_view[:tab_ratio] = wb_parsed[:tab_ratio] unless wb_parsed[:tab_ratio].nil?
+      wb_unmapped[:workbook_view] = wb_view unless wb_view.empty?
+
+      calc_props = {}
+      calc_props[:full_calc_on_load] = wb_parsed[:full_calc_on_load] unless wb_parsed[:full_calc_on_load].nil?
+      wb_unmapped[:calc_properties] = calc_props unless calc_props.empty?
+
       wb_unmapped[:non_worksheet_sheets] = non_worksheet_sheets unless non_worksheet_sheets.empty?
       wb_unmapped[:workbook_protection] = wb_parsed[:workbook_protection] if wb_parsed[:workbook_protection]
 
@@ -1333,6 +1339,12 @@ module Xlsxrb
     wb_properties = (workbook.unmapped_data[:workbook_properties] || wb_facade[:workbook_properties] || {}).merge(
       workbook.respond_to?(:workbook_properties) && workbook.workbook_properties ? workbook.workbook_properties.to_h : {}
     )
+    wb_view = (workbook.unmapped_data[:workbook_view] || wb_facade[:workbook_view] || {}).merge(
+      workbook.respond_to?(:workbook_view) && workbook.workbook_view ? workbook.workbook_view.to_h : {}
+    )
+    wb_calc = (workbook.unmapped_data[:calc_properties] || wb_facade[:calc_properties] || {}).merge(
+      workbook.respond_to?(:calc_properties) && workbook.calc_properties ? workbook.calc_properties.to_h : {}
+    )
     wb_core = (workbook.respond_to?(:core_properties) && workbook.core_properties) || wb_facade[:core_properties]
     wb_app = (workbook.respond_to?(:app_properties) && workbook.app_properties) || wb_facade[:app_properties]
     wb_custom = (workbook.respond_to?(:custom_properties) && workbook.custom_properties) || wb_facade[:custom_properties]
@@ -1379,6 +1391,8 @@ module Xlsxrb
         custom_properties: wb_custom,
         workbook_protection: wb_prot,
         workbook_properties: wb_properties,
+        workbook_view: wb_view,
+        calc_properties: wb_calc,
         compression_level: compression_level
       )
       encrypted_bytes = Ooxml::Crypto.encrypt(buf.string.b, password, mode: write_encryption_mode(encryption_mode))
@@ -1400,6 +1414,8 @@ module Xlsxrb
         custom_properties: wb_custom,
         workbook_protection: wb_prot,
         workbook_properties: wb_properties,
+        workbook_view: wb_view,
+        calc_properties: wb_calc,
         compression_level: compression_level
       )
     end

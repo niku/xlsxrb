@@ -69,8 +69,8 @@ module Xlsxrb
       }.freeze
 
       STRUCTURED_WORKBOOK_KEYS = %i[
-        facade defined_names workbook_properties core_properties app_properties
-        workbook_protection custom_properties
+        facade defined_names workbook_properties workbook_view calc_properties
+        core_properties app_properties workbook_protection custom_properties
       ].freeze
 
       STRUCTURED_SHEET_KEYS = %i[

@@ -1,6 +1,6 @@
 # ADR 0004: Uniform Zero-Based Indexing, Builder/Reader Symmetry, and Column Spelling
 
-* Status: Accepted
+* Status: Superseded by [ADR 0026](0026-indexing-conventions-and-sheet-reference-naming.md)
 * Date: 2026-11-05
 * Deciders: xlsxrb maintainers
 * Relevant Components: [`Xlsxrb::DslHelpers`](../../lib/xlsxrb/dsl_helpers.rb), [`Xlsxrb::WorksheetBuilder`](../../lib/xlsxrb/worksheet_builder.rb), [`Xlsxrb::WorkbookBuilder`](../../lib/xlsxrb/workbook_builder.rb), [`Xlsxrb::StreamWriter`](../../lib/xlsxrb/stream_writer.rb), [`Xlsxrb::Elements::Worksheet`](../../lib/xlsxrb/elements/worksheet.rb), [`Xlsxrb::StreamSheet`](../../lib/xlsxrb/stream_sheet.rb)

@@ -421,7 +421,7 @@ Note: In 0.2.x, builder-constructed workbooks and worksheets also store internal
   - `Row`: index >= 0 and `< 1,048,576`, cells array consistency
   - `Column`: index >= 0 and `< 16,384`
   - `Worksheet`: name present and valid, unique row indices
-  - `Workbook`: computed on demand across sheets, rows, columns, and cells (at least one sheet and one visible sheet, sheet state values, case-insensitive unique sheet names, `active_sheet`/`first_sheet` bounds, merge-range format, column widths, row heights, and child cell rules) unless an explicit `errors:` list was provided at construction
+  - `Workbook`: computed on demand across sheets, rows, columns, and cells (at least one sheet and one visible sheet, sheet state values, case-insensitive unique sheet names, `active_sheet_index`/`first_sheet_index` bounds, merge-range format, column widths, row heights, and child cell rules) unless an explicit `errors:` list was provided at construction
 * Invalid objects are still created — the caller decides how to handle `valid? == false`.
 
 ### Facade Layer

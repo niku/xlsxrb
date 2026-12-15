@@ -251,6 +251,50 @@ class AdrInvariantsTest < Test::Unit::TestCase
     end
   end
 
+  def test_adr_0025_and_0026_workbook_view_calc_properties_and_sheet_reference_symmetry
+    unless defined?(RBS::Test)
+      assert_raises(ArgumentError) { Xlsxrb::Elements::WorkbookProperties.new(active_sheet: 0) }
+      assert_raises(ArgumentError) { Xlsxrb::Elements::WorkbookProperties.new(first_sheet: 0) }
+      assert_raises(ArgumentError) { Xlsxrb::Elements::WorkbookProperties.new(show_sheet_tabs: false) }
+      assert_raises(ArgumentError) { Xlsxrb::Elements::WorkbookProperties.new(tab_ratio: 500) }
+      assert_raises(ArgumentError) { Xlsxrb::Elements::WorkbookProperties.new(full_calc_on_load: true) }
+    end
+
+    built_default = Xlsxrb.build do |b|
+      b.sheet("One") { |s| s.row([1]) }
+      b.sheet("Two") { |s| s.row([2]) }
+      unless defined?(RBS::Test)
+        %i[active_sheet first_sheet show_sheet_tabs tab_ratio full_calc_on_load].each do |moved_key|
+          assert_raises(ArgumentError) { b.workbook_properties(moved_key => 0) }
+        end
+      end
+    end
+    assert_nil(built_default.active_sheet_index)
+    assert_equal("One", built_default.active_sheet&.name)
+    assert_nil(built_default.first_sheet_index)
+    assert_equal("One", built_default.first_sheet&.name)
+
+    built_explicit = Xlsxrb.build do |b|
+      b.sheet("Alpha") { |s| s.row([1]) }
+      b.sheet("Beta") { |s| s.row([2]) }
+      b.workbook_view(active_sheet_index: 1, first_sheet_index: 1, show_sheet_tabs: false, tab_ratio: 450)
+      b.calc_properties(full_calc_on_load: true)
+    end
+    [built_explicit, Xlsxrb.load(StringIO.new(Xlsxrb.write(built_explicit)))].each do |wb|
+      assert_equal(1, wb.active_sheet_index)
+      assert_equal("Beta", wb.active_sheet&.name)
+      assert_instance_of(Xlsxrb::Elements::Worksheet, wb.active_sheet)
+      assert_equal(1, wb.first_sheet_index)
+      assert_equal("Beta", wb.first_sheet&.name)
+      assert_instance_of(Xlsxrb::Elements::Worksheet, wb.first_sheet)
+      assert_false(wb.show_sheet_tabs?)
+      assert_equal(450, wb.tab_ratio)
+      assert_true(wb.full_calc_on_load?)
+      assert_instance_of(Xlsxrb::Elements::WorkbookView, wb.workbook_view)
+      assert_instance_of(Xlsxrb::Elements::CalcProperties, wb.calc_properties)
+    end
+  end
+
   def test_adr_0009_and_0011_constants_and_utf16_limits
     assert_equal(1, Xlsxrb::DEFAULT_COMPRESSION_LEVEL, "ADR 0009: DEFAULT_COMPRESSION_LEVEL must be 1 (Zlib::BEST_SPEED)")
     assert_equal(31, Xlsxrb::DslHelpers::MAX_SHEET_NAME_LENGTH, "ADR 0011: MAX_SHEET_NAME_LENGTH must be 31 UTF-16 code units")

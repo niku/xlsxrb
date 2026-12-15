@@ -587,7 +587,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
       target.first_sheet = @first_sheet unless @first_sheet.nil?
       target.show_sheet_tabs = @show_sheet_tabs unless @show_sheet_tabs.nil?
       target.tab_ratio = @tab_ratio unless @tab_ratio.nil?
-      target.workbook_properties(full_calc_on_load: @full_calc_on_load) unless @full_calc_on_load.nil?
+      target.calc_properties(full_calc_on_load: @full_calc_on_load) unless @full_calc_on_load.nil?
       @custom_props.each do |name, spec|
         target.custom_property(name, spec[:value], type: spec[:type])
       end
@@ -626,7 +626,8 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
                     elsif state.first_sheet.is_a?(String)
                       state.sheets.find_index { |sh| sh[:name] == state.first_sheet }
                     end
-    assert_equal(exp_first_idx, workbook.first_sheet, "[#{label}] first_sheet")
+    assert_equal(exp_first_idx, workbook.first_sheet_index, "[#{label}] first_sheet_index")
+    assert_equal(state.sheets[exp_first_idx || 0][:name], workbook.first_sheet&.name, "[#{label}] first_sheet")
     assert_equal(state.show_sheet_tabs != false, workbook.show_sheet_tabs?, "[#{label}] show_sheet_tabs?")
     assert_equal(state.tab_ratio, workbook.tab_ratio, "[#{label}] tab_ratio")
     assert_equal(state.full_calc_on_load == true, workbook.full_calc_on_load?, "[#{label}] full_calc_on_load?")
@@ -811,7 +812,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
           assert_workbook_meta_matches!(state, r_wb, "resaved")
 
           mutated = m_wb.with(
-            workbook_properties: m_wb.workbook_properties.with(show_sheet_tabs: !m_wb.show_sheet_tabs?),
+            workbook_view: m_wb.workbook_view.with(show_sheet_tabs: !m_wb.show_sheet_tabs?),
             app_properties: { company: "MutatedCo" }
           )
           mut_bytes = Xlsxrb.write(mutated)

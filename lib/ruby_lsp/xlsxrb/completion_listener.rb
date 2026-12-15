@@ -29,7 +29,17 @@ module RubyLsp
         {
           label: "workbook_properties",
           detail: "(**opts) -> Elements::WorkbookProperties | void",
-          documentation: "Configures or queries workbook-level properties (e.g. `:update_links`).\n\n```ruby\nwb.workbook_properties(update_links: \"never\")\n```"
+          documentation: "Configures or queries workbook-level properties (e.g. `:update_links`).\n\n```ruby\nwb.workbook_properties(update_links: :never)\n```"
+        },
+        {
+          label: "workbook_view",
+          detail: "(**opts) -> Elements::WorkbookView | void",
+          documentation: "Configures or queries workbook window and tab view settings (e.g. `:active_sheet_index`, `:first_sheet_index`, `:show_sheet_tabs`, `:tab_ratio`)."
+        },
+        {
+          label: "calc_properties",
+          detail: "(**opts) -> Elements::CalcProperties | void",
+          documentation: "Configures or queries workbook calculation properties (e.g. `:full_calc_on_load`)."
         },
         {
           label: "workbook_protection",
@@ -103,6 +113,16 @@ module RubyLsp
           label: "workbook_properties",
           detail: "(**opts) -> Elements::WorkbookProperties | void",
           documentation: "Configures or queries workbook properties."
+        },
+        {
+          label: "workbook_view",
+          detail: "(**opts) -> Elements::WorkbookView | void",
+          documentation: "Configures or queries workbook window and tab view settings."
+        },
+        {
+          label: "calc_properties",
+          detail: "(**opts) -> Elements::CalcProperties | void",
+          documentation: "Configures or queries workbook calculation properties."
         },
         {
           label: "workbook_protection",
@@ -347,6 +367,36 @@ module RubyLsp
           label: "valid?",
           detail: "() -> Boolean",
           documentation: "Returns true if all workbook elements and sheets are valid."
+        },
+        {
+          label: "workbook_view",
+          detail: "() -> Elements::WorkbookView",
+          documentation: "Returns the workbook window and tab view settings (`<workbookView>`)."
+        },
+        {
+          label: "calc_properties",
+          detail: "() -> Elements::CalcProperties",
+          documentation: "Returns the workbook calculation properties (`<calcPr>`)."
+        },
+        {
+          label: "active_sheet",
+          detail: "() -> Elements::Worksheet?",
+          documentation: "Returns the active worksheet in the workbook, or the first worksheet if not set."
+        },
+        {
+          label: "active_sheet_index",
+          detail: "() -> Integer?",
+          documentation: "Returns the 0-based active worksheet index, or nil if not set."
+        },
+        {
+          label: "first_sheet",
+          detail: "() -> Elements::Worksheet?",
+          documentation: "Returns the first visible worksheet tab in the scroll area, or the first worksheet if not set."
+        },
+        {
+          label: "first_sheet_index",
+          detail: "() -> Integer?",
+          documentation: "Returns the 0-based index of the first visible worksheet tab, or nil if not set."
         }
       ].freeze
 

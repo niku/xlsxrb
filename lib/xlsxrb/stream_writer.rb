@@ -139,46 +139,96 @@ module Xlsxrb
       @app_properties = {}
       @custom_properties = []
       @workbook_protection = nil
-      @workbook_properties = { update_links: "never" }
+      @workbook_properties = { update_links: :never }
+      @workbook_view = {}
+      @calc_properties = {}
       @active_sheet = nil
       @first_sheet = nil
-      @show_sheet_tabs = nil
-      @tab_ratio = nil
     end
 
-    # Gets or sets the active worksheet tab in the workbook window.
+    # Gets the active worksheet tab in the workbook window.
     #
-    # @param name_or_index [String, Symbol, Integer, nil] Sheet name or 0-based sheet index.
     # @return [String, Symbol, Integer, nil]
     # @api public
-    # Active worksheet tab in the workbook window.
-    # @return [String, Symbol, Integer, nil]
-    # @api public
-    attr_accessor :active_sheet #: (String | Symbol | Integer | nil)
+    attr_reader :active_sheet #: (String | Symbol | Integer | nil)
 
-    # First sheet tab visible in the sheet tab scroll area.
+    # Sets the active worksheet tab in the workbook window.
+    #
+    # @param value [String, Symbol, Integer, nil] Sheet name or 0-based sheet index.
     # @return [String, Symbol, Integer, nil]
     # @api public
-    attr_accessor :first_sheet #: (String | Symbol | Integer | nil)
+    #: ((String | Symbol | Integer)? value) -> (String | Symbol | Integer | nil)
+    def active_sheet=(value)
+      @active_sheet = value
+      if value.is_a?(Integer)
+        @workbook_view[:active_sheet_index] = value
+      else
+        @workbook_view.delete(:active_sheet_index)
+      end
+      value
+    end
+
+    # Gets the first sheet tab visible in the sheet tab scroll area.
+    #
+    # @return [String, Symbol, Integer, nil]
+    # @api public
+    attr_reader :first_sheet #: (String | Symbol | Integer | nil)
+
+    # Sets the first sheet tab visible in the sheet tab scroll area.
+    #
+    # @param value [String, Symbol, Integer, nil] Sheet name or 0-based sheet index.
+    # @return [String, Symbol, Integer, nil]
+    # @api public
+    #: ((String | Symbol | Integer)? value) -> (String | Symbol | Integer | nil)
+    def first_sheet=(value)
+      @first_sheet = value
+      if value.is_a?(Integer)
+        @workbook_view[:first_sheet_index] = value
+      else
+        @workbook_view.delete(:first_sheet_index)
+      end
+      value
+    end
 
     # Sets whether sheet tabs are visible in the workbook window.
+    #
     # @param visible [Boolean, nil]
     # @return [Boolean, nil]
     # @api public
-    attr_writer :show_sheet_tabs #: bool?
+    #: (bool? visible) -> bool?
+    def show_sheet_tabs=(visible)
+      @workbook_view[:show_sheet_tabs] = visible
+      visible
+    end
 
     # Returns whether sheet tabs are visible in the workbook window.
+    #
     # @return [Boolean]
     # @api public
     #: () -> bool
     def show_sheet_tabs?
-      @show_sheet_tabs != false
+      @workbook_view[:show_sheet_tabs] != false
     end
 
     # Ratio between the sheet tabs bar and the horizontal scroll bar (0-1000).
+    #
     # @return [Integer, nil]
     # @api public
-    attr_accessor :tab_ratio #: Integer?
+    #: () -> Integer?
+    def tab_ratio
+      @workbook_view[:tab_ratio]
+    end
+
+    # Sets the ratio between the sheet tabs bar and the horizontal scroll bar (0-1000).
+    #
+    # @param ratio [Integer, nil]
+    # @return [Integer, nil]
+    # @api public
+    #: (Integer? ratio) -> Integer?
+    def tab_ratio=(ratio)
+      @workbook_view[:tab_ratio] = ratio
+      ratio
+    end
 
     # Configures or queries workbook-level properties.
     #
@@ -214,6 +264,72 @@ module Xlsxrb
       Elements::Enums.normalize_input!(:update_links, validated[:update_links], name: :update_links) if validated.key?(:update_links)
       @workbook_properties = validated
       warn_if_date1904_changed_after_sheet(old_date1904)
+      nil
+    end
+
+    # Configures or queries workbook window and tab view settings (<workbookView>).
+    #
+    # When called with no arguments, returns the {Elements::WorkbookView} value object.
+    # When called with keyword options, configures view settings and returns nil.
+    #
+    # @param opts [Hash] Workbook view options map.
+    # @return [Elements::WorkbookView, void]
+    # @api public
+    #: () -> Elements::WorkbookView
+    #: (**untyped opts) -> void
+    def workbook_view(**opts)
+      return Elements::WorkbookView.new(**@workbook_view) if opts.empty?
+
+      validated = DslHelpers.validate_strict_keywords(Elements::WorkbookView, opts)
+      @workbook_view.merge!(validated)
+      @active_sheet = validated[:active_sheet_index] if validated.key?(:active_sheet_index)
+      @first_sheet = validated[:first_sheet_index] if validated.key?(:first_sheet_index)
+      nil
+    end
+
+    # Sets workbook window and tab view settings.
+    #
+    # @param view [Hash, Elements::MetadataRecord]
+    # @return [void]
+    # @api public
+    #: (untyped view) -> void
+    def workbook_view=(view)
+      h = view.respond_to?(:to_h) ? view.to_h : (view || {})
+      validated = DslHelpers.validate_strict_keywords(Elements::WorkbookView, h)
+      @workbook_view = validated
+      @active_sheet = @workbook_view[:active_sheet_index]
+      @first_sheet = @workbook_view[:first_sheet_index]
+      nil
+    end
+
+    # Configures or queries workbook calculation properties (<calcPr>).
+    #
+    # When called with no arguments, returns the {Elements::CalcProperties} value object.
+    # When called with keyword options, configures calculation properties and returns nil.
+    #
+    # @param opts [Hash] Workbook calculation properties map.
+    # @return [Elements::CalcProperties, void]
+    # @api public
+    #: () -> Elements::CalcProperties
+    #: (**untyped opts) -> void
+    def calc_properties(**opts)
+      return Elements::CalcProperties.new(**@calc_properties) if opts.empty?
+
+      validated = DslHelpers.validate_strict_keywords(Elements::CalcProperties, opts)
+      @calc_properties.merge!(validated)
+      nil
+    end
+
+    # Sets workbook calculation properties.
+    #
+    # @param props [Hash, Elements::MetadataRecord]
+    # @return [void]
+    # @api public
+    #: (untyped props) -> void
+    def calc_properties=(props)
+      h = props.respond_to?(:to_h) ? props.to_h : (props || {})
+      validated = DslHelpers.validate_strict_keywords(Elements::CalcProperties, h)
+      @calc_properties = validated
       nil
     end
 
@@ -1606,6 +1722,7 @@ module Xlsxrb
       internal_sheet_setup(name, state: state)
       if active
         @active_sheet = name
+        @workbook_view.delete(:active_sheet_index)
         @current_sheet_view[:tab_selected] = true
       end
       self._sheet_tab_color = tab_color if tab_color
@@ -3065,11 +3182,9 @@ module Xlsxrb
 
       resolved_names = resolve_defined_names(@defined_names, @sheets)
 
-      @workbook_properties[:active_sheet] = @active_sheet unless @active_sheet.nil?
-      @workbook_properties[:active_sheet_index] = @active_sheet unless @active_sheet.nil?
-      @workbook_properties[:first_sheet] = @first_sheet unless @first_sheet.nil?
-      @workbook_properties[:show_sheet_tabs] = @show_sheet_tabs unless @show_sheet_tabs.nil?
-      @workbook_properties[:tab_ratio] = @tab_ratio unless @tab_ratio.nil?
+      wb_view = @workbook_view.dup
+      wb_view[:active_sheet_index] = @active_sheet unless @active_sheet.nil?
+      wb_view[:first_sheet_index] = @first_sheet unless @first_sheet.nil?
 
       wb_writer = Ooxml::WorkbookWriter.new(
         sheets: @sheets,
@@ -3081,7 +3196,9 @@ module Xlsxrb
         app_properties: @app_properties.empty? ? nil : @app_properties,
         custom_properties: @custom_properties.empty? ? nil : @custom_properties,
         workbook_protection: @workbook_protection,
-        workbook_properties: @workbook_properties
+        workbook_properties: @workbook_properties,
+        workbook_view: wb_view,
+        calc_properties: @calc_properties
       )
       wb_writer.write_package_parts(@zip)
 
