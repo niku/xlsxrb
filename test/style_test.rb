@@ -263,11 +263,11 @@ class StyleTest < Test::Unit::TestCase
       assert_equal(true, dxf.font.color[:auto])
       assert_equal(164, dxf.number_format[:num_fmt_id])
       assert_equal("0.00", dxf.number_format[:format_code])
-      assert_equal("solid", dxf.fill.pattern_type)
+      assert_equal(:solid, dxf.fill.pattern_type)
       assert_equal("FFFF0000", dxf.fill.fg_color[:rgb])
-      assert_equal("center", dxf.alignment.horizontal)
+      assert_equal(:center, dxf.alignment.horizontal)
       assert_true(dxf.alignment.wrap_text?)
-      assert_equal("thin", dxf.border.bottom[:style])
+      assert_equal(:thin, dxf.border.bottom[:style])
       assert_equal("FF0000FF", dxf.border.bottom[:color][:rgb])
       assert_true(dxf.protection.locked?)
     end
@@ -310,11 +310,11 @@ class StyleTest < Test::Unit::TestCase
 
     fill_id = styles.add_fill(pattern: "solid", fg_color: "FFFF0000")
     assert_equal(0, fill_id)
-    assert_equal("solid", styles.fill(0)&.pattern_type)
+    assert_equal(:solid, styles.fill(0)&.pattern_type)
 
     border_id = styles.add_border(bottom: { style: "thin" })
     assert_equal(0, border_id)
-    assert_equal("thin", styles.border(0)&.bottom&.[](:style))
+    assert_equal(:thin, styles.border(0)&.bottom&.[](:style))
 
     fmt_id = styles.add_number_format(165, "$#,##0.00")
     assert_equal(165, fmt_id)

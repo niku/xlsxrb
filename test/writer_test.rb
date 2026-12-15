@@ -8249,7 +8249,7 @@ class WriterTest < Test::Unit::TestCase
       # Verify reader
       wb = Xlsxrb.load(path)
       s1 = wb.sheets[0]
-      assert_equal({ active_cell: "B2", sqref: "B2:C3", pane: "bottomRight" }, s1.selection.to_h)
+      assert_equal({ active_cell: "B2", sqref: "B2:C3", pane: :bottom_right }, s1.selection.to_h)
       assert_true(s1.sheet_view.tab_selected?)
       assert_equal(120, s1.sheet_view.zoom_scale_normal)
 
@@ -8283,7 +8283,7 @@ class WriterTest < Test::Unit::TestCase
       wb = Xlsxrb.load(path)
       dv = wb.sheet(0).data_validations.first
       assert_true(dv.show_drop_down?)
-      assert_equal("off", dv.ime_mode)
+      assert_equal(:off, dv.ime_mode)
     end
   end
 
@@ -8548,15 +8548,15 @@ class WriterTest < Test::Unit::TestCase
 
     props = wb.sheet("PhoneticDOM").phonetic_properties
     assert_equal 1, props.font_id
-    assert_equal "Hiragana", props.type
-    assert_equal "distributed", props.alignment
+    assert_equal :hiragana, props.type
+    assert_equal :distributed, props.alignment
 
     dom_xlsx = Xlsxrb.write(wb)
     reread_dom = Xlsxrb.load(StringIO.new(dom_xlsx))
     dom_props = reread_dom.sheet(0).phonetic_properties
     assert_equal 1, dom_props.font_id
-    assert_equal "Hiragana", dom_props.type
-    assert_equal "distributed", dom_props.alignment
+    assert_equal :hiragana, dom_props.type
+    assert_equal :distributed, dom_props.alignment
 
     # Test via streaming writer
     buf = StringIO.new
@@ -8573,8 +8573,8 @@ class WriterTest < Test::Unit::TestCase
       stream_props = s.phonetic_properties
     end
     assert_equal 2, stream_props.font_id
-    assert_equal "fullwidthKatakana", stream_props.type
-    assert_equal "left", stream_props.alignment
+    assert_equal :fullwidth_katakana, stream_props.type
+    assert_equal :left, stream_props.alignment
 
     # Check XML contains <phoneticPr>
     sheet_xml = read_xml_from_xlsx(buf.string, "xl/worksheets/sheet1.xml")
@@ -8809,7 +8809,7 @@ class WriterTest < Test::Unit::TestCase
     assert_false(wb.styles.dxfs[0].font.bold?)
     assert_false(wb.styles.dxfs[0].font.italic?)
     assert_equal(true, wb.styles.dxfs[0].font.color[:auto])
-    assert_equal("none", wb.styles.dxfs[0].fill.pattern_type)
+    assert_equal(:none, wb.styles.dxfs[0].fill.pattern_type)
     assert_equal("FFFFFF00", wb.styles.dxfs[0].fill.bg_color[:rgb])
     assert_equal(1, wb.styles.dxfs[1].font.color[:theme])
     assert_equal(-0.25, wb.styles.dxfs[1].font.color[:tint])

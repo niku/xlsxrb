@@ -373,10 +373,10 @@ module Xlsxrb
                   xml.empty_tag("strike") if font[:strike]
                   if font[:underline]
                     u_val = font[:underline]
-                    if u_val == true || u_val.to_s == "single"
+                    if [true, :single, "single"].include?(u_val)
                       xml.empty_tag("u")
                     else
-                      mapped_u = StyleBuilder::UNDERLINE_MAP[u_val.to_sym] || u_val
+                      mapped_u = StyleBuilder::UNDERLINE_MAP[u_val.to_sym] || Elements::Enums.to_xml(:underline, u_val)
                       xml.empty_tag("u", { val: mapped_u })
                     end
                   end
@@ -384,7 +384,7 @@ module Xlsxrb
                   va_val ||= "superscript" if font[:superscript]
                   va_val ||= "subscript" if font[:subscript]
                   if va_val
-                    mapped_va = StyleBuilder::VERT_ALIGN_MAP[va_val.to_sym] || va_val
+                    mapped_va = StyleBuilder::VERT_ALIGN_MAP[va_val.to_sym] || Elements::Enums.to_xml(:vertical_align_run, va_val)
                     xml.empty_tag("vertAlign", { val: mapped_va })
                   end
                   font_sz = font[:size] || font[:sz]
@@ -392,7 +392,7 @@ module Xlsxrb
                   write_color_xml(xml, font)
                   xml.empty_tag("rFont", { val: font[:name] }) if font[:name]
                   xml.empty_tag("family", { val: font[:family] }) if font[:family]
-                  xml.empty_tag("scheme", { val: font[:scheme] }) if font[:scheme]
+                  xml.empty_tag("scheme", { val: Elements::Enums.to_xml(:font_scheme, font[:scheme]) }) if font[:scheme]
                 end
               end
               xml.tag("t") { xml.xstring_text(text) }
@@ -589,7 +589,7 @@ module Xlsxrb
                           })
           when :icon_filter
             xml.empty_tag("iconFilter", {
-                            iconSet: filter[:icon_set] || "",
+                            iconSet: Elements::Enums.to_xml(:cf_icon_set, filter[:icon_set]) || "",
                             iconId: filter[:icon_id]
                           })
           end
@@ -597,24 +597,14 @@ module Xlsxrb
 
         # : (XmlBuilder xml, untyped rule) -> void
         def write_cf_rule(xml, rule)
-          type = rule[:type]
-          if type.is_a?(String) || type.is_a?(Symbol)
-            t_str = type.to_s
-            snake = t_str.gsub(/([A-Z]+)([A-Z][a-z])/, '\1_\2')
-                         .gsub(/([a-z\d])([A-Z])/, '\1_\2')
-                         .downcase.to_sym
-            type = snake if CF_TYPE_MAP.key?(snake)
-          end
-          rule_type = CF_TYPE_MAP[type] || type.to_s
+          type = Elements::Enums.from_xml(:cf_type, rule[:type])
+          rule_type = Elements::Enums.to_xml(:cf_type, type)
           did = rule[:dxf_id] || rule[:format_id]
-          tp_str = if rule[:time_period]
-                     tp = rule[:time_period]
-                     DslHelpers::CF_TIME_PERIODS[tp.to_sym] || tp.to_s
-                   end
+          tp_str = Elements::Enums.to_xml(:cf_time_period, rule[:time_period])
           rule_attrs = {
             type: rule_type,
             priority: rule[:priority],
-            operator: rule[:operator],
+            operator: Elements::Enums.to_xml(:cf_operator, rule[:operator]),
             dxfId: did,
             stopIfTrue: rule[:stop_if_true] ? 1 : nil,
             aboveAverage: rule[:above_average] == false ? 0 : nil,
@@ -675,7 +665,7 @@ module Xlsxrb
             is = rule[:icon_set]
             xml.tag("cfRule", rule_attrs) do
               xml.tag("iconSet", {
-                        iconSet: is[:icon_set],
+                        iconSet: Elements::Enums.to_xml(:cf_icon_set, is[:icon_set]),
                         reverse: xml_bool_attr(is[:reverse]),
                         percent: xml_bool_attr(is[:percent]),
                         showValue: xml_bool_attr(is[:show_value])

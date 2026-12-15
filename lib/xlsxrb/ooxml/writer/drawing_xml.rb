@@ -290,7 +290,7 @@ module Xlsxrb
         def write_pic_anchor_xml(xml, part)
           img = part[:img]
           rid = "rId#{part[:rid_index]}"
-          ea = img[:edit_as] || "oneCell"
+          ea = Elements::Enums.to_xml(:edit_as, img[:edit_as]) || "oneCell"
           xml.tag("xdr:twoCellAnchor", { editAs: ea, fPublished: (1 if img[:published]) }) do
             write_anchor_xml(
               xml, "from", img[:from_column] || img[:from_col], img[:from_row],
@@ -360,7 +360,7 @@ module Xlsxrb
         def write_chart_anchor_xml(xml, part)
           chart = part[:chart]
           rid = "rId#{part[:rid_index]}"
-          xml.tag("xdr:twoCellAnchor", { editAs: chart[:edit_as], fPublished: (1 if chart[:published]) }) do
+          xml.tag("xdr:twoCellAnchor", { editAs: Elements::Enums.to_xml(:edit_as, chart[:edit_as]), fPublished: (1 if chart[:published]) }) do
             write_anchor_xml(xml, "from", chart[:from_column] || chart[:from_col], chart[:from_row], col_off: chart[:from_col_off] || 0, row_off: chart[:from_row_off] || 0)
             write_anchor_xml(xml, "to", chart[:to_column] || chart[:to_col], chart[:to_row], col_off: chart[:to_col_off] || 0, row_off: chart[:to_row_off] || 0)
             xml.tag("xdr:graphicFrame", { macro: chart[:frame_macro] || "" }) do
@@ -400,7 +400,7 @@ module Xlsxrb
         def write_shape_anchor_xml(xml, part)
           shape = part[:shape]
           shape = shape.to_h if shape.is_a?(Elements::MetadataRecord)
-          xml.tag("xdr:twoCellAnchor", { editAs: shape[:edit_as], fPublished: (1 if shape[:published]) }) do
+          xml.tag("xdr:twoCellAnchor", { editAs: Elements::Enums.to_xml(:edit_as, shape[:edit_as]), fPublished: (1 if shape[:published]) }) do
             write_anchor_xml(xml, "from", shape[:from_column] || shape[:from_col], shape[:from_row], col_off: shape[:from_col_off] || 0, row_off: shape[:from_row_off] || 0)
             write_anchor_xml(xml, "to", shape[:to_column] || shape[:to_col], shape[:to_row], col_off: shape[:to_col_off] || 0, row_off: shape[:to_row_off] || 0)
             xml.tag("xdr:sp", { macro: shape[:macro], textlink: shape[:textlink] }) do
@@ -437,7 +437,7 @@ module Xlsxrb
                     xml.empty_tag("a:ext", { cx: 0, cy: 0 })
                   end
                 end
-                xml.tag("a:prstGeom", { prst: shape[:preset] || "" }) do
+                xml.tag("a:prstGeom", { prst: Elements::Enums.to_xml(:shape_preset, shape[:preset]) || "" }) do
                   if shape[:adjust_values]&.any?
                     xml.tag("a:avLst") do
                       shape[:adjust_values].each do |gd|
@@ -1337,9 +1337,9 @@ module Xlsxrb
             xml.empty_tag("c:ofPieType", { val: chart[:of_pie_type] || "pie" }) if g_type == "ofPieChart"
             if %w[barChart bar3DChart].include?(g_type)
               xml.empty_tag("c:barDir", { val: chart[:bar_dir] || "col" })
-              xml.empty_tag("c:grouping", { val: chart[:grouping] || "clustered" })
+              xml.empty_tag("c:grouping", { val: Elements::Enums.to_xml(:chart_grouping, chart[:grouping]) || "clustered" })
             elsif GROUPING_CHARTS.include?(g_type)
-              xml.empty_tag("c:grouping", { val: chart[:grouping] || "standard" })
+              xml.empty_tag("c:grouping", { val: Elements::Enums.to_xml(:chart_grouping, chart[:grouping]) || "standard" })
             end
             xml.empty_tag("c:scatterStyle", { val: chart[:scatter_style] || "lineMarker" }) if g_type == "scatterChart"
             xml.empty_tag("c:radarStyle", { val: chart[:radar_style] || "standard" }) if g_type == "radarChart"

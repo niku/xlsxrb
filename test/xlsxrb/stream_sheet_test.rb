@@ -83,13 +83,13 @@ class StreamSheetTest < Test::Unit::TestCase
 
     assert_equal(1, sheet.data_validations.size)
     assert_equal("C2:C50", sheet.data_validations.first.sqref)
-    assert_equal("list", sheet.data_validations.first.type)
+    assert_equal(:list, sheet.data_validations.first.type)
     assert_true(sheet.data_validations.first.allow_blank?)
 
     assert_equal(1, sheet.conditional_formats.size)
     assert_equal("B2:B20", sheet.conditional_formats.first.sqref)
-    assert_equal("cellIs", sheet.conditional_formats.first.type)
-    assert_equal("greaterThan", sheet.conditional_formats.first.operator)
+    assert_equal(:cell_is, sheet.conditional_formats.first.type)
+    assert_equal(:greater_than, sheet.conditional_formats.first.operator)
     assert_equal(["50"], sheet.conditional_formats.first.formula)
   end
 
@@ -125,7 +125,7 @@ class StreamSheetTest < Test::Unit::TestCase
     assert_equal({ sheet: true }, sheet.sheet_protection.to_h)
     assert_equal({ grid_lines: true, headings: true }, sheet.print_options.to_h)
     assert_equal({ left: 0.7, right: 0.7, top: 0.75, bottom: 0.75, header: 0.3, footer: 0.3 }, sheet.page_margins.to_h)
-    assert_equal({ orientation: "landscape", paper_size: 9 }, sheet.page_setup.to_h)
+    assert_equal({ orientation: :landscape, paper_size: 9 }, sheet.page_setup.to_h)
     assert_equal({ odd_header: "&CHeader" }, sheet.header_footer.to_h)
     assert_equal([{ id: 10, max: 16_383, man: true }], sheet.row_breaks.map(&:to_h))
     assert_equal([{ id: 5, max: 1_048_575, man: true }], sheet.column_breaks.map(&:to_h))

@@ -4615,20 +4615,20 @@ class ReaderTest < Test::Unit::TestCase
     loaded = Xlsxrb.load(xlsx_path)
     elem_xf = loaded.styles.cell_xf(loaded.sheet(0)["A1"].style_index)
     elem_border = loaded.styles.border(elem_xf.border_id)
-    assert_equal("thin", elem_border.start[:style])
-    assert_equal("medium", elem_border.end[:style])
-    assert_equal("dotted", elem_border.vertical[:style])
-    assert_equal("dashed", elem_border.horizontal[:style])
+    assert_equal(:thin, elem_border.start[:style])
+    assert_equal(:medium, elem_border.end[:style])
+    assert_equal(:dotted, elem_border.vertical[:style])
+    assert_equal(:dashed, elem_border.horizontal[:style])
     assert_false(elem_border.outline?)
 
     rewritten_bytes = Xlsxrb.write(loaded)
     reloaded = Xlsxrb.load(StringIO.new(rewritten_bytes))
     reloaded_xf = reloaded.styles.cell_xf(reloaded.sheet(0)["A1"].style_index)
     reloaded_border = reloaded.styles.border(reloaded_xf.border_id)
-    assert_equal("thin", reloaded_border.start[:style])
-    assert_equal("medium", reloaded_border.end[:style])
-    assert_equal("dotted", reloaded_border.vertical[:style])
-    assert_equal("dashed", reloaded_border.horizontal[:style])
+    assert_equal(:thin, reloaded_border.start[:style])
+    assert_equal(:medium, reloaded_border.end[:style])
+    assert_equal(:dotted, reloaded_border.vertical[:style])
+    assert_equal(:dashed, reloaded_border.horizontal[:style])
     assert_false(reloaded_border.outline?)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -11757,7 +11757,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal(1, ws.header_footer_images.size)
     hf_img = ws.header_footer_images.first
     assert_instance_of(Xlsxrb::Elements::HeaderFooterImage, hf_img)
-    assert_equal("LH", hf_img.position)
+    assert_equal(:left_header, hf_img.position)
     assert_equal("xl/media/image_lh.png", hf_img.path)
     assert_equal("png", hf_img.extension)
     assert_equal("image/png", hf_img.content_type)
@@ -11767,7 +11767,7 @@ class ReaderTest < Test::Unit::TestCase
       assert_equal(1, st_sheet.header_footer_images.size)
       st_img = st_sheet.header_footer_images.first
       assert_instance_of(Xlsxrb::Elements::HeaderFooterImage, st_img)
-      assert_equal("LH", st_img.position)
+      assert_equal(:left_header, st_img.position)
       assert_equal("xl/media/image_lh.png", st_img.path)
       assert_equal("png", st_img.extension)
       assert_equal("image/png", st_img.content_type)
@@ -11775,7 +11775,7 @@ class ReaderTest < Test::Unit::TestCase
 
       mat = st_sheet.load
       assert_equal(1, mat.header_footer_images.size)
-      assert_equal("LH", mat.header_footer_images.first.position)
+      assert_equal(:left_header, mat.header_footer_images.first.position)
     end
   end
 
@@ -11976,11 +11976,11 @@ class ReaderTest < Test::Unit::TestCase
     loaded_sheet = loaded.sheet(0)
     assert_equal(2, loaded_sheet.header_footer_images.size)
     lh, rf = loaded_sheet.header_footer_images
-    assert_equal("LH", lh.position)
+    assert_equal(:left_header, lh.position)
     assert_equal("png", lh.extension)
     assert_equal("image/png", lh.content_type)
     assert_equal(png_lh, lh.data)
-    assert_equal("RF", rf.position)
+    assert_equal(:right_footer, rf.position)
     assert_equal("png", rf.extension)
     assert_equal("image/png", rf.content_type)
     assert_equal(png_rf, rf.data)
@@ -11996,7 +11996,7 @@ class ReaderTest < Test::Unit::TestCase
       stream_hf_images = stream_sheet.header_footer_images
     end
     assert_equal(2, stream_hf_images.size)
-    assert_equal(%w[LH RF], stream_hf_images.map(&:position))
+    assert_equal(%i[left_header right_footer], stream_hf_images.map(&:position))
     assert_equal([png_lh, png_rf], stream_hf_images.map(&:data))
   end
 end

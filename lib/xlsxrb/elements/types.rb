@@ -219,8 +219,8 @@ module Xlsxrb
       attr_reader :expression #: String
       # Optional precomputed cached value.
       attr_reader :cached_value #: untyped
-      # Formula type (:shared, :array, etc.), or nil.
-      attr_reader :type #: untyped
+      # Formula type (:normal, :array, :shared, :data_table), or nil.
+      attr_reader :type #: (Symbol | String)?
       # Target cell or range reference, or nil.
       attr_reader :ref #: String?
       # Shared formula index, or nil.
@@ -250,7 +250,7 @@ module Xlsxrb
       # @param dtr [Boolean, nil] 1D data table reference.
       # @param r1 [String, nil] First table reference.
       # @param r2 [String, nil] Second table reference.
-      #: (expression: String, ?cached_value: untyped, ?type: untyped, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?aca: bool?, ?bx: bool?, ?dt2d: bool?, ?dtr: bool?, ?r1: String?, ?r2: String?) -> void
+      #: (expression: String, ?cached_value: untyped, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?aca: bool?, ?bx: bool?, ?dt2d: bool?, ?dtr: bool?, ?r1: String?, ?r2: String?) -> void
       def initialize(expression:, cached_value: nil, type: nil, ref: nil, shared_index: nil, calculate_always: nil, aca: nil, bx: nil, dt2d: nil, dtr: nil, r1: nil, r2: nil) # rubocop:disable Naming/MethodParameterName
         case cached_value
         when nil, String, Numeric, true, false, Date, CellError
@@ -265,7 +265,7 @@ module Xlsxrb
         end
         @expression = expression
         @cached_value = cached_value
-        @type = type
+        @type = Enums.from_xml(:formula_type, type)
         @ref = ref
         @shared_index = shared_index
         @calculate_always = calculate_always
@@ -440,7 +440,7 @@ module Xlsxrb
       #: (?text: String, ?font: Hash[Symbol, untyped]?) -> void
       def initialize(text: "", font: nil)
         @text = text
-        @font = font
+        @font = normalize_run_font(font)
         freeze
       end
 
@@ -463,6 +463,49 @@ module Xlsxrb
       #: () -> String
       def to_s
         text
+      end
+
+      private
+
+      #: (Hash[Symbol, untyped]? raw_font) -> Hash[Symbol, untyped]?
+      def normalize_run_font(raw_font)
+        return nil if raw_font.nil?
+        return raw_font unless raw_font.is_a?(Hash)
+
+        changed = false
+        out = nil #: Hash[Symbol, untyped]?
+        if raw_font.key?(:underline) && !raw_font[:underline].nil?
+          u_raw = raw_font[:underline]
+          u_norm = if u_raw == true
+                     :single
+                   elsif u_raw == false
+                     nil
+                   else
+                     Enums.from_xml(:underline, u_raw)
+                   end
+          unless u_norm == u_raw
+            out ||= raw_font.dup
+            out[:underline] = u_norm
+            changed = true
+          end
+        end
+        if raw_font.key?(:vert_align) && !raw_font[:vert_align].nil?
+          va_norm = Enums.from_xml(:vertical_align_run, raw_font[:vert_align])
+          unless va_norm == raw_font[:vert_align]
+            out ||= raw_font.dup
+            out[:vert_align] = va_norm
+            changed = true
+          end
+        end
+        if raw_font.key?(:scheme) && !raw_font[:scheme].nil?
+          sc_norm = Enums.from_xml(:font_scheme, raw_font[:scheme])
+          unless sc_norm == raw_font[:scheme]
+            out ||= raw_font.dup
+            out[:scheme] = sc_norm
+            changed = true
+          end
+        end
+        changed ? out.freeze : raw_font
       end
     end
 

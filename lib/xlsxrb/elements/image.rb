@@ -73,8 +73,8 @@ module Xlsxrb
       attr_reader :src_rect #: Hash[Symbol, Integer]?
       # Fixed alpha opacity modifier in 1,000ths of a percent, or nil.
       attr_reader :alpha_mod_fix #: Integer?
-      # Anchor resize behavior (`twoCell`, `oneCell`, `absolute`), or nil.
-      attr_reader :edit_as #: String?
+      # Anchor resize behavior (:two_cell, :one_cell, :absolute), or nil.
+      attr_reader :edit_as #: (Symbol | String)?
 
       # Mapping from supported image file extensions to MIME content types.
       MIME_TYPES = {
@@ -117,11 +117,11 @@ module Xlsxrb
       # @param rotation [Integer, nil] Rotation angle in 60,000ths of a degree.
       # @param src_rect [Hash, nil] Source crop rectangle (`{ top:, bottom:, left:, right: }`).
       # @param alpha_mod_fix [Integer, nil] Fixed alpha opacity modifier in 1,000ths of a percent.
-      # @param edit_as [String, nil] Anchor resize behavior (`twoCell`, `oneCell`, `absolute`).
+      # @param edit_as [Symbol, String, nil] Anchor resize behavior (:two_cell, :one_cell, :absolute).
       # @param locks_with_sheet [Boolean, nil] Whether object locks with worksheet protection (`fLocksWithSheet`).
       # @param prints_with_sheet [Boolean, nil] Whether object is printed with worksheet (`fPrintsWithSheet`).
       # @param published [Boolean, nil] Whether object is published (`fPublished`).
-      #: (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?cx: Integer?, ?cy: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line_color: (String | Hash[Symbol, untyped])?, ?line_width: Integer?, ?rotation: Integer?, ?src_rect: Hash[Symbol, Integer]?, ?alpha_mod_fix: Integer?, ?edit_as: String?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
+      #: (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?cx: Integer?, ?cy: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line_color: (String | Hash[Symbol, untyped])?, ?line_width: Integer?, ?rotation: Integer?, ?src_rect: Hash[Symbol, Integer]?, ?alpha_mod_fix: Integer?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
       # rubocop:disable Naming/MethodParameterName
       def initialize(filename:, name: nil, content_type: nil, data: nil, from_column: nil, from_row: 0,
                      to_column: nil, to_row: nil, cx: nil, cy: nil, unmapped_data: EMPTY_HASH,
@@ -157,7 +157,7 @@ module Xlsxrb
         @rotation = rotation
         @src_rect = src_rect.is_a?(Hash) ? src_rect.dup.freeze : src_rect
         @alpha_mod_fix = alpha_mod_fix
-        @edit_as = edit_as
+        @edit_as = Enums.from_xml(:edit_as, edit_as)
         @locks_with_sheet = locks_with_sheet
         @prints_with_sheet = prints_with_sheet
         @published = published

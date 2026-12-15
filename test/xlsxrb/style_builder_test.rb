@@ -238,13 +238,13 @@ class StyleBuilderTest < Test::Unit::TestCase
 
     parsed_solid = styles.fill(styles.cell_xf(xf_solid).fill_id)
     assert_nil(parsed_solid.gradient)
-    assert_equal("solid", parsed_solid.pattern_type)
+    assert_equal(:solid, parsed_solid.pattern_type)
     assert_equal({ rgb: "FFFFFF00" }, parsed_solid.fg_color)
     assert_nil(parsed_solid.bg_color)
 
     parsed_pat = styles.fill(styles.cell_xf(xf_pat).fill_id)
     assert_nil(parsed_pat.gradient)
-    assert_equal("darkGray", parsed_pat.pattern_type)
+    assert_equal(:dark_gray, parsed_pat.pattern_type)
     assert_equal({ rgb: "FF111111" }, parsed_pat.fg_color)
     assert_equal({ rgb: "FF222222" }, parsed_pat.bg_color)
 

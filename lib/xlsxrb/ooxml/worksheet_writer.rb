@@ -898,7 +898,7 @@ module Xlsxrb
           sv_attrs[:showOutlineSymbols] = sheet_view[:show_outline_symbols] ? "1" : "0" unless sheet_view[:show_outline_symbols].nil?
           sv_attrs[:defaultGridColor] = sheet_view[:default_grid_color] ? "1" : "0" unless sheet_view[:default_grid_color].nil?
           sv_attrs[:showWhiteSpace] = sheet_view[:show_white_space] ? "1" : "0" unless sheet_view[:show_white_space].nil?
-          sv_attrs[:view] = sheet_view[:view].to_s if sheet_view[:view]
+          sv_attrs[:view] = Elements::Enums.to_xml(:sheet_view_type, sheet_view[:view]) if sheet_view[:view]
           sv_attrs[:topLeftCell] = sheet_view[:top_left_cell].to_s if sheet_view[:top_left_cell]
           sv_attrs[:colorId] = sheet_view[:color_id].to_s if sheet_view[:color_id]
           %i[zoom_scale zoom_scale_normal zoom_scale_sheet_layout_view zoom_scale_page_layout_view].each do |key|
@@ -918,21 +918,22 @@ module Xlsxrb
           pane_attrs[:topLeftCell] = freeze_pane[:top_left_cell] || "#{top_left_col}#{top_left_row}"
           pane_attrs[:state] = "frozen"
           # Determine active pane
-          pane_attrs[:activePane] = freeze_pane[:active_pane] || if (col_val || 0).positive? && (row_val || 0).positive?
-                                                                   "bottomRight"
-                                                                 elsif (col_val || 0).positive?
-                                                                   "topRight"
-                                                                 else
-                                                                   "bottomLeft"
-                                                                 end
+          active_pane_fallback = if (col_val || 0).positive? && (row_val || 0).positive?
+                                   "bottomRight"
+                                 elsif (col_val || 0).positive?
+                                   "topRight"
+                                 else
+                                   "bottomLeft"
+                                 end
+          pane_attrs[:activePane] = Elements::Enums.to_xml(:pane, freeze_pane[:active_pane]) || active_pane_fallback
           @builder.empty_tag("pane", pane_attrs)
         elsif split_pane
           pane_attrs = {}
           pane_attrs[:xSplit] = split_pane[:x_split].to_s if split_pane[:x_split]&.positive?
           pane_attrs[:ySplit] = split_pane[:y_split].to_s if split_pane[:y_split]&.positive?
           pane_attrs[:topLeftCell] = split_pane[:top_left_cell] if split_pane[:top_left_cell]
-          pane_attrs[:activePane] = split_pane[:active_pane] if split_pane[:active_pane]
-          pane_attrs[:state] = split_pane[:state].to_s if split_pane[:state]
+          pane_attrs[:activePane] = Elements::Enums.to_xml(:pane, split_pane[:active_pane]) if split_pane[:active_pane]
+          pane_attrs[:state] = Elements::Enums.to_xml(:pane_state, split_pane[:state]) if split_pane[:state]
           @builder.empty_tag("pane", pane_attrs)
         end
         active_selection = selection || (sheet_view[:selection] if sheet_view)
@@ -940,7 +941,7 @@ module Xlsxrb
           selections = active_selection.is_a?(Array) ? active_selection : [active_selection]
           selections.each do |sel|
             sel_attrs = {}
-            sel_attrs[:pane] = sel[:pane].to_s if sel[:pane]
+            sel_attrs[:pane] = Elements::Enums.to_xml(:pane, sel[:pane]) if sel[:pane]
             sel_attrs[:activeCell] = sel[:active_cell].to_s if sel[:active_cell]
             sel_attrs[:activeCellId] = sel[:active_cell_id].to_s if sel[:active_cell_id]
             sqref = sel[:sqref] || sel[:active_cell]
@@ -1034,7 +1035,7 @@ module Xlsxrb
             ss_attrs = { ref: sort_state[:ref] }
             ss_attrs[:columnSort] = "1" if sort_state[:column_sort]
             ss_attrs[:caseSensitive] = "1" if sort_state[:case_sensitive]
-            ss_attrs[:sortMethod] = sort_state[:sort_method].to_s if sort_state[:sort_method]
+            ss_attrs[:sortMethod] = Elements::Enums.to_xml(:sort_method, sort_state[:sort_method]) if sort_state[:sort_method]
             @builder.open_tag("sortState", ss_attrs)
             (sort_state[:sort_conditions] || sort_state[:conditions] || []).each do |sc|
               sc_attrs = { ref: sc[:ref] }
@@ -1042,7 +1043,7 @@ module Xlsxrb
               sc_attrs[:sortBy] = sc[:sort_by].to_s if sc[:sort_by]
               sc_attrs[:customList] = sc[:custom_list].to_s if sc[:custom_list]
               sc_attrs[:dxfId] = sc[:dxf_id].to_s unless sc[:dxf_id].nil?
-              sc_attrs[:iconSet] = sc[:icon_set].to_s if sc[:icon_set]
+              sc_attrs[:iconSet] = Elements::Enums.to_xml(:cf_icon_set, sc[:icon_set]) if sc[:icon_set]
               sc_attrs[:iconId] = sc[:icon_id].to_s unless sc[:icon_id].nil?
               @builder.empty_tag("sortCondition", sc_attrs)
             end
@@ -1117,7 +1118,7 @@ module Xlsxrb
           @builder.empty_tag("colorFilter", cf_attrs)
         when :icon_filter
           ic_attrs = {}
-          ic_attrs[:iconSet] = filter[:icon_set].to_s if filter[:icon_set]
+          ic_attrs[:iconSet] = Elements::Enums.to_xml(:cf_icon_set, filter[:icon_set]) if filter[:icon_set]
           ic_attrs[:iconId] = filter[:icon_id].to_s unless filter[:icon_id].nil?
           @builder.empty_tag("iconFilter", ic_attrs)
         end
@@ -1146,42 +1147,11 @@ module Xlsxrb
           cf_attrs[:pivot] = "1" if sqref_rules.any? { |r| r[:pivot] }
           @builder.open_tag("conditionalFormatting", cf_attrs)
           sqref_rules.each_with_index do |rule, idx|
-            type = rule[:type]
-            if type.is_a?(String) || type.is_a?(Symbol)
-              t_str = type.to_s
-              snake = t_str.gsub(/([A-Z]+)([A-Z][a-z])/, '\1_\2')
-                           .gsub(/([a-z\d])([A-Z])/, '\1_\2')
-                           .downcase.to_sym
-              type = snake if %i[cell_is expression color_scale data_bar icon_set above_average top10 duplicate_values unique_values contains_text not_contains_text begins_with ends_with contains_blanks not_contains_blanks contains_errors not_contains_errors time_period].include?(snake)
-            end
-
-            cf_type = case type
-                      when :cell_is then "cellIs"
-                      when :expression then "expression"
-                      when :color_scale then "colorScale"
-                      when :data_bar then "dataBar"
-                      when :icon_set then "iconSet"
-                      when :above_average then "aboveAverage"
-                      when :top10 then "top10"
-                      when :duplicate_values then "duplicateValues"
-                      when :unique_values then "uniqueValues"
-                      when :contains_text then "containsText"
-                      when :not_contains_text then "notContainsText"
-                      when :begins_with then "beginsWith"
-                      when :ends_with then "endsWith"
-                      when :contains_blanks then "containsBlanks"
-                      when :not_contains_blanks then "notContainsBlanks"
-                      when :contains_errors then "containsErrors"
-                      when :not_contains_errors then "notContainsErrors"
-                      when :time_period then "timePeriod"
-                      else type.to_s
-                      end
+            type = Elements::Enums.from_xml(:cf_type, rule[:type])
+            cf_type = Elements::Enums.to_xml(:cf_type, type)
 
             r_attrs = { type: cf_type, priority: (rule[:priority] || (idx + 1)).to_s }
-            if rule[:operator]
-              op = rule[:operator]
-              r_attrs[:operator] = DslHelpers::CF_OPERATORS[op.to_sym] || op.to_s
-            end
+            r_attrs[:operator] = Elements::Enums.to_xml(:cf_operator, rule[:operator]) if rule[:operator]
             did = rule[:dxf_id] || rule[:format_id]
             r_attrs[:dxfId] = did.to_s if did
             r_attrs[:stopIfTrue] = "1" if rule[:stop_if_true]
@@ -1191,10 +1161,7 @@ module Xlsxrb
             r_attrs[:percent] = "1" if rule[:percent]
             r_attrs[:bottom] = "1" if rule[:bottom]
             r_attrs[:text] = rule[:text].to_s if rule[:text]
-            if rule[:time_period]
-              tp = rule[:time_period]
-              r_attrs[:timePeriod] = DslHelpers::CF_TIME_PERIODS[tp.to_sym] || tp.to_s
-            end
+            r_attrs[:timePeriod] = Elements::Enums.to_xml(:cf_time_period, rule[:time_period]) if rule[:time_period]
             r_attrs[:stdDev] = rule[:std_dev].to_s if rule[:std_dev]
 
             case type
@@ -1262,7 +1229,8 @@ module Xlsxrb
             when :icon_set
               @builder.open_tag("cfRule", r_attrs)
               is = rule[:icon_set] || {}
-              icon_style = is[:icon_set] || rule[:icon_style] || "3Arrows"
+              raw_icon_style = is[:icon_set] || rule[:icon_style] || "3Arrows"
+              icon_style = Elements::Enums.to_xml(:cf_icon_set, raw_icon_style)
               cfvos = is[:cfvo] || if icon_style.to_s.start_with?("4")
                                      [
                                        { type: "percent", val: "0" },
@@ -1330,8 +1298,8 @@ module Xlsxrb
           end
           dv_attrs = { sqref: dv[:sqref] }
           dv_type = dv[:type]
-          dv_attrs[:type] = dv_type.to_s if dv_type
-          dv_attrs[:operator] = dv[:operator].to_s if dv[:operator]
+          dv_attrs[:type] = Elements::Enums.to_xml(:data_validation_type, dv_type) if dv_type
+          dv_attrs[:operator] = Elements::Enums.to_xml(:data_validation_operator, dv[:operator]) if dv[:operator]
           dv_attrs[:allowBlank] = "1" if dv[:allow_blank]
           show_input = if dv.key?(:show_input_message)
                          dv[:show_input_message]
@@ -1347,13 +1315,13 @@ module Xlsxrb
                        end
           dv_attrs[:showErrorMessage] = "1" if show_error
 
-          dv_attrs[:errorStyle] = dv[:error_style].to_s if dv[:error_style]
+          dv_attrs[:errorStyle] = Elements::Enums.to_xml(:data_validation_error_style, dv[:error_style]) if dv[:error_style]
           dv_attrs[:errorTitle] = dv[:error_title].to_s.gsub(/\r\n|\r|\n/, "_x000a_") if dv[:error_title]
           dv_attrs[:error] = dv[:error].to_s.gsub(/\r\n|\r|\n/, "_x000a_") if dv[:error]
           dv_attrs[:promptTitle] = dv[:prompt_title].to_s.gsub(/\r\n|\r|\n/, "_x000a_") if dv[:prompt_title]
           dv_attrs[:prompt] = dv[:prompt].to_s.gsub(/\r\n|\r|\n/, "_x000a_") if dv[:prompt]
           dv_attrs[:showDropDown] = "1" if dv[:hide_drop_down] || dv[:show_drop_down]
-          dv_attrs[:imeMode] = dv[:ime_mode].to_s if dv[:ime_mode]
+          dv_attrs[:imeMode] = Elements::Enums.to_xml(:data_validation_ime_mode, dv[:ime_mode]) if dv[:ime_mode]
 
           has_formulas = dv[:formula1] || dv[:formula2]
           if has_formulas
@@ -1409,13 +1377,13 @@ module Xlsxrb
       def write_page_setup(opts)
         opts = opts.to_h if opts.is_a?(Elements::MetadataRecord)
         attrs = {}
-        attrs[:orientation] = opts[:orientation].to_s if opts[:orientation]
+        attrs[:orientation] = Elements::Enums.to_xml(:orientation, opts[:orientation]) if opts[:orientation]
         attrs[:paperSize] = opts[:paper_size].to_s if opts[:paper_size]
         attrs[:scale] = opts[:scale].to_s if opts[:scale]
         attrs[:fitToWidth] = opts[:fit_to_width].to_s if opts[:fit_to_width]
         attrs[:fitToHeight] = opts[:fit_to_height].to_s if opts[:fit_to_height]
         attrs[:firstPageNumber] = opts[:first_page_number].to_s if opts[:first_page_number] && opts[:first_page_number].to_i >= 0
-        attrs[:pageOrder] = opts[:page_order].to_s if opts[:page_order]
+        attrs[:pageOrder] = Elements::Enums.to_xml(:page_order, opts[:page_order]) if opts[:page_order]
         attrs[:blackAndWhite] = "1" if opts[:black_and_white]
         attrs[:draft] = "1" if opts[:draft]
         attrs[:horizontalDpi] = opts[:horizontal_dpi].to_s if opts[:horizontal_dpi].to_i.positive?
@@ -1496,9 +1464,9 @@ module Xlsxrb
         props = props.to_h if props.is_a?(Elements::MetadataRecord)
         attrs = { fontId: (props[:font_id] || props["font_id"] || 0).to_s }
         type = props[:type] || props["type"]
-        attrs[:type] = type.to_s if type
+        attrs[:type] = Elements::Enums.to_xml(:phonetic_type, type) if type
         align = props[:alignment] || props["alignment"]
-        attrs[:alignment] = align.to_s if align
+        attrs[:alignment] = Elements::Enums.to_xml(:phonetic_alignment, align) if align
         @builder.empty_tag("phoneticPr", attrs)
       end
 
@@ -1534,9 +1502,9 @@ module Xlsxrb
         groups.each do |group|
           group = group.to_h if group.is_a?(Elements::MetadataRecord)
           sg_attrs = {}
-          sg_attrs[:type] = group[:type] if group[:type]
+          sg_attrs[:type] = Elements::Enums.to_xml(:sparkline_type, group[:type]) if group[:type]
           disp_empty = group[:display_empty_cells_as] || group[:display_empty]
-          sg_attrs[:displayEmptyCellsAs] = disp_empty if disp_empty
+          sg_attrs[:displayEmptyCellsAs] = Elements::Enums.to_xml(:display_empty_cells_as, disp_empty) if disp_empty
           sg_attrs[:markers] = "1" if group[:markers]
           sg_attrs[:high] = "1" if group[:high]
           sg_attrs[:low] = "1" if group[:low]
@@ -1741,10 +1709,10 @@ module Xlsxrb
             buf << "<strike/>" if font[:strike]
             if font[:underline]
               u_val = font[:underline]
-              if u_val == true || u_val.to_s == "single"
+              if [true, :single, "single"].include?(u_val)
                 buf << "<u/>"
               else
-                mapped_u = StyleBuilder::UNDERLINE_MAP[u_val.to_sym] || u_val
+                mapped_u = StyleBuilder::UNDERLINE_MAP[u_val.to_sym] || Elements::Enums.to_xml(:underline, u_val)
                 buf << '<u val="' << escape_xml(mapped_u) << '"/>'
               end
             end
@@ -1752,7 +1720,7 @@ module Xlsxrb
             va_val ||= "superscript" if font[:superscript]
             va_val ||= "subscript" if font[:subscript]
             if va_val
-              mapped_va = StyleBuilder::VERT_ALIGN_MAP[va_val.to_sym] || va_val
+              mapped_va = StyleBuilder::VERT_ALIGN_MAP[va_val.to_sym] || Elements::Enums.to_xml(:vertical_align_run, va_val)
               buf << '<vertAlign val="' << escape_xml(mapped_va) << '"/>'
             end
             font_sz = font[:sz] || font[:size]
@@ -1786,7 +1754,7 @@ module Xlsxrb
             end
             buf << '<rFont val="' << escape_xml(font[:name]) << '"/>' if font[:name]
             buf << '<family val="' << escape_xml(font[:family]) << '"/>' if font[:family]
-            buf << '<scheme val="' << escape_xml(font[:scheme]) << '"/>' if font[:scheme]
+            buf << '<scheme val="' << escape_xml(Elements::Enums.to_xml(:font_scheme, font[:scheme])) << '"/>' if font[:scheme]
             buf << "</rPr><t>"
           else
             buf << "<r><t>"

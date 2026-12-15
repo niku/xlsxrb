@@ -166,8 +166,8 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped alignment) -> void
         def write_alignment_xml(xml, alignment)
           xml.empty_tag("alignment", {
-                          horizontal: alignment[:horizontal],
-                          vertical: alignment[:vertical],
+                          horizontal: Elements::Enums.to_xml(:horizontal_alignment, alignment[:horizontal]),
+                          vertical: Elements::Enums.to_xml(:vertical_alignment, alignment[:vertical]),
                           wrapText: alignment[:wrap_text] ? 1 : nil,
                           textRotation: alignment[:text_rotation],
                           indent: alignment[:indent],
@@ -252,10 +252,10 @@ module Xlsxrb
             xml.empty_tag("extend") if font[:extend]
             if font[:underline]
               u_val = font[:underline]
-              if u_val == true || u_val.to_s == "single"
+              if [true, :single, "single"].include?(u_val)
                 xml.empty_tag("u")
               else
-                mapped_u = StyleBuilder::UNDERLINE_MAP[u_val.to_sym] || u_val
+                mapped_u = StyleBuilder::UNDERLINE_MAP[u_val.to_sym] || Elements::Enums.to_xml(:underline, u_val)
                 xml.empty_tag("u", { val: mapped_u })
               end
             end
@@ -263,7 +263,7 @@ module Xlsxrb
             va_val ||= "superscript" if font[:superscript]
             va_val ||= "subscript" if font[:subscript]
             if va_val
-              mapped_va = StyleBuilder::VERT_ALIGN_MAP[va_val.to_sym] || va_val
+              mapped_va = StyleBuilder::VERT_ALIGN_MAP[va_val.to_sym] || Elements::Enums.to_xml(:vertical_align_run, va_val)
               xml.empty_tag("vertAlign", { val: mapped_va })
             end
             font_sz = font[:size] || font[:sz]
@@ -272,7 +272,7 @@ module Xlsxrb
             xml.empty_tag("name", { val: font[:name] }) if font[:name]
             xml.empty_tag("family", { val: font[:family] }) if font[:family]
             xml.empty_tag("charset", { val: font[:charset] }) if font[:charset]
-            xml.empty_tag("scheme", { val: font[:scheme] }) if font[:scheme]
+            xml.empty_tag("scheme", { val: Elements::Enums.to_xml(:font_scheme, font[:scheme]) }) if font[:scheme]
           end
         end
 
@@ -282,7 +282,7 @@ module Xlsxrb
 
           has_fg = fill[:fg_color] || fill[:fg_color_theme] || fill[:fg_color_indexed] || fill[:fg_color_auto]
           has_bg = fill[:bg_color] || fill[:bg_color_theme] || fill[:bg_color_indexed] || fill[:bg_color_auto]
-          fill_pattern = fill[:pattern_type] || fill[:pattern]
+          fill_pattern = Elements::Enums.to_xml(:pattern_type, fill[:pattern_type] || fill[:pattern])
           if fill_pattern && !has_fg && !has_bg
             xml.tag("fill") { xml.empty_tag("patternFill", { patternType: fill_pattern }) }
             return
@@ -368,12 +368,12 @@ module Xlsxrb
               s = bdr[side]
               next unless s.is_a?(Hash)
 
-              xml.tag(side.to_s, { style: s[:style] || "" }) { write_color_xml(xml, s) }
+              xml.tag(side.to_s, { style: Elements::Enums.to_xml(:border_style, s[:style]) || "" }) { write_color_xml(xml, s) }
             end
             %i[left right top bottom diagonal vertical horizontal].each do |side|
               s = bdr[side]
               if s.is_a?(Hash)
-                xml.tag(side.to_s, { style: s[:style] || "" }) { write_color_xml(xml, s) }
+                xml.tag(side.to_s, { style: Elements::Enums.to_xml(:border_style, s[:style]) || "" }) { write_color_xml(xml, s) }
               else
                 xml.empty_tag(side.to_s)
               end

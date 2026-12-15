@@ -214,10 +214,10 @@ module Xlsxrb
       attr_reader :tab_ratio #: Integer?
       # Default theme version identifier.
       attr_reader :default_theme_version #: String?
-      # External link update policy (`none`, `all`, `userSet`, etc.).
-      attr_reader :update_links #: String?
+      # External link update policy (:user_set, :never, :always).
+      attr_reader :update_links #: (Symbol | String)?
 
-      #: (?date1904: bool?, ?code_name: String?, ?active_sheet: Integer?, ?first_sheet: Integer?, ?show_sheet_tabs: bool?, ?tab_ratio: Integer?, ?full_calc_on_load: bool?, ?filter_privacy: bool?, ?default_theme_version: String?, ?refresh_all: bool?, ?update_links: String?) -> void
+      #: (?date1904: bool?, ?code_name: String?, ?active_sheet: Integer?, ?first_sheet: Integer?, ?show_sheet_tabs: bool?, ?tab_ratio: Integer?, ?full_calc_on_load: bool?, ?filter_privacy: bool?, ?default_theme_version: String?, ?refresh_all: bool?, ?update_links: (Symbol | String)?) -> void
       def initialize(date1904: nil, code_name: nil, active_sheet: nil, first_sheet: nil, show_sheet_tabs: nil, tab_ratio: nil, full_calc_on_load: nil, filter_privacy: nil, default_theme_version: nil, refresh_all: nil, update_links: nil)
         @date1904 = date1904
         @code_name = code_name
@@ -229,7 +229,7 @@ module Xlsxrb
         @filter_privacy = filter_privacy
         @default_theme_version = default_theme_version
         @refresh_all = refresh_all
-        @update_links = update_links
+        @update_links = Enums.from_xml(:update_links, update_links)
         freeze
       end
 
@@ -370,7 +370,7 @@ module Xlsxrb
 
       # Paper size code (e.g. 9 for A4, 1 for Letter).
       attr_reader :paper_size #: (Integer | String)?
-      # Page orientation ("portrait", "landscape", or Symbol).
+      # Page orientation (:default, :portrait, :landscape).
       attr_reader :orientation #: (Symbol | String)?
       # Print scaling percentage (10..400).
       attr_reader :scale #: Integer?
@@ -380,23 +380,23 @@ module Xlsxrb
       attr_reader :fit_to_height #: Integer?
       # Starting page number.
       attr_reader :first_page_number #: Integer?
-      # Cell comment printing mode ("none", "asDisplayed", "atEnd").
-      attr_reader :cell_comments #: String?
+      # Cell comment printing mode (:none, :as_displayed, :at_end).
+      attr_reader :cell_comments #: (Symbol | String)?
       # Number of copies to print.
       attr_reader :copies #: Integer?
       # Relationship ID referencing a binary printer settings part.
       attr_reader :id #: String?
-      # Page numbering order ("downThenOver", "overThenDown").
-      attr_reader :page_order #: String?
+      # Page numbering order (:down_then_over, :over_then_down).
+      attr_reader :page_order #: (Symbol | String)?
       # Horizontal print resolution in DPI.
       attr_reader :horizontal_dpi #: Integer?
       # Vertical print resolution in DPI.
       attr_reader :vertical_dpi #: Integer?
 
-      #: (?paper_size: (Integer | String)?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: String?, ?use_printer_defaults: bool?, ?copies: Integer?, ?horizontal_centered: bool?, ?vertical_centered: bool?, ?id: String?, ?page_order: String?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
+      #: (?paper_size: (Integer | String)?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?horizontal_centered: bool?, ?vertical_centered: bool?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
       def initialize(paper_size: nil, orientation: nil, scale: nil, fit_to_width: nil, fit_to_height: nil, first_page_number: nil, use_first_page_number: nil, black_and_white: nil, draft: nil, cell_comments: nil, use_printer_defaults: nil, copies: nil, horizontal_centered: nil, vertical_centered: nil, id: nil, page_order: nil, horizontal_dpi: nil, vertical_dpi: nil)
         @paper_size = paper_size
-        @orientation = orientation
+        @orientation = Enums.from_xml(:orientation, orientation)
         @scale = scale
         @fit_to_width = fit_to_width
         @fit_to_height = fit_to_height
@@ -404,13 +404,13 @@ module Xlsxrb
         @use_first_page_number = use_first_page_number
         @black_and_white = black_and_white
         @draft = draft
-        @cell_comments = cell_comments
+        @cell_comments = Enums.from_xml(:cell_comments, cell_comments)
         @use_printer_defaults = use_printer_defaults
         @copies = copies
         @horizontal_centered = horizontal_centered
         @vertical_centered = vertical_centered
         @id = id
-        @page_order = page_order
+        @page_order = Enums.from_xml(:page_order, page_order)
         @horizontal_dpi = horizontal_dpi
         @vertical_dpi = vertical_dpi
         freeze
@@ -663,18 +663,18 @@ module Xlsxrb
       attr_reader :column #: (Integer | String | Symbol)?
       # Top-left visible cell of the bottom-right pane.
       attr_reader :top_left_cell #: String?
-      # Active pane name (e.g. "bottomRight").
-      attr_reader :active_pane #: String?
+      # Active pane name (:bottom_right, :top_right, :bottom_left, :top_left).
+      attr_reader :active_pane #: (Symbol | String)?
       # Pane state symbol (:frozen or :frozen_split).
-      attr_reader :state #: Symbol
+      attr_reader :state #: (Symbol | String)
 
-      #: (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: String?, ?active_pane: String?, ?state: Symbol?) -> void
+      #: (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (Symbol | String)?) -> void
       def initialize(row: nil, column: nil, top_left_cell: nil, active_pane: nil, state: :frozen)
         @row = row
         @column = column
         @top_left_cell = top_left_cell
-        @active_pane = active_pane
-        @state = state || :frozen
+        @active_pane = Enums.from_xml(:pane, active_pane)
+        @state = Enums.from_xml(:pane_state, state || :frozen)
         freeze
       end
     end
@@ -694,18 +694,18 @@ module Xlsxrb
       attr_reader :y_split #: (Integer | Float)?
       # Top-left visible cell of the bottom-right pane.
       attr_reader :top_left_cell #: String?
-      # Active pane name (e.g. "bottomRight").
-      attr_reader :active_pane #: String?
-      # Pane state string or symbol.
+      # Active pane name (:bottom_right, :top_right, :bottom_left, :top_left).
+      attr_reader :active_pane #: (Symbol | String)?
+      # Pane state symbol (:split, :frozen, :frozen_split) or unknown string.
       attr_reader :state #: (String | Symbol)?
 
-      #: (?x_split: (Integer | Float)?, ?y_split: (Integer | Float)?, ?top_left_cell: String?, ?active_pane: String?, ?state: (String | Symbol)?) -> void
+      #: (?x_split: (Integer | Float)?, ?y_split: (Integer | Float)?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (String | Symbol)?) -> void
       def initialize(x_split: nil, y_split: nil, top_left_cell: nil, active_pane: nil, state: nil)
         @x_split = x_split
         @y_split = y_split
         @top_left_cell = top_left_cell
-        @active_pane = active_pane
-        @state = state
+        @active_pane = Enums.from_xml(:pane, active_pane)
+        @state = Enums.from_xml(:pane_state, state)
         freeze
       end
     end
@@ -717,7 +717,7 @@ module Xlsxrb
 
       value_attributes :pane, :active_cell, :active_cell_id, :sqref
 
-      # Target pane identifier (e.g. "bottomRight").
+      # Target pane identifier (:bottom_right, :top_right, :bottom_left, :top_left).
       attr_reader :pane #: (String | Symbol)?
       # Active cell coordinate reference (e.g. "A1").
       attr_reader :active_cell #: String?
@@ -728,7 +728,7 @@ module Xlsxrb
 
       #: (?pane: (String | Symbol)?, ?active_cell: String?, ?active_cell_id: Integer?, ?sqref: String?) -> void
       def initialize(pane: nil, active_cell: nil, active_cell_id: nil, sqref: nil)
-        @pane = pane
+        @pane = Enums.from_xml(:pane, pane)
         @active_cell = active_cell
         @active_cell_id = active_cell_id
         @sqref = sqref
@@ -1196,14 +1196,14 @@ module Xlsxrb
       attr_reader :zoom_scale_page_layout_view #: Integer?
       # Page break preview zoom percentage.
       attr_reader :zoom_scale_sheet_layout_view #: Integer?
-      # View type ("normal", "pageBreakPreview", "pageLayout").
-      attr_reader :view #: String?
+      # View type (:normal, :page_break_preview, :page_layout).
+      attr_reader :view #: (Symbol | String)?
       # Top-left visible cell coordinate.
       attr_reader :top_left_cell #: String?
       # Grid line color palette index.
       attr_reader :color_id #: Integer?
 
-      #: (?workbook_view_id: Integer?, ?show_grid_lines: bool?, ?show_row_col_headers: bool?, ?show_ruler: bool?, ?show_zeros: bool?, ?right_to_left: bool?, ?tab_selected: bool?, ?zoom_scale: Integer?, ?zoom_scale_normal: Integer?, ?zoom_scale_page_layout_view: Integer?, ?zoom_scale_sheet_layout_view: Integer?, ?view: String?, ?window_protection: bool?, ?show_formulas: bool?, ?show_outline_symbols: bool?, ?default_grid_color: bool?, ?show_white_space: bool?, ?top_left_cell: String?, ?color_id: Integer?) -> void
+      #: (?workbook_view_id: Integer?, ?show_grid_lines: bool?, ?show_row_col_headers: bool?, ?show_ruler: bool?, ?show_zeros: bool?, ?right_to_left: bool?, ?tab_selected: bool?, ?zoom_scale: Integer?, ?zoom_scale_normal: Integer?, ?zoom_scale_page_layout_view: Integer?, ?zoom_scale_sheet_layout_view: Integer?, ?view: (Symbol | String)?, ?window_protection: bool?, ?show_formulas: bool?, ?show_outline_symbols: bool?, ?default_grid_color: bool?, ?show_white_space: bool?, ?top_left_cell: String?, ?color_id: Integer?) -> void
       def initialize(
         workbook_view_id: nil, show_grid_lines: nil, show_row_col_headers: nil, show_ruler: nil,
         show_zeros: nil, right_to_left: nil, tab_selected: nil, zoom_scale: nil, zoom_scale_normal: nil,
@@ -1222,7 +1222,7 @@ module Xlsxrb
         @zoom_scale_normal = zoom_scale_normal
         @zoom_scale_page_layout_view = zoom_scale_page_layout_view
         @zoom_scale_sheet_layout_view = zoom_scale_sheet_layout_view
-        @view = view
+        @view = Enums.from_xml(:sheet_view_type, view)
         @window_protection = window_protection
         @show_formulas = show_formulas
         @show_outline_symbols = show_outline_symbols
@@ -1331,16 +1331,16 @@ module Xlsxrb
 
       # Zero-based font index for phonetic text.
       attr_reader :font_id #: Integer?
-      # Phonetic character type (`halfwidthKatakana`, `fullwidthKatakana`, `Hiragana`, `noConversion`).
-      attr_reader :type #: String?
-      # Phonetic text alignment (`noControl`, `left`, `center`, `distributed`).
-      attr_reader :alignment #: String?
+      # Phonetic character type (:halfwidth_katakana, :fullwidth_katakana, :hiragana, :no_conversion).
+      attr_reader :type #: (Symbol | String)?
+      # Phonetic text alignment (:no_control, :left, :center, :distributed).
+      attr_reader :alignment #: (Symbol | String)?
 
-      #: (?font_id: Integer?, ?type: String?, ?alignment: String?) -> void
+      #: (?font_id: Integer?, ?type: (Symbol | String)?, ?alignment: (Symbol | String)?) -> void
       def initialize(font_id: nil, type: nil, alignment: nil)
         @font_id = font_id
-        @type = type
-        @alignment = alignment
+        @type = Enums.from_xml(:phonetic_type, type)
+        @alignment = Enums.from_xml(:phonetic_alignment, alignment)
         freeze
       end
     end
@@ -1376,16 +1376,16 @@ module Xlsxrb
 
       # Sorted range reference.
       attr_reader :ref #: String?
-      # Sort method (`pinYin`, `stroke`, or `none`).
-      attr_reader :sort_method #: String?
+      # Sort method (:pin_yin, :stroke, or :none).
+      attr_reader :sort_method #: (Symbol | String)?
       # Sort condition entries.
       attr_reader :conditions #: Array[Hash[Symbol, untyped]]?
 
-      #: (?ref: String?, ?case_sensitive: bool?, ?sort_method: String?, ?conditions: Array[Hash[Symbol, untyped]]?, **untyped) -> void
+      #: (?ref: String?, ?case_sensitive: bool?, ?sort_method: (Symbol | String)?, ?conditions: Array[Hash[Symbol, untyped]]?, **untyped) -> void
       def initialize(ref: nil, case_sensitive: nil, sort_method: nil, conditions: nil, **extra)
         @ref = ref
         @case_sensitive = case_sensitive
-        @sort_method = sort_method
+        @sort_method = Enums.from_xml(:sort_method, sort_method)
         @conditions = conditions || extra[:sort_conditions]
         freeze
       end
@@ -1871,11 +1871,11 @@ module Xlsxrb
 
       # Target cell or range sequence reference.
       attr_reader :sqref #: String?
-      # Validation type (`list`, `whole`, `decimal`, `date`, `time`, `textLength`, `custom`).
+      # Validation type (:list, :whole, :decimal, :date, :time, :text_length, :custom, :none).
       attr_reader :type #: (String | Symbol)?
-      # Error alert icon style (`stop`, `warning`, `information`).
+      # Error alert icon style (:stop, :warning, :information).
       attr_reader :error_style #: (String | Symbol)?
-      # Comparison operator (`between`, `notBetween`, `equal`, etc.).
+      # Comparison operator (:between, :not_between, :equal, etc.).
       attr_reader :operator #: (String | Symbol)?
       # Input prompt dialog title.
       attr_reader :prompt_title #: String?
@@ -1887,12 +1887,12 @@ module Xlsxrb
       attr_reader :error #: String?
       # First validation formula or list expression.
       attr_reader :formula1 #: String?
-      # Second validation formula expression (for `between` / `notBetween`).
+      # Second validation formula expression (for `between` / `not_between`).
       attr_reader :formula2 #: String?
-      # IME composition mode string.
-      attr_reader :ime_mode #: String?
+      # IME composition mode (:no_control, :off, :on, :disabled, :hiragana, etc.).
+      attr_reader :ime_mode #: (String | Symbol)?
 
-      #: (?sqref: String?, ?type: (String | Symbol)?, ?error_style: (String | Symbol)?, ?operator: (String | Symbol)?, ?allow_blank: bool?, ?show_input_message: bool?, ?show_error_message: bool?, ?prompt_title: String?, ?prompt: String?, ?error_title: String?, ?error: String?, ?formula1: String?, ?formula2: String?, ?ime_mode: String?, ?show_drop_down: bool?, ?hide_drop_down: bool?) -> void
+      #: (?sqref: String?, ?type: (String | Symbol)?, ?error_style: (String | Symbol)?, ?operator: (String | Symbol)?, ?allow_blank: bool?, ?show_input_message: bool?, ?show_error_message: bool?, ?prompt_title: String?, ?prompt: String?, ?error_title: String?, ?error: String?, ?formula1: String?, ?formula2: String?, ?ime_mode: (String | Symbol)?, ?show_drop_down: bool?, ?hide_drop_down: bool?) -> void
       def initialize(sqref: nil, type: nil, error_style: nil, operator: nil, allow_blank: nil, show_input_message: nil, show_error_message: nil, prompt_title: nil, prompt: nil, error_title: nil, error: nil, formula1: nil, formula2: nil, ime_mode: nil, show_drop_down: nil, hide_drop_down: nil)
         if hide_drop_down.nil? && !show_drop_down.nil?
           Xlsxrb::Deprecation.warn(
@@ -1901,9 +1901,9 @@ module Xlsxrb
           )
         end
         @sqref = sqref
-        @type = type
-        @error_style = error_style
-        @operator = operator
+        @type = Enums.from_xml(:data_validation_type, type)
+        @error_style = Enums.from_xml(:data_validation_error_style, error_style)
+        @operator = Enums.from_xml(:data_validation_operator, operator)
         @allow_blank = allow_blank
         @show_input_message = show_input_message
         @show_error_message = show_error_message
@@ -1913,7 +1913,7 @@ module Xlsxrb
         @error = error
         @formula1 = formula1
         @formula2 = formula2
-        @ime_mode = ime_mode
+        @ime_mode = Enums.from_xml(:data_validation_ime_mode, ime_mode)
         @show_drop_down = hide_drop_down.nil? ? show_drop_down : hide_drop_down
         freeze
       end
@@ -2021,13 +2021,13 @@ module Xlsxrb
       #: (?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formula: untyped, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize(type: nil, dxf_id: nil, priority: nil, operator: nil, formula: nil, text: nil, time_period: nil, rank: nil, std_dev: nil, above_average: nil, equal_average: nil, bottom: nil, percent: nil, stop_if_true: nil, color_scale: nil, data_bar: nil, icon_set: nil, options: nil, **extra)
         opts = (options || {}).merge(extra)
-        @type = type
+        @type = Enums.from_xml(:cf_type, type)
         @dxf_id = dxf_id
         @priority = priority
-        @operator = operator
+        @operator = Enums.from_xml(:cf_operator, operator)
         @formula = formula
         @text = text
-        @time_period = time_period
+        @time_period = Enums.from_xml(:cf_time_period, time_period)
         @rank = rank
         @std_dev = std_dev
         @above_average = above_average
@@ -2037,7 +2037,11 @@ module Xlsxrb
         @stop_if_true = stop_if_true
         @color_scale = color_scale
         @data_bar = data_bar
-        @icon_set = icon_set
+        @icon_set = if icon_set.is_a?(Hash) && icon_set[:icon_set]
+                      icon_set.merge(icon_set: Enums.from_xml(:cf_icon_set, icon_set[:icon_set])).freeze
+                    else
+                      icon_set
+                    end
         @options = opts.empty? ? nil : opts
         freeze
       end
@@ -2134,13 +2138,13 @@ module Xlsxrb
                         end
         opts = (options || {}).merge(extra)
         @sqref = sqref
-        @type = type
+        @type = Enums.from_xml(:cf_type, type)
         @dxf_id = dxf_id
         @priority = priority
-        @operator = operator
+        @operator = Enums.from_xml(:cf_operator, operator)
         @formula = formula
         @text = text
-        @time_period = time_period
+        @time_period = Enums.from_xml(:cf_time_period, time_period)
         @rank = rank
         @std_dev = std_dev
         @above_average = above_average
@@ -2150,7 +2154,11 @@ module Xlsxrb
         @stop_if_true = stop_if_true
         @color_scale = color_scale
         @data_bar = data_bar
-        @icon_set = icon_set
+        @icon_set = if icon_set.is_a?(Hash) && icon_set[:icon_set]
+                      icon_set.merge(icon_set: Enums.from_xml(:cf_icon_set, icon_set[:icon_set])).freeze
+                    else
+                      icon_set
+                    end
         @pivot = pivot
         @rules = wrapped_rules
         @options = opts.empty? ? nil : opts
@@ -2217,11 +2225,11 @@ module Xlsxrb
       attr_reader :id #: Integer?
       # Column header name.
       attr_reader :name #: String?
-      # Totals row aggregation function (`sum`, `average`, `count`, `custom`, etc.).
-      attr_reader :totals_row_function #: String?
+      # Totals row aggregation function (:sum, :average, :count, :custom, etc.).
+      attr_reader :totals_row_function #: (Symbol | String)?
       # Literal text label displayed in the totals row.
       attr_reader :totals_row_label #: String?
-      # Custom formula used when `totals_row_function` is `"custom"`.
+      # Custom formula used when `totals_row_function` is :custom.
       attr_reader :totals_row_formula #: String?
       # Differential formatting record index for column data cells.
       attr_reader :data_dxf_id #: Integer?
@@ -2230,11 +2238,11 @@ module Xlsxrb
       # Named cell style applied to column data cells.
       attr_reader :data_cell_style #: String?
 
-      #: (?id: Integer?, ?name: String?, ?totals_row_function: String?, ?totals_row_label: String?, ?totals_row_formula: String?, ?data_dxf_id: Integer?, ?calculated_column_formula: String?, ?data_cell_style: String?) -> void
+      #: (?id: Integer?, ?name: String?, ?totals_row_function: (Symbol | String)?, ?totals_row_label: String?, ?totals_row_formula: String?, ?data_dxf_id: Integer?, ?calculated_column_formula: String?, ?data_cell_style: String?) -> void
       def initialize(id: nil, name: nil, totals_row_function: nil, totals_row_label: nil, totals_row_formula: nil, data_dxf_id: nil, calculated_column_formula: nil, data_cell_style: nil)
         @id = id
         @name = name
-        @totals_row_function = totals_row_function
+        @totals_row_function = Enums.from_xml(:totals_row_function, totals_row_function)
         @totals_row_label = totals_row_label
         @totals_row_formula = totals_row_formula
         @data_dxf_id = data_dxf_id
@@ -2483,7 +2491,7 @@ module Xlsxrb
 
       #: (?type: (String | Symbol)?, ?color_series: String?, ?color_negative: String?, ?color_axis: String?, ?color_markers: String?, ?color_first: String?, ?color_last: String?, ?color_high: String?, ?color_low: String?, ?sparklines: Array[Elements::Sparkline | Hash[Symbol, untyped]]?, ?display_empty_cells_as: (String | Symbol)?, ?markers: bool?, ?high: bool?, ?low: bool?, ?first: bool?, ?last: bool?, ?negative: bool?, ?manual_max: (Integer | Float)?, ?manual_min: (Integer | Float)?, ?line_weight: (Integer | Float)?, **untyped) -> void
       def initialize(type: nil, color_series: nil, color_negative: nil, color_axis: nil, color_markers: nil, color_first: nil, color_last: nil, color_high: nil, color_low: nil, sparklines: nil, display_empty_cells_as: nil, markers: nil, high: nil, low: nil, first: nil, last: nil, negative: nil, manual_max: nil, manual_min: nil, line_weight: nil, **extra)
-        @type = type
+        @type = Enums.from_xml(:sparkline_type, type)
         @color_series = color_series
         @color_negative = color_negative
         @color_axis = color_axis
@@ -2493,7 +2501,7 @@ module Xlsxrb
         @color_high = color_high
         @color_low = color_low
         @sparklines = (sparklines || []).map { |s| s.is_a?(Sparkline) ? s : Sparkline.new(**s) }
-        @display_empty_cells_as = display_empty_cells_as
+        @display_empty_cells_as = Enums.from_xml(:display_empty_cells_as, display_empty_cells_as)
         @markers = markers
         @high = high
         @low = low
@@ -2759,7 +2767,7 @@ module Xlsxrb
         @r_id = r_id
         @name = name
         @title = title
-        @type = type
+        @type = Enums.from_xml(:chart_type, type)
         @anchor = anchor
         @from = from
         @to = to
@@ -2768,7 +2776,7 @@ module Xlsxrb
         @category_axis = category_axis
         @value_axis = value_axis
         @secondary_value_axis = secondary_value_axis
-        @grouping = grouping
+        @grouping = Enums.from_xml(:chart_grouping, grouping)
         @gap_width = gap_width
         @overlap = overlap
         @target = target
@@ -2803,8 +2811,8 @@ module Xlsxrb
       attr_reader :to #: untyped
       # Text content inside the shape.
       attr_reader :text #: String?
-      # Preset geometry name (e.g. "rect", "ellipse").
-      attr_reader :preset #: String?
+      # Preset geometry (:rect, :round_rect, :ellipse, etc.).
+      attr_reader :preset #: (Symbol | String)?
       # Extent width in EMUs or points.
       attr_reader :width #: (Float | Integer)?
       # Extent height in EMUs or points.
@@ -2816,7 +2824,7 @@ module Xlsxrb
       # Additional shape styling or layout options.
       attr_reader :options #: Hash[Symbol, untyped]?
 
-      #: (?id: Integer?, ?name: String?, ?type: String?, ?anchor: String?, ?from: untyped, ?to: untyped, ?text: String?, ?preset: String?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      #: (?id: Integer?, ?name: String?, ?type: String?, ?anchor: String?, ?from: untyped, ?to: untyped, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize(id: nil, name: nil, type: nil, anchor: nil, from: nil, to: nil, text: nil, preset: nil, width: nil, height: nil, left: nil, top: nil, options: nil, **extra)
         opts = (options || {}).merge(extra)
         @id = id
@@ -2826,7 +2834,7 @@ module Xlsxrb
         @from = from
         @to = to
         @text = text
-        @preset = preset
+        @preset = Enums.from_xml(:shape_preset, preset)
         @width = width
         @height = height
         @left = left
@@ -2958,8 +2966,8 @@ module Xlsxrb
 
       value_attributes :position, :r_id, :path, :extension, :data, :content_type
 
-      # Header/footer slot code (`LH`, `CH`, `RH`, `LF`, `CF`, `RF`, etc.).
-      attr_reader :position #: String?
+      # Header/footer slot (:left_header, :center_header, :right_header, :left_footer, etc.).
+      attr_reader :position #: (Symbol | String)?
       # Relationship ID referencing the media part.
       attr_reader :r_id #: String?
       # Archive media path.
@@ -2971,9 +2979,9 @@ module Xlsxrb
       # MIME content type.
       attr_reader :content_type #: String?
 
-      #: (?position: String?, ?r_id: String?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
+      #: (?position: (Symbol | String)?, ?r_id: String?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
       def initialize(position: nil, r_id: nil, path: nil, extension: nil, data: nil, content_type: nil)
-        @position = position
+        @position = Enums.from_xml(:header_footer_position, position)
         @r_id = r_id
         @path = path
         @extension = extension
@@ -2994,33 +3002,39 @@ module Xlsxrb
       attr_reader :name #: String?
       # Font size in points.
       attr_reader :size #: (Integer | Float | String)?
-      # Underline style (`single`, `double`, `singleAccounting`, `doubleAccounting`, or bool).
-      attr_reader :underline #: (String | bool)?
+      # Underline style (:single, :double, :single_accounting, :double_accounting, :none).
+      attr_reader :underline #: (Symbol | String | bool)?
       # Font color specification hash or hex string.
       attr_reader :color #: (Hash[Symbol, untyped] | String | Elements::Color)?
       # Font family numeric identifier.
       attr_reader :family #: Integer?
-      # Theme font scheme (`major`, `minor`, `none`).
-      attr_reader :scheme #: String?
-      # Vertical alignment mode (`superscript`, `subscript`, `baseline`).
-      attr_reader :vert_align #: String?
+      # Theme font scheme (:major, :minor, :none).
+      attr_reader :scheme #: (Symbol | String)?
+      # Vertical alignment mode (:superscript, :subscript, :baseline).
+      attr_reader :vert_align #: (Symbol | String)?
 
-      #: (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (String | bool)?, ?strike: bool?, ?color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?family: Integer?, ?scheme: String?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vert_align: String?) -> void
+      #: (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vert_align: (Symbol | String)?) -> void
       def initialize(name: nil, size: nil, bold: nil, italic: nil, underline: nil, strike: nil, color: nil, family: nil, scheme: nil, outline: nil, shadow: nil, condense: nil, extend: nil, vert_align: nil)
         @name = name
         @size = size
         @bold = bold
         @italic = italic
-        @underline = underline
+        @underline = if underline == true
+                       :single
+                     elsif underline == false
+                       nil
+                     else
+                       Enums.from_xml(:underline, underline)
+                     end
         @strike = strike
         @color = color
         @family = family
-        @scheme = scheme
+        @scheme = Enums.from_xml(:font_scheme, scheme)
         @outline = outline
         @shadow = shadow
         @condense = condense
         @extend = extend
-        @vert_align = vert_align
+        @vert_align = Enums.from_xml(:vertical_align_run, vert_align)
         freeze
       end
 
@@ -3091,8 +3105,8 @@ module Xlsxrb
 
       value_attributes :pattern_type, :fg_color, :bg_color, :gradient
 
-      # Fill pattern type name (e.g. "solid", "gray125").
-      attr_reader :pattern_type #: String?
+      # Fill pattern type (:solid, :gray125, :none, etc.).
+      attr_reader :pattern_type #: (Symbol | String)?
       # Foreground pattern color specification hash or hex string.
       attr_reader :fg_color #: (Hash[Symbol, untyped] | String | Elements::Color)?
       # Background pattern color specification hash or hex string.
@@ -3100,9 +3114,9 @@ module Xlsxrb
       # Gradient fill specification hash.
       attr_reader :gradient #: Hash[Symbol, untyped]?
 
-      #: (?pattern_type: String?, ?fg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?bg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?gradient: Hash[Symbol, untyped]?) -> void
+      #: (?pattern_type: (Symbol | String)?, ?fg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?bg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?gradient: Hash[Symbol, untyped]?) -> void
       def initialize(pattern_type: nil, fg_color: nil, bg_color: nil, gradient: nil)
-        @pattern_type = pattern_type
+        @pattern_type = Enums.from_xml(:pattern_type, pattern_type)
         @fg_color = fg_color
         @bg_color = bg_color
         @gradient = gradient
@@ -3138,17 +3152,17 @@ module Xlsxrb
 
       #: (?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?diagonal_up: bool?, ?diagonal_down: bool?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void
       def initialize(left: nil, right: nil, top: nil, bottom: nil, diagonal: nil, diagonal_up: nil, diagonal_down: nil, start: nil, end: nil, vertical: nil, horizontal: nil, outline: nil)
-        @left = left
-        @right = right
-        @top = top
-        @bottom = bottom
-        @diagonal = diagonal
+        @left = normalize_border_side(left)
+        @right = normalize_border_side(right)
+        @top = normalize_border_side(top)
+        @bottom = normalize_border_side(bottom)
+        @diagonal = normalize_border_side(diagonal)
         @diagonal_up = diagonal_up
         @diagonal_down = diagonal_down
-        @start = start
-        @end = binding.local_variable_get(:end)
-        @vertical = vertical
-        @horizontal = horizontal
+        @start = normalize_border_side(start)
+        @end = normalize_border_side(binding.local_variable_get(:end))
+        @vertical = normalize_border_side(vertical)
+        @horizontal = normalize_border_side(horizontal)
         @outline = outline
         freeze
       end
@@ -3175,6 +3189,15 @@ module Xlsxrb
       #: () -> bool
       def outline?
         @outline != false
+      end
+
+      private
+
+      #: (Hash[Symbol, untyped]? side) -> Hash[Symbol, untyped]?
+      def normalize_border_side(side)
+        return side unless side.is_a?(Hash) && side[:style]
+
+        side.merge(style: Enums.from_xml(:border_style, side[:style])).freeze
       end
     end
 
@@ -3203,8 +3226,8 @@ module Xlsxrb
 
       #: (?horizontal: (String | Symbol)?, ?vertical: (String | Symbol)?, ?wrap_text: bool?, ?text_rotation: Numeric?, ?indent: Integer?, ?relative_indent: Integer?, ?shrink_to_fit: bool?, ?reading_order: Integer?, ?justify_last_line: bool?) -> void
       def initialize(horizontal: nil, vertical: nil, wrap_text: nil, text_rotation: nil, indent: nil, relative_indent: nil, shrink_to_fit: nil, reading_order: nil, justify_last_line: nil)
-        @horizontal = horizontal
-        @vertical = vertical
+        @horizontal = Enums.from_xml(:horizontal_alignment, horizontal)
+        @vertical = Enums.from_xml(:vertical_alignment, vertical)
         @wrap_text = wrap_text
         @text_rotation = text_rotation
         @indent = indent

@@ -1142,7 +1142,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(1, ws.shapes.size)
     assert_equal("Box", ws.shapes.first.name)
     assert_equal(1, ws.freeze_pane.row)
-    assert_equal("landscape", ws.page_setup.orientation)
+    assert_equal(:landscape, ws.page_setup.orientation)
     assert_equal(0.7, ws.page_margins.left)
     assert_equal("Header", ws.header_footer.odd_header)
     assert_equal(true, ws.print_options.grid_lines?)
@@ -2012,7 +2012,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ top: 10_000, bottom: 20_000, left: 5_000, right: 15_000 }, direct.src_rect)
     assert_true(direct.src_rect.frozen?)
     assert_equal(75_000, direct.alpha_mod_fix)
-    assert_equal("twoCell", direct.edit_as)
+    assert_equal(:two_cell, direct.edit_as)
     assert_false(direct.locks_with_sheet?)
     assert_false(direct.prints_with_sheet?)
     assert_true(direct.published?)
@@ -2075,7 +2075,7 @@ class ElementsTest < Test::Unit::TestCase
         assert_equal(5_400_000, loaded.rotation)
         assert_equal({ top: 10_000, bottom: 20_000, left: 5_000, right: 15_000 }, loaded.src_rect)
         assert_equal(75_000, loaded.alpha_mod_fix)
-        assert_equal("twoCell", loaded.edit_as)
+        assert_equal(:two_cell, loaded.edit_as)
         assert_false(loaded.locks_with_sheet?)
         assert_false(loaded.prints_with_sheet?)
         assert_true(loaded.published?)
@@ -2291,7 +2291,7 @@ class ElementsTest < Test::Unit::TestCase
     )
     assert_equal(1, tc1.id)
     assert_equal("Total", tc1.name)
-    assert_equal("sum", tc1.totals_row_function)
+    assert_equal(:sum, tc1.totals_row_function)
     assert_equal("Sum", tc1.totals_row_label)
     assert_equal("SUM([Total])", tc1.totals_row_formula)
     assert_equal(5, tc1.data_dxf_id)
@@ -3260,10 +3260,10 @@ class ElementsTest < Test::Unit::TestCase
       horizontal: { style: "dashed" },
       outline: false
     )
-    assert_equal({ style: "thin" }, b_ext.start)
-    assert_equal({ style: "medium" }, b_ext.end)
-    assert_equal({ style: "dotted" }, b_ext.vertical)
-    assert_equal({ style: "dashed" }, b_ext.horizontal)
+    assert_equal({ style: :thin }, b_ext.start)
+    assert_equal({ style: :medium }, b_ext.end)
+    assert_equal({ style: :dotted }, b_ext.vertical)
+    assert_equal({ style: :dashed }, b_ext.horizontal)
     assert_false(b_ext.outline?)
 
     # TableStyleInfo predicates
@@ -3630,11 +3630,11 @@ class ElementsTest < Test::Unit::TestCase
       return { name: "Style#{seed}" } if attr == :style_info
       return [{ sqref: "A#{seed}", formula: "B#{seed}" }] if attr == :sparklines
       return Xlsxrb::Elements::Font.new(name: "Font#{seed}", bold: seed.odd?) if attr == :font
-      return Xlsxrb::Elements::Fill.new(pattern_type: "solid") if attr == :fill
-      return Xlsxrb::Elements::Border.new(left: { style: "thin" }) if attr == :border
-      return Xlsxrb::Elements::Alignment.new(horizontal: "center") if attr == :alignment && [Xlsxrb::Elements::Dxf, Xlsxrb::Elements::CellXf].include?(klass)
+      return Xlsxrb::Elements::Fill.new(pattern_type: :solid) if attr == :fill
+      return Xlsxrb::Elements::Border.new(left: { style: :thin }) if attr == :border
+      return Xlsxrb::Elements::Alignment.new(horizontal: :center) if attr == :alignment && [Xlsxrb::Elements::Dxf, Xlsxrb::Elements::CellXf].include?(klass)
       return Xlsxrb::Elements::Protection.new(locked: true) if attr == :protection
-      return { style: seed.even? ? "medium" : "thin" } if %i[left right top bottom diagonal start end vertical horizontal].include?(attr) && klass == Xlsxrb::Elements::Border
+      return { style: seed.even? ? :medium : :thin } if %i[left right top bottom diagonal start end vertical horizontal].include?(attr) && klass == Xlsxrb::Elements::Border
       return seed.to_f if %i[left right top bottom].include?(attr) && [Xlsxrb::Elements::PageMargins, Xlsxrb::Elements::Shape].include?(klass)
       return :frozen if attr == :state && klass == Xlsxrb::Elements::FreezePane
       return :lpwstr if attr == :type && klass == Xlsxrb::Elements::CustomProperty
@@ -3803,7 +3803,7 @@ class ElementsTest < Test::Unit::TestCase
     end
     assert_equal("", warn_output)
     assert_true(copied.hide_drop_down?)
-    assert_equal("whole", copied.type)
+    assert_equal(:whole, copied.type)
 
     cleared = nil
     clear_warn = capture_stderr_elements do
@@ -3817,7 +3817,7 @@ class ElementsTest < Test::Unit::TestCase
       explicit_false = dv.with(hide_drop_down: false).with(prompt: "Pick one")
     end
     assert_equal("", false_warn)
-    assert_equal({ sqref: "A1:A5", type: "list", prompt: "Pick one", formula1: '"A,B"', show_drop_down: false }, explicit_false.to_h)
+    assert_equal({ sqref: "A1:A5", type: :list, prompt: "Pick one", formula1: '"A,B"', show_drop_down: false }, explicit_false.to_h)
 
     [
       Xlsxrb::Elements::Chart.new(type: "bar", custom_x: 1),

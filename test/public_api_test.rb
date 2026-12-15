@@ -288,9 +288,9 @@ class PublicApiTest < Test::Unit::TestCase
     end
     loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
     setup = loaded.sheets.first.page_setup
-    assert_equal([300, 300, "overThenDown"], [setup.horizontal_dpi, setup.vertical_dpi, setup.page_order])
+    assert_equal([300, 300, :over_then_down], [setup.horizontal_dpi, setup.vertical_dpi, setup.page_order])
     font = loaded.styles.font(loaded.styles.cell_xf(loaded.sheets.first.rows.first.cells.first.style_index).font_id)
-    assert_equal("superscript", font.vert_align)
+    assert_equal(:superscript, font.vert_align)
 
     again = Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded.with(sheets: [loaded.sheets.first.with(unmapped_data: {})]))))
     assert_equal([300, 300], [again.sheets.first.page_setup.horizontal_dpi, again.sheets.first.page_setup.vertical_dpi])
@@ -558,7 +558,7 @@ class PublicApiTest < Test::Unit::TestCase
     Xlsxrb::Ooxml::ZipWriter.open(io) { |zip| base.merge("xl/styles.xml" => styles_xml).each { |name, data| zip.add_entry(name, data) } }
 
     loaded = Xlsxrb.load(StringIO.new(io.string))
-    assert_equal([2, "minor"], [loaded.styles.fonts.first.family, loaded.styles.fonts.first.scheme])
+    assert_equal([2, :minor], [loaded.styles.fonts.first.family, loaded.styles.fonts.first.scheme])
     written = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(Xlsxrb.write(loaded))).read_entry("xl/styles.xml")
     assert_match(%r{<font><sz val="11(\.0)?"/><name val="Calibri"/><family val="2"/><scheme val="minor"/></font>}, written)
   end
@@ -721,7 +721,7 @@ class PublicApiTest < Test::Unit::TestCase
     end
 
     loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
-    assert_equal("comboChart", loaded.sheet(0).charts.first.type)
+    assert_equal(:combo, loaded.sheet(0).charts.first.type)
 
     resaved = Xlsxrb.write(loaded)
     chart_xml = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(resaved)).read_entry("xl/charts/chart1.xml")
@@ -730,7 +730,7 @@ class PublicApiTest < Test::Unit::TestCase
 
     reloaded = Xlsxrb.load(StringIO.new(resaved))
     reloaded_chart = reloaded.sheet(0).charts.first
-    assert_equal("comboChart", reloaded_chart.type)
+    assert_equal(:combo, reloaded_chart.type)
     assert_equal(%w[barChart lineChart], reloaded_chart.series.map { |ser| ser[:chart_type] })
   end
 
@@ -2082,7 +2082,7 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
     shapes = wb.sheet(0).shapes
-    assert_equal "rect", shapes.first.preset
+    assert_equal :rect, shapes.first.preset
     assert_equal "Hi", shapes.first.text
     assert_equal 1, shapes.size
   end
@@ -3317,7 +3317,7 @@ class PublicApiTest < Test::Unit::TestCase
 
     assert_equal(1, stream_sheet.data_validations.size)
     assert_equal("B2:B5", stream_sheet.data_validations.first.sqref)
-    assert_equal("list", stream_sheet.data_validations.first.type)
+    assert_equal(:list, stream_sheet.data_validations.first.type)
 
     # 2. Via streaming Xlsxrb.write
     stream_data = Xlsxrb.write do |w|
@@ -5024,7 +5024,7 @@ class PublicApiTest < Test::Unit::TestCase
           assert_equal 2, tbl_cols.size
           assert_equal "Col1", tbl_cols[0].name
           assert_equal "Col2", tbl_cols[1].name
-          assert_equal "sum", tbl_cols[1].totals_row_function
+          assert_equal :sum, tbl_cols[1].totals_row_function
         end
       end
     end
@@ -5347,13 +5347,13 @@ class PublicApiTest < Test::Unit::TestCase
         assert_equal(false, ws.filter_columns[1].show_button?)
         assert_equal("A2:F2", ws.sort_state.ref)
         assert_equal(true, ws.sort_state.case_sensitive?)
-        assert_equal("pinYin", ws.sort_state.sort_method)
+        assert_equal(:pin_yin, ws.sort_state.sort_method)
         assert_equal([{ ref: "B2:B2", descending: true }, { ref: "C2:C2" }], ws.sort_state.conditions)
       end
 
       Xlsxrb.read(StringIO.new(bytes)) do |ss|
         assert_equal(filter_specs, ss.filter_columns.transform_values(&:to_spec))
-        assert_equal("pinYin", ss.sort_state.sort_method)
+        assert_equal(:pin_yin, ss.sort_state.sort_method)
         assert_equal([{ ref: "B2:B2", descending: true }, { ref: "C2:C2" }], ss.sort_state.conditions)
       end
     end
@@ -5409,7 +5409,7 @@ class PublicApiTest < Test::Unit::TestCase
 
       [loaded, resaved].each do |wb|
         ws = wb.sheet("S1")
-        assert_equal(%w[LH RFFIRST], ws.header_footer_images.map(&:position))
+        assert_equal(%i[left_header right_footer_first], ws.header_footer_images.map(&:position))
         assert_equal([png, png], ws.header_footer_images.map(&:data))
         assert_equal("png", ws.header_footer_images.first.extension)
 
@@ -5579,8 +5579,8 @@ class PublicApiTest < Test::Unit::TestCase
           bdr = wb.styles.border(xf.border_id)
           assert_not_nil(bdr.start)
           assert_not_nil(bdr.end)
-          assert_equal("dashed", bdr.vertical[:style])
-          assert_equal("dotted", bdr.horizontal[:style])
+          assert_equal(:dashed, bdr.vertical[:style])
+          assert_equal(:dotted, bdr.horizontal[:style])
           assert_false(bdr.outline?)
         end
 
@@ -5592,10 +5592,10 @@ class PublicApiTest < Test::Unit::TestCase
         assert_false(nested_font.extend?)
 
         nested_bdr = wb.styles.border(nested_xf.border_id)
-        assert_equal("double", nested_bdr.start[:style])
-        assert_equal("thick", nested_bdr.end[:style])
-        assert_equal("hair", nested_bdr.vertical[:style])
-        assert_equal("thin", nested_bdr.horizontal[:style])
+        assert_equal(:double, nested_bdr.start[:style])
+        assert_equal(:thick, nested_bdr.end[:style])
+        assert_equal(:hair, nested_bdr.vertical[:style])
+        assert_equal(:thin, nested_bdr.horizontal[:style])
         assert_true(nested_bdr.outline?)
       end
     end
@@ -5651,7 +5651,7 @@ class PublicApiTest < Test::Unit::TestCase
 
         base_xf = wb.styles.cell_style_xf(h1.xf_id)
         assert_equal(15, wb.styles.font(base_xf.font_id).size)
-        assert_equal("left", base_xf.alignment.horizontal)
+        assert_equal(:left, base_xf.alignment.horizontal)
 
         ws = wb.sheet("Styled")
         cell_a1_xf = wb.styles.cell_xf(ws["A1"].style_index)
@@ -5762,7 +5762,7 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal(13, dxf_font.size)
 
       dv = ws.data_validations.first
-      assert_equal("hiragana", dv.ime_mode)
+      assert_equal(:hiragana, dv.ime_mode)
       assert_equal("Invalid status", dv.error)
       assert_equal("Choose status", dv.prompt)
     end

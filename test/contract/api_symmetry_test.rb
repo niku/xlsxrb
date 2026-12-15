@@ -410,7 +410,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
       [:sheet_view=, { show_grid_lines: false }, ->(s) { s.sheet_view.show_grid_lines? }, false],
       [:sheet_format=, { default_row_height: 24.0 }, ->(s) { s.sheet_format.default_row_height }, 24.0],
       [:sheet_protection=, { sheet: true }, ->(s) { s.sheet_protection.sheet? }, true],
-      [:page_setup=, { orientation: "landscape" }, ->(s) { s.page_setup.orientation }, "landscape"],
+      [:page_setup=, { orientation: "landscape" }, ->(s) { s.page_setup.orientation }, :landscape],
       [:header_footer=, { odd_header: "&CTitle" }, ->(s) { s.header_footer.odd_header }, "&CTitle"],
       [:print_options=, { grid_lines: true }, ->(s) { s.print_options.grid_lines? }, true],
       [:outline_properties=, { summary_below: false }, ->(s) { s.outline_properties[:summary_below] }, false],

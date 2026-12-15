@@ -135,8 +135,8 @@ module Xlsxrb
       # Optional precomputed cached value.
       attr_reader cached_value: untyped
 
-      # Formula type (:shared, :array, etc.), or nil.
-      attr_reader type: untyped
+      # Formula type (:normal, :array, :shared, :data_table), or nil.
+      attr_reader type: (Symbol | String)?
 
       # Target cell or range reference, or nil.
       attr_reader ref: String?
@@ -174,8 +174,8 @@ module Xlsxrb
       # @param dtr [Boolean, nil] 1D data table reference.
       # @param r1 [String, nil] First table reference.
       # @param r2 [String, nil] Second table reference.
-      # : (expression: String, ?cached_value: untyped, ?type: untyped, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?aca: bool?, ?bx: bool?, ?dt2d: bool?, ?dtr: bool?, ?r1: String?, ?r2: String?) -> void
-      def initialize: (expression: String, ?cached_value: untyped, ?type: untyped, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?aca: bool?, ?bx: bool?, ?dt2d: bool?, ?dtr: bool?, ?r1: String?, ?r2: String?) -> void
+      # : (expression: String, ?cached_value: untyped, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?aca: bool?, ?bx: bool?, ?dt2d: bool?, ?dtr: bool?, ?r1: String?, ?r2: String?) -> void
+      def initialize: (expression: String, ?cached_value: untyped, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?aca: bool?, ?bx: bool?, ?dt2d: bool?, ?dtr: bool?, ?r1: String?, ?r2: String?) -> void
 
       # Returns the formula expression string.
       #
@@ -331,6 +331,11 @@ module Xlsxrb
       # @api public
       # : () -> String
       def to_s: () -> String
+
+      private
+
+      # : (Hash[Symbol, untyped]? raw_font) -> Hash[Symbol, untyped]?
+      def normalize_run_font: (Hash[Symbol, untyped]? raw_font) -> Hash[Symbol, untyped]?
     end
 
     # Represents a rich text string with multiple formatting runs.

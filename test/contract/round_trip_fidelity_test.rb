@@ -85,9 +85,9 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         assert_equal([{ name: "DataRange", hidden: false, value: "Sheet1!$A$1:$B$2" }], roundtrip_wb.defined_names.map(&:to_h))
 
         s = roundtrip_wb.sheet(0)
-        assert_equal({ row: 1, column: 1, top_left_cell: "B2", state: :frozen, active_pane: "bottomRight" }, s.freeze_pane.to_h)
+        assert_equal({ row: 1, column: 1, top_left_cell: "B2", state: :frozen, active_pane: :bottom_right }, s.freeze_pane.to_h)
         assert_equal({ show_grid_lines: false, tab_selected: true, zoom_scale: 120 }, s.sheet_view.to_h)
-        assert_equal({ orientation: "landscape", paper_size: 9 }, s.page_setup.to_h)
+        assert_equal({ orientation: :landscape, paper_size: 9 }, s.page_setup.to_h)
         assert_equal(0.7, s.page_margins.left)
         assert_equal(0.7, s.page_margins.right)
         assert_equal(0.75, s.page_margins.top)
@@ -106,8 +106,8 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         assert_equal "RoundTripTable", s.tables.first.name
         assert_equal "A1:B5", s.tables.first.ref
         assert_equal [{ name: "ColA" }, { name: "ColB" }], s.tables.first.columns.map(&:to_h)
-        assert_equal [{ sqref: "A1:A5", type: "cellIs", priority: 1, operator: "greaterThan", formula: ["10"], formulas: ["10"] }], s.conditional_formats.map(&:to_h)
-        assert_equal [{ sqref: "B1:B5", type: "whole", operator: "between", formula1: "1", formula2: "100" }], s.data_validations.map(&:to_h)
+        assert_equal [{ sqref: "A1:A5", type: :cell_is, priority: 1, operator: :greater_than, formula: ["10"], formulas: ["10"] }], s.conditional_formats.map(&:to_h)
+        assert_equal [{ sqref: "B1:B5", type: :whole, operator: :between, formula1: "1", formula2: "100" }], s.data_validations.map(&:to_h)
         assert_equal({ tab_color: "FFFF0000" }, s.sheet_properties.to_h)
         assert_equal({ default_row_height: 20.0 }, s.sheet_format.to_h)
       end
@@ -158,7 +158,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
       assert_equal(1, ws.sparkline_groups.size)
       sg = ws.sparkline_groups.first
       assert_instance_of(Xlsxrb::Elements::SparklineGroup, sg)
-      assert_equal("line", sg.type)
+      assert_equal(:line, sg.type)
       assert_equal(true, sg.markers?)
       assert_equal(true, sg.high?)
       assert_equal("FF0000FF", sg.color_series)
@@ -170,7 +170,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
       assert_equal(1, ws.charts.size)
       ch = ws.charts.first
       assert_instance_of(Xlsxrb::Elements::Chart, ch)
-      assert_equal("barChart", ch.type)
+      assert_equal(:bar, ch.type)
       assert_equal("Quarterly Sales", ch.title)
 
       # 2. Test via Xlsxrb.read (StreamSheet streaming mode)
@@ -185,7 +185,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         assert_equal(1, stream_sheet.sparkline_groups.size)
         st_sg = stream_sheet.sparkline_groups.first
         assert_instance_of(Xlsxrb::Elements::SparklineGroup, st_sg)
-        assert_equal("line", st_sg.type)
+        assert_equal(:line, st_sg.type)
         assert_equal(true, st_sg.markers?)
         assert_equal(true, st_sg.high?)
         assert_equal("FF0000FF", st_sg.color_series)
@@ -197,7 +197,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         assert_equal(1, stream_sheet.charts.size)
         st_ch = stream_sheet.charts.first
         assert_instance_of(Xlsxrb::Elements::Chart, st_ch)
-        assert_equal("barChart", st_ch.type)
+        assert_equal(:bar, st_ch.type)
         assert_equal("Quarterly Sales", st_ch.title)
 
         # 3. Test StreamSheet#load materialization preserving all Phase 3 properties

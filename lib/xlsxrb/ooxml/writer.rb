@@ -2579,7 +2579,7 @@ module Xlsxrb
                   ref: sheet_sort[:ref] || "",
                   columnSort: (1 if sheet_sort[:column_sort]),
                   caseSensitive: (1 if sheet_sort[:case_sensitive]),
-                  sortMethod: sheet_sort[:sort_method]
+                  sortMethod: Elements::Enums.to_xml(:sort_method, sheet_sort[:sort_method])
                 }
               ) do
                 sheet_sort[:sort_conditions].each do |sc|
@@ -2591,7 +2591,7 @@ module Xlsxrb
                       sortBy: sc[:sort_by],
                       customList: sc[:custom_list],
                       dxfId: sc[:dxf_id],
-                      iconSet: sc[:icon_set],
+                      iconSet: Elements::Enums.to_xml(:cf_icon_set, sc[:icon_set]),
                       iconId: sc[:icon_id]
                     }
                   )
@@ -2612,8 +2612,8 @@ module Xlsxrb
                 "phoneticPr",
                 {
                   fontId: phonetic_pr[:font_id],
-                  type: phonetic_pr[:type],
-                  alignment: phonetic_pr[:alignment]
+                  type: Elements::Enums.to_xml(:phonetic_type, phonetic_pr[:type]),
+                  alignment: Elements::Enums.to_xml(:phonetic_alignment, phonetic_pr[:alignment])
                 }
               )
             end
@@ -2823,7 +2823,7 @@ module Xlsxrb
                   col_attrs = {
                     id: i + 1,
                     name: col_name || "",
-                    totalsRowFunction: trf,
+                    totalsRowFunction: Elements::Enums.to_xml(:totals_row_function, trf),
                     totalsRowLabel: col[:totals_row_label],
                     dataDxfId: col[:data_dxf_id],
                     totalsRowDxfId: col[:totals_row_dxf_id],
@@ -2962,7 +2962,7 @@ module Xlsxrb
           autoCompressPictures: (0 if wp[:auto_compress_pictures] == false),
           backupFile: (1 if wp[:backup_file]),
           showObjects: wp[:show_objects],
-          updateLinks: wp[:update_links],
+          updateLinks: Elements::Enums.to_xml(:update_links, wp[:update_links]),
           refreshAllConnections: (1 if wp[:refresh_all_connections]),
           checkCompatibility: (1 if wp[:check_compatibility]),
           hidePivotFieldList: (1 if wp[:hide_pivot_field_list]),
@@ -3150,7 +3150,7 @@ module Xlsxrb
               showOutlineSymbols: xml_bool_attr(sheet_sv[:show_outline_symbols]),
               defaultGridColor: xml_bool_attr(sheet_sv[:default_grid_color]),
               showWhiteSpace: xml_bool_attr(sheet_sv[:show_white_space]),
-              view: sheet_sv[:view],
+              view: Elements::Enums.to_xml(:sheet_view_type, sheet_sv[:view]),
               topLeftCell: sheet_sv[:top_left_cell],
               colorId: sheet_sv[:color_id],
               zoomScale: Utils.valid_zoom_scale(sheet_sv[:zoom_scale]),
@@ -3207,7 +3207,7 @@ module Xlsxrb
               xml.empty_tag(
                 "selection",
                 {
-                  pane: sheet_sel[:pane],
+                  pane: Elements::Enums.to_xml(:pane, sheet_sel[:pane]),
                   activeCell: sheet_sel[:active_cell],
                   activeCellId: sheet_sel[:active_cell_id],
                   sqref: sheet_sel[:sqref]
@@ -3397,9 +3397,9 @@ module Xlsxrb
           valid_dv.each do |dv|
             attrs = {
               sqref: dv[:sqref] || "",
-              type: dv[:type],
-              operator: dv[:operator],
-              errorStyle: dv[:error_style],
+              type: Elements::Enums.to_xml(:data_validation_type, dv[:type]),
+              operator: Elements::Enums.to_xml(:data_validation_operator, dv[:operator]),
+              errorStyle: Elements::Enums.to_xml(:data_validation_error_style, dv[:error_style]),
               allowBlank: (1 if dv[:allow_blank]),
               showInputMessage: (1 if dv[:show_input_message]),
               showErrorMessage: (1 if dv[:show_error_message]),
@@ -3408,7 +3408,7 @@ module Xlsxrb
               promptTitle: dv[:prompt_title],
               prompt: dv[:prompt],
               showDropDown: (1 if dv[:hide_drop_down] || dv[:show_drop_down]),
-              imeMode: dv[:ime_mode]
+              imeMode: Elements::Enums.to_xml(:data_validation_ime_mode, dv[:ime_mode])
             }
             if dv[:formula1] || dv[:formula2]
               xml.tag("dataValidation", attrs) do
@@ -3445,15 +3445,15 @@ module Xlsxrb
 
         unless sheet_ps.empty?
           ps_attrs = {
-            orientation: sheet_ps[:orientation],
+            orientation: Elements::Enums.to_xml(:orientation, sheet_ps[:orientation]),
             paperSize: sheet_ps[:paper_size],
             scale: sheet_ps[:scale],
             fitToWidth: sheet_ps[:fit_to_width],
             fitToHeight: sheet_ps[:fit_to_height],
-            pageOrder: sheet_ps[:page_order],
+            pageOrder: Elements::Enums.to_xml(:page_order, sheet_ps[:page_order]),
             blackAndWhite: (1 if sheet_ps[:black_and_white]),
             draft: (1 if sheet_ps[:draft]),
-            cellComments: sheet_ps[:cell_comments],
+            cellComments: Elements::Enums.to_xml(:cell_comments, sheet_ps[:cell_comments]),
             firstPageNumber: (sheet_ps[:first_page_number] if sheet_ps[:first_page_number] && sheet_ps[:first_page_number].to_i >= 0),
             useFirstPageNumber: (1 if sheet_ps[:use_first_page_number]),
             horizontalDpi: (sheet_ps[:horizontal_dpi] if sheet_ps[:horizontal_dpi].to_i.positive?),

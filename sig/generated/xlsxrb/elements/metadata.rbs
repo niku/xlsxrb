@@ -151,11 +151,11 @@ module Xlsxrb
       # Default theme version identifier.
       attr_reader default_theme_version: String?
 
-      # External link update policy (`none`, `all`, `userSet`, etc.).
-      attr_reader update_links: String?
+      # External link update policy (:user_set, :never, :always).
+      attr_reader update_links: (Symbol | String)?
 
-      # : (?date1904: bool?, ?code_name: String?, ?active_sheet: Integer?, ?first_sheet: Integer?, ?show_sheet_tabs: bool?, ?tab_ratio: Integer?, ?full_calc_on_load: bool?, ?filter_privacy: bool?, ?default_theme_version: String?, ?refresh_all: bool?, ?update_links: String?) -> void
-      def initialize: (?date1904: bool?, ?code_name: String?, ?active_sheet: Integer?, ?first_sheet: Integer?, ?show_sheet_tabs: bool?, ?tab_ratio: Integer?, ?full_calc_on_load: bool?, ?filter_privacy: bool?, ?default_theme_version: String?, ?refresh_all: bool?, ?update_links: String?) -> void
+      # : (?date1904: bool?, ?code_name: String?, ?active_sheet: Integer?, ?first_sheet: Integer?, ?show_sheet_tabs: bool?, ?tab_ratio: Integer?, ?full_calc_on_load: bool?, ?filter_privacy: bool?, ?default_theme_version: String?, ?refresh_all: bool?, ?update_links: (Symbol | String)?) -> void
+      def initialize: (?date1904: bool?, ?code_name: String?, ?active_sheet: Integer?, ?first_sheet: Integer?, ?show_sheet_tabs: bool?, ?tab_ratio: Integer?, ?full_calc_on_load: bool?, ?filter_privacy: bool?, ?default_theme_version: String?, ?refresh_all: bool?, ?update_links: (Symbol | String)?) -> void
 
       # Returns whether the 1904 date system is used.
       # @return [Boolean]
@@ -259,7 +259,7 @@ module Xlsxrb
       # Paper size code (e.g. 9 for A4, 1 for Letter).
       attr_reader paper_size: (Integer | String)?
 
-      # Page orientation ("portrait", "landscape", or Symbol).
+      # Page orientation (:default, :portrait, :landscape).
       attr_reader orientation: (Symbol | String)?
 
       # Print scaling percentage (10..400).
@@ -274,8 +274,8 @@ module Xlsxrb
       # Starting page number.
       attr_reader first_page_number: Integer?
 
-      # Cell comment printing mode ("none", "asDisplayed", "atEnd").
-      attr_reader cell_comments: String?
+      # Cell comment printing mode (:none, :as_displayed, :at_end).
+      attr_reader cell_comments: (Symbol | String)?
 
       # Number of copies to print.
       attr_reader copies: Integer?
@@ -283,8 +283,8 @@ module Xlsxrb
       # Relationship ID referencing a binary printer settings part.
       attr_reader id: String?
 
-      # Page numbering order ("downThenOver", "overThenDown").
-      attr_reader page_order: String?
+      # Page numbering order (:down_then_over, :over_then_down).
+      attr_reader page_order: (Symbol | String)?
 
       # Horizontal print resolution in DPI.
       attr_reader horizontal_dpi: Integer?
@@ -292,8 +292,8 @@ module Xlsxrb
       # Vertical print resolution in DPI.
       attr_reader vertical_dpi: Integer?
 
-      # : (?paper_size: (Integer | String)?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: String?, ?use_printer_defaults: bool?, ?copies: Integer?, ?horizontal_centered: bool?, ?vertical_centered: bool?, ?id: String?, ?page_order: String?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
-      def initialize: (?paper_size: (Integer | String)?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: String?, ?use_printer_defaults: bool?, ?copies: Integer?, ?horizontal_centered: bool?, ?vertical_centered: bool?, ?id: String?, ?page_order: String?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
+      # : (?paper_size: (Integer | String)?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?horizontal_centered: bool?, ?vertical_centered: bool?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
+      def initialize: (?paper_size: (Integer | String)?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?horizontal_centered: bool?, ?vertical_centered: bool?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
 
       # Returns whether black and white print mode is enabled.
       # @return [Boolean]
@@ -481,14 +481,14 @@ module Xlsxrb
       # Top-left visible cell of the bottom-right pane.
       attr_reader top_left_cell: String?
 
-      # Active pane name (e.g. "bottomRight").
-      attr_reader active_pane: String?
+      # Active pane name (:bottom_right, :top_right, :bottom_left, :top_left).
+      attr_reader active_pane: (Symbol | String)?
 
       # Pane state symbol (:frozen or :frozen_split).
-      attr_reader state: Symbol
+      attr_reader state: Symbol | String
 
-      # : (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: String?, ?active_pane: String?, ?state: Symbol?) -> void
-      def initialize: (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: String?, ?active_pane: String?, ?state: Symbol?) -> void
+      # : (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (Symbol | String)?) -> void
+      def initialize: (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (Symbol | String)?) -> void
     end
 
     # Worksheet split pane settings (<pane>).
@@ -507,14 +507,14 @@ module Xlsxrb
       # Top-left visible cell of the bottom-right pane.
       attr_reader top_left_cell: String?
 
-      # Active pane name (e.g. "bottomRight").
-      attr_reader active_pane: String?
+      # Active pane name (:bottom_right, :top_right, :bottom_left, :top_left).
+      attr_reader active_pane: (Symbol | String)?
 
-      # Pane state string or symbol.
+      # Pane state symbol (:split, :frozen, :frozen_split) or unknown string.
       attr_reader state: (String | Symbol)?
 
-      # : (?x_split: (Integer | Float)?, ?y_split: (Integer | Float)?, ?top_left_cell: String?, ?active_pane: String?, ?state: (String | Symbol)?) -> void
-      def initialize: (?x_split: (Integer | Float)?, ?y_split: (Integer | Float)?, ?top_left_cell: String?, ?active_pane: String?, ?state: (String | Symbol)?) -> void
+      # : (?x_split: (Integer | Float)?, ?y_split: (Integer | Float)?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (String | Symbol)?) -> void
+      def initialize: (?x_split: (Integer | Float)?, ?y_split: (Integer | Float)?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (String | Symbol)?) -> void
     end
 
     # Worksheet selection / active cell (<selection>).
@@ -522,7 +522,7 @@ module Xlsxrb
     class Selection
       include MetadataRecord
 
-      # Target pane identifier (e.g. "bottomRight").
+      # Target pane identifier (:bottom_right, :top_right, :bottom_left, :top_left).
       attr_reader pane: (String | Symbol)?
 
       # Active cell coordinate reference (e.g. "A1").
@@ -849,8 +849,8 @@ module Xlsxrb
       # Page break preview zoom percentage.
       attr_reader zoom_scale_sheet_layout_view: Integer?
 
-      # View type ("normal", "pageBreakPreview", "pageLayout").
-      attr_reader view: String?
+      # View type (:normal, :page_break_preview, :page_layout).
+      attr_reader view: (Symbol | String)?
 
       # Top-left visible cell coordinate.
       attr_reader top_left_cell: String?
@@ -858,8 +858,8 @@ module Xlsxrb
       # Grid line color palette index.
       attr_reader color_id: Integer?
 
-      # : (?workbook_view_id: Integer?, ?show_grid_lines: bool?, ?show_row_col_headers: bool?, ?show_ruler: bool?, ?show_zeros: bool?, ?right_to_left: bool?, ?tab_selected: bool?, ?zoom_scale: Integer?, ?zoom_scale_normal: Integer?, ?zoom_scale_page_layout_view: Integer?, ?zoom_scale_sheet_layout_view: Integer?, ?view: String?, ?window_protection: bool?, ?show_formulas: bool?, ?show_outline_symbols: bool?, ?default_grid_color: bool?, ?show_white_space: bool?, ?top_left_cell: String?, ?color_id: Integer?) -> void
-      def initialize: (?workbook_view_id: Integer?, ?show_grid_lines: bool?, ?show_row_col_headers: bool?, ?show_ruler: bool?, ?show_zeros: bool?, ?right_to_left: bool?, ?tab_selected: bool?, ?zoom_scale: Integer?, ?zoom_scale_normal: Integer?, ?zoom_scale_page_layout_view: Integer?, ?zoom_scale_sheet_layout_view: Integer?, ?view: String?, ?window_protection: bool?, ?show_formulas: bool?, ?show_outline_symbols: bool?, ?default_grid_color: bool?, ?show_white_space: bool?, ?top_left_cell: String?, ?color_id: Integer?) -> void
+      # : (?workbook_view_id: Integer?, ?show_grid_lines: bool?, ?show_row_col_headers: bool?, ?show_ruler: bool?, ?show_zeros: bool?, ?right_to_left: bool?, ?tab_selected: bool?, ?zoom_scale: Integer?, ?zoom_scale_normal: Integer?, ?zoom_scale_page_layout_view: Integer?, ?zoom_scale_sheet_layout_view: Integer?, ?view: (Symbol | String)?, ?window_protection: bool?, ?show_formulas: bool?, ?show_outline_symbols: bool?, ?default_grid_color: bool?, ?show_white_space: bool?, ?top_left_cell: String?, ?color_id: Integer?) -> void
+      def initialize: (?workbook_view_id: Integer?, ?show_grid_lines: bool?, ?show_row_col_headers: bool?, ?show_ruler: bool?, ?show_zeros: bool?, ?right_to_left: bool?, ?tab_selected: bool?, ?zoom_scale: Integer?, ?zoom_scale_normal: Integer?, ?zoom_scale_page_layout_view: Integer?, ?zoom_scale_sheet_layout_view: Integer?, ?view: (Symbol | String)?, ?window_protection: bool?, ?show_formulas: bool?, ?show_outline_symbols: bool?, ?default_grid_color: bool?, ?show_white_space: bool?, ?top_left_cell: String?, ?color_id: Integer?) -> void
 
       # Returns whether window protection is enabled.
       # @return [Boolean]
@@ -936,14 +936,14 @@ module Xlsxrb
       # Zero-based font index for phonetic text.
       attr_reader font_id: Integer?
 
-      # Phonetic character type (`halfwidthKatakana`, `fullwidthKatakana`, `Hiragana`, `noConversion`).
-      attr_reader type: String?
+      # Phonetic character type (:halfwidth_katakana, :fullwidth_katakana, :hiragana, :no_conversion).
+      attr_reader type: (Symbol | String)?
 
-      # Phonetic text alignment (`noControl`, `left`, `center`, `distributed`).
-      attr_reader alignment: String?
+      # Phonetic text alignment (:no_control, :left, :center, :distributed).
+      attr_reader alignment: (Symbol | String)?
 
-      # : (?font_id: Integer?, ?type: String?, ?alignment: String?) -> void
-      def initialize: (?font_id: Integer?, ?type: String?, ?alignment: String?) -> void
+      # : (?font_id: Integer?, ?type: (Symbol | String)?, ?alignment: (Symbol | String)?) -> void
+      def initialize: (?font_id: Integer?, ?type: (Symbol | String)?, ?alignment: (Symbol | String)?) -> void
     end
 
     # Worksheet calculation properties (<sheetCalcPr>).
@@ -969,14 +969,14 @@ module Xlsxrb
       # Sorted range reference.
       attr_reader ref: String?
 
-      # Sort method (`pinYin`, `stroke`, or `none`).
-      attr_reader sort_method: String?
+      # Sort method (:pin_yin, :stroke, or :none).
+      attr_reader sort_method: (Symbol | String)?
 
       # Sort condition entries.
       attr_reader conditions: Array[Hash[Symbol, untyped]]?
 
-      # : (?ref: String?, ?case_sensitive: bool?, ?sort_method: String?, ?conditions: Array[Hash[Symbol, untyped]]?, **untyped) -> void
-      def initialize: (?ref: String?, ?case_sensitive: bool?, ?sort_method: String?, ?conditions: Array[Hash[Symbol, untyped]]?, **untyped) -> void
+      # : (?ref: String?, ?case_sensitive: bool?, ?sort_method: (Symbol | String)?, ?conditions: Array[Hash[Symbol, untyped]]?, **untyped) -> void
+      def initialize: (?ref: String?, ?case_sensitive: bool?, ?sort_method: (Symbol | String)?, ?conditions: Array[Hash[Symbol, untyped]]?, **untyped) -> void
 
       # Returns whether sorting is case sensitive.
       # @return [Boolean]
@@ -1337,13 +1337,13 @@ module Xlsxrb
       # Target cell or range sequence reference.
       attr_reader sqref: String?
 
-      # Validation type (`list`, `whole`, `decimal`, `date`, `time`, `textLength`, `custom`).
+      # Validation type (:list, :whole, :decimal, :date, :time, :text_length, :custom, :none).
       attr_reader type: (String | Symbol)?
 
-      # Error alert icon style (`stop`, `warning`, `information`).
+      # Error alert icon style (:stop, :warning, :information).
       attr_reader error_style: (String | Symbol)?
 
-      # Comparison operator (`between`, `notBetween`, `equal`, etc.).
+      # Comparison operator (:between, :not_between, :equal, etc.).
       attr_reader operator: (String | Symbol)?
 
       # Input prompt dialog title.
@@ -1361,14 +1361,14 @@ module Xlsxrb
       # First validation formula or list expression.
       attr_reader formula1: String?
 
-      # Second validation formula expression (for `between` / `notBetween`).
+      # Second validation formula expression (for `between` / `not_between`).
       attr_reader formula2: String?
 
-      # IME composition mode string.
-      attr_reader ime_mode: String?
+      # IME composition mode (:no_control, :off, :on, :disabled, :hiragana, etc.).
+      attr_reader ime_mode: (String | Symbol)?
 
-      # : (?sqref: String?, ?type: (String | Symbol)?, ?error_style: (String | Symbol)?, ?operator: (String | Symbol)?, ?allow_blank: bool?, ?show_input_message: bool?, ?show_error_message: bool?, ?prompt_title: String?, ?prompt: String?, ?error_title: String?, ?error: String?, ?formula1: String?, ?formula2: String?, ?ime_mode: String?, ?show_drop_down: bool?, ?hide_drop_down: bool?) -> void
-      def initialize: (?sqref: String?, ?type: (String | Symbol)?, ?error_style: (String | Symbol)?, ?operator: (String | Symbol)?, ?allow_blank: bool?, ?show_input_message: bool?, ?show_error_message: bool?, ?prompt_title: String?, ?prompt: String?, ?error_title: String?, ?error: String?, ?formula1: String?, ?formula2: String?, ?ime_mode: String?, ?show_drop_down: bool?, ?hide_drop_down: bool?) -> void
+      # : (?sqref: String?, ?type: (String | Symbol)?, ?error_style: (String | Symbol)?, ?operator: (String | Symbol)?, ?allow_blank: bool?, ?show_input_message: bool?, ?show_error_message: bool?, ?prompt_title: String?, ?prompt: String?, ?error_title: String?, ?error: String?, ?formula1: String?, ?formula2: String?, ?ime_mode: (String | Symbol)?, ?show_drop_down: bool?, ?hide_drop_down: bool?) -> void
+      def initialize: (?sqref: String?, ?type: (String | Symbol)?, ?error_style: (String | Symbol)?, ?operator: (String | Symbol)?, ?allow_blank: bool?, ?show_input_message: bool?, ?show_error_message: bool?, ?prompt_title: String?, ?prompt: String?, ?error_title: String?, ?error: String?, ?formula1: String?, ?formula2: String?, ?ime_mode: (String | Symbol)?, ?show_drop_down: bool?, ?hide_drop_down: bool?) -> void
 
       # Returns a new DataValidation with specified keyword attributes replaced.
       #
@@ -1589,13 +1589,13 @@ module Xlsxrb
       # Column header name.
       attr_reader name: String?
 
-      # Totals row aggregation function (`sum`, `average`, `count`, `custom`, etc.).
-      attr_reader totals_row_function: String?
+      # Totals row aggregation function (:sum, :average, :count, :custom, etc.).
+      attr_reader totals_row_function: (Symbol | String)?
 
       # Literal text label displayed in the totals row.
       attr_reader totals_row_label: String?
 
-      # Custom formula used when `totals_row_function` is `"custom"`.
+      # Custom formula used when `totals_row_function` is :custom.
       attr_reader totals_row_formula: String?
 
       # Differential formatting record index for column data cells.
@@ -1607,8 +1607,8 @@ module Xlsxrb
       # Named cell style applied to column data cells.
       attr_reader data_cell_style: String?
 
-      # : (?id: Integer?, ?name: String?, ?totals_row_function: String?, ?totals_row_label: String?, ?totals_row_formula: String?, ?data_dxf_id: Integer?, ?calculated_column_formula: String?, ?data_cell_style: String?) -> void
-      def initialize: (?id: Integer?, ?name: String?, ?totals_row_function: String?, ?totals_row_label: String?, ?totals_row_formula: String?, ?data_dxf_id: Integer?, ?calculated_column_formula: String?, ?data_cell_style: String?) -> void
+      # : (?id: Integer?, ?name: String?, ?totals_row_function: (Symbol | String)?, ?totals_row_label: String?, ?totals_row_formula: String?, ?data_dxf_id: Integer?, ?calculated_column_formula: String?, ?data_cell_style: String?) -> void
+      def initialize: (?id: Integer?, ?name: String?, ?totals_row_function: (Symbol | String)?, ?totals_row_label: String?, ?totals_row_formula: String?, ?data_dxf_id: Integer?, ?calculated_column_formula: String?, ?data_cell_style: String?) -> void
     end
 
     # Table style information (<tableStyleInfo>).
@@ -2036,8 +2036,8 @@ module Xlsxrb
       # Text content inside the shape.
       attr_reader text: String?
 
-      # Preset geometry name (e.g. "rect", "ellipse").
-      attr_reader preset: String?
+      # Preset geometry (:rect, :round_rect, :ellipse, etc.).
+      attr_reader preset: (Symbol | String)?
 
       # Extent width in EMUs or points.
       attr_reader width: (Float | Integer)?
@@ -2054,8 +2054,8 @@ module Xlsxrb
       # Additional shape styling or layout options.
       attr_reader options: Hash[Symbol, untyped]?
 
-      # : (?id: Integer?, ?name: String?, ?type: String?, ?anchor: String?, ?from: untyped, ?to: untyped, ?text: String?, ?preset: String?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
-      def initialize: (?id: Integer?, ?name: String?, ?type: String?, ?anchor: String?, ?from: untyped, ?to: untyped, ?text: String?, ?preset: String?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      # : (?id: Integer?, ?name: String?, ?type: String?, ?anchor: String?, ?from: untyped, ?to: untyped, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize: (?id: Integer?, ?name: String?, ?type: String?, ?anchor: String?, ?from: untyped, ?to: untyped, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
     end
 
     # Pivot table entry (<pivotTableDefinition>).
@@ -2141,8 +2141,8 @@ module Xlsxrb
     class HeaderFooterImage
       include MetadataRecord
 
-      # Header/footer slot code (`LH`, `CH`, `RH`, `LF`, `CF`, `RF`, etc.).
-      attr_reader position: String?
+      # Header/footer slot (:left_header, :center_header, :right_header, :left_footer, etc.).
+      attr_reader position: (Symbol | String)?
 
       # Relationship ID referencing the media part.
       attr_reader r_id: String?
@@ -2159,8 +2159,8 @@ module Xlsxrb
       # MIME content type.
       attr_reader content_type: String?
 
-      # : (?position: String?, ?r_id: String?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
-      def initialize: (?position: String?, ?r_id: String?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
+      # : (?position: (Symbol | String)?, ?r_id: String?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
+      def initialize: (?position: (Symbol | String)?, ?r_id: String?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
     end
 
     # Font style definition in stylesheet (<font>).
@@ -2174,8 +2174,8 @@ module Xlsxrb
       # Font size in points.
       attr_reader size: (Integer | Float | String)?
 
-      # Underline style (`single`, `double`, `singleAccounting`, `doubleAccounting`, or bool).
-      attr_reader underline: (String | bool)?
+      # Underline style (:single, :double, :single_accounting, :double_accounting, :none).
+      attr_reader underline: (Symbol | String | bool)?
 
       # Font color specification hash or hex string.
       attr_reader color: (Hash[Symbol, untyped] | String | Elements::Color)?
@@ -2183,14 +2183,14 @@ module Xlsxrb
       # Font family numeric identifier.
       attr_reader family: Integer?
 
-      # Theme font scheme (`major`, `minor`, `none`).
-      attr_reader scheme: String?
+      # Theme font scheme (:major, :minor, :none).
+      attr_reader scheme: (Symbol | String)?
 
-      # Vertical alignment mode (`superscript`, `subscript`, `baseline`).
-      attr_reader vert_align: String?
+      # Vertical alignment mode (:superscript, :subscript, :baseline).
+      attr_reader vert_align: (Symbol | String)?
 
-      # : (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (String | bool)?, ?strike: bool?, ?color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?family: Integer?, ?scheme: String?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vert_align: String?) -> void
-      def initialize: (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (String | bool)?, ?strike: bool?, ?color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?family: Integer?, ?scheme: String?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vert_align: String?) -> void
+      # : (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vert_align: (Symbol | String)?) -> void
+      def initialize: (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vert_align: (Symbol | String)?) -> void
 
       # Returns whether the font is bold.
       # @return [Boolean]
@@ -2243,8 +2243,8 @@ module Xlsxrb
     class Fill
       include MetadataRecord
 
-      # Fill pattern type name (e.g. "solid", "gray125").
-      attr_reader pattern_type: String?
+      # Fill pattern type (:solid, :gray125, :none, etc.).
+      attr_reader pattern_type: (Symbol | String)?
 
       # Foreground pattern color specification hash or hex string.
       attr_reader fg_color: (Hash[Symbol, untyped] | String | Elements::Color)?
@@ -2255,8 +2255,8 @@ module Xlsxrb
       # Gradient fill specification hash.
       attr_reader gradient: Hash[Symbol, untyped]?
 
-      # : (?pattern_type: String?, ?fg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?bg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?gradient: Hash[Symbol, untyped]?) -> void
-      def initialize: (?pattern_type: String?, ?fg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?bg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?gradient: Hash[Symbol, untyped]?) -> void
+      # : (?pattern_type: (Symbol | String)?, ?fg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?bg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?gradient: Hash[Symbol, untyped]?) -> void
+      def initialize: (?pattern_type: (Symbol | String)?, ?fg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?bg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?gradient: Hash[Symbol, untyped]?) -> void
     end
 
     # Border style definition in stylesheet (<border>).
@@ -2311,6 +2311,11 @@ module Xlsxrb
       # @api public
       # : () -> bool
       def outline?: () -> bool
+
+      private
+
+      # : (Hash[Symbol, untyped]? side) -> Hash[Symbol, untyped]?
+      def normalize_border_side: (Hash[Symbol, untyped]? side) -> Hash[Symbol, untyped]?
     end
 
     # Alignment style definition in stylesheet (<alignment>).

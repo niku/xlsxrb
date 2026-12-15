@@ -258,7 +258,7 @@ module Xlsxrb
                       elsif img.is_a?(Hash) && img[:title]
                         img[:title]
                       end
-          { position: position.to_s, data: img_data.b, ext: hf_ext, title: raw_title&.to_s }
+          { position: Elements::Enums.to_xml(:header_footer_position, position), data: img_data.b, ext: hf_ext, title: raw_title&.to_s }
         end
 
         unless hf_items.empty?
@@ -694,7 +694,7 @@ module Xlsxrb
         if @workbook_properties && !@workbook_properties.empty?
           attrs = {}
           attrs[:date1904] = "1" if @workbook_properties[:date1904]
-          attrs[:updateLinks] = @workbook_properties[:update_links] if @workbook_properties[:update_links]
+          attrs[:updateLinks] = Elements::Enums.to_xml(:update_links, @workbook_properties[:update_links]) if @workbook_properties[:update_links]
           attrs[:codeName] = @workbook_properties[:code_name] if @workbook_properties[:code_name]
           b.empty_tag("workbookPr", attrs) unless attrs.empty?
         end
@@ -755,9 +755,7 @@ module Xlsxrb
             "r:id": "rId#{idx + 1}"
           }
           state = sheet.respond_to?(:state) ? sheet.state : sheet[:state]
-          if state && state.to_sym != :visible
-            sheet_attrs[:state] = state.to_sym == :very_hidden ? "veryHidden" : "hidden"
-          end
+          sheet_attrs[:state] = Elements::Enums.to_xml(:sheet_state, state) if state && state != :visible && state.to_s != "visible"
           b.empty_tag("sheet", sheet_attrs)
         end
         b.close_tag("sheets")
@@ -908,10 +906,10 @@ module Xlsxrb
               b.empty_tag("extend") if font_props[:extend]
               if font_props[:underline]
                 u_val = font_props[:underline]
-                if u_val == true || u_val.to_s == "single"
+                if [true, :single, "single"].include?(u_val)
                   b.empty_tag("u")
                 else
-                  mapped_u = StyleBuilder::UNDERLINE_MAP[u_val.to_sym] || u_val.to_s
+                  mapped_u = StyleBuilder::UNDERLINE_MAP[u_val.to_sym] || Elements::Enums.to_xml(:underline, u_val)
                   b.empty_tag("u", { val: mapped_u })
                 end
               end
@@ -919,7 +917,7 @@ module Xlsxrb
               va_val ||= "superscript" if font_props[:superscript]
               va_val ||= "subscript" if font_props[:subscript]
               if va_val
-                mapped_va = StyleBuilder::VERT_ALIGN_MAP[va_val.to_sym] || va_val.to_s
+                mapped_va = StyleBuilder::VERT_ALIGN_MAP[va_val.to_sym] || Elements::Enums.to_xml(:vertical_align_run, va_val)
                 b.empty_tag("vertAlign", { val: mapped_va })
               end
               sz_val = font_props[:size] || font_props[:sz]
@@ -929,7 +927,7 @@ module Xlsxrb
               b.empty_tag("name", { val: font_props[:name] || "Calibri" })
               b.empty_tag("family", { val: font_props[:family].to_s }) if font_props[:family]
               b.empty_tag("charset", { val: font_props[:charset].to_s }) if font_props[:charset]
-              b.empty_tag("scheme", { val: font_props[:scheme].to_s }) if font_props[:scheme]
+              b.empty_tag("scheme", { val: Elements::Enums.to_xml(:font_scheme, font_props[:scheme]) }) if font_props[:scheme]
             end
           end
         end
@@ -964,7 +962,7 @@ module Xlsxrb
                 end
               else
                 # Elements::Fill names the pattern :pattern_type; StyleBuilder fills use :pattern.
-                b.tag("patternFill", { patternType: fill_props[:pattern_type] || fill_props[:pattern] || "none" }) do |_|
+                b.tag("patternFill", { patternType: Elements::Enums.to_xml(:pattern_type, fill_props[:pattern_type] || fill_props[:pattern]) || "none" }) do |_|
                   fg_attrs = color_tag_attrs(fill_props[:fg_color] || (fill_props[:fg_color_theme] ? { theme: fill_props[:fg_color_theme], tint: fill_props[:fg_color_tint] } : nil) || (fill_props[:fg_color_indexed] ? { indexed: fill_props[:fg_color_indexed] } : nil))
                   b.empty_tag("fgColor", fg_attrs) if fg_attrs
 
@@ -996,16 +994,17 @@ module Xlsxrb
                 next unless side_data
 
                 c_attrs = color_tag_attrs(side_data[:color])
+                side_style = Elements::Enums.to_xml(:border_style, side_data[:style])
                 if c_attrs
-                  b.tag(side.to_s, { style: side_data[:style] }) { |_| b.empty_tag("color", c_attrs) }
+                  b.tag(side.to_s, { style: side_style }) { |_| b.empty_tag("color", c_attrs) }
                 else
-                  b.empty_tag(side.to_s, { style: side_data[:style] })
+                  b.empty_tag(side.to_s, { style: side_style })
                 end
               end
               %i[left right top bottom diagonal].each do |side|
                 side_data = border_props[side]
                 if side_data
-                  b.tag(side.to_s, { style: side_data[:style] }) do |_|
+                  b.tag(side.to_s, { style: Elements::Enums.to_xml(:border_style, side_data[:style]) }) do |_|
                     c_attrs = color_tag_attrs(side_data[:color])
                     b.empty_tag("color", c_attrs) if c_attrs
                   end
@@ -1018,10 +1017,11 @@ module Xlsxrb
                 next unless side_data
 
                 c_attrs = color_tag_attrs(side_data[:color])
+                side_style = Elements::Enums.to_xml(:border_style, side_data[:style])
                 if c_attrs
-                  b.tag(side.to_s, { style: side_data[:style] }) { |_| b.empty_tag("color", c_attrs) }
+                  b.tag(side.to_s, { style: side_style }) { |_| b.empty_tag("color", c_attrs) }
                 else
-                  b.empty_tag(side.to_s, { style: side_data[:style] })
+                  b.empty_tag(side.to_s, { style: side_style })
                 end
               end
             end
@@ -1163,8 +1163,8 @@ module Xlsxrb
         builder.tag("xf", attrs) do |_|
           if format[:alignment]
             align_attrs = {}
-            align_attrs[:horizontal] = format[:alignment][:horizontal] if format[:alignment][:horizontal]
-            align_attrs[:vertical] = format[:alignment][:vertical] if format[:alignment][:vertical]
+            align_attrs[:horizontal] = Elements::Enums.to_xml(:horizontal_alignment, format[:alignment][:horizontal]) if format[:alignment][:horizontal]
+            align_attrs[:vertical] = Elements::Enums.to_xml(:vertical_alignment, format[:alignment][:vertical]) if format[:alignment][:vertical]
             align_attrs[:wrapText] = "1" if format[:alignment][:wrap_text]
             align_attrs[:textRotation] = format[:alignment][:text_rotation].to_s if format[:alignment][:text_rotation]
             align_attrs[:indent] = format[:alignment][:indent].to_s if format[:alignment][:indent]
@@ -1196,10 +1196,10 @@ module Xlsxrb
             font[:strike] ? builder.empty_tag("strike") : builder.empty_tag("strike", { val: "0" })
           end
           if font[:underline]
-            if [true, "single"].include?(font[:underline])
+            if [true, :single, "single"].include?(font[:underline])
               builder.empty_tag("u")
             else
-              mapped_u = StyleBuilder::UNDERLINE_MAP[font[:underline].to_sym] || font[:underline]
+              mapped_u = StyleBuilder::UNDERLINE_MAP[font[:underline].to_sym] || Elements::Enums.to_xml(:underline, font[:underline])
               builder.empty_tag("u", { val: mapped_u })
             end
           end
@@ -1207,7 +1207,7 @@ module Xlsxrb
           va_val ||= "superscript" if font[:superscript]
           va_val ||= "subscript" if font[:subscript]
           if va_val
-            mapped_va = StyleBuilder::VERT_ALIGN_MAP[va_val.to_sym] || va_val.to_s
+            mapped_va = StyleBuilder::VERT_ALIGN_MAP[va_val.to_sym] || Elements::Enums.to_xml(:vertical_align_run, va_val)
             builder.empty_tag("vertAlign", { val: mapped_va })
           end
           # sz, color, and name follow vertAlign in this order, as in CT_Font and Excel's output.
@@ -1223,7 +1223,7 @@ module Xlsxrb
         fill = fill.to_h if fill.is_a?(Elements::MetadataRecord)
         builder.tag("fill") do |_|
           pattern_attrs = {}
-          pattern = fill[:pattern] || fill[:pattern_type]
+          pattern = Elements::Enums.to_xml(:pattern_type, fill[:pattern] || fill[:pattern_type])
           pattern ||= "solid" if (fill[:color] || fill[:fill_color] || fill[:fg_color]) && !fill[:bg_color]
           pattern_attrs[:patternType] = pattern if pattern
           builder.tag("patternFill", pattern_attrs) do |_|
@@ -1241,8 +1241,8 @@ module Xlsxrb
         return if alignment.nil? || alignment.empty?
 
         align_attrs = {}
-        align_attrs[:horizontal] = alignment[:horizontal] if alignment[:horizontal]
-        align_attrs[:vertical] = alignment[:vertical] if alignment[:vertical]
+        align_attrs[:horizontal] = Elements::Enums.to_xml(:horizontal_alignment, alignment[:horizontal]) if alignment[:horizontal]
+        align_attrs[:vertical] = Elements::Enums.to_xml(:vertical_alignment, alignment[:vertical]) if alignment[:vertical]
         align_attrs[:wrapText] = "1" if alignment[:wrap_text]
         align_attrs[:textRotation] = alignment[:text_rotation].to_s if alignment[:text_rotation]
         align_attrs[:indent] = alignment[:indent].to_s if alignment[:indent]
@@ -1268,7 +1268,7 @@ module Xlsxrb
             next unless side_data
 
             tag_attrs = {}
-            tag_attrs[:style] = side_data[:style] if side_data[:style]
+            tag_attrs[:style] = Elements::Enums.to_xml(:border_style, side_data[:style]) if side_data[:style]
             c_attrs = color_tag_attrs(side_data[:color])
             if c_attrs
               builder.tag(side.to_s, tag_attrs) do |_|
@@ -1417,10 +1417,10 @@ module Xlsxrb
                 buf << "<i/>" if font[:italic]
                 buf << "<strike/>" if font[:strike]
                 if font[:underline]
-                  if font[:underline] == true || font[:underline].to_s == "single"
+                  if [true, :single, "single"].include?(font[:underline])
                     buf << "<u/>"
                   else
-                    mapped_u = StyleBuilder::UNDERLINE_MAP[font[:underline].to_sym] || font[:underline]
+                    mapped_u = StyleBuilder::UNDERLINE_MAP[font[:underline].to_sym] || Elements::Enums.to_xml(:underline, font[:underline])
                     buf << '<u val="' << escape_xml(mapped_u) << '"/>'
                   end
                 end
@@ -1428,7 +1428,7 @@ module Xlsxrb
                 va_val ||= "superscript" if font[:superscript]
                 va_val ||= "subscript" if font[:subscript]
                 if va_val
-                  mapped_va = StyleBuilder::VERT_ALIGN_MAP[va_val.to_sym] || va_val.to_s
+                  mapped_va = StyleBuilder::VERT_ALIGN_MAP[va_val.to_sym] || Elements::Enums.to_xml(:vertical_align_run, va_val)
                   buf << '<vertAlign val="' << escape_xml(mapped_va) << '"/>'
                 end
                 font_sz = font[:sz] || font[:size]
@@ -1440,7 +1440,7 @@ module Xlsxrb
                 end
                 buf << '<rFont val="' << escape_xml(font[:name]) << '"/>' if font[:name]
                 buf << '<family val="' << escape_xml(font[:family]) << '"/>' if font[:family]
-                buf << '<scheme val="' << escape_xml(font[:scheme]) << '"/>' if font[:scheme]
+                buf << '<scheme val="' << escape_xml(Elements::Enums.to_xml(:font_scheme, font[:scheme])) << '"/>' if font[:scheme]
                 buf << "</rPr><t>"
               else
                 buf << "<r><t>"
@@ -1586,7 +1586,7 @@ module Xlsxrb
             calc_formula = col[:calculated_column_formula] || col[:data_formula] || col[:formula]
             tot_formula = col[:totals_row_formula]
             trf = col[:totals_row_function] || ("custom" if tot_formula)
-            col_attrs[:totalsRowFunction] = trf.to_s if trf
+            col_attrs[:totalsRowFunction] = Elements::Enums.to_xml(:totals_row_function, trf) if trf
             col_attrs[:totalsRowLabel] = col[:totals_row_label].to_s if col[:totals_row_label]
             col_attrs[:dataDxfId] = col[:data_dxf_id].to_s if col[:data_dxf_id]
             col_attrs[:totalsRowDxfId] = col[:totals_row_dxf_id].to_s if col[:totals_row_dxf_id]
@@ -1881,7 +1881,7 @@ module Xlsxrb
               xml.tag(
                 "v:shape",
                 {
-                  id: shape[:position],
+                  id: Elements::Enums.to_xml(:header_footer_position, shape[:position]),
                   "o:spid": "_x0000_s#{1025 + idx}",
                   type: "#_x0000_t75",
                   style: "position:absolute;margin-left:0;margin-top:0;width:72pt;height:36pt;z-index:#{idx + 1}"
