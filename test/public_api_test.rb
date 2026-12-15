@@ -1800,10 +1800,9 @@ class PublicApiTest < Test::Unit::TestCase
     assert_not_equal({}, val)
   end
 
-  test "WorkbookBuilder#print_area configures correctly" do
+  test "WorksheetBuilder#print_area configures correctly" do
     wb = Xlsxrb.build do |w|
-      w.sheet("S")
-      w.print_area = "A1:A2"
+      w.sheet("S") { |s| s.print_area = "A1:A2" }
     end
     val = wb.unmapped_data.dig(:facade, :defined_names)
     assert_not_nil(val)
@@ -1811,10 +1810,9 @@ class PublicApiTest < Test::Unit::TestCase
     assert_not_equal({}, val)
   end
 
-  test "WorkbookBuilder#print_titles configures correctly" do
+  test "WorksheetBuilder#print_titles configures correctly" do
     wb = Xlsxrb.build do |w|
-      w.print_titles(rows: "1:2")
-      w.sheet("S")
+      w.sheet("S") { |s| s.print_titles(rows: "1:2") }
     end
     val = wb.unmapped_data.dig(:facade, :defined_names)
     assert_not_nil(val)
@@ -3719,6 +3717,11 @@ class PublicApiTest < Test::Unit::TestCase
           assert_equal false, t.auto_filter?
         end
       end
+
+      b.sheet("ColsOnly") do |s|
+        s.print_titles(columns: "A:B")
+        s.row([1])
+      end
     end
 
     # 3. StreamWriter
@@ -5094,13 +5097,10 @@ class PublicApiTest < Test::Unit::TestCase
       w.sheet("StreamSheet") do |s|
         # print_area
         assert_nil s.print_area
-        assert_nil w.print_area
         s.print_area = "A1:B10"
         assert_equal "A1:B10", s.print_area
-        assert_equal "A1:B10", w.print_area
         s.print_area = nil
         assert_nil s.print_area
-        assert_nil w.print_area
 
         # auto_filter
         assert_nil s.auto_filter

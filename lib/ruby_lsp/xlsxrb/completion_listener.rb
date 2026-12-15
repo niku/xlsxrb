@@ -52,16 +52,6 @@ module RubyLsp
           documentation: "Adds a workbook-level defined named range or formula expression."
         },
         {
-          label: "print_area",
-          detail: "(range, sheet: nil) -> void",
-          documentation: "Sets the print area range for a sheet (e.g. `\"A1:F50\"`)."
-        },
-        {
-          label: "print_titles",
-          detail: "(rows: nil, columns: nil, sheet: nil) -> void",
-          documentation: "Sets repeating title rows or columns for printing (e.g. `rows: \"1:2\"`)."
-        },
-        {
           label: "properties",
           detail: "(core: nil, app: nil) -> void",
           documentation: "Sets multiple core and application metadata properties at once."
@@ -133,16 +123,6 @@ module RubyLsp
           label: "defined_name",
           detail: "(name, value, sheet: nil, hidden: false) -> void",
           documentation: "Adds a defined name or formula to the workbook."
-        },
-        {
-          label: "print_area",
-          detail: "(range, sheet: nil) -> void",
-          documentation: "Sets the print area for a sheet."
-        },
-        {
-          label: "print_titles",
-          detail: "(rows: nil, columns: nil, sheet: nil) -> void",
-          documentation: "Sets repeating print titles."
         },
         {
           label: "properties",
@@ -311,6 +291,16 @@ module RubyLsp
           label: "column_break",
           detail: "(col_index) -> void",
           documentation: "Adds a vertical page break before the given column index."
+        },
+        {
+          label: "print_area=",
+          detail: "(range) -> String?",
+          documentation: "Sets the print area for this worksheet (e.g. `s.print_area = \"A1:G50\"`)."
+        },
+        {
+          label: "print_titles",
+          detail: "(rows: nil, columns: nil) -> Elements::PrintTitles | nil | void",
+          documentation: "Configures or queries repeating print titles for pagination (e.g. `s.print_titles(rows: \"1:2\")`)."
         }
       ].freeze
 

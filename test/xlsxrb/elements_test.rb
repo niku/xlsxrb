@@ -1348,10 +1348,12 @@ class ElementsTest < Test::Unit::TestCase
     assert_empty(reloaded.defined_names)
   end
 
-  test "WorkbookBuilder#print_area= survives Xlsxrb.write without sheet edit" do
+  test "WorksheetBuilder#print_area= survives Xlsxrb.write without sheet edit" do
     built = Xlsxrb.build do |b|
-      b.sheet("S") { |s| s.row([1]) }
-      b.print_area = "A1:B10"
+      b.sheet("S") do |s|
+        s.row([1])
+        s.print_area = "A1:B10"
+      end
     end
     reloaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
     assert_equal("A1:B10", reloaded.sheet(0).print_area)

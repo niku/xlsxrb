@@ -904,12 +904,12 @@ class ContractTest < Test::Unit::TestCase
     reader, tmp = generate_and_read(api_path) do |w|
       w.sheet("Sheet1") do |s|
         s.row(["Data"])
+        s.print_area = "$A$1:$C$10"
+        s.print_titles(rows: "1:2", columns: "A:B")
       end
-      w.print_area = "Sheet1!$A$1:$C$10"
-      w.print_titles(rows: "1:2", columns: "A:B", sheet: "Sheet1")
     end
 
-    assert_equal("Sheet1!$A$1:$C$10", reader.print_area(sheet: "Sheet1"))
+    assert_equal("$A$1:$C$10", reader.print_area(sheet: "Sheet1"))
     # In Writer, ranges are emitted in a consistent order but potentially with quotes
     # The actual output might be "'Sheet1'!$A:$B,'Sheet1'!$1:$2"
     assert_match(/Sheet1[^,]+,.*Sheet1/, reader.print_titles(sheet: "Sheet1"))

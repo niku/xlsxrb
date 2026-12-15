@@ -879,8 +879,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.sheet("Data") do |s|
         s.row([1, 2, 3])
         s.row([4, 5, 6])
+        s.print_area = "A1:C2"
       end
-      w.print_area = "A1:C2"
     end
 
     tmp = Tempfile.new(["facade_printarea_build", ".xlsx"])
@@ -900,8 +900,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.sheet("Data") do |s|
         s.row(%w[Header1 Header2])
         s.row([1, 2])
+        s.print_titles(rows: "1:1")
       end
-      w.print_titles(rows: "1:1", sheet: "Data")
     end
 
     reader = Xlsxrb::Ooxml::Reader.new(tmp.path)

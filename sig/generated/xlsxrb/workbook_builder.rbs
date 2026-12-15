@@ -275,45 +275,6 @@ module Xlsxrb
     # : () -> Array[Elements::DefinedName]
     def defined_names: () -> Array[Elements::DefinedName]
 
-    # Returns the print area range for the sheet, or nil if none.
-    #
-    # @param sheet [String, nil] Target sheet name (defaults to latest or "Sheet1").
-    # @return [String, nil]
-    # @api public
-    # : (?sheet: String?) -> String?
-    def print_area: (?sheet: String?) -> String?
-
-    # Sets the print area for the current worksheet.
-    #
-    # @param range [String, nil] Cell range (e.g. "A1:G50").
-    # @return [String, nil]
-    # @api public
-    # : (String? range) -> String?
-    def print_area=: (String? range) -> String?
-
-    # Sets or gets repeating print titles (rows and/or columns) for pagination.
-    #
-    # When called with no row/column arguments, returns the {Elements::PrintTitles} value object or nil.
-    # When called with row/column arguments, sets repeating print titles and returns nil.
-    #
-    # @param rows [String, nil] Repeating row range (e.g. "1:2").
-    # @param columns [String, nil] Repeating column range (e.g. "A:B").
-    # @param sheet [String, nil] Target sheet name.
-    # @return [Elements::PrintTitles, nil, void]
-    # @api public
-    # : () -> Elements::PrintTitles?
-    # : (?rows: (String | Integer | Range[Integer])?, ?columns: (String | Integer | Symbol | Range[untyped])?, ?sheet: String?) -> void
-    def print_titles: () -> Elements::PrintTitles?
-                    | (?rows: (String | Integer | Range[Integer])?, ?columns: (String | Integer | Symbol | Range[untyped])?, ?sheet: String?) -> void
-
-    # Sets repeating print titles.
-    #
-    # @param opts [Elements::PrintTitles, Hash, nil] Options with :rows and/or :columns.
-    # @return [Elements::PrintTitles, Hash, nil]
-    # @api public
-    # : (Elements::PrintTitles | Hash[Symbol, untyped] | nil opts) -> (Elements::PrintTitles | Hash[Symbol, untyped] | nil)
-    def print_titles=: (Elements::PrintTitles | Hash[Symbol, untyped] | nil opts) -> (Elements::PrintTitles | Hash[Symbol, untyped] | nil)
-
     # Sets repeating title rows for pagination on the target or active sheet.
     #
     # @example Repeat first row
@@ -442,6 +403,9 @@ module Xlsxrb
 
     # : (String? range, ?sheet: String?) -> String?
     def set_print_area: (String? range, ?sheet: String?) -> String?
+
+    # : (rows: String?, columns: String?, sheet: String) -> void
+    def register_print_titles: (rows: String?, columns: String?, sheet: String) -> void
 
     # : (untyped range) -> untyped
     def absolute_range: (untyped range) -> untyped

@@ -307,6 +307,18 @@ class AdrInvariantsTest < Test::Unit::TestCase
     end
   end
 
+  def test_adr_0028_domain_ownership_governs_api_layer_placement
+    print_methods = %i[print_area print_area= print_titles print_titles=]
+
+    [Xlsxrb::WorkbookBuilder, Xlsxrb::StreamWriter].each do |klass|
+      assert_empty(print_methods & klass.public_instance_methods(false), "#{klass} must not expose worksheet-scoped print settings")
+    end
+
+    [Xlsxrb::WorksheetBuilder, Xlsxrb::StreamWriter::WorksheetProxy].each do |klass|
+      assert_empty(print_methods - klass.public_instance_methods(false), "#{klass} must expose canonical sheet print methods")
+    end
+  end
+
   def test_adr_0009_and_0011_constants_and_utf16_limits
     assert_equal(1, Xlsxrb::DEFAULT_COMPRESSION_LEVEL, "ADR 0009: DEFAULT_COMPRESSION_LEVEL must be 1 (Zlib::BEST_SPEED)")
     assert_equal(31, Xlsxrb::DslHelpers::MAX_SHEET_NAME_LENGTH, "ADR 0011: MAX_SHEET_NAME_LENGTH must be 31 UTF-16 code units")

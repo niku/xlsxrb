@@ -5469,20 +5469,6 @@
       ],
       "deprecated": true
     },
-    "Xlsxrb::StreamWriter#print_area": {
-      "kind": "method",
-      "signatures": [
-        "(?sheet: String?) -> String?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::StreamWriter#print_area=": {
-      "kind": "method",
-      "signatures": [
-        "(String? range) -> String?"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::StreamWriter#print_options": {
       "kind": "method",
       "signatures": [
@@ -5497,21 +5483,6 @@
         "(Hash[Symbol, untyped] | Elements::PrintOptions opts) -> void"
       ],
       "deprecated": true
-    },
-    "Xlsxrb::StreamWriter#print_titles": {
-      "kind": "method",
-      "signatures": [
-        "() -> Elements::PrintTitles?",
-        "(?rows: (String | Integer | Range[Integer])?, ?columns: (String | Integer | Symbol | Range[untyped])?, ?sheet: String?) -> void"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::StreamWriter#print_titles=": {
-      "kind": "method",
-      "signatures": [
-        "(Elements::PrintTitles | Hash[Symbol, untyped] | nil opts) -> (Elements::PrintTitles | Hash[Symbol, untyped] | nil)"
-      ],
-      "deprecated": false
     },
     "Xlsxrb::StreamWriter#properties": {
       "kind": "method",
@@ -7384,35 +7355,6 @@
       "kind": "method",
       "signatures": [
         "((String | Symbol | Integer)? value) -> (String | Symbol | Integer | nil)"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::WorkbookBuilder#print_area": {
-      "kind": "method",
-      "signatures": [
-        "(?sheet: String?) -> String?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::WorkbookBuilder#print_area=": {
-      "kind": "method",
-      "signatures": [
-        "(String? range) -> String?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::WorkbookBuilder#print_titles": {
-      "kind": "method",
-      "signatures": [
-        "() -> Elements::PrintTitles?",
-        "(?rows: (String | Integer | Range[Integer])?, ?columns: (String | Integer | Symbol | Range[untyped])?, ?sheet: String?) -> void"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::WorkbookBuilder#print_titles=": {
-      "kind": "method",
-      "signatures": [
-        "(Elements::PrintTitles | Hash[Symbol, untyped] | nil opts) -> (Elements::PrintTitles | Hash[Symbol, untyped] | nil)"
       ],
       "deprecated": false
     },

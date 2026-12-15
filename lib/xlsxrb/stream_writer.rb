@@ -1057,9 +1057,9 @@ module Xlsxrb
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
         if rows.nil? && columns.nil?
-          @writer.print_titles(sheet: @sheet_name)
+          @writer.__send__(:_sheet_print_titles, sheet: @sheet_name)
         else
-          @writer.print_titles(rows: rows, columns: columns, sheet: @sheet_name)
+          @writer.__send__(:_sheet_print_titles, rows: rows, columns: columns, sheet: @sheet_name)
         end
       end
 
@@ -2812,93 +2812,6 @@ module Xlsxrb
       @defined_names.map { |dn| dn.is_a?(Elements::DefinedName) ? dn : Elements::DefinedName.new(**dn) }
     end
 
-    # Returns the print area range for the current or named sheet, or nil if none.
-    #
-    # @param sheet [String, nil] Target sheet name.
-    # @return [String, nil]
-    # @api public
-    #: (?sheet: String?) -> String?
-    def print_area(sheet: nil)
-      sheet_name = sheet || @current_sheet
-      if sheet_name.nil? || sheet_name == @current_sheet
-        @current_print_area
-      else
-        dn = @defined_names.find { |d| d[:name] == "_xlnm.Print_Area" && d[:local_sheet_name] == sheet_name }
-        dn ? dn[:value].split("!", 2).last.tr("$", "") : nil
-      end
-    end
-
-    # Sets the print area for the current worksheet.
-    #
-    # @param range [String, nil] Cell range (e.g. "A1:G50").
-    # @return [String, nil]
-    # @api public
-    #: (String? range) -> String?
-    def print_area=(range)
-      set_print_area(range, sheet: @current_sheet)
-    end
-
-    # Sets or gets repeating print titles (rows and/or columns) for pagination.
-    #
-    # When called with no row/column arguments, returns the {Elements::PrintTitles} value object or nil.
-    # When called with row/column arguments, sets repeating print titles and returns nil.
-    #
-    # @param rows [String, Integer, Range, Object, nil] Repeating row range (e.g. "1:2" or 0-based 0..1).
-    # @param columns [String, Integer, Symbol, Range, Object, nil] Repeating column range (e.g. "A:B" or 0..1).
-    # @param sheet [String, nil] Target sheet name.
-    # @return [Elements::PrintTitles, nil, void]
-    # @api public
-    #: () -> Elements::PrintTitles?
-    #: (?rows: (String | Integer | Range[Integer])?, ?columns: (String | Integer | Symbol | Range[untyped])?, ?sheet: String?) -> void
-    def print_titles(rows: nil, columns: nil, sheet: nil)
-      sheet_name = sheet || @current_sheet || "Sheet1"
-      if rows.nil? && columns.nil?
-        return Elements::PrintTitles.new(rows: @current_print_titles[:rows], columns: @current_print_titles[:columns]) if sheet_name == @current_sheet && @current_print_titles
-
-        existing = @defined_names.find { |dn| dn[:name] == "_xlnm.Print_Titles" && dn[:local_sheet_name] == sheet_name }
-        return nil unless existing
-
-        c = Regexp.last_match(1).delete("$") if existing[:value] =~ /'(?:''|[^'])*'!\$([A-Za-z]+:\$[A-Za-z]+)/
-        r = Regexp.last_match(1).delete("$") if existing[:value] =~ /'(?:''|[^'])*'!\$([0-9]+:\$[0-9]+)/
-        return Elements::PrintTitles.new(rows: r, columns: c)
-      end
-
-      c = DslHelpers.normalize_print_titles_columns(columns)
-      r = DslHelpers.normalize_print_titles_rows(rows)
-      existing = @defined_names.find { |dn| dn[:name] == "_xlnm.Print_Titles" && dn[:local_sheet_name] == sheet_name }
-      if existing && (r.nil? || c.nil?)
-        c = Regexp.last_match(1).delete("$") if c.nil? && existing[:value] =~ /'(?:''|[^'])*'!\$([A-Za-z]+:\$[A-Za-z]+)/
-        r = Regexp.last_match(1).delete("$") if r.nil? && existing[:value] =~ /'(?:''|[^'])*'!\$([0-9]+:\$[0-9]+)/
-      end
-      @current_print_titles = { rows: r, columns: c }.compact if sheet_name == @current_sheet
-      quoted_sheet = DslHelpers.quote_sheet_name(sheet_name)
-      parts = []
-      parts << "#{quoted_sheet}!$#{c.sub(":", ":$")}" if c
-      parts << "#{quoted_sheet}!$#{r.sub(":", ":$")}" if r
-      value = parts.join(",")
-      @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Titles" && dn[:local_sheet_name] == sheet_name }
-      defined_name("_xlnm.Print_Titles", value, sheet: sheet_name, scope: sheet_name) unless value.empty?
-      nil
-    end
-
-    # Sets repeating print titles for the current worksheet.
-    #
-    # @param opts [Elements::PrintTitles, Hash, nil] Options with :rows and/or :columns.
-    # @return [Elements::PrintTitles, Hash, nil]
-    # @api public
-    #: (Elements::PrintTitles | Hash[Symbol, untyped] | nil opts) -> (Elements::PrintTitles | Hash[Symbol, untyped] | nil)
-    def print_titles=(opts)
-      if opts.nil?
-        @current_print_titles = nil
-        sheet_name = @current_sheet || "Sheet1"
-        @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Titles" && dn[:local_sheet_name] == sheet_name }
-      else
-        h = opts.respond_to?(:to_h) ? opts.to_h : opts
-        print_titles(**h)
-      end
-      opts
-    end
-
     # Sets repeating title rows for pagination on the current or named sheet.
     #
     # @example Repeat first row
@@ -2917,7 +2830,7 @@ module Xlsxrb
                    last ||= first
                    "#{first + 1}:#{last + 1}"
                  end
-      print_titles(rows: rows_str, sheet: sheet)
+      _sheet_print_titles(sheet: sheet || @current_sheet || "Sheet1", rows: rows_str)
     end
 
     # Sets repeating title columns for pagination on the current or named sheet.
@@ -2945,7 +2858,7 @@ module Xlsxrb
                                end
                    "#{first_name}:#{last_name}"
                  end
-      print_titles(columns: cols_str, sheet: sheet)
+      _sheet_print_titles(sheet: sheet || @current_sheet || "Sheet1", columns: cols_str)
     end
 
     # Sets or returns workbook protection settings.
@@ -4143,6 +4056,46 @@ module Xlsxrb
         defined_name("_xlnm.Print_Area", value, sheet: sheet_name, scope: sheet_name)
       end
       range&.to_s
+    end
+
+    #: (sheet: String) -> String?
+    def _sheet_print_area(sheet:)
+      if sheet == @current_sheet
+        @current_print_area
+      else
+        dn = @defined_names.find { |d| d[:name] == "_xlnm.Print_Area" && d[:local_sheet_name] == sheet }
+        dn ? dn[:value].split("!", 2).last.tr("$", "") : nil
+      end
+    end
+
+    #: (sheet: String, ?rows: (String | Integer | Range[Integer])?, ?columns: (String | Integer | Symbol | Range[untyped])?) -> (Elements::PrintTitles | nil)
+    def _sheet_print_titles(sheet:, rows: nil, columns: nil)
+      if rows.nil? && columns.nil?
+        return nil unless @current_print_titles
+
+        return Elements::PrintTitles.new(rows: @current_print_titles[:rows], columns: @current_print_titles[:columns])
+      end
+
+      c = DslHelpers.normalize_print_titles_columns(columns)
+      r = DslHelpers.normalize_print_titles_rows(rows)
+      prev = @current_print_titles
+      r ||= prev[:rows] if prev
+      c ||= prev[:columns] if prev
+      @current_print_titles = { rows: r, columns: c }.compact
+      quoted_sheet = DslHelpers.quote_sheet_name(sheet)
+      parts = [] #: Array[String]
+      parts << "#{quoted_sheet}!$#{c.sub(":", ":$")}" if c
+      parts << "#{quoted_sheet}!$#{r.sub(":", ":$")}" if r
+      @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Titles" && dn[:local_sheet_name] == sheet }
+      defined_name("_xlnm.Print_Titles", parts.join(","), sheet: sheet, scope: sheet)
+      nil
+    end
+
+    #: (sheet: String) -> void
+    def _sheet_clear_print_titles(sheet:)
+      @current_print_titles = nil
+      @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Titles" && dn[:local_sheet_name] == sheet }
+      nil
     end
 
     #: (untyped range) -> untyped
