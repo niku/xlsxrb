@@ -150,9 +150,9 @@ class AdrInvariantsTest < Test::Unit::TestCase
         sheet.image(KitchenSinkWorkbook::MINIMAL_PNG, ext: "png", from_column: 5, from_row: 0, to_column: 6, to_row: 2).tap { |ret| assert_nil(ret, "#image must return nil") }
         sheet.table("A1:B2", name: "T1", columns: %w[C1 C2]).tap { |ret| assert_nil(ret, "#table must return nil") }
         sheet.chart(type: :bar, from_column: 5, from_row: 3, to_column: 8, to_row: 10, series: [{ categories: "S1!$A$1:$A$2", values: "S1!$B$1:$B$2" }]).tap { |ret| assert_nil(ret, "#chart must return nil") }
-        sheet.shape(preset: "rect", text: "ok", from_column: 5, from_row: 11, to_column: 7, to_row: 12).tap { |ret| assert_nil(ret, "#shape must return nil") }
+        sheet.shape(preset: :rect, text: "ok", from_column: 5, from_row: 11, to_column: 7, to_row: 12).tap { |ret| assert_nil(ret, "#shape must return nil") }
         sheet.data_validation("C1:C2", list: %w[A B]).tap { |ret| assert_nil(ret, "#data_validation must return nil") }
-        sheet.conditional_format("D1:D2", type: :cell_is, operator: :greaterThan, formula: "0", priority: 1, fill_color: "FFDBEAFE").tap { |ret| assert_nil(ret, "#conditional_format must return nil") }
+        sheet.conditional_format("D1:D2", type: :cell_is, operator: :greater_than, formula: "0", priority: 1, fill_color: "FFDBEAFE").tap { |ret| assert_nil(ret, "#conditional_format must return nil") }
         sheet.row_break(1).tap { |ret| assert_nil(ret, "#row_break must return nil") }
         sheet.column_break(1).tap { |ret| assert_nil(ret, "#column_break must return nil") }
         sheet.page_setup(orientation: :landscape).tap { |ret| assert_nil(ret, "#page_setup must return nil") }
@@ -169,6 +169,86 @@ class AdrInvariantsTest < Test::Unit::TestCase
 
     Xlsxrb.build(&verify_sheet)
     Xlsxrb.write(StringIO.new, &verify_sheet)
+  end
+
+  def test_adr_0024_canonical_snake_case_symbol_enums
+    png = [
+      0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D,
+      0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+      0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53, 0xDE, 0x00, 0x00, 0x00,
+      0x0C, 0x49, 0x44, 0x41, 0x54, 0x08, 0xD7, 0x63, 0xF8, 0xCF, 0xC0, 0x00,
+      0x00, 0x00, 0x02, 0x00, 0x01, 0xE2, 0x21, 0xBC, 0x33, 0x00, 0x00, 0x00,
+      0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82
+    ].pack("C*").freeze
+
+    wb = Xlsxrb.build do |w|
+      w.style(:styled, font: { underline: :double_accounting, vert_align: :superscript },
+                       fill: { pattern: :dark_gray, fg_color: "FFCCCCCC" },
+                       border_all: :slant_dash_dot,
+                       alignment: { horizontal: :center_continuous })
+      w.sheet("Visible") do |s|
+        s.page_setup(orientation: :landscape, page_order: :over_then_down)
+        s.row(["Value", Xlsxrb::Elements::CellError.new(code: "#REF!")], cell_styles: [:styled])
+        s.table("A1:B1", columns: %w[Header Err], style: "TableStyleMedium2")
+        s.conditional_format("A1:A1", type: :cell_is, operator: :greater_than_or_equal, formula: "0")
+        s.conditional_format("A1:A1", type: :icon_set, icon_style: :three_arrows)
+        s.data_validation("A1", type: :text_length, operator: :not_between, formula1: "1", formula2: "5")
+        s.shape(preset: :accent_border_callout1, from_column: 0, from_row: 2)
+        s.header_footer_image(png, position: :left_header, ext: "png")
+      end
+      w.sheet("Hidden", state: :very_hidden) { |s| s.row([1]) }
+    end
+
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(wb)))
+    [wb, loaded].each do |book|
+      assert_equal(%i[visible very_hidden], book.sheets.map(&:state))
+      ws = book.sheet("Visible")
+      assert_equal(:landscape, ws.page_setup.orientation)
+      assert_equal(:over_then_down, ws.page_setup.page_order)
+      assert_equal(:accent_border_callout1, ws.shapes.first.preset)
+      assert_equal(:left_header, ws.header_footer_images.first.position)
+      assert_equal(:cell_is, ws.conditional_formats[0].type)
+      assert_equal(:greater_than_or_equal, ws.conditional_formats[0].operator)
+      assert_equal(:three_arrows, ws.conditional_formats[1].icon_set[:icon_set])
+      assert_equal(:text_length, ws.data_validations.first.type)
+      assert_equal(:not_between, ws.data_validations.first.operator)
+      assert_equal("TableStyleMedium2", ws.tables.first.style_info.name)
+    end
+    err_val = wb.sheet("Visible").rows.first.cells[1].value
+    assert_instance_of(Xlsxrb::Elements::CellError, err_val)
+    assert_instance_of(String, err_val.code)
+    assert_equal("#REF!", err_val.code)
+
+    # Unknown external XML enum values remain String without registering dynamic Symbols
+    unknown_border = "extBorder_#{Process.pid}_#{object_id}"
+    refute_includes(Symbol.all_symbols.map(&:to_s), unknown_border)
+    raw = Xlsxrb.write(wb)
+    entries = {}
+    Xlsxrb::Ooxml::ZipReader.new(StringIO.new(raw)).each_entry { |n, d| entries[n] = d }
+    entries["xl/styles.xml"] = entries["xl/styles.xml"].sub('style="slantDashDot"', %(style="#{unknown_border}"))
+    patched_io = StringIO.new
+    Xlsxrb::Ooxml::ZipWriter.open(patched_io) { |zw| entries.each { |n, d| zw.add_binary_entry(n, d) } }
+    reloaded = Xlsxrb.load(StringIO.new(patched_io.string))
+    custom_border = reloaded.styles.borders.find { |b| b.left&.dig(:style) == unknown_border }
+    assert_not_nil(custom_border)
+    assert_instance_of(String, custom_border.left[:style])
+    refute_includes(Symbol.all_symbols.map(&:to_s), unknown_border)
+
+    # Strict canonical input on builders
+    Xlsxrb.build do |w|
+      assert_raises(ArgumentError) { w.sheet("Err", state: :veryHidden) }
+      w.sheet("Ok") do |s|
+        assert_raises(ArgumentError) { s.conditional_format("A1", type: :cellIs) }
+        assert_raises(ArgumentError) { s.conditional_format("A1", type: :time_period, time_period: :last_7_days) }
+        assert_raises(ArgumentError) { s.conditional_format("A1", type: :icon_set, icon_style: :threeArrows) }
+        assert_raises(ArgumentError) { s.data_validation("A1", type: :textLength) }
+        unless defined?(RBS::Test)
+          assert_raises(ArgumentError) { s.page_setup(orientation: "landscape") }
+          assert_raises(ArgumentError) { s.shape(preset: "rect") }
+          assert_raises(ArgumentError) { s.header_footer_image(png, position: "LH") }
+        end
+      end
+    end
   end
 
   def test_adr_0009_and_0011_constants_and_utf16_limits

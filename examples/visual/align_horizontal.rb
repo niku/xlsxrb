@@ -3,9 +3,9 @@
 require "xlsxrb"
 output_path = ARGV[0] || "align_horizontal.xlsx"
 Xlsxrb.write(output_path) do |wb|
-  wb.style("left") { |s| s.align_horizontal = "left" }
-  wb.style("center") { |s| s.align_horizontal = "center" }
-  wb.style("right") { |s| s.align_horizontal = "right" }
+  wb.style("left") { |s| s.align_horizontal = :left }
+  wb.style("center") { |s| s.align_horizontal = :center }
+  wb.style("right") { |s| s.align_horizontal = :right }
   wb.sheet("Alignment") do |s|
     s.print_options(grid_lines: true)
     s.column(0, width: 20)

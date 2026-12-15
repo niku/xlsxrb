@@ -104,7 +104,7 @@ module Xlsxrb
 
     # Creates an {Elements::Formula} object.
     # @api public
-    #: (String expression, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
+    #: (String expression, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
     def formula(...)
       Xlsxrb.formula(...)
     end
@@ -502,22 +502,24 @@ module Xlsxrb
 
     # Adds a chart to the worksheet.
     #
-    # @param type [Symbol, String, nil] Optional chart type (e.g. :bar, :line).
+    # @param type [Symbol, nil] Optional chart type (e.g. :bar, :line).
     # @param options [Hash] Chart configuration options.
     # @yield [builder]
     # @yieldparam builder [Xlsxrb::ChartBuilder]
     # @return [void]
     # @api public
-    #: (?Symbol | String? type, **untyped options) ?{ (ChartBuilder) -> void } -> void
+    #: (?Symbol? type, **untyped options) ?{ (ChartBuilder) -> void } -> void
     def chart(type = nil, **options)
-      options = options.empty? ? {} : DslHelpers.validate_allowed_keywords(options, allowed: DslHelpers::CHART_KEYS, context: "chart")
+      type = Elements::Enums.normalize_input!(:chart_type, type, name: :type) unless type.nil?
+      options = options.empty? ? {} : DslHelpers.validate_enum_fields!(DslHelpers.validate_allowed_keywords(options, allowed: DslHelpers::CHART_KEYS, context: "chart"), DslHelpers::CHART_ENUMS)
       options = options.merge(type: type) if type
       if block_given?
         builder = ChartBuilder.new
         builder.type = type if type
         yield builder
-        options = builder.options.merge(options)
+        options = DslHelpers.validate_enum_fields!(builder.options.merge(options), DslHelpers::CHART_ENUMS)
       end
+      options[:series].each { |ser| DslHelpers.validate_enum_fields!(ser, { type: :chart_type, chart_type: :chart_type }) if ser.is_a?(Hash) } if options[:series].is_a?(Array)
       @charts << options
       nil
     end
@@ -588,12 +590,12 @@ module Xlsxrb
     # @param ref [String, nil] The sorted range.
     # @param sort_conditions [Array<Hash>, nil] List of sort condition definitions.
     # @param case_sensitive [Boolean] Whether sorting is case sensitive.
-    # @param sort_method [String, nil] Sort method.
+    # @param sort_method [Symbol, nil] Sort method (:stroke, :pin_yin, :none).
     # @param opts [Hash] Additional sort state options.
     # @return [Elements::SortState, nil, void]
     # @api public
     #: () -> Elements::SortState?
-    #: (?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: String?, **untyped opts) -> void
+    #: (?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void
     def sort_state(ref = nil, sort_conditions = nil, case_sensitive: false, sort_method: nil, **opts)
       if ref.nil? && sort_conditions.nil?
         DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState") unless opts.empty?
@@ -602,7 +604,8 @@ module Xlsxrb
 
       validated = DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
       entry = { ref: ref, sort_conditions: sort_conditions, case_sensitive: case_sensitive }
-      entry[:sort_method] = sort_method if sort_method
+      entry[:sort_method] = Elements::Enums.normalize_input!(:sort_method, sort_method, name: :sort_method) if sort_method
+      DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
       @sort_state = entry.merge(validated)
       nil
     end
@@ -618,7 +621,9 @@ module Xlsxrb
         @sort_state = nil
       else
         h = opts.respond_to?(:to_h) ? opts.to_h : opts
-        @sort_state = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
+        validated = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
+        DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
+        @sort_state = validated
       end
       nil
     end
@@ -770,15 +775,18 @@ module Xlsxrb
     # Adds a sparkline group to the sheet.
     #
     # @param sparklines [Array<Hash>] List of { data_ref:, location_ref: } items.
-    # @param type [String, Symbol, nil] "line" (default), "column", or "stacked".
+    # @param type [Symbol, nil] :line (default), :column, or :stacked.
     # @param opts [Hash] Color and formatting options.
     # @return [void]
     # @api public
-    #: (sparklines: Array[String | Hash[Symbol, untyped]], ?type: (String | Symbol)?, **untyped opts) -> void
+    #: (sparklines: Array[String | Hash[Symbol, untyped]], ?type: Symbol?, **untyped opts) -> void
     def sparkline_group(sparklines:, type: nil, **opts)
-      validated = DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SPARKLINE_GROUP_KEYS, context: "Xlsxrb::Elements::SparklineGroup")
+      validated = DslHelpers.validate_enum_fields!(
+        DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SPARKLINE_GROUP_KEYS, context: "Xlsxrb::Elements::SparklineGroup"),
+        DslHelpers::SPARKLINE_GROUP_ENUMS
+      )
       group = { sparklines: sparklines }
-      group[:type] = type if type
+      group[:type] = Elements::Enums.normalize_input!(:sparkline_type, type, name: :type) unless type.nil?
       group.merge!(validated)
       @sparkline_groups << group
       nil
@@ -807,11 +815,11 @@ module Xlsxrb
     # @param row [Integer, nil] Number of rows to freeze from top (0-based split position).
     # @param column [Integer, String, nil] Number of columns to freeze from left (0-based or letter).
     # @param top_left_cell [String, nil] Top-left cell reference in bottom-right pane.
-    # @param active_pane [String, Symbol, nil] Active pane identifier.
+    # @param active_pane [Symbol, nil] Active pane identifier (:bottom_right, :top_right, :bottom_left, :top_left).
     # @return [Elements::FreezePane, nil, void]
     # @api public
     #: () -> Elements::FreezePane?
-    #: (?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void
+    #: (?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: Symbol?) -> void
     def freeze_pane(row: nil, column: nil, top_left_cell: nil, active_pane: nil)
       if row.nil? && column.nil? && top_left_cell.nil? && active_pane.nil?
         return @freeze_pane ? Elements::FreezePane.new(**@freeze_pane) : nil
@@ -820,7 +828,7 @@ module Xlsxrb
       c = column ? Elements::Cell._column_index(column) : 0
       entry = { row: row || 0, column: c }
       entry[:top_left_cell] = top_left_cell if top_left_cell
-      entry[:active_pane] = active_pane.to_s if active_pane
+      entry[:active_pane] = Elements::Enums.normalize_input!(:pane, active_pane, name: :active_pane) if active_pane
       @freeze_pane = entry
       nil
     end
@@ -836,11 +844,12 @@ module Xlsxrb
         @freeze_pane = nil
       else
         h = opts.respond_to?(:to_h) ? opts.to_h : opts
+        DslHelpers.validate_enum_fields!(h, DslHelpers::PANE_ENUMS)
         c = h[:column] || h[:col]
         c = Elements::Cell._column_index(c) if c
         entry = { row: h[:row] || 0, column: c || 0 }
         entry[:top_left_cell] = h[:top_left_cell] if h[:top_left_cell]
-        entry[:active_pane] = h[:active_pane].to_s if h[:active_pane]
+        entry[:active_pane] = h[:active_pane] if h[:active_pane]
         @freeze_pane = entry
       end
       nil
@@ -854,18 +863,18 @@ module Xlsxrb
     # @param x_split [Integer, nil] Horizontal split offset in points.
     # @param y_split [Integer, nil] Vertical split offset in points.
     # @param top_left_cell [String, nil] Top-left cell reference in bottom-right pane.
-    # @param active_pane [String, Symbol, nil] Active pane identifier.
+    # @param active_pane [Symbol, nil] Active pane identifier (:bottom_right, :top_right, :bottom_left, :top_left).
     # @return [Elements::SplitPane, nil, void]
     # @api public
     #: () -> Elements::SplitPane?
-    #: (?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void
+    #: (?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: Symbol?) -> void
     def split_pane(x_split: nil, y_split: nil, top_left_cell: nil, active_pane: nil)
       if x_split.nil? && y_split.nil? && top_left_cell.nil? && active_pane.nil?
         return @split_pane ? Elements::SplitPane.new(**@split_pane) : nil
       end
 
       entry = { x_split: x_split || 0, y_split: y_split || 0, top_left_cell: top_left_cell }
-      entry[:active_pane] = active_pane.to_s if active_pane
+      entry[:active_pane] = Elements::Enums.normalize_input!(:pane, active_pane, name: :active_pane) if active_pane
       @split_pane = entry
       nil
     end
@@ -881,8 +890,9 @@ module Xlsxrb
         @split_pane = nil
       else
         h = opts.respond_to?(:to_h) ? opts.to_h : opts
+        DslHelpers.validate_enum_fields!(h, DslHelpers::PANE_ENUMS)
         entry = { x_split: h[:x_split] || 0, y_split: h[:y_split] || 0, top_left_cell: h[:top_left_cell] }
-        entry[:active_pane] = h[:active_pane].to_s if h[:active_pane]
+        entry[:active_pane] = h[:active_pane] if h[:active_pane]
         @split_pane = entry
       end
       nil
@@ -895,11 +905,11 @@ module Xlsxrb
     #
     # @param active_cell [String, nil] Active cell reference (e.g. "A1") or range (e.g. "A1:D10").
     # @param sqref [String, nil] Selected range reference (e.g. "A1:D10").
-    # @param pane [String, Symbol, nil] Target pane (:topLeft, :topRight, :bottomLeft, :bottomRight).
+    # @param pane [Symbol, nil] Target pane (:top_left, :top_right, :bottom_left, :bottom_right).
     # @return [Elements::Selection, Array<Elements::Selection>, nil, void]
     # @api public
     #: () -> (Elements::Selection | Array[Elements::Selection])?
-    #: (?String? active_cell, ?sqref: String?, ?pane: (String | Symbol)?) -> void
+    #: (?String? active_cell, ?sqref: String?, ?pane: Symbol?) -> void
     def selection(active_cell = nil, sqref: nil, pane: nil)
       if active_cell.nil? && sqref.nil? && pane.nil?
         return nil if @selection.nil?
@@ -915,7 +925,7 @@ module Xlsxrb
         sqref ||= active_cell
       end
       sel = { active_cell: active_cell, sqref: sqref }
-      sel[:pane] = pane if pane
+      sel[:pane] = Elements::Enums.normalize_input!(:pane, pane, name: :pane) if pane
       @selection = sel
       nil
     end
@@ -930,9 +940,13 @@ module Xlsxrb
       @selection = if opts.nil?
                      nil
                    elsif opts.is_a?(Array)
-                     opts.map { |o| o.respond_to?(:to_h) ? o.to_h : o }
+                     opts.map do |o|
+                       h = o.respond_to?(:to_h) ? o.to_h : o
+                       DslHelpers.validate_enum_fields!(h, { pane: :pane })
+                     end
                    else
-                     opts.respond_to?(:to_h) ? opts.to_h : opts
+                     h = opts.respond_to?(:to_h) ? opts.to_h : opts
+                     DslHelpers.validate_enum_fields!(h, { pane: :pane })
                    end
       nil
     end
@@ -992,7 +1006,7 @@ module Xlsxrb
     def page_setup(**opts)
       return Elements::PageSetup.new(**@page_setup) if opts.empty?
 
-      validated = DslHelpers.validate_strict_keywords(Elements::PageSetup, opts)
+      validated = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::PageSetup, opts), DslHelpers::PAGE_SETUP_ENUMS)
       @page_setup.merge!(validated)
       @sheet_properties[:fit_to_page] = true if (validated.key?(:fit_to_width) || validated.key?(:fit_to_height)) && !@sheet_properties.key?(:fit_to_page)
       nil
@@ -1006,7 +1020,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::PageSetup opts) -> void
     def page_setup=(opts)
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @page_setup = DslHelpers.validate_strict_keywords(Elements::PageSetup, h)
+      @page_setup = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::PageSetup, h), DslHelpers::PAGE_SETUP_ENUMS)
       nil
     end
 
@@ -1280,7 +1294,7 @@ module Xlsxrb
     # @api public
     #: (String file_data, ?ext: ::String, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
     def image(file_data, ext: "png", from_column: nil, from_row: 0, to_column: nil, to_row: 10, **opts)
-      opts = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::IMAGE_KEYS, context: "image")
+      opts = opts.empty? ? {} : DslHelpers.validate_enum_fields!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::IMAGE_KEYS, context: "image"), { edit_as: :edit_as })
       fc = from_column || 0
       tc = to_column || 5
       img = { file_data: file_data, ext: ext, from_column: fc, from_row: from_row, to_column: tc, to_row: to_row }
@@ -1357,13 +1371,12 @@ module Xlsxrb
     # As required by ADR 0012, `data` is always raw binary image bytes and is never read as a path.
     #
     # @param data [String] Raw binary image bytes.
-    # @param position [Symbol, String] Target header/footer slot (`:left_header`, `:center_header`,
-    #   `:right_header`, `:left_footer`, `:center_footer`, `:right_footer`, `*_even`, `*_first`,
-    #   or canonical VML ids like `"LH"`).
+    # @param position [Symbol] Target header/footer slot (`:left_header`, `:center_header`,
+    #   `:right_header`, `:left_footer`, `:center_footer`, `:right_footer`, `*_even`, `*_first`).
     # @param ext [String, Symbol] Image format extension (e.g. `"png"`, `"jpg"`, `"emf"`).
     # @return [void]
     # @api public
-    #: (String data, ?position: Symbol | String, ?ext: String | Symbol) -> void
+    #: (String data, ?position: Symbol, ?ext: String | Symbol) -> void
     def header_footer_image(data, position: :left_header, ext: "png")
       @header_footer_images << DslHelpers.normalize_header_footer_image(data, position: position, ext: ext)
       nil
@@ -1371,7 +1384,7 @@ module Xlsxrb
 
     # Inserts a drawing shape (e.g. rectangle, callout, arrow).
     #
-    # @param preset [String] Shape preset name (e.g. "rect", "roundRect").
+    # @param preset [Symbol] Shape preset name (e.g. :rect, :round_rect).
     # @param text [String, nil] Shape label text.
     # @param from_column [Integer, nil] Top-left column.
     # @param from_row [Integer] Top-left row.
@@ -1380,9 +1393,11 @@ module Xlsxrb
     # @param opts [Hash] Additional shape formatting options.
     # @return [void]
     # @api public
-    #: (?preset: String, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
-    def shape(preset: "rect", text: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 5, **opts)
-      opts = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SHAPE_KEYS, context: "shape")
+    #: (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
+    def shape(preset: :rect, text: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 5, **opts)
+      preset = Elements::Enums.normalize_input!(:shape_preset, preset, name: :preset) ||
+               raise(ArgumentError, "Invalid preset: nil (expected a canonical Symbol)")
+      opts = opts.empty? ? {} : DslHelpers.validate_enum_fields!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SHAPE_KEYS, context: "shape"), { edit_as: :edit_as })
       fc = from_column || 0
       tc = to_column || 5
       shape_data = { preset: preset, text: text, from_column: fc, from_row: from_row, to_column: tc, to_row: to_row }
@@ -1400,15 +1415,13 @@ module Xlsxrb
 
     # Sets the sheet visibility state (:visible, :hidden, or :very_hidden).
     #
-    # @param new_state [Symbol, String] The new state.
+    # @param new_state [Symbol] The new state.
     # @return [Symbol]
     # @api public
-    #: (Symbol | String new_state) -> Symbol
+    #: (Symbol new_state) -> Symbol
     def state=(new_state)
-      val = new_state.to_sym
-      raise ArgumentError, "Invalid sheet state ':#{val}'. Allowed states are :visible, :hidden, :very_hidden" unless VALID_SHEET_STATES.include?(val)
-
-      @state = val
+      @state = Elements::Enums.normalize_input!(:sheet_state, new_state, name: :state) ||
+               raise(ArgumentError, "Invalid sheet state: nil (expected :visible, :hidden, or :very_hidden)")
     end
 
     # Gets the worksheet tab color.
@@ -1445,7 +1458,7 @@ module Xlsxrb
     def sheet_properties(**opts)
       return Elements::SheetProperties.new(**@sheet_properties) if opts.empty?
 
-      new_state, validated = DslHelpers.normalize_sheet_properties_options(opts, valid_states: VALID_SHEET_STATES)
+      new_state, validated = DslHelpers.normalize_sheet_properties_options(opts)
       @state = new_state if new_state
       @sheet_properties.merge!(validated)
       nil
@@ -1459,7 +1472,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::SheetProperties opts) -> void
     def sheet_properties=(opts)
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      new_state, validated = DslHelpers.normalize_sheet_properties_options(h, valid_states: VALID_SHEET_STATES)
+      new_state, validated = DslHelpers.normalize_sheet_properties_options(h)
       @state = new_state if new_state
       @sheet_properties = validated
       nil
@@ -1478,7 +1491,7 @@ module Xlsxrb
     def sheet_view(**opts)
       return Elements::SheetView.new(**@sheet_view) if opts.empty?
 
-      @sheet_view.merge!(DslHelpers.validate_strict_keywords(Elements::SheetView, opts))
+      @sheet_view.merge!(DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::SheetView, opts), DslHelpers::SHEET_VIEW_ENUMS))
       nil
     end
 
@@ -1490,7 +1503,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::SheetView opts) -> void
     def sheet_view=(opts)
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @sheet_view = DslHelpers.validate_strict_keywords(Elements::SheetView, h)
+      @sheet_view = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::SheetView, h), DslHelpers::SHEET_VIEW_ENUMS)
       nil
     end
 
@@ -1641,27 +1654,15 @@ module Xlsxrb
       return nil if props.nil? || props.empty?
 
       raw_font = props[:font_id] || props["font_id"] || props[:fontId] || props["fontId"] || 0
-      type = props[:type] || props["type"]
-      type_str = case type&.to_s
-                 when "hiragana", "Hiragana" then "Hiragana"
-                 when "halfwidth_katakana", "halfwidthKatakana" then "halfwidthKatakana"
-                 when "fullwidth_katakana", "fullwidthKatakana" then "fullwidthKatakana"
-                 when "no_conversion", "noConversion" then "noConversion"
-                 else type&.to_s
-                 end
+      raw_type = props.key?(:type) ? props[:type] : props["type"]
+      type_sym = Elements::Enums.normalize_input!(:phonetic_type, raw_type, name: :type)
 
-      align = props[:alignment] || props["alignment"]
-      align_str = case align&.to_s
-                  when "no_control", "noControl" then "noControl"
-                  when "left" then "left"
-                  when "center" then "center"
-                  when "distributed" then "distributed"
-                  else align&.to_s
-                  end
+      raw_align = props.key?(:alignment) ? props[:alignment] : props["alignment"]
+      align_sym = Elements::Enums.normalize_input!(:phonetic_alignment, raw_align, name: :alignment)
 
       res = { font_id: raw_font.to_i }
-      res[:type] = type_str if type_str
-      res[:alignment] = align_str if align_str
+      res[:type] = type_sym if type_sym
+      res[:alignment] = align_sym if align_sym
       res
     end
 
@@ -2583,7 +2584,11 @@ module Xlsxrb
         end
       end
       @options[:ref] = ref if ref
-      @options[:columns] = columns.is_a?(Array) ? columns.dup : [columns] if columns
+      if columns
+        col_list = columns.is_a?(Array) ? columns.dup : [columns]
+        col_list.each { |c| DslHelpers.validate_enum_fields!(c, { totals_row_function: :totals_row_function }) if c.is_a?(Hash) }
+        @options[:columns] = col_list
+      end
       @options[:name] = name if name
       @options[:display_name] = display_name if display_name
       @options[:style] = style if style
@@ -2652,6 +2657,7 @@ module Xlsxrb
                  else
                    validated_opts.merge(name: col.to_s)
                  end
+      DslHelpers.validate_enum_fields!(col_spec, { totals_row_function: :totals_row_function }) if col_spec.is_a?(Hash)
       (@options[:columns] ||= []) << col_spec
       nil
     end
@@ -2976,6 +2982,7 @@ module Xlsxrb
     def initialize(sqref = nil, **opts)
       validated = DslHelpers.validate_allowed_keywords(opts, allowed: ALLOWED_KEYS, context: "DataValidationBuilder#initialize")
       DslHelpers.send(:normalize_deprecated_dv_options!, validated)
+      DslHelpers.validate_enum_fields!(validated, DslHelpers.const_get(:DATA_VALIDATION_ENUMS, false))
       @options = validated
       @options[:sqref] = sqref if sqref
     end
@@ -3080,40 +3087,40 @@ module Xlsxrb
 
     # Returns the validation type (e.g. :list, :whole, :decimal, :date, :custom).
     #
-    # @return [Symbol, String, nil]
+    # @return [Symbol, nil]
     # @api public
-    #: () -> (Symbol | String | nil)
+    #: () -> Symbol?
     def type
       @options[:type]
     end
 
     # Sets the validation type.
     #
-    # @param val [Symbol, String, nil] Validation type.
-    # @return [Symbol, String, nil]
+    # @param val [Symbol, nil] Validation type.
+    # @return [Symbol, nil]
     # @api public
-    #: (Symbol | String | nil val) -> (Symbol | String | nil)
+    #: (Symbol? val) -> Symbol?
     def type=(val)
-      @options[:type] = val
+      @options[:type] = Elements::Enums.normalize_input!(:data_validation_type, val, name: :type)
     end
 
-    # Returns the comparison operator (e.g. :between, :greaterThan).
+    # Returns the comparison operator (e.g. :between, :greater_than).
     #
-    # @return [Symbol, String, nil]
+    # @return [Symbol, nil]
     # @api public
-    #: () -> (Symbol | String | nil)
+    #: () -> Symbol?
     def operator
       @options[:operator]
     end
 
     # Sets the comparison operator.
     #
-    # @param val [Symbol, String, nil] Comparison operator.
-    # @return [Symbol, String, nil]
+    # @param val [Symbol, nil] Comparison operator.
+    # @return [Symbol, nil]
     # @api public
-    #: (Symbol | String | nil val) -> (Symbol | String | nil)
+    #: (Symbol? val) -> Symbol?
     def operator=(val)
-      @options[:operator] = val
+      @options[:operator] = Elements::Enums.normalize_input!(:data_validation_operator, val, name: :operator)
     end
 
     # Returns the primary formula or lower bound expression.
@@ -3222,23 +3229,23 @@ module Xlsxrb
       self.hide_drop_down = val
     end
 
-    # Returns the IME input mode (e.g. "hiragana", "off").
+    # Returns the IME input mode (e.g. :hiragana, :off).
     #
-    # @return [String, Symbol, nil]
+    # @return [Symbol, nil]
     # @api public
-    #: () -> (String | Symbol | nil)
+    #: () -> Symbol?
     def ime_mode
       @options[:ime_mode]
     end
 
     # Sets the IME input mode (`imeMode`).
     #
-    # @param val [String, Symbol, nil]
-    # @return [String, Symbol, nil]
+    # @param val [Symbol, nil] IME input mode.
+    # @return [Symbol, nil]
     # @api public
-    #: (String | Symbol | nil val) -> (String | Symbol | nil)
+    #: (Symbol? val) -> Symbol?
     def ime_mode=(val)
-      @options[:ime_mode] = val
+      @options[:ime_mode] = Elements::Enums.normalize_input!(:data_validation_ime_mode, val, name: :ime_mode)
     end
 
     # Returns whether the input prompt tooltip is shown when selected.
@@ -3415,21 +3422,21 @@ module Xlsxrb
 
     # Returns the error alert icon style (:stop, :warning, or :information).
     #
-    # @return [Symbol, String, nil]
+    # @return [Symbol, nil]
     # @api public
-    #: () -> (Symbol | String | nil)
+    #: () -> Symbol?
     def error_style
       @options[:error_style]
     end
 
     # Sets the error alert icon style.
     #
-    # @param val [Symbol, String, nil] Error alert icon style.
-    # @return [Symbol, String, nil]
+    # @param val [Symbol, nil] Error alert icon style.
+    # @return [Symbol, nil]
     # @api public
-    #: (Symbol | String | nil val) -> (Symbol | String | nil)
+    #: (Symbol? val) -> Symbol?
     def error_style=(val)
-      @options[:error_style] = val
+      @options[:error_style] = Elements::Enums.normalize_input!(:data_validation_error_style, val, name: :error_style)
     end
 
     # Returns the data validation configuration options Hash.
@@ -3453,7 +3460,12 @@ module Xlsxrb
     # @api public
     #: (?String? sqref, **untyped opts) -> void
     def initialize(sqref = nil, **opts)
-      @options = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::CONDITIONAL_FORMAT_KEYS, context: "ConditionalFormatBuilder")
+      validated = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::CONDITIONAL_FORMAT_KEYS, context: "ConditionalFormatBuilder")
+      unless validated.empty?
+        DslHelpers.validate_enum_fields!(validated, { type: :cf_type, operator: :cf_operator, time_period: :cf_time_period, icon_style: :cf_icon_set })
+        DslHelpers.validate_font_fill_enums!(validated)
+      end
+      @options = validated
       @options[:sqref] = sqref if sqref
     end
 
@@ -3535,40 +3547,40 @@ module Xlsxrb
 
     # Returns the conditional formatting rule type (e.g. :cell_is, :color_scale, :data_bar, :icon_set).
     #
-    # @return [Symbol, String, nil]
+    # @return [Symbol, nil]
     # @api public
-    #: () -> (Symbol | String | nil)
+    #: () -> Symbol?
     def type
       @options[:type]
     end
 
     # Sets the conditional formatting rule type.
     #
-    # @param val [Symbol, String, nil] Rule type.
-    # @return [Symbol, String, nil]
+    # @param val [Symbol, nil] Rule type.
+    # @return [Symbol, nil]
     # @api public
-    #: (Symbol | String | nil val) -> (Symbol | String | nil)
+    #: (Symbol? val) -> Symbol?
     def type=(val)
-      @options[:type] = val
+      @options[:type] = Elements::Enums.normalize_input!(:cf_type, val, name: :type)
     end
 
-    # Returns the comparison operator (e.g. :greaterThan, :between, :containsText).
+    # Returns the comparison operator (e.g. :greater_than, :between, :contains_text).
     #
-    # @return [Symbol, String, nil]
+    # @return [Symbol, nil]
     # @api public
-    #: () -> (Symbol | String | nil)
+    #: () -> Symbol?
     def operator
       @options[:operator]
     end
 
     # Sets the comparison operator.
     #
-    # @param val [Symbol, String, nil] Comparison operator.
-    # @return [Symbol, String, nil]
+    # @param val [Symbol, nil] Comparison operator.
+    # @return [Symbol, nil]
     # @api public
-    #: (Symbol | String | nil val) -> (Symbol | String | nil)
+    #: (Symbol? val) -> Symbol?
     def operator=(val)
-      @options[:operator] = val
+      @options[:operator] = Elements::Enums.normalize_input!(:cf_operator, val, name: :operator)
     end
 
     # Returns the formula or operand expression(s) for the rule.
@@ -3706,21 +3718,25 @@ module Xlsxrb
 
     # Returns the underline style for matching cells.
     #
-    # @return [String, Symbol, Boolean, nil]
+    # @return [Symbol, Boolean, nil]
     # @api public
-    #: () -> (String | Symbol | bool | nil)
+    #: () -> (Symbol | bool | nil)
     def underline
       @options[:underline]
     end
 
     # Sets the underline style for matching cells.
     #
-    # @param val [String, Symbol, Boolean, nil] Underline style.
-    # @return [String, Symbol, Boolean, nil]
+    # @param val [Symbol, Boolean, nil] Underline style.
+    # @return [Symbol, Boolean, nil]
     # @api public
-    #: (String | Symbol | bool | nil val) -> (String | Symbol | bool | nil)
+    #: (Symbol | bool | nil val) -> (Symbol | bool | nil)
     def underline=(val)
-      @options[:underline] = val
+      @options[:underline] = if [true, false, nil].include?(val)
+                               val
+                             else
+                               Elements::Enums.normalize_input!(:underline, val, name: :underline)
+                             end
     end
 
     # Returns the font family name for matching cells.
@@ -3953,21 +3969,21 @@ module Xlsxrb
 
     # Returns the time period constant for :time_period rules.
     #
-    # @return [Symbol, String, nil]
+    # @return [Symbol, nil]
     # @api public
-    #: () -> (Symbol | String | nil)
+    #: () -> Symbol?
     def time_period
       @options[:time_period]
     end
 
     # Sets the time period constant for :time_period rules.
     #
-    # @param val [Symbol, String, nil] Time period key.
-    # @return [Symbol, String, nil]
+    # @param val [Symbol, nil] Time period key.
+    # @return [Symbol, nil]
     # @api public
-    #: (Symbol | String | nil val) -> (Symbol | String | nil)
+    #: (Symbol? val) -> Symbol?
     def time_period=(val)
-      @options[:time_period] = val
+      @options[:time_period] = Elements::Enums.normalize_input!(:cf_time_period, val, name: :time_period)
     end
 
     # Returns the color scale configuration Hash.
@@ -4067,21 +4083,21 @@ module Xlsxrb
 
     # Returns the icon set preset style shorthand (`icon_style:`).
     #
-    # @return [String, Symbol, nil]
+    # @return [Symbol, nil]
     # @api public
-    #: () -> (String | Symbol | nil)
+    #: () -> Symbol?
     def icon_style
       @options[:icon_style]
     end
 
     # Sets the icon set preset style shorthand (`icon_style:`).
     #
-    # @param val [String, Symbol, nil] Icon set style (e.g. :three_arrows, "4Arrows").
-    # @return [String, Symbol, nil]
+    # @param val [Symbol, nil] Icon set style (e.g. :three_arrows, :four_arrows).
+    # @return [Symbol, nil]
     # @api public
-    #: (String | Symbol | nil val) -> (String | Symbol | nil)
+    #: (Symbol? val) -> Symbol?
     def icon_style=(val)
-      @options[:icon_style] = val
+      @options[:icon_style] = Elements::Enums.normalize_input!(:cf_icon_set, val, name: :icon_style)
     end
 
     # Returns the differential formatting options Hash (`dxf`).

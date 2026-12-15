@@ -171,35 +171,6 @@ module Xlsxrb
       yellowgreen: "9ACD32"
     }.freeze
 
-    BORDER_STYLES = {
-      none: :none,
-      thin: :thin,
-      medium: :medium,
-      dashed: :dashed,
-      dotted: :dotted,
-      thick: :thick,
-      double: :double,
-      hair: :hair,
-      medium_dashed: :mediumDashed,
-      mediumdashed: :mediumDashed,
-      mediumDashed: :mediumDashed,
-      dash_dot: :dashDot,
-      dashdot: :dashDot,
-      dashDot: :dashDot,
-      medium_dash_dot: :mediumDashDot,
-      mediumdashdot: :mediumDashDot,
-      mediumDashDot: :mediumDashDot,
-      dash_dot_dot: :dashDotDot,
-      dashdotdot: :dashDotDot,
-      dashDotDot: :dashDotDot,
-      medium_dash_dot_dot: :mediumDashDotDot,
-      mediumdashdotdot: :mediumDashDotDot,
-      mediumDashDotDot: :mediumDashDotDot,
-      slant_dash_dot: :slantDashDot,
-      slantdashdot: :slantDashDot,
-      slantDashDot: :slantDashDot
-    }.freeze
-
     BORDER_INDEX_MAP = {
       0 => :none,
       1 => :thin,
@@ -209,32 +180,14 @@ module Xlsxrb
       5 => :thick,
       6 => :double,
       7 => :hair,
-      8 => :mediumDashed,
-      9 => :dashDot,
-      10 => :mediumDashDot,
-      11 => :dashDotDot,
-      12 => :mediumDashDotDot,
-      13 => :slantDashDot
+      8 => :medium_dashed,
+      9 => :dash_dot,
+      10 => :medium_dash_dot,
+      11 => :dash_dot_dot,
+      12 => :medium_dash_dot_dot,
+      13 => :slant_dash_dot
     }.freeze
-
-    # Mapping from Ruby underline option symbols to OpenXML underline attribute strings.
-    UNDERLINE_MAP = {
-      single: "single",
-      double: "double",
-      single_accounting: "singleAccounting",
-      double_accounting: "doubleAccounting",
-      none: "none"
-    }.freeze
-
-    # Mapping from Ruby vertical alignment symbols to OpenXML vertAlign strings.
-    VERT_ALIGN_MAP = {
-      superscript: "superscript",
-      super: "superscript",
-      subscript: "subscript",
-      sub: "subscript",
-      baseline: "baseline"
-    }.freeze
-    private_constant :COLORS, :CSS_COLORS, :BORDER_STYLES, :BORDER_INDEX_MAP
+    private_constant :COLORS, :CSS_COLORS, :BORDER_INDEX_MAP
 
     # Normalizes a color definition (CSS color name, hex code, or RGB integer) to an OpenXML hex color string.
     #
@@ -291,44 +244,39 @@ module Xlsxrb
       alpha ? "FF#{hex}" : hex
     end
 
-    # Normalizes a border style symbol, string, or integer index to an OOXML ST_BorderStyle symbol.
+    # Normalizes a border style symbol or integer index to a canonical OOXML border_style Symbol.
     #
     # @example
-    #   StyleBuilder.normalize_border_style(:border_thin)      #=> :thin
     #   StyleBuilder.normalize_border_style(1)                 #=> :thin
-    #   StyleBuilder.normalize_border_style(:medium_dashed)    #=> :mediumDashed
-    #   StyleBuilder.normalize_border_style("double")          #=> :double
+    #   StyleBuilder.normalize_border_style(:medium_dashed)    #=> :medium_dashed
     #   StyleBuilder.normalize_border_style(0)                 #=> :none
     #
-    # @param style [Symbol, String, Integer, nil]
+    # @param style [Symbol, Integer, nil]
     # @return [Symbol, nil]
     # @api private
-    #: (Symbol | String | Integer | nil style) -> Symbol?
+    #: (untyped style) -> Symbol?
     def self.normalize_border_style(style)
       return nil if style.nil?
-
       return BORDER_INDEX_MAP[style] if style.is_a?(Integer)
 
-      str = style.to_s.sub(/^border_/, "")
-      sym = str.to_sym
-      BORDER_STYLES[sym] || BORDER_STYLES[str.downcase.to_sym]
+      style if style.is_a?(Symbol) && Elements::Enums.symbols_for(:border_style).include?(style)
     end
 
-    # Normalizes a border style like normalize_border_style, raising ArgumentError for a style
-    # that is not one of the ST_BorderStyle values or their snake_case spellings.
+    # Normalizes a border style to a canonical Symbol, raising ArgumentError for an invalid style.
     #
-    # @param style [Symbol, String, Integer]
-    # @return [String]
+    # @param style [Symbol, Integer]
+    # @return [Symbol]
     # @api private
-    #: (Symbol | String | Integer style) -> String
+    #: (Symbol | Integer style) -> Symbol
     def self.border_style!(style)
-      normalized = normalize_border_style(style)
-      return normalized.to_s if normalized
+      if style.is_a?(Integer)
+        return BORDER_INDEX_MAP.fetch(style) do
+          raise ArgumentError, "Invalid border_style index: #{style.inspect} (expected Integer in 0..13)"
+        end
+      end
 
-      suggestion = DidYouMean::SpellChecker.new(dictionary: BORDER_STYLES.keys.map(&:to_s)).correct(style.to_s).first
-      message = "unknown border style: #{style.inspect}"
-      message += "; did you mean #{BORDER_STYLES[suggestion.to_sym].inspect}?" if suggestion
-      raise ArgumentError, message
+      Elements::Enums.normalize_input!(:border_style, style, name: :border_style) ||
+        raise(ArgumentError, "Invalid border_style: nil (expected a canonical Symbol)")
     end
 
     # Resolves a color symbol, string, or prefix to an aRGB hex string.
@@ -495,7 +443,7 @@ module Xlsxrb
           self.fill_color = fill_opts[:color]
         else
           fill_pattern(
-            fill_opts[:pattern] || "solid",
+            fill_opts[:pattern] || :solid,
             fg_color: fill_opts[:fg_color],
             bg_color: fill_opts[:bg_color]
           )
@@ -505,7 +453,7 @@ module Xlsxrb
         if opts.key?(:fill_pattern)
           pattern = opts[:fill_pattern] || {}
           fill_pattern(
-            pattern[:pattern] || "solid",
+            pattern[:pattern] || :solid,
             fg_color: pattern[:fg_color],
             bg_color: pattern[:bg_color]
           )
@@ -766,25 +714,25 @@ module Xlsxrb
     end
 
     # Gets the font underline style.
-    # @return [String, Symbol, Boolean, nil]
+    # @return [Symbol, nil]
     # @api public
-    #: () -> (String | Symbol | bool | nil)
+    #: () -> Symbol?
     def underline
       @font_props[:underline]
     end
 
     # Sets the font underline style.
-    # @param val [String, Symbol, Boolean]
-    # @return [String, Symbol, Boolean]
+    # @param val [Symbol, Boolean, nil] Canonical Symbol (:single, :double, :single_accounting, :double_accounting, :none), boolean toggle, or nil.
+    # @return [Symbol, Boolean, nil]
     # @api public
-    #: (String | Symbol | bool val) -> (String | Symbol | bool)
+    #: (Symbol | bool | nil val) -> (Symbol | bool | nil)
     def underline=(val)
-      mapped = if [true, "single"].include?(val)
-                 "single"
-               elsif val == false
+      mapped = if val.nil? || val == false
                  nil
+               elsif val == true
+                 :single
                else
-                 UNDERLINE_MAP[val.to_sym] || val.to_s
+                 Elements::Enums.normalize_input!(:underline, val, name: :underline)
                end
       @font_props[:underline] = mapped
       val
@@ -816,39 +764,33 @@ module Xlsxrb
     end
 
     # Gets the vertical alignment of the font.
-    # @return [String, nil]
+    # @return [Symbol, nil]
     # @api public
-    #: () -> String?
+    #: () -> Symbol?
     def vertical_align
       @font_props[:vert_align]
     end
 
     # Sets the vertical alignment of the font.
-    # @param val [String, Symbol, nil] Vertical alignment (:superscript, :subscript, :baseline, or nil).
-    # @return [String, Symbol, nil]
-    # @raise [ArgumentError] If +val+ is not a recognized vertical alignment value.
+    # @param val [Symbol, nil] Vertical alignment (:superscript, :subscript, :baseline, or nil).
+    # @return [Symbol, nil]
+    # @raise [ArgumentError] If +val+ is not a recognized canonical vertical alignment Symbol.
     # @api public
-    #: (String | Symbol | nil val) -> (String | Symbol | nil)
+    #: (Symbol? val) -> Symbol?
     def vertical_align=(val)
       if val.nil?
         @font_props.delete(:vert_align)
       else
-        mapped = val.respond_to?(:to_sym) ? VERT_ALIGN_MAP[val.to_sym] : nil
-        unless mapped
-          allowed = VERT_ALIGN_MAP.keys.map(&:inspect).join(", ")
-          raise ArgumentError, "Invalid vertical_align: #{val.inspect}. Expected one of #{allowed}"
-        end
-
-        @font_props[:vert_align] = mapped
+        @font_props[:vert_align] = Elements::Enums.normalize_input!(:vertical_align_run, val, name: :vertical_align)
       end
       val
     end
 
     # Gets the vertical alignment of the font.
     # @deprecated Use {#vertical_align} instead. Removed in 0.3.0.
-    # @return [String, nil]
+    # @return [Symbol, nil]
     # @api public
-    #: () -> String?
+    #: () -> Symbol?
     def vert_align
       Deprecation.warn("StyleBuilder#vert_align is deprecated and will be removed in 0.3.0; use vertical_align instead.", uplevel: 1)
       vertical_align
@@ -856,10 +798,10 @@ module Xlsxrb
 
     # Sets the vertical alignment of the font.
     # @deprecated Use {#vertical_align=} instead. Removed in 0.3.0.
-    # @param val [String, Symbol, nil]
-    # @return [String, Symbol, nil]
+    # @param val [Symbol, nil]
+    # @return [Symbol, nil]
     # @api public
-    #: (String | Symbol | nil val) -> (String | Symbol | nil)
+    #: (Symbol? val) -> Symbol?
     def vert_align=(val)
       Deprecation.warn("StyleBuilder#vert_align= is deprecated and will be removed in 0.3.0; use vertical_align= instead.", uplevel: 1)
       self.vertical_align = val
@@ -872,8 +814,8 @@ module Xlsxrb
     #: (bool val) -> bool
     def superscript=(val)
       if val
-        @font_props[:vert_align] = "superscript"
-      elsif @font_props[:vert_align] == "superscript"
+        @font_props[:vert_align] = :superscript
+      elsif @font_props[:vert_align] == :superscript
         @font_props.delete(:vert_align)
       end
       val
@@ -884,7 +826,7 @@ module Xlsxrb
     # @api public
     #: () -> bool
     def superscript?
-      @font_props[:vert_align] == "superscript"
+      @font_props[:vert_align] == :superscript
     end
 
     # Sets the font to subscript.
@@ -894,8 +836,8 @@ module Xlsxrb
     #: (bool val) -> bool
     def subscript=(val)
       if val
-        @font_props[:vert_align] = "subscript"
-      elsif @font_props[:vert_align] == "subscript"
+        @font_props[:vert_align] = :subscript
+      elsif @font_props[:vert_align] == :subscript
         @font_props.delete(:vert_align)
       end
       val
@@ -906,41 +848,41 @@ module Xlsxrb
     # @api public
     #: () -> bool
     def subscript?
-      @font_props[:vert_align] == "subscript"
+      @font_props[:vert_align] == :subscript
     end
 
     # --- Fill Properties ---
 
     # Sets or gets the fill pattern.
-    # @param pattern [String, Symbol, nil] The pattern type.
+    # @param pattern [Symbol, nil] The pattern type.
     # @param fg_color [String, Symbol, nil] The foreground color.
     # @param bg_color [String, Symbol, nil] The background color.
-    # @return [String, Symbol, void, nil]
+    # @return [Symbol, void, nil]
     # @api public
-    #: () -> (String | Symbol | nil)
-    #: (?untyped pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    #: () -> Symbol?
+    #: (?Symbol? pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
     def fill_pattern(pattern = nil, fg_color: nil, bg_color: nil)
       return @fill_props[:pattern] if pattern.nil? && fg_color.nil? && bg_color.nil?
 
       @fill_props.delete(:gradient)
-      @fill_props[:pattern] = pattern if pattern
+      @fill_props[:pattern] = Elements::Enums.normalize_input!(:pattern_type, pattern, name: :pattern) if pattern
       @fill_props[:fg_color] = resolve_color(fg_color) if fg_color
       @fill_props[:bg_color] = resolve_color(bg_color) if bg_color
       nil
     end
 
     # Sets the fill pattern.
-    # @param pattern [String, Symbol, Hash]
+    # @param pattern [Symbol, Hash, nil]
     # @return [Object]
     # @api public
     #: (untyped pattern) -> untyped
     def fill_pattern=(pattern)
       if pattern.is_a?(Hash)
         validated = DslHelpers.validate_allowed_keywords(pattern, allowed: NESTED_OPTION_KEYS[:fill_pattern], context: "StyleBuilder#fill_pattern=")
-        fill_pattern(validated[:pattern] || "solid", fg_color: validated[:fg_color], bg_color: validated[:bg_color])
+        fill_pattern(validated[:pattern] || :solid, fg_color: validated[:fg_color], bg_color: validated[:bg_color])
       else
         @fill_props.delete(:gradient)
-        @fill_props[:pattern] = pattern
+        @fill_props[:pattern] = Elements::Enums.normalize_input!(:pattern_type, pattern, name: :pattern)
       end
       pattern
     end
@@ -961,13 +903,13 @@ module Xlsxrb
     def fill_color=(color)
       @fill_props.delete(:gradient)
       @fill_props.delete(:bg_color)
-      @fill_props[:pattern] = "solid"
+      @fill_props[:pattern] = :solid
       @fill_props[:fg_color] = resolve_color(color)
       color
     end
 
     # Configures fill properties or returns current fill properties.
-    # @param pattern [String, Symbol, nil]
+    # @param pattern [Symbol, nil]
     # @param color [String, Symbol, nil] Shorthand foreground fill color (cannot be combined with +fg_color:+).
     # @param fg_color [String, Symbol, nil]
     # @param bg_color [String, Symbol, nil]
@@ -975,12 +917,12 @@ module Xlsxrb
     # @raise [ArgumentError] If both +color:+ and +fg_color:+ are supplied.
     # @api public
     #: () -> Hash[Symbol, untyped]
-    #: (?pattern: untyped, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    #: (?pattern: Symbol?, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
     def fill(pattern: nil, color: nil, fg_color: nil, bg_color: nil)
       return @fill_props if pattern.nil? && color.nil? && fg_color.nil? && bg_color.nil?
       raise ArgumentError, "Specify either color: or fg_color: for StyleBuilder#fill, not both" if !color.nil? && !fg_color.nil?
 
-      pat = pattern || "solid"
+      pat = pattern || :solid
       fill_pattern(pat, fg_color: fg_color || color, bg_color: bg_color)
       nil
     end
@@ -1006,10 +948,11 @@ module Xlsxrb
     # @return [Hash, void, nil]
     # @api public
     #: () -> Hash[Symbol, untyped]?
-    #: (?type: untyped, ?degree: Numeric | nil, ?stops: Array[untyped]?) -> void
+    #: (?type: Symbol?, ?degree: Numeric | nil, ?stops: Array[untyped]?) -> void
     def fill_gradient(type: nil, degree: nil, stops: [])
       return @fill_props[:gradient] if type.nil? && degree.nil? && (stops.nil? || stops.empty?)
 
+      type = Elements::Enums.normalize_input!(:gradient_type, type, name: :type)
       @fill_props.clear
       @fill_props[:gradient] = {
         type: type,
@@ -1073,7 +1016,7 @@ module Xlsxrb
     # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
     # @return [String, Symbol, Integer, Hash, nil]
     # @api public
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_all=(value)
       if value.nil?
         %i[left right top bottom].each { |side| @border_props.delete(side) }
@@ -1093,8 +1036,8 @@ module Xlsxrb
     # @param color [String, Symbol, nil] The color.
     # @return [void]
     # @api public
-    #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_all(style: "thin", color: nil)
+    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
+    def border_all(style: :thin, color: nil)
       Deprecation.warn("StyleBuilder#border_all is deprecated and will be removed in 0.3.0; use border_all= or border(all: ...) instead.", uplevel: 1)
       self.border_all = { style: style, color: color }
       nil
@@ -1104,7 +1047,7 @@ module Xlsxrb
     # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
     # @return [String, Symbol, Integer, Hash, nil]
     # @api public
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_left=(value)
       assign_border_side(:left, value)
     end
@@ -1115,8 +1058,8 @@ module Xlsxrb
     # @param color [String, Symbol, nil] The color.
     # @return [void]
     # @api public
-    #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_left(style: "thin", color: nil)
+    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
+    def border_left(style: :thin, color: nil)
       Deprecation.warn("StyleBuilder#border_left with arguments is deprecated; use border_left= or border(left: ...) instead (in 0.3.0, border_left becomes a 0-arg getter).", uplevel: 1)
       assign_border_side(:left, { style: style, color: color })
       nil
@@ -1126,7 +1069,7 @@ module Xlsxrb
     # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
     # @return [String, Symbol, Integer, Hash, nil]
     # @api public
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_right=(value)
       assign_border_side(:right, value)
     end
@@ -1137,8 +1080,8 @@ module Xlsxrb
     # @param color [String, Symbol, nil] The color.
     # @return [void]
     # @api public
-    #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_right(style: "thin", color: nil)
+    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
+    def border_right(style: :thin, color: nil)
       Deprecation.warn("StyleBuilder#border_right with arguments is deprecated; use border_right= or border(right: ...) instead (in 0.3.0, border_right becomes a 0-arg getter).", uplevel: 1)
       assign_border_side(:right, { style: style, color: color })
       nil
@@ -1148,7 +1091,7 @@ module Xlsxrb
     # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
     # @return [String, Symbol, Integer, Hash, nil]
     # @api public
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_top=(value)
       assign_border_side(:top, value)
     end
@@ -1159,8 +1102,8 @@ module Xlsxrb
     # @param color [String, Symbol, nil] The color.
     # @return [void]
     # @api public
-    #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_top(style: "thin", color: nil)
+    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
+    def border_top(style: :thin, color: nil)
       Deprecation.warn("StyleBuilder#border_top with arguments is deprecated; use border_top= or border(top: ...) instead (in 0.3.0, border_top becomes a 0-arg getter).", uplevel: 1)
       assign_border_side(:top, { style: style, color: color })
       nil
@@ -1170,7 +1113,7 @@ module Xlsxrb
     # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
     # @return [String, Symbol, Integer, Hash, nil]
     # @api public
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_bottom=(value)
       assign_border_side(:bottom, value)
     end
@@ -1181,8 +1124,8 @@ module Xlsxrb
     # @param color [String, Symbol, nil] The color.
     # @return [void]
     # @api public
-    #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_bottom(style: "thin", color: nil)
+    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
+    def border_bottom(style: :thin, color: nil)
       Deprecation.warn("StyleBuilder#border_bottom with arguments is deprecated; use border_bottom= or border(bottom: ...) instead (in 0.3.0, border_bottom becomes a 0-arg getter).", uplevel: 1)
       assign_border_side(:bottom, { style: style, color: color })
       nil
@@ -1192,7 +1135,7 @@ module Xlsxrb
     # @param value [String, Symbol, Integer, Hash, nil] Border style, option hash, or nil.
     # @return [String, Symbol, Integer, Hash, nil]
     # @api public
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_diagonal=(value)
       if value.nil?
         @border_props.delete(:diagonal)
@@ -1224,8 +1167,8 @@ module Xlsxrb
     # @param down [Boolean] Diagonal down.
     # @return [void]
     # @api public
-    #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void
-    def border_diagonal(style: "thin", color: nil, up: false, down: false)
+    #: (?style: Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void
+    def border_diagonal(style: :thin, color: nil, up: false, down: false)
       Deprecation.warn("StyleBuilder#border_diagonal with arguments is deprecated; use border_diagonal= or border(diagonal: ...) instead (in 0.3.0, border_diagonal becomes a 0-arg getter).", uplevel: 1)
       self.border_diagonal = { style: style, color: color, up: up, down: down }
       nil
@@ -1236,7 +1179,7 @@ module Xlsxrb
     # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
     # @return [String, Symbol, Integer, Hash, nil]
     # @api public
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_start=(value)
       assign_border_side(:start, value)
     end
@@ -1247,8 +1190,8 @@ module Xlsxrb
     # @param color [String, Symbol, nil] The color.
     # @return [void]
     # @api public
-    #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_start(style: "thin", color: nil)
+    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
+    def border_start(style: :thin, color: nil)
       Deprecation.warn("StyleBuilder#border_start with arguments is deprecated; use border_start= or border(start: ...) instead (in 0.3.0, border_start becomes a 0-arg getter).", uplevel: 1)
       assign_border_side(:start, { style: style, color: color })
       nil
@@ -1258,7 +1201,7 @@ module Xlsxrb
     # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
     # @return [String, Symbol, Integer, Hash, nil]
     # @api public
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_end=(value)
       assign_border_side(:end, value)
     end
@@ -1269,8 +1212,8 @@ module Xlsxrb
     # @param color [String, Symbol, nil] The color.
     # @return [void]
     # @api public
-    #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_end(style: "thin", color: nil)
+    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
+    def border_end(style: :thin, color: nil)
       Deprecation.warn("StyleBuilder#border_end with arguments is deprecated; use border_end= or border(end: ...) instead (in 0.3.0, border_end becomes a 0-arg getter).", uplevel: 1)
       assign_border_side(:end, { style: style, color: color })
       nil
@@ -1280,7 +1223,7 @@ module Xlsxrb
     # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
     # @return [String, Symbol, Integer, Hash, nil]
     # @api public
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_vertical=(value)
       assign_border_side(:vertical, value)
     end
@@ -1291,8 +1234,8 @@ module Xlsxrb
     # @param color [String, Symbol, nil] The color.
     # @return [void]
     # @api public
-    #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_vertical(style: "thin", color: nil)
+    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
+    def border_vertical(style: :thin, color: nil)
       Deprecation.warn("StyleBuilder#border_vertical with arguments is deprecated; use border_vertical= or border(vertical: ...) instead (in 0.3.0, border_vertical becomes a 0-arg getter).", uplevel: 1)
       assign_border_side(:vertical, { style: style, color: color })
       nil
@@ -1302,7 +1245,7 @@ module Xlsxrb
     # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
     # @return [String, Symbol, Integer, Hash, nil]
     # @api public
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_horizontal=(value)
       assign_border_side(:horizontal, value)
     end
@@ -1313,8 +1256,8 @@ module Xlsxrb
     # @param color [String, Symbol, nil] The color.
     # @return [void]
     # @api public
-    #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_horizontal(style: "thin", color: nil)
+    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
+    def border_horizontal(style: :thin, color: nil)
       Deprecation.warn("StyleBuilder#border_horizontal with arguments is deprecated; use border_horizontal= or border(horizontal: ...) instead (in 0.3.0, border_horizontal becomes a 0-arg getter).", uplevel: 1)
       assign_border_side(:horizontal, { style: style, color: color })
       nil
@@ -1369,7 +1312,7 @@ module Xlsxrb
     # @return [Hash, void]
     # @api public
     #: () -> Hash[Symbol, untyped]
-    #: (?horizontal: (String | Symbol)?, ?vertical: (String | Symbol)?, ?wrap_text: bool?, ?text_rotation: Integer?, ?indent: Integer?, ?shrink_to_fit: bool?, ?reading_order: Integer?, ?justify_last_line: bool?, ?relative_indent: Integer?) -> void
+    #: (?horizontal: Symbol?, ?vertical: Symbol?, ?wrap_text: bool?, ?text_rotation: Integer?, ?indent: Integer?, ?shrink_to_fit: bool?, ?reading_order: Integer?, ?justify_last_line: bool?, ?relative_indent: Integer?) -> void
     def alignment(horizontal: nil, vertical: nil, wrap_text: nil, text_rotation: nil, indent: nil, shrink_to_fit: nil, reading_order: nil, justify_last_line: nil, relative_indent: nil)
       return @alignment if horizontal.nil? && vertical.nil? && wrap_text.nil? && text_rotation.nil? && indent.nil? && shrink_to_fit.nil? && reading_order.nil? && justify_last_line.nil? && relative_indent.nil?
 
@@ -1397,37 +1340,37 @@ module Xlsxrb
     end
 
     # Gets horizontal alignment.
-    # @return [String, Symbol, nil]
+    # @return [Symbol, nil]
     # @api public
-    #: () -> (String | Symbol | nil)
+    #: () -> Symbol?
     def align_horizontal
       @alignment[:horizontal]
     end
 
     # Sets horizontal alignment.
-    # @param value [String, Symbol]
-    # @return [String, Symbol]
+    # @param value [Symbol, nil]
+    # @return [Symbol, nil]
     # @api public
-    #: (String | Symbol value) -> (String | Symbol)
+    #: (Symbol? value) -> Symbol?
     def align_horizontal=(value)
-      @alignment[:horizontal] = value
+      @alignment[:horizontal] = Elements::Enums.normalize_input!(:horizontal_alignment, value, name: :horizontal)
     end
 
     # Gets vertical alignment.
-    # @return [String, Symbol, nil]
+    # @return [Symbol, nil]
     # @api public
-    #: () -> (String | Symbol | nil)
+    #: () -> Symbol?
     def align_vertical
       @alignment[:vertical]
     end
 
     # Sets vertical alignment.
-    # @param value [String, Symbol]
-    # @return [String, Symbol]
+    # @param value [Symbol, nil]
+    # @return [Symbol, nil]
     # @api public
-    #: (String | Symbol value) -> (String | Symbol)
+    #: (Symbol? value) -> Symbol?
     def align_vertical=(value)
-      @alignment[:vertical] = value
+      @alignment[:vertical] = Elements::Enums.normalize_input!(:vertical_alignment, value, name: :vertical)
     end
 
     # Sets text wrapping.
@@ -1660,7 +1603,7 @@ module Xlsxrb
       self.class.resolve_color(color)
     end
 
-    #: (Symbol side, (String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: (Symbol side, (Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def assign_border_side(side, value)
       if value.nil?
         @border_props.delete(side)
@@ -1672,12 +1615,12 @@ module Xlsxrb
       value
     end
 
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped]) value, context: String, ?diagonal: bool) -> [Hash[Symbol, untyped], Hash[Symbol, untyped]?]
+    #: ((Symbol | Integer | Hash[Symbol, untyped]) value, context: String, ?diagonal: bool) -> [Hash[Symbol, untyped], Hash[Symbol, untyped]?]
     def normalize_border_entry(value, context:, diagonal: false)
       if value.is_a?(Hash)
         allowed = diagonal ? BORDER_DIAGONAL_KEYS : BORDER_SIDE_KEYS
         opts = DslHelpers.validate_allowed_keywords(value, allowed: allowed, context: context)
-        style_val = opts.key?(:style) && !opts[:style].nil? ? opts[:style] : "thin"
+        style_val = opts.key?(:style) && !opts[:style].nil? ? opts[:style] : :thin
         entry = { style: self.class.border_style!(style_val) } #: Hash[Symbol, untyped]
         entry[:color] = resolve_color(opts[:color]) if opts[:color]
         [entry, opts]
@@ -1845,10 +1788,10 @@ module Xlsxrb
       definition_for_use.font_color = color
     end
 
-    #: () -> (String | Symbol | bool | nil)
+    #: () -> Symbol?
     def underline = definition_for_use.underline
 
-    #: (String | Symbol | bool val) -> (String | Symbol | bool)
+    #: (Symbol | bool | nil val) -> (Symbol | bool | nil)
     def underline=(val)
       definition_for_use.underline = val
     end
@@ -1864,18 +1807,18 @@ module Xlsxrb
     #: () -> bool
     def strike? = definition_for_use.strike?
 
-    #: () -> String?
+    #: () -> Symbol?
     def vertical_align = definition_for_use.vertical_align
 
-    #: (String | Symbol | nil val) -> (String | Symbol | nil)
+    #: (Symbol? val) -> Symbol?
     def vertical_align=(val)
       definition_for_use.vertical_align = val
     end
 
-    #: () -> String?
+    #: () -> Symbol?
     def vert_align = definition_for_use.vert_align
 
-    #: (String | Symbol | nil val) -> (String | Symbol | nil)
+    #: (Symbol? val) -> Symbol?
     def vert_align=(val)
       definition_for_use.vert_align = val
     end
@@ -1896,8 +1839,8 @@ module Xlsxrb
     #: () -> bool
     def subscript? = definition_for_use.subscript?
 
-    #: () -> (String | Symbol | nil)
-    #: (?untyped pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    #: () -> Symbol?
+    #: (?Symbol? pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
     def fill_pattern(...) = definition_for_use.fill_pattern(...)
 
     #: (untyped pattern) -> untyped
@@ -1914,7 +1857,7 @@ module Xlsxrb
     end
 
     #: () -> Hash[Symbol, untyped]
-    #: (?pattern: untyped, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    #: (?pattern: Symbol?, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
     def fill(...) = definition_for_use.fill(...)
 
     #: (untyped opts) -> untyped
@@ -1922,7 +1865,7 @@ module Xlsxrb
       definition_for_use.fill = opts
     end
 
-    #: (?type: untyped, ?degree: Numeric | nil, ?stops: Array[untyped]?) -> void
+    #: (?type: Symbol?, ?degree: Numeric | nil, ?stops: Array[untyped]?) -> void
     def fill_gradient(...) = definition_for_use.fill_gradient(...)
 
     #: (?all: Hash[Symbol, untyped]?, ?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void
@@ -1933,84 +1876,84 @@ module Xlsxrb
       definition_for_use.border = opts
     end
 
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_all=(value)
       definition_for_use.border_all = value
     end
 
-    #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_all(...) = definition_for_use.border_all(...)
 
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_left=(value)
       definition_for_use.border_left = value
     end
 
-    #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_left(...) = definition_for_use.border_left(...)
 
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_right=(value)
       definition_for_use.border_right = value
     end
 
-    #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_right(...) = definition_for_use.border_right(...)
 
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_top=(value)
       definition_for_use.border_top = value
     end
 
-    #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_top(...) = definition_for_use.border_top(...)
 
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_bottom=(value)
       definition_for_use.border_bottom = value
     end
 
-    #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_bottom(...) = definition_for_use.border_bottom(...)
 
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_diagonal=(value)
       definition_for_use.border_diagonal = value
     end
 
-    #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void
+    #: (?style: Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void
     def border_diagonal(...) = definition_for_use.border_diagonal(...)
 
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_start=(value)
       definition_for_use.border_start = value
     end
 
-    #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_start(...) = definition_for_use.border_start(...)
 
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_end=(value)
       definition_for_use.border_end = value
     end
 
-    #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_end(...) = definition_for_use.border_end(...)
 
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_vertical=(value)
       definition_for_use.border_vertical = value
     end
 
-    #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_vertical(...) = definition_for_use.border_vertical(...)
 
-    #: ((String | Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_horizontal=(value)
       definition_for_use.border_horizontal = value
     end
 
-    #: (?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void
+    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
     def border_horizontal(...) = definition_for_use.border_horizontal(...)
 
     #: () -> bool
@@ -2024,7 +1967,7 @@ module Xlsxrb
     #: (?bool value) -> void
     def border_outline(...) = definition_for_use.border_outline(...)
 
-    #: (?horizontal: (String | Symbol)?, ?vertical: (String | Symbol)?, ?wrap_text: bool?, ?text_rotation: Integer?, ?indent: Integer?, ?shrink_to_fit: bool?, ?reading_order: Integer?, ?justify_last_line: bool?, ?relative_indent: Integer?) -> void
+    #: (?horizontal: Symbol?, ?vertical: Symbol?, ?wrap_text: bool?, ?text_rotation: Integer?, ?indent: Integer?, ?shrink_to_fit: bool?, ?reading_order: Integer?, ?justify_last_line: bool?, ?relative_indent: Integer?) -> void
     def alignment(...) = definition_for_use.alignment(...)
 
     #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
@@ -2032,18 +1975,18 @@ module Xlsxrb
       definition_for_use.alignment = opts
     end
 
-    #: () -> (String | Symbol | nil)
+    #: () -> Symbol?
     def align_horizontal = definition_for_use.align_horizontal
 
-    #: (String | Symbol value) -> (String | Symbol)
+    #: (Symbol? value) -> Symbol?
     def align_horizontal=(value)
       definition_for_use.align_horizontal = value
     end
 
-    #: () -> (String | Symbol | nil)
+    #: () -> Symbol?
     def align_vertical = definition_for_use.align_vertical
 
-    #: (String | Symbol value) -> (String | Symbol)
+    #: (Symbol? value) -> Symbol?
     def align_vertical=(value)
       definition_for_use.align_vertical = value
     end

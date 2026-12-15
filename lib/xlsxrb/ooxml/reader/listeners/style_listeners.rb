@@ -188,7 +188,7 @@ module Xlsxrb
           when "gradientFill"
             if @current_fill
               gradient = {}
-              gradient[:type] = attributes["type"] if attributes["type"]
+              gradient[:type] = Elements::Enums.from_xml(:gradient_type, attributes["type"]) if attributes["type"]
               gradient[:degree] = attributes["degree"].to_f if attributes["degree"]
               gradient[:left] = attributes["left"].to_f if attributes["left"]
               gradient[:right] = attributes["right"].to_f if attributes["right"]

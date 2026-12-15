@@ -1989,7 +1989,7 @@ class ElementsTest < Test::Unit::TestCase
       rotation: 5_400_000,
       src_rect: { top: 10_000, bottom: 20_000, left: 5_000, right: 15_000 },
       alpha_mod_fix: 75_000,
-      edit_as: "twoCell",
+      edit_as: :two_cell,
       locks_with_sheet: false,
       prints_with_sheet: false,
       published: true
@@ -2040,7 +2040,7 @@ class ElementsTest < Test::Unit::TestCase
       rotation: 5_400_000,
       src_rect: { top: 10_000, bottom: 20_000, left: 5_000, right: 15_000 },
       alpha_mod_fix: 75_000,
-      edit_as: "twoCell",
+      edit_as: :two_cell,
       locks_with_sheet: false,
       prints_with_sheet: false,
       published: true
@@ -3979,6 +3979,7 @@ class ElementsTest < Test::Unit::TestCase
       vertical_align_run: [shared, "ST_VerticalAlignRun"],
       font_scheme: [sml, "ST_FontScheme"],
       pattern_type: [sml, "ST_PatternType"],
+      gradient_type: [sml, "ST_GradientType"],
       border_style: [sml, "ST_BorderStyle"],
       horizontal_alignment: [sml, "ST_HorizontalAlignment"],
       vertical_alignment: [sml, "ST_VerticalAlignment"],
@@ -4030,7 +4031,49 @@ class ElementsTest < Test::Unit::TestCase
     err_typo = assert_raises(ArgumentError) { Xlsxrb::Elements::Enums.normalize_input!(:orientation, :landscpe) }
     assert_includes(err_typo.message, "did you mean :landscape?")
 
+    err_camel_str = assert_raises(ArgumentError) { Xlsxrb::Elements::Enums.normalize_input!(:cf_operator, "greaterThan") }
+    assert_includes(err_camel_str.message, "did you mean :greater_than?")
+
+    err_no_match = assert_raises(ArgumentError) do
+      Xlsxrb::Elements::Enums.normalize_input!(:orientation, 123, name: :page_orientation)
+    end
+    assert_includes(err_no_match.message, "Invalid page_orientation: 123")
+    refute_includes(err_no_match.message, "did you mean")
+
     assert_true(Ractor.shareable?(Xlsxrb::Elements::Enums)) unless defined?(RBS::Test)
+  end
+
+  test "unknown external XML enum string round-trips as String without dynamic Symbol creation" do
+    unknown_token = "customVendorExtEnum_#{Process.pid}_#{object_id}"
+    refute_includes(Symbol.all_symbols.map(&:to_s), unknown_token)
+
+    base_xlsx = Xlsxrb.write(Xlsxrb.build do |w|
+      w.style(:s, fill_color: "FF112233")
+      w.sheet("S") { |s| s.row([1], cell_styles: [:s]) }
+    end)
+    entries = {}
+    Xlsxrb::Ooxml::ZipReader.new(StringIO.new(base_xlsx)).each_entry do |name, data|
+      entries[name] = data
+    end
+    styles_xml = entries["xl/styles.xml"].dup
+    assert_not_nil(styles_xml.sub!('patternType="solid"', %(patternType="#{unknown_token}")))
+    entries["xl/styles.xml"] = styles_xml
+
+    patched_io = StringIO.new
+    Xlsxrb::Ooxml::ZipWriter.open(patched_io) do |zw|
+      entries.each { |name, data| zw.add_binary_entry(name, data) }
+    end
+
+    loaded = Xlsxrb.load(StringIO.new(patched_io.string))
+    loaded_pattern = loaded.styles.fills.last.pattern_type
+    assert_instance_of(String, loaded_pattern)
+    assert_equal(unknown_token, loaded_pattern)
+    refute_includes(Symbol.all_symbols.map(&:to_s), unknown_token)
+
+    rewritten = Xlsxrb.write(loaded)
+    reloaded = Xlsxrb.load(StringIO.new(rewritten))
+    assert_equal(unknown_token, reloaded.styles.fills.last.pattern_type)
+    refute_includes(Symbol.all_symbols.map(&:to_s), unknown_token)
   end
 
   private

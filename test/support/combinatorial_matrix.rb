@@ -300,7 +300,7 @@ module Xlsxrb
         sheet.comment("A2", "Comment note", author: "QA") if feature_set[:comments]
         sheet.threaded_comment("B2", "Thread note", author: "Reviewer") if feature_set[:threaded_comments]
         sheet.data_validation("C8:C8", list: %w[Open Closed]) if feature_set[:data_validations]
-        sheet.conditional_format("E2:E5", type: :cell_is, operator: :greaterThan, formula: "1500", priority: 1, fill_color: "FFDBEAFE") if feature_set[:conditional_formats]
+        sheet.conditional_format("E2:E5", type: :cell_is, operator: :greater_than, formula: "1500", priority: 1, fill_color: "FFDBEAFE") if feature_set[:conditional_formats]
         sheet.table("A1:E5", name: "SalesTable", columns: %w[ID Region Quarter Date Amount]) if feature_set[:tables]
 
         if feature_set[:auto_filter_and_sort]
@@ -312,7 +312,7 @@ module Xlsxrb
         if feature_set[:charts_and_shapes]
           sheet.chart(type: :bar, title: "Sales Chart", from_column: 9, from_row: 1, to_column: 14, to_row: 10,
                       series: [{ name: "Amount", categories: "Main!$B$2:$B$5", values: "Main!$E$2:$E$5" }])
-          sheet.shape(preset: "roundRect", text: "Banner", from_column: 9, from_row: 11, to_column: 12, to_row: 13)
+          sheet.shape(preset: :round_rect, text: "Banner", from_column: 9, from_row: 11, to_column: 12, to_row: 13)
         end
 
         sheet.image(KitchenSinkWorkbook::MINIMAL_PNG, ext: "png", from_column: 9, from_row: 15, to_column: 11, to_row: 17) if feature_set[:images]

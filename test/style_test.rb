@@ -189,7 +189,7 @@ class StyleTest < Test::Unit::TestCase
       Xlsxrb.write(path) do |w|
         w.sheet("S") do |s|
           s.row([1, 20])
-          s.conditional_format("A1:B1", type: :cell_is, operator: :greaterThan, formula: "15", priority: 1, fill_color: "FFBFBFBF")
+          s.conditional_format("A1:B1", type: :cell_is, operator: :greater_than, formula: "15", priority: 1, fill_color: "FFBFBFBF")
         end
       end
       out = File.join(dir, "out.xlsx")

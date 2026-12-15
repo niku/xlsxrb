@@ -909,15 +909,15 @@ module Xlsxrb
                 if [true, :single, "single"].include?(u_val)
                   b.empty_tag("u")
                 else
-                  mapped_u = StyleBuilder::UNDERLINE_MAP[u_val.to_sym] || Elements::Enums.to_xml(:underline, u_val)
+                  mapped_u = Elements::Enums.to_xml(:underline, u_val)
                   b.empty_tag("u", { val: mapped_u })
                 end
               end
               va_val = font_props[:vert_align] || font_props[:vertical_align]
-              va_val ||= "superscript" if font_props[:superscript]
-              va_val ||= "subscript" if font_props[:subscript]
+              va_val ||= :superscript if font_props[:superscript]
+              va_val ||= :subscript if font_props[:subscript]
               if va_val
-                mapped_va = StyleBuilder::VERT_ALIGN_MAP[va_val.to_sym] || Elements::Enums.to_xml(:vertical_align_run, va_val)
+                mapped_va = Elements::Enums.to_xml(:vertical_align_run, va_val)
                 b.empty_tag("vertAlign", { val: mapped_va })
               end
               sz_val = font_props[:size] || font_props[:sz]
@@ -945,7 +945,7 @@ module Xlsxrb
             b.tag("fill") do |_|
               if fill_props[:gradient]
                 gradient = fill_props[:gradient]
-                g_attrs = { type: gradient[:type], degree: gradient[:degree]&.to_s, left: gradient[:left]&.to_s,
+                g_attrs = { type: Elements::Enums.to_xml(:gradient_type, gradient[:type]), degree: gradient[:degree]&.to_s, left: gradient[:left]&.to_s,
                             right: gradient[:right]&.to_s, top: gradient[:top]&.to_s, bottom: gradient[:bottom]&.to_s }.compact
                 stops = gradient[:stops]
                 if stops && !stops.empty?
@@ -1199,15 +1199,15 @@ module Xlsxrb
             if [true, :single, "single"].include?(font[:underline])
               builder.empty_tag("u")
             else
-              mapped_u = StyleBuilder::UNDERLINE_MAP[font[:underline].to_sym] || Elements::Enums.to_xml(:underline, font[:underline])
+              mapped_u = Elements::Enums.to_xml(:underline, font[:underline])
               builder.empty_tag("u", { val: mapped_u })
             end
           end
           va_val = font[:vert_align] || font[:vertical_align]
-          va_val ||= "superscript" if font[:superscript]
-          va_val ||= "subscript" if font[:subscript]
+          va_val ||= :superscript if font[:superscript]
+          va_val ||= :subscript if font[:subscript]
           if va_val
-            mapped_va = StyleBuilder::VERT_ALIGN_MAP[va_val.to_sym] || Elements::Enums.to_xml(:vertical_align_run, va_val)
+            mapped_va = Elements::Enums.to_xml(:vertical_align_run, va_val)
             builder.empty_tag("vertAlign", { val: mapped_va })
           end
           # sz, color, and name follow vertAlign in this order, as in CT_Font and Excel's output.
@@ -1420,15 +1420,15 @@ module Xlsxrb
                   if [true, :single, "single"].include?(font[:underline])
                     buf << "<u/>"
                   else
-                    mapped_u = StyleBuilder::UNDERLINE_MAP[font[:underline].to_sym] || Elements::Enums.to_xml(:underline, font[:underline])
+                    mapped_u = Elements::Enums.to_xml(:underline, font[:underline])
                     buf << '<u val="' << escape_xml(mapped_u) << '"/>'
                   end
                 end
                 va_val = font[:vert_align] || font[:vertical_align]
-                va_val ||= "superscript" if font[:superscript]
-                va_val ||= "subscript" if font[:subscript]
+                va_val ||= :superscript if font[:superscript]
+                va_val ||= :subscript if font[:subscript]
                 if va_val
-                  mapped_va = StyleBuilder::VERT_ALIGN_MAP[va_val.to_sym] || Elements::Enums.to_xml(:vertical_align_run, va_val)
+                  mapped_va = Elements::Enums.to_xml(:vertical_align_run, va_val)
                   buf << '<vertAlign val="' << escape_xml(mapped_va) << '"/>'
                 end
                 font_sz = font[:sz] || font[:size]

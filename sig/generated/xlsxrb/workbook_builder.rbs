@@ -75,13 +75,13 @@ module Xlsxrb
     #
     # @param expression [String] The formula expression without leading '='.
     # @param cached_value [Object, nil] Optional precomputed value.
-    # @param type [Symbol, String, nil] Formula type (:shared, :array, etc.).
+    # @param type [Symbol, nil] Formula type (:shared, :array, etc.).
     # @param ref [String, nil] Target cell or range reference.
     # @param shared_index [Integer, nil] Shared formula group index (0-based).
     # @return [Elements::Formula]
     # @api public
-    # : (String expression, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
-    def formula: (String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
+    # : (String expression, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
+    def formula: (String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
 
     # Creates an array or dynamic array {Elements::Formula} object.
     #
@@ -202,7 +202,7 @@ module Xlsxrb
     # Adds a new worksheet to the workbook.
     #
     # @param name [String, nil] Sheet name (max 31 chars, no forbidden chars `[ ] * ? / \ :`).
-    # @param state [Symbol, String, nil] Sheet visibility state (:visible, :hidden, :very_hidden).
+    # @param state [Symbol, nil] Sheet visibility state (:visible, :hidden, :very_hidden).
     # @param tab_color [String, Hash, Symbol, nil] Tab color hex string (e.g. "FF0000") or hash options.
     # @param code_name [String, Symbol, nil] Internal VBA code name of the sheet.
     # @param opts [Hash] Additional sheet properties.
@@ -212,8 +212,8 @@ module Xlsxrb
     #   style names in its cells. It is built when first used.
     # @raise [ArgumentError] If sheet name violates Excel limits in strict mode.
     # @api public
-    # : (?String? name, ?state: Symbol | String | nil, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetBuilder) -> void } -> DeferredWorksheet
-    def sheet: (?String? name, ?state: Symbol | String | nil, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetBuilder) -> void } -> DeferredWorksheet
+    # : (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetBuilder) -> void } -> DeferredWorksheet
+    def sheet: (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetBuilder) -> void } -> DeferredWorksheet
 
     # Adds a worksheet, as {#sheet} does.
     #

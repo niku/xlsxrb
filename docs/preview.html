@@ -1952,9 +1952,9 @@ Xlsxrb.write("conditional_formatting.xlsx") do |wb|
     end
 
     # Highlight scores >= 80 with soft red fill
-    s.conditional_format("A2:A7", type: "cellIs", operator: "greaterThanOrEqual", formula: "80", fill_color: "FFC7CE")
+    s.conditional_format("A2:A7", type: :cell_is, operator: :greater_than_or_equal, formula: "80", fill_color: "FFC7CE")
     # Color scale heatmap on B2:B7
-    s.conditional_format("B2:B7", type: "colorScale", colors: %w[F8696B FFEB84 63BE7B])
+    s.conditional_format("B2:B7", type: :color_scale, colors: %w[F8696B FFEB84 63BE7B])
   end
 end
 
@@ -3002,7 +3002,7 @@ puts "Sheet properties workbook generated!"`
                   {
                     label: 's.conditional_format',
                     kind: monaco.languages.CompletionItemKind.Snippet,
-                    insertText: 's.conditional_format("${1:A2:A10}", type: "${2:cellIs}", operator: "${3:greaterThan}", formula: "${4:100}", fill_color: "${5:FFC7CE}")',
+                    insertText: 's.conditional_format("${1:A2:A10}", type: :${2:cell_is}, operator: :${3:greater_than}, formula: "${4:100}", fill_color: "${5:FFC7CE}")',
                     insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
                     documentation: 'Add conditional formatting rules',
                     detail: 'xlsxrb conditional formatting',
@@ -3013,7 +3013,7 @@ puts "Sheet properties workbook generated!"`
                     kind: monaco.languages.CompletionItemKind.Snippet,
                     insertText: 's.data_validation("${1:A2:A10}", type: :list, formula1: "\\"Option A,Option B,Option C\\"")',
                     insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-                    documentation: 'Add data validation rules (list, whole, decimal, date, time, textLength, custom)',
+                    documentation: 'Add data validation rules (list, whole, decimal, date, time, text_length, custom)',
                     detail: 'xlsxrb data validation',
                     range: range
                   },
@@ -3056,7 +3056,7 @@ puts "Sheet properties workbook generated!"`
                   {
                     label: 's.shape',
                     kind: monaco.languages.CompletionItemKind.Snippet,
-                    insertText: 's.shape(preset: "${1|rect,roundRect,rightArrow,ellipse|}", text: "${2:Label}", from_column: ${3:1}, from_row: ${4:1}, to_column: ${5:4}, to_row: ${6:4}, fill_color: "${7:2563EB}")',
+                    insertText: 's.shape(preset: :${1|rect,round_rect,right_arrow,ellipse|}, text: "${2:Label}", from_column: ${3:1}, from_row: ${4:1}, to_column: ${5:4}, to_row: ${6:4}, fill_color: "${7:2563EB}")',
                     insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
                     documentation: 'Draw a vector shape with optional text label',
                     detail: 'xlsxrb vector shape',

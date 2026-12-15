@@ -92,20 +92,6 @@ module Xlsxrb
       { left: left, right: right, top: top, bottom: bottom, header: header, footer: footer }.compact
     end
 
-    TOTALS_ROW_FUNCTIONS = {
-      sum: "sum",
-      average: "average",
-      count: "count",
-      count_nums: "countNums",
-      countnums: "countNums",
-      max: "max",
-      min: "min",
-      std_dev: "stdDev",
-      stddev: "stdDev",
-      var: "var",
-      custom: "custom"
-    }.freeze
-
     # Normalizes table options hash.
     #
     # @param ref [String]
@@ -129,10 +115,9 @@ module Xlsxrb
           tot_f = col[:totals_row_formula]
           col[:totals_row_formula] = tot_f.to_s if tot_f
           if col.key?(:totals_row_function)
-            fn = col[:totals_row_function]
-            col[:totals_row_function] = TOTALS_ROW_FUNCTIONS[fn.to_sym] || fn.to_s
+            col[:totals_row_function] = Elements::Enums.normalize_input!(:totals_row_function, col[:totals_row_function], name: :totals_row_function)
           elsif tot_f
-            col[:totals_row_function] = "custom"
+            col[:totals_row_function] = :custom
           end
           col
         else
@@ -529,7 +514,7 @@ module Xlsxrb
 
       list_val = opts.delete(:list)
       if list_val.is_a?(Array)
-        opts[:type] ||= "list"
+        opts[:type] ||= :list
         opts[:formula1] ||= %("#{list_val.join(",")}")
       end
 
@@ -575,6 +560,7 @@ module Xlsxrb
 
       raise ArgumentError, "data validation sqref or coordinates (columns/rows) must be provided" if sqrefs.empty?
 
+      validate_enum_fields!(opts, DATA_VALIDATION_ENUMS)
       opts = validate_strict_keywords(Xlsxrb::Elements::DataValidation, opts)
       sqrefs.map { |ref| opts.merge(sqref: ref) }
     end
@@ -600,75 +586,78 @@ module Xlsxrb
     end
     private_class_method :normalize_deprecated_dv_options!
 
-    CF_OPERATORS = {
-      greater_than: "greaterThan",
-      less_than: "lessThan",
-      equal: "equal",
-      not_equal: "notEqual",
-      greater_than_or_equal: "greaterThanOrEqual",
-      less_than_or_equal: "lessThanOrEqual",
-      between: "between",
-      not_between: "notBetween",
-      contains_text: "containsText",
-      not_contains: "notContains",
-      begins_with: "beginsWith",
-      ends_with: "endsWith"
+    DATA_VALIDATION_ENUMS = {
+      type: :data_validation_type,
+      operator: :data_validation_operator,
+      error_style: :data_validation_error_style,
+      ime_mode: :data_validation_ime_mode
     }.freeze
+    CONDITIONAL_FORMAT_ENUMS = {
+      type: :cf_type,
+      operator: :cf_operator,
+      time_period: :cf_time_period
+    }.freeze
+    FONT_FILL_STYLE_ENUMS = {
+      vert_align: :vertical_align_run,
+      vertical_align: :vertical_align_run,
+      scheme: :font_scheme,
+      pattern: :pattern_type,
+      pattern_type: :pattern_type
+    }.freeze
+    PAGE_SETUP_ENUMS = {
+      orientation: :orientation,
+      page_order: :page_order,
+      cell_comments: :cell_comments
+    }.freeze
+    SHEET_VIEW_ENUMS = {
+      view: :sheet_view_type
+    }.freeze
+    PANE_ENUMS = {
+      active_pane: :pane,
+      state: :pane_state
+    }.freeze
+    SPARKLINE_GROUP_ENUMS = {
+      type: :sparkline_type,
+      display_empty_cells_as: :display_empty_cells_as
+    }.freeze
+    CHART_ENUMS = {
+      type: :chart_type,
+      grouping: :chart_grouping,
+      edit_as: :edit_as
+    }.freeze
+    private_constant :DATA_VALIDATION_ENUMS, :CONDITIONAL_FORMAT_ENUMS, :FONT_FILL_STYLE_ENUMS
 
-    CF_TYPES = {
-      cell_is: "cellIs",
-      expression: "expression",
-      color_scale: "colorScale",
-      data_bar: "dataBar",
-      icon_set: "iconSet",
-      above_average: "aboveAverage",
-      top10: "top10",
-      duplicate_values: "duplicateValues",
-      unique_values: "uniqueValues",
-      contains_text: "containsText",
-      not_contains_text: "notContainsText",
-      begins_with: "beginsWith",
-      ends_with: "endsWith",
-      contains_blanks: "containsBlanks",
-      not_contains_blanks: "notContainsBlanks",
-      contains_errors: "containsErrors",
-      not_contains_errors: "notContainsErrors",
-      time_period: "timePeriod"
-    }.freeze
+    # Validates enum values in +opts+ against canonical Symbols in {Elements::Enums}.
+    #
+    # @param opts [Hash]
+    # @param mapping [Hash{Symbol => Symbol}] Field-to-enum-category map.
+    # @return [Hash]
+    # @api private
+    #: (Hash[Symbol, untyped] opts, Hash[Symbol, Symbol] mapping) -> Hash[Symbol, untyped]
+    def self.validate_enum_fields!(opts, mapping)
+      mapping.each do |field, category|
+        next unless opts.key?(field)
 
-    CF_TIME_PERIODS = {
-      today: "today",
-      yesterday: "yesterday",
-      tomorrow: "tomorrow",
-      last7_days: "last7Days",
-      last_7_days: "last7Days",
-      this_month: "thisMonth",
-      last_month: "lastMonth",
-      next_month: "nextMonth",
-      this_week: "thisWeek",
-      last_week: "lastWeek",
-      next_week: "nextWeek"
-    }.freeze
+        Elements::Enums.normalize_input!(category, opts[field], name: field)
+      end
+      opts
+    end
 
-    CF_ICON_SETS = {
-      three_arrows: "3Arrows",
-      three_arrows_gray: "3ArrowsGray",
-      three_flags: "3Flags",
-      three_traffic_lights1: "3TrafficLights1",
-      three_traffic_lights2: "3TrafficLights2",
-      three_signs: "3Signs",
-      three_symbols: "3Symbols",
-      three_symbols2: "3Symbols2",
-      four_arrows: "4Arrows",
-      four_arrows_gray: "4ArrowsGray",
-      four_red_to_black: "4RedToBlack",
-      four_rating: "4Rating",
-      four_traffic_lights: "4TrafficLights",
-      five_arrows: "5Arrows",
-      five_arrows_gray: "5ArrowsGray",
-      five_rating: "5Rating",
-      five_quarters: "5Quarters"
-    }.freeze
+    # Validates font and fill enum keys inside a style or conditional-formatting options hash.
+    # Allows boolean +true+/+false+ toggles on +:underline+.
+    #
+    # @param hash [Hash] Options hash to validate in-place.
+    # @return [Hash]
+    # @api private
+    #: (Hash[Symbol, untyped] hash) -> Hash[Symbol, untyped]
+    def self.validate_font_fill_enums!(hash)
+      if hash.key?(:underline)
+        u = hash[:underline]
+        hash[:underline] = Elements::Enums.normalize_input!(:underline, u, name: :underline) unless [true, false].include?(u)
+      end
+      validate_enum_fields!(hash, FONT_FILL_STYLE_ENUMS)
+      hash
+    end
 
     # Extracts a differential format (dxf) hash from a conditional formatting rule hash.
     # Mutates the rule hash by deleting extracted font and fill keys.
@@ -684,12 +673,14 @@ module Xlsxrb
       font[:underline] = rule.delete(:underline) if rule.key?(:underline)
       font[:size] = rule.delete(:font_size) if rule.key?(:font_size)
       font[:name] = rule.delete(:font_name) if rule.key?(:font_name)
+      validate_font_fill_enums!(font) unless font.empty?
 
       fill = (rule.delete(:fill) || {}).dup
       if rule.key?(:fill_color)
-        fill[:pattern] = "solid"
+        fill[:pattern] = :solid
         fill[:fg_color] = rule.delete(:fill_color)
       end
+      validate_font_fill_enums!(fill) unless fill.empty?
 
       dxf = {}
       dxf[:font] = font unless font.empty?
@@ -746,12 +737,6 @@ module Xlsxrb
 
       raise ArgumentError, "conditional format sqref or coordinates (columns/rows) must be provided" if sqrefs.empty?
 
-      # Normalize time_period if provided
-      if opts.key?(:time_period) && opts[:time_period]
-        tp = opts[:time_period]
-        opts[:time_period] = CF_TIME_PERIODS[tp.to_sym] || tp.to_s
-      end
-
       # Infer rule type if not explicitly provided
       if opts[:type].nil?
         if opts[:time_period]
@@ -765,9 +750,18 @@ module Xlsxrb
         end
       end
 
-      type_str = opts[:type].to_s
+      validate_enum_fields!(opts, CONDITIONAL_FORMAT_ENUMS)
+      validate_font_fill_enums!(opts)
+      validate_font_fill_enums!(opts[:font]) if opts[:font].is_a?(Hash)
+      validate_font_fill_enums!(opts[:fill]) if opts[:fill].is_a?(Hash)
+      if opts[:dxf].is_a?(Hash)
+        dxf_h = opts[:dxf]
+        validate_font_fill_enums!(dxf_h[:font]) if dxf_h[:font].is_a?(Hash)
+        validate_font_fill_enums!(dxf_h[:fill]) if dxf_h[:fill].is_a?(Hash)
+      end
+
       # Normalize color_scale
-      if opts.key?(:color_scale) || type_str == "colorScale" || type_str == "color_scale"
+      if opts.key?(:color_scale) || opts[:type] == :color_scale
         cs = (opts[:color_scale] || {}).dup
         colors = cs[:colors] || opts.delete(:colors)
         if colors.is_a?(Array)
@@ -787,21 +781,22 @@ module Xlsxrb
       end
 
       # Normalize icon_set
-      if opts.key?(:icon_set) || type_str == "iconSet" || type_str == "icon_set"
+      if opts.key?(:icon_set) || opts[:type] == :icon_set
         is = (opts[:icon_set] || {}).dup
         style_name = is[:icon_set] || opts.delete(:icon_style) || is[:icon_style]
         if style_name
-          mapped_style = CF_ICON_SETS[style_name.to_sym] || style_name.to_s
-          is[:icon_set] = mapped_style
+          canonical_style = Elements::Enums.normalize_input!(:cf_icon_set, style_name, name: :icon_style)
+          is[:icon_set] = canonical_style
+          xml_style = Elements::Enums.to_xml(:cf_icon_set, canonical_style)
           if !is.key?(:cfvo) || is[:cfvo].nil?
-            is[:cfvo] = if mapped_style.start_with?("4")
+            is[:cfvo] = if xml_style.start_with?("4")
                           [
                             { type: "percent", val: "0" },
                             { type: "percent", val: "25" },
                             { type: "percent", val: "50" },
                             { type: "percent", val: "75" }
                           ]
-                        elsif mapped_style.start_with?("5")
+                        elsif xml_style.start_with?("5")
                           [
                             { type: "percent", val: "0" },
                             { type: "percent", val: "20" },
@@ -902,20 +897,16 @@ module Xlsxrb
     # Normalizes and validates keyword options for {Elements::SheetProperties} alongside sheet visibility keys.
     #
     # @param opts [Hash] Raw keyword options from +sheet+, +sheet_properties+, or +sheet_properties=+.
-    # @param valid_states [Array<Symbol>] Allowed worksheet visibility states.
     # @return [Array(Symbol?, Hash{Symbol => Object})] Normalized state override (if any) and validated property hash.
     # @raise [ArgumentError] If +:state+ is invalid or any unknown keyword is provided.
-    #: (Hash[untyped, untyped] opts, valid_states: Array[Symbol]) -> [Symbol?, Hash[Symbol, untyped]]
-    def self.normalize_sheet_properties_options(opts, valid_states:)
+    #: (Hash[untyped, untyped] opts) -> [Symbol?, Hash[Symbol, untyped]]
+    def self.normalize_sheet_properties_options(opts)
       new_state = nil #: Symbol?
       prop_opts = {} #: Hash[Symbol, untyped]
       opts.each do |k, v|
         sym = k.to_sym
         if sym == :state
-          val = v.to_sym
-          raise ArgumentError, "Invalid sheet state ':#{val}'. Allowed states are :visible, :hidden, :very_hidden" unless valid_states.include?(val)
-
-          new_state = val
+          new_state = Elements::Enums.normalize_input!(:sheet_state, v, name: :state)
         elsif sym == :hidden
           new_state = v ? :hidden : :visible
         else
@@ -1055,68 +1046,22 @@ module Xlsxrb
       ser_axis_tick_lbl_skip ser_axis_tick_mark_skip
     ].freeze
 
-    HEADER_FOOTER_IMAGE_POSITIONS = {
-      left_header: "LH",
-      center_header: "CH",
-      right_header: "RH",
-      left_footer: "LF",
-      center_footer: "CF",
-      right_footer: "RF",
-      left_header_even: "LHEVEN",
-      center_header_even: "CHEVEN",
-      right_header_even: "RHEVEN",
-      left_footer_even: "LFEVEN",
-      center_footer_even: "CFEVEN",
-      right_footer_even: "RFEVEN",
-      left_header_first: "LHFIRST",
-      center_header_first: "CHFIRST",
-      right_header_first: "RHFIRST",
-      left_footer_first: "LFFIRST",
-      center_footer_first: "CFFIRST",
-      right_footer_first: "RFFIRST",
-      "LH" => "LH",
-      "CH" => "CH",
-      "RH" => "RH",
-      "LF" => "LF",
-      "CF" => "CF",
-      "RF" => "RF",
-      "LHEVEN" => "LHEVEN",
-      "CHEVEN" => "CHEVEN",
-      "RHEVEN" => "RHEVEN",
-      "LFEVEN" => "LFEVEN",
-      "CFEVEN" => "CFEVEN",
-      "RFEVEN" => "RFEVEN",
-      "LHFIRST" => "LHFIRST",
-      "CHFIRST" => "CHFIRST",
-      "RHFIRST" => "RHFIRST",
-      "LFFIRST" => "LFFIRST",
-      "CFFIRST" => "CFFIRST",
-      "RFFIRST" => "RFFIRST"
-    }.each_value(&:freeze).freeze
-
     # Normalizes a header/footer VML image specification into a canonical Hash.
     #
     # A String +data+ is always treated as raw binary image bytes and never as a file path (ADR 0012).
     #
     # @param data [String] Non-empty raw binary image bytes.
-    # @param position [Symbol, String] Header/footer slot (:left_header, :center_header, :right_header,
-    #   :left_footer, :center_footer, :right_footer, *_even, *_first, or OOXML codes like "LH").
+    # @param position [Symbol] Header/footer slot (:left_header, :center_header, :right_header,
+    #   :left_footer, :center_footer, :right_footer, *_even, *_first).
     # @param ext [String, Symbol] Image extension (e.g. "png", "jpg", "emf").
-    # @return [Hash{Symbol => String}]
+    # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] If +data+ is empty/non-String or +position+ is invalid.
-    #: (String data, ?position: Symbol | String, ?ext: String | Symbol) -> Hash[Symbol, String]
+    #: (String data, ?position: Symbol, ?ext: String | Symbol) -> Hash[Symbol, untyped]
     def self.normalize_header_footer_image(data, position: :left_header, ext: "png")
       raise ArgumentError, "header_footer_image data must be a non-empty String of binary image bytes" unless data.is_a?(String) && !data.empty?
 
-      canonical_pos = if position.is_a?(Symbol)
-                        HEADER_FOOTER_IMAGE_POSITIONS[position]
-                      elsif position.is_a?(String)
-                        HEADER_FOOTER_IMAGE_POSITIONS[position.upcase]
-                      end
-      canonical_pos ||= begin
-        allowed = HEADER_FOOTER_IMAGE_POSITIONS.keys.grep(Symbol).map(&:inspect).join(", ")
-        raise ArgumentError, "Invalid header_footer_image position: #{position.inspect}. Allowed positions: #{allowed}"
-      end
+      canonical_pos = Elements::Enums.normalize_input!(:header_footer_position, position, name: :position) ||
+                      raise(ArgumentError, "Invalid header_footer_image position: #{position.inspect}")
 
       raw_ext = ext.to_s.downcase.delete_prefix(".")
       raw_ext = "png" if raw_ext.empty?

@@ -3119,7 +3119,11 @@ module Xlsxrb
         @pattern_type = Enums.from_xml(:pattern_type, pattern_type)
         @fg_color = fg_color
         @bg_color = bg_color
-        @gradient = gradient
+        @gradient = if gradient.is_a?(Hash) && gradient[:type]
+                      gradient.merge(type: Enums.from_xml(:gradient_type, gradient[:type]))
+                    else
+                      gradient
+                    end
         freeze
       end
     end

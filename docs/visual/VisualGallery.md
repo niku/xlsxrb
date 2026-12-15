@@ -1458,12 +1458,12 @@ Xlsxrb.write("fonts.xlsx") do |wb|
   wb.style("bold", font: { bold: true })
   wb.style("italic", font: { italic: true })
   wb.style("underline", font: { underline: true })
-  wb.style("double_underline", font: { underline: "double" })
+  wb.style("double_underline", font: { underline: :double })
   wb.style("strike", font: { strike: true })
 
   # Vertical Alignment (Subscript / Superscript)
-  wb.style("superscript", font: { vert_align: "superscript" })
-  wb.style("subscript", font: { vert_align: "subscript" })
+  wb.style("superscript", font: { vert_align: :superscript })
+  wb.style("subscript", font: { vert_align: :subscript })
 
   wb.style("header", font: { bold: true, color: :white }, fill: { color: "FF4F81BD" })
   wb.style("bg_light", fill: { color: "FFDCE6F1" })
@@ -1518,19 +1518,19 @@ Demonstrates border styles (thin, medium, thick, hair, dashed, medium dashed, do
 require "xlsxrb"
 
 Xlsxrb.write("borders.xlsx") do |wb|
-  wb.style("thin") { |s| s.border_all(style: "thin", color: "FF000000") }
-  wb.style("medium") { |s| s.border_all(style: "medium", color: "FF000000") }
-  wb.style("thick") { |s| s.border_all(style: "thick", color: "FF000000") }
-  wb.style("hair") { |s| s.border_all(style: "hair", color: "FF000000") }
-  wb.style("dashed") { |s| s.border_all(style: "dashed", color: "FF000000") }
-  wb.style("medium_dashed") { |s| s.border_all(style: "mediumDashed", color: "FF000000") }
-  wb.style("dotted") { |s| s.border_all(style: "dotted", color: "FF000000") }
-  wb.style("double") { |s| s.border_all(style: "double", color: "FF000000") }
-  wb.style("dash_dot") { |s| s.border_all(style: "dashDot", color: "FF000000") }
-  wb.style("medium_dash_dot") { |s| s.border_all(style: "mediumDashDot", color: "FF000000") }
-  wb.style("dash_dot_dot") { |s| s.border_all(style: "dashDotDot", color: "FF000000") }
-  wb.style("slanted") { |s| s.border_all(style: "slantDashDot", color: "FF000000") }
-  wb.style("diagonal") { |s| s.border_diagonal(style: "thin", color: "FF000000", up: true, down: true) }
+  wb.style("thin") { |s| s.border_all(style: :thin, color: "FF000000") }
+  wb.style("medium") { |s| s.border_all(style: :medium, color: "FF000000") }
+  wb.style("thick") { |s| s.border_all(style: :thick, color: "FF000000") }
+  wb.style("hair") { |s| s.border_all(style: :hair, color: "FF000000") }
+  wb.style("dashed") { |s| s.border_all(style: :dashed, color: "FF000000") }
+  wb.style("medium_dashed") { |s| s.border_all(style: :medium_dashed, color: "FF000000") }
+  wb.style("dotted") { |s| s.border_all(style: :dotted, color: "FF000000") }
+  wb.style("double") { |s| s.border_all(style: :double, color: "FF000000") }
+  wb.style("dash_dot") { |s| s.border_all(style: :dash_dot, color: "FF000000") }
+  wb.style("medium_dash_dot") { |s| s.border_all(style: :medium_dash_dot, color: "FF000000") }
+  wb.style("dash_dot_dot") { |s| s.border_all(style: :dash_dot_dot, color: "FF000000") }
+  wb.style("slanted") { |s| s.border_all(style: :slant_dash_dot, color: "FF000000") }
+  wb.style("diagonal") { |s| s.border_diagonal(style: :thin, color: "FF000000", up: true, down: true) }
 
   wb.sheet("Borders") do |s|
     s.column(0, width: 18)
@@ -1605,8 +1605,8 @@ Demonstrates standard pattern fills (darkGray, darkGrid) in cell backgrounds.
 require "xlsxrb"
 
 Xlsxrb.write("fill_patterns.xlsx") do |wb|
-  wb.style("dark_gray") { |s| s.fill(pattern: "darkGray", fg_color: "FFC0C0C0", bg_color: "FFFFFFFF") }
-  wb.style("grid_fill") { |s| s.fill(pattern: "darkGrid", fg_color: "FFC0C0C0", bg_color: "FFFFFFFF") }
+  wb.style("dark_gray") { |s| s.fill(pattern: :dark_gray, fg_color: "FFC0C0C0", bg_color: "FFFFFFFF") }
+  wb.style("grid_fill") { |s| s.fill(pattern: :dark_grid, fg_color: "FFC0C0C0", bg_color: "FFFFFFFF") }
   wb.sheet("Patterns") do |s|
     s.column(0, width: 13)
     s.column(1, width: 14)
@@ -1636,7 +1636,7 @@ require "xlsxrb"
 
 Xlsxrb.write("fill_gradients.xlsx") do |wb|
   wb.style("gradient") do |style|
-    style.fill_gradient(type: "linear", degree: 45, stops: [
+    style.fill_gradient(type: :linear, degree: 45, stops: [
                           { position: 0, color: "FFFFFFFF" },
                           { position: 1, color: "FF4F81BD" }
                         ])
@@ -1701,9 +1701,9 @@ Demonstrates horizontal text alignment (left, center, right).
 require "xlsxrb"
 
 Xlsxrb.write("align_horizontal.xlsx") do |wb|
-  wb.style("left") { |s| s.align_horizontal = "left" }
-  wb.style("center") { |s| s.align_horizontal = "center" }
-  wb.style("right") { |s| s.align_horizontal = "right" }
+  wb.style("left") { |s| s.align_horizontal = :left }
+  wb.style("center") { |s| s.align_horizontal = :center }
+  wb.style("right") { |s| s.align_horizontal = :right }
   wb.sheet("Alignment") do |s|
     s.print_options(grid_lines: true)
     s.column(0, width: 20)
@@ -1732,7 +1732,7 @@ Demonstrates horizontal fill alignment (repeats value to fill cell width).
 require "xlsxrb"
 
 Xlsxrb.write("align_horizontal_fill.xlsx") do |wb|
-  wb.style("fill_align") { |s| s.align_horizontal = "fill" }
+  wb.style("fill_align") { |s| s.align_horizontal = :fill }
   wb.sheet("Alignment") do |s|
     s.column(0, width: 30)
     s.row(["X "], cell_styles: { 0 => "fill_align" })
@@ -1759,7 +1759,7 @@ require "xlsxrb"
 
 Xlsxrb.write("align_horizontal_justify.xlsx") do |wb|
   wb.style("justify_align") do |s|
-    s.align_horizontal = "justify"
+    s.align_horizontal = :justify
     s.wrap_text = true
   end
   wb.sheet("Alignment") do |s|
@@ -1787,9 +1787,9 @@ Demonstrates vertical text alignment (top, center, bottom).
 require "xlsxrb"
 
 Xlsxrb.write("align_vertical.xlsx") do |wb|
-  wb.style("top") { |s| s.align_vertical = "top" }
-  wb.style("center") { |s| s.align_vertical = "center" }
-  wb.style("bottom") { |s| s.align_vertical = "bottom" }
+  wb.style("top") { |s| s.align_vertical = :top }
+  wb.style("center") { |s| s.align_vertical = :center }
+  wb.style("bottom") { |s| s.align_vertical = :bottom }
   wb.sheet("Vertical Alignment") do |s|
     s.column(0, width: 10)
     s.column(1, width: 10)
@@ -1875,11 +1875,11 @@ require "xlsxrb"
 
 Xlsxrb.write("align_indent.xlsx") do |wb|
   wb.style("indent_1") do |s|
-    s.align_horizontal = "left"
+    s.align_horizontal = :left
     s.indent = 1
   end
   wb.style("indent_3") do |s|
-    s.align_horizontal = "left"
+    s.align_horizontal = :left
     s.indent = 3
   end
   wb.sheet("Indent") do |s|
@@ -1910,7 +1910,7 @@ Demonstrates setting custom column widths.
 require "xlsxrb"
 
 Xlsxrb.write("col_widths.xlsx") do |wb|
-  wb.style("border") { |style| style.border_all(style: "thin", color: "FF000000") }
+  wb.style("border") { |style| style.border_all(style: :thin, color: "FF000000") }
   wb.sheet("Widths") do |s|
     s.column(0, width: 30)
     s.column(1, width: 10)
@@ -1937,7 +1937,7 @@ Demonstrates setting very wide column widths.
 require "xlsxrb"
 
 Xlsxrb.write("col_width_tall.xlsx") do |wb|
-  wb.style("border") { |style| style.border_all(style: "thin", color: "FF000000") }
+  wb.style("border") { |style| style.border_all(style: :thin, color: "FF000000") }
   wb.sheet("Col Width") do |s|
     s.column(0, width: 50)
     s.column(1, width: 10)
@@ -1964,7 +1964,7 @@ Demonstrates setting custom row heights.
 require "xlsxrb"
 
 Xlsxrb.write("row_heights.xlsx") do |wb|
-  wb.style("border") { |style| style.border_all(style: "thin", color: "FF000000") }
+  wb.style("border") { |style| style.border_all(style: :thin, color: "FF000000") }
   wb.sheet("Heights") do |s|
     s.column(0, width: 14)
     s.column(1, width: 8)
@@ -1992,7 +1992,7 @@ Demonstrates setting very tall row heights.
 require "xlsxrb"
 
 Xlsxrb.write("row_height_tall.xlsx") do |wb|
-  wb.style("border") { |style| style.border_all(style: "thin", color: "FF000000") }
+  wb.style("border") { |style| style.border_all(style: :thin, color: "FF000000") }
   wb.sheet("Row Height") do |s|
     s.column(0, width: 26)
     s.column(1, width: 8)
@@ -2021,10 +2021,10 @@ require "xlsxrb"
 
 Xlsxrb.write("merge_freeze.xlsx") do |wb|
   wb.style("title") do |style|
-    style.border_all(style: "thin", color: "FF000000")
-    style.align_horizontal = "center"
+    style.border_all(style: :thin, color: "FF000000")
+    style.align_horizontal = :center
   end
-  wb.style("border") { |style| style.border_all(style: "thin", color: "FF000000") }
+  wb.style("border") { |style| style.border_all(style: :thin, color: "FF000000") }
   wb.sheet("Merge & Freeze") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
@@ -2060,7 +2060,7 @@ Demonstrates outline grouping for columns.
 require "xlsxrb"
 
 Xlsxrb.write("col_grouping.xlsx") do |wb|
-  wb.style("border") { |style| style.border_all(style: "thin", color: "FF000000") }
+  wb.style("border") { |style| style.border_all(style: :thin, color: "FF000000") }
   wb.sheet("Col Grouping") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
@@ -2091,12 +2091,12 @@ require "xlsxrb"
 
 Xlsxrb.write("row_grouping.xlsx") do |wb|
   wb.style("parent") do |style|
-    style.border_all(style: "thin", color: "FF000000")
+    style.border_all(style: :thin, color: "FF000000")
     style.bold = true
   end
   wb.style("child") do |style|
-    style.border_all(style: "thin", color: "FF000000")
-    style.align_horizontal = "left"
+    style.border_all(style: :thin, color: "FF000000")
+    style.align_horizontal = :left
     style.indent = 2
   end
   wb.sheet("Row Grouping") do |s|
@@ -2272,7 +2272,7 @@ Demonstrates adding conditional formatting rules that style cells automatically 
 require "xlsxrb"
 
 Xlsxrb.write("conditional_formatting.xlsx") do |wb|
-  wb.style("center") { |style| style.align_horizontal = "center" }
+  wb.style("center") { |style| style.align_horizontal = :center }
   wb.sheet("Scores") do |s|
     s.column(0, width: 10)
     s.column(1, width: 10)
@@ -2281,7 +2281,7 @@ Xlsxrb.write("conditional_formatting.xlsx") do |wb|
     s.row([90, 45, 72, 88], cell_styles: %w[center center center center])
 
     s.conditional_format("A1:D1",
-                         type: :cell_is, operator: :greaterThan,
+                         type: :cell_is, operator: :greater_than,
                          formula: "80", priority: 1,
                          fill_color: "FFFFC7CE")
   end
@@ -2306,13 +2306,13 @@ Demonstrates color scale/heatmap conditional formatting.
 require "xlsxrb"
 
 Xlsxrb.write("cf_color_scale.xlsx") do |wb|
-  wb.style("center") { |style| style.align_horizontal = "center" }
+  wb.style("center") { |style| style.align_horizontal = :center }
   wb.sheet("Colors") do |s|
     s.column(0, width: 12)
     s.row([10], cell_styles: "center")
     s.row([50], cell_styles: "center")
     s.row([90], cell_styles: "center")
-    s.conditional_format("A1:A3", type: :colorScale, priority: 1)
+    s.conditional_format("A1:A3", type: :color_scale, priority: 1)
   end
 end
 ```
@@ -2335,13 +2335,13 @@ Demonstrates data bar visual conditional formatting indicators.
 require "xlsxrb"
 
 Xlsxrb.write("cf_data_bar.xlsx") do |wb|
-  wb.style("center") { |style| style.align_horizontal = "center" }
+  wb.style("center") { |style| style.align_horizontal = :center }
   wb.sheet("Data Bars") do |s|
     s.column(0, width: 14)
     s.row([20], cell_styles: "center")
     s.row([60], cell_styles: "center")
     s.row([100], cell_styles: "center")
-    s.conditional_format("A1:A3", type: :dataBar, priority: 1, color: "FF0070C0")
+    s.conditional_format("A1:A3", type: :data_bar, priority: 1, color: "FF0070C0")
   end
 end
 ```
@@ -2364,13 +2364,13 @@ Demonstrates icon set indicators (red/yellow/green arrows).
 require "xlsxrb"
 
 Xlsxrb.write("cf_icon_set.xlsx") do |wb|
-  wb.style("center") { |style| style.align_horizontal = "center" }
+  wb.style("center") { |style| style.align_horizontal = :center }
   wb.sheet("Icons") do |s|
     s.column(0, width: 14)
     s.row([25], cell_styles: "center")
     s.row([50], cell_styles: "center")
     s.row([75], cell_styles: "center")
-    s.conditional_format("A1:A3", type: :iconSet, icon_style: "3Arrows", priority: 1)
+    s.conditional_format("A1:A3", type: :icon_set, icon_style: :three_arrows, priority: 1)
   end
 end
 ```
@@ -2393,14 +2393,14 @@ Demonstrates conditional formatting highlighting cells greater than a threshold.
 require "xlsxrb"
 
 Xlsxrb.write("cf_cell_greater_than.xlsx") do |wb|
-  wb.style("center") { |style| style.align_horizontal = "center" }
+  wb.style("center") { |style| style.align_horizontal = :center }
   wb.sheet("CF Greater") do |s|
     s.column(0, width: 12)
     s.row(["Values"])
     s.row([25], cell_styles: "center")
     s.row([75], cell_styles: "center")
     s.row([10], cell_styles: "center")
-    s.conditional_format("A2:A4", type: "cellIs", operator: "greaterThan", formula: "50", fill_color: "FFFFC7CE")
+    s.conditional_format("A2:A4", type: :cell_is, operator: :greater_than, formula: "50", fill_color: "FFFFC7CE")
   end
 end
 ```
@@ -2423,14 +2423,14 @@ Demonstrates conditional formatting highlighting cells less than a threshold.
 require "xlsxrb"
 
 Xlsxrb.write("cf_cell_less_than.xlsx") do |wb|
-  wb.style("center") { |style| style.align_horizontal = "center" }
+  wb.style("center") { |style| style.align_horizontal = :center }
   wb.sheet("CF Less") do |s|
     s.column(0, width: 12)
     s.row(["Values"])
     s.row([25], cell_styles: "center")
     s.row([75], cell_styles: "center")
     s.row([10], cell_styles: "center")
-    s.conditional_format("A2:A4", type: "cellIs", operator: "lessThan", formula: "20", fill_color: "FFFFC7CE")
+    s.conditional_format("A2:A4", type: :cell_is, operator: :less_than, formula: "20", fill_color: "FFFFC7CE")
   end
 end
 ```
@@ -2453,14 +2453,14 @@ Demonstrates conditional formatting highlighting cells equal to a target value.
 require "xlsxrb"
 
 Xlsxrb.write("cf_cell_equal_to.xlsx") do |wb|
-  wb.style("center") { |style| style.align_horizontal = "center" }
+  wb.style("center") { |style| style.align_horizontal = :center }
   wb.sheet("CF Equal") do |s|
     s.column(0, width: 12)
     s.row(["Values"])
     s.row([10], cell_styles: "center")
     s.row([20], cell_styles: "center")
     s.row([10], cell_styles: "center")
-    s.conditional_format("A2:A4", type: "cellIs", operator: "equal", formula: "10", fill_color: "FFFFC7CE")
+    s.conditional_format("A2:A4", type: :cell_is, operator: :equal, formula: "10", fill_color: "FFFFC7CE")
   end
 end
 ```
@@ -2483,14 +2483,14 @@ Demonstrates conditional formatting highlighting cells within a range.
 require "xlsxrb"
 
 Xlsxrb.write("cf_cell_between.xlsx") do |wb|
-  wb.style("center") { |style| style.align_horizontal = "center" }
+  wb.style("center") { |style| style.align_horizontal = :center }
   wb.sheet("CF Between") do |s|
     s.column(0, width: 12)
     s.row(["Values"])
     s.row([15], cell_styles: "center")
     s.row([25], cell_styles: "center")
     s.row([5], cell_styles: "center")
-    s.conditional_format("A2:A4", type: "cellIs", operator: "between", formulas: %w[10 20], fill_color: :green)
+    s.conditional_format("A2:A4", type: :cell_is, operator: :between, formulas: %w[10 20], fill_color: :green)
   end
 end
 ```
@@ -2513,14 +2513,14 @@ Demonstrates conditional formatting highlighting cells greater than or equal to 
 require "xlsxrb"
 
 Xlsxrb.write("cf_cell_greater_equal.xlsx") do |wb|
-  wb.style("center") { |style| style.align_horizontal = "center" }
+  wb.style("center") { |style| style.align_horizontal = :center }
   wb.sheet("CF Greater Equal") do |s|
     s.column(0, width: 12)
     s.row(["Values"])
     s.row([10], cell_styles: "center")
     s.row([50], cell_styles: "center")
     s.row([100], cell_styles: "center")
-    s.conditional_format("A2:A4", type: "cellIs", operator: "greaterThanOrEqual", formula: "50", fill_color: "FFFFC7CE")
+    s.conditional_format("A2:A4", type: :cell_is, operator: :greater_than_or_equal, formula: "50", fill_color: "FFFFC7CE")
   end
 end
 ```
@@ -2549,7 +2549,7 @@ Xlsxrb.write("cf_contains_text.xlsx") do |wb|
     s.row(["Error"])
     s.row(["Success"])
     s.row(["Pending"])
-    s.conditional_format("A2:A4", type: "containsText", operator: "containsText", text: "Error", formula: 'NOT(ISERROR(SEARCH("Error",A2)))', fill_color: :red)
+    s.conditional_format("A2:A4", type: :contains_text, operator: :contains_text, text: "Error", formula: 'NOT(ISERROR(SEARCH("Error",A2)))', fill_color: :red)
   end
 end
 ```
@@ -2578,7 +2578,7 @@ Xlsxrb.write("cf_begins_with.xlsx") do |wb|
     s.row(["A-100"])
     s.row(["B-200"])
     s.row(["A-300"])
-    s.conditional_format("A2:A4", type: "beginsWith", operator: "beginsWith", text: "A", formula: 'LEFT(A2,1)="A"', fill_color: "FFFFC7CE")
+    s.conditional_format("A2:A4", type: :begins_with, operator: :begins_with, text: "A", formula: 'LEFT(A2,1)="A"', fill_color: "FFFFC7CE")
   end
 end
 ```
@@ -2607,7 +2607,7 @@ Xlsxrb.write("cf_ends_with.xlsx") do |wb|
     s.row(["100-Z"])
     s.row(["200-Y"])
     s.row(["300-Z"])
-    s.conditional_format("A2:A4", type: "endsWith", operator: "endsWith", text: "Z", formula: 'RIGHT(A2,1)="Z"', fill_color: "FFFFC7CE")
+    s.conditional_format("A2:A4", type: :ends_with, operator: :ends_with, text: "Z", formula: 'RIGHT(A2,1)="Z"', fill_color: "FFFFC7CE")
   end
 end
 ```
@@ -2630,7 +2630,7 @@ Demonstrates conditional formatting using a custom formula expression.
 require "xlsxrb"
 
 Xlsxrb.write("cf_expression_formula.xlsx") do |wb|
-  wb.style("center") { |style| style.align_horizontal = "center" }
+  wb.style("center") { |style| style.align_horizontal = :center }
   wb.sheet("CF Expression") do |s|
     s.column(0, width: 12)
     s.row(["Values"])
@@ -2638,7 +2638,7 @@ Xlsxrb.write("cf_expression_formula.xlsx") do |wb|
     s.row([20], cell_styles: "center")
     s.row([30], cell_styles: "center")
     s.row([100], cell_styles: "center") # Average is 40. 100 is above average.
-    s.conditional_format("A2:A5", type: "expression", formula: "A2>AVERAGE($A$2:$A$5)", fill_color: "FFFFC7CE")
+    s.conditional_format("A2:A5", type: :expression, formula: "A2>AVERAGE($A$2:$A$5)", fill_color: "FFFFC7CE")
   end
 end
 ```
@@ -2757,7 +2757,7 @@ Xlsxrb.write("chart_bar_percent_stacked.xlsx") do |wb|
     s.row([2026, 140, 210])
     s.chart(
       type: :bar,
-      grouping: :percentStacked,
+      grouping: :percent_stacked,
       title: "100% Stacked Bar Chart",
       from_column: 0, from_row: 5, to_column: 7, to_row: 17,
       series: [
@@ -3408,9 +3408,9 @@ Xlsxrb.write("drawing_shapes.xlsx") do |wb|
     sheet.column(0..4, width: 12)
     sheet.row(["Diagram with shapes and annotations"])
     sheet.row([])
-    sheet.shape(preset: "rect", text: "Start", from_column: 0, from_row: 2, to_column: 1, to_row: 4)
-    sheet.shape(preset: "rightArrow", text: "Next", from_column: 1, from_row: 3, to_column: 2, to_row: 4)
-    sheet.shape(preset: "roundRect", text: "Processing", from_column: 2, from_row: 2, to_column: 4, to_row: 4)
+    sheet.shape(preset: :rect, text: "Start", from_column: 0, from_row: 2, to_column: 1, to_row: 4)
+    sheet.shape(preset: :right_arrow, text: "Next", from_column: 1, from_row: 3, to_column: 2, to_row: 4)
+    sheet.shape(preset: :round_rect, text: "Processing", from_column: 2, from_row: 2, to_column: 4, to_row: 4)
   end
 end
 ```
@@ -4010,7 +4010,7 @@ Xlsxrb.write("interactive_validation_range.xlsx") do |wb|
     s.column(0, width: 10)
     s.column(1, width: 18)
     s.row(["Age", "Enter (18-99):"])
-    s.data_validation("B2", type: "whole", operator: "between", formula1: "18", formula2: "99", show_error_message: true, error_title: "Invalid Age", error: "Age must be between 18 and 99!")
+    s.data_validation("B2", type: :whole, operator: :between, formula1: "18", formula2: "99", show_error_message: true, error_title: "Invalid Age", error: "Age must be between 18 and 99!")
   end
 end
 ```
@@ -4042,7 +4042,7 @@ Xlsxrb.write("interactive_validation_date.xlsx") do |wb|
     s.column(0, width: 13)
     s.column(1, width: 20)
     s.row(["Date Range", "Enter Date (2026):"])
-    s.data_validation("B2", type: "date", operator: "between", formula1: "Date(2026,1,1)", formula2: "Date(2026,12,31)", show_error_message: true, error_title: "Invalid Date", error: "Must be a date in 2026")
+    s.data_validation("B2", type: :date, operator: :between, formula1: "Date(2026,1,1)", formula2: "Date(2026,12,31)", show_error_message: true, error_title: "Invalid Date", error: "Must be a date in 2026")
   end
 end
 ```
@@ -4074,7 +4074,7 @@ Xlsxrb.write("interactive_validation_time.xlsx") do |wb|
     s.column(0, width: 12)
     s.column(1, width: 25)
     s.row(["Schedule", "Enter Time (after 08:00):"])
-    s.data_validation("B2", type: "time", operator: "greaterThan", formula1: "0.33333", show_error_message: true, error_title: "Too Early", error: "Time must be after 08:00 AM")
+    s.data_validation("B2", type: :time, operator: :greater_than, formula1: "0.33333", show_error_message: true, error_title: "Too Early", error: "Time must be after 08:00 AM")
   end
 end
 ```
@@ -4106,7 +4106,7 @@ Xlsxrb.write("interactive_validation_text_length.xlsx") do |wb|
     s.column(0, width: 13)
     s.column(1, width: 21)
     s.row(["Username", "Enter (< 10 chars):"])
-    s.data_validation("B2", type: "textLength", operator: "lessThan", formula1: "10", show_error_message: true, error_title: "Too Long", error: "Username must be under 10 characters")
+    s.data_validation("B2", type: :text_length, operator: :less_than, formula1: "10", show_error_message: true, error_title: "Too Long", error: "Username must be under 10 characters")
   end
 end
 ```
@@ -4139,7 +4139,7 @@ Xlsxrb.write("interactive_validation_custom.xlsx") do |wb|
     s.column(1, width: 28)
     s.row(["Number A", "Number B (Must be larger A)"])
     s.row([10, ""])
-    s.data_validation("B2", type: "custom", formula1: "B2>A2", show_error_message: true, error_title: "Validation Error", error: "Number B must be greater than Number A")
+    s.data_validation("B2", type: :custom, formula1: "B2>A2", show_error_message: true, error_title: "Validation Error", error: "Number B must be greater than Number A")
   end
 end
 ```
@@ -4243,13 +4243,13 @@ require "xlsxrb"
 
 Xlsxrb.write("report_invoice.xlsx") do |wb|
   wb.style(:title, font: { name: "Noto Sans CJK JP", size: 16, bold: true, color: "FFFFFFFF" },
-                   fill: { pattern: "solid", fg_color: "FF1E3A8A" },
+                   fill: { pattern: :solid, fg_color: "FF1E3A8A" },
                    alignment: { horizontal: :center, vertical: :center })
   wb.style(:section_label, font: { name: "Noto Sans CJK JP", size: 10, bold: true, color: "FF1E3A8A" },
                            border: { bottom: { style: :medium, color: "FF1E3A8A" } })
   wb.style(:meta, font: { name: "Noto Sans CJK JP", size: 10 })
   wb.style(:header, font: { name: "Noto Sans CJK JP", size: 10, bold: true, color: "FFFFFFFF" },
-                    fill: { pattern: "solid", fg_color: "FF334155" },
+                    fill: { pattern: :solid, fg_color: "FF334155" },
                     border_all: { style: :thin, color: "FF94A3B8" },
                     alignment: { horizontal: :center, vertical: :center })
   wb.style(:cell, font: { name: "Noto Sans CJK JP", size: 10 },
@@ -4264,11 +4264,11 @@ Xlsxrb.write("report_invoice.xlsx") do |wb|
                  border_all: { style: :thin, color: "FFCBD5E1" },
                  alignment: { horizontal: :right, vertical: :center })
   wb.style(:total_label, font: { name: "Noto Sans CJK JP", size: 10, bold: true },
-                         fill: { pattern: "solid", fg_color: "FFF1F5F9" },
+                         fill: { pattern: :solid, fg_color: "FFF1F5F9" },
                          border_all: { style: :thin, color: "FF94A3B8" },
                          alignment: { horizontal: :right, vertical: :center })
   wb.style(:total_jpy, font: { name: "Noto Sans CJK JP", size: 11, bold: true, color: "FF0F172A" },
-                       fill: { pattern: "solid", fg_color: "FFE2E8F0" },
+                       fill: { pattern: :solid, fg_color: "FFE2E8F0" },
                        number_format: "¥#,##0",
                        border_all: { style: :thin, color: "FF94A3B8" },
                        alignment: { horizontal: :right, vertical: :center })
@@ -4322,16 +4322,16 @@ require "xlsxrb"
 
 Xlsxrb.write("report_sales_dashboard.xlsx") do |wb|
   wb.style(:banner, font: { size: 14, bold: true, color: "FFFFFFFF" },
-                    fill: { pattern: "solid", fg_color: "FF0F172A" },
+                    fill: { pattern: :solid, fg_color: "FF0F172A" },
                     alignment: { horizontal: :center, vertical: :center })
   wb.style(:header, font: { bold: true, color: "FFFFFFFF" },
-                    fill: { pattern: "solid", fg_color: "FF1D4ED8" },
+                    fill: { pattern: :solid, fg_color: "FF1D4ED8" },
                     alignment: { horizontal: :center })
   wb.style(:currency, number_format: "$#,##0", border_all: { style: :thin, color: "FFE2E8F0" })
   wb.style(:pct, number_format: "0.0%", border_all: { style: :thin, color: "FFE2E8F0" })
   wb.style(:label, border_all: { style: :thin, color: "FFE2E8F0" })
   wb.style(:total_row, font: { bold: true },
-                       fill: { pattern: "solid", fg_color: "FFF1F5F9" },
+                       fill: { pattern: :solid, fg_color: "FFF1F5F9" },
                        number_format: "$#,##0",
                        border_all: { style: :thin, color: "FF94A3B8" })
 
@@ -4358,7 +4358,7 @@ Xlsxrb.write("report_sales_dashboard.xlsx") do |wb|
           cell_styles: %i[label currency currency currency pct])
 
     s.table("A2:E6", columns: %w[Region Q1 Q2 Total Share], name: "DashboardSales", style: "TableStyleMedium2")
-    s.conditional_format("D3:D6", type: :colorScale, priority: 1)
+    s.conditional_format("D3:D6", type: :color_scale, priority: 1)
 
     s.row([
             "Grand Total",
@@ -4405,7 +4405,7 @@ require "xlsxrb"
 
 Xlsxrb.write("report_multipage_ja.xlsx") do |wb|
   wb.style(:header, font: { name: "Noto Sans CJK JP", size: 10, bold: true, color: "FFFFFFFF" },
-                    fill: { pattern: "solid", fg_color: "FF1E40AF" },
+                    fill: { pattern: :solid, fg_color: "FF1E40AF" },
                     border_all: { style: :thin, color: "FF94A3B8" },
                     alignment: { horizontal: :center, vertical: :center })
   wb.style(:id_col, font: { name: "Noto Sans CJK JP", size: 10 },

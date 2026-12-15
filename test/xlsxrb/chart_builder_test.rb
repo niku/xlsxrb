@@ -115,7 +115,7 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_nil(sb.trendline(type: "linear"))
     assert_nil(sb.data_labels(show_val: true))
     sb.shape = "pyramid"
-    sb.type = "scatter"
+    sb.type = :scatter
 
     assert_equal("Line1", sb.name)
     assert_equal({ symbol: "circle", size: 5 }, sb.marker)
@@ -123,7 +123,7 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_equal({ type: "linear" }, sb.trendline)
     assert_equal({ show_val: true }, sb.data_labels)
     assert_equal("pyramid", sb.shape)
-    assert_equal("scatter", sb.type)
+    assert_equal(:scatter, sb.type)
 
     opts = sb.options
     assert_equal("Line1", opts[:name])
@@ -132,7 +132,7 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_equal({ type: "linear" }, opts[:trendline])
     assert_equal({ show_val: true }, opts[:data_labels])
     assert_equal("pyramid", opts[:shape])
-    assert_equal("scatter", opts[:type])
+    assert_equal(:scatter, opts[:type])
 
     # Direct setters
     sb.marker = "none"

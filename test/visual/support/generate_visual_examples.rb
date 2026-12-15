@@ -173,8 +173,8 @@ module Xlsxrb
           require "xlsxrb"
           output_path = ARGV[0] || "font_vertical_align.xlsx"
           Xlsxrb.write(output_path) do |w|
-            w.style("super") { |s| s.vert_align = "superscript" }
-            w.style("sub") { |s| s.vert_align = "subscript" }
+            w.style("super") { |s| s.vertical_align = :superscript }
+            w.style("sub") { |s| s.vertical_align = :subscript }
             w.sheet("Vertical Align") do |s|
               s.row(["Format", "Text"])
               s.row(["Superscript", "x2"], cell_styles: { 1 => "super" })
@@ -188,7 +188,7 @@ module Xlsxrb
           require "xlsxrb"
           output_path = ARGV[0] || "border_thin.xlsx"
           Xlsxrb.write(output_path) do |w|
-            w.style("thin") { |s| s.border_left(style: "thin"); s.border_right(style: "thin"); s.border_top(style: "thin"); s.border_bottom(style: "thin") }
+            w.style("thin") { |s| s.border_left(style: :thin); s.border_right(style: :thin); s.border_top(style: :thin); s.border_bottom(style: :thin) }
             w.sheet("Thin Borders") do |s|
               s.row(["Normal Cell", "Thin Border Cell"], cell_styles: { 1 => "thin" })
             end
@@ -200,7 +200,7 @@ module Xlsxrb
           require "xlsxrb"
           output_path = ARGV[0] || "border_medium.xlsx"
           Xlsxrb.write(output_path) do |w|
-            w.style("medium") { |s| s.border_left(style: "medium"); s.border_right(style: "medium"); s.border_top(style: "medium"); s.border_bottom(style: "medium") }
+            w.style("medium") { |s| s.border_left(style: :medium); s.border_right(style: :medium); s.border_top(style: :medium); s.border_bottom(style: :medium) }
             w.sheet("Medium Borders") do |s|
               s.row(["Normal Cell", "Medium Border Cell"], cell_styles: { 1 => "medium" })
             end
@@ -212,7 +212,7 @@ module Xlsxrb
           require "xlsxrb"
           output_path = ARGV[0] || "border_dashed.xlsx"
           Xlsxrb.write(output_path) do |w|
-            w.style("dashed") { |s| s.border_left(style: "dashed"); s.border_right(style: "dashed"); s.border_top(style: "dashed"); s.border_bottom(style: "dashed") }
+            w.style("dashed") { |s| s.border_left(style: :dashed); s.border_right(style: :dashed); s.border_top(style: :dashed); s.border_bottom(style: :dashed) }
             w.sheet("Dashed Borders") do |s|
               s.row(["Normal Cell", "Dashed Border Cell"], cell_styles: { 1 => "dashed" })
             end
@@ -224,7 +224,7 @@ module Xlsxrb
           require "xlsxrb"
           output_path = ARGV[0] || "border_double.xlsx"
           Xlsxrb.write(output_path) do |w|
-            w.style("double") { |s| s.border_left(style: "double"); s.border_right(style: "double"); s.border_top(style: "double"); s.border_bottom(style: "double") }
+            w.style("double") { |s| s.border_left(style: :double); s.border_right(style: :double); s.border_top(style: :double); s.border_bottom(style: :double) }
             w.sheet("Double Borders") do |s|
               s.row(["Normal Cell", "Double Border Cell"], cell_styles: { 1 => "double" })
             end
@@ -236,7 +236,7 @@ module Xlsxrb
           require "xlsxrb"
           output_path = ARGV[0] || "border_slanted.xlsx"
           Xlsxrb.write(output_path) do |w|
-            w.style("slanted") { |s| s.border_left(style: "slantedDashDot"); s.border_right(style: "slantedDashDot"); s.border_top(style: "slantedDashDot"); s.border_bottom(style: "slantedDashDot") }
+            w.style("slanted") { |s| s.border_left(style: :slant_dash_dot); s.border_right(style: :slant_dash_dot); s.border_top(style: :slant_dash_dot); s.border_bottom(style: :slant_dash_dot) }
             w.sheet("Slanted Borders") do |s|
               s.row(["Normal Cell", "Slanted Border Cell"], cell_styles: { 1 => "slanted" })
             end
@@ -263,8 +263,8 @@ module Xlsxrb
           require "xlsxrb"
           output_path = ARGV[0] || "fill_patterns.xlsx"
           Xlsxrb.write(output_path) do |w|
-            w.style("dark_gray") { |s| s.fill(pattern: "darkGray", fg_color: "FFC0C0C0", bg_color: "FFFFFFFF") }
-            w.style("grid_fill") { |s| s.fill(pattern: "darkGrid", fg_color: "FFC0C0C0", bg_color: "FFFFFFFF") }
+            w.style("dark_gray") { |s| s.fill(pattern: :dark_gray, fg_color: "FFC0C0C0", bg_color: "FFFFFFFF") }
+            w.style("grid_fill") { |s| s.fill(pattern: :dark_grid, fg_color: "FFC0C0C0", bg_color: "FFFFFFFF") }
             w.sheet("Patterns") do |s|
               s.row(["Pattern", "Preview"])
               s.row(["Dark Gray", "Pattern Fill"], cell_styles: { 1 => "dark_gray" })
@@ -279,7 +279,7 @@ module Xlsxrb
           output_path = ARGV[0] || "fill_gradients.xlsx"
           Xlsxrb.write(output_path) do |w|
             w.style("gradient") do |style|
-              style.fill_gradient(type: "linear", degree: 45, stops: [
+              style.fill_gradient(type: :linear, degree: 45, stops: [
                 { position: 0, color: "FFFFFFFF" },
                 { position: 1, color: "FF4F81BD" }
               ])
@@ -295,9 +295,9 @@ module Xlsxrb
           require "xlsxrb"
           output_path = ARGV[0] || "align_horizontal.xlsx"
           Xlsxrb.write(output_path) do |w|
-            w.style("left") { |s| s.align_horizontal = "left" }
-            w.style("center") { |s| s.align_horizontal = "center" }
-            w.style("right") { |s| s.align_horizontal = "right" }
+            w.style("left") { |s| s.align_horizontal = :left }
+            w.style("center") { |s| s.align_horizontal = :center }
+            w.style("right") { |s| s.align_horizontal = :right }
             w.sheet("Alignment") do |s|
               s.print_options(grid_lines: true)
               s.column(0, width: 20)
@@ -313,9 +313,9 @@ module Xlsxrb
           require "xlsxrb"
           output_path = ARGV[0] || "align_vertical.xlsx"
           Xlsxrb.write(output_path) do |w|
-            w.style("top") { |s| s.align_vertical = "top" }
-            w.style("center") { |s| s.align_vertical = "center" }
-            w.style("bottom") { |s| s.align_vertical = "bottom" }
+            w.style("top") { |s| s.align_vertical = :top }
+            w.style("center") { |s| s.align_vertical = :center }
+            w.style("bottom") { |s| s.align_vertical = :bottom }
             w.sheet("Vertical Alignment") do |s|
               s.print_options(grid_lines: true)
               s.row(["Top", "Center", "Bottom"], cell_styles: { 0 => "top", 1 => "center", 2 => "bottom" }, height: 40)
@@ -573,7 +573,7 @@ module Xlsxrb
               s.row([10])
               s.row([50])
               s.row([90])
-              s.conditional_format("A1:A3", type: :colorScale, priority: 1)
+              s.conditional_format("A1:A3", type: :color_scale, priority: 1)
             end
           end
         RUBY
@@ -587,7 +587,7 @@ module Xlsxrb
               s.row([20])
               s.row([60])
               s.row([100])
-              s.conditional_format("A1:A3", type: :dataBar, priority: 1, color: "FF0070C0")
+              s.conditional_format("A1:A3", type: :data_bar, priority: 1, color: "FF0070C0")
             end
           end
         RUBY
@@ -601,7 +601,7 @@ module Xlsxrb
               s.row([25])
               s.row([50])
               s.row([75])
-              s.conditional_format("A1:A3", type: :iconSet, icon_style: "3Arrows", priority: 1)
+              s.conditional_format("A1:A3", type: :icon_set, icon_style: :three_arrows, priority: 1)
             end
           end
         RUBY
@@ -640,7 +640,7 @@ module Xlsxrb
           Xlsxrb.write(output_path) do |w|
             w.sheet("Range Validation") do |s|
               s.row(["Age", "Enter (18-99):"])
-              s.data_validation("B2", type: "whole", operator: "between", formula1: "18", formula2: "99", show_error_message: true, error_title: "Invalid Age", error: "Age must be between 18 and 99!")
+              s.data_validation("B2", type: :whole, operator: :between, formula1: "18", formula2: "99", show_error_message: true, error_title: "Invalid Age", error: "Age must be between 18 and 99!")
             end
           end
         RUBY

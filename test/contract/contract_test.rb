@@ -424,7 +424,7 @@ class ContractTest < Test::Unit::TestCase
             generate_streaming do |w|
               w.sheet("S") do |s|
                 s.row(["See the shape below"])
-                s.shape(preset: "rect", text: "Important!",
+                s.shape(preset: :rect, text: "Important!",
                         from_column: 0, from_row: 2, to_column: 3, to_row: 6,
                         fill_color: "#FFFFC0", line_color: "#FF0000")
               end
@@ -434,7 +434,7 @@ class ContractTest < Test::Unit::TestCase
             wb = Xlsxrb.build do |w|
               w.sheet("S") do |s|
                 s.row(["See the shape below"])
-                s.shape(preset: "rect", text: "Important!",
+                s.shape(preset: :rect, text: "Important!",
                         from_column: 0, from_row: 2, to_column: 3, to_row: 6,
                         fill_color: "#FFFFC0", line_color: "#FF0000")
               end
@@ -525,7 +525,7 @@ class ContractTest < Test::Unit::TestCase
     reader, tmp = generate_and_read(api_path) do |w|
       w.sheet("CF") do |s|
         s.row([10, 20, 30])
-        s.conditional_format("A1:C1", type: :cell_is, operator: :greaterThan, formula: "15", priority: 1)
+        s.conditional_format("A1:C1", type: :cell_is, operator: :greater_than, formula: "15", priority: 1)
       end
     end
 
@@ -543,7 +543,7 @@ class ContractTest < Test::Unit::TestCase
         s.row([90, 45, 72, 88])
         s.conditional_format("A1:D1",
                              type: :cell_is,
-                             operator: :greaterThan,
+                             operator: :greater_than,
                              formula: "80",
                              priority: 1,
                              fill_color: "FFFFC7CE")
@@ -840,7 +840,7 @@ class ContractTest < Test::Unit::TestCase
     reader, tmp = generate_and_read(api_path) do |w|
       w.sheet("Sheet1") do |s|
         s.split_pane(x_split: 1, y_split: 2, top_left_cell: "B3")
-        s.selection("B3", sqref: "B3:C4", pane: :bottomRight)
+        s.selection("B3", sqref: "B3:C4", pane: :bottom_right)
         s.row(["Data"])
       end
     end
@@ -1105,7 +1105,7 @@ class ContractTest < Test::Unit::TestCase
   test "style: border is written to styles.xml" do |api_path|
     _reader, tmp = generate_and_read(api_path) do |w|
       w.sheet("Bordered") do |s|
-        s.style("boxed") { |style| style.border_all(style: "thin") }
+        s.style("boxed") { |style| style.border_all(style: :thin) }
         s.row(["Item"], cell_styles: ["boxed"])
       end
     end
@@ -1155,7 +1155,7 @@ class ContractTest < Test::Unit::TestCase
     reader, tmp = generate_and_read(api_path) do |w|
       w.sheet("Shapes") do |s|
         s.row(["Data"])
-        s.shape(preset: "roundRect", text: "Call Out",
+        s.shape(preset: :round_rect, text: "Call Out",
                 from_column: 1, from_row: 2, to_column: 4, to_row: 6)
       end
     end
@@ -1181,8 +1181,8 @@ class ContractTest < Test::Unit::TestCase
     reader, tmp = generate_and_read(api_path) do |w|
       w.sheet("Multi") do |s|
         s.row(["Data"])
-        s.shape(preset: "rect", text: "Box", from_column: 0, from_row: 1, to_column: 2, to_row: 3)
-        s.shape(preset: "ellipse", text: "Oval", from_column: 3, from_row: 1, to_column: 5, to_row: 3)
+        s.shape(preset: :rect, text: "Box", from_column: 0, from_row: 1, to_column: 2, to_row: 3)
+        s.shape(preset: :ellipse, text: "Oval", from_column: 3, from_row: 1, to_column: 5, to_row: 3)
       end
     end
 

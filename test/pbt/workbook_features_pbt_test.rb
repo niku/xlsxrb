@@ -211,7 +211,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
       m_stream_sheets << {
         tcs: sh.threaded_comments.map { |tc| [tc.text, tc.author] },
         pts: sh.pivot_tables.map(&:name),
-        sgs: sh.sparkline_groups.map { |sg| [sg.type || "line", sg.sparklines.size] },
+        sgs: sh.sparkline_groups.map { |sg| [sg.type || :line, sg.sparklines.size] },
         bg: sh.background_image&.data&.b
       }
     end
@@ -220,7 +220,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
       s_stream_sheets << {
         tcs: sh.threaded_comments.map { |tc| [tc.text, tc.author] },
         pts: sh.pivot_tables.map(&:name),
-        sgs: sh.sparkline_groups.map { |sg| [sg.type || "line", sg.sparklines.size] },
+        sgs: sh.sparkline_groups.map { |sg| [sg.type || :line, sg.sparklines.size] },
         bg: sh.background_image&.data&.b
       }
     end
@@ -246,14 +246,14 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
       assert_equal(exp_pts.map(&:first), s_stream_sheets[idx][:pts])
 
       exp_sgs = spec[:sparkline_groups].map do |sg|
-        [sg[:type].to_s, sg[:markers] ? true : false, sg[:high] ? true : false, sg[:low] ? true : false,
+        [sg[:type], sg[:markers] ? true : false, sg[:high] ? true : false, sg[:low] ? true : false,
          sg[:sparklines].map { |sp| [sp[:location_ref], sp[:data_ref]] }]
       end
       m_sgs = m_ws.sparkline_groups.map do |sg|
-        [sg.type || "line", sg.markers?, sg.high?, sg.low?, sg.sparklines.map { |sp| [sp.sqref, sp.formula] }]
+        [sg.type || :line, sg.markers?, sg.high?, sg.low?, sg.sparklines.map { |sp| [sp.sqref, sp.formula] }]
       end
       s_sgs = s_ws.sparkline_groups.map do |sg|
-        [sg.type || "line", sg.markers?, sg.high?, sg.low?, sg.sparklines.map { |sp| [sp.sqref, sp.formula] }]
+        [sg.type || :line, sg.markers?, sg.high?, sg.low?, sg.sparklines.map { |sp| [sp.sqref, sp.formula] }]
       end
       assert_equal(exp_sgs, m_sgs)
       assert_equal(exp_sgs, s_sgs)
@@ -842,7 +842,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
       col3 = if totals_row && args[:with_tot_formula]
                { name: "Amount", totals_row_formula: "SUM(#{name}[Qty])" }
              elsif totals_row
-               { name: "Amount", totals_row_function: "sum" }
+               { name: "Amount", totals_row_function: :sum }
              else
                { name: "Amount" }
              end
@@ -1005,7 +1005,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
       exp_t[:columns].zip(act_t.columns).each_with_index do |(ec, ac), ci|
         assert_equal(ec[:name], ac.name, "[#{label}] table[#{ti}].col[#{ci}].name")
         assert_equal(ec[:totals_row_label], ac.totals_row_label, "[#{label}] table[#{ti}].col[#{ci}].totals_row_label")
-        exp_trf = ec[:totals_row_formula] ? "custom" : ec[:totals_row_function]
+        exp_trf = ec[:totals_row_formula] ? :custom : ec[:totals_row_function]
         assert_equal(exp_trf, ac.totals_row_function, "[#{label}] table[#{ti}].col[#{ci}].totals_row_function")
         assert_equal(ec[:calculated_column_formula], ac.calculated_column_formula, "[#{label}] table[#{ti}].col[#{ci}].calculated_column_formula")
         assert_equal(ec[:totals_row_formula], ac.totals_row_formula, "[#{label}] table[#{ti}].col[#{ci}].totals_row_formula")
@@ -1096,7 +1096,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
             show_last: Pbt.boolean,
             show_row_stripes: Pbt.boolean,
             show_col_stripes: Pbt.boolean,
-            tot_fn: Pbt.constant_from("sum", "average", "count", "min", "max"),
+            tot_fn: Pbt.constant_from(:sum, :average, :count, :min, :max),
             with_calc_formula: Pbt.boolean,
             with_tot_formula: Pbt.boolean
           )
@@ -1150,7 +1150,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
           c.guard { |s| !s.sheets[s.active_sheet_idx][:auto_filter].nil? }
           c.arguments(
             case_sensitive: Pbt.boolean,
-            sort_method: Pbt.constant_from(nil, "pinYin", "stroke"),
+            sort_method: Pbt.constant_from(nil, :pin_yin, :stroke),
             desc0: Pbt.boolean,
             two_conds: Pbt.boolean,
             desc1: Pbt.boolean

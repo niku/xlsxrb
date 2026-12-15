@@ -47,18 +47,18 @@ module Xlsxrb
 
     # Gets the chart type (e.g. :line, :bar, :pie, :area, :radar, :scatter).
     #
-    # @return [Symbol, String, nil]
+    # @return [Symbol, nil]
     # @api public
-    # : () -> (Symbol | String | nil)
-    def type: () -> (Symbol | String | nil)
+    # : () -> Symbol?
+    def type: () -> Symbol?
 
     # Sets the chart type.
     #
-    # @param value [Symbol, String, nil]
-    # @return [Symbol, String, nil]
+    # @param value [Symbol, nil]
+    # @return [Symbol, nil]
     # @api public
-    # : (Symbol | String | nil value) -> (Symbol | String | nil)
-    def type=: (Symbol | String | nil value) -> (Symbol | String | nil)
+    # : (Symbol? value) -> Symbol?
+    def type=: (Symbol? value) -> Symbol?
 
     # Gets or configures the chart title.
     #
@@ -430,6 +430,11 @@ module Xlsxrb
     # : (bool? value) -> bool?
     def show_legend_key=: (bool? value) -> bool?
 
+    SERIES_ENUMS: untyped
+
+    # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    def validate_series_options: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+
     # Builder for a single series entry in block-style chart definitions.
     #
     # @api public
@@ -629,18 +634,18 @@ module Xlsxrb
 
       # Gets individual series chart type override in combo charts.
       #
-      # @return [Symbol, String, nil]
+      # @return [Symbol, nil]
       # @api public
-      # : () -> (Symbol | String | nil)
-      def type: () -> (Symbol | String | nil)
+      # : () -> Symbol?
+      def type: () -> Symbol?
 
       # Sets individual series chart type override.
       #
-      # @param value [Symbol, String, nil]
-      # @return [Symbol, String, nil]
+      # @param value [Symbol, nil]
+      # @return [Symbol, nil]
       # @api public
-      # : (Symbol | String | nil value) -> (Symbol | String | nil)
-      def type=: (Symbol | String | nil value) -> (Symbol | String | nil)
+      # : (Symbol? value) -> Symbol?
+      def type=: (Symbol? value) -> Symbol?
 
       # Gets the axis (:primary or :secondary) for this series.
       #

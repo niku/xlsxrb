@@ -282,7 +282,7 @@ class PublicApiTest < Test::Unit::TestCase
     built = Xlsxrb.build do |b|
       b.style(:sup, superscript: true)
       b.sheet("S") do |s|
-        s.page_setup(orientation: :landscape, horizontal_dpi: 300, vertical_dpi: 300, page_order: "overThenDown")
+        s.page_setup(orientation: :landscape, horizontal_dpi: 300, vertical_dpi: 300, page_order: :over_then_down)
         s.row(%w[x], cell_styles: [:sup])
       end
     end
@@ -651,22 +651,22 @@ class PublicApiTest < Test::Unit::TestCase
 
   test "loaded gradient fills are written back" do
     built = Xlsxrb.build do |b|
-      b.style(:fade) { |st| st.fill_gradient(type: "linear", degree: 45, stops: [{ position: 0, color: "FFFFFFFF" }, { position: 1, color: "FF4F81BD" }]) }
+      b.style(:fade) { |st| st.fill_gradient(type: :linear, degree: 45, stops: [{ position: 0, color: "FFFFFFFF" }, { position: 1, color: "FF4F81BD" }]) }
       b.sheet("S") { |s| s.row(["x"], cell_styles: [:fade]) }
     end
     gradient_xml = ->(d) { Xlsxrb::Ooxml::ZipReader.new(StringIO.new(d)).read_entry("xl/styles.xml")[%r{<gradientFill.*?</gradientFill>}] }
     data = Xlsxrb.write(built)
     loaded = Xlsxrb.load(StringIO.new(data))
     gradient = loaded.styles.fills.map(&:gradient).compact.first
-    assert_equal(["linear", 45.0, [[0.0, "FFFFFFFF"], [1.0, "FF4F81BD"]]],
+    assert_equal([:linear, 45.0, [[0.0, "FFFFFFFF"], [1.0, "FF4F81BD"]]],
                  [gradient[:type], gradient[:degree], gradient[:stops].map { |stop| [stop[:position], stop[:color][:rgb]] }])
     assert_match(%r{<gradientFill type="linear" degree="45(\.0)?"><stop position="0(\.0)?"><color rgb="FFFFFFFF"/></stop>}, gradient_xml.call(Xlsxrb.write(loaded)))
   end
 
   test "gradient fills with nil or empty stops write empty gradientFill elements" do
     wb = Xlsxrb.build do |b|
-      b.style(:nil_stops) { |st| st.fill_gradient(type: "linear", degree: 45, stops: nil) }
-      b.style(:empty_stops) { |st| st.fill_gradient(type: "linear", degree: 90, stops: []) }
+      b.style(:nil_stops) { |st| st.fill_gradient(type: :linear, degree: 45, stops: nil) }
+      b.style(:empty_stops) { |st| st.fill_gradient(type: :linear, degree: 90, stops: []) }
       b.sheet("S") { |s| s.row(%w[a b], cell_styles: %i[nil_stops empty_stops]) }
     end
 
@@ -682,8 +682,14 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   test "unknown border styles raise" do
-    error = assert_raise(ArgumentError) { Xlsxrb.build { |b| b.style(:s) { |st| st.border_all(style: "slantedDashDot") } } }
-    assert_equal('unknown border style: "slantedDashDot"; did you mean :slantDashDot?', error.message)
+    unless defined?(RBS::Test)
+      str_error = assert_raise(ArgumentError) { Xlsxrb.build { |b| b.style(:s) { |st| st.border_all(style: "slantedDashDot") } } }
+      assert_include(str_error.message, 'Invalid border_style: "slantedDashDot"')
+      assert_include(str_error.message, "did you mean :slant_dash_dot?")
+    end
+    error = assert_raise(ArgumentError) { Xlsxrb.build { |b| b.style(:s) { |st| st.border_all(style: :slanted_dash_dot) } } }
+    assert_include(error.message, "Invalid border_style: :slanted_dash_dot")
+    assert_include(error.message, "did you mean :slant_dash_dot?")
     assert_raise(ArgumentError) { Xlsxrb.build { |b| b.style(:s) { |st| st.border_left(style: :wavy) } } }
     built = Xlsxrb.build do |b|
       b.style(:s) { |st| st.border_all(style: :slant_dash_dot) }
@@ -1420,8 +1426,8 @@ class PublicApiTest < Test::Unit::TestCase
       :apply_options_internal!,
       font: { bold: true, color: :red, name: "Arial", size: 14 },
       fill: { color: :blue },
-      border: { all: { style: "thick", color: :black } },
-      alignment: { horizontal: "center", vertical: "top", wrap_text: true },
+      border: { all: { style: :thick, color: :black } },
+      alignment: { horizontal: :center, vertical: :top, wrap_text: true },
       number_format: "0.00"
     )
 
@@ -1430,12 +1436,12 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal "Arial", sb.font_props[:name]
     assert_equal 14, sb.font_props[:size]
 
-    assert_equal "solid", sb.fill_props[:pattern]
+    assert_equal :solid, sb.fill_props[:pattern]
     assert_equal "FF0000FF", sb.fill_props[:fg_color]
 
-    assert_equal "thick", sb.border_props[:top][:style]
+    assert_equal :thick, sb.border_props[:top][:style]
 
-    assert_equal "center", sb.alignment[:horizontal]
+    assert_equal :center, sb.alignment[:horizontal]
     assert_equal "0.00", sb.number_format
   end
 
@@ -1443,8 +1449,8 @@ class PublicApiTest < Test::Unit::TestCase
     sb = Xlsxrb::StyleBuilder.new("test")
     sb.font(bold: true, color: :red)
     sb.fill_color = :blue
-    sb.border_all(style: "thick")
-    sb.align_horizontal = "center"
+    sb.border_all(style: :thick)
+    sb.align_horizontal = :center
     sb.number_format = "0.00"
 
     assert_equal true, sb.font_props[:bold]
@@ -1666,7 +1672,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#page_setup configures correctly" do
     wb = Xlsxrb.build do |w|
       w.sheet("S") do |s|
-        s.page_setup(orientation: "landscape")
+        s.page_setup(orientation: :landscape)
       end
     end
     val = wb.sheet(0).unmapped_data.dig(:facade, :page_setup)
@@ -1726,7 +1732,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#conditional_format configures correctly" do
     wb = Xlsxrb.build do |w|
       w.sheet("S") do |s|
-        s.conditional_format("A1", type: :cellIs)
+        s.conditional_format("A1", type: :cell_is)
       end
     end
     val = wb.sheet(0).unmapped_data.dig(:facade, :conditional_formats)
@@ -1774,7 +1780,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#shape configures correctly" do
     wb = Xlsxrb.build do |w|
       w.sheet("S") do |s|
-        s.shape(preset: "rect", from_column: 0, from_row: 0)
+        s.shape(preset: :rect, from_column: 0, from_row: 0)
       end
     end
     val = wb.sheet(0).unmapped_data.dig(:facade, :shapes)
@@ -2078,7 +2084,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#shape captures values" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.shape(preset: "rect", text: "Hi")
+        s.shape(preset: :rect, text: "Hi")
       end
     end
     shapes = wb.sheet(0).shapes
@@ -2160,24 +2166,24 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#page_setup captures options" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.page_setup(paper_size: 9, orientation: "landscape")
+        s.page_setup(paper_size: 9, orientation: :landscape)
       end
     end
     setup = wb.sheet(0).unmapped_data.dig(:facade, :page_setup)
     assert_equal 9, setup[:paper_size]
-    assert_equal "landscape", setup[:orientation]
+    assert_equal :landscape, setup[:orientation]
   end
 
   test "WorksheetBuilder#conditional_format captures values" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.conditional_format("A1:A10", type: :cellIs, operator: :greaterThan, formula: "10")
+        s.conditional_format("A1:A10", type: :cell_is, operator: :greater_than, formula: "10")
       end
     end
     cf = wb.sheet(0).unmapped_data.dig(:facade, :conditional_formats)
     assert_equal "A1:A10", cf.first[:sqref]
-    assert_equal :cellIs, cf.first[:type]
-    assert_equal :greaterThan, cf.first[:operator]
+    assert_equal :cell_is, cf.first[:type]
+    assert_equal :greater_than, cf.first[:operator]
     assert_equal "10", cf.first[:formula]
   end
 
@@ -2573,9 +2579,9 @@ class PublicApiTest < Test::Unit::TestCase
 
   test "StyleBuilder#underline= method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.underline = "double"
-    assert_equal "double", builder.underline
-    assert_equal "double", builder.font_props[:underline]
+    builder.underline = :double
+    assert_equal :double, builder.underline
+    assert_equal :double, builder.font_props[:underline]
   end
 
   test "StyleBuilder#strike= and strike? methods" do
@@ -2587,15 +2593,15 @@ class PublicApiTest < Test::Unit::TestCase
 
   test "StyleBuilder#vertical_align= method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.vertical_align = "superscript"
-    assert_equal "superscript", builder.vertical_align
-    assert_equal "superscript", builder.font_props[:vert_align]
+    builder.vertical_align = :superscript
+    assert_equal :superscript, builder.vertical_align
+    assert_equal :superscript, builder.font_props[:vert_align]
   end
 
   test "StyleBuilder#fill_pattern method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.fill_pattern("solid", fg_color: "112233")
-    assert_equal "solid", builder.fill_props[:pattern]
+    builder.fill_pattern(:solid, fg_color: "112233")
+    assert_equal :solid, builder.fill_props[:pattern]
     assert_equal "112233", builder.fill_props[:fg_color]
   end
 
@@ -2604,81 +2610,81 @@ class PublicApiTest < Test::Unit::TestCase
     builder.fill_color = "00FF00"
     assert_equal "00FF00", builder.fill_color
     assert_equal "00FF00", builder.fill_props[:fg_color]
-    assert_equal "solid", builder.fill_props[:pattern]
+    assert_equal :solid, builder.fill_props[:pattern]
   end
 
   test "StyleBuilder#fill method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.fill(pattern: "darkGray", bg_color: "FFFFFF")
-    assert_equal "darkGray", builder.fill_props[:pattern]
+    builder.fill(pattern: :dark_gray, bg_color: "FFFFFF")
+    assert_equal :dark_gray, builder.fill_props[:pattern]
     assert_equal "FFFFFF", builder.fill_props[:bg_color]
   end
 
   test "StyleBuilder#fill_gradient method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.fill_gradient(type: "linear", degree: 45)
-    assert_equal "linear", builder.fill_props[:gradient][:type]
+    builder.fill_gradient(type: :linear, degree: 45)
+    assert_equal :linear, builder.fill_props[:gradient][:type]
     assert_equal 45, builder.fill_props[:gradient][:degree]
   end
 
   test "StyleBuilder#border method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.border(left: { style: "thick" })
-    assert_equal "thick", builder.border_props[:left][:style]
+    builder.border(left: { style: :thick })
+    assert_equal :thick, builder.border_props[:left][:style]
   end
 
   test "StyleBuilder#border_all method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.border_all(style: "dashed")
-    assert_equal "dashed", builder.border_props[:left][:style]
-    assert_equal "dashed", builder.border_props[:right][:style]
-    assert_equal "dashed", builder.border_props[:top][:style]
-    assert_equal "dashed", builder.border_props[:bottom][:style]
+    builder.border_all(style: :dashed)
+    assert_equal :dashed, builder.border_props[:left][:style]
+    assert_equal :dashed, builder.border_props[:right][:style]
+    assert_equal :dashed, builder.border_props[:top][:style]
+    assert_equal :dashed, builder.border_props[:bottom][:style]
   end
 
   test "StyleBuilder#border_left method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.border_left(style: "dotted")
-    assert_equal "dotted", builder.border_props[:left][:style]
+    builder.border_left(style: :dotted)
+    assert_equal :dotted, builder.border_props[:left][:style]
   end
 
   test "StyleBuilder#border_right method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.border_right(style: "dotted")
-    assert_equal "dotted", builder.border_props[:right][:style]
+    builder.border_right(style: :dotted)
+    assert_equal :dotted, builder.border_props[:right][:style]
   end
 
   test "StyleBuilder#border_top method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.border_top(style: "dotted")
-    assert_equal "dotted", builder.border_props[:top][:style]
+    builder.border_top(style: :dotted)
+    assert_equal :dotted, builder.border_props[:top][:style]
   end
 
   test "StyleBuilder#border_bottom method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.border_bottom(style: "dotted")
-    assert_equal "dotted", builder.border_props[:bottom][:style]
+    builder.border_bottom(style: :dotted)
+    assert_equal :dotted, builder.border_props[:bottom][:style]
   end
 
   test "StyleBuilder#border_diagonal method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.border_diagonal(style: "thin", up: true)
-    assert_equal "thin", builder.border_props[:diagonal][:style]
+    builder.border_diagonal(style: :thin, up: true)
+    assert_equal :thin, builder.border_props[:diagonal][:style]
     assert_equal true, builder.border_props[:diagonal_up]
   end
 
   test "StyleBuilder#align_horizontal= method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.align_horizontal = "center"
-    assert_equal "center", builder.align_horizontal
-    assert_equal "center", builder.alignment[:horizontal]
+    builder.align_horizontal = :center
+    assert_equal :center, builder.align_horizontal
+    assert_equal :center, builder.alignment[:horizontal]
   end
 
   test "StyleBuilder#align_vertical= method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.align_vertical = "center"
-    assert_equal "center", builder.align_vertical
-    assert_equal "center", builder.alignment[:vertical]
+    builder.align_vertical = :center
+    assert_equal :center, builder.align_vertical
+    assert_equal :center, builder.alignment[:vertical]
   end
 
   test "StyleBuilder#wrap_text= and wrap_text? methods" do
@@ -2816,7 +2822,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "Writer handles all sheet configuration options" do
     io = StringIO.new
     Xlsxrb.write(io) do |w|
-      w.workbook_properties(update_links: "always")
+      w.workbook_properties(update_links: :always)
       w.style("bold", font: { bold: true })
 
       w.sheet("Test") do |s|
@@ -2824,7 +2830,7 @@ class PublicApiTest < Test::Unit::TestCase
 
         s.freeze_pane(row: 1, column: 1)
         s.split_pane(x_split: 1000, y_split: 1000, top_left_cell: "B2")
-        s.selection("A1", sqref: "A1:A2", pane: "topRight")
+        s.selection("A1", sqref: "A1:A2", pane: :top_right)
         s.sheet_view(show_grid_lines: false)
         s.row([1, 2, 3])
 
@@ -2832,7 +2838,7 @@ class PublicApiTest < Test::Unit::TestCase
 
         s.page_margins(left: 0.5, right: 0.5, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2)
         s.print_options(grid_lines: true)
-        s.page_setup(paper_size: 9, orientation: "landscape")
+        s.page_setup(paper_size: 9, orientation: :landscape)
         s.header_footer(odd_header: "&L&T")
 
         s.sheet_protection(password: "secret", sheet: true)
@@ -2878,7 +2884,7 @@ class PublicApiTest < Test::Unit::TestCase
   end
   def test_workbook_builder_public_methods
     wb = Xlsxrb::WorkbookBuilder.new(strict_excel_mode: false)
-    wb.workbook_properties(update_links: "always")
+    wb.workbook_properties(update_links: :always)
 
     # Check defined_name
     wb.defined_name("MyName", "Sheet1!$A$1", hidden: true)
@@ -2902,7 +2908,7 @@ class PublicApiTest < Test::Unit::TestCase
 
     workbook = wb.build
     assert_instance_of Xlsxrb::Elements::Workbook, workbook
-    assert_equal "always", workbook.unmapped_data[:facade][:workbook_properties][:update_links]
+    assert_equal :always, workbook.unmapped_data[:facade][:workbook_properties][:update_links]
     assert_equal "Test Title", workbook.unmapped_data[:facade][:core_properties][:title]
     assert_equal "MyCompany", workbook.unmapped_data[:facade][:app_properties][:company]
     assert_equal "Me", workbook.unmapped_data[:facade][:core_properties][:creator]
@@ -2916,7 +2922,7 @@ class PublicApiTest < Test::Unit::TestCase
     wb.sheet("Sheet1") do |sheet|
       # sheet properties
       sheet.sheet_properties(tab_color: "FF0000")
-      sheet.page_setup(orientation: "landscape")
+      sheet.page_setup(orientation: :landscape)
       sheet.page_margins(left: 0.5)
 
       # rows
@@ -2937,10 +2943,10 @@ class PublicApiTest < Test::Unit::TestCase
       sheet.sheet_protection(password: "123")
 
       # data validation
-      sheet.data_validation("A1", type: "list", formula1: '"A,B,C"')
+      sheet.data_validation("A1", type: :list, formula1: '"A,B,C"')
 
       # chart
-      sheet.chart(type: "bar", from_column: 3, from_row: 0, to_column: 8, to_row: 12) do |c|
+      sheet.chart(type: :bar, from_column: 3, from_row: 0, to_column: 8, to_row: 12) do |c|
         c.title = "My Chart"
         c.series do |s|
           s.values = [1, 2, 3]
@@ -2988,7 +2994,7 @@ class PublicApiTest < Test::Unit::TestCase
 
   def test_chart_builder
     cb = Xlsxrb::ChartBuilder.new
-    cb.type = "line"
+    cb.type = :line
     cb.title = "Sales"
     cb.legend position: "bottom"
     cb.plot_area(layout: "default")
@@ -3013,10 +3019,10 @@ class PublicApiTest < Test::Unit::TestCase
       s.data_labels show_val: false
       s.smooth = true
       s.shape = "cone"
-      s.type = "bar"
+      s.type = :bar
     end
 
-    assert_equal "line", cb.options[:type]
+    assert_equal :line, cb.options[:type]
     assert_equal "Sales", cb.options[:title]
     assert_equal 1, cb.options[:series].size
     assert_equal "Q1", cb.options[:series].first[:name]
@@ -3040,7 +3046,7 @@ class PublicApiTest < Test::Unit::TestCase
     wb = Xlsxrb.build do |w|
       w.sheet("Sheet1") do |s|
         s.row([50, 5])
-        s.conditional_format("A1:A10", type: :cellIs, operator: :greaterThan, formula: "100")
+        s.conditional_format("A1:A10", type: :cell_is, operator: :greater_than, formula: "100")
         s.data_validation("B1:B10", type: :whole, operator: :between, formula1: "1", formula2: "10")
       end
     end
@@ -3328,7 +3334,7 @@ class PublicApiTest < Test::Unit::TestCase
         end
         s.data_validation("B2:B3") do |dv|
           dv.type = :whole
-          dv.operator = :greaterThan
+          dv.operator = :greater_than
           dv.formula1 = "0"
         end
         s.row(%w[Key Value])
@@ -3647,9 +3653,10 @@ class PublicApiTest < Test::Unit::TestCase
         assert_equal :hidden, s.state
         assert_equal :very_hidden, (s.state = :very_hidden)
         assert_equal :very_hidden, s.state
-        assert_equal "visible", (s.state = "visible")
+        assert_equal :visible, (s.state = :visible)
         assert_equal :visible, s.state
-        assert_equal :visible, s.send(:state=, "visible")
+        assert_equal :visible, s.send(:state=, :visible)
+        assert_raises(ArgumentError) { s.state = "visible" } unless defined?(RBS::Test)
         assert_raises(ArgumentError) { s.state = :invalid_state }
 
         # TableBuilder totals_row / totals_row_count
@@ -3777,9 +3784,10 @@ class PublicApiTest < Test::Unit::TestCase
         assert_equal :hidden, s.state
         assert_equal :very_hidden, (s.state = :very_hidden)
         assert_equal :very_hidden, s.state
-        assert_equal "visible", (s.state = "visible")
+        assert_equal :visible, (s.state = :visible)
         assert_equal :visible, s.state
-        assert_equal :visible, s.send(:state=, "visible")
+        assert_equal :visible, s.send(:state=, :visible)
+        assert_raises(ArgumentError) { s.state = "visible" } unless defined?(RBS::Test)
         assert_raises(ArgumentError) { s.state = :invalid_state }
 
         s.row([1])
@@ -4226,7 +4234,7 @@ class PublicApiTest < Test::Unit::TestCase
       [:background_image, :background_image.to_proc],
       [:background_image=, ->(w) { w.background_image = { data: png, ext: "png" } }],
       [:header_footer_image, ->(w) { w.header_footer_image(png, position: :left_header, ext: "png") }],
-      [:shape, ->(w) { w.shape(preset: "rect") }],
+      [:shape, ->(w) { w.shape(preset: :rect) }],
       [:page_margins, ->(w) { w.page_margins(left: 0.75) }],
       [:page_margins=, ->(w) { w.page_margins = { left: 0.75 } }],
       [:page_setup, ->(w) { w.page_setup(orientation: :landscape) }],
@@ -4761,7 +4769,7 @@ class PublicApiTest < Test::Unit::TestCase
       b.workbook_protection = { lock_structure: false }
       assert_false(b.workbook_protection.lock_structure?)
 
-      b.workbook_properties = { update_links: "never", filter_privacy: true }
+      b.workbook_properties = { update_links: :never, filter_privacy: true }
       assert_true(b.workbook_properties.filter_privacy?)
       assert_instance_of(Xlsxrb::Elements::WorkbookProperties, b.workbook_properties)
 
@@ -4800,7 +4808,7 @@ class PublicApiTest < Test::Unit::TestCase
         w.workbook_protection = { lock_structure: false }
         assert_false(w.workbook_protection.lock_structure?)
 
-        w.workbook_properties = { update_links: "never", filter_privacy: true }
+        w.workbook_properties = { update_links: :never, filter_privacy: true }
         assert_true(w.workbook_properties.filter_privacy?)
         assert_instance_of(Xlsxrb::Elements::WorkbookProperties, w.workbook_properties)
 
@@ -5019,7 +5027,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.row([1, 2])
         s.table("A1:B1") do |t|
           assert_nil t.column("Col1")
-          assert_nil t.column("Col2", totals_row_function: "sum")
+          assert_nil t.column("Col2", totals_row_function: :sum)
           tbl_cols = t.columns
           assert_equal 2, tbl_cols.size
           assert_equal "Col1", tbl_cols[0].name
@@ -5326,7 +5334,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.conditional_format("A2:A2", type: :cell_is, operator: :greater_than, formula: "0", fill_color: "FFEEEE")
         s.auto_filter = "A1:F2"
         filter_specs.each { |col_id, spec| s.filter_column(col_id, spec) }
-        s.sort_state("A2:F2", [{ ref: "B2:B2", descending: true }, { ref: "C2:C2", descending: false }], case_sensitive: true, sort_method: "pinYin")
+        s.sort_state("A2:F2", [{ ref: "B2:B2", descending: true }, { ref: "C2:C2", descending: false }], case_sensitive: true, sort_method: :pin_yin)
       end
     end
 
@@ -5379,7 +5387,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.row([10, 20])
         s.header_footer(odd_header: "&L&G", different_first: true, first_footer: "&R&G")
         s.header_footer_image(png, position: :left_header, ext: "png")
-        s.header_footer_image(png, position: "RFFIRST", ext: "png")
+        s.header_footer_image(png, position: :right_footer_first, ext: "png")
         s.comment("A1", "Custom anchored note", author: "QA", visible: true, anchor: anchor)
         s.table("A1:B2", name: "NoHeaderTbl", columns: %w[Alpha Beta]) do |t|
           assert_nil(t.header_row_count)
@@ -5691,8 +5699,8 @@ class PublicApiTest < Test::Unit::TestCase
           dv.show_drop_down = false
           assert_false(dv.show_drop_down?)
           assert_nil(dv.ime_mode)
-          dv.ime_mode = "hiragana"
-          assert_equal("hiragana", dv.ime_mode)
+          dv.ime_mode = :hiragana
+          assert_equal(:hiragana, dv.ime_mode)
           assert_nil(dv.error)
           dv.error = "Invalid status"
           assert_equal("Invalid status", dv.error)

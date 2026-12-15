@@ -194,7 +194,9 @@ module Xlsxrb
       return Elements::WorkbookProperties.new(**@workbook_properties) if opts.empty?
 
       old_date1904 = @workbook_properties[:date1904] ? true : false
-      @workbook_properties.merge!(DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, opts))
+      validated = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, opts)
+      Elements::Enums.normalize_input!(:update_links, validated[:update_links], name: :update_links) if validated.key?(:update_links)
+      @workbook_properties.merge!(validated)
       warn_if_date1904_changed_after_sheet(old_date1904)
       nil
     end
@@ -208,7 +210,9 @@ module Xlsxrb
     def workbook_properties=(props)
       old_date1904 = @workbook_properties[:date1904] ? true : false
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
-      @workbook_properties = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, h)
+      validated = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, h)
+      Elements::Enums.normalize_input!(:update_links, validated[:update_links], name: :update_links) if validated.key?(:update_links)
+      @workbook_properties = validated
       warn_if_date1904_changed_after_sheet(old_date1904)
       nil
     end
@@ -290,13 +294,16 @@ module Xlsxrb
     #: (?String | Hash[Symbol, untyped]? name, ?Float | Integer | nil size, **untyped opts) -> void
     def default_font(name = nil, size = nil, **opts)
       font_opts = name.is_a?(Hash) ? name.merge(opts) : opts
-      DslHelpers.validate_allowed_keywords(font_opts, allowed: DslHelpers::DEFAULT_FONT_KEYS, context: "default_font") unless font_opts.empty?
+      unless font_opts.empty?
+        validated = DslHelpers.validate_allowed_keywords(font_opts, allowed: DslHelpers::DEFAULT_FONT_KEYS, context: "default_font")
+        DslHelpers.validate_font_fill_enums!(validated)
+      end
       @style_writer.default_font(name, size, **opts)
     end
 
     # Creates an {Elements::Formula} object.
     # @api public
-    #: (String expression, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
+    #: (String expression, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
     def formula(...)
       Xlsxrb.formula(...)
     end
@@ -351,7 +358,7 @@ module Xlsxrb
 
       # Creates an {Elements::Formula} object.
       # @api public
-      #: (String expression, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
+      #: (String expression, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
       def formula(...)
         Xlsxrb.formula(...)
       end
@@ -420,9 +427,9 @@ module Xlsxrb
       # Adds a drawing shape to the sheet.
       #
       # @example
-      #   s.shape(preset: "ellipse", text: "Circle", from_column: 1, from_row: 1, to_column: 4, to_row: 5)
+      #   s.shape(preset: :ellipse, text: "Circle", from_column: 1, from_row: 1, to_column: 4, to_row: 5)
       #
-      # @param preset [String] Preset shape type (e.g. "rect", "ellipse").
+      # @param preset [Symbol] Preset shape type (e.g. :rect, :ellipse).
       # @param text [String, nil] Shape label text.
       # @param from_column [Integer, nil] Starting column index (0-based).
       # @param from_row [Integer] Starting row index (0-based).
@@ -431,7 +438,7 @@ module Xlsxrb
       # @param opts [Hash] Additional shape formatting options.
       # @return [void]
       # @api public
-      #: (?preset: String, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
+      #: (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
       def shape(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -596,7 +603,7 @@ module Xlsxrb
       # @yieldparam chart_builder [Xlsxrb::ChartBuilder]
       # @return [void]
       # @api public
-      #: (?Symbol | String? type, **untyped options) ?{ (ChartBuilder) -> void } -> void
+      #: (?Symbol? type, **untyped options) ?{ (ChartBuilder) -> void } -> void
       def chart(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -697,7 +704,7 @@ module Xlsxrb
       # Adds data validation rules to a range.
       #
       # @example Dropdown list validation
-      #   s.data_validation("B2:B100", type: "list", formula1: '"High,Medium,Low"')
+      #   s.data_validation("B2:B100", type: :list, formula1: '"High,Medium,Low"')
       #
       # @example Block syntax
       #   s.data_validation("B2:B100") do |dv|
@@ -706,7 +713,7 @@ module Xlsxrb
       #   end
       #
       # @param range [String, nil] The cell range (e.g. "B2:B10").
-      # @param type [String, Symbol, nil] Validation type ("list", "whole", "decimal", "date", "time", "textLength", "custom").
+      # @param type [Symbol, nil] Validation type (:list, :whole, :decimal, :date, :time, :text_length, :custom).
       # @param opts [Hash] Validation options.
       # @yield [data_validation_builder] Optional configuration block.
       # @return [void]
@@ -721,14 +728,14 @@ module Xlsxrb
       # Adds conditional formatting to a range.
       #
       # @example Highlight values greater than 100
-      #   s.conditional_format("A1:A10", type: "cellIs", operator: "greaterThan", formula: 100, fill_color: "FFDBEAFE", bold: true)
+      #   s.conditional_format("A1:A10", type: :cell_is, operator: :greater_than, formula: 100, fill_color: "FFDBEAFE", bold: true)
       #
       # @example Hierarchical differential format (dxf)
-      #   s.conditional_format("B2:B20", type: :cell_is, operator: "equal", formula: "0",
-      #                        dxf: { font: { bold: false, color: { auto: true } }, fill: { pattern: "none", bg_color: "FFFF00" } })
+      #   s.conditional_format("B2:B20", type: :cell_is, operator: :equal, formula: "0",
+      #                        dxf: { font: { bold: false, color: { auto: true } }, fill: { pattern: :none, bg_color: "FFFF00" } })
       #
       # @param sqref [String, nil] The cell range (e.g. "A1:A10").
-      # @param type [String, Symbol, nil] Rule type ("cellIs", "colorScale", "dataBar", "expression").
+      # @param type [Symbol, nil] Rule type (:cell_is, :color_scale, :data_bar, :expression).
       # @param opts [Hash] Rule options.
       # @option opts [Hash] :dxf Hierarchical differential format specification.
       # @option opts [Integer] :format_id Pre-registered differential format index (dxfId).
@@ -826,14 +833,14 @@ module Xlsxrb
       # Adds sparklines to the sheet.
       #
       # @example
-      #   s.sparkline_group(sparklines: [{ data_ref: "A1:E1", location_ref: "F1" }], type: "line")
+      #   s.sparkline_group(sparklines: [{ data_ref: "A1:E1", location_ref: "F1" }], type: :line)
       #
       # @param sparklines [Array<Hash>] Array of { data_ref:, location_ref: } hashes.
-      # @param type [String, Symbol, nil] "line" (default), "column", or "stacked".
+      # @param type [Symbol, nil] :line (default), :column, or :stacked.
       # @param opts [Hash] Additional sparkline options.
       # @return [void]
       # @api public
-      #: (sparklines: Array[Hash[Symbol, untyped]], ?type: (String | Symbol)?, **untyped opts) -> void
+      #: (sparklines: Array[Hash[Symbol, untyped]], ?type: Symbol?, **untyped opts) -> void
       def sparkline_group(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -853,10 +860,10 @@ module Xlsxrb
 
       # Sets the sheet visibility state (:visible, :hidden, or :very_hidden).
       #
-      # @param new_state [Symbol, String] The new state.
+      # @param new_state [Symbol] The new state.
       # @return [Symbol]
       # @api public
-      #: (Symbol | String new_state) -> Symbol
+      #: (Symbol new_state) -> Symbol
       def state=(new_state)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -949,7 +956,7 @@ module Xlsxrb
       # @return [Elements::FreezePane, nil, void]
       # @api public
       #: () -> Elements::FreezePane?
-      #: (?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void
+      #: (?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: Symbol?) -> void
       def freeze_pane(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1068,7 +1075,7 @@ module Xlsxrb
       # @return [Elements::SplitPane, nil, void]
       # @api public
       #: () -> Elements::SplitPane?
-      #: (?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void
+      #: (?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: Symbol?) -> void
       def split_pane(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1094,11 +1101,11 @@ module Xlsxrb
       #
       # @param active_cell [String, nil] Cell reference (e.g. "A1") or range (e.g. "A1:D10").
       # @param sqref [String, nil] Selection range.
-      # @param pane [String, Symbol, nil] Pane identifier.
+      # @param pane [Symbol, nil] Pane identifier.
       # @return [Elements::Selection, Array<Elements::Selection>, nil, void]
       # @api public
       #: () -> (Elements::Selection | Array[Elements::Selection])?
-      #: (?String? active_cell, ?sqref: String?, ?pane: (String | Symbol)?) -> void
+      #: (?String? active_cell, ?sqref: String?, ?pane: Symbol?) -> void
       def selection(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1319,11 +1326,11 @@ module Xlsxrb
       # field. As required by ADR 0012, `data` is always raw binary image bytes and is never read as a path.
       #
       # @param data [String] Raw binary image bytes.
-      # @param position [Symbol, String] Target header/footer slot (`:left_header`, `:center_header`, etc.).
+      # @param position [Symbol] Target header/footer slot (`:left_header`, `:center_header`, etc.).
       # @param ext [String, Symbol] Image format extension (e.g. `"png"`, `"jpg"`, `"emf"`).
       # @return [void]
       # @api public
-      #: (String data, ?position: Symbol | String, ?ext: String | Symbol) -> void
+      #: (String data, ?position: Symbol, ?ext: String | Symbol) -> void
       def header_footer_image(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1575,7 +1582,7 @@ module Xlsxrb
     # @yieldparam sheet_proxy [WorksheetProxy] The streaming sheet proxy.
     # @return [String] The sheet name.
     # @api public
-    #: (?String? name, ?state: Symbol | String | nil, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetProxy) -> void } -> String
+    #: (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetProxy) -> void } -> String
     def sheet(name = nil, state: nil, tab_color: nil, code_name: nil, **opts)
       sheet_count = @sheets.size + (@current_sheet ? 1 : 0)
       name ||= "Sheet#{sheet_count + 1}"
@@ -1594,9 +1601,7 @@ module Xlsxrb
       code_name = opts.delete(:code_name) if opts.key?(:code_name)
       tab_color = opts.delete(:tab_color) if opts.key?(:tab_color)
       state ||= :hidden if hidden
-      state ||= :visible
-      state = state.to_sym
-      raise ArgumentError, "Invalid sheet state ':#{state}'. Allowed states are :visible, :hidden, :very_hidden" unless VALID_SHEET_STATES.include?(state)
+      state = Elements::Enums.normalize_input!(:sheet_state, state, name: :state) || :visible
 
       internal_sheet_setup(name, state: state)
       if active
@@ -1921,7 +1926,7 @@ module Xlsxrb
     # @yieldparam builder [Xlsxrb::ChartBuilder]
     # @return [void]
     # @api public
-    #: (?Symbol | String? type, **untyped options) ?{ (ChartBuilder) -> void } -> void
+    #: (?Symbol? type, **untyped options) ?{ (ChartBuilder) -> void } -> void
     def chart(type = nil, **options, &)
       warn_deprecated_sheet_method(:chart)
       _sheet_chart(type, **options, &)
@@ -1990,7 +1995,7 @@ module Xlsxrb
     # @return [Elements::SortState, nil, void]
     # @api public
     #: () -> Elements::SortState?
-    #: (?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: String?, **untyped opts) -> void
+    #: (?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void
     def sort_state(ref = nil, sort_conditions = nil, case_sensitive: false, sort_method: nil, **opts)
       warn_deprecated_sheet_method(:sort_state)
       _sheet_sort_state(ref, sort_conditions, case_sensitive: case_sensitive, sort_method: sort_method, **opts)
@@ -2120,7 +2125,7 @@ module Xlsxrb
     # @param opts [Hash] Additional options.
     # @return [void]
     # @api public
-    #: (sparklines: untyped, ?type: untyped, **untyped opts) -> void
+    #: (sparklines: untyped, ?type: Symbol?, **untyped opts) -> void
     def sparkline_group(sparklines:, type: nil, **opts)
       warn_deprecated_sheet_method(:sparkline_group)
       _sheet_sparkline_group(sparklines: sparklines, type: type, **opts)
@@ -2151,7 +2156,7 @@ module Xlsxrb
     # @return [Elements::FreezePane, nil, void]
     # @api public
     #: () -> Elements::FreezePane?
-    #: (?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void
+    #: (?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: Symbol?) -> void
     def freeze_pane(row: nil, column: nil, top_left_cell: nil, active_pane: nil)
       warn_deprecated_sheet_method(:freeze_pane)
       _sheet_freeze_pane(row: row, column: column, top_left_cell: top_left_cell, active_pane: active_pane)
@@ -2179,7 +2184,7 @@ module Xlsxrb
     # @return [Elements::SplitPane, nil, void]
     # @api public
     #: () -> Elements::SplitPane?
-    #: (?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void
+    #: (?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: Symbol?) -> void
     def split_pane(x_split: nil, y_split: nil, top_left_cell: nil, active_pane: nil)
       warn_deprecated_sheet_method(:split_pane)
       _sheet_split_pane(x_split: x_split, y_split: y_split, top_left_cell: top_left_cell, active_pane: active_pane)
@@ -2206,7 +2211,7 @@ module Xlsxrb
     # @return [Elements::Selection, Array<Elements::Selection>, nil, void]
     # @api public
     #: () -> (Elements::Selection | Array[Elements::Selection])?
-    #: (?String? active_cell, ?sqref: String?, ?pane: (String | Symbol)?) -> void
+    #: (?String? active_cell, ?sqref: String?, ?pane: Symbol?) -> void
     def selection(active_cell = nil, sqref: nil, pane: nil)
       warn_deprecated_sheet_method(:selection)
       _sheet_selection(active_cell, sqref: sqref, pane: pane)
@@ -2399,11 +2404,11 @@ module Xlsxrb
     #
     # @deprecated Call {#header_footer_image} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param data [String] Raw binary image bytes.
-    # @param position [Symbol, String] Target header/footer slot.
+    # @param position [Symbol] Target header/footer slot.
     # @param ext [String, Symbol] Image format extension.
     # @return [void]
     # @api public
-    #: (String data, ?position: Symbol | String, ?ext: String | Symbol) -> void
+    #: (String data, ?position: Symbol, ?ext: String | Symbol) -> void
     def header_footer_image(data, position: :left_header, ext: "png")
       warn_deprecated_sheet_method(:header_footer_image)
       _sheet_header_footer_image(data, position: position, ext: ext)
@@ -2421,8 +2426,8 @@ module Xlsxrb
     # @param opts [Hash] Additional options.
     # @return [void]
     # @api public
-    #: (?preset: String, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
-    def shape(preset: "rect", text: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 5, **opts)
+    #: (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
+    def shape(preset: :rect, text: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 5, **opts)
       warn_deprecated_sheet_method(:shape)
       _sheet_shape(preset: preset, text: text, from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row, **opts)
     end
@@ -2444,7 +2449,7 @@ module Xlsxrb
     # @param new_state [Symbol, String] The new state.
     # @return [Symbol]
     # @api public
-    #: (Symbol | String new_state) -> Symbol
+    #: (Symbol new_state) -> Symbol
     def state=(new_state)
       warn_deprecated_sheet_method(:state=)
       self._sheet_state = new_state
@@ -3328,18 +3333,20 @@ module Xlsxrb
       nil
     end
 
-    #: (?untyped type, **untyped options) ?{ (ChartBuilder) -> void } -> nil
+    #: (?Symbol? type, **untyped options) ?{ (ChartBuilder) -> void } -> nil
     def _sheet_chart(type = nil, **options)
       sheet if @current_sheet.nil?
 
-      options = options.empty? ? {} : DslHelpers.validate_allowed_keywords(options, allowed: DslHelpers::CHART_KEYS, context: "chart")
+      type = Elements::Enums.normalize_input!(:chart_type, type, name: :type) unless type.nil?
+      options = options.empty? ? {} : DslHelpers.validate_enum_fields!(DslHelpers.validate_allowed_keywords(options, allowed: DslHelpers::CHART_KEYS, context: "chart"), DslHelpers::CHART_ENUMS)
       options = options.merge(type: type) if type
       if block_given?
         builder = ChartBuilder.new
         builder.type = type if type
         yield builder
-        options = builder.options.merge(options)
+        options = DslHelpers.validate_enum_fields!(builder.options.merge(options), DslHelpers::CHART_ENUMS)
       end
+      options[:series].each { |ser| DslHelpers.validate_enum_fields!(ser, { type: :chart_type, chart_type: :chart_type }) if ser.is_a?(Hash) } if options[:series].is_a?(Array)
 
       @current_charts << options
       nil
@@ -3391,7 +3398,8 @@ module Xlsxrb
 
       validated = DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
       entry = { ref: ref, sort_conditions: sort_conditions, case_sensitive: case_sensitive }
-      entry[:sort_method] = sort_method if sort_method
+      entry[:sort_method] = Elements::Enums.normalize_input!(:sort_method, sort_method, name: :sort_method) if sort_method
+      DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
       @current_sort_state = entry.merge(validated)
       nil
     end
@@ -3402,7 +3410,9 @@ module Xlsxrb
         @current_sort_state = nil
       else
         h = opts.respond_to?(:to_h) ? opts.to_h : opts
-        @current_sort_state = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
+        validated = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
+        DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
+        @current_sort_state = validated
       end
       nil
     end
@@ -3490,9 +3500,12 @@ module Xlsxrb
 
     def _sheet_sparkline_group(sparklines:, type: nil, **opts)
       sheet if @current_sheet.nil?
-      validated = DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SPARKLINE_GROUP_KEYS, context: "Xlsxrb::Elements::SparklineGroup")
+      validated = DslHelpers.validate_enum_fields!(
+        DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SPARKLINE_GROUP_KEYS, context: "Xlsxrb::Elements::SparklineGroup"),
+        DslHelpers::SPARKLINE_GROUP_ENUMS
+      )
       group = { sparklines: sparklines }
-      group[:type] = type if type
+      group[:type] = Elements::Enums.normalize_input!(:sparkline_type, type, name: :type) unless type.nil?
       group.merge!(validated)
       @current_sparkline_groups << group
       nil
@@ -3515,7 +3528,7 @@ module Xlsxrb
       col_val = column ? Elements::Cell._column_index(column) : 0
       entry = { row: row || 0, column: col_val }
       entry[:top_left_cell] = top_left_cell if top_left_cell
-      entry[:active_pane] = active_pane.to_s if active_pane
+      entry[:active_pane] = Elements::Enums.normalize_input!(:pane, active_pane, name: :active_pane) if active_pane
       @current_freeze_pane = entry
       nil
     end
@@ -3527,11 +3540,12 @@ module Xlsxrb
         @current_freeze_pane = nil
       else
         h = opts.respond_to?(:to_h) ? opts.to_h : opts
+        DslHelpers.validate_enum_fields!(h, DslHelpers::PANE_ENUMS)
         c = h[:column] || h[:col]
         c = Elements::Cell._column_index(c) if c
         entry = { row: h[:row] || 0, column: c || 0 }
         entry[:top_left_cell] = h[:top_left_cell] if h[:top_left_cell]
-        entry[:active_pane] = h[:active_pane].to_s if h[:active_pane]
+        entry[:active_pane] = h[:active_pane] if h[:active_pane]
         @current_freeze_pane = entry
       end
       nil
@@ -3545,7 +3559,7 @@ module Xlsxrb
       end
 
       entry = { x_split: x_split || 0, y_split: y_split || 0, top_left_cell: top_left_cell }
-      entry[:active_pane] = active_pane.to_s if active_pane
+      entry[:active_pane] = Elements::Enums.normalize_input!(:pane, active_pane, name: :active_pane) if active_pane
       @current_split_pane = entry
       nil
     end
@@ -3557,8 +3571,9 @@ module Xlsxrb
         @current_split_pane = nil
       else
         h = opts.respond_to?(:to_h) ? opts.to_h : opts
+        DslHelpers.validate_enum_fields!(h, DslHelpers::PANE_ENUMS)
         entry = { x_split: h[:x_split] || 0, y_split: h[:y_split] || 0, top_left_cell: h[:top_left_cell] }
-        entry[:active_pane] = h[:active_pane].to_s if h[:active_pane]
+        entry[:active_pane] = h[:active_pane] if h[:active_pane]
         @current_split_pane = entry
       end
       nil
@@ -3581,7 +3596,7 @@ module Xlsxrb
         sqref ||= active_cell
       end
       sel = { active_cell: active_cell, sqref: sqref }
-      sel[:pane] = pane if pane
+      sel[:pane] = Elements::Enums.normalize_input!(:pane, pane, name: :pane) if pane
       @current_selection = sel
       nil
     end
@@ -3592,9 +3607,13 @@ module Xlsxrb
       @current_selection = if opts.nil?
                              nil
                            elsif opts.is_a?(Array)
-                             opts.map { |o| o.respond_to?(:to_h) ? o.to_h : o }
+                             opts.map do |o|
+                               h = o.respond_to?(:to_h) ? o.to_h : o
+                               DslHelpers.validate_enum_fields!(h, { pane: :pane })
+                             end
                            else
-                             opts.respond_to?(:to_h) ? opts.to_h : opts
+                             h = opts.respond_to?(:to_h) ? opts.to_h : opts
+                             DslHelpers.validate_enum_fields!(h, { pane: :pane })
                            end
       nil
     end
@@ -3627,7 +3646,7 @@ module Xlsxrb
       warn_late_sheet_setting("page_setup with fit_to_width or fit_to_height") if opts.key?(:fit_to_width) || opts.key?(:fit_to_height)
       return Elements::PageSetup.new(**@current_page_setup) if opts.empty?
 
-      validated = DslHelpers.validate_strict_keywords(Elements::PageSetup, opts)
+      validated = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::PageSetup, opts), DslHelpers::PAGE_SETUP_ENUMS)
       @current_page_setup.merge!(validated)
       @current_sheet_properties[:fit_to_page] = true if (validated.key?(:fit_to_width) || validated.key?(:fit_to_height)) && !@current_sheet_properties.key?(:fit_to_page)
       nil
@@ -3636,7 +3655,7 @@ module Xlsxrb
     def _sheet_page_setup=(opts)
       sheet if @current_sheet.nil?
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @current_page_setup = DslHelpers.validate_strict_keywords(Elements::PageSetup, h)
+      @current_page_setup = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::PageSetup, h), DslHelpers::PAGE_SETUP_ENUMS)
       nil
     end
 
@@ -3694,7 +3713,7 @@ module Xlsxrb
     end
 
     def _sheet_image(file_data, ext: "png", from_column: nil, from_row: 0, to_column: nil, to_row: 10, **opts)
-      opts = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::IMAGE_KEYS, context: "image")
+      opts = opts.empty? ? {} : DslHelpers.validate_enum_fields!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::IMAGE_KEYS, context: "image"), { edit_as: :edit_as })
       fc = from_column || 0
       tc = to_column || 5
       sheet if @current_sheet.nil?
@@ -3759,8 +3778,10 @@ module Xlsxrb
       nil
     end
 
-    def _sheet_shape(preset: "rect", text: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 5, **opts)
-      opts = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SHAPE_KEYS, context: "shape")
+    def _sheet_shape(preset: :rect, text: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 5, **opts)
+      preset = Elements::Enums.normalize_input!(:shape_preset, preset, name: :preset) ||
+               raise(ArgumentError, "Invalid preset: nil (expected a canonical Symbol)")
+      opts = opts.empty? ? {} : DslHelpers.validate_enum_fields!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SHAPE_KEYS, context: "shape"), { edit_as: :edit_as })
       fc = from_column || 0
       tc = to_column || 5
       sheet if @current_sheet.nil?
@@ -3778,8 +3799,8 @@ module Xlsxrb
 
     def _sheet_state=(new_state)
       sheet if @current_sheet.nil?
-      _sheet_sheet_properties(state: new_state)
-      @current_sheet_state
+      @current_sheet_state = Elements::Enums.normalize_input!(:sheet_state, new_state, name: :state) ||
+                             raise(ArgumentError, "Invalid sheet state: nil (expected :visible, :hidden, or :very_hidden)")
     end
 
     def _sheet_tab_color
@@ -3798,7 +3819,7 @@ module Xlsxrb
       warn_late_sheet_setting("sheet_properties") unless opts.empty?
       return Elements::SheetProperties.new(**@current_sheet_properties) if opts.empty?
 
-      new_state, validated = DslHelpers.normalize_sheet_properties_options(opts, valid_states: VALID_SHEET_STATES)
+      new_state, validated = DslHelpers.normalize_sheet_properties_options(opts)
       @current_sheet_state = new_state if new_state
       @current_sheet_properties.merge!(validated)
       nil
@@ -3808,7 +3829,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       warn_late_sheet_setting("sheet_properties=")
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      new_state, validated = DslHelpers.normalize_sheet_properties_options(h, valid_states: VALID_SHEET_STATES)
+      new_state, validated = DslHelpers.normalize_sheet_properties_options(h)
       @current_sheet_state = new_state if new_state
       @current_sheet_properties = validated
       nil
@@ -3819,7 +3840,7 @@ module Xlsxrb
       warn_late_sheet_setting("sheet_view") unless opts.empty?
       return Elements::SheetView.new(**@current_sheet_view) if opts.empty?
 
-      @current_sheet_view.merge!(DslHelpers.validate_strict_keywords(Elements::SheetView, opts))
+      @current_sheet_view.merge!(DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::SheetView, opts), DslHelpers::SHEET_VIEW_ENUMS))
       nil
     end
 
@@ -3827,7 +3848,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       warn_late_sheet_setting("sheet_view=")
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @current_sheet_view = DslHelpers.validate_strict_keywords(Elements::SheetView, h)
+      @current_sheet_view = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::SheetView, h), DslHelpers::SHEET_VIEW_ENUMS)
       nil
     end
 

@@ -175,7 +175,7 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
         category_axis: { title: payload_one },
         value_axis: { title: payload_two }
       )
-      s.shape(preset: "rect", text: payload_one, from_column: 5, from_row: 12, to_column: 9, to_row: 16)
+      s.shape(preset: :rect, text: payload_one, from_column: 5, from_row: 12, to_column: 9, to_row: 16)
       s.pivot_table(
         "A1:B2",
         name: payload_one,

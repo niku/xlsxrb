@@ -376,15 +376,15 @@ module Xlsxrb
                     if [true, :single, "single"].include?(u_val)
                       xml.empty_tag("u")
                     else
-                      mapped_u = StyleBuilder::UNDERLINE_MAP[u_val.to_sym] || Elements::Enums.to_xml(:underline, u_val)
+                      mapped_u = Elements::Enums.to_xml(:underline, u_val)
                       xml.empty_tag("u", { val: mapped_u })
                     end
                   end
                   va_val = font[:vert_align] || font[:vertical_align]
-                  va_val ||= "superscript" if font[:superscript]
-                  va_val ||= "subscript" if font[:subscript]
+                  va_val ||= :superscript if font[:superscript]
+                  va_val ||= :subscript if font[:subscript]
                   if va_val
-                    mapped_va = StyleBuilder::VERT_ALIGN_MAP[va_val.to_sym] || Elements::Enums.to_xml(:vertical_align_run, va_val)
+                    mapped_va = Elements::Enums.to_xml(:vertical_align_run, va_val)
                     xml.empty_tag("vertAlign", { val: mapped_va })
                   end
                   font_sz = font[:size] || font[:sz]

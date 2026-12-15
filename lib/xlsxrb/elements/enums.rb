@@ -62,6 +62,7 @@ module Xlsxrb
       private_constant :SHAPE_PRESET_VALUES
 
       TO_XML = {
+        gradient_type: enum_map(%w[linear path]),
         sheet_state: enum_map(%w[visible hidden veryHidden]),
         formula_type: enum_map(%w[normal array dataTable shared]),
         orientation: enum_map(%w[default portrait landscape]),

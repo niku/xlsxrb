@@ -161,13 +161,13 @@ module Xlsxrb
   #
   # @param expression [String] The formula expression without leading '=' (e.g. "SUM(A1:A10)").
   # @param cached_value [Object, nil] Optional precomputed value for readers that do not evaluate formulas.
-  # @param type [Symbol, String, nil] Formula type (:shared, :array, etc.).
+  # @param type [Symbol, nil] Formula type (:shared, :array, etc.).
   # @param ref [String, nil] Target cell or range reference (e.g. "A1:C1").
   # @param shared_index [Integer, nil] Shared formula group index (0-based).
   # @return [Elements::Formula]
   # @api public
-  # : (String expression, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
-  def self.formula: (String expression, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
+  # : (String expression, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
+  def self.formula: (String expression, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
 
   # Creates a shared formula {Elements::Formula} object for master or follower cell.
   #

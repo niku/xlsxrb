@@ -3,9 +3,9 @@
 require "xlsxrb"
 output_path = ARGV[0] || "align_vertical.xlsx"
 Xlsxrb.write(output_path) do |wb|
-  wb.style("top") { |s| s.align_vertical = "top" }
-  wb.style("center") { |s| s.align_vertical = "center" }
-  wb.style("bottom") { |s| s.align_vertical = "bottom" }
+  wb.style("top") { |s| s.align_vertical = :top }
+  wb.style("center") { |s| s.align_vertical = :center }
+  wb.style("bottom") { |s| s.align_vertical = :bottom }
   wb.sheet("Vertical Alignment") do |s|
     s.column(0, width: 10)
     s.column(1, width: 10)

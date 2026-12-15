@@ -9,6 +9,6 @@ Xlsxrb.write(output_path) do |wb|
     s.row(["Error"])
     s.row(["Success"])
     s.row(["Pending"])
-    s.conditional_format("A2:A4", type: "containsText", operator: "containsText", text: "Error", formula: 'NOT(ISERROR(SEARCH("Error",A2)))', fill_color: :red)
+    s.conditional_format("A2:A4", type: :contains_text, operator: :contains_text, text: "Error", formula: 'NOT(ISERROR(SEARCH("Error",A2)))', fill_color: :red)
   end
 end

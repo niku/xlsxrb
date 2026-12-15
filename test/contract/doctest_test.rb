@@ -137,7 +137,7 @@ class DoctestTest < Test::Unit::TestCase
       b.style(:highlight, fill_color: "FFFFFF00")
       b.sheet("Sheet1") do |s|
         s.column(0, width: 15.0)
-        s.page_setup(orientation: "landscape")
+        s.page_setup(orientation: :landscape)
         s.merge("A4:B4")
         s.hyperlink("B2", "https://example.com", display: "Example")
         s.image(png_1x1, ext: "png", from_column: 3, from_row: 0, to_column: 4, to_row: 2)

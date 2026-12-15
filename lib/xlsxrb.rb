@@ -204,10 +204,11 @@ module Xlsxrb
     base = if base_font.respond_to?(:to_font_hash)
              base_font.to_font_hash
            elsif base_font.respond_to?(:to_h)
-             base_font.to_h
+             DslHelpers.validate_font_fill_enums!(base_font.to_h)
            else
-             base_font
+             base_font.is_a?(Hash) ? DslHelpers.validate_font_fill_enums!(base_font) : base_font
            end
+    DslHelpers.validate_font_fill_enums!(font_props) unless font_props.empty?
     if text
       f = font_props.empty? ? nil : font_props
       f = base.merge(f || {}) if base.is_a?(Hash)
@@ -223,13 +224,17 @@ module Xlsxrb
         if item.respond_to?(:to_font_hash)
           pending_font = item.to_font_hash
         elsif item.is_a?(Hash) && !item.key?(:text)
-          pending_font = item
+          pending_font = DslHelpers.validate_font_fill_enums!(item)
         elsif item.is_a?(Elements::RichTextRun)
           normalized_runs << item
           pending_font = nil
         elsif item.is_a?(Hash)
           f = item[:font] || pending_font
-          f = f.to_font_hash if f.respond_to?(:to_font_hash)
+          if f.respond_to?(:to_font_hash)
+            f = f.to_font_hash
+          elsif f.is_a?(Hash)
+            DslHelpers.validate_font_fill_enums!(f)
+          end
           normalized_runs << Elements::RichTextRun.new(text: item[:text].to_s, font: f)
           pending_font = nil
         elsif item.is_a?(Array)
@@ -237,6 +242,7 @@ module Xlsxrb
           f = item[1] || pending_font
           f = f.to_font_hash if f.respond_to?(:to_font_hash)
           f = f.to_h if f.respond_to?(:to_h) && !f.is_a?(Hash)
+          DslHelpers.validate_font_fill_enums!(f) if f.is_a?(Hash)
           normalized_runs << Elements::RichTextRun.new(text: t, font: f.is_a?(Hash) ? f : nil)
           pending_font = nil
         elsif pending_font
@@ -267,17 +273,18 @@ module Xlsxrb
   #
   # @param expression [String] The formula expression without leading '=' (e.g. "SUM(A1:A10)").
   # @param cached_value [Object, nil] Optional precomputed value for readers that do not evaluate formulas.
-  # @param type [Symbol, String, nil] Formula type (:shared, :array, etc.).
+  # @param type [Symbol, nil] Formula type (:shared, :array, etc.).
   # @param ref [String, nil] Target cell or range reference (e.g. "A1:C1").
   # @param shared_index [Integer, nil] Shared formula group index (0-based).
   # @return [Elements::Formula]
   # @api public
-  #: (String expression, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
+  #: (String expression, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
   def self.formula(expression, cached_value: nil, type: nil, ref: nil, shared_index: nil)
+    normalized_type = Elements::Enums.normalize_input!(:formula_type, type, name: :type) || (shared_index ? :shared : nil)
     Elements::Formula.new(
       expression: expression,
       cached_value: cached_value,
-      type: type || (shared_index ? :shared : nil),
+      type: normalized_type,
       ref: ref,
       shared_index: shared_index,
       calculate_always: cached_value.nil? || nil

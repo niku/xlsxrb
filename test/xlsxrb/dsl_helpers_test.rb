@@ -108,7 +108,7 @@ class DslHelpersTest < Test::Unit::TestCase
     )
     assert_equal("A1:C10", sym_tbl[:ref])
     assert_equal("id", sym_tbl[:columns][0])
-    assert_equal({ name: "total", totals_row_function: "sum" }, sym_tbl[:columns][1])
+    assert_equal({ name: "total", totals_row_function: :sum }, sym_tbl[:columns][1])
     assert_equal("status", sym_tbl[:columns][2])
     assert_equal(1, sym_tbl[:totals_row_count])
     assert_equal(false, sym_tbl[:auto_filter])
@@ -129,18 +129,18 @@ class DslHelpersTest < Test::Unit::TestCase
     single_col_tbl = Xlsxrb::DslHelpers.normalize_table_options("A1:A2", columns: "OnlyCol")
     assert_equal(["OnlyCol"], single_col_tbl[:columns])
 
-    # totals_row_function fallback for unknown symbol or string
-    unknown_fn_tbl = Xlsxrb::DslHelpers.normalize_table_options(
-      "A1:A2",
-      columns: [{ name: "C", totals_row_function: "unknownFn" }, { name: "D", totals_row_function: :custom_unknown }]
-    )
-    assert_equal("unknownFn", unknown_fn_tbl[:columns][0][:totals_row_function])
-    assert_equal("custom_unknown", unknown_fn_tbl[:columns][1][:totals_row_function])
+    # totals_row_function rejects strings and non-canonical symbols
+    assert_raise(ArgumentError) do
+      Xlsxrb::DslHelpers.normalize_table_options("A1:A2", columns: [{ name: "C", totals_row_function: "unknownFn" }])
+    end
+    assert_raise(ArgumentError) do
+      Xlsxrb::DslHelpers.normalize_table_options("A1:A2", columns: [{ name: "D", totals_row_function: :custom_unknown }])
+    end
 
-    # Column function mapping for all known symbols
-    Xlsxrb::DslHelpers::TOTALS_ROW_FUNCTIONS.each do |sym, expected_str|
+    # Column function accepts all canonical symbols
+    Xlsxrb::Elements::Enums.symbols_for(:totals_row_function).each do |sym|
       col_tbl = Xlsxrb::DslHelpers.normalize_table_options("A1:A5", columns: [{ name: "Col", totals_row_function: sym }])
-      assert_equal(expected_str, col_tbl[:columns].first[:totals_row_function])
+      assert_equal(sym, col_tbl[:columns].first[:totals_row_function])
     end
 
     # Calculated column formulas and totals row formulas aliases
@@ -164,9 +164,9 @@ class DslHelpersTest < Test::Unit::TestCase
       ]
     )
     assert_equal("SUM([T1])", tot_tbl1[:columns][0][:totals_row_formula])
-    assert_equal("custom", tot_tbl1[:columns][0][:totals_row_function])
+    assert_equal(:custom, tot_tbl1[:columns][0][:totals_row_function])
     assert_equal("SUBTOTAL(109,[T2])", tot_tbl1[:columns][1][:totals_row_formula])
-    assert_equal("sum", tot_tbl1[:columns][1][:totals_row_function])
+    assert_equal(:sum, tot_tbl1[:columns][1][:totals_row_function])
   end
 
   # --- absolute_range ---
@@ -457,7 +457,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(1, res.size)
     dv = res.first
     assert_equal("A1:A10", dv[:sqref])
-    assert_equal("list", dv[:type])
+    assert_equal(:list, dv[:type])
     assert_equal('"Active,Inactive"', dv[:formula1])
     assert_equal("Line1_x000a_Line2", dv[:prompt])
     assert_equal("Err1_x000a_Err2", dv[:error])
@@ -688,7 +688,7 @@ class DslHelpersTest < Test::Unit::TestCase
       font_color: "FF0000",
       bold: true,
       italic: false,
-      underline: "single",
+      underline: :single,
       font_size: 12,
       font_name: "Arial",
       fill_color: "FFFF00",
@@ -696,11 +696,18 @@ class DslHelpersTest < Test::Unit::TestCase
     }
     dxf = Xlsxrb::DslHelpers.extract_dxf_from_rule!(rule)
     assert_equal(
-      { color: "FF0000", bold: true, italic: false, underline: "single", size: 12, name: "Arial" },
+      { color: "FF0000", bold: true, italic: false, underline: :single, size: 12, name: "Arial" },
       dxf[:font]
     )
-    assert_equal({ pattern: "solid", fg_color: "FFFF00" }, dxf[:fill])
+    assert_equal({ pattern: :solid, fg_color: "FFFF00" }, dxf[:fill])
     assert_equal({ type: :cell_is, formula: "100" }, rule)
+
+    # Allows boolean true/false on underline and validates font/fill enums
+    assert_equal({ font: { underline: true } }, Xlsxrb::DslHelpers.extract_dxf_from_rule!({ underline: true }))
+    assert_equal({ font: { underline: false } }, Xlsxrb::DslHelpers.extract_dxf_from_rule!({ underline: false }))
+    assert_equal({ fill: { pattern: :none } }, Xlsxrb::DslHelpers.extract_dxf_from_rule!({ fill: { pattern: :none } }))
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.extract_dxf_from_rule!({ underline: "single" }) }
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.extract_dxf_from_rule!({ fill: { pattern: "solid" } }) }
 
     # With font_size and font_name keys
     rule_fs = { font_size: 14, font_name: "Calibri" }
@@ -776,18 +783,18 @@ class DslHelpersTest < Test::Unit::TestCase
   test "normalize_conditional_format auto-completes icon_set with 3, 4, 5 icons" do
     rules3 = Xlsxrb::DslHelpers.normalize_conditional_format("A1:A5", type: :icon_set, icon_style: :three_arrows)
     is3 = rules3.first[:icon_set]
-    assert_equal("3Arrows", is3[:icon_set])
+    assert_equal(:three_arrows, is3[:icon_set])
     assert_equal(3, is3[:cfvo].size)
 
     rules4 = Xlsxrb::DslHelpers.normalize_conditional_format("A1:A5", type: :icon_set, icon_style: :four_rating)
     is4 = rules4.first[:icon_set]
-    assert_equal("4Rating", is4[:icon_set])
+    assert_equal(:four_rating, is4[:icon_set])
     assert_equal(4, is4[:cfvo].size)
     assert_equal(%w[0 25 50 75], is4[:cfvo].map { |c| c[:val] })
 
     rules5 = Xlsxrb::DslHelpers.normalize_conditional_format("A1:A5", type: :icon_set, icon_style: :five_quarters)
     is5 = rules5.first[:icon_set]
-    assert_equal("5Quarters", is5[:icon_set])
+    assert_equal(:five_quarters, is5[:icon_set])
     assert_equal(5, is5[:cfvo].size)
     assert_equal(%w[0 20 40 60 80], is5[:cfvo].map { |c| c[:val] })
   end
@@ -822,14 +829,32 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(true, rules.first[:percent])
     assert_equal(true, rules.first[:bottom])
     assert_equal("urgent", rules.first[:text])
-    assert_equal("thisMonth", rules.first[:time_period])
+    assert_equal(:this_month, rules.first[:time_period])
   end
 
-  test "normalize_conditional_format infers type and normalizes time_period" do
-    # Time period inference and symbol mapping
-    rules_tp = Xlsxrb::DslHelpers.normalize_conditional_format("D1:D10", time_period: :last_7_days)
+  test "normalize_conditional_format infers type and validates time_period and style enums" do
+    # Time period inference and canonical symbol preservation
+    rules_tp = Xlsxrb::DslHelpers.normalize_conditional_format("D1:D10", time_period: :last7_days)
     assert_equal(:time_period, rules_tp.first[:type])
-    assert_equal("last7Days", rules_tp.first[:time_period])
+    assert_equal(:last7_days, rules_tp.first[:time_period])
+
+    # Validates nested font/fill/dxf hashes in conditional formatting
+    cf_dxf = Xlsxrb::DslHelpers.normalize_conditional_format(
+      "D1:D10",
+      type: :cell_is,
+      operator: :equal,
+      formula: "0",
+      font: { underline: :double },
+      fill: { pattern: :none },
+      dxf: { font: { scheme: :minor }, fill: { pattern: :solid } }
+    )
+    assert_equal(:minor, cf_dxf.first[:dxf][:font][:scheme])
+    assert_raise(ArgumentError) do
+      Xlsxrb::DslHelpers.normalize_conditional_format("D1:D10", time_period: :last_7_days)
+    end
+    assert_raise(ArgumentError) do
+      Xlsxrb::DslHelpers.normalize_conditional_format("D1:D10", type: :cell_is, dxf: { font: { underline: "double" } })
+    end
 
     # Rank inference -> top10
     rules_top = Xlsxrb::DslHelpers.normalize_conditional_format("E1:E10", rank: 10, percent: true)
@@ -914,17 +939,21 @@ class DslHelpersTest < Test::Unit::TestCase
 
   test "normalize_header_footer_image validates bytes, position, and extension" do
     res = Xlsxrb::DslHelpers.normalize_header_footer_image("PNGDATA", position: :left_header, ext: ".JPG")
-    assert_equal("LH", res[:position])
+    assert_equal(:left_header, res[:position])
     assert_equal("jpg", res[:extension])
     assert_equal("PNGDATA".b, res[:data])
     assert_equal("image/jpeg", res[:content_type])
 
-    res2 = Xlsxrb::DslHelpers.normalize_header_footer_image("GIF", position: "rffirst", ext: :gif)
-    assert_equal("RFFIRST", res2[:position])
+    res2 = Xlsxrb::DslHelpers.normalize_header_footer_image("GIF", position: :right_footer_first, ext: :gif)
+    assert_equal(:right_footer_first, res2[:position])
     assert_equal("gif", res2[:content_type] == "image/gif" ? "gif" : "unexpected")
 
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image("", position: :left_header) }
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image("PNG", position: :unknown_slot) }
+    unless defined?(RBS::Test)
+      assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image("PNG", position: nil) }
+      assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image("PNG", position: "LH") }
+    end
   end
 
   test "normalize_table_options and TableBuilder reject unknown keywords" do
@@ -997,5 +1026,39 @@ class DslHelpersTest < Test::Unit::TestCase
       assert_equal(1, tb2.totals_row_count)
     end
     assert_include(builder_opt_warn, "Table option totals_row: is deprecated")
+  end
+
+  test "validate_enum_fields!, validate_font_fill_enums!, and normalize_sheet_properties_options enforce canonical Symbols" do
+    fields_hash = { type: :cell_is, operator: :greater_than_or_equal, other: nil }
+    assert_same(fields_hash, Xlsxrb::DslHelpers.validate_enum_fields!(fields_hash, { type: :cf_type, operator: :cf_operator, other: :time_period }))
+
+    assert_raises(ArgumentError) do
+      Xlsxrb::DslHelpers.validate_enum_fields!({ type: "cellIs" }, { type: :cf_type })
+    end
+    assert_raises(ArgumentError) do
+      Xlsxrb::DslHelpers.validate_enum_fields!({ operator: :greaterThan }, { operator: :cf_operator })
+    end
+
+    valid_ff = {
+      underline: true,
+      vert_align: :superscript,
+      scheme: :minor,
+      pattern: :solid
+    }
+    assert_same(valid_ff, Xlsxrb::DslHelpers.validate_font_fill_enums!(valid_ff))
+    assert_equal({ underline: false }, Xlsxrb::DslHelpers.validate_font_fill_enums!({ underline: false }))
+    assert_equal({ underline: :double_accounting }, Xlsxrb::DslHelpers.validate_font_fill_enums!({ underline: :double_accounting }))
+
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.validate_font_fill_enums!({ underline: "double" }) }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.validate_font_fill_enums!({ vert_align: :super }) }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.validate_font_fill_enums!({ scheme: "minor" }) }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.validate_font_fill_enums!({ pattern: "darkGray" }) }
+
+    new_state, sp = Xlsxrb::DslHelpers.normalize_sheet_properties_options(state: :very_hidden, fit_to_page: true, tab_color: "FF112233")
+    assert_equal(:very_hidden, new_state)
+    assert_equal(true, sp[:fit_to_page])
+    assert_equal("FF112233", sp[:tab_color])
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_sheet_properties_options(state: "veryHidden") }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_sheet_properties_options(state: :veryHidden) }
   end
 end

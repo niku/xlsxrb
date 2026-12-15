@@ -26,12 +26,12 @@ Xlsxrb.write(output_path) do |wb|
   wb.style("bold", font: { bold: true })
   wb.style("italic", font: { italic: true })
   wb.style("underline", font: { underline: true })
-  wb.style("double_underline", font: { underline: "double" })
+  wb.style("double_underline", font: { underline: :double })
   wb.style("strike", font: { strike: true })
 
   # Vertical Alignment (Subscript / Superscript)
-  wb.style("superscript", font: { vert_align: "superscript" })
-  wb.style("subscript", font: { vert_align: "subscript" })
+  wb.style("superscript", font: { vert_align: :superscript })
+  wb.style("subscript", font: { vert_align: :subscript })
 
   wb.style("header", font: { bold: true, color: :white }, fill: { color: "FF4F81BD" })
   wb.style("bg_light", fill: { color: "FFDCE6F1" })

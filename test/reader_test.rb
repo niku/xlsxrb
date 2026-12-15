@@ -1085,7 +1085,7 @@ class ReaderTest < Test::Unit::TestCase
 
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "hello")
-    writer.add_conditional_format("A1:A10", type: :cell_is, operator: "greaterThan",
+    writer.add_conditional_format("A1:A10", type: :cell_is, operator: :greater_than,
                                             formula: "100", priority: 1, format_id: 0)
     writer.add_conditional_format("B1:B10", type: :color_scale, priority: 2,
                                             color_scale: {
@@ -1099,7 +1099,7 @@ class ReaderTest < Test::Unit::TestCase
                                             })
     writer.add_conditional_format("D1:D10", type: :icon_set, priority: 4,
                                             icon_set: {
-                                              icon_set: "3TrafficLights1",
+                                              icon_set: :three_traffic_lights1,
                                               cfvo: [{ type: "percent", val: "0" },
                                                      { type: "percent", val: "33" },
                                                      { type: "percent", val: "67" }]
@@ -1168,7 +1168,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 50)
     writer.add_conditional_format("A1:A10", type: :icon_set, priority: 1,
                                             icon_set: {
-                                              icon_set: "3Arrows",
+                                              icon_set: :three_arrows,
                                               cfvo: [{ type: "percent", val: "0" },
                                                      { type: "percent", val: "33" },
                                                      { type: "percent", val: "67" }],
@@ -3467,7 +3467,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_not_nil(fill, "fill should be present")
     gradient = fill[:gradient]
     assert_not_nil(gradient, "gradient should be present")
-    assert_equal("linear", gradient[:type])
+    assert_equal(:linear, gradient[:type])
     assert_equal(90.0, gradient[:degree])
     assert_equal(2, gradient[:stops].size)
     assert_equal(0.0, gradient[:stops][0][:position])
@@ -3641,13 +3641,13 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_conditional_format("B1:B10", type: :top10, priority: 2,
                                             rank: 5, percent: true, bottom: true, format_id: 0)
     writer.add_conditional_format("C1:C10", type: :duplicate_values, priority: 3, format_id: 0)
-    writer.add_conditional_format("D1:D10", type: :contains_text, priority: 4, operator: "containsText",
+    writer.add_conditional_format("D1:D10", type: :contains_text, priority: 4, operator: :contains_text,
                                             text: "hello", formula: 'NOT(ISERROR(SEARCH("hello",D1)))',
                                             format_id: 0)
-    writer.add_conditional_format("E1:E10", type: :begins_with, priority: 5, operator: "beginsWith",
+    writer.add_conditional_format("E1:E10", type: :begins_with, priority: 5, operator: :begins_with,
                                             text: "foo", formula: 'LEFT(E1,3)="foo"',
                                             format_id: 0)
-    writer.add_conditional_format("F1:F10", type: :ends_with, priority: 6, operator: "endsWith",
+    writer.add_conditional_format("F1:F10", type: :ends_with, priority: 6, operator: :ends_with,
                                             text: "bar", formula: 'RIGHT(F1,3)="bar"',
                                             format_id: 0)
     writer.write(xlsx_path)
@@ -3694,9 +3694,9 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     rt = Xlsxrb.rich_text(
       { text: "Strike", font: { strike: true, name: "Arial", sz: 11 } },
-      { text: "DblUnder", font: { underline: "double", name: "Arial", sz: 11 } },
-      { text: "Super", font: { vert_align: "superscript", name: "Arial", sz: 11 } },
-      { text: "Theme", font: { theme: 1, tint: 0.5, name: "Calibri", sz: 11, family: 2, scheme: "minor" } },
+      { text: "DblUnder", font: { underline: :double, name: "Arial", sz: 11 } },
+      { text: "Super", font: { vert_align: :superscript, name: "Arial", sz: 11 } },
+      { text: "Theme", font: { theme: 1, tint: 0.5, name: "Calibri", sz: 11, family: 2, scheme: :minor } },
       { text: "Indexed", font: { indexed: 10, name: "Calibri", sz: 11 } }
     )
     writer.set_cell("A1", rt)
@@ -3809,7 +3809,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_conditional_format("A1:A10", type: :expression, priority: 1,
                                             formula: "MOD(ROW(),2)=0", format_id: 0)
     writer.add_conditional_format("B1:B10", type: :unique_values, priority: 2, format_id: 0)
-    writer.add_conditional_format("C1:C10", type: :not_contains_text, priority: 3, operator: "notContains",
+    writer.add_conditional_format("C1:C10", type: :not_contains_text, priority: 3, operator: :not_contains,
                                             text: "bad", formula: 'ISERROR(SEARCH("bad",C1))',
                                             format_id: 0)
     writer.add_conditional_format("D1:D10", type: :contains_blanks, priority: 4,
@@ -3817,7 +3817,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_conditional_format("E1:E10", type: :not_contains_blanks, priority: 5,
                                             formula: "LEN(TRIM(E1))>0", format_id: 0)
     writer.add_conditional_format("F1:F10", type: :time_period, priority: 6,
-                                            time_period: "lastWeek",
+                                            time_period: :last_week,
                                             formula: "AND(TODAY()-7<=F1,F1<=TODAY())",
                                             format_id: 0)
     writer.write(xlsx_path)
@@ -5443,7 +5443,7 @@ class ReaderTest < Test::Unit::TestCase
 
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
-    writer.add_conditional_format("A1:A5", type: :cell_is, operator: "greaterThan",
+    writer.add_conditional_format("A1:A5", type: :cell_is, operator: :greater_than,
                                            formula: "3", format_id: 0, priority: 1, pivot: true)
     writer.write(xlsx_path)
 
@@ -5621,7 +5621,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 10)
     writer.add_conditional_format("A1:A5", type: :icon_set, priority: 1,
-                                           icon_set: { icon_set: "3Arrows", percent: false,
+                                           icon_set: { icon_set: :three_arrows, percent: false,
                                                        cfvo: [{ type: "min" }, { type: "num", val: "33" }, { type: "num", val: "67" }] })
     writer.write(xlsx_path)
 

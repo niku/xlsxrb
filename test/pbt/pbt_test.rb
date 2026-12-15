@@ -986,7 +986,7 @@ class PbtTest < Test::Unit::TestCase
   def assert_extended_sheet_features(sheet)
     assert_equal ["A1:B2"], sheet.data_validations.map(&:sqref)
     assert_equal ["A1:B2"], sheet.conditional_formats.map(&:sqref)
-    assert_equal "landscape", sheet.page_setup&.orientation
+    assert_equal :landscape, sheet.page_setup&.orientation
     assert_equal 9, sheet.page_setup&.paper_size
     assert_equal [1], sheet.row_breaks.map(&:id)
   end
@@ -2988,7 +2988,7 @@ class PbtTest < Test::Unit::TestCase
           end
           c.next_state do |s, spec|
             sname = s.active_sheet
-            entry = { type: spec[:type] == :line ? "lineChart" : "barChart", title: spec[:title] }
+            entry = { type: spec[:type], title: spec[:title] }
             s.with(charts: s.charts.merge(sname => [*s.charts.fetch(sname), entry]))
           end
           c.run { |sut, spec| sut.add_chart(spec) }
@@ -3000,7 +3000,7 @@ class PbtTest < Test::Unit::TestCase
             sname = s.active_sheet
             idx = s.shapes.fetch(sname).size
             Pbt.fixed_hash(
-              preset: Pbt.constant_from("rect", "ellipse"),
+              preset: Pbt.constant_from(:rect, :ellipse),
               text: Pbt.constant("Box_#{sname}_#{idx + 1}"),
               from_column: Pbt.constant(3),
               from_row: Pbt.constant(11 + (idx * 5)),
@@ -4267,9 +4267,9 @@ class PbtTest < Test::Unit::TestCase
       when :solid
         sb.fill_color = color1
       when :pattern
-        sb.fill_pattern("gray125", fg_color: color1, bg_color: color2)
+        sb.fill_pattern(:gray125, fg_color: color1, bg_color: color2)
       when :gradient
-        sb.fill_gradient(type: "linear", degree: 90, stops: [{ position: 0, color: color1 }, { position: 1, color: color2 }])
+        sb.fill_gradient(type: :linear, degree: 90, stops: [{ position: 0, color: color1 }, { position: 1, color: color2 }])
       end
       nil
     end
@@ -4344,14 +4344,13 @@ class PbtTest < Test::Unit::TestCase
             cur = s.builders.fetch(args[:id])
             exp_u = case args[:underline]
                     when false then nil
-                    when true then "single"
-                    when :single_accounting then "singleAccounting"
-                    else args[:underline].to_s
+                    when true then :single
+                    else args[:underline]
                     end
             exp_va = case args[:va]
-                     when :super then "superscript"
-                     when :sub then "subscript"
-                     else "baseline"
+                     when :super then :superscript
+                     when :sub then :subscript
+                     else :baseline
                      end
             exp_fc = Xlsxrb::StyleBuilder.resolve_color(args[:font_color])
             updated = cur.merge(
@@ -4382,9 +4381,9 @@ class PbtTest < Test::Unit::TestCase
             cur = s.builders.fetch(args[:id])
             updated = case args[:mode]
                       when :solid
-                        cur.merge(fill_mode: :solid, fill_color: args[:color1], fill_pattern: "solid", fill_bg: nil, fill_grad_stops: nil)
+                        cur.merge(fill_mode: :solid, fill_color: args[:color1], fill_pattern: :solid, fill_bg: nil, fill_grad_stops: nil)
                       when :pattern
-                        cur.merge(fill_mode: :pattern, fill_color: args[:color1], fill_pattern: "gray125", fill_bg: args[:color2], fill_grad_stops: nil)
+                        cur.merge(fill_mode: :pattern, fill_color: args[:color1], fill_pattern: :gray125, fill_bg: args[:color2], fill_grad_stops: nil)
                       when :gradient
                         cur.merge(fill_mode: :gradient, fill_color: nil, fill_pattern: nil, fill_bg: nil, fill_grad_stops: [args[:color1], args[:color2]])
                       end
@@ -4397,7 +4396,7 @@ class PbtTest < Test::Unit::TestCase
           c.arguments do |s|
             Pbt.fixed_hash(
               id: Pbt.constant_from(*s.builders.keys),
-              all_style: Pbt.constant_from(:thin, :medium_dashed, 2, "double"),
+              all_style: Pbt.constant_from(:thin, :medium_dashed, 2, :double),
               all_color: Pbt.constant_from(:navy, "#112233"),
               diag_style: Pbt.constant_from(:thin, :dotted),
               diag_up: Pbt.boolean
@@ -4416,8 +4415,8 @@ class PbtTest < Test::Unit::TestCase
           c.arguments do |s|
             Pbt.fixed_hash(
               id: Pbt.constant_from(*s.builders.keys),
-              h: Pbt.constant_from("left", "center", "right"),
-              v: Pbt.constant_from("top", "center", "bottom"),
+              h: Pbt.constant_from(:left, :center, :right),
+              v: Pbt.constant_from(:top, :center, :bottom),
               wrap: Pbt.boolean,
               rot: Pbt.constant_from(0, 45, 90),
               indent: Pbt.integer(min: 0, max: 3),
@@ -4504,7 +4503,7 @@ class PbtTest < Test::Unit::TestCase
               case exp[:fill_mode]
               when :solid
                 assert_nil fill.gradient
-                assert_equal "solid", fill.pattern_type
+                assert_equal :solid, fill.pattern_type
                 assert_equal({ rgb: exp[:fill_color] }, fill.fg_color)
               when :pattern
                 assert_nil fill.gradient

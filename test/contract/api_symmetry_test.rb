@@ -373,7 +373,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
       table: ->(s) { s.table("A1:B2", columns: %w[A B], __unknown_option__: true) },
       pivot_table: ->(s) { s.pivot_table("Data!A1:B2", row_fields: [0], data_fields: [{ field: 1 }], __unknown_option__: true) },
       image: ->(s) { s.image("PNG", __unknown_option__: true) },
-      shape: ->(s) { s.shape(preset: "rect", __unknown_option__: true) }
+      shape: ->(s) { s.shape(preset: :rect, __unknown_option__: true) }
     }
 
     worksheet_calls.each do |name, fn|
@@ -410,7 +410,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
       [:sheet_view=, { show_grid_lines: false }, ->(s) { s.sheet_view.show_grid_lines? }, false],
       [:sheet_format=, { default_row_height: 24.0 }, ->(s) { s.sheet_format.default_row_height }, 24.0],
       [:sheet_protection=, { sheet: true }, ->(s) { s.sheet_protection.sheet? }, true],
-      [:page_setup=, { orientation: "landscape" }, ->(s) { s.page_setup.orientation }, :landscape],
+      [:page_setup=, { orientation: :landscape }, ->(s) { s.page_setup.orientation }, :landscape],
       [:header_footer=, { odd_header: "&CTitle" }, ->(s) { s.header_footer.odd_header }, "&CTitle"],
       [:print_options=, { grid_lines: true }, ->(s) { s.print_options.grid_lines? }, true],
       [:outline_properties=, { summary_below: false }, ->(s) { s.outline_properties[:summary_below] }, false],
@@ -520,9 +520,9 @@ class ApiSymmetryTest < Test::Unit::TestCase
       assert_nil(sheet.image(png, ext: "png", from_column: 5, from_row: 0, to_column: 6, to_row: 2))
       assert_nil(sheet.header_footer_image(png, position: :left_header, ext: "png"))
       assert_nil(sheet.table("A1:B2", name: "VoidTbl", columns: %w[C1 C2]))
-      assert_nil(sheet.shape(preset: "rect", text: "ok", from_column: 5, from_row: 3, to_column: 6, to_row: 4))
+      assert_nil(sheet.shape(preset: :rect, text: "ok", from_column: 5, from_row: 3, to_column: 6, to_row: 4))
       assert_nil(sheet.data_validation("C1:C2", list: %w[A B]))
-      assert_nil(sheet.conditional_format("D1:D2", type: :cell_is, operator: :greaterThan, formula: "0", priority: 1, fill_color: "FFDBEAFE"))
+      assert_nil(sheet.conditional_format("D1:D2", type: :cell_is, operator: :greater_than, formula: "0", priority: 1, fill_color: "FFDBEAFE"))
       assert_nil(sheet.row_break(1))
       assert_nil(sheet.column_break(1))
       assert_nil(sheet.sparkline_group(sparklines: [{ location: "E1", formula: "A1:B1" }]))

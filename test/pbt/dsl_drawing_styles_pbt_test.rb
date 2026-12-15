@@ -50,7 +50,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
                    when :flat_b
                      { fill_color: "CCFFCC", italic: true }
                    when :dxf_hash
-                     { dxf: { font: { bold: true, color: "FF0000FF" }, fill: { pattern: "solid", fg_color: "FFFFFF99" } } }
+                     { dxf: { font: { bold: true, color: "FF0000FF" }, fill: { pattern: :solid, fg_color: "FFFFFF99" } } }
                    when :block_dsl
                      { fill_color: "FFCCCC", bold: true, stop_if_true: args[:flag_a], _block: true }
                    end
@@ -309,12 +309,12 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
       list_shortcut: { list: %w[High Medium Low] }.freeze,
       list_formula: { type: :list, formula1: '"Alpha,Beta,Gamma"' }.freeze,
       whole_between: { type: :whole, operator: :between, formula1: "1", formula2: "100" }.freeze,
-      decimal_gt: { type: :decimal, operator: :greaterThan, formula1: "0.5" }.freeze,
+      decimal_gt: { type: :decimal, operator: :greater_than, formula1: "0.5" }.freeze,
       date_between: { type: :date, operator: :between, formula1: "45000", formula2: "46000" }.freeze,
-      time_lt: { type: :time, operator: :lessThan, formula1: "0.5" }.freeze,
-      text_length: { type: :textLength, operator: :lessThanOrEqual, formula1: "20" }.freeze,
+      time_lt: { type: :time, operator: :less_than, formula1: "0.5" }.freeze,
+      text_length: { type: :text_length, operator: :less_than_or_equal, formula1: "20" }.freeze,
       custom: { type: :custom, formula1: "A2>0" }.freeze,
-      block_dsl: { type: :whole, operator: :greaterThan, formula1: "10", _block: true }.freeze
+      block_dsl: { type: :whole, operator: :greater_than, formula1: "10", _block: true }.freeze
     }.freeze
 
     def self.build_dv_spec(slot, args)
@@ -416,7 +416,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
             kind: Pbt.constant_from(:list_shortcut, :list_formula, :whole_between, :decimal_gt, :date_between, :time_lt, :text_length, :custom, :block_dsl),
             use_coords: Pbt.boolean,
             allow_blank: Pbt.boolean,
-            error_style: Pbt.constant_from("stop", "warning", "information"),
+            error_style: Pbt.constant_from(:stop, :warning, :information),
             with_multiline: Pbt.boolean
           )
           c.next_state do |s, args|
@@ -464,7 +464,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
   # Drives WorkbookBuilder and StreamWriter with charts and rich shapes.
   class DrawingSut
     NO_AXIS = %i[pie doughnut].freeze
-    TRENDLINE_TYPES = %i[bar col line scatter area].freeze
+    TRENDLINE_TYPES = %i[bar column line scatter area].freeze
 
     def self.build_chart_spec(slot, args)
       ctype = args[:chart_type]
@@ -605,7 +605,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
         m.command :add_chart, weight: 4 do |c|
           c.guard { |s| s.charts.size < 3 }
           c.arguments(
-            chart_type: Pbt.constant_from(:bar, :col, :line, :pie, :doughnut, :scatter, :area, :radar, :bubble, :combo),
+            chart_type: Pbt.constant_from(:bar, :column, :line, :pie, :doughnut, :scatter, :area, :radar, :bubble, :combo),
             use_block: Pbt.boolean,
             two_series: Pbt.boolean,
             legend_pos: Pbt.constant_from("b", "r", "t"),
@@ -622,7 +622,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
         m.command :add_shape, weight: 3 do |c|
           c.guard { |s| s.shapes.size < 3 }
           c.arguments(
-            preset: Pbt.constant_from("rect", "roundRect", "ellipse", "triangle"),
+            preset: Pbt.constant_from(:rect, :round_rect, :ellipse, :triangle),
             fill_color: Pbt.constant_from("4F81BD", "C0504D", "9BBB59"),
             with_line: Pbt.boolean,
             with_shadow: Pbt.boolean,
@@ -880,7 +880,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
           c.arguments(
             x_split: Pbt.constant_from(1500, 2400),
             y_split: Pbt.constant_from(1200, 1800),
-            pane: Pbt.constant_from("bottomRight", "bottomLeft")
+            pane: Pbt.constant_from(:bottom_right, :bottom_left)
           )
           c.next_state do |s, args|
             sp = { x_split: args[:x_split], y_split: args[:y_split], top_left_cell: "C3", active_pane: args[:pane] }
@@ -958,7 +958,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
           c.next_state do |s, args|
             ie = [{ sqref: "A1:B3", number_stored_as_text: true, eval_error: args[:eval_err] }]
             cw = ["A1"]
-            pp = { font_id: 0, type: "halfwidthKatakana", alignment: "left" }
+            pp = { font_id: 0, type: :halfwidth_katakana, alignment: :left }
             cn = "SheetCode1"
             scp = { full_calc_on_load: args[:full_calc] }
             s.with(ignored_errors: ie, cell_watches: cw, phonetic_props: pp, code_name: cn, sheet_calc_pr: scp, dirty: true)
@@ -967,7 +967,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
             sut.apply_misc_meta(
               ignored_errors: [{ sqref: "A1:B3", number_stored_as_text: true, eval_error: args[:eval_err] }],
               cell_watches: ["A1"],
-              phonetic_props: { font_id: 0, type: "halfwidthKatakana", alignment: "left" },
+              phonetic_props: { font_id: 0, type: :halfwidth_katakana, alignment: :left },
               code_name: "SheetCode1",
               sheet_calc_pr: { full_calc_on_load: args[:full_calc] }
             )
@@ -1130,7 +1130,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
     listener = Xlsxrb::Ooxml::Reader::StylesListener.new
     Xlsxrb::Ooxml::XmlParser.parse(xml, listener)
 
-    norm_u = ->(u) { u == true ? "single" : u }
+    norm_u = ->(u) { u == true ? :single : Xlsxrb::Elements::Enums.from_xml(:underline, u) }
     norm_fonts = lambda do |list|
       list.map do |f|
         h = f.is_a?(Xlsxrb::Elements::MetadataRecord) ? f.to_h : f
@@ -1141,7 +1141,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
           italic: h[:italic] ? true : false,
           strike: h[:strike] ? true : false,
           underline: norm_u.call(h[:underline]),
-          vert_align: h[:vert_align],
+          vert_align: Xlsxrb::Elements::Enums.from_xml(:vertical_align_run, h[:vert_align]),
           color: normalize_parsed_color(h[:color], h)
         }
       end
@@ -1154,14 +1154,14 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
           g = h[:gradient]
           {
             gradient: {
-              type: g[:type],
+              type: Xlsxrb::Elements::Enums.from_xml(:gradient_type, g[:type]),
               degree: g[:degree]&.to_f,
               stops: (g[:stops] || []).map { |st| { position: st[:position]&.to_f, color: normalize_parsed_color(st[:color], st) } }
             }
           }
         else
           {
-            pattern_type: h[:pattern_type] || h[:pattern],
+            pattern_type: Xlsxrb::Elements::Enums.from_xml(:pattern_type, h[:pattern_type] || h[:pattern]),
             fg_color: normalize_parsed_color(h[:fg_color], h, "fg_color"),
             bg_color: normalize_parsed_color(h[:bg_color], h, "bg_color")
           }
@@ -1174,16 +1174,26 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
         h = b.is_a?(Xlsxrb::Elements::MetadataRecord) ? b.to_h : b
         sides = %i[left right top bottom diagonal].each_with_object({}) do |side, acc|
           s = h[side]
-          acc[side] = { style: s[:style], color: normalize_parsed_color(s[:color], s) }.compact if s && !s.empty?
+          acc[side] = { style: Xlsxrb::Elements::Enums.from_xml(:border_style, s[:style]), color: normalize_parsed_color(s[:color], s) }.compact if s && !s.empty?
         end
         sides.merge(diagonal_up: h[:diagonal_up] ? true : false, diagonal_down: h[:diagonal_down] ? true : false)
       end
     end
 
+    norm_align = lambda do |raw_al|
+      al = raw_al.is_a?(Xlsxrb::Elements::MetadataRecord) ? raw_al.to_h : raw_al
+      return nil if al.nil?
+
+      out = al.dup
+      out[:horizontal] = Xlsxrb::Elements::Enums.from_xml(:horizontal_alignment, out[:horizontal]) if out.key?(:horizontal)
+      out[:vertical] = Xlsxrb::Elements::Enums.from_xml(:vertical_alignment, out[:vertical]) if out.key?(:vertical)
+      out
+    end
+
     norm_xfs = lambda do |list|
       list.map do |x|
         h = x.is_a?(Xlsxrb::Elements::MetadataRecord) ? x.to_h : x
-        al = h[:alignment].is_a?(Xlsxrb::Elements::MetadataRecord) ? h[:alignment].to_h : h[:alignment]
+        al = norm_align.call(h[:alignment])
         pr = h[:protection].is_a?(Xlsxrb::Elements::MetadataRecord) ? h[:protection].to_h : h[:protection]
         {
           num_fmt_id: h[:num_fmt_id] || 0,
@@ -1202,7 +1212,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
         df = h[:font].is_a?(Xlsxrb::Elements::MetadataRecord) ? h[:font].to_h : h[:font]
         dfi = h[:fill].is_a?(Xlsxrb::Elements::MetadataRecord) ? h[:fill].to_h : h[:fill]
         db = h[:border].is_a?(Xlsxrb::Elements::MetadataRecord) ? h[:border].to_h : h[:border]
-        al = h[:alignment].is_a?(Xlsxrb::Elements::MetadataRecord) ? h[:alignment].to_h : h[:alignment]
+        al = norm_align.call(h[:alignment])
         pr = h[:protection].is_a?(Xlsxrb::Elements::MetadataRecord) ? h[:protection].to_h : h[:protection]
         {
           font: df ? norm_fonts.call([df]).first : nil,

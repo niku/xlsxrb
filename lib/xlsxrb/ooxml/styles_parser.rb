@@ -104,7 +104,7 @@ module Xlsxrb
             @current_fill_pattern = attrs["patternType"] if @current_fill
           when "gradientFill"
             if @current_fill
-              gradient = { type: attrs["type"], degree: attrs["degree"]&.to_f }
+              gradient = { type: Elements::Enums.from_xml(:gradient_type, attrs["type"]), degree: attrs["degree"]&.to_f }
               %w[left right top bottom].each { |side| gradient[side.to_sym] = attrs[side].to_f if attrs[side] }
               @current_fill[:gradient] = gradient.compact.merge(stops: [])
             end

@@ -1642,7 +1642,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_not_nil(fill, "fill should be present")
     gradient = fill[:gradient]
     assert_not_nil(gradient, "gradient should be present")
-    assert_equal("linear", gradient[:type])
+    assert_equal(:linear, gradient[:type])
     assert_equal(90.0, gradient[:degree])
     assert_equal(2, gradient[:stops].size)
     assert_equal("FFFF0000", gradient[:stops][0][:color])

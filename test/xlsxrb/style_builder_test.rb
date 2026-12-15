@@ -81,7 +81,7 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal("FF000080", Xlsxrb::StyleBuilder.normalize_color(0x000080))
   end
 
-  test "normalize_border_style normalizes border symbols, aliases, strings, and indices" do
+  test "normalize_border_style normalizes canonical border symbols and integer indices and rejects legacy aliases" do
     assert_nil(Xlsxrb::StyleBuilder.normalize_border_style(nil))
     assert_nil(Xlsxrb::StyleBuilder.normalize_border_style(:invalid_style))
 
@@ -94,20 +94,28 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal(:thick, Xlsxrb::StyleBuilder.normalize_border_style(5))
     assert_equal(:double, Xlsxrb::StyleBuilder.normalize_border_style(6))
     assert_equal(:hair, Xlsxrb::StyleBuilder.normalize_border_style(7))
-    assert_equal(:mediumDashed, Xlsxrb::StyleBuilder.normalize_border_style(8))
-    assert_equal(:dashDot, Xlsxrb::StyleBuilder.normalize_border_style(9))
-    assert_equal(:mediumDashDot, Xlsxrb::StyleBuilder.normalize_border_style(10))
-    assert_equal(:dashDotDot, Xlsxrb::StyleBuilder.normalize_border_style(11))
-    assert_equal(:mediumDashDotDot, Xlsxrb::StyleBuilder.normalize_border_style(12))
-    assert_equal(:slantDashDot, Xlsxrb::StyleBuilder.normalize_border_style(13))
+    assert_equal(:medium_dashed, Xlsxrb::StyleBuilder.normalize_border_style(8))
+    assert_equal(:dash_dot, Xlsxrb::StyleBuilder.normalize_border_style(9))
+    assert_equal(:medium_dash_dot, Xlsxrb::StyleBuilder.normalize_border_style(10))
+    assert_equal(:dash_dot_dot, Xlsxrb::StyleBuilder.normalize_border_style(11))
+    assert_equal(:medium_dash_dot_dot, Xlsxrb::StyleBuilder.normalize_border_style(12))
+    assert_equal(:slant_dash_dot, Xlsxrb::StyleBuilder.normalize_border_style(13))
+    assert_nil(Xlsxrb::StyleBuilder.normalize_border_style(99))
 
-    # Symbol and String styles
+    # Canonical Symbols accepted; Strings, camelCase, and prefixed aliases return nil
     assert_equal(:thin, Xlsxrb::StyleBuilder.normalize_border_style(:thin))
-    assert_equal(:thin, Xlsxrb::StyleBuilder.normalize_border_style("thin"))
-    assert_equal(:thin, Xlsxrb::StyleBuilder.normalize_border_style(:border_thin))
-    assert_equal(:mediumDashed, Xlsxrb::StyleBuilder.normalize_border_style(:medium_dashed))
-    assert_equal(:mediumDashed, Xlsxrb::StyleBuilder.normalize_border_style(:border_medium_dashed))
-    assert_equal(:mediumDashed, Xlsxrb::StyleBuilder.normalize_border_style("mediumDashed"))
+    assert_equal(:medium_dashed, Xlsxrb::StyleBuilder.normalize_border_style(:medium_dashed))
+    assert_nil(Xlsxrb::StyleBuilder.normalize_border_style("thin"))
+    assert_nil(Xlsxrb::StyleBuilder.normalize_border_style(:border_thin))
+    assert_nil(Xlsxrb::StyleBuilder.normalize_border_style(:border_medium_dashed))
+    assert_nil(Xlsxrb::StyleBuilder.normalize_border_style(:mediumDashed))
+    assert_nil(Xlsxrb::StyleBuilder.normalize_border_style("mediumDashed"))
+
+    unless defined?(RBS::Test)
+      assert_raise(ArgumentError) { Xlsxrb::StyleBuilder.border_style!(99) }
+      assert_raise(ArgumentError) { Xlsxrb::StyleBuilder.border_style!("thin") }
+      assert_raise(ArgumentError) { Xlsxrb::StyleBuilder.border_style!(nil) }
+    end
   end
 
   # --- Font properties & getters ---
@@ -136,9 +144,9 @@ class StyleBuilderTest < Test::Unit::TestCase
     b.font_size = 14
     b.font_name = "Arial"
     b.font_color = :red
-    b.underline = "double"
+    b.underline = :double
     b.strike = true
-    b.vertical_align = "superscript"
+    b.vertical_align = :superscript
 
     assert_equal(true, b.bold?)
     assert_equal(true, b.font_props[:bold])
@@ -149,16 +157,16 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal("Arial", b.font_props[:name])
     assert_equal("FFFF0000", b.font_color)
     assert_equal("FFFF0000", b.font_props[:color])
-    assert_equal("double", b.underline)
-    assert_equal("double", b.font_props[:underline])
+    assert_equal(:double, b.underline)
+    assert_equal(:double, b.font_props[:underline])
     assert_equal(true, b.strike?)
     assert_equal(true, b.font_props[:strike])
-    assert_equal("superscript", b.vertical_align)
-    assert_equal("superscript", b.font_props[:vert_align])
+    assert_equal(:superscript, b.vertical_align)
+    assert_equal(:superscript, b.font_props[:vert_align])
     assert_equal(true, b.superscript?)
 
     b.subscript = true
-    assert_equal("subscript", b.vertical_align)
+    assert_equal(:subscript, b.vertical_align)
     assert_equal(true, b.subscript?)
     assert_equal(false, b.superscript?)
 
@@ -182,18 +190,18 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal({}, b.fill)
 
     b.fill_color = :yellow
-    assert_equal("solid", b.fill_props[:pattern])
+    assert_equal(:solid, b.fill_props[:pattern])
     assert_equal("FFFFFF00", b.fill_props[:fg_color])
     assert_equal("FFFFFF00", b.fill_color)
 
-    assert_nil(b.fill(pattern: "gray125", fg_color: :white, bg_color: :black))
-    assert_equal("gray125", b.fill_props[:pattern])
+    assert_nil(b.fill(pattern: :gray125, fg_color: :white, bg_color: :black))
+    assert_equal(:gray125, b.fill_props[:pattern])
     assert_equal("FFFFFFFF", b.fill_props[:fg_color])
     assert_equal("FF000000", b.fill_props[:bg_color])
     assert_equal(b.fill_props, b.fill)
 
-    assert_nil(b.fill_gradient(type: "linear", degree: 90, stops: [{ position: 0, color: "FF000000" }]))
-    assert_equal("linear", b.fill_props[:gradient][:type])
+    assert_nil(b.fill_gradient(type: :linear, degree: 90, stops: [{ position: 0, color: "FF000000" }]))
+    assert_equal(:linear, b.fill_props[:gradient][:type])
     assert_equal(90, b.fill_props[:gradient][:degree])
     assert_equal(1, b.fill_props[:gradient][:stops].size)
     assert_equal(b.fill_props[:gradient], b.fill_gradient)
@@ -201,31 +209,31 @@ class StyleBuilderTest < Test::Unit::TestCase
 
   test "switching StyleBuilder fill modes clears incompatible fill properties" do
     grad_to_solid = Xlsxrb::StyleBuilder.new
-    grad_to_solid.fill_gradient(type: "linear", degree: 90, stops: [{ position: 0, color: "FFFF0000" }, { position: 1, color: "FF0000FF" }])
+    grad_to_solid.fill_gradient(type: :linear, degree: 90, stops: [{ position: 0, color: "FFFF0000" }, { position: 1, color: "FF0000FF" }])
     grad_to_solid.fill_color = :yellow
     assert_nil(grad_to_solid.fill_gradient)
-    assert_equal("solid", grad_to_solid.fill_pattern)
+    assert_equal(:solid, grad_to_solid.fill_pattern)
     assert_equal("FFFFFF00", grad_to_solid.fill_color)
-    assert_equal({ pattern: "solid", fg_color: "FFFFFF00" }, grad_to_solid.fill_props)
+    assert_equal({ pattern: :solid, fg_color: "FFFFFF00" }, grad_to_solid.fill_props)
 
     fresh_solid = Xlsxrb::StyleBuilder.new
     fresh_solid.fill_color = :yellow
     assert_true(grad_to_solid.same_format?(fresh_solid))
 
     pat_to_solid = Xlsxrb::StyleBuilder.new
-    pat_to_solid.fill_pattern("gray125", fg_color: "FF112233", bg_color: "FF445566")
+    pat_to_solid.fill_pattern(:gray125, fg_color: "FF112233", bg_color: "FF445566")
     pat_to_solid.fill_color = "#00FF00"
-    assert_equal({ pattern: "solid", fg_color: "FF00FF00" }, pat_to_solid.fill_props)
+    assert_equal({ pattern: :solid, fg_color: "FF00FF00" }, pat_to_solid.fill_props)
 
     grad_to_pattern = Xlsxrb::StyleBuilder.new
-    grad_to_pattern.fill_gradient(type: "linear", degree: 45, stops: [{ position: 0, color: "FFFF0000" }])
-    grad_to_pattern.fill_pattern("darkGray", fg_color: "FF111111", bg_color: "FF222222")
+    grad_to_pattern.fill_gradient(type: :linear, degree: 45, stops: [{ position: 0, color: "FFFF0000" }])
+    grad_to_pattern.fill_pattern(:dark_gray, fg_color: "FF111111", bg_color: "FF222222")
     assert_nil(grad_to_pattern.fill_gradient)
-    assert_equal("darkGray", grad_to_pattern.fill_pattern)
+    assert_equal(:dark_gray, grad_to_pattern.fill_pattern)
 
     solid_to_grad = Xlsxrb::StyleBuilder.new
-    solid_to_grad.fill_pattern("gray125", fg_color: "FF111111", bg_color: "FF222222")
-    solid_to_grad.fill_gradient(type: "linear", degree: 90, stops: [{ position: 0, color: "FF000000" }, { position: 1, color: "FFFFFFFF" }])
+    solid_to_grad.fill_pattern(:gray125, fg_color: "FF111111", bg_color: "FF222222")
+    solid_to_grad.fill_gradient(type: :linear, degree: 90, stops: [{ position: 0, color: "FF000000" }, { position: 1, color: "FFFFFFFF" }])
     assert_nil(solid_to_grad.fill_pattern)
     assert_nil(solid_to_grad.fill_color)
     assert_equal([:gradient], solid_to_grad.fill_props.keys)
@@ -261,38 +269,38 @@ class StyleBuilderTest < Test::Unit::TestCase
     b = Xlsxrb::StyleBuilder.new
     assert_equal({}, b.border)
 
-    assert_nil(b.border_all(style: "thick", color: :blue))
-    assert_equal({ style: "thick", color: "FF0000FF" }, b.border_props[:left])
-    assert_equal({ style: "thick", color: "FF0000FF" }, b.border_props[:right])
-    assert_equal({ style: "thick", color: "FF0000FF" }, b.border_props[:top])
-    assert_equal({ style: "thick", color: "FF0000FF" }, b.border_props[:bottom])
+    assert_nil(b.border_all(style: :thick, color: :blue))
+    assert_equal({ style: :thick, color: "FF0000FF" }, b.border_props[:left])
+    assert_equal({ style: :thick, color: "FF0000FF" }, b.border_props[:right])
+    assert_equal({ style: :thick, color: "FF0000FF" }, b.border_props[:top])
+    assert_equal({ style: :thick, color: "FF0000FF" }, b.border_props[:bottom])
 
-    assert_nil(b.border_left(style: "double", color: :red))
-    assert_nil(b.border_right(style: "dashed"))
-    assert_nil(b.border_top(style: "dotted", color: :green))
-    assert_nil(b.border_bottom(style: "thin"))
-    assert_nil(b.border_diagonal(style: "medium", color: :black, up: true, down: true))
+    assert_nil(b.border_left(style: :double, color: :red))
+    assert_nil(b.border_right(style: :dashed))
+    assert_nil(b.border_top(style: :dotted, color: :green))
+    assert_nil(b.border_bottom(style: :thin))
+    assert_nil(b.border_diagonal(style: :medium, color: :black, up: true, down: true))
 
-    assert_equal({ style: "double", color: "FFFF0000" }, b.border_props[:left])
-    assert_equal({ style: "dashed" }, b.border_props[:right])
-    assert_equal({ style: "dotted", color: "FF00FF00" }, b.border_props[:top])
-    assert_equal({ style: "thin" }, b.border_props[:bottom])
-    assert_equal({ style: "medium", color: "FF000000" }, b.border_props[:diagonal])
+    assert_equal({ style: :double, color: "FFFF0000" }, b.border_props[:left])
+    assert_equal({ style: :dashed }, b.border_props[:right])
+    assert_equal({ style: :dotted, color: "FF00FF00" }, b.border_props[:top])
+    assert_equal({ style: :thin }, b.border_props[:bottom])
+    assert_equal({ style: :medium, color: "FF000000" }, b.border_props[:diagonal])
     assert_equal(true, b.border_props[:diagonal_up])
     assert_equal(true, b.border_props[:diagonal_down])
     assert_equal(b.border_props, b.border)
   end
 
-  test "border methods accept integer styles and symbol aliases" do
+  test "border methods accept integer styles and canonical symbols" do
     b = Xlsxrb::StyleBuilder.new
     assert_nil(b.border_all(style: 1, color: :navy))
-    assert_equal({ style: "thin", color: "FF000080" }, b.border_props[:left])
-    assert_equal({ style: "thin", color: "FF000080" }, b.border_props[:right])
+    assert_equal({ style: :thin, color: "FF000080" }, b.border_props[:left])
+    assert_equal({ style: :thin, color: "FF000080" }, b.border_props[:right])
 
-    assert_nil(b.border_left(style: :border_medium, color: "#FF0000"))
+    assert_nil(b.border_left(style: :medium, color: "#FF0000"))
     assert_nil(b.border_right(style: :medium_dashed))
-    assert_equal({ style: "medium", color: "FFFF0000" }, b.border_props[:left])
-    assert_equal({ style: "mediumDashed" }, b.border_props[:right])
+    assert_equal({ style: :medium, color: "FFFF0000" }, b.border_props[:left])
+    assert_equal({ style: :medium_dashed }, b.border_props[:right])
   end
 
   # --- Alignment properties ---
@@ -310,17 +318,17 @@ class StyleBuilderTest < Test::Unit::TestCase
     refute_respond_to(b, :wrap_text)
     refute_respond_to(b, :shrink_to_fit)
 
-    b.align_horizontal = "center"
-    b.align_vertical = "top"
+    b.align_horizontal = :center
+    b.align_vertical = :top
     b.wrap_text = true
     b.shrink_to_fit = false
     b.text_rotation = 45
     b.indent = 2.5
 
-    assert_equal("center", b.alignment[:horizontal])
-    assert_equal("center", b.align_horizontal)
-    assert_equal("top", b.alignment[:vertical])
-    assert_equal("top", b.align_vertical)
+    assert_equal(:center, b.alignment[:horizontal])
+    assert_equal(:center, b.align_horizontal)
+    assert_equal(:top, b.alignment[:vertical])
+    assert_equal(:top, b.align_vertical)
     assert_equal(true, b.alignment[:wrap_text])
     assert_equal(true, b.wrap_text?)
     assert_equal(false, b.alignment[:shrink_to_fit])
@@ -367,16 +375,16 @@ class StyleBuilderTest < Test::Unit::TestCase
       :apply_options_internal!,
       font: { bold: true, color: :red },
       fill: { color: :yellow },
-      border: { all: { style: "thin", color: :black } },
-      alignment: { horizontal: "right", wrap_text: true },
+      border: { all: { style: :thin, color: :black } },
+      alignment: { horizontal: :right, wrap_text: true },
       number_format: 49
     )
 
     assert_equal(true, b_opt.font_props[:bold])
     assert_equal("FFFF0000", b_opt.font_props[:color])
     assert_equal("FFFFFF00", b_opt.fill_props[:fg_color])
-    assert_equal({ style: "thin", color: "FF000000" }, b_opt.border_props[:left])
-    assert_equal("right", b_opt.alignment[:horizontal])
+    assert_equal({ style: :thin, color: "FF000000" }, b_opt.border_props[:left])
+    assert_equal(:right, b_opt.alignment[:horizontal])
     assert_equal(true, b_opt.alignment[:wrap_text])
     assert_equal(49, b_opt.number_format)
   end
@@ -414,20 +422,20 @@ class StyleBuilderTest < Test::Unit::TestCase
     sb = Xlsxrb::StyleBuilder.new
     assert_nil(
       sb.border(
-        left: { style: "thin", color: :red },
-        right: { style: "double", color: :blue },
-        top: { style: "dashed" },
-        bottom: { style: "thick" },
-        diagonal: { style: "thin", up: true }
+        left: { style: :thin, color: :red },
+        right: { style: :double, color: :blue },
+        top: { style: :dashed },
+        bottom: { style: :thick },
+        diagonal: { style: :thin, up: true }
       )
     )
-    assert_equal("thin", sb.border_props[:left][:style])
+    assert_equal(:thin, sb.border_props[:left][:style])
     assert_equal("FFFF0000", sb.border_props[:left][:color])
-    assert_equal("double", sb.border_props[:right][:style])
+    assert_equal(:double, sb.border_props[:right][:style])
     assert_equal("0000FF", sb.border_props[:right][:color].sub(/\AFF/, ""))
-    assert_equal("dashed", sb.border_props[:top][:style])
-    assert_equal("thick", sb.border_props[:bottom][:style])
-    assert_equal("thin", sb.border_props[:diagonal][:style])
+    assert_equal(:dashed, sb.border_props[:top][:style])
+    assert_equal(:thick, sb.border_props[:bottom][:style])
+    assert_equal(:thin, sb.border_props[:diagonal][:style])
     assert_equal(true, sb.border_props[:diagonal_up])
 
     assert_nil(
@@ -516,13 +524,16 @@ class StyleBuilderTest < Test::Unit::TestCase
 
   test "vertical_align, non-clobbering superscript/subscript, fill(color:), fill_pattern colors, border_outline=, and deprecations" do
     b = Xlsxrb::StyleBuilder.new("s")
-    b.vertical_align = :super
-    assert_equal("superscript", b.vertical_align)
-    b.vertical_align = :sub
-    assert_equal("subscript", b.vertical_align)
+    b.vertical_align = :superscript
+    assert_equal(:superscript, b.vertical_align)
+    b.vertical_align = :subscript
+    assert_equal(:subscript, b.vertical_align)
     b.vertical_align = nil
     assert_nil(b.vertical_align)
-    assert_raise(ArgumentError) { b.vertical_align = :middle } unless defined?(RBS::Test)
+    assert_raise(ArgumentError) { b.vertical_align = :middle }
+    assert_raise(ArgumentError) { b.vertical_align = :super }
+    assert_raise(ArgumentError) { b.vertical_align = :sub }
+    assert_raise(ArgumentError) { b.vertical_align = "superscript" } unless defined?(RBS::Test)
 
     # Non-clobbering false on superscript= and subscript=
     assert_equal(true, b.superscript = true)
@@ -539,10 +550,10 @@ class StyleBuilderTest < Test::Unit::TestCase
 
     # fill(color:) and fill_pattern color resolution
     b.fill(color: :yellow)
-    assert_equal({ pattern: "solid", fg_color: "FFFFFF00" }, b.fill)
+    assert_equal({ pattern: :solid, fg_color: "FFFFFF00" }, b.fill)
     assert_raise(ArgumentError) { b.fill(color: :red, fg_color: :blue) }
 
-    b.fill_pattern("solid", fg_color: :red, bg_color: :blue)
+    b.fill_pattern(:solid, fg_color: :red, bg_color: :blue)
     assert_equal("FFFF0000", b.fill_props[:fg_color])
     assert_equal("FF0000FF", b.fill_props[:bg_color])
 
@@ -555,8 +566,8 @@ class StyleBuilderTest < Test::Unit::TestCase
 
     # Deprecation warnings for legacy StyleBuilder methods
     captured = capture_stderr_for_style do
-      b.vert_align = :super
-      assert_equal("superscript", b.vert_align)
+      b.vert_align = :superscript
+      assert_equal(:superscript, b.vert_align)
       assert_nil(b.border_outline(true))
     end
     assert_include(captured, "StyleBuilder#vert_align= is deprecated")
@@ -569,15 +580,15 @@ class StyleBuilderTest < Test::Unit::TestCase
     b = Xlsxrb::StyleBuilder.new("bordered")
     no_warn = capture_stderr_for_style do
       b.border_all = :thin
-      assert_equal({ style: "thin" }, b.border_props[:left])
-      assert_equal({ style: "thin" }, b.border_props[:bottom])
+      assert_equal({ style: :thin }, b.border_props[:left])
+      assert_equal({ style: :thin }, b.border_props[:bottom])
 
       b.border_left = { style: :double, color: :red }
-      assert_equal({ style: "double", color: "FFFF0000" }, b.border_props[:left])
+      assert_equal({ style: :double, color: "FFFF0000" }, b.border_props[:left])
       b.border_left = nil
       assert_nil(b.border_props[:left])
 
-      b.border_right = "dashed"
+      b.border_right = :dashed
       b.border_top = { color: :green }
       b.border_bottom = 1
       b.border_diagonal = { style: :medium, color: :black, up: true, down: false }
@@ -586,16 +597,16 @@ class StyleBuilderTest < Test::Unit::TestCase
       b.border_vertical = :dotted
       b.border_horizontal = :dashed
 
-      assert_equal({ style: "dashed" }, b.border_props[:right])
-      assert_equal({ style: "thin", color: "FF00FF00" }, b.border_props[:top])
-      assert_equal({ style: "thin" }, b.border_props[:bottom])
-      assert_equal({ style: "medium", color: "FF000000" }, b.border_props[:diagonal])
+      assert_equal({ style: :dashed }, b.border_props[:right])
+      assert_equal({ style: :thin, color: "FF00FF00" }, b.border_props[:top])
+      assert_equal({ style: :thin }, b.border_props[:bottom])
+      assert_equal({ style: :medium, color: "FF000000" }, b.border_props[:diagonal])
       assert_equal(true, b.border_props[:diagonal_up])
       assert_nil(b.border_props[:diagonal_down])
-      assert_equal({ style: "thin" }, b.border_props[:start])
-      assert_equal({ style: "medium" }, b.border_props[:end])
-      assert_equal({ style: "dotted" }, b.border_props[:vertical])
-      assert_equal({ style: "dashed" }, b.border_props[:horizontal])
+      assert_equal({ style: :thin }, b.border_props[:start])
+      assert_equal({ style: :medium }, b.border_props[:end])
+      assert_equal({ style: :dotted }, b.border_props[:vertical])
+      assert_equal({ style: :dashed }, b.border_props[:horizontal])
 
       b.border_diagonal = nil
       assert_nil(b.border_props[:diagonal])
@@ -604,15 +615,15 @@ class StyleBuilderTest < Test::Unit::TestCase
       b.border_all = nil
       %i[left right top bottom].each { |side| assert_nil(b.border_props[side]) }
 
-      b.border(left: { style: "thick" }, right: { style: "thin" }, outline: false)
-      assert_equal({ style: "thick" }, b.border_props[:left])
+      b.border(left: { style: :thick }, right: { style: :thin }, outline: false)
+      assert_equal({ style: :thick }, b.border_props[:left])
       assert_equal(false, b.border_outline?)
     end
     assert_equal("", no_warn)
 
-    assert_raise(ArgumentError) { b.border_left = { style: "thin", unknown_key: true } }
-    assert_raise(ArgumentError) { b.border_all = { style: "thin", unknown_key: true } }
-    assert_raise(ArgumentError) { b.border_diagonal = { style: "thin", unknown_key: true } }
+    assert_raise(ArgumentError) { b.border_left = { style: :thin, unknown_key: true } }
+    assert_raise(ArgumentError) { b.border_all = { style: :thin, unknown_key: true } }
+    assert_raise(ArgumentError) { b.border_diagonal = { style: :thin, unknown_key: true } }
 
     # ReturnedStyleBuilder delegates all border_*= setters
     rs = Xlsxrb::ReturnedStyleBuilder.new(b)
@@ -628,26 +639,49 @@ class StyleBuilderTest < Test::Unit::TestCase
       rs.border_vertical = :thin
       rs.border_horizontal = :thin
     end
-    assert_equal({ style: "medium" }, b.border_props[:left])
-    assert_equal({ style: "thin" }, b.border_props[:horizontal])
+    assert_equal({ style: :medium }, b.border_props[:left])
+    assert_equal({ style: :thin }, b.border_props[:horizontal])
   end
 
   test "command-style border_* setters emit deprecation warnings" do
     b = Xlsxrb::StyleBuilder.new("legacy_borders")
     captured = capture_stderr_for_style do
-      b.border_all(style: "thin")
-      b.border_left(style: "thin")
-      b.border_right(style: "thin")
-      b.border_top(style: "thin")
-      b.border_bottom(style: "thin")
-      b.border_diagonal(style: "thin", up: true)
-      b.border_start(style: "thin")
-      b.border_end(style: "thin")
-      b.border_vertical(style: "thin")
-      b.border_horizontal(style: "thin")
+      b.border_all(style: :thin)
+      b.border_left(style: :thin)
+      b.border_right(style: :thin)
+      b.border_top(style: :thin)
+      b.border_bottom(style: :thin)
+      b.border_diagonal(style: :thin, up: true)
+      b.border_start(style: :thin)
+      b.border_end(style: :thin)
+      b.border_vertical(style: :thin)
+      b.border_horizontal(style: :thin)
     end
     %w[all left right top bottom diagonal start end vertical horizontal].each do |side|
       assert_include(captured, "StyleBuilder#border_#{side}")
+    end
+  end
+
+  test "StyleBuilder rejects String, camelCase Symbol, and removed legacy enum aliases (ADR 0024)" do
+    b = Xlsxrb::StyleBuilder.new("strict_enums")
+
+    assert_raise(ArgumentError) { b.vertical_align = :super }
+    assert_raise(ArgumentError) { b.vertical_align = :sub }
+    assert_raise(ArgumentError) { b.underline = :singleAccounting }
+    assert_raise(ArgumentError) { b.fill_pattern(:darkGray) }
+    assert_raise(ArgumentError) { b.fill_gradient(type: :Linear) }
+    assert_raise(ArgumentError) { b.align_horizontal = :centerContinuous }
+    assert_raise(ArgumentError) { b.border_all = :border_thin }
+    assert_raise(ArgumentError) { b.border_left = { style: :slantDashDot } }
+
+    unless defined?(RBS::Test)
+      assert_raise(ArgumentError) { b.vertical_align = "superscript" }
+      assert_raise(ArgumentError) { b.underline = "double" }
+      assert_raise(ArgumentError) { b.fill_pattern("solid") }
+      assert_raise(ArgumentError) { b.fill_gradient(type: "linear") }
+      assert_raise(ArgumentError) { b.align_horizontal = "center" }
+      assert_raise(ArgumentError) { b.align_vertical = "top" }
+      assert_raise(ArgumentError) { b.border_all = "thin" }
     end
   end
 

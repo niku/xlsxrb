@@ -4,11 +4,11 @@ require "xlsxrb"
 output_path = ARGV[0] || "align_indent.xlsx"
 Xlsxrb.write(output_path) do |wb|
   wb.style("indent_1") do |s|
-    s.align_horizontal = "left"
+    s.align_horizontal = :left
     s.indent = 1
   end
   wb.style("indent_3") do |s|
-    s.align_horizontal = "left"
+    s.align_horizontal = :left
     s.indent = 3
   end
   wb.sheet("Indent") do |s|

@@ -60,10 +60,10 @@ module KitchenSinkWorkbook
       wb.defined_name("SALES_AMOUNTS", "'Sales Data (2026)'!$E$2:$E$#{last_data_row}")
 
       wb.style(:banner, font: { bold: true, size: 14, color: "FFFFFFFF", name: "Noto Sans CJK JP" },
-                        fill: { pattern: "solid", fg_color: "FF1E3A8A" },
+                        fill: { pattern: :solid, fg_color: "FF1E3A8A" },
                         alignment: { horizontal: :center, vertical: :center })
       wb.style(:header, font: { bold: true, color: "FFFFFFFF", name: "Noto Sans CJK JP" },
-                        fill: { pattern: "solid", fg_color: "FF2563EB" },
+                        fill: { pattern: :solid, fg_color: "FF2563EB" },
                         border_all: { style: :thin, color: "FFCBD5E1" },
                         alignment: { horizontal: :center })
       wb.style(:cell, font: { name: "Noto Sans CJK JP" },
@@ -107,9 +107,9 @@ module KitchenSinkWorkbook
                "Closed", 50_000, 0.25],
               cell_styles: %i[cell cell cell jpy pct])
 
-        s.conditional_format("D3:D5", type: :cell_is, operator: :greaterThan, formula: "20000", priority: 1, fill_color: "FFDBEAFE")
-        s.conditional_format("B3:B5", type: :colorScale, priority: 2)
-        s.conditional_format("E3:E4", type: :dataBar, priority: 3, color: "FF0EA5E9")
+        s.conditional_format("D3:D5", type: :cell_is, operator: :greater_than, formula: "20000", priority: 1, fill_color: "FFDBEAFE")
+        s.conditional_format("B3:B5", type: :color_scale, priority: 2)
+        s.conditional_format("E3:E4", type: :data_bar, priority: 3, color: "FF0EA5E9")
 
         s.print_area = "A1:E5"
         s.repeat_rows("1:2")
@@ -122,7 +122,7 @@ module KitchenSinkWorkbook
                 series: [{ name: "Budget", categories: "'Summary & KPIs'!$C$3:$C$5", values: "'Summary & KPIs'!$D$3:$D$5" }])
         s.chart(type: :line, title: "Quarter Trend", from_column: 6, from_row: 7, to_column: 11, to_row: 19,
                 series: [{ name: "BudgetLine", categories: "'Summary & KPIs'!$C$3:$C$5", values: "'Summary & KPIs'!$D$3:$D$5" }])
-        s.shape(preset: "roundRect", text: "Audit Check OK", from_column: 6, from_row: 5, to_column: 8, to_row: 6)
+        s.shape(preset: :round_rect, text: "Audit Check OK", from_column: 6, from_row: 5, to_column: 8, to_row: 6)
 
         s.comment("A3", "Cross-sheet KPI aggregate", author: "QA")
         s.threaded_comment("B3", "Verify KPI total formula", author: "Reviewer") if include_threaded_comments

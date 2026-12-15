@@ -3,13 +3,13 @@
 require "xlsxrb"
 output_path = ARGV[0] || "cf_cell_greater_than.xlsx"
 Xlsxrb.write(output_path) do |wb|
-  wb.style("center") { |style| style.align_horizontal = "center" }
+  wb.style("center") { |style| style.align_horizontal = :center }
   wb.sheet("CF Greater") do |s|
     s.column(0, width: 12)
     s.row(["Values"])
     s.row([25], cell_styles: "center")
     s.row([75], cell_styles: "center")
     s.row([10], cell_styles: "center")
-    s.conditional_format("A2:A4", type: "cellIs", operator: "greaterThan", formula: "50", fill_color: "FFFFC7CE")
+    s.conditional_format("A2:A4", type: :cell_is, operator: :greater_than, formula: "50", fill_color: "FFFFC7CE")
   end
 end

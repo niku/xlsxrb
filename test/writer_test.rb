@@ -710,30 +710,30 @@ class WriterTest < Test::Unit::TestCase
 
   test "stores conditional formatting rules" do
     writer = Xlsxrb::Ooxml::Writer.new
-    writer.add_conditional_format("A1:A10", type: :cell_is, operator: "greaterThan",
+    writer.add_conditional_format("A1:A10", type: :cell_is, operator: :greater_than,
                                             formula: "100", priority: 1, format_id: 0)
     writer.add_conditional_format("B1:B10", type: :color_scale, priority: 2,
                                             color_scale: {
-                                              cfvo: [{ type: "min" }, { type: "max" }],
+                                              cfvo: [{ type: :min }, { type: :max }],
                                               colors: %w[FF0000FF FFFF0000]
                                             })
     writer.add_conditional_format("C1:C10", type: :data_bar, priority: 3,
                                             data_bar: {
-                                              cfvo: [{ type: "min" }, { type: "max" }],
+                                              cfvo: [{ type: :min }, { type: :max }],
                                               color: "FF638EC6"
                                             })
     writer.add_conditional_format("D1:D10", type: :icon_set, priority: 4,
                                             icon_set: {
-                                              icon_set: "3TrafficLights1",
-                                              cfvo: [{ type: "percent", val: "0" },
-                                                     { type: "percent", val: "33" },
-                                                     { type: "percent", val: "67" }]
+                                              icon_set: :three_traffic_lights1,
+                                              cfvo: [{ type: :percent, val: "0" },
+                                                     { type: :percent, val: "33" },
+                                                     { type: :percent, val: "67" }]
                                             })
 
     cfs = writer.conditional_formats
     assert_equal(4, cfs.size)
     assert_equal(:cell_is, cfs[0][:type])
-    assert_equal("greaterThan", cfs[0][:operator])
+    assert_equal(:greater_than, cfs[0][:operator])
     assert_equal(:color_scale, cfs[1][:type])
     assert_equal(:data_bar, cfs[2][:type])
     assert_equal(:icon_set, cfs[3][:type])
@@ -757,7 +757,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.add_conditional_format("A1:A10", type: :icon_set, priority: 1,
                                             icon_set: {
-                                              icon_set: "3Arrows",
+                                              icon_set: :three_arrows,
                                               cfvo: [{ type: "percent", val: "0" },
                                                      { type: "percent", val: "33" },
                                                      { type: "percent", val: "67" }],
@@ -2521,13 +2521,13 @@ class WriterTest < Test::Unit::TestCase
     writer.add_conditional_format("B1:B10", type: :top10, priority: 2,
                                             rank: 5, percent: true, bottom: true, format_id: 0)
     writer.add_conditional_format("C1:C10", type: :duplicate_values, priority: 3, format_id: 0)
-    writer.add_conditional_format("D1:D10", type: :contains_text, priority: 4, operator: "containsText",
+    writer.add_conditional_format("D1:D10", type: :contains_text, priority: 4, operator: :contains_text,
                                             text: "hello", formula: 'NOT(ISERROR(SEARCH("hello",D1)))',
                                             format_id: 0)
-    writer.add_conditional_format("E1:E10", type: :begins_with, priority: 5, operator: "beginsWith",
+    writer.add_conditional_format("E1:E10", type: :begins_with, priority: 5, operator: :begins_with,
                                             text: "foo", formula: 'LEFT(E1,3)="foo"',
                                             format_id: 0)
-    writer.add_conditional_format("F1:F10", type: :ends_with, priority: 6, operator: "endsWith",
+    writer.add_conditional_format("F1:F10", type: :ends_with, priority: 6, operator: :ends_with,
                                             text: "bar", formula: 'RIGHT(F1,3)="bar"',
                                             format_id: 0)
 
@@ -2555,9 +2555,9 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     rt = Xlsxrb.rich_text(
       { text: "Strike", font: { strike: true, name: "Arial", sz: 11 } },
-      { text: "Double", font: { underline: "double", name: "Arial", sz: 11 } },
-      { text: "Super", font: { vert_align: "superscript", name: "Arial", sz: 11 } },
-      { text: "Theme", font: { theme: 1, tint: 0.5, name: "Calibri", sz: 11, family: 2, scheme: "minor" } }
+      { text: "Double", font: { underline: :double, name: "Arial", sz: 11 } },
+      { text: "Super", font: { vert_align: :superscript, name: "Arial", sz: 11 } },
+      { text: "Theme", font: { theme: 1, tint: 0.5, name: "Calibri", sz: 11, family: 2, scheme: :minor } }
     )
     writer.set_cell("A1", rt)
     writer.write(xlsx_path)
@@ -2628,7 +2628,7 @@ class WriterTest < Test::Unit::TestCase
     writer.add_conditional_format("A1:A10", type: :expression, priority: 1,
                                             formula: "MOD(ROW(),2)=0", format_id: 0)
     writer.add_conditional_format("B1:B10", type: :unique_values, priority: 2, format_id: 0)
-    writer.add_conditional_format("C1:C10", type: :not_contains_text, priority: 3, operator: "notContains",
+    writer.add_conditional_format("C1:C10", type: :not_contains_text, priority: 3, operator: :not_contains,
                                             text: "bad", formula: 'ISERROR(SEARCH("bad",C1))',
                                             format_id: 0)
     writer.add_conditional_format("D1:D10", type: :contains_blanks, priority: 4,
@@ -2636,7 +2636,7 @@ class WriterTest < Test::Unit::TestCase
     writer.add_conditional_format("E1:E10", type: :not_contains_blanks, priority: 5,
                                             formula: "LEN(TRIM(E1))>0", format_id: 0)
     writer.add_conditional_format("F1:F10", type: :time_period, priority: 6,
-                                            time_period: "lastWeek",
+                                            time_period: :last_week,
                                             formula: "AND(TODAY()-7<=F1,F1<=TODAY())",
                                             format_id: 0)
 
@@ -2649,7 +2649,7 @@ class WriterTest < Test::Unit::TestCase
     assert_equal(:contains_blanks, cfs[3][:type])
     assert_equal(:not_contains_blanks, cfs[4][:type])
     assert_equal(:time_period, cfs[5][:type])
-    assert_equal("lastWeek", cfs[5][:time_period])
+    assert_equal(:last_week, cfs[5][:time_period])
   end
 
   test "DXF emits alignment and protection elements" do
@@ -4060,7 +4060,7 @@ class WriterTest < Test::Unit::TestCase
   test "emits conditionalFormatting pivot attribute" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
-    writer.add_conditional_format("A1:A10", type: :cell_is, operator: "greaterThan",
+    writer.add_conditional_format("A1:A10", type: :cell_is, operator: :greater_than,
                                             formula: "5", format_id: 0, priority: 1, pivot: true)
     xlsx_path = File.join(Dir.tmpdir, "cf_pivot_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -4142,8 +4142,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 10)
     writer.add_conditional_format("A1:A5", type: :icon_set, priority: 1,
-                                           icon_set: { icon_set: "3Arrows", percent: false,
-                                                       cfvo: [{ type: "min" }, { type: "num", val: "33" }, { type: "num", val: "67" }] })
+                                           icon_set: { icon_set: :three_arrows, percent: false,
+                                                       cfvo: [{ type: :min }, { type: :num, val: "33" }, { type: :num, val: "67" }] })
     xlsx_path = File.join(Dir.tmpdir, "icon_pct_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/worksheets/sheet1.xml")
@@ -8224,7 +8224,7 @@ class WriterTest < Test::Unit::TestCase
       Xlsxrb.write(path) do |w|
         w.sheet("Sheet1") do |s|
           s.freeze_pane(row: 1, column: 1)
-          s.selection("B2", sqref: "B2:C3", pane: "bottomRight")
+          s.selection("B2", sqref: "B2:C3", pane: :bottom_right)
           s.sheet_view(top_left_cell: "A1", tab_selected: true, zoom_scale_normal: 120)
           s.row([1, 2, 3])
         end
@@ -8276,7 +8276,7 @@ class WriterTest < Test::Unit::TestCase
       Xlsxrb.write(path) do |w|
         w.sheet("S") do |s|
           s.row(["Hello"])
-          s.data_validation("A1:A10", type: "custom", formula1: "LEN(A1)<=10", show_drop_down: true, ime_mode: "off")
+          s.data_validation("A1:A10", type: :custom, formula1: "LEN(A1)<=10", show_drop_down: true, ime_mode: :off)
         end
       end
 
@@ -8768,22 +8768,22 @@ class WriterTest < Test::Unit::TestCase
       w.sheet("Sheet1") do |s|
         s.row([10, 20])
         # First rule with custom dxf
-        s.conditional_format("A1:A10", type: :cell_is, operator: "greaterThan", formula: "15", priority: 1,
+        s.conditional_format("A1:A10", type: :cell_is, operator: :greater_than, formula: "15", priority: 1,
                                        dxf: {
                                          font: { bold: false, italic: false, color: { auto: true } },
-                                         fill: { pattern: "none", bg_color: "FFFF00" }
+                                         fill: { pattern: :none, bg_color: "FFFF00" }
                                        })
         # Second rule with identical dxf (should reuse dxfId 0)
-        s.conditional_format("B1:B10", type: :cell_is, operator: "lessThan", formula: "5", priority: 2,
+        s.conditional_format("B1:B10", type: :cell_is, operator: :less_than, formula: "5", priority: 2,
                                        dxf: {
                                          font: { bold: false, italic: false, color: { auto: true } },
-                                         fill: { pattern: "none", bg_color: "FFFF00" }
+                                         fill: { pattern: :none, bg_color: "FFFF00" }
                                        })
         # Third rule with theme/tint color in dxf
         s.conditional_format("C1:C10", type: :expression, formula: "C1>0", priority: 3,
                                        dxf: {
                                          font: { color: { theme: 1, tint: -0.25 } },
-                                         fill: { pattern: "solid", fg_color: "00FF00" }
+                                         fill: { pattern: :solid, fg_color: "00FF00" }
                                        })
       end
     end
@@ -8819,10 +8819,10 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     dxf_spec = {
       font: { bold: false, strike: false, color: { auto: true } },
-      fill: { pattern: "none", bg_color: "FF0000" }
+      fill: { pattern: :none, bg_color: "FF0000" }
     }
-    writer.add_conditional_format("A1:A10", type: :cell_is, operator: "equal", formula: "0", dxf: dxf_spec)
-    writer.add_conditional_format("B1:B10", type: :cell_is, operator: "equal", formula: "1", dxf: dxf_spec)
+    writer.add_conditional_format("A1:A10", type: :cell_is, operator: :equal, formula: "0", dxf: dxf_spec)
+    writer.add_conditional_format("B1:B10", type: :cell_is, operator: :equal, formula: "1", dxf: dxf_spec)
 
     cfs = writer.conditional_formats
     assert_equal(2, cfs.size)
@@ -9481,7 +9481,7 @@ class WriterTest < Test::Unit::TestCase
       w.sheet("CF") do |s|
         s.row([50])
         s.row([150])
-        s.conditional_format("A1:A2", type: :cellIs, operator: :greaterThan, formula: "100",
+        s.conditional_format("A1:A2", type: :cell_is, operator: :greater_than, formula: "100",
                                       fill_color: "FFFF00", font: { bold: true, size: 12 })
       end
     end

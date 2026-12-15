@@ -295,7 +295,7 @@ class SecurityResilienceTest < Test::Unit::TestCase
         w.sheet("S") do |s|
           s.row(%w[Region Sales])
           s.row(["East", 1])
-          s.row([Xlsxrb.rich_text({ text: "a", font: font }, { text: "b", font: { color: { theme: attack } } }, { text: "c", font: { color: { indexed: attack } } })])
+          s.row([Xlsxrb.rich_text(Xlsxrb::Elements::RichTextRun.new(text: "a", font: font), { text: "b", font: { color: { theme: attack } } }, { text: "c", font: { color: { indexed: attack } } })])
           s.chart(type: :pie, from_column: 3, from_row: 0, to_column: 8, to_row: 12,
                   series: [{ cat_ref: "S!$A$2:$A$2", val_ref: "S!$B$2:$B$2", data_points: [{ idx: attack, fill_color: "4F81BD" }] }])
           s.pivot_table(attack, field_names: %w[Region Sales], row_fields: ["Region"],
@@ -319,19 +319,31 @@ class SecurityResilienceTest < Test::Unit::TestCase
     series = { cat_ref: "S!$A$1:$B$1", val_ref: "S!$A$2:$B$2" }
     injected = "barChart><injected/></c:barChart><c:barChart"
 
-    assert_raise_with_message(ArgumentError, /Unknown chart series type/) do
+    # DSL chart helpers reject unknown or injected chart and series types at the boundary.
+    assert_raise(ArgumentError) do
       write_both_modes { |sheet| sheet.chart(type: :bar, series: [series.merge(type: injected)]) }
     end
-    # A chart type that is not known is written as a bar chart, as before.
-    write_both_modes { |sheet| sheet.chart(type: injected, series: [series]) }.each do |bytes|
-      chart = REXML::Document.new(read_part(bytes, "xl/charts/chart1.xml"))
-      assert_empty REXML::XPath.match(chart, "//injected")
-      assert_equal 1, REXML::XPath.match(chart, "//c:barChart").size
+    assert_raise(ArgumentError) do
+      write_both_modes { |sheet| sheet.chart(type: injected, series: [series]) }
     end
-    # Symbols and element names of known types are both accepted for a series.
-    write_both_modes { |sheet| sheet.chart(type: :combo, series: [series.merge(type: :line), series.merge(type: "barChart")]) }.each do |bytes|
-      chart = REXML::Document.new(read_part(bytes, "xl/charts/chart1.xml"))
-      assert_equal([1, 1], ["//c:lineChart", "//c:barChart"].map { |path| REXML::XPath.match(chart, path).size })
+    # An Elements::Chart constructed with a non-canonical type still falls back safely in XML writers.
+    wb = Xlsxrb::Elements::Workbook.new(
+      sheets: [
+        Xlsxrb::Elements::Worksheet.new(
+          name: "S",
+          rows: [Xlsxrb::Elements::Row.new(index: 0, cells: [Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 1)])],
+          charts: [Xlsxrb::Elements::Chart.new(type: injected, series: [series])]
+        )
+      ]
+    )
+    chart = REXML::Document.new(read_part(Xlsxrb.write(wb), "xl/charts/chart1.xml"))
+    assert_empty REXML::XPath.match(chart, "//injected")
+    assert_equal 1, REXML::XPath.match(chart, "//c:barChart").size
+
+    # Known symbol series types and lower-level Elements element-name types render cleanly.
+    write_both_modes { |sheet| sheet.chart(type: :combo, series: [series.merge(type: :line), series.merge(type: :bar)]) }.each do |bytes|
+      combo_chart = REXML::Document.new(read_part(bytes, "xl/charts/chart1.xml"))
+      assert_equal([1, 1], ["//c:lineChart", "//c:barChart"].map { |path| REXML::XPath.match(combo_chart, path).size })
     end
   end
 
@@ -349,7 +361,7 @@ class SecurityResilienceTest < Test::Unit::TestCase
   end
 
   def test_shape_color_transforms_are_checked
-    shape = ->(transforms) { write_both_modes { |sheet| sheet.shape(preset: "rect", fill_color: "FF0000", fill_color_transforms: transforms) } }
+    shape = ->(transforms) { write_both_modes { |sheet| sheet.shape(preset: :rect, fill_color: "FF0000", fill_color_transforms: transforms) } }
 
     assert_raise_with_message(ArgumentError, /Unknown color transform/) do
       shape.call([{ type: "tint/><injected/><a:tint", val: 1 }])

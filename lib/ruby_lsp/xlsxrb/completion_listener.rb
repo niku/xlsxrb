@@ -224,12 +224,12 @@ module RubyLsp
         },
         {
           label: "shape",
-          detail: "(preset: \"rect\", text: nil, from_column: 0, from_row: 0, to_column: 5, to_row: 5, **opts) -> void",
+          detail: "(preset: :rect, text: nil, from_column: 0, from_row: 0, to_column: 5, to_row: 5, **opts) -> void",
           documentation: "Adds a drawing shape to the sheet."
         },
         {
           label: "page_setup",
-          detail: "(orientation: \"portrait\", paper_size: 9, **opts) -> void",
+          detail: "(orientation: :portrait, paper_size: 9, **opts) -> void",
           documentation: "Configures page orientation (portrait/landscape), paper size (e.g. 9 for A4), and scaling."
         },
         {

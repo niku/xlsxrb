@@ -15,7 +15,7 @@ Xlsxrb.write(output_path) do |wb|
     s.row([2026, 140, 210])
     s.chart(
       type: :bar,
-      grouping: :percentStacked,
+      grouping: :percent_stacked,
       title: "100% Stacked Bar Chart",
       from_column: 0, from_row: 5, to_column: 7, to_row: 17,
       series: [

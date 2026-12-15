@@ -86,16 +86,16 @@ class XsdValidationTest < Test::Unit::TestCase
       Xlsxrb.write(tmp.path) do |w|
         w.style("header",
                 font: { bold: true, size: 14, color: "FFFFFFFF", name: "Arial" },
-                fill: { pattern: "solid", fg_color: "FF4F81BD" },
-                alignment: { horizontal: "center", vertical: "center", wrap_text: true },
-                border: { bottom: { style: "double", color: "FF000000" } })
+                fill: { pattern: :solid, fg_color: "FF4F81BD" },
+                alignment: { horizontal: :center, vertical: :center, wrap_text: true },
+                border: { bottom: { style: :double, color: "FF000000" } })
 
         w.style("currency_cell",
                 number_format: "$#,##0.00;($#,##0.00);\"-\"",
                 font: { italic: true },
                 border: {
-                  left: { style: "thin", color: "FFCCCCCC" },
-                  right: { style: "thin", color: "FFCCCCCC" }
+                  left: { style: :thin, color: "FFCCCCCC" },
+                  right: { style: :thin, color: "FFCCCCCC" }
                 })
 
         w.sheet("StylesSheet") do |s|
@@ -128,8 +128,8 @@ class XsdValidationTest < Test::Unit::TestCase
           s.merge("A6:C6")
 
           s.conditional_format("B2:B4",
-                               type: :cellIs,
-                               operator: :greaterThan,
+                               type: :cell_is,
+                               operator: :greater_than,
                                formula: ["150"],
                                dxf: { font: { bold: true, color: "FF006100" }, fill: { fg_color: "FFC6EFCE" } })
 
@@ -497,7 +497,7 @@ class XsdValidationTest < Test::Unit::TestCase
       Xlsxrb.write(tmp.path) do |w|
         w.sheet("Shapes") do |s|
           s.shape(
-            preset: "roundRect",
+            preset: :round_rect,
             from_col: 1,
             from_row: 1,
             to_col: 5,
@@ -580,7 +580,7 @@ class XsdValidationTest < Test::Unit::TestCase
           s.row(%w[漢字 かんじ])
           s.phonetic_properties = { font_id: 0, type: :hiragana, alignment: :distributed }
           s.merge("A1:B1")
-          s.conditional_format("A1:B1", type: :cell_is, operator: "notEqual", formula: ["\"\""], bold: true)
+          s.conditional_format("A1:B1", type: :cell_is, operator: :not_equal, formula: ["\"\""], bold: true)
         end
       end
 

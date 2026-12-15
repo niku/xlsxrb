@@ -66,7 +66,7 @@ module Xlsxrb
         opts = name.merge(opts)
         name = opts[:name]
       end
-      validated = DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::DEFAULT_FONT_KEYS, context: "default_font")
+      validated = DslHelpers.validate_font_fill_enums!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::DEFAULT_FONT_KEYS, context: "default_font"))
       existing[:name] = name if name
       existing[:size] = size if size
       @default_font = existing.merge(validated)
@@ -140,12 +140,12 @@ module Xlsxrb
     #
     # @param expression [String] The formula expression without leading '='.
     # @param cached_value [Object, nil] Optional precomputed value.
-    # @param type [Symbol, String, nil] Formula type (:shared, :array, etc.).
+    # @param type [Symbol, nil] Formula type (:shared, :array, etc.).
     # @param ref [String, nil] Target cell or range reference.
     # @param shared_index [Integer, nil] Shared formula group index (0-based).
     # @return [Elements::Formula]
     # @api public
-    #: (String expression, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
+    #: (String expression, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
     def formula(...)
       Xlsxrb.formula(...)
     end
@@ -265,7 +265,9 @@ module Xlsxrb
     def workbook_properties(**opts)
       return Elements::WorkbookProperties.new(**@workbook_properties) if opts.empty?
 
-      @workbook_properties.merge!(DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, opts))
+      validated = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, opts)
+      Elements::Enums.normalize_input!(:update_links, validated[:update_links], name: :update_links) if validated.key?(:update_links)
+      @workbook_properties.merge!(validated)
       nil
     end
 
@@ -277,7 +279,9 @@ module Xlsxrb
     #: (untyped props) -> void
     def workbook_properties=(props)
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
-      @workbook_properties = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, h)
+      validated = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, h)
+      Elements::Enums.normalize_input!(:update_links, validated[:update_links], name: :update_links) if validated.key?(:update_links)
+      @workbook_properties = validated
       nil
     end
 
@@ -293,7 +297,7 @@ module Xlsxrb
     # Adds a new worksheet to the workbook.
     #
     # @param name [String, nil] Sheet name (max 31 chars, no forbidden chars `[ ] * ? / \ :`).
-    # @param state [Symbol, String, nil] Sheet visibility state (:visible, :hidden, :very_hidden).
+    # @param state [Symbol, nil] Sheet visibility state (:visible, :hidden, :very_hidden).
     # @param tab_color [String, Hash, Symbol, nil] Tab color hex string (e.g. "FF0000") or hash options.
     # @param code_name [String, Symbol, nil] Internal VBA code name of the sheet.
     # @param opts [Hash] Additional sheet properties.
@@ -303,7 +307,7 @@ module Xlsxrb
     #   style names in its cells. It is built when first used.
     # @raise [ArgumentError] If sheet name violates Excel limits in strict mode.
     # @api public
-    #: (?String? name, ?state: Symbol | String | nil, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetBuilder) -> void } -> DeferredWorksheet
+    #: (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetBuilder) -> void } -> DeferredWorksheet
     def sheet(name = nil, state: nil, tab_color: nil, code_name: nil, **opts)
       sheet_count = [@sheets.size, @sheet_builders.size].max
       name ||= "Sheet#{sheet_count + 1}"
@@ -321,9 +325,7 @@ module Xlsxrb
       code_name = opts.delete(:code_name) if opts.key?(:code_name)
       tab_color = opts.delete(:tab_color) if opts.key?(:tab_color)
       state ||= :hidden if hidden
-      state ||= :visible
-      state = state.to_sym
-      raise ArgumentError, "Invalid sheet state ':#{state}'. Allowed states are :visible, :hidden, :very_hidden" unless VALID_SHEET_STATES.include?(state)
+      state = Elements::Enums.normalize_input!(:sheet_state, state, name: :state) || :visible
 
       @active_sheet = name if active
 

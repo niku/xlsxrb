@@ -9,6 +9,6 @@ Xlsxrb.write(output_path) do |wb|
     s.row(["100-Z"])
     s.row(["200-Y"])
     s.row(["300-Z"])
-    s.conditional_format("A2:A4", type: "endsWith", operator: "endsWith", text: "Z", formula: 'RIGHT(A2,1)="Z"', fill_color: "FFFFC7CE")
+    s.conditional_format("A2:A4", type: :ends_with, operator: :ends_with, text: "Z", formula: 'RIGHT(A2,1)="Z"', fill_color: "FFFFC7CE")
   end
 end

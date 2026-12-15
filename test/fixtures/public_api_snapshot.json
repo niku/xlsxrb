@@ -439,7 +439,7 @@
     "Xlsxrb.formula": {
       "kind": "method",
       "signatures": [
-        "(String expression, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
+        "(String expression, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
       ],
       "deprecated": false
     },
@@ -828,14 +828,14 @@
     "Xlsxrb::ChartBuilder#type": {
       "kind": "method",
       "signatures": [
-        "() -> (Symbol | String | nil)"
+        "() -> Symbol?"
       ],
       "deprecated": false
     },
     "Xlsxrb::ChartBuilder#type=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | String | nil value) -> (Symbol | String | nil)"
+        "(Symbol? value) -> Symbol?"
       ],
       "deprecated": false
     },
@@ -1010,14 +1010,14 @@
     "Xlsxrb::ChartBuilder::SeriesBuilder#type": {
       "kind": "method",
       "signatures": [
-        "() -> (Symbol | String | nil)"
+        "() -> Symbol?"
       ],
       "deprecated": false
     },
     "Xlsxrb::ChartBuilder::SeriesBuilder#type=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | String | nil value) -> (Symbol | String | nil)"
+        "(Symbol? value) -> Symbol?"
       ],
       "deprecated": false
     },
@@ -1332,14 +1332,14 @@
     "Xlsxrb::ConditionalFormatBuilder#icon_style": {
       "kind": "method",
       "signatures": [
-        "() -> (String | Symbol | nil)"
+        "() -> Symbol?"
       ],
       "deprecated": false
     },
     "Xlsxrb::ConditionalFormatBuilder#icon_style=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol | nil val) -> (String | Symbol | nil)"
+        "(Symbol? val) -> Symbol?"
       ],
       "deprecated": false
     },
@@ -1367,14 +1367,14 @@
     "Xlsxrb::ConditionalFormatBuilder#operator": {
       "kind": "method",
       "signatures": [
-        "() -> (Symbol | String | nil)"
+        "() -> Symbol?"
       ],
       "deprecated": false
     },
     "Xlsxrb::ConditionalFormatBuilder#operator=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | String | nil val) -> (Symbol | String | nil)"
+        "(Symbol? val) -> Symbol?"
       ],
       "deprecated": false
     },
@@ -1507,42 +1507,42 @@
     "Xlsxrb::ConditionalFormatBuilder#time_period": {
       "kind": "method",
       "signatures": [
-        "() -> (Symbol | String | nil)"
+        "() -> Symbol?"
       ],
       "deprecated": false
     },
     "Xlsxrb::ConditionalFormatBuilder#time_period=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | String | nil val) -> (Symbol | String | nil)"
+        "(Symbol? val) -> Symbol?"
       ],
       "deprecated": false
     },
     "Xlsxrb::ConditionalFormatBuilder#type": {
       "kind": "method",
       "signatures": [
-        "() -> (Symbol | String | nil)"
+        "() -> Symbol?"
       ],
       "deprecated": false
     },
     "Xlsxrb::ConditionalFormatBuilder#type=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | String | nil val) -> (Symbol | String | nil)"
+        "(Symbol? val) -> Symbol?"
       ],
       "deprecated": false
     },
     "Xlsxrb::ConditionalFormatBuilder#underline": {
       "kind": "method",
       "signatures": [
-        "() -> (String | Symbol | bool | nil)"
+        "() -> (Symbol | bool | nil)"
       ],
       "deprecated": false
     },
     "Xlsxrb::ConditionalFormatBuilder#underline=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol | bool | nil val) -> (String | Symbol | bool | nil)"
+        "(Symbol | bool | nil val) -> (Symbol | bool | nil)"
       ],
       "deprecated": false
     },
@@ -1605,14 +1605,14 @@
     "Xlsxrb::DataValidationBuilder#error_style": {
       "kind": "method",
       "signatures": [
-        "() -> (Symbol | String | nil)"
+        "() -> Symbol?"
       ],
       "deprecated": false
     },
     "Xlsxrb::DataValidationBuilder#error_style=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | String | nil val) -> (Symbol | String | nil)"
+        "(Symbol? val) -> Symbol?"
       ],
       "deprecated": false
     },
@@ -1689,14 +1689,14 @@
     "Xlsxrb::DataValidationBuilder#ime_mode": {
       "kind": "method",
       "signatures": [
-        "() -> (String | Symbol | nil)"
+        "() -> Symbol?"
       ],
       "deprecated": false
     },
     "Xlsxrb::DataValidationBuilder#ime_mode=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol | nil val) -> (String | Symbol | nil)"
+        "(Symbol? val) -> Symbol?"
       ],
       "deprecated": false
     },
@@ -1724,14 +1724,14 @@
     "Xlsxrb::DataValidationBuilder#operator": {
       "kind": "method",
       "signatures": [
-        "() -> (Symbol | String | nil)"
+        "() -> Symbol?"
       ],
       "deprecated": false
     },
     "Xlsxrb::DataValidationBuilder#operator=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | String | nil val) -> (Symbol | String | nil)"
+        "(Symbol? val) -> Symbol?"
       ],
       "deprecated": false
     },
@@ -1850,14 +1850,14 @@
     "Xlsxrb::DataValidationBuilder#type": {
       "kind": "method",
       "signatures": [
-        "() -> (Symbol | String | nil)"
+        "() -> Symbol?"
       ],
       "deprecated": false
     },
     "Xlsxrb::DataValidationBuilder#type=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | String | nil val) -> (Symbol | String | nil)"
+        "(Symbol? val) -> Symbol?"
       ],
       "deprecated": false
     },
@@ -5142,7 +5142,7 @@
     "Xlsxrb::StreamWriter#chart": {
       "kind": "method",
       "signatures": [
-        "(?Symbol | String? type, **untyped options) ?{ (ChartBuilder) -> void } -> void"
+        "(?Symbol? type, **untyped options) ?{ (ChartBuilder) -> void } -> void"
       ],
       "deprecated": true
     },
@@ -5290,7 +5290,7 @@
     "Xlsxrb::StreamWriter#formula": {
       "kind": "method",
       "signatures": [
-        "(String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
+        "(String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
       ],
       "deprecated": false
     },
@@ -5298,7 +5298,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::FreezePane?",
-        "(?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void"
+        "(?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: Symbol?) -> void"
       ],
       "deprecated": true
     },
@@ -5341,7 +5341,7 @@
     "Xlsxrb::StreamWriter#header_footer_image": {
       "kind": "method",
       "signatures": [
-        "(String data, ?position: Symbol | String, ?ext: String | Symbol) -> void"
+        "(String data, ?position: Symbol, ?ext: String | Symbol) -> void"
       ],
       "deprecated": true
     },
@@ -5543,7 +5543,7 @@
       "kind": "method",
       "signatures": [
         "() -> (Elements::Selection | Array[Elements::Selection])?",
-        "(?String? active_cell, ?sqref: String?, ?pane: (String | Symbol)?) -> void"
+        "(?String? active_cell, ?sqref: String?, ?pane: Symbol?) -> void"
       ],
       "deprecated": true
     },
@@ -5557,7 +5557,7 @@
     "Xlsxrb::StreamWriter#shape": {
       "kind": "method",
       "signatures": [
-        "(?preset: String, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void"
+        "(?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void"
       ],
       "deprecated": true
     },
@@ -5578,7 +5578,7 @@
     "Xlsxrb::StreamWriter#sheet": {
       "kind": "method",
       "signatures": [
-        "(?String? name, ?state: Symbol | String | nil, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetProxy) -> void } -> String"
+        "(?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetProxy) -> void } -> String"
       ],
       "deprecated": false
     },
@@ -5688,7 +5688,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::SortState?",
-        "(?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: String?, **untyped opts) -> void"
+        "(?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void"
       ],
       "deprecated": true
     },
@@ -5702,7 +5702,7 @@
     "Xlsxrb::StreamWriter#sparkline_group": {
       "kind": "method",
       "signatures": [
-        "(sparklines: untyped, ?type: untyped, **untyped opts) -> void"
+        "(sparklines: untyped, ?type: Symbol?, **untyped opts) -> void"
       ],
       "deprecated": true
     },
@@ -5710,7 +5710,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::SplitPane?",
-        "(?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void"
+        "(?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: Symbol?) -> void"
       ],
       "deprecated": true
     },
@@ -5731,7 +5731,7 @@
     "Xlsxrb::StreamWriter#state=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | String new_state) -> Symbol"
+        "(Symbol new_state) -> Symbol"
       ],
       "deprecated": true
     },
@@ -5858,7 +5858,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#chart": {
       "kind": "method",
       "signatures": [
-        "(?Symbol | String? type, **untyped options) ?{ (ChartBuilder) -> void } -> void"
+        "(?Symbol? type, **untyped options) ?{ (ChartBuilder) -> void } -> void"
       ],
       "deprecated": false
     },
@@ -5949,7 +5949,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#formula": {
       "kind": "method",
       "signatures": [
-        "(String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
+        "(String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
       ],
       "deprecated": false
     },
@@ -5957,7 +5957,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::FreezePane?",
-        "(?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void"
+        "(?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: Symbol?) -> void"
       ],
       "deprecated": false
     },
@@ -6000,7 +6000,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#header_footer_image": {
       "kind": "method",
       "signatures": [
-        "(String data, ?position: Symbol | String, ?ext: String | Symbol) -> void"
+        "(String data, ?position: Symbol, ?ext: String | Symbol) -> void"
       ],
       "deprecated": false
     },
@@ -6202,7 +6202,7 @@
       "kind": "method",
       "signatures": [
         "() -> (Elements::Selection | Array[Elements::Selection])?",
-        "(?String? active_cell, ?sqref: String?, ?pane: (String | Symbol)?) -> void"
+        "(?String? active_cell, ?sqref: String?, ?pane: Symbol?) -> void"
       ],
       "deprecated": false
     },
@@ -6216,7 +6216,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#shape": {
       "kind": "method",
       "signatures": [
-        "(?preset: String, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void"
+        "(?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -6326,7 +6326,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#sparkline_group": {
       "kind": "method",
       "signatures": [
-        "(sparklines: Array[Hash[Symbol, untyped]], ?type: (String | Symbol)?, **untyped opts) -> void"
+        "(sparklines: Array[Hash[Symbol, untyped]], ?type: Symbol?, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -6334,7 +6334,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::SplitPane?",
-        "(?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void"
+        "(?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: Symbol?) -> void"
       ],
       "deprecated": false
     },
@@ -6355,7 +6355,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#state=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | String new_state) -> Symbol"
+        "(Symbol new_state) -> Symbol"
       ],
       "deprecated": false
     },
@@ -6397,28 +6397,28 @@
     "Xlsxrb::StyleBuilder#align_horizontal": {
       "kind": "method",
       "signatures": [
-        "() -> (String | Symbol | nil)"
+        "() -> Symbol?"
       ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#align_horizontal=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol value) -> (String | Symbol)"
+        "(Symbol? value) -> Symbol?"
       ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#align_vertical": {
       "kind": "method",
       "signatures": [
-        "() -> (String | Symbol | nil)"
+        "() -> Symbol?"
       ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#align_vertical=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol value) -> (String | Symbol)"
+        "(Symbol? value) -> Symbol?"
       ],
       "deprecated": false
     },
@@ -6426,7 +6426,7 @@
       "kind": "method",
       "signatures": [
         "() -> Hash[Symbol, untyped]",
-        "(?horizontal: (String | Symbol)?, ?vertical: (String | Symbol)?, ?wrap_text: bool?, ?text_rotation: Integer?, ?indent: Integer?, ?shrink_to_fit: bool?, ?reading_order: Integer?, ?justify_last_line: bool?, ?relative_indent: Integer?) -> void"
+        "(?horizontal: Symbol?, ?vertical: Symbol?, ?wrap_text: bool?, ?text_rotation: Integer?, ?indent: Integer?, ?shrink_to_fit: bool?, ?reading_order: Integer?, ?justify_last_line: bool?, ?relative_indent: Integer?) -> void"
       ],
       "deprecated": false
     },
@@ -6476,84 +6476,84 @@
     "Xlsxrb::StyleBuilder#border_all": {
       "kind": "method",
       "signatures": [
-        "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+        "(?style: Symbol | Integer, ?color: String | Symbol | nil) -> void"
       ],
       "deprecated": true
     },
     "Xlsxrb::StyleBuilder#border_all=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)"
+        "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
       ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_bottom": {
       "kind": "method",
       "signatures": [
-        "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+        "(?style: Symbol | Integer, ?color: String | Symbol | nil) -> void"
       ],
       "deprecated": true
     },
     "Xlsxrb::StyleBuilder#border_bottom=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)"
+        "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
       ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_diagonal": {
       "kind": "method",
       "signatures": [
-        "(?style: String | Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void"
+        "(?style: Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void"
       ],
       "deprecated": true
     },
     "Xlsxrb::StyleBuilder#border_diagonal=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)"
+        "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
       ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_end": {
       "kind": "method",
       "signatures": [
-        "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+        "(?style: Symbol | Integer, ?color: String | Symbol | nil) -> void"
       ],
       "deprecated": true
     },
     "Xlsxrb::StyleBuilder#border_end=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)"
+        "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
       ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_horizontal": {
       "kind": "method",
       "signatures": [
-        "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+        "(?style: Symbol | Integer, ?color: String | Symbol | nil) -> void"
       ],
       "deprecated": true
     },
     "Xlsxrb::StyleBuilder#border_horizontal=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)"
+        "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
       ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_left": {
       "kind": "method",
       "signatures": [
-        "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+        "(?style: Symbol | Integer, ?color: String | Symbol | nil) -> void"
       ],
       "deprecated": true
     },
     "Xlsxrb::StyleBuilder#border_left=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)"
+        "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
       ],
       "deprecated": false
     },
@@ -6581,56 +6581,56 @@
     "Xlsxrb::StyleBuilder#border_right": {
       "kind": "method",
       "signatures": [
-        "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+        "(?style: Symbol | Integer, ?color: String | Symbol | nil) -> void"
       ],
       "deprecated": true
     },
     "Xlsxrb::StyleBuilder#border_right=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)"
+        "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
       ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_start": {
       "kind": "method",
       "signatures": [
-        "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+        "(?style: Symbol | Integer, ?color: String | Symbol | nil) -> void"
       ],
       "deprecated": true
     },
     "Xlsxrb::StyleBuilder#border_start=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)"
+        "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
       ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_top": {
       "kind": "method",
       "signatures": [
-        "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+        "(?style: Symbol | Integer, ?color: String | Symbol | nil) -> void"
       ],
       "deprecated": true
     },
     "Xlsxrb::StyleBuilder#border_top=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)"
+        "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
       ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_vertical": {
       "kind": "method",
       "signatures": [
-        "(?style: String | Symbol | Integer, ?color: String | Symbol | nil) -> void"
+        "(?style: Symbol | Integer, ?color: String | Symbol | nil) -> void"
       ],
       "deprecated": true
     },
     "Xlsxrb::StyleBuilder#border_vertical=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (String | Symbol | Integer | Hash[Symbol, untyped] | nil)"
+        "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
       ],
       "deprecated": false
     },
@@ -6666,7 +6666,7 @@
       "kind": "method",
       "signatures": [
         "() -> Hash[Symbol, untyped]",
-        "(?pattern: untyped, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void"
+        "(?pattern: Symbol?, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void"
       ],
       "deprecated": false
     },
@@ -6695,15 +6695,15 @@
       "kind": "method",
       "signatures": [
         "() -> Hash[Symbol, untyped]?",
-        "(?type: untyped, ?degree: Numeric | nil, ?stops: Array[untyped]?) -> void"
+        "(?type: Symbol?, ?degree: Numeric | nil, ?stops: Array[untyped]?) -> void"
       ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#fill_pattern": {
       "kind": "method",
       "signatures": [
-        "() -> (String | Symbol | nil)",
-        "(?untyped pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void"
+        "() -> Symbol?",
+        "(?Symbol? pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void"
       ],
       "deprecated": false
     },
@@ -6957,14 +6957,14 @@
     "Xlsxrb::StyleBuilder#underline": {
       "kind": "method",
       "signatures": [
-        "() -> (String | Symbol | bool | nil)"
+        "() -> Symbol?"
       ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#underline=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol | bool val) -> (String | Symbol | bool)"
+        "(Symbol | bool | nil val) -> (Symbol | bool | nil)"
       ],
       "deprecated": false
     },
@@ -6978,28 +6978,28 @@
     "Xlsxrb::StyleBuilder#vert_align": {
       "kind": "method",
       "signatures": [
-        "() -> String?"
+        "() -> Symbol?"
       ],
       "deprecated": true
     },
     "Xlsxrb::StyleBuilder#vert_align=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol | nil val) -> (String | Symbol | nil)"
+        "(Symbol? val) -> Symbol?"
       ],
       "deprecated": true
     },
     "Xlsxrb::StyleBuilder#vertical_align": {
       "kind": "method",
       "signatures": [
-        "() -> String?"
+        "() -> Symbol?"
       ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#vertical_align=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol | nil val) -> (String | Symbol | nil)"
+        "(Symbol? val) -> Symbol?"
       ],
       "deprecated": false
     },
@@ -7379,7 +7379,7 @@
     "Xlsxrb::WorkbookBuilder#formula": {
       "kind": "method",
       "signatures": [
-        "(String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
+        "(String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
       ],
       "deprecated": false
     },
@@ -7450,7 +7450,7 @@
     "Xlsxrb::WorkbookBuilder#sheet": {
       "kind": "method",
       "signatures": [
-        "(?String? name, ?state: Symbol | String | nil, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetBuilder) -> void } -> DeferredWorksheet"
+        "(?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetBuilder) -> void } -> DeferredWorksheet"
       ],
       "deprecated": false
     },
@@ -7584,7 +7584,7 @@
     "Xlsxrb::WorksheetBuilder#chart": {
       "kind": "method",
       "signatures": [
-        "(?Symbol | String? type, **untyped options) ?{ (ChartBuilder) -> void } -> void"
+        "(?Symbol? type, **untyped options) ?{ (ChartBuilder) -> void } -> void"
       ],
       "deprecated": false
     },
@@ -7675,7 +7675,7 @@
     "Xlsxrb::WorksheetBuilder#formula": {
       "kind": "method",
       "signatures": [
-        "(String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
+        "(String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
       ],
       "deprecated": false
     },
@@ -7683,7 +7683,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::FreezePane?",
-        "(?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void"
+        "(?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: Symbol?) -> void"
       ],
       "deprecated": false
     },
@@ -7726,7 +7726,7 @@
     "Xlsxrb::WorksheetBuilder#header_footer_image": {
       "kind": "method",
       "signatures": [
-        "(String data, ?position: Symbol | String, ?ext: String | Symbol) -> void"
+        "(String data, ?position: Symbol, ?ext: String | Symbol) -> void"
       ],
       "deprecated": false
     },
@@ -7928,7 +7928,7 @@
       "kind": "method",
       "signatures": [
         "() -> (Elements::Selection | Array[Elements::Selection])?",
-        "(?String? active_cell, ?sqref: String?, ?pane: (String | Symbol)?) -> void"
+        "(?String? active_cell, ?sqref: String?, ?pane: Symbol?) -> void"
       ],
       "deprecated": false
     },
@@ -7942,7 +7942,7 @@
     "Xlsxrb::WorksheetBuilder#shape": {
       "kind": "method",
       "signatures": [
-        "(?preset: String, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void"
+        "(?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -8038,7 +8038,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::SortState?",
-        "(?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: String?, **untyped opts) -> void"
+        "(?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -8052,7 +8052,7 @@
     "Xlsxrb::WorksheetBuilder#sparkline_group": {
       "kind": "method",
       "signatures": [
-        "(sparklines: Array[String | Hash[Symbol, untyped]], ?type: (String | Symbol)?, **untyped opts) -> void"
+        "(sparklines: Array[String | Hash[Symbol, untyped]], ?type: Symbol?, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -8060,7 +8060,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::SplitPane?",
-        "(?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void"
+        "(?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: Symbol?) -> void"
       ],
       "deprecated": false
     },
@@ -8081,7 +8081,7 @@
     "Xlsxrb::WorksheetBuilder#state=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | String new_state) -> Symbol"
+        "(Symbol new_state) -> Symbol"
       ],
       "deprecated": false
     },

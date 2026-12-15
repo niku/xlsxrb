@@ -62,21 +62,21 @@ module Xlsxrb
 
     # Gets the chart type (e.g. :line, :bar, :pie, :area, :radar, :scatter).
     #
-    # @return [Symbol, String, nil]
+    # @return [Symbol, nil]
     # @api public
-    #: () -> (Symbol | String | nil)
+    #: () -> Symbol?
     def type
       @options[:type]
     end
 
     # Sets the chart type.
     #
-    # @param value [Symbol, String, nil]
-    # @return [Symbol, String, nil]
+    # @param value [Symbol, nil]
+    # @return [Symbol, nil]
     # @api public
-    #: (Symbol | String | nil value) -> (Symbol | String | nil)
+    #: (Symbol? value) -> Symbol?
     def type=(value)
-      @options[:type] = value
+      @options[:type] = Elements::Enums.normalize_input!(:chart_type, value, name: :type)
     end
 
     # Gets or configures the chart title.
@@ -125,13 +125,13 @@ module Xlsxrb
     #: (**untyped kwargs) ?{ (SeriesBuilder) -> void } -> (Array[Hash[Symbol, untyped]] | nil)
     def series(**kwargs, &)
       if block_given?
-        validated = kwargs.empty? ? {} : DslHelpers.validate_allowed_keywords(kwargs, allowed: SERIES_KEYS, context: "ChartBuilder#series")
+        validated = kwargs.empty? ? {} : validate_series_options(DslHelpers.validate_allowed_keywords(kwargs, allowed: SERIES_KEYS, context: "ChartBuilder#series"))
         sb = SeriesBuilder.new(**validated)
         yield sb
         (@options[:series] ||= []) << sb.options
         nil
       elsif !kwargs.empty?
-        (@options[:series] ||= []) << DslHelpers.validate_allowed_keywords(kwargs, allowed: SERIES_KEYS, context: "ChartBuilder#series")
+        (@options[:series] ||= []) << validate_series_options(DslHelpers.validate_allowed_keywords(kwargs, allowed: SERIES_KEYS, context: "ChartBuilder#series"))
         nil
       else
         @options[:series] || []
@@ -147,7 +147,7 @@ module Xlsxrb
     def series=(value)
       items = value.is_a?(Array) ? value : [value]
       @options[:series] = items.map do |item|
-        item.is_a?(Hash) ? DslHelpers.validate_allowed_keywords(item, allowed: SERIES_KEYS, context: "ChartBuilder#series=") : item
+        item.is_a?(Hash) ? validate_series_options(DslHelpers.validate_allowed_keywords(item, allowed: SERIES_KEYS, context: "ChartBuilder#series=")) : item
       end
     end
 
@@ -607,6 +607,15 @@ module Xlsxrb
       @options[:show_legend_key] = value
     end
 
+    SERIES_ENUMS = { type: :chart_type, chart_type: :chart_type }.freeze
+    private_constant :SERIES_ENUMS
+
+    #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    def validate_series_options(opts)
+      DslHelpers.validate_enum_fields!(opts, SERIES_ENUMS)
+    end
+    private :validate_series_options
+
     # Builder for a single series entry in block-style chart definitions.
     #
     # @api public
@@ -628,7 +637,10 @@ module Xlsxrb
         @options = if kwargs.empty?
                      {}
                    else
-                     DslHelpers.validate_allowed_keywords(kwargs, allowed: SERIES_KEYS, context: "ChartBuilder::SeriesBuilder#initialize")
+                     DslHelpers.validate_enum_fields!(
+                       DslHelpers.validate_allowed_keywords(kwargs, allowed: SERIES_KEYS, context: "ChartBuilder::SeriesBuilder#initialize"),
+                       { type: :chart_type, chart_type: :chart_type }
+                     )
                    end
         @options[:secondary_axis] = (@options[:axis].to_s == "secondary") if @options.key?(:axis) && !@options.key?(:secondary_axis)
       end
@@ -879,21 +891,21 @@ module Xlsxrb
 
       # Gets individual series chart type override in combo charts.
       #
-      # @return [Symbol, String, nil]
+      # @return [Symbol, nil]
       # @api public
-      #: () -> (Symbol | String | nil)
+      #: () -> Symbol?
       def type
         @options[:type]
       end
 
       # Sets individual series chart type override.
       #
-      # @param value [Symbol, String, nil]
-      # @return [Symbol, String, nil]
+      # @param value [Symbol, nil]
+      # @return [Symbol, nil]
       # @api public
-      #: (Symbol | String | nil value) -> (Symbol | String | nil)
+      #: (Symbol? value) -> Symbol?
       def type=(value)
-        @options[:type] = value
+        @options[:type] = Elements::Enums.normalize_input!(:chart_type, value, name: :type)
       end
 
       # Gets the axis (:primary or :secondary) for this series.

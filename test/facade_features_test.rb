@@ -215,7 +215,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     workbook = Xlsxrb.build do |w|
       w.sheet("CF") do |s|
         s.row([10, 20, 30])
-        s.conditional_format("A1:C1", type: :cell_is, operator: :greaterThan, formula: "15", priority: 1)
+        s.conditional_format("A1:C1", type: :cell_is, operator: :greater_than, formula: "15", priority: 1)
       end
     end
 
@@ -235,7 +235,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     Xlsxrb.write(tmp.path) do |w|
       w.sheet("CF") do |s|
         s.row([10, 20, 30])
-        s.conditional_format("A1:C1", type: :cell_is, operator: :greaterThan, formula: "15", priority: 1)
+        s.conditional_format("A1:C1", type: :cell_is, operator: :greater_than, formula: "15", priority: 1)
       end
     end
 
@@ -253,7 +253,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.row([90, 45, 72, 88])
         s.conditional_format("A1:D1",
                              type: :cell_is,
-                             operator: :greaterThan,
+                             operator: :greater_than,
                              formula: "80",
                              priority: 1,
                              fill_color: "FFFFC7CE")
@@ -1249,7 +1249,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     workbook = Xlsxrb.build do |w|
       w.sheet("Shapes") do |s|
         s.row(["Data"])
-        s.shape(preset: "rect", text: "Hello", from_column: 1, from_row: 1, to_column: 3, to_row: 4)
+        s.shape(preset: :rect, text: "Hello", from_column: 1, from_row: 1, to_column: 3, to_row: 4)
       end
     end
 
@@ -1268,7 +1268,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     Xlsxrb.write(tmp.path) do |w|
       w.sheet("Shapes") do |s|
         s.row(["Data"])
-        s.shape(preset: "ellipse", text: "Circle")
+        s.shape(preset: :ellipse, text: "Circle")
       end
     end
 
@@ -1377,7 +1377,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.merge("A1:B1")
         s.page_margins(left: 0.5, right: 0.5)
         s.header_footer(odd_header: "&CTest")
-        s.conditional_format("B2", type: :cell_is, operator: :greaterThan, formula: "90")
+        s.conditional_format("B2", type: :cell_is, operator: :greater_than, formula: "90")
       end
       w.core_properties(title: "Combined Stream")
     end
@@ -1546,7 +1546,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
             { data_ref: "Sales!A2:C2", location_ref: "D2" },
             { data_ref: "Sales!A3:C3", location_ref: "D3" }
           ],
-          type: "column",
+          type: :column,
           markers: true,
           color_series: "FF376092"
         )
@@ -1630,7 +1630,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.row([10, 20, 30])
         s.sparkline_group(sparklines: [{ location_ref: "D1", data_ref: "A1:C1" }], type: :line)
         s.sparkline_group(sparklines: [{ location_ref: "D2", data_ref: "A2:C2" }], type: :stacked, high: true, low: true)
-        s.sparkline_group(sparklines: [{ location_ref: "D3", data_ref: "A3:C3" }], type: "column", markers: true)
+        s.sparkline_group(sparklines: [{ location_ref: "D3", data_ref: "A3:C3" }], type: :column, markers: true)
       end
     end
 
@@ -1801,7 +1801,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         end
 
         # Options with time_period
-        s.conditional_format("C1:C10", time_period: :last_7_days, bold: true)
+        s.conditional_format("C1:C10", time_period: :last7_days, bold: true)
 
         # Options with contains_errors
         s.conditional_format("D1:D10", type: :contains_errors, fill_color: "FF0000")

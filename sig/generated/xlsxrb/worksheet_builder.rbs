@@ -40,8 +40,8 @@ module Xlsxrb
 
     # Creates an {Elements::Formula} object.
     # @api public
-    # : (String expression, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
-    def formula: (String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
+    # : (String expression, ?cached_value: (String | Numeric | bool | Elements::CellError | nil), ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
+    def formula: (String expression, ?cached_value: String | Numeric | bool | Elements::CellError | nil, ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
 
     # Creates an array or dynamic array {Elements::Formula} object.
     # @api public
@@ -202,14 +202,14 @@ module Xlsxrb
 
     # Adds a chart to the worksheet.
     #
-    # @param type [Symbol, String, nil] Optional chart type (e.g. :bar, :line).
+    # @param type [Symbol, nil] Optional chart type (e.g. :bar, :line).
     # @param options [Hash] Chart configuration options.
     # @yield [builder]
     # @yieldparam builder [Xlsxrb::ChartBuilder]
     # @return [void]
     # @api public
-    # : (?Symbol | String? type, **untyped options) ?{ (ChartBuilder) -> void } -> void
-    def chart: (?Symbol | String? type, **untyped options) ?{ (ChartBuilder) -> void } -> void
+    # : (?Symbol? type, **untyped options) ?{ (ChartBuilder) -> void } -> void
+    def chart: (?Symbol? type, **untyped options) ?{ (ChartBuilder) -> void } -> void
 
     # Adds a hyperlink to a cell.
     #
@@ -254,14 +254,14 @@ module Xlsxrb
     # @param ref [String, nil] The sorted range.
     # @param sort_conditions [Array<Hash>, nil] List of sort condition definitions.
     # @param case_sensitive [Boolean] Whether sorting is case sensitive.
-    # @param sort_method [String, nil] Sort method.
+    # @param sort_method [Symbol, nil] Sort method (:stroke, :pin_yin, :none).
     # @param opts [Hash] Additional sort state options.
     # @return [Elements::SortState, nil, void]
     # @api public
     # : () -> Elements::SortState?
-    # : (?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: String?, **untyped opts) -> void
+    # : (?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void
     def sort_state: () -> Elements::SortState?
-                  | (?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: String?, **untyped opts) -> void
+                  | (?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void
 
     # Sets column sort state for the sheet.
     #
@@ -355,12 +355,12 @@ module Xlsxrb
     # Adds a sparkline group to the sheet.
     #
     # @param sparklines [Array<Hash>] List of { data_ref:, location_ref: } items.
-    # @param type [String, Symbol, nil] "line" (default), "column", or "stacked".
+    # @param type [Symbol, nil] :line (default), :column, or :stacked.
     # @param opts [Hash] Color and formatting options.
     # @return [void]
     # @api public
-    # : (sparklines: Array[String | Hash[Symbol, untyped]], ?type: (String | Symbol)?, **untyped opts) -> void
-    def sparkline_group: (sparklines: Array[String | Hash[Symbol, untyped]], ?type: (String | Symbol)?, **untyped opts) -> void
+    # : (sparklines: Array[String | Hash[Symbol, untyped]], ?type: Symbol?, **untyped opts) -> void
+    def sparkline_group: (sparklines: Array[String | Hash[Symbol, untyped]], ?type: Symbol?, **untyped opts) -> void
 
     # Merges a range of cells into a single cell.
     #
@@ -381,13 +381,13 @@ module Xlsxrb
     # @param row [Integer, nil] Number of rows to freeze from top (0-based split position).
     # @param column [Integer, String, nil] Number of columns to freeze from left (0-based or letter).
     # @param top_left_cell [String, nil] Top-left cell reference in bottom-right pane.
-    # @param active_pane [String, Symbol, nil] Active pane identifier.
+    # @param active_pane [Symbol, nil] Active pane identifier (:bottom_right, :top_right, :bottom_left, :top_left).
     # @return [Elements::FreezePane, nil, void]
     # @api public
     # : () -> Elements::FreezePane?
-    # : (?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void
+    # : (?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: Symbol?) -> void
     def freeze_pane: () -> Elements::FreezePane?
-                   | (?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void
+                   | (?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: Symbol?) -> void
 
     # Sets or clears freeze pane configuration.
     #
@@ -405,13 +405,13 @@ module Xlsxrb
     # @param x_split [Integer, nil] Horizontal split offset in points.
     # @param y_split [Integer, nil] Vertical split offset in points.
     # @param top_left_cell [String, nil] Top-left cell reference in bottom-right pane.
-    # @param active_pane [String, Symbol, nil] Active pane identifier.
+    # @param active_pane [Symbol, nil] Active pane identifier (:bottom_right, :top_right, :bottom_left, :top_left).
     # @return [Elements::SplitPane, nil, void]
     # @api public
     # : () -> Elements::SplitPane?
-    # : (?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void
+    # : (?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: Symbol?) -> void
     def split_pane: () -> Elements::SplitPane?
-                  | (?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: (String | Symbol)?) -> void
+                  | (?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: Symbol?) -> void
 
     # Sets or clears split pane configuration.
     #
@@ -428,13 +428,13 @@ module Xlsxrb
     #
     # @param active_cell [String, nil] Active cell reference (e.g. "A1") or range (e.g. "A1:D10").
     # @param sqref [String, nil] Selected range reference (e.g. "A1:D10").
-    # @param pane [String, Symbol, nil] Target pane (:topLeft, :topRight, :bottomLeft, :bottomRight).
+    # @param pane [Symbol, nil] Target pane (:top_left, :top_right, :bottom_left, :bottom_right).
     # @return [Elements::Selection, Array<Elements::Selection>, nil, void]
     # @api public
     # : () -> (Elements::Selection | Array[Elements::Selection])?
-    # : (?String? active_cell, ?sqref: String?, ?pane: (String | Symbol)?) -> void
+    # : (?String? active_cell, ?sqref: String?, ?pane: Symbol?) -> void
     def selection: () -> (Elements::Selection | Array[Elements::Selection])?
-                 | (?String? active_cell, ?sqref: String?, ?pane: (String | Symbol)?) -> void
+                 | (?String? active_cell, ?sqref: String?, ?pane: Symbol?) -> void
 
     # Sets or clears the selection configuration.
     #
@@ -700,18 +700,17 @@ module Xlsxrb
     # As required by ADR 0012, `data` is always raw binary image bytes and is never read as a path.
     #
     # @param data [String] Raw binary image bytes.
-    # @param position [Symbol, String] Target header/footer slot (`:left_header`, `:center_header`,
-    #   `:right_header`, `:left_footer`, `:center_footer`, `:right_footer`, `*_even`, `*_first`,
-    #   or canonical VML ids like `"LH"`).
+    # @param position [Symbol] Target header/footer slot (`:left_header`, `:center_header`,
+    #   `:right_header`, `:left_footer`, `:center_footer`, `:right_footer`, `*_even`, `*_first`).
     # @param ext [String, Symbol] Image format extension (e.g. `"png"`, `"jpg"`, `"emf"`).
     # @return [void]
     # @api public
-    # : (String data, ?position: Symbol | String, ?ext: String | Symbol) -> void
-    def header_footer_image: (String data, ?position: Symbol | String, ?ext: String | Symbol) -> void
+    # : (String data, ?position: Symbol, ?ext: String | Symbol) -> void
+    def header_footer_image: (String data, ?position: Symbol, ?ext: String | Symbol) -> void
 
     # Inserts a drawing shape (e.g. rectangle, callout, arrow).
     #
-    # @param preset [String] Shape preset name (e.g. "rect", "roundRect").
+    # @param preset [Symbol] Shape preset name (e.g. :rect, :round_rect).
     # @param text [String, nil] Shape label text.
     # @param from_column [Integer, nil] Top-left column.
     # @param from_row [Integer] Top-left row.
@@ -720,8 +719,8 @@ module Xlsxrb
     # @param opts [Hash] Additional shape formatting options.
     # @return [void]
     # @api public
-    # : (?preset: String, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
-    def shape: (?preset: String, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
+    # : (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
+    def shape: (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
 
     # Gets the sheet visibility state (:visible, :hidden, or :very_hidden).
     #
@@ -731,11 +730,11 @@ module Xlsxrb
 
     # Sets the sheet visibility state (:visible, :hidden, or :very_hidden).
     #
-    # @param new_state [Symbol, String] The new state.
+    # @param new_state [Symbol] The new state.
     # @return [Symbol]
     # @api public
-    # : (Symbol | String new_state) -> Symbol
-    def state=: (Symbol | String new_state) -> Symbol
+    # : (Symbol new_state) -> Symbol
+    def state=: (Symbol new_state) -> Symbol
 
     # Gets the worksheet tab color.
     #
@@ -1897,33 +1896,33 @@ module Xlsxrb
 
     # Returns the validation type (e.g. :list, :whole, :decimal, :date, :custom).
     #
-    # @return [Symbol, String, nil]
+    # @return [Symbol, nil]
     # @api public
-    # : () -> (Symbol | String | nil)
-    def type: () -> (Symbol | String | nil)
+    # : () -> Symbol?
+    def type: () -> Symbol?
 
     # Sets the validation type.
     #
-    # @param val [Symbol, String, nil] Validation type.
-    # @return [Symbol, String, nil]
+    # @param val [Symbol, nil] Validation type.
+    # @return [Symbol, nil]
     # @api public
-    # : (Symbol | String | nil val) -> (Symbol | String | nil)
-    def type=: (Symbol | String | nil val) -> (Symbol | String | nil)
+    # : (Symbol? val) -> Symbol?
+    def type=: (Symbol? val) -> Symbol?
 
-    # Returns the comparison operator (e.g. :between, :greaterThan).
+    # Returns the comparison operator (e.g. :between, :greater_than).
     #
-    # @return [Symbol, String, nil]
+    # @return [Symbol, nil]
     # @api public
-    # : () -> (Symbol | String | nil)
-    def operator: () -> (Symbol | String | nil)
+    # : () -> Symbol?
+    def operator: () -> Symbol?
 
     # Sets the comparison operator.
     #
-    # @param val [Symbol, String, nil] Comparison operator.
-    # @return [Symbol, String, nil]
+    # @param val [Symbol, nil] Comparison operator.
+    # @return [Symbol, nil]
     # @api public
-    # : (Symbol | String | nil val) -> (Symbol | String | nil)
-    def operator=: (Symbol | String | nil val) -> (Symbol | String | nil)
+    # : (Symbol? val) -> Symbol?
+    def operator=: (Symbol? val) -> Symbol?
 
     # Returns the primary formula or lower bound expression.
     #
@@ -2002,20 +2001,20 @@ module Xlsxrb
     # : (bool val) -> bool
     def show_drop_down=: (bool val) -> bool
 
-    # Returns the IME input mode (e.g. "hiragana", "off").
+    # Returns the IME input mode (e.g. :hiragana, :off).
     #
-    # @return [String, Symbol, nil]
+    # @return [Symbol, nil]
     # @api public
-    # : () -> (String | Symbol | nil)
-    def ime_mode: () -> (String | Symbol | nil)
+    # : () -> Symbol?
+    def ime_mode: () -> Symbol?
 
     # Sets the IME input mode (`imeMode`).
     #
-    # @param val [String, Symbol, nil]
-    # @return [String, Symbol, nil]
+    # @param val [Symbol, nil] IME input mode.
+    # @return [Symbol, nil]
     # @api public
-    # : (String | Symbol | nil val) -> (String | Symbol | nil)
-    def ime_mode=: (String | Symbol | nil val) -> (String | Symbol | nil)
+    # : (Symbol? val) -> Symbol?
+    def ime_mode=: (Symbol? val) -> Symbol?
 
     # Returns whether the input prompt tooltip is shown when selected.
     #
@@ -2143,18 +2142,18 @@ module Xlsxrb
 
     # Returns the error alert icon style (:stop, :warning, or :information).
     #
-    # @return [Symbol, String, nil]
+    # @return [Symbol, nil]
     # @api public
-    # : () -> (Symbol | String | nil)
-    def error_style: () -> (Symbol | String | nil)
+    # : () -> Symbol?
+    def error_style: () -> Symbol?
 
     # Sets the error alert icon style.
     #
-    # @param val [Symbol, String, nil] Error alert icon style.
-    # @return [Symbol, String, nil]
+    # @param val [Symbol, nil] Error alert icon style.
+    # @return [Symbol, nil]
     # @api public
-    # : (Symbol | String | nil val) -> (Symbol | String | nil)
-    def error_style=: (Symbol | String | nil val) -> (Symbol | String | nil)
+    # : (Symbol? val) -> Symbol?
+    def error_style=: (Symbol? val) -> Symbol?
 
     # Returns the data validation configuration options Hash.
     #
@@ -2238,33 +2237,33 @@ module Xlsxrb
 
     # Returns the conditional formatting rule type (e.g. :cell_is, :color_scale, :data_bar, :icon_set).
     #
-    # @return [Symbol, String, nil]
+    # @return [Symbol, nil]
     # @api public
-    # : () -> (Symbol | String | nil)
-    def type: () -> (Symbol | String | nil)
+    # : () -> Symbol?
+    def type: () -> Symbol?
 
     # Sets the conditional formatting rule type.
     #
-    # @param val [Symbol, String, nil] Rule type.
-    # @return [Symbol, String, nil]
+    # @param val [Symbol, nil] Rule type.
+    # @return [Symbol, nil]
     # @api public
-    # : (Symbol | String | nil val) -> (Symbol | String | nil)
-    def type=: (Symbol | String | nil val) -> (Symbol | String | nil)
+    # : (Symbol? val) -> Symbol?
+    def type=: (Symbol? val) -> Symbol?
 
-    # Returns the comparison operator (e.g. :greaterThan, :between, :containsText).
+    # Returns the comparison operator (e.g. :greater_than, :between, :contains_text).
     #
-    # @return [Symbol, String, nil]
+    # @return [Symbol, nil]
     # @api public
-    # : () -> (Symbol | String | nil)
-    def operator: () -> (Symbol | String | nil)
+    # : () -> Symbol?
+    def operator: () -> Symbol?
 
     # Sets the comparison operator.
     #
-    # @param val [Symbol, String, nil] Comparison operator.
-    # @return [Symbol, String, nil]
+    # @param val [Symbol, nil] Comparison operator.
+    # @return [Symbol, nil]
     # @api public
-    # : (Symbol | String | nil val) -> (Symbol | String | nil)
-    def operator=: (Symbol | String | nil val) -> (Symbol | String | nil)
+    # : (Symbol? val) -> Symbol?
+    def operator=: (Symbol? val) -> Symbol?
 
     # Returns the formula or operand expression(s) for the rule.
     #
@@ -2373,18 +2372,18 @@ module Xlsxrb
 
     # Returns the underline style for matching cells.
     #
-    # @return [String, Symbol, Boolean, nil]
+    # @return [Symbol, Boolean, nil]
     # @api public
-    # : () -> (String | Symbol | bool | nil)
-    def underline: () -> (String | Symbol | bool | nil)
+    # : () -> (Symbol | bool | nil)
+    def underline: () -> (Symbol | bool | nil)
 
     # Sets the underline style for matching cells.
     #
-    # @param val [String, Symbol, Boolean, nil] Underline style.
-    # @return [String, Symbol, Boolean, nil]
+    # @param val [Symbol, Boolean, nil] Underline style.
+    # @return [Symbol, Boolean, nil]
     # @api public
-    # : (String | Symbol | bool | nil val) -> (String | Symbol | bool | nil)
-    def underline=: (String | Symbol | bool | nil val) -> (String | Symbol | bool | nil)
+    # : (Symbol | bool | nil val) -> (Symbol | bool | nil)
+    def underline=: (Symbol | bool | nil val) -> (Symbol | bool | nil)
 
     # Returns the font family name for matching cells.
     #
@@ -2568,18 +2567,18 @@ module Xlsxrb
 
     # Returns the time period constant for :time_period rules.
     #
-    # @return [Symbol, String, nil]
+    # @return [Symbol, nil]
     # @api public
-    # : () -> (Symbol | String | nil)
-    def time_period: () -> (Symbol | String | nil)
+    # : () -> Symbol?
+    def time_period: () -> Symbol?
 
     # Sets the time period constant for :time_period rules.
     #
-    # @param val [Symbol, String, nil] Time period key.
-    # @return [Symbol, String, nil]
+    # @param val [Symbol, nil] Time period key.
+    # @return [Symbol, nil]
     # @api public
-    # : (Symbol | String | nil val) -> (Symbol | String | nil)
-    def time_period=: (Symbol | String | nil val) -> (Symbol | String | nil)
+    # : (Symbol? val) -> Symbol?
+    def time_period=: (Symbol? val) -> Symbol?
 
     # Returns the color scale configuration Hash.
     #
@@ -2658,18 +2657,18 @@ module Xlsxrb
 
     # Returns the icon set preset style shorthand (`icon_style:`).
     #
-    # @return [String, Symbol, nil]
+    # @return [Symbol, nil]
     # @api public
-    # : () -> (String | Symbol | nil)
-    def icon_style: () -> (String | Symbol | nil)
+    # : () -> Symbol?
+    def icon_style: () -> Symbol?
 
     # Sets the icon set preset style shorthand (`icon_style:`).
     #
-    # @param val [String, Symbol, nil] Icon set style (e.g. :three_arrows, "4Arrows").
-    # @return [String, Symbol, nil]
+    # @param val [Symbol, nil] Icon set style (e.g. :three_arrows, :four_arrows).
+    # @return [Symbol, nil]
     # @api public
-    # : (String | Symbol | nil val) -> (String | Symbol | nil)
-    def icon_style=: (String | Symbol | nil val) -> (String | Symbol | nil)
+    # : (Symbol? val) -> Symbol?
+    def icon_style=: (Symbol? val) -> Symbol?
 
     # Returns the differential formatting options Hash (`dxf`).
     #

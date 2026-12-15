@@ -4,7 +4,7 @@ require "xlsxrb"
 output_path = ARGV[0] || "fill_gradients.xlsx"
 Xlsxrb.write(output_path) do |wb|
   wb.style("gradient") do |style|
-    style.fill_gradient(type: "linear", degree: 45, stops: [
+    style.fill_gradient(type: :linear, degree: 45, stops: [
                           { position: 0, color: "FFFFFFFF" },
                           { position: 1, color: "FF4F81BD" }
                         ])
