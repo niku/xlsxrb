@@ -25,9 +25,6 @@ module Xlsxrb
       # Preserved OpenXML workbook attributes or parts not mapped to first-class accessors.
       attr_reader unmapped_data: Hash[untyped, untyped]
 
-      # Validation error messages recorded for this workbook.
-      attr_reader errors: Array[String]
-
       # Defined names declared on this workbook.
       attr_reader defined_names: Array[Elements::DefinedName]
 
@@ -47,6 +44,10 @@ module Xlsxrb
       attr_reader custom_properties: Hash[String, Elements::CustomProperty]
 
       STALE_UNMAPPED_KEYS: untyped
+
+      VALID_SHEET_STATES: untyped
+
+      MERGE_RANGE_PATTERN: ::Regexp
 
       # @param sheets [Array<Elements::Worksheet>] Worksheets in the workbook.
       # @param shared_strings [Array<String>] Shared strings table.
@@ -78,11 +79,37 @@ module Xlsxrb
       def each: () { (Elements::Worksheet) -> void } -> void
               | () -> Enumerator[Elements::Worksheet, void]
 
-      # Returns whether the workbook is valid according to ECMA-376 rules.
+      # Returns validation error messages for this workbook.
+      # When +errors:+ was not explicitly provided at construction, validates the workbook
+      # on demand against Excel specification limits across sheets, rows, columns, and cells.
+      #
+      # @return [Array<String>] Frozen array of validation error messages.
+      # @api public
+      # : () -> Array[String]
+      def errors: () -> Array[String]
+
+      # Returns whether the workbook is valid according to ECMA-376 and Microsoft Excel limits.
       #
       # @return [Boolean]
       # : () -> bool
       def valid?: () -> bool
+
+      # Returns a Hash mapping every declared value attribute name to its value,
+      # computing {#errors} on demand when not explicitly supplied.
+      #
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      # : () -> Hash[Symbol, untyped]
+      def to_h: () -> Hash[Symbol, untyped]
+
+      # Returns a Hash of attribute values for keyword pattern matching,
+      # computing {#errors} on demand when +:errors+ is requested.
+      #
+      # @param keys [Array<Symbol>, nil] Optional subset of requested keys, or nil for all keys.
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      # : (Array[Symbol]? keys) -> Hash[Symbol, untyped]
+      def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
 
       # Returns whether the workbook uses the 1904 date system.
       #
@@ -243,13 +270,29 @@ module Xlsxrb
       # : (**untyped) -> Elements::Workbook
       def with: (**untyped) -> Elements::Workbook
 
-      # Validates workbook structure according to OOXML specifications.
+      # Validates workbook structure and Excel specification limits across sheets, rows, columns, and cells.
       #
       # @param sheets [Array<Elements::Worksheet>]
+      # @param workbook_properties [Elements::WorkbookProperties, nil]
       # @return [Array<String>] List of error messages.
       # @api private
-      # : (untyped sheets) -> Array[String]
-      def self.validate: (untyped sheets) -> Array[String]
+      # : (untyped sheets, ?workbook_properties: Elements::WorkbookProperties?) -> Array[String]
+      def self.validate: (untyped sheets, ?workbook_properties: Elements::WorkbookProperties?) -> Array[String]
+
+      # : (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
+      private def self.validate_duplicate_sheet_names_into: (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
+
+      # : (Array[Elements::Worksheet] sheets, Elements::WorkbookProperties props, Array[String] errs) -> void
+      private def self.validate_workbook_properties_into: (Array[Elements::Worksheet] sheets, Elements::WorkbookProperties props, Array[String] errs) -> void
+
+      # : (Elements::Worksheet sheet, Integer idx, Array[String] errs) -> void
+      private def self.validate_sheet_into: (Elements::Worksheet sheet, Integer idx, Array[String] errs) -> void
+
+      # : (Array[Elements::Column] columns, String prefix, Array[String] errs) -> void
+      private def self.validate_sheet_columns_into: (Array[Elements::Column] columns, String prefix, Array[String] errs) -> void
+
+      # : (untyped rows, String prefix, Array[String] errs) -> void
+      private def self.validate_sheet_rows_into: (untyped rows, String prefix, Array[String] errs) -> void
 
       private
 

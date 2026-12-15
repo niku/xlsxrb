@@ -90,6 +90,45 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_equal("Hello!", built["S1"]["C1"].value.to_s)
   end
 
+  def test_adr_0023_workbook_write_rejects_build_options_and_validates_on_demand
+    wb = Xlsxrb.build(strict_excel_mode: false) do |b|
+      b.sheet("S1") { |s| s.row(["x" * 32_768]) }
+    end
+
+    unless defined?(RBS::Test)
+      [
+        -> { Xlsxrb.write(wb, strict_excel_mode: true) },
+        -> { Xlsxrb.write(wb, strict_excel_mode: false) },
+        -> { Xlsxrb.write(StringIO.new, wb, strict_excel_mode: true) },
+        -> { Xlsxrb.write(StringIO.new, wb, strict_excel_mode: false) }
+      ].each do |call|
+        err = assert_raises(ArgumentError, &call)
+        assert_includes(err.message, "valid?")
+      end
+
+      [
+        -> { Xlsxrb.write(wb, default_font: "Arial") },
+        -> { Xlsxrb.write(StringIO.new, wb, default_font: nil) }
+      ].each do |call|
+        err = assert_raises(ArgumentError, &call)
+        assert_includes(err.message, "default_font:")
+      end
+    end
+
+    # Xlsxrb.write(workbook) remains a pure serializer for non-strict / round-tripped workbooks
+    bytes = Xlsxrb.write(wb)
+    loaded = Xlsxrb.load(StringIO.new(bytes))
+    assert_false(loaded.valid?)
+    assert_true(loaded.errors.any? { |e| e.include?("32,767") })
+
+    # Updating a valid workbook via #with recomputes validation on demand
+    valid_wb = Xlsxrb.build { |b| b.sheet("S1") { |s| s.row(["ok"]) } }
+    assert_true(valid_wb.valid?)
+    invalid_wb = valid_wb.with(sheets: [])
+    assert_false(invalid_wb.valid?)
+    assert_include(invalid_wb.errors, "workbook must have at least one sheet")
+  end
+
   def test_adr_0005_and_0010_dsl_commands_return_nil_in_both_modes
     verify_sheet = lambda do |wb|
       wb.sheet("S1") do |sheet|

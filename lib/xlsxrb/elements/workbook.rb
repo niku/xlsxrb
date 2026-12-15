@@ -13,9 +13,9 @@ module Xlsxrb
     #
     # @api public
     class Workbook
-      include ValueObject
-
       [Enumerable].each { |m| include m }
+
+      include ValueObject
 
       value_attributes :sheets, :shared_strings, :styles, :unmapped_data, :errors, :defined_names, :workbook_properties, :core_properties, :app_properties, :workbook_protection, :custom_properties
 
@@ -27,8 +27,6 @@ module Xlsxrb
       attr_reader :styles #: Elements::Styles
       # Preserved OpenXML workbook attributes or parts not mapped to first-class accessors.
       attr_reader :unmapped_data #: Hash[untyped, untyped]
-      # Validation error messages recorded for this workbook.
-      attr_reader :errors #: Array[String]
       # Defined names declared on this workbook.
       attr_reader :defined_names #: Array[Elements::DefinedName]
       # Workbook-level properties (<workbookPr> / <workbookView>).
@@ -45,7 +43,9 @@ module Xlsxrb
       STALE_UNMAPPED_KEYS = %i[
         defined_names workbook_properties core_properties app_properties workbook_protection custom_properties
       ].freeze
-      private_constant :STALE_UNMAPPED_KEYS
+      VALID_SHEET_STATES = %i[visible hidden very_hidden].freeze
+      MERGE_RANGE_PATTERN = /\A[A-Za-z]{1,3}\d+(:[A-Za-z]{1,3}\d+)?\z/
+      private_constant :STALE_UNMAPPED_KEYS, :VALID_SHEET_STATES, :MERGE_RANGE_PATTERN
 
       # @param sheets [Array<Elements::Worksheet>] Worksheets in the workbook.
       # @param shared_strings [Array<String>] Shared strings table.
@@ -66,7 +66,6 @@ module Xlsxrb
         dns = (defined_names || unmapped_data[:defined_names] || unmapped_data.dig(:facade, :defined_names) || []).map do |dn|
           dn.is_a?(Elements::DefinedName) ? dn : Elements::DefinedName.new(**dn)
         end
-        computed_errors = errors || self.class.validate(sheets)
         unmapped = unmapped_data
 
         raw_wb_props = workbook_properties || unmapped[:workbook_properties] || unmapped.dig(:facade, :workbook_properties) || {}
@@ -121,7 +120,7 @@ module Xlsxrb
         @shared_strings = shared_strings.freeze
         @styles = norm_styles
         @unmapped_data = unmapped
-        @errors = computed_errors.freeze
+        @errors = errors&.freeze #: Array[String]?
         @defined_names = dns.freeze
         @workbook_properties = norm_wb_props
         @core_properties = norm_core
@@ -147,12 +146,51 @@ module Xlsxrb
         sheets.each(&)
       end
 
-      # Returns whether the workbook is valid according to ECMA-376 rules.
+      # Returns validation error messages for this workbook.
+      # When +errors:+ was not explicitly provided at construction, validates the workbook
+      # on demand against Excel specification limits across sheets, rows, columns, and cells.
+      #
+      # @return [Array<String>] Frozen array of validation error messages.
+      # @api public
+      #: () -> Array[String]
+      def errors
+        explicit = @errors
+        return explicit unless explicit.nil?
+
+        self.class.validate(@sheets, workbook_properties: @workbook_properties).freeze
+      end
+
+      # Returns whether the workbook is valid according to ECMA-376 and Microsoft Excel limits.
       #
       # @return [Boolean]
       #: () -> bool
       def valid?
         errors.empty?
+      end
+
+      # Returns a Hash mapping every declared value attribute name to its value,
+      # computing {#errors} on demand when not explicitly supplied.
+      #
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      #: () -> Hash[Symbol, untyped]
+      def to_h
+        result = super
+        result[:errors] = errors if @errors.nil?
+        result
+      end
+
+      # Returns a Hash of attribute values for keyword pattern matching,
+      # computing {#errors} on demand when +:errors+ is requested.
+      #
+      # @param keys [Array<Symbol>, nil] Optional subset of requested keys, or nil for all keys.
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      #: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
+      def deconstruct_keys(keys)
+        result = super
+        result[:errors] = errors if @errors.nil? && result.key?(:errors)
+        result
       end
 
       # Returns whether the workbook uses the 1904 date system.
@@ -389,30 +427,98 @@ module Xlsxrb
         super(**updated)
       end
 
-      # Validates workbook structure according to OOXML specifications.
+      # Validates workbook structure and Excel specification limits across sheets, rows, columns, and cells.
       #
       # @param sheets [Array<Elements::Worksheet>]
+      # @param workbook_properties [Elements::WorkbookProperties, nil]
       # @return [Array<String>] List of error messages.
       # @api private
-      #: (untyped sheets) -> Array[String]
-      def self.validate(sheets)
-        errs = []
-        errs << "sheets must be an Array (got #{sheets.class})" unless sheets.is_a?(Array)
-        if sheets.is_a?(Array)
-          errs << "workbook must have at least one sheet" if sheets.empty?
-          names = sheets.map(&:name)
-          if names.uniq.size != names.size
-            dups = names.select { |n| names.count(n) > 1 }.uniq
-            errs << "duplicate sheet name: #{dups.map(&:inspect).join(", ")} — sheet names must be unique"
-          end
-          sheets.each_with_index do |sheet, idx|
-            next if sheet.valid?
+      #: (untyped sheets, ?workbook_properties: Elements::WorkbookProperties?) -> Array[String]
+      def self.validate(sheets, workbook_properties: nil)
+        return ["sheets must be an Array (got #{sheets.class})"] unless sheets.is_a?(Array)
+        return ["workbook must have at least one sheet"] if sheets.empty?
 
-            label = sheet.name.inspect
-            sheet.errors.each { |err| errs << "Sheet #{label} (index #{idx}): #{err}" }
+        errs = [] #: Array[String]
+        errs << "workbook must have at least one visible sheet" if sheets.none? { |s| s.state == :visible }
+        validate_duplicate_sheet_names_into(sheets, errs)
+        validate_workbook_properties_into(sheets, workbook_properties, errs) if workbook_properties
+        sheets.each_with_index { |sheet, idx| validate_sheet_into(sheet, idx, errs) }
+        errs
+      end
+
+      class << self
+        private
+
+        #: (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
+        def validate_duplicate_sheet_names_into(sheets, errs)
+          grouped = {} #: Hash[String, Array[String]]
+          sheets.each do |s|
+            name = s.name
+            next unless name.is_a?(String)
+
+            (grouped[name.downcase] ||= []) << name
+          end
+          dups = grouped.values.select { |group| group.size > 1 }.flatten.uniq
+          errs << "duplicate sheet name: #{dups.map(&:inspect).join(", ")} — sheet names must be unique" unless dups.empty?
+        end
+
+        #: (Array[Elements::Worksheet] sheets, Elements::WorkbookProperties props, Array[String] errs) -> void
+        def validate_workbook_properties_into(sheets, props, errs)
+          active_idx = props.active_sheet
+          unless active_idx.nil?
+            if !active_idx.is_a?(Integer) || active_idx.negative? || active_idx >= sheets.size
+              errs << "active_sheet index #{active_idx.inspect} is out of bounds (0..#{sheets.size - 1})"
+            elsif sheets[active_idx].state != :visible
+              target = sheets[active_idx]
+              errs << "active_sheet #{target.name.inspect} (index #{active_idx}) must be visible (got #{target.state.inspect})"
+            end
+          end
+
+          first_idx = props.first_sheet
+          return if first_idx.nil?
+          return if first_idx.is_a?(Integer) && !first_idx.negative? && first_idx < sheets.size
+
+          errs << "first_sheet index #{first_idx.inspect} is out of bounds (0..#{sheets.size - 1})"
+        end
+
+        #: (Elements::Worksheet sheet, Integer idx, Array[String] errs) -> void
+        def validate_sheet_into(sheet, idx, errs)
+          prefix = "Sheet #{sheet.name.inspect} (index #{idx}): "
+          sheet.errors.each { |err| errs << "#{prefix}#{err}" }
+          errs << "#{prefix}invalid sheet state #{sheet.state.inspect} — allowed states are :visible, :hidden, :very_hidden" unless VALID_SHEET_STATES.include?(sheet.state)
+          sheet.merged_cells.each do |range|
+            errs << "#{prefix}invalid merge range format: #{range.inspect}" unless range.is_a?(String) && range.match?(MERGE_RANGE_PATTERN)
+          end
+          validate_sheet_columns_into(sheet.columns, prefix, errs)
+          validate_sheet_rows_into(sheet.rows, prefix, errs)
+        end
+
+        #: (Array[Elements::Column] columns, String prefix, Array[String] errs) -> void
+        def validate_sheet_columns_into(columns, prefix, errs)
+          columns.each do |col|
+            col.errors.each { |err| errs << "#{prefix}column #{col.index}: #{err}" }
+            w = col.width
+            errs << "#{prefix}column #{col.index}: width #{w.inspect} must be between 0 and 255 characters" if !w.nil? && !(w.is_a?(Numeric) && (0..255).cover?(w))
           end
         end
-        errs
+
+        #: (untyped rows, String prefix, Array[String] errs) -> void
+        def validate_sheet_rows_into(rows, prefix, errs)
+          return unless rows.is_a?(Array)
+
+          rows.each do |row|
+            row.errors.each { |err| errs << "#{prefix}row #{row.index}: #{err}" }
+            h = row.height
+            errs << "#{prefix}row #{row.index}: height #{h.inspect} must be between 0 and 409 points" if !h.nil? && !(h.is_a?(Numeric) && (0..409).cover?(h))
+            cells = row.cells
+            next unless cells.is_a?(Array)
+
+            cells.each do |cell|
+              cell_errs = cell.errors.empty? ? Cell.validate(cell.row_index, cell.column_index, cell.value) : cell.errors
+              cell_errs.each { |err| errs << "#{prefix}row #{row.index}, column #{cell.column_index}: #{err}" }
+            end
+          end
+        end
       end
 
       private

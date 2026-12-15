@@ -124,6 +124,7 @@ module Xlsxrb
   class ParseError < Error; end
 
   OMITTED_TARGET = Object.new.freeze
+  OMITTED_OPTION = Object.new.freeze
   DEFAULT_MAX_CELLS = 10_000_000 # Scheduled 0.3.0 default for Xlsxrb.load per ADR 0018
   VALID_SHEET_STATES = %i[visible hidden very_hidden].freeze
   OFFICE_DOC_REL_TYPES = [
@@ -145,7 +146,7 @@ module Xlsxrb
     xl/dialogsheets/
     xl/macrosheets/
   ].freeze
-  private_constant :OMITTED_TARGET, :VALID_SHEET_STATES, :OFFICE_DOC_REL_TYPES, :NON_WORKSHEET_REL_SUFFIXES, :NON_WORKSHEET_TARGET_PREFIXES
+  private_constant :OMITTED_TARGET, :OMITTED_OPTION, :VALID_SHEET_STATES, :OFFICE_DOC_REL_TYPES, :NON_WORKSHEET_REL_SUFFIXES, :NON_WORKSHEET_TARGET_PREFIXES
 
   # Raised when cell, row, or workbook parameters fail specification validation.
   #
@@ -1059,6 +1060,9 @@ module Xlsxrb
   #
   # @overload write(workbook, password: nil, encryption_mode: nil)
   #   In-memory write: exports the workbook to an in-memory binary String.
+  #   Serializes the workbook as provided; build-only options (`strict_excel_mode:`, `default_font:`)
+  #   raise `ArgumentError`. Validate manually constructed or edited workbooks beforehand via
+  #   {Elements::Workbook#valid?} / {Elements::Workbook#errors}.
   #   @param workbook [Elements::Workbook] The workbook to write.
   #   @param password [String, nil] Optional password to encrypt the binary string.
   #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password: `:agile` (AES-256, with a check
@@ -1068,6 +1072,9 @@ module Xlsxrb
   #
   # @overload write(target, workbook, password: nil, encryption_mode: nil)
   #   In-memory write: writes the workbook to a file path or IO stream.
+  #   Serializes the workbook as provided; build-only options (`strict_excel_mode:`, `default_font:`)
+  #   raise `ArgumentError`. Validate manually constructed or edited workbooks beforehand via
+  #   {Elements::Workbook#valid?} / {Elements::Workbook#errors}.
   #   @param target [String, Pathname, IO, StringIO] Destination file path or writable IO object.
   #   @param workbook [Elements::Workbook] The workbook to write.
   #   @param password [String, nil] Optional password to encrypt the output file.
@@ -1106,14 +1113,17 @@ module Xlsxrb
   #: (String | Pathname | IO | StringIO | _Writable target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> void
   #: (Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> String
   #: (String | Pathname | IO | StringIO | _Writable target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> void
-  def self.write(target_or_workbook = OMITTED_TARGET, workbook_or_nil = nil, password: nil, encryption_mode: nil, strict_excel_mode: true, default_font: nil, shared_strings: true, compression_level: DEFAULT_COMPRESSION_LEVEL, &)
+  def self.write(target_or_workbook = OMITTED_TARGET, workbook_or_nil = nil, password: nil, encryption_mode: nil, strict_excel_mode: OMITTED_OPTION, default_font: OMITTED_OPTION, shared_strings: true, compression_level: DEFAULT_COMPRESSION_LEVEL, &)
     if block_given?
       raise Error, "cannot pass both a workbook and a block to Xlsxrb.write" if !workbook_or_nil.nil? || target_or_workbook.is_a?(Elements::Workbook)
+
+      strict = strict_excel_mode.equal?(OMITTED_OPTION) || strict_excel_mode
+      font = default_font.equal?(OMITTED_OPTION) ? nil : default_font
 
       if target_or_workbook.equal?(OMITTED_TARGET)
         io = StringIO.new
         io.binmode
-        write(io, password: password, encryption_mode: encryption_mode, strict_excel_mode: strict_excel_mode, default_font: default_font, shared_strings: shared_strings, compression_level: compression_level, &)
+        write(io, password: password, encryption_mode: encryption_mode, strict_excel_mode: strict, default_font: font, shared_strings: shared_strings, compression_level: compression_level, &)
         return io.string.b
       end
 
@@ -1122,7 +1132,7 @@ module Xlsxrb
       if password && !password.empty?
         buf = StringIO.new
         buf.binmode
-        stream_writer = StreamWriter.new(buf, strict_excel_mode: strict_excel_mode, default_font: default_font, shared_strings: shared_strings, compression_level: compression_level)
+        stream_writer = StreamWriter.new(buf, strict_excel_mode: strict, default_font: font, shared_strings: shared_strings, compression_level: compression_level)
         begin
           yield stream_writer
           stream_writer.close
@@ -1137,7 +1147,7 @@ module Xlsxrb
           stream_writer.cleanup!
         end
       else
-        stream_writer = StreamWriter.new(target, strict_excel_mode: strict_excel_mode, default_font: default_font, shared_strings: shared_strings, compression_level: compression_level)
+        stream_writer = StreamWriter.new(target, strict_excel_mode: strict, default_font: font, shared_strings: shared_strings, compression_level: compression_level)
         begin
           yield stream_writer
           stream_writer.close
@@ -1147,6 +1157,12 @@ module Xlsxrb
       end
       return
     end
+
+    unless strict_excel_mode.equal?(OMITTED_OPTION)
+      msg = "strict_excel_mode: is only supported when building or streaming with a block; validate an Elements::Workbook with workbook.valid? / workbook.errors before calling Xlsxrb.write"
+      raise ArgumentError, msg
+    end
+    raise ArgumentError, "default_font: is only supported when building or streaming with a block" unless default_font.equal?(OMITTED_OPTION)
 
     if workbook_or_nil.nil?
       raise Error, "workbook must be an Elements::Workbook" if target_or_workbook.equal?(OMITTED_TARGET)

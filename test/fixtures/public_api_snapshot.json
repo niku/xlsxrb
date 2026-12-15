@@ -3923,10 +3923,24 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Workbook#deconstruct_keys": {
+      "kind": "method",
+      "signatures": [
+        "(Array[Symbol]? keys) -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Workbook#defined_name": {
       "kind": "method",
       "signatures": [
         "(String name, ?sheet: (String | Symbol | Integer)?) -> Elements::DefinedName?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#errors": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String]"
       ],
       "deprecated": false
     },
@@ -4006,6 +4020,13 @@
         "(?shared_strings: bool, ?compression_level: Integer?, **untyped options) -> String"
       ],
       "deprecated": true
+    },
+    "Xlsxrb::Elements::Workbook#to_h": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
     },
     "Xlsxrb::Elements::Workbook#with": {
       "kind": "method",

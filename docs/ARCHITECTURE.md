@@ -415,18 +415,19 @@ Note: In 0.2.x, builder-constructed workbooks and worksheets also store internal
 
 ### Elements Layer (model-time)
 
-* Each `Data` class exposes `errors` (frozen Array of String) and `valid?` (`errors.empty?`).
-* Validation is performed at construction time:
-  - `Cell`: value type check, column/row index range
-  - `Row`: index ≥ 0, cells array consistency
-  - `Worksheet`: name present, unique row indices
-  - `Workbook`: at least one sheet, unique sheet names
+* Each frozen value object exposes `errors` (frozen Array of String) and `valid?` (`errors.empty?`).
+* Structural validation rules:
+  - `Cell`: value type check, column/row index range, UTF-16 text length limit (`<= 32,767`)
+  - `Row`: index >= 0 and `< 1,048,576`, cells array consistency
+  - `Column`: index >= 0 and `< 16,384`
+  - `Worksheet`: name present and valid, unique row indices
+  - `Workbook`: computed on demand across sheets, rows, columns, and cells (at least one sheet and one visible sheet, sheet state values, case-insensitive unique sheet names, `active_sheet`/`first_sheet` bounds, merge-range format, column widths, row heights, and child cell rules) unless an explicit `errors:` list was provided at construction
 * Invalid objects are still created — the caller decides how to handle `valid? == false`.
 
 ### Facade Layer
 
-* `Xlsxrb.read` / `.foreach`: propagate Ooxml-layer structural exceptions. Content-level issues appear in `errors` on returned objects.
-* `Xlsxrb.write` / `.generate`: validate the `Workbook` / row data at the boundary and raise `Xlsxrb::Error` for fatal issues (e.g., nil target path). Non-fatal issues (e.g., value truncation) are silently handled.
+* `Xlsxrb.read` / `.load`: propagate Ooxml-layer structural exceptions. Content-level issues appear via `errors` on returned objects.
+* `Xlsxrb.write`: builder/streaming block writes enforce `strict_excel_mode` (default `true`) during construction and validate `target`; `Xlsxrb.write(workbook)` serializes the `Elements::Workbook` as provided without rejecting Excel limit violations and rejects build-only options (`strict_excel_mode:`, `default_font:`) with `ArgumentError`.
 
 ---
 

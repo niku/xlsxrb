@@ -79,6 +79,8 @@ module Xlsxrb
 
   OMITTED_TARGET: untyped
 
+  OMITTED_OPTION: untyped
+
   DEFAULT_MAX_CELLS: ::Integer
 
   VALID_SHEET_STATES: untyped
@@ -567,6 +569,9 @@ module Xlsxrb
   #
   # @overload write(workbook, password: nil, encryption_mode: nil)
   #   In-memory write: exports the workbook to an in-memory binary String.
+  #   Serializes the workbook as provided; build-only options (`strict_excel_mode:`, `default_font:`)
+  #   raise `ArgumentError`. Validate manually constructed or edited workbooks beforehand via
+  #   {Elements::Workbook#valid?} / {Elements::Workbook#errors}.
   #   @param workbook [Elements::Workbook] The workbook to write.
   #   @param password [String, nil] Optional password to encrypt the binary string.
   #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password: `:agile` (AES-256, with a check
@@ -576,6 +581,9 @@ module Xlsxrb
   #
   # @overload write(target, workbook, password: nil, encryption_mode: nil)
   #   In-memory write: writes the workbook to a file path or IO stream.
+  #   Serializes the workbook as provided; build-only options (`strict_excel_mode:`, `default_font:`)
+  #   raise `ArgumentError`. Validate manually constructed or edited workbooks beforehand via
+  #   {Elements::Workbook#valid?} / {Elements::Workbook#errors}.
   #   @param target [String, Pathname, IO, StringIO] Destination file path or writable IO object.
   #   @param workbook [Elements::Workbook] The workbook to write.
   #   @param password [String, nil] Optional password to encrypt the output file.

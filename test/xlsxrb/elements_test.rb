@@ -3837,6 +3837,113 @@ class ElementsTest < Test::Unit::TestCase
     refute_equal(cp, cp.with(name: "Other"))
   end
 
+  test "Workbook#errors and #valid? validate Excel limits on demand and preserve explicit errors" do
+    # All-hidden sheets violate the at-least-one-visible-sheet rule
+    hidden_ws = Xlsxrb::Elements::Worksheet.new(name: "HiddenOnly", state: :hidden)
+    wb_all_hidden = Xlsxrb::Elements::Workbook.new(sheets: [hidden_ws])
+    assert_false(wb_all_hidden.valid?)
+    assert_include(wb_all_hidden.errors, "workbook must have at least one visible sheet")
+    assert_true(wb_all_hidden.errors.frozen?)
+
+    # Case-insensitive duplicate sheet names
+    ws_upper = Xlsxrb::Elements::Worksheet.new(name: "Data")
+    ws_lower = Xlsxrb::Elements::Worksheet.new(name: "data")
+    wb_dup_ci = Xlsxrb::Elements::Workbook.new(sheets: [ws_upper, ws_lower])
+    assert_false(wb_dup_ci.valid?)
+    assert_true(wb_dup_ci.errors.any? { |e| e.include?("duplicate sheet name") && e.include?("Data") && e.include?("data") })
+
+    # Active sheet and first sheet bounds and visibility
+    vis_ws = Xlsxrb::Elements::Worksheet.new(name: "Visible")
+    wb_neg_active = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws], workbook_properties: { active_sheet: -1 })
+    assert_false(wb_neg_active.valid?)
+    assert_true(wb_neg_active.errors.any? { |e| e.include?("active_sheet index") && e.include?("out of bounds") })
+
+    wb_oob_active = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws], workbook_properties: { active_sheet: 1 })
+    assert_false(wb_oob_active.valid?)
+    assert_true(wb_oob_active.errors.any? { |e| e.include?("active_sheet index") && e.include?("out of bounds") })
+
+    wb_hidden_active = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws, hidden_ws], workbook_properties: { active_sheet: 1 })
+    assert_false(wb_hidden_active.valid?)
+    assert_true(wb_hidden_active.errors.any? { |e| e.include?("must be visible") && e.include?("HiddenOnly") })
+
+    wb_neg_first = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws], workbook_properties: { first_sheet: -1 })
+    assert_false(wb_neg_first.valid?)
+    assert_true(wb_neg_first.errors.any? { |e| e.include?("first_sheet index") && e.include?("out of bounds") })
+
+    wb_oob_first = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws], workbook_properties: { first_sheet: 2 })
+    assert_false(wb_oob_first.valid?)
+    assert_true(wb_oob_first.errors.any? { |e| e.include?("first_sheet index") && e.include?("out of bounds") })
+
+    wb_valid_props = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws, hidden_ws], workbook_properties: { active_sheet: 0, first_sheet: 0 })
+    assert_true(wb_valid_props.valid?)
+    assert_equal([], wb_valid_props.errors)
+
+    # Sheet state, merge range format, column errors/width bounds, row errors/height bounds, and child cells
+    bad_col_neg = Xlsxrb::Elements::Column.new(index: 0, width: -0.1)
+    bad_col_over = Xlsxrb::Elements::Column.new(index: 20_000, width: 256)
+    ok_cols = [
+      Xlsxrb::Elements::Column.new(index: 1, width: 0),
+      Xlsxrb::Elements::Column.new(index: 2, width: 255)
+    ]
+
+    over_cell_constructed = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "x" * 32_768)
+    over_cell_fast = Xlsxrb::Elements::Cell.fast_create(1, 0, "y" * 32_768)
+    valid_cell_fast = Xlsxrb::Elements::Cell.fast_create(2, 0, "ok")
+
+    bad_row_neg_height = Xlsxrb::Elements::Row.new(index: 0, height: -1, cells: [over_cell_constructed])
+    bad_row_over_height = Xlsxrb::Elements::Row.new(index: 1, height: 410, cells: [over_cell_fast])
+    bad_row_idx = Xlsxrb::Elements::Row.new(index: -1, height: 0, cells: [valid_cell_fast])
+    ok_row = Xlsxrb::Elements::Row.new(index: 2, height: 409, cells: [valid_cell_fast])
+
+    bad_sheet = Xlsxrb::Elements::Worksheet.new(
+      name: "Bad",
+      state: :bogus,
+      merged_cells: ["A1:B2", "not-a-range"],
+      columns: [bad_col_neg, bad_col_over, *ok_cols],
+      rows: [bad_row_neg_height, bad_row_over_height, bad_row_idx, ok_row]
+    )
+    wb_bad_sheet = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws, bad_sheet])
+    errs = wb_bad_sheet.errors
+    assert_false(wb_bad_sheet.valid?)
+    assert_true(errs.any? { |e| e.include?("invalid sheet state :bogus") })
+    assert_true(errs.any? { |e| e.include?("invalid merge range format: \"not-a-range\"") })
+    assert_true(errs.any? { |e| e.include?("column 0: width -0.1") })
+    assert_true(errs.any? { |e| e.include?("column 20000: index must be < 16384") })
+    assert_true(errs.any? { |e| e.include?("column 20000: width 256") })
+    assert_true(errs.any? { |e| e.include?("row 0: height -1") })
+    assert_true(errs.any? { |e| e.include?("row 1: height 410") })
+    assert_true(errs.any? { |e| e.include?("row -1: index must be a non-negative Integer") })
+    assert_true(errs.any? { |e| e.include?("row 0, column 0:") && e.include?("32,767") })
+    assert_true(errs.any? { |e| e.include?("row 1, column 0:") && e.include?("32,767") })
+
+    # Check Ractor shareability and on-demand validation on a shared Workbook
+    unless defined?(RBS::Test)
+      shared_wb = Ractor.make_shareable(wb_bad_sheet)
+      assert_true(Ractor.shareable?(shared_wb))
+      assert_false(shared_wb.valid?)
+      assert_equal(errs, shared_wb.errors)
+    end
+
+    # to_h and deconstruct_keys compute :errors on demand while preserving partial deconstruct_keys
+    hash_repr = wb_bad_sheet.to_h
+    assert_equal(errs, hash_repr[:errors])
+    assert_equal({ errors: errs }, wb_bad_sheet.deconstruct_keys([:errors]))
+    assert_equal(errs, wb_bad_sheet.deconstruct_keys(nil)[:errors])
+    assert_equal({ sheets: [vis_ws, bad_sheet] }, wb_bad_sheet.deconstruct_keys([:sheets]))
+
+    # Workbook#with recomputes errors when sheets or workbook_properties change
+    wb_from_vis = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws])
+    assert_true(wb_from_vis.valid?)
+    assert_false(wb_from_vis.with(sheets: [hidden_ws]).valid?)
+    assert_false(wb_from_vis.with(workbook_properties: { active_sheet: 5 }).valid?)
+
+    # Explicit errors: passed to constructor remain fixed
+    wb_explicit = Xlsxrb::Elements::Workbook.new(sheets: [], errors: ["custom error"])
+    assert_false(wb_explicit.valid?)
+    assert_equal(["custom error"], wb_explicit.errors)
+    assert_equal({ errors: ["custom error"] }, wb_explicit.deconstruct_keys([:errors]))
+  end
+
   private
 
   def capture_stderr_elements(&)
