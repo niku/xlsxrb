@@ -1,0 +1,72 @@
+# Generated from lib/xlsxrb/elements/enums.rb with RBS::Inline
+
+module Xlsxrb
+  module Elements
+    # Bidirectional registry mapping closed ECMA-376 OOXML enumerations to
+    # canonical +Symbol+ (+snake_case+) representations.
+    #
+    # Known OOXML strings normalize to Symbols, while unknown external XML
+    # values remain Strings to preserve round-trip fidelity and avoid dynamic
+    # Symbol registration from untrusted inputs.
+    #
+    # @api private
+    module Enums
+      # @api private
+      # : (String xml_val) -> Symbol
+      def self.xml_to_symbol: (String xml_val) -> Symbol
+
+      # @api private
+      # : (Array[String] xml_values) -> Hash[Symbol, String]
+      def self.enum_map: (Array[String] xml_values) -> Hash[Symbol, String]
+
+      SHAPE_PRESET_VALUES: untyped
+
+      TO_XML: untyped
+
+      FROM_XML: untyped
+
+      # Normalizes an XML string or Symbol into a canonical Symbol if recognized,
+      # leaving unknown external XML strings untouched.
+      #
+      # @param category [Symbol] Enum category name.
+      # @param value [Object] Raw XML string or symbol value.
+      # @return [Object] Canonical Symbol if known, otherwise original value.
+      # : (Symbol category, untyped value) -> untyped
+      def self.from_xml: (Symbol category, untyped value) -> untyped
+
+      # Converts a canonical Symbol back to its ECMA-376 XML string representation,
+      # passing unknown Strings through unchanged for lossless round-tripping.
+      #
+      # @param category [Symbol] Enum category name.
+      # @param value [Object] Canonical Symbol or raw String.
+      # @return [String, nil]
+      # : (Symbol category, untyped value) -> String?
+      def self.to_xml: (Symbol category, untyped value) -> String?
+
+      # Validates and returns a canonical Symbol for strict high-level DSL inputs.
+      # Rejects Strings and non-canonical camelCase Symbols with ArgumentError.
+      #
+      # @param category [Symbol] Enum category name.
+      # @param value [Object] User-supplied enum value.
+      # @param name [Symbol, String] Option name used in error messages.
+      # @return [Symbol, nil]
+      # @raise [ArgumentError] If +value+ is non-nil and not a canonical Symbol for +category+.
+      # : (Symbol category, untyped value, ?name: Symbol | String) -> Symbol?
+      def self.normalize_input!: (Symbol category, untyped value, ?name: Symbol | String) -> Symbol?
+
+      # Returns all canonical Symbols defined for +category+.
+      #
+      # @param category [Symbol] Enum category name.
+      # @return [Array<Symbol>]
+      # : (Symbol category) -> Array[Symbol]
+      def self.symbols_for: (Symbol category) -> Array[Symbol]
+
+      # Returns all canonical OOXML strings defined for +category+.
+      #
+      # @param category [Symbol] Enum category name.
+      # @return [Array<String>]
+      # : (Symbol category) -> Array[String]
+      def self.xml_values_for: (Symbol category) -> Array[String]
+    end
+  end
+end

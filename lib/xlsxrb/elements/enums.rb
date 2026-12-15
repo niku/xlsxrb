@@ -1,0 +1,271 @@
+# frozen_string_literal: true
+
+# rbs_inline: enabled
+
+module Xlsxrb
+  module Elements
+    # Bidirectional registry mapping closed ECMA-376 OOXML enumerations to
+    # canonical +Symbol+ (+snake_case+) representations.
+    #
+    # Known OOXML strings normalize to Symbols, while unknown external XML
+    # values remain Strings to preserve round-trip fidelity and avoid dynamic
+    # Symbol registration from untrusted inputs.
+    #
+    # @api private
+    module Enums
+      # @api private
+      #: (String xml_val) -> Symbol
+      def self.xml_to_symbol(xml_val)
+        xml_val.gsub(/([a-z0-9])([A-Z][a-z])/, '\1_\2')
+               .gsub(/([a-z])([A-Z])/, '\1_\2')
+               .downcase
+               .to_sym
+      end
+      private_class_method :xml_to_symbol
+
+      # @api private
+      #: (Array[String] xml_values) -> Hash[Symbol, String]
+      def self.enum_map(xml_values)
+        xml_values.each_with_object({}) do |xml_val, map|
+          frozen_xml = xml_val.frozen? ? xml_val : -xml_val
+          map[xml_to_symbol(frozen_xml)] = frozen_xml
+        end.freeze
+      end
+      private_class_method :enum_map
+
+      SHAPE_PRESET_VALUES = %w[
+        line lineInv triangle rtTriangle rect diamond parallelogram trapezoid
+        nonIsoscelesTrapezoid pentagon hexagon heptagon octagon decagon dodecagon star4
+        star5 star6 star7 star8 star10 star12 star16 star24
+        star32 roundRect round1Rect round2SameRect round2DiagRect snipRoundRect snip1Rect snip2SameRect
+        snip2DiagRect plaque ellipse teardrop homePlate chevron pieWedge pie
+        blockArc donut noSmoking rightArrow leftArrow upArrow downArrow stripedRightArrow
+        notchedRightArrow bentUpArrow leftRightArrow upDownArrow leftUpArrow leftRightUpArrow quadArrow leftArrowCallout
+        rightArrowCallout upArrowCallout downArrowCallout leftRightArrowCallout upDownArrowCallout quadArrowCallout bentArrow uturnArrow
+        circularArrow leftCircularArrow leftRightCircularArrow curvedRightArrow curvedLeftArrow curvedUpArrow curvedDownArrow swooshArrow
+        cube can lightningBolt heart sun moon smileyFace irregularSeal1
+        irregularSeal2 foldedCorner bevel frame halfFrame corner diagStripe chord
+        arc leftBracket rightBracket leftBrace rightBrace bracketPair bracePair straightConnector1
+        bentConnector2 bentConnector3 bentConnector4 bentConnector5 curvedConnector2 curvedConnector3 curvedConnector4 curvedConnector5
+        callout1 callout2 callout3 accentCallout1 accentCallout2 accentCallout3 borderCallout1 borderCallout2
+        borderCallout3 accentBorderCallout1 accentBorderCallout2 accentBorderCallout3 wedgeRectCallout wedgeRoundRectCallout wedgeEllipseCallout cloudCallout
+        cloud ribbon ribbon2 ellipseRibbon ellipseRibbon2 leftRightRibbon verticalScroll horizontalScroll
+        wave doubleWave plus flowChartProcess flowChartDecision flowChartInputOutput flowChartPredefinedProcess flowChartInternalStorage
+        flowChartDocument flowChartMultidocument flowChartTerminator flowChartPreparation flowChartManualInput flowChartManualOperation flowChartConnector flowChartPunchedCard
+        flowChartPunchedTape flowChartSummingJunction flowChartOr flowChartCollate flowChartSort flowChartExtract flowChartMerge flowChartOfflineStorage
+        flowChartOnlineStorage flowChartMagneticTape flowChartMagneticDisk flowChartMagneticDrum flowChartDisplay flowChartDelay flowChartAlternateProcess flowChartOffpageConnector
+        actionButtonBlank actionButtonHome actionButtonHelp actionButtonInformation actionButtonForwardNext actionButtonBackPrevious actionButtonEnd actionButtonBeginning
+        actionButtonReturn actionButtonDocument actionButtonSound actionButtonMovie gear6 gear9 funnel mathPlus
+        mathMinus mathMultiply mathDivide mathEqual mathNotEqual cornerTabs squareTabs plaqueTabs
+        chartX chartStar chartPlus
+      ].each(&:freeze).freeze
+      private_constant :SHAPE_PRESET_VALUES
+
+      TO_XML = {
+        sheet_state: enum_map(%w[visible hidden veryHidden]),
+        formula_type: enum_map(%w[normal array dataTable shared]),
+        orientation: enum_map(%w[default portrait landscape]),
+        page_order: enum_map(%w[downThenOver overThenDown]),
+        cell_comments: enum_map(%w[none asDisplayed atEnd]),
+        pane_state: enum_map(%w[split frozen frozenSplit]),
+        pane: enum_map(%w[bottomRight topRight bottomLeft topLeft]),
+        sheet_view_type: enum_map(%w[normal pageBreakPreview pageLayout]),
+        update_links: enum_map(%w[userSet never always]),
+        data_validation_type: enum_map(%w[none whole decimal list date time textLength custom]),
+        data_validation_operator: enum_map(%w[between notBetween equal notEqual lessThan lessThanOrEqual greaterThan greaterThanOrEqual]),
+        data_validation_error_style: enum_map(%w[stop warning information]),
+        data_validation_ime_mode: enum_map(%w[noControl off on disabled hiragana fullKatakana halfKatakana fullAlpha halfAlpha fullHangul halfHangul]),
+        cf_type: enum_map(%w[
+                            expression cellIs colorScale dataBar iconSet top10 uniqueValues duplicateValues
+                            containsText notContainsText beginsWith endsWith containsBlanks notContainsBlanks
+                            containsErrors notContainsErrors timePeriod aboveAverage
+                          ]),
+        cf_operator: enum_map(%w[
+                                lessThan lessThanOrEqual equal notEqual greaterThanOrEqual greaterThan
+                                between notBetween containsText notContains beginsWith endsWith
+                              ]),
+        cf_time_period: enum_map(%w[today yesterday tomorrow last7Days thisMonth lastMonth nextMonth thisWeek lastWeek nextWeek]),
+        cf_icon_set: {
+          three_arrows: "3Arrows",
+          three_arrows_gray: "3ArrowsGray",
+          three_flags: "3Flags",
+          three_traffic_lights1: "3TrafficLights1",
+          three_traffic_lights2: "3TrafficLights2",
+          three_signs: "3Signs",
+          three_symbols: "3Symbols",
+          three_symbols2: "3Symbols2",
+          four_arrows: "4Arrows",
+          four_arrows_gray: "4ArrowsGray",
+          four_red_to_black: "4RedToBlack",
+          four_rating: "4Rating",
+          four_traffic_lights: "4TrafficLights",
+          five_arrows: "5Arrows",
+          five_arrows_gray: "5ArrowsGray",
+          five_rating: "5Rating",
+          five_quarters: "5Quarters"
+        }.freeze,
+        underline: enum_map(%w[single double singleAccounting doubleAccounting none]),
+        vertical_align_run: enum_map(%w[baseline superscript subscript]),
+        font_scheme: enum_map(%w[none major minor]),
+        pattern_type: enum_map(%w[
+                                 none solid mediumGray darkGray lightGray darkHorizontal darkVertical
+                                 darkDown darkUp darkGrid darkTrellis lightHorizontal lightVertical
+                                 lightDown lightUp lightGrid lightTrellis gray125 gray0625
+                               ]),
+        border_style: enum_map(%w[
+                                 none thin medium dashed dotted thick double hair
+                                 mediumDashed dashDot mediumDashDot dashDotDot mediumDashDotDot slantDashDot
+                               ]),
+        horizontal_alignment: enum_map(%w[general left center right fill justify centerContinuous distributed]),
+        vertical_alignment: enum_map(%w[top center bottom justify distributed]),
+        totals_row_function: enum_map(%w[none sum min max average count countNums stdDev var custom]),
+        sort_method: enum_map(%w[stroke pinYin none]),
+        phonetic_type: enum_map(%w[halfwidthKatakana fullwidthKatakana Hiragana noConversion]),
+        phonetic_alignment: enum_map(%w[noControl left center distributed]),
+        edit_as: enum_map(%w[twoCell oneCell absolute]),
+        header_footer_position: {
+          left_header: "LH",
+          center_header: "CH",
+          right_header: "RH",
+          left_footer: "LF",
+          center_footer: "CF",
+          right_footer: "RF",
+          left_header_even: "LHEVEN",
+          center_header_even: "CHEVEN",
+          right_header_even: "RHEVEN",
+          left_footer_even: "LFEVEN",
+          center_footer_even: "CFEVEN",
+          right_footer_even: "RFEVEN",
+          left_header_first: "LHFIRST",
+          center_header_first: "CHFIRST",
+          right_header_first: "RHFIRST",
+          left_footer_first: "LFFIRST",
+          center_footer_first: "CFFIRST",
+          right_footer_first: "RFFIRST"
+        }.freeze,
+        sparkline_type: enum_map(%w[line column stacked]),
+        chart_type: {
+          bar: "barChart",
+          column: "barChart",
+          line: "lineChart",
+          pie: "pieChart",
+          area: "areaChart",
+          scatter: "scatterChart",
+          doughnut: "doughnutChart",
+          radar: "radarChart",
+          bar3d: "bar3DChart",
+          line3d: "line3DChart",
+          pie3d: "pie3DChart",
+          area3d: "area3DChart",
+          surface: "surfaceChart",
+          surface3d: "surface3DChart",
+          stock: "stockChart",
+          bubble: "bubbleChart",
+          of_pie: "ofPieChart",
+          combo: "comboChart"
+        }.freeze,
+        chart_grouping: enum_map(%w[percentStacked clustered standard stacked]),
+        shape_preset: enum_map(SHAPE_PRESET_VALUES)
+      }.freeze
+      private_constant :TO_XML
+
+      FROM_XML = TO_XML.transform_values do |sym_to_xml|
+        # Preserve the first canonical symbol when an XML token has an input alias (e.g. "barChart" -> :bar before :column).
+        sym_to_xml.each_with_object({}) do |(sym, xml_val), acc|
+          acc[xml_val] ||= sym
+        end.freeze
+      end.freeze
+      private_constant :FROM_XML
+
+      # Normalizes an XML string or Symbol into a canonical Symbol if recognized,
+      # leaving unknown external XML strings untouched.
+      #
+      # @param category [Symbol] Enum category name.
+      # @param value [Object] Raw XML string or symbol value.
+      # @return [Object] Canonical Symbol if known, otherwise original value.
+      #: (Symbol category, untyped value) -> untyped
+      def self.from_xml(category, value)
+        return nil if value.nil?
+
+        to_xml_map = TO_XML.fetch(category)
+        from_xml_map = FROM_XML.fetch(category)
+
+        case value
+        when Symbol
+          return value if to_xml_map.key?(value)
+
+          from_xml_map[value.to_s] || value
+        when String
+          from_xml_map[value] || value
+        else
+          value
+        end
+      end
+
+      # Converts a canonical Symbol back to its ECMA-376 XML string representation,
+      # passing unknown Strings through unchanged for lossless round-tripping.
+      #
+      # @param category [Symbol] Enum category name.
+      # @param value [Object] Canonical Symbol or raw String.
+      # @return [String, nil]
+      #: (Symbol category, untyped value) -> String?
+      def self.to_xml(category, value)
+        return nil if value.nil?
+
+        to_xml_map = TO_XML.fetch(category)
+        value.is_a?(Symbol) ? (to_xml_map[value] || value.to_s) : value.to_s
+      end
+
+      # Validates and returns a canonical Symbol for strict high-level DSL inputs.
+      # Rejects Strings and non-canonical camelCase Symbols with ArgumentError.
+      #
+      # @param category [Symbol] Enum category name.
+      # @param value [Object] User-supplied enum value.
+      # @param name [Symbol, String] Option name used in error messages.
+      # @return [Symbol, nil]
+      # @raise [ArgumentError] If +value+ is non-nil and not a canonical Symbol for +category+.
+      #: (Symbol category, untyped value, ?name: Symbol | String) -> Symbol?
+      def self.normalize_input!(category, value, name: category)
+        return nil if value.nil?
+
+        to_xml_map = TO_XML.fetch(category)
+        return value if value.is_a?(Symbol) && to_xml_map.key?(value)
+
+        from_xml_map = FROM_XML.fetch(category)
+        suggested = from_xml_map[value.to_s]
+        if suggested.nil? && value.is_a?(String)
+          sym = value.to_sym
+          suggested = sym if to_xml_map.key?(sym)
+        end
+        if suggested.nil?
+          match = DidYouMean::SpellChecker.new(dictionary: to_xml_map.keys.map(&:to_s)).correct(value.to_s).first
+          suggested = match.to_sym if match
+        end
+
+        keys = to_xml_map.keys
+        preview = keys.size > 12 ? "#{keys.first(8).map(&:inspect).join(", ")}, ... (#{keys.size} values)" : keys.map(&:inspect).join(", ")
+        msg = "Invalid #{name}: #{value.inspect} (expected a canonical Symbol such as #{preview})"
+        msg << "; did you mean #{suggested.inspect}?" if suggested
+        raise ArgumentError, msg
+      end
+
+      # Returns all canonical Symbols defined for +category+.
+      #
+      # @param category [Symbol] Enum category name.
+      # @return [Array<Symbol>]
+      #: (Symbol category) -> Array[Symbol]
+      def self.symbols_for(category)
+        TO_XML.fetch(category).keys.freeze
+      end
+
+      # Returns all canonical OOXML strings defined for +category+.
+      #
+      # @param category [Symbol] Enum category name.
+      # @return [Array<String>]
+      #: (Symbol category) -> Array[String]
+      def self.xml_values_for(category)
+        FROM_XML.fetch(category).keys.freeze
+      end
+    end
+  end
+end
