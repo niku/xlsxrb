@@ -768,10 +768,12 @@ module Xlsxrb
       include MetadataRecord
 
       value_attributes(
-        :password, :sheet, :objects, :scenarios, :format_cells, :format_columns,
-        :format_rows, :insert_columns, :insert_rows, :insert_hyperlinks, :delete_columns,
-        :delete_rows, :select_locked_cells, :select_unlocked_cells, :sort, :auto_filter,
-        :pivot_tables, :algorithm_name, :hash_value, :salt_value, :spin_count
+        :password, :sheet, :allow_objects, :allow_scenarios, :allow_format_cells,
+        :allow_format_columns, :allow_format_rows, :allow_insert_columns, :allow_insert_rows,
+        :allow_insert_hyperlinks, :allow_delete_columns, :allow_delete_rows,
+        :allow_select_locked_cells, :allow_select_unlocked_cells, :allow_sort,
+        :allow_auto_filter, :allow_pivot_tables, :algorithm_name, :hash_value,
+        :salt_value, :spin_count
       )
 
       # Legacy 16-bit XOR sheet password hash.
@@ -785,25 +787,25 @@ module Xlsxrb
       # Password hash iteration spin count.
       attr_reader :spin_count #: Integer?
 
-      #: (?password: String?, ?sheet: bool?, ?objects: bool?, ?scenarios: bool?, ?format_cells: bool?, ?format_columns: bool?, ?format_rows: bool?, ?insert_columns: bool?, ?insert_rows: bool?, ?insert_hyperlinks: bool?, ?delete_columns: bool?, ?delete_rows: bool?, ?select_locked_cells: bool?, ?select_unlocked_cells: bool?, ?sort: bool?, ?auto_filter: bool?, ?pivot_tables: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
-      def initialize(password: nil, sheet: nil, objects: nil, scenarios: nil, format_cells: nil, format_columns: nil, format_rows: nil, insert_columns: nil, insert_rows: nil, insert_hyperlinks: nil, delete_columns: nil, delete_rows: nil, select_locked_cells: nil, select_unlocked_cells: nil, sort: nil, auto_filter: nil, pivot_tables: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil)
+      #: (?password: String?, ?sheet: bool?, ?allow_objects: bool?, ?allow_scenarios: bool?, ?allow_format_cells: bool?, ?allow_format_columns: bool?, ?allow_format_rows: bool?, ?allow_insert_columns: bool?, ?allow_insert_rows: bool?, ?allow_insert_hyperlinks: bool?, ?allow_delete_columns: bool?, ?allow_delete_rows: bool?, ?allow_select_locked_cells: bool?, ?allow_select_unlocked_cells: bool?, ?allow_sort: bool?, ?allow_auto_filter: bool?, ?allow_pivot_tables: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
+      def initialize(password: nil, sheet: nil, allow_objects: nil, allow_scenarios: nil, allow_format_cells: nil, allow_format_columns: nil, allow_format_rows: nil, allow_insert_columns: nil, allow_insert_rows: nil, allow_insert_hyperlinks: nil, allow_delete_columns: nil, allow_delete_rows: nil, allow_select_locked_cells: nil, allow_select_unlocked_cells: nil, allow_sort: nil, allow_auto_filter: nil, allow_pivot_tables: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil)
         @password = password
         @sheet = sheet
-        @objects = objects
-        @scenarios = scenarios
-        @format_cells = format_cells
-        @format_columns = format_columns
-        @format_rows = format_rows
-        @insert_columns = insert_columns
-        @insert_rows = insert_rows
-        @insert_hyperlinks = insert_hyperlinks
-        @delete_columns = delete_columns
-        @delete_rows = delete_rows
-        @select_locked_cells = select_locked_cells
-        @select_unlocked_cells = select_unlocked_cells
-        @sort = sort
-        @auto_filter = auto_filter
-        @pivot_tables = pivot_tables
+        @allow_objects = allow_objects
+        @allow_scenarios = allow_scenarios
+        @allow_format_cells = allow_format_cells
+        @allow_format_columns = allow_format_columns
+        @allow_format_rows = allow_format_rows
+        @allow_insert_columns = allow_insert_columns
+        @allow_insert_rows = allow_insert_rows
+        @allow_insert_hyperlinks = allow_insert_hyperlinks
+        @allow_delete_columns = allow_delete_columns
+        @allow_delete_rows = allow_delete_rows
+        @allow_select_locked_cells = allow_select_locked_cells
+        @allow_select_unlocked_cells = allow_select_unlocked_cells
+        @allow_sort = allow_sort
+        @allow_auto_filter = allow_auto_filter
+        @allow_pivot_tables = allow_pivot_tables
         @algorithm_name = algorithm_name
         @hash_value = hash_value
         @salt_value = salt_value
@@ -811,7 +813,7 @@ module Xlsxrb
         freeze
       end
 
-      # Returns whether worksheet protection is enabled.
+      # Returns whether worksheet protection is enabled (ECMA-376 default: false).
       # @return [Boolean]
       # @api public
       #: () -> bool
@@ -819,124 +821,124 @@ module Xlsxrb
         @sheet ? true : false
       end
 
-      # Returns whether objects are protected.
+      # Returns whether editing objects is allowed on a protected sheet (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def objects?
-        @objects ? true : false
+      def allow_objects?
+        @allow_objects != false
       end
 
-      # Returns whether scenarios are protected.
+      # Returns whether editing scenarios is allowed on a protected sheet (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def scenarios?
-        @scenarios ? true : false
+      def allow_scenarios?
+        @allow_scenarios != false
       end
 
-      # Returns whether formatting cells is locked/protected.
+      # Returns whether formatting cells is allowed on a protected sheet (ECMA-376 default: false).
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def format_cells?
-        @format_cells ? true : false
+      def allow_format_cells?
+        @allow_format_cells ? true : false
       end
 
-      # Returns whether formatting columns is locked/protected.
+      # Returns whether formatting columns is allowed on a protected sheet (ECMA-376 default: false).
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def format_columns?
-        @format_columns ? true : false
+      def allow_format_columns?
+        @allow_format_columns ? true : false
       end
 
-      # Returns whether formatting rows is locked/protected.
+      # Returns whether formatting rows is allowed on a protected sheet (ECMA-376 default: false).
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def format_rows?
-        @format_rows ? true : false
+      def allow_format_rows?
+        @allow_format_rows ? true : false
       end
 
-      # Returns whether inserting columns is locked/protected.
+      # Returns whether inserting columns is allowed on a protected sheet (ECMA-376 default: false).
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def insert_columns?
-        @insert_columns ? true : false
+      def allow_insert_columns?
+        @allow_insert_columns ? true : false
       end
 
-      # Returns whether inserting rows is locked/protected.
+      # Returns whether inserting rows is allowed on a protected sheet (ECMA-376 default: false).
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def insert_rows?
-        @insert_rows ? true : false
+      def allow_insert_rows?
+        @allow_insert_rows ? true : false
       end
 
-      # Returns whether inserting hyperlinks is locked/protected.
+      # Returns whether inserting hyperlinks is allowed on a protected sheet (ECMA-376 default: false).
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def insert_hyperlinks?
-        @insert_hyperlinks ? true : false
+      def allow_insert_hyperlinks?
+        @allow_insert_hyperlinks ? true : false
       end
 
-      # Returns whether deleting columns is locked/protected.
+      # Returns whether deleting columns is allowed on a protected sheet (ECMA-376 default: false).
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def delete_columns?
-        @delete_columns ? true : false
+      def allow_delete_columns?
+        @allow_delete_columns ? true : false
       end
 
-      # Returns whether deleting rows is locked/protected.
+      # Returns whether deleting rows is allowed on a protected sheet (ECMA-376 default: false).
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def delete_rows?
-        @delete_rows ? true : false
+      def allow_delete_rows?
+        @allow_delete_rows ? true : false
       end
 
-      # Returns whether selecting locked cells is allowed/protected.
+      # Returns whether selecting locked cells is allowed on a protected sheet (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def select_locked_cells?
-        @select_locked_cells ? true : false
+      def allow_select_locked_cells?
+        @allow_select_locked_cells != false
       end
 
-      # Returns whether selecting unlocked cells is allowed/protected.
+      # Returns whether selecting unlocked cells is allowed on a protected sheet (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def select_unlocked_cells?
-        @select_unlocked_cells ? true : false
+      def allow_select_unlocked_cells?
+        @allow_select_unlocked_cells != false
       end
 
-      # Returns whether sorting is locked/protected.
+      # Returns whether sorting is allowed on a protected sheet (ECMA-376 default: false).
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def sort?
-        @sort ? true : false
+      def allow_sort?
+        @allow_sort ? true : false
       end
 
-      # Returns whether auto filtering is locked/protected.
+      # Returns whether auto filtering is allowed on a protected sheet (ECMA-376 default: false).
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def auto_filter?
-        @auto_filter ? true : false
+      def allow_auto_filter?
+        @allow_auto_filter ? true : false
       end
 
-      # Returns whether pivot tables are locked/protected.
+      # Returns whether using pivot tables is allowed on a protected sheet (ECMA-376 default: false).
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def pivot_tables?
-        @pivot_tables ? true : false
+      def allow_pivot_tables?
+        @allow_pivot_tables ? true : false
       end
     end
 

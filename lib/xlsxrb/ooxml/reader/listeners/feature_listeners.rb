@@ -526,20 +526,19 @@ module Xlsxrb
           @protection = nil
         end
 
-        BOOL_ATTRS = %i[sheet objects scenarios select_locked_cells select_unlocked_cells].freeze
-        FALSE_ATTRS = %i[format_cells format_columns format_rows insert_columns insert_rows
-                         insert_hyperlinks delete_columns delete_rows sort auto_filter pivot_tables].freeze
-        ATTR_MAP = {
-          "sheet" => :sheet, "objects" => :objects, "scenarios" => :scenarios,
-          "formatCells" => :format_cells, "formatColumns" => :format_columns,
-          "formatRows" => :format_rows, "insertColumns" => :insert_columns,
-          "insertRows" => :insert_rows, "insertHyperlinks" => :insert_hyperlinks,
-          "deleteColumns" => :delete_columns, "deleteRows" => :delete_rows,
-          "selectLockedCells" => :select_locked_cells, "sort" => :sort,
-          "autoFilter" => :auto_filter, "pivotTables" => :pivot_tables,
-          "selectUnlockedCells" => :select_unlocked_cells,
+        ALLOW_ATTR_MAP = {
+          "objects" => :allow_objects, "scenarios" => :allow_scenarios,
+          "formatCells" => :allow_format_cells, "formatColumns" => :allow_format_columns,
+          "formatRows" => :allow_format_rows, "insertColumns" => :allow_insert_columns,
+          "insertRows" => :allow_insert_rows, "insertHyperlinks" => :allow_insert_hyperlinks,
+          "deleteColumns" => :allow_delete_columns, "deleteRows" => :allow_delete_rows,
+          "selectLockedCells" => :allow_select_locked_cells, "sort" => :allow_sort,
+          "autoFilter" => :allow_auto_filter, "pivotTables" => :allow_pivot_tables,
+          "selectUnlockedCells" => :allow_select_unlocked_cells
+        }.freeze
+        META_ATTR_MAP = {
           "password" => :password, "algorithmName" => :algorithm_name,
-          "hashValue" => :hash_value, "saltValue" => :salt_value, "spinCount" => :spin_count
+          "hashValue" => :hash_value, "saltValue" => :salt_value
         }.freeze
 
         def start_element(_uri, local_name, qname, attributes)
@@ -547,20 +546,18 @@ module Xlsxrb
           return unless name == "sheetProtection"
 
           prot = {}
-          ATTR_MAP.each do |xml_attr, sym|
+          # In ECMA-376 CT_SheetProtection, sheet="1" enables protection while every action
+          # attribute is 1 (true) when prohibited and 0 (false) when allowed.
+          prot[:sheet] = attributes.key?("sheet") ? %w[1 true].include?(attributes["sheet"]) : false
+          ALLOW_ATTR_MAP.each do |xml_attr, sym|
             val = attributes[xml_attr]
-            next if val.nil?
-
-            prot[sym] = if sym == :spin_count
-                          val.to_i
-                        elsif %i[password algorithm_name hash_value salt_value].include?(sym)
-                          val
-                        else
-                          %w[1 true].include?(val)
-                        end
+            prot[sym] = !%w[1 true].include?(val) unless val.nil?
           end
-          # The sheet attribute defaults to false: without it the element only records settings.
-          prot[:sheet] = false unless attributes.key?("sheet")
+          META_ATTR_MAP.each do |xml_attr, sym|
+            val = attributes[xml_attr]
+            prot[sym] = val unless val.nil?
+          end
+          prot[:spin_count] = attributes["spinCount"].to_i if attributes.key?("spinCount")
           @protection = prot
         end
 

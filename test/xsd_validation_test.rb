@@ -141,7 +141,7 @@ class XsdValidationTest < Test::Unit::TestCase
           s.page_margins(left: 0.7, right: 0.7, top: 0.75, bottom: 0.75)
           s.page_setup(orientation: :landscape, paper_size: 9)
           s.header_footer(odd_header: "&L&G&CHeader Title", odd_footer: "&RPage &P of &N")
-          s.sheet_protection(password: "secret", select_locked_cells: true)
+          s.sheet_protection(password: "secret", allow_select_locked_cells: false, allow_sort: true)
         end
       end
 

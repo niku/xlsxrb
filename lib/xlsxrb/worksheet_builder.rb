@@ -1157,7 +1157,7 @@ module Xlsxrb
     # When called with no arguments, returns the {Elements::SheetProtection} value object or nil.
     # When called with keyword arguments, sets sheet protection and returns nil.
     #
-    # @param opts [Hash] Protection options (e.g. password: "secret", select_locked_cells: true).
+    # @param opts [Hash] Protection options (e.g. password: "secret", allow_sort: true, allow_select_locked_cells: false).
     # @return [Elements::SheetProtection, nil, void]
     # @api public
     #: () -> Elements::SheetProtection?

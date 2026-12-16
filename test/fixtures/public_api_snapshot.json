@@ -3252,98 +3252,105 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::SheetProtection#auto_filter?": {
+    "Xlsxrb::Elements::SheetProtection#allow_auto_filter?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::SheetProtection#delete_columns?": {
+    "Xlsxrb::Elements::SheetProtection#allow_delete_columns?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::SheetProtection#delete_rows?": {
+    "Xlsxrb::Elements::SheetProtection#allow_delete_rows?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::SheetProtection#format_cells?": {
+    "Xlsxrb::Elements::SheetProtection#allow_format_cells?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::SheetProtection#format_columns?": {
+    "Xlsxrb::Elements::SheetProtection#allow_format_columns?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::SheetProtection#format_rows?": {
+    "Xlsxrb::Elements::SheetProtection#allow_format_rows?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::SheetProtection#insert_columns?": {
+    "Xlsxrb::Elements::SheetProtection#allow_insert_columns?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::SheetProtection#insert_hyperlinks?": {
+    "Xlsxrb::Elements::SheetProtection#allow_insert_hyperlinks?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::SheetProtection#insert_rows?": {
+    "Xlsxrb::Elements::SheetProtection#allow_insert_rows?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::SheetProtection#objects?": {
+    "Xlsxrb::Elements::SheetProtection#allow_objects?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::SheetProtection#pivot_tables?": {
+    "Xlsxrb::Elements::SheetProtection#allow_pivot_tables?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::SheetProtection#scenarios?": {
+    "Xlsxrb::Elements::SheetProtection#allow_scenarios?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::SheetProtection#select_locked_cells?": {
+    "Xlsxrb::Elements::SheetProtection#allow_select_locked_cells?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::SheetProtection#select_unlocked_cells?": {
+    "Xlsxrb::Elements::SheetProtection#allow_select_unlocked_cells?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SheetProtection#allow_sort?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
@@ -3351,13 +3358,6 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::SheetProtection#sheet?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::SheetProtection#sort?": {
       "kind": "method",
       "signatures": [
         "() -> bool"

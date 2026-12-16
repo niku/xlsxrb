@@ -941,13 +941,13 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
             rng_pw: Pbt.constant_from(nil, "rng1")
           )
           c.next_state do |s, args|
-            sp = { sheet: true, sort: args[:allow_sort], auto_filter: args[:allow_filter], password: args[:sp_pw] }.compact
+            sp = { sheet: true, allow_sort: args[:allow_sort], allow_auto_filter: args[:allow_filter], password: args[:sp_pw] }.compact
             prs = [{ name: "Editable", sqref: "B2:C4", password: args[:rng_pw] }.compact]
             s.with(sheet_protection: sp, protected_ranges: prs, dirty: true)
           end
           c.run do |sut, args|
             sut.apply_protection(
-              sheet_protection: { sheet: true, sort: args[:allow_sort], auto_filter: args[:allow_filter], password: args[:sp_pw] }.compact,
+              sheet_protection: { sheet: true, allow_sort: args[:allow_sort], allow_auto_filter: args[:allow_filter], password: args[:sp_pw] }.compact,
               protected_ranges: [{ name: "Editable", sqref: "B2:C4", password: args[:rng_pw] }.compact]
             )
           end

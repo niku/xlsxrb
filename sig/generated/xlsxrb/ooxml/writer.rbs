@@ -513,10 +513,11 @@ module Xlsxrb
       def file_recovery_properties: () -> untyped
 
       # Sets sheet protection options.
-      # Options: :password, :sheet, :objects, :scenarios, :format_cells, :format_columns,
-      #   :format_rows, :insert_columns, :insert_rows, :insert_hyperlinks,
-      #   :delete_columns, :delete_rows, :select_locked_cells, :sort, :auto_filter,
-      #   :pivot_tables, :select_unlocked_cells, :algorithm_name, :hash_value, :salt_value, :spin_count
+      # Options: :password, :sheet, :allow_objects, :allow_scenarios, :allow_format_cells,
+      #   :allow_format_columns, :allow_format_rows, :allow_insert_columns, :allow_insert_rows,
+      #   :allow_insert_hyperlinks, :allow_delete_columns, :allow_delete_rows,
+      #   :allow_select_locked_cells, :allow_sort, :allow_auto_filter, :allow_pivot_tables,
+      #   :allow_select_unlocked_cells, :algorithm_name, :hash_value, :salt_value, :spin_count
       # : (?sheet: untyped?, **untyped opts) -> untyped
       def set_sheet_protection: (?sheet: untyped, **untyped opts) -> untyped
 

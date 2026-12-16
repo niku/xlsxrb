@@ -3044,7 +3044,7 @@ class ReaderTest < Test::Unit::TestCase
 
   test "round-trips sheet protection through writer and reader" do
     writer = Xlsxrb::Ooxml::Writer.new
-    writer.set_sheet_protection(password: "CF1A", objects: true, scenarios: true)
+    writer.set_sheet_protection(password: "CF1A", allow_objects: false, allow_scenarios: false)
     writer.set_cell("A1", "Protected")
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-test", ".xlsx"])
@@ -3057,10 +3057,69 @@ class ReaderTest < Test::Unit::TestCase
     assert_not_nil(prot)
     assert_equal(true, prot[:sheet])
     assert_equal("CF1A", prot[:password])
-    assert_equal(true, prot[:objects])
-    assert_equal(true, prot[:scenarios])
+    assert_equal(false, prot[:allow_objects])
+    assert_equal(false, prot[:allow_scenarios])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
+  end
+
+  test "round-trips all 15 sheet protection allow_* flags with ECMA-376 defaults" do
+    io_all = StringIO.new
+    Xlsxrb.write(io_all) do |w|
+      w.sheet("AllSet") do |s|
+        s.sheet_protection(
+          sheet: true,
+          allow_objects: false, allow_scenarios: false,
+          allow_select_locked_cells: false, allow_select_unlocked_cells: false,
+          allow_format_cells: true, allow_format_columns: true, allow_format_rows: true,
+          allow_insert_columns: true, allow_insert_rows: true, allow_insert_hyperlinks: true,
+          allow_delete_columns: true, allow_delete_rows: true,
+          allow_sort: true, allow_auto_filter: true, allow_pivot_tables: true
+        )
+        s.row([1])
+      end
+      w.sheet("DefaultsOnly") do |s|
+        s.sheet_protection(sheet: true)
+        s.row([2])
+      end
+    end
+
+    wb = Xlsxrb.load(StringIO.new(io_all.string))
+    sp_all = wb.sheet("AllSet").sheet_protection
+    assert_true(sp_all.sheet?)
+    assert_false(sp_all.allow_objects?)
+    assert_false(sp_all.allow_scenarios?)
+    assert_false(sp_all.allow_select_locked_cells?)
+    assert_false(sp_all.allow_select_unlocked_cells?)
+    assert_true(sp_all.allow_format_cells?)
+    assert_true(sp_all.allow_format_columns?)
+    assert_true(sp_all.allow_format_rows?)
+    assert_true(sp_all.allow_insert_columns?)
+    assert_true(sp_all.allow_insert_rows?)
+    assert_true(sp_all.allow_insert_hyperlinks?)
+    assert_true(sp_all.allow_delete_columns?)
+    assert_true(sp_all.allow_delete_rows?)
+    assert_true(sp_all.allow_sort?)
+    assert_true(sp_all.allow_auto_filter?)
+    assert_true(sp_all.allow_pivot_tables?)
+
+    sp_def = wb.sheet("DefaultsOnly").sheet_protection
+    assert_true(sp_def.sheet?)
+    assert_true(sp_def.allow_objects?)
+    assert_true(sp_def.allow_scenarios?)
+    assert_true(sp_def.allow_select_locked_cells?)
+    assert_true(sp_def.allow_select_unlocked_cells?)
+    assert_false(sp_def.allow_format_cells?)
+    assert_false(sp_def.allow_format_columns?)
+    assert_false(sp_def.allow_format_rows?)
+    assert_false(sp_def.allow_insert_columns?)
+    assert_false(sp_def.allow_insert_rows?)
+    assert_false(sp_def.allow_insert_hyperlinks?)
+    assert_false(sp_def.allow_delete_columns?)
+    assert_false(sp_def.allow_delete_rows?)
+    assert_false(sp_def.allow_sort?)
+    assert_false(sp_def.allow_auto_filter?)
+    assert_false(sp_def.allow_pivot_tables?)
   end
 
   test "round-trips workbook protection through writer and reader" do

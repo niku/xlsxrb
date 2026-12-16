@@ -724,12 +724,14 @@ class ContractTest < Test::Unit::TestCase
     reader, tmp = generate_and_read(api_path) do |w|
       w.sheet("Prot") do |s|
         s.row(["Data"])
-        s.sheet_protection(sheet: true, objects: true)
+        s.sheet_protection(sheet: true, allow_objects: false, allow_sort: true)
       end
     end
 
     prot = reader.sheet_protection
     assert_not_nil(prot, "Sheet protection should exist [sheet_protection]")
+    assert_equal(false, prot[:allow_objects])
+    assert_equal(true, prot[:allow_sort])
   ensure
     tmp&.close!
   end

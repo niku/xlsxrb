@@ -980,21 +980,21 @@ module Xlsxrb
         opts = opts.to_h if opts.is_a?(Elements::MetadataRecord)
         attrs = {}
         attrs[:sheet] = "1" if opts[:sheet] != false
-        attrs[:objects] = "1" if opts[:objects]
-        attrs[:scenarios] = "1" if opts[:scenarios]
-        attrs[:formatCells] = "0" if opts[:format_cells] == false
-        attrs[:formatColumns] = "0" if opts[:format_columns] == false
-        attrs[:formatRows] = "0" if opts[:format_rows] == false
-        attrs[:insertColumns] = "0" if opts[:insert_columns] == false
-        attrs[:insertRows] = "0" if opts[:insert_rows] == false
-        attrs[:insertHyperlinks] = "0" if opts[:insert_hyperlinks] == false
-        attrs[:deleteColumns] = "0" if opts[:delete_columns] == false
-        attrs[:deleteRows] = "0" if opts[:delete_rows] == false
-        attrs[:selectLockedCells] = "1" if opts[:select_locked_cells]
-        attrs[:sort] = "0" if opts[:sort] == false
-        attrs[:autoFilter] = "0" if opts[:auto_filter] == false
-        attrs[:pivotTables] = "0" if opts[:pivot_tables] == false
-        attrs[:selectUnlockedCells] = "1" if opts[:select_unlocked_cells]
+        attrs[:objects] = "1" if opts[:allow_objects] == false
+        attrs[:scenarios] = "1" if opts[:allow_scenarios] == false
+        attrs[:formatCells] = "0" if opts[:allow_format_cells]
+        attrs[:formatColumns] = "0" if opts[:allow_format_columns]
+        attrs[:formatRows] = "0" if opts[:allow_format_rows]
+        attrs[:insertColumns] = "0" if opts[:allow_insert_columns]
+        attrs[:insertRows] = "0" if opts[:allow_insert_rows]
+        attrs[:insertHyperlinks] = "0" if opts[:allow_insert_hyperlinks]
+        attrs[:deleteColumns] = "0" if opts[:allow_delete_columns]
+        attrs[:deleteRows] = "0" if opts[:allow_delete_rows]
+        attrs[:selectLockedCells] = "1" if opts[:allow_select_locked_cells] == false
+        attrs[:sort] = "0" if opts[:allow_sort]
+        attrs[:autoFilter] = "0" if opts[:allow_auto_filter]
+        attrs[:pivotTables] = "0" if opts[:allow_pivot_tables]
+        attrs[:selectUnlockedCells] = "1" if opts[:allow_select_unlocked_cells] == false
         attrs[:password] = opts[:password] if opts[:password]
         attrs[:algorithmName] = opts[:algorithm_name] if opts[:algorithm_name]
         attrs[:hashValue] = opts[:hash_value] if opts[:hash_value]

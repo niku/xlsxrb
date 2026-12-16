@@ -362,6 +362,56 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_true(stream_wb.sheet(0).full_calc_on_load?)
   end
 
+  def test_adr_0029_positive_intent_naming_for_inverted_ooxml_flags
+    sp_default = Xlsxrb::Elements::SheetProtection.new(sheet: true)
+    assert_true(sp_default.sheet?)
+    assert_true(sp_default.allow_objects?)
+    assert_true(sp_default.allow_scenarios?)
+    assert_true(sp_default.allow_select_locked_cells?)
+    assert_true(sp_default.allow_select_unlocked_cells?)
+    assert_false(sp_default.allow_format_cells?)
+    assert_false(sp_default.allow_sort?)
+    assert_false(sp_default.allow_auto_filter?)
+
+    unless defined?(RBS::Test)
+      %i[sort format_cells objects scenarios select_locked_cells].each do |legacy_key|
+        assert_raises(ArgumentError) { Xlsxrb::Elements::SheetProtection.new(legacy_key => true) }
+        assert_raises(ArgumentError) do
+          Xlsxrb.build { |b| b.sheet("S") { |s| s.sheet_protection(legacy_key => true) } }
+        end
+        assert_raises(ArgumentError) do
+          Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.sheet_protection(legacy_key => true) } }
+        end
+      end
+    end
+
+    wb = Xlsxrb.build do |b|
+      b.sheet("S") do |s|
+        s.sheet_protection(sheet: true, allow_sort: true, allow_select_locked_cells: false)
+        s.row([1])
+      end
+    end
+    build_bytes = Xlsxrb.write(wb)
+    loaded_build = Xlsxrb.load(StringIO.new(build_bytes)).sheet(0).sheet_protection
+    assert_true(loaded_build.allow_sort?)
+    assert_false(loaded_build.allow_select_locked_cells?)
+    assert_true(loaded_build.allow_objects?)
+    assert_false(loaded_build.allow_format_cells?)
+
+    stream_io = StringIO.new
+    Xlsxrb.write(stream_io) do |w|
+      w.sheet("S") do |s|
+        s.sheet_protection(sheet: true, allow_sort: true, allow_select_locked_cells: false)
+        s.row([1])
+      end
+    end
+    loaded_stream = Xlsxrb.load(StringIO.new(stream_io.string)).sheet(0).sheet_protection
+    assert_true(loaded_stream.allow_sort?)
+    assert_false(loaded_stream.allow_select_locked_cells?)
+    assert_true(loaded_stream.allow_objects?)
+    assert_false(loaded_stream.allow_format_cells?)
+  end
+
   def test_adr_0009_and_0011_constants_and_utf16_limits
     assert_equal(1, Xlsxrb::DEFAULT_COMPRESSION_LEVEL, "ADR 0009: DEFAULT_COMPRESSION_LEVEL must be 1 (Zlib::BEST_SPEED)")
     assert_equal(31, Xlsxrb::DslHelpers::MAX_SHEET_NAME_LENGTH, "ADR 0011: MAX_SHEET_NAME_LENGTH must be 31 UTF-16 code units")

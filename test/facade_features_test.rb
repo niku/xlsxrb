@@ -757,7 +757,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     workbook = Xlsxrb.build do |w|
       w.sheet("Protected") do |s|
         s.row(["Data"])
-        s.sheet_protection(sheet: true, objects: true)
+        s.sheet_protection(sheet: true, allow_objects: false)
       end
     end
 
@@ -776,7 +776,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     Xlsxrb.write(tmp.path) do |w|
       w.sheet("Protected") do |s|
         s.row(["Data"])
-        s.sheet_protection(sheet: true, scenarios: true)
+        s.sheet_protection(sheet: true, allow_scenarios: false)
       end
     end
 

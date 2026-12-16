@@ -2160,11 +2160,51 @@ class WriterTest < Test::Unit::TestCase
 
   test "set_sheet_protection stores protection settings" do
     writer = Xlsxrb::Ooxml::Writer.new
-    writer.set_sheet_protection(sheet: "Sheet1", password: "CF1A", objects: true, scenarios: true)
+    writer.set_sheet_protection(sheet: "Sheet1", password: "CF1A", allow_objects: false, allow_scenarios: false)
     prot = writer.sheet_protection(sheet: "Sheet1")
     assert_equal("CF1A", prot[:password])
-    assert_equal(true, prot[:objects])
-    assert_equal(true, prot[:scenarios])
+    assert_equal(false, prot[:allow_objects])
+    assert_equal(false, prot[:allow_scenarios])
+  end
+
+  test "write emits ECMA-376 inverted XML attributes for allow_* sheet protection flags" do
+    opts = {
+      sheet: true,
+      allow_objects: false, allow_scenarios: false,
+      allow_select_locked_cells: false, allow_select_unlocked_cells: false,
+      allow_format_cells: true, allow_format_columns: true, allow_format_rows: true,
+      allow_insert_columns: true, allow_insert_rows: true, allow_insert_hyperlinks: true,
+      allow_delete_columns: true, allow_delete_rows: true,
+      allow_sort: true, allow_auto_filter: true, allow_pivot_tables: true
+    }
+
+    build_wb = Xlsxrb.build do |b|
+      b.sheet("S") do |s|
+        s.sheet_protection(**opts)
+        s.row([1])
+      end
+    end
+    build_io = StringIO.new
+    Xlsxrb.write(build_io, build_wb)
+
+    stream_io = StringIO.new
+    Xlsxrb.write(stream_io) do |w|
+      w.sheet("S") do |s|
+        s.sheet_protection(**opts)
+        s.row([1])
+      end
+    end
+
+    [build_io.string, stream_io.string].each do |bytes|
+      sheet_xml = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), &:read_all)["xl/worksheets/sheet1.xml"]
+      %w[
+        sheet="1" objects="1" scenarios="1" selectLockedCells="1" selectUnlockedCells="1"
+        formatCells="0" formatColumns="0" formatRows="0" insertColumns="0" insertRows="0"
+        insertHyperlinks="0" deleteColumns="0" deleteRows="0" sort="0" autoFilter="0" pivotTables="0"
+      ].each do |attr_pair|
+        assert_includes(sheet_xml, attr_pair)
+      end
+    end
   end
 
   test "copy_entries_from preserves extra parts in round-trip" do

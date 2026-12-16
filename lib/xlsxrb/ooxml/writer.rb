@@ -1193,10 +1193,11 @@ module Xlsxrb
       end
 
       # Sets sheet protection options.
-      # Options: :password, :sheet, :objects, :scenarios, :format_cells, :format_columns,
-      #   :format_rows, :insert_columns, :insert_rows, :insert_hyperlinks,
-      #   :delete_columns, :delete_rows, :select_locked_cells, :sort, :auto_filter,
-      #   :pivot_tables, :select_unlocked_cells, :algorithm_name, :hash_value, :salt_value, :spin_count
+      # Options: :password, :sheet, :allow_objects, :allow_scenarios, :allow_format_cells,
+      #   :allow_format_columns, :allow_format_rows, :allow_insert_columns, :allow_insert_rows,
+      #   :allow_insert_hyperlinks, :allow_delete_columns, :allow_delete_rows,
+      #   :allow_select_locked_cells, :allow_sort, :allow_auto_filter, :allow_pivot_tables,
+      #   :allow_select_unlocked_cells, :algorithm_name, :hash_value, :salt_value, :spin_count
       # : (?sheet: untyped?, **untyped opts) -> untyped
       def set_sheet_protection(sheet: nil, **opts)
         sheet_name = sheet || @sheet_order.first
@@ -3268,21 +3269,21 @@ module Xlsxrb
       def write_sheet_protection_xml(xml, sheet_prot)
         attrs = {
           sheet: (1 if sheet_prot[:sheet] != false),
-          objects: (1 if sheet_prot[:objects]),
-          scenarios: (1 if sheet_prot[:scenarios]),
-          formatCells: (0 if sheet_prot[:format_cells] == false),
-          formatColumns: (0 if sheet_prot[:format_columns] == false),
-          formatRows: (0 if sheet_prot[:format_rows] == false),
-          insertColumns: (0 if sheet_prot[:insert_columns] == false),
-          insertRows: (0 if sheet_prot[:insert_rows] == false),
-          insertHyperlinks: (0 if sheet_prot[:insert_hyperlinks] == false),
-          deleteColumns: (0 if sheet_prot[:delete_columns] == false),
-          deleteRows: (0 if sheet_prot[:delete_rows] == false),
-          selectLockedCells: (1 if sheet_prot[:select_locked_cells]),
-          sort: (0 if sheet_prot[:sort] == false),
-          autoFilter: (0 if sheet_prot[:auto_filter] == false),
-          pivotTables: (0 if sheet_prot[:pivot_tables] == false),
-          selectUnlockedCells: (1 if sheet_prot[:select_unlocked_cells])
+          objects: (1 if sheet_prot[:allow_objects] == false),
+          scenarios: (1 if sheet_prot[:allow_scenarios] == false),
+          formatCells: (0 if sheet_prot[:allow_format_cells]),
+          formatColumns: (0 if sheet_prot[:allow_format_columns]),
+          formatRows: (0 if sheet_prot[:allow_format_rows]),
+          insertColumns: (0 if sheet_prot[:allow_insert_columns]),
+          insertRows: (0 if sheet_prot[:allow_insert_rows]),
+          insertHyperlinks: (0 if sheet_prot[:allow_insert_hyperlinks]),
+          deleteColumns: (0 if sheet_prot[:allow_delete_columns]),
+          deleteRows: (0 if sheet_prot[:allow_delete_rows]),
+          selectLockedCells: (1 if sheet_prot[:allow_select_locked_cells] == false),
+          sort: (0 if sheet_prot[:allow_sort]),
+          autoFilter: (0 if sheet_prot[:allow_auto_filter]),
+          pivotTables: (0 if sheet_prot[:allow_pivot_tables]),
+          selectUnlockedCells: (1 if sheet_prot[:allow_select_unlocked_cells] == false)
         }
         if sheet_prot[:algorithm_name]
           attrs[:algorithmName] = sheet_prot[:algorithm_name]

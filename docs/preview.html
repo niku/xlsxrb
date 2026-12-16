@@ -3119,7 +3119,7 @@ puts "Sheet properties workbook generated!"`
                   {
                     label: 's.sheet_protection',
                     kind: monaco.languages.CompletionItemKind.Snippet,
-                    insertText: 's.sheet_protection(password: "${1:secret}", select_locked_cells: true, select_unlocked_cells: true)',
+                    insertText: 's.sheet_protection(password: "${1:secret}", allow_select_locked_cells: true, allow_select_unlocked_cells: true)',
                     insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
                     documentation: 'Configure worksheet protection permissions',
                     detail: 'xlsxrb sheet protection',

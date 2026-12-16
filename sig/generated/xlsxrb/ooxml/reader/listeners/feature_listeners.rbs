@@ -123,11 +123,9 @@ module Xlsxrb
 
         def initialize: () -> untyped
 
-        BOOL_ATTRS: untyped
+        ALLOW_ATTR_MAP: untyped
 
-        FALSE_ATTRS: untyped
-
-        ATTR_MAP: untyped
+        META_ATTR_MAP: untyped
 
         def start_element: (untyped _uri, untyped local_name, untyped qname, untyped attributes) -> untyped
 

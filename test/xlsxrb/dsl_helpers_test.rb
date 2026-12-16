@@ -22,7 +22,7 @@ class DslHelpersTest < Test::Unit::TestCase
   # --- normalize_protection_options ---
 
   test "normalize_protection_options hashes plain text password" do
-    opts = { select_locked_cells: true, password: "mypassword" }
+    opts = { allow_select_locked_cells: false, password: "mypassword" }
     normalized = Xlsxrb::DslHelpers.normalize_protection_options(opts)
 
     assert_nil(normalized[:password])
@@ -30,7 +30,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_not_nil(normalized[:hash_value])
     assert_not_nil(normalized[:salt_value])
     assert_equal(100_000, normalized[:spin_count])
-    assert_equal(true, normalized[:select_locked_cells])
+    assert_equal(false, normalized[:allow_select_locked_cells])
 
     # Original opts must not be mutated
     assert_equal("mypassword", opts[:password])

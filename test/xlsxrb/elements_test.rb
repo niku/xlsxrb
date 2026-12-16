@@ -2749,53 +2749,71 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(wpr0.lock_revision?)
 
     # SheetProtection
+    shp_default = Xlsxrb::Elements::SheetProtection.new
+    assert_false(shp_default.sheet?)
+    assert_true(shp_default.allow_objects?)
+    assert_true(shp_default.allow_scenarios?)
+    assert_false(shp_default.allow_format_cells?)
+    assert_false(shp_default.allow_format_columns?)
+    assert_false(shp_default.allow_format_rows?)
+    assert_false(shp_default.allow_insert_columns?)
+    assert_false(shp_default.allow_insert_rows?)
+    assert_false(shp_default.allow_insert_hyperlinks?)
+    assert_false(shp_default.allow_delete_columns?)
+    assert_false(shp_default.allow_delete_rows?)
+    assert_true(shp_default.allow_select_locked_cells?)
+    assert_false(shp_default.allow_sort?)
+    assert_false(shp_default.allow_auto_filter?)
+    assert_false(shp_default.allow_pivot_tables?)
+    assert_true(shp_default.allow_select_unlocked_cells?)
+
     shp1 = Xlsxrb::Elements::SheetProtection.new(
-      sheet: true, objects: true, scenarios: true, format_cells: true,
-      format_columns: true, format_rows: true, insert_columns: true,
-      insert_rows: true, insert_hyperlinks: true, delete_columns: true,
-      delete_rows: true, select_locked_cells: true, sort: true,
-      auto_filter: true, pivot_tables: true, select_unlocked_cells: true
+      sheet: true, allow_objects: true, allow_scenarios: true, allow_format_cells: true,
+      allow_format_columns: true, allow_format_rows: true, allow_insert_columns: true,
+      allow_insert_rows: true, allow_insert_hyperlinks: true, allow_delete_columns: true,
+      allow_delete_rows: true, allow_select_locked_cells: true, allow_sort: true,
+      allow_auto_filter: true, allow_pivot_tables: true, allow_select_unlocked_cells: true
     )
     assert_true(shp1.sheet?)
-    assert_true(shp1.objects?)
-    assert_true(shp1.scenarios?)
-    assert_true(shp1.format_cells?)
-    assert_true(shp1.format_columns?)
-    assert_true(shp1.format_rows?)
-    assert_true(shp1.insert_columns?)
-    assert_true(shp1.insert_rows?)
-    assert_true(shp1.insert_hyperlinks?)
-    assert_true(shp1.delete_columns?)
-    assert_true(shp1.delete_rows?)
-    assert_true(shp1.select_locked_cells?)
-    assert_true(shp1.sort?)
-    assert_true(shp1.auto_filter?)
-    assert_true(shp1.pivot_tables?)
-    assert_true(shp1.select_unlocked_cells?)
+    assert_true(shp1.allow_objects?)
+    assert_true(shp1.allow_scenarios?)
+    assert_true(shp1.allow_format_cells?)
+    assert_true(shp1.allow_format_columns?)
+    assert_true(shp1.allow_format_rows?)
+    assert_true(shp1.allow_insert_columns?)
+    assert_true(shp1.allow_insert_rows?)
+    assert_true(shp1.allow_insert_hyperlinks?)
+    assert_true(shp1.allow_delete_columns?)
+    assert_true(shp1.allow_delete_rows?)
+    assert_true(shp1.allow_select_locked_cells?)
+    assert_true(shp1.allow_sort?)
+    assert_true(shp1.allow_auto_filter?)
+    assert_true(shp1.allow_pivot_tables?)
+    assert_true(shp1.allow_select_unlocked_cells?)
 
     shp0 = Xlsxrb::Elements::SheetProtection.new(
-      sheet: false, objects: false, scenarios: false, format_cells: false,
-      format_columns: false, format_rows: false, insert_columns: false,
-      insert_rows: false, insert_hyperlinks: false, delete_columns: false,
-      delete_rows: false, select_locked_cells: false, sort: false,
-      auto_filter: false, pivot_tables: false, select_unlocked_cells: false
+      sheet: false, allow_objects: false, allow_scenarios: false, allow_format_cells: false,
+      allow_format_columns: false, allow_format_rows: false, allow_insert_columns: false,
+      allow_insert_rows: false, allow_insert_hyperlinks: false, allow_delete_columns: false,
+      allow_delete_rows: false, allow_select_locked_cells: false, allow_sort: false,
+      allow_auto_filter: false, allow_pivot_tables: false, allow_select_unlocked_cells: false
     )
     assert_false(shp0.sheet?)
-    assert_false(shp0.objects?)
-    assert_false(shp0.scenarios?)
-    assert_false(shp0.format_cells?)
-    assert_false(shp0.format_columns?)
-    assert_false(shp0.format_rows?)
-    assert_false(shp0.insert_columns?)
-    assert_false(shp0.insert_rows?)
-    assert_false(shp0.insert_hyperlinks?)
-    assert_false(shp0.delete_columns?)
-    assert_false(shp0.delete_rows?)
-    assert_false(shp0.select_locked_cells?)
-    assert_false(shp0.sort?)
-    assert_false(shp0.auto_filter?)
-    assert_false(shp0.pivot_tables?)
-    assert_false(shp0.select_unlocked_cells?)
+    assert_false(shp0.allow_objects?)
+    assert_false(shp0.allow_scenarios?)
+    assert_false(shp0.allow_format_cells?)
+    assert_false(shp0.allow_format_columns?)
+    assert_false(shp0.allow_format_rows?)
+    assert_false(shp0.allow_insert_columns?)
+    assert_false(shp0.allow_insert_rows?)
+    assert_false(shp0.allow_insert_hyperlinks?)
+    assert_false(shp0.allow_delete_columns?)
+    assert_false(shp0.allow_delete_rows?)
+    assert_false(shp0.allow_select_locked_cells?)
+    assert_false(shp0.allow_sort?)
+    assert_false(shp0.allow_auto_filter?)
+    assert_false(shp0.allow_pivot_tables?)
+    assert_false(shp0.allow_select_unlocked_cells?)
 
     # FilterColumn
     fc1 = Xlsxrb::Elements::FilterColumn.new(column_id: 0, hidden: true, show_button: true)
