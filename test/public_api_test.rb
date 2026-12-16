@@ -5300,6 +5300,10 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal true, cf.stop_if_true?
 
     assert_equal false, cf.above_average?
+    cf.type = :above_average
+    assert_equal true, cf.above_average?
+    cf.above_average = false
+    assert_equal false, cf.above_average?
     cf.above_average = true
     assert_equal true, cf.above_average?
 

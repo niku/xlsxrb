@@ -466,12 +466,12 @@ module Xlsxrb
         @use_first_page_number ? true : false
       end
 
-      # Returns whether printer defaults are used.
+      # Returns whether printer defaults are used (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def use_printer_defaults?
-        @use_printer_defaults ? true : false
+        @use_printer_defaults != false
       end
 
       # Returns whether page is horizontally centered.
@@ -578,20 +578,20 @@ module Xlsxrb
         @different_odd_even ? true : false
       end
 
-      # Returns whether header and footer scale with document.
+      # Returns whether header and footer scale with document (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def scale_with_doc?
-        @scale_with_doc ? true : false
+        @scale_with_doc != false
       end
 
-      # Returns whether header and footer align with page margins.
+      # Returns whether header and footer align with page margins (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def align_with_margins?
-        @align_with_margins ? true : false
+        @align_with_margins != false
       end
     end
 
@@ -620,12 +620,12 @@ module Xlsxrb
         @grid_lines ? true : false
       end
 
-      # Returns whether the grid lines setting was explicitly set.
+      # Returns whether the grid lines setting was explicitly set (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def grid_lines_set?
-        @grid_lines_set ? true : false
+        @grid_lines_set != false
       end
 
       # Returns whether row and column headings are printed.
@@ -1020,12 +1020,12 @@ module Xlsxrb
         @filter_mode ? true : false
       end
 
-      # Returns whether format conditions calculation is enabled.
+      # Returns whether format conditions calculation is enabled (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def enable_format_conditions_calculation?
-        @enable_format_conditions_calculation ? true : false
+        @enable_format_conditions_calculation != false
       end
 
       # Returns whether full calc on load is enabled.
@@ -1044,12 +1044,12 @@ module Xlsxrb
         @tab_color_auto ? true : false
       end
 
-      # Returns whether automatic page breaks are enabled.
+      # Returns whether automatic page breaks are enabled (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def auto_page_breaks?
-        @auto_page_breaks ? true : false
+        @auto_page_breaks != false
       end
 
       # Returns whether horizontal scrolling is synced.
@@ -1084,12 +1084,12 @@ module Xlsxrb
         @transition_entry ? true : false
       end
 
-      # Returns whether sheet is published.
+      # Returns whether sheet is published (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def published?
-        @published ? true : false
+        @published != false
       end
 
       # Returns whether fit to page is enabled.
@@ -1108,28 +1108,28 @@ module Xlsxrb
         @apply_styles ? true : false
       end
 
-      # Returns whether summary rows appear below detail rows.
+      # Returns whether summary rows appear below detail rows (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def summary_below?
-        @summary_below ? true : false
+        @summary_below != false
       end
 
-      # Returns whether summary columns appear to the right of detail columns.
+      # Returns whether summary columns appear to the right of detail columns (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def summary_right?
-        @summary_right ? true : false
+        @summary_right != false
       end
 
-      # Returns whether outline symbols are shown.
+      # Returns whether outline symbols are shown (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def show_outline_symbols?
-        @show_outline_symbols ? true : false
+        @show_outline_symbols != false
       end
     end
 
@@ -1277,28 +1277,28 @@ module Xlsxrb
         @show_formulas ? true : false
       end
 
-      # Returns whether grid lines are shown in the view.
+      # Returns whether grid lines are shown in the view (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def show_grid_lines?
-        @show_grid_lines ? true : false
+        @show_grid_lines != false
       end
 
-      # Returns whether row and column headers are shown.
+      # Returns whether row and column headers are shown (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def show_row_col_headers?
-        @show_row_col_headers ? true : false
+        @show_row_col_headers != false
       end
 
-      # Returns whether zero values are displayed.
+      # Returns whether zero values are displayed (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def show_zeros?
-        @show_zeros ? true : false
+        @show_zeros != false
       end
 
       # Returns whether right-to-left layout is enabled.
@@ -1317,36 +1317,36 @@ module Xlsxrb
         @tab_selected ? true : false
       end
 
-      # Returns whether the ruler is shown in page layout view.
+      # Returns whether the ruler is shown in page layout view (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def show_ruler?
-        @show_ruler ? true : false
+        @show_ruler != false
       end
 
-      # Returns whether outline symbols are shown.
+      # Returns whether outline symbols are shown (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def show_outline_symbols?
-        @show_outline_symbols ? true : false
+        @show_outline_symbols != false
       end
 
-      # Returns whether the default grid line color is used.
+      # Returns whether the default grid line color is used (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def default_grid_color?
-        @default_grid_color ? true : false
+        @default_grid_color != false
       end
 
-      # Returns whether white space is displayed in page layout view.
+      # Returns whether white space is displayed in page layout view (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def show_white_space?
-        @show_white_space ? true : false
+        @show_white_space != false
       end
     end
 
@@ -2074,12 +2074,14 @@ module Xlsxrb
         freeze
       end
 
-      # Returns whether rule matches above average values.
+      # Returns whether rule matches above average values (ECMA-376 default: true for :above_average rules).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def above_average?
-        @above_average ? true : false
+        return @above_average ? true : false unless @type == :above_average
+
+        @above_average != false
       end
 
       # Returns whether rule matches equal average values.
@@ -2193,12 +2195,14 @@ module Xlsxrb
         freeze
       end
 
-      # Returns whether rule matches above average values.
+      # Returns whether rule matches above average values (ECMA-376 default: true for :above_average rules).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def above_average?
-        @above_average ? true : false
+        return @above_average ? true : false unless @type == :above_average
+
+        @above_average != false
       end
 
       # Returns whether rule matches equal average values.
@@ -2938,20 +2942,20 @@ module Xlsxrb
         freeze
       end
 
-      # Returns whether column grand totals are displayed.
+      # Returns whether column grand totals are displayed (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def column_grand_totals?
-        @column_grand_totals ? true : false
+        @column_grand_totals != false
       end
 
-      # Returns whether row grand totals are displayed.
+      # Returns whether row grand totals are displayed (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def row_grand_totals?
-        @row_grand_totals ? true : false
+        @row_grand_totals != false
       end
 
       # Returns whether row headers formatting is shown.
@@ -3309,12 +3313,12 @@ module Xlsxrb
         freeze
       end
 
-      # Returns whether the cell is locked.
+      # Returns whether the cell is locked (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def locked?
-        @locked ? true : false
+        @locked != false
       end
 
       # Returns whether the cell formula is hidden.

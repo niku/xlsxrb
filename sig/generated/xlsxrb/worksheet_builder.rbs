@@ -2409,7 +2409,7 @@ module Xlsxrb
     # : (Integer val) -> Integer
     def priority=: (Integer val) -> Integer
 
-    # Returns whether an :above_average rule matches values above the average.
+    # Returns whether an :above_average rule matches values above the average (ECMA-376 default: true).
     #
     # @return [Boolean]
     # @api public

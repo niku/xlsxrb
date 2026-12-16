@@ -2223,8 +2223,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_nil(pt1.page_fields)
     assert_nil(pt1.data_caption)
     assert_nil(pt1.page_wrap)
-    assert_false(pt1.column_grand_totals?)
-    assert_false(pt1.row_grand_totals?)
+    assert_true(pt1.column_grand_totals?)
+    assert_true(pt1.row_grand_totals?)
     assert_false(pt1.show_row_headers?)
     assert_false(pt1.show_column_headers?)
     assert_false(pt1.show_row_stripes?)
@@ -2550,6 +2550,10 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(p0.locked?)
     assert_false(p0.hidden?)
 
+    p_def = Xlsxrb::Elements::Protection.new
+    assert_true(p_def.locked?)
+    assert_false(p_def.hidden?)
+
     # CellXf
     xf1 = Xlsxrb::Elements::CellXf.new(
       quote_prefix: true, pivot_button: true,
@@ -2601,6 +2605,12 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(hf0.scale_with_doc?)
     assert_false(hf0.align_with_margins?)
 
+    hf_def = Xlsxrb::Elements::HeaderFooter.new
+    assert_false(hf_def.different_first?)
+    assert_false(hf_def.different_odd_even?)
+    assert_true(hf_def.scale_with_doc?)
+    assert_true(hf_def.align_with_margins?)
+
     # PrintOptions
     po1 = Xlsxrb::Elements::PrintOptions.new(grid_lines: true, grid_lines_set: true, headings: true, horizontal_centered: true, vertical_centered: true)
     assert_true(po1.grid_lines?)
@@ -2616,6 +2626,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(po0.horizontal_centered?)
     assert_false(po0.vertical_centered?)
 
+    po_def = Xlsxrb::Elements::PrintOptions.new
+    assert_false(po_def.grid_lines?)
+    assert_true(po_def.grid_lines_set?)
+    assert_false(po_def.headings?)
+
     # SheetProperties
     spr1 = Xlsxrb::Elements::SheetProperties.new(fit_to_page: true, apply_styles: true, summary_below: true, summary_right: true, show_outline_symbols: true)
     assert_true(spr1.fit_to_page?)
@@ -2630,6 +2645,13 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(spr0.summary_below?)
     assert_false(spr0.summary_right?)
     assert_false(spr0.show_outline_symbols?)
+
+    spr_def = Xlsxrb::Elements::SheetProperties.new
+    assert_false(spr_def.fit_to_page?)
+    assert_false(spr_def.apply_styles?)
+    assert_true(spr_def.summary_below?)
+    assert_true(spr_def.summary_right?)
+    assert_true(spr_def.show_outline_symbols?)
 
     # SheetFormat
     sf1 = Xlsxrb::Elements::SheetFormat.new(custom_height: true, zero_height: true, thick_top: true, thick_bottom: true)
@@ -2680,6 +2702,19 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(sv0.show_outline_symbols?)
     assert_false(sv0.default_grid_color?)
     assert_false(sv0.show_white_space?)
+
+    sv_def = Xlsxrb::Elements::SheetView.new
+    assert_false(sv_def.window_protection?)
+    assert_false(sv_def.show_formulas?)
+    assert_true(sv_def.show_grid_lines?)
+    assert_true(sv_def.show_row_col_headers?)
+    assert_true(sv_def.show_zeros?)
+    assert_false(sv_def.right_to_left?)
+    assert_false(sv_def.tab_selected?)
+    assert_true(sv_def.show_ruler?)
+    assert_true(sv_def.show_outline_symbols?)
+    assert_true(sv_def.default_grid_color?)
+    assert_true(sv_def.show_white_space?)
 
     # SheetCalcProperties
     scp1 = Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: true)
@@ -3198,9 +3233,11 @@ class ElementsTest < Test::Unit::TestCase
 
     ps_f = Xlsxrb::Elements::PageSetup.new
     assert_false(ps_f.use_first_page_number?)
-    assert_false(ps_f.use_printer_defaults?)
+    assert_true(ps_f.use_printer_defaults?)
     assert_false(ps_f.horizontal_centered?)
     assert_false(ps_f.vertical_centered?)
+    ps_off = Xlsxrb::Elements::PageSetup.new(use_printer_defaults: false)
+    assert_false(ps_off.use_printer_defaults?)
 
     # SheetProperties predicates
     sp_t = Xlsxrb::Elements::SheetProperties.new(
@@ -3221,15 +3258,22 @@ class ElementsTest < Test::Unit::TestCase
 
     sp_f = Xlsxrb::Elements::SheetProperties.new
     assert_false(sp_f.filter_mode?)
-    assert_false(sp_f.enable_format_conditions_calculation?)
+    assert_true(sp_f.enable_format_conditions_calculation?)
     assert_false(sp_f.full_calc_on_load?)
     assert_false(sp_f.tab_color_auto?)
-    assert_false(sp_f.auto_page_breaks?)
+    assert_true(sp_f.auto_page_breaks?)
     assert_false(sp_f.sync_horizontal?)
     assert_false(sp_f.sync_vertical?)
     assert_false(sp_f.transition_evaluation?)
     assert_false(sp_f.transition_entry?)
-    assert_false(sp_f.published?)
+    assert_true(sp_f.published?)
+
+    sp_off = Xlsxrb::Elements::SheetProperties.new(
+      enable_format_conditions_calculation: false, auto_page_breaks: false, published: false
+    )
+    assert_false(sp_off.enable_format_conditions_calculation?)
+    assert_false(sp_off.auto_page_breaks?)
+    assert_false(sp_off.published?)
 
     # SortState predicates
     ss_t = Xlsxrb::Elements::SortState.new(case_sensitive: true)
@@ -3251,6 +3295,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(cfr_f.bottom?)
     assert_false(cfr_f.percent?)
     assert_false(cfr_f.stop_if_true?)
+    assert_true(Xlsxrb::Elements::ConditionalFormatRule.new(type: :above_average).above_average?)
+    assert_false(Xlsxrb::Elements::ConditionalFormatRule.new(type: :above_average, above_average: false).above_average?)
+    assert_false(Xlsxrb::Elements::ConditionalFormatRule.new(type: :cell_is).above_average?)
 
     # ConditionalFormat predicates
     cf_t = Xlsxrb::Elements::ConditionalFormat.new(above_average: true, equal_average: true, bottom: true, percent: true, stop_if_true: true, pivot: true)
@@ -3268,6 +3315,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(cf_f.percent?)
     assert_false(cf_f.stop_if_true?)
     assert_false(cf_f.pivot?)
+    assert_true(Xlsxrb::Elements::ConditionalFormat.new(type: :above_average).above_average?)
+    assert_false(Xlsxrb::Elements::ConditionalFormat.new(type: :above_average, above_average: false).above_average?)
+    assert_false(Xlsxrb::Elements::ConditionalFormat.new(type: :cell_is).above_average?)
 
     # Border predicates and extended properties
     b_t = Xlsxrb::Elements::Border.new(diagonal_up: true, diagonal_down: true, outline: true)

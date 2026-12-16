@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Changed
+- Return effective ECMA-376 omitted-attribute defaults (`true` unless explicitly `false`) from boolean predicates across `SheetView`, `SheetProperties`, `HeaderFooter`, `PrintOptions`, `PageSetup`, `PivotTable`, `Protection`, and `ConditionalFormat*` (when `type == :above_average`), while preserving `nil`/omission in `to_h` ([ADR 0030](docs/adr/0030-ecma376-default-values-for-boolean-predicates.md)).
 - Replace raw OOXML action flags on `Elements::SheetProtection`, XML reader listeners, and builders with positive `allow_*` flags (`allow_sort`, `allow_format_cells`, `allow_select_locked_cells`, etc., rejecting old unprefixed keywords with `ArgumentError`) and align boolean predicates with ECMA-376 omitted-attribute defaults ([ADR 0029](docs/adr/0029-positive-intent-naming-for-inverted-ooxml-flags.md)).
 - Remove stateless value-object delegators (`formula`, `array_formula`, `shared_formula`, `rich_text`, `cell_error`) from all workbook and worksheet builders and standardize construction on `Xlsxrb.*` ([ADR 0027](docs/adr/0027-single-canonical-api-and-facade-only-value-object-constructors.md)).
 - Remove workbook-level `print_area`, `print_area=`, `print_titles`, and `print_titles=` from workbook builders so worksheet-scoped print settings live exclusively on worksheets ([ADR 0028](docs/adr/0028-domain-ownership-governs-api-layer-placement.md)).

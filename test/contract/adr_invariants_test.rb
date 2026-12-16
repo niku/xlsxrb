@@ -412,6 +412,49 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_false(loaded_stream.allow_format_cells?)
   end
 
+  def test_adr_0030_ecma376_default_true_boolean_predicates
+    default_true_cases = [
+      [Xlsxrb::Elements::SheetView, %i[show_grid_lines? show_row_col_headers? show_zeros? show_ruler? show_outline_symbols? default_grid_color? show_white_space?]],
+      [Xlsxrb::Elements::SheetProperties, %i[published? enable_format_conditions_calculation? summary_below? summary_right? show_outline_symbols? auto_page_breaks?]],
+      [Xlsxrb::Elements::HeaderFooter, %i[scale_with_doc? align_with_margins?]],
+      [Xlsxrb::Elements::PrintOptions, %i[grid_lines_set?]],
+      [Xlsxrb::Elements::PageSetup, %i[use_printer_defaults?]],
+      [Xlsxrb::Elements::PivotTable, %i[row_grand_totals? column_grand_totals?]],
+      [Xlsxrb::Elements::Protection, %i[locked?]],
+      [Xlsxrb::Elements::WorkbookView, %i[show_sheet_tabs?]],
+      [Xlsxrb::Elements::Border, %i[outline?]]
+    ]
+
+    default_true_cases.each do |klass, predicates|
+      empty_inst = klass.new
+      empty_hash = empty_inst.to_h
+      predicates.each do |pred|
+        assert_true(empty_inst.public_send(pred), "#{klass}.new##{pred} must default to true")
+        attr = pred.to_s.delete_suffix("?").to_sym
+        assert_false(empty_hash.key?(attr), "#{klass}.new#to_h must omit unset :#{attr}")
+        explicit_false = klass.new(attr => false)
+        assert_false(explicit_false.public_send(pred), "#{klass}.new(#{attr}: false)##{pred} must be false")
+      end
+    end
+
+    assert_true(Xlsxrb::Elements::FilterColumn.new.show_button?)
+    assert_false(Xlsxrb::Elements::FilterColumn.new(show_button: false).show_button?)
+
+    assert_false(Xlsxrb::Elements::ConditionalFormatRule.new(type: :cell_is).above_average?)
+    assert_true(Xlsxrb::Elements::ConditionalFormatRule.new(type: :above_average).above_average?)
+    assert_false(Xlsxrb::Elements::ConditionalFormatRule.new(type: :above_average, above_average: false).above_average?)
+
+    bytes = Xlsxrb.write(Xlsxrb.build do |b|
+      b.sheet("S") do |s|
+        s.row([1, 2, 3])
+        s.conditional_format("A1:A3", type: :above_average, above_average: true, bold: true)
+      end
+    end)
+    loaded_ws = Xlsxrb.load(StringIO.new(bytes)).sheet(0)
+    assert_true(loaded_ws.sheet_view.show_grid_lines?)
+    assert_true(loaded_ws.conditional_formats.first.above_average?)
+  end
+
   def test_adr_0009_and_0011_constants_and_utf16_limits
     assert_equal(1, Xlsxrb::DEFAULT_COMPRESSION_LEVEL, "ADR 0009: DEFAULT_COMPRESSION_LEVEL must be 1 (Zlib::BEST_SPEED)")
     assert_equal(31, Xlsxrb::DslHelpers::MAX_SHEET_NAME_LENGTH, "ADR 0011: MAX_SHEET_NAME_LENGTH must be 31 UTF-16 code units")

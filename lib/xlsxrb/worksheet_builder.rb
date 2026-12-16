@@ -3756,13 +3756,15 @@ module Xlsxrb
       @options[:priority] = val.to_i
     end
 
-    # Returns whether an :above_average rule matches values above the average.
+    # Returns whether an :above_average rule matches values above the average (ECMA-376 default: true).
     #
     # @return [Boolean]
     # @api public
     #: () -> bool
     def above_average?
-      @options[:above_average] ? true : false
+      return @options[:above_average] ? true : false unless @options[:type] == :above_average
+
+      @options[:above_average] != false
     end
 
     # Sets whether an :above_average rule matches values above the average.

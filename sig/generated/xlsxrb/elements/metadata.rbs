@@ -331,7 +331,7 @@ module Xlsxrb
       # : () -> bool
       def use_first_page_number?: () -> bool
 
-      # Returns whether printer defaults are used.
+      # Returns whether printer defaults are used (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       # : () -> bool
@@ -415,13 +415,13 @@ module Xlsxrb
       # : () -> bool
       def different_odd_even?: () -> bool
 
-      # Returns whether header and footer scale with document.
+      # Returns whether header and footer scale with document (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       # : () -> bool
       def scale_with_doc?: () -> bool
 
-      # Returns whether header and footer align with page margins.
+      # Returns whether header and footer align with page margins (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       # : () -> bool
@@ -442,7 +442,7 @@ module Xlsxrb
       # : () -> bool
       def grid_lines?: () -> bool
 
-      # Returns whether the grid lines setting was explicitly set.
+      # Returns whether the grid lines setting was explicitly set (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       # : () -> bool
@@ -714,7 +714,7 @@ module Xlsxrb
       # : () -> bool
       def filter_mode?: () -> bool
 
-      # Returns whether format conditions calculation is enabled.
+      # Returns whether format conditions calculation is enabled (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       # : () -> bool
@@ -732,7 +732,7 @@ module Xlsxrb
       # : () -> bool
       def tab_color_auto?: () -> bool
 
-      # Returns whether automatic page breaks are enabled.
+      # Returns whether automatic page breaks are enabled (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       # : () -> bool
@@ -762,7 +762,7 @@ module Xlsxrb
       # : () -> bool
       def transition_entry?: () -> bool
 
-      # Returns whether sheet is published.
+      # Returns whether sheet is published (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       # : () -> bool
@@ -780,19 +780,19 @@ module Xlsxrb
       # : () -> bool
       def apply_styles?: () -> bool
 
-      # Returns whether summary rows appear below detail rows.
+      # Returns whether summary rows appear below detail rows (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       # : () -> bool
       def summary_below?: () -> bool
 
-      # Returns whether summary columns appear to the right of detail columns.
+      # Returns whether summary columns appear to the right of detail columns (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       # : () -> bool
       def summary_right?: () -> bool
 
-      # Returns whether outline symbols are shown.
+      # Returns whether outline symbols are shown (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       # : () -> bool
@@ -891,19 +891,19 @@ module Xlsxrb
       # : () -> bool
       def show_formulas?: () -> bool
 
-      # Returns whether grid lines are shown in the view.
+      # Returns whether grid lines are shown in the view (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       # : () -> bool
       def show_grid_lines?: () -> bool
 
-      # Returns whether row and column headers are shown.
+      # Returns whether row and column headers are shown (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       # : () -> bool
       def show_row_col_headers?: () -> bool
 
-      # Returns whether zero values are displayed.
+      # Returns whether zero values are displayed (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       # : () -> bool
@@ -921,25 +921,25 @@ module Xlsxrb
       # : () -> bool
       def tab_selected?: () -> bool
 
-      # Returns whether the ruler is shown in page layout view.
+      # Returns whether the ruler is shown in page layout view (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       # : () -> bool
       def show_ruler?: () -> bool
 
-      # Returns whether outline symbols are shown.
+      # Returns whether outline symbols are shown (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       # : () -> bool
       def show_outline_symbols?: () -> bool
 
-      # Returns whether the default grid line color is used.
+      # Returns whether the default grid line color is used (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       # : () -> bool
       def default_grid_color?: () -> bool
 
-      # Returns whether white space is displayed in page layout view.
+      # Returns whether white space is displayed in page layout view (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       # : () -> bool
@@ -1475,7 +1475,7 @@ module Xlsxrb
       # : (?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formula: untyped, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize: (?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formula: untyped, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
 
-      # Returns whether rule matches above average values.
+      # Returns whether rule matches above average values (ECMA-376 default: true for :above_average rules).
       # @return [Boolean]
       # @api public
       # : () -> bool
@@ -1559,7 +1559,7 @@ module Xlsxrb
       # : (?sqref: String?, ?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formula: untyped, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?rules: Array[untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize: (?sqref: String?, ?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formula: untyped, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?rules: Array[untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
 
-      # Returns whether rule matches above average values.
+      # Returns whether rule matches above average values (ECMA-376 default: true for :above_average rules).
       # @return [Boolean]
       # @api public
       # : () -> bool
@@ -2117,13 +2117,13 @@ module Xlsxrb
       # : (?name: String?, ?ref: String?, ?source_ref: String?, ?row_fields: Array[untyped]?, ?column_fields: Array[untyped]?, ?data_fields: Array[untyped]?, ?page_fields: Array[untyped]?, ?data_caption: String?, ?page_wrap: Integer?, ?column_grand_totals: bool?, ?row_grand_totals: bool?, ?show_row_headers: bool?, ?show_column_headers: bool?, ?show_row_stripes: bool?, ?show_column_stripes: bool?, ?cache: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize: (?name: String?, ?ref: String?, ?source_ref: String?, ?row_fields: Array[untyped]?, ?column_fields: Array[untyped]?, ?data_fields: Array[untyped]?, ?page_fields: Array[untyped]?, ?data_caption: String?, ?page_wrap: Integer?, ?column_grand_totals: bool?, ?row_grand_totals: bool?, ?show_row_headers: bool?, ?show_column_headers: bool?, ?show_row_stripes: bool?, ?show_column_stripes: bool?, ?cache: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
 
-      # Returns whether column grand totals are displayed.
+      # Returns whether column grand totals are displayed (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       # : () -> bool
       def column_grand_totals?: () -> bool
 
-      # Returns whether row grand totals are displayed.
+      # Returns whether row grand totals are displayed (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       # : () -> bool
@@ -2389,7 +2389,7 @@ module Xlsxrb
       # : (?locked: bool?, ?hidden: bool?) -> void
       def initialize: (?locked: bool?, ?hidden: bool?) -> void
 
-      # Returns whether the cell is locked.
+      # Returns whether the cell is locked (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       # : () -> bool
