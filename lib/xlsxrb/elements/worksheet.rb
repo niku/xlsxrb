@@ -341,12 +341,7 @@ module Xlsxrb
                      else
                        Elements::Selection.new(**selection)
                      end
-        full_calc = if @sheet_properties.respond_to?(:full_calc_on_load?)
-                      @sheet_properties.full_calc_on_load?
-                    elsif @sheet_properties.is_a?(Hash)
-                      @sheet_properties[:full_calc_on_load]
-                    end
-        calc = sheet_calc_properties || unmapped_data[:sheet_calc_properties] || unmapped_data[:sheet_calc_pr] || unmapped_data.dig(:facade, :sheet_calc_properties) || unmapped_data.dig(:facade, :sheet_calc_pr) || (full_calc ? { full_calc_on_load: true } : nil)
+        calc = sheet_calc_properties || unmapped_data[:sheet_calc_properties] || unmapped_data[:sheet_calc_pr] || unmapped_data.dig(:facade, :sheet_calc_properties) || unmapped_data.dig(:facade, :sheet_calc_pr)
         @sheet_calc_pr = if calc.nil?
                            nil
                          elsif calc.is_a?(Elements::SheetCalcProperties)
@@ -485,7 +480,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def full_calc_on_load?
-        @sheet_calc_pr&.to_h&.[](:full_calc_on_load) == true || sheet_properties.to_h[:full_calc_on_load] == true
+        @sheet_calc_pr&.full_calc_on_load? || false
       end
 
       # Returns the outline and grouping properties of the worksheet, or an empty hash if none configured.

@@ -97,6 +97,8 @@ module Xlsxrb
       @type_cast = type_cast ? true : false
       @max_cells = max_cells
       @cell_counter = cell_counter
+      @sheet_calc_properties = nil
+      @sheet_calc_properties_loaded = false
     end
 
     # Returns whether formatted date/time serials are automatically coerced to Date/Time values.
@@ -804,7 +806,7 @@ module Xlsxrb
     #: () -> Elements::SheetProperties
     def sheet_properties
       @sheet_properties ||= begin
-        raw = if raw_sheet_xml.include?("<sheetPr") || raw_sheet_xml.include?("<sheetCalcPr")
+        raw = if raw_sheet_xml.include?("<sheetPr")
                 listener = Ooxml::Reader::SheetPropertiesListener.new
                 Ooxml::XmlParser.parse(raw_sheet_xml, listener)
                 listener.properties
@@ -839,7 +841,7 @@ module Xlsxrb
     # @api public
     #: () -> bool
     def full_calc_on_load?
-      sheet_calc_properties&.to_h&.[](:full_calc_on_load) == true || sheet_properties.to_h[:full_calc_on_load] == true
+      sheet_calc_properties&.full_calc_on_load? || false
     end
 
     # Returns sheet calculation properties (<sheetCalcPr>), or nil if not present.
@@ -848,7 +850,15 @@ module Xlsxrb
     # @api public
     #: () -> Elements::SheetCalcProperties?
     def sheet_calc_properties
-      sheet_properties.full_calc_on_load? ? Elements::SheetCalcProperties.new(full_calc_on_load: true) : nil
+      return @sheet_calc_properties if @sheet_calc_properties_loaded
+
+      @sheet_calc_properties_loaded = true
+      return @sheet_calc_properties = nil unless raw_sheet_xml.include?("<sheetCalcPr")
+
+      listener = Ooxml::Reader::SheetPropertiesListener.new
+      Ooxml::XmlParser.parse(raw_sheet_xml, listener)
+      raw = listener.sheet_calc_properties
+      @sheet_calc_properties = raw ? Elements::SheetCalcProperties.new(**raw) : nil
     end
 
     # Returns the worksheet tab color specification, or nil if not set.

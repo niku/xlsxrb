@@ -5384,8 +5384,8 @@ class ReaderTest < Test::Unit::TestCase
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
-    props = reader.sheet_properties
-    assert_equal(true, props[:full_calc_on_load])
+    assert_equal({ full_calc_on_load: true }, reader.sheet_calc_properties)
+    refute(reader.sheet_properties.key?(:full_calc_on_load))
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

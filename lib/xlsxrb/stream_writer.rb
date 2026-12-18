@@ -3826,31 +3826,20 @@ module Xlsxrb
 
     def _sheet_sheet_calc_properties(**opts)
       sheet if @current_sheet.nil?
-      if opts.empty?
-        calc = @current_sheet_calc_pr || (@current_sheet_properties[:full_calc_on_load] ? { full_calc_on_load: true } : nil)
-        return calc && Elements::SheetCalcProperties.new(**calc)
-      end
+      return @current_sheet_calc_pr && Elements::SheetCalcProperties.new(**@current_sheet_calc_pr) if opts.empty?
 
       validated = DslHelpers.validate_strict_keywords(Elements::SheetCalcProperties, opts)
       @current_sheet_calc_pr = (@current_sheet_calc_pr || {}).merge(validated)
-      @current_sheet_properties[:full_calc_on_load] = validated[:full_calc_on_load] unless validated[:full_calc_on_load].nil?
       nil
     end
 
     def _sheet_sheet_calc_properties=(spec)
       sheet if @current_sheet.nil?
-      if spec.nil?
-        @current_sheet_properties.delete(:full_calc_on_load)
-        @current_sheet_calc_pr = nil
-      else
-        validated = DslHelpers.validate_strict_keywords(Elements::SheetCalcProperties, spec.to_h)
-        @current_sheet_calc_pr = validated
-        if validated.key?(:full_calc_on_load)
-          @current_sheet_properties[:full_calc_on_load] = validated[:full_calc_on_load]
-        else
-          @current_sheet_properties.delete(:full_calc_on_load)
-        end
-      end
+      @current_sheet_calc_pr = if spec.nil?
+                                 nil
+                               else
+                                 DslHelpers.validate_strict_keywords(Elements::SheetCalcProperties, spec.to_h)
+                               end
       spec
     end
 

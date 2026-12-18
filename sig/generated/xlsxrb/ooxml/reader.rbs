@@ -97,6 +97,9 @@ module Xlsxrb
       # Returns sheet-level properties (tabColor, outlinePr) for the given sheet.
       def sheet_properties: (?sheet: untyped) -> untyped
 
+      # Returns sheet calculation properties (<sheetCalcPr>) for the given sheet, or nil if not present.
+      def sheet_calc_properties: (?sheet: untyped) -> untyped
+
       # Returns outline and grouping properties (<outlinePr>) for the given sheet.
       def outline_properties: (?sheet: untyped) -> untyped
 
@@ -347,6 +350,8 @@ module Xlsxrb
       def parse_worksheet_conditional_formats: (untyped xml) -> untyped
 
       def parse_worksheet_properties: (untyped xml) -> untyped
+
+      def parse_worksheet_sheet_calc_properties: (untyped xml) -> untyped
 
       def parse_worksheet_phonetic_pr: (untyped xml) -> untyped
 

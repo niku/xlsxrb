@@ -104,6 +104,8 @@ module Xlsxrb
 
         attr_reader properties: untyped
 
+        attr_reader sheet_calc_properties: untyped
+
         def initialize: () -> untyped
 
         def start_element: (untyped _uri, untyped local_name, untyped qname, untyped attributes) -> untyped

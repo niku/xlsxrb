@@ -8647,6 +8647,20 @@ class WriterTest < Test::Unit::TestCase
     assert_equal true, r_ws.fit_to_page?
     assert_equal true, r_ws.full_calc_on_load?
     assert_equal({ full_calc_on_load: true }, r_ws.sheet_calc_properties.to_h)
+    refute(r_ws.sheet_properties.to_h.key?(:full_calc_on_load))
+
+    # Verify explicit full_calc_on_load: false round-trips on SheetCalcProperties
+    wb_false = Xlsxrb.build do |b|
+      b.sheet("SFalse") { |s| s.sheet_calc_properties(full_calc_on_load: false) }
+    end
+    reread_false = Xlsxrb.load(StringIO.new(Xlsxrb.write(wb_false)))
+    assert_false(reread_false.sheet(0).full_calc_on_load?)
+    assert_equal({ full_calc_on_load: false }, reread_false.sheet(0).sheet_calc_properties.to_h)
+    Xlsxrb.read(StringIO.new(Xlsxrb.write(wb_false))) do |ss|
+      assert_false(ss.full_calc_on_load?)
+      assert_equal({ full_calc_on_load: false }, ss.sheet_calc_properties.to_h)
+      refute(ss.sheet_properties.to_h.key?(:full_calc_on_load))
+    end
 
     # Test streaming writer & streaming reader
     buf = StringIO.new

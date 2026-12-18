@@ -3168,13 +3168,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::SheetProperties#full_calc_on_load?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::SheetProperties#published?": {
       "kind": "method",
       "signatures": [

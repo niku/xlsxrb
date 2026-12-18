@@ -333,6 +333,14 @@ module Xlsxrb
         parse_worksheet_properties(worksheet_xml)
       end
 
+      # Returns sheet calculation properties (<sheetCalcPr>) for the given sheet, or nil if not present.
+      def sheet_calc_properties(sheet: nil)
+        worksheet_xml = load_worksheet_xml(sheet)
+        return nil if worksheet_xml.nil? || worksheet_xml.empty?
+
+        parse_worksheet_sheet_calc_properties(worksheet_xml)
+      end
+
       # Returns outline and grouping properties (<outlinePr>) for the given sheet.
       def outline_properties(sheet: nil)
         props = sheet_properties(sheet: sheet)
@@ -1580,6 +1588,14 @@ module Xlsxrb
         parser.listen(listener)
         parser.parse
         listener.properties
+      end
+
+      def parse_worksheet_sheet_calc_properties(xml)
+        parser = XmlParser.sax2_parser(xml)
+        listener = SheetPropertiesListener.new
+        parser.listen(listener)
+        parser.parse
+        listener.sheet_calc_properties
       end
 
       def parse_worksheet_phonetic_pr(xml)

@@ -430,10 +430,11 @@ module Xlsxrb
       class SheetPropertiesListener
         include REXML::SAX2Listener
 
-        attr_reader :properties
+        attr_reader :properties, :sheet_calc_properties
 
         def initialize
           @properties = {}
+          @sheet_calc_properties = nil
           @inside_sheet_pr = false
         end
 
@@ -496,7 +497,7 @@ module Xlsxrb
             end
           when "sheetCalcPr"
             fcol = attributes["fullCalcOnLoad"]
-            @properties[:full_calc_on_load] = %w[1 true].include?(fcol) unless fcol.nil?
+            @sheet_calc_properties = { full_calc_on_load: %w[1 true].include?(fcol) } unless fcol.nil?
           end
         end
 

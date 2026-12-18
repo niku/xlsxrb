@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Changed
+- Remove `full_calc_on_load` from `Elements::SheetProperties` (rejecting `full_calc_on_load:` with `ArgumentError`) and consolidate `<sheetCalcPr>` parsing and state on `Elements::SheetCalcProperties` (`sheet_calc_properties`, while retaining `Worksheet#full_calc_on_load?` and `StreamSheet#full_calc_on_load?` delegates).
 - Remove dead `horizontal_centered` and `vertical_centered` attributes and predicates from `Elements::PageSetup` (use `Elements::PrintOptions` / `sheet.print_options` instead).
 - Return effective ECMA-376 omitted-attribute defaults (`true` unless explicitly `false`) from boolean predicates across `SheetView`, `SheetProperties`, `HeaderFooter`, `PrintOptions`, `PageSetup`, `PivotTable`, `Protection`, and `ConditionalFormat*` (when `type == :above_average`), while preserving `nil`/omission in `to_h` ([ADR 0030](docs/adr/0030-ecma376-default-values-for-boolean-predicates.md)).
 - Replace raw OOXML action flags on `Elements::SheetProtection`, XML reader listeners, and builders with positive `allow_*` flags (`allow_sort`, `allow_format_cells`, `allow_select_locked_cells`, etc., rejecting old unprefixed keywords with `ArgumentError`) and align boolean predicates with ECMA-376 omitted-attribute defaults ([ADR 0029](docs/adr/0029-positive-intent-naming-for-inverted-ooxml-flags.md)).

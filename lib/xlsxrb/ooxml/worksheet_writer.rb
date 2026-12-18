@@ -577,8 +577,7 @@ module Xlsxrb
         phonetic_pr = phonetic_pr.to_h if phonetic_pr.is_a?(Elements::MetadataRecord)
         sheet_calc_pr = sheet_calc_pr.to_h if sheet_calc_pr.is_a?(Elements::MetadataRecord)
 
-        calc_pr = sheet_calc_pr || (@sheet_properties if @sheet_properties && !@sheet_properties[:full_calc_on_load].nil?)
-        write_sheet_calc_pr(calc_pr) if calc_pr
+        write_sheet_calc_pr(sheet_calc_pr) if sheet_calc_pr
         write_sheet_protection(sheet_protection) if sheet_protection
         write_protected_ranges(protected_ranges) if protected_ranges && !protected_ranges.empty?
         write_auto_filter(auto_filter, filter_columns, sort_state) if auto_filter

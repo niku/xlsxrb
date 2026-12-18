@@ -3626,7 +3626,8 @@ class PublicApiTest < Test::Unit::TestCase
 
         # sheet_calc_properties
         assert_nil s.sheet_calc_properties
-        s.sheet_properties(full_calc_on_load: true)
+        assert_raises(ArgumentError) { s.sheet_properties(full_calc_on_load: true) }
+        assert_nil s.sheet_calc_properties(full_calc_on_load: true)
         assert_true(s.sheet_calc_properties.full_calc_on_load?)
         calc_hash = { full_calc_on_load: true }
         assert_equal calc_hash, (s.sheet_calc_properties = calc_hash)
@@ -3791,7 +3792,8 @@ class PublicApiTest < Test::Unit::TestCase
 
         calc_hash = { full_calc_on_load: true }
         assert_nil s.sheet_calc_properties
-        s.sheet_properties(full_calc_on_load: true)
+        assert_raises(ArgumentError) { s.sheet_properties(full_calc_on_load: true) }
+        assert_nil s.sheet_calc_properties(full_calc_on_load: true)
         assert_true(s.sheet_calc_properties.full_calc_on_load?)
         assert_equal calc_hash, (s.sheet_calc_properties = calc_hash)
         assert_equal Xlsxrb::Elements::SheetCalcProperties.new(**calc_hash), s.sheet_calc_properties

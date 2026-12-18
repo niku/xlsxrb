@@ -930,7 +930,7 @@ module Xlsxrb
 
       value_attributes(
         :tab_color, :filter_mode, :enable_format_conditions_calculation, :page_setup_properties,
-        :code_name, :fit_to_page, :full_calc_on_load, :tab_color_theme, :tab_color_tint, :tab_color_indexed,
+        :code_name, :fit_to_page, :tab_color_theme, :tab_color_tint, :tab_color_indexed,
         :tab_color_auto, :outline_properties, :auto_page_breaks, :sync_horizontal, :sync_vertical, :sync_ref,
         :transition_evaluation, :transition_entry, :published,
         :apply_styles, :summary_below, :summary_right, :show_outline_symbols
@@ -953,8 +953,8 @@ module Xlsxrb
       # Anchor cell reference for horizontal/vertical scroll synchronization.
       attr_reader :sync_ref #: String?
 
-      #: (?tab_color: (String | Symbol | Hash[Symbol, untyped])?, ?filter_mode: bool?, ?enable_format_conditions_calculation: bool?, ?page_setup_properties: Hash[Symbol, untyped]?, ?code_name: String?, ?fit_to_page: bool?, ?full_calc_on_load: untyped, ?tab_color_theme: Integer?, ?tab_color_tint: Float?, ?tab_color_indexed: Integer?, ?tab_color_auto: bool?, ?outline_properties: Hash[Symbol, untyped]?, ?auto_page_breaks: bool?, ?sync_horizontal: bool?, ?sync_vertical: bool?, ?sync_ref: String?, ?transition_evaluation: bool?, ?transition_entry: bool?, ?published: bool?, ?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
-      def initialize(tab_color: nil, filter_mode: nil, enable_format_conditions_calculation: nil, page_setup_properties: nil, code_name: nil, fit_to_page: nil, full_calc_on_load: nil, tab_color_theme: nil, tab_color_tint: nil, tab_color_indexed: nil, tab_color_auto: nil, outline_properties: nil, auto_page_breaks: nil, sync_horizontal: nil, sync_vertical: nil, sync_ref: nil, transition_evaluation: nil, transition_entry: nil, published: nil, apply_styles: nil, summary_below: nil, summary_right: nil, show_outline_symbols: nil)
+      #: (?tab_color: (String | Symbol | Hash[Symbol, untyped])?, ?filter_mode: bool?, ?enable_format_conditions_calculation: bool?, ?page_setup_properties: Hash[Symbol, untyped]?, ?code_name: String?, ?fit_to_page: bool?, ?tab_color_theme: Integer?, ?tab_color_tint: Float?, ?tab_color_indexed: Integer?, ?tab_color_auto: bool?, ?outline_properties: Hash[Symbol, untyped]?, ?auto_page_breaks: bool?, ?sync_horizontal: bool?, ?sync_vertical: bool?, ?sync_ref: String?, ?transition_evaluation: bool?, ?transition_entry: bool?, ?published: bool?, ?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
+      def initialize(tab_color: nil, filter_mode: nil, enable_format_conditions_calculation: nil, page_setup_properties: nil, code_name: nil, fit_to_page: nil, tab_color_theme: nil, tab_color_tint: nil, tab_color_indexed: nil, tab_color_auto: nil, outline_properties: nil, auto_page_breaks: nil, sync_horizontal: nil, sync_vertical: nil, sync_ref: nil, transition_evaluation: nil, transition_entry: nil, published: nil, apply_styles: nil, summary_below: nil, summary_right: nil, show_outline_symbols: nil)
         psp = page_setup_properties
         ftp = if fit_to_page.nil?
                 psp.is_a?(Hash) ? psp[:fit_to_page] : nil
@@ -973,7 +973,6 @@ module Xlsxrb
         @page_setup_properties = psp
         @code_name = code_name
         @fit_to_page = ftp
-        @full_calc_on_load = full_calc_on_load
         @tab_color_theme = tab_color_theme
         @tab_color_tint = tab_color_tint
         @tab_color_indexed = tab_color_indexed
@@ -1007,14 +1006,6 @@ module Xlsxrb
       #: () -> bool
       def enable_format_conditions_calculation?
         @enable_format_conditions_calculation != false
-      end
-
-      # Returns whether full calc on load is enabled.
-      # @return [Boolean]
-      # @api public
-      #: () -> bool
-      def full_calc_on_load?
-        @full_calc_on_load ? true : false
       end
 
       # Returns whether tab color is set to automatic.
@@ -1361,7 +1352,7 @@ module Xlsxrb
 
       value_attributes :full_calc_on_load
 
-      #: (?full_calc_on_load: untyped) -> void
+      #: (?full_calc_on_load: bool?) -> void
       def initialize(full_calc_on_load: nil)
         @full_calc_on_load = full_calc_on_load
         freeze

@@ -2415,27 +2415,23 @@ class ElementsTest < Test::Unit::TestCase
 
   # --- Worksheet#full_calc_on_load? ---
 
-  test "worksheet full_calc_on_load? evaluates calculation and sheet properties" do
-    ws1 = Xlsxrb::Elements::Worksheet.new(name: "S1", sheet_calc_properties: { full_calc_on_load: true }, sheet_properties: { full_calc_on_load: false })
+  test "worksheet full_calc_on_load? evaluates sheet_calc_properties" do
+    ws1 = Xlsxrb::Elements::Worksheet.new(name: "S1", sheet_calc_properties: { full_calc_on_load: true })
     assert_true(ws1.full_calc_on_load?)
 
-    ws2 = Xlsxrb::Elements::Worksheet.new(name: "S2", sheet_calc_properties: { full_calc_on_load: false }, sheet_properties: { full_calc_on_load: true })
-    assert_true(ws2.full_calc_on_load?)
+    ws2 = Xlsxrb::Elements::Worksheet.new(name: "S2", sheet_calc_properties: { full_calc_on_load: false })
+    assert_false(ws2.full_calc_on_load?)
 
-    ws3 = Xlsxrb::Elements::Worksheet.new(name: "S3", sheet_calc_properties: { full_calc_on_load: false }, sheet_properties: { full_calc_on_load: false })
+    ws3 = Xlsxrb::Elements::Worksheet.new(name: "S3")
     assert_false(ws3.full_calc_on_load?)
 
-    ws4 = Xlsxrb::Elements::Worksheet.new(name: "S4")
-    assert_false(ws4.full_calc_on_load?)
+    ws4 = Xlsxrb::Elements::Worksheet.new(name: "S4", sheet_calc_properties: Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: true))
+    assert_true(ws4.full_calc_on_load?)
 
-    ws5 = Xlsxrb::Elements::Worksheet.new(name: "S5", sheet_calc_properties: Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: "truthy_str"), sheet_properties: { full_calc_on_load: false })
+    ws5 = Xlsxrb::Elements::Worksheet.new(name: "S5", sheet_calc_properties: Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: false))
     assert_false(ws5.full_calc_on_load?)
 
-    ws6 = Xlsxrb::Elements::Worksheet.new(
-      name: "S6",
-      sheet_calc_properties: Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: false),
-      sheet_properties: Xlsxrb::Elements::SheetProperties.new(full_calc_on_load: "truthy_str")
-    )
+    ws6 = Xlsxrb::Elements::Worksheet.new(name: "S6", sheet_calc_properties: Xlsxrb::Elements::SheetCalcProperties.new)
     assert_false(ws6.full_calc_on_load?)
   end
 
@@ -3243,13 +3239,14 @@ class ElementsTest < Test::Unit::TestCase
 
     # SheetProperties predicates
     sp_t = Xlsxrb::Elements::SheetProperties.new(
-      filter_mode: true, enable_format_conditions_calculation: true, full_calc_on_load: true,
+      filter_mode: true, enable_format_conditions_calculation: true,
       tab_color_auto: true, auto_page_breaks: true, sync_horizontal: true, sync_vertical: true,
       transition_evaluation: true, transition_entry: true, published: true
     )
     assert_true(sp_t.filter_mode?)
     assert_true(sp_t.enable_format_conditions_calculation?)
-    assert_true(sp_t.full_calc_on_load?)
+    refute_respond_to(sp_t, :full_calc_on_load?)
+    assert_raises(ArgumentError) { Xlsxrb::Elements::SheetProperties.new(full_calc_on_load: true) } unless defined?(RBS::Test)
     assert_true(sp_t.tab_color_auto?)
     assert_true(sp_t.auto_page_breaks?)
     assert_true(sp_t.sync_horizontal?)
@@ -3261,7 +3258,6 @@ class ElementsTest < Test::Unit::TestCase
     sp_f = Xlsxrb::Elements::SheetProperties.new
     assert_false(sp_f.filter_mode?)
     assert_true(sp_f.enable_format_conditions_calculation?)
-    assert_false(sp_f.full_calc_on_load?)
     assert_false(sp_f.tab_color_auto?)
     assert_true(sp_f.auto_page_breaks?)
     assert_false(sp_f.sync_horizontal?)

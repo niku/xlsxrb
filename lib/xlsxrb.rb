@@ -1643,6 +1643,7 @@ module Xlsxrb
         cell_watches: cell_watches,
         ignored_errors: ignored_errors,
         phonetic_properties: phonetic_properties,
+        sheet_calc_properties: sheet_calc_properties,
         sparkline_groups: sparkline_groups
       )
 
@@ -1701,7 +1702,7 @@ module Xlsxrb
         ignored_errors: meta[:ignored_errors],
         phonetic_properties: meta[:phonetic_properties],
         selection: meta[:selection],
-        sheet_calc_properties: sheet_calc_properties,
+        sheet_calc_properties: meta[:sheet_calc_properties],
         background_image: sheet_bg_image,
         threaded_comments: sheet_threaded_comments
       )
@@ -1746,8 +1747,8 @@ module Xlsxrb
       xml_src
     end
 
-    #: (String metadata_xml, columns: Array[Elements::Column]?, merged_cells: Array[String]?, auto_filter: String?, filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, sort_state: Hash[Symbol, untyped]?, freeze_pane: Hash[Symbol, untyped]?, split_pane: Hash[Symbol, untyped]?, sheet_view: Hash[Symbol, untyped]?, selection: untyped?, sheet_protection: Hash[Symbol, untyped]?, sheet_properties: Hash[Symbol, untyped]?, sheet_format: Hash[Symbol, untyped]?, page_setup: Hash[Symbol, untyped]?, page_margins: Hash[Symbol, untyped]?, header_footer: Hash[Symbol, untyped]?, print_options: Hash[Symbol, untyped]?, row_breaks: Array[untyped]?, column_breaks: Array[untyped]?, protected_ranges: Array[Hash[Symbol, untyped]]?, cell_watches: Array[String]?, ignored_errors: Array[Hash[Symbol, untyped]]?, phonetic_properties: Hash[Symbol, untyped]?, sparkline_groups: untyped?) -> Hash[Symbol, untyped]
-    def parse_worksheet_metadata(metadata_xml, columns:, merged_cells:, auto_filter:, filter_columns:, sort_state:, freeze_pane:, split_pane:, sheet_view:, selection:, sheet_protection:, sheet_properties:, sheet_format:, page_setup:, page_margins:, header_footer:, print_options:, row_breaks:, column_breaks:, protected_ranges:, cell_watches:, ignored_errors:, phonetic_properties:, sparkline_groups:)
+    #: (String metadata_xml, columns: Array[Elements::Column]?, merged_cells: Array[String]?, auto_filter: String?, filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, sort_state: Hash[Symbol, untyped]?, freeze_pane: Hash[Symbol, untyped]?, split_pane: Hash[Symbol, untyped]?, sheet_view: Hash[Symbol, untyped]?, selection: untyped?, sheet_protection: Hash[Symbol, untyped]?, sheet_properties: Hash[Symbol, untyped]?, sheet_format: Hash[Symbol, untyped]?, page_setup: Hash[Symbol, untyped]?, page_margins: Hash[Symbol, untyped]?, header_footer: Hash[Symbol, untyped]?, print_options: Hash[Symbol, untyped]?, row_breaks: Array[untyped]?, column_breaks: Array[untyped]?, protected_ranges: Array[Hash[Symbol, untyped]]?, cell_watches: Array[String]?, ignored_errors: Array[Hash[Symbol, untyped]]?, phonetic_properties: Hash[Symbol, untyped]?, sheet_calc_properties: Hash[Symbol, untyped]?, sparkline_groups: untyped?) -> Hash[Symbol, untyped]
+    def parse_worksheet_metadata(metadata_xml, columns:, merged_cells:, auto_filter:, filter_columns:, sort_state:, freeze_pane:, split_pane:, sheet_view:, selection:, sheet_protection:, sheet_properties:, sheet_format:, page_setup:, page_margins:, header_footer:, print_options:, row_breaks:, column_breaks:, protected_ranges:, cell_watches:, ignored_errors:, phonetic_properties:, sheet_calc_properties:, sparkline_groups:)
       listeners = []
 
       col_listener = if columns.nil? && metadata_xml.include?("<cols")
@@ -1791,7 +1792,9 @@ module Xlsxrb
                         listeners << l
                         l
                       end
-      pr_listener = if sheet_properties.nil? && (metadata_xml.include?("<sheetPr") || metadata_xml.include?("<sheetCalcPr"))
+      need_pr = (sheet_properties.nil? && metadata_xml.include?("<sheetPr")) ||
+                (sheet_calc_properties.nil? && metadata_xml.include?("<sheetCalcPr"))
+      pr_listener = if need_pr
                       l = Ooxml::Reader::SheetPropertiesListener.new
                       listeners << l
                       l
@@ -1890,6 +1893,7 @@ module Xlsxrb
         cell_watches: cell_watches || (cw_listener ? cw_listener.watches : []),
         ignored_errors: ignored_errors || (ie_listener ? ie_listener.errors : []),
         phonetic_properties: phonetic_properties || pp_listener&.phonetic_pr,
+        sheet_calc_properties: sheet_calc_properties || pr_listener&.sheet_calc_properties,
         sparkline_groups: resolved_sparklines
       }
     end
