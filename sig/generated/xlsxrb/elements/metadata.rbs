@@ -310,8 +310,8 @@ module Xlsxrb
       # Vertical print resolution in DPI.
       attr_reader vertical_dpi: Integer?
 
-      # : (?paper_size: (Integer | String)?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?horizontal_centered: bool?, ?vertical_centered: bool?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
-      def initialize: (?paper_size: (Integer | String)?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?horizontal_centered: bool?, ?vertical_centered: bool?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
+      # : (?paper_size: (Integer | String)?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
+      def initialize: (?paper_size: (Integer | String)?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
 
       # Returns whether black and white print mode is enabled.
       # @return [Boolean]
@@ -336,18 +336,6 @@ module Xlsxrb
       # @api public
       # : () -> bool
       def use_printer_defaults?: () -> bool
-
-      # Returns whether page is horizontally centered.
-      # @return [Boolean]
-      # @api public
-      # : () -> bool
-      def horizontal_centered?: () -> bool
-
-      # Returns whether page is vertically centered.
-      # @return [Boolean]
-      # @api public
-      # : () -> bool
-      def vertical_centered?: () -> bool
     end
 
     # Worksheet page margins (<pageMargins>).

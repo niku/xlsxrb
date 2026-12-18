@@ -389,8 +389,7 @@ module Xlsxrb
       value_attributes(
         :paper_size, :orientation, :scale, :fit_to_width, :fit_to_height,
         :first_page_number, :use_first_page_number, :black_and_white, :draft,
-        :cell_comments, :use_printer_defaults, :copies, :horizontal_centered,
-        :vertical_centered, :id,
+        :cell_comments, :use_printer_defaults, :copies, :id,
         :page_order, :horizontal_dpi, :vertical_dpi
       )
 
@@ -419,8 +418,8 @@ module Xlsxrb
       # Vertical print resolution in DPI.
       attr_reader :vertical_dpi #: Integer?
 
-      #: (?paper_size: (Integer | String)?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?horizontal_centered: bool?, ?vertical_centered: bool?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
-      def initialize(paper_size: nil, orientation: nil, scale: nil, fit_to_width: nil, fit_to_height: nil, first_page_number: nil, use_first_page_number: nil, black_and_white: nil, draft: nil, cell_comments: nil, use_printer_defaults: nil, copies: nil, horizontal_centered: nil, vertical_centered: nil, id: nil, page_order: nil, horizontal_dpi: nil, vertical_dpi: nil)
+      #: (?paper_size: (Integer | String)?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
+      def initialize(paper_size: nil, orientation: nil, scale: nil, fit_to_width: nil, fit_to_height: nil, first_page_number: nil, use_first_page_number: nil, black_and_white: nil, draft: nil, cell_comments: nil, use_printer_defaults: nil, copies: nil, id: nil, page_order: nil, horizontal_dpi: nil, vertical_dpi: nil)
         @paper_size = paper_size
         @orientation = Enums.from_xml(:orientation, orientation)
         @scale = scale
@@ -433,8 +432,6 @@ module Xlsxrb
         @cell_comments = Enums.from_xml(:cell_comments, cell_comments)
         @use_printer_defaults = use_printer_defaults
         @copies = copies
-        @horizontal_centered = horizontal_centered
-        @vertical_centered = vertical_centered
         @id = id
         @page_order = Enums.from_xml(:page_order, page_order)
         @horizontal_dpi = horizontal_dpi
@@ -472,22 +469,6 @@ module Xlsxrb
       #: () -> bool
       def use_printer_defaults?
         @use_printer_defaults != false
-      end
-
-      # Returns whether page is horizontally centered.
-      # @return [Boolean]
-      # @api public
-      #: () -> bool
-      def horizontal_centered?
-        @horizontal_centered ? true : false
-      end
-
-      # Returns whether page is vertically centered.
-      # @return [Boolean]
-      # @api public
-      #: () -> bool
-      def vertical_centered?
-        @vertical_centered ? true : false
       end
     end
 

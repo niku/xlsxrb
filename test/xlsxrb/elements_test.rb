@@ -3225,17 +3225,19 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(app_f.hyperlinks_changed?)
 
     # PageSetup predicates
-    ps_t = Xlsxrb::Elements::PageSetup.new(use_first_page_number: true, use_printer_defaults: true, horizontal_centered: true, vertical_centered: true)
+    ps_t = Xlsxrb::Elements::PageSetup.new(use_first_page_number: true, use_printer_defaults: true)
     assert_true(ps_t.use_first_page_number?)
     assert_true(ps_t.use_printer_defaults?)
-    assert_true(ps_t.horizontal_centered?)
-    assert_true(ps_t.vertical_centered?)
+    refute_respond_to(ps_t, :horizontal_centered?)
+    refute_respond_to(ps_t, :vertical_centered?)
+    unless defined?(RBS::Test)
+      assert_raises(ArgumentError) { Xlsxrb::Elements::PageSetup.new(horizontal_centered: true) }
+      assert_raises(ArgumentError) { Xlsxrb::Elements::PageSetup.new(vertical_centered: true) }
+    end
 
     ps_f = Xlsxrb::Elements::PageSetup.new
     assert_false(ps_f.use_first_page_number?)
     assert_true(ps_f.use_printer_defaults?)
-    assert_false(ps_f.horizontal_centered?)
-    assert_false(ps_f.vertical_centered?)
     ps_off = Xlsxrb::Elements::PageSetup.new(use_printer_defaults: false)
     assert_false(ps_off.use_printer_defaults?)
 
@@ -4224,6 +4226,19 @@ class ElementsTest < Test::Unit::TestCase
     reloaded = Xlsxrb.load(StringIO.new(rewritten))
     assert_equal(unknown_token, reloaded.styles.fills.last.pattern_type)
     refute_includes(Symbol.all_symbols.map(&:to_s), unknown_token)
+  end
+
+  test "page_setup rejects horizontal_centered and vertical_centered while print_options accepts them" do
+    wb = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        assert_raises(ArgumentError) { s.page_setup(horizontal_centered: true) }
+        assert_raises(ArgumentError) { s.page_setup(vertical_centered: true) }
+        s.print_options(horizontal_centered: true, vertical_centered: true)
+      end
+    end
+    po = wb.sheet(0).print_options
+    assert_true(po.horizontal_centered?)
+    assert_true(po.vertical_centered?)
   end
 
   private

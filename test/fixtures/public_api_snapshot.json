@@ -2828,13 +2828,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::PageSetup#horizontal_centered?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::PageSetup#use_first_page_number?": {
       "kind": "method",
       "signatures": [
@@ -2843,13 +2836,6 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::PageSetup#use_printer_defaults?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::PageSetup#vertical_centered?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
