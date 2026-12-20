@@ -6903,7 +6903,7 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::SheetView#show_row_col_headers?": {
+    "Xlsxrb::Elements::SheetView#show_row_column_headers?": {
       "kind": "method",
       "signatures": [
         "() -> bool"

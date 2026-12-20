@@ -325,6 +325,31 @@ class PublicApiTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { wb[-1] }
   end
 
+  test "sheet_view uses show_row_column_headers and rejects show_row_col_headers" do
+    built = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.sheet_view(show_row_column_headers: false)
+        s.row([1])
+      end
+    end
+    assert_false(built.sheet(0).sheet_view.show_row_column_headers?)
+    loaded_built = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
+    assert_false(loaded_built.sheet(0).sheet_view.show_row_column_headers?)
+
+    streamed = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.sheet_view(show_row_column_headers: false)
+        s.row([1])
+      end
+    end
+    assert_false(Xlsxrb.load(StringIO.new(streamed)).sheet(0).sheet_view.show_row_column_headers?)
+
+    err_b = assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.sheet_view(show_row_col_headers: false) } } }
+    assert_include(err_b.message, ":show_row_column_headers")
+    err_s = assert_raise(ArgumentError) { Xlsxrb.write { |w| w.sheet("S") { |s| s.sheet_view(show_row_col_headers: false) } } }
+    assert_include(err_s.message, ":show_row_column_headers")
+  end
+
   test "Xlsxrb.write preserves existing path target when streaming or encrypted write fails" do
     Dir.mktmpdir do |dir|
       path = File.join(dir, "existing.xlsx")

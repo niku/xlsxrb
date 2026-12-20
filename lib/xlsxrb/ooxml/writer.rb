@@ -769,7 +769,7 @@ module Xlsxrb
         (@sheet_formats[sheet_name] || {}).dup
       end
 
-      # Sets a sheet view property (e.g. :show_grid_lines, :show_row_col_headers, :right_to_left, :zoom_scale).
+      # Sets a sheet view property (e.g. :show_grid_lines, :show_row_column_headers, :right_to_left, :zoom_scale).
       # : (untyped name, untyped value, ?sheet: untyped?) -> untyped
       def set_sheet_view(name, value, sheet: nil)
         sheet_name = sheet || @sheet_order.first
@@ -3141,7 +3141,7 @@ module Xlsxrb
               windowProtection: xml_bool_attr(sheet_sv[:window_protection]),
               showFormulas: xml_bool_attr(sheet_sv[:show_formulas]),
               showGridLines: xml_bool_attr(sheet_sv[:show_grid_lines]),
-              showRowColHeaders: xml_bool_attr(sheet_sv[:show_row_col_headers]),
+              showRowColHeaders: xml_bool_attr(sheet_sv[:show_row_column_headers]),
               showZeros: xml_bool_attr(sheet_sv[:show_zeros]),
               rightToLeft: xml_bool_attr(sheet_sv[:right_to_left]),
               tabSelected: (1 if sheet_sv[:tab_selected]),

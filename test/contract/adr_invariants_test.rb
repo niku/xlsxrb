@@ -448,7 +448,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
 
   def test_adr_0030_ecma376_default_true_boolean_predicates
     default_true_cases = [
-      [Xlsxrb::Elements::SheetView, %i[show_grid_lines? show_row_col_headers? show_zeros? show_ruler? show_outline_symbols? default_grid_color? show_white_space?]],
+      [Xlsxrb::Elements::SheetView, %i[show_grid_lines? show_row_column_headers? show_zeros? show_ruler? show_outline_symbols? default_grid_color? show_white_space?]],
       [Xlsxrb::Elements::SheetProperties, %i[published? enable_format_conditions_calculation? summary_below? summary_right? show_outline_symbols? auto_page_breaks?]],
       [Xlsxrb::Elements::HeaderFooter, %i[scale_with_doc? align_with_margins?]],
       [Xlsxrb::Elements::PrintOptions, %i[grid_lines_set?]],

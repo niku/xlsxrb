@@ -2762,14 +2762,14 @@ class ElementsTest < Test::Unit::TestCase
     # SheetView
     sv1 = Xlsxrb::Elements::SheetView.new(
       window_protection: true, show_formulas: true, show_grid_lines: true,
-      show_row_col_headers: true, show_zeros: true, right_to_left: true,
+      show_row_column_headers: true, show_zeros: true, right_to_left: true,
       tab_selected: true, show_ruler: true, show_outline_symbols: true,
       default_grid_color: true, show_white_space: true
     )
     assert_true(sv1.window_protection?)
     assert_true(sv1.show_formulas?)
     assert_true(sv1.show_grid_lines?)
-    assert_true(sv1.show_row_col_headers?)
+    assert_true(sv1.show_row_column_headers?)
     assert_true(sv1.show_zeros?)
     assert_true(sv1.right_to_left?)
     assert_true(sv1.tab_selected?)
@@ -2780,14 +2780,14 @@ class ElementsTest < Test::Unit::TestCase
 
     sv0 = Xlsxrb::Elements::SheetView.new(
       window_protection: false, show_formulas: false, show_grid_lines: false,
-      show_row_col_headers: false, show_zeros: false, right_to_left: false,
+      show_row_column_headers: false, show_zeros: false, right_to_left: false,
       tab_selected: false, show_ruler: false, show_outline_symbols: false,
       default_grid_color: false, show_white_space: false
     )
     assert_false(sv0.window_protection?)
     assert_false(sv0.show_formulas?)
     assert_false(sv0.show_grid_lines?)
-    assert_false(sv0.show_row_col_headers?)
+    assert_false(sv0.show_row_column_headers?)
     assert_false(sv0.show_zeros?)
     assert_false(sv0.right_to_left?)
     assert_false(sv0.tab_selected?)
@@ -2800,7 +2800,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(sv_def.window_protection?)
     assert_false(sv_def.show_formulas?)
     assert_true(sv_def.show_grid_lines?)
-    assert_true(sv_def.show_row_col_headers?)
+    assert_true(sv_def.show_row_column_headers?)
     assert_true(sv_def.show_zeros?)
     assert_false(sv_def.right_to_left?)
     assert_false(sv_def.tab_selected?)
@@ -2808,6 +2808,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(sv_def.show_outline_symbols?)
     assert_true(sv_def.default_grid_color?)
     assert_true(sv_def.show_white_space?)
+
+    err = assert_raise(ArgumentError) { Xlsxrb::Elements::SheetView.new(show_row_col_headers: false) }
+    assert_include(err.message, ":show_row_column_headers")
 
     # SheetCalcProperties
     scp1 = Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: true)

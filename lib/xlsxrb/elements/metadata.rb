@@ -1183,8 +1183,10 @@ module Xlsxrb
     class SheetView
       include MetadataRecord
 
+      KEY_ALIASES = { show_row_col_headers: :show_row_column_headers }.freeze
+
       value_attributes(
-        :workbook_view_id, :show_grid_lines, :show_row_col_headers, :show_ruler,
+        :workbook_view_id, :show_grid_lines, :show_row_column_headers, :show_ruler,
         :show_zeros, :right_to_left, :tab_selected, :zoom_scale, :zoom_scale_normal,
         :zoom_scale_page_layout_view, :zoom_scale_sheet_layout_view, :view,
         :window_protection, :show_formulas, :show_outline_symbols, :default_grid_color, :show_white_space,
@@ -1208,9 +1210,9 @@ module Xlsxrb
       # Grid line color palette index.
       attr_reader :color_id #: Integer?
 
-      #: (?workbook_view_id: Integer?, ?show_grid_lines: bool?, ?show_row_col_headers: bool?, ?show_ruler: bool?, ?show_zeros: bool?, ?right_to_left: bool?, ?tab_selected: bool?, ?zoom_scale: Integer?, ?zoom_scale_normal: Integer?, ?zoom_scale_page_layout_view: Integer?, ?zoom_scale_sheet_layout_view: Integer?, ?view: (Symbol | String)?, ?window_protection: bool?, ?show_formulas: bool?, ?show_outline_symbols: bool?, ?default_grid_color: bool?, ?show_white_space: bool?, ?top_left_cell: String?, ?color_id: Integer?) -> void
+      #: (?workbook_view_id: Integer?, ?show_grid_lines: bool?, ?show_row_column_headers: bool?, ?show_ruler: bool?, ?show_zeros: bool?, ?right_to_left: bool?, ?tab_selected: bool?, ?zoom_scale: Integer?, ?zoom_scale_normal: Integer?, ?zoom_scale_page_layout_view: Integer?, ?zoom_scale_sheet_layout_view: Integer?, ?view: (Symbol | String)?, ?window_protection: bool?, ?show_formulas: bool?, ?show_outline_symbols: bool?, ?default_grid_color: bool?, ?show_white_space: bool?, ?top_left_cell: String?, ?color_id: Integer?) -> void
       def initialize(
-        workbook_view_id: nil, show_grid_lines: nil, show_row_col_headers: nil, show_ruler: nil,
+        workbook_view_id: nil, show_grid_lines: nil, show_row_column_headers: nil, show_ruler: nil,
         show_zeros: nil, right_to_left: nil, tab_selected: nil, zoom_scale: nil, zoom_scale_normal: nil,
         zoom_scale_page_layout_view: nil, zoom_scale_sheet_layout_view: nil, view: nil,
         window_protection: nil, show_formulas: nil, show_outline_symbols: nil, default_grid_color: nil, show_white_space: nil,
@@ -1218,7 +1220,7 @@ module Xlsxrb
       )
         @workbook_view_id = workbook_view_id
         @show_grid_lines = show_grid_lines
-        @show_row_col_headers = show_row_col_headers
+        @show_row_column_headers = show_row_column_headers
         @show_ruler = show_ruler
         @show_zeros = show_zeros
         @right_to_left = right_to_left
@@ -1266,8 +1268,8 @@ module Xlsxrb
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def show_row_col_headers?
-        @show_row_col_headers != false
+      def show_row_column_headers?
+        @show_row_column_headers != false
       end
 
       # Returns whether zero values are displayed (ECMA-376 default: true).

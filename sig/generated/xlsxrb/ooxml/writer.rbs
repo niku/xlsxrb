@@ -313,7 +313,7 @@ module Xlsxrb
       # : (?sheet: untyped?) -> untyped
       def sheet_format: (?sheet: untyped) -> untyped
 
-      # Sets a sheet view property (e.g. :show_grid_lines, :show_row_col_headers, :right_to_left, :zoom_scale).
+      # Sets a sheet view property (e.g. :show_grid_lines, :show_row_column_headers, :right_to_left, :zoom_scale).
       # : (untyped name, untyped value, ?sheet: untyped?) -> untyped
       def set_sheet_view: (untyped name, untyped value, ?sheet: untyped) -> untyped
 

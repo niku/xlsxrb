@@ -886,7 +886,7 @@ module Xlsxrb
             sgl = attributes["showGridLines"]
             @view[:show_grid_lines] = %w[1 true].include?(sgl) unless sgl.nil?
             srch = attributes["showRowColHeaders"]
-            @view[:show_row_col_headers] = %w[1 true].include?(srch) unless srch.nil?
+            @view[:show_row_column_headers] = %w[1 true].include?(srch) unless srch.nil?
             szv = attributes["showZeros"]
             @view[:show_zeros] = %w[1 true].include?(szv) unless szv.nil?
             rtl = attributes["rightToLeft"]
