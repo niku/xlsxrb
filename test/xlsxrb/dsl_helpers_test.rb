@@ -64,9 +64,13 @@ class DslHelpersTest < Test::Unit::TestCase
     err_int = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: 1234 }) }
     assert_equal("password must be a non-empty String", err_int.message)
     err_legacy_empty = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ legacy_password_hash: "" }) }
-    assert_equal("legacy_password_hash must be a non-empty String", err_legacy_empty.message)
+    assert_equal("legacy_password_hash must be a 4-character hexadecimal string", err_legacy_empty.message)
     err_legacy_int = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ legacy_password_hash: 1234 }) }
-    assert_equal("legacy_password_hash must be a non-empty String", err_legacy_int.message)
+    assert_equal("legacy_password_hash must be a 4-character hexadecimal string", err_legacy_int.message)
+    %w[zzzz CC3D1 CC3].each do |bad_hash|
+      assert_raises(ArgumentError, bad_hash) { Xlsxrb::DslHelpers.normalize_protection_options({ legacy_password_hash: bad_hash }) }
+      assert_raises(ArgumentError, bad_hash) { Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_revisions_password_hash: bad_hash }) }
+    end
   end
 
   test "normalize_workbook_protection hashes plain text password and validates password type" do
@@ -1558,5 +1562,39 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_match(/use :position/, err1.message)
     err2 = assert_raise(ArgumentError) { cb.legend(pos: :top) }
     assert_match(/use :position/, err2.message)
+  end
+
+  test "T4 enforces 4-hex-digit legacy_password_hash in build, stream, and Workbook#valid?" do
+    %w[zzzz CC3D1].each do |bad|
+      assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.sheet_protection(legacy_password_hash: bad) } } }
+      assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.sheet_protection(legacy_password_hash: bad) } } }
+      assert_raise(ArgumentError) do
+        Xlsxrb.build do |w|
+          w.workbook_protection(legacy_password_hash: bad)
+          w.sheet("S")
+        end
+      end
+      assert_raise(ArgumentError) do
+        Xlsxrb.build do |w|
+          w.workbook_protection(legacy_revisions_password_hash: bad)
+          w.sheet("S")
+        end
+      end
+    end
+
+    %w[CC3D cafe].each do |good|
+      wb = Xlsxrb.build { |w| w.sheet("S") { |s| s.sheet_protection(legacy_password_hash: good) } }
+      assert_true(wb.valid?)
+    end
+
+    base = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }
+    ws = base.sheet("S")
+    bad_sp = base.with(sheets: [ws.with(sheet_protection: Xlsxrb::Elements::SheetProtection.new(legacy_password_hash: "zzzz"))])
+    assert_false(bad_sp.valid?)
+    assert_include(bad_sp.errors.join("\n"), "4-character hexadecimal")
+
+    bad_wp = base.with(workbook_protection: Xlsxrb::Elements::WorkbookProtection.new(legacy_password_hash: "CC3D1"))
+    assert_false(bad_wp.valid?)
+    assert_include(bad_wp.errors.join("\n"), "4-character hexadecimal")
   end
 end

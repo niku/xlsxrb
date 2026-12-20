@@ -448,6 +448,18 @@ module Xlsxrb
       str
     end
 
+    LEGACY_PASSWORD_HASH_PATTERN = /\A[0-9A-Fa-f]{4}\z/
+
+    # Validates a legacy 16-bit XOR password hash string (4 hex digits per ECMA-376 / ADR 0031).
+    #
+    # @api private
+    #: (Symbol key, untyped value) -> void
+    def self.validate_legacy_password_hash!(key, value)
+      return if value.is_a?(String) && value.match?(LEGACY_PASSWORD_HASH_PATTERN)
+
+      raise ArgumentError, "#{key} must be a 4-character hexadecimal string"
+    end
+
     # Normalizes protection options and unconditionally hashes a plain-text +password+ with SHA-512.
     # Legacy 16-bit XOR hashes must be passed explicitly via +legacy_password_hash+.
     #
@@ -458,10 +470,7 @@ module Xlsxrb
     def self.normalize_protection_options(opts, element_class: nil)
       normalized = opts.transform_keys(&:to_sym)
       plain_password = normalized.delete(:password)
-      if normalized.key?(:legacy_password_hash) && !normalized[:legacy_password_hash].nil?
-        legacy_hash = normalized[:legacy_password_hash]
-        raise ArgumentError, "legacy_password_hash must be a non-empty String" unless legacy_hash.is_a?(String) && !legacy_hash.empty?
-      end
+      validate_legacy_password_hash!(:legacy_password_hash, normalized[:legacy_password_hash]) if normalized.key?(:legacy_password_hash) && !normalized[:legacy_password_hash].nil?
       unless plain_password.nil?
         raise ArgumentError, "password must be a non-empty String" unless plain_password.is_a?(String) && !plain_password.empty?
 
@@ -487,8 +496,7 @@ module Xlsxrb
       %i[legacy_password_hash legacy_revisions_password_hash].each do |key|
         next unless normalized.key?(key) && !normalized[key].nil?
 
-        val = normalized[key]
-        raise ArgumentError, "#{key} must be a non-empty String" unless val.is_a?(String) && !val.empty?
+        validate_legacy_password_hash!(key, normalized[key])
       end
       unless password.nil?
         raise ArgumentError, "password must be a non-empty String" unless password.is_a?(String) && !password.empty?

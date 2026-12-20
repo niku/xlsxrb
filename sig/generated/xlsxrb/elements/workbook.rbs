@@ -290,8 +290,8 @@ module Xlsxrb
       # @param defined_names [Array<Elements::DefinedName>]
       # @return [Array<String>] List of error messages.
       # @api private
-      # : (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]) -> Array[String]
-      def self.validate: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]) -> Array[String]
+      # : (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName], ?workbook_protection: Elements::WorkbookProtection?) -> Array[String]
+      def self.validate: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName], ?workbook_protection: Elements::WorkbookProtection?) -> Array[String]
 
       # : (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
       private def self.validate_duplicate_sheet_names_into: (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
@@ -307,6 +307,9 @@ module Xlsxrb
 
       # : (Elements::Worksheet sheet, Integer idx, Array[String] errs) -> void
       private def self.validate_sheet_into: (Elements::Worksheet sheet, Integer idx, Array[String] errs) -> void
+
+      # : (Elements::WorkbookProtection protection, Array[String] errs) -> void
+      private def self.validate_workbook_protection_into: (Elements::WorkbookProtection protection, Array[String] errs) -> void
 
       # : (Elements::Worksheet sheet, String prefix, Array[String] errs) -> void
       private def self.validate_sheet_refs_into: (Elements::Worksheet sheet, String prefix, Array[String] errs) -> void

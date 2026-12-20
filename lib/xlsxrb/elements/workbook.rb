@@ -194,7 +194,7 @@ module Xlsxrb
         explicit = @errors
         return explicit unless explicit.nil?
 
-        self.class.validate(@sheets, workbook_view: @workbook_view, defined_names: @defined_names).freeze
+        self.class.validate(@sheets, workbook_view: @workbook_view, defined_names: @defined_names, workbook_protection: @workbook_protection).freeze
       end
 
       # Returns whether the workbook is valid according to ECMA-376 and Microsoft Excel limits.
@@ -453,8 +453,8 @@ module Xlsxrb
       # @param defined_names [Array<Elements::DefinedName>]
       # @return [Array<String>] List of error messages.
       # @api private
-      #: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]) -> Array[String]
-      def self.validate(sheets, workbook_view: nil, defined_names: EMPTY_ARRAY)
+      #: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName], ?workbook_protection: Elements::WorkbookProtection?) -> Array[String]
+      def self.validate(sheets, workbook_view: nil, defined_names: EMPTY_ARRAY, workbook_protection: nil)
         return ["sheets must be an Array (got #{sheets.class})"] unless sheets.is_a?(Array)
         return ["workbook must have at least one sheet"] if sheets.empty?
 
@@ -464,6 +464,7 @@ module Xlsxrb
         validate_duplicate_table_names_into(sheets, errs)
         validate_duplicate_defined_names_into(sheets, defined_names, errs) unless defined_names.nil? || defined_names.empty?
         validate_workbook_view_into(sheets, workbook_view, errs) if workbook_view
+        validate_workbook_protection_into(workbook_protection, errs) if workbook_protection
         sheets.each_with_index { |sheet, idx| validate_sheet_into(sheet, idx, errs) }
         errs
       end
@@ -588,8 +589,28 @@ module Xlsxrb
           validate_sheet_rows_into(sheet.rows, prefix, errs)
         end
 
+        #: (Elements::WorkbookProtection protection, Array[String] errs) -> void
+        def validate_workbook_protection_into(protection, errs)
+          %i[legacy_password_hash legacy_revisions_password_hash].each do |attr|
+            val = protection.public_send(attr)
+            next if val.nil?
+            next if val.is_a?(String) && val.match?(DslHelpers::LEGACY_PASSWORD_HASH_PATTERN)
+
+            errs << "workbook_protection #{attr} must be a 4-character hexadecimal string (got #{val.inspect})"
+          end
+        end
+
         #: (Elements::Worksheet sheet, String prefix, Array[String] errs) -> void
         def validate_sheet_refs_into(sheet, prefix, errs)
+          if (sp_hash = sheet.sheet_protection&.legacy_password_hash) && !(sp_hash.is_a?(String) && sp_hash.match?(DslHelpers::LEGACY_PASSWORD_HASH_PATTERN))
+            errs << "#{prefix}sheet_protection legacy_password_hash must be a 4-character hexadecimal string (got #{sp_hash.inspect})"
+          end
+          sheet.protected_ranges.each do |pr|
+            pr_hash = pr.legacy_password_hash
+            next if pr_hash.nil? || (pr_hash.is_a?(String) && pr_hash.match?(DslHelpers::LEGACY_PASSWORD_HASH_PATTERN))
+
+            errs << "#{prefix}protected_range legacy_password_hash must be a 4-character hexadecimal string (got #{pr_hash.inspect})"
+          end
           sheet.hyperlinks.each_key do |ref|
             DslHelpers.validate_cell_range!(ref, context: "hyperlink")
           rescue ArgumentError => e

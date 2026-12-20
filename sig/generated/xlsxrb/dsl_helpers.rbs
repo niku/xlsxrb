@@ -188,6 +188,14 @@ module Xlsxrb
     # : (String range, ?strict_excel_mode: bool) -> String
     def self.normalize_merge_range: (String range, ?strict_excel_mode: bool) -> String
 
+    LEGACY_PASSWORD_HASH_PATTERN: ::Regexp
+
+    # Validates a legacy 16-bit XOR password hash string (4 hex digits per ECMA-376 / ADR 0031).
+    #
+    # @api private
+    # : (Symbol key, untyped value) -> void
+    def self.validate_legacy_password_hash!: (Symbol key, untyped value) -> void
+
     # Normalizes protection options and unconditionally hashes a plain-text +password+ with SHA-512.
     # Legacy 16-bit XOR hashes must be passed explicitly via +legacy_password_hash+.
     #
