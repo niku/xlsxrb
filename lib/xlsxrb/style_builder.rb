@@ -343,8 +343,8 @@ module Xlsxrb
     # Keys accepted inside the nested option hashes.
     NESTED_OPTION_KEYS = {
       font: %i[bold italic size name color underline strike outline shadow condense extend vertical_align superscript subscript].freeze,
-      fill: %i[color pattern fg_color bg_color].freeze,
-      fill_pattern: %i[pattern fg_color bg_color].freeze,
+      fill: %i[color pattern_type fg_color bg_color].freeze,
+      fill_pattern: %i[pattern_type fg_color bg_color].freeze,
       border: %i[all left right top bottom diagonal start end vertical horizontal outline].freeze,
       alignment: %i[horizontal vertical wrap_text text_rotation indent shrink_to_fit reading_order justify_last_line relative_indent].freeze,
       protection: %i[locked hidden].freeze
@@ -831,18 +831,18 @@ module Xlsxrb
     # --- Fill Properties ---
 
     # Sets or gets the fill pattern.
-    # @param pattern [Symbol, nil] The pattern type.
+    # @param pattern_type [Symbol, nil] The pattern type.
     # @param fg_color [String, Symbol, nil] The foreground color.
     # @param bg_color [String, Symbol, nil] The background color.
     # @return [Symbol, void, nil]
     # @api public
     #: () -> Symbol?
-    #: (?Symbol? pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
-    def fill_pattern(pattern = nil, fg_color: nil, bg_color: nil)
-      return @fill_props[:pattern] if pattern.nil? && fg_color.nil? && bg_color.nil?
+    #: (?Symbol? pattern_type, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    def fill_pattern(pattern_type = nil, fg_color: nil, bg_color: nil)
+      return @fill_props[:pattern_type] if pattern_type.nil? && fg_color.nil? && bg_color.nil?
 
       @fill_props.delete(:gradient)
-      @fill_props[:pattern] = Elements::Enums.normalize_input!(:pattern_type, pattern, name: :pattern) if pattern
+      @fill_props[:pattern_type] = Elements::Enums.normalize_input!(:pattern_type, pattern_type, name: :pattern_type) if pattern_type
       @fill_props[:fg_color] = resolve_color(fg_color) if fg_color
       @fill_props[:bg_color] = resolve_color(bg_color) if bg_color
       nil
@@ -855,11 +855,16 @@ module Xlsxrb
     #: (untyped pattern) -> untyped
     def fill_pattern=(pattern)
       if pattern.is_a?(Hash)
-        validated = DslHelpers.validate_allowed_keywords(pattern, allowed: NESTED_OPTION_KEYS[:fill_pattern], context: "StyleBuilder#fill_pattern=")
-        fill_pattern(validated[:pattern] || :solid, fg_color: validated[:fg_color], bg_color: validated[:bg_color])
+        validated = DslHelpers.validate_allowed_keywords(
+          pattern,
+          allowed: NESTED_OPTION_KEYS[:fill_pattern],
+          context: "StyleBuilder#fill_pattern=",
+          aliases: { pattern: :pattern_type }
+        )
+        fill_pattern(validated[:pattern_type] || :solid, fg_color: validated[:fg_color], bg_color: validated[:bg_color])
       else
         @fill_props.delete(:gradient)
-        @fill_props[:pattern] = Elements::Enums.normalize_input!(:pattern_type, pattern, name: :pattern)
+        @fill_props[:pattern_type] = Elements::Enums.normalize_input!(:pattern_type, pattern, name: :pattern_type)
       end
       pattern
     end
@@ -880,13 +885,13 @@ module Xlsxrb
     def fill_color=(color)
       @fill_props.delete(:gradient)
       @fill_props.delete(:bg_color)
-      @fill_props[:pattern] = :solid
+      @fill_props[:pattern_type] = :solid
       @fill_props[:fg_color] = resolve_color(color)
       color
     end
 
     # Configures fill properties or returns current fill properties.
-    # @param pattern [Symbol, nil]
+    # @param pattern_type [Symbol, nil]
     # @param color [String, Symbol, nil] Shorthand foreground fill color (cannot be combined with +fg_color:+).
     # @param fg_color [String, Symbol, nil]
     # @param bg_color [String, Symbol, nil]
@@ -894,12 +899,12 @@ module Xlsxrb
     # @raise [ArgumentError] If both +color:+ and +fg_color:+ are supplied.
     # @api public
     #: () -> Hash[Symbol, untyped]
-    #: (?pattern: Symbol?, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
-    def fill(pattern: nil, color: nil, fg_color: nil, bg_color: nil)
-      return @fill_props if pattern.nil? && color.nil? && fg_color.nil? && bg_color.nil?
+    #: (?pattern_type: Symbol?, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    def fill(pattern_type: nil, color: nil, fg_color: nil, bg_color: nil)
+      return @fill_props if pattern_type.nil? && color.nil? && fg_color.nil? && bg_color.nil?
       raise ArgumentError, "Specify either color: or fg_color: for StyleBuilder#fill, not both" if !color.nil? && !fg_color.nil?
 
-      pat = pattern || :solid
+      pat = pattern_type || :solid
       fill_pattern(pat, fg_color: fg_color || color, bg_color: bg_color)
       nil
     end
@@ -911,9 +916,15 @@ module Xlsxrb
     #: (untyped opts) -> untyped
     def fill=(opts)
       if opts.is_a?(Hash)
-        fill(**opts)
+        validated = DslHelpers.validate_allowed_keywords(
+          opts,
+          allowed: NESTED_OPTION_KEYS[:fill],
+          context: "StyleBuilder#fill=",
+          aliases: { pattern: :pattern_type }
+        )
+        fill(**validated)
       else
-        fill(pattern: opts)
+        fill(pattern_type: opts)
       end
       opts
     end
@@ -1571,6 +1582,10 @@ module Xlsxrb
     end
 
     def unknown_option_message(key, allowed, kind)
+      if key == :pattern && (kind == "fill: option" || kind == "fill_pattern: option")
+        return "Unknown #{kind} :pattern; use :pattern_type (valid: #{allowed.map(&:inspect).join(", ")})"
+      end
+
       suggestion = DslHelpers.closest_name(key, allowed)
       message = "Unknown #{kind} #{key.inspect}"
       message << "; did you mean #{suggestion.to_sym.inspect}?" if suggestion
@@ -1827,7 +1842,7 @@ module Xlsxrb
     end
 
     #: () -> Hash[Symbol, untyped]
-    #: (?pattern: Symbol?, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    #: (?pattern_type: Symbol?, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
     def fill(...) = definition_for_use.fill(...)
 
     #: (untyped opts) -> untyped

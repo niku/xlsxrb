@@ -6,7 +6,7 @@ output_path = ARGV[0] || "report_multipage_ja.xlsx"
 
 Xlsxrb.write(output_path) do |wb|
   wb.style(:header, font: { name: "Noto Sans CJK JP", size: 10, bold: true, color: "FFFFFFFF" },
-                    fill: { pattern: :solid, fg_color: "FF1E40AF" },
+                    fill: { pattern_type: :solid, fg_color: "FF1E40AF" },
                     border_all: { style: :thin, color: "FF94A3B8" },
                     alignment: { horizontal: :center, vertical: :center })
   wb.style(:id_col, font: { name: "Noto Sans CJK JP", size: 10 },

@@ -15,6 +15,7 @@
 - Handle `Elements::RichText` (plain text), `Elements::Formula` (`cached_value`), `nil`, booleans, `Date`, `Time`, `Elements::CellError`, and out-of-range serials consistently in `Elements::Cell#to_i`, `#to_f`, `#to_date`, and `#to_time` (converting `Date#to_time` at UTC midnight, `Time#to_date` directly, and returning `0`/`0.0`/`nil` instead of raising `NoMethodError` or serial range errors; non-finite floats still raise `FloatDomainError` on `#to_i`).
 
 ### Changed
+- Rename `:pattern` to `:pattern_type` in `StyleBuilder#fill`, `StyleBuilder#fill=`, `StyleBuilder#fill_pattern=`, and `style(..., fill:)` / `fill_pattern:` options to match `Elements::Fill#pattern_type` (rejecting `:pattern` with `ArgumentError` hinting `:pattern_type`).
 - Rename `Elements::SheetView` attribute, predicate, and `sheet_view` option `show_row_col_headers` to `show_row_column_headers` per [ADR 0026](docs/adr/0026-indexing-conventions-and-sheet-reference-naming.md) (rejecting `show_row_col_headers:` with `ArgumentError` hinting `:show_row_column_headers`).
 - Rename `Elements::Protection` to `Elements::CellProtection` to match ECMA-376 `CT_CellProtection` and disambiguate it from `SheetProtection`, `WorkbookProtection`, and `ProtectedRange`.
 - Remove unused `anchor`, `from`, and `to` attributes from `Elements::Chart` and `Elements::Shape` (positioning is represented by `from_column`, `from_row`, `to_column`, `to_row`, and their `*_offset` attributes).

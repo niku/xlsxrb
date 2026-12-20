@@ -6,16 +6,16 @@ output_path = ARGV[0] || "report_sales_dashboard.xlsx"
 
 Xlsxrb.write(output_path) do |wb|
   wb.style(:banner, font: { size: 14, bold: true, color: "FFFFFFFF" },
-                    fill: { pattern: :solid, fg_color: "FF0F172A" },
+                    fill: { pattern_type: :solid, fg_color: "FF0F172A" },
                     alignment: { horizontal: :center, vertical: :center })
   wb.style(:header, font: { bold: true, color: "FFFFFFFF" },
-                    fill: { pattern: :solid, fg_color: "FF1D4ED8" },
+                    fill: { pattern_type: :solid, fg_color: "FF1D4ED8" },
                     alignment: { horizontal: :center })
   wb.style(:currency, number_format: "$#,##0", border_all: { style: :thin, color: "FFE2E8F0" })
   wb.style(:pct, number_format: "0.0%", border_all: { style: :thin, color: "FFE2E8F0" })
   wb.style(:label, border_all: { style: :thin, color: "FFE2E8F0" })
   wb.style(:total_row, font: { bold: true },
-                       fill: { pattern: :solid, fg_color: "FFF1F5F9" },
+                       fill: { pattern_type: :solid, fg_color: "FFF1F5F9" },
                        number_format: "$#,##0",
                        border_all: { style: :thin, color: "FF94A3B8" })
 

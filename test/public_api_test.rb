@@ -1720,7 +1720,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal "Arial", sb.font_props[:name]
     assert_equal 14, sb.font_props[:size]
 
-    assert_equal :solid, sb.fill_props[:pattern]
+    assert_equal :solid, sb.fill_props[:pattern_type]
     assert_equal "FF0000FF", sb.fill_props[:fg_color]
 
     assert_equal :thick, sb.border_props[:top][:style]
@@ -2876,7 +2876,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "StyleBuilder#fill_pattern method" do
     builder = Xlsxrb::StyleBuilder.new
     builder.fill_pattern(:solid, fg_color: "112233")
-    assert_equal :solid, builder.fill_props[:pattern]
+    assert_equal :solid, builder.fill_props[:pattern_type]
     assert_equal "112233", builder.fill_props[:fg_color]
   end
 
@@ -2885,14 +2885,23 @@ class PublicApiTest < Test::Unit::TestCase
     builder.fill_color = "00FF00"
     assert_equal "00FF00", builder.fill_color
     assert_equal "00FF00", builder.fill_props[:fg_color]
-    assert_equal :solid, builder.fill_props[:pattern]
+    assert_equal :solid, builder.fill_props[:pattern_type]
   end
 
   test "StyleBuilder#fill method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.fill(pattern: :dark_gray, bg_color: "FFFFFF")
-    assert_equal :dark_gray, builder.fill_props[:pattern]
+    builder.fill(pattern_type: :dark_gray, bg_color: "FFFFFF")
+    assert_equal :dark_gray, builder.fill_props[:pattern_type]
     assert_equal "FFFFFF", builder.fill_props[:bg_color]
+
+    err = assert_raise(ArgumentError) do
+      Xlsxrb.build { |w| w.style(:bad, fill: { pattern: :solid, fg_color: "FF0000" }) }
+    end
+    assert_include(err.message, ":pattern_type")
+    assert_equal(
+      :solid,
+      Xlsxrb.build { |w| w.style(:ok, fill: { pattern_type: :solid, fg_color: "FF0000" }); w.sheet("S") { |s| s.row([1]) } }.styles.fills.last.pattern_type
+    )
   end
 
   test "StyleBuilder#fill_gradient method" do

@@ -525,10 +525,11 @@ module Xlsxrb
     # @param opts [Hash] Raw keyword options.
     # @param allowed [Array<Symbol>] Permitted keyword symbols.
     # @param context [String] Context label used in error messages.
+    # @param aliases [Hash{Symbol => Symbol}] Deprecated/renamed keys to hint when rejected.
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] If any unknown keyword is provided.
-    # : (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String) -> Hash[Symbol, untyped]
-    def self.validate_allowed_keywords: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String) -> Hash[Symbol, untyped]
+    # : (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol, Symbol]) -> Hash[Symbol, untyped]
+    def self.validate_allowed_keywords: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol, Symbol]) -> Hash[Symbol, untyped]
 
     # Normalizes and validates keyword options for {Elements::AppProperties}, mapping +:application+ to +:app_name+.
     #

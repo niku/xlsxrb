@@ -263,8 +263,8 @@ module Xlsxrb
           require "xlsxrb"
           output_path = ARGV[0] || "fill_patterns.xlsx"
           Xlsxrb.write(output_path) do |w|
-            w.style("dark_gray") { |s| s.fill(pattern: :dark_gray, fg_color: "FFC0C0C0", bg_color: "FFFFFFFF") }
-            w.style("grid_fill") { |s| s.fill(pattern: :dark_grid, fg_color: "FFC0C0C0", bg_color: "FFFFFFFF") }
+            w.style("dark_gray") { |s| s.fill(pattern_type: :dark_gray, fg_color: "FFC0C0C0", bg_color: "FFFFFFFF") }
+            w.style("grid_fill") { |s| s.fill(pattern_type: :dark_grid, fg_color: "FFC0C0C0", bg_color: "FFFFFFFF") }
             w.sheet("Patterns") do |s|
               s.row(["Pattern", "Preview"])
               s.row(["Dark Gray", "Pattern Fill"], cell_styles: { 1 => "dark_gray" })

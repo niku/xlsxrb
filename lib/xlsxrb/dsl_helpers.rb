@@ -1394,17 +1394,21 @@ module Xlsxrb
     # @param opts [Hash] Raw keyword options.
     # @param allowed [Array<Symbol>] Permitted keyword symbols.
     # @param context [String] Context label used in error messages.
+    # @param aliases [Hash{Symbol => Symbol}] Deprecated/renamed keys to hint when rejected.
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] If any unknown keyword is provided.
-    #: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String) -> Hash[Symbol, untyped]
-    def self.validate_allowed_keywords(opts, allowed:, context:)
+    #: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol, Symbol]) -> Hash[Symbol, untyped]
+    def self.validate_allowed_keywords(opts, allowed:, context:, aliases: {})
       sym_opts = opts.transform_keys(&:to_sym)
       sym_opts.each_key do |key|
         next if allowed.include?(key)
 
         message = "unknown keyword: #{key.inspect} for #{context}"
-        suggestion = closest_name(key, allowed)
-        message << "; did you mean #{suggestion.to_sym.inspect}?" if suggestion
+        if aliases.key?(key)
+          message << "; use #{aliases[key].inspect}"
+        elsif (suggestion = closest_name(key, allowed))
+          message << "; did you mean #{suggestion.to_sym.inspect}?"
+        end
         raise ArgumentError, message
       end
       sym_opts

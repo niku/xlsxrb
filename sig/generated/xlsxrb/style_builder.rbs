@@ -321,15 +321,15 @@ module Xlsxrb
     def subscript?: () -> bool
 
     # Sets or gets the fill pattern.
-    # @param pattern [Symbol, nil] The pattern type.
+    # @param pattern_type [Symbol, nil] The pattern type.
     # @param fg_color [String, Symbol, nil] The foreground color.
     # @param bg_color [String, Symbol, nil] The background color.
     # @return [Symbol, void, nil]
     # @api public
     # : () -> Symbol?
-    # : (?Symbol? pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    # : (?Symbol? pattern_type, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
     def fill_pattern: () -> Symbol?
-                    | (?Symbol? pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+                    | (?Symbol? pattern_type, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
 
     # Sets the fill pattern.
     # @param pattern [Symbol, Hash, nil]
@@ -352,7 +352,7 @@ module Xlsxrb
     def fill_color=: (String | Symbol color) -> (String | Symbol)
 
     # Configures fill properties or returns current fill properties.
-    # @param pattern [Symbol, nil]
+    # @param pattern_type [Symbol, nil]
     # @param color [String, Symbol, nil] Shorthand foreground fill color (cannot be combined with +fg_color:+).
     # @param fg_color [String, Symbol, nil]
     # @param bg_color [String, Symbol, nil]
@@ -360,9 +360,9 @@ module Xlsxrb
     # @raise [ArgumentError] If both +color:+ and +fg_color:+ are supplied.
     # @api public
     # : () -> Hash[Symbol, untyped]
-    # : (?pattern: Symbol?, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    # : (?pattern_type: Symbol?, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
     def fill: () -> Hash[Symbol, untyped]
-            | (?pattern: Symbol?, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+            | (?pattern_type: Symbol?, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
 
     # Sets fill options.
     # @param opts [Hash, Object]
@@ -956,9 +956,9 @@ module Xlsxrb
     def fill_color=: (String | Symbol color) -> (String | Symbol)
 
     # : () -> Hash[Symbol, untyped]
-    # : (?pattern: Symbol?, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    # : (?pattern_type: Symbol?, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
     def fill: () -> Hash[Symbol, untyped]
-            | (?pattern: Symbol?, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+            | (?pattern_type: Symbol?, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
 
     # : (untyped opts) -> untyped
     def fill=: (untyped opts) -> untyped

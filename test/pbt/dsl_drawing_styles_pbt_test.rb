@@ -50,7 +50,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
                    when :flat_b
                      { fill_color: "CCFFCC", italic: true }
                    when :dxf_hash
-                     { dxf: { font: { bold: true, color: "FF0000FF" }, fill: { pattern: :solid, fg_color: "FFFFFF99" } } }
+                     { dxf: { font: { bold: true, color: "FF0000FF" }, fill: { pattern_type: :solid, fg_color: "FFFFFF99" } } }
                    when :block_dsl
                      { fill_color: "FFCCCC", bold: true, stop_if_true: args[:flag_a], _block: true }
                    end

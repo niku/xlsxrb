@@ -194,12 +194,12 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal({}, b.fill)
 
     b.fill_color = :yellow
-    assert_equal(:solid, b.fill_props[:pattern])
+    assert_equal(:solid, b.fill_props[:pattern_type])
     assert_equal("FFFFFF00", b.fill_props[:fg_color])
     assert_equal("FFFFFF00", b.fill_color)
 
-    assert_nil(b.fill(pattern: :gray125, fg_color: :white, bg_color: :black))
-    assert_equal(:gray125, b.fill_props[:pattern])
+    assert_nil(b.fill(pattern_type: :gray125, fg_color: :white, bg_color: :black))
+    assert_equal(:gray125, b.fill_props[:pattern_type])
     assert_equal("FFFFFFFF", b.fill_props[:fg_color])
     assert_equal("FF000000", b.fill_props[:bg_color])
     assert_equal(b.fill_props, b.fill)
@@ -218,7 +218,7 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_nil(grad_to_solid.fill_gradient)
     assert_equal(:solid, grad_to_solid.fill_pattern)
     assert_equal("FFFFFF00", grad_to_solid.fill_color)
-    assert_equal({ pattern: :solid, fg_color: "FFFFFF00" }, grad_to_solid.fill_props)
+    assert_equal({ pattern_type: :solid, fg_color: "FFFFFF00" }, grad_to_solid.fill_props)
 
     fresh_solid = Xlsxrb::StyleBuilder.new
     fresh_solid.fill_color = :yellow
@@ -227,7 +227,7 @@ class StyleBuilderTest < Test::Unit::TestCase
     pat_to_solid = Xlsxrb::StyleBuilder.new
     pat_to_solid.fill_pattern(:gray125, fg_color: "FF112233", bg_color: "FF445566")
     pat_to_solid.fill_color = "#00FF00"
-    assert_equal({ pattern: :solid, fg_color: "FF00FF00" }, pat_to_solid.fill_props)
+    assert_equal({ pattern_type: :solid, fg_color: "FF00FF00" }, pat_to_solid.fill_props)
 
     grad_to_pattern = Xlsxrb::StyleBuilder.new
     grad_to_pattern.fill_gradient(type: :linear, degree: 45, stops: [{ position: 0, color: "FFFF0000" }])
@@ -570,8 +570,12 @@ class StyleBuilderTest < Test::Unit::TestCase
 
     # fill(color:) and fill_pattern color resolution
     b.fill(color: :yellow)
-    assert_equal({ pattern: :solid, fg_color: "FFFFFF00" }, b.fill)
+    assert_equal({ pattern_type: :solid, fg_color: "FFFFFF00" }, b.fill)
     assert_raise(ArgumentError) { b.fill(color: :red, fg_color: :blue) }
+    err = assert_raise(ArgumentError) { b.fill = { pattern: :solid, fg_color: "FF0000" } }
+    assert_include(err.message, ":pattern_type")
+    err_pat = assert_raise(ArgumentError) { b.fill_pattern = { pattern: :solid, fg_color: "FF0000" } }
+    assert_include(err_pat.message, ":pattern_type")
 
     b.fill_pattern(:solid, fg_color: :red, bg_color: :blue)
     assert_equal("FFFF0000", b.fill_props[:fg_color])

@@ -60,10 +60,10 @@ module KitchenSinkWorkbook
       wb.defined_name("SALES_AMOUNTS", "'Sales Data (2026)'!$E$2:$E$#{last_data_row}")
 
       wb.style(:banner, font: { bold: true, size: 14, color: "FFFFFFFF", name: "Noto Sans CJK JP" },
-                        fill: { pattern: :solid, fg_color: "FF1E3A8A" },
+                        fill: { pattern_type: :solid, fg_color: "FF1E3A8A" },
                         alignment: { horizontal: :center, vertical: :center })
       wb.style(:header, font: { bold: true, color: "FFFFFFFF", name: "Noto Sans CJK JP" },
-                        fill: { pattern: :solid, fg_color: "FF2563EB" },
+                        fill: { pattern_type: :solid, fg_color: "FF2563EB" },
                         border_all: { style: :thin, color: "FFCBD5E1" },
                         alignment: { horizontal: :center })
       wb.style(:cell, font: { name: "Noto Sans CJK JP" },
