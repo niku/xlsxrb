@@ -214,6 +214,16 @@ module Xlsxrb
     #
     # @param value [Object, nil]
     # @param sheet [String, nil]
+    # Validates and resolves a +defined_name+ +scope:+ option to a local sheet name or nil.
+    #
+    # @param scope [Symbol, String, nil] Scope identifier (:workbook, :sheet, or a sheet name String).
+    # @param current_sheet [String, nil] Current worksheet name when called on a worksheet builder.
+    # @return [String, nil]
+    # @raise [ArgumentError] If +scope+ is invalid or +:sheet+ is used outside a worksheet.
+    # @api private
+    # : (untyped scope, ?current_sheet: String?) -> String?
+    def self.resolve_defined_name_scope: (untyped scope, ?current_sheet: String?) -> String?
+
     # @param col [Integer, String, nil]
     # @param rows [Integer, Range, nil]
     # @param range [String, nil]

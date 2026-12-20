@@ -1115,12 +1115,10 @@ module Xlsxrb
     # @api public
     #: (String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?) -> void
     def defined_name(name, value = nil, hidden: false, columns: nil, rows: nil, range: nil, sheet: nil, scope: nil)
+      local_sheet = DslHelpers.resolve_defined_name_scope(scope, current_sheet: @name)
       ref_sheet = sheet || @name
       normalized_val = DslHelpers.normalize_defined_name_value(value, sheet: ref_sheet, columns: columns, rows: rows, range: range)
       entry = { name: name, value: normalized_val, hidden: hidden }
-      local_sheet = if scope
-                      scope == :workbook ? nil : scope.to_s
-                    end
       entry[:local_sheet_name] = local_sheet if local_sheet
       @defined_names << entry
     end

@@ -5862,6 +5862,32 @@ class PublicApiTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb.write { |w| w.core_properties(modified: "yesterday") } }
   end
 
+  test "defined_name supports scope: :sheet and column ranges across build, stream, and load" do
+    populate = proc do |w|
+      w.sheet("First") { |s| s.row([1, 2]) }
+      w.sheet("Second") do |s|
+        s.row([3, 4])
+        s.defined_name("SheetLocal", "$A$1", scope: :sheet)
+        s.defined_name("ColRange", columns: 0..1)
+        s.defined_name("ColRowRange", columns: 0..1, rows: 0..2)
+      end
+    end
+
+    built = Xlsxrb.build(&populate)
+    [Xlsxrb.write(built), Xlsxrb.write(&populate)].each do |bytes|
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      local = loaded.defined_names.find { |dn| dn.name == "SheetLocal" }
+      assert_equal(1, local.local_sheet_id)
+      assert_equal("'Second'!$A$1", local.value)
+      assert_equal("'Second'!$A:$B", loaded.defined_names.find { |dn| dn.name == "ColRange" }.value)
+      assert_equal("'Second'!$A$1:$B$3", loaded.defined_names.find { |dn| dn.name == "ColRowRange" }.value)
+    end
+
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.defined_name("N", "A!$A$1", scope: :sheet) } }
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.defined_name("N", "$A$1", scope: :bogus) } } }
+    assert_raise(ArgumentError) { Xlsxrb.write { |w| w.sheet("S") { |s| s.defined_name("N", "$A$1", scope: "") } } }
+  end
+
   test "all filterColumn types, button flags, and sortState options roundtrip via build, stream, and to_data" do
     filter_specs = {
       0 => { type: :filters, values: %w[Alpha Beta], blank: true, hidden_button: true },

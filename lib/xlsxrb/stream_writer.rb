@@ -984,10 +984,8 @@ module Xlsxrb
       def defined_name(name, value = nil, hidden: false, columns: nil, rows: nil, range: nil, sheet: nil, scope: nil)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
+        local_sheet = DslHelpers.resolve_defined_name_scope(scope, current_sheet: @sheet_name)
         ref_sheet = sheet || @sheet_name
-        local_sheet = if scope
-                        scope == :workbook ? nil : scope.to_s
-                      end
         @writer.defined_name(name, value, sheet: ref_sheet, scope: local_sheet, hidden: hidden, columns: columns, rows: rows, range: range)
       end
 
@@ -2781,11 +2779,9 @@ module Xlsxrb
     # @api public
     #: (String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped) -> void
     def defined_name(name, value = nil, sheet: nil, scope: nil, hidden: false, columns: nil, rows: nil, range: nil)
+      local_sheet = DslHelpers.resolve_defined_name_scope(scope)
       normalized_val = DslHelpers.normalize_defined_name_value(value, sheet: sheet, columns: columns, rows: rows, range: range)
       entry = { name: name, value: normalized_val, hidden: hidden }
-      local_sheet = if scope
-                      scope == :workbook ? nil : scope.to_s
-                    end
       if local_sheet
         # local_sheet_id will be resolved at close time
         entry[:local_sheet_name] = local_sheet

@@ -1307,4 +1307,22 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("#12345", Xlsxrb::DslHelpers.normalize_tab_color("#12345"))
     assert_equal("GGGGGG", Xlsxrb::DslHelpers.normalize_tab_color("GGGGGG"))
   end
+
+  test "resolve_defined_name_scope and normalize_defined_name_value handle scope: :sheet and column ranges" do
+    assert_nil(Xlsxrb::DslHelpers.resolve_defined_name_scope(nil))
+    assert_nil(Xlsxrb::DslHelpers.resolve_defined_name_scope(:workbook))
+    assert_equal("S2", Xlsxrb::DslHelpers.resolve_defined_name_scope(:sheet, current_sheet: "S2"))
+    assert_equal("Other", Xlsxrb::DslHelpers.resolve_defined_name_scope("Other", current_sheet: "S2"))
+
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.resolve_defined_name_scope(:sheet) }
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.resolve_defined_name_scope(:bogus, current_sheet: "S1") }
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.resolve_defined_name_scope("", current_sheet: "S1") }
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.resolve_defined_name_scope(123, current_sheet: "S1") }
+
+    assert_equal("'S1'!$A:$B", Xlsxrb::DslHelpers.normalize_defined_name_value(sheet: "S1", columns: 0..1))
+    assert_equal("'S1'!$A:$B", Xlsxrb::DslHelpers.normalize_defined_name_value(sheet: "S1", columns: 0...2))
+    assert_equal("'S1'!$A:$C", Xlsxrb::DslHelpers.normalize_defined_name_value(sheet: "S1", columns: "A".."C"))
+    assert_equal("'S1'!$A$1:$B$5", Xlsxrb::DslHelpers.normalize_defined_name_value(sheet: "S1", columns: 0..1, rows: 0..4))
+    assert_equal("'S1'!$A$2:$B$2", Xlsxrb::DslHelpers.normalize_defined_name_value(sheet: "S1", columns: 0..1, rows: 1))
+  end
 end

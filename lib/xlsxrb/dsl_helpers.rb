@@ -432,6 +432,31 @@ module Xlsxrb
     #
     # @param value [Object, nil]
     # @param sheet [String, nil]
+    # Validates and resolves a +defined_name+ +scope:+ option to a local sheet name or nil.
+    #
+    # @param scope [Symbol, String, nil] Scope identifier (:workbook, :sheet, or a sheet name String).
+    # @param current_sheet [String, nil] Current worksheet name when called on a worksheet builder.
+    # @return [String, nil]
+    # @raise [ArgumentError] If +scope+ is invalid or +:sheet+ is used outside a worksheet.
+    # @api private
+    #: (untyped scope, ?current_sheet: String?) -> String?
+    def self.resolve_defined_name_scope(scope, current_sheet: nil)
+      case scope
+      when nil, :workbook
+        nil
+      when :sheet
+        raise ArgumentError, "scope: :sheet is only valid on a worksheet; pass a sheet name String or :workbook" unless current_sheet
+
+        current_sheet
+      when String
+        raise ArgumentError, "Invalid defined_name scope: #{scope.inspect} (expected :workbook, :sheet, or a sheet name String)" if scope.empty?
+
+        scope
+      else
+        raise ArgumentError, "Invalid defined_name scope: #{scope.inspect} (expected :workbook, :sheet, or a sheet name String)"
+      end
+    end
+
     # @param col [Integer, String, nil]
     # @param rows [Integer, Range, nil]
     # @param range [String, nil]
@@ -441,16 +466,36 @@ module Xlsxrb
       if range
         value = range
       elsif columns || rows
-        c_letter = Elements::Cell._column_letter(columns ? Elements::Cell._column_index(columns) : 0)
-        value = if rows.is_a?(Range)
-                  r1 = rows.begin
-                  r2 = rows.exclude_end? ? rows.end - 1 : rows.end
-                  "$#{c_letter}$#{r1 + 1}:$#{c_letter}$#{r2 + 1}"
-                elsif rows
-                  "$#{c_letter}$#{rows + 1}"
-                else
-                  "$#{c_letter}:$#{c_letter}"
-                end
+        if columns.is_a?(Range)
+          c1 = Elements::Cell._column_letter(Elements::Cell._column_index(columns.begin))
+          c2_raw = columns.end
+          c2_idx = if c2_raw.is_a?(Integer)
+                     columns.exclude_end? ? c2_raw - 1 : c2_raw
+                   else
+                     Elements::Cell._column_index(c2_raw)
+                   end
+          c2 = Elements::Cell._column_letter(c2_idx)
+          value = if rows.is_a?(Range)
+                    r1 = rows.begin
+                    r2 = rows.exclude_end? ? rows.end - 1 : rows.end
+                    "$#{c1}$#{r1 + 1}:$#{c2}$#{r2 + 1}"
+                  elsif rows
+                    "$#{c1}$#{rows + 1}:$#{c2}$#{rows + 1}"
+                  else
+                    "$#{c1}:$#{c2}"
+                  end
+        else
+          c_letter = Elements::Cell._column_letter(columns ? Elements::Cell._column_index(columns) : 0)
+          value = if rows.is_a?(Range)
+                    r1 = rows.begin
+                    r2 = rows.exclude_end? ? rows.end - 1 : rows.end
+                    "$#{c_letter}$#{r1 + 1}:$#{c_letter}$#{r2 + 1}"
+                  elsif rows
+                    "$#{c_letter}$#{rows + 1}"
+                  else
+                    "$#{c_letter}:$#{c_letter}"
+                  end
+        end
       end
 
       str = value.to_s
