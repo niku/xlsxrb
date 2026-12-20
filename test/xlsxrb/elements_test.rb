@@ -3028,15 +3028,15 @@ class ElementsTest < Test::Unit::TestCase
     assert_include(dv_pred_err, "[Xlsxrb DEPRECATION] Elements::DataValidation#show_drop_down?")
 
     # Table
-    tbl1 = Xlsxrb::Elements::Table.new(id: 1, name: "T1", display_name: "T1", ref: "A1:B2", totals_row_shown: true, header_row_shown: true)
+    tbl1 = Xlsxrb::Elements::Table.new(id: 1, name: "SalesTable", display_name: "SalesTable", ref: "A1:B2", totals_row_shown: true, header_row_shown: true)
     assert_true(tbl1.totals_row_shown?)
     assert_true(tbl1.header_row_shown?)
 
-    tbl0 = Xlsxrb::Elements::Table.new(id: 1, name: "T1", display_name: "T1", ref: "A1:B2", totals_row_count: 0, header_row_count: 0)
+    tbl0 = Xlsxrb::Elements::Table.new(id: 1, name: "SalesTable", display_name: "SalesTable", ref: "A1:B2", totals_row_count: 0, header_row_count: 0)
     assert_false(tbl0.totals_row_shown?)
     assert_false(tbl0.header_row_shown?)
 
-    tbl_hidden_totals = Xlsxrb::Elements::Table.new(id: 1, name: "T1", ref: "A1:B2", totals_row_count: 1, totals_row_shown: false)
+    tbl_hidden_totals = Xlsxrb::Elements::Table.new(id: 1, name: "SalesTable", ref: "A1:B2", totals_row_count: 1, totals_row_shown: false)
     assert_false(tbl_hidden_totals.totals_row_shown?)
     assert_equal(false, tbl_hidden_totals.to_h[:totals_row_shown])
 
@@ -3482,19 +3482,19 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(tsi_f.show_column_stripes?)
 
     # Table style predicates
-    tbl_t = Xlsxrb::Elements::Table.new(id: 1, name: "T1", ref: "A1:B2", style_info: tsi_t)
+    tbl_t = Xlsxrb::Elements::Table.new(id: 1, name: "SalesTable", ref: "A1:B2", style_info: tsi_t)
     assert_true(tbl_t.show_first_column?)
     assert_true(tbl_t.show_last_column?)
     assert_true(tbl_t.show_row_stripes?)
     assert_true(tbl_t.show_column_stripes?)
 
-    tbl_f = Xlsxrb::Elements::Table.new(id: 1, name: "T1", ref: "A1:B2", style_info: tsi_f)
+    tbl_f = Xlsxrb::Elements::Table.new(id: 1, name: "SalesTable", ref: "A1:B2", style_info: tsi_f)
     assert_false(tbl_f.show_first_column?)
     assert_false(tbl_f.show_last_column?)
     assert_false(tbl_f.show_row_stripes?)
     assert_false(tbl_f.show_column_stripes?)
 
-    tbl_nil = Xlsxrb::Elements::Table.new(id: 1, name: "T1", ref: "A1:B2")
+    tbl_nil = Xlsxrb::Elements::Table.new(id: 1, name: "SalesTable", ref: "A1:B2")
     assert_false(tbl_nil.show_first_column?)
     assert_false(tbl_nil.show_last_column?)
     assert_false(tbl_nil.show_row_stripes?)

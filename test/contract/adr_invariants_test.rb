@@ -148,7 +148,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
         sheet.comment("A2", "note", author: "QA").tap { |ret| assert_nil(ret, "#comment must return nil") }
         sheet.threaded_comment("B2", "thread", author: "QA").tap { |ret| assert_nil(ret, "#threaded_comment must return nil") }
         sheet.image(KitchenSinkWorkbook::MINIMAL_PNG, extension: "png", from_column: 5, from_row: 0, to_column: 6, to_row: 2).tap { |ret| assert_nil(ret, "#image must return nil") }
-        sheet.table("A1:B2", name: "T1", columns: %w[C1 C2]).tap { |ret| assert_nil(ret, "#table must return nil") }
+        sheet.table("A1:B2", name: "SalesTable", columns: %w[C1 C2]).tap { |ret| assert_nil(ret, "#table must return nil") }
         sheet.chart(type: :bar, from_column: 5, from_row: 3, to_column: 8, to_row: 10, series: [{ categories: "S1!$A$1:$A$2", values: "S1!$B$1:$B$2" }]).tap { |ret| assert_nil(ret, "#chart must return nil") }
         sheet.shape(preset: :rect, text: "ok", from_column: 5, from_row: 11, to_column: 7, to_row: 12).tap { |ret| assert_nil(ret, "#shape must return nil") }
         sheet.data_validation("C1:C2", list: %w[A B]).tap { |ret| assert_nil(ret, "#data_validation must return nil") }

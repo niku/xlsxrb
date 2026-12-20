@@ -675,6 +675,8 @@ module Xlsxrb
 
       tbl = DslHelpers.normalize_table_options(ref, columns: columns, name: name, display_name: display_name, style: style, **opts)
       if @strict_excel_mode
+        DslHelpers.validate_table_name!(tbl[:name], context: "table name") unless tbl[:name].nil?
+        DslHelpers.validate_table_name!(tbl[:display_name], context: "table display_name") unless tbl[:display_name].nil?
         DslHelpers.validate_table_columns!(tbl[:columns])
         DslHelpers.register_table_names!(tbl, @seen_table_names, @seen_table_display_names)
       end
@@ -1168,6 +1170,7 @@ module Xlsxrb
     def defined_name(name, value = nil, hidden: false, columns: nil, rows: nil, range: nil, sheet: nil, scope: nil)
       local_sheet = DslHelpers.resolve_defined_name_scope(scope, current_sheet: @name)
       if @strict_excel_mode
+        DslHelpers.validate_defined_name!(name)
         DslHelpers.check_duplicate_defined_name!(name, local_sheet, @existing_defined_names)
         DslHelpers.check_duplicate_defined_name!(name, local_sheet, @defined_names)
       end

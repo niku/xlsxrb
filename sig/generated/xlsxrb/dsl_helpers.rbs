@@ -194,6 +194,27 @@ module Xlsxrb
     # : (String range, Array[String] existing_ranges) -> String
     def self.check_merge_overlap!: (String range, Array[String] existing_ranges) -> String
 
+    # Validates that a table name or display name does not start with a digit,
+    # contain whitespace, or resemble an in-bounds A1 cell reference.
+    #
+    # @param name [Object]
+    # @param context [String]
+    # @return [String]
+    # @raise [ArgumentError]
+    # @api private
+    # : (untyped name, ?context: String) -> String
+    def self.validate_table_name!: (untyped name, ?context: String) -> String
+
+    # Validates that a defined name is a non-empty String that does not start with a digit
+    # or contain whitespace (cell-reference-shaped defined names such as "A1" are allowed).
+    #
+    # @param name [Object]
+    # @return [String]
+    # @raise [ArgumentError]
+    # @api private
+    # : (untyped name) -> String
+    def self.validate_defined_name!: (untyped name) -> String
+
     # Validates that table column names are non-empty and case-insensitively unique.
     #
     # @param columns [Array<String, Hash, Elements::TableColumn>]

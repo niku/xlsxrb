@@ -735,7 +735,7 @@ class PublicApiTest < Test::Unit::TestCase
           s.image(png, extension: "png", from_row: 3 + i)
           s.comment("A1", "note #{i}")
           s.threaded_comment("B1", "thread #{i}", author: "x")
-          s.table("A1:B2", name: "T#{i}", columns: %w[A B])
+          s.table("A1:B2", name: "Tbl_#{i}", columns: %w[A B])
         end
       end
     end
@@ -745,7 +745,7 @@ class PublicApiTest < Test::Unit::TestCase
     sheets = Xlsxrb.load(StringIO.new(io.string)).sheets
     assert_equal([["note 0"], ["note 1"]], sheets.map { |s| s.comments.map { |c| c.text.to_s } })
     assert_equal([["thread 0"], ["thread 1"]], sheets.map { |s| s.threaded_comments.map(&:text) })
-    assert_equal([["T0"], ["T1"]], sheets.map { |s| s.tables.map(&:name) })
+    assert_equal([["Tbl_0"], ["Tbl_1"]], sheets.map { |s| s.tables.map(&:name) })
     assert_equal([[3], [4]], sheets.map { |s| s.images.map(&:from_row) })
   end
 
@@ -845,7 +845,7 @@ class PublicApiTest < Test::Unit::TestCase
       b.sheet("S") do |s|
         s.row(%w[A B])
         s.row([1, 2])
-        s.table("A1:B2", name: "T1", columns: %w[A B], style: "TableStyleLight9", show_first_column: true)
+        s.table("A1:B2", name: "StyledTable", columns: %w[A B], style: "TableStyleLight9", show_first_column: true)
       end
     end
     data = Xlsxrb.write(built)
@@ -975,7 +975,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.row([1])
         s.hyperlink("A1", "https://example.com/?a=1&b=2", tooltip: "x & y")
         s.hyperlink("A2", location: "'R&D'!B1", display: "<go>")
-        s.table("A1:A2", name: "T1", columns: ["a & b"])
+        s.table("A1:A2", name: "AmpTable", columns: ["a & b"])
         s.data_validation("A2", type: :list, list: %w[x z], error_title: '<bad> & "x"')
       end
     end
@@ -6678,8 +6678,8 @@ class PublicApiTest < Test::Unit::TestCase
       end
       assert_raise(ArgumentError, "#{label} cross-sheet dup table display_name") do
         run.call do |w|
-          w.sheet("S1") { |s| s.table("A1:B2", columns: %w[A B], name: "T1", display_name: "Disp") }
-          w.sheet("S2") { |s| s.table("A1:B2", columns: %w[A B], name: "T2", display_name: "disp") }
+          w.sheet("S1") { |s| s.table("A1:B2", columns: %w[A B], name: "TableOne", display_name: "Disp") }
+          w.sheet("S2") { |s| s.table("A1:B2", columns: %w[A B], name: "TableTwo", display_name: "disp") }
         end
       end
       assert_raise(ArgumentError, "#{label} dup global defined_name") do

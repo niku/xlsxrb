@@ -1499,7 +1499,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_false(bad_hl.valid?)
     assert_include(bad_hl.errors.join("\n"), "hyperlink")
 
-    bad_tbl = base.with(sheets: [ws.with(tables: [Xlsxrb::Elements::Table.new(id: 1, name: "T1", ref: "zz!")])])
+    bad_tbl = base.with(sheets: [ws.with(tables: [Xlsxrb::Elements::Table.new(id: 1, name: "SalesTable", ref: "zz!")])])
     assert_false(bad_tbl.valid?)
     assert_include(bad_tbl.errors.join("\n"), "table")
 
@@ -1510,23 +1510,23 @@ class DslHelpersTest < Test::Unit::TestCase
 
   test "S3 rejects duplicate or empty table column names in strict mode and Workbook#valid?" do
     assert_raise(ArgumentError) do
-      Xlsxrb.build { |w| w.sheet("S") { |s| s.table("A1:B2", columns: %w[a A], name: "T1") } }
+      Xlsxrb.build { |w| w.sheet("S") { |s| s.table("A1:B2", columns: %w[a A], name: "SalesTable") } }
     end
     assert_raise(ArgumentError) do
-      Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.table("A1:B2", columns: %w[a a], name: "T1") } }
+      Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.table("A1:B2", columns: %w[a a], name: "SalesTable") } }
     end
     assert_raise(ArgumentError) do
-      Xlsxrb.build { |w| w.sheet("S") { |s| s.table("A1:B2", columns: ["a", ""], name: "T1") } }
+      Xlsxrb.build { |w| w.sheet("S") { |s| s.table("A1:B2", columns: ["a", ""], name: "SalesTable") } }
     end
 
     relaxed = Xlsxrb.build(strict_excel_mode: false) do |w|
-      w.sheet("S") { |s| s.table("A1:B2", columns: %w[a A], name: "T1") }
+      w.sheet("S") { |s| s.table("A1:B2", columns: %w[a A], name: "SalesTable") }
     end
     assert_false(relaxed.valid?)
     assert_include(relaxed.errors.join("\n"), "duplicate table column name")
 
     empty_col = Xlsxrb.build(strict_excel_mode: false) do |w|
-      w.sheet("S") { |s| s.table("A1:B2", columns: ["a", ""], name: "T1") }
+      w.sheet("S") { |s| s.table("A1:B2", columns: ["a", ""], name: "SalesTable") }
     end
     assert_false(empty_col.valid?)
     assert_include(empty_col.errors.join("\n"), "table column name must be a non-empty String")
@@ -1610,5 +1610,41 @@ class DslHelpersTest < Test::Unit::TestCase
     bad_wp = base.with(workbook_protection: Xlsxrb::Elements::WorkbookProtection.new(legacy_password_hash: "CC3D1"))
     assert_false(bad_wp.valid?)
     assert_include(bad_wp.errors.join("\n"), "4-character hexadecimal")
+  end
+
+  test "A2-A6 validates table name and defined name syntax in strict mode, valid?, and ExcelRules" do
+    ["1x", "x y", "1 x", "A1", "T1", "T2", "Q1", "FY2025"].each do |bad_tbl_name|
+      assert_raise(ArgumentError, bad_tbl_name) { Xlsxrb.build { |w| w.sheet("S") { |s| s.table("A1:B2", columns: %w[a b], name: bad_tbl_name) } } }
+      assert_raise(ArgumentError, bad_tbl_name) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.table("A1:B2", columns: %w[a b], name: bad_tbl_name) } } }
+      relaxed = Xlsxrb.build(strict_excel_mode: false) { |w| w.sheet("S") { |s| s.table("A1:B2", columns: %w[a b], name: bad_tbl_name) } }
+      assert_false(relaxed.valid?, bad_tbl_name)
+    end
+
+    ["1x", "x y", "1 x"].each do |bad_dn|
+      assert_raise(ArgumentError, bad_dn) do
+        Xlsxrb.build do |w|
+          w.sheet("S")
+          w.defined_name(bad_dn, "S!$A$1")
+        end
+      end
+      assert_raise(ArgumentError, bad_dn) do
+        Xlsxrb.write(StringIO.new) do |w|
+          w.sheet("S")
+          w.defined_name(bad_dn, "S!$A$1")
+        end
+      end
+      relaxed = Xlsxrb.build(strict_excel_mode: false) do |w|
+        w.sheet("S")
+        w.defined_name(bad_dn, "S!$A$1")
+      end
+      assert_false(relaxed.valid?, bad_dn)
+    end
+
+    # Cell-reference-shaped defined name "A1" is accepted (verified on Excel 16.118).
+    wb_ok = Xlsxrb.build do |w|
+      w.sheet("S") { |s| s.row([1]) }
+      w.defined_name("A1", "S!$A$1")
+    end
+    assert_true(wb_ok.valid?)
   end
 end

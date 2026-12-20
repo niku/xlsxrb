@@ -512,6 +512,11 @@ module Xlsxrb
             s.tables.each do |tbl|
               name = tbl.is_a?(Hash) ? tbl[:name] : tbl.name
               if name.is_a?(String)
+                begin
+                  DslHelpers.validate_table_name!(name, context: "table name")
+                rescue ArgumentError => e
+                  errs << e.message
+                end
                 key = name.downcase
                 if seen_names.key?(key)
                   errs << "duplicate table name: #{name.inspect} — table names must be unique"
@@ -522,6 +527,11 @@ module Xlsxrb
               dname = tbl.is_a?(Hash) ? tbl[:display_name] : tbl.display_name
               next unless dname.is_a?(String)
 
+              begin
+                DslHelpers.validate_table_name!(dname, context: "table display_name")
+              rescue ArgumentError => e
+                errs << e.message
+              end
               dkey = dname.downcase
               if seen_display_names.key?(dkey)
                 errs << "duplicate table display name: #{dname.inspect} — table display names must be unique"
@@ -538,6 +548,12 @@ module Xlsxrb
           defined_names.each do |dn|
             name = dn.is_a?(Hash) ? dn[:name] : dn.name
             next unless name.is_a?(String)
+
+            begin
+              DslHelpers.validate_defined_name!(name)
+            rescue ArgumentError => e
+              errs << e.message
+            end
 
             sheet_id = dn.is_a?(Hash) ? dn[:local_sheet_id] : dn.local_sheet_id
             sheet_name = dn.is_a?(Hash) ? dn[:local_sheet_name] : dn.local_sheet_name

@@ -493,6 +493,42 @@ module Xlsxrb
       range
     end
 
+    # Validates that a table name or display name does not start with a digit,
+    # contain whitespace, or resemble an in-bounds A1 cell reference.
+    #
+    # @param name [Object]
+    # @param context [String]
+    # @return [String]
+    # @raise [ArgumentError]
+    # @api private
+    #: (untyped name, ?context: String) -> String
+    def self.validate_table_name!(name, context: "table name")
+      raise ArgumentError, "#{context} must be a non-empty String (got #{name.inspect})" unless name.is_a?(String) && !name.empty?
+      raise ArgumentError, "#{context} #{name.inspect} must not start with a digit" if name.match?(/\A\d/)
+      raise ArgumentError, "#{context} #{name.inspect} must not contain whitespace" if name.match?(/\s/)
+
+      coords = Elements::Cell._parse_ref(name)
+      raise ArgumentError, "#{context} #{name.inspect} must not resemble a cell reference" if coords && Elements::Cell.valid_coordinates?(coords[0], coords[1])
+
+      name
+    end
+
+    # Validates that a defined name is a non-empty String that does not start with a digit
+    # or contain whitespace (cell-reference-shaped defined names such as "A1" are allowed).
+    #
+    # @param name [Object]
+    # @return [String]
+    # @raise [ArgumentError]
+    # @api private
+    #: (untyped name) -> String
+    def self.validate_defined_name!(name)
+      raise ArgumentError, "defined name must be a non-empty String (got #{name.inspect})" unless name.is_a?(String) && !name.empty?
+      raise ArgumentError, "defined name #{name.inspect} must not start with a digit" if name.match?(/\A\d/)
+      raise ArgumentError, "defined name #{name.inspect} must not contain whitespace" if name.match?(/\s/)
+
+      name
+    end
+
     # Validates that table column names are non-empty and case-insensitively unique.
     #
     # @param columns [Array<String, Hash, Elements::TableColumn>]

@@ -458,7 +458,10 @@ module Xlsxrb
     #: (String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped) -> void
     def defined_name(name, value = nil, sheet: nil, scope: nil, hidden: false, columns: nil, rows: nil, range: nil)
       local_sheet = DslHelpers.resolve_defined_name_scope(scope)
-      DslHelpers.check_duplicate_defined_name!(name, local_sheet, @defined_names) if @strict_excel_mode
+      if @strict_excel_mode
+        DslHelpers.validate_defined_name!(name)
+        DslHelpers.check_duplicate_defined_name!(name, local_sheet, @defined_names)
+      end
       normalized_val = DslHelpers.normalize_defined_name_value(value, sheet: sheet, columns: columns, rows: rows, range: range)
       entry = { name: name, value: normalized_val, hidden: hidden }
       entry[:local_sheet_name] = local_sheet if local_sheet

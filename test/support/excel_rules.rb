@@ -46,6 +46,7 @@ module ExcelRules
       workbook_sheets(parts, docs),
       shared_string_references(parts, docs),
       table_integrity(parts, docs),
+      defined_name_integrity(parts, docs),
       merged_cells(parts, docs),
       drawing_anchors(parts, docs),
       text_lengths(parts, docs)
@@ -341,8 +342,11 @@ module ExcelRules
       end
 
       [[:name, name, seen_names], [:displayName, display_name, seen_display_names]].each do |label, val, seen|
+        coords = Xlsxrb::Elements::Cell._parse_ref(val)
         if val.empty? || !val.match?(TABLE_NAME_PATTERN)
           violations << Violation.new(:table_integrity, part, "invalid table #{label} #{val.inspect}")
+        elsif coords && Xlsxrb::Elements::Cell.valid_coordinates?(coords[0], coords[1])
+          violations << Violation.new(:table_integrity, part, "table #{label} #{val.inspect} must not resemble a cell reference")
         elsif seen.key?(val.downcase)
           violations << Violation.new(:table_integrity, part, "duplicate table #{label} #{val.inspect}")
         else
@@ -375,6 +379,16 @@ module ExcelRules
     end
 
     violations
+  end
+
+  # Defined names must not be empty, start with a digit, or contain whitespace.
+  def defined_name_integrity(parts, docs)
+    return [] unless parts.key?("xl/workbook.xml")
+
+    elements(docs.fetch("xl/workbook.xml"), "definedName").filter_map do |dn|
+      name = dn.attributes["name"].to_s
+      Violation.new(:defined_name_integrity, "xl/workbook.xml", "invalid definedName #{name.inspect}") if name.empty? || name.match?(/\A\d/) || name.match?(/\s/)
+    end
   end
 
   # Merged cell ranges on each worksheet must have valid bounds and must not overlap each other.
