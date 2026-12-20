@@ -378,7 +378,7 @@ module Xlsxrb
             next if cell.value.nil? && cell.formula.nil? && cell.comment.nil? && cell.hyperlink.nil?
 
             val = case cell.value
-                  when Elements::RichText then ["RichText", cell.value.text]
+                  when Elements::RichText then ["RichText", cell.value.to_s]
                   when Elements::CellError then ["CellError", cell.value.code]
                   when DateTime then ["DateTime", cell.value.iso8601]
                   when Date then ["Date", cell.value.iso8601]
