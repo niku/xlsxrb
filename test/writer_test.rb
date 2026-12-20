@@ -8433,7 +8433,15 @@ class WriterTest < Test::Unit::TestCase
     assert_raise(ArgumentError) do
       Xlsxrb.write(StringIO.new) do |w|
         w.sheet("Invalid") do |s|
-          s.sheet_properties(state: :invalid_state)
+          s.state = :invalid_state
+        end
+      end
+    end
+
+    assert_raise(ArgumentError) do
+      Xlsxrb.build do |w|
+        w.sheet("Invalid") do |s|
+          s.state = :invalid_state
         end
       end
     end
