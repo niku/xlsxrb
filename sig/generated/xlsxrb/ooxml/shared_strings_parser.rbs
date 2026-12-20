@@ -42,7 +42,7 @@ module Xlsxrb
 
       def self.apply_rpr_color: (untyped font, untyped attrs_str) -> untyped
 
-      def self.rpr_bool: (untyped attrs_str) -> untyped
+      def self.rpr_bool?: (untyped attrs_str) -> untyped
 
       def self.extract_attr: (untyped attrs_str, untyped name) -> untyped
 
