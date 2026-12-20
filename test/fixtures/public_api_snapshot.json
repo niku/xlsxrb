@@ -5939,15 +5939,15 @@
     "Xlsxrb::Elements::RichText#[]": {
       "kind": "method",
       "signatures": [
-        "(Integer index) -> (Elements::RichTextRun | Hash[Symbol, untyped])?"
+        "(Integer index) -> Elements::RichTextRun?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::RichText#each": {
       "kind": "method",
       "signatures": [
-        "() -> Enumerator[Elements::RichTextRun | Hash[Symbol, untyped], void]",
-        "() { (Elements::RichTextRun | Hash[Symbol, untyped]) -> void } -> void"
+        "() -> Enumerator[Elements::RichTextRun, void]",
+        "() { (Elements::RichTextRun) -> void } -> void"
       ],
       "deprecated": false
     },
@@ -5968,7 +5968,7 @@
     "Xlsxrb::Elements::RichText#runs": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::RichTextRun | Hash[Symbol, untyped]]"
+        "Array[Elements::RichTextRun]"
       ],
       "deprecated": false
     },
