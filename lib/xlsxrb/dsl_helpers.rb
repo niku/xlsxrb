@@ -1461,21 +1461,28 @@ module Xlsxrb
 
         argb[-6, 6].upcase
       when String
-        hex = color.delete_prefix("#")
-        case hex
-        when /\A[0-9A-Fa-f]{3}\z/
-          hex.chars.map { |ch| ch * 2 }.join.upcase
-        when /\A[0-9A-Fa-f]{6}\z/
-          hex.upcase
-        when /\A[0-9A-Fa-f]{8}\z/
-          hex[-6, 6].upcase
+        if color.match?(/\A#[0-9A-Fa-f]{3}\z/)
+          color[1, 3].chars.map { |ch| ch * 2 }.join.upcase
         else
-          raise ArgumentError, "Invalid #{context} color: #{color.inspect} (expected 3/6/8-digit hex String or named color Symbol)"
+          hex = color.delete_prefix("#")
+          case hex
+          when /\A[0-9A-Fa-f]{6}\z/
+            hex.upcase
+          when /\A[0-9A-Fa-f]{8}\z/
+            raise ArgumentError, "Invalid #{context} color: #{color.inspect} (non-FF alpha is not supported in srgbClr; use fill_alpha:/line_alpha: instead)" unless hex[0, 2].casecmp?("FF")
+
+            hex[2, 6].upcase
+          else
+            raise ArgumentError, "Invalid #{context} color: #{color.inspect} (expected #RGB, 6-digit RGB, or FF-prefixed 8-digit ARGB hex String or named color Symbol)"
+          end
         end
       when Elements::Color
         raise ArgumentError, "Invalid #{context} color: #{color.inspect} (DrawingML srgbClr requires rgb)" unless color.rgb
 
-        color.rgb[-6, 6].upcase
+        rgb = color.rgb
+        raise ArgumentError, "Invalid #{context} color: #{color.inspect} (non-FF alpha is not supported in srgbClr; use fill_alpha:/line_alpha: instead)" if rgb.length == 8 && !rgb[0, 2].casecmp?("FF")
+
+        rgb[-6, 6].upcase
       when Hash
         return color if color.key?(:scheme)
         return normalize_drawing_color!(color[:rgb], context: context) if color.key?(:rgb)

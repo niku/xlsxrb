@@ -1805,4 +1805,22 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_include(f_errs, "formula data_table_ref1")
     assert_include(f_errs, "formula data_table_ref2")
   end
+
+  test "B4 aligns DrawingML color parsing with SpreadsheetML and rejects non-FF alpha" do
+    assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!("#F00"))
+    assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!("FFFF0000"))
+    assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!("#ffFF0000"))
+    assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!(Xlsxrb::Elements::Color.new(rgb: "FFFF0000")))
+
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_drawing_color!("F00") }
+    err = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_drawing_color!("80FF0000") }
+    assert_include(err.message, "fill_alpha:/line_alpha:")
+    err_obj = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_drawing_color!(Xlsxrb::Elements::Color.new(rgb: "80FF0000")) }
+    assert_include(err_obj.message, "fill_alpha:/line_alpha:")
+
+    ["F00", "80FF0000", Xlsxrb::Elements::Color.new(rgb: "80FF0000")].each do |bad|
+      assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(preset: :rect, fill_color: bad) } } }
+      assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.shape(preset: :rect, line_color: bad) } } }
+    end
+  end
 end
