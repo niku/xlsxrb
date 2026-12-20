@@ -56,10 +56,10 @@ module Xlsxrb
       attr_reader revision: String?
 
       # Creation timestamp.
-      attr_reader created: untyped
+      attr_reader created: Time?
 
       # Last modification timestamp.
-      attr_reader modified: untyped
+      attr_reader modified: Time?
 
       # Document category.
       attr_reader category: String?
@@ -70,8 +70,14 @@ module Xlsxrb
       # Document language tag.
       attr_reader language: String?
 
-      # : (?title: String?, ?subject: String?, ?creator: String?, ?keywords: String?, ?description: String?, ?last_modified_by: String?, ?revision: String?, ?created: untyped, ?modified: untyped, ?category: String?, ?content_status: String?, ?language: String?) -> void
-      def initialize: (?title: String?, ?subject: String?, ?creator: String?, ?keywords: String?, ?description: String?, ?last_modified_by: String?, ?revision: String?, ?created: untyped, ?modified: untyped, ?category: String?, ?content_status: String?, ?language: String?) -> void
+      # Normalizes a core property timestamp to a UTC Time (or nil).
+      #
+      # @api private
+      # : (untyped value, name: Symbol) -> Time?
+      def self.parse_timestamp: (untyped value, name: Symbol) -> Time?
+
+      # : (?title: String?, ?subject: String?, ?creator: String?, ?keywords: String?, ?description: String?, ?last_modified_by: String?, ?revision: String?, ?created: (Time | Date | String)?, ?modified: (Time | Date | String)?, ?category: String?, ?content_status: String?, ?language: String?) -> void
+      def initialize: (?title: String?, ?subject: String?, ?creator: String?, ?keywords: String?, ?description: String?, ?last_modified_by: String?, ?revision: String?, ?created: (Time | Date | String)?, ?modified: (Time | Date | String)?, ?category: String?, ?content_status: String?, ?language: String?) -> void
     end
 
     # Application document properties (docProps/app.xml).

@@ -335,7 +335,17 @@ module Xlsxrb
           name = element_name(local_name, qname)
           return unless @current_field && FIELD_MAP.key?(name)
 
-          @properties[@current_field] = @text_buffer.dup unless @text_buffer.empty?
+          unless @text_buffer.empty?
+            if %i[created modified].include?(@current_field)
+              begin
+                @properties[@current_field] = Elements::CoreProperties.parse_timestamp(@text_buffer, name: @current_field)
+              rescue ArgumentError
+                nil
+              end
+            else
+              @properties[@current_field] = @text_buffer.dup
+            end
+          end
           @current_field = nil
         end
 

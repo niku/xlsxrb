@@ -89,9 +89,9 @@ module Xlsxrb
       # Document revision identifier.
       attr_reader :revision #: String?
       # Creation timestamp.
-      attr_reader :created #: untyped
+      attr_reader :created #: Time?
       # Last modification timestamp.
-      attr_reader :modified #: untyped
+      attr_reader :modified #: Time?
       # Document category.
       attr_reader :category #: String?
       # Content status.
@@ -99,7 +99,23 @@ module Xlsxrb
       # Document language tag.
       attr_reader :language #: String?
 
-      #: (?title: String?, ?subject: String?, ?creator: String?, ?keywords: String?, ?description: String?, ?last_modified_by: String?, ?revision: String?, ?created: untyped, ?modified: untyped, ?category: String?, ?content_status: String?, ?language: String?) -> void
+      # Normalizes a core property timestamp to a UTC Time (or nil).
+      #
+      # @api private
+      #: (untyped value, name: Symbol) -> Time?
+      def self.parse_timestamp(value, name:)
+        case value
+        when nil then nil
+        when Time then value.utc
+        when DateTime then value.to_time.utc
+        when Date then Time.utc(value.year, value.month, value.day)
+        when String then CustomProperty.parse_w3cdtf_timestamp(value, name: name)
+        else
+          raise ArgumentError, "Invalid #{name} timestamp: #{value.inspect} (expected Time, Date, or ISO-8601 String)"
+        end
+      end
+
+      #: (?title: String?, ?subject: String?, ?creator: String?, ?keywords: String?, ?description: String?, ?last_modified_by: String?, ?revision: String?, ?created: (Time | Date | String)?, ?modified: (Time | Date | String)?, ?category: String?, ?content_status: String?, ?language: String?) -> void
       def initialize(title: nil, subject: nil, creator: nil, keywords: nil, description: nil, last_modified_by: nil, revision: nil, created: nil, modified: nil, category: nil, content_status: nil, language: nil)
         @title = title
         @subject = subject
@@ -108,8 +124,8 @@ module Xlsxrb
         @description = description
         @last_modified_by = last_modified_by
         @revision = revision
-        @created = created
-        @modified = modified
+        @created = self.class.parse_timestamp(created, name: :created)
+        @modified = self.class.parse_timestamp(modified, name: :modified)
         @category = category
         @content_status = content_status
         @language = language

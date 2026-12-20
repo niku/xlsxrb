@@ -466,8 +466,8 @@ class ReaderTest < Test::Unit::TestCase
     props = reader.core_properties
     assert_equal("My Workbook", props[:title])
     assert_equal("Test User", props[:creator])
-    assert_equal("2024-01-15T00:00:00Z", props[:created])
-    assert_equal("2024-01-16T12:00:00Z", props[:modified])
+    assert_equal(Time.utc(2024, 1, 15, 0, 0, 0), props[:created])
+    assert_equal(Time.utc(2024, 1, 16, 12, 0, 0), props[:modified])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

@@ -1109,8 +1109,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     props = reader.core_properties
     assert_equal("Test Author", props[:creator])
     assert_equal("Test Title", props[:title])
-    assert_equal(created_time, props[:created])
-    assert_equal(modified_time, props[:modified])
+    assert_equal(Time.utc(2026, 9, 26, 12, 0, 0), props[:created])
+    assert_equal(Time.utc(2026, 9, 26, 13, 30, 0), props[:modified])
     assert_equal("Modifier", props[:last_modified_by])
     assert_equal("Reports", props[:category])
   ensure

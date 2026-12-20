@@ -5839,6 +5839,29 @@ class PublicApiTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb.write { |w| w.custom_property("X", 1, type: :int) } }
   end
 
+  test "core_properties normalizes created and modified timestamps to UTC Time across build, stream, and load" do
+    created = Time.utc(2026, 1, 2, 3, 4, 5)
+    populate = proc do |w|
+      w.core_properties(created: created, modified: "2026-01-03T04:05:06Z")
+      w.sheet("S") { |s| s.row([1]) }
+    end
+
+    built = Xlsxrb.build(&populate)
+    assert_equal(created, built.core_properties.created)
+    assert_equal(Time.utc(2026, 1, 3, 4, 5, 6), built.core_properties.modified)
+
+    [Xlsxrb.write(built), Xlsxrb.write(&populate)].each do |bytes|
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      assert_equal(created, loaded.core_properties.created)
+      assert_equal(Time.utc(2026, 1, 3, 4, 5, 6), loaded.core_properties.modified)
+      assert_instance_of(Time, loaded.core_properties.created)
+      assert_instance_of(Time, loaded.core_properties.modified)
+    end
+
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.core_properties(created: "yesterday") } }
+    assert_raise(ArgumentError) { Xlsxrb.write { |w| w.core_properties(modified: "yesterday") } }
+  end
+
   test "all filterColumn types, button flags, and sortState options roundtrip via build, stream, and to_data" do
     filter_specs = {
       0 => { type: :filters, values: %w[Alpha Beta], blank: true, hidden_button: true },

@@ -2840,7 +2840,10 @@ module Xlsxrb
     def core_properties(**opts)
       return Elements::CoreProperties.new(**@core_properties) if opts.empty?
 
-      @core_properties.merge!(DslHelpers.validate_strict_keywords(Elements::CoreProperties, opts))
+      validated = DslHelpers.validate_strict_keywords(Elements::CoreProperties, opts)
+      validated[:created] = Elements::CoreProperties.parse_timestamp(validated[:created], name: :created) if validated.key?(:created)
+      validated[:modified] = Elements::CoreProperties.parse_timestamp(validated[:modified], name: :modified) if validated.key?(:modified)
+      @core_properties.merge!(validated)
       nil
     end
 
@@ -2852,7 +2855,10 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::CoreProperties props) -> void
     def core_properties=(props)
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
-      @core_properties = DslHelpers.validate_strict_keywords(Elements::CoreProperties, h)
+      validated = DslHelpers.validate_strict_keywords(Elements::CoreProperties, h)
+      validated[:created] = Elements::CoreProperties.parse_timestamp(validated[:created], name: :created) if validated.key?(:created)
+      validated[:modified] = Elements::CoreProperties.parse_timestamp(validated[:modified], name: :modified) if validated.key?(:modified)
+      @core_properties = validated
       nil
     end
 

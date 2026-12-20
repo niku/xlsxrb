@@ -3890,6 +3890,7 @@ class ElementsTest < Test::Unit::TestCase
       return seed.to_f if %i[left right top bottom].include?(attr) && [Xlsxrb::Elements::PageMargins, Xlsxrb::Elements::Shape].include?(klass)
       return :frozen if attr == :state && klass == Xlsxrb::Elements::FreezePane
       return :string if attr == :type && klass == Xlsxrb::Elements::CustomProperty
+      return Time.utc(2026, 1, (seed % 28) + 1) if %i[created modified].include?(attr) && klass == Xlsxrb::Elements::CoreProperties
       return "id#{seed}" if attr == :id && [Xlsxrb::Elements::PageSetup, Xlsxrb::Elements::ThreadedComment].include?(klass)
       return "author#{seed}" if attr == :author_id && klass == Xlsxrb::Elements::ThreadedComment
       return ["i#{seed}"] if attr == :indexed && klass == Xlsxrb::Elements::Colors
@@ -4116,6 +4117,19 @@ class ElementsTest < Test::Unit::TestCase
       assert_include(err.message, hint.inspect) if hint
     end
     assert_raise(ArgumentError) { Xlsxrb::Elements::CustomProperty.new(name: "d", value: "not-a-date", type: :date) }
+
+    # CoreProperties timestamp normalization
+    cp_time = Xlsxrb::Elements::CoreProperties.new(
+      created: Time.new(2026, 1, 2, 12, 0, 0, "+09:00"),
+      modified: Date.new(2026, 1, 3)
+    )
+    assert_equal(Time.utc(2026, 1, 2, 3, 0, 0), cp_time.created)
+    assert_equal(Time.utc(2026, 1, 3, 0, 0, 0), cp_time.modified)
+    assert_equal(Time.utc(2026, 1, 4, 5, 6, 7), Xlsxrb::Elements::CoreProperties.new(created: "2026-01-04T05:06:07Z").created)
+    assert_equal(Time.utc(2026, 1, 5, 0, 0, 0), Xlsxrb::Elements::CoreProperties.new(created: "2026-01-05").created)
+    assert_equal(Time.utc(2026, 1, 6, 7, 8, 9), Xlsxrb::Elements::CoreProperties.new(created: DateTime.new(2026, 1, 6, 7, 8, 9)).created)
+    assert_raise(ArgumentError) { Xlsxrb::Elements::CoreProperties.new(created: "yesterday") }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::CoreProperties.new(modified: 12_345) }
   end
 
   test "Workbook#errors and #valid? validate Excel limits on demand and preserve explicit errors" do

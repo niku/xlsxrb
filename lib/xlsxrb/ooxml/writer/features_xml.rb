@@ -625,7 +625,13 @@ module Xlsxrb
           when :cell_is, :expression, :above_average, :top10, :duplicate_values, :unique_values,
                :contains_text, :not_contains_text, :begins_with, :ends_with,
                :contains_blanks, :not_contains_blanks, :contains_errors, :not_contains_errors, :time_period
-            formulas = rule[:formulas] ? Array(rule[:formulas]) : (rule[:formula].is_a?(Array) ? rule[:formula] : [rule[:formula]].compact)
+            formulas = if rule[:formulas]
+                         Array(rule[:formulas])
+                       elsif rule[:formula].is_a?(Array)
+                         rule[:formula]
+                       else
+                         [rule[:formula]].compact
+                       end
             if formulas.empty?
               xml.empty_tag("cfRule", rule_attrs)
             else
@@ -747,8 +753,24 @@ module Xlsxrb
               xml.text_tag("dc:description", @core_properties[:description]) if @core_properties[:description]
               xml.text_tag("cp:lastModifiedBy", @core_properties[:last_modified_by]) if @core_properties[:last_modified_by]
               xml.text_tag("cp:revision", @core_properties[:revision]) if @core_properties[:revision]
-              xml.text_tag("dcterms:created", @core_properties[:created], { "xsi:type": "dcterms:W3CDTF" }) if @core_properties[:created]
-              xml.text_tag("dcterms:modified", @core_properties[:modified], { "xsi:type": "dcterms:W3CDTF" }) if @core_properties[:modified]
+              if @core_properties[:created]
+                created_val = @core_properties[:created]
+                created_str = if created_val.respond_to?(:iso8601)
+                                created_val.respond_to?(:utc) ? created_val.utc.iso8601 : created_val.iso8601
+                              else
+                                created_val
+                              end
+                xml.text_tag("dcterms:created", created_str, { "xsi:type": "dcterms:W3CDTF" })
+              end
+              if @core_properties[:modified]
+                modified_val = @core_properties[:modified]
+                modified_str = if modified_val.respond_to?(:iso8601)
+                                 modified_val.respond_to?(:utc) ? modified_val.utc.iso8601 : modified_val.iso8601
+                               else
+                                 modified_val
+                               end
+                xml.text_tag("dcterms:modified", modified_str, { "xsi:type": "dcterms:W3CDTF" })
+              end
               xml.text_tag("cp:category", @core_properties[:category]) if @core_properties[:category]
               xml.text_tag("cp:contentStatus", @core_properties[:content_status]) if @core_properties[:content_status]
               xml.text_tag("dc:language", @core_properties[:language]) if @core_properties[:language]

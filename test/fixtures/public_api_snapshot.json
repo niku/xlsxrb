@@ -4294,7 +4294,7 @@
     "Xlsxrb::Elements::CoreProperties#created": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "Time?"
       ],
       "deprecated": false
     },
@@ -4336,7 +4336,7 @@
     "Xlsxrb::Elements::CoreProperties#modified": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "Time?"
       ],
       "deprecated": false
     },

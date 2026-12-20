@@ -1669,12 +1669,22 @@ module Xlsxrb
         b.tag("cp:lastModifiedBy") { |_| b.text(@core_properties[:last_modified_by]) } if @core_properties[:last_modified_by]
         b.tag("cp:revision") { |_| b.text(@core_properties[:revision]) } if @core_properties[:revision]
         if @core_properties[:created]
-          created_val = @core_properties[:created].respond_to?(:iso8601) ? @core_properties[:created].iso8601 : @core_properties[:created]
-          b.tag("dcterms:created", { "xsi:type": "dcterms:W3CDTF" }) { |_| b.text(created_val) }
+          created_val = @core_properties[:created]
+          created_str = if created_val.respond_to?(:iso8601)
+                          created_val.respond_to?(:utc) ? created_val.utc.iso8601 : created_val.iso8601
+                        else
+                          created_val
+                        end
+          b.tag("dcterms:created", { "xsi:type": "dcterms:W3CDTF" }) { |_| b.text(created_str) }
         end
         if @core_properties[:modified]
-          modified_val = @core_properties[:modified].respond_to?(:iso8601) ? @core_properties[:modified].iso8601 : @core_properties[:modified]
-          b.tag("dcterms:modified", { "xsi:type": "dcterms:W3CDTF" }) { |_| b.text(modified_val) }
+          modified_val = @core_properties[:modified]
+          modified_str = if modified_val.respond_to?(:iso8601)
+                           modified_val.respond_to?(:utc) ? modified_val.utc.iso8601 : modified_val.iso8601
+                         else
+                           modified_val
+                         end
+          b.tag("dcterms:modified", { "xsi:type": "dcterms:W3CDTF" }) { |_| b.text(modified_str) }
         end
         b.tag("cp:category") { |_| b.text(@core_properties[:category]) } if @core_properties[:category]
         b.tag("cp:contentStatus") { |_| b.text(@core_properties[:content_status]) } if @core_properties[:content_status]
