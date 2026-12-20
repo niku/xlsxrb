@@ -1346,7 +1346,7 @@ class ReaderTest < Test::Unit::TestCase
         s.row(%w[Name Value])
         s.row(["A", 10])
         s.table("A1:B2", name: "TFalse", columns: %w[Name Value], totals_row_shown: false)
-        s.table("A1:B2", name: "TTrue", columns: %w[Name Value], totals_row_shown: true)
+        s.table("D1:E2", name: "TTrue", columns: %w[Name Value], totals_row_shown: true)
       end
     end
 
