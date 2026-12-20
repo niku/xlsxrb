@@ -3912,6 +3912,7 @@ class ElementsTest < Test::Unit::TestCase
       return { name: "Style#{seed}" } if attr == :style_info
       return [{ sqref: "A#{seed}", formula: "B#{seed}" }] if attr == :sparklines
       return format("FF%06X", seed) if attr == :rgb && klass == Xlsxrb::Elements::Color
+      return format("%04X", seed) if %i[legacy_password_hash legacy_revisions_password_hash].include?(attr)
       return ((seed % 10) - 5) / 10.0 if attr == :tint && klass == Xlsxrb::Elements::Color
       return Xlsxrb::Elements::Color.new(rgb: format("FF%06X", seed)) if %i[color fg_color bg_color tab_color color_series color_negative color_axis color_markers color_first color_last color_high color_low].include?(attr)
       return Xlsxrb::Elements::Font.new(name: "Font#{seed}", bold: seed.odd?) if attr == :font

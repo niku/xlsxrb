@@ -1865,7 +1865,8 @@ module Xlsxrb
 
       # Normalize color_scale
       if opts.key?(:color_scale) || opts[:type] == :color_scale
-        cs = (opts[:color_scale] || {}).dup
+        raw_cs = opts[:color_scale]
+        cs = raw_cs.is_a?(Hash) ? validate_allowed_keywords(raw_cs, allowed: CF_COLOR_SCALE_KEYS, context: "color_scale") : (raw_cs || {}).dup
         colors = cs[:colors] || opts.delete(:colors)
         if colors.is_a?(Array)
           colors = colors.map { |c| Elements::Color.normalize(c) }
@@ -1884,7 +1885,7 @@ module Xlsxrb
 
       # Normalize data_bar color and cfvo
       if opts[:data_bar].is_a?(Hash)
-        db = opts[:data_bar].dup
+        db = validate_allowed_keywords(opts[:data_bar], allowed: CF_DATA_BAR_KEYS, context: "data_bar")
         db[:color] = Elements::Color.normalize(db[:color]) if db.key?(:color)
         db[:cfvo] = normalize_cfvo_list!(db[:cfvo]) if db[:cfvo].is_a?(Array)
         opts[:data_bar] = db
@@ -1892,7 +1893,8 @@ module Xlsxrb
 
       # Normalize icon_set
       if opts.key?(:icon_set) || opts[:type] == :icon_set
-        is = (opts[:icon_set] || {}).dup
+        raw_is = opts[:icon_set]
+        is = raw_is.is_a?(Hash) ? validate_allowed_keywords(raw_is, allowed: CF_ICON_SET_KEYS, context: "icon_set") : (raw_is || {}).dup
         style_name = is[:icon_set] || opts.delete(:icon_style) || is[:icon_style]
         if style_name
           canonical_style = Elements::Enums.normalize_input!(:cf_icon_set, style_name, name: :icon_style)
@@ -1946,6 +1948,11 @@ module Xlsxrb
         out
       end
     end
+
+    CF_COLOR_SCALE_KEYS = %i[cfvo colors].freeze
+    CF_DATA_BAR_KEYS = %i[cfvo color min_length max_length show_value].freeze
+    CF_ICON_SET_KEYS = %i[icon_set icon_style cfvo reverse percent show_value].freeze
+    private_constant :CF_COLOR_SCALE_KEYS, :CF_DATA_BAR_KEYS, :CF_ICON_SET_KEYS
 
     FORBIDDEN_SHEET_CHARS = %r{[\\/?*\[\]:]|[\x00-\x08\x0B\x0C\x0E-\x1F]}
     MAX_SHEET_NAME_LENGTH = 31

@@ -772,7 +772,8 @@ module Xlsxrb
       names.map do |dn|
         resolved = dn.dup
         if dn[:local_sheet_name]
-          idx = sheet_names.index(dn[:local_sheet_name])
+          target_key = dn[:local_sheet_name].to_s.downcase
+          idx = sheet_names.find_index { |n| n.downcase == target_key }
           raise ArgumentError, "Defined name #{dn[:name].inspect} references unknown scope sheet #{dn[:local_sheet_name].inspect}" if idx.nil?
 
           resolved[:local_sheet_id] = idx

@@ -1601,15 +1601,14 @@ class DslHelpersTest < Test::Unit::TestCase
       assert_true(wb.valid?)
     end
 
-    base = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }
-    ws = base.sheet("S")
-    bad_sp = base.with(sheets: [ws.with(sheet_protection: Xlsxrb::Elements::SheetProtection.new(legacy_password_hash: "zzzz"))])
-    assert_false(bad_sp.valid?)
-    assert_include(bad_sp.errors.join("\n"), "4-character hexadecimal")
+    err_sp = assert_raise(ArgumentError) { Xlsxrb::Elements::SheetProtection.new(legacy_password_hash: "zzzz") }
+    assert_include(err_sp.message, "4-character hexadecimal")
 
-    bad_wp = base.with(workbook_protection: Xlsxrb::Elements::WorkbookProtection.new(legacy_password_hash: "CC3D1"))
-    assert_false(bad_wp.valid?)
-    assert_include(bad_wp.errors.join("\n"), "4-character hexadecimal")
+    err_wp = assert_raise(ArgumentError) { Xlsxrb::Elements::WorkbookProtection.new(legacy_password_hash: "CC3D1") }
+    assert_include(err_wp.message, "4-character hexadecimal")
+
+    err_pr = assert_raise(ArgumentError) { Xlsxrb::Elements::ProtectedRange.new(legacy_password_hash: "CC3") }
+    assert_include(err_pr.message, "4-character hexadecimal")
   end
 
   test "A2-A6 validates table name and defined name syntax in strict mode, valid?, and ExcelRules" do
@@ -1852,5 +1851,36 @@ class DslHelpersTest < Test::Unit::TestCase
       end
     end
     assert_nil(Xlsxrb::Elements::CustomProperty.new.value)
+  end
+
+  test "B8 resolves defined_name scope case-insensitively and rejects unknown CF sub-hash keys" do
+    wb = Xlsxrb.build do |w|
+      w.sheet("Data") { |s| s.row([1]) }
+      w.defined_name("N1", "Data!$A$1", scope: "data")
+    end
+    assert_equal(0, wb.defined_names.first.local_sheet_id)
+    assert_true(wb.valid?)
+
+    io = StringIO.new
+    Xlsxrb.write(io) do |w|
+      w.defined_name("N1", "Data!$A$1", scope: "data")
+      w.sheet("Data") { |s| s.row([1]) }
+    end
+    loaded = Xlsxrb.load(StringIO.new(io.string))
+    assert_equal(0, loaded.defined_names.first.local_sheet_id)
+
+    ws = Xlsxrb::Elements::Worksheet.new(name: "Data")
+    wb_ci = Xlsxrb::Elements::Workbook.new(sheets: [ws], defined_names: [{ name: "N1", value: "Data!$A$1", local_sheet_name: "data" }])
+    assert_true(wb_ci.valid?)
+
+    assert_raise(ArgumentError) do
+      Xlsxrb.build { |w| w.sheet("S") { |s| s.conditional_format("A1:A2", type: :data_bar, data_bar: { bogus: 1 }) } }
+    end
+    assert_raise(ArgumentError) do
+      Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.conditional_format("A1:A2", type: :color_scale, color_scale: { colours: %w[FF0000 00FF00] }) } }
+    end
+    assert_raise(ArgumentError) do
+      Xlsxrb.build { |w| w.sheet("S") { |s| s.conditional_format("A1:A2", type: :icon_set, icon_set: { unknown: true }) } }
+    end
   end
 end

@@ -693,6 +693,12 @@ module Xlsxrb
     # : (Array[untyped] cfvos) -> Array[untyped]
     def self.normalize_cfvo_list!: (Array[untyped] cfvos) -> Array[untyped]
 
+    CF_COLOR_SCALE_KEYS: untyped
+
+    CF_DATA_BAR_KEYS: untyped
+
+    CF_ICON_SET_KEYS: untyped
+
     FORBIDDEN_SHEET_CHARS: ::Regexp
 
     MAX_SHEET_NAME_LENGTH: ::Integer
