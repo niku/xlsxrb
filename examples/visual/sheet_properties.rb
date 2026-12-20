@@ -5,9 +5,7 @@ require "xlsxrb"
 output_path = ARGV[0] || "sheet_properties.xlsx"
 
 # 1x1 subtle neutral pixel as background image
-subtle_bg = [
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg=="
-].pack("m")
+subtle_bg = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==".unpack1("m")
 
 Xlsxrb.write(output_path) do |wb|
   wb.tab_ratio = 600
