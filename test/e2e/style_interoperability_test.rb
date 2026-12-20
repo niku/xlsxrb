@@ -104,7 +104,7 @@ class StyleInteroperabilityTest < Test::Unit::TestCase
     style_builder.font_name = "Calibri"
     style_builder.font_color = "FFFF0000"
     style_builder.fill_color = "FF0000FF"
-    style_builder.border_all(style: "thin", color: "FF000000")
+    style_builder.border_all = { style: :thin, color: "FF000000" }
 
     # Verify the builder collected properties correctly
     assert_equal(true, style_builder.font_props[:bold])
@@ -113,7 +113,7 @@ class StyleInteroperabilityTest < Test::Unit::TestCase
     assert_equal("Calibri", style_builder.font_props[:name])
     assert_equal("FFFF0000", style_builder.font_props[:color])
     assert_equal("FF0000FF", style_builder.fill_props[:fg_color])
-    assert_equal("solid", style_builder.fill_props[:pattern])
+    assert_equal(:solid, style_builder.fill_props[:pattern])
     assert(style_builder.border_props.key?(:left))
   end
 

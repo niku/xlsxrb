@@ -315,8 +315,8 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
         s.row(["B", 50])
         s.row(["C", 100])
         s.conditional_format("B2:B4",
-                             type: :cellIs,
-                             operator: :greaterThan,
+                             type: :cell_is,
+                             operator: :greater_than,
                              formula: ["40"],
                              dxf: { font: { bold: true, color: "FF006100" } })
       end
@@ -335,8 +335,8 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
         s.row(["B", 50])
         s.row(["C", 100])
         s.conditional_format("B2:B4",
-                             type: :cellIs,
-                             operator: :greaterThan,
+                             type: :cell_is,
+                             operator: :greater_than,
                              formula: ["40"],
                              dxf: { font: { bold: true, color: "FF006100" } })
       end
