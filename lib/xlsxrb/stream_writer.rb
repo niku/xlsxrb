@@ -4150,7 +4150,9 @@ module Xlsxrb
         resolved = dn.dup
         if dn[:local_sheet_name]
           idx = sheet_names.index(dn[:local_sheet_name])
-          resolved[:local_sheet_id] = idx if idx
+          raise ArgumentError, "Defined name #{dn[:name].inspect} references unknown scope sheet #{dn[:local_sheet_name].inspect}" if idx.nil?
+
+          resolved[:local_sheet_id] = idx
           resolved.delete(:local_sheet_name)
         end
         resolved

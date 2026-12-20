@@ -540,6 +540,11 @@ module Xlsxrb
 
             sheet_id = dn.is_a?(Hash) ? dn[:local_sheet_id] : dn.local_sheet_id
             sheet_name = dn.is_a?(Hash) ? dn[:local_sheet_name] : dn.local_sheet_name
+            if !sheet_id.nil? && !(sheet_id.is_a?(Integer) && sheet_id >= 0 && sheet_id < sheets.size)
+              errs << "defined name #{name.inspect} references out-of-bounds local_sheet_id #{sheet_id.inspect}"
+            elsif sheet_id.nil? && !sheet_name.nil? && sheets.none? { |s| s.name == sheet_name }
+              errs << "defined name #{name.inspect} references unknown scope sheet #{sheet_name.inspect}"
+            end
             scope_key = if sheet_id.nil?
                           sheet_name&.downcase
                         else

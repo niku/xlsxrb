@@ -4718,6 +4718,41 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ custom_flag: true }, chart.options)
   end
 
+  test "S6 rejects defined_name with unresolved scope sheet name or out-of-bounds local_sheet_id" do
+    assert_raises(ArgumentError) do
+      Xlsxrb.build do |w|
+        w.sheet("A") { |s| s.row([1]) }
+        w.defined_name("N1", "A!$A$1", scope: "Nope")
+      end
+    end
+
+    assert_raises(ArgumentError) do
+      Xlsxrb.write(StringIO.new) do |w|
+        w.defined_name("N1", "A!$A$1", scope: "Nope")
+        w.sheet("A") { |s| s.row([1]) }
+      end
+    end
+
+    # Forward-declared sheet in streaming mode resolves at close.
+    io = StringIO.new
+    Xlsxrb.write(io) do |w|
+      w.defined_name("N1", "Later!$A$1", scope: "Later")
+      w.sheet("First") { |s| s.row([1]) }
+      w.sheet("Later") { |s| s.row([2]) }
+    end
+    loaded = Xlsxrb.load(StringIO.new(io.string))
+    assert_equal(1, loaded.defined_names.first.local_sheet_id)
+
+    ws = Xlsxrb::Elements::Worksheet.new(name: "A")
+    wb_bad_id = Xlsxrb::Elements::Workbook.new(sheets: [ws], defined_names: [{ name: "N1", value: "A!$A$1", local_sheet_id: 5 }])
+    assert_false(wb_bad_id.valid?)
+    assert_include(wb_bad_id.errors.join("\n"), "out-of-bounds local_sheet_id")
+
+    wb_bad_name = Xlsxrb::Elements::Workbook.new(sheets: [ws], defined_names: [{ name: "N2", value: "A!$A$1", local_sheet_name: "Nope" }])
+    assert_false(wb_bad_name.valid?)
+    assert_include(wb_bad_name.errors.join("\n"), "unknown scope sheet")
+  end
+
   private
 
   def capture_stderr_elements(&)
