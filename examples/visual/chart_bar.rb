@@ -22,7 +22,7 @@ Xlsxrb.write(output_path) do |wb|
       to_column: 7,
       to_row: 12,
       series: [
-        { cat_ref: "'Sales Data'!$A$2:$A$3", val_ref: "'Sales Data'!$B$2:$B$3", fill_color: "4F81BD" }
+        { categories: "'Sales Data'!$A$2:$A$3", values: "'Sales Data'!$B$2:$B$3", fill_color: "4F81BD" }
       ]
     )
   end

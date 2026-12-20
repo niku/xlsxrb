@@ -192,7 +192,7 @@ class PublicApiTest < Test::Unit::TestCase
               s.row([10, 20])
               s.image(png, ext: "png", from_column: 1, from_row: 2, to_column: 4, to_row: 8,
                            from_column_offset: 100, from_row_offset: 200, to_column_offset: 300, to_row_offset: 400)
-              s.chart(:bar, series: [{ val_ref: "S!$A$1:$B$1" }], from_column: 2, from_row: 3, to_column: 6, to_row: 12,
+              s.chart(:bar, series: [{ values: "S!$A$1:$B$1" }], from_column: 2, from_row: 3, to_column: 6, to_row: 12,
                             from_column_offset: 111, from_row_offset: 222, to_column_offset: 333, to_row_offset: 444)
               s.shape(preset: :rect, text: "hi", from_column: 3, from_row: 4, to_column: 7, to_row: 9,
                       from_column_offset: 11, from_row_offset: 22, to_column_offset: 33, to_row_offset: 44)
@@ -208,7 +208,7 @@ class PublicApiTest < Test::Unit::TestCase
               s.row([10, 20])
               s.image(png, ext: "png", from_column: 1, from_row: 2, to_column: 4, to_row: 8,
                            from_column_offset: 100, from_row_offset: 200, to_column_offset: 300, to_row_offset: 400)
-              s.chart(:bar, series: [{ val_ref: "S!$A$1:$B$1" }], from_column: 2, from_row: 3, to_column: 6, to_row: 12,
+              s.chart(:bar, series: [{ values: "S!$A$1:$B$1" }], from_column: 2, from_row: 3, to_column: 6, to_row: 12,
                             from_column_offset: 111, from_row_offset: 222, to_column_offset: 333, to_row_offset: 444)
               s.shape(preset: :rect, text: "hi", from_column: 3, from_row: 4, to_column: 7, to_row: 9,
                       from_column_offset: 11, from_row_offset: 22, to_column_offset: 33, to_row_offset: 44)
@@ -570,27 +570,27 @@ class PublicApiTest < Test::Unit::TestCase
                          data_fields: [{ field: "Sales", subtotal: :average }, "Sales"])
     assert_match(%r{<rowFields count="1"><field x="0"/></rowFields><colFields count="1"><field x="1"/></colFields>}, xml)
     assert_match(%r{<dataField name="Average of Sales" fld="2" subtotal="average"/><dataField name="Sum of Sales" fld="2" subtotal="sum"/>}, xml)
-    assert_match(%r{<dataField name="Total" fld="2" subtotal="sum"/>}, pivot_xml.call(row_fields: [0], data_fields: [{ fld: 2, name: "Total" }]))
+    assert_match(%r{<dataField name="Total" fld="2" subtotal="sum"/>}, pivot_xml.call(row_fields: [0], data_fields: [{ field: 2, name: "Total" }]))
 
-    assert_raise_message(/pivot table field "Region" is a name; pass field_names:/) { pivot_xml.call(row_fields: ["Region"], data_fields: [{ fld: 2 }]) }
+    assert_raise_message(/pivot table field "Region" is a name; pass field_names:/) { pivot_xml.call(row_fields: ["Region"], data_fields: [{ field: 2 }]) }
     assert_raise_message(/pivot table field "Regoin" is not in field_names/) do
-      pivot_xml.call(field_names: %w[Region Quarter Sales], row_fields: ["Regoin"], data_fields: [{ fld: 2 }])
+      pivot_xml.call(field_names: %w[Region Quarter Sales], row_fields: ["Regoin"], data_fields: [{ field: 2 }])
     end
-    assert_raise_message(/needs fld: or field:/) { pivot_xml.call(field_names: %w[Region Quarter Sales], row_fields: [0], data_fields: [{ name: "Sales" }]) }
+    assert_raise_message(/needs field:/) { pivot_xml.call(field_names: %w[Region Quarter Sales], row_fields: [0], data_fields: [{ name: "Sales" }]) }
   end
 
   test "pivot_table validates and resolves field names at build time and stream time" do
     assert_raise_message(/pivot table field "Region" is a name; pass field_names:/) do
       Xlsxrb.build do |w|
-        w.sheet("Data") { |s| s.pivot_table("Data!A1:B2", row_fields: ["Region"], data_fields: [{ fld: 1 }]) }
+        w.sheet("Data") { |s| s.pivot_table("Data!A1:B2", row_fields: ["Region"], data_fields: [{ field: 1 }]) }
       end
     end
     assert_raise_message(/pivot table field "Regoin" is not in field_names/) do
       Xlsxrb.build do |w|
-        w.sheet("Data") { |s| s.pivot_table("Data!A1:B2", field_names: %w[Region Sales], row_fields: ["Regoin"], data_fields: [{ fld: 1 }]) }
+        w.sheet("Data") { |s| s.pivot_table("Data!A1:B2", field_names: %w[Region Sales], row_fields: ["Regoin"], data_fields: [{ field: 1 }]) }
       end
     end
-    assert_raise_message(/needs fld: or field:/) do
+    assert_raise_message(/needs field:/) do
       Xlsxrb.build do |w|
         w.sheet("Data") { |s| s.pivot_table("Data!A1:B2", field_names: %w[Region Sales], row_fields: [0], data_fields: [{ name: "Sales" }]) }
       end
@@ -598,7 +598,7 @@ class PublicApiTest < Test::Unit::TestCase
 
     assert_raise_message(/pivot table field "Region" is a name; pass field_names:/) do
       Xlsxrb.write(StringIO.new(+"")) do |w|
-        w.sheet("Data") { |s| s.pivot_table("Data!A1:B2", row_fields: ["Region"], data_fields: [{ fld: 1 }]) }
+        w.sheet("Data") { |s| s.pivot_table("Data!A1:B2", row_fields: ["Region"], data_fields: [{ field: 1 }]) }
       end
     end
 
@@ -609,7 +609,7 @@ class PublicApiTest < Test::Unit::TestCase
     end
     pt = wb.sheet(0).pivot_tables.first
     assert_equal([0], pt.row_fields)
-    assert_equal([{ fld: 1, name: "Sum of Sales", subtotal: :sum }], pt.data_fields)
+    assert_equal([{ field: 1, name: "Sum of Sales", subtotal: :sum }], pt.data_fields)
   end
 
   test "workbooks loaded with pivot tables are written back" do
@@ -631,7 +631,7 @@ class PublicApiTest < Test::Unit::TestCase
 
   test "pivot tables over a table and with typed shared items are written" do
     writer = Xlsxrb::Ooxml::Writer.new
-    writer.add_pivot_table(nil, source_name: "Sales", row_fields: [0], data_fields: [{ fld: 1, name: "Sum of Amount" }],
+    writer.add_pivot_table(nil, source_name: "Sales", row_fields: [0], data_fields: [{ field: 1, name: "Sum of Amount" }],
                                 field_names: %w[Year Amount], items: { 0 => [2024, 2025, nil], 1 => ["a", true] })
     pt = writer.pivot_tables.first
     cache = writer.send(:generate_pivot_cache_definition_xml, pt, 1)
@@ -725,7 +725,7 @@ class PublicApiTest < Test::Unit::TestCase
       b.sheet("S") do |s|
         s.row(%w[a b])
         s.row([1, 2])
-        s.chart(type: :line, series: [{ cat_ref: "S!$A$1:$B$1", val_ref: "S!$A$2:$B$2" }])
+        s.chart(type: :line, series: [{ categories: "S!$A$1:$B$1", values: "S!$A$2:$B$2" }])
       end
     end
     loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
@@ -764,17 +764,17 @@ class PublicApiTest < Test::Unit::TestCase
 
   test "chart series write spPr before invertIfNegative, markers, and data points" do
     writer = Xlsxrb::Ooxml::Writer.new
-    bar = { type: :bar, series: [{ val_ref: "S!$A$1:$A$2", name: "S!$B$1", fill_color: "FF0000", invert_if_negative: false, data_points: [{ idx: 0, fill_color: "00FF00" }] }] }
+    bar = { type: :bar, series: [{ values: "S!$A$1:$A$2", name: "S!$B$1", fill_color: "FF0000", invert_if_negative: false, data_points: [{ idx: 0, fill_color: "00FF00" }] }] }
     ser = writer.send(:generate_chart_xml, bar)[%r{<c:ser>.*?</c:ser>}m]
     assert_equal(%w[idx order tx spPr invertIfNegative dPt], ser.scan(/<c:(idx|order|tx|spPr|invertIfNegative|dPt|marker)\b/).flatten.uniq)
-    line = { type: :line, series: [{ val_ref: "S!$A$1:$A$2", line_color: "FF0000", marker_symbol: "circle", data_points: [{ idx: 0, marker_symbol: "square" }] }] }
+    line = { type: :line, series: [{ values: "S!$A$1:$A$2", line_color: "FF0000", marker_symbol: "circle", data_points: [{ idx: 0, marker_symbol: "square" }] }] }
     ser = writer.send(:generate_chart_xml, line)[%r{<c:ser>.*?</c:ser>}m]
     assert_equal(%w[idx order spPr marker dPt], ser.scan(/<c:(idx|order|spPr|marker|dPt)\b/).flatten.uniq)
   end
 
   test "pivot table row and column fields without items get a default item" do
     writer = Xlsxrb::Ooxml::Writer.new
-    writer.add_pivot_table("Sheet1!A1:C4", row_fields: [0], column_fields: [1], data_fields: [{ fld: 2, name: "Sum of C" }],
+    writer.add_pivot_table("Sheet1!A1:C4", row_fields: [0], column_fields: [1], data_fields: [{ field: 2, name: "Sum of C" }],
                                            field_names: %w[A B C])
     xml = writer.send(:generate_pivot_table_xml, writer.pivot_tables.first, 1)
     default_items = '<items count="1"><item t="default"/></items>'
@@ -802,7 +802,7 @@ class PublicApiTest < Test::Unit::TestCase
 
   test "pivot fields without a default subtotal do not list the default item" do
     writer = Xlsxrb::Ooxml::Writer.new
-    writer.add_pivot_table("Sheet1!A1:C4", row_fields: [0], data_fields: [{ fld: 2, name: "Sum of C" }], field_names: %w[A B C],
+    writer.add_pivot_table("Sheet1!A1:C4", row_fields: [0], data_fields: [{ field: 2, name: "Sum of C" }], field_names: %w[A B C],
                                            items: { 0 => %w[x y] }, field_attrs: [{ default_subtotal: false }],
                                            first_header_row: 0, first_data_row: 2, first_data_col: 1)
     xml = writer.send(:generate_pivot_table_xml, writer.pivot_tables.first, 1)
@@ -983,7 +983,7 @@ class PublicApiTest < Test::Unit::TestCase
         b.sheet("S") do |s|
           s.row(%w[a b])
           s.row([1, 2])
-          s.chart(type: :doughnut, series: [{ cat_ref: "S!$A$1:$B$1", val_ref: "S!$A$2:$B$2" }], **opts)
+          s.chart(type: :doughnut, series: [{ categories: "S!$A$1:$B$1", values: "S!$A$2:$B$2" }], **opts)
         end
       end
       Xlsxrb::Ooxml::ZipReader.new(StringIO.new(Xlsxrb.write(built))).read_entry("xl/charts/chart1.xml")
@@ -1574,7 +1574,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.row(%w[Month Value])
         s.row(["Jan", 100])
         s.row(["Feb", 200])
-        s.chart(type: :bar, title: "Sales Data", series: [{ cat_ref: "Sales!$A$2:$A$3", val_ref: "Sales!$B$2:$B$3" }])
+        s.chart(type: :bar, title: "Sales Data", series: [{ categories: "Sales!$A$2:$A$3", values: "Sales!$B$2:$B$3" }])
       end
     end
 
@@ -1595,7 +1595,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.row(%w[Month Value])
         s.row(["Jan", 100])
         s.row(["Feb", 200])
-        s.chart(type: :pie, title: "Sales Pie", series: [{ cat_ref: "Sales!$A$2:$A$3", val_ref: "Sales!$B$2:$B$3" }])
+        s.chart(type: :pie, title: "Sales Pie", series: [{ categories: "Sales!$A$2:$A$3", values: "Sales!$B$2:$B$3" }])
       end
     end
 
@@ -1643,7 +1643,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.chart do |c|
           c.type = :bar
           c.title = "Sales Data"
-          c.series(cat_ref: "Sales!$A$2:$A$3", val_ref: "Sales!$B$2:$B$3")
+          c.series(categories: "Sales!$A$2:$A$3", values: "Sales!$B$2:$B$3")
         end
       end
     end
@@ -1709,7 +1709,7 @@ class PublicApiTest < Test::Unit::TestCase
     sb.__send__(
       :apply_options_internal!,
       font: { bold: true, color: :red, name: "Arial", size: 14 },
-      fill: { color: :blue },
+      fill: { fg_color: :blue },
       border: { all: { style: :thick, color: :black } },
       alignment: { horizontal: :center, vertical: :top, wrap_text: true },
       number_format: "0.00"
@@ -5997,9 +5997,9 @@ class PublicApiTest < Test::Unit::TestCase
         s.chart(:surface3d, title: "Surface 3D", from_column: 11, from_row: 0, to_column: 17, to_row: 12) do |c|
           c.series(values: "Charts!$B$2:$B$3", categories: "Charts!$A$2:$A$3", name: "Q1")
           c.series(values: "Charts!$C$2:$C$3", categories: "Charts!$A$2:$A$3", name: "Q2")
-          assert_nil(c.series_axis(orientation: :max_min, pos: :bottom, tick_lbl_pos: :next_to, tick_lbl_skip: 2))
-          assert_equal({ orientation: :max_min, pos: :bottom, tick_lbl_pos: :next_to, tick_lbl_skip: 2 }, c.series_axis)
-          c.series_axis = { orientation: :max_min, pos: :bottom, tick_lbl_pos: :next_to, tick_lbl_skip: 2 }
+          assert_nil(c.series_axis(orientation: :max_min, position: :bottom, tick_lbl_pos: :next_to, tick_lbl_skip: 2))
+          assert_equal({ orientation: :max_min, position: :bottom, tick_lbl_pos: :next_to, tick_lbl_skip: 2 }, c.series_axis)
+          c.series_axis = { orientation: :max_min, position: :bottom, tick_lbl_pos: :next_to, tick_lbl_skip: 2 }
         end
       end
     end

@@ -378,7 +378,7 @@ class StyleBuilderTest < Test::Unit::TestCase
     b_opt.__send__(
       :apply_options_internal!,
       font: { bold: true, color: :red },
-      fill: { color: :yellow },
+      fill: { fg_color: :yellow },
       border: { all: { style: :thin, color: :black } },
       alignment: { horizontal: :right, wrap_text: true },
       number_format: 49
@@ -568,10 +568,16 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal(false, b.subscript = false)
     assert_nil(b.font_vertical_align)
 
-    # fill(color:) and fill_pattern color resolution
-    b.fill(color: :yellow)
+    # fill(fg_color:) and fill_pattern color resolution
+    b.fill(fg_color: :yellow)
     assert_equal({ pattern_type: :solid, fg_color: "FFFFFF00" }, b.fill)
-    assert_raise(ArgumentError) { b.fill(color: :red, fg_color: :blue) }
+    assert_raise(ArgumentError) { b.fill(color: :red) }
+    err_color = assert_raise(ArgumentError) { b.fill = { color: :red } }
+    assert_include(err_color.message, ":fg_color")
+    err_opt_color = assert_raise(ArgumentError) do
+      Xlsxrb.build { |w| w.style(:bad, fill: { color: :red }) }
+    end
+    assert_include(err_opt_color.message, ":fg_color")
     err = assert_raise(ArgumentError) { b.fill = { pattern: :solid, fg_color: "FF0000" } }
     assert_include(err.message, ":pattern_type")
     err_pat = assert_raise(ArgumentError) { b.fill_pattern = { pattern: :solid, fg_color: "FF0000" } }

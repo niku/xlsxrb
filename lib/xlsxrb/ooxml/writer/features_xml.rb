@@ -92,7 +92,7 @@ module Xlsxrb
                   fa = pivot_table[:field_attrs] && pivot_table[:field_attrs][fi]
                   pf_attrs = {
                     axis: axis_val,
-                    dataField: pivot_table[:data_fields].any? { |df| df[:fld] == fi } ? 1 : nil,
+                    dataField: pivot_table[:data_fields].any? { |df| (df[:field].nil? ? df[:fld] : df[:field]) == fi } ? 1 : nil,
                     compact: xml_bool_attr(fa&.[](:compact)),
                     outline: xml_bool_attr(fa&.[](:outline)),
                     subtotalTop: xml_bool_attr(fa&.[](:subtotal_top)),
@@ -142,7 +142,7 @@ module Xlsxrb
                   pivot_table[:data_fields].each do |df|
                     xml.empty_tag("dataField", {
                                     name: df[:name] || "",
-                                    fld: df[:fld] || "",
+                                    fld: (df[:field].nil? ? df[:fld] : df[:field]) || "",
                                     subtotal: Elements::Enums.to_xml(:data_consolidate_function, df[:subtotal] || :sum),
                                     showDataAs: df[:show_data_as],
                                     baseField: df[:base_field],
@@ -206,7 +206,7 @@ module Xlsxrb
                   fname = if pivot_table[:field_names] && pivot_table[:field_names][fi]
                             pivot_table[:field_names][fi]
                           else
-                            df = pivot_table[:data_fields].find { |d| d[:fld] == fi }
+                            df = pivot_table[:data_fields].find { |d| (d[:field].nil? ? d[:fld] : d[:field]) == fi }
                             df ? df[:name] : "Field#{fi + 1}"
                           end
                   fa = pivot_table[:field_attrs] && pivot_table[:field_attrs][fi]

@@ -60,8 +60,8 @@ Xlsxrb.write(output_path) do |wb|
       to_column: 5,
       to_row: 20,
       series: [
-        { name: "Q1", cat_ref: "'Sales Dashboard'!$A$3:$A$6", val_ref: "'Sales Dashboard'!$B$3:$B$6", fill_color: "2563EB" },
-        { name: "Q2", cat_ref: "'Sales Dashboard'!$A$3:$A$6", val_ref: "'Sales Dashboard'!$C$3:$C$6", fill_color: "10B981" }
+        { name: "Q1", categories: "'Sales Dashboard'!$A$3:$A$6", values: "'Sales Dashboard'!$B$3:$B$6", fill_color: "2563EB" },
+        { name: "Q2", categories: "'Sales Dashboard'!$A$3:$A$6", values: "'Sales Dashboard'!$C$3:$C$6", fill_color: "10B981" }
       ]
     )
   end

@@ -469,17 +469,17 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
     def self.build_chart_spec(slot, args)
       ctype = args[:chart_type]
       series = if ctype == :bubble
-                 [{ name: "Bubbles", cat_ref: "ChartData!$B$2:$B$5", val_ref: "ChartData!$C$2:$C$5", bubble_size_ref: "ChartData!$D$2:$D$5" }]
+                 [{ name: "Bubbles", categories: "ChartData!$B$2:$B$5", values: "ChartData!$C$2:$C$5", bubble_size_ref: "ChartData!$D$2:$D$5" }]
                elsif ctype == :combo
                  [
-                   { type: :bar, name: "Rev", cat_ref: "ChartData!$A$2:$A$5", val_ref: "ChartData!$B$2:$B$5" },
-                   { type: :line, name: "Qty", cat_ref: "ChartData!$A$2:$A$5", val_ref: "ChartData!$C$2:$C$5", secondary_axis: true }
+                   { type: :bar, name: "Rev", categories: "ChartData!$A$2:$A$5", values: "ChartData!$B$2:$B$5" },
+                   { type: :line, name: "Qty", categories: "ChartData!$A$2:$A$5", values: "ChartData!$C$2:$C$5", secondary_axis: true }
                  ]
                else
-                 s0 = { name: "S1", cat_ref: "ChartData!$A$2:$A$5", val_ref: "ChartData!$B$2:$B$5" }
+                 s0 = { name: "S1", categories: "ChartData!$A$2:$A$5", values: "ChartData!$B$2:$B$5" }
                  s0[:trendline] = { type: :linear } if args[:with_trendline] && TRENDLINE_TYPES.include?(ctype)
                  list = [s0]
-                 list << { name: "S2", cat_ref: "ChartData!$A$2:$A$5", val_ref: "ChartData!$C$2:$C$5" } if args[:two_series]
+                 list << { name: "S2", categories: "ChartData!$A$2:$A$5", values: "ChartData!$C$2:$C$5" } if args[:two_series]
                  list
                end
       spec = {
@@ -566,8 +566,8 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
               else
                 c.series do |sb|
                   sb.name = sr[:name]
-                  sb.categories = sr[:cat_ref]
-                  sb.values = sr[:val_ref]
+                  sb.categories = sr[:categories]
+                  sb.values = sr[:values]
                   sb.trendline = sr[:trendline] if sr[:trendline]
                 end
               end

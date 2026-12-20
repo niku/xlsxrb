@@ -2853,7 +2853,7 @@ module Xlsxrb
       }.freeze
       CHART_AXIS_ENUM_MAP = {
         orientation: :chart_axis_orientation,
-        pos: :chart_axis_position,
+        position: :chart_axis_position,
         tick_lbl_pos: :chart_tick_label_position,
         major_tick_mark: :chart_tick_mark,
         minor_tick_mark: :chart_tick_mark,

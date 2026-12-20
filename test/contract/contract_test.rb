@@ -67,7 +67,7 @@ class ContractTest < Test::Unit::TestCase
         s.row(["Feb", 200])
         s.row(["Mar", 300])
         s.chart(type: :bar, title: "Quarterly Revenue",
-                series: [{ cat_ref: "Sales!$A$2:$A$4", val_ref: "Sales!$B$2:$B$4" }])
+                series: [{ categories: "Sales!$A$2:$A$4", values: "Sales!$B$2:$B$4" }])
       end
     end
 
@@ -91,7 +91,7 @@ class ContractTest < Test::Unit::TestCase
         s.row(["A", 40])
         s.row(["B", 60])
         s.chart(type: :pie, title: "Distribution",
-                series: [{ cat_ref: "Data!$A$2:$A$3", val_ref: "Data!$B$2:$B$3" }])
+                series: [{ categories: "Data!$A$2:$A$3", values: "Data!$B$2:$B$3" }])
       end
     end
 
@@ -113,8 +113,8 @@ class ContractTest < Test::Unit::TestCase
         s.row(["Feb", 15, 25])
         s.chart(type: :line, title: "Trend Lines",
                 series: [
-                  { cat_ref: "Trends!$A$2:$A$3", val_ref: "Trends!$B$2:$B$3" },
-                  { cat_ref: "Trends!$A$2:$A$3", val_ref: "Trends!$C$2:$C$3" }
+                  { categories: "Trends!$A$2:$A$3", values: "Trends!$B$2:$B$3" },
+                  { categories: "Trends!$A$2:$A$3", values: "Trends!$C$2:$C$3" }
                 ])
       end
     end
@@ -136,7 +136,7 @@ class ContractTest < Test::Unit::TestCase
         s.row(%w[X Y])
         s.row([1, 10])
         s.chart(type: :bar, title: "Axes Test",
-                series: [{ cat_ref: "S1!$A$2:$A$2", val_ref: "S1!$B$2:$B$2" }],
+                series: [{ categories: "S1!$A$2:$A$2", values: "S1!$B$2:$B$2" }],
                 legend: { position: :bottom },
                 cat_axis_title: "Categories",
                 val_axis_title: "Values")
@@ -164,7 +164,7 @@ class ContractTest < Test::Unit::TestCase
         s.row(%w[Cat Val])
         s.row(["A", 50])
         s.chart(type: :bar, title: "DL Test",
-                series: [{ cat_ref: "DL!$A$2:$A$2", val_ref: "DL!$B$2:$B$2" }],
+                series: [{ categories: "DL!$A$2:$A$2", values: "DL!$B$2:$B$2" }],
                 data_labels: { show_val: true })
       end
     end
@@ -185,9 +185,9 @@ class ContractTest < Test::Unit::TestCase
         s.row(%w[X Y Z])
         s.row([1, 10, 20])
         s.chart(type: :bar, title: "Chart1",
-                series: [{ cat_ref: "Multi!$A$2:$A$2", val_ref: "Multi!$B$2:$B$2" }])
+                series: [{ categories: "Multi!$A$2:$A$2", values: "Multi!$B$2:$B$2" }])
         s.chart(type: :pie, title: "Chart2",
-                series: [{ cat_ref: "Multi!$A$2:$A$2", val_ref: "Multi!$C$2:$C$2" }])
+                series: [{ categories: "Multi!$A$2:$A$2", values: "Multi!$C$2:$C$2" }])
       end
     end
 
@@ -209,7 +209,7 @@ class ContractTest < Test::Unit::TestCase
         s.row(["Alpha", 100])
         s.row(["Beta", 200])
         s.chart(type: :bar, title: "Cache Test",
-                series: [{ cat_ref: "Cache!$A$2:$A$3", val_ref: "Cache!$B$2:$B$3" }])
+                series: [{ categories: "Cache!$A$2:$A$3", values: "Cache!$B$2:$B$3" }])
       end
     end
 
@@ -218,7 +218,7 @@ class ContractTest < Test::Unit::TestCase
 
     # Verify the value cache has actual data points (not all zeros),
     # which was the bug we fixed in WorkbookWriter.
-    assert_not_nil(series[:val_ref],
+    assert_not_nil(series[:values],
                    "Series val_ref should be present [series.val_ref].")
   ensure
     tmp&.close!
@@ -244,7 +244,7 @@ class ContractTest < Test::Unit::TestCase
         s.row(%w[X Y])
         s.row([1, 10])
         s.chart(type: spec[:input], title: "Type Test",
-                series: [{ cat_ref: "S!$A$2:$A$2", val_ref: "S!$B$2:$B$2" }])
+                series: [{ categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2" }])
       end
     end
 
@@ -328,7 +328,7 @@ class ContractTest < Test::Unit::TestCase
                 s.row(%w[X Y])
                 s.row([1, 10])
                 s.chart(type: :bar, title: "NS",
-                        series: [{ cat_ref: "S!$A$2:$A$2", val_ref: "S!$B$2:$B$2" }])
+                        series: [{ categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2" }])
               end
             end
           when :in_memory
@@ -338,7 +338,7 @@ class ContractTest < Test::Unit::TestCase
                 s.row(%w[X Y])
                 s.row([1, 10])
                 s.chart(type: :bar, title: "NS",
-                        series: [{ cat_ref: "S!$A$2:$A$2", val_ref: "S!$B$2:$B$2" }])
+                        series: [{ categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2" }])
               end
             end
             Xlsxrb.write(t.path, wb)
@@ -374,7 +374,7 @@ class ContractTest < Test::Unit::TestCase
                 s.row(%w[X Y])
                 s.row([1, 10])
                 s.chart(type: :bar, title: "NS Check",
-                        series: [{ cat_ref: "S!$A$2:$A$2", val_ref: "S!$B$2:$B$2" }])
+                        series: [{ categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2" }])
               end
             end
           when :in_memory
@@ -384,7 +384,7 @@ class ContractTest < Test::Unit::TestCase
                 s.row(%w[X Y])
                 s.row([1, 10])
                 s.chart(type: :bar, title: "NS Check",
-                        series: [{ cat_ref: "S!$A$2:$A$2", val_ref: "S!$B$2:$B$2" }])
+                        series: [{ categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2" }])
               end
             end
             Xlsxrb.write(t.path, wb)

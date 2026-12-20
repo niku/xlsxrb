@@ -86,7 +86,7 @@ class XsdValidationTest < Test::Unit::TestCase
       Xlsxrb.write(tmp.path) do |w|
         w.style("header",
                 font: { bold: true, size: 14, color: "FFFFFFFF", name: "Arial" },
-                fill: { pattern: :solid, fg_color: "FF4F81BD" },
+                fill: { pattern_type: :solid, fg_color: "FF4F81BD" },
                 alignment: { horizontal: :center, vertical: :center, wrap_text: true },
                 border: { bottom: { style: :double, color: "FF000000" } })
 
@@ -214,8 +214,8 @@ class XsdValidationTest < Test::Unit::TestCase
           s.chart(type: :bar,
                   title: "Regional Sales",
                   series: [
-                    { cat_ref: "ChartSheet!$A$2:$A$5", val_ref: "ChartSheet!$B$2:$B$5" },
-                    { cat_ref: "ChartSheet!$A$2:$A$5", val_ref: "ChartSheet!$C$2:$C$5" }
+                    { categories: "ChartSheet!$A$2:$A$5", values: "ChartSheet!$B$2:$B$5" },
+                    { categories: "ChartSheet!$A$2:$A$5", values: "ChartSheet!$C$2:$C$5" }
                   ],
                   legend: { position: :right },
                   cat_axis_title: "Region",
@@ -299,7 +299,7 @@ class XsdValidationTest < Test::Unit::TestCase
             s.chart(type: chart_type,
                     title: "#{chart_type.to_s.capitalize} Chart",
                     series: [
-                      { cat_ref: "ChartData!$A$2:$A$3", val_ref: "ChartData!$B$2:$B$3" }
+                      { categories: "ChartData!$A$2:$A$3", values: "ChartData!$B$2:$B$3" }
                     ])
           end
         end
@@ -327,8 +327,8 @@ class XsdValidationTest < Test::Unit::TestCase
                   value_axis: { title: "Revenue ($)" },
                   secondary_value_axis: { title: "Units Sold", major_gridlines: false },
                   series: [
-                    { type: :bar, name: "Revenue", cat_ref: "Sales!$A$2:$A$4", val_ref: "Sales!$B$2:$B$4" },
-                    { type: :line, name: "Units", cat_ref: "Sales!$A$2:$A$4", val_ref: "Sales!$C$2:$C$4", secondary_axis: true }
+                    { type: :bar, name: "Revenue", categories: "Sales!$A$2:$A$4", values: "Sales!$B$2:$B$4" },
+                    { type: :line, name: "Units", categories: "Sales!$A$2:$A$4", values: "Sales!$C$2:$C$4", secondary_axis: true }
                   ])
         end
       end
@@ -359,8 +359,8 @@ class XsdValidationTest < Test::Unit::TestCase
           s.chart(
             type: :surface3d,
             series: [
-              { name: "S1", cat_ref: "Surface!$A$1:$A$2", val_ref: "Surface!$B$1:$B$2" },
-              { name: "S2", cat_ref: "Surface!$A$1:$A$2", val_ref: "Surface!$C$1:$C$2" }
+              { name: "S1", categories: "Surface!$A$1:$A$2", values: "Surface!$B$1:$B$2" },
+              { name: "S2", categories: "Surface!$A$1:$A$2", values: "Surface!$C$1:$C$2" }
             ],
             ser_axis_orientation: :max_min,
             ser_axis_delete: true,

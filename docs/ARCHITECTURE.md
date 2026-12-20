@@ -187,12 +187,12 @@ s.style("header") do |style|
   style.font_color = "FFFF0000"
 end
 
-s.chart(type: :bar, title: "Sales", series: [{ cat_ref: "A1:A3", val_ref: "B1:B3" }])
+s.chart(type: :bar, title: "Sales", series: [{ categories: "A1:A3", values: "B1:B3" }])
 
 s.chart do |chart|
   chart.type = :bar
   chart.title = "Sales"
-  chart.series(cat_ref: "A1:A3", val_ref: "B1:B3")
+  chart.series(categories: "A1:A3", values: "B1:B3")
 end
 ```
 

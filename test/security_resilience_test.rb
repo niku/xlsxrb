@@ -299,7 +299,7 @@ class SecurityResilienceTest < Test::Unit::TestCase
           s.row(["East", 1])
           s.row([Xlsxrb.rich_text(Xlsxrb::Elements::RichTextRun.new(text: "a", font: font), { text: "b", font: { color: { theme: attack } } }, { text: "c", font: { color: { indexed: attack } } })])
           s.chart(type: :pie, from_column: 3, from_row: 0, to_column: 8, to_row: 12,
-                  series: [{ cat_ref: "S!$A$2:$A$2", val_ref: "S!$B$2:$B$2", data_points: [{ idx: attack, fill_color: "4F81BD" }] }])
+                  series: [{ categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2", data_points: [{ idx: attack, fill_color: "4F81BD" }] }])
           s.pivot_table(attack, field_names: %w[Region Sales], row_fields: ["Region"],
                                 data_fields: [{ field: "Sales", name: attack, subtotal: :sum }], ref: attack, name: "P")
         end
@@ -318,7 +318,7 @@ class SecurityResilienceTest < Test::Unit::TestCase
   end
 
   def test_values_written_as_element_names_are_checked
-    series = { cat_ref: "S!$A$1:$B$1", val_ref: "S!$A$2:$B$2" }
+    series = { categories: "S!$A$1:$B$1", values: "S!$A$2:$B$2" }
     injected = "barChart><injected/></c:barChart><c:barChart"
 
     # DSL chart helpers reject unknown or injected chart and series types at the boundary.

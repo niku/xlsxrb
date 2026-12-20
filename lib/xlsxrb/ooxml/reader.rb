@@ -919,7 +919,7 @@ module Xlsxrb
             major_gridlines: cl.sec_val_axis_major_gridlines,
             minor_gridlines: cl.sec_val_axis_minor_gridlines,
             num_fmt: cl.sec_val_axis_num_fmt,
-            pos: cl.sec_val_axis_pos,
+            position: cl.sec_val_axis_pos,
             max: cl.sec_val_axis_scaling_max,
             min: cl.sec_val_axis_scaling_min,
             major_unit: cl.sec_val_axis_major_unit,

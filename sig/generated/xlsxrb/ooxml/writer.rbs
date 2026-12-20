@@ -655,8 +655,8 @@ module Xlsxrb
       # Adds a pivot table to the given sheet.
       # source_ref: data source range (e.g. "Sheet1!A1:C4"), or nil with source_name: for a table source.
       # row_fields: array of 0-based field indices, or field names listed in field_names, for row axis.
-      # data_fields: array of { fld:, name:, subtotal: } hashes ({ field: } takes a field name or index
-      #   in place of fld:), or field names.
+      # data_fields: array of { field:, name:, subtotal: } hashes ({ field: } takes a field name or index),
+      #   or field names.
       # col_fields: array of 0-based field indices, or field names, for column axis.
       # field_names: array of field name strings (for cache definition).
       # items: hash mapping field index to array of item values.

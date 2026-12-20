@@ -168,8 +168,8 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
         series: [
           {
             name: payload_two,
-            cat_ref: "#{quoted_sheet}!$A$2:$A$2",
-            val_ref: "#{quoted_sheet}!$B$2:$B$2"
+            categories: "#{quoted_sheet}!$A$2:$A$2",
+            values: "#{quoted_sheet}!$B$2:$B$2"
           }
         ],
         category_axis: { title: payload_one },
@@ -285,7 +285,7 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
           s.hyperlink("A1", "https://example.com", display: "Link")
           s.comment("A2", "Note", author: "Tester")
           s.chart(type: :bar, title: "Sales", from_column: 3, from_row: 0, to_column: 7, to_row: 8,
-                  series: [{ name: "S", cat_ref: "Rich!$A$1:$A$2", val_ref: "Rich!$B$1:$B$2" }])
+                  series: [{ name: "S", categories: "Rich!$A$1:$A$2", values: "Rich!$B$1:$B$2" }])
         end
       end
 

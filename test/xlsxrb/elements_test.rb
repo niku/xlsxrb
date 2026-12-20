@@ -2320,7 +2320,7 @@ class ElementsTest < Test::Unit::TestCase
       source_ref: "Source!A1:Z100",
       row_fields: ["Region"],
       column_fields: ["Year"],
-      data_fields: [{ name: "Sales", fld: 2, subtotal: :sum }],
+      data_fields: [{ name: "Sales", field: 2, subtotal: :sum }],
       page_fields: ["Department"],
       data_caption: "Data",
       page_wrap: 2,
@@ -2339,7 +2339,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("Source!A1:Z100", pt2.source_ref)
     assert_equal(["Region"], pt2.row_fields)
     assert_equal(["Year"], pt2.column_fields)
-    assert_equal([{ name: "Sales", fld: 2, subtotal: :sum }], pt2.data_fields)
+    assert_equal([{ name: "Sales", field: 2, subtotal: :sum }], pt2.data_fields)
     assert_equal(["Department"], pt2.page_fields)
     assert_equal("Data", pt2.data_caption)
     assert_equal(2, pt2.page_wrap)
@@ -4383,7 +4383,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("vendorAgg", Xlsxrb::Elements::Enums.to_xml(:data_consolidate_function, "vendorAgg"))
     pt_unknown = Xlsxrb::Elements::PivotTable.new(
       name: "P",
-      data_fields: [{ name: "Custom", fld: 0, subtotal: "vendorAgg" }]
+      data_fields: [{ name: "Custom", field: 0, subtotal: "vendorAgg" }]
     )
     assert_equal("vendorAgg", pt_unknown.data_fields.first[:subtotal])
 
@@ -4435,8 +4435,8 @@ class ElementsTest < Test::Unit::TestCase
       grouping: "clustered",
       legend: { position: "tr", layout: { target: "inner", x_mode: "edge" } },
       data_labels: { position: "outEnd", labels: [{ idx: 0, position: "inBase", layout: { w_mode: "factor" } }] },
-      category_axis: { pos: "b", orientation: "minMax", tick_lbl_pos: "nextTo", major_tick_mark: "cross", crosses: "autoZero", lbl_algn: "ctr", base_time_unit: "days" },
-      value_axis: { pos: "l", cross_between: "midCat", disp_units: { built_in_unit: "thousands" } },
+      category_axis: { position: "b", orientation: "minMax", tick_lbl_pos: "nextTo", major_tick_mark: "cross", crosses: "autoZero", lbl_algn: "ctr", base_time_unit: "days" },
+      value_axis: { position: "l", cross_between: "midCat", disp_units: { built_in_unit: "thousands" } },
       series: [{
         type: "lineChart",
         shape: "coneToMax",
@@ -4454,7 +4454,7 @@ class ElementsTest < Test::Unit::TestCase
       of_pie_type: "bar",
       split_type: "cust",
       val_axis_disp_units: "millions",
-      series_axis: { pos: "b", orientation: "maxMin" },
+      series_axis: { position: "b", orientation: "maxMin" },
       print_settings: { page_setup: { orientation: "landscape" } },
       pivot_fmts: [{ idx: 0, marker: { symbol: "triangle" } }]
     )
@@ -4464,14 +4464,14 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(:out_end, chart.data_labels[:position])
     assert_equal(:in_base, chart.data_labels[:labels][0][:position])
     assert_equal({ w_mode: :factor }, chart.data_labels[:labels][0][:layout])
-    assert_equal(:bottom, chart.category_axis[:pos])
+    assert_equal(:bottom, chart.category_axis[:position])
     assert_equal(:min_max, chart.category_axis[:orientation])
     assert_equal(:next_to, chart.category_axis[:tick_lbl_pos])
     assert_equal(:cross, chart.category_axis[:major_tick_mark])
     assert_equal(:auto_zero, chart.category_axis[:crosses])
     assert_equal(:center, chart.category_axis[:lbl_algn])
     assert_equal(:days, chart.category_axis[:base_time_unit])
-    assert_equal(:left, chart.value_axis[:pos])
+    assert_equal(:left, chart.value_axis[:position])
     assert_equal(:mid_cat, chart.value_axis[:cross_between])
     assert_equal({ built_in_unit: :thousands }, chart.value_axis[:disp_units])
     ser = chart.series.first
@@ -4491,7 +4491,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(:bar, chart.options[:of_pie_type])
     assert_equal(:cust, chart.options[:split_type])
     assert_equal(:millions, chart.options[:val_axis_disp_units])
-    assert_equal({ pos: :bottom, orientation: :max_min }, chart.options[:series_axis])
+    assert_equal({ position: :bottom, orientation: :max_min }, chart.options[:series_axis])
     assert_equal(:landscape, chart.options[:print_settings][:page_setup][:orientation])
     assert_equal(:triangle, chart.options[:pivot_fmts][0][:marker][:symbol])
 

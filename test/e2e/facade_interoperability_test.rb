@@ -67,7 +67,7 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
         s.row(["Feb", 200])
         s.row(["Mar", 300])
         s.chart(type: :bar, title: "Quarterly Revenue",
-                series: [{ cat_ref: "Sales!$A$2:$A$4", val_ref: "Sales!$B$2:$B$4" }])
+                series: [{ categories: "Sales!$A$2:$A$4", values: "Sales!$B$2:$B$4" }])
       end
     end
 
@@ -83,7 +83,7 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
         s.row(["A", 40])
         s.row(["B", 60])
         s.chart(type: :pie, title: "Distribution",
-                series: [{ cat_ref: "Data!$A$2:$A$3", val_ref: "Data!$B$2:$B$3" }])
+                series: [{ categories: "Data!$A$2:$A$3", values: "Data!$B$2:$B$3" }])
       end
     end
 
@@ -100,8 +100,8 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
         s.row(["Feb", 15, 25])
         s.chart(type: :line, title: "Trends",
                 series: [
-                  { cat_ref: "Trends!$A$2:$A$3", val_ref: "Trends!$B$2:$B$3" },
-                  { cat_ref: "Trends!$A$2:$A$3", val_ref: "Trends!$C$2:$C$3" }
+                  { categories: "Trends!$A$2:$A$3", values: "Trends!$B$2:$B$3" },
+                  { categories: "Trends!$A$2:$A$3", values: "Trends!$C$2:$C$3" }
                 ])
       end
     end
@@ -117,9 +117,9 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
         s.row(%w[X Y Z])
         s.row([1, 10, 20])
         s.chart(type: :bar, title: "Chart1",
-                series: [{ cat_ref: "Multi!$A$2:$A$2", val_ref: "Multi!$B$2:$B$2" }])
+                series: [{ categories: "Multi!$A$2:$A$2", values: "Multi!$B$2:$B$2" }])
         s.chart(type: :pie, title: "Chart2",
-                series: [{ cat_ref: "Multi!$A$2:$A$2", val_ref: "Multi!$C$2:$C$2" }])
+                series: [{ categories: "Multi!$A$2:$A$2", values: "Multi!$C$2:$C$2" }])
       end
     end
 
@@ -135,7 +135,7 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
         s.row([1, 10])
         s.row([2, 20])
         s.chart(type: :bar, title: "Axes",
-                series: [{ cat_ref: "S1!$A$2:$A$3", val_ref: "S1!$B$2:$B$3" }],
+                series: [{ categories: "S1!$A$2:$A$3", values: "S1!$B$2:$B$3" }],
                 legend: { position: :bottom },
                 cat_axis_title: "Categories",
                 val_axis_title: "Values")
@@ -173,7 +173,7 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
         s.row(["Feb", 200])
         s.row(["Mar", 300])
         s.chart(type: :bar, title: "Quarterly Revenue",
-                series: [{ cat_ref: "Sales!$A$2:$A$4", val_ref: "Sales!$B$2:$B$4" }])
+                series: [{ categories: "Sales!$A$2:$A$4", values: "Sales!$B$2:$B$4" }])
       end
     end
 
@@ -189,7 +189,7 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
         s.row(["A", 40])
         s.row(["B", 60])
         s.chart(type: :pie, title: "Distribution",
-                series: [{ cat_ref: "Data!$A$2:$A$3", val_ref: "Data!$B$2:$B$3" }])
+                series: [{ categories: "Data!$A$2:$A$3", values: "Data!$B$2:$B$3" }])
       end
     end
 
@@ -206,8 +206,8 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
         s.row(["Feb", 15, 25])
         s.chart(type: :line, title: "Trends",
                 series: [
-                  { cat_ref: "Trends!$A$2:$A$3", val_ref: "Trends!$B$2:$B$3" },
-                  { cat_ref: "Trends!$A$2:$A$3", val_ref: "Trends!$C$2:$C$3" }
+                  { categories: "Trends!$A$2:$A$3", values: "Trends!$B$2:$B$3" },
+                  { categories: "Trends!$A$2:$A$3", values: "Trends!$C$2:$C$3" }
                 ])
       end
     end
@@ -223,9 +223,9 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
         s.row(%w[X Y Z])
         s.row([1, 10, 20])
         s.chart(type: :bar, title: "Chart1",
-                series: [{ cat_ref: "Multi!$A$2:$A$2", val_ref: "Multi!$B$2:$B$2" }])
+                series: [{ categories: "Multi!$A$2:$A$2", values: "Multi!$B$2:$B$2" }])
         s.chart(type: :pie, title: "Chart2",
-                series: [{ cat_ref: "Multi!$A$2:$A$2", val_ref: "Multi!$C$2:$C$2" }])
+                series: [{ categories: "Multi!$A$2:$A$2", values: "Multi!$C$2:$C$2" }])
       end
     end
 
@@ -241,7 +241,7 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
         s.row([1, 10])
         s.row([2, 20])
         s.chart(type: :bar, title: "Axes",
-                series: [{ cat_ref: "S1!$A$2:$A$3", val_ref: "S1!$B$2:$B$3" }],
+                series: [{ categories: "S1!$A$2:$A$3", values: "S1!$B$2:$B$3" }],
                 legend: { position: :bottom },
                 cat_axis_title: "Categories",
                 val_axis_title: "Values")

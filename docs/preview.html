@@ -1726,8 +1726,8 @@ Xlsxrb.write("executive_dashboard.xlsx") do |wb|
       chart_fill: "FFFFFF",
       chart_line_color: "E2E8F0",
       series: [
-        { name: "Target", cat_ref: "Dashboard!$B$8:$B$11", val_ref: "Dashboard!$C$8:$C$11", fill_color: "94A3B8" },
-        { name: "Actual", cat_ref: "Dashboard!$B$8:$B$11", val_ref: "Dashboard!$D$8:$D$11", fill_color: "2563EB" }
+        { name: "Target", categories: "Dashboard!$B$8:$B$11", values: "Dashboard!$C$8:$C$11", fill_color: "94A3B8" },
+        { name: "Actual", categories: "Dashboard!$B$8:$B$11", values: "Dashboard!$D$8:$D$11", fill_color: "2563EB" }
       ]
     )
   end
@@ -1794,8 +1794,8 @@ Xlsxrb.write("chart_bar.xlsx") do |wb|
       chart_fill: "FFFFFF",
       chart_line_color: "CBD5E1",
       series: [
-        { name: "Q1 Sales", cat_ref: "'Sales Data'!$A$2:$A$5", val_ref: "'Sales Data'!$B$2:$B$5", fill_color: "4F81BD" },
-        { name: "Q2 Sales", cat_ref: "'Sales Data'!$A$2:$A$5", val_ref: "'Sales Data'!$C$2:$C$5", fill_color: "C0504D" }
+        { name: "Q1 Sales", categories: "'Sales Data'!$A$2:$A$5", values: "'Sales Data'!$B$2:$B$5", fill_color: "4F81BD" },
+        { name: "Q2 Sales", categories: "'Sales Data'!$A$2:$A$5", values: "'Sales Data'!$C$2:$C$5", fill_color: "C0504D" }
       ]
     )
   end
@@ -1825,8 +1825,8 @@ Xlsxrb.write("chart_line.xlsx") do |wb|
       chart_fill: "FFFFFF",
       chart_line_color: "CBD5E1",
       series: [
-        { name: "2025", cat_ref: "'Monthly Trends'!$A$2:$A$7", val_ref: "'Monthly Trends'!$B$2:$B$7", line_color: "4F81BD" },
-        { name: "2026", cat_ref: "'Monthly Trends'!$A$2:$A$7", val_ref: "'Monthly Trends'!$C$2:$C$7", line_color: "C0504D" }
+        { name: "2025", categories: "'Monthly Trends'!$A$2:$A$7", values: "'Monthly Trends'!$B$2:$B$7", line_color: "4F81BD" },
+        { name: "2026", categories: "'Monthly Trends'!$A$2:$A$7", values: "'Monthly Trends'!$C$2:$C$7", line_color: "C0504D" }
       ]
     )
   end
@@ -1857,8 +1857,8 @@ Xlsxrb.write("chart_pie.xlsx") do |wb|
       series: [
         {
           name: "Share",
-          cat_ref: "'Market Share'!$A$2:$A$5",
-          val_ref: "'Market Share'!$B$2:$B$5",
+          categories: "'Market Share'!$A$2:$A$5",
+          values: "'Market Share'!$B$2:$B$5",
           data_points: [
             { idx: 0, fill_color: "2563EB" },
             { idx: 1, fill_color: "38BDF8" },
@@ -2961,7 +2961,7 @@ puts "Sheet properties workbook generated!"`
                       '  title: "${2:Chart Title}",',
                       '  from_column: ${3:4}, from_row: ${4:1}, to_column: ${5:12}, to_row: ${6:12},',
                       '  series: [',
-                      '    { name: "${7:Series 1}", cat_ref: "${8:Sheet1!$A$2:$A$5}", val_ref: "${9:Sheet1!$B$2:$B$5}" }',
+                      '    { name: "${7:Series 1}", categories: "${8:Sheet1!$A$2:$A$5}", values: "${9:Sheet1!$B$2:$B$5}" }',
                       '  ]',
                       ')'
                     ].join('\\n'),

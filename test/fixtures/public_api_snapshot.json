@@ -9152,7 +9152,7 @@
       "kind": "method",
       "signatures": [
         "() -> Hash[Symbol, untyped]",
-        "(?pattern_type: Symbol?, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void"
+        "(?pattern_type: Symbol?, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void"
       ],
       "deprecated": false
     },
@@ -11774,7 +11774,7 @@
       "kind": "method",
       "signatures": [
         "() -> Hash[Symbol, untyped]",
-        "(?pattern_type: Symbol?, ?color: String | Symbol | nil, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void"
+        "(?pattern_type: Symbol?, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void"
       ],
       "deprecated": false
     },

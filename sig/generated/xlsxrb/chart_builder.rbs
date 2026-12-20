@@ -19,6 +19,10 @@ module Xlsxrb
 
     SERIES_KEYS: untyped
 
+    SERIES_KEY_ALIASES: untyped
+
+    AXIS_KEY_ALIASES: untyped
+
     LEGEND_KEYS: untyped
 
     PLOT_AREA_KEYS: untyped
@@ -338,7 +342,7 @@ module Xlsxrb
     #   Returns the configured series axis property.
     #   @return [Object]
     # @overload series_axis(**kwargs)
-    #   Configures series axis using keyword arguments (`orientation:`, `delete:`, `pos:`,
+    #   Configures series axis using keyword arguments (`orientation:`, `delete:`, `position:`,
     #   `major_tick_mark:`, `minor_tick_mark:`, `tick_lbl_pos:`, `tick_lbl_skip:`, `tick_mark_skip:`).
     #   @return [void]
     # @api public

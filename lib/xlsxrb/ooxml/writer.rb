@@ -1405,7 +1405,7 @@ module Xlsxrb
         chart[:from_row_off] = from_row_off if from_row_off
         chart[:to_col_off] = to_col_off if to_col_off
         chart[:to_row_off] = to_row_off if to_row_off
-        chart[:series] = (series || [{ cat_ref: cat_ref, val_ref: val_ref }])
+        chart[:series] = (series || [{ categories: cat_ref, values: val_ref }])
         chart[:auto_title_deleted] = auto_title_deleted unless auto_title_deleted.nil?
         chart[:pivot_fmts] = pivot_fmts if pivot_fmts
         chart[:title_overlay] = title_overlay unless title_overlay.nil?
@@ -1567,7 +1567,7 @@ module Xlsxrb
           ca = chart[:category_axis]
           chart[:cat_axis_title] ||= ca[:title]
           chart[:cat_axis_num_fmt] ||= ca[:num_fmt]
-          chart[:cat_axis_pos] ||= ca[:pos]
+          chart[:cat_axis_pos] ||= ca[:position] || ca[:pos]
           chart[:cat_axis_major_gridlines] = ca[:major_gridlines] if chart[:cat_axis_major_gridlines].nil? && !ca[:major_gridlines].nil?
           chart[:cat_axis_minor_gridlines] = ca[:minor_gridlines] if chart[:cat_axis_minor_gridlines].nil? && !ca[:minor_gridlines].nil?
           chart[:cat_axis_font] ||= ca[:font]
@@ -1600,7 +1600,7 @@ module Xlsxrb
           va = chart[:value_axis]
           chart[:val_axis_title] ||= va[:title]
           chart[:val_axis_num_fmt] ||= va[:num_fmt]
-          chart[:val_axis_pos] ||= va[:pos]
+          chart[:val_axis_pos] ||= va[:position] || va[:pos]
           chart[:val_axis_major_gridlines] = va[:major_gridlines] if chart[:val_axis_major_gridlines].nil? && !va[:major_gridlines].nil?
           chart[:val_axis_minor_gridlines] = va[:minor_gridlines] if chart[:val_axis_minor_gridlines].nil? && !va[:minor_gridlines].nil?
           chart[:val_axis_font] ||= va[:font]
@@ -1630,7 +1630,7 @@ module Xlsxrb
           sva = chart[:secondary_value_axis]
           chart[:sec_val_axis_title] ||= sva[:title]
           chart[:sec_val_axis_num_fmt] ||= sva[:num_fmt]
-          chart[:sec_val_axis_pos] ||= sva[:pos] || "r"
+          chart[:sec_val_axis_pos] ||= sva[:position] || sva[:pos] || "r"
           chart[:sec_val_axis_major_gridlines] = sva[:major_gridlines] unless sva[:major_gridlines].nil?
           chart[:sec_val_axis_minor_gridlines] = sva[:minor_gridlines] unless sva[:minor_gridlines].nil?
           chart[:sec_val_axis_font] ||= sva[:font]
@@ -1658,7 +1658,7 @@ module Xlsxrb
           sa = chart[:series_axis]
           chart[:ser_axis_orientation] ||= sa[:orientation]
           chart[:ser_axis_delete] = sa[:delete] if chart[:ser_axis_delete].nil? && !sa[:delete].nil?
-          chart[:ser_axis_pos] ||= sa[:pos]
+          chart[:ser_axis_pos] ||= sa[:position] || sa[:pos]
           chart[:ser_axis_major_tick_mark] ||= sa[:major_tick_mark]
           chart[:ser_axis_minor_tick_mark] ||= sa[:minor_tick_mark]
           chart[:ser_axis_tick_lbl_pos] ||= sa[:tick_lbl_pos]
@@ -1883,8 +1883,8 @@ module Xlsxrb
       # Adds a pivot table to the given sheet.
       # source_ref: data source range (e.g. "Sheet1!A1:C4"), or nil with source_name: for a table source.
       # row_fields: array of 0-based field indices, or field names listed in field_names, for row axis.
-      # data_fields: array of { fld:, name:, subtotal: } hashes ({ field: } takes a field name or index
-      #   in place of fld:), or field names.
+      # data_fields: array of { field:, name:, subtotal: } hashes ({ field: } takes a field name or index),
+      #   or field names.
       # col_fields: array of 0-based field indices, or field names, for column axis.
       # field_names: array of field name strings (for cache definition).
       # items: hash mapping field index to array of item values.

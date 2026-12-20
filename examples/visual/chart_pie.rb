@@ -16,8 +16,8 @@ Xlsxrb.write(output_path) do |wb|
       title: "Responses",
       from_column: 2, from_row: 0, to_column: 7, to_row: 12,
       series: [{
-        cat_ref: "Data!$A$2:$A$3",
-        val_ref: "Data!$B$2:$B$3",
+        categories: "Data!$A$2:$A$3",
+        values: "Data!$B$2:$B$3",
         data_points: [
           { idx: 0, fill_color: "4F81BD" },
           { idx: 1, fill_color: "C0504D" }

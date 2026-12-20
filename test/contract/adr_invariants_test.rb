@@ -260,8 +260,8 @@ class AdrInvariantsTest < Test::Unit::TestCase
         s.row(["A", 10])
         s.chart(:bar, bar_dir: :column, disp_blanks_as: :zero) do |c|
           c.legend = { position: :right }
-          c.category_axis = { pos: :bottom, orientation: :min_max, tick_lbl_pos: :next_to }
-          c.value_axis = { pos: :left, cross_between: :mid_cat, disp_units: :thousands }
+          c.category_axis = { position: :bottom, orientation: :min_max, tick_lbl_pos: :next_to }
+          c.value_axis = { position: :left, cross_between: :mid_cat, disp_units: :thousands }
           c.series(categories: "C!$A$2:$A$2", values: "C!$B$2:$B$2")
         end
       end
@@ -277,10 +277,10 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_equal(:column, loaded_chart.options[:bar_dir])
     assert_equal(:right, loaded_chart.legend[:position])
     assert_equal(:zero, loaded_chart.options[:disp_blanks_as])
-    assert_equal(:bottom, loaded_chart.category_axis[:pos])
+    assert_equal(:bottom, loaded_chart.category_axis[:position])
     assert_equal(:min_max, loaded_chart.options[:cat_axis_orientation])
     assert_equal(:next_to, loaded_chart.options[:cat_axis_tick_lbl_pos])
-    assert_equal(:left, loaded_chart.value_axis[:pos])
+    assert_equal(:left, loaded_chart.value_axis[:position])
     assert_equal(:mid_cat, loaded_chart.options[:val_axis_cross_between])
     assert_equal(:thousands, loaded_chart.options[:val_axis_disp_units])
   end

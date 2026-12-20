@@ -19,8 +19,8 @@ Xlsxrb.write(output_path) do |wb|
       title: "100% Stacked Bar Chart",
       from_column: 0, from_row: 5, to_column: 7, to_row: 17,
       series: [
-        { cat_ref: "'Data'!$A$2:$A$4", val_ref: "'Data'!$B$2:$B$4", name: "'Data'!$B$1", fill_color: "4F81BD" },
-        { cat_ref: "'Data'!$A$2:$A$4", val_ref: "'Data'!$C$2:$C$4", name: "'Data'!$C$1", fill_color: "C0504D" }
+        { categories: "'Data'!$A$2:$A$4", values: "'Data'!$B$2:$B$4", name: "'Data'!$B$1", fill_color: "4F81BD" },
+        { categories: "'Data'!$A$2:$A$4", values: "'Data'!$C$2:$C$4", name: "'Data'!$C$1", fill_color: "C0504D" }
       ]
     )
   end

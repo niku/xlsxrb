@@ -678,7 +678,7 @@ module Xlsxrb
     }.freeze
     CHART_AXIS_ENUMS = {
       orientation: :chart_axis_orientation,
-      pos: :chart_axis_position,
+      position: :chart_axis_position,
       tick_lbl_pos: :chart_tick_label_position,
       major_tick_mark: :chart_tick_mark,
       minor_tick_mark: :chart_tick_mark,
@@ -770,6 +770,8 @@ module Xlsxrb
     def self.validate_chart_axis!(axis)
       return axis unless axis.is_a?(Hash)
 
+      raise ArgumentError, "unknown keyword: :pos for chart axis; use :position" if axis.key?(:pos)
+
       validate_enum_fields!(axis, CHART_AXIS_ENUMS)
       validate_chart_disp_units!(axis[:disp_units]) if axis.key?(:disp_units)
       axis
@@ -811,6 +813,9 @@ module Xlsxrb
     #: (untyped series) -> untyped
     def self.validate_chart_series!(series)
       return series unless series.is_a?(Hash)
+
+      raise ArgumentError, "unknown keyword: :cat_ref for chart series; use :categories" if series.key?(:cat_ref)
+      raise ArgumentError, "unknown keyword: :val_ref for chart series; use :values" if series.key?(:val_ref)
 
       validate_enum_fields!(series, CHART_SERIES_ENUMS)
       validate_chart_marker!(series[:marker]) if series.key?(:marker)
@@ -1446,31 +1451,36 @@ module Xlsxrb
       index
     end
 
-    PIVOT_DATA_FIELD_KEYS = %i[fld field name subtotal num_fmt_id show_data_as base_field base_item].freeze
+    PIVOT_DATA_FIELD_KEYS = %i[field name subtotal num_fmt_id show_data_as base_field base_item].freeze
 
-    # Normalizes a pivot table data field to a Hash with an Integer +:fld+.
+    # Normalizes a pivot table data field to a Hash with an Integer +:field+.
     #
     # @param data_field [Hash, String, Integer] Data field specification.
     # @param field_names [Array<String>, nil] Optional field names list.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If neither +:fld+ nor +:field+ is present, an unknown key or invalid subtotal is given, or field resolution fails.
+    # @raise [ArgumentError] If +:field+ is missing, an unknown key or invalid subtotal is given, or field resolution fails.
     #: (untyped data_field, untyped field_names) -> Hash[Symbol, untyped]
     def self.resolve_pivot_data_field(data_field, field_names)
       data_field = { field: data_field } unless data_field.is_a?(Hash)
-      data_field = validate_allowed_keywords(data_field, allowed: PIVOT_DATA_FIELD_KEYS, context: "pivot_table data_fields")
+      data_field = validate_allowed_keywords(
+        data_field,
+        allowed: PIVOT_DATA_FIELD_KEYS,
+        context: "pivot_table data_fields",
+        aliases: { fld: :field }
+      )
 
-      field = data_field.key?(:field) ? data_field[:field] : data_field[:fld]
-      raise ArgumentError, "pivot table data field #{data_field.inspect} needs fld: or field:" if field.nil?
+      field = data_field[:field]
+      raise ArgumentError, "pivot table data field #{data_field.inspect} needs field:" if field.nil?
 
-      fld = resolve_pivot_field(field, field_names)
+      field_idx = resolve_pivot_field(field, field_names)
       subtotal = if data_field[:subtotal].nil?
                    :sum
                  else
                    Elements::Enums.normalize_input!(:data_consolidate_function, data_field[:subtotal], name: :subtotal)
                  end
       subtotal_xml = Elements::Enums.to_xml(:data_consolidate_function, subtotal)
-      caption = data_field[:name] || "#{subtotal_xml[0].upcase}#{subtotal_xml[1..]} of #{field_names ? field_names[fld] : "Field#{fld + 1}"}"
-      data_field.except(:field).merge(fld: fld, name: caption, subtotal: subtotal)
+      caption = data_field[:name] || "#{subtotal_xml[0].upcase}#{subtotal_xml[1..]} of #{field_names ? field_names[field_idx] : "Field#{field_idx + 1}"}"
+      data_field.merge(field: field_idx, name: caption, subtotal: subtotal)
     end
 
     # Normalizes and validates pivot table options, resolving field names to 0-based indices.

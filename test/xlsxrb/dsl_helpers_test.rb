@@ -996,15 +996,15 @@ class DslHelpersTest < Test::Unit::TestCase
       field_names: %w[Region Quarter Sales],
       row_fields: ["Region"],
       column_fields: ["Quarter"],
-      data_fields: [{ field: "Sales", subtotal: :average }, "Sales", { fld: 2, name: "Total" }]
+      data_fields: [{ field: "Sales", subtotal: :average }, "Sales", { field: 2, name: "Total" }]
     )
     assert_equal([0], normalized[:row_fields])
     assert_equal([1], normalized[:column_fields])
     assert_equal(
       [
-        { fld: 2, name: "Average of Sales", subtotal: :average },
-        { fld: 2, name: "Sum of Sales", subtotal: :sum },
-        { fld: 2, name: "Total", subtotal: :sum }
+        { field: 2, name: "Average of Sales", subtotal: :average },
+        { field: 2, name: "Sum of Sales", subtotal: :sum },
+        { field: 2, name: "Total", subtotal: :sum }
       ],
       normalized[:data_fields]
     )
@@ -1017,8 +1017,11 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise_message(/pivot table field "Missing" is not in field_names/) do
       Xlsxrb::DslHelpers.resolve_pivot_field("Missing", %w[Region Sales])
     end
-    assert_raise_message(/needs fld: or field:/) do
+    assert_raise_message(/needs field:/) do
       Xlsxrb::DslHelpers.resolve_pivot_data_field({ name: "Sales" }, %w[Region Sales])
+    end
+    assert_raise_message(/unknown keyword: :fld for pivot_table data_fields; use :field/) do
+      Xlsxrb::DslHelpers.resolve_pivot_data_field({ fld: 1 }, %w[Region Sales])
     end
     assert_raise_message(/unknown keyword: :function for pivot_table data_fields/) do
       Xlsxrb::DslHelpers.resolve_pivot_data_field({ field: "Sales", function: :sum }, %w[Region Sales])
@@ -1029,7 +1032,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise_message(/Invalid subtotal: "sum"/) do
       Xlsxrb::DslHelpers.resolve_pivot_data_field({ field: "Sales", subtotal: "sum" }, %w[Region Sales])
     end
-    assert_equal({ fld: 1, name: "Sum of Field2", subtotal: :sum }, Xlsxrb::DslHelpers.resolve_pivot_data_field(1, nil))
+    assert_equal({ field: 1, name: "Sum of Field2", subtotal: :sum }, Xlsxrb::DslHelpers.resolve_pivot_data_field(1, nil))
   end
 
   test "detect_image_format and normalize_image_format recognize magic bytes and enforce matching ext" do
@@ -1110,8 +1113,8 @@ class DslHelpersTest < Test::Unit::TestCase
       disp_blanks_as: :zero,
       legend: { position: :right, layout: { target: :inner, x_mode: :edge } },
       data_labels: { position: :out_end, labels: [{ idx: 0, position: :center, layout: { w_mode: :factor } }] },
-      category_axis: { pos: :bottom, orientation: :min_max, tick_lbl_pos: :next_to, major_tick_mark: :cross, crosses: :auto_zero, lbl_algn: :center, base_time_unit: :days },
-      value_axis: { pos: :left, cross_between: :mid_cat, disp_units: { built_in_unit: :thousands } },
+      category_axis: { position: :bottom, orientation: :min_max, tick_lbl_pos: :next_to, major_tick_mark: :cross, crosses: :auto_zero, lbl_algn: :center, base_time_unit: :days },
+      value_axis: { position: :left, cross_between: :mid_cat, disp_units: { built_in_unit: :thousands } },
       val_axis_disp_units: :millions,
       plot_area: { layout: { y_mode: :edge } },
       title: { layout: { h_mode: :factor } },
@@ -1137,7 +1140,10 @@ class DslHelpersTest < Test::Unit::TestCase
       { legend: { position: :right, layout: { target: "inner" } } },
       { data_labels: { position: :outEnd } },
       { data_labels: { labels: [{ position: "ctr" }] } },
-      { category_axis: { pos: "b" } },
+      { category_axis: { position: "b" } },
+      { category_axis: { pos: :bottom } },
+      { series: [{ cat_ref: "S!$A$1:$A$2" }] },
+      { series: [{ val_ref: "S!$B$1:$B$2" }] },
       { value_axis: { disp_units: "thousands" } },
       { value_axis: { disp_units: { built_in_unit: "millions" } } },
       { series: [{ shape: "cone" }] },

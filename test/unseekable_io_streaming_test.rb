@@ -116,7 +116,7 @@ class UnseekableIoStreamingTest < Test::Unit::TestCase
     sink = MinimalUnseekableSink.new
 
     Xlsxrb.write(sink) do |wb|
-      wb.style("header", font: { bold: true }, fill: { color: "CCE5FF" })
+      wb.style("header", font: { bold: true }, fill: { fg_color: "CCE5FF" })
       wb.style("currency", number_format: "$#,##0.00")
 
       wb.sheet("Invoices") do |sheet|

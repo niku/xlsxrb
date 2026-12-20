@@ -1239,10 +1239,6 @@ module Xlsxrb
           xml.tag("c:plotArea") do
             write_plot_area_layout_xml(xml, chart[:plot_area_layout])
             all_series = chart[:series] || []
-            all_series.each do |s|
-              s[:cat_ref] ||= s[:categories] if s[:categories]
-              s[:val_ref] ||= s[:values] if s[:values]
-            end
 
             has_secondary = !chart[:sec_val_axis_title].nil? ||
                             !chart[:secondary_value_axis].nil? ||
@@ -1418,26 +1414,28 @@ module Xlsxrb
             uses_xy = %w[scatterChart bubbleChart].include?(g_type)
             cat_tag = uses_xy ? "xVal" : "cat"
             val_tag = uses_xy ? "yVal" : "val"
-            if ser[:cat_ref]
+            cat_ref = ser[:categories] || ser[:cat_ref]
+            if cat_ref
               xml.tag("c:#{cat_tag}") do
                 if uses_xy || ser[:cat_ref_type] == :num
                   xml.tag("c:numRef") do
-                    xml.text_tag("c:f", ser[:cat_ref])
-                    write_num_cache_xml(xml, ser[:cat_ref])
+                    xml.text_tag("c:f", cat_ref)
+                    write_num_cache_xml(xml, cat_ref)
                   end
                 else
                   xml.tag("c:strRef") do
-                    xml.text_tag("c:f", ser[:cat_ref])
-                    write_str_cache_xml(xml, ser[:cat_ref])
+                    xml.text_tag("c:f", cat_ref)
+                    write_str_cache_xml(xml, cat_ref)
                   end
                 end
               end
             end
-            if ser[:val_ref]
+            val_ref = ser[:values] || ser[:val_ref]
+            if val_ref
               xml.tag("c:#{val_tag}") do
                 xml.tag("c:numRef") do
-                  xml.text_tag("c:f", ser[:val_ref])
-                  write_num_cache_xml(xml, ser[:val_ref])
+                  xml.text_tag("c:f", val_ref)
+                  write_num_cache_xml(xml, val_ref)
                 end
               end
             end

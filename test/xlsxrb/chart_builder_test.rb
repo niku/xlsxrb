@@ -271,4 +271,50 @@ class ChartBuilderTest < Test::Unit::TestCase
       assert_match(/unknown keyword: :__unknown_opt__/, err.message)
     end
   end
+
+  test "chart_builder rejects legacy series and axis keys and round-trips canonical keys" do
+    builder = Xlsxrb::ChartBuilder.new
+    assert_match(/:categories/, assert_raise(ArgumentError) { builder.series(cat_ref: "S!$A$1:$A$2") }.message)
+    assert_match(/:values/, assert_raise(ArgumentError) { builder.series(val_ref: "S!$B$1:$B$2") }.message)
+    assert_match(/:categories/, assert_raise(ArgumentError) { builder.series = [{ cat_ref: "S!$A$1:$A$2" }] }.message)
+    assert_match(/:position/, assert_raise(ArgumentError) { builder.category_axis(pos: :bottom) }.message)
+    assert_match(/:position/, assert_raise(ArgumentError) { builder.category_axis = { pos: :bottom } }.message)
+    assert_match(/:position/, assert_raise(ArgumentError) { builder.value_axis(pos: :left) }.message)
+    assert_match(/:position/, assert_raise(ArgumentError) { builder.secondary_value_axis(pos: :right) }.message)
+    assert_match(/:position/, assert_raise(ArgumentError) { builder.series_axis(pos: :bottom) }.message)
+
+    wb = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.row(%w[Cat Val])
+        s.row(["A", 10])
+        s.chart(:bar) do |c|
+          c.series(categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2")
+          c.category_axis = { position: :bottom }
+          c.value_axis = { position: :left }
+        end
+      end
+    end
+
+    built_chart = wb.sheet("S").charts.first
+    built_ser = built_chart.series.first
+    assert_equal("S!$A$2:$A$2", built_ser[:categories])
+    assert_equal("S!$B$2:$B$2", built_ser[:values])
+    assert_false(built_ser.key?(:cat_ref))
+    assert_false(built_ser.key?(:val_ref))
+    assert_equal(:bottom, built_chart.category_axis[:position])
+    assert_equal(:left, built_chart.value_axis[:position])
+    assert_false(built_chart.category_axis.key?(:pos))
+    assert_false(built_chart.value_axis.key?(:pos))
+
+    loaded_chart = Xlsxrb.load(StringIO.new(Xlsxrb.write(wb))).sheet("S").charts.first
+    loaded_ser = loaded_chart.series.first
+    assert_equal("S!$A$2:$A$2", loaded_ser[:categories])
+    assert_equal("S!$B$2:$B$2", loaded_ser[:values])
+    assert_false(loaded_ser.key?(:cat_ref))
+    assert_false(loaded_ser.key?(:val_ref))
+    assert_equal(:bottom, loaded_chart.category_axis[:position])
+    assert_equal(:left, loaded_chart.value_axis[:position])
+    assert_false(loaded_chart.category_axis.key?(:pos))
+    assert_false(loaded_chart.value_axis.key?(:pos))
+  end
 end

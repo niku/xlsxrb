@@ -2853,9 +2853,9 @@ module Xlsxrb
               end
             elsif @inside_ser
               if @inside_cat
-                @current_ser[:cat_ref] = @text_buffer.dup
+                @current_ser[:categories] = @text_buffer.dup
               elsif @inside_val
-                @current_ser[:val_ref] = @text_buffer.dup
+                @current_ser[:values] = @text_buffer.dup
               elsif @inside_bubble_size
                 @current_ser[:bubble_size_ref] = @text_buffer.dup
               else

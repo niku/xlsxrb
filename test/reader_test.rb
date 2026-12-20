@@ -1457,7 +1457,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
                            col_fields: [1],
-                           data_fields: [{ fld: 2, name: "Sum of Amount", subtotal: :sum }],
+                           data_fields: [{ field: 2, name: "Sum of Amount", subtotal: :sum }],
                            field_names: %w[Category Region Amount],
                            items: { 0 => %w[A B C], 1 => %w[East West] })
     writer.write(xlsx_path)
@@ -1489,7 +1489,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("C1", "Amount")
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
-                           data_fields: [{ fld: 2, name: "Sum of Amount", subtotal: :sum }],
+                           data_fields: [{ field: 2, name: "Sum of Amount", subtotal: :sum }],
                            field_names: %w[Category Region Amount],
                            data_caption: "Custom Caption",
                            data_on_rows: true,
@@ -1535,7 +1535,7 @@ class ReaderTest < Test::Unit::TestCase
     parser.parse
     pt = listener.pivot_table
     assert_equal(["PivotTable2", 3, "A3:B12", [0]], [pt[:name], pt[:cache_id], pt[:ref], pt[:row_fields]])
-    assert_equal(1, pt[:data_fields].first[:fld])
+    assert_equal(1, pt[:data_fields].first[:field])
   end
 
   test "reader parses pivotField showAll, compact, outline, subtotalTop, numFmtId, sortType" do
@@ -1578,7 +1578,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("C1", "Amount")
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
-                           data_fields: [{ fld: 2, name: "Sum", subtotal: :sum }],
+                           data_fields: [{ field: 2, name: "Sum", subtotal: :sum }],
                            field_names: %w[Category Region Amount],
                            grand_total_caption: "Grand Total",
                            error_caption: "#N/A",
@@ -1621,7 +1621,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("B1", 10)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
+                           data_fields: [{ field: 1, name: "Sum", subtotal: :sum }],
                            apply_number_formats: true,
                            apply_border_formats: true,
                            apply_font_formats: false,
@@ -1654,7 +1654,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("C1", "Amount")
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
-                           data_fields: [{ fld: 2, name: "Sum", subtotal: :sum }],
+                           data_fields: [{ field: 2, name: "Sum", subtotal: :sum }],
                            field_names: %w[Category Region Amount],
                            pivot_table_style: { name: "PivotStyleLight16",
                                                 show_row_headers: true,
@@ -1689,7 +1689,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("C1", "Amount")
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
-                           data_fields: [{ fld: 2, name: "% of Total", subtotal: :sum,
+                           data_fields: [{ field: 2, name: "% of Total", subtotal: :sum,
                                            show_data_as: "percentOfTotal", base_field: 0, base_item: 0, num_fmt_id: 10 }],
                            field_names: %w[Category Region Amount])
     writer.write(xlsx_path)
@@ -5762,7 +5762,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
+                           data_fields: [{ field: 1, name: "Sum", subtotal: :sum }],
                            cache_save_data: false, cache_enable_refresh: false,
                            cache_refreshed_by: "Bot", cache_refreshed_version: 6,
                            cache_created_version: 5, cache_record_count: 99,
@@ -5796,7 +5796,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
+                           data_fields: [{ field: 1, name: "Sum", subtotal: :sum }],
                            field_names: %w[Cat Val],
                            field_attrs: {
                              0 => { cache_caption: "Category", cache_formula: "='Sheet1'!A1", cache_num_fmt_id: 49 }
@@ -5827,7 +5827,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
+                           data_fields: [{ field: 1, name: "Sum", subtotal: :sum }],
                            source_name: "MyNamedRange")
     writer.write(xlsx_path)
 
@@ -5853,7 +5853,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
                            col_fields: [1],
-                           data_fields: [{ fld: 2, name: "Sum of Amount", subtotal: :sum }],
+                           data_fields: [{ field: 2, name: "Sum of Amount", subtotal: :sum }],
                            field_names: %w[Category Region Amount],
                            items: { 0 => %w[A B C], 1 => %w[East West] })
     writer.write(xlsx_path)
@@ -5881,7 +5881,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }])
+                           data_fields: [{ field: 1, name: "Sum", subtotal: :sum }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -5935,7 +5935,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
                            col_fields: [1],
-                           data_fields: [{ fld: 2, name: "Sum of Amount", subtotal: :sum }],
+                           data_fields: [{ field: 2, name: "Sum of Amount", subtotal: :sum }],
                            field_names: %w[Category Region Amount],
                            items: { 0 => %w[A B C], 1 => %w[East West] })
     writer.write(xlsx_path)
@@ -6108,7 +6108,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
+                           data_fields: [{ field: 1, name: "Sum", subtotal: :sum }],
                            field_attrs: {
                              0 => { default_subtotal: false, insert_blank_row: true,
                                     insert_page_break: true, include_new_items_in_filter: true }
@@ -6138,7 +6138,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
+                           data_fields: [{ field: 1, name: "Sum", subtotal: :sum }],
                            multiple_field_filters: false, show_drill: false,
                            show_data_tips: false, enable_drill: false,
                            show_member_property_tips: false,
@@ -6175,7 +6175,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
+                           data_fields: [{ field: 1, name: "Sum", subtotal: :sum }],
                            compact_data: false, outline_data: true)
     writer.write(xlsx_path)
 
@@ -6199,7 +6199,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
+                           data_fields: [{ field: 1, name: "Sum", subtotal: :sum }],
                            show_multiple_label: false, show_data_drop_down: false)
     writer.write(xlsx_path)
 
@@ -6223,7 +6223,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
+                           data_fields: [{ field: 1, name: "Sum", subtotal: :sum }],
                            edit_data: true, disable_field_list: true)
     writer.write(xlsx_path)
 
@@ -6247,7 +6247,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
+                           data_fields: [{ field: 1, name: "Sum", subtotal: :sum }],
                            visual_totals: false, print_drill: true)
     writer.write(xlsx_path)
 
@@ -6979,7 +6979,7 @@ class ReaderTest < Test::Unit::TestCase
         s.row(["A", 1, 2])
         s.chart(
           type: :surface3d,
-          series: [{ val_ref: "S1!$B$1:$C$1" }],
+          series: [{ values: "S1!$B$1:$C$1" }],
           ser_axis_orientation: :max_min,
           ser_axis_delete: true,
           ser_axis_pos: :top,
@@ -7260,8 +7260,8 @@ class ReaderTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     ser = chart[:series].first
-    assert_equal("Sheet1!$A$1", ser[:cat_ref])
-    assert_equal("Sheet1!$B$1", ser[:val_ref])
+    assert_equal("Sheet1!$A$1", ser[:categories])
+    assert_equal("Sheet1!$B$1", ser[:values])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -11892,7 +11892,7 @@ class ReaderTest < Test::Unit::TestCase
         s.comment("A1", "legacy note")
         s.threaded_comment("B1", "thread 1", author: "Alice")
         s.image(png, ext: "png", from_row: 0, from_column: 2)
-        s.chart(type: :line, series: [{ cat_ref: "First!$A$2:$A$3", val_ref: "First!$B$2:$B$3" }])
+        s.chart(type: :line, series: [{ categories: "First!$A$2:$A$3", values: "First!$B$2:$B$3" }])
       end
       w.sheet("Second") do |s|
         s.row(["S2"])

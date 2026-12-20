@@ -433,7 +433,7 @@ module Xlsxrb
                 type: :line,
                 title: "Daily Value",
                 from_column: 3, from_row: 0, to_column: 8, to_row: 12,
-                series: [{ cat_ref: "Data!$A$2:$A$4", val_ref: "Data!$B$2:$B$4" }]
+                series: [{ categories: "Data!$A$2:$A$4", values: "Data!$B$2:$B$4" }]
               )
             end
           end
@@ -452,7 +452,7 @@ module Xlsxrb
                 type: :area,
                 title: "Daily Area",
                 from_column: 3, from_row: 0, to_column: 8, to_row: 12,
-                series: [{ cat_ref: "Data!$A$2:$A$3", val_ref: "Data!$B$2:$B$3" }]
+                series: [{ categories: "Data!$A$2:$A$3", values: "Data!$B$2:$B$3" }]
               )
             end
           end
@@ -471,7 +471,7 @@ module Xlsxrb
                 type: :pie,
                 title: "Responses",
                 from_column: 3, from_row: 0, to_column: 8, to_row: 12,
-                series: [{ cat_ref: "Data!$A$2:$A$3", val_ref: "Data!$B$2:$B$3" }]
+                series: [{ categories: "Data!$A$2:$A$3", values: "Data!$B$2:$B$3" }]
               )
             end
           end
@@ -490,7 +490,7 @@ module Xlsxrb
                 type: :doughnut,
                 title: "Ratio",
                 from_column: 3, from_row: 0, to_column: 8, to_row: 12,
-                series: [{ cat_ref: "Data!$A$2:$A$3", val_ref: "Data!$B$2:$B$3" }]
+                series: [{ categories: "Data!$A$2:$A$3", values: "Data!$B$2:$B$3" }]
               )
             end
           end
@@ -509,7 +509,7 @@ module Xlsxrb
                 type: :scatter,
                 title: "Scatter Plot",
                 from_column: 3, from_row: 0, to_column: 8, to_row: 12,
-                series: [{ cat_ref: "Data!$A$2:$A$3", val_ref: "Data!$B$2:$B$3" }]
+                series: [{ categories: "Data!$A$2:$A$3", values: "Data!$B$2:$B$3" }]
               )
             end
           end
@@ -528,7 +528,7 @@ module Xlsxrb
                 type: :radar,
                 title: "Stats",
                 from_column: 3, from_row: 0, to_column: 8, to_row: 12,
-                series: [{ cat_ref: "Data!$A$2:$A$3", val_ref: "Data!$B$2:$B$3" }]
+                series: [{ categories: "Data!$A$2:$A$3", values: "Data!$B$2:$B$3" }]
               )
             end
           end

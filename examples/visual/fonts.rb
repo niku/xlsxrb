@@ -33,8 +33,8 @@ Xlsxrb.write(output_path) do |wb|
   wb.style("superscript", font: { vertical_align: :superscript })
   wb.style("subscript", font: { vertical_align: :subscript })
 
-  wb.style("header", font: { bold: true, color: :white }, fill: { color: "FF4F81BD" })
-  wb.style("bg_light", fill: { color: "FFDCE6F1" })
+  wb.style("header", font: { bold: true, color: :white }, fill: { fg_color: "FF4F81BD" })
+  wb.style("bg_light", fill: { fg_color: "FFDCE6F1" })
 
   wb.sheet("Fonts") do |s|
     s.column(0, width: 23)

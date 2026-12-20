@@ -19,11 +19,13 @@ module Xlsxrb
   class ChartBuilder
     TITLE_KEYS = %i[text font fill_color no_fill line_color line_width line_dash rotation layout overlay].freeze
     SERIES_KEYS = %i[
-      name categories cat_ref cat_ref_type values val_ref bubble_size_ref type chart_type axis secondary_axis order
+      name categories cat_ref_type values bubble_size_ref type chart_type axis secondary_axis order
       fill fill_color no_fill line line_color no_line line_width line_cap line_join line_miter_limit line_dash
       marker marker_symbol marker_size marker_fill marker_no_fill marker_line_color marker_line_width marker_line_dash marker_no_line
       smooth shape invert_if_negative explosion data_points data_labels trendline trendlines error_bars error_bars_list
     ].freeze
+    SERIES_KEY_ALIASES = { cat_ref: :categories, val_ref: :values }.freeze
+    AXIS_KEY_ALIASES = { pos: :position }.freeze
     LEGEND_KEYS = %i[position overlay entries layout fill_color no_fill line_color line_width line_dash font].freeze
     PLOT_AREA_KEYS = %i[fill fill_color no_fill line_color line_width line_dash layout].freeze
     CHART_SPACE_KEYS = %i[fill fill_color no_fill line_color line_width line_dash font rounded_corners style protection print_settings].freeze
@@ -33,22 +35,22 @@ module Xlsxrb
     ].freeze
     VIEW3D_KEYS = %i[rot_x rot_y h_percent depth_percent r_ang_ax perspective].freeze
     CATEGORY_AXIS_KEYS = %i[
-      title num_fmt pos major_gridlines minor_gridlines font line_color line_width line_dash fill no_fill
+      title num_fmt position major_gridlines minor_gridlines font line_color line_width line_dash fill no_fill
       min max label_rotation rotation orientation delete major_tick_mark minor_tick_mark tick_lbl_pos
       crosses crosses_at auto lbl_algn lbl_offset tick_lbl_skip tick_mark_skip no_multi_lvl_lbl
       log_base type base_time_unit major_time_unit minor_time_unit major_unit minor_unit
     ].freeze
     VALUE_AXIS_KEYS = %i[
-      title num_fmt pos major_gridlines minor_gridlines font line_color line_width line_dash fill no_fill
+      title num_fmt position major_gridlines minor_gridlines font line_color line_width line_dash fill no_fill
       min max major_unit minor_unit label_rotation rotation crosses crosses_at cross_between delete orientation
       log_base disp_units major_tick_mark minor_tick_mark tick_lbl_pos
     ].freeze
     DATA_TABLE_KEYS = %i[show_horz_border show_vert_border show_outline show_keys fill_color no_fill line_color line_width line_dash font].freeze
-    SERIES_AXIS_KEYS = %i[orientation delete pos major_tick_mark minor_tick_mark tick_lbl_pos tick_lbl_skip tick_mark_skip].freeze
+    SERIES_AXIS_KEYS = %i[orientation delete position major_tick_mark minor_tick_mark tick_lbl_pos tick_lbl_skip tick_mark_skip].freeze
 
-    private_constant :TITLE_KEYS, :SERIES_KEYS, :LEGEND_KEYS, :PLOT_AREA_KEYS, :CHART_SPACE_KEYS,
-                     :DATA_LABELS_KEYS, :VIEW3D_KEYS, :CATEGORY_AXIS_KEYS, :VALUE_AXIS_KEYS,
-                     :DATA_TABLE_KEYS, :SERIES_AXIS_KEYS
+    private_constant :TITLE_KEYS, :SERIES_KEYS, :SERIES_KEY_ALIASES, :AXIS_KEY_ALIASES, :LEGEND_KEYS,
+                     :PLOT_AREA_KEYS, :CHART_SPACE_KEYS, :DATA_LABELS_KEYS, :VIEW3D_KEYS,
+                     :CATEGORY_AXIS_KEYS, :VALUE_AXIS_KEYS, :DATA_TABLE_KEYS, :SERIES_AXIS_KEYS
 
     # @return [Hash{Symbol => Object}] The configured chart options.
     #: () -> void
@@ -133,13 +135,13 @@ module Xlsxrb
     #: (**untyped kwargs) ?{ (SeriesBuilder) -> void } -> (Array[Hash[Symbol, untyped]] | nil)
     def series(**kwargs, &)
       if block_given?
-        validated = kwargs.empty? ? {} : validate_series_options(DslHelpers.validate_allowed_keywords(kwargs, allowed: SERIES_KEYS, context: "ChartBuilder#series"))
+        validated = kwargs.empty? ? {} : validate_series_options(DslHelpers.validate_allowed_keywords(kwargs, allowed: SERIES_KEYS, context: "ChartBuilder#series", aliases: SERIES_KEY_ALIASES))
         sb = SeriesBuilder.new(**validated)
         yield sb
         (@options[:series] ||= []) << sb.options
         nil
       elsif !kwargs.empty?
-        (@options[:series] ||= []) << validate_series_options(DslHelpers.validate_allowed_keywords(kwargs, allowed: SERIES_KEYS, context: "ChartBuilder#series"))
+        (@options[:series] ||= []) << validate_series_options(DslHelpers.validate_allowed_keywords(kwargs, allowed: SERIES_KEYS, context: "ChartBuilder#series", aliases: SERIES_KEY_ALIASES))
         nil
       else
         @options[:series] || []
@@ -155,7 +157,7 @@ module Xlsxrb
     def series=(value)
       items = value.is_a?(Array) ? value : [value]
       @options[:series] = items.map do |item|
-        item.is_a?(Hash) ? validate_series_options(DslHelpers.validate_allowed_keywords(item, allowed: SERIES_KEYS, context: "ChartBuilder#series=")) : item
+        item.is_a?(Hash) ? validate_series_options(DslHelpers.validate_allowed_keywords(item, allowed: SERIES_KEYS, context: "ChartBuilder#series=", aliases: SERIES_KEY_ALIASES)) : item
       end
     end
 
@@ -391,7 +393,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:category_axis]
       else
-        @options[:category_axis] = DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(kwargs, allowed: CATEGORY_AXIS_KEYS, context: "ChartBuilder#category_axis"))
+        @options[:category_axis] = DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(kwargs, allowed: CATEGORY_AXIS_KEYS, context: "ChartBuilder#category_axis", aliases: AXIS_KEY_ALIASES))
         nil
       end
     end
@@ -403,7 +405,7 @@ module Xlsxrb
     # @api public
     #: (untyped value) -> untyped
     def category_axis=(value)
-      @options[:category_axis] = value.is_a?(Hash) ? DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(value, allowed: CATEGORY_AXIS_KEYS, context: "ChartBuilder#category_axis=")) : value
+      @options[:category_axis] = value.is_a?(Hash) ? DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(value, allowed: CATEGORY_AXIS_KEYS, context: "ChartBuilder#category_axis=", aliases: AXIS_KEY_ALIASES)) : value
     end
 
     # Gets or configures the value axis properties for this chart.
@@ -420,7 +422,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:value_axis]
       else
-        @options[:value_axis] = DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(kwargs, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#value_axis"))
+        @options[:value_axis] = DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(kwargs, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#value_axis", aliases: AXIS_KEY_ALIASES))
         nil
       end
     end
@@ -432,7 +434,7 @@ module Xlsxrb
     # @api public
     #: (untyped value) -> untyped
     def value_axis=(value)
-      @options[:value_axis] = value.is_a?(Hash) ? DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(value, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#value_axis=")) : value
+      @options[:value_axis] = value.is_a?(Hash) ? DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(value, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#value_axis=", aliases: AXIS_KEY_ALIASES)) : value
     end
 
     # Gets or configures the secondary value axis properties for combo charts.
@@ -449,7 +451,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:secondary_value_axis]
       else
-        @options[:secondary_value_axis] = DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(kwargs, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#secondary_value_axis"))
+        @options[:secondary_value_axis] = DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(kwargs, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#secondary_value_axis", aliases: AXIS_KEY_ALIASES))
         nil
       end
     end
@@ -461,7 +463,7 @@ module Xlsxrb
     # @api public
     #: (untyped value) -> untyped
     def secondary_value_axis=(value)
-      @options[:secondary_value_axis] = value.is_a?(Hash) ? DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(value, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#secondary_value_axis=")) : value
+      @options[:secondary_value_axis] = value.is_a?(Hash) ? DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(value, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#secondary_value_axis=", aliases: AXIS_KEY_ALIASES)) : value
     end
 
     # Gets or configures the chart data table (`<c:dTable>`).
@@ -508,7 +510,7 @@ module Xlsxrb
     #   Returns the configured series axis property.
     #   @return [Object]
     # @overload series_axis(**kwargs)
-    #   Configures series axis using keyword arguments (`orientation:`, `delete:`, `pos:`,
+    #   Configures series axis using keyword arguments (`orientation:`, `delete:`, `position:`,
     #   `major_tick_mark:`, `minor_tick_mark:`, `tick_lbl_pos:`, `tick_lbl_skip:`, `tick_mark_skip:`).
     #   @return [void]
     # @api public
@@ -517,7 +519,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:series_axis]
       else
-        @options[:series_axis] = DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(kwargs, allowed: SERIES_AXIS_KEYS, context: "ChartBuilder#series_axis"))
+        @options[:series_axis] = DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(kwargs, allowed: SERIES_AXIS_KEYS, context: "ChartBuilder#series_axis", aliases: AXIS_KEY_ALIASES))
         nil
       end
     end
@@ -529,7 +531,7 @@ module Xlsxrb
     # @api public
     #: (untyped value) -> untyped
     def series_axis=(value)
-      @options[:series_axis] = value.is_a?(Hash) ? DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(value, allowed: SERIES_AXIS_KEYS, context: "ChartBuilder#series_axis=")) : value
+      @options[:series_axis] = value.is_a?(Hash) ? DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(value, allowed: SERIES_AXIS_KEYS, context: "ChartBuilder#series_axis=", aliases: AXIS_KEY_ALIASES)) : value
     end
 
     # Returns the gap width percentage between bar/column clusters (`<c:gapWidth>`), or nil.
