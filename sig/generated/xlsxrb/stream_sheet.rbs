@@ -568,6 +568,7 @@ module Xlsxrb
     def background_image: () -> Elements::BackgroundImage?
 
     # Closes any underlying reader resources.
+    # @api private
     # : () -> void
     def close: () -> void
 

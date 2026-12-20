@@ -53,4 +53,68 @@ class PublicApiSnapshotTest < Test::Unit::TestCase
     assert_equal(["Xlsxrb::Demo#added"], delta[:added])
     assert_equal(["Xlsxrb::Demo#alter"], delta[:changed].map { |c| c[:key] })
   end
+
+  def test_extract_inherits_api_public_from_containers_and_excludes_private_members
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "sample.rbs"), <<~RBS)
+        module SampleApi
+          # @api public
+          class Thing
+            attr_reader name: String
+
+            # @api private
+            attr_reader secret: String
+
+            def initialize: (String name) -> void
+            def call: () -> void
+            alias run call
+
+            # @api private
+            def internal: () -> void
+
+            private
+
+            def hidden_helper: () -> void
+          end
+        end
+      RBS
+
+      snap = Xlsxrb::Quality::PublicApiSnapshot.extract(sig_dir: dir)
+      assert_equal(["SampleApi::Thing"], snap["containers"].keys)
+      assert_equal(
+        %w[SampleApi::Thing#call SampleApi::Thing#name SampleApi::Thing#run],
+        snap["members"].keys
+      )
+    end
+  end
+
+  def test_committed_snapshot_covers_inherited_public_readers_and_excludes_internals
+    expected = JSON.parse(File.read(SNAPSHOT_PATH, encoding: Encoding::UTF_8))
+    members = expected.fetch("members")
+
+    %w[
+      Xlsxrb::Elements::Workbook#sheets
+      Xlsxrb::Elements::Workbook#[]
+      Xlsxrb::Elements::Workbook#length
+      Xlsxrb::Elements::Worksheet#rows
+      Xlsxrb::Elements::Worksheet#name
+      Xlsxrb::Elements::Cell#value
+      Xlsxrb::Elements::Row#cells
+      Xlsxrb::Elements::Column#width
+      Xlsxrb::Elements::Image#data
+      Xlsxrb::StreamRow#index
+      Xlsxrb::StreamWriter#style
+    ].each do |key|
+      assert(members.key?(key), "Expected #{key} to be present in public_api_snapshot.json")
+    end
+
+    %w[
+      Xlsxrb.build_worksheet
+      Xlsxrb::StreamSheet#close
+      Xlsxrb::Elements::Styles#_add_font
+      Xlsxrb::Elements::Cell#init_fast
+    ].each do |key|
+      refute(members.key?(key), "Expected internal member #{key} to be excluded from public_api_snapshot.json")
+    end
+  end
 end

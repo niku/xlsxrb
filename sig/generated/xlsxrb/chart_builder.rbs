@@ -432,6 +432,7 @@ module Xlsxrb
 
     SERIES_ENUMS: untyped
 
+    # @api private
     # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def validate_series_options: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
 

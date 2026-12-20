@@ -398,6 +398,7 @@ module Xlsxrb
       apply_options_internal!(**opts)
     end
 
+    # @api private
     #: (**untyped) -> self
     def apply_options_internal!(**opts)
       check_options!(opts)
@@ -1562,6 +1563,7 @@ module Xlsxrb
     # Returns the internal array of style property hashes and number format used to compare formats.
     #
     # @return [Array<Object>]
+    # @api private
     #: () -> Array[untyped]
     def format_signature
       [@font_props, @fill_props, @border_props, @num_fmt_id, @alignment, @protection]
@@ -2055,9 +2057,11 @@ module Xlsxrb
       definition_for_use.number_format = num_fmt_id
     end
 
+    # @api private
     #: (untyped writer, ?xf_id: Integer) -> Integer
     def register_with(writer, xf_id: 0) = definition_for_use.register_with(writer, xf_id: xf_id)
 
+    # @api private
     #: (StyleBuilder other) -> bool
     def same_format?(other) = definition_for_use.same_format?(other)
 

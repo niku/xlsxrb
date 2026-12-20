@@ -610,6 +610,7 @@ module Xlsxrb
     SERIES_ENUMS = { type: :chart_type, chart_type: :chart_type }.freeze
     private_constant :SERIES_ENUMS
 
+    # @api private
     #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def validate_series_options(opts)
       DslHelpers.validate_enum_fields!(opts, SERIES_ENUMS)

@@ -63,6 +63,9 @@ module Xlsxrb
         end
       end
 
+      LIFECYCLE_METHODS = %i[initialize initialize_copy included extended inherited].freeze
+      private_constant :LIFECYCLE_METHODS
+
       def walk_declarations(decls, namespace, containers, members)
         decls.each do |decl|
           next unless decl.is_a?(RBS::AST::Declarations::Class) || decl.is_a?(RBS::AST::Declarations::Module)
@@ -70,7 +73,8 @@ module Xlsxrb
           name = decl.name.name.to_s
           full_name = (namespace + [name]).join("::")
           comment = decl.comment&.string.to_s
-          if comment.include?("@api public")
+          container_public = !comment.include?("@api private") && comment.include?("@api public")
+          if container_public
             kind = decl.is_a?(RBS::AST::Declarations::Module) ? "module" : "class"
             containers[full_name] = {
               "kind" => kind,
@@ -78,21 +82,32 @@ module Xlsxrb
             }
           end
 
+          visibility = :public
           decl.members.each do |member|
-            if member.is_a?(RBS::AST::Declarations::Class) || member.is_a?(RBS::AST::Declarations::Module)
+            case member
+            when RBS::AST::Declarations::Class, RBS::AST::Declarations::Module
               walk_declarations([member], namespace + [name], containers, members)
+            when RBS::AST::Members::Private
+              visibility = :private
+            when RBS::AST::Members::Public
+              visibility = :public
             else
-              record_member(full_name, member, members)
+              record_member(full_name, member, members, container_public: container_public, visibility: visibility)
             end
           end
         end
       end
 
-      def record_member(namespace, member, members)
+      def record_member(namespace, member, members, container_public: false, visibility: :public)
+        return if visibility == :private
+
         case member
         when RBS::AST::Members::MethodDefinition
           comment = member.comment&.string.to_s
-          return unless comment.include?("@api public")
+          return if comment.include?("@api private")
+
+          explicit_public = comment.include?("@api public")
+          return unless explicit_public || container_public
 
           deprecated = comment.include?("@deprecated")
           signatures = member.overloads.map { |overload| normalize_sig(overload.method_type.to_s) }.sort
@@ -102,6 +117,8 @@ module Xlsxrb
                        else ["#"]
                        end
           separators.each do |sep|
+            next if !explicit_public && runtime_private?(namespace, sep, member.name)
+
             members["#{namespace}#{sep}#{member.name}"] = {
               "kind" => "method",
               "signatures" => signatures,
@@ -110,7 +127,10 @@ module Xlsxrb
           end
         when RBS::AST::Members::AttrReader, RBS::AST::Members::AttrWriter, RBS::AST::Members::AttrAccessor
           comment = member.comment&.string.to_s
-          return unless comment.include?("@api public")
+          return if comment.include?("@api private")
+
+          explicit_public = comment.include?("@api public")
+          return unless explicit_public || container_public
 
           kind = case member
                  when RBS::AST::Members::AttrReader then "attr_reader"
@@ -125,14 +145,40 @@ module Xlsxrb
           }
         when RBS::AST::Members::Alias
           comment = member.comment&.string.to_s
-          return unless comment.include?("@api public")
+          return if comment.include?("@api private")
+
+          explicit_public = comment.include?("@api public")
+          return unless explicit_public || container_public
 
           sep = member.kind == :singleton ? "." : "#"
+          return if !explicit_public && runtime_private?(namespace, sep, member.new_name)
+
           members["#{namespace}#{sep}#{member.new_name}"] = {
             "kind" => "alias",
             "signatures" => [member.old_name.to_s],
             "deprecated" => comment.include?("@deprecated")
           }
+        end
+      end
+
+      def runtime_private?(namespace, sep, name)
+        return true if LIFECYCLE_METHODS.include?(name)
+
+        mod = resolve_constant(namespace)
+        return false unless mod
+
+        if sep == "."
+          mod.singleton_class.private_method_defined?(name, false)
+        else
+          mod.private_method_defined?(name, false)
+        end
+      end
+
+      def resolve_constant(full_name)
+        full_name.split("::").reduce(Object) do |const, part|
+          return nil unless const.const_defined?(part, false)
+
+          const.const_get(part, false)
         end
       end
 

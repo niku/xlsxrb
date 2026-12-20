@@ -1065,6 +1065,7 @@ module Xlsxrb
     end
 
     # Closes any underlying reader resources.
+    # @api private
     #: () -> void
     def close
       @zip_reader&.close

@@ -106,6 +106,7 @@ module Xlsxrb
 
       # Assigns instance variables directly, in the same order as #initialize, for
       # fast_create. One method call instead of one instance_variable_set per variable.
+      # @api private
       #: (untyped row_index, untyped column_index, untyped value, untyped style_index, untyped formula, String? raw_value, String? format_code, bool date1904) -> Cell
       def init_fast(row_index, column_index, value, style_index, formula, raw_value, format_code, date1904)
         integer_style = style_index.is_a?(Integer)

@@ -1423,6 +1423,8 @@ end
 namespace :api do
   desc "Regenerate @api public interface snapshot from sig/generated/*.rbs"
   task :snapshot do
+    $LOAD_PATH.unshift(File.expand_path("lib", __dir__))
+    require "xlsxrb"
     require_relative "test/support/public_api_snapshot"
 
     snapshot = Xlsxrb::Quality::PublicApiSnapshot.extract(sig_dir: File.expand_path("sig/generated", __dir__))

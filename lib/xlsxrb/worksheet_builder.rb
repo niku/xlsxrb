@@ -2456,6 +2456,7 @@ module Xlsxrb
 
     # Returns the worksheet, building it on first use with a deprecation warning that
     # points at the caller of the public method.
+    # @api private
     #: () -> Elements::Worksheet
     def built_worksheet
       @built_worksheet ||= begin
