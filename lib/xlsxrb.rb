@@ -1091,9 +1091,10 @@ module Xlsxrb
   #   If target is omitted, returns the generated XLSX as an in-memory binary String.
   #   @param target [String, Pathname, IO, StringIO, nil] Optional destination file path or writable IO object.
   #   @param password [String, nil] Optional password to encrypt the generated XLSX file.
-  #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password: `:agile` (AES-256, with a check
-  #     that the file is unchanged) or `:standard` (AES-128; deprecated, and an error from 0.3.0). When omitted,
-  #     Standard is written in 0.2 and Agile from 0.3.0. See docs/adr/0013-write-agile-encryption-read-both.md.
+  #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password. Only `:agile` (AES-256, with an
+  #     HMAC check that the file is unchanged) is supported, and it is the default when omitted. Passing
+  #     `encryption_mode:` without `password:`, or passing `:standard`, non-`Symbol`, or unknown values, raises
+  #     `ArgumentError`. See docs/adr/0013-write-agile-encryption-read-both.md.
   #   @param strict_excel_mode [Boolean] Whether to enforce Microsoft Excel specification limits.
   #   @yield [stream_writer]
   #   @yieldparam stream_writer [Xlsxrb::StreamWriter]
@@ -1106,9 +1107,10 @@ module Xlsxrb
   #   {Elements::Workbook#valid?} / {Elements::Workbook#errors}.
   #   @param workbook [Elements::Workbook] The workbook to write.
   #   @param password [String, nil] Optional password to encrypt the binary string.
-  #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password: `:agile` (AES-256, with a check
-  #     that the file is unchanged) or `:standard` (AES-128; deprecated, and an error from 0.3.0). When omitted,
-  #     Standard is written in 0.2 and Agile from 0.3.0. See docs/adr/0013-write-agile-encryption-read-both.md.
+  #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password. Only `:agile` (AES-256, with an
+  #     HMAC check that the file is unchanged) is supported, and it is the default when omitted. Passing
+  #     `encryption_mode:` without `password:`, or passing `:standard`, non-`Symbol`, or unknown values, raises
+  #     `ArgumentError`. See docs/adr/0013-write-agile-encryption-read-both.md.
   #   @return [String] Binary data representing the XLSX file.
   #
   # @overload write(target, workbook, password: nil, encryption_mode: nil)
@@ -1119,9 +1121,10 @@ module Xlsxrb
   #   @param target [String, Pathname, IO, StringIO] Destination file path or writable IO object.
   #   @param workbook [Elements::Workbook] The workbook to write.
   #   @param password [String, nil] Optional password to encrypt the output file.
-  #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password: `:agile` (AES-256, with a check
-  #     that the file is unchanged) or `:standard` (AES-128; deprecated, and an error from 0.3.0). When omitted,
-  #     Standard is written in 0.2 and Agile from 0.3.0. See docs/adr/0013-write-agile-encryption-read-both.md.
+  #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password. Only `:agile` (AES-256, with an
+  #     HMAC check that the file is unchanged) is supported, and it is the default when omitted. Passing
+  #     `encryption_mode:` without `password:`, or passing `:standard`, non-`Symbol`, or unknown values, raises
+  #     `ArgumentError`. See docs/adr/0013-write-agile-encryption-read-both.md.
   #   @return [void]
   #
   # @example Streaming write to file
@@ -1156,6 +1159,11 @@ module Xlsxrb
   #: (String | Pathname | IO | StringIO | _Writable target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> void
   def self.write(target_or_workbook = OMITTED_TARGET, workbook_or_nil = nil, password: nil, encryption_mode: nil, strict_excel_mode: OMITTED_OPTION, default_font: OMITTED_OPTION, shared_strings: true, compression_level: DEFAULT_COMPRESSION_LEVEL, &)
     raise ArgumentError, "password must be a non-empty String" if !password.nil? && !(password.is_a?(String) && !password.empty?)
+
+    unless encryption_mode.nil?
+      raise ArgumentError, "encryption_mode requires password:" if password.nil?
+      raise ArgumentError, "unsupported encryption_mode: #{encryption_mode.inspect}; only :agile is supported" unless encryption_mode == :agile
+    end
 
     if block_given?
       raise ArgumentError, "cannot pass both a workbook and a block to Xlsxrb.write" if !workbook_or_nil.nil? || target_or_workbook.is_a?(Elements::Workbook)
@@ -2909,15 +2917,12 @@ module Xlsxrb
       )
     end
 
-    STANDARD_ENCRYPTION_MESSAGE = "encryption_mode: :standard is deprecated; pass encryption_mode: :agile, which Excel 2010 and later open. " \
-                                  "In version 0.3.0 a password always writes Agile encryption and :standard raises ArgumentError."
-    private_constant :STANDARD_ENCRYPTION_MESSAGE
-
-    # The scheme to encrypt with. Standard stays the default in 0.2; asking for it by name warns.
+    # The scheme to encrypt with. Only Agile is supported when writing (ADR 0013).
     #: (Symbol? encryption_mode) -> Symbol
     def write_encryption_mode(encryption_mode)
-      Deprecation.warn(STANDARD_ENCRYPTION_MESSAGE, uplevel: nil) if encryption_mode == :standard
-      encryption_mode || :standard
+      raise ArgumentError, "unsupported encryption_mode: #{encryption_mode.inspect}; only :agile is supported" unless encryption_mode.nil? || encryption_mode == :agile
+
+      :agile
     end
 
     STRING_SOURCE_AS_DATA_MESSAGE = "Passing xlsx data as a String to Xlsxrb.load and Xlsxrb.read is deprecated; " \

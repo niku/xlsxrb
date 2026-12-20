@@ -4339,8 +4339,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal("#GETTING_DATA", Xlsxrb::Elements::CellError::GETTING_DATA.code)
   end
 
-  test "encryption_mode: :standard warns once at the caller, and the default and :agile do not" do
-    message = /\[Xlsxrb DEPRECATION\] encryption_mode: :standard is deprecated; pass encryption_mode: :agile, which Excel 2010 and later open\. In version 0\.3\.0 a password always writes Agile encryption and :standard raises ArgumentError\./
+  test "write defaults to Agile encryption and rejects unsupported or passwordless encryption_mode" do
     workbook = Xlsxrb.build { |b| b.sheet("S") { |s| s.row([1]) } }
     writers = {
       "streamed" => ->(**options) { Xlsxrb.write(**options) { |w| w.sheet("S") { |s| s.row([1]) } } },
@@ -4351,17 +4350,25 @@ class PublicApiTest < Test::Unit::TestCase
 
     writers.each do |label, writer|
       data = nil
-      err = capture_stderr { data = writer.call(password: "secret", encryption_mode: :standard) }
-      assert_match(message, err, label)
-      assert_equal(1, err.scan("[Xlsxrb DEPRECATION]").size, label)
-      # RBS runtime checks wrap each method, so the first caller outside the library is the wrapper.
-      assert_match(/#{Regexp.escape(File.basename(__FILE__))}:\d+: warning:/, err, label) unless defined?(RBS::Test)
-      assert_equal([3, 2], version.call(data), label)
-
       assert_equal("", capture_stderr { data = writer.call(password: "secret") }, label)
-      assert_equal([3, 2], version.call(data), label)
+      assert_equal([4, 4], version.call(data), label)
       assert_equal("", capture_stderr { data = writer.call(password: "secret", encryption_mode: :agile) }, label)
       assert_equal([4, 4], version.call(data), label)
+
+      %i[standard bogus].each do |bad_mode|
+        assert_raise(ArgumentError, "#{label}: #{bad_mode.inspect}") { writer.call(password: "secret", encryption_mode: bad_mode) }
+      end
+      assert_raise(ArgumentError, "#{label}: string mode") { writer.call(password: "secret", encryption_mode: "agile") }
+      assert_raise(ArgumentError, "#{label}: without password") { writer.call(encryption_mode: :agile) }
+    end
+
+    Dir.mktmpdir do |dir|
+      target = File.join(dir, "untouched.xlsx")
+      assert_raise(ArgumentError) { Xlsxrb.write(target, encryption_mode: :agile) { |w| w.sheet("S") { |s| s.row([1]) } } }
+      assert_false(File.exist?(target))
+      File.binwrite(target, "ORIGINAL")
+      assert_raise(ArgumentError) { Xlsxrb.write(target, workbook, encryption_mode: :agile) }
+      assert_equal("ORIGINAL", File.binread(target))
     end
   end
 

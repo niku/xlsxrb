@@ -570,9 +570,10 @@ module Xlsxrb
   #   If target is omitted, returns the generated XLSX as an in-memory binary String.
   #   @param target [String, Pathname, IO, StringIO, nil] Optional destination file path or writable IO object.
   #   @param password [String, nil] Optional password to encrypt the generated XLSX file.
-  #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password: `:agile` (AES-256, with a check
-  #     that the file is unchanged) or `:standard` (AES-128; deprecated, and an error from 0.3.0). When omitted,
-  #     Standard is written in 0.2 and Agile from 0.3.0. See docs/adr/0013-write-agile-encryption-read-both.md.
+  #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password. Only `:agile` (AES-256, with an
+  #     HMAC check that the file is unchanged) is supported, and it is the default when omitted. Passing
+  #     `encryption_mode:` without `password:`, or passing `:standard`, non-`Symbol`, or unknown values, raises
+  #     `ArgumentError`. See docs/adr/0013-write-agile-encryption-read-both.md.
   #   @param strict_excel_mode [Boolean] Whether to enforce Microsoft Excel specification limits.
   #   @yield [stream_writer]
   #   @yieldparam stream_writer [Xlsxrb::StreamWriter]
@@ -585,9 +586,10 @@ module Xlsxrb
   #   {Elements::Workbook#valid?} / {Elements::Workbook#errors}.
   #   @param workbook [Elements::Workbook] The workbook to write.
   #   @param password [String, nil] Optional password to encrypt the binary string.
-  #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password: `:agile` (AES-256, with a check
-  #     that the file is unchanged) or `:standard` (AES-128; deprecated, and an error from 0.3.0). When omitted,
-  #     Standard is written in 0.2 and Agile from 0.3.0. See docs/adr/0013-write-agile-encryption-read-both.md.
+  #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password. Only `:agile` (AES-256, with an
+  #     HMAC check that the file is unchanged) is supported, and it is the default when omitted. Passing
+  #     `encryption_mode:` without `password:`, or passing `:standard`, non-`Symbol`, or unknown values, raises
+  #     `ArgumentError`. See docs/adr/0013-write-agile-encryption-read-both.md.
   #   @return [String] Binary data representing the XLSX file.
   #
   # @overload write(target, workbook, password: nil, encryption_mode: nil)
@@ -598,9 +600,10 @@ module Xlsxrb
   #   @param target [String, Pathname, IO, StringIO] Destination file path or writable IO object.
   #   @param workbook [Elements::Workbook] The workbook to write.
   #   @param password [String, nil] Optional password to encrypt the output file.
-  #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password: `:agile` (AES-256, with a check
-  #     that the file is unchanged) or `:standard` (AES-128; deprecated, and an error from 0.3.0). When omitted,
-  #     Standard is written in 0.2 and Agile from 0.3.0. See docs/adr/0013-write-agile-encryption-read-both.md.
+  #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password. Only `:agile` (AES-256, with an
+  #     HMAC check that the file is unchanged) is supported, and it is the default when omitted. Passing
+  #     `encryption_mode:` without `password:`, or passing `:standard`, non-`Symbol`, or unknown values, raises
+  #     `ArgumentError`. See docs/adr/0013-write-agile-encryption-read-both.md.
   #   @return [void]
   #
   # @example Streaming write to file
@@ -762,7 +765,7 @@ module Xlsxrb
   # : (untyped raw_row, ?Hash[String, untyped] hyperlinks, ?(Array[untyped] | Hash[String, untyped]) comments, ?Hash[untyped, untyped]? styles, ?date1904: bool, ?threaded_comments: (Array[untyped] | Hash[String, untyped])) -> (Elements::Row | untyped)
   private def self.build_row_from_raw: (untyped raw_row, ?Hash[String, untyped] hyperlinks, ?Array[untyped] | Hash[String, untyped] comments, ?Hash[untyped, untyped]? styles, ?date1904: bool, ?threaded_comments: Array[untyped] | Hash[String, untyped]) -> (Elements::Row | untyped)
 
-  # The scheme to encrypt with. Standard stays the default in 0.2; asking for it by name warns.
+  # The scheme to encrypt with. Only Agile is supported when writing (ADR 0013).
   # : (Symbol? encryption_mode) -> Symbol
   private def self.write_encryption_mode: (Symbol? encryption_mode) -> Symbol
 

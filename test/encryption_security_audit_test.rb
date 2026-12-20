@@ -54,10 +54,9 @@ class EncryptionSecurityAuditTest < Test::Unit::TestCase
     begin
       Dir.mktmpdir do |dir|
         # Test Standard Mode verification invokes secure_compare
+        std_plain = Xlsxrb.write { |wb| wb.sheet("S") { |s| s.row([1]) } }
         std_path = File.join(dir, "std.xlsx")
-        Xlsxrb.write(std_path, password: "Pass") do |wb|
-          wb.sheet("S") { |s| s.row([1]) }
-        end
+        File.binwrite(std_path, Xlsxrb::Ooxml::Crypto.encrypt(std_plain, "Pass", mode: :standard))
         Xlsxrb.load(std_path, password: "Pass")
         assert_operator calls, :>=, 1
 

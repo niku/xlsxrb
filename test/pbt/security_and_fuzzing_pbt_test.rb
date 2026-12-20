@@ -293,12 +293,10 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
         w.sheet("Secret") { |s| s.row(["Protected", 123]) }
       end
 
-      standard = nil
-      silence_deprecation_stderr do
-        standard = Xlsxrb.write(password: "secret", encryption_mode: :standard) do |w|
-          w.sheet("Legacy") { |s| s.row(["Standard", 456]) }
-        end
+      standard_plain = Xlsxrb.write do |w|
+        w.sheet("Legacy") { |s| s.row(["Standard", 456]) }
       end
+      standard = Xlsxrb::Ooxml::Crypto.encrypt(standard_plain, "secret", mode: :standard)
 
       {
         minimal: [minimal.b, nil],
