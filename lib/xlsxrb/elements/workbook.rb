@@ -668,6 +668,15 @@ module Xlsxrb
           validate_optional_ref_into(sheet.auto_filter, :range, "auto_filter", prefix, errs)
           validate_optional_ref_into(sheet.print_area, :print_area, "print_area", prefix, errs)
           validate_optional_ref_into(sheet.freeze_pane&.top_left_cell, :cell, "freeze_pane top_left_cell", prefix, errs)
+          validate_optional_ref_into(sheet.split_pane&.top_left_cell, :cell, "split_pane top_left_cell", prefix, errs)
+          if sheet.selection
+            selections = sheet.selection.is_a?(Array) ? sheet.selection : [sheet.selection]
+            selections.each do |sel|
+              validate_optional_ref_into(sel.active_cell, :cell, "selection active_cell", prefix, errs)
+              validate_optional_ref_into(sel.sqref, :sqref, "selection sqref", prefix, errs)
+            end
+          end
+          sheet.comments.each { |cm| validate_optional_ref_into(cm.ref, :cell, "comment", prefix, errs) }
           if sheet.sort_state
             begin
               DslHelpers.validate_sort_state_refs!(sheet.sort_state.ref, sheet.sort_state.conditions)
@@ -703,7 +712,7 @@ module Xlsxrb
 
         #: (Elements::Worksheet sheet, String prefix, Array[String] errs) -> void
         def validate_sheet_drawing_anchors_into(sheet, prefix, errs)
-          { "image" => sheet.images, "shape" => sheet.shapes, "chart" => sheet.charts }.each do |label, items|
+          { "image" => sheet.images, "shape" => sheet.shapes, "chart" => sheet.charts, "comment" => sheet.comments }.each do |label, items|
             items.each do |item|
               next if item.from_column.nil? && item.from_row.nil? && item.to_column.nil? && item.to_row.nil?
 
@@ -743,8 +752,15 @@ module Xlsxrb
             next unless cells.is_a?(Array)
 
             cells.each do |cell|
+              cell_prefix = "#{prefix}row #{row.index}, column #{cell.column_index}: "
               cell_errs = cell.errors.empty? ? Cell.validate(cell.row_index, cell.column_index, cell.value) : cell.errors
-              cell_errs.each { |err| errs << "#{prefix}row #{row.index}, column #{cell.column_index}: #{err}" }
+              cell_errs.each { |err| errs << "#{cell_prefix}#{err}" }
+              f = cell.formula || (cell.value.is_a?(Elements::Formula) ? cell.value : nil)
+              next unless f
+
+              validate_optional_ref_into(f.ref, :range, "formula ref", cell_prefix, errs)
+              validate_optional_ref_into(f.data_table_ref1, :cell, "formula data_table_ref1", cell_prefix, errs)
+              validate_optional_ref_into(f.data_table_ref2, :cell, "formula data_table_ref2", cell_prefix, errs)
             end
           end
         end

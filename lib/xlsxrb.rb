@@ -314,6 +314,7 @@ module Xlsxrb
   def self.shared_formula(expression = nil, shared_index: nil, ref: nil, cached_value: nil)
     raise ArgumentError, "shared_index is required for shared formula" if shared_index.nil?
 
+    DslHelpers.validate_cell_range!(ref, context: "shared_formula") unless ref.nil?
     Elements::Formula.new(
       expression: expression || "",
       cached_value: cached_value,

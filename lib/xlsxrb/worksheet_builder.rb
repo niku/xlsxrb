@@ -740,6 +740,14 @@ module Xlsxrb
                 from_column: nil, from_column_offset: nil, from_row: nil, from_row_offset: nil,
                 to_column: nil, to_column_offset: nil, to_row: nil, to_row_offset: nil)
       DslHelpers.validate_cell_ref!(cell, context: "comment")
+      if [from_column, from_column_offset, from_row, from_row_offset, to_column, to_column_offset, to_row, to_row_offset].any? { |v| !v.nil? }
+        DslHelpers.validate_drawing_anchor!(
+          from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row,
+          from_column_offset: from_column_offset, from_row_offset: from_row_offset,
+          to_column_offset: to_column_offset, to_row_offset: to_row_offset,
+          context: "comment"
+        )
+      end
       cm = Elements::Comment.new(
         ref: cell,
         text: text.to_s,
@@ -932,6 +940,7 @@ module Xlsxrb
         return @split_pane ? Elements::SplitPane.new(**@split_pane) : nil
       end
 
+      DslHelpers.validate_cell_ref!(top_left_cell, context: "split_pane top_left_cell") unless top_left_cell.nil?
       entry = { x_split: x_split || 0, y_split: y_split || 0, top_left_cell: top_left_cell, state: :split }
       entry[:active_pane] = Elements::Enums.normalize_input!(:pane, active_pane, name: :active_pane) if active_pane
       @split_pane = entry
@@ -950,6 +959,7 @@ module Xlsxrb
       else
         h = opts.respond_to?(:to_h) ? opts.to_h : opts
         DslHelpers.validate_enum_fields!(h, DslHelpers::PANE_ENUMS)
+        DslHelpers.validate_cell_ref!(h[:top_left_cell], context: "split_pane top_left_cell") unless h[:top_left_cell].nil?
         entry = { x_split: h[:x_split] || 0, y_split: h[:y_split] || 0, top_left_cell: h[:top_left_cell], state: h[:state] || :split }
         entry[:active_pane] = h[:active_pane] if h[:active_pane]
         @split_pane = entry

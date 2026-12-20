@@ -129,6 +129,12 @@ module Xlsxrb
         next if val.nil? && name.start_with?("to_")
 
         raise ArgumentError, "Invalid #{context} #{name}: #{val.inspect} (expected non-negative Integer)" unless val.is_a?(Integer) && val >= 0
+
+        if name.end_with?("_column") && val >= Xlsxrb::MAX_COLUMN
+          raise ArgumentError, "Invalid #{context} #{name}: #{val} exceeds Excel limit of #{Xlsxrb::MAX_COLUMN} columns"
+        elsif name.end_with?("_row") && val >= Xlsxrb::MAX_ROW
+          raise ArgumentError, "Invalid #{context} #{name}: #{val} exceeds Excel limit of #{Xlsxrb::MAX_ROW} rows"
+        end
       end
       raise ArgumentError, "Invalid #{context} anchor: to_column (#{to_column}) must be >= from_column (#{from_column})" if to_column && from_column && to_column < from_column
       raise ArgumentError, "Invalid #{context} anchor: to_row (#{to_row}) must be >= from_row (#{from_row})" if to_row && from_row && to_row < from_row

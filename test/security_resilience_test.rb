@@ -459,7 +459,10 @@ class SecurityResilienceTest < Test::Unit::TestCase
         }
       ]
     )
-    shared_obj = Xlsxrb.shared_formula("1", shared_index: ATTRIBUTE_BREAKOUT, ref: ATTRIBUTE_BREAKOUT)
+    assert_raises(ArgumentError) do
+      Xlsxrb.shared_formula("1", shared_index: 0, ref: ATTRIBUTE_BREAKOUT)
+    end
+    shared_obj = Xlsxrb::Elements::Formula.new(expression: "1", type: :shared, shared_index: ATTRIBUTE_BREAKOUT, ref: ATTRIBUTE_BREAKOUT)
     row_attrs = { height: ATTRIBUTE_BREAKOUT, outline_level: ATTRIBUTE_BREAKOUT }
 
     io = StringIO.new

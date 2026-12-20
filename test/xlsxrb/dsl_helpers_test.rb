@@ -1766,4 +1766,43 @@ class DslHelpersTest < Test::Unit::TestCase
     violations = ExcelRules.check(bytes)
     assert_true(violations.any? { |v| v.rule == :defined_name_integrity && v.message.include?("collides with table name") })
   end
+
+  test "B1 validates split_pane, shared_formula, comment anchors, upper bounds, and Workbook#valid? checks" do
+    assert_raise(ArgumentError) { Xlsxrb.shared_formula("A1+1", shared_index: 0, ref: "zz!") }
+
+    [->(w) { w.sheet("S") { |s| s.split_pane(x_split: 1, y_split: 1, top_left_cell: "zz!") } },
+     ->(w) { w.sheet("S") { |s| s.split_pane = { x_split: 1, top_left_cell: "zz!" } } },
+     ->(w) { w.sheet("S") { |s| s.comment("A1", "x", from_column: -1, from_row: 0, to_column: 1, to_row: 1) } },
+     ->(w) { w.sheet("S") { |s| s.comment("A1", "x", from_column: 5, from_row: 0, to_column: 2, to_row: 1) } },
+     ->(w) { w.sheet("S") { |s| s.comment("A1", "x", from_column: 0, from_row: 0, to_column: 16_384, to_row: 1) } },
+     ->(w) { w.sheet("S") { |s| s.shape(preset: :rect, from_column: 16_384, to_column: 16_390, from_row: 0, to_row: 2) } },
+     ->(w) { w.sheet("S") { |s| s.shape(preset: :rect, from_column: 0, to_column: 2, from_row: 0, to_row: 1_048_576) } },
+     ->(w) { w.sheet("S") { |s| s.chart(:bar, from_column: 16_384, from_row: 0) } }].each do |fn|
+      assert_raise(ArgumentError) { Xlsxrb.build(&fn) }
+      assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new, &fn) }
+    end
+
+    base = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }
+    ws = base.sheet(0)
+
+    ws_split = ws.with(split_pane: Xlsxrb::Elements::SplitPane.new(x_split: 1, top_left_cell: "zz!"))
+    assert_false(base.with(sheets: [ws_split]).valid?)
+
+    ws_sel = ws.with(selection: Xlsxrb::Elements::Selection.new(active_cell: "zz!", sqref: "bad!"))
+    sel_errs = base.with(sheets: [ws_sel]).errors.join("\n")
+    assert_include(sel_errs, "selection active_cell")
+    assert_include(sel_errs, "selection sqref")
+
+    ws_cm = ws.with(comments: [Xlsxrb::Elements::Comment.new(ref: "zz!", text: "hi", from_column: -1, from_row: 0, to_column: 1, to_row: 1)])
+    cm_errs = base.with(sheets: [ws_cm]).errors.join("\n")
+    assert_include(cm_errs, "comment")
+
+    bad_formula = Xlsxrb::Elements::Formula.new(expression: "1", type: :array, ref: "zz!", data_table_ref1: "bad!", data_table_ref2: "nope!")
+    bad_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: bad_formula, formula: bad_formula)
+    ws_formula = ws.with(rows: [Xlsxrb::Elements::Row.new(index: 0, cells: [bad_cell])])
+    f_errs = base.with(sheets: [ws_formula]).errors.join("\n")
+    assert_include(f_errs, "formula ref")
+    assert_include(f_errs, "formula data_table_ref1")
+    assert_include(f_errs, "formula data_table_ref2")
+  end
 end
