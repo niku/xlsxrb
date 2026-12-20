@@ -2528,8 +2528,8 @@ class PbtTest < Test::Unit::TestCase
 
           assert_equal exp.runs.size, got.runs.size
           exp.runs.zip(got.runs).each do |er, gr|
-            assert_equal er[:text], gr.text
-            assert_equal er.dig(:font, :bold), gr.font&.dig(:bold)
+            assert_equal er.text, gr.text
+            assert_equal er.font&.dig(:bold), gr.font&.dig(:bold)
           end
         end
       end
