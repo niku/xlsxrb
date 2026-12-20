@@ -2141,7 +2141,8 @@ module Xlsxrb
 
       REMOVED_KEYWORDS = {
         rules: "conditional formats are flat; pass rule attributes directly",
-        format_id: "use :dxf_id"
+        format_id: "use :dxf_id",
+        formula: "use :formulas"
       }.freeze
 
       value_attributes(

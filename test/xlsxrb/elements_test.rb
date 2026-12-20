@@ -1089,7 +1089,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_predicate(ws.conditional_formats, :frozen?)
     assert_predicate(ws.data_validations, :frozen?)
 
-    cf_rule = [{ sqref: "A1:A10", type: "cellIs", operator: "greaterThan", formula: "100" }]
+    cf_rule = [{ sqref: "A1:A10", type: "cellIs", operator: "greaterThan", formulas: ["100"] }]
     dv_rule = [{ sqref: "B1:B10", type: "whole", operator: "between", formula1: "1", formula2: "10" }]
 
     ws_with_rules = Xlsxrb::Elements::Worksheet.new(
@@ -4717,6 +4717,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_include(err.message, ":rules")
     err = assert_raises(ArgumentError) { Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", type: :cell_is, format_id: 0) }
     assert_include(err.message, ":dxf_id")
+    err = assert_raises(ArgumentError) { Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", type: :cell_is, formula: ["9"]) }
+    assert_include(err.message, ":formulas")
 
     err = assert_raises(ArgumentError) { Xlsxrb::Elements::Chart.new(type: :bar, anchor: 1) }
     assert_include(err.message, ":from_column")
