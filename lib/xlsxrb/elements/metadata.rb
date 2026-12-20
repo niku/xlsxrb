@@ -8,9 +8,6 @@ require "time"
 module Xlsxrb
   # Immutable value objects that describe workbook content and metadata.
   module Elements
-    LEGACY_PASSWORD_HASH_PATTERN = /\A[0-9A-Fa-f]{4}\z/
-    private_constant :LEGACY_PASSWORD_HASH_PATTERN
-
     # Shared mixin for immutable metadata value objects.
     #
     # @api public
@@ -360,8 +357,8 @@ module Xlsxrb
 
       #: (?legacy_password_hash: String?, ?workbook_password_character_set: String?, ?lock_structure: bool?, ?lock_windows: bool?, ?legacy_revisions_password_hash: String?, ?revisions_password_character_set: String?, ?lock_revision: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?, ?revisions_algorithm_name: String?, ?revisions_hash_value: String?, ?revisions_salt_value: String?, ?revisions_spin_count: Integer?) -> void
       def initialize(legacy_password_hash: nil, workbook_password_character_set: nil, lock_structure: nil, lock_windows: nil, legacy_revisions_password_hash: nil, revisions_password_character_set: nil, lock_revision: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil, revisions_algorithm_name: nil, revisions_hash_value: nil, revisions_salt_value: nil, revisions_spin_count: nil)
-        raise ArgumentError, "legacy_password_hash must be a 4-character hexadecimal string" if !legacy_password_hash.nil? && !(legacy_password_hash.is_a?(String) && legacy_password_hash.match?(LEGACY_PASSWORD_HASH_PATTERN))
-        raise ArgumentError, "legacy_revisions_password_hash must be a 4-character hexadecimal string" if !legacy_revisions_password_hash.nil? && !(legacy_revisions_password_hash.is_a?(String) && legacy_revisions_password_hash.match?(LEGACY_PASSWORD_HASH_PATTERN))
+        raise ArgumentError, "legacy_password_hash must be a non-empty String" if !legacy_password_hash.nil? && !(legacy_password_hash.is_a?(String) && !legacy_password_hash.empty?)
+        raise ArgumentError, "legacy_revisions_password_hash must be a non-empty String" if !legacy_revisions_password_hash.nil? && !(legacy_revisions_password_hash.is_a?(String) && !legacy_revisions_password_hash.empty?)
 
         @legacy_password_hash = legacy_password_hash
         @workbook_password_character_set = workbook_password_character_set
@@ -795,7 +792,7 @@ module Xlsxrb
 
       #: (?legacy_password_hash: String?, ?sheet: bool?, ?allow_objects: bool?, ?allow_scenarios: bool?, ?allow_format_cells: bool?, ?allow_format_columns: bool?, ?allow_format_rows: bool?, ?allow_insert_columns: bool?, ?allow_insert_rows: bool?, ?allow_insert_hyperlinks: bool?, ?allow_delete_columns: bool?, ?allow_delete_rows: bool?, ?allow_select_locked_cells: bool?, ?allow_select_unlocked_cells: bool?, ?allow_sort: bool?, ?allow_auto_filter: bool?, ?allow_pivot_tables: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
       def initialize(legacy_password_hash: nil, sheet: nil, allow_objects: nil, allow_scenarios: nil, allow_format_cells: nil, allow_format_columns: nil, allow_format_rows: nil, allow_insert_columns: nil, allow_insert_rows: nil, allow_insert_hyperlinks: nil, allow_delete_columns: nil, allow_delete_rows: nil, allow_select_locked_cells: nil, allow_select_unlocked_cells: nil, allow_sort: nil, allow_auto_filter: nil, allow_pivot_tables: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil)
-        raise ArgumentError, "legacy_password_hash must be a 4-character hexadecimal string" if !legacy_password_hash.nil? && !(legacy_password_hash.is_a?(String) && legacy_password_hash.match?(LEGACY_PASSWORD_HASH_PATTERN))
+        raise ArgumentError, "legacy_password_hash must be a non-empty String" if !legacy_password_hash.nil? && !(legacy_password_hash.is_a?(String) && !legacy_password_hash.empty?)
 
         @legacy_password_hash = legacy_password_hash
         @sheet = sheet
@@ -2675,7 +2672,7 @@ module Xlsxrb
 
       #: (?name: String?, ?sqref: String?, ?security_descriptor: String?, ?legacy_password_hash: String?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
       def initialize(name: nil, sqref: nil, security_descriptor: nil, legacy_password_hash: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil)
-        raise ArgumentError, "legacy_password_hash must be a 4-character hexadecimal string" if !legacy_password_hash.nil? && !(legacy_password_hash.is_a?(String) && legacy_password_hash.match?(LEGACY_PASSWORD_HASH_PATTERN))
+        raise ArgumentError, "legacy_password_hash must be a non-empty String" if !legacy_password_hash.nil? && !(legacy_password_hash.is_a?(String) && !legacy_password_hash.empty?)
 
         @name = name
         @sqref = sqref

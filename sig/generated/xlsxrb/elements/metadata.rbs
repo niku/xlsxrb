@@ -3,8 +3,6 @@
 module Xlsxrb
   # Immutable value objects that describe workbook content and metadata.
   module Elements
-    LEGACY_PASSWORD_HASH_PATTERN: ::Regexp
-
     # Shared mixin for immutable metadata value objects.
     #
     # @api public

@@ -1601,14 +1601,53 @@ class DslHelpersTest < Test::Unit::TestCase
       assert_true(wb.valid?)
     end
 
-    err_sp = assert_raise(ArgumentError) { Xlsxrb::Elements::SheetProtection.new(legacy_password_hash: "zzzz") }
-    assert_include(err_sp.message, "4-character hexadecimal")
+    base = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }
+    ws = base.sheet("S")
+    bad_sp = base.with(sheets: [ws.with(sheet_protection: Xlsxrb::Elements::SheetProtection.new(legacy_password_hash: "zzzz"))])
+    assert_false(bad_sp.valid?)
+    assert_include(bad_sp.errors.join("\n"), "4-character hexadecimal")
 
-    err_wp = assert_raise(ArgumentError) { Xlsxrb::Elements::WorkbookProtection.new(legacy_password_hash: "CC3D1") }
-    assert_include(err_wp.message, "4-character hexadecimal")
+    bad_wp = base.with(workbook_protection: Xlsxrb::Elements::WorkbookProtection.new(legacy_password_hash: "CC3D1"))
+    assert_false(bad_wp.valid?)
+    assert_include(bad_wp.errors.join("\n"), "4-character hexadecimal")
 
-    err_pr = assert_raise(ArgumentError) { Xlsxrb::Elements::ProtectedRange.new(legacy_password_hash: "CC3") }
-    assert_include(err_pr.message, "4-character hexadecimal")
+    bad_pr = base.with(sheets: [ws.with(protected_ranges: [Xlsxrb::Elements::ProtectedRange.new(name: "R1", sqref: "A1:B2", legacy_password_hash: "CC3")])])
+    assert_false(bad_pr.valid?)
+    assert_include(bad_pr.errors.join("\n"), "4-character hexadecimal")
+
+    raw_bytes = Xlsxrb.write do |w|
+      w.sheet("S") { |s| s.row([1]) }
+    end
+    reader = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(raw_bytes))
+    patched_buf = StringIO.new
+    Xlsxrb::Ooxml::ZipWriter.open(patched_buf) do |zw|
+      reader.entry_names.each do |name|
+        content = reader.read_entry(name)
+        case name
+        when "xl/workbook.xml"
+          content = content.sub("</workbook>", '<workbookProtection workbookPassword="CC3D1" revisionsPassword="ab"/></workbook>')
+        when "xl/worksheets/sheet1.xml"
+          content = content.sub("</worksheet>", '<sheetProtection password="123" sheet="1"/><protectedRanges><protectedRange name="R1" sqref="A1:B2" password="zzzz"/></protectedRanges></worksheet>')
+        end
+        zw.add_entry(name, content)
+      end
+    end
+    patched_bytes = patched_buf.string
+
+    loaded = Xlsxrb.load(StringIO.new(patched_bytes))
+    assert_equal("CC3D1", loaded.workbook_protection.legacy_password_hash)
+    assert_equal("ab", loaded.workbook_protection.legacy_revisions_password_hash)
+    assert_equal("123", loaded.sheet("S").sheet_protection.legacy_password_hash)
+    assert_equal("zzzz", loaded.sheet("S").protected_ranges.first.legacy_password_hash)
+
+    assert_false(loaded.valid?)
+    err_lines = loaded.errors.select { |e| e.include?("4-character hexadecimal string") }
+    assert_equal(4, err_lines.size)
+
+    Xlsxrb.read(StringIO.new(patched_bytes)) do |ss|
+      assert_equal("123", ss.sheet_protection.legacy_password_hash)
+      assert_equal("zzzz", ss.protected_ranges.first.legacy_password_hash)
+    end
   end
 
   test "A2-A6 validates table name and defined name syntax in strict mode, valid?, and ExcelRules" do
