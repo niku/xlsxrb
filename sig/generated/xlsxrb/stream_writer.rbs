@@ -878,7 +878,7 @@ module Xlsxrb
       # Inserts an image into the sheet.
       #
       # @param file_data [String] Binary image data or file content.
-      # @param ext [String] Image extension ("png", "jpeg", etc.).
+      # @param ext [String, Symbol, nil] Optional expected image extension; auto-detected from bytes when nil.
       # @param from_column [Integer, nil] Starting column index (0-based).
       # @param from_row [Integer] Starting row index (0-based).
       # @param to_column [Integer, nil] Ending column index (0-based).
@@ -886,8 +886,8 @@ module Xlsxrb
       # @param opts [Hash] Additional anchor and sizing options.
       # @return [void]
       # @api public
-      # : (String file_data, ?ext: String, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
-      def image: (String file_data, ?ext: String, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
+      # : (String file_data, ?ext: (String | Symbol)?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
+      def image: (String file_data, ?ext: (String | Symbol)?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
 
       # Gets the worksheet background image (<picture>).
       #
@@ -913,11 +913,11 @@ module Xlsxrb
       #
       # @param data [String] Raw binary image bytes.
       # @param position [Symbol] Target header/footer slot (`:left_header`, `:center_header`, etc.).
-      # @param ext [String, Symbol] Image format extension (e.g. `"png"`, `"jpg"`, `"emf"`).
+      # @param ext [String, Symbol, nil] Optional expected image format extension; auto-detected from bytes when nil.
       # @return [void]
       # @api public
-      # : (String data, ?position: Symbol, ?ext: String | Symbol) -> void
-      def header_footer_image: (String data, ?position: Symbol, ?ext: String | Symbol) -> void
+      # : (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void
+      def header_footer_image: (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void
 
       # Configures or gets sheet view settings (zoom scale, grid lines visibility).
       #
@@ -1619,7 +1619,7 @@ module Xlsxrb
     #
     # @deprecated Call {#image} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param file_data [String] Binary image data.
-    # @param ext [String] File extension ("png", "jpeg", etc.).
+    # @param ext [String, Symbol, nil] Optional expected image extension; auto-detected from bytes when nil.
     # @param from_column [Integer, nil] Top-left starting column.
     # @param from_row [Integer] Top-left starting row.
     # @param to_column [Integer, nil] Bottom-right ending column.
@@ -1627,8 +1627,8 @@ module Xlsxrb
     # @param opts [Hash] Additional options.
     # @return [void]
     # @api public
-    # : (String file_data, ?ext: ::String, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
-    def image: (String file_data, ?ext: ::String, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
+    # : (String file_data, ?ext: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
+    def image: (String file_data, ?ext: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
 
     # Worksheet background image (<picture>).
     #
@@ -1652,11 +1652,11 @@ module Xlsxrb
     # @deprecated Call {#header_footer_image} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param data [String] Raw binary image bytes.
     # @param position [Symbol] Target header/footer slot.
-    # @param ext [String, Symbol] Image format extension.
+    # @param ext [String, Symbol, nil] Optional expected image format extension; auto-detected from bytes when nil.
     # @return [void]
     # @api public
-    # : (String data, ?position: Symbol, ?ext: String | Symbol) -> void
-    def header_footer_image: (String data, ?position: Symbol, ?ext: String | Symbol) -> void
+    # : (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void
+    def header_footer_image: (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void
 
     # Inserts a drawing shape.
     #

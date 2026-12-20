@@ -228,7 +228,9 @@ module Xlsxrb
                     end
           # The data is the image itself and is never read as a path (ADR 0012).
           bg_ext = if bg_img.is_a?(Hash)
-                     (bg_img[:ext] || (bg_img[:filename] && File.extname(bg_img[:filename]).delete_prefix(".")) || "png").to_s.downcase
+                     (bg_img[:ext] || bg_img[:extension] || (bg_img[:filename] && File.extname(bg_img[:filename]).delete_prefix(".")) || "png").to_s.downcase
+                   elsif bg_img.respond_to?(:extension) && bg_img.extension
+                     bg_img.extension.to_s.downcase
                    elsif bg_img.respond_to?(:filename)
                      File.extname(bg_img.filename).delete_prefix(".").downcase
                    else
@@ -1376,15 +1378,7 @@ module Xlsxrb
 
       #: (String ext) -> String
       def media_content_type(ext)
-        case ext
-        when "png" then "image/png"
-        when "jpg", "jpeg" then "image/jpeg"
-        when "gif" then "image/gif"
-        when "bmp" then "image/bmp"
-        when "emf" then "image/x-emf"
-        when "wmf" then "image/x-wmf"
-        else "application/octet-stream"
-        end
+        Elements::Image::MIME_TYPES.fetch(ext.to_s.downcase, "application/octet-stream")
       end
 
       def escape_xml(value)

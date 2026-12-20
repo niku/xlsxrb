@@ -1042,6 +1042,86 @@ module Xlsxrb
       ser_axis_tick_lbl_skip ser_axis_tick_mark_skip
     ].freeze
 
+    IMAGE_EXTENSION_ALIASES = { "jpeg" => "jpg", "tif" => "tiff" }.freeze
+    PNG_MAGIC = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A].pack("C*").freeze
+    JPEG_MAGIC = [0xFF, 0xD8, 0xFF].pack("C*").freeze
+    GIF87_MAGIC = "GIF87a".b.freeze
+    GIF89_MAGIC = "GIF89a".b.freeze
+    BMP_MAGIC = "BM".b.freeze
+    RIFF_MAGIC = "RIFF".b.freeze
+    WEBP_MAGIC = "WEBP".b.freeze
+    TIFF_LE_MAGIC = "II*\x00".b.freeze
+    TIFF_BE_MAGIC = "MM\x00*".b.freeze
+    WMF_ALDUS_MAGIC = [0xD7, 0xCD, 0xC6, 0x9A].pack("C*").freeze
+    WMF_V1_MAGIC = "\x01\x00\x09\x00".b.freeze
+    WMF_V2_MAGIC = "\x02\x00\x09\x00".b.freeze
+    EMF_RECORD_MAGIC = "\x01\x00\x00\x00".b.freeze
+    EMF_SIGNATURE_MAGIC = " EMF".b.freeze
+    UTF8_BOM_MAGIC = [0xEF, 0xBB, 0xBF].pack("C*").freeze
+    SVG_TAG_MAGIC = "<svg".b.freeze
+    XML_DECL_MAGIC = "<?xml".b.freeze
+    private_constant :IMAGE_EXTENSION_ALIASES, :PNG_MAGIC, :JPEG_MAGIC, :GIF87_MAGIC, :GIF89_MAGIC,
+                     :BMP_MAGIC, :RIFF_MAGIC, :WEBP_MAGIC, :TIFF_LE_MAGIC, :TIFF_BE_MAGIC,
+                     :WMF_ALDUS_MAGIC, :WMF_V1_MAGIC, :WMF_V2_MAGIC, :EMF_RECORD_MAGIC,
+                     :EMF_SIGNATURE_MAGIC, :UTF8_BOM_MAGIC, :SVG_TAG_MAGIC, :XML_DECL_MAGIC
+
+    # Detects a supported image format extension from binary magic bytes.
+    #
+    # @param data [String] Raw binary image bytes.
+    # @return [String, nil] Canonical lowercase extension (e.g. "png", "jpg", "svg"), or nil if unrecognized.
+    #: (String data) -> String?
+    def self.detect_image_format(data)
+      bytes = data.b
+      return "png" if bytes.start_with?(PNG_MAGIC)
+      return "jpg" if bytes.start_with?(JPEG_MAGIC)
+      return "gif" if bytes.start_with?(GIF87_MAGIC, GIF89_MAGIC)
+      return "bmp" if bytes.bytesize >= 14 && bytes.start_with?(BMP_MAGIC)
+      return "webp" if bytes.bytesize >= 12 && bytes.start_with?(RIFF_MAGIC) && bytes.byteslice(8, 4) == WEBP_MAGIC
+      return "tiff" if bytes.start_with?(TIFF_LE_MAGIC, TIFF_BE_MAGIC)
+      return "wmf" if bytes.start_with?(WMF_ALDUS_MAGIC, WMF_V1_MAGIC, WMF_V2_MAGIC)
+      return "emf" if bytes.bytesize >= 44 && bytes.start_with?(EMF_RECORD_MAGIC) && bytes.byteslice(40, 4) == EMF_SIGNATURE_MAGIC
+
+      head = bytes.byteslice(0, 512)
+      head = head.byteslice(3..) if head.start_with?(UTF8_BOM_MAGIC)
+      head = head.lstrip
+      return "svg" if head.start_with?(SVG_TAG_MAGIC) || (head.start_with?(XML_DECL_MAGIC) && head.include?(SVG_TAG_MAGIC))
+
+      nil
+    end
+
+    # Validates binary image bytes against supported magic-byte signatures and an optional extension.
+    #
+    # @param data [String] Non-empty raw binary image bytes.
+    # @param ext [String, Symbol, nil] Optional expected image extension; auto-detected when nil.
+    # @param context [String] Method label used in error messages.
+    # @return [Array(String, String)] Normalized +[extension, content_type]+ pair.
+    # @raise [ArgumentError] If +data+ is empty/non-String, unrecognized, or disagrees with +ext+.
+    #: (untyped data, ?ext: (String | Symbol)?, ?context: String) -> [String, String]
+    def self.normalize_image_format(data, ext: nil, context: "image")
+      raise ArgumentError, "#{context} data must be a non-empty String of binary image bytes" unless data.is_a?(String) && !data.empty?
+
+      detected = detect_image_format(data)
+      if detected.nil?
+        raise ArgumentError, "Unrecognized #{context} data: bytes do not match a supported image format (PNG, JPEG, GIF, BMP, WebP, TIFF, EMF, WMF, SVG)"
+      end
+
+      final_ext = if ext.nil?
+                    detected
+                  else
+                    normalized_ext = ext.to_s.delete_prefix(".").downcase
+                    raise ArgumentError, "Invalid image extension: #{ext.inspect}" unless Elements::Image::MIME_TYPES.key?(normalized_ext)
+
+                    canonical_ext = IMAGE_EXTENSION_ALIASES.fetch(normalized_ext, normalized_ext)
+                    if canonical_ext != detected
+                      raise ArgumentError, "Image extension #{ext.inspect} does not match detected image format #{detected.inspect}"
+                    end
+
+                    normalized_ext
+                  end
+
+      [final_ext, Elements::Image::MIME_TYPES.fetch(final_ext)]
+    end
+
     # Normalizes a header/footer VML image specification into a canonical Hash.
     #
     # A String +data+ is always treated as raw binary image bytes and never as a file path (ADR 0012).
@@ -1049,30 +1129,19 @@ module Xlsxrb
     # @param data [String] Non-empty raw binary image bytes.
     # @param position [Symbol] Header/footer slot (:left_header, :center_header, :right_header,
     #   :left_footer, :center_footer, :right_footer, *_even, *_first).
-    # @param ext [String, Symbol] Image extension (e.g. "png", "jpg", "emf").
+    # @param ext [String, Symbol, nil] Optional expected image extension; auto-detected when nil.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If +data+ is empty/non-String or +position+ is invalid.
-    #: (String data, ?position: Symbol, ?ext: String | Symbol) -> Hash[Symbol, untyped]
-    def self.normalize_header_footer_image(data, position: :left_header, ext: "png")
-      raise ArgumentError, "header_footer_image data must be a non-empty String of binary image bytes" unless data.is_a?(String) && !data.empty?
+    # @raise [ArgumentError] If +data+ is empty/non-String, unrecognized, mismatches +ext+, or +position+ is invalid.
+    #: (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> Hash[Symbol, untyped]
+    def self.normalize_header_footer_image(data, position: :left_header, ext: nil)
+      final_ext, content_type = normalize_image_format(data, ext: ext, context: "header_footer_image")
 
       canonical_pos = Elements::Enums.normalize_input!(:header_footer_position, position, name: :position) ||
                       raise(ArgumentError, "Invalid header_footer_image position: #{position.inspect}")
 
-      raw_ext = ext.to_s.downcase.delete_prefix(".")
-      raw_ext = "png" if raw_ext.empty?
-      content_type = case raw_ext
-                     when "png" then "image/png"
-                     when "jpg", "jpeg" then "image/jpeg"
-                     when "gif" then "image/gif"
-                     when "emf" then "image/x-emf"
-                     when "wmf" then "image/x-wmf"
-                     else "application/octet-stream"
-                     end
-
       {
         position: canonical_pos,
-        extension: raw_ext,
+        extension: final_ext,
         data: data.b,
         content_type: content_type
       }

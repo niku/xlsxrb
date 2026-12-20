@@ -10597,7 +10597,7 @@
     "Xlsxrb::StreamWriter#header_footer_image": {
       "kind": "method",
       "signatures": [
-        "(String data, ?position: Symbol, ?ext: String | Symbol) -> void"
+        "(String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void"
       ],
       "deprecated": true
     },
@@ -10625,7 +10625,7 @@
     "Xlsxrb::StreamWriter#image": {
       "kind": "method",
       "signatures": [
-        "(String file_data, ?ext: ::String, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void"
+        "(String file_data, ?ext: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void"
       ],
       "deprecated": true
     },
@@ -11201,7 +11201,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#header_footer_image": {
       "kind": "method",
       "signatures": [
-        "(String data, ?position: Symbol, ?ext: String | Symbol) -> void"
+        "(String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void"
       ],
       "deprecated": false
     },
@@ -11229,7 +11229,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#image": {
       "kind": "method",
       "signatures": [
-        "(String file_data, ?ext: String, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void"
+        "(String file_data, ?ext: (String | Symbol)?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -12838,7 +12838,7 @@
     "Xlsxrb::WorksheetBuilder#header_footer_image": {
       "kind": "method",
       "signatures": [
-        "(String data, ?position: Symbol, ?ext: String | Symbol) -> void"
+        "(String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void"
       ],
       "deprecated": false
     },
@@ -12866,7 +12866,7 @@
     "Xlsxrb::WorksheetBuilder#image": {
       "kind": "method",
       "signatures": [
-        "(String file_data, ?ext: ::String, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void"
+        "(String file_data, ?ext: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void"
       ],
       "deprecated": false
     },

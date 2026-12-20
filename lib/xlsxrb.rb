@@ -2218,15 +2218,7 @@ module Xlsxrb
       return nil unless data
 
       ext = File.extname(target_path).delete_prefix(".").downcase
-      mime = case ext
-             when "png" then "image/png"
-             when "jpg", "jpeg" then "image/jpeg"
-             when "gif" then "image/gif"
-             when "bmp" then "image/bmp"
-             when "emf" then "image/x-emf"
-             when "wmf" then "image/x-wmf"
-             else "application/octet-stream"
-             end
+      mime = Elements::Image::MIME_TYPES.fetch(ext, "application/octet-stream")
 
       {
         r_id: picture_rid,
@@ -2641,14 +2633,7 @@ module Xlsxrb
 
         img_data = img_data.b
         ext = File.extname(media_path).delete_prefix(".").downcase
-        content_type = case ext
-                       when "png" then "image/png"
-                       when "jpg", "jpeg" then "image/jpeg"
-                       when "gif" then "image/gif"
-                       when "emf" then "image/x-emf"
-                       when "wmf" then "image/x-wmf"
-                       else "application/octet-stream"
-                       end
+        content_type = Elements::Image::MIME_TYPES.fetch(ext, "application/octet-stream")
 
         Elements::HeaderFooterImage.new(
           position: shape[:id],

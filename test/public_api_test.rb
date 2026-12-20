@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require_relative "support/kitchen_sink_workbook"
 require "tempfile"
 require_relative "support/excel_rules"
 
@@ -1945,7 +1946,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#image configures correctly" do
     wb = Xlsxrb.build do |w|
       w.sheet("S") do |s|
-        s.image("test.png", from_column: 0, from_row: 0)
+        s.image(KitchenSinkWorkbook::MINIMAL_PNG, from_column: 0, from_row: 0)
       end
     end
     val = wb.sheet(0).unmapped_data.dig(:facade, :images)
@@ -3117,7 +3118,7 @@ class PublicApiTest < Test::Unit::TestCase
       end
 
       # image
-      sheet.image("binary_data", from_column: 4, from_row: 0, to_column: 6, to_row: 5)
+      sheet.image(KitchenSinkWorkbook::MINIMAL_PNG, from_column: 4, from_row: 0, to_column: 6, to_row: 5)
 
       # styles
       sheet.style("mystyle", bold: true, font_size: 14)
@@ -5788,8 +5789,45 @@ class PublicApiTest < Test::Unit::TestCase
     [->(&blk) { Xlsxrb.build(&blk) }, ->(&blk) { Xlsxrb.write(StringIO.new, &blk) }].each do |runner|
       assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.header_footer_image("", position: :left_header) } } }
       assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.header_footer_image(png, position: :bogus) } } }
+      assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.header_footer_image("logo.png", position: :left_header) } } }
+      assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.image("logo.png") } } }
+      assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.image(png, ext: "jpg") } } }
+      assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.background_image = "logo.png" } } }
+      assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.background_image = { data: png, ext: "jpg" } } } }
       assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.comment("A1", "bad", anchor: [1, 2]) } } }
       assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.table("A1:A1", columns: %w[A]) { |t| t.header_row_count = -1 } } } }
+    end
+
+    jpeg = "\xFF\xD8\xFF\xE0".b + "\x00" * 16
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>'
+    webp = "RIFF\x10\x00\x00\x00WEBP".b + "\x00" * 8
+    tiff = "II*\x00\x08\x00\x00\x00".b
+    mem_auto = Xlsxrb.write(Xlsxrb.build do |wb|
+      wb.sheet("S") do |s|
+        s.image(jpeg)
+        s.image(svg)
+        s.image(webp)
+        s.background_image = tiff
+        s.header_footer_image(svg, position: :left_header)
+      end
+    end)
+    stream_auto = Xlsxrb.write do |wb|
+      wb.sheet("S") do |s|
+        s.image(jpeg)
+        s.image(svg)
+        s.image(webp)
+        s.background_image = tiff
+        s.header_footer_image(svg, position: :left_header)
+      end
+    end
+    [mem_auto, stream_auto].each do |bytes|
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      ws = loaded.sheet("S")
+      assert_equal(%w[image/jpeg image/svg+xml image/webp], ws.images.map(&:content_type))
+      assert_equal("tiff", ws.background_image.extension)
+      assert_equal("image/tiff", ws.background_image.content_type)
+      assert_equal("svg", ws.header_footer_images.first.extension)
+      assert_equal("image/svg+xml", ws.header_footer_images.first.content_type)
     end
   end
 

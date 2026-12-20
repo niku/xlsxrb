@@ -1197,12 +1197,13 @@ module Xlsxrb
     # @param opts [Hash] Additional image anchoring options.
     # @return [void]
     # @api public
-    #: (String file_data, ?ext: ::String, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
-    def image(file_data, ext: "png", from_column: nil, from_row: 0, to_column: nil, to_row: 10, **opts)
+    #: (String file_data, ?ext: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
+    def image(file_data, ext: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 10, **opts)
+      final_ext, _mime = DslHelpers.normalize_image_format(file_data, ext: ext, context: "image")
       opts = opts.empty? ? {} : DslHelpers.validate_enum_fields!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::IMAGE_KEYS, context: "image"), { edit_as: :edit_as })
       fc = from_column || 0
       tc = to_column || 5
-      img = { file_data: file_data, ext: ext, from_column: fc, from_row: from_row, to_column: tc, to_row: to_row }
+      img = { file_data: file_data, ext: final_ext, from_column: fc, from_row: from_row, to_column: tc, to_row: to_row }
       img.merge!(opts)
       @images << img
       nil
@@ -1221,8 +1222,8 @@ module Xlsxrb
 
     # Sets the worksheet background image (<picture>).
     #
-    # @param val [String, Hash, Elements::Image, nil] Image binary data, or a Hash with +:data+ and
-    #   +:ext+. A String is always the image itself: to use a file, pass its bytes, as in
+    # @param val [String, Hash, Elements::Image, Elements::BackgroundImage, nil] Image binary data, or a Hash with +:data+ and
+    #   optional +:ext+. A String is always the image itself: to use a file, pass its bytes, as in
     #   +{ data: File.binread(path), ext: "jpg" }+.
     # @return [untyped]
     # @api public
@@ -1238,34 +1239,28 @@ module Xlsxrb
       # SECURITY NOTE: A String is the image itself and is never read as a path. Reading it
       # as one let text that names a file put that file's bytes into the workbook (ADR 0012).
       if data.is_a?(Hash)
-        inferred_ext = data[:ext] || (data[:filename] && File.extname(data[:filename]).delete_prefix("."))
+        inferred_ext = data[:ext] || data[:extension] || (data[:filename] && File.extname(data[:filename]).delete_prefix("."))
         data = data[:file_data] || data[:data]
       elsif data.is_a?(Elements::Image)
         inferred_ext = File.extname(data.filename).delete_prefix(".").downcase
         data = data.data
+      elsif data.is_a?(Elements::BackgroundImage)
+        inferred_ext = data.extension
+        data = data.data
       end
 
-      final_ext = (inferred_ext || (val.is_a?(Hash) ? val[:ext] : nil) || "png").to_s.delete_prefix(".").downcase
-      mime = case final_ext
-             when "png" then "image/png"
-             when "jpg", "jpeg" then "image/jpeg"
-             when "gif" then "image/gif"
-             when "bmp" then "image/bmp"
-             when "emf" then "image/x-emf"
-             when "wmf" then "image/x-wmf"
-             else "application/octet-stream"
-             end
+      final_ext, mime = DslHelpers.normalize_image_format(data, ext: inferred_ext, context: "background_image")
 
       opts = val.is_a?(Hash) ? val : {}
-      @background_image = {
-        data: data&.b,
-        file_data: data&.b,
+      @background_image = opts.merge(
+        data: data.b,
+        file_data: data.b,
         extension: final_ext,
         ext: final_ext,
         path: "background.#{final_ext}",
         filename: "background.#{final_ext}",
         content_type: mime
-      }.merge(opts).freeze
+      ).freeze
       val
     end
 
@@ -1278,11 +1273,11 @@ module Xlsxrb
     # @param data [String] Raw binary image bytes.
     # @param position [Symbol] Target header/footer slot (`:left_header`, `:center_header`,
     #   `:right_header`, `:left_footer`, `:center_footer`, `:right_footer`, `*_even`, `*_first`).
-    # @param ext [String, Symbol] Image format extension (e.g. `"png"`, `"jpg"`, `"emf"`).
+    # @param ext [String, Symbol, nil] Optional expected image format extension; auto-detected from bytes when nil.
     # @return [void]
     # @api public
-    #: (String data, ?position: Symbol, ?ext: String | Symbol) -> void
-    def header_footer_image(data, position: :left_header, ext: "png")
+    #: (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void
+    def header_footer_image(data, position: :left_header, ext: nil)
       @header_footer_images << DslHelpers.normalize_header_footer_image(data, position: position, ext: ext)
       nil
     end

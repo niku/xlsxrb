@@ -616,8 +616,8 @@ module Xlsxrb
     # @param opts [Hash] Additional image anchoring options.
     # @return [void]
     # @api public
-    # : (String file_data, ?ext: ::String, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
-    def image: (String file_data, ?ext: ::String, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
+    # : (String file_data, ?ext: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
+    def image: (String file_data, ?ext: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
 
     # Gets the worksheet background image (<picture>).
     #
@@ -628,8 +628,8 @@ module Xlsxrb
 
     # Sets the worksheet background image (<picture>).
     #
-    # @param val [String, Hash, Elements::Image, nil] Image binary data, or a Hash with +:data+ and
-    #   +:ext+. A String is always the image itself: to use a file, pass its bytes, as in
+    # @param val [String, Hash, Elements::Image, Elements::BackgroundImage, nil] Image binary data, or a Hash with +:data+ and
+    #   optional +:ext+. A String is always the image itself: to use a file, pass its bytes, as in
     #   +{ data: File.binread(path), ext: "jpg" }+.
     # @return [untyped]
     # @api public
@@ -645,11 +645,11 @@ module Xlsxrb
     # @param data [String] Raw binary image bytes.
     # @param position [Symbol] Target header/footer slot (`:left_header`, `:center_header`,
     #   `:right_header`, `:left_footer`, `:center_footer`, `:right_footer`, `*_even`, `*_first`).
-    # @param ext [String, Symbol] Image format extension (e.g. `"png"`, `"jpg"`, `"emf"`).
+    # @param ext [String, Symbol, nil] Optional expected image format extension; auto-detected from bytes when nil.
     # @return [void]
     # @api public
-    # : (String data, ?position: Symbol, ?ext: String | Symbol) -> void
-    def header_footer_image: (String data, ?position: Symbol, ?ext: String | Symbol) -> void
+    # : (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void
+    def header_footer_image: (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void
 
     # Inserts a drawing shape (e.g. rectangle, callout, arrow).
     #

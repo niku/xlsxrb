@@ -2236,13 +2236,7 @@ module Xlsxrb
         @images.each_value do |imgs|
           imgs.each do |img|
             ext = img[:ext]
-            mime = case ext
-                   when "png" then "image/png"
-                   when "jpg", "jpeg" then "image/jpeg"
-                   when "gif" then "image/gif"
-                   when "bmp" then "image/bmp"
-                   else "image/#{ext}"
-                   end
+            mime = Elements::Image::MIME_TYPES.fetch(ext.to_s.downcase, "image/#{ext}")
             image_exts[ext] = mime
           end
         end

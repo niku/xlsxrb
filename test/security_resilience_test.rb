@@ -156,23 +156,25 @@ class SecurityResilienceTest < Test::Unit::TestCase
   ATTRIBUTE_BREAKOUT = '1" injected="1"><injected/><x y="'
 
   def test_image_extension_cannot_reach_entry_names_or_relationships
+    png = "\x89PNG\r\n\x1A\n".b + "\x00" * 16
+    jpeg = "\xFF\xD8\xFF\xE0".b + "\x00" * 16
     ["png/../../../evil", 'png"/><Relationship Id="rId9" Target="file:///x" TargetMode="External', "p\u0001g", ""].each do |ext|
       error = assert_raise(ArgumentError, ext.inspect) do
-        write_both_modes { |sheet| sheet.image("PNGDATA", ext: ext) }
+        write_both_modes { |sheet| sheet.image(png, ext: ext) }
       end
       assert_match(/Invalid image extension/, error.message)
 
       assert_raise(ArgumentError, ext.inspect) do
         Xlsxrb.write(StringIO.new) do |w|
           w.sheet("S") do |sheet|
-            sheet.background_image = { data: "PNGDATA", ext: ext }
+            sheet.background_image = { data: png, ext: ext }
             sheet.row([1])
           end
         end
       end
     end
 
-    write_both_modes { |sheet| sheet.image("PNGDATA", ext: "jpeg") }.each do |bytes|
+    write_both_modes { |sheet| sheet.image(jpeg, ext: "jpeg") }.each do |bytes|
       assert_include entry_names(bytes), "xl/media/image1.jpeg"
     end
   end
@@ -348,14 +350,20 @@ class SecurityResilienceTest < Test::Unit::TestCase
   end
 
   def test_background_image_string_is_never_read_as_a_path
-    Tempfile.create(["secret", ".txt"]) do |secret|
-      secret.write("DB_PASSWORD=hunter2")
+    png = "\x89PNG\r\n\x1A\n".b + "\x00" * 16
+    Tempfile.create(["secret", ".png"]) do |secret|
+      secret.binmode
+      secret.write(png)
       secret.close
 
-      write_both_modes { |sheet| sheet.background_image = secret.path }.each do |bytes|
-        media = entry_names(bytes).grep(%r{\Axl/media/})
-        assert_equal ["xl/media/sheet1_bg.png"], media
-        assert_equal secret.path.b, read_part(bytes, media.first).b
+      assert_raise(ArgumentError) do
+        write_both_modes { |sheet| sheet.background_image = secret.path }
+      end
+      assert_raise(ArgumentError) do
+        write_both_modes { |sheet| sheet.image(secret.path) }
+      end
+      assert_raise(ArgumentError) do
+        write_both_modes { |sheet| sheet.header_footer_image(secret.path, position: :left_header) }
       end
     end
   end

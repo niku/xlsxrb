@@ -620,9 +620,22 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
       end
     end
 
-    raw_img = "RAWIMG".b
-    Pbt.assert(num_runs: 40) do
-      Pbt.property(Pbt.alphanumeric_string(min: 1, max: 10)) do |ext|
+    formats = {
+      "png" => "\x89PNG\r\n\x1A\n".b + "\x00" * 8,
+      "jpg" => "\xFF\xD8\xFF\xE0".b + "\x00" * 8,
+      "jpeg" => "\xFF\xD8\xFF\xE0".b + "\x00" * 8,
+      "gif" => "GIF89a".b + "\x00" * 8,
+      "bmp" => "BM".b + "\x00" * 12,
+      "webp" => "RIFF\x10\x00\x00\x00WEBP".b + "\x00" * 4,
+      "tiff" => "II*\x00".b + "\x00" * 8,
+      "tif" => "MM\x00*".b + "\x00" * 8,
+      "emf" => "\x01\x00\x00\x00".b + "\x00" * 36 + " EMF".b,
+      "wmf" => "\xD7\xCD\xC6\x9A".b + "\x00" * 8,
+      "svg" => "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>".b
+    }
+    Pbt.assert(num_runs: 30) do
+      Pbt.property(Pbt.constant_from(*formats.keys)) do |ext|
+        raw_img = formats.fetch(ext)
         wb = Xlsxrb.build do |w|
           w.sheet("Img") { |s| s.image(raw_img, ext: ext, from_column: 0, from_row: 0, to_column: 2, to_row: 2) }
         end
@@ -646,8 +659,10 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
       end
     end
 
+    png_img = formats.fetch("png")
     bad_ext_arb = Pbt.one_of(
       Pbt.constant(""),
+      Pbt.constant("jpg"),
       Pbt.alphanumeric_string(min: 11, max: 20),
       Pbt.constant_from("png/../evil", 'png"/><x', "png\x00", "png.jpg", "png/a", "p ng", "png\\a")
     )
@@ -655,21 +670,24 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
       Pbt.property(bad_ext_arb) do |bad_ext|
         assert_raise(ArgumentError) do
           wb = Xlsxrb.build do |w|
-            w.sheet("Img") { |s| s.image(raw_img, ext: bad_ext, from_column: 0, from_row: 0, to_column: 2, to_row: 2) }
+            w.sheet("Img") { |s| s.image(png_img, ext: bad_ext, from_column: 0, from_row: 0, to_column: 2, to_row: 2) }
           end
           Xlsxrb.write(wb)
         end
         assert_raise(ArgumentError) do
           Xlsxrb.write(StringIO.new) do |w|
-            w.sheet("Img") { |s| s.image(raw_img, ext: bad_ext, from_column: 0, from_row: 0, to_column: 2, to_row: 2) }
+            w.sheet("Img") { |s| s.image(png_img, ext: bad_ext, from_column: 0, from_row: 0, to_column: 2, to_row: 2) }
           end
         end
         assert_raise(ArgumentError) do
           Xlsxrb.write(StringIO.new) do |w|
-            w.sheet("Bg") { |s| s.background_image = { data: raw_img, ext: bad_ext } }
+            w.sheet("Bg") { |s| s.background_image = { data: png_img, ext: bad_ext } }
           end
         end
       end
+    end
+    assert_raise(ArgumentError) do
+      Xlsxrb.build { |w| w.sheet("Img") { |s| s.image("RAWIMG".b) } }
     end
   end
 

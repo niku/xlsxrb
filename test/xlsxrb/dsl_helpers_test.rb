@@ -988,22 +988,101 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_match(/unknown keyword: :bogus_dv_key for Xlsxrb::Elements::DataValidation/, err.message)
   end
 
+  test "detect_image_format and normalize_image_format recognize magic bytes and enforce matching ext" do
+    png = "\x89PNG\r\n\x1A\n".b + "\x00" * 8
+    jpeg = "\xFF\xD8\xFF\xE0".b + "\x00" * 8
+    gif87 = "GIF87a".b + "\x00" * 8
+    gif89 = "GIF89a".b + "\x00" * 8
+    bmp = "BM".b + "\x00" * 12
+    webp = "RIFF\x10\x00\x00\x00WEBP".b
+    tiff_le = "II*\x00".b
+    tiff_be = "MM\x00*".b
+    wmf_aldus = "\xD7\xCD\xC6\x9A".b
+    wmf_v1 = "\x01\x00\x09\x00".b
+    wmf_v2 = "\x02\x00\x09\x00".b
+    emf = "\x01\x00\x00\x00".b + "\x00" * 36 + " EMF".b
+    svg = '<svg xmlns="http://www.w3.org/2000/svg"></svg>'
+    svg_bom_ws = "\xEF\xBB\xBF  \n<svg/>".b
+    svg_xml = '<?xml version="1.0"?><svg/>'
+    svg_at_boundary = '<?xml version="1.0"?>' + (" " * 487) + "<svg"
+    svg_past_boundary = '<?xml version="1.0"?>' + (" " * 488) + "<svg"
+
+    assert_equal("png", Xlsxrb::DslHelpers.detect_image_format(png))
+    assert_equal("jpg", Xlsxrb::DslHelpers.detect_image_format(jpeg))
+    assert_equal("gif", Xlsxrb::DslHelpers.detect_image_format(gif87))
+    assert_equal("gif", Xlsxrb::DslHelpers.detect_image_format(gif89))
+    assert_equal("bmp", Xlsxrb::DslHelpers.detect_image_format(bmp))
+    assert_equal("webp", Xlsxrb::DslHelpers.detect_image_format(webp))
+    assert_equal("tiff", Xlsxrb::DslHelpers.detect_image_format(tiff_le))
+    assert_equal("tiff", Xlsxrb::DslHelpers.detect_image_format(tiff_be))
+    assert_equal("wmf", Xlsxrb::DslHelpers.detect_image_format(wmf_aldus))
+    assert_equal("wmf", Xlsxrb::DslHelpers.detect_image_format(wmf_v1))
+    assert_equal("wmf", Xlsxrb::DslHelpers.detect_image_format(wmf_v2))
+    assert_equal("emf", Xlsxrb::DslHelpers.detect_image_format(emf))
+    assert_equal("svg", Xlsxrb::DslHelpers.detect_image_format(svg))
+    assert_equal("svg", Xlsxrb::DslHelpers.detect_image_format(svg_bom_ws))
+    assert_equal("svg", Xlsxrb::DslHelpers.detect_image_format(svg_xml))
+    assert_equal("svg", Xlsxrb::DslHelpers.detect_image_format(svg_at_boundary))
+    assert_nil(Xlsxrb::DslHelpers.detect_image_format(svg_past_boundary))
+
+    # Boundary rejections
+    assert_nil(Xlsxrb::DslHelpers.detect_image_format("BM".b + "\x00" * 11))
+    assert_nil(Xlsxrb::DslHelpers.detect_image_format("RIFF\x10\x00\x00\x00WEB".b))
+    assert_nil(Xlsxrb::DslHelpers.detect_image_format("RIFF\x10\x00\x00\x00WAVE".b))
+    assert_nil(Xlsxrb::DslHelpers.detect_image_format("\x01\x00\x00\x00".b + "\x00" * 35 + " EMF".b))
+    assert_nil(Xlsxrb::DslHelpers.detect_image_format("\x01\x00\x00\x00".b + "\x00" * 36 + " XYZ".b))
+    assert_nil(Xlsxrb::DslHelpers.detect_image_format('<?xml version="1.0"?><root/>'))
+    assert_nil(Xlsxrb::DslHelpers.detect_image_format("\xEF\xBB\xBF".b))
+    assert_nil(Xlsxrb::DslHelpers.detect_image_format("logo.png"))
+
+    # Auto-detection and alias handling
+    assert_equal(["png", "image/png"], Xlsxrb::DslHelpers.normalize_image_format(png))
+    assert_equal(["jpeg", "image/jpeg"], Xlsxrb::DslHelpers.normalize_image_format(jpeg, ext: ".JPEG"))
+    assert_equal(["jpg", "image/jpeg"], Xlsxrb::DslHelpers.normalize_image_format(jpeg, ext: :jpg))
+    assert_equal(["tif", "image/tiff"], Xlsxrb::DslHelpers.normalize_image_format(tiff_le, ext: "tif"))
+    assert_equal(["tiff", "image/tiff"], Xlsxrb::DslHelpers.normalize_image_format(tiff_be, ext: ".tiff"))
+    assert_equal(["svg", "image/svg+xml"], Xlsxrb::DslHelpers.normalize_image_format(svg))
+
+    # Rejections
+    err_non_str = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_image_format(123, context: "custom") }
+    assert_equal("custom data must be a non-empty String of binary image bytes", err_non_str.message)
+    err_empty = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_image_format("") }
+    assert_equal("image data must be a non-empty String of binary image bytes", err_empty.message)
+    err_unknown = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_image_format("logo.png", context: "logo") }
+    assert_equal("Unrecognized logo data: bytes do not match a supported image format (PNG, JPEG, GIF, BMP, WebP, TIFF, EMF, WMF, SVG)", err_unknown.message)
+    err_ext = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_image_format(png, ext: "xyz") }
+    assert_equal('Invalid image extension: "xyz"', err_ext.message)
+    err_mismatch = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_image_format(png, ext: "jpg") }
+    assert_equal('Image extension "jpg" does not match detected image format "png"', err_mismatch.message)
+
+    # Non-UTF8 binary data safely triggers unrecognized error without Encoding::CompatibilityError
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_image_format("\xFF\xFE\x00\x01".b) }
+  end
+
   test "normalize_header_footer_image validates bytes, position, and extension" do
-    res = Xlsxrb::DslHelpers.normalize_header_footer_image("PNGDATA", position: :left_header, ext: ".JPG")
+    jpeg = "\xFF\xD8\xFF\xE0".b + "\x00" * 8
+    gif = "GIF89a".b + "\x00" * 8
+    png = "\x89PNG\r\n\x1A\n".b + "\x00" * 8
+
+    res = Xlsxrb::DslHelpers.normalize_header_footer_image(jpeg, position: :left_header, ext: ".JPG")
     assert_equal(:left_header, res[:position])
     assert_equal("jpg", res[:extension])
-    assert_equal("PNGDATA".b, res[:data])
+    assert_equal(jpeg, res[:data])
     assert_equal("image/jpeg", res[:content_type])
 
-    res2 = Xlsxrb::DslHelpers.normalize_header_footer_image("GIF", position: :right_footer_first, ext: :gif)
+    res2 = Xlsxrb::DslHelpers.normalize_header_footer_image(gif, position: :right_footer_first)
     assert_equal(:right_footer_first, res2[:position])
-    assert_equal("gif", res2[:content_type] == "image/gif" ? "gif" : "unexpected")
+    assert_equal("gif", res2[:extension])
+    assert_equal("image/gif", res2[:content_type])
 
-    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image("", position: :left_header) }
-    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image("PNG", position: :unknown_slot) }
+    err_empty = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image("", position: :left_header) }
+    assert_match(/header_footer_image data/, err_empty.message)
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image("logo.png", position: :left_header) }
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image(png, position: :unknown_slot) }
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image(png, position: :left_header, ext: "jpg") }
     unless defined?(RBS::Test)
-      assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image("PNG", position: nil) }
-      assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image("PNG", position: "LH") }
+      assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image(png, position: nil) }
+      assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image(png, position: "LH") }
     end
   end
 

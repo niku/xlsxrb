@@ -1306,7 +1306,7 @@ module Xlsxrb
       # Inserts an image into the sheet.
       #
       # @param file_data [String] Binary image data or file content.
-      # @param ext [String] Image extension ("png", "jpeg", etc.).
+      # @param ext [String, Symbol, nil] Optional expected image extension; auto-detected from bytes when nil.
       # @param from_column [Integer, nil] Starting column index (0-based).
       # @param from_row [Integer] Starting row index (0-based).
       # @param to_column [Integer, nil] Ending column index (0-based).
@@ -1314,7 +1314,7 @@ module Xlsxrb
       # @param opts [Hash] Additional anchor and sizing options.
       # @return [void]
       # @api public
-      #: (String file_data, ?ext: String, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
+      #: (String file_data, ?ext: (String | Symbol)?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
       def image(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1351,10 +1351,10 @@ module Xlsxrb
       #
       # @param data [String] Raw binary image bytes.
       # @param position [Symbol] Target header/footer slot (`:left_header`, `:center_header`, etc.).
-      # @param ext [String, Symbol] Image format extension (e.g. `"png"`, `"jpg"`, `"emf"`).
+      # @param ext [String, Symbol, nil] Optional expected image format extension; auto-detected from bytes when nil.
       # @return [void]
       # @api public
-      #: (String data, ?position: Symbol, ?ext: String | Symbol) -> void
+      #: (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void
       def header_footer_image(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2399,7 +2399,7 @@ module Xlsxrb
     #
     # @deprecated Call {#image} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param file_data [String] Binary image data.
-    # @param ext [String] File extension ("png", "jpeg", etc.).
+    # @param ext [String, Symbol, nil] Optional expected image extension; auto-detected from bytes when nil.
     # @param from_column [Integer, nil] Top-left starting column.
     # @param from_row [Integer] Top-left starting row.
     # @param to_column [Integer, nil] Bottom-right ending column.
@@ -2407,8 +2407,8 @@ module Xlsxrb
     # @param opts [Hash] Additional options.
     # @return [void]
     # @api public
-    #: (String file_data, ?ext: ::String, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
-    def image(file_data, ext: "png", from_column: nil, from_row: 0, to_column: nil, to_row: 10, **opts)
+    #: (String file_data, ?ext: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
+    def image(file_data, ext: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 10, **opts)
       warn_deprecated_sheet_method(:image)
       _sheet_image(file_data, ext: ext, from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row, **opts)
     end
@@ -2441,11 +2441,11 @@ module Xlsxrb
     # @deprecated Call {#header_footer_image} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
     # @param data [String] Raw binary image bytes.
     # @param position [Symbol] Target header/footer slot.
-    # @param ext [String, Symbol] Image format extension.
+    # @param ext [String, Symbol, nil] Optional expected image format extension; auto-detected from bytes when nil.
     # @return [void]
     # @api public
-    #: (String data, ?position: Symbol, ?ext: String | Symbol) -> void
-    def header_footer_image(data, position: :left_header, ext: "png")
+    #: (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void
+    def header_footer_image(data, position: :left_header, ext: nil)
       warn_deprecated_sheet_method(:header_footer_image)
       _sheet_header_footer_image(data, position: position, ext: ext)
     end
@@ -3596,12 +3596,13 @@ module Xlsxrb
       nil
     end
 
-    def _sheet_image(file_data, ext: "png", from_column: nil, from_row: 0, to_column: nil, to_row: 10, **opts)
+    def _sheet_image(file_data, ext: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 10, **opts)
+      final_ext, _mime = DslHelpers.normalize_image_format(file_data, ext: ext, context: "image")
       opts = opts.empty? ? {} : DslHelpers.validate_enum_fields!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::IMAGE_KEYS, context: "image"), { edit_as: :edit_as })
       fc = from_column || 0
       tc = to_column || 5
       sheet if @current_sheet.nil?
-      img = { file_data: file_data, ext: ext, from_column: fc, from_row: from_row, to_column: tc, to_row: to_row }
+      img = { file_data: file_data, ext: final_ext, from_column: fc, from_row: from_row, to_column: tc, to_row: to_row }
       img.merge!(opts)
       @current_images << img
       nil
@@ -3624,38 +3625,32 @@ module Xlsxrb
       data = val
       inferred_ext = nil
       if data.is_a?(Hash)
-        inferred_ext = data[:ext] || (data[:filename] && File.extname(data[:filename]).delete_prefix("."))
+        inferred_ext = data[:ext] || data[:extension] || (data[:filename] && File.extname(data[:filename]).delete_prefix("."))
         data = data[:file_data] || data[:data]
       elsif data.is_a?(Elements::Image)
         inferred_ext = File.extname(data.filename).delete_prefix(".").downcase
         data = data.data
+      elsif data.is_a?(Elements::BackgroundImage)
+        inferred_ext = data.extension
+        data = data.data
       end
 
-      final_ext = (inferred_ext || (val.is_a?(Hash) ? val[:ext] : nil) || "png").to_s.delete_prefix(".").downcase
-      mime = case final_ext
-             when "png" then "image/png"
-             when "jpg", "jpeg" then "image/jpeg"
-             when "gif" then "image/gif"
-             when "bmp" then "image/bmp"
-             when "emf" then "image/x-emf"
-             when "wmf" then "image/x-wmf"
-             else "application/octet-stream"
-             end
+      final_ext, mime = DslHelpers.normalize_image_format(data, ext: inferred_ext, context: "background_image")
 
       opts = val.is_a?(Hash) ? val : {}
-      @current_background_image = {
-        data: data&.b,
-        file_data: data&.b,
+      @current_background_image = opts.merge(
+        data: data.b,
+        file_data: data.b,
         extension: final_ext,
         ext: final_ext,
         path: "background.#{final_ext}",
         filename: "background.#{final_ext}",
         content_type: mime
-      }.merge(opts).freeze
+      ).freeze
       val
     end
 
-    def _sheet_header_footer_image(data, position: :left_header, ext: "png")
+    def _sheet_header_footer_image(data, position: :left_header, ext: nil)
       normalized = DslHelpers.normalize_header_footer_image(data, position: position, ext: ext)
       sheet if @current_sheet.nil?
       @current_header_footer_images << normalized

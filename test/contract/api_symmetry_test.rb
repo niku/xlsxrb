@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require_relative "../support/kitchen_sink_workbook"
 require "ruby_lsp/xlsxrb/completion_listener"
 
 class ApiSymmetryTest < Test::Unit::TestCase
@@ -371,7 +372,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
       conditional_format: ->(s) { s.conditional_format("A1:A2", type: :cell_is, __unknown_option__: true) },
       table: ->(s) { s.table("A1:B2", columns: %w[A B], __unknown_option__: true) },
       pivot_table: ->(s) { s.pivot_table("Data!A1:B2", row_fields: [0], data_fields: [{ field: 1 }], __unknown_option__: true) },
-      image: ->(s) { s.image("PNG", __unknown_option__: true) },
+      image: ->(s) { s.image(KitchenSinkWorkbook::MINIMAL_PNG, __unknown_option__: true) },
       shape: ->(s) { s.shape(preset: :rect, __unknown_option__: true) }
     }
 
