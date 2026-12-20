@@ -384,6 +384,64 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  test "Xlsxrb.write preserves existing permissions, respects umask for new files, and writes through symlinks" do
+    omit "POSIX file mode and symlink semantics" if Gem.win_platform?
+
+    Dir.mktmpdir do |dir|
+      secret_path = File.join(dir, "secret.xlsx")
+      File.binwrite(secret_path, "OLD")
+      File.chmod(0o600, secret_path)
+
+      wb = Xlsxrb.build { |w| w.sheet("A") { |s| s.row(["built"]) } }
+      Xlsxrb.write(secret_path, wb)
+      assert_equal(0o600, File.stat(secret_path).mode & 0o777)
+
+      Xlsxrb.write(secret_path) { |w| w.sheet("A") { |s| s.row(["streamed"]) } }
+      assert_equal(0o600, File.stat(secret_path).mode & 0o777)
+
+      Xlsxrb.write(secret_path, wb, password: "pw")
+      assert_equal(0o600, File.stat(secret_path).mode & 0o777)
+
+      # New file respects umask.
+      new_path = File.join(dir, "new.xlsx")
+      Xlsxrb.write(new_path, wb)
+      assert_equal(0o666 & ~File.umask, File.stat(new_path).mode & 0o777)
+
+      # Temp file is created with 0600 before atomic rename.
+      seen_tmp_mode = nil
+      Xlsxrb.send(:with_atomic_file_target, secret_path) do |tmp|
+        seen_tmp_mode = File.stat(tmp).mode & 0o777
+        File.binwrite(tmp, "NEXT")
+      end
+      assert_equal(0o600, seen_tmp_mode)
+      assert_equal("NEXT", File.binread(secret_path))
+
+      # Symlink remains a symlink and its target receives the write and keeps its mode.
+      target_path = File.join(dir, "real.xlsx")
+      link_path = File.join(dir, "link.xlsx")
+      File.binwrite(target_path, "TARGET")
+      File.chmod(0o600, target_path)
+      File.symlink(target_path, link_path)
+
+      assert_raise(RuntimeError) do
+        Xlsxrb.write(link_path) do |w|
+          w.sheet("A") do |s|
+            s.row([1])
+            raise "symlink boom"
+          end
+        end
+      end
+      assert_true(File.symlink?(link_path))
+      assert_equal("TARGET", File.binread(target_path))
+
+      Xlsxrb.write(link_path, wb)
+      assert_true(File.symlink?(link_path))
+      assert_equal(target_path, File.readlink(link_path))
+      assert_equal(0o600, File.stat(target_path).mode & 0o777)
+      assert_equal("built", Xlsxrb.load(target_path).sheet(0)["A1"].value)
+    end
+  end
+
   test "freeze and split panes keep their top-left cell" do
     pane_tag = ->(data) { Xlsxrb::Ooxml::ZipReader.new(StringIO.new(data)).read_entry("xl/worksheets/sheet1.xml")[/<pane[^>]*>/] }
 

@@ -1533,18 +1533,39 @@ module Xlsxrb
       normalized
     end
 
+    #: (String path) -> String
+    def resolve_symlink_target(path)
+      current = path
+      40.times do
+        return current unless File.symlink?(current)
+
+        link = File.readlink(current)
+        current = File.expand_path(link, File.dirname(current))
+      end
+      raise Errno::ELOOP, path
+    end
+
     #: (String path) { (String) -> void } -> void
     def with_atomic_file_target(path)
-      return yield path if File.exist?(path) && !File.file?(path)
+      resolved = resolve_symlink_target(path)
+      return yield resolved if File.exist?(resolved) && !File.file?(resolved)
 
-      dir = File.dirname(path)
-      base = File.basename(path)
+      existing_mode = begin
+        File.stat(resolved).mode & 0o7777
+      rescue Errno::ENOENT
+        nil
+      end
+
+      dir = File.dirname(resolved)
+      base = File.basename(resolved)
       tmp_path = nil
-      File.open(File.join(dir, ".#{base}.xlsxrb-#{Process.pid}-#{SecureRandom.hex(6)}.tmp"), File::WRONLY | File::CREAT | File::EXCL | File::BINARY) do |f|
+      File.open(File.join(dir, ".#{base}.xlsxrb-#{Process.pid}-#{SecureRandom.hex(6)}.tmp"), File::WRONLY | File::CREAT | File::EXCL | File::BINARY, 0o600) do |f|
         tmp_path = f.path
       end
       yield tmp_path
-      File.rename(tmp_path, path)
+      target_mode = existing_mode || (0o666 & ~File.umask)
+      File.chmod(target_mode, tmp_path)
+      File.rename(tmp_path, resolved)
       tmp_path = nil
     ensure
       File.unlink(tmp_path) if tmp_path && File.exist?(tmp_path)

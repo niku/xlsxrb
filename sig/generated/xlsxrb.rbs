@@ -670,6 +670,9 @@ module Xlsxrb
   # : (untyped target) -> untyped
   private def self.normalize_write_target: (untyped target) -> untyped
 
+  # : (String path) -> String
+  private def self.resolve_symlink_target: (String path) -> String
+
   # : (String path) { (String) -> void } -> void
   private def self.with_atomic_file_target: (String path) { (String) -> void } -> void
 
