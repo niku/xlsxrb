@@ -2109,7 +2109,7 @@ class PbtTest < Test::Unit::TestCase
             when :row
               row_vals = op[1].map do |v|
                 if v.is_a?(Hash) && v.key?(:rich_text)
-                  Xlsxrb::Elements::RichText.new(runs: [{ text: v[:rich_text][0], font: { bold: true } }, { text: v[:rich_text][1] }])
+                  Xlsxrb.rich_text({ text: v[:rich_text][0], font: { bold: true } }, { text: v[:rich_text][1] })
                 elsif v.is_a?(Hash) && v.key?(:formula)
                   Xlsxrb.formula(v[:formula], cached_value: v[:value])
                 else
@@ -2180,7 +2180,7 @@ class PbtTest < Test::Unit::TestCase
               when Date then Xlsxrb.date_to_serial(v)
               when Hash
                 if v.key?(:rich_text)
-                  Xlsxrb::Elements::RichText.new(runs: [{ text: v[:rich_text][0], font: { bold: true } }, { text: v[:rich_text][1] }])
+                  Xlsxrb.rich_text({ text: v[:rich_text][0], font: { bold: true } }, { text: v[:rich_text][1] })
                 else
                   v[:value]
                 end
@@ -2523,8 +2523,8 @@ class PbtTest < Test::Unit::TestCase
 
           assert_equal exp.runs.size, got.runs.size
           exp.runs.zip(got.runs).each do |er, gr|
-            assert_equal er[:text], gr[:text]
-            assert_equal er.dig(:font, :bold), gr.dig(:font, :bold)
+            assert_equal er[:text], gr.text
+            assert_equal er.dig(:font, :bold), gr.font&.dig(:bold)
           end
         end
       end
