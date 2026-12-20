@@ -2424,18 +2424,26 @@ class ElementsTest < Test::Unit::TestCase
       ref: "C5",
       text: "Note",
       author: "Alice",
-      r_id: "rId1",
-      shape_id: 1025,
       author_id: 2,
       visible: true
     )
     assert_equal("C5", c_visible.ref)
     assert_equal("Note", c_visible.text)
     assert_equal("Alice", c_visible.author)
-    assert_equal("rId1", c_visible.r_id)
-    assert_equal(1025, c_visible.shape_id)
+    assert_false(c_visible.respond_to?(:r_id))
+    assert_false(c_visible.respond_to?(:shape_id))
     assert_equal(2, c_visible.author_id)
     assert_true(c_visible.visible?)
+
+    assert_false(Xlsxrb::Elements::Chart.new.respond_to?(:r_id))
+    assert_false(Xlsxrb::Elements::Chart.new.respond_to?(:target))
+    assert_false(Xlsxrb::Elements::BackgroundImage.new.respond_to?(:r_id))
+    assert_false(Xlsxrb::Elements::HeaderFooterImage.new.respond_to?(:r_id))
+
+    wb_h = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S")]).to_h
+    assert_false(wb_h.key?(:shared_strings))
+    assert_false(wb_h.key?(:errors))
+    assert_false(wb_h.key?(:unmapped_data))
 
     c_hidden = Xlsxrb::Elements::Comment.new(ref: "D6", visible: false)
     assert_equal("D6", c_hidden.ref)
@@ -4287,9 +4295,11 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal(errs, shared_wb.errors)
     end
 
-    # to_h and deconstruct_keys compute :errors on demand while preserving partial deconstruct_keys
+    # to_h omits :errors, :shared_strings, and :unmapped_data; deconstruct_keys still computes :errors on demand
     hash_repr = wb_bad_sheet.to_h
-    assert_equal(errs, hash_repr[:errors])
+    assert_false(hash_repr.key?(:errors))
+    assert_false(hash_repr.key?(:shared_strings))
+    assert_false(hash_repr.key?(:unmapped_data))
     assert_equal({ errors: errs }, wb_bad_sheet.deconstruct_keys([:errors]))
     assert_equal(errs, wb_bad_sheet.deconstruct_keys(nil)[:errors])
     assert_equal({ sheets: [vis_ws, bad_sheet] }, wb_bad_sheet.deconstruct_keys([:sheets]))

@@ -1430,10 +1430,8 @@ module Xlsxrb
     class BackgroundImage
       include MetadataRecord
 
-      value_attributes :r_id, :path, :extension, :data, :content_type
+      value_attributes :path, :extension, :data, :content_type
 
-      # Relationship ID referencing the media part.
-      attr_reader :r_id #: String?
       # Archive media path (e.g. "xl/media/image1.png").
       attr_reader :path #: String?
       # Image file extension without leading dot.
@@ -1443,9 +1441,8 @@ module Xlsxrb
       # MIME content type.
       attr_reader :content_type #: String?
 
-      #: (?r_id: String?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
-      def initialize(r_id: nil, path: nil, extension: nil, data: nil, content_type: nil)
-        @r_id = r_id
+      #: (?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
+      def initialize(path: nil, extension: nil, data: nil, content_type: nil)
         @path = path
         @extension = extension
         @data = data
@@ -1828,7 +1825,7 @@ module Xlsxrb
     class Comment
       include MetadataRecord
 
-      value_attributes :ref, :text, :author, :r_id, :shape_id, :author_id, :visible, :anchor
+      value_attributes :ref, :text, :author, :author_id, :visible, :anchor
 
       # Target cell coordinate reference (e.g. "A1").
       attr_reader :ref #: String?
@@ -1836,24 +1833,18 @@ module Xlsxrb
       attr_reader :text #: untyped
       # Comment author display name.
       attr_reader :author #: String?
-      # Relationship ID referencing the legacy VML note drawing.
-      attr_reader :r_id #: String?
-      # VML shape identifier.
-      attr_reader :shape_id #: Integer?
       # Zero-based author index in `<authors>`.
       attr_reader :author_id #: Integer?
       # Eight-integer VML `<x:Anchor>` placement coordinates.
       attr_reader :anchor #: Array[Integer]?
 
-      #: (?ref: String?, ?text: untyped, ?author: String?, ?r_id: String?, ?shape_id: Integer?, ?author_id: Integer?, ?visible: bool?, ?anchor: Array[Integer]?) -> void
-      def initialize(ref: nil, text: nil, author: nil, r_id: nil, shape_id: nil, author_id: nil, visible: false, anchor: nil)
+      #: (?ref: String?, ?text: untyped, ?author: String?, ?author_id: Integer?, ?visible: bool?, ?anchor: Array[Integer]?) -> void
+      def initialize(ref: nil, text: nil, author: nil, author_id: nil, visible: false, anchor: nil)
         raise ArgumentError, "comment anchor must be an Array of 8 Integers, got #{anchor.inspect}" unless anchor.nil? || (anchor.is_a?(Array) && anchor.size == 8 && anchor.all?(Integer))
 
         @ref = ref
         @text = text
         @author = author
-        @r_id = r_id
-        @shape_id = shape_id
         @author_id = author_id
         @visible = visible
         @anchor = anchor&.dup&.freeze
@@ -2701,16 +2692,14 @@ module Xlsxrb
       include MetadataRecord
 
       value_attributes(
-        :r_id, :name, :title, :type, :series, :legend,
+        :name, :title, :type, :series, :legend,
         :category_axis, :value_axis, :secondary_value_axis, :grouping,
-        :gap_width, :overlap, :target, :from_column, :from_row, :to_column,
+        :gap_width, :overlap, :from_column, :from_row, :to_column,
         :to_row, :from_column_offset, :from_row_offset, :to_column_offset,
         :to_row_offset, :data_labels, :options,
         open_keywords: true
       )
 
-      # Relationship ID referencing the chart drawing part.
-      attr_reader :r_id #: String?
       # Chart object name.
       attr_reader :name #: String?
       # Chart title text or options hash.
@@ -2733,8 +2722,6 @@ module Xlsxrb
       attr_reader :gap_width #: untyped
       # Bar/column overlap percentage.
       attr_reader :overlap #: untyped
-      # Chart relationship target path.
-      attr_reader :target #: untyped
       # 0-based starting column index.
       attr_reader :from_column #: untyped
       # 0-based starting row index.
@@ -2756,10 +2743,9 @@ module Xlsxrb
       # Additional chart styling or layout options.
       attr_reader :options #: Hash[Symbol, untyped]?
 
-      #: (?r_id: String?, ?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: untyped, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?target: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
-      def initialize(r_id: nil, name: nil, title: nil, type: nil, series: nil, legend: nil, category_axis: nil, value_axis: nil, secondary_value_axis: nil, grouping: nil, gap_width: nil, overlap: nil, target: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, data_labels: nil, options: nil, **extra)
+      #: (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: untyped, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize(name: nil, title: nil, type: nil, series: nil, legend: nil, category_axis: nil, value_axis: nil, secondary_value_axis: nil, grouping: nil, gap_width: nil, overlap: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, data_labels: nil, options: nil, **extra)
         opts = (options || {}).merge(extra)
-        @r_id = r_id
         @name = name
         @title = title
         @type = Enums.from_xml(:chart_type, type)
@@ -2771,7 +2757,6 @@ module Xlsxrb
         @grouping = Enums.from_xml(:chart_grouping, grouping)
         @gap_width = gap_width
         @overlap = overlap
-        @target = target
         @from_column = from_column
         @from_row = from_row
         @to_column = to_column
@@ -3159,12 +3144,10 @@ module Xlsxrb
     class HeaderFooterImage
       include MetadataRecord
 
-      value_attributes :position, :r_id, :path, :extension, :data, :content_type
+      value_attributes :position, :path, :extension, :data, :content_type
 
       # Header/footer slot (:left_header, :center_header, :right_header, :left_footer, etc.).
       attr_reader :position #: (Symbol | String)?
-      # Relationship ID referencing the media part.
-      attr_reader :r_id #: String?
       # Archive media path.
       attr_reader :path #: String?
       # Image file extension without leading dot.
@@ -3174,10 +3157,9 @@ module Xlsxrb
       # MIME content type.
       attr_reader :content_type #: String?
 
-      #: (?position: (Symbol | String)?, ?r_id: String?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
-      def initialize(position: nil, r_id: nil, path: nil, extension: nil, data: nil, content_type: nil)
+      #: (?position: (Symbol | String)?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
+      def initialize(position: nil, path: nil, extension: nil, data: nil, content_type: nil)
         @position = Enums.from_xml(:header_footer_position, position)
-        @r_id = r_id
         @path = path
         @extension = extension
         @data = data

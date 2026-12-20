@@ -2286,7 +2286,6 @@ module Xlsxrb
       mime = Elements::Image::MIME_TYPES.fetch(ext, "application/octet-stream")
 
       {
-        r_id: picture_rid,
         path: target_path,
         extension: ext,
         data: data.b,
@@ -2408,9 +2407,8 @@ module Xlsxrb
     def build_chart_elements(zip_reader, drawing_dir, drawing_rels, raw_charts)
       raw_charts.map do |raw_chart|
         chart = raw_chart.dup
-        target = drawing_rels[chart[:rid]]
+        target = drawing_rels[chart.delete(:rid)]
         if target
-          chart[:target] = target
           chart_path = resolve_relative_path(drawing_dir, target)
           chart_xml = zip_reader.read_entry(chart_path)
           if chart_xml && !chart_xml.empty?
@@ -2629,8 +2627,7 @@ module Xlsxrb
           end
         end
         chart = normalize_drawing_anchor_keys(chart)
-        rid = chart.delete(:rid)
-        chart[:r_id] ||= rid if rid
+        chart.delete(:rid)
         ctype = chart.delete(:chart_type)
         chart[:type] ||= ctype if ctype
         Elements::Chart.new(**chart)
@@ -2702,7 +2699,6 @@ module Xlsxrb
 
         Elements::HeaderFooterImage.new(
           position: shape[:id],
-          r_id: rel_id,
           path: media_path,
           extension: ext,
           data: img_data,

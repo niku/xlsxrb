@@ -998,9 +998,6 @@ module Xlsxrb
     class BackgroundImage
       include MetadataRecord
 
-      # Relationship ID referencing the media part.
-      attr_reader r_id: String?
-
       # Archive media path (e.g. "xl/media/image1.png").
       attr_reader path: String?
 
@@ -1013,8 +1010,8 @@ module Xlsxrb
       # MIME content type.
       attr_reader content_type: String?
 
-      # : (?r_id: String?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
-      def initialize: (?r_id: String?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
+      # : (?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
+      def initialize: (?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
     end
 
     # Table styles configuration in stylesheet (<tableStyles>).
@@ -1274,20 +1271,14 @@ module Xlsxrb
       # Comment author display name.
       attr_reader author: String?
 
-      # Relationship ID referencing the legacy VML note drawing.
-      attr_reader r_id: String?
-
-      # VML shape identifier.
-      attr_reader shape_id: Integer?
-
       # Zero-based author index in `<authors>`.
       attr_reader author_id: Integer?
 
       # Eight-integer VML `<x:Anchor>` placement coordinates.
       attr_reader anchor: Array[Integer]?
 
-      # : (?ref: String?, ?text: untyped, ?author: String?, ?r_id: String?, ?shape_id: Integer?, ?author_id: Integer?, ?visible: bool?, ?anchor: Array[Integer]?) -> void
-      def initialize: (?ref: String?, ?text: untyped, ?author: String?, ?r_id: String?, ?shape_id: Integer?, ?author_id: Integer?, ?visible: bool?, ?anchor: Array[Integer]?) -> void
+      # : (?ref: String?, ?text: untyped, ?author: String?, ?author_id: Integer?, ?visible: bool?, ?anchor: Array[Integer]?) -> void
+      def initialize: (?ref: String?, ?text: untyped, ?author: String?, ?author_id: Integer?, ?visible: bool?, ?anchor: Array[Integer]?) -> void
 
       # Returns whether the comment is visible by default.
       # @return [Boolean]
@@ -1896,9 +1887,6 @@ module Xlsxrb
     class Chart
       include MetadataRecord
 
-      # Relationship ID referencing the chart drawing part.
-      attr_reader r_id: String?
-
       # Chart object name.
       attr_reader name: String?
 
@@ -1932,9 +1920,6 @@ module Xlsxrb
       # Bar/column overlap percentage.
       attr_reader overlap: untyped
 
-      # Chart relationship target path.
-      attr_reader target: untyped
-
       # 0-based starting column index.
       attr_reader from_column: untyped
 
@@ -1965,8 +1950,8 @@ module Xlsxrb
       # Additional chart styling or layout options.
       attr_reader options: Hash[Symbol, untyped]?
 
-      # : (?r_id: String?, ?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: untyped, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?target: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
-      def initialize: (?r_id: String?, ?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: untyped, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?target: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      # : (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: untyped, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize: (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: untyped, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
 
       CHART_OPTION_ENUM_MAP: untyped
 
@@ -2146,9 +2131,6 @@ module Xlsxrb
       # Header/footer slot (:left_header, :center_header, :right_header, :left_footer, etc.).
       attr_reader position: (Symbol | String)?
 
-      # Relationship ID referencing the media part.
-      attr_reader r_id: String?
-
       # Archive media path.
       attr_reader path: String?
 
@@ -2161,8 +2143,8 @@ module Xlsxrb
       # MIME content type.
       attr_reader content_type: String?
 
-      # : (?position: (Symbol | String)?, ?r_id: String?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
-      def initialize: (?position: (Symbol | String)?, ?r_id: String?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
+      # : (?position: (Symbol | String)?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
+      def initialize: (?position: (Symbol | String)?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
     end
 
     # Font style definition in stylesheet (<font>).

@@ -583,10 +583,10 @@ class AdrInvariantsTest < Test::Unit::TestCase
     %i[sheet_properties sheet_protection row_breaks column_breaks split_pane auto_filter sort_state sparkline_groups].each do |attr|
       assert_equal(eb.public_send(attr), el.public_send(attr), "Extra Sheet##{attr} mismatch")
     end
-    assert_equal(eb.background_image.with(r_id: nil, path: nil), el.background_image.with(r_id: nil, path: nil))
+    assert_equal(eb.background_image.with(path: nil), el.background_image.with(path: nil))
     assert_equal(
-      eb.header_footer_images.map { |i| i.with(r_id: nil, path: nil) },
-      el.header_footer_images.map { |i| i.with(r_id: nil, path: nil) }
+      eb.header_footer_images.map { |i| i.with(path: nil) },
+      el.header_footer_images.map { |i| i.with(path: nil) }
     )
     assert_equal(eb[1, 0].formula, el[1, 0].formula)
     assert_equal(eb[1, 1].value, el[1, 1].value)

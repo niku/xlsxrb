@@ -17,6 +17,7 @@ module Xlsxrb
       attr_reader sheets: Array[Elements::Worksheet]
 
       # Shared strings table entries.
+      # @api private
       attr_reader shared_strings: Array[String | Elements::RichText]
 
       # Workbook stylesheet definitions.
@@ -118,8 +119,8 @@ module Xlsxrb
       # : () -> bool
       def valid?: () -> bool
 
-      # Returns a Hash mapping every declared value attribute name to its value,
-      # computing {#errors} on demand when not explicitly supplied.
+      # Returns a Hash mapping public workbook attributes to their values,
+      # omitting internal transport/diagnostic keys (+:shared_strings+, +:errors+, +:unmapped_data+).
       #
       # @return [Hash{Symbol => Object}]
       # @api public

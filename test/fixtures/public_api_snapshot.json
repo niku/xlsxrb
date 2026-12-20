@@ -3094,13 +3094,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::BackgroundImage#r_id": {
-      "kind": "attr_reader",
-      "signatures": [
-        "String?"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::Border#bottom": {
       "kind": "attr_reader",
       "signatures": [
@@ -3780,13 +3773,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Chart#r_id": {
-      "kind": "attr_reader",
-      "signatures": [
-        "String?"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::Chart#secondary_value_axis": {
       "kind": "attr_reader",
       "signatures": [
@@ -3798,13 +3784,6 @@
       "kind": "attr_reader",
       "signatures": [
         "Array[untyped]?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Chart#target": {
-      "kind": "attr_reader",
-      "signatures": [
-        "untyped"
       ],
       "deprecated": false
     },
@@ -4039,24 +4018,10 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Comment#r_id": {
-      "kind": "attr_reader",
-      "signatures": [
-        "String?"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::Comment#ref": {
       "kind": "attr_reader",
       "signatures": [
         "String?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Comment#shape_id": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Integer?"
       ],
       "deprecated": false
     },
@@ -5065,13 +5030,6 @@
       "kind": "attr_reader",
       "signatures": [
         "(Symbol | String)?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::HeaderFooterImage#r_id": {
-      "kind": "attr_reader",
-      "signatures": [
-        "String?"
       ],
       "deprecated": false
     },
@@ -7823,13 +7781,6 @@
         "(String | IO | StringIO filepath, ?shared_strings: bool, ?compression_level: Integer?, **untyped options) -> void"
       ],
       "deprecated": true
-    },
-    "Xlsxrb::Elements::Workbook#shared_strings": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Array[String | Elements::RichText]"
-      ],
-      "deprecated": false
     },
     "Xlsxrb::Elements::Workbook#sheet": {
       "kind": "method",

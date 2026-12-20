@@ -22,6 +22,7 @@ module Xlsxrb
       # Worksheets in this workbook.
       attr_reader :sheets #: Array[Elements::Worksheet]
       # Shared strings table entries.
+      # @api private
       attr_reader :shared_strings #: Array[String | Elements::RichText]
       # Workbook stylesheet definitions.
       attr_reader :styles #: Elements::Styles
@@ -204,16 +205,14 @@ module Xlsxrb
         errors.empty?
       end
 
-      # Returns a Hash mapping every declared value attribute name to its value,
-      # computing {#errors} on demand when not explicitly supplied.
+      # Returns a Hash mapping public workbook attributes to their values,
+      # omitting internal transport/diagnostic keys (+:shared_strings+, +:errors+, +:unmapped_data+).
       #
       # @return [Hash{Symbol => Object}]
       # @api public
       #: () -> Hash[Symbol, untyped]
       def to_h
-        result = super
-        result[:errors] = errors if @errors.nil?
-        result
+        super.except(:shared_strings, :errors, :unmapped_data)
       end
 
       # Returns a Hash of attribute values for keyword pattern matching,
