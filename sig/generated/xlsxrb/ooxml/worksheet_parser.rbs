@@ -191,6 +191,12 @@ module Xlsxrb
       # rubocop:disable Style/OptionalBooleanParameter
       # : (String xml, Integer from, Integer to, Array[String | Elements::RichText | untyped] shared_strings, ?untyped styles, ?bool date1904, ?type_cast: bool) -> Array[untyped]
       def self.fast_scan_row_values: (String xml, Integer from, Integer to, Array[String | Elements::RichText | untyped] shared_strings, ?untyped styles, ?bool date1904, ?type_cast: bool) -> Array[untyped]
+
+      # Counts raw XML cell elements within a row slice without allocating Cell objects or padded placeholders.
+      #
+      # @api private
+      # : (String xml, Integer from, Integer to) -> Integer
+      def self.count_row_cells: (String xml, Integer from, Integer to) -> Integer
     end
   end
 end

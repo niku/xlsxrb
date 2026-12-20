@@ -393,6 +393,16 @@ module Xlsxrb
       Elements::EMPTY_ERRORS
     end
 
+    # Returns the number of raw cell elements present in this row's XML slice,
+    # excluding synthetic placeholders added when pad_empty_cells is enabled.
+    #
+    # @return [Integer]
+    # @api private
+    #: () -> Integer
+    def raw_cell_count
+      Ooxml::WorksheetParser.count_row_cells(@xml, @from, @to)
+    end
+
     # Human-readable representation.
     #
     # @return [String]

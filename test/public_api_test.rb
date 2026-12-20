@@ -5936,4 +5936,52 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal("Georgia", base_font.name)
     assert_equal(13, base_font.size)
   end
+
+  test "load and read agree across all combinations of trim_empty_rows, pad_empty_rows, and pad_empty_cells" do
+    bytes = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.skip_rows(1)          # row 0 skipped
+        s.row([nil, "A"])       # row 1: col 1 "A"
+        s.skip_rows(1)          # row 2 skipped
+        s.row([nil, nil, "B"])  # row 3: col 2 "B"
+        s.row([nil, ""])        # row 4: trailing empty row
+      end
+    end
+
+    [false, true].product([false, true], [false, true]).each do |trim, pad_rows, pad_cells|
+      label = "trim=#{trim}, pad_rows=#{pad_rows}, pad_cells=#{pad_cells}"
+      wb = Xlsxrb.load(StringIO.new(bytes), trim_empty_rows: trim, pad_empty_rows: pad_rows, pad_empty_cells: pad_cells)
+      ws = wb.sheet(0)
+
+      # ws.rows always preserves raw sparse XML rows regardless of options.
+      assert_equal([1, 3, 4], ws.rows.map(&:index), label)
+
+      load_rows = ws.each_row.map { |r| [r.index, r.cells.map { |c| [c.column_index, c.value] }] }
+      load_vals = ws.each_row_values.to_a
+      load_cells = ws.each_cell.map { |c| [c.row_index, c.column_index, c.value] }
+
+      stream_rows = nil
+      stream_vals = nil
+      stream_cells = nil
+      Xlsxrb.read(StringIO.new(bytes), trim_empty_rows: trim, pad_empty_rows: pad_rows, pad_empty_cells: pad_cells) do |ss|
+        stream_rows = ss.each_row.map { |r| [r.index, r.cells.map { |c| [c.column_index, c.value] }] }
+        stream_vals = ss.each_row_values.to_a
+        stream_cells = ss.each_cell.map { |c| [c.row_index, c.column_index, c.value] }
+      end
+
+      assert_equal(stream_rows, load_rows, "each_row mismatch (#{label})")
+      assert_equal(stream_vals, load_vals, "each_row_values mismatch (#{label})")
+      assert_equal(stream_cells, load_cells, "each_cell mismatch (#{label})")
+    end
+
+    # Per-call overrides on each_cell work identically on Worksheet and StreamSheet.
+    ws_default = Xlsxrb.load(StringIO.new(bytes)).sheet(0)
+    load_override = ws_default.each_cell(trim_empty_rows: true, pad_empty_rows: true, pad_empty_cells: true).map { |c| [c.row_index, c.column_index, c.value] }
+    stream_override = nil
+    Xlsxrb.read(StringIO.new(bytes)) do |ss|
+      stream_override = ss.each_cell(trim_empty_rows: true, pad_empty_rows: true, pad_empty_cells: true).map { |c| [c.row_index, c.column_index, c.value] }
+    end
+    assert_equal(stream_override, load_override)
+    assert_equal([[1, 0, nil], [1, 1, "A"], [3, 0, nil], [3, 1, nil], [3, 2, "B"]], load_override)
+  end
 end

@@ -179,19 +179,25 @@ module Xlsxrb
 
     # Iterates over all cells across all rows continuously with O(1) memory.
     #
-    # @overload each_cell(&block)
+    # @overload each_cell(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil, &block)
+    #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows (defaults to sheet setting).
+    #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers (defaults to sheet setting).
+    #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows (defaults to sheet setting).
     #   @yield [cell]
     #   @yieldparam cell [Elements::Cell] The current cell.
     #   @return [void]
     #
-    # @overload each_cell
+    # @overload each_cell(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil)
+    #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows (defaults to sheet setting).
+    #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers (defaults to sheet setting).
+    #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows (defaults to sheet setting).
     #   @return [Enumerator<Elements::Cell, void>]
     #
     # @api public
-    # : () { (Elements::Cell) -> void } -> void
-    # : () -> Enumerator[Elements::Cell, void]
-    def each_cell: () { (Elements::Cell) -> void } -> void
-                 | () -> Enumerator[Elements::Cell, void]
+    # : (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Elements::Cell) -> void } -> void
+    # : (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Elements::Cell, void]
+    def each_cell: (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Elements::Cell) -> void } -> void
+                 | (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Elements::Cell, void]
 
     # Iterates over row values directly as Arrays without wrapping cells in Elements::Cell objects.
     #

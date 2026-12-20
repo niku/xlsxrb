@@ -8374,8 +8374,8 @@
     "Xlsxrb::Elements::Worksheet#each_cell": {
       "kind": "method",
       "signatures": [
-        "() -> Enumerator[Elements::Cell, void]",
-        "() { (Elements::Cell) -> void } -> void"
+        "(?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Elements::Cell, void]",
+        "(?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Elements::Cell) -> void } -> void"
       ],
       "deprecated": false
     },
@@ -9840,8 +9840,8 @@
     "Xlsxrb::StreamSheet#each_cell": {
       "kind": "method",
       "signatures": [
-        "() -> Enumerator[Elements::Cell, void]",
-        "() { (Elements::Cell) -> void } -> void"
+        "(?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Elements::Cell, void]",
+        "(?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Elements::Cell) -> void } -> void"
       ],
       "deprecated": false
     },

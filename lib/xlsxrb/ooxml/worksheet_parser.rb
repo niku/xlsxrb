@@ -1430,6 +1430,19 @@ module Xlsxrb
         row_values
       end
 
+      # Counts raw XML cell elements within a row slice without allocating Cell objects or padded placeholders.
+      #
+      # @api private
+      #: (String xml, Integer from, Integer to) -> Integer
+      def self.count_row_cells(xml, from, to)
+        return 0 if from >= to
+
+        chunk = scrub_row(xml.byteslice(from, to - from))
+        count = 0
+        chunk.scan(CELL_FAST_RE) { count += 1 }
+        count
+      end
+
       private_class_method :fast_parse_cells_direct
     end
   end

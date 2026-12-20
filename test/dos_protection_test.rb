@@ -134,6 +134,39 @@ class DosProtectionTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb.read(StringIO.new(bytes), max_cells: -1) { |_s| nil } }
   end
 
+  test "max_cells counts raw XML cells rather than synthetic pad_empty_cells placeholders" do
+    bytes = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.row([nil, nil, "X"]) # 1 raw cell at C1
+        s.row([nil, "Y"])      # 1 raw cell at B2
+      end
+    end
+
+    wb = Xlsxrb.load(StringIO.new(bytes), pad_empty_cells: true, max_cells: 2)
+    assert_equal([[nil, nil, "X"], [nil, "Y"]], wb.sheet(0).each_row_values.to_a)
+
+    stream_rows = nil
+    stream_values = nil
+    stream_cells = nil
+    Xlsxrb.read(StringIO.new(bytes), pad_empty_cells: true, max_cells: 2) do |ss|
+      stream_rows = ss.each_row.map { |r| r.cells.size }
+    end
+    Xlsxrb.read(StringIO.new(bytes), pad_empty_cells: true, max_cells: 2) do |ss|
+      stream_values = ss.each_row_values.to_a
+    end
+    Xlsxrb.read(StringIO.new(bytes), pad_empty_cells: true, max_cells: 2) do |ss|
+      stream_cells = ss.each_cell.map { |c| [c.row_index, c.column_index, c.value] }
+    end
+    assert_equal([3, 2], stream_rows)
+    assert_equal([[nil, nil, "X"], [nil, "Y"]], stream_values)
+    assert_equal([[0, 0, nil], [0, 1, nil], [0, 2, "X"], [1, 0, nil], [1, 1, "Y"]], stream_cells)
+
+    assert_raise(Xlsxrb::Error) { Xlsxrb.load(StringIO.new(bytes), pad_empty_cells: true, max_cells: 1) }
+    assert_raise(Xlsxrb::Error) do
+      Xlsxrb.read(StringIO.new(bytes), pad_empty_cells: true, max_cells: 1) { |ss| ss.each_row(&:values) }
+    end
+  end
+
   test "a row number above Excel's last row raises ParseError" do
     ["1048577", "4000000000", "9" * 200_000].each do |number|
       bytes = workbook_bytes(sheet: sheet_xml(%(<row r="#{number}"><c r="A1"><v>1</v></c></row>)))

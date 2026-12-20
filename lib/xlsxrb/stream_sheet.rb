@@ -266,7 +266,7 @@ module Xlsxrb
       if limit
         counter = @cell_counter || [0]
         Ooxml::WorksheetParser.each_row(source, shared_strings: @shared_strings, styles: @styles, date1904: @date1904, trim_empty_rows: trim, pad_empty_rows: pad_rows, pad_empty_cells: pad_cells, type_cast: @type_cast) do |row|
-          counter[0] += row.cells.size
+          counter[0] += row.respond_to?(:raw_cell_count) ? row.raw_cell_count : row.cells.size
           raise Xlsxrb::Error, "Resource limit exceeded: cell count exceeds max_cells (#{limit})" if counter[0] > limit
 
           yield row
@@ -278,21 +278,27 @@ module Xlsxrb
 
     # Iterates over all cells across all rows continuously with O(1) memory.
     #
-    # @overload each_cell(&block)
+    # @overload each_cell(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil, &block)
+    #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows (defaults to sheet setting).
+    #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers (defaults to sheet setting).
+    #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows (defaults to sheet setting).
     #   @yield [cell]
     #   @yieldparam cell [Elements::Cell] The current cell.
     #   @return [void]
     #
-    # @overload each_cell
+    # @overload each_cell(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil)
+    #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows (defaults to sheet setting).
+    #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers (defaults to sheet setting).
+    #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows (defaults to sheet setting).
     #   @return [Enumerator<Elements::Cell, void>]
     #
     # @api public
-    #: () { (Elements::Cell) -> void } -> void
-    #: () -> Enumerator[Elements::Cell, void]
-    def each_cell(&)
-      return enum_for(:each_cell) unless block_given?
+    #: (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Elements::Cell) -> void } -> void
+    #: (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Elements::Cell, void]
+    def each_cell(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil, &)
+      return enum_for(:each_cell, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells) unless block_given?
 
-      each_row do |row|
+      each_row(trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells) do |row|
         row.each_cell(&)
       end
     end

@@ -34,7 +34,7 @@ module Xlsxrb
 
       # Worksheet name displayed on the sheet tab, or nil when unnamed.
       attr_reader :name #: String?
-      # Rows contained in this worksheet.
+      # Raw sparse rows parsed from the worksheet XML (unaffected by trim_empty_rows / pad_empty_rows / pad_empty_cells).
       attr_reader :rows #: Array[Elements::Row]
       # Column definitions (widths, styles, outline levels) in this worksheet.
       attr_reader :columns #: Array[Elements::Column]
@@ -502,6 +502,8 @@ module Xlsxrb
       end
 
       # Iterate over rows in the worksheet.
+      # When combined, +pad_empty_rows+ fills skipped row indices before +trim_empty_rows+ omits trailing empty rows,
+      # and +pad_empty_cells+ fills missing columns from 0 up to each row's maximum column index.
       #
       # @example
       #   sheet.each do |row|
@@ -532,6 +534,8 @@ module Xlsxrb
       end
 
       # Iterate over rows in the worksheet.
+      # When combined, +pad_empty_rows+ fills skipped row indices before +trim_empty_rows+ omits trailing empty rows,
+      # and +pad_empty_cells+ fills missing columns from 0 up to each row's maximum column index.
       #
       # @example
       #   sheet.each_row do |row|
@@ -638,18 +642,32 @@ module Xlsxrb
         end
       end
 
-      # Iterate over all cells across rows.
+      # Iterate over all cells across rows, applying sheet or per-call read options
+      # (+trim_empty_rows+, +pad_empty_rows+, +pad_empty_cells+).
       #
-      # @yield [cell]
-      # @yieldparam cell [Elements::Cell]
-      # @return [Enumerator, void]
+      # @overload each_cell(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil, &block)
+      #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows (defaults to sheet setting).
+      #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers (defaults to sheet setting).
+      #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows (defaults to sheet setting).
+      #   @yield [cell]
+      #   @yieldparam cell [Elements::Cell]
+      #   @return [void]
+      #
+      # @overload each_cell(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil)
+      #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows (defaults to sheet setting).
+      #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers (defaults to sheet setting).
+      #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows (defaults to sheet setting).
+      #   @return [Enumerator<Elements::Cell, void>]
+      #
       # @api public
-      #: () { (Elements::Cell) -> void } -> void
-      #: () -> Enumerator[Elements::Cell, void]
-      def each_cell(&)
-        return to_enum(:each_cell) unless block_given?
+      #: (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Elements::Cell) -> void } -> void
+      #: (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Elements::Cell, void]
+      def each_cell(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil, &)
+        return to_enum(:each_cell, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells) unless block_given?
 
-        cells.each(&)
+        each_row(trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells) do |row|
+          row.each_cell(&)
+        end
       end
 
       # Returns all images anchored at a specific cell reference or 0-based coordinate.
