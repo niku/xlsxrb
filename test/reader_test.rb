@@ -5069,7 +5069,7 @@ class ReaderTest < Test::Unit::TestCase
 
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "test")
-    writer.add_protected_range(name: "EditArea", sqref: "A1:B10")
+    writer.add_protected_range(name: "EditArea", sqref: "A1:B10", password: "CCEE", security_descriptor: "O:BAG:BAD:")
     writer.add_protected_range(name: "SecureRange", sqref: "C1:D5", algorithm_name: "SHA-512",
                                hash_value: "abc123", salt_value: "salt456", spin_count: 100_000)
     writer.write(xlsx_path)
@@ -5080,6 +5080,8 @@ class ReaderTest < Test::Unit::TestCase
 
     assert_equal("A1:B10", ranges[0][:sqref])
     assert_equal("EditArea", ranges[0][:name])
+    assert_equal("CCEE", ranges[0][:password])
+    assert_equal("O:BAG:BAD:", ranges[0][:security_descriptor])
 
     assert_equal("C1:D5", ranges[1][:sqref])
     assert_equal("SecureRange", ranges[1][:name])

@@ -3201,7 +3201,7 @@ class PublicApiTest < Test::Unit::TestCase
     # 1. Via Xlsxrb.build
     wb_built = Xlsxrb.build do |w|
       w.sheet("ProtectedSheet") do |s|
-        s.protected_range("Range1", "A1:B10", password: "CCEE")
+        s.protected_range("Range1", "A1:B10", password: "CCEE", security_descriptor: "O:BAG:BAD:")
         s.protected_range("Range2", "C1:D5", password: "modern_password")
         s.cell_watch("A1")
         s.cell_watch("B10")
@@ -3214,6 +3214,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal("Range1", built_sheet.protected_ranges[0].name)
     assert_equal("A1:B10", built_sheet.protected_ranges[0].sqref)
     assert_equal("CCEE", built_sheet.protected_ranges[0].password)
+    assert_equal("O:BAG:BAD:", built_sheet.protected_ranges[0].security_descriptor)
     assert_equal("Range2", built_sheet.protected_ranges[1].name)
     assert_equal("C1:D5", built_sheet.protected_ranges[1].sqref)
     assert_equal("SHA-512", built_sheet.protected_ranges[1].algorithm_name)
@@ -3228,6 +3229,8 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(2, stream_sheet.protected_ranges.size)
     assert_equal("Range1", stream_sheet.protected_ranges[0].name)
     assert_equal("A1:B10", stream_sheet.protected_ranges[0].sqref)
+    assert_equal("CCEE", stream_sheet.protected_ranges[0].password)
+    assert_equal("O:BAG:BAD:", stream_sheet.protected_ranges[0].security_descriptor)
     assert_equal("Range2", stream_sheet.protected_ranges[1].name)
     assert_equal("C1:D5", stream_sheet.protected_ranges[1].sqref)
     assert_equal("SHA-512", stream_sheet.protected_ranges[1].algorithm_name)
@@ -3237,7 +3240,15 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(2, loaded_sheet.protected_ranges.size)
     assert_equal("Range1", loaded_sheet.protected_ranges[0].name)
     assert_equal("A1:B10", loaded_sheet.protected_ranges[0].sqref)
+    assert_equal("CCEE", loaded_sheet.protected_ranges[0].password)
+    assert_equal("O:BAG:BAD:", loaded_sheet.protected_ranges[0].security_descriptor)
     assert_equal(%w[A1 B10], loaded_sheet.cell_watches)
+
+    # Re-write loaded workbook and verify attributes remain in XML and on reload
+    rewritten = Xlsxrb.write(Xlsxrb.load(StringIO.new(data)))
+    reloaded = Xlsxrb.load(StringIO.new(rewritten))
+    assert_equal("CCEE", reloaded.sheet(0).protected_ranges[0].password)
+    assert_equal("O:BAG:BAD:", reloaded.sheet(0).protected_ranges[0].security_descriptor)
 
     # 2. Via streaming Xlsxrb.write
     stream_data = Xlsxrb.write do |w|

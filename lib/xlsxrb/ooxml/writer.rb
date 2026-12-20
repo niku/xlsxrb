@@ -1215,7 +1215,7 @@ module Xlsxrb
 
       # Adds a protected range to the given sheet.
       # Required: name:, sqref:
-      # Optional: algorithm_name:, hash_value:, salt_value:, spin_count:, security_descriptors: []
+      # Optional: password:, security_descriptor:, algorithm_name:, hash_value:, salt_value:, spin_count:, security_descriptors: []
       # : (?sheet: untyped?, **untyped opts) -> untyped
       def add_protected_range(sheet: nil, **opts)
         sheet_name = sheet || @sheet_order.first
@@ -3301,6 +3301,8 @@ module Xlsxrb
         xml.tag("protectedRanges") do
           prot_ranges.each do |pr|
             attrs = { sqref: pr[:sqref] || "", name: pr[:name] || "" }
+            attrs[:password] = pr[:password] if pr[:password]
+            attrs[:securityDescriptor] = pr[:security_descriptor] if pr[:security_descriptor]
             if pr[:algorithm_name]
               attrs[:algorithmName] = pr[:algorithm_name]
               attrs[:hashValue] = pr[:hash_value]

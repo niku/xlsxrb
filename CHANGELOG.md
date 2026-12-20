@@ -4,6 +4,7 @@
 - Add `#size`, `#length`, and `#empty?` to `Elements::Workbook` and `#length` alias to `Elements::RichText`.
 
 ### Fixed
+- Preserve `<protectedRange>` `password` and `securityDescriptor` attributes in `ProtectedRangesListener` and `Ooxml::Writer#write_protected_ranges_xml` so legacy range protection passwords and security descriptors survive read and write round-trips.
 - Align `Elements::Worksheet#each_cell` with `StreamSheet#each_cell` so both accept and apply `trim_empty_rows:`, `pad_empty_rows:`, and `pad_empty_cells:`, and count raw XML cells rather than synthetic padded placeholders when enforcing `max_cells:` in `StreamSheet#each_row`.
 - Handle `Elements::RichText` (plain text), `Elements::Formula` (`cached_value`), `nil`, booleans, `Date`, `Time`, `Elements::CellError`, and out-of-range serials consistently in `Elements::Cell#to_i`, `#to_f`, `#to_date`, and `#to_time` (converting `Date#to_time` at UTC midnight, `Time#to_date` directly, and returning `0`/`0.0`/`nil` instead of raising `NoMethodError` or serial range errors; non-finite floats still raise `FloatDomainError` on `#to_i`).
 

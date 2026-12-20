@@ -590,6 +590,8 @@ module Xlsxrb
             pr = {}
             pr[:sqref] = attributes["sqref"] if attributes["sqref"]
             pr[:name] = attributes["name"] if attributes["name"]
+            pr[:password] = attributes["password"] if attributes["password"]
+            pr[:security_descriptor] = attributes["securityDescriptor"] if attributes["securityDescriptor"]
             pr[:algorithm_name] = attributes["algorithmName"] if attributes["algorithmName"]
             pr[:hash_value] = attributes["hashValue"] if attributes["hashValue"]
             pr[:salt_value] = attributes["saltValue"] if attributes["saltValue"]
