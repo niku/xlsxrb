@@ -149,12 +149,12 @@ module Xlsxrb
             ref: formula[:ref],
             shared_index: formula[:shared_index]&.to_i,
             calculate_always: formula[:calculate_always],
-            aca: formula[:aca],
-            bx: formula[:bx],
-            dt2d: formula[:dt2d],
-            dtr: formula[:dtr],
-            r1: formula[:r1],
-            r2: formula[:r2]
+            always_calculate_array: formula[:always_calculate_array],
+            assign_to_name: formula[:assign_to_name],
+            data_table_2d: formula[:data_table_2d],
+            data_table_row: formula[:data_table_row],
+            data_table_ref1: formula[:data_table_ref1],
+            data_table_ref2: formula[:data_table_ref2]
           )
         else
           expr = formula.to_s.delete_prefix("=")

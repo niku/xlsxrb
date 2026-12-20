@@ -304,7 +304,7 @@ module Xlsxrb
           elsif brk.is_a?(Hash)
             Elements::PageBreak.new(**brk)
           else
-            Elements::PageBreak.new(id: brk.to_i, max: 16_383, man: 1)
+            Elements::PageBreak.new(id: brk.to_i, max: 16_383, manual: true)
           end
         end.freeze
         raw_col_breaks = column_breaks || []
@@ -315,7 +315,7 @@ module Xlsxrb
             Elements::PageBreak.new(**brk)
           else
             col_id = Elements::Cell._column_index(brk)
-            Elements::PageBreak.new(id: col_id, max: 1_048_575, man: 1)
+            Elements::PageBreak.new(id: col_id, max: 1_048_575, manual: true)
           end
         end.freeze
         @column_breaks = breaks

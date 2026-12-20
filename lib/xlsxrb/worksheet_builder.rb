@@ -1493,7 +1493,7 @@ module Xlsxrb
     # @api public
     #: (Integer row_index) -> void
     def row_break(row_index)
-      @row_breaks << { id: row_index, max: 16_383, man: true }
+      @row_breaks << { id: row_index, max: 16_383, manual: true }
       nil
     end
 
@@ -1505,7 +1505,7 @@ module Xlsxrb
     #: (Integer | String | Symbol col) -> void
     def column_break(col)
       col_index = Elements::Cell._column_index(col)
-      @col_breaks << { id: col_index, max: 1_048_575, man: true }
+      @col_breaks << { id: col_index, max: 1_048_575, manual: true }
       nil
     end
 

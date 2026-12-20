@@ -389,12 +389,12 @@ module Xlsxrb
               ref: @formula_ref,
               shared_index: @formula_si,
               calculate_always: @formula_ca,
-              aca: @formula_aca,
-              bx: @formula_bx,
-              dt2d: @formula_dt2d,
-              dtr: @formula_dtr,
-              r1: @formula_r1,
-              r2: @formula_r2
+              always_calculate_array: @formula_aca,
+              assign_to_name: @formula_bx,
+              data_table_2d: @formula_dt2d,
+              data_table_row: @formula_dtr,
+              data_table_ref1: @formula_r1,
+              data_table_ref2: @formula_r2
             )
             return
           end

@@ -3495,7 +3495,7 @@ module Xlsxrb
           if brk.is_a?(Elements::PageBreak)
             brk.manual?
           elsif brk.is_a?(Hash)
-            brk[:man] != false
+            brk.fetch(:manual, brk[:man]) != false
           else
             true
           end

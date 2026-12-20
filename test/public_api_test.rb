@@ -4887,8 +4887,8 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
     ws = wb.sheet(0)
-    assert_equal([{ id: 5, max: 16_383, man: true }], ws.row_breaks.map(&:to_h))
-    assert_equal([{ id: 2, max: 1_048_575, man: true }], ws.column_breaks.map(&:to_h))
+    assert_equal([{ id: 5, max: 16_383, manual: true }], ws.row_breaks.map(&:to_h))
+    assert_equal([{ id: 2, max: 1_048_575, manual: true }], ws.column_breaks.map(&:to_h))
 
     # Elements::Image from_column / to_column
     img = Xlsxrb::Elements::Image.new(filename: "test.png", from_column: 1, to_column: 3)

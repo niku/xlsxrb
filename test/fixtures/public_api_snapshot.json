@@ -4953,13 +4953,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Formula#aca": {
-      "kind": "attr_reader",
-      "signatures": [
-        "bool?"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::Formula#always_calculate_array?": {
       "kind": "method",
       "signatures": [
@@ -4978,13 +4971,6 @@
       "kind": "method",
       "signatures": [
         "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Formula#bx": {
-      "kind": "attr_reader",
-      "signatures": [
-        "bool?"
       ],
       "deprecated": false
     },
@@ -5016,6 +5002,20 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Formula#data_table_ref1": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Formula#data_table_ref2": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Formula#data_table_row?": {
       "kind": "method",
       "signatures": [
@@ -5023,38 +5023,10 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Formula#dt2d": {
-      "kind": "attr_reader",
-      "signatures": [
-        "bool?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Formula#dtr": {
-      "kind": "attr_reader",
-      "signatures": [
-        "bool?"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::Formula#expression": {
       "kind": "attr_reader",
       "signatures": [
         "String"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Formula#r1": {
-      "kind": "attr_reader",
-      "signatures": [
-        "String?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Formula#r2": {
-      "kind": "attr_reader",
-      "signatures": [
-        "String?"
       ],
       "deprecated": false
     },
@@ -5646,13 +5618,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::PageBreak#man": {
-      "kind": "attr_reader",
-      "signatures": [
-        "(Integer | bool)?"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::PageBreak#manual?": {
       "kind": "method",
       "signatures": [
@@ -5674,10 +5639,10 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::PageBreak#pt": {
-      "kind": "attr_reader",
+    "Xlsxrb::Elements::PageBreak#pivot_table?": {
+      "kind": "method",
       "signatures": [
-        "bool?"
+        "() -> bool"
       ],
       "deprecated": false
     },

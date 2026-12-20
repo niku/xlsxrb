@@ -1237,8 +1237,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(false, ws.sheet_view.show_grid_lines?)
     assert_equal("FFFF0000", ws.sheet_properties.tab_color)
     assert_equal(24.0, ws.sheet_format.default_row_height)
-    assert_equal([{ id: 10, max: 16_383, man: 1 }], ws.row_breaks.map(&:to_h))
-    assert_equal([{ id: 5, max: 1_048_575, man: 1 }], ws.column_breaks.map(&:to_h))
+    assert_equal([{ id: 10, max: 16_383, manual: true }], ws.row_breaks.map(&:to_h))
+    assert_equal([{ id: 5, max: 1_048_575, manual: true }], ws.column_breaks.map(&:to_h))
 
     # Defaults on empty worksheet
     ws_empty = Xlsxrb::Elements::Worksheet.new(name: "EmptyStruct")
@@ -2819,10 +2819,30 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(scp0.full_calc_on_load?)
 
     # PageBreak
-    pb1 = Xlsxrb::Elements::PageBreak.new(id: 1, man: 1)
+    pb1 = Xlsxrb::Elements::PageBreak.new(id: 1, manual: 1, pivot_table: true)
     assert_true(pb1.manual?)
-    pb0 = Xlsxrb::Elements::PageBreak.new(id: 1, man: 0)
+    assert_true(pb1.pivot_table?)
+    pb0 = Xlsxrb::Elements::PageBreak.new(id: 1, manual: 0, pivot_table: false)
     assert_false(pb0.manual?)
+    assert_false(pb0.pivot_table?)
+    assert_false(pb1.respond_to?(:man))
+    assert_false(pb1.respond_to?(:pt))
+    assert_include(assert_raise(ArgumentError) { Xlsxrb::Elements::PageBreak.new(id: 1, man: true) }.message, ":manual")
+    assert_include(assert_raise(ArgumentError) { Xlsxrb::Elements::PageBreak.new(id: 1, pt: true) }.message, ":pivot_table")
+
+    # Formula abbreviated aliases removed
+    f = Xlsxrb::Elements::Formula.new(expression: "A1", always_calculate_array: true, assign_to_name: true, data_table_2d: true, data_table_row: true, data_table_ref1: "A1", data_table_ref2: "B1")
+    %i[aca bx dt2d dtr r1 r2].each do |old_attr|
+      assert_false(f.respond_to?(old_attr), "Formula should not respond to #{old_attr}")
+    end
+    assert_true(f.always_calculate_array?)
+    assert_true(f.assign_to_name?)
+    assert_true(f.data_table_2d?)
+    assert_true(f.data_table_row?)
+    assert_equal("A1", f.data_table_ref1)
+    assert_equal("B1", f.data_table_ref2)
+    assert_include(assert_raise(ArgumentError) { Xlsxrb::Elements::Formula.new(expression: "A1", aca: true) }.message, ":always_calculate_array")
+    assert_include(assert_raise(ArgumentError) { Xlsxrb::Elements::Formula.new(expression: "A1", r1: "A1") }.message, ":data_table_ref1")
 
     # DefinedName
     dn1 = Xlsxrb::Elements::DefinedName.new(name: "Test", value: "A1", hidden: true)
@@ -3987,7 +4007,23 @@ class ElementsTest < Test::Unit::TestCase
     f_float = Xlsxrb::Elements::Formula.new(expression: "1", cached_value: 1.0)
     assert_equal(f_int, f_float)
     assert_false(f_int.eql?(f_float))
-    assert_equal({ expression: "1", cached_value: 1, type: nil, ref: nil, shared_index: nil, calculate_always: nil, aca: nil, bx: nil, dt2d: nil, dtr: nil, r1: nil, r2: nil }, f_int.to_h)
+    assert_equal(
+      {
+        expression: "1",
+        cached_value: 1,
+        type: nil,
+        ref: nil,
+        shared_index: nil,
+        calculate_always: nil,
+        always_calculate_array: nil,
+        assign_to_name: nil,
+        data_table_2d: nil,
+        data_table_row: nil,
+        data_table_ref1: nil,
+        data_table_ref2: nil
+      },
+      f_int.to_h
+    )
 
     vo_class_a = Class.new do
       include Xlsxrb::Elements::ValueObject

@@ -2439,7 +2439,7 @@ class WriterTest < Test::Unit::TestCase
 
   test "formula aca emits aca attribute" do
     writer = Xlsxrb::Ooxml::Writer.new
-    writer.set_cell("A1", Xlsxrb::Elements::Formula.new(expression: "SUM(B1:B10)", type: :array, ref: "A1", aca: true))
+    writer.set_cell("A1", Xlsxrb::Elements::Formula.new(expression: "SUM(B1:B10)", type: :array, ref: "A1", always_calculate_array: true))
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-aca", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -2454,7 +2454,7 @@ class WriterTest < Test::Unit::TestCase
 
   test "formula bx emits bx attribute" do
     writer = Xlsxrb::Ooxml::Writer.new
-    writer.set_cell("A1", Xlsxrb::Elements::Formula.new(expression: "SUM(B1:B10)", bx: true))
+    writer.set_cell("A1", Xlsxrb::Elements::Formula.new(expression: "SUM(B1:B10)", assign_to_name: true))
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-bx", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -2471,7 +2471,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", Xlsxrb::Elements::Formula.new(
                             expression: "", type: :data_table,
-                            dt2d: true, dtr: true, r1: "A$1", r2: "$A1"
+                            data_table_2d: true, data_table_row: true, data_table_ref1: "A$1", data_table_ref2: "$A1"
                           ))
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-dt", ".xlsx"])
@@ -3617,7 +3617,7 @@ class WriterTest < Test::Unit::TestCase
 
   test "row break with extended attributes emits min, max, pt" do
     writer = Xlsxrb::Ooxml::Writer.new
-    writer.add_row_break({ id: 10, min: 2, max: 8, man: true, pt: true })
+    writer.add_row_break({ id: 10, min: 2, max: 8, manual: true, pivot_table: true })
     writer.set_cell("A1", "brk")
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-brk", ".xlsx"])

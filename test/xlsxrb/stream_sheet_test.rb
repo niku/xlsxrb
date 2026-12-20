@@ -127,8 +127,8 @@ class StreamSheetTest < Test::Unit::TestCase
     assert_equal({ left: 0.7, right: 0.7, top: 0.75, bottom: 0.75, header: 0.3, footer: 0.3 }, sheet.page_margins.to_h)
     assert_equal({ orientation: :landscape, paper_size: 9 }, sheet.page_setup.to_h)
     assert_equal({ odd_header: "&CHeader" }, sheet.header_footer.to_h)
-    assert_equal([{ id: 10, max: 16_383, man: true }], sheet.row_breaks.map(&:to_h))
-    assert_equal([{ id: 5, max: 1_048_575, man: true }], sheet.column_breaks.map(&:to_h))
+    assert_equal([{ id: 10, max: 16_383, manual: true }], sheet.row_breaks.map(&:to_h))
+    assert_equal([{ id: 5, max: 1_048_575, manual: true }], sheet.column_breaks.map(&:to_h))
 
     # Propagation to Elements::Worksheet via load
     ws = sheet.load

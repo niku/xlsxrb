@@ -129,6 +129,8 @@ module Xlsxrb
     class Formula
       include ValueObject
 
+      KEY_ALIASES: untyped
+
       # Excel formula expression without leading '=' (e.g. "SUM(A1:A10)").
       attr_reader expression: String
 
@@ -144,23 +146,11 @@ module Xlsxrb
       # Shared formula index, or nil.
       attr_reader shared_index: Integer?
 
-      # Always calculate array flag, or nil.
-      attr_reader aca: bool?
+      # First data table input cell reference (`r1`), or nil.
+      attr_reader data_table_ref1: String?
 
-      # Assigns formula to name flag, or nil.
-      attr_reader bx: bool?
-
-      # 2D data table reference flag, or nil.
-      attr_reader dt2d: bool?
-
-      # 1D data table row reference flag, or nil.
-      attr_reader dtr: bool?
-
-      # First data table reference, or nil.
-      attr_reader r1: String?
-
-      # Second data table reference, or nil.
-      attr_reader r2: String?
+      # Second data table input cell reference (`r2`), or nil.
+      attr_reader data_table_ref2: String?
 
       # @param expression [String] Excel formula expression without leading '=' (e.g. "SUM(A1:A10)").
       # @param cached_value [Object, nil] Optional precomputed value.
@@ -168,14 +158,14 @@ module Xlsxrb
       # @param ref [String, nil] Target cell or range reference.
       # @param shared_index [Integer, nil] Shared formula index.
       # @param calculate_always [Boolean, nil] Force Excel to recalculate on open.
-      # @param aca [Boolean, nil] Always calculate array attribute.
-      # @param bx [Boolean, nil] Assigns to array formula.
-      # @param dt2d [Boolean, nil] 2D data table reference.
-      # @param dtr [Boolean, nil] 1D data table reference.
-      # @param r1 [String, nil] First table reference.
-      # @param r2 [String, nil] Second table reference.
-      # : (expression: String, ?cached_value: untyped, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?aca: bool?, ?bx: bool?, ?dt2d: bool?, ?dtr: bool?, ?r1: String?, ?r2: String?) -> void
-      def initialize: (expression: String, ?cached_value: untyped, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?aca: bool?, ?bx: bool?, ?dt2d: bool?, ?dtr: bool?, ?r1: String?, ?r2: String?) -> void
+      # @param always_calculate_array [Boolean, nil] Always calculate array attribute (`aca`).
+      # @param assign_to_name [Boolean, nil] Assigns formula to name flag (`bx`).
+      # @param data_table_2d [Boolean, nil] 2D data table reference flag (`dt2D`).
+      # @param data_table_row [Boolean, nil] 1D data table row reference flag (`dtr`).
+      # @param data_table_ref1 [String, nil] First data table input cell reference (`r1`).
+      # @param data_table_ref2 [String, nil] Second data table input cell reference (`r2`).
+      # : (expression: String, ?cached_value: untyped, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?always_calculate_array: bool?, ?assign_to_name: bool?, ?data_table_2d: bool?, ?data_table_row: bool?, ?data_table_ref1: String?, ?data_table_ref2: String?) -> void
+      def initialize: (expression: String, ?cached_value: untyped, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?always_calculate_array: bool?, ?assign_to_name: bool?, ?data_table_2d: bool?, ?data_table_row: bool?, ?data_table_ref1: String?, ?data_table_ref2: String?) -> void
 
       # Returns the formula expression string.
       #

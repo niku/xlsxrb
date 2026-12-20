@@ -212,8 +212,22 @@ module Xlsxrb
     # @api public
     class Formula
       include ValueObject
+      singleton_class.prepend(StrictKeywords)
 
-      value_attributes :expression, :cached_value, :type, :ref, :shared_index, :calculate_always, :aca, :bx, :dt2d, :dtr, :r1, :r2
+      KEY_ALIASES = {
+        aca: :always_calculate_array,
+        bx: :assign_to_name,
+        dt2d: :data_table_2d,
+        dtr: :data_table_row,
+        r1: :data_table_ref1,
+        r2: :data_table_ref2
+      }.freeze
+
+      value_attributes(
+        :expression, :cached_value, :type, :ref, :shared_index, :calculate_always,
+        :always_calculate_array, :assign_to_name, :data_table_2d, :data_table_row,
+        :data_table_ref1, :data_table_ref2
+      )
 
       # Excel formula expression without leading '=' (e.g. "SUM(A1:A10)").
       attr_reader :expression #: String
@@ -225,18 +239,10 @@ module Xlsxrb
       attr_reader :ref #: String?
       # Shared formula index, or nil.
       attr_reader :shared_index #: Integer?
-      # Always calculate array flag, or nil.
-      attr_reader :aca #: bool?
-      # Assigns formula to name flag, or nil.
-      attr_reader :bx #: bool?
-      # 2D data table reference flag, or nil.
-      attr_reader :dt2d #: bool?
-      # 1D data table row reference flag, or nil.
-      attr_reader :dtr #: bool?
-      # First data table reference, or nil.
-      attr_reader :r1 #: String?
-      # Second data table reference, or nil.
-      attr_reader :r2 #: String?
+      # First data table input cell reference (`r1`), or nil.
+      attr_reader :data_table_ref1 #: String?
+      # Second data table input cell reference (`r2`), or nil.
+      attr_reader :data_table_ref2 #: String?
 
       # @param expression [String] Excel formula expression without leading '=' (e.g. "SUM(A1:A10)").
       # @param cached_value [Object, nil] Optional precomputed value.
@@ -244,14 +250,14 @@ module Xlsxrb
       # @param ref [String, nil] Target cell or range reference.
       # @param shared_index [Integer, nil] Shared formula index.
       # @param calculate_always [Boolean, nil] Force Excel to recalculate on open.
-      # @param aca [Boolean, nil] Always calculate array attribute.
-      # @param bx [Boolean, nil] Assigns to array formula.
-      # @param dt2d [Boolean, nil] 2D data table reference.
-      # @param dtr [Boolean, nil] 1D data table reference.
-      # @param r1 [String, nil] First table reference.
-      # @param r2 [String, nil] Second table reference.
-      #: (expression: String, ?cached_value: untyped, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?aca: bool?, ?bx: bool?, ?dt2d: bool?, ?dtr: bool?, ?r1: String?, ?r2: String?) -> void
-      def initialize(expression:, cached_value: nil, type: nil, ref: nil, shared_index: nil, calculate_always: nil, aca: nil, bx: nil, dt2d: nil, dtr: nil, r1: nil, r2: nil) # rubocop:disable Naming/MethodParameterName
+      # @param always_calculate_array [Boolean, nil] Always calculate array attribute (`aca`).
+      # @param assign_to_name [Boolean, nil] Assigns formula to name flag (`bx`).
+      # @param data_table_2d [Boolean, nil] 2D data table reference flag (`dt2D`).
+      # @param data_table_row [Boolean, nil] 1D data table row reference flag (`dtr`).
+      # @param data_table_ref1 [String, nil] First data table input cell reference (`r1`).
+      # @param data_table_ref2 [String, nil] Second data table input cell reference (`r2`).
+      #: (expression: String, ?cached_value: untyped, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?always_calculate_array: bool?, ?assign_to_name: bool?, ?data_table_2d: bool?, ?data_table_row: bool?, ?data_table_ref1: String?, ?data_table_ref2: String?) -> void
+      def initialize(expression:, cached_value: nil, type: nil, ref: nil, shared_index: nil, calculate_always: nil, always_calculate_array: nil, assign_to_name: nil, data_table_2d: nil, data_table_row: nil, data_table_ref1: nil, data_table_ref2: nil)
         case cached_value
         when nil, String, Numeric, true, false, Date, CellError
           nil
@@ -269,12 +275,12 @@ module Xlsxrb
         @ref = ref
         @shared_index = shared_index
         @calculate_always = calculate_always
-        @aca = aca
-        @bx = bx
-        @dt2d = dt2d
-        @dtr = dtr
-        @r1 = r1
-        @r2 = r2
+        @always_calculate_array = always_calculate_array
+        @assign_to_name = assign_to_name
+        @data_table_2d = data_table_2d
+        @data_table_row = data_table_row
+        @data_table_ref1 = data_table_ref1
+        @data_table_ref2 = data_table_ref2
         freeze
       end
 
@@ -329,7 +335,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def always_calculate_array?
-        aca ? true : false
+        @always_calculate_array ? true : false
       end
 
       # Returns whether the formula is assigned to a defined name.
@@ -338,7 +344,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def assign_to_name?
-        bx ? true : false
+        @assign_to_name ? true : false
       end
 
       # Returns whether this is a 2D data table reference.
@@ -347,7 +353,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def data_table_2d?
-        dt2d ? true : false
+        @data_table_2d ? true : false
       end
 
       # Returns whether this is a 1D data table row reference.
@@ -356,7 +362,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def data_table_row?
-        dtr ? true : false
+        @data_table_row ? true : false
       end
     end
 

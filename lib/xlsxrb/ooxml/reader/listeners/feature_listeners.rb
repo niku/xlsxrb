@@ -1370,8 +1370,8 @@ module Xlsxrb
               brk[:min] = mn.to_i if mn
               mx = attributes["max"]
               brk[:max] = mx.to_i if mx
-              brk[:man] = true if %w[1 true].include?(attributes["man"])
-              brk[:pt] = true if %w[1 true].include?(attributes["pt"])
+              brk[:manual] = true if %w[1 true].include?(attributes["man"])
+              brk[:pivot_table] = true if %w[1 true].include?(attributes["pt"])
               @row_breaks << brk if @inside_row_breaks
               @col_breaks << brk if @inside_col_breaks
             end

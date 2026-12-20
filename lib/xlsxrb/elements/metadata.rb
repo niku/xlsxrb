@@ -1689,7 +1689,9 @@ module Xlsxrb
     class PageBreak
       include MetadataRecord
 
-      value_attributes :id, :max, :min, :man, :pt
+      KEY_ALIASES = { man: :manual, pt: :pivot_table }.freeze
+
+      value_attributes :id, :max, :min, :manual, :pivot_table
 
       # Zero-based row or column break index.
       attr_reader :id #: Integer?
@@ -1697,29 +1699,31 @@ module Xlsxrb
       attr_reader :max #: Integer?
       # Minimum row or column index affected by the break.
       attr_reader :min #: Integer?
-      # Manual page break flag (`1` / `true` when user-placed).
-      attr_reader :man #: (Integer | bool)?
-      # PivotTable automatic break flag.
-      attr_reader :pt #: bool?
 
-      #: (?id: Integer?, ?max: Integer?, ?min: Integer?, ?man: (Integer | bool)?, ?pt: bool?) -> void
-      # rubocop:disable Naming/MethodParameterName
-      def initialize(id: nil, max: nil, min: nil, man: nil, pt: nil)
+      #: (?id: Integer?, ?max: Integer?, ?min: Integer?, ?manual: (Integer | bool)?, ?pivot_table: bool?) -> void
+      def initialize(id: nil, max: nil, min: nil, manual: nil, pivot_table: nil)
         @id = id
         @max = max
         @min = min
-        @man = man
-        @pt = pt
+        @manual = manual
+        @pivot_table = pivot_table
         freeze
       end
-      # rubocop:enable Naming/MethodParameterName
 
       # Returns whether the page break is a manual break.
       # @return [Boolean]
       # @api public
       #: () -> bool
       def manual?
-        [1, true].include?(@man)
+        [1, true].include?(@manual)
+      end
+
+      # Returns whether the page break is a PivotTable automatic break.
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def pivot_table?
+        @pivot_table ? true : false
       end
     end
 

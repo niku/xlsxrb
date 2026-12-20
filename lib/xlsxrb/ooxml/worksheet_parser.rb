@@ -1236,12 +1236,12 @@ module Xlsxrb
           ref: f_ref,
           shared_index: f_si,
           calculate_always: (true if f_attrs.include?('ca="1"') || f_attrs.include?('ca="true"')),
-          aca: (true if f_attrs.include?('aca="1"') || f_attrs.include?('aca="true"')),
-          bx: (true if f_attrs.include?('bx="1"') || f_attrs.include?('bx="true"')),
-          dt2d: (true if f_attrs.include?('dt2D="1"') || f_attrs.include?('dt2D="true"')),
-          dtr: (true if f_attrs.include?('dtr="1"') || f_attrs.include?('dtr="true"')),
-          r1: decoded_attr(attrs_padded, ' r1="'),
-          r2: decoded_attr(attrs_padded, ' r2="')
+          always_calculate_array: (true if f_attrs.include?('aca="1"') || f_attrs.include?('aca="true"')),
+          assign_to_name: (true if f_attrs.include?('bx="1"') || f_attrs.include?('bx="true"')),
+          data_table_2d: (true if f_attrs.include?('dt2D="1"') || f_attrs.include?('dt2D="true"')),
+          data_table_row: (true if f_attrs.include?('dtr="1"') || f_attrs.include?('dtr="true"')),
+          data_table_ref1: decoded_attr(attrs_padded, ' r1="'),
+          data_table_ref2: decoded_attr(attrs_padded, ' r2="')
         )
       end
 

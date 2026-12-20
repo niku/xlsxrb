@@ -914,7 +914,7 @@ class ReaderTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     assert_equal([10, 20], reader.row_breaks.map { |b| b[:id] })
     assert_equal([5], reader.col_breaks.map { |b| b[:id] })
-    assert_equal(true, reader.row_breaks.first[:man])
+    assert_equal(true, reader.row_breaks.first[:manual])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3348,7 +3348,7 @@ class ReaderTest < Test::Unit::TestCase
 
   test "round-trips formula aca attribute through writer and reader" do
     writer = Xlsxrb::Ooxml::Writer.new
-    writer.set_cell("A1", Xlsxrb::Elements::Formula.new(expression: "SUM(B1:B10)", type: :array, ref: "A1", aca: true))
+    writer.set_cell("A1", Xlsxrb::Elements::Formula.new(expression: "SUM(B1:B10)", type: :array, ref: "A1", always_calculate_array: true))
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-test", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -3359,14 +3359,14 @@ class ReaderTest < Test::Unit::TestCase
     cells = reader.cells
     a1 = cells["A1"]
     assert_instance_of(Xlsxrb::Elements::Formula, a1)
-    assert_equal(true, a1.aca)
+    assert_equal(true, a1.always_calculate_array?)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
   test "round-trips formula bx attribute through writer and reader" do
     writer = Xlsxrb::Ooxml::Writer.new
-    writer.set_cell("A1", Xlsxrb::Elements::Formula.new(expression: "SUM(B1:B10)", bx: true))
+    writer.set_cell("A1", Xlsxrb::Elements::Formula.new(expression: "SUM(B1:B10)", assign_to_name: true))
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-test", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -3377,7 +3377,7 @@ class ReaderTest < Test::Unit::TestCase
     cells = reader.cells
     a1 = cells["A1"]
     assert_instance_of(Xlsxrb::Elements::Formula, a1)
-    assert_equal(true, a1.bx)
+    assert_equal(true, a1.assign_to_name?)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3386,7 +3386,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", Xlsxrb::Elements::Formula.new(
                             expression: "", type: :data_table,
-                            dt2d: true, dtr: true, r1: "A$1", r2: "$A1"
+                            data_table_2d: true, data_table_row: true, data_table_ref1: "A$1", data_table_ref2: "$A1"
                           ))
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-test", ".xlsx"])
@@ -3399,10 +3399,10 @@ class ReaderTest < Test::Unit::TestCase
     a1 = cells["A1"]
     assert_instance_of(Xlsxrb::Elements::Formula, a1)
     assert_equal(:data_table, a1.type)
-    assert_equal(true, a1.dt2d)
-    assert_equal(true, a1.dtr)
-    assert_equal("A$1", a1.r1)
-    assert_equal("$A1", a1.r2)
+    assert_equal(true, a1.data_table_2d?)
+    assert_equal(true, a1.data_table_row?)
+    assert_equal("A$1", a1.data_table_ref1)
+    assert_equal("$A1", a1.data_table_ref2)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -4964,7 +4964,7 @@ class ReaderTest < Test::Unit::TestCase
     xlsx_tempfile.close
 
     writer = Xlsxrb::Ooxml::Writer.new
-    writer.add_row_break({ id: 10, min: 2, max: 8, man: true, pt: true })
+    writer.add_row_break({ id: 10, min: 2, max: 8, manual: true, pivot_table: true })
     writer.set_cell("A1", "brk")
     writer.write(xlsx_path)
 
@@ -4975,8 +4975,8 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal(10, brk[:id])
     assert_equal(2, brk[:min])
     assert_equal(8, brk[:max])
-    assert_equal(true, brk[:man])
-    assert_equal(true, brk[:pt])
+    assert_equal(true, brk[:manual])
+    assert_equal(true, brk[:pivot_table])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

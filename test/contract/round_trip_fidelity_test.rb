@@ -97,8 +97,8 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         assert_equal({ sheet: true }, s.sheet_protection.to_h)
         assert_equal ["C1:D2"], s.merged_cells
         assert_equal "A1:D1", s.auto_filter
-        assert_equal [{ id: 5, max: 16_383, man: true }], s.row_breaks.map(&:to_h)
-        assert_equal [{ id: 3, max: 1_048_575, man: true }], s.column_breaks.map(&:to_h)
+        assert_equal [{ id: 5, max: 16_383, manual: true }], s.row_breaks.map(&:to_h)
+        assert_equal [{ id: 3, max: 1_048_575, manual: true }], s.column_breaks.map(&:to_h)
         assert_equal({ "A2" => { url: "https://example.com", tooltip: "Example" } }, s.hyperlinks.transform_values(&:to_h))
         assert_equal [{ ref: "B2", text: "Audited cell", author: "QA", visible: false }], s.comments.map(&:to_h)
         assert_equal 1, s.images.size

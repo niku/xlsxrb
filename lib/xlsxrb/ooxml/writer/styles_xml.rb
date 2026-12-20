@@ -339,16 +339,17 @@ module Xlsxrb
           if brk.is_a?(Hash)
             max_val = brk.respond_to?(:fetch) ? brk.fetch(:max, default_max) : (brk[:max] || default_max)
             man_val = if brk.respond_to?(:fetch)
-                        brk.fetch(:man, true)
+                        brk.fetch(:manual, brk.fetch(:man, true))
                       else
-                        brk[:man].nil? || brk[:man]
+                        brk[:manual].nil? ? (brk[:man].nil? || brk[:man]) : brk[:manual]
                       end
+            pt_val = brk[:pivot_table].nil? ? brk[:pt] : brk[:pivot_table]
             xml.empty_tag("brk", {
                             id: brk[:id] || "",
                             min: brk[:min],
                             max: max_val || "",
                             man: man_val ? 1 : nil,
-                            pt: brk[:pt] ? 1 : nil
+                            pt: pt_val ? 1 : nil
                           })
           else
             xml.empty_tag("brk", { id: brk || "", max: default_max || "", man: 1 })

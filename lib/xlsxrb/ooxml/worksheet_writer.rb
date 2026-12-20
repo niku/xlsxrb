@@ -1407,7 +1407,7 @@ module Xlsxrb
         breaks.each do |brk|
           brk = brk.to_h if brk.is_a?(Elements::MetadataRecord)
           attrs = if brk.is_a?(Hash) || brk.is_a?(Elements::PageBreak)
-                    a = { id: (brk[:id] || brk[:row] || 0).to_s, max: (brk[:max] || 16_383).to_s, man: brk.fetch(:man, true) ? "1" : "0" }
+                    a = { id: (brk[:id] || brk[:row] || 0).to_s, max: (brk[:max] || 16_383).to_s, man: brk.fetch(:manual, brk.fetch(:man, true)) ? "1" : "0" }
                     a[:min] = brk[:min].to_s if brk[:min]
                     a
                   else
@@ -1423,7 +1423,7 @@ module Xlsxrb
         breaks.each do |brk|
           brk = brk.to_h if brk.is_a?(Elements::MetadataRecord)
           attrs = if brk.is_a?(Hash) || brk.is_a?(Elements::PageBreak)
-                    a = { id: (brk[:id] || brk[:col] || 0).to_s, max: (brk[:max] || 1_048_575).to_s, man: brk.fetch(:man, true) ? "1" : "0" }
+                    a = { id: (brk[:id] || brk[:col] || 0).to_s, max: (brk[:max] || 1_048_575).to_s, man: brk.fetch(:manual, brk.fetch(:man, true)) ? "1" : "0" }
                     a[:min] = brk[:min].to_s if brk[:min]
                     a
                   else

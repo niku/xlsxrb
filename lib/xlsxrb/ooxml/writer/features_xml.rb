@@ -417,17 +417,17 @@ module Xlsxrb
                       when :data_table
                         {
                           t: "dataTable",
-                          dt2D: value.dt2d ? 1 : nil,
-                          dtr: value.dtr ? 1 : nil,
-                          r1: value.r1,
-                          r2: value.r2
+                          dt2D: value.data_table_2d? ? 1 : nil,
+                          dtr: value.data_table_row? ? 1 : nil,
+                          r1: value.data_table_ref1,
+                          r2: value.data_table_ref2
                         }
                       else
                         {}
                       end
             f_attrs[:ca] = 1 if value.calculate_always?
-            f_attrs[:aca] = 1 if value.aca
-            f_attrs[:bx] = 1 if value.bx
+            f_attrs[:aca] = 1 if value.always_calculate_array?
+            f_attrs[:bx] = 1 if value.assign_to_name?
             t_val = nil
             cached_val_str = value.cached_value.to_s
             case value.cached_value
