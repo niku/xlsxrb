@@ -625,6 +625,54 @@ module Xlsxrb
       raise ArgumentError, "Duplicate defined name #{name.inspect}#{scope_label}"
     end
 
+    # Returns collision error messages where a table name or display_name matches any
+    # workbook- or sheet-scoped defined name (case-insensitively).
+    #
+    # @param tables [Array<Hash, Elements::Table>]
+    # @param defined_names [Array<Hash, Elements::DefinedName>]
+    # @return [Array<String>]
+    # @api private
+    #: (Array[untyped] tables, Array[untyped] defined_names) -> Array[String]
+    def self.table_defined_name_collisions(tables, defined_names)
+      return [] if tables.empty? || defined_names.empty?
+
+      dn_by_key = {} #: Hash[String, String]
+      defined_names.each do |dn|
+        name = dn.is_a?(Hash) ? dn[:name] : dn.name
+        next unless name.is_a?(String) && !name.empty?
+
+        dn_by_key[name.downcase] ||= name
+      end
+      return [] if dn_by_key.empty?
+
+      collisions = [] #: Array[String]
+      tables.each do |tbl|
+        %i[name display_name].each do |attr|
+          val = tbl.is_a?(Hash) ? tbl[attr] : tbl.public_send(attr)
+          next unless val.is_a?(String) && !val.empty?
+
+          match = dn_by_key[val.downcase]
+          next unless match
+
+          collisions << "table #{attr} #{val.inspect} collides with defined name #{match.inspect}"
+        end
+      end
+      collisions
+    end
+
+    # Raises ArgumentError if any table name or display_name collides with any defined name (case-insensitive).
+    #
+    # @param tables [Array<Hash, Elements::Table>]
+    # @param defined_names [Array<Hash, Elements::DefinedName>]
+    # @return [void]
+    # @raise [ArgumentError]
+    # @api private
+    #: (Array[untyped] tables, Array[untyped] defined_names) -> void
+    def self.check_table_defined_name_collisions!(tables, defined_names)
+      collisions = table_defined_name_collisions(tables, defined_names)
+      raise ArgumentError, collisions.first unless collisions.empty?
+    end
+
     # Normalizes merge cell range string into a canonical range reference (e.g. "A1:C3").
     #
     # @param range [String]

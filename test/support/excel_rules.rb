@@ -423,14 +423,29 @@ module ExcelRules
     violations
   end
 
-  # Defined names must not be empty, start with a digit, or contain whitespace.
+  # Defined names must not be empty, start with a digit, contain whitespace, or collide with table names.
   def defined_name_integrity(parts, docs)
     return [] unless parts.key?("xl/workbook.xml")
 
-    elements(docs.fetch("xl/workbook.xml"), "definedName").filter_map do |dn|
-      name = dn.attributes["name"].to_s
-      Violation.new(:defined_name_integrity, "xl/workbook.xml", "invalid definedName #{name.inspect}") if name.empty? || name.match?(/\A\d/) || name.match?(/\s/)
+    table_names = {}
+    parts.keys.grep(%r{\Axl/tables/[^/]+\.xml\z}).each do |part|
+      table = elements(docs[part], "table").first or next
+      %w[name displayName].each do |attr|
+        val = table.attributes[attr].to_s
+        table_names[val.downcase] = val unless val.empty?
+      end
     end
+
+    violations = []
+    elements(docs.fetch("xl/workbook.xml"), "definedName").each do |dn|
+      name = dn.attributes["name"].to_s
+      if name.empty? || name.match?(/\A\d/) || name.match?(/\s/)
+        violations << Violation.new(:defined_name_integrity, "xl/workbook.xml", "invalid definedName #{name.inspect}")
+      elsif table_names.key?(name.downcase)
+        violations << Violation.new(:defined_name_integrity, "xl/workbook.xml", "definedName #{name.inspect} collides with table name #{table_names[name.downcase].inspect}")
+      end
+    end
+    violations
   end
 
   # Merged cell ranges on each worksheet must have valid bounds and must not overlap each other.

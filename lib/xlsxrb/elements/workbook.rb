@@ -463,6 +463,10 @@ module Xlsxrb
         validate_duplicate_sheet_names_into(sheets, errs)
         validate_duplicate_table_names_into(sheets, errs)
         validate_duplicate_defined_names_into(sheets, defined_names, errs) unless defined_names.nil? || defined_names.empty?
+        unless defined_names.nil? || defined_names.empty?
+          all_tables = sheets.flat_map(&:tables)
+          errs.concat(DslHelpers.table_defined_name_collisions(all_tables, defined_names))
+        end
         validate_workbook_view_into(sheets, workbook_view, errs) if workbook_view
         validate_workbook_protection_into(workbook_protection, errs) if workbook_protection
         sheets.each_with_index { |sheet, idx| validate_sheet_into(sheet, idx, errs) }

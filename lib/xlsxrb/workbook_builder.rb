@@ -669,6 +669,10 @@ module Xlsxrb
       wb_view[:first_sheet_index] = first_sheet_idx unless first_sheet_idx.nil?
 
       dns = resolve_defined_names(@defined_names, processed_sheets)
+      if @strict_excel_mode && !dns.empty?
+        all_tables = processed_sheets.flat_map(&:tables)
+        DslHelpers.check_table_defined_name_collisions!(all_tables, dns)
+      end
 
       # Renumber embedded image filenames sequentially across the entire workbook.
       media_idx = 0

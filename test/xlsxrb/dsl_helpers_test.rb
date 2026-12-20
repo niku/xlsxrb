@@ -1706,4 +1706,64 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_false(relaxed_tm.valid?)
     assert_include(relaxed_tm.errors.join("\n"), "overlaps merged cell range")
   end
+
+  test "A7 rejects case-insensitive collisions between table names and defined names" do
+    # Workbook-scoped collision (build)
+    assert_raise(ArgumentError) do
+      Xlsxrb.build do |w|
+        w.sheet("A") do |s|
+          s.row(%w[k v])
+          s.table("A1:B2", name: "Sales", columns: %w[k v])
+        end
+        w.defined_name("sales", "A!$A$1")
+      end
+    end
+
+    # Sheet-scoped collision (build)
+    assert_raise(ArgumentError) do
+      Xlsxrb.build do |w|
+        w.sheet("A") do |s|
+          s.row(%w[k v])
+          s.table("A1:B2", name: "Sales", columns: %w[k v])
+          s.defined_name("SALES", "A!$A$1", scope: :sheet)
+        end
+      end
+    end
+
+    # Streaming collision (workbook-scoped and sheet-scoped)
+    assert_raise(ArgumentError) do
+      Xlsxrb.write(StringIO.new) do |w|
+        w.defined_name("sales", "A!$A$1")
+        w.sheet("A") do |s|
+          s.row(%w[k v])
+          s.table("A1:B2", name: "Sales", columns: %w[k v])
+        end
+      end
+    end
+    assert_raise(ArgumentError) do
+      Xlsxrb.write(StringIO.new) do |w|
+        w.sheet("A") do |s|
+          s.row(%w[k v])
+          s.table("A1:B2", name: "Sales", columns: %w[k v])
+          s.defined_name("Sales", "A!$A$1", scope: :sheet)
+        end
+      end
+    end
+
+    # display_name collision and Workbook#valid? / ExcelRules
+    relaxed = Xlsxrb.build(strict_excel_mode: false) do |w|
+      w.sheet("A") do |s|
+        s.row(%w[k v])
+        s.table("A1:B2", name: "TblData", display_name: "Revenue", columns: %w[k v])
+      end
+      w.defined_name("revenue", "A!$A$1")
+    end
+    assert_false(relaxed.valid?)
+    assert_include(relaxed.errors.join("\n"), "collides with defined name")
+
+    bytes = Xlsxrb.write(relaxed)
+    require_relative "../support/excel_rules" unless defined?(ExcelRules)
+    violations = ExcelRules.check(bytes)
+    assert_true(violations.any? { |v| v.rule == :defined_name_integrity && v.message.include?("collides with table name") })
+  end
 end

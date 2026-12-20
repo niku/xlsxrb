@@ -2975,6 +2975,10 @@ module Xlsxrb
       end
 
       resolved_names = resolve_defined_names(@defined_names, @sheets)
+      if @strict_excel_mode && !resolved_names.empty?
+        all_tables = @sheets.flat_map { |s| s[:tables] || [] }
+        DslHelpers.check_table_defined_name_collisions!(all_tables, resolved_names)
+      end
 
       wb_view = @workbook_view.dup
       wb_view[:active_sheet_index] = @active_sheet unless @active_sheet.nil?

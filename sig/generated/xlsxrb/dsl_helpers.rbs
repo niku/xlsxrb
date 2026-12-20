@@ -253,6 +253,26 @@ module Xlsxrb
     # : (String name, String? local_sheet, Array[untyped] existing) -> void
     def self.check_duplicate_defined_name!: (String name, String? local_sheet, Array[untyped] existing) -> void
 
+    # Returns collision error messages where a table name or display_name matches any
+    # workbook- or sheet-scoped defined name (case-insensitively).
+    #
+    # @param tables [Array<Hash, Elements::Table>]
+    # @param defined_names [Array<Hash, Elements::DefinedName>]
+    # @return [Array<String>]
+    # @api private
+    # : (Array[untyped] tables, Array[untyped] defined_names) -> Array[String]
+    def self.table_defined_name_collisions: (Array[untyped] tables, Array[untyped] defined_names) -> Array[String]
+
+    # Raises ArgumentError if any table name or display_name collides with any defined name (case-insensitive).
+    #
+    # @param tables [Array<Hash, Elements::Table>]
+    # @param defined_names [Array<Hash, Elements::DefinedName>]
+    # @return [void]
+    # @raise [ArgumentError]
+    # @api private
+    # : (Array[untyped] tables, Array[untyped] defined_names) -> void
+    def self.check_table_defined_name_collisions!: (Array[untyped] tables, Array[untyped] defined_names) -> void
+
     # Normalizes merge cell range string into a canonical range reference (e.g. "A1:C3").
     #
     # @param range [String]
