@@ -1826,7 +1826,10 @@ module Xlsxrb
         person_name = name.to_s
         person_id = id ? format_guid(id) : nil
         existing = @persons_data.find do |p|
-          (person_id && p[:id] == person_id) || p[:display_name] == person_name
+          (person_id && p[:id] == person_id) ||
+            (p[:display_name] == person_name &&
+             (user_id.nil? || p[:user_id] == user_id) &&
+             (provider_id.nil? || p[:provider_id] == provider_id))
         end
         return existing if existing
 

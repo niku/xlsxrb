@@ -1003,10 +1003,14 @@ module Xlsxrb
         parser.listen(listener)
         parser.parse
 
-        persons_map = persons.to_h { |p| [p[:id], p[:display_name]] }
+        persons_map = persons.to_h { |p| [p[:id], p] }
         listener.threaded_comments.map do |tc|
-          tc_author = persons_map[tc[:person_id]]
-          tc[:author] = tc_author if tc_author
+          person = persons_map[tc[:person_id]]
+          if person
+            tc[:author] = person[:display_name] if person[:display_name]
+            tc[:author_id] = person[:user_id] if person[:user_id]
+            tc[:provider_id] = person[:provider_id] if person[:provider_id]
+          end
           tc
         end
       end

@@ -518,7 +518,8 @@ module Xlsxrb
               parent_id: tc[:parent_id],
               resolved: tc[:resolved] || tc[:done] || false,
               created_at: tc[:created_at] || tc[:dt],
-              author_id: tc[:author_id] || tc[:person_id]
+              author_id: tc[:author_id] || tc[:person_id],
+              provider_id: tc[:provider_id]
             )
           end
         end.freeze

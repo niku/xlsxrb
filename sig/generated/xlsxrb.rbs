@@ -697,8 +697,8 @@ module Xlsxrb
   # : (?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?relationships: Array[Hash[Symbol, untyped]]?, ?persons_resolver: untyped?) -> Array[Hash[Symbol, untyped]]
   private def self.resolve_threaded_comments: (?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?relationships: Array[Hash[Symbol, untyped]]?, ?persons_resolver: untyped?) -> Array[Hash[Symbol, untyped]]
 
-  # : (?zip_reader: Ooxml::ZipReader?, ?workbook_rels: Array[Hash[Symbol, untyped]]?) -> Hash[String, String]
-  private def self.resolve_persons_map: (?zip_reader: Ooxml::ZipReader?, ?workbook_rels: Array[Hash[Symbol, untyped]]?) -> Hash[String, String]
+  # : (?zip_reader: Ooxml::ZipReader?, ?workbook_rels: Array[Hash[Symbol, untyped]]?) -> Hash[String, Hash[Symbol, String]]
+  private def self.resolve_persons_map: (?zip_reader: Ooxml::ZipReader?, ?workbook_rels: Array[Hash[Symbol, untyped]]?) -> Hash[String, Hash[Symbol, String]]
 
   # : (Ooxml::ZipReader? zip_reader, String? entry_name, Array[Hash[Symbol, untyped]] relationships, need_images: bool, need_shapes: bool, need_charts: bool) -> Hash[Symbol, untyped]
   private def self.resolve_sheet_drawings: (Ooxml::ZipReader? zip_reader, String? entry_name, Array[Hash[Symbol, untyped]] relationships, need_images: bool, need_shapes: bool, need_charts: bool) -> Hash[Symbol, untyped]

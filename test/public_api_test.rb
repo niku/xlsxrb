@@ -5506,7 +5506,7 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal([["Second sheet note", "Alice"]], resaved.sheet(1).threaded_comments.map { |c| [c.text, c.author] })
     end
 
-    # Round-trip created_at, resolved, and author_id (person.xml userId) and reject old kwargs
+    # Round-trip created_at, resolved, author_id (person.xml userId), and provider_id (person.xml providerId)
     [
       [
         "build",
@@ -5514,7 +5514,7 @@ class PublicApiTest < Test::Unit::TestCase
           Xlsxrb.write(Xlsxrb.build do |w|
             w.sheet("S") do |s|
               s.row([1])
-              s.threaded_comment("A1", "Note", author: "Alice", created_at: "2026-07-01T09:30:00Z", resolved: true, author_id: "u-alice")
+              s.threaded_comment("A1", "Note", author: "Alice", created_at: "2026-07-01T09:30:00Z", resolved: true, author_id: "u-alice", provider_id: "P")
             end
           end)
         }
@@ -5525,19 +5525,57 @@ class PublicApiTest < Test::Unit::TestCase
           Xlsxrb.write do |w|
             w.sheet("S") do |s|
               s.row([1])
-              s.threaded_comment("A1", "Note", author: "Alice", created_at: "2026-07-01T09:30:00Z", resolved: true, author_id: "u-alice")
+              s.threaded_comment("A1", "Note", author: "Alice", created_at: "2026-07-01T09:30:00Z", resolved: true, author_id: "u-alice", provider_id: "P")
             end
           end
         }
       ]
     ].each do |mode, producer|
       bytes = producer.call
-      tc = Xlsxrb.load(StringIO.new(bytes)).sheet(0).threaded_comments.first
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      tc = loaded.sheet(0).threaded_comments.first
+      assert_equal("Alice", tc.author, mode)
       assert_equal("2026-07-01T09:30:00Z", tc.created_at, mode)
       assert_equal(true, tc.resolved?, mode)
-      person_xml = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes)).read_entry("xl/persons/person.xml")
+      assert_equal("u-alice", tc.author_id, mode)
+      assert_equal("P", tc.provider_id, mode)
+
+      stream_tc = Xlsxrb.read(StringIO.new(bytes)) { |ss| break ss.threaded_comments.first }
+      assert_equal("u-alice", stream_tc.author_id, mode)
+      assert_equal("P", stream_tc.provider_id, mode)
+
+      rewritten = Xlsxrb.write(loaded)
+      person_xml = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(rewritten)).read_entry("xl/persons/person.xml")
       assert_include(person_xml, 'userId="u-alice"', mode)
+      assert_include(person_xml, 'providerId="P"', mode)
+
+      reloaded_tc = Xlsxrb.load(StringIO.new(rewritten)).sheet(0).threaded_comments.first
+      assert_equal("Alice", reloaded_tc.author, mode)
+      assert_equal("u-alice", reloaded_tc.author_id, mode)
+      assert_equal("P", reloaded_tc.provider_id, mode)
     end
+
+    # When person.xml is absent, author_id falls back to personId from threadedComment
+    sample = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        s.threaded_comment("A1", "Orphan", author: "Ghost", id: "{11111111-1111-1111-1111-111111111111}")
+      end
+    end
+    zr = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(sample))
+    no_person_io = StringIO.new
+    zw = Xlsxrb::Ooxml::ZipWriter.new(no_person_io)
+    tc_person_id = nil
+    zr.entry_names.each do |name|
+      next if name == "xl/persons/person.xml"
+
+      entry = zr.read_entry(name)
+      tc_person_id = entry[/personId="([^"]+)"/, 1] if name.include?("threadedComment") && !name.include?("_rels")
+      zw.add_binary_entry(name, entry)
+    end
+    zw.close
+    orphan_tc = Xlsxrb.load(StringIO.new(no_person_io.string)).sheet(0).threaded_comments.first
+    assert_equal(tc_person_id, orphan_tc.author_id)
 
     unless defined?(RBS::Test)
       %i[timestamp done user_id].each do |old_key|

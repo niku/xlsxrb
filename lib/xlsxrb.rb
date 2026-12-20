@@ -2041,13 +2041,17 @@ module Xlsxrb
 
       persons_map = persons_resolver ? persons_resolver.call : resolve_persons_map(zip_reader: zip_reader)
       tc_listener.threaded_comments.map do |tc|
-        tc_author = persons_map[tc[:person_id]]
-        tc[:author] = tc_author if tc_author && !tc[:author]
+        person = persons_map[tc[:person_id]]
+        if person
+          tc[:author] = person[:display_name] if person[:display_name] && !tc[:author]
+          tc[:author_id] = person[:user_id] if person[:user_id]
+          tc[:provider_id] = person[:provider_id] if person[:provider_id]
+        end
         tc
       end
     end
 
-    #: (?zip_reader: Ooxml::ZipReader?, ?workbook_rels: Array[Hash[Symbol, untyped]]?) -> Hash[String, String]
+    #: (?zip_reader: Ooxml::ZipReader?, ?workbook_rels: Array[Hash[Symbol, untyped]]?) -> Hash[String, Hash[Symbol, String]]
     def resolve_persons_map(zip_reader: nil, workbook_rels: nil)
       return {} unless zip_reader
 
@@ -2070,7 +2074,7 @@ module Xlsxrb
       p_listener = Ooxml::Reader::PersonListListener.new
       p_parser.listen(p_listener)
       p_parser.parse
-      p_listener.persons.to_h { |p| [p[:id], p[:display_name]] }
+      p_listener.persons.to_h { |p| [p[:id], p] }
     end
 
     #: (Ooxml::ZipReader? zip_reader, String? entry_name, Array[Hash[Symbol, untyped]] relationships, need_images: bool, need_shapes: bool, need_charts: bool) -> Hash[Symbol, untyped]
