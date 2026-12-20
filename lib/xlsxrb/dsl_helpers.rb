@@ -637,16 +637,16 @@ module Xlsxrb
       if range
         value = range
       elsif columns || rows
-        if columns.is_a?(Range)
+        if columns.instance_of?(Range)
           c1 = Elements::Cell._column_letter(Elements::Cell._column_index(columns.begin))
           c2_raw = columns.end
-          c2_idx = if c2_raw.is_a?(Integer)
+          c2_idx = if c2_raw.instance_of?(Integer)
                      columns.exclude_end? ? c2_raw - 1 : c2_raw
                    else
                      Elements::Cell._column_index(c2_raw)
                    end
           c2 = Elements::Cell._column_letter(c2_idx)
-          value = if rows.is_a?(Range)
+          value = if rows.instance_of?(Range)
                     r1 = rows.begin
                     r2 = rows.exclude_end? ? rows.end - 1 : rows.end
                     "$#{c1}$#{r1 + 1}:$#{c2}$#{r2 + 1}"

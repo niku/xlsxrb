@@ -1328,8 +1328,10 @@ class DslHelpersTest < Test::Unit::TestCase
 
     assert_equal("'S1'!$A:$B", Xlsxrb::DslHelpers.normalize_defined_name_value(sheet: "S1", columns: 0..1))
     assert_equal("'S1'!$A:$B", Xlsxrb::DslHelpers.normalize_defined_name_value(sheet: "S1", columns: 0...2))
+    assert_equal("'S1'!$B:$D", Xlsxrb::DslHelpers.normalize_defined_name_value(sheet: "S1", columns: 1...4))
     assert_equal("'S1'!$A:$C", Xlsxrb::DslHelpers.normalize_defined_name_value(sheet: "S1", columns: "A".."C"))
     assert_equal("'S1'!$A$1:$B$5", Xlsxrb::DslHelpers.normalize_defined_name_value(sheet: "S1", columns: 0..1, rows: 0..4))
+    assert_equal("'S1'!$A$2:$B$4", Xlsxrb::DslHelpers.normalize_defined_name_value(sheet: "S1", columns: 0..1, rows: 1...4))
     assert_equal("'S1'!$A$2:$B$2", Xlsxrb::DslHelpers.normalize_defined_name_value(sheet: "S1", columns: 0..1, rows: 1))
   end
 
