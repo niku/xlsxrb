@@ -90,9 +90,13 @@ module Xlsxrb
                                "axisCol"
                              end
                   fa = pivot_table[:field_attrs] && pivot_table[:field_attrs][fi]
+                  is_data_field = pivot_table[:data_fields].any? do |df|
+                    field_index = df[:field].nil? ? df[:fld] : df[:field]
+                    field_index == fi
+                  end
                   pf_attrs = {
                     axis: axis_val,
-                    dataField: pivot_table[:data_fields].any? { |df| (df[:field].nil? ? df[:fld] : df[:field]) == fi } ? 1 : nil,
+                    dataField: is_data_field ? 1 : nil,
                     compact: xml_bool_attr(fa&.[](:compact)),
                     outline: xml_bool_attr(fa&.[](:outline)),
                     subtotalTop: xml_bool_attr(fa&.[](:subtotal_top)),

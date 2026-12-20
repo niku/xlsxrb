@@ -2900,7 +2900,10 @@ class PublicApiTest < Test::Unit::TestCase
     assert_include(err.message, ":pattern_type")
     assert_equal(
       :solid,
-      Xlsxrb.build { |w| w.style(:ok, fill: { pattern_type: :solid, fg_color: "FF0000" }); w.sheet("S") { |s| s.row([1]) } }.styles.fills.last.pattern_type
+      Xlsxrb.build do |w|
+        w.style(:ok, fill: { pattern_type: :solid, fg_color: "FF0000" })
+        w.sheet("S") { |s| s.row([1]) }
+      end.styles.fills.last.pattern_type
     )
   end
 

@@ -1579,12 +1579,8 @@ module Xlsxrb
     end
 
     def unknown_option_message(key, allowed, kind)
-      if key == :pattern && (kind == "fill: option" || kind == "fill_pattern: option")
-        return "Unknown #{kind} :pattern; use :pattern_type (valid: #{allowed.map(&:inspect).join(", ")})"
-      end
-      if key == :color && kind == "fill: option"
-        return "Unknown fill: option :color; use :fg_color (valid: #{allowed.map(&:inspect).join(", ")})"
-      end
+      return "Unknown #{kind} :pattern; use :pattern_type (valid: #{allowed.map(&:inspect).join(", ")})" if key == :pattern && ["fill: option", "fill_pattern: option"].include?(kind)
+      return "Unknown fill: option :color; use :fg_color (valid: #{allowed.map(&:inspect).join(", ")})" if key == :color && kind == "fill: option"
 
       suggestion = DslHelpers.closest_name(key, allowed)
       message = "Unknown #{kind} #{key.inspect}"
