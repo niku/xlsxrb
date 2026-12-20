@@ -24,6 +24,30 @@ module Xlsxrb
 
       def self.extract_multi_t: (untyped xml, untyped from, untyped to, untyped t_start_pattern, untyped t_start_len, untyped t_end_tag, untyped t_end_len, untyped rph_start_pattern, untyped rph_end_tag, untyped rph_end_len, ?has_rph: untyped) -> untyped
 
+      # Returns the namespace prefix ("" or "ns:") if +xml_src+ contains a rich-text <r> element,
+      # or nil if it contains only plain <t> (and optional <rPh>) elements.
+      # : (String xml_src) -> String?
+      def self.rich_text_prefix: (String xml_src) -> String?
+
+      # Parses rich-text <r> run elements in +xml[from...to]+ into an {Elements::RichText}.
+      # Caller must pass a binary-encoded String (+xml.b+).
+      # : (String xml, Integer from, Integer to, ?prefix: String) -> Elements::RichText
+      def self.parse_rich_text_runs: (String xml, Integer from, Integer to, ?prefix: String) -> Elements::RichText
+
+      def self.next_delimited_index: (untyped xml, untyped pattern, untyped from, untyped cached) -> untyped
+
+      def self.parse_rpr_at: (untyped xml, untyped rpr_start, untyped to, untyped rpr_start_len, untyped rpr_end_tag, untyped prefix) -> untyped
+
+      def self.apply_rpr_tag: (untyped font, untyped local_name, untyped attrs_str) -> untyped
+
+      def self.apply_rpr_color: (untyped font, untyped attrs_str) -> untyped
+
+      def self.rpr_bool: (untyped attrs_str) -> untyped
+
+      def self.extract_attr: (untyped attrs_str, untyped name) -> untyped
+
+      def self.extract_run_text_at: (untyped xml, untyped t_start, untyped to, untyped t_start_len, untyped t_end_tag) -> untyped
+
       def self.normalize_newlines: (untyped str) -> untyped
     end
   end

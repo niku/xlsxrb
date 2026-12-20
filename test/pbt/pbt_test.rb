@@ -2178,7 +2178,12 @@ class PbtTest < Test::Unit::TestCase
             expected = pair.map do |v|
               case v
               when Date then Xlsxrb.date_to_serial(v)
-              when Hash then v.key?(:rich_text) ? v[:rich_text].join : v[:value]
+              when Hash
+                if v.key?(:rich_text)
+                  Xlsxrb::Elements::RichText.new(runs: [{ text: v[:rich_text][0], font: { bold: true } }, { text: v[:rich_text][1] }])
+                else
+                  v[:value]
+                end
               else v
               end
             end
@@ -2508,7 +2513,20 @@ class PbtTest < Test::Unit::TestCase
         fast_parsed = Xlsxrb::Ooxml::SharedStringsParser.parse(xml)
         listener = Xlsxrb::Ooxml::Reader::SharedStringsListener.new
         Xlsxrb::Ooxml::XmlParser.parse(xml, listener)
-        assert_equal listener.strings.map(&:to_s), fast_parsed
+        assert_equal listener.strings.map(&:to_s), fast_parsed.map(&:to_s)
+        assert_equal(
+          listener.strings.map { |s| s.is_a?(Xlsxrb::Elements::RichText) },
+          fast_parsed.map { |s| s.is_a?(Xlsxrb::Elements::RichText) }
+        )
+        listener.strings.zip(fast_parsed).each do |exp, got|
+          next unless exp.is_a?(Xlsxrb::Elements::RichText)
+
+          assert_equal exp.runs.size, got.runs.size
+          exp.runs.zip(got.runs).each do |er, gr|
+            assert_equal er[:text], gr[:text]
+            assert_equal er.dig(:font, :bold), gr.dig(:font, :bold)
+          end
+        end
       end
     end
   end

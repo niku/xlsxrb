@@ -4,6 +4,7 @@
 
 require_relative "xml_parser"
 require_relative "xml_builder"
+require_relative "shared_strings_parser"
 
 module Xlsxrb
   module Ooxml
@@ -576,7 +577,11 @@ module Xlsxrb
           end
         when "inlineStr", "str", "e"
           if is_xml
-            extract_inline_text(is_xml, 0, is_xml.bytesize)
+            if (is_xml.include?("<r") || is_xml.include?(":r")) && (rt_prefix = SharedStringsParser.rich_text_prefix(is_xml))
+              SharedStringsParser.parse_rich_text_runs(is_xml.b, 0, is_xml.bytesize, prefix: rt_prefix)
+            else
+              extract_inline_text(is_xml, 0, is_xml.bytesize)
+            end
           elsif raw_value
             normalize_text(raw_value)
           end

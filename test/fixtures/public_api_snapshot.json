@@ -8030,7 +8030,7 @@
     "Xlsxrb::Elements::Workbook#shared_strings": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[String]"
+        "Array[String | Elements::RichText]"
       ],
       "deprecated": false
     },

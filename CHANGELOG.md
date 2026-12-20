@@ -4,6 +4,7 @@
 - Add `#size`, `#length`, and `#empty?` to `Elements::Workbook` and `#length` alias to `Elements::RichText`.
 
 ### Fixed
+- Preserve `Elements::RichText` runs and `<rPr>` font formatting when loading shared strings (`Ooxml::SharedStringsParser`) and inline strings (`Ooxml::WorksheetParser`), keeping plain `<t>` strings on the existing `String` fast path and returning `Elements::RichText` for any `<si>` / `<is>` containing `<r>` run elements (Option 5A).
 - Resolve `Elements::ThreadedComment#author_id` from `<person userId>` and `#provider_id` from `<person providerId>` in `Xlsxrb.load`, `Xlsxrb.read`, and `Ooxml::Reader#threaded_comments` (falling back to `personId` when `xl/persons/person.xml` is absent), and match `display_name`, `user_id`, and `provider_id` when reusing records in `Ooxml::Writer#add_person` so threaded comment author metadata round-trips without substituting GUIDs into `userId`.
 - Preserve `<protectedRange>` `password` and `securityDescriptor` attributes in `ProtectedRangesListener` and `Ooxml::Writer#write_protected_ranges_xml` so legacy range protection passwords and security descriptors survive read and write round-trips.
 - Align `Elements::Worksheet#each_cell` with `StreamSheet#each_cell` so both accept and apply `trim_empty_rows:`, `pad_empty_rows:`, and `pad_empty_cells:`, and count raw XML cells rather than synthetic padded placeholders when enforcing `max_cells:` in `StreamSheet#each_row`.

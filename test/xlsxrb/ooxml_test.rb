@@ -931,7 +931,10 @@ class OoxmlTest < Test::Unit::TestCase
     XML
 
     strings = Xlsxrb::Ooxml::SharedStringsParser.parse(xml)
-    assert_equal(["Hello World"], strings)
+    assert_equal(1, strings.size)
+    assert_instance_of(Xlsxrb::Elements::RichText, strings[0])
+    assert_equal("Hello World", strings[0].to_s)
+    assert_equal(2, strings[0].runs.size)
   end
 
   test "shared_strings_parser decodes XML entities and handles self-closing tags" do
@@ -959,7 +962,8 @@ class OoxmlTest < Test::Unit::TestCase
     XML
 
     strings = Xlsxrb::Ooxml::SharedStringsParser.parse(xml)
-    assert_equal(%W[Line1\nLine2 Line1\nLine2 Literal_x000D_Escaped Run1\nRun2], strings)
+    assert_instance_of(Xlsxrb::Elements::RichText, strings[3])
+    assert_equal(%W[Line1\nLine2 Line1\nLine2 Literal_x000D_Escaped Run1\nRun2], strings.map(&:to_s))
   end
 
   test "shared_strings_parser handles self-closing sst and empty inputs" do
@@ -972,8 +976,10 @@ class OoxmlTest < Test::Unit::TestCase
   test "shared_strings_parser and worksheet_parser scrub invalid UTF-8 bytes before unescaping" do
     sst_xml = +"<sst><si><t>A\xFF&amp;B\r\nC</t></si><si><r><t>R1\xFF</t></r><r><t>R2&amp;ok</t></r></si></sst>".b
     strings = Xlsxrb::Ooxml::SharedStringsParser.parse(sst_xml)
-    assert_equal(["A\uFFFD&B\nC", "R1\uFFFDR2&ok"], strings)
-    assert_true(strings.all?(&:valid_encoding?))
+    assert_equal(["A\uFFFD&B\nC", "R1\uFFFDR2&ok"], strings.map(&:to_s))
+    assert_instance_of(String, strings[0])
+    assert_instance_of(Xlsxrb::Elements::RichText, strings[1])
+    assert_true(strings.all? { |s| s.to_s.valid_encoding? })
 
     ws_xml = +"<worksheet><sheetData><row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>X\xFF&amp;Y\r\nZ</t></is></c></row></sheetData></worksheet>".b
     rows = Xlsxrb::Ooxml::WorksheetParser.parse(ws_xml)
@@ -998,7 +1004,9 @@ class OoxmlTest < Test::Unit::TestCase
     XML
 
     strings = Xlsxrb::Ooxml::SharedStringsParser.parse(xml)
-    assert_equal(["Prefix: Middle & <special> Suffix"], strings)
+    assert_equal(1, strings.size)
+    assert_instance_of(Xlsxrb::Elements::RichText, strings[0])
+    assert_equal(["Prefix: Middle & <special> Suffix"], strings.map(&:to_s))
   end
 
   test "shared_strings_parser handles XML namespace prefixes" do
@@ -1012,12 +1020,15 @@ class OoxmlTest < Test::Unit::TestCase
     XML
 
     strings = Xlsxrb::Ooxml::SharedStringsParser.parse(xml)
-    assert_equal(["First", "Rich Text", "Third"], strings)
+    assert_instance_of(String, strings[0])
+    assert_instance_of(Xlsxrb::Elements::RichText, strings[1])
+    assert_instance_of(String, strings[2])
+    assert_equal(["First", "Rich Text", "Third"], strings.map(&:to_s))
 
     events = Xlsxrb::Ooxml::SharedStringsParser.each_event(xml).to_a
     assert_equal(3, events.size)
     assert_equal(["First"], events[0].args)
-    assert_equal(["Rich Text"], events[1].args)
+    assert_equal(["Rich Text"], events[1].args.map(&:to_s))
     assert_equal(["Third"], events[2].args)
   end
 
@@ -1643,7 +1654,61 @@ class OoxmlTest < Test::Unit::TestCase
   test "SharedStringsParser handles rich text when first t is self-closing" do
     xml = %(<sst count="1" uniqueCount="1"><si><r><t/></r><r><t>Hello</t></r></si></sst>)
     strings = Xlsxrb::Ooxml::SharedStringsParser.parse(xml)
-    assert_equal ["Hello"], strings
+    assert_instance_of(Xlsxrb::Elements::RichText, strings[0])
+    assert_equal(["Hello"], strings.map(&:to_s))
+  end
+
+  test "SharedStringsParser parses full rPr font attributes into RichText runs" do
+    xml = <<~XML
+      <sst>
+        <si>
+          <r>
+            <rPr>
+              <b/><i val="1"/><strike val="0"/><outline/><shadow/><condense/><extend/>
+              <u val="double"/><vertAlign val="superscript"/><sz val="12.5"/>
+              <color rgb="FFFF0000"/><rFont val="Arial &amp; Co"/><family val="2"/><scheme val="minor"/>
+            </rPr>
+            <t xml:space="preserve">One </t>
+          </r>
+          <r>
+            <rPr><u/><color theme="4" tint="0.5"/></rPr>
+            <t>Two</t>
+          </r>
+          <r>
+            <rPr><color indexed="64"/></rPr>
+            <t>Three</t>
+          </r>
+        </si>
+        <si><t>Plain</t><rPh sb="0" eb="5"><t>Reading</t></rPh></si>
+      </sst>
+    XML
+
+    rt, plain = Xlsxrb::Ooxml::SharedStringsParser.parse(xml)
+    assert_instance_of(Xlsxrb::Elements::RichText, rt)
+    assert_equal("One TwoThree", rt.to_s)
+    f0 = rt.runs[0][:font]
+    assert_equal(true, f0[:bold])
+    assert_equal(true, f0[:italic])
+    assert_equal(false, f0[:strike])
+    assert_equal(true, f0[:outline])
+    assert_equal(true, f0[:shadow])
+    assert_equal(true, f0[:condense])
+    assert_equal(true, f0[:extend])
+    assert_equal(:double, f0[:underline])
+    assert_equal(:superscript, f0[:vertical_align])
+    assert_equal(12.5, f0[:size])
+    assert_equal("FFFF0000", f0[:color])
+    assert_equal("Arial & Co", f0[:name])
+    assert_equal(2, f0[:family])
+    assert_equal(:minor, f0[:scheme])
+
+    assert_equal(:single, rt.runs[1][:font][:underline])
+    assert_equal(4, rt.runs[1][:font][:theme])
+    assert_equal(0.5, rt.runs[1][:font][:tint])
+    assert_equal(64, rt.runs[2][:font][:indexed])
+
+    assert_instance_of(String, plain)
+    assert_equal("Plain", plain)
   end
 
   test "WorksheetListener excludes phonetic readings and ignores empty self-closing string cells" do

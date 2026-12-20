@@ -73,6 +73,9 @@ module Xlsxrb
         t_end_tag = "</#{prefix}t>"
         t_end_len = t_end_tag.bytesize
 
+        r_start_pattern = "<#{prefix}r"
+        r_hint = nil
+
         rph_start_pattern = "<#{prefix}rPh"
         rph_end_tag = "</#{prefix}rPh>"
         rph_end_len = rph_end_tag.bytesize
@@ -99,6 +102,14 @@ module Xlsxrb
 
           si_end = xml.index(si_end_tag, si_open_end + 1)
           break unless si_end
+
+          # Option 5A (ADR/v0.3): preserve any <si> containing <r> run elements as Elements::RichText
+          r_pos = r_hint = next_delimited_index(xml, r_start_pattern, si_open_end + 1, r_hint)
+          if r_pos < si_end
+            yield parse_rich_text_runs(xml, r_pos, si_end, prefix: prefix)
+            pos = si_end + si_end_len
+            next
+          end
 
           # Fast path: check for simple single <t>...</t> inside <si>
           first_t = t_hint = next_index(xml, t_start_pattern, si_open_end + 1, t_hint)
@@ -209,6 +220,286 @@ module Xlsxrb
       end
 
       private_class_method :extract_multi_t
+
+      # Returns the namespace prefix ("" or "ns:") if +xml_src+ contains a rich-text <r> element,
+      # or nil if it contains only plain <t> (and optional <rPh>) elements.
+      #: (String xml_src) -> String?
+      def self.rich_text_prefix(xml_src)
+        return nil if xml_src.nil? || xml_src.empty?
+
+        xml = xml_src.b
+        return nil unless xml.include?("<")
+
+        pos = 0
+        len = xml.bytesize
+        while (lt = xml.index("<", pos)) && lt < len
+          nb = xml.getbyte(lt + 1)
+          if nb == 47 # </
+            gt = xml.index(">", lt + 2)
+            break unless gt
+
+            pos = gt + 1
+            next
+          end
+
+          gt = xml.index(">", lt + 1)
+          break unless gt
+
+          header_end = gt
+          sp = xml.index(%r{[ \t\r\n/]}, lt + 1)
+          header_end = sp if sp && sp < header_end
+          tag = xml.byteslice(lt + 1, header_end - lt - 1)
+          if tag == "r"
+            return ""
+          elsif tag.end_with?(":r")
+            return tag.byteslice(0, tag.bytesize - 1)
+          end
+
+          pos = gt + 1
+        end
+        nil
+      end
+
+      # Parses rich-text <r> run elements in +xml[from...to]+ into an {Elements::RichText}.
+      # Caller must pass a binary-encoded String (+xml.b+).
+      #: (String xml, Integer from, Integer to, ?prefix: String) -> Elements::RichText
+      def self.parse_rich_text_runs(xml, from, to, prefix: "")
+        r_start_pat = "<#{prefix}r"
+        r_start_len = r_start_pat.bytesize
+        r_end_tag = "</#{prefix}r>"
+        r_end_len = r_end_tag.bytesize
+        rpr_start_pat = "<#{prefix}rPr"
+        rpr_start_len = rpr_start_pat.bytesize
+        rpr_end_tag = "</#{prefix}rPr>"
+        t_start_pat = "<#{prefix}t"
+        t_start_len = t_start_pat.bytesize
+        t_end_tag = "</#{prefix}t>"
+
+        runs = [] #: Array[Hash[Symbol, untyped]]
+        pos = from
+        rpr_hint = nil
+        t_hint = nil
+        while pos < to
+          r_start = xml.index(r_start_pat, pos)
+          break unless r_start && r_start < to
+
+          rb = xml.getbyte(r_start + r_start_len)
+          unless rb && TAG_DELIM_BYTES.include?(rb)
+            pos = r_start + r_start_len
+            next
+          end
+
+          r_open_end = xml.index(">", r_start + r_start_len)
+          break unless r_open_end && r_open_end < to
+
+          if xml.getbyte(r_open_end - 1) == 47 # <r/>
+            runs << { text: "" }
+            pos = r_open_end + 1
+            next
+          end
+
+          r_end = xml.index(r_end_tag, r_open_end + 1)
+          break unless r_end && r_end <= to
+
+          rpr_pos = rpr_hint = next_delimited_index(xml, rpr_start_pat, r_open_end + 1, rpr_hint)
+          font = nil
+          t_from = r_open_end + 1
+          if rpr_pos < r_end
+            font, rpr_end_pos = parse_rpr_at(xml, rpr_pos, r_end, rpr_start_len, rpr_end_tag, prefix)
+            t_from = rpr_end_pos if rpr_end_pos
+          end
+
+          t_pos = t_hint = next_delimited_index(xml, t_start_pat, t_from, t_hint)
+          text = t_pos < r_end ? extract_run_text_at(xml, t_pos, r_end, t_start_len, t_end_tag) : ""
+
+          runs << (font && !font.empty? ? { text: text, font: font } : { text: text })
+          pos = r_end + r_end_len
+        end
+
+        Elements::RichText.new(runs: runs)
+      end
+
+      def self.next_delimited_index(xml, pattern, from, cached)
+        return cached if cached && cached >= from
+
+        pos = from
+        pat_len = pattern.bytesize
+        while (idx = xml.index(pattern, pos))
+          b = xml.getbyte(idx + pat_len)
+          return idx if b && TAG_DELIM_BYTES.include?(b)
+
+          pos = idx + pat_len
+        end
+        xml.bytesize
+      end
+
+      private_class_method :next_delimited_index
+
+      def self.parse_rpr_at(xml, rpr_start, to, rpr_start_len, rpr_end_tag, prefix)
+        rpr_open_end = xml.index(">", rpr_start + rpr_start_len)
+        return [nil, nil] unless rpr_open_end && rpr_open_end < to
+        return [nil, rpr_open_end + 1] if xml.getbyte(rpr_open_end - 1) == 47 # <rPr/>
+
+        rpr_end = xml.index(rpr_end_tag, rpr_open_end + 1)
+        return [nil, nil] unless rpr_end && rpr_end <= to
+
+        font = {} #: Hash[Symbol, untyped]
+        prefix_len = prefix.bytesize
+        pos = rpr_open_end + 1
+        while pos < rpr_end
+          lt = xml.index("<", pos)
+          break unless lt && lt < rpr_end
+
+          nb = xml.getbyte(lt + 1)
+          if nb == 47 # </
+            gt = xml.index(">", lt + 2)
+            break unless gt
+
+            pos = gt + 1
+            next
+          end
+
+          gt = xml.index(">", lt + 1)
+          break unless gt && gt < rpr_end
+
+          self_close = xml.getbyte(gt - 1) == 47
+          content_end = self_close ? gt - 1 : gt
+          header = xml.byteslice(lt + 1, content_end - lt - 1)
+          sp = header.index(/[ \t\r\n]/)
+          tag_name = sp ? header.byteslice(0, sp) : header
+          local_name = if prefix_len.positive? && tag_name.start_with?(prefix)
+                         tag_name.byteslice(prefix_len, tag_name.bytesize - prefix_len)
+                       elsif tag_name.include?(":")
+                         tag_name.split(":", 2).last
+                       else
+                         tag_name
+                       end
+          attrs_str = sp ? header.byteslice(sp + 1, header.bytesize - sp - 1) : nil
+
+          apply_rpr_tag(font, local_name, attrs_str)
+          pos = gt + 1
+        end
+        [font, rpr_end + rpr_end_tag.bytesize]
+      end
+
+      private_class_method :parse_rpr_at
+
+      def self.apply_rpr_tag(font, local_name, attrs_str)
+        case local_name
+        when "b"
+          font[:bold] = rpr_bool?(attrs_str)
+        when "i"
+          font[:italic] = rpr_bool?(attrs_str)
+        when "strike"
+          font[:strike] = rpr_bool?(attrs_str)
+        when "outline"
+          font[:outline] = rpr_bool?(attrs_str)
+        when "shadow"
+          font[:shadow] = rpr_bool?(attrs_str)
+        when "condense"
+          font[:condense] = rpr_bool?(attrs_str)
+        when "extend"
+          font[:extend] = rpr_bool?(attrs_str)
+        when "u"
+          val = extract_attr(attrs_str, "val")
+          font[:underline] = val ? Elements::Enums.from_xml(:underline, val) : :single
+        when "vertAlign"
+          val = extract_attr(attrs_str, "val")
+          font[:vertical_align] = Elements::Enums.from_xml(:vertical_align_run, val) if val
+        when "sz"
+          val = extract_attr(attrs_str, "val")
+          font[:size] = val.to_f if val
+        when "color"
+          apply_rpr_color(font, attrs_str)
+        when "rFont"
+          val = extract_attr(attrs_str, "val")
+          font[:name] = val if val
+        when "family"
+          val = extract_attr(attrs_str, "val")
+          font[:family] = val.to_i if val
+        when "scheme"
+          val = extract_attr(attrs_str, "val")
+          font[:scheme] = Elements::Enums.from_xml(:font_scheme, val) if val
+        end
+      end
+
+      private_class_method :apply_rpr_tag
+
+      def self.apply_rpr_color(font, attrs_str)
+        if (rgb = extract_attr(attrs_str, "rgb"))
+          font[:color] = rgb
+        elsif (theme = extract_attr(attrs_str, "theme"))
+          font[:theme] = theme.to_i
+          tint = extract_attr(attrs_str, "tint")
+          font[:tint] = tint.to_f if tint
+        elsif (indexed = extract_attr(attrs_str, "indexed"))
+          font[:indexed] = indexed.to_i
+        end
+      end
+
+      private_class_method :apply_rpr_color
+
+      def self.rpr_bool?(attrs_str)
+        val = extract_attr(attrs_str, "val")
+        return true if val.nil?
+
+        val != "0" && !val.casecmp?("false")
+      end
+
+      private_class_method :rpr_bool?
+
+      def self.extract_attr(attrs_str, name)
+        return nil if attrs_str.nil? || attrs_str.empty?
+
+        pos = 0
+        name_len = name.bytesize
+        len = attrs_str.bytesize
+        while (idx = attrs_str.index(name, pos)) && idx < len
+          if idx.positive?
+            prev = attrs_str.getbyte(idx - 1)
+            unless [32, 9, 10, 13].include?(prev)
+              pos = idx + name_len
+              next
+            end
+          end
+
+          eq_idx = idx + name_len
+          eq_idx += 1 while eq_idx < len && [32, 9, 10, 13].include?(attrs_str.getbyte(eq_idx))
+          if eq_idx < len && attrs_str.getbyte(eq_idx) == 61 # '='
+            val_start = eq_idx + 1
+            val_start += 1 while val_start < len && [32, 9, 10, 13].include?(attrs_str.getbyte(val_start))
+            quote = attrs_str.getbyte(val_start)
+            if [34, 39].include?(quote) # '"' or "'"
+              val_end = attrs_str.index(quote.chr, val_start + 1)
+              if val_end
+                raw = attrs_str.byteslice(val_start + 1, val_end - val_start - 1).force_encoding(Encoding::UTF_8)
+                raw = raw.scrub unless raw.valid_encoding?
+                return XmlBuilder.unescape(raw)
+              end
+            end
+          end
+
+          pos = idx + name_len
+        end
+        nil
+      end
+
+      private_class_method :extract_attr
+
+      def self.extract_run_text_at(xml, t_start, to, t_start_len, t_end_tag)
+        t_open_end = xml.index(">", t_start + t_start_len)
+        return "" unless t_open_end && t_open_end < to
+        return "" if xml.getbyte(t_open_end - 1) == 47 # <t/>
+
+        t_end = xml.index(t_end_tag, t_open_end + 1)
+        return "" unless t_end && t_end <= to
+
+        raw = xml.byteslice(t_open_end + 1, t_end - t_open_end - 1).force_encoding(Encoding::UTF_8)
+        raw = raw.scrub unless raw.valid_encoding?
+        normalize_newlines(XmlBuilder.unescape(raw))
+      end
+
+      private_class_method :extract_run_text_at
 
       def self.normalize_newlines(str)
         str.include?("\r") ? str.gsub("\r\n", "\n").tr("\r", "\n") : str
