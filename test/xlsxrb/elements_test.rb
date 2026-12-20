@@ -539,16 +539,10 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "cell parse_ref handles lowercase, edge cases, and invalid inputs" do
-    assert_nil(Xlsxrb.parse_ref(nil))
-    assert_nil(Xlsxrb.parse_ref(""))
-    assert_nil(Xlsxrb.parse_ref("123"))
-    assert_nil(Xlsxrb.parse_ref("1A"))
-    assert_nil(Xlsxrb.parse_ref("A"))
-    assert_nil(Xlsxrb.parse_ref("ABC"))
-    assert_nil(Xlsxrb.parse_ref("A0"))
-    assert_nil(Xlsxrb.parse_ref("A-1"))
-    assert_nil(Xlsxrb.parse_ref("invalid_ref"))
-    assert_nil(Xlsxrb.parse_ref("A1_trailing"))
+    assert_raise(ArgumentError) { Xlsxrb.parse_ref(nil) } unless defined?(RBS::Test)
+    ["", "123", "1A", "A", "ABC", "A0", "A-1", "invalid_ref", "A1_trailing"].each do |bad|
+      assert_raise(ArgumentError, "expected ArgumentError for #{bad.inspect}") { Xlsxrb.parse_ref(bad) }
+    end
 
     # Lowercase reference
     assert_equal([0, 0], Xlsxrb.parse_ref("a1"))
@@ -3630,16 +3624,14 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal(0, Xlsxrb.column_index("0"))
       assert_equal(16_384, Xlsxrb.column_index("XFE"))
       assert_equal(16_384, Xlsxrb.column_index(16_384))
-      assert_nil(Xlsxrb.parse_ref("not_a_ref"))
       assert_equal(["A", 1], Xlsxrb.split_coordinate("A1"))
     end
     assert_include(coord_warn, "Passing numeric string \"0\" to Xlsxrb.column_index is deprecated")
     assert_include(coord_warn, "Column index 16384 (>= 16384, beyond XFD) in Xlsxrb.column_index will raise ArgumentError in 0.3.0")
-    assert_include(coord_warn, "Invalid cell reference \"not_a_ref\" in Xlsxrb.parse_ref")
     assert_include(coord_warn, "Xlsxrb.split_coordinate is deprecated")
 
-    nil_ref_warn = capture_stderr_elements { assert_nil(Xlsxrb.parse_ref(nil)) }
-    assert_equal("", nil_ref_warn)
+    assert_raise(ArgumentError) { Xlsxrb.parse_ref("not_a_ref") }
+    assert_raise(ArgumentError) { Xlsxrb.parse_ref(nil) } unless defined?(RBS::Test)
   end
 
   test "Cell#typed_value coerces date, datetime, and time cells and Row#values(type_cast: true) reuses it" do

@@ -433,7 +433,7 @@
     "Xlsxrb.expand_formula": {
       "kind": "method",
       "signatures": [
-        "(String? formula, ?from_ref: String?, ?to_ref: String?, ?row_delta: Integer?, ?column_delta: Integer?) -> String?"
+        "(String formula, ?from_ref: String?, ?to_ref: String?, ?row_delta: Integer?, ?column_delta: Integer?) -> String"
       ],
       "deprecated": false
     },
@@ -475,14 +475,14 @@
     "Xlsxrb.parse_range": {
       "kind": "method",
       "signatures": [
-        "(String? range_ref) -> [ [ Integer, Integer ], [ Integer, Integer ] ]?"
+        "(String range_ref) -> [ [ Integer, Integer ], [ Integer, Integer ] ]"
       ],
       "deprecated": false
     },
     "Xlsxrb.parse_ref": {
       "kind": "method",
       "signatures": [
-        "(String? ref) -> [ Integer, Integer ]?"
+        "(String ref) -> [ Integer, Integer ]"
       ],
       "deprecated": false
     },

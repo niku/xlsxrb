@@ -835,9 +835,10 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
         assert_equal([[top_r, left_c], [top_r, left_c]], Xlsxrb.parse_range(single_ref))
         assert_equal([Xlsxrb.column_letter(left_c), top_r + 1], Xlsxrb.split_coordinate(single_ref))
 
-        assert_nil(Xlsxrb.parse_range(nil))
-        assert_nil(Xlsxrb.parse_range(""))
-        assert_nil(Xlsxrb.parse_range("INVALID!"))
+        assert_raise(ArgumentError) { Xlsxrb.parse_range(nil) } unless defined?(RBS::Test)
+        assert_raise(ArgumentError) { Xlsxrb.parse_range("") }
+        assert_raise(ArgumentError) { Xlsxrb.parse_range("INVALID!") }
+        assert_raise(ArgumentError) { Xlsxrb.parse_range("A1:INVALID") }
         assert_nil(Xlsxrb.split_coordinate(nil))
         assert_nil(Xlsxrb.split_coordinate("123"))
 

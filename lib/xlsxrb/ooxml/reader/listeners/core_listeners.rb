@@ -375,7 +375,11 @@ module Xlsxrb
               if !expr.empty?
                 @shared_formula_masters[@formula_si] = { cell: @current_cell_ref, expression: expr }
               elsif (master = @shared_formula_masters[@formula_si])
-                expr = Xlsxrb.expand_formula(master[:expression], from_ref: master[:cell], to_ref: @current_cell_ref)
+                expr = if master[:cell] && @current_cell_ref && Xlsxrb::Elements::Cell._parse_ref(master[:cell]) && Xlsxrb::Elements::Cell._parse_ref(@current_cell_ref)
+                         Xlsxrb.expand_formula(master[:expression], from_ref: master[:cell], to_ref: @current_cell_ref)
+                       else
+                         master[:expression]
+                       end
               end
             end
             @cells[@current_cell_ref] = Xlsxrb::Elements::Formula.new(
@@ -420,6 +424,7 @@ module Xlsxrb
           @cells.each do |ref, val|
             next unless val.is_a?(Xlsxrb::Elements::Formula) && val.type == :shared && (val.expression.nil? || val.expression.empty?)
             next unless val.shared_index && (master = @shared_formula_masters[val.shared_index])
+            next unless master[:cell] && ref && Xlsxrb::Elements::Cell._parse_ref(master[:cell]) && Xlsxrb::Elements::Cell._parse_ref(ref)
 
             expanded = Xlsxrb.expand_formula(master[:expression], from_ref: master[:cell], to_ref: ref)
             @cells[ref] = val.with(expression: expanded)

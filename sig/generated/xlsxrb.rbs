@@ -324,11 +324,12 @@ module Xlsxrb
   #   Xlsxrb.parse_ref("A1")    #=> [0, 0]
   #   Xlsxrb.parse_ref("BC100") #=> [99, 54]
   #
-  # @param ref [String, nil] Excel cell reference string.
-  # @return [Array(Integer, Integer), nil] 0-based [row, col] tuple, or nil if invalid.
+  # @param ref [String] Excel cell reference string.
+  # @return [Array(Integer, Integer)] 0-based [row, col] tuple.
+  # @raise [ArgumentError] If +ref+ is not a valid cell reference string.
   # @api public
-  # : (String? ref) -> [Integer, Integer]?
-  def self.parse_ref: (String? ref) -> [ Integer, Integer ]?
+  # : (String ref) -> [Integer, Integer]
+  def self.parse_ref: (String ref) -> [ Integer, Integer ]
 
   # Converts 0-based [row, col] coordinates to an A1-style reference string.
   #
@@ -372,11 +373,12 @@ module Xlsxrb
   # @example
   #   Xlsxrb.parse_range("A1:C10") #=> [[0, 0], [9, 2]]
   #
-  # @param range_ref [String, nil]
-  # @return [Array([Integer, Integer], [Integer, Integer]), nil]
+  # @param range_ref [String] Excel cell or range reference string.
+  # @return [Array([Integer, Integer], [Integer, Integer])]
+  # @raise [ArgumentError] If +range_ref+ is not a valid cell or range reference string.
   # @api public
-  # : (String? range_ref) -> [[Integer, Integer], [Integer, Integer]]?
-  def self.parse_range: (String? range_ref) -> [ [ Integer, Integer ], [ Integer, Integer ] ]?
+  # : (String range_ref) -> [[Integer, Integer], [Integer, Integer]]
+  def self.parse_range: (String range_ref) -> [ [ Integer, Integer ], [ Integer, Integer ] ]
 
   # Converts 0-based bounding coordinates to an A1-style range reference string.
   # Accepts either 4 flat integers (top_row, left_column, bottom_row, right_column)
@@ -421,15 +423,16 @@ module Xlsxrb
   # @example Shift formula with absolute references
   #   Xlsxrb.expand_formula("$A$1+A2", row_delta: 2, column_delta: 0) #=> "$A$1+A4"
   #
-  # @param formula [String, nil] Formula expression to expand.
+  # @param formula [String] Formula expression to expand.
   # @param from_ref [String, nil] Master cell reference (e.g. "B2").
   # @param to_ref [String, nil] Target cell reference (e.g. "B3").
   # @param row_delta [Integer, nil] Row shift amount (positive = down, negative = up).
   # @param column_delta [Integer, nil] Column shift amount (positive = right, negative = left).
-  # @return [String, nil] Expanded formula expression.
+  # @return [String] Expanded formula expression.
+  # @raise [ArgumentError] If +formula+ is not a String or if +from_ref+/+to_ref+ are invalid.
   # @api public
-  # : (String? formula, ?from_ref: String?, ?to_ref: String?, ?row_delta: Integer?, ?column_delta: Integer?) -> String?
-  def self.expand_formula: (String? formula, ?from_ref: String?, ?to_ref: String?, ?row_delta: Integer?, ?column_delta: Integer?) -> String?
+  # : (String formula, ?from_ref: String?, ?to_ref: String?, ?row_delta: Integer?, ?column_delta: Integer?) -> String
+  def self.expand_formula: (String formula, ?from_ref: String?, ?to_ref: String?, ?row_delta: Integer?, ?column_delta: Integer?) -> String
 
   # Resolves an ECMA-376 indexed color palette index (0..63) to an RRGGBB hex string (or AARRGGBB if alpha: true).
   #

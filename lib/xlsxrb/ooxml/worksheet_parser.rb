@@ -415,7 +415,11 @@ module Xlsxrb
                 si = is_shared ? tag_attr(f_tag_slice, ' si="') : nil
                 if xml.getbyte(f_tag_end - 1) == 47 # self-closing <f ... />
                   if si && (master = shared_masters[si])
-                    formula = Xlsxrb.expand_formula(master[:formula], from_ref: master[:ref], to_ref: ref)
+                    formula = if master[:ref] && ref && Elements::Cell._parse_ref(master[:ref]) && Elements::Cell._parse_ref(ref)
+                                Xlsxrb.expand_formula(master[:formula], from_ref: master[:ref], to_ref: ref)
+                              else
+                                master[:formula]
+                              end
                   end
                   cpos = f_tag_end + 1
                 else
@@ -427,7 +431,11 @@ module Xlsxrb
                       if formula && !formula.empty?
                         shared_masters[si] = { ref: ref, formula: formula }
                       elsif (master = shared_masters[si])
-                        formula = Xlsxrb.expand_formula(master[:formula], from_ref: master[:ref], to_ref: ref)
+                        formula = if master[:ref] && ref && Elements::Cell._parse_ref(master[:ref]) && Elements::Cell._parse_ref(ref)
+                                    Xlsxrb.expand_formula(master[:formula], from_ref: master[:ref], to_ref: ref)
+                                  else
+                                    master[:formula]
+                                  end
                       end
                     end
                     cpos = f_end + f_tag_end_len
@@ -1212,7 +1220,11 @@ module Xlsxrb
           if !expr.empty?
             shared_formulas[f_si] = { ref: cell_ref, expression: expr }
           elsif (master = shared_formulas[f_si]) && cell_ref
-            expr = Xlsxrb.expand_formula(master[:expression], from_ref: master[:ref], to_ref: cell_ref) || ""
+            expr = if master[:ref] && Elements::Cell._parse_ref(master[:ref]) && Elements::Cell._parse_ref(cell_ref)
+                     Xlsxrb.expand_formula(master[:expression], from_ref: master[:ref], to_ref: cell_ref)
+                   else
+                     master[:expression]
+                   end
           end
         end
         return nil if expr.empty? && f_type.nil?

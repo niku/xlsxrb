@@ -5224,12 +5224,14 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal("A2*2", Xlsxrb.expand_formula("A2*2", from_ref: "B2", to_ref: "B2"))
     assert_equal("A2*2", Xlsxrb.expand_formula("A2*2", row_delta: 0, column_delta: 0))
 
-    # Empty or nil formula
-    assert_nil(Xlsxrb.expand_formula(nil, from_ref: "A1", to_ref: "A2"))
+    # Empty formula returns ""
     assert_equal("", Xlsxrb.expand_formula("", from_ref: "A1", to_ref: "A2"))
 
-    # Invalid coordinates fallback to unmodified formula
-    assert_equal("A2*2", Xlsxrb.expand_formula("A2*2", from_ref: "invalid", to_ref: "B2"))
+    # Nil formula and invalid/incomplete coordinates raise ArgumentError
+    assert_raise(ArgumentError) { Xlsxrb.expand_formula(nil, from_ref: "A1", to_ref: "A2") } unless defined?(RBS::Test)
+    assert_raise(ArgumentError) { Xlsxrb.expand_formula("A2*2", from_ref: "invalid", to_ref: "B2") }
+    assert_raise(ArgumentError) { Xlsxrb.expand_formula("A2*2", from_ref: "A1") }
+    assert_raise(ArgumentError) { Xlsxrb.expand_formula("A2*2", to_ref: "B2") }
   end
 
   test "property accessors and columns are consistent across builders" do

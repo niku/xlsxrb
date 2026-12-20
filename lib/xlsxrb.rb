@@ -510,13 +510,15 @@ module Xlsxrb
   #   Xlsxrb.parse_ref("A1")    #=> [0, 0]
   #   Xlsxrb.parse_ref("BC100") #=> [99, 54]
   #
-  # @param ref [String, nil] Excel cell reference string.
-  # @return [Array(Integer, Integer), nil] 0-based [row, col] tuple, or nil if invalid.
+  # @param ref [String] Excel cell reference string.
+  # @return [Array(Integer, Integer)] 0-based [row, col] tuple.
+  # @raise [ArgumentError] If +ref+ is not a valid cell reference string.
   # @api public
-  #: (String? ref) -> [Integer, Integer]?
+  #: (String ref) -> [Integer, Integer]
   def self.parse_ref(ref)
-    result = Elements::Cell._parse_ref(ref)
-    Deprecation.warn("Invalid cell reference #{ref.inspect} in Xlsxrb.parse_ref will raise ArgumentError in 0.3.0.") if !ref.nil? && result.nil?
+    result = Elements::Cell._parse_ref(ref) if ref.is_a?(String)
+    raise ArgumentError, "invalid cell reference: #{ref.inspect}" unless result
+
     result
   end
 
@@ -571,19 +573,20 @@ module Xlsxrb
   # @example
   #   Xlsxrb.parse_range("A1:C10") #=> [[0, 0], [9, 2]]
   #
-  # @param range_ref [String, nil]
-  # @return [Array([Integer, Integer], [Integer, Integer]), nil]
+  # @param range_ref [String] Excel cell or range reference string.
+  # @return [Array([Integer, Integer], [Integer, Integer])]
+  # @raise [ArgumentError] If +range_ref+ is not a valid cell or range reference string.
   # @api public
-  #: (String? range_ref) -> [[Integer, Integer], [Integer, Integer]]?
+  #: (String range_ref) -> [[Integer, Integer], [Integer, Integer]]
   def self.parse_range(range_ref)
-    return nil if range_ref.nil? || range_ref.empty?
+    raise ArgumentError, "invalid cell range: #{range_ref.inspect}" unless range_ref.is_a?(String) && !range_ref.empty?
 
     parts = range_ref.split(":", 2)
     first = Elements::Cell._parse_ref(parts[0])
-    return nil unless first
+    raise ArgumentError, "invalid cell range: #{range_ref.inspect}" unless first
 
     second = parts[1] ? Elements::Cell._parse_ref(parts[1]) : first
-    return nil unless second
+    raise ArgumentError, "invalid cell range: #{range_ref.inspect}" unless second
 
     top_row = [first[0], second[0]].min
     bottom_row = [first[0], second[0]].max
@@ -663,21 +666,23 @@ module Xlsxrb
   # @example Shift formula with absolute references
   #   Xlsxrb.expand_formula("$A$1+A2", row_delta: 2, column_delta: 0) #=> "$A$1+A4"
   #
-  # @param formula [String, nil] Formula expression to expand.
+  # @param formula [String] Formula expression to expand.
   # @param from_ref [String, nil] Master cell reference (e.g. "B2").
   # @param to_ref [String, nil] Target cell reference (e.g. "B3").
   # @param row_delta [Integer, nil] Row shift amount (positive = down, negative = up).
   # @param column_delta [Integer, nil] Column shift amount (positive = right, negative = left).
-  # @return [String, nil] Expanded formula expression.
+  # @return [String] Expanded formula expression.
+  # @raise [ArgumentError] If +formula+ is not a String or if +from_ref+/+to_ref+ are invalid.
   # @api public
-  #: (String? formula, ?from_ref: String?, ?to_ref: String?, ?row_delta: Integer?, ?column_delta: Integer?) -> String?
+  #: (String formula, ?from_ref: String?, ?to_ref: String?, ?row_delta: Integer?, ?column_delta: Integer?) -> String
   def self.expand_formula(formula, from_ref: nil, to_ref: nil, row_delta: nil, column_delta: nil)
-    return formula if formula.nil? || formula.empty?
+    raise ArgumentError, "formula must be a String, got #{formula.class}" unless formula.is_a?(String)
+    return formula if formula.empty?
 
-    if from_ref && to_ref
-      f_coords = Elements::Cell._parse_ref(from_ref)
-      t_coords = Elements::Cell._parse_ref(to_ref)
-      return formula unless f_coords && t_coords
+    if !from_ref.nil? || !to_ref.nil?
+      f_coords = from_ref.is_a?(String) ? Elements::Cell._parse_ref(from_ref) : nil
+      t_coords = to_ref.is_a?(String) ? Elements::Cell._parse_ref(to_ref) : nil
+      raise ArgumentError, "invalid from_ref/to_ref: #{from_ref.inspect}, #{to_ref.inspect}" unless f_coords && t_coords
 
       rd = t_coords[0] - f_coords[0]
       cd = t_coords[1] - f_coords[1]
