@@ -405,8 +405,8 @@ module Xlsxrb
       # @param location [String, nil] Destination location / URL (keyword alternative).
       # @return [void]
       # @api public
-      # : (String | Integer cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
-      def hyperlink: (String | Integer cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
+      # : (String cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
+      def hyperlink: (String cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
 
       # Returns the auto-filter range on the active sheet, or nil if none.
       #
@@ -526,7 +526,7 @@ module Xlsxrb
       # @example
       #   s.comment("A1", "Reviewed and approved", author: "Auditor")
       #
-      # @param cell [String, Integer] The cell reference (e.g. "A1").
+      # @param cell [String] The cell reference (e.g. "A1").
       # @param text [String] The comment text.
       # @param author [String] The author name.
       # @param visible [Boolean] Whether the comment is always shown instead of on hover.
@@ -540,12 +540,12 @@ module Xlsxrb
       # @param to_row_offset [Integer, nil] Ending row offset in pixels.
       # @return [void]
       # @api public
-      # : (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
-      def comment: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+      # : (String cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+      def comment: (String cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
 
       # Adds a threaded comment to a cell.
       #
-      # @param cell [String, Integer] The cell reference (e.g. "A1").
+      # @param cell [String] The cell reference (e.g. "A1").
       # @param text [String] The comment text.
       # @param author [String] The author name.
       # @param created_at [String, Time, nil] Optional ISO 8601 timestamp.
@@ -556,8 +556,8 @@ module Xlsxrb
       # @param provider_id [String, nil] Optional provider ID.
       # @return [void]
       # @api public
-      # : (String | Integer cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
-      def threaded_comment: (String | Integer cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+      # : (String cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+      def threaded_comment: (String cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
 
       # Adds a Pivot Table to the sheet.
       #
@@ -1278,15 +1278,15 @@ module Xlsxrb
     # Adds a hyperlink on a cell.
     #
     # @deprecated Call {#hyperlink} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
-    # @param cell [String, Integer] Cell coordinate (e.g. "A1").
+    # @param cell [String] Cell coordinate (e.g. "A1").
     # @param url [String, nil] Target URL.
     # @param display [String, nil] Display text.
     # @param tooltip [String, nil] Tooltip text.
     # @param location [String, nil] Internal location.
     # @return [void]
     # @api public
-    # : (String | Integer cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
-    def hyperlink: (String | Integer cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
+    # : (String cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
+    def hyperlink: (String cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
 
     # Returns the auto-filter range on the active sheet, or nil if none.
     #
@@ -1398,19 +1398,19 @@ module Xlsxrb
     # Adds a comment to a cell.
     #
     # @deprecated Call {#comment} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
-    # @param cell [String, Integer] Cell coordinate (e.g. "A1").
+    # @param cell [String] Cell coordinate (e.g. "A1").
     # @param text [String] Comment text.
     # @param author [String] Author name.
     # @param visible [Boolean] Whether the comment is always shown instead of on hover.
     # @return [void]
     # @api public
-    # : (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
-    def comment: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+    # : (String cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+    def comment: (String cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
 
     # Adds a threaded comment to a cell.
     #
     # @deprecated Call {#threaded_comment} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
-    # @param cell [String, Integer] Cell coordinate (e.g. "A1").
+    # @param cell [String] Cell coordinate (e.g. "A1").
     # @param text [String] Comment text.
     # @param author [String] Author name.
     # @param created_at [String, Time, nil] Optional ISO 8601 timestamp.
@@ -1421,8 +1421,8 @@ module Xlsxrb
     # @param provider_id [String, nil] Optional provider ID.
     # @return [void]
     # @api public
-    # : (String | Integer cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
-    def threaded_comment: (String | Integer cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+    # : (String cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+    def threaded_comment: (String cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
 
     # Adds a sparkline group.
     #

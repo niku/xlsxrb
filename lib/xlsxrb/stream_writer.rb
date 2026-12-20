@@ -671,7 +671,7 @@ module Xlsxrb
       # @param location [String, nil] Destination location / URL (keyword alternative).
       # @return [void]
       # @api public
-      #: (String | Integer cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
+      #: (String cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
       def hyperlink(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -827,7 +827,7 @@ module Xlsxrb
       # @example
       #   s.comment("A1", "Reviewed and approved", author: "Auditor")
       #
-      # @param cell [String, Integer] The cell reference (e.g. "A1").
+      # @param cell [String] The cell reference (e.g. "A1").
       # @param text [String] The comment text.
       # @param author [String] The author name.
       # @param visible [Boolean] Whether the comment is always shown instead of on hover.
@@ -841,7 +841,7 @@ module Xlsxrb
       # @param to_row_offset [Integer, nil] Ending row offset in pixels.
       # @return [void]
       # @api public
-      #: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+      #: (String cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
       def comment(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -850,7 +850,7 @@ module Xlsxrb
 
       # Adds a threaded comment to a cell.
       #
-      # @param cell [String, Integer] The cell reference (e.g. "A1").
+      # @param cell [String] The cell reference (e.g. "A1").
       # @param text [String] The comment text.
       # @param author [String] The author name.
       # @param created_at [String, Time, nil] Optional ISO 8601 timestamp.
@@ -861,7 +861,7 @@ module Xlsxrb
       # @param provider_id [String, nil] Optional provider ID.
       # @return [void]
       # @api public
-      #: (String | Integer cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+      #: (String cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
       def threaded_comment(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1975,14 +1975,14 @@ module Xlsxrb
     # Adds a hyperlink on a cell.
     #
     # @deprecated Call {#hyperlink} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
-    # @param cell [String, Integer] Cell coordinate (e.g. "A1").
+    # @param cell [String] Cell coordinate (e.g. "A1").
     # @param url [String, nil] Target URL.
     # @param display [String, nil] Display text.
     # @param tooltip [String, nil] Tooltip text.
     # @param location [String, nil] Internal location.
     # @return [void]
     # @api public
-    #: (String | Integer cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
+    #: (String cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
     def hyperlink(cell, url = nil, display: nil, tooltip: nil, location: nil)
       warn_deprecated_sheet_method(:hyperlink)
       _sheet_hyperlink(cell, url, display: display, tooltip: tooltip, location: location)
@@ -2124,13 +2124,13 @@ module Xlsxrb
     # Adds a comment to a cell.
     #
     # @deprecated Call {#comment} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
-    # @param cell [String, Integer] Cell coordinate (e.g. "A1").
+    # @param cell [String] Cell coordinate (e.g. "A1").
     # @param text [String] Comment text.
     # @param author [String] Author name.
     # @param visible [Boolean] Whether the comment is always shown instead of on hover.
     # @return [void]
     # @api public
-    #: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+    #: (String cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
     def comment(cell, text, author: "Author", visible: false,
                 from_column: nil, from_column_offset: nil, from_row: nil, from_row_offset: nil,
                 to_column: nil, to_column_offset: nil, to_row: nil, to_row_offset: nil)
@@ -2147,7 +2147,7 @@ module Xlsxrb
     # Adds a threaded comment to a cell.
     #
     # @deprecated Call {#threaded_comment} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
-    # @param cell [String, Integer] Cell coordinate (e.g. "A1").
+    # @param cell [String] Cell coordinate (e.g. "A1").
     # @param text [String] Comment text.
     # @param author [String] Author name.
     # @param created_at [String, Time, nil] Optional ISO 8601 timestamp.
@@ -2158,7 +2158,7 @@ module Xlsxrb
     # @param provider_id [String, nil] Optional provider ID.
     # @return [void]
     # @api public
-    #: (String | Integer cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+    #: (String cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
     def threaded_comment(cell, text, author: "Author", created_at: nil, id: nil, parent_id: nil, resolved: false, author_id: nil, provider_id: nil)
       warn_deprecated_sheet_method(:threaded_comment)
       _sheet_threaded_comment(cell, text, author: author, created_at: created_at, id: id, parent_id: parent_id, resolved: resolved, author_id: author_id, provider_id: provider_id)
@@ -3254,16 +3254,21 @@ module Xlsxrb
     end
 
     def _sheet_hyperlink(cell, url = nil, display: nil, tooltip: nil, location: nil)
+      DslHelpers.validate_cell_range!(cell, context: "hyperlink")
       sheet if @current_sheet.nil?
       if url.is_a?(Elements::Hyperlink)
+        eff_url = url.url
+        eff_location = url.location || location
+        DslHelpers.validate_hyperlink_target!(eff_url, eff_location)
         link = { cell: cell }
-        link[:url] = url.url if url.url
+        link[:url] = eff_url if eff_url
         link[:display] = url.display || display if url.display || display
         link[:tooltip] = url.tooltip || tooltip if url.tooltip || tooltip
-        link[:location] = url.location || location if url.location || location
+        link[:location] = eff_location if eff_location
         @current_hyperlinks << link
         return
       end
+      DslHelpers.validate_hyperlink_target!(url, location)
       link = { cell: cell }
       link[:url] = url if url
       link[:display] = display if display
@@ -3280,7 +3285,7 @@ module Xlsxrb
 
     def _sheet_auto_filter=(range)
       ensure_sheet_started!
-      @current_auto_filter = range&.to_s
+      @current_auto_filter = range.nil? ? nil : DslHelpers.validate_cell_range!(range, context: "auto_filter")
     end
 
     def _sheet_filter_column(col_id, filter)
@@ -3371,8 +3376,9 @@ module Xlsxrb
     def _sheet_comment(cell, text, author: "Author", visible: false,
                        from_column: nil, from_column_offset: nil, from_row: nil, from_row_offset: nil,
                        to_column: nil, to_column_offset: nil, to_row: nil, to_row_offset: nil)
+      DslHelpers.validate_cell_ref!(cell, context: "comment")
       cm = Elements::Comment.new(
-        ref: cell.to_s,
+        ref: cell,
         text: text.to_s,
         author: author.to_s,
         visible: visible ? true : false,
@@ -3391,8 +3397,8 @@ module Xlsxrb
     end
 
     def _sheet_threaded_comment(cell, text, author: "Author", created_at: nil, id: nil, parent_id: nil, resolved: false, author_id: nil, provider_id: nil)
+      ref_str = DslHelpers.validate_cell_ref!(cell, context: "threaded_comment")
       sheet if @current_sheet.nil?
-      ref_str = cell.to_s
       formatted_ts = case created_at
                      when nil then Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ")
                      when Time then created_at.utc.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -3828,7 +3834,7 @@ module Xlsxrb
 
     def _sheet_protected_range(name, sqref, password: nil, **opts)
       sheet if @current_sheet.nil?
-      entry = { name: name.to_s, sqref: sqref.to_s }
+      entry = { name: name.to_s, sqref: DslHelpers.validate_sqref!(sqref, context: "protected_range") }
       entry[:password] = password if password
       entry.merge!(opts) unless opts.empty?
       @current_protected_ranges << DslHelpers.normalize_protection_options(entry, element_class: Elements::ProtectedRange)
@@ -3837,13 +3843,13 @@ module Xlsxrb
 
     def _sheet_cell_watch(ref)
       sheet if @current_sheet.nil?
-      @current_cell_watches << ref.to_s
+      @current_cell_watches << DslHelpers.validate_cell_ref!(ref, context: "cell_watch")
       nil
     end
 
     def _sheet_ignored_error(sqref, **opts)
       sheet if @current_sheet.nil?
-      @current_ignored_errors << DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: sqref.to_s))
+      @current_ignored_errors << DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: DslHelpers.validate_sqref!(sqref, context: "ignored_error")))
       nil
     end
 

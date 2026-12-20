@@ -12,6 +12,72 @@ module Xlsxrb
   #
   # @api private
   module DslHelpers
+    # Validates a single A1 cell reference (e.g. "A1", "XFD1048576") against Excel bounds.
+    #
+    # @param ref [Object] Cell reference to validate.
+    # @param context [String] Calling API name for error messages.
+    # @return [String] The validated reference string.
+    # @raise [ArgumentError] If +ref+ is not a valid in-bounds A1 cell reference.
+    #: (untyped ref, context: String) -> String
+    def self.validate_cell_ref!(ref, context:)
+      raise ArgumentError, "Invalid #{context} cell reference: #{ref.inspect}" unless ref.is_a?(String)
+
+      coords = Elements::Cell._parse_ref(ref)
+      raise ArgumentError, "Invalid #{context} cell reference: #{ref.inspect}" unless coords && Elements::Cell.valid_coordinates?(coords[0], coords[1])
+
+      ref
+    end
+
+    # Validates a single A1 cell reference or range (e.g. "A1" or "A1:B10") against Excel bounds.
+    #
+    # @param range [Object] Cell reference or range to validate.
+    # @param context [String] Calling API name for error messages.
+    # @return [String] The validated range string.
+    # @raise [ArgumentError] If +range+ is not a valid in-bounds A1 cell reference or range.
+    #: (untyped range, context: String) -> String
+    def self.validate_cell_range!(range, context:)
+      raise ArgumentError, "Invalid #{context} range: #{range.inspect}" unless range.is_a?(String)
+
+      parts = range.split(":", -1)
+      valid_parts = [1, 2].include?(parts.size) && parts.all? do |part|
+        coords = Elements::Cell._parse_ref(part)
+        coords && Elements::Cell.valid_coordinates?(coords[0], coords[1])
+      end
+      raise ArgumentError, "Invalid #{context} range: #{range.inspect}" unless valid_parts
+
+      range
+    end
+
+    # Validates a space-separated sequence of A1 cell references or ranges (ST_Sqref).
+    #
+    # @param sqref [Object] Sqref string to validate.
+    # @param context [String] Calling API name for error messages.
+    # @return [String] The validated sqref string.
+    # @raise [ArgumentError] If +sqref+ is empty or contains any invalid token.
+    #: (untyped sqref, context: String) -> String
+    def self.validate_sqref!(sqref, context:)
+      raise ArgumentError, "Invalid #{context} sqref: #{sqref.inspect}" unless sqref.is_a?(String)
+
+      tokens = sqref.split
+      raise ArgumentError, "Invalid #{context} sqref: #{sqref.inspect}" if tokens.empty?
+
+      tokens.each { |token| validate_cell_range!(token, context: context) }
+      sqref
+    end
+
+    # Validates that a hyperlink defines at least one non-empty target (url or location).
+    #
+    # @param url [Object] Target external URL.
+    # @param location [Object] Internal sheet location.
+    # @return [void]
+    # @raise [ArgumentError] If both targets are nil or either is an empty String.
+    #: (untyped url, untyped location) -> void
+    def self.validate_hyperlink_target!(url, location)
+      raise ArgumentError, "hyperlink url must be a non-empty String" if url == ""
+      raise ArgumentError, "hyperlink location must be a non-empty String" if location == ""
+      raise ArgumentError, "hyperlink requires url or location:" if url.nil? && location.nil?
+    end
+
     # Normalizes merge cell range string into a canonical range reference (e.g. "A1:C3").
     #
     # @param range [String]
@@ -117,6 +183,7 @@ module Xlsxrb
     # @return [Hash]
     #: (String ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
     def self.normalize_table_options(ref, columns:, name: nil, display_name: nil, style: nil, **opts)
+      validate_cell_range!(ref, context: "table")
       opts = validate_allowed_keywords(opts, allowed: TABLE_KEYS, context: "table") unless opts.empty?
       tbl = { ref: ref }
       cols = columns.is_a?(Array) ? columns : [columns]
@@ -608,7 +675,7 @@ module Xlsxrb
         opts.delete(:columns)
         opts.delete(:rows)
         opts.delete(:except_rows)
-        str_sqref = sqref.to_s
+        str_sqref = validate_sqref!(sqref, context: "data validation")
         refs = str_sqref.split
         sqrefs = if refs.size > Xlsxrb::MAX_REFS_PER_VALIDATION
                    refs.each_slice(Xlsxrb::MAX_REFS_PER_VALIDATION).map { |chunk| chunk.join(" ") }
@@ -1004,7 +1071,7 @@ module Xlsxrb
         opts.delete(:columns)
         opts.delete(:rows)
         opts.delete(:except_rows)
-        str_sqref = sqref.to_s
+        str_sqref = validate_sqref!(sqref, context: "conditional format")
         refs = str_sqref.split
         sqrefs = if refs.size > Xlsxrb::MAX_REFS_PER_VALIDATION
                    refs.each_slice(Xlsxrb::MAX_REFS_PER_VALIDATION).map { |chunk| chunk.join(" ") }

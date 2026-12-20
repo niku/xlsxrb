@@ -1325,4 +1325,40 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("'S1'!$A$1:$B$5", Xlsxrb::DslHelpers.normalize_defined_name_value(sheet: "S1", columns: 0..1, rows: 0..4))
     assert_equal("'S1'!$A$2:$B$2", Xlsxrb::DslHelpers.normalize_defined_name_value(sheet: "S1", columns: 0..1, rows: 1))
   end
+
+  test "validate_cell_ref!, validate_cell_range!, validate_sqref!, and validate_hyperlink_target!" do
+    assert_equal("A1", Xlsxrb::DslHelpers.validate_cell_ref!("A1", context: "test"))
+    assert_equal("XFD1048576", Xlsxrb::DslHelpers.validate_cell_ref!("XFD1048576", context: "test"))
+    assert_equal("a1", Xlsxrb::DslHelpers.validate_cell_ref!("a1", context: "test"))
+
+    [nil, 0, :A1, "", "1", "A0", "not a ref", "zzz!", "XFE1", "A1048577", "A1:B2"].each do |bad|
+      err = assert_raise(ArgumentError, "expected #{bad.inspect} to fail") { Xlsxrb::DslHelpers.validate_cell_ref!(bad, context: "comment") }
+      assert_match(/Invalid comment cell reference/, err.message)
+    end
+
+    assert_equal("A1", Xlsxrb::DslHelpers.validate_cell_range!("A1", context: "test"))
+    assert_equal("A1:B10", Xlsxrb::DslHelpers.validate_cell_range!("A1:B10", context: "test"))
+
+    [nil, 0, :A1, "", "A1:", ":B2", "A1:B2:C3", "A1:XFE1", "A1:A1048577", "zzz!", "A1 B2"].each do |bad|
+      err = assert_raise(ArgumentError, "expected #{bad.inspect} to fail") { Xlsxrb::DslHelpers.validate_cell_range!(bad, context: "table") }
+      assert_match(/Invalid table range/, err.message)
+    end
+
+    assert_equal("A1", Xlsxrb::DslHelpers.validate_sqref!("A1", context: "test"))
+    assert_equal("A1:B2 C3:D4", Xlsxrb::DslHelpers.validate_sqref!("A1:B2 C3:D4", context: "test"))
+
+    [nil, 0, "", "   ", "A1 zz!", "A1:B2:C3"].each do |bad|
+      assert_raise(ArgumentError, "expected #{bad.inspect} to fail") { Xlsxrb::DslHelpers.validate_sqref!(bad, context: "ignored_error") }
+    end
+
+    assert_nil(Xlsxrb::DslHelpers.validate_hyperlink_target!("https://example.com", nil))
+    assert_nil(Xlsxrb::DslHelpers.validate_hyperlink_target!(nil, "Sheet2!A1"))
+    assert_nil(Xlsxrb::DslHelpers.validate_hyperlink_target!("https://example.com", "Sheet2!A1"))
+
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.validate_hyperlink_target!(nil, nil) }
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.validate_hyperlink_target!("", nil) }
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.validate_hyperlink_target!("", "Sheet2!A1") }
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.validate_hyperlink_target!(nil, "") }
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.validate_hyperlink_target!("https://example.com", "") }
+  end
 end

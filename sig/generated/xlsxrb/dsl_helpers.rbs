@@ -6,6 +6,42 @@ module Xlsxrb
   #
   # @api private
   module DslHelpers
+    # Validates a single A1 cell reference (e.g. "A1", "XFD1048576") against Excel bounds.
+    #
+    # @param ref [Object] Cell reference to validate.
+    # @param context [String] Calling API name for error messages.
+    # @return [String] The validated reference string.
+    # @raise [ArgumentError] If +ref+ is not a valid in-bounds A1 cell reference.
+    # : (untyped ref, context: String) -> String
+    def self.validate_cell_ref!: (untyped ref, context: String) -> String
+
+    # Validates a single A1 cell reference or range (e.g. "A1" or "A1:B10") against Excel bounds.
+    #
+    # @param range [Object] Cell reference or range to validate.
+    # @param context [String] Calling API name for error messages.
+    # @return [String] The validated range string.
+    # @raise [ArgumentError] If +range+ is not a valid in-bounds A1 cell reference or range.
+    # : (untyped range, context: String) -> String
+    def self.validate_cell_range!: (untyped range, context: String) -> String
+
+    # Validates a space-separated sequence of A1 cell references or ranges (ST_Sqref).
+    #
+    # @param sqref [Object] Sqref string to validate.
+    # @param context [String] Calling API name for error messages.
+    # @return [String] The validated sqref string.
+    # @raise [ArgumentError] If +sqref+ is empty or contains any invalid token.
+    # : (untyped sqref, context: String) -> String
+    def self.validate_sqref!: (untyped sqref, context: String) -> String
+
+    # Validates that a hyperlink defines at least one non-empty target (url or location).
+    #
+    # @param url [Object] Target external URL.
+    # @param location [Object] Internal sheet location.
+    # @return [void]
+    # @raise [ArgumentError] If both targets are nil or either is an empty String.
+    # : (untyped url, untyped location) -> void
+    def self.validate_hyperlink_target!: (untyped url, untyped location) -> void
+
     # Normalizes merge cell range string into a canonical range reference (e.g. "A1:C3").
     #
     # @param range [String]

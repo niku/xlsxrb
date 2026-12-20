@@ -498,17 +498,22 @@ module Xlsxrb
     # @param location [String, nil] Optional internal sheet location (e.g. "Sheet2!A1").
     # @return [void]
     # @api public
-    #: (String | Integer cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
+    #: (String cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
     def hyperlink(cell, url = nil, display: nil, tooltip: nil, location: nil)
+      DslHelpers.validate_cell_range!(cell, context: "hyperlink")
       if url.is_a?(Elements::Hyperlink)
+        eff_url = url.url
+        eff_location = url.location || location
+        DslHelpers.validate_hyperlink_target!(eff_url, eff_location)
         link = { cell: cell }
-        link[:url] = url.url if url.url
+        link[:url] = eff_url if eff_url
         link[:display] = url.display || display if url.display || display
         link[:tooltip] = url.tooltip || tooltip if url.tooltip || tooltip
-        link[:location] = url.location || location if url.location || location
+        link[:location] = eff_location if eff_location
         @hyperlinks << link
         return
       end
+      DslHelpers.validate_hyperlink_target!(url, location)
       link = { cell: cell }
       link[:url] = url if url
       link[:display] = display if display
@@ -531,7 +536,7 @@ module Xlsxrb
     # @api public
     #: (String? range) -> String?
     def auto_filter=(range)
-      @auto_filter = range&.to_s
+      @auto_filter = range.nil? ? nil : DslHelpers.validate_cell_range!(range, context: "auto_filter")
     end
 
     # Configures filtering rules on a specific column of an auto-filter.
@@ -684,7 +689,7 @@ module Xlsxrb
 
     # Adds a cell comment / note.
     #
-    # @param cell [String, Integer] Cell reference (e.g. "B2").
+    # @param cell [String] Cell reference (e.g. "B2").
     # @param text [String] The comment text.
     # @param author [String] Author name.
     # @param visible [Boolean] Whether the comment is always shown instead of on hover.
@@ -698,12 +703,13 @@ module Xlsxrb
     # @param to_row_offset [Integer, nil] Ending row offset in pixels.
     # @return [void]
     # @api public
-    #: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+    #: (String cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
     def comment(cell, text, author: "Author", visible: false,
                 from_column: nil, from_column_offset: nil, from_row: nil, from_row_offset: nil,
                 to_column: nil, to_column_offset: nil, to_row: nil, to_row_offset: nil)
+      DslHelpers.validate_cell_ref!(cell, context: "comment")
       cm = Elements::Comment.new(
-        ref: cell.to_s,
+        ref: cell,
         text: text.to_s,
         author: author.to_s,
         visible: visible ? true : false,
@@ -722,7 +728,7 @@ module Xlsxrb
 
     # Adds a threaded comment to a cell.
     #
-    # @param cell [String, Integer] Cell reference (e.g. "B2").
+    # @param cell [String] Cell reference (e.g. "B2").
     # @param text [String] The comment text.
     # @param author [String] Author display name.
     # @param created_at [String, Time, nil] Optional ISO 8601 timestamp.
@@ -733,9 +739,9 @@ module Xlsxrb
     # @param provider_id [String, nil] Optional provider ID.
     # @return [void]
     # @api public
-    #: (String | Integer cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+    #: (String cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
     def threaded_comment(cell, text, author: "Author", created_at: nil, id: nil, parent_id: nil, resolved: false, author_id: nil, provider_id: nil)
-      ref_str = cell.to_s
+      ref_str = DslHelpers.validate_cell_ref!(cell, context: "threaded_comment")
       formatted_ts = case created_at
                      when nil then Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ")
                      when Time then created_at.utc.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -1533,7 +1539,7 @@ module Xlsxrb
     # @api public
     #: (String name, String sqref, ?password: String?, **untyped opts) -> void
     def protected_range(name, sqref, password: nil, **opts)
-      entry = { name: name.to_s, sqref: sqref.to_s }
+      entry = { name: name.to_s, sqref: DslHelpers.validate_sqref!(sqref, context: "protected_range") }
       entry[:password] = password if password
       entry.merge!(opts) unless opts.empty?
       @protected_ranges << DslHelpers.normalize_protection_options(entry, element_class: Elements::ProtectedRange)
@@ -1547,7 +1553,7 @@ module Xlsxrb
     # @api public
     #: (String ref) -> void
     def cell_watch(ref)
-      @cell_watches << ref.to_s
+      @cell_watches << DslHelpers.validate_cell_ref!(ref, context: "cell_watch")
       nil
     end
 
@@ -1559,7 +1565,7 @@ module Xlsxrb
     # @api public
     #: (String sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
     def ignored_error(sqref, **opts)
-      @ignored_errors << DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: sqref.to_s))
+      @ignored_errors << DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: DslHelpers.validate_sqref!(sqref, context: "ignored_error")))
       nil
     end
 

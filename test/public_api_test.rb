@@ -6536,4 +6536,51 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(stream_override, load_override)
     assert_equal([[1, 0, nil], [1, 1, "A"], [3, 0, nil], [3, 1, nil], [3, 2, "B"]], load_override)
   end
+
+  test "cell reference and range arguments and hyperlink targets are validated at build and stream time" do
+    runners = {
+      "build" => ->(&blk) { Xlsxrb.build { |w| w.sheet("S", &blk) } },
+      "stream" => ->(&blk) { Xlsxrb.write { |w| w.sheet("S", &blk) } }
+    }
+
+    runners.each do |label, run|
+      [0, "not a ref", "zzz!", "", "XFE1", "A1048577"].each do |bad_ref|
+        assert_raise(ArgumentError, "#{label} comment #{bad_ref.inspect}") { run.call { |s| s.comment(bad_ref, "x") } }
+        assert_raise(ArgumentError, "#{label} threaded_comment #{bad_ref.inspect}") { run.call { |s| s.threaded_comment(bad_ref, "x", author: "A") } }
+        assert_raise(ArgumentError, "#{label} cell_watch #{bad_ref.inspect}") { run.call { |s| s.cell_watch(bad_ref) } }
+      end
+
+      [0, "not a ref", "zz!", "", "A1:", "A1:B2:C3"].each do |bad_range|
+        assert_raise(ArgumentError, "#{label} hyperlink #{bad_range.inspect}") { run.call { |s| s.hyperlink(bad_range, "https://example.com") } }
+        assert_raise(ArgumentError, "#{label} auto_filter #{bad_range.inspect}") { run.call { |s| s.auto_filter = bad_range } }
+        assert_raise(ArgumentError, "#{label} table #{bad_range.inspect}") { run.call { |s| s.table(bad_range, columns: ["A"]) } }
+        assert_raise(ArgumentError, "#{label} ignored_error #{bad_range.inspect}") { run.call { |s| s.ignored_error(bad_range, eval_error: true) } }
+        assert_raise(ArgumentError, "#{label} protected_range #{bad_range.inspect}") { run.call { |s| s.protected_range("r", bad_range) } }
+        assert_raise(ArgumentError, "#{label} data_validation #{bad_range.inspect}") { run.call { |s| s.data_validation(bad_range, type: :list, list: ["a"]) } }
+        assert_raise(ArgumentError, "#{label} conditional_format #{bad_range.inspect}") { run.call { |s| s.conditional_format(bad_range, type: :expression, formula: "1") } }
+      end
+
+      assert_raise(ArgumentError, "#{label} hyperlink missing target") { run.call { |s| s.hyperlink("A1") } }
+      assert_raise(ArgumentError, "#{label} hyperlink empty url") { run.call { |s| s.hyperlink("A1", "") } }
+      assert_raise(ArgumentError, "#{label} hyperlink empty location") { run.call { |s| s.hyperlink("A1", location: "") } }
+      assert_raise(ArgumentError, "#{label} hyperlink object empty url") { run.call { |s| s.hyperlink("A1", Xlsxrb::Elements::Hyperlink.new(url: "")) } }
+
+      # Valid references continue to succeed
+      run.call do |s|
+        s.row(["ok"])
+        s.hyperlink("A1:B1", "https://example.com")
+        s.hyperlink("A2", location: "S!B1")
+        s.comment("A1", "note")
+        s.threaded_comment("A1", "thread", author: "A")
+        s.cell_watch("A1")
+        s.auto_filter = "A1:B2"
+        s.auto_filter = nil
+        s.ignored_error("A1:B2 C3", eval_error: true)
+        s.protected_range("r", "A1:B2")
+        s.data_validation("A1:B2", type: :list, list: ["a"])
+        s.conditional_format("A1:B2", type: :expression, formula: "1")
+        s.table("A1:A2", columns: ["H"])
+      end
+    end
+  end
 end

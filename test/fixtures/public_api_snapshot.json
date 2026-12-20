@@ -10237,7 +10237,7 @@
     "Xlsxrb::StreamWriter#comment": {
       "kind": "method",
       "signatures": [
-        "(String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void"
+        "(String cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void"
       ],
       "deprecated": true
     },
@@ -10401,7 +10401,7 @@
     "Xlsxrb::StreamWriter#hyperlink": {
       "kind": "method",
       "signatures": [
-        "(String | Integer cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void"
+        "(String cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void"
       ],
       "deprecated": true
     },
@@ -10770,7 +10770,7 @@
     "Xlsxrb::StreamWriter#threaded_comment": {
       "kind": "method",
       "signatures": [
-        "(String | Integer cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
+        "(String cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
       ],
       "deprecated": true
     },
@@ -10905,7 +10905,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#comment": {
       "kind": "method",
       "signatures": [
-        "(String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void"
+        "(String cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void"
       ],
       "deprecated": false
     },
@@ -11005,7 +11005,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#hyperlink": {
       "kind": "method",
       "signatures": [
-        "(String | Integer cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void"
+        "(String cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void"
       ],
       "deprecated": false
     },
@@ -11361,7 +11361,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#threaded_comment": {
       "kind": "method",
       "signatures": [
-        "(String | Integer cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
+        "(String cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
       ],
       "deprecated": false
     },
@@ -12542,7 +12542,7 @@
     "Xlsxrb::WorksheetBuilder#comment": {
       "kind": "method",
       "signatures": [
-        "(String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void"
+        "(String cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void"
       ],
       "deprecated": false
     },
@@ -12642,7 +12642,7 @@
     "Xlsxrb::WorksheetBuilder#hyperlink": {
       "kind": "method",
       "signatures": [
-        "(String | Integer cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void"
+        "(String cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void"
       ],
       "deprecated": false
     },
@@ -12998,7 +12998,7 @@
     "Xlsxrb::WorksheetBuilder#threaded_comment": {
       "kind": "method",
       "signatures": [
-        "(String | Integer cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
+        "(String cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
       ],
       "deprecated": false
     }
