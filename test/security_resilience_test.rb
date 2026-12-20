@@ -443,22 +443,22 @@ class SecurityResilienceTest < Test::Unit::TestCase
   def test_hot_path_attribute_and_shared_strings_breakout
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    rt = Xlsxrb::Elements::RichText.new(
-      runs: [
-        {
-          text: ATTRIBUTE_BREAKOUT,
-          font: {
-            underline: ATTRIBUTE_BREAKOUT,
-            vert_align: ATTRIBUTE_BREAKOUT,
-            size: ATTRIBUTE_BREAKOUT,
-            color: ATTRIBUTE_BREAKOUT,
-            name: ATTRIBUTE_BREAKOUT,
-            family: ATTRIBUTE_BREAKOUT,
-            scheme: ATTRIBUTE_BREAKOUT
-          }
-        }
-      ]
+    rt_run = Xlsxrb::Elements::RichTextRun.allocate
+    rt_run.instance_variable_set(:@text, ATTRIBUTE_BREAKOUT)
+    rt_run.instance_variable_set(
+      :@font,
+      {
+        underline: ATTRIBUTE_BREAKOUT,
+        vert_align: ATTRIBUTE_BREAKOUT,
+        size: ATTRIBUTE_BREAKOUT,
+        color: ATTRIBUTE_BREAKOUT,
+        name: ATTRIBUTE_BREAKOUT,
+        family: ATTRIBUTE_BREAKOUT,
+        scheme: ATTRIBUTE_BREAKOUT
+      }
     )
+    rt_run.freeze
+    rt = Xlsxrb::Elements::RichText.new(runs: [rt_run])
     assert_raises(ArgumentError) do
       Xlsxrb.shared_formula("1", shared_index: 0, ref: ATTRIBUTE_BREAKOUT)
     end

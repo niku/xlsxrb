@@ -4827,6 +4827,32 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([3, 4], loaded_stream.sheet(0).shapes.map(&:id))
   end
 
+  test "P2 normalizes Hash runs to frozen Elements::RichTextRun for build/load parity" do
+    existing_run = Xlsxrb::Elements::RichTextRun.new(text: "keep", font: { italic: true })
+    hash_sub = Class.new(Hash)
+    sub_run = hash_sub.new
+    sub_run[:text] = "sub"
+    rt = Xlsxrb::Elements::RichText.new(runs: [{ text: "x", font: { bold: true } }, { text: 123 }, { font: { italic: true } }, sub_run, existing_run])
+    assert_predicate(rt.runs, :frozen?)
+    assert_equal(5, rt.runs.size)
+    rt.runs.each { |r| assert_instance_of(Xlsxrb::Elements::RichTextRun, r) }
+    assert_equal("x", rt.runs[0].text)
+    assert_equal({ bold: true }, rt.runs[0].font)
+    assert_equal("123", rt.runs[1].text)
+    assert_nil(rt.runs[1].font)
+    assert_equal("", rt.runs[2].text)
+    assert_equal("sub", rt.runs[3].text)
+    assert_same(existing_run, rt.runs[4])
+    assert_equal("x123subkeep", rt.to_s)
+
+    rt_simple = Xlsxrb::Elements::RichText.new(runs: [{ text: "x", font: { bold: true } }, { text: "y" }])
+    wb = Xlsxrb.build { |w| w.sheet("A") { |s| s.row([rt_simple]) } }
+    [true, false].each do |sst|
+      loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(wb, shared_strings: sst)))
+      assert_equal(wb.sheet("A")["A1"].value, loaded.sheet("A")["A1"].value)
+    end
+  end
+
   private
 
   def capture_stderr_elements(&)

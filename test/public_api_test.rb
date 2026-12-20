@@ -607,8 +607,8 @@ class PublicApiTest < Test::Unit::TestCase
 
     again = Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded.with(sheets: [loaded.sheets.first.with(unmapped_data: {})]))))
     written = again.sheets.first.comments.first
-    assert_equal(["A1", "TestAuthor", "Important note text"], [written.ref, written.author, written.text.map { |run| run[:text] }.join])
-    assert_equal(true, written.text.first[:font][:bold])
+    assert_equal(["A1", "TestAuthor", "Important note text"], [written.ref, written.author, written.text.map(&:text).join])
+    assert_equal(true, written.text.first.font[:bold])
     assert_equal(comment.text.to_a, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded))).sheets.first.comments.first.text.to_a)
   end
 
@@ -2618,7 +2618,7 @@ class PublicApiTest < Test::Unit::TestCase
     rt = Xlsxrb.rich_text("bold part", bold: true)
     assert_equal "Xlsxrb::Elements::RichText", rt.class.name
     assert_equal 1, rt.runs.size
-    assert_equal true, rt.runs[0][:font][:bold] if rt.runs[0].is_a?(Hash)
+    assert_equal true, rt.runs[0].font[:bold]
   end
 
   test "WorkbookBuilder#sheet captures multiple sheets" do

@@ -1887,9 +1887,9 @@ class ContractTest < Test::Unit::TestCase
     rt_val = reader.cells["A1"]
     assert_instance_of(Xlsxrb::Elements::RichText, rt_val)
     assert_equal(3, rt_val.runs.size)
-    assert_equal("BoldRed", rt_val.runs[0][:text])
-    assert_equal(true, rt_val.runs[0][:font][:bold])
-    assert_equal("FFFF0000", rt_val.runs[0][:font][:color])
+    assert_equal("BoldRed", rt_val.runs[0].text)
+    assert_equal(true, rt_val.runs[0].font[:bold])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), rt_val.runs[0].font[:color])
 
     wb = Xlsxrb.load(tmp.path)
     sheet = wb.sheet(0)

@@ -2957,12 +2957,12 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("Bold normal", c[:text].to_s)
     runs = c[:text].runs
     assert_equal(2, runs.size)
-    assert_equal("Bold", runs[0][:text])
-    assert_equal(true, runs[0][:font][:bold])
-    assert_equal(9.0, runs[0][:font][:sz])
-    assert_equal("Calibri", runs[0][:font][:name])
-    assert_equal(" normal", runs[1][:text])
-    assert_nil(runs[1][:font])
+    assert_equal("Bold", runs[0].text)
+    assert_equal(true, runs[0].font[:bold])
+    assert_equal(9.0, runs[0].font[:sz])
+    assert_equal("Calibri", runs[0].font[:name])
+    assert_equal(" normal", runs[1].text)
+    assert_nil(runs[1].font)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3188,10 +3188,10 @@ class ReaderTest < Test::Unit::TestCase
     result = cells["A1"]
     assert_instance_of(Xlsxrb::Elements::RichText, result)
     assert_equal(2, result.runs.size)
-    assert_equal("Bold", result.runs[0][:text])
-    assert_equal(true, result.runs[0][:font][:bold])
-    assert_equal(14.0, result.runs[0][:font][:sz])
-    assert_equal(" Normal", result.runs[1][:text])
+    assert_equal("Bold", result.runs[0].text)
+    assert_equal(true, result.runs[0].font[:bold])
+    assert_equal(14.0, result.runs[0].font[:sz])
+    assert_equal(" Normal", result.runs[1].text)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3215,8 +3215,8 @@ class ReaderTest < Test::Unit::TestCase
     result = cells["A1"]
     assert_instance_of(Xlsxrb::Elements::RichText, result)
     assert_equal(2, result.runs.size)
-    assert_equal("Italic", result.runs[0][:text])
-    assert_equal(true, result.runs[0][:font][:italic])
+    assert_equal("Italic", result.runs[0].text)
+    assert_equal(true, result.runs[0].font[:italic])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3769,27 +3769,27 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal(5, runs.size)
 
     # Run 0: strike
-    assert_equal("Strike", runs[0][:text])
-    assert_equal(true, runs[0][:font][:strike])
+    assert_equal("Strike", runs[0].text)
+    assert_equal(true, runs[0].font[:strike])
 
     # Run 1: double underline
-    assert_equal("DblUnder", runs[1][:text])
-    assert_equal("double", runs[1][:font][:underline])
+    assert_equal("DblUnder", runs[1].text)
+    assert_equal(:double, runs[1].font[:underline])
 
     # Run 2: superscript
-    assert_equal("Super", runs[2][:text])
-    assert_equal("superscript", runs[2][:font][:vert_align])
+    assert_equal("Super", runs[2].text)
+    assert_equal(:superscript, runs[2].font[:vert_align])
 
     # Run 3: theme color, family, scheme
-    assert_equal("Theme", runs[3][:text])
-    assert_equal(1, runs[3][:font][:theme])
-    assert_in_delta(0.5, runs[3][:font][:tint], 0.001)
-    assert_equal(2, runs[3][:font][:family])
-    assert_equal("minor", runs[3][:font][:scheme])
+    assert_equal("Theme", runs[3].text)
+    assert_equal(1, runs[3].font[:theme])
+    assert_in_delta(0.5, runs[3].font[:tint], 0.001)
+    assert_equal(2, runs[3].font[:family])
+    assert_equal(:minor, runs[3].font[:scheme])
 
     # Run 4: indexed color
-    assert_equal("Indexed", runs[4][:text])
-    assert_equal(10, runs[4][:font][:indexed])
+    assert_equal("Indexed", runs[4].text)
+    assert_equal(10, runs[4].font[:indexed])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

@@ -338,7 +338,7 @@ module Xlsxrb
       include ValueObject
 
       # Formatting runs in this rich text string.
-      attr_reader runs: Array[Elements::RichTextRun | Hash[Symbol, untyped]]
+      attr_reader runs: Array[Elements::RichTextRun]
 
       # @param runs [Array<Elements::RichTextRun, Hash>] Text runs in this rich text string.
       # : (runs: Array[Elements::RichTextRun | Hash[Symbol, untyped]]) -> void
@@ -347,21 +347,21 @@ module Xlsxrb
       # Iterates over each text run in this rich text string.
       #
       # @yield [run]
-      # @yieldparam run [Elements::RichTextRun, Hash]
+      # @yieldparam run [Elements::RichTextRun]
       # @return [Enumerator, void]
       # @api public
-      # : () { (Elements::RichTextRun | Hash[Symbol, untyped]) -> void } -> void
-      # : () -> Enumerator[Elements::RichTextRun | Hash[Symbol, untyped], void]
-      def each: () { (Elements::RichTextRun | Hash[Symbol, untyped]) -> void } -> void
-              | () -> Enumerator[Elements::RichTextRun | Hash[Symbol, untyped], void]
+      # : () { (Elements::RichTextRun) -> void } -> void
+      # : () -> Enumerator[Elements::RichTextRun, void]
+      def each: () { (Elements::RichTextRun) -> void } -> void
+              | () -> Enumerator[Elements::RichTextRun, void]
 
       # Accesses a text run by index.
       #
       # @param index [Integer]
-      # @return [Elements::RichTextRun, Hash, nil]
+      # @return [Elements::RichTextRun, nil]
       # @api public
-      # : (Integer index) -> (Elements::RichTextRun | Hash[Symbol, untyped])?
-      def []: (Integer index) -> (Elements::RichTextRun | Hash[Symbol, untyped])?
+      # : (Integer index) -> Elements::RichTextRun?
+      def []: (Integer index) -> Elements::RichTextRun?
 
       # Returns the number of text runs.
       #

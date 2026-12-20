@@ -9331,15 +9331,15 @@ class WriterTest < Test::Unit::TestCase
     read_rt1 = reader.cells["A1"]
     assert_instance_of(Xlsxrb::Elements::RichText, read_rt1)
     assert_equal(2, read_rt1.runs.size)
-    assert_equal("Bold", read_rt1.runs[0][:text])
-    assert_equal(true, read_rt1.runs[0][:font][:bold])
-    assert_equal(" Normal", read_rt1.runs[1][:text])
+    assert_equal("Bold", read_rt1.runs[0].text)
+    assert_equal(true, read_rt1.runs[0].font[:bold])
+    assert_equal(" Normal", read_rt1.runs[1].text)
 
     read_rt2 = reader.cells["A2"]
     assert_instance_of(Xlsxrb::Elements::RichText, read_rt2)
     assert_equal(2, read_rt2.runs.size)
-    assert_equal("Italic", read_rt2.runs[0][:text])
-    assert_equal(true, read_rt2.runs[0][:font][:italic])
+    assert_equal("Italic", read_rt2.runs[0].text)
+    assert_equal(true, read_rt2.runs[0].font[:italic])
 
     # Read back with streaming reader returns concatenated text
     wb = Xlsxrb.load(StringIO.new(buf.string))

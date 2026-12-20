@@ -557,23 +557,23 @@ module Xlsxrb
       value_attributes :runs
 
       # Formatting runs in this rich text string.
-      attr_reader :runs #: Array[Elements::RichTextRun | Hash[Symbol, untyped]]
+      attr_reader :runs #: Array[Elements::RichTextRun]
 
       # @param runs [Array<Elements::RichTextRun, Hash>] Text runs in this rich text string.
       #: (runs: Array[Elements::RichTextRun | Hash[Symbol, untyped]]) -> void
       def initialize(runs:)
-        @runs = runs
+        @runs = runs.map { |r| r.is_a?(Hash) ? RichTextRun.new(text: r[:text].to_s, font: r[:font]) : r }.freeze
         freeze
       end
 
       # Iterates over each text run in this rich text string.
       #
       # @yield [run]
-      # @yieldparam run [Elements::RichTextRun, Hash]
+      # @yieldparam run [Elements::RichTextRun]
       # @return [Enumerator, void]
       # @api public
-      #: () { (Elements::RichTextRun | Hash[Symbol, untyped]) -> void } -> void
-      #: () -> Enumerator[Elements::RichTextRun | Hash[Symbol, untyped], void]
+      #: () { (Elements::RichTextRun) -> void } -> void
+      #: () -> Enumerator[Elements::RichTextRun, void]
       def each(&block)
         return enum_for(:each) unless block
 
@@ -583,9 +583,9 @@ module Xlsxrb
       # Accesses a text run by index.
       #
       # @param index [Integer]
-      # @return [Elements::RichTextRun, Hash, nil]
+      # @return [Elements::RichTextRun, nil]
       # @api public
-      #: (Integer index) -> (Elements::RichTextRun | Hash[Symbol, untyped])?
+      #: (Integer index) -> Elements::RichTextRun?
       def [](index)
         runs[index]
       end
@@ -615,7 +615,7 @@ module Xlsxrb
       # @api public
       #: () -> String
       def to_s
-        runs.map { |r| r.is_a?(Hash) ? r[:text] : r.to_s }.join
+        runs.join
       end
     end
 
