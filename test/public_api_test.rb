@@ -5800,12 +5800,43 @@ class PublicApiTest < Test::Unit::TestCase
 
     [mem_bytes, stream_bytes].each do |bytes|
       loaded = Xlsxrb.load(StringIO.new(bytes))
-      assert_equal(:bool, loaded.custom_properties["Active"].type)
+      assert_equal(:boolean, loaded.custom_properties["Active"].type)
       assert_equal(false, loaded.custom_properties["Active"].value)
 
       reloaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))
       assert_equal(false, reloaded.custom_properties["Active"].value)
     end
+  end
+
+  test "custom_property infers canonical types and rejects invalid types across build and stream" do
+    ts = Time.utc(2026, 3, 4, 5, 6, 7)
+    populate = proc do |w|
+      w.custom_property("I", 1)
+      w.custom_property("F", 1.5)
+      w.custom_property("B", true)
+      w.custom_property("T", ts)
+      w.custom_property("S", "ok")
+      w.sheet("S") { |s| s.row([1]) }
+    end
+
+    built = Xlsxrb.build(&populate)
+    assert_equal(:integer, built.custom_properties["I"].type)
+    assert_equal(:float, built.custom_properties["F"].type)
+    assert_equal(:boolean, built.custom_properties["B"].type)
+    assert_equal(:date, built.custom_properties["T"].type)
+    assert_equal(:string, built.custom_properties["S"].type)
+
+    [Xlsxrb.write(built), Xlsxrb.write(&populate)].each do |bytes|
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      assert_equal([:integer, 1], [loaded.custom_properties["I"].type, loaded.custom_properties["I"].value])
+      assert_equal([:float, 1.5], [loaded.custom_properties["F"].type, loaded.custom_properties["F"].value])
+      assert_equal([:boolean, true], [loaded.custom_properties["B"].type, loaded.custom_properties["B"].value])
+      assert_equal([:date, ts], [loaded.custom_properties["T"].type, loaded.custom_properties["T"].value])
+      assert_equal([:string, "ok"], [loaded.custom_properties["S"].type, loaded.custom_properties["S"].value])
+    end
+
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.custom_property("X", 1, type: :bogus) } }
+    assert_raise(ArgumentError) { Xlsxrb.write { |w| w.custom_property("X", 1, type: :int) } }
   end
 
   test "all filterColumn types, button flags, and sortState options roundtrip via build, stream, and to_data" do

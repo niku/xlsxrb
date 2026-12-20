@@ -3281,8 +3281,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "test")
     writer.custom_property("Project", "Alpha")
-    writer.custom_property("Version", 42, type: :number)
-    writer.custom_property("Active", true, type: :bool)
+    writer.custom_property("Version", 42, type: :integer)
+    writer.custom_property("Active", true, type: :boolean)
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-custom", ".xlsx"])
     xlsx_path = xlsx_tempfile.path

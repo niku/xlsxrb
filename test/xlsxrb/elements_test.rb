@@ -1457,7 +1457,7 @@ class ElementsTest < Test::Unit::TestCase
 
     core_props = { title: "Report", creator: "Alice" }
     app_props = { app_name: "xlsxrb" }
-    custom_props = [{ name: "Environment", type: :lpwstr, value: "Production" }]
+    custom_props = [{ name: "Environment", type: :string, value: "Production" }]
     wb_prot = { lock_structure: true }
 
     wb_direct = Xlsxrb::Elements::Workbook.new(
@@ -3294,8 +3294,8 @@ class ElementsTest < Test::Unit::TestCase
     hl = Xlsxrb::Elements::Hyperlink.new(url: "https://example.com", tooltip: "tip")
     refute_equal(hl, { url: "https://example.com", tooltip: "tip" })
 
-    cp = Xlsxrb::Elements::CustomProperty.new(name: "Author", value: "Test", type: :lpwstr)
-    refute_equal(cp, { name: "Author", value: "Test", type: :lpwstr })
+    cp = Xlsxrb::Elements::CustomProperty.new(name: "Author", value: "Test", type: :string)
+    refute_equal(cp, { name: "Author", value: "Test", type: :string })
 
     st = Xlsxrb::Elements::Styles.new
     refute_equal(st, st.to_h)
@@ -3508,25 +3508,25 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Workbook.new preserves false boolean values in Hash and Array custom_properties" do
-    wb_hash_sym = Xlsxrb::Elements::Workbook.new(custom_properties: { "Flag" => { value: false, type: :bool } })
+    wb_hash_sym = Xlsxrb::Elements::Workbook.new(custom_properties: { "Flag" => { value: false, type: :boolean } })
     assert_equal(false, wb_hash_sym.custom_properties["Flag"].value)
-    assert_equal(:bool, wb_hash_sym.custom_properties["Flag"].type)
+    assert_equal(:boolean, wb_hash_sym.custom_properties["Flag"].type)
 
     wb_hash_str = Xlsxrb::Elements::Workbook.new(
       custom_properties: {
-        "Flag" => { "value" => false, "type" => :bool },
+        "Flag" => { "value" => false, "type" => :boolean },
         "Str" => { "value" => "ok", "type" => :string }
       }
     )
     assert_equal(false, wb_hash_str.custom_properties["Flag"].value)
     assert_equal("ok", wb_hash_str.custom_properties["Str"].value)
 
-    wb_arr_sym = Xlsxrb::Elements::Workbook.new(custom_properties: [{ name: "Flag", value: false, type: :bool }])
+    wb_arr_sym = Xlsxrb::Elements::Workbook.new(custom_properties: [{ name: "Flag", value: false, type: :boolean }])
     assert_equal(false, wb_arr_sym.custom_properties["Flag"].value)
 
     wb_arr_str = Xlsxrb::Elements::Workbook.new(
       custom_properties: [
-        { "name" => "Flag", "value" => false, "type" => :bool },
+        { "name" => "Flag", "value" => false, "type" => :boolean },
         { "name" => "Str", "value" => "ok", "type" => :string }
       ]
     )
@@ -3889,7 +3889,7 @@ class ElementsTest < Test::Unit::TestCase
       return { style: seed.even? ? :medium : :thin } if %i[left right top bottom diagonal start end vertical horizontal].include?(attr) && klass == Xlsxrb::Elements::Border
       return seed.to_f if %i[left right top bottom].include?(attr) && [Xlsxrb::Elements::PageMargins, Xlsxrb::Elements::Shape].include?(klass)
       return :frozen if attr == :state && klass == Xlsxrb::Elements::FreezePane
-      return :lpwstr if attr == :type && klass == Xlsxrb::Elements::CustomProperty
+      return :string if attr == :type && klass == Xlsxrb::Elements::CustomProperty
       return "id#{seed}" if attr == :id && [Xlsxrb::Elements::PageSetup, Xlsxrb::Elements::ThreadedComment].include?(klass)
       return "author#{seed}" if attr == :author_id && klass == Xlsxrb::Elements::ThreadedComment
       return ["i#{seed}"] if attr == :indexed && klass == Xlsxrb::Elements::Colors
@@ -3918,7 +3918,8 @@ class ElementsTest < Test::Unit::TestCase
       [Xlsxrb::Elements::Comment, :visible] => false,
       [Xlsxrb::Elements::Table, :columns] => [],
       [Xlsxrb::Elements::SparklineGroup, :sparklines] => [],
-      [Xlsxrb::Elements::PivotTable, :column_fields] => []
+      [Xlsxrb::Elements::PivotTable, :column_fields] => [],
+      [Xlsxrb::Elements::CustomProperty, :type] => :string
     }.freeze
 
     metadata_classes.each do |klass|
@@ -4096,10 +4097,25 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal(2, ext_copy.to_h[:custom_y])
     end
 
-    cp = Xlsxrb::Elements::CustomProperty.new(name: "Env", value: "prod", type: :lpwstr)
+    cp = Xlsxrb::Elements::CustomProperty.new(name: "Env", value: "prod", type: :string)
     assert_equal(cp, cp.with)
     assert_true(cp == "prod")
     refute_equal(cp, cp.with(name: "Other"))
+
+    # Type inference and canonical validation
+    assert_equal(:integer, Xlsxrb::Elements::CustomProperty.new(name: "i", value: 1).type)
+    assert_equal(:float, Xlsxrb::Elements::CustomProperty.new(name: "f", value: 1.5).type)
+    assert_equal(:boolean, Xlsxrb::Elements::CustomProperty.new(name: "bt", value: true).type)
+    assert_equal(:boolean, Xlsxrb::Elements::CustomProperty.new(name: "bf", value: false).type)
+    assert_equal(:date, Xlsxrb::Elements::CustomProperty.new(name: "t", value: Time.utc(2026, 1, 2)).type)
+    assert_equal(Time.utc(2026, 1, 2), Xlsxrb::Elements::CustomProperty.new(name: "d", value: Date.new(2026, 1, 2)).value)
+    assert_equal(:string, Xlsxrb::Elements::CustomProperty.new(name: "s", value: "hi").type)
+
+    { bogus: nil, int: :integer, number: :integer, bool: :boolean, i4: :integer, lpwstr: :string }.each do |bad, hint|
+      err = assert_raise(ArgumentError, bad.inspect) { Xlsxrb::Elements::CustomProperty.new(name: "x", value: 1, type: bad) }
+      assert_include(err.message, hint.inspect) if hint
+    end
+    assert_raise(ArgumentError) { Xlsxrb::Elements::CustomProperty.new(name: "d", value: "not-a-date", type: :date) }
   end
 
   test "Workbook#errors and #valid? validate Excel limits on demand and preserve explicit errors" do

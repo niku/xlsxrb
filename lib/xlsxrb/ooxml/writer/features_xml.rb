@@ -839,14 +839,15 @@ module Xlsxrb
                 fmtid = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}"
                 xml.tag("property", { fmtid: fmtid, pid: idx + 2, name: prop[:name] || "", linkTarget: prop[:link_target] }) do
                   case prop[:type]
-                  when :number, :int, :i4
+                  when :integer
                     xml.text_tag("vt:i4", prop[:value])
-                  when :float, :r8
+                  when :float
                     xml.text_tag("vt:r8", prop[:value])
-                  when :bool, :boolean
+                  when :boolean
                     xml.text_tag("vt:bool", prop[:value] ? "true" : "false")
-                  when :date, :filetime
-                    xml.text_tag("vt:filetime", prop[:value])
+                  when :date
+                    val = prop[:value].respond_to?(:utc) ? prop[:value].utc.iso8601 : prop[:value]
+                    xml.text_tag("vt:filetime", val)
                   else
                     xml.text_tag("vt:lpwstr", prop[:value])
                   end

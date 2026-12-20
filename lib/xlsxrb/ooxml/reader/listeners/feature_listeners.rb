@@ -374,13 +374,13 @@ module Xlsxrb
             @current_type = :string
             @text_buffer = +""
           when "i4"
-            @current_type = :number
+            @current_type = :integer
             @text_buffer = +""
           when "r8"
             @current_type = :float
             @text_buffer = +""
           when "bool"
-            @current_type = :bool
+            @current_type = :boolean
             @text_buffer = +""
           when "filetime"
             @current_type = :date
@@ -400,13 +400,21 @@ module Xlsxrb
             @current_link_target = nil
           when "lpwstr", "i4", "r8", "bool", "filetime"
             if @current_name
-              value = case @current_type
-                      when :number then @text_buffer.to_i
+              prop_type = @current_type
+              value = case prop_type
+                      when :integer then @text_buffer.to_i
                       when :float then @text_buffer.to_f
-                      when :bool then @text_buffer == "true"
+                      when :boolean then @text_buffer == "true"
+                      when :date
+                        begin
+                          Elements::CustomProperty.parse_w3cdtf_timestamp(@text_buffer, name: :date)
+                        rescue ArgumentError
+                          prop_type = :string
+                          @text_buffer.dup
+                        end
                       else @text_buffer.dup
                       end
-              entry = { name: @current_name, value: value, type: @current_type }
+              entry = { name: @current_name, value: value, type: prop_type }
               entry[:link_target] = @current_link_target if @current_link_target
               @properties << entry
             end

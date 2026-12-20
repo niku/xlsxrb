@@ -254,8 +254,8 @@ class XsdValidationTest < Test::Unit::TestCase
         w.core_properties(title: "Financial Report", subject: "FY2026", creator: "Finance Dept")
         w.app_properties(company: "Acme Corp", manager: "Jane Doe")
         w.custom_property("Department", "Accounting")
-        w.custom_property("Reviewed", true, type: :bool)
-        w.custom_property("VersionCode", 42, type: :number)
+        w.custom_property("Reviewed", true, type: :boolean)
+        w.custom_property("VersionCode", 42, type: :integer)
         w.sheet("Data") do |s|
           s.row(["OK"])
         end

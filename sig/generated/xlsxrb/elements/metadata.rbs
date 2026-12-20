@@ -1056,17 +1056,45 @@ module Xlsxrb
     class CustomProperty
       include MetadataRecord
 
+      TYPES: untyped
+
+      TYPE_ALIASES: untyped
+
       # Property name.
       attr_reader name: String?
 
       # Property value.
       attr_reader value: untyped
 
-      # Variant property type symbol (e.g. `:lpwstr`, `:i4`).
-      attr_reader type: Symbol?
+      # Canonical property type symbol (:string, :integer, :float, :boolean, :date).
+      attr_reader type: Symbol
 
       # Linked bookmark name (`linkTarget`), or nil.
       attr_reader link_target: String?
+
+      # Infers the canonical custom property type from a Ruby value.
+      #
+      # @api private
+      # : (untyped value) -> Symbol
+      def self.infer_type: (untyped value) -> Symbol
+
+      # Validates an explicit custom property type symbol or infers it from +value+.
+      #
+      # @api private
+      # : (untyped type, untyped value) -> Symbol
+      def self.normalize_type!: (untyped type, untyped value) -> Symbol
+
+      # Normalizes a custom property value according to its canonical type.
+      #
+      # @api private
+      # : (untyped value, Symbol type) -> untyped
+      def self.normalize_value: (untyped value, Symbol type) -> untyped
+
+      # Parses an ISO-8601 / W3CDTF timestamp string into a UTC Time.
+      #
+      # @api private
+      # : (String value, name: Symbol) -> Time
+      def self.parse_w3cdtf_timestamp: (String value, name: Symbol) -> Time
 
       # : (?name: String?, ?value: untyped, ?type: Symbol?, ?link_target: String?) -> void
       def initialize: (?name: String?, ?value: untyped, ?type: Symbol?, ?link_target: String?) -> void

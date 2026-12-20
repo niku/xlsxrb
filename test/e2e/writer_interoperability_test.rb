@@ -1715,9 +1715,9 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     xlsx_tempfile.close
 
     writer = Xlsxrb::Ooxml::Writer.new
-    writer.custom_property("Project", "Alpha", type: :lpwstr)
-    writer.custom_property("Version", 42, type: :i4)
-    writer.custom_property("Active", true, type: :bool)
+    writer.custom_property("Project", "Alpha", type: :string)
+    writer.custom_property("Version", 42, type: :integer)
+    writer.custom_property("Active", true, type: :boolean)
     writer.set_cell("A1", "data")
     writer.write(xlsx_path)
 

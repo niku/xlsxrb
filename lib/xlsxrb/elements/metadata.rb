@@ -2,6 +2,9 @@
 
 # rbs_inline: enabled
 
+require "date"
+require "time"
+
 module Xlsxrb
   # Immutable value objects that describe workbook content and metadata.
   module Elements
@@ -1490,22 +1493,94 @@ module Xlsxrb
     class CustomProperty
       include MetadataRecord
 
+      TYPES = %i[string integer float boolean date].freeze
+      TYPE_ALIASES = {
+        int: :integer,
+        number: :integer,
+        i4: :integer,
+        r8: :float,
+        bool: :boolean,
+        filetime: :date,
+        lpwstr: :string
+      }.freeze
+      private_constant :TYPE_ALIASES
+
       value_attributes :name, :value, :type, :link_target
 
       # Property name.
       attr_reader :name #: String?
       # Property value.
       attr_reader :value #: untyped
-      # Variant property type symbol (e.g. `:lpwstr`, `:i4`).
-      attr_reader :type #: Symbol?
+      # Canonical property type symbol (:string, :integer, :float, :boolean, :date).
+      attr_reader :type #: Symbol
       # Linked bookmark name (`linkTarget`), or nil.
       attr_reader :link_target #: String?
+
+      # Infers the canonical custom property type from a Ruby value.
+      #
+      # @api private
+      #: (untyped value) -> Symbol
+      def self.infer_type(value)
+        case value
+        when Integer then :integer
+        when Float then :float
+        when true, false then :boolean
+        when Time, Date then :date
+        else :string
+        end
+      end
+
+      # Validates an explicit custom property type symbol or infers it from +value+.
+      #
+      # @api private
+      #: (untyped type, untyped value) -> Symbol
+      def self.normalize_type!(type, value)
+        return infer_type(value) if type.nil?
+        return type if type.is_a?(Symbol) && TYPES.include?(type)
+
+        canonical = TYPE_ALIASES[type]
+        msg = "Invalid custom property type: #{type.inspect} (expected one of #{TYPES.map(&:inspect).join(", ")})"
+        msg << "; use #{canonical.inspect}" if canonical
+        raise ArgumentError, msg
+      end
+
+      # Normalizes a custom property value according to its canonical type.
+      #
+      # @api private
+      #: (untyped value, Symbol type) -> untyped
+      def self.normalize_value(value, type)
+        return value unless type == :date
+
+        case value
+        when Time then value.utc
+        when DateTime then value.to_time.utc
+        when Date then Time.utc(value.year, value.month, value.day)
+        when String then parse_w3cdtf_timestamp(value, name: :date)
+        else
+          raise ArgumentError, "Invalid date custom property value: #{value.inspect} (expected Time, Date, or ISO-8601 String)"
+        end
+      end
+
+      # Parses an ISO-8601 / W3CDTF timestamp string into a UTC Time.
+      #
+      # @api private
+      #: (String value, name: Symbol) -> Time
+      def self.parse_w3cdtf_timestamp(value, name:)
+        if value.match?(/\A\d{4}-\d{2}-\d{2}\z/)
+          d = Date.iso8601(value)
+          return Time.utc(d.year, d.month, d.day)
+        end
+
+        Time.iso8601(value).utc
+      rescue ArgumentError
+        raise ArgumentError, "Invalid #{name} timestamp: #{value.inspect} (expected Time, Date, or ISO-8601 String)"
+      end
 
       #: (?name: String?, ?value: untyped, ?type: Symbol?, ?link_target: String?) -> void
       def initialize(name: nil, value: nil, type: nil, link_target: nil)
         @name = name
-        @value = value
-        @type = type
+        @type = self.class.normalize_type!(type, value)
+        @value = self.class.normalize_value(value, @type)
         @link_target = link_target
         freeze
       end

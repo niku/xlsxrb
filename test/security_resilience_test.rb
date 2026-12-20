@@ -291,9 +291,10 @@ class SecurityResilienceTest < Test::Unit::TestCase
     writers.each do |label, write|
       io = StringIO.new
       write.call(io) do |w|
-        w.custom_property("Count", attack, type: :number)
+        w.custom_property("Count", attack, type: :integer)
         w.custom_property("Ratio", attack, type: :float)
-        w.custom_property("When", attack, type: :date)
+        w.custom_property("When", Time.utc(2026, 1, 2), type: :date)
+        w.custom_property(attack, attack, link_target: attack)
         w.sheet("S") do |s|
           s.row(%w[Region Sales])
           s.row(["East", 1])

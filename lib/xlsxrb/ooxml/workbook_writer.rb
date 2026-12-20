@@ -1767,14 +1767,15 @@ module Xlsxrb
           prop_attrs[:linkTarget] = prop[:link_target].to_s if prop[:link_target]
           b.open_tag("property", prop_attrs)
           case prop[:type]
-          when :number, :int, :i4
+          when :integer
             b.tag("vt:i4") { |_| b.text(prop[:value].to_s) }
-          when :float, :r8
+          when :float
             b.tag("vt:r8") { |_| b.text(prop[:value].to_s) }
-          when :bool, :boolean
+          when :boolean
             b.tag("vt:bool") { |_| b.text(prop[:value] ? "true" : "false") }
-          when :date, :filetime
-            b.tag("vt:filetime") { |_| b.text(prop[:value].to_s) }
+          when :date
+            val = prop[:value].respond_to?(:utc) ? prop[:value].utc.iso8601 : prop[:value].to_s
+            b.tag("vt:filetime") { |_| b.text(val) }
           else
             b.tag("vt:lpwstr") { |_| b.text(prop[:value].to_s) }
           end

@@ -2889,17 +2889,16 @@ module Xlsxrb
     #
     # @param name [String] Property name.
     # @param value [String, Integer, Float, Boolean, Time] Property value.
-    # @param type [Symbol] Value type.
+    # @param type [Symbol, nil] Value type (:string, :integer, :float, :boolean, :date); inferred from +value+ when omitted.
     # @param link_target [String, nil] Optional bookmark or named-range link target.
     # @return [void]
     # @api public
-    #: (String name, String | Integer | Float | bool | Time value, ?type: ::Symbol, ?link_target: String?) -> void
-    def custom_property(name, value, type: :string, link_target: nil)
+    #: (String name, String | Integer | Float | bool | Time | Date value, ?type: ::Symbol?, ?link_target: String?) -> void
+    def custom_property(name, value, type: nil, link_target: nil)
       # simplecov:disable
       # Edge case / untested delegation block
-      entry = { name: name, value: value, type: type }
-      entry[:link_target] = link_target if link_target
-      @custom_properties << entry
+      prop = Elements::CustomProperty.new(name: name.to_s, value: value, type: type, link_target: link_target)
+      @custom_properties << prop
       # simplecov:enable
     end
 
@@ -2917,7 +2916,7 @@ module Xlsxrb
                  Elements::CustomProperty.new(
                    name: (cp[:name] || cp["name"]).to_s,
                    value: val,
-                   type: cp[:type] || cp["type"] || :string,
+                   type: cp[:type] || cp["type"],
                    link_target: cp[:link_target] || cp["link_target"]
                  )
                end

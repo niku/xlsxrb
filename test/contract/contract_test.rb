@@ -1922,7 +1922,7 @@ class ContractTest < Test::Unit::TestCase
               w.core_properties(title: "Contract Doc", creator: "Tester")
               w.app_properties(company: "Xlsxrb Inc")
               w.custom_property("Environment", "Production")
-              w.custom_property("ReleaseNumber", 12, type: :number)
+              w.custom_property("ReleaseNumber", 12, type: :integer)
               w.sheet("Data") { |s| s.row([1]) }
             end
           when :in_memory
@@ -1931,7 +1931,7 @@ class ContractTest < Test::Unit::TestCase
               w.core_properties(title: "Contract Doc", creator: "Tester")
               w.app_properties(company: "Xlsxrb Inc")
               w.custom_property("Environment", "Production")
-              w.custom_property("ReleaseNumber", 12, type: :number)
+              w.custom_property("ReleaseNumber", 12, type: :integer)
               w.sheet("Data") { |s| s.row([1]) }
             end
             Xlsxrb.write(t.path, wb)

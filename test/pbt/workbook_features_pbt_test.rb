@@ -486,10 +486,10 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
       name = "Prop#{key_idx}"
       case kind
       when :string then [name, str_val, :string]
-      when :number then [name, int_val, :number]
+      when :number then [name, int_val, :integer]
       when :float then [name, (int_val / 4.0).round(2), :float]
       when :boolean then [name, bool_val, :boolean]
-      when :date then [name, "2026-06-15T10:30:00Z", :date]
+      when :date then [name, Time.utc(2026, 6, 15, 10, 30, 0), :date]
       end
     end
 
@@ -635,7 +635,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
     assert_equal(state.custom_props.keys.sort, workbook.custom_properties.keys.sort, "[#{label}] custom_properties keys")
     state.custom_props.each do |name, spec|
       cp = workbook.custom_properties.fetch(name)
-      exp_type = spec[:type] == :boolean ? :bool : spec[:type]
+      exp_type = spec[:type]
       assert_equal(exp_type, cp.type, "[#{label}] custom property #{name} type")
       if exp_type == :float
         assert_in_delta(spec[:value], cp.value, 1e-6, "[#{label}] custom property #{name} float value")

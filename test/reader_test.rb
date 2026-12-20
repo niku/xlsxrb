@@ -4371,9 +4371,9 @@ class ReaderTest < Test::Unit::TestCase
     xlsx_tempfile.close
 
     writer = Xlsxrb::Ooxml::Writer.new
-    writer.custom_property("Project", "Alpha", type: :lpwstr)
-    writer.custom_property("Version", 42, type: :i4)
-    writer.custom_property("Active", true, type: :bool)
+    writer.custom_property("Project", "Alpha", type: :string)
+    writer.custom_property("Version", 42, type: :integer)
+    writer.custom_property("Active", true, type: :boolean)
     writer.set_cell("A1", "data")
     writer.write(xlsx_path)
 
@@ -4387,11 +4387,11 @@ class ReaderTest < Test::Unit::TestCase
 
     version = props.find { |p| p[:name] == "Version" }
     assert_equal(42, version[:value])
-    assert_equal(:number, version[:type])
+    assert_equal(:integer, version[:type])
 
     active = props.find { |p| p[:name] == "Active" }
     assert_equal(true, active[:value])
-    assert_equal(:bool, active[:type])
+    assert_equal(:boolean, active[:type])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

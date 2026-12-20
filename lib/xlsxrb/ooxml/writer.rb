@@ -707,11 +707,12 @@ module Xlsxrb
         @app_properties.dup
       end
 
-      # Adds a custom document property. type: :string (default), :number, :bool, :date.
-      # : (untyped name, untyped value, ?type: ::Symbol, ?link_target: ::String?) -> untyped
-      def custom_property(name, value, type: :string, link_target: nil)
-        entry = { name: name, value: value, type: type }
-        entry[:link_target] = link_target if link_target
+      # Adds a custom document property. type: :string, :integer, :float, :boolean, :date (inferred when omitted).
+      # : (untyped name, untyped value, ?type: ::Symbol?, ?link_target: ::String?) -> untyped
+      def custom_property(name, value, type: nil, link_target: nil)
+        prop = Elements::CustomProperty.new(name: name.to_s, value: value, type: type, link_target: link_target)
+        entry = { name: prop.name, value: prop.value, type: prop.type }
+        entry[:link_target] = prop.link_target if prop.link_target
         @custom_properties << entry
       end
 

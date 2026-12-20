@@ -4392,7 +4392,7 @@
     "Xlsxrb::Elements::CustomProperty#type": {
       "kind": "attr_reader",
       "signatures": [
-        "Symbol?"
+        "Symbol"
       ],
       "deprecated": false
     },
@@ -10280,7 +10280,7 @@
     "Xlsxrb::StreamWriter#custom_property": {
       "kind": "method",
       "signatures": [
-        "(String name, String | Integer | Float | bool | Time value, ?type: ::Symbol, ?link_target: String?) -> void"
+        "(String name, String | Integer | Float | bool | Time | Date value, ?type: ::Symbol?, ?link_target: String?) -> void"
       ],
       "deprecated": false
     },
@@ -12316,7 +12316,7 @@
     "Xlsxrb::WorkbookBuilder#custom_property": {
       "kind": "method",
       "signatures": [
-        "(String name, String | Integer | Float | bool | Time value, ?type: ::Symbol, ?link_target: String?) -> void"
+        "(String name, String | Integer | Float | bool | Time | Date value, ?type: ::Symbol?, ?link_target: String?) -> void"
       ],
       "deprecated": false
     },
