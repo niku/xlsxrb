@@ -46,6 +46,7 @@ module Xlsxrb
 
         normalized.merge!(Ooxml::Utils.hash_password(plain_password))
       end
+      normalized[:sheet] = true if element_class == Elements::SheetProtection && !normalized.key?(:sheet)
       element_class ? Elements::StrictKeywords.normalize(element_class, normalized) : normalized
     end
 
@@ -1122,6 +1123,24 @@ module Xlsxrb
       base
     end
 
+    # ECMA-376 default page margins applied when building sheets.
+    DEFAULT_PAGE_MARGINS = { left: 0.7, right: 0.7, top: 0.75, bottom: 0.75, header: 0.3, footer: 0.3 }.freeze
+
+    # Normalizes a 6-digit RGB hex tab color string to 8-digit AARRGGBB.
+    #
+    # @param spec [Object] Tab color hex string, Hash, Symbol, or nil.
+    # @return [Object]
+    #: (untyped spec) -> untyped
+    def self.normalize_tab_color(spec)
+      return spec unless spec.is_a?(String)
+
+      hex = spec.delete_prefix("#")
+      return "FF#{hex.upcase}" if hex.match?(/\A[0-9A-Fa-f]{6}\z/)
+      return hex.upcase if spec.start_with?("#") && hex.match?(/\A[0-9A-Fa-f]{8}\z/)
+
+      spec
+    end
+
     # Normalizes and validates keyword options for {Elements::SheetProperties}.
     #
     # @param opts [Hash] Raw keyword options from +sheet_properties+ or +sheet_properties=+.
@@ -1129,7 +1148,9 @@ module Xlsxrb
     # @raise [ArgumentError] If any unknown keyword is provided.
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.normalize_sheet_properties_options(opts)
-      Elements::StrictKeywords.normalize(Elements::SheetProperties, opts)
+      normalized = Elements::StrictKeywords.normalize(Elements::SheetProperties, opts)
+      normalized[:tab_color] = normalize_tab_color(normalized[:tab_color]) if normalized.key?(:tab_color)
+      normalized
     end
 
     OUTLINE_PROPERTY_KEYS = %i[summary_below summary_right show_outline_symbols apply_styles].freeze

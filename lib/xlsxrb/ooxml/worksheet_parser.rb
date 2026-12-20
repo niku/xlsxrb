@@ -575,7 +575,7 @@ module Xlsxrb
             v = strip_ws(raw_value)
             v == "1" || v.casecmp?("true")
           end
-        when "inlineStr", "str", "e"
+        when "inlineStr", "str"
           if is_xml
             if (is_xml.include?("<r") || is_xml.include?(":r")) && (rt_prefix = SharedStringsParser.rich_text_prefix(is_xml))
               SharedStringsParser.parse_rich_text_runs(is_xml.b, 0, is_xml.bytesize, prefix: rt_prefix)
@@ -584,6 +584,11 @@ module Xlsxrb
             end
           elsif raw_value
             normalize_text(raw_value)
+          end
+        when "e"
+          if raw_value
+            code = normalize_text(raw_value)
+            Elements::VALID_ERROR_CODES.include?(code) ? Elements::CellError.new(code: code) : code
           end
         when "d"
           raw_value && normalize_text(raw_value)
@@ -1194,8 +1199,8 @@ module Xlsxrb
 
       # Parses a `<f ...>` element with attributes into an `Elements::Formula`,
       # registering or expanding shared formulas when `shared_formulas` is present.
-      #: (String f_attrs, String? raw_f, String? cell_ref, Hash[Integer, Hash[Symbol, untyped]]? shared_formulas) -> Elements::Formula?
-      def self.build_formula_from_attrs(f_attrs, raw_f, cell_ref, shared_formulas)
+      #: (String f_attrs, String? raw_f, String? cell_ref, Hash[Integer, Hash[Symbol, untyped]]? shared_formulas, ?cached_value: untyped) -> Elements::Formula?
+      def self.build_formula_from_attrs(f_attrs, raw_f, cell_ref, shared_formulas, cached_value: nil)
         attrs_padded = " #{f_attrs}"
         raw_type = tag_attr(attrs_padded, ' t="') || tag_attr(attrs_padded, " t='")
         f_type = raw_type ? FORMULA_TYPE_MAP[raw_type] : nil
@@ -1214,6 +1219,7 @@ module Xlsxrb
 
         Elements::Formula.new(
           expression: expr,
+          cached_value: cached_value,
           type: f_type,
           ref: f_ref,
           shared_index: f_si,
@@ -1311,10 +1317,10 @@ module Xlsxrb
 
           formula_val = if f_attrs
                           cell_ref = ref || "#{COL_LETTERS[c_idx]}#{row_idx + 1}"
-                          build_formula_from_attrs(f_attrs, f, cell_ref, shared_formulas)
+                          build_formula_from_attrs(f_attrs, f, cell_ref, shared_formulas, cached_value: val)
                         elsif f
                           expr = normalize_text(f)
-                          expr.empty? ? nil : expr
+                          expr.empty? ? nil : Elements::Formula.new(expression: expr, cached_value: val)
                         end
           fmt_code = NumberFormatter._format_code_for(style_idx, styles) if styles && style_idx
           cell = Elements::Cell.fast_create(row_idx, c_idx, val, style_idx, formula_val, raw_val, fmt_code, date1904)
@@ -1345,10 +1351,10 @@ module Xlsxrb
           style_idx = s&.to_i
           formula_val = if f_attrs
                           cell_ref = r || "#{COL_LETTERS[c_idx]}#{row_idx + 1}"
-                          build_formula_from_attrs(f_attrs, f, cell_ref, shared_formulas)
+                          build_formula_from_attrs(f_attrs, f, cell_ref, shared_formulas, cached_value: val)
                         elsif f
                           expr = normalize_text(f)
-                          expr.empty? ? nil : expr
+                          expr.empty? ? nil : Elements::Formula.new(expression: expr, cached_value: val)
                         end
           fmt_code = NumberFormatter._format_code_for(style_idx, styles) if styles && style_idx
           cell = Elements::Cell.fast_create(row_idx, c_idx, val, style_idx, formula_val, raw_val, fmt_code, date1904)

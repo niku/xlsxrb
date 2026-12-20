@@ -409,7 +409,7 @@ module Xlsxrb
           val = Xlsxrb::Ooxml::WorksheetParser.resolve_cell_value(@current_cell_type, v, nil, @shared_strings)
           return if val.nil? && (@current_cell_type.nil? || @current_cell_type == "" || @current_cell_type == "n" || @current_cell_type == "s" || @current_cell_type == "inlineStr")
 
-          @cells[@current_cell_ref] = if @current_cell_type == "e" && val && Xlsxrb::Elements::VALID_ERROR_CODES.include?(val)
+          @cells[@current_cell_ref] = if @current_cell_type == "e" && val.is_a?(String) && Xlsxrb::Elements::VALID_ERROR_CODES.include?(val)
                                         Xlsxrb::Elements::CellError.new(code: val)
                                       else
                                         val

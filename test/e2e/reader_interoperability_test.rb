@@ -595,7 +595,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_equal(1, tbls.size)
     assert_equal("A1:B2", tbls[0][:ref])
     assert_equal("SdkTable", tbls[0][:name])
-    assert_equal([{ name: "Name" }, { name: "Score" }], tbls[0][:columns])
+    assert_equal([{ id: 1, name: "Name" }, { id: 2, name: "Score" }], tbls[0][:columns])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

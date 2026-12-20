@@ -3116,7 +3116,7 @@ module Xlsxrb
         end
         existing = @current_columns.find { |c| c[:index] == idx }
         if existing
-          existing[:width] = width unless width.nil?
+          existing[:width] = width.to_f unless width.nil?
           existing[:custom_width] = true if custom_width || !width.nil?
           existing[:hidden] = hidden if hidden
           existing[:outline_level] = outline_level unless outline_level.nil?
@@ -3127,7 +3127,7 @@ module Xlsxrb
             @current_row_writer&.set_column_style(idx, style_id)
           end
         else
-          entry = { index: idx, width: width, hidden: hidden, custom_width: custom_width || !width.nil?, outline_level: outline_level }
+          entry = { index: idx, width: (width.to_f unless width.nil?), hidden: hidden, custom_width: custom_width || !width.nil?, outline_level: outline_level }
           entry[:collapsed] = true if collapsed
           entry[:best_fit] = true if best_fit
           if style_id
@@ -3234,6 +3234,7 @@ module Xlsxrb
         options = DslHelpers.validate_chart_options!(builder.options.merge(options))
       end
 
+      options = { from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0 }.merge(options)
       @current_charts << options
       nil
     end
@@ -3283,10 +3284,13 @@ module Xlsxrb
       end
 
       validated = DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
-      entry = { ref: ref, sort_conditions: sort_conditions, case_sensitive: case_sensitive }
+      entry = { ref: ref, sort_conditions: sort_conditions }
+      entry[:case_sensitive] = true if case_sensitive
       entry[:sort_method] = Elements::Enums.normalize_input!(:sort_method, sort_method, name: :sort_method) if sort_method
       DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
-      @current_sort_state = entry.merge(validated)
+      merged = entry.merge(validated)
+      merged.delete(:case_sensitive) unless merged[:case_sensitive]
+      @current_sort_state = merged
       nil
     end
 
@@ -3298,6 +3302,7 @@ module Xlsxrb
         h = opts.respond_to?(:to_h) ? opts.to_h : opts
         validated = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
         DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
+        validated.delete(:case_sensitive) unless validated[:case_sensitive]
         @current_sort_state = validated
       end
       nil
@@ -3363,16 +3368,21 @@ module Xlsxrb
     def _sheet_threaded_comment(cell, text, author: "Author", created_at: nil, id: nil, parent_id: nil, resolved: false, author_id: nil, provider_id: nil)
       sheet if @current_sheet.nil?
       ref_str = cell.to_s
+      formatted_ts = case created_at
+                     when nil then Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+                     when Time then created_at.utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+                     else created_at
+                     end
       @current_threaded_comments << {
         ref: ref_str,
         text: text,
         author: author,
-        created_at: created_at,
-        id: id,
+        created_at: formatted_ts,
+        id: id || "{#{SecureRandom.uuid.upcase}}",
         parent_id: parent_id,
-        resolved: resolved ? true : false,
-        author_id: author_id,
-        provider_id: provider_id
+        resolved: (true if resolved),
+        author_id: author_id || "AD:#{author}",
+        provider_id: provider_id || "AD"
       }.compact
       nil
     end
@@ -3404,10 +3414,22 @@ module Xlsxrb
         return @current_freeze_pane ? Elements::FreezePane.new(**@current_freeze_pane) : nil
       end
 
+      r = row || 0
       col_val = column ? Elements::Cell._column_index(column) : 0
-      entry = { row: row || 0, column: col_val }
-      entry[:top_left_cell] = top_left_cell if top_left_cell
-      entry[:active_pane] = Elements::Enums.normalize_input!(:pane, active_pane, name: :active_pane) if active_pane
+      default_top_left = "#{Elements::Cell._column_letter(col_val)}#{r + 1}"
+      default_active = if col_val.positive? && r.positive?
+                         :bottom_right
+                       elsif col_val.positive?
+                         :top_right
+                       else
+                         :bottom_left
+                       end
+      entry = {
+        row: r,
+        column: col_val,
+        top_left_cell: top_left_cell || default_top_left,
+        active_pane: active_pane ? Elements::Enums.normalize_input!(:pane, active_pane, name: :active_pane) : default_active
+      }
       @current_freeze_pane = entry
       nil
     end
@@ -3421,11 +3443,22 @@ module Xlsxrb
         h = opts.respond_to?(:to_h) ? opts.to_h : opts
         DslHelpers.validate_enum_fields!(h, DslHelpers::PANE_ENUMS)
         c = h[:column] || h[:col]
-        c = Elements::Cell._column_index(c) if c
-        entry = { row: h[:row] || 0, column: c || 0 }
-        entry[:top_left_cell] = h[:top_left_cell] if h[:top_left_cell]
-        entry[:active_pane] = h[:active_pane] if h[:active_pane]
-        @current_freeze_pane = entry
+        c = c ? Elements::Cell._column_index(c) : 0
+        r = h[:row] || 0
+        default_top_left = "#{Elements::Cell._column_letter(c)}#{r + 1}"
+        default_active = if c.positive? && r.positive?
+                           :bottom_right
+                         elsif c.positive?
+                           :top_right
+                         else
+                           :bottom_left
+                         end
+        @current_freeze_pane = {
+          row: r,
+          column: c,
+          top_left_cell: h[:top_left_cell] || default_top_left,
+          active_pane: h[:active_pane] || default_active
+        }
       end
       nil
     end
@@ -3437,7 +3470,7 @@ module Xlsxrb
         return @current_split_pane ? Elements::SplitPane.new(**@current_split_pane) : nil
       end
 
-      entry = { x_split: x_split || 0, y_split: y_split || 0, top_left_cell: top_left_cell }
+      entry = { x_split: x_split || 0, y_split: y_split || 0, top_left_cell: top_left_cell, state: :split }
       entry[:active_pane] = Elements::Enums.normalize_input!(:pane, active_pane, name: :active_pane) if active_pane
       @current_split_pane = entry
       nil
@@ -3451,7 +3484,7 @@ module Xlsxrb
       else
         h = opts.respond_to?(:to_h) ? opts.to_h : opts
         DslHelpers.validate_enum_fields!(h, DslHelpers::PANE_ENUMS)
-        entry = { x_split: h[:x_split] || 0, y_split: h[:y_split] || 0, top_left_cell: h[:top_left_cell] }
+        entry = { x_split: h[:x_split] || 0, y_split: h[:y_split] || 0, top_left_cell: h[:top_left_cell], state: h[:state] || :split }
         entry[:active_pane] = h[:active_pane] if h[:active_pane]
         @current_split_pane = entry
       end
@@ -3503,8 +3536,10 @@ module Xlsxrb
         return @current_page_margins ? Elements::PageMargins.new(**@current_page_margins) : nil
       end
 
-      @current_page_margins = DslHelpers.normalize_page_margins(
-        left: left, right: right, top: top, bottom: bottom, header: header, footer: footer
+      @current_page_margins = DslHelpers::DEFAULT_PAGE_MARGINS.merge(
+        DslHelpers.normalize_page_margins(
+          left: left, right: right, top: top, bottom: bottom, header: header, footer: footer
+        )
       )
       nil
     end
@@ -3515,7 +3550,7 @@ module Xlsxrb
         @current_page_margins = nil
       else
         h = opts.respond_to?(:to_h) ? opts.to_h : opts
-        @current_page_margins = DslHelpers.normalize_page_margins(**h)
+        @current_page_margins = DslHelpers::DEFAULT_PAGE_MARGINS.merge(DslHelpers.normalize_page_margins(**h))
       end
       nil
     end
@@ -3597,7 +3632,12 @@ module Xlsxrb
       fc = from_column || 0
       tc = to_column || 5
       sheet if @current_sheet.nil?
-      img = { file_data: file_data, ext: final_ext, from_column: fc, from_row: from_row, to_column: tc, to_row: to_row }
+      img = {
+        file_data: file_data, ext: final_ext, name: "",
+        from_column: fc, from_row: from_row, to_column: tc, to_row: to_row,
+        from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0,
+        edit_as: :one_cell
+      }
       img.merge!(opts)
       @current_images << img
       nil
@@ -3659,7 +3699,11 @@ module Xlsxrb
       fc = from_column || 0
       tc = to_column || 5
       sheet if @current_sheet.nil?
-      shape_data = { preset: preset, text: text, from_column: fc, from_row: from_row, to_column: tc, to_row: to_row }
+      shape_data = {
+        preset: preset, text: text,
+        from_column: fc, from_row: from_row, to_column: tc, to_row: to_row,
+        from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0
+      }
       shape_data[:name] = opts.delete(:name) || "Shape #{@current_shapes.size + 1}"
       shape_data.merge!(opts)
       @current_shapes << shape_data
@@ -3685,7 +3729,7 @@ module Xlsxrb
     def _sheet_tab_color=(spec)
       sheet if @current_sheet.nil?
       warn_late_sheet_setting("tab_color=")
-      @current_sheet_properties[:tab_color] = spec
+      @current_sheet_properties[:tab_color] = DslHelpers.normalize_tab_color(spec)
     end
 
     def _sheet_sheet_properties(**opts)
@@ -3695,6 +3739,7 @@ module Xlsxrb
 
       validated = DslHelpers.normalize_sheet_properties_options(opts)
       @current_sheet_properties.merge!(validated)
+      @current_sheet_properties[:page_setup_properties] = (@current_sheet_properties[:page_setup_properties] || {}).merge(fit_to_page: true) if validated[:fit_to_page] && !validated.key?(:page_setup_properties)
       nil
     end
 
@@ -3702,7 +3747,9 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       warn_late_sheet_setting("sheet_properties=")
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @current_sheet_properties = DslHelpers.normalize_sheet_properties_options(h)
+      validated = DslHelpers.normalize_sheet_properties_options(h)
+      validated[:page_setup_properties] = (validated[:page_setup_properties] || {}).merge(fit_to_page: true) if validated[:fit_to_page] && !validated.key?(:page_setup_properties)
+      @current_sheet_properties = validated
       nil
     end
 
@@ -3742,14 +3789,14 @@ module Xlsxrb
 
     def _sheet_row_break(row_index)
       sheet if @current_sheet.nil?
-      @current_row_breaks << { id: row_index, max: 16_383, man: 1 }
+      @current_row_breaks << { id: row_index, max: 16_383, man: true }
       nil
     end
 
     def _sheet_column_break(col)
       col_index = Elements::Cell._column_index(col)
       sheet if @current_sheet.nil?
-      @current_col_breaks << { id: col_index, max: 1_048_575, man: 1 }
+      @current_col_breaks << { id: col_index, max: 1_048_575, man: true }
       nil
     end
 
@@ -3810,7 +3857,14 @@ module Xlsxrb
     def _sheet_fit_to_page=(enabled)
       sheet if @current_sheet.nil?
       warn_late_sheet_setting("fit_to_page=")
-      @current_sheet_properties[:fit_to_page] = enabled ? true : false
+      val = enabled ? true : false
+      @current_sheet_properties[:fit_to_page] = val
+      if val
+        @current_sheet_properties[:page_setup_properties] = (@current_sheet_properties[:page_setup_properties] || {}).merge(fit_to_page: true)
+      elsif @current_sheet_properties[:page_setup_properties].is_a?(Hash)
+        @current_sheet_properties[:page_setup_properties] = @current_sheet_properties[:page_setup_properties].merge(fit_to_page: false)
+      end
+      val
     end
 
     def _sheet_sheet_calc_properties(**opts)

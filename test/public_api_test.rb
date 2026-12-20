@@ -958,7 +958,7 @@ class PublicApiTest < Test::Unit::TestCase
     end
     assert_equal('<tabColor rgb="FFFF0000"/>', tab.call(:red))
     assert_equal('<tabColor rgb="FF00FF00"/>', tab.call("green"))
-    assert_equal('<tabColor rgb="00ff00"/>', tab.call("#00ff00"))
+    assert_equal('<tabColor rgb="FF00FF00"/>', tab.call("#00ff00"))
     assert_equal('<tabColor rgb="FF123456"/>', tab.call("FF123456"))
     assert_raise_message(/unknown tab color: :redd/) { tab.call(:redd) }
   end
@@ -1780,7 +1780,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.freeze_pane(row: 1, column: "B")
       end
     end
-    assert_equal({ row: 1, column: 1, state: :frozen }, wb.sheet(0).freeze_pane.to_h)
+    assert_equal({ row: 1, column: 1, state: :frozen, top_left_cell: "B2", active_pane: :bottom_right }, wb.sheet(0).freeze_pane.to_h)
   end
 
   test "WorksheetBuilder#header_footer configures correctly" do
@@ -2381,7 +2381,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal "A1:A10", cf.first.sqref
     assert_equal :cell_is, cf.first.type
     assert_equal :greater_than, cf.first.operator
-    assert_equal "10", cf.first.formula
+    assert_equal ["10"], cf.first.formula
   end
 
   test "ChartBuilder#title works via method_missing" do
@@ -3824,10 +3824,10 @@ class PublicApiTest < Test::Unit::TestCase
         # tab_color
         assert_nil s.tab_color
         assert_equal "FF0000", (s.tab_color = "FF0000")
-        assert_equal "FF0000", s.tab_color
+        assert_equal "FFFF0000", s.tab_color
         assert_nil(s.tab_color = nil)
         assert_nil s.tab_color
-        assert_equal "0000FF", s.send(:tab_color=, "0000FF")
+        assert_equal "FF0000FF", s.send(:tab_color=, "0000FF")
 
         # fit_to_page
         assert_equal false, s.fit_to_page?
@@ -3992,10 +3992,10 @@ class PublicApiTest < Test::Unit::TestCase
         s1_proxy = s
         assert_nil s.tab_color
         assert_equal "AABBCC", (s.tab_color = "AABBCC")
-        assert_equal "AABBCC", s.tab_color
+        assert_equal "FFAABBCC", s.tab_color
         assert_nil(s.tab_color = nil)
         assert_nil s.tab_color
-        assert_equal "112233", s.send(:tab_color=, "112233")
+        assert_equal "FF112233", s.send(:tab_color=, "112233")
 
         assert_equal false, s.fit_to_page?
         assert_equal true, (s.fit_to_page = true)
@@ -4775,7 +4775,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(1, ws.data_validations.size)
     assert_true(ws.sheet_protection.sheet?)
     assert_equal "B2:C5", ws.selection.sqref
-    assert_equal "FF0000", ws.sheet_properties.tab_color
+    assert_equal "FFFF0000", ws.sheet_properties.tab_color
     assert ws.sheet_properties.enable_format_conditions_calculation?
     assert ws.print_options.grid_lines?
     assert_false ws.sheet_view.show_grid_lines?
@@ -4789,8 +4789,8 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
     ws = wb.sheet(0)
-    assert_equal([{ id: 5, max: 16_383, man: 1 }], ws.row_breaks.map(&:to_h))
-    assert_equal([{ id: 2, max: 1_048_575, man: 1 }], ws.column_breaks.map(&:to_h))
+    assert_equal([{ id: 5, max: 16_383, man: true }], ws.row_breaks.map(&:to_h))
+    assert_equal([{ id: 2, max: 1_048_575, man: true }], ws.column_breaks.map(&:to_h))
 
     # Elements::Image from_column / to_column
     img = Xlsxrb::Elements::Image.new(filename: "test.png", from_column: 1, to_column: 3)
@@ -4965,7 +4965,7 @@ class PublicApiTest < Test::Unit::TestCase
 
         ret_sp = s.sheet_properties(tab_color: "FF0000", filter_mode: true, code_name: "SheetCode")
         assert_nil(ret_sp)
-        assert_equal("FF0000", s.sheet_properties.tab_color)
+        assert_equal("FFFF0000", s.sheet_properties.tab_color)
         assert_true(s.sheet_properties.filter_mode?)
         assert_equal("SheetCode", s.sheet_properties.code_name)
 
@@ -4987,9 +4987,9 @@ class PublicApiTest < Test::Unit::TestCase
         assert_equal(22, s.sheet_format.default_row_height)
 
         s.sheet_properties = { tab_color: "00FF00" }
-        assert_equal("00FF00", s.sheet_properties.tab_color)
+        assert_equal("FF00FF00", s.sheet_properties.tab_color)
         s.sheet_properties = Xlsxrb::Elements::SheetProperties.new(tab_color: "0000FF")
-        assert_equal("0000FF", s.sheet_properties.tab_color)
+        assert_equal("FF0000FF", s.sheet_properties.tab_color)
 
         s.print_options = { grid_lines: false }
         assert_false(s.print_options.grid_lines?)
@@ -5020,7 +5020,7 @@ class PublicApiTest < Test::Unit::TestCase
         assert_true(proxy.sheet_format.zero_height?)
 
         assert_nil(proxy.sheet_properties(tab_color: "AABBCC", code_name: "CodeStream"))
-        assert_equal("AABBCC", proxy.sheet_properties.tab_color)
+        assert_equal("FFAABBCC", proxy.sheet_properties.tab_color)
         assert_equal("CodeStream", proxy.sheet_properties.code_name)
 
         assert_nil(proxy.print_options(headings: true, horizontal_centered: false))
@@ -5033,7 +5033,7 @@ class PublicApiTest < Test::Unit::TestCase
         proxy.sheet_format = { default_row_height: 32 }
         assert_equal(32, proxy.sheet_format.default_row_height)
         proxy.sheet_properties = { tab_color: "112233" }
-        assert_equal("112233", proxy.sheet_properties.tab_color)
+        assert_equal("FF112233", proxy.sheet_properties.tab_color)
         proxy.print_options = { grid_lines: true }
         assert_true(proxy.print_options.grid_lines?)
 

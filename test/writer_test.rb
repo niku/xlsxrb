@@ -8491,8 +8491,8 @@ class WriterTest < Test::Unit::TestCase
     end
 
     reread = Xlsxrb.load(StringIO.new(buf.string))
-    assert_equal("FF1122", reread.sheets[0].tab_color)
-    assert_equal("00AAFF", reread.sheets[1].tab_color)
+    assert_equal("FFFF1122", reread.sheets[0].tab_color)
+    assert_equal("FF00AAFF", reread.sheets[1].tab_color)
     assert_equal(5, reread.sheets[2].tab_color[:theme])
     assert_in_delta(0.4, reread.sheets[2].tab_color[:tint], 0.001)
     assert_equal({ indexed: 12 }, reread.sheets[3].tab_color)
@@ -8503,8 +8503,8 @@ class WriterTest < Test::Unit::TestCase
     Xlsxrb.read(StringIO.new(buf.string)) do |s|
       streaming_colors << [s.name, s.tab_color]
     end
-    assert_equal("FF1122", streaming_colors[0][1])
-    assert_equal("00AAFF", streaming_colors[1][1])
+    assert_equal("FFFF1122", streaming_colors[0][1])
+    assert_equal("FF00AAFF", streaming_colors[1][1])
     assert_equal(5, streaming_colors[2][1][:theme])
     assert_in_delta(0.4, streaming_colors[2][1][:tint], 0.001)
     assert_equal({ indexed: 12 }, streaming_colors[3][1])
@@ -8523,7 +8523,7 @@ class WriterTest < Test::Unit::TestCase
     end
     dom_xlsx = Xlsxrb.write(wb)
     reread_dom = Xlsxrb.load(StringIO.new(dom_xlsx))
-    assert_equal("FFAABB", reread_dom.sheets[0].tab_color)
+    assert_equal("FFFFAABB", reread_dom.sheets[0].tab_color)
     assert_equal(2, reread_dom.sheets[1].tab_color[:theme])
     assert_in_delta(-0.3, reread_dom.sheets[1].tab_color[:tint], 0.001)
   end

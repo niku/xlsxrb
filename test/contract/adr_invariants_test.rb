@@ -529,6 +529,70 @@ class AdrInvariantsTest < Test::Unit::TestCase
     end
   end
 
+  def test_adr_0010_built_workbook_matches_loaded_workbook
+    built = Xlsxrb.build(&KitchenSinkWorkbook.build_dsl(large_rows: 12))
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
+
+    %i[
+      core_properties app_properties custom_properties workbook_properties
+      workbook_view calc_properties workbook_protection defined_names
+    ].each do |attr|
+      assert_equal(built.public_send(attr), loaded.public_send(attr), "Workbook##{attr} mismatch between build and load")
+    end
+    assert_equal(built.styles.dxfs, loaded.styles.dxfs, "Styles#dxfs mismatch between build and load")
+
+    # Package-level write-time fields are excluded: Shape#id, Chart auto-populated
+    # caches/defaults, and PivotTable generated cache metadata.
+    sheet_attrs = %i[
+      name state sheet_properties sheet_view sheet_format page_margins page_setup
+      print_options header_footer sheet_protection freeze_pane split_pane selection
+      auto_filter sort_state print_area print_titles outline_properties columns
+      merged_cells hyperlinks comments threaded_comments data_validations
+      conditional_formats tables sparkline_groups images row_breaks column_breaks
+      protected_ranges ignored_errors cell_watches
+    ]
+    built.sheets.each_with_index do |bs, idx|
+      ls = loaded.sheets[idx]
+      sheet_attrs.each do |attr|
+        assert_equal(bs.public_send(attr), ls.public_send(attr), "Sheet #{bs.name}##{attr} mismatch between build and load")
+      end
+      assert_equal(bs.shapes.map { |sh| sh.with(id: nil) }, ls.shapes.map { |sh| sh.with(id: nil) }, "Sheet #{bs.name}#shapes mismatch (ignoring write-time id)")
+    end
+
+    # Extra features: protection defaults, breaks, split pane, sort_state, sparklines,
+    # background/HF images (ignoring write-time r_id/path), RichTextRun, CellError, Formula cached_value.
+    extra_built = Xlsxrb.build do |w|
+      w.sheet("A") do |s|
+        s.sheet_properties(tab_color: "FF0000", fit_to_page: true)
+        s.sheet_protection(allow_sort: true)
+        s.row_break(5)
+        s.column_break(2)
+        s.split_pane(x_split: 1000, y_split: 2000)
+        s.auto_filter = "A1:B3"
+        s.sort_state("A1:B3", [{ ref: "A1:A3" }])
+        s.sparkline_group(type: :line, sparklines: [{ data_ref: "A1:C1", location_ref: "D1" }])
+        s.background_image = KitchenSinkWorkbook::MINIMAL_PNG
+        s.header_footer_image(KitchenSinkWorkbook::MINIMAL_PNG, position: :left_header)
+        s.row([1, 2, 3])
+        s.row([Xlsxrb.formula("1+2", cached_value: 3), Xlsxrb.rich_text({ text: "a", font: { bold: true } }, { text: "b" }), Xlsxrb.cell_error("#N/A")])
+      end
+    end
+    extra_loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(extra_built)))
+    eb = extra_built.sheet("A")
+    el = extra_loaded.sheet("A")
+    %i[sheet_properties sheet_protection row_breaks column_breaks split_pane auto_filter sort_state sparkline_groups].each do |attr|
+      assert_equal(eb.public_send(attr), el.public_send(attr), "Extra Sheet##{attr} mismatch")
+    end
+    assert_equal(eb.background_image.with(r_id: nil, path: nil), el.background_image.with(r_id: nil, path: nil))
+    assert_equal(
+      eb.header_footer_images.map { |i| i.with(r_id: nil, path: nil) },
+      el.header_footer_images.map { |i| i.with(r_id: nil, path: nil) }
+    )
+    assert_equal(eb[1, 0].formula, el[1, 0].formula)
+    assert_equal(eb[1, 1].value, el[1, 1].value)
+    assert_equal(eb[1, 2].value, el[1, 2].value)
+  end
+
   private
 
   def walk_rbs_decls(decls, namespace, &block)

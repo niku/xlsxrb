@@ -670,6 +670,37 @@ module Xlsxrb
         end
       end
 
+      # Default tab_selected: true on the effective active sheet when no sheet specifies it.
+      if !final_sheets.empty? && final_sheets.none? { |ws| ws.sheet_view&.tab_selected? }
+        selected_idx = active_tab_idx || 0
+        if (selected_ws = final_sheets[selected_idx])
+          sv_h = selected_ws.sheet_view ? selected_ws.sheet_view.to_h : {}
+          final_sheets[selected_idx] = selected_ws.with(sheet_view: Elements::SheetView.new(**sv_h, tab_selected: true))
+        end
+      end
+
+      # Assign sequential table IDs and ECMA-376 defaults across the workbook.
+      table_id = 0
+      final_sheets = final_sheets.map do |ws|
+        next ws if ws.tables.empty?
+
+        norm_tables = ws.tables.map do |tbl|
+          table_id += 1
+          updates = {} #: Hash[Symbol, untyped]
+          updates[:id] = tbl.id || table_id
+          updates[:display_name] = tbl.display_name || tbl.name if tbl.display_name.nil? && tbl.name
+          updates[:auto_filter] = { ref: tbl.ref } if tbl.auto_filter.nil? && tbl.header_row_shown? && tbl.ref
+          if tbl.style_info && !tbl.style_info.to_h.key?(:show_row_stripes)
+            updates[:style_info] = tbl.style_info.with(show_row_stripes: true)
+          end
+          tbl.with(**updates)
+        end
+        ws.with(tables: norm_tables)
+      end
+
+      # Extract inline conditional-format DXFs into workbook styles and populate defaults.
+      final_sheets, styles_definition = normalize_conditional_formats(final_sheets, styles_definition)
+
       Elements::Workbook.new(
         sheets: final_sheets,
         styles: styles_definition,
@@ -908,8 +939,6 @@ module Xlsxrb
           if resolved_col_style == col.style_index
             col
           else
-            unmapped = (col.unmapped_data || {}).dup
-            unmapped[:style_name] = raw_col_style
             Elements::Column.new(
               index: col.index,
               width: col.width,
@@ -920,7 +949,7 @@ module Xlsxrb
               outline_level: col.outline_level,
               style_index: resolved_col_style,
               end_index: col.end_index,
-              unmapped_data: unmapped,
+              unmapped_data: col.unmapped_data,
               errors: col.errors
             )
           end
@@ -1091,6 +1120,74 @@ module Xlsxrb
         result[:cell_styles] = writer.cell_style_names.dup
       end
       result
+    end
+
+    #: (Array[Elements::Worksheet] sheets, Hash[Symbol, untyped] styles_def) -> [Array[Elements::Worksheet], Hash[Symbol, untyped]]
+    def normalize_conditional_formats(sheets, styles_def)
+      return [sheets, styles_def] if sheets.all? { |ws| ws.conditional_formats.empty? }
+
+      dxfs = (styles_def[:dxfs] || []).map { |d| d.is_a?(Elements::Dxf) ? d : Elements::Dxf.new(**d) }
+      updated_sheets = sheets.map do |ws|
+        next ws if ws.conditional_formats.empty?
+
+        norm_cfs = ws.conditional_formats.each_with_index.map do |cf, idx|
+          opts = cf.options ? cf.options.dup : {}
+          opts.delete(:dxf)
+          priority = cf.priority || (idx + 1)
+          dxf_id = cf.dxf_id
+
+          unless dxf_id
+            raw_dxf = cf.options&.dig(:dxf) || DslHelpers.extract_dxf_from_rule!(opts)
+            if raw_dxf && !raw_dxf.empty?
+              dxf_hash = raw_dxf.is_a?(Elements::Dxf) ? raw_dxf.to_h : raw_dxf.dup
+              if dxf_hash[:fill].is_a?(Hash)
+                fill = dxf_hash[:fill].dup
+                fill[:fg_color] = { rgb: fill[:fg_color] } if fill[:fg_color].is_a?(String)
+                fill[:bg_color] = { rgb: fill[:bg_color] } if fill[:bg_color].is_a?(String)
+                dxf_hash[:fill] = fill
+              end
+              dxf_obj = Elements::Dxf.new(**dxf_hash)
+              dxf_id = dxfs.index(dxf_obj)
+              unless dxf_id
+                dxfs << dxf_obj
+                dxf_id = dxfs.size - 1
+              end
+            end
+          end
+          opts[:format_id] = dxf_id if dxf_id && !opts.key?(:format_id)
+
+          formula = cf.formula
+          unless formula.nil?
+            formula = Array(formula).map(&:to_s)
+            opts[:formulas] = formula unless opts.key?(:formulas)
+          end
+
+          color_scale = cf.color_scale
+          data_bar = cf.data_bar
+          if cf.type == :color_scale && color_scale.nil?
+            colors = (opts.delete(:colors) || %w[FFF8696B FFFFEB84 FF63BE7B]).map { |c| c.is_a?(Hash) ? c : { rgb: c.to_s } }
+            cfvos = colors.size == 2 ? [{ type: "min" }, { type: "max" }] : [{ type: "min" }, { type: "percent", val: "50" }, { type: "max" }]
+            color_scale = { cfvo: cfvos, colors: colors }
+          elsif cf.type == :data_bar && data_bar.nil?
+            db_color = opts.delete(:color) || "FF5A8DD4"
+            db_color = { rgb: db_color.to_s } unless db_color.is_a?(Hash)
+            data_bar = { cfvo: [{ type: "min" }, { type: "max" }], color: db_color }
+          end
+
+          cf.with(
+            priority: priority,
+            dxf_id: dxf_id,
+            formula: formula,
+            color_scale: color_scale,
+            data_bar: data_bar,
+            options: opts.empty? ? nil : opts
+          )
+        end
+        ws.with(conditional_formats: norm_cfs)
+      end
+
+      new_styles = dxfs.empty? ? styles_def : styles_def.merge(dxfs: dxfs)
+      [updated_sheets, new_styles]
     end
   end
 end

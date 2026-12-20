@@ -1132,6 +1132,12 @@ module Xlsxrb
             dxf = normalized.delete(:dxf) || extract_dxf_from_rule!(normalized)
             next normalized if dxf.nil? || dxf.empty?
 
+            if @styles.respond_to?(:frozen?) && @styles.frozen?
+              existing_idx = @styles.dxfs.index(dxf.is_a?(Elements::Dxf) ? dxf : Elements::Dxf.new(**dxf))
+              normalized[:dxf_id] = existing_idx if existing_idx
+              next normalized
+            end
+
             dxf_id = if @styles.respond_to?(:_add_dxf)
                        target = dxf.is_a?(Elements::Dxf) ? dxf : Elements::Dxf.new(**dxf)
                        @styles.dxfs.index(target) || @styles._add_dxf(dxf)

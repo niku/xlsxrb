@@ -1481,6 +1481,8 @@ module Xlsxrb
             @table[:auto_filter] = { ref: attributes["ref"] } if @table && attributes["ref"]
           when "tableColumn"
             col = { name: attributes["name"] }
+            col_id = attributes["id"]
+            col[:id] = col_id.to_i if col_id
             trf = attributes["totalsRowFunction"]
             col[:totals_row_function] = trf if trf
             trl = attributes["totalsRowLabel"]
@@ -2111,12 +2113,6 @@ module Xlsxrb
               type: attributes["type"] || "line",
               display_empty: disp,
               display_empty_cells_as: disp,
-              markers: %w[1 true].include?(attributes["markers"]),
-              high: %w[1 true].include?(attributes["high"]),
-              low: %w[1 true].include?(attributes["low"]),
-              first: %w[1 true].include?(attributes["first"]),
-              last: %w[1 true].include?(attributes["last"]),
-              negative: %w[1 true].include?(attributes["negative"]),
               max: max,
               manual_max: max,
               min: min,
@@ -2124,6 +2120,9 @@ module Xlsxrb
               line_weight: line_weight,
               sparklines: []
             }
+            %w[markers high low first last negative].each do |attr_name|
+              @current_group[attr_name.to_sym] = %w[1 true].include?(attributes[attr_name]) if attributes.key?(attr_name)
+            end
           when "colorSeries", "colorNegative", "colorAxis", "colorMarkers", "colorFirst", "colorLast", "colorHigh", "colorLow"
             if @current_group
               color = parse_color(attributes)

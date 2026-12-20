@@ -1686,7 +1686,7 @@ class OoxmlTest < Test::Unit::TestCase
     rt, plain = Xlsxrb::Ooxml::SharedStringsParser.parse(xml)
     assert_instance_of(Xlsxrb::Elements::RichText, rt)
     assert_equal("One TwoThree", rt.to_s)
-    f0 = rt.runs[0][:font]
+    f0 = rt.runs[0].font
     assert_equal(true, f0[:bold])
     assert_equal(true, f0[:italic])
     assert_equal(false, f0[:strike])
@@ -1702,10 +1702,10 @@ class OoxmlTest < Test::Unit::TestCase
     assert_equal(2, f0[:family])
     assert_equal(:minor, f0[:scheme])
 
-    assert_equal(:single, rt.runs[1][:font][:underline])
-    assert_equal(4, rt.runs[1][:font][:theme])
-    assert_equal(0.5, rt.runs[1][:font][:tint])
-    assert_equal(64, rt.runs[2][:font][:indexed])
+    assert_equal(:single, rt.runs[1].font[:underline])
+    assert_equal(4, rt.runs[1].font[:theme])
+    assert_equal(0.5, rt.runs[1].font[:tint])
+    assert_equal(64, rt.runs[2].font[:indexed])
 
     assert_instance_of(String, plain)
     assert_equal("Plain", plain)

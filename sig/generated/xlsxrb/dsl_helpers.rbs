@@ -405,6 +405,16 @@ module Xlsxrb
     # : (untyped name, ?replace_char: String) -> String
     def self.sanitize_sheet_name: (untyped name, ?replace_char: String) -> String
 
+    # ECMA-376 default page margins applied when building sheets.
+    DEFAULT_PAGE_MARGINS: untyped
+
+    # Normalizes a 6-digit RGB hex tab color string to 8-digit AARRGGBB.
+    #
+    # @param spec [Object] Tab color hex string, Hash, Symbol, or nil.
+    # @return [Object]
+    # : (untyped spec) -> untyped
+    def self.normalize_tab_color: (untyped spec) -> untyped
+
     # Normalizes and validates keyword options for {Elements::SheetProperties}.
     #
     # @param opts [Hash] Raw keyword options from +sheet_properties+ or +sheet_properties=+.

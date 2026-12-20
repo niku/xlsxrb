@@ -174,8 +174,8 @@ module Xlsxrb
 
       # Parses a `<f ...>` element with attributes into an `Elements::Formula`,
       # registering or expanding shared formulas when `shared_formulas` is present.
-      # : (String f_attrs, String? raw_f, String? cell_ref, Hash[Integer, Hash[Symbol, untyped]]? shared_formulas) -> Elements::Formula?
-      def self.build_formula_from_attrs: (String f_attrs, String? raw_f, String? cell_ref, Hash[Integer, Hash[Symbol, untyped]]? shared_formulas) -> Elements::Formula?
+      # : (String f_attrs, String? raw_f, String? cell_ref, Hash[Integer, Hash[Symbol, untyped]]? shared_formulas, ?cached_value: untyped) -> Elements::Formula?
+      def self.build_formula_from_attrs: (String f_attrs, String? raw_f, String? cell_ref, Hash[Integer, Hash[Symbol, untyped]]? shared_formulas, ?cached_value: untyped) -> Elements::Formula?
 
       # Records shared formula masters from a row slice before yielding StreamRow
       # so forward-iterated or skipped rows still populate shared masters for later slaves.

@@ -403,5 +403,8 @@ module Xlsxrb
 
     # : (untyped writer) -> Hash[Symbol, untyped]
     def extract_styles_from_writer: (untyped writer) -> Hash[Symbol, untyped]
+
+    # : (Array[Elements::Worksheet] sheets, Hash[Symbol, untyped] styles_def) -> [Array[Elements::Worksheet], Hash[Symbol, untyped]]
+    def normalize_conditional_formats: (Array[Elements::Worksheet] sheets, Hash[Symbol, untyped] styles_def) -> [ Array[Elements::Worksheet], Hash[Symbol, untyped] ]
   end
 end

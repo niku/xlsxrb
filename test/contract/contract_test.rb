@@ -874,7 +874,7 @@ class ContractTest < Test::Unit::TestCase
     end
 
     props = reader.sheet_properties
-    assert_equal("FF0000", props[:tab_color])
+    assert_equal("FFFF0000", props[:tab_color])
 
     views = reader.sheet_view
     assert_equal(false, views[:show_grid_lines])
@@ -1835,21 +1835,21 @@ class ContractTest < Test::Unit::TestCase
     assert_not_nil(rt_cell)
     assert_instance_of(Xlsxrb::Elements::RichText, rt_cell.value)
     assert_equal("BoldRed and ItalicBlue", rt_cell.value.to_s)
-    assert_equal(true, rt_cell.value.runs[0][:font][:bold])
-    assert_equal("FFFF0000", rt_cell.value.runs[0][:font][:color])
-    assert_equal(true, rt_cell.value.runs[2][:font][:italic])
-    assert_equal("FF0000FF", rt_cell.value.runs[2][:font][:color])
+    assert_equal(true, rt_cell.value.runs[0].font[:bold])
+    assert_equal("FFFF0000", rt_cell.value.runs[0].font[:color])
+    assert_equal(true, rt_cell.value.runs[2].font[:italic])
+    assert_equal("FF0000FF", rt_cell.value.runs[2].font[:color])
 
     # Re-write loaded workbook and verify formatting survives
     reloaded_val = Xlsxrb.load(StringIO.new(Xlsxrb.write(wb))).sheet(0)["A1"].value
     assert_instance_of(Xlsxrb::Elements::RichText, reloaded_val)
-    assert_equal(true, reloaded_val.runs[0][:font][:bold])
-    assert_equal("FFFF0000", reloaded_val.runs[0][:font][:color])
+    assert_equal(true, reloaded_val.runs[0].font[:bold])
+    assert_equal("FFFF0000", reloaded_val.runs[0].font[:color])
 
     # Streaming read preserves RichText as well
     stream_val = Xlsxrb.read(tmp.path) { |ss| break ss.each_row.first.cells.first.value }
     assert_instance_of(Xlsxrb::Elements::RichText, stream_val)
-    assert_equal(true, stream_val.runs[0][:font][:bold])
+    assert_equal(true, stream_val.runs[0].font[:bold])
   ensure
     tmp&.close!
   end
@@ -1897,19 +1897,19 @@ class ContractTest < Test::Unit::TestCase
     assert_not_nil(rt_cell)
     assert_instance_of(Xlsxrb::Elements::RichText, rt_cell.value)
     assert_equal("BoldRed and ItalicBlue", rt_cell.value.to_s)
-    assert_equal(true, rt_cell.value.runs[0][:font][:bold])
-    assert_equal("FFFF0000", rt_cell.value.runs[0][:font][:color])
-    assert_equal(true, rt_cell.value.runs[2][:font][:italic])
-    assert_equal("FF0000FF", rt_cell.value.runs[2][:font][:color])
+    assert_equal(true, rt_cell.value.runs[0].font[:bold])
+    assert_equal("FFFF0000", rt_cell.value.runs[0].font[:color])
+    assert_equal(true, rt_cell.value.runs[2].font[:italic])
+    assert_equal("FF0000FF", rt_cell.value.runs[2].font[:color])
 
     reloaded_val = Xlsxrb.load(StringIO.new(Xlsxrb.write(wb, shared_strings: false))).sheet(0)["A1"].value
     assert_instance_of(Xlsxrb::Elements::RichText, reloaded_val)
-    assert_equal(true, reloaded_val.runs[0][:font][:bold])
-    assert_equal("FF0000FF", reloaded_val.runs[2][:font][:color])
+    assert_equal(true, reloaded_val.runs[0].font[:bold])
+    assert_equal("FF0000FF", reloaded_val.runs[2].font[:color])
 
     stream_val = Xlsxrb.read(tmp.path) { |ss| break ss.each_row.first.cells.first.value }
     assert_instance_of(Xlsxrb::Elements::RichText, stream_val)
-    assert_equal(true, stream_val.runs[2][:font][:italic])
+    assert_equal(true, stream_val.runs[2].font[:italic])
   ensure
     tmp&.close!
   end

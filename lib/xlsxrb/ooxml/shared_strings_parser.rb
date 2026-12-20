@@ -293,7 +293,7 @@ module Xlsxrb
           break unless r_open_end && r_open_end < to
 
           if xml.getbyte(r_open_end - 1) == 47 # <r/>
-            runs << { text: "" }
+            runs << Elements::RichTextRun.new(text: "")
             pos = r_open_end + 1
             next
           end
@@ -312,7 +312,7 @@ module Xlsxrb
           t_pos = t_hint = next_delimited_index(xml, t_start_pat, t_from, t_hint)
           text = t_pos < r_end ? extract_run_text_at(xml, t_pos, r_end, t_start_len, t_end_tag) : ""
 
-          runs << (font && !font.empty? ? { text: text, font: font } : { text: text })
+          runs << Elements::RichTextRun.new(text: text, font: (font && !font.empty? ? font : nil))
           pos = r_end + r_end_len
         end
 

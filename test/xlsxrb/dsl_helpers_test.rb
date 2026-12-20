@@ -54,7 +54,9 @@ class DslHelpersTest < Test::Unit::TestCase
 
     # Nil or missing password is allowed and does not hash
     assert_equal({ allow_sort: true }, Xlsxrb::DslHelpers.normalize_protection_options({ "allow_sort" => true }))
-    assert_equal({ allow_sort: true }, Xlsxrb::DslHelpers.normalize_protection_options({ allow_sort: true }, element_class: Xlsxrb::Elements::SheetProtection))
+    assert_equal({ allow_sort: true, sheet: true }, Xlsxrb::DslHelpers.normalize_protection_options({ allow_sort: true }, element_class: Xlsxrb::Elements::SheetProtection))
+    assert_equal({ allow_sort: true, sheet: false }, Xlsxrb::DslHelpers.normalize_protection_options({ allow_sort: true, sheet: false }, element_class: Xlsxrb::Elements::SheetProtection))
+    assert_equal({ name: "r", sqref: "A1:B2" }, Xlsxrb::DslHelpers.normalize_protection_options({ name: "r", sqref: "A1:B2" }, element_class: Xlsxrb::Elements::ProtectedRange))
 
     # Empty or non-String password / legacy_password_hash raises ArgumentError
     err_empty = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: "" }) }
@@ -1275,5 +1277,19 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_sheet_properties_options(hidden: true) }
     assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_sheet_properties_options(state: "veryHidden") }
     assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_sheet_properties_options(state: :veryHidden) }
+  end
+
+  test "normalize_tab_color normalizes 6-digit and #-prefixed hex strings" do
+    assert_equal("FFFF0000", Xlsxrb::DslHelpers.normalize_tab_color("ff0000"))
+    assert_equal("FFFF1122", Xlsxrb::DslHelpers.normalize_tab_color("#FF1122"))
+    assert_equal("80FF1122", Xlsxrb::DslHelpers.normalize_tab_color("#80FF1122"))
+    assert_equal("FF112233", Xlsxrb::DslHelpers.normalize_tab_color("FF112233"))
+    assert_equal("ff112233", Xlsxrb::DslHelpers.normalize_tab_color("ff112233"))
+    assert_equal({ theme: 1 }, Xlsxrb::DslHelpers.normalize_tab_color({ theme: 1 }))
+    assert_nil(Xlsxrb::DslHelpers.normalize_tab_color(nil))
+    assert_equal("red", Xlsxrb::DslHelpers.normalize_tab_color("red"))
+    assert_equal("12345", Xlsxrb::DslHelpers.normalize_tab_color("12345"))
+    assert_equal("#12345", Xlsxrb::DslHelpers.normalize_tab_color("#12345"))
+    assert_equal("GGGGGG", Xlsxrb::DslHelpers.normalize_tab_color("GGGGGG"))
   end
 end

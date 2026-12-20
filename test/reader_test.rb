@@ -1256,7 +1256,7 @@ class ReaderTest < Test::Unit::TestCase
     tbls = reader.tables
     assert_equal(1, tbls.size)
     assert_equal("A1:B2", tbls[0][:ref])
-    assert_equal([{ name: "Name" }, { name: "Age" }], tbls[0][:columns])
+    assert_equal([{ id: 1, name: "Name" }, { id: 2, name: "Age" }], tbls[0][:columns])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -11731,7 +11731,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("gap", g[:display_empty])
     assert_equal(true, g[:markers])
     assert_equal(true, g[:high])
-    assert_equal(false, g[:low])
+    assert_nil(g[:low])
     assert_equal(100.5, g[:max])
     assert_equal(10.0, g[:min])
     assert_equal(2.5, g[:line_weight])
