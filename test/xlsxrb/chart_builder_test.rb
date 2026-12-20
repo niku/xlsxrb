@@ -9,18 +9,18 @@ class ChartBuilderTest < Test::Unit::TestCase
     builder = Xlsxrb::ChartBuilder.new
     builder.type = :bar
     builder.title = "Q1 Revenue"
-    assert_nil(builder.legend(position: "r"))
+    assert_nil(builder.legend(position: :right))
     builder.style = 10
     builder.plot_visible_only = true
-    builder.display_blanks_as = "zero"
+    builder.display_blanks_as = :zero
     builder.show_legend_key = false
 
     assert_equal(:bar, builder.type)
     assert_equal("Q1 Revenue", builder.title)
-    assert_equal({ position: "r" }, builder.legend)
+    assert_equal({ position: :right }, builder.legend)
     assert_equal(10, builder.style)
     assert_equal(true, builder.plot_visible_only?)
-    assert_equal("zero", builder.display_blanks_as)
+    assert_equal(:zero, builder.display_blanks_as)
     assert_equal(false, builder.show_legend_key?)
     assert_false(builder.respond_to?(:plot_visible_only))
     assert_false(builder.respond_to?(:show_legend_key))
@@ -48,10 +48,10 @@ class ChartBuilderTest < Test::Unit::TestCase
     opts = builder.options
     assert_equal(:bar, opts[:type])
     assert_equal("Q1 Revenue", opts[:title])
-    assert_equal({ position: "r" }, opts[:legend])
+    assert_equal({ position: :right }, opts[:legend])
     assert_equal(10, opts[:style])
     assert_equal(true, opts[:plot_visible_only])
-    assert_equal("zero", opts[:display_blanks_as])
+    assert_equal(:zero, opts[:display_blanks_as])
     assert_equal(false, opts[:show_legend_key])
     assert_equal(2, opts[:series].size)
     assert_equal(2, builder.series.size)
@@ -110,28 +110,28 @@ class ChartBuilderTest < Test::Unit::TestCase
   test "series_builder advanced properties and shapes" do
     sb = Xlsxrb::ChartBuilder::SeriesBuilder.new
     sb.name = "Line1"
-    assert_nil(sb.marker(symbol: "circle", size: 5))
+    assert_nil(sb.marker(symbol: :circle, size: 5))
     assert_nil(sb.line(color: "FF0000", width: 2.25))
-    assert_nil(sb.trendline(type: "linear"))
+    assert_nil(sb.trendline(type: :linear))
     assert_nil(sb.data_labels(show_val: true))
-    sb.shape = "pyramid"
+    sb.shape = :pyramid
     sb.type = :scatter
 
     assert_equal("Line1", sb.name)
-    assert_equal({ symbol: "circle", size: 5 }, sb.marker)
+    assert_equal({ symbol: :circle, size: 5 }, sb.marker)
     assert_equal({ color: "FF0000", width: 2.25 }, sb.line)
-    assert_equal({ type: "linear" }, sb.trendline)
+    assert_equal({ type: :linear }, sb.trendline)
     assert_equal({ show_val: true }, sb.data_labels)
-    assert_equal("pyramid", sb.shape)
+    assert_equal(:pyramid, sb.shape)
     assert_equal(:scatter, sb.type)
 
     opts = sb.options
     assert_equal("Line1", opts[:name])
-    assert_equal({ symbol: "circle", size: 5 }, opts[:marker])
+    assert_equal({ symbol: :circle, size: 5 }, opts[:marker])
     assert_equal({ color: "FF0000", width: 2.25 }, opts[:line])
-    assert_equal({ type: "linear" }, opts[:trendline])
+    assert_equal({ type: :linear }, opts[:trendline])
     assert_equal({ show_val: true }, opts[:data_labels])
-    assert_equal("pyramid", opts[:shape])
+    assert_equal(:pyramid, opts[:shape])
     assert_equal(:scatter, opts[:type])
 
     # Direct setters

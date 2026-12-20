@@ -477,7 +477,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
                  ]
                else
                  s0 = { name: "S1", cat_ref: "ChartData!$A$2:$A$5", val_ref: "ChartData!$B$2:$B$5" }
-                 s0[:trendline] = { type: "linear" } if args[:with_trendline] && TRENDLINE_TYPES.include?(ctype)
+                 s0[:trendline] = { type: :linear } if args[:with_trendline] && TRENDLINE_TYPES.include?(ctype)
                  list = [s0]
                  list << { name: "S2", cat_ref: "ChartData!$A$2:$A$5", val_ref: "ChartData!$C$2:$C$5" } if args[:two_series]
                  list
@@ -608,7 +608,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
             chart_type: Pbt.constant_from(:bar, :column, :line, :pie, :doughnut, :scatter, :area, :radar, :bubble, :combo),
             use_block: Pbt.boolean,
             two_series: Pbt.boolean,
-            legend_pos: Pbt.constant_from("b", "r", "t"),
+            legend_pos: Pbt.constant_from(:bottom, :right, :top),
             with_data_labels: Pbt.boolean,
             with_trendline: Pbt.boolean
           )

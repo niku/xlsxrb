@@ -2791,11 +2791,11 @@ module Xlsxrb
         @anchor = anchor
         @from = from
         @to = to
-        @series = series
-        @legend = legend
-        @category_axis = category_axis
-        @value_axis = value_axis
-        @secondary_value_axis = secondary_value_axis
+        @series = series&.map { |s| s.is_a?(Hash) ? normalize_chart_series_enums(s) : s }
+        @legend = legend.is_a?(Hash) ? normalize_chart_legend_enums(legend) : legend
+        @category_axis = category_axis.is_a?(Hash) ? normalize_chart_axis_enums(category_axis) : category_axis
+        @value_axis = value_axis.is_a?(Hash) ? normalize_chart_axis_enums(value_axis) : value_axis
+        @secondary_value_axis = secondary_value_axis.is_a?(Hash) ? normalize_chart_axis_enums(secondary_value_axis) : secondary_value_axis
         @grouping = Enums.from_xml(:chart_grouping, grouping)
         @gap_width = gap_width
         @overlap = overlap
@@ -2808,9 +2808,185 @@ module Xlsxrb
         @from_row_offset = from_row_offset
         @to_column_offset = to_column_offset
         @to_row_offset = to_row_offset
-        @data_labels = data_labels
-        @options = opts.empty? ? nil : opts
+        @data_labels = data_labels.is_a?(Hash) ? normalize_chart_data_labels_enums(data_labels) : data_labels
+        @options = opts.empty? ? nil : normalize_chart_options_enums(opts)
         freeze
+      end
+
+      CHART_OPTION_ENUM_MAP = {
+        edit_as: :edit_as,
+        bar_dir: :chart_bar_direction,
+        disp_blanks_as: :chart_display_blanks_as,
+        display_blanks_as: :chart_display_blanks_as,
+        scatter_style: :chart_scatter_style,
+        radar_style: :chart_radar_style,
+        bar_shape: :chart_bar_shape,
+        size_represents: :chart_size_represents,
+        of_pie_type: :chart_of_pie_type,
+        split_type: :chart_split_type,
+        cat_axis_orientation: :chart_axis_orientation,
+        val_axis_orientation: :chart_axis_orientation,
+        sec_val_axis_orientation: :chart_axis_orientation,
+        ser_axis_orientation: :chart_axis_orientation,
+        cat_axis_pos: :chart_axis_position,
+        val_axis_pos: :chart_axis_position,
+        sec_val_axis_pos: :chart_axis_position,
+        ser_axis_pos: :chart_axis_position,
+        cat_axis_tick_lbl_pos: :chart_tick_label_position,
+        val_axis_tick_lbl_pos: :chart_tick_label_position,
+        sec_val_axis_tick_lbl_pos: :chart_tick_label_position,
+        ser_axis_tick_lbl_pos: :chart_tick_label_position,
+        cat_axis_major_tick_mark: :chart_tick_mark,
+        cat_axis_minor_tick_mark: :chart_tick_mark,
+        val_axis_major_tick_mark: :chart_tick_mark,
+        val_axis_minor_tick_mark: :chart_tick_mark,
+        sec_val_axis_major_tick_mark: :chart_tick_mark,
+        sec_val_axis_minor_tick_mark: :chart_tick_mark,
+        ser_axis_major_tick_mark: :chart_tick_mark,
+        ser_axis_minor_tick_mark: :chart_tick_mark,
+        cat_axis_crosses: :chart_axis_crosses,
+        val_axis_crosses: :chart_axis_crosses,
+        sec_val_axis_crosses: :chart_axis_crosses,
+        cat_axis_lbl_algn: :chart_label_alignment,
+        val_axis_cross_between: :chart_axis_cross_between,
+        sec_val_axis_cross_between: :chart_axis_cross_between,
+        cat_axis_base_time_unit: :chart_time_unit,
+        cat_axis_major_time_unit: :chart_time_unit,
+        cat_axis_minor_time_unit: :chart_time_unit
+      }.freeze
+      CHART_AXIS_ENUM_MAP = {
+        orientation: :chart_axis_orientation,
+        pos: :chart_axis_position,
+        tick_lbl_pos: :chart_tick_label_position,
+        major_tick_mark: :chart_tick_mark,
+        minor_tick_mark: :chart_tick_mark,
+        crosses: :chart_axis_crosses,
+        cross_between: :chart_axis_cross_between,
+        lbl_algn: :chart_label_alignment,
+        base_time_unit: :chart_time_unit,
+        major_time_unit: :chart_time_unit,
+        minor_time_unit: :chart_time_unit
+      }.freeze
+      CHART_LAYOUT_ENUM_MAP = {
+        target: :chart_layout_target,
+        x_mode: :chart_layout_mode,
+        y_mode: :chart_layout_mode,
+        w_mode: :chart_layout_mode,
+        h_mode: :chart_layout_mode
+      }.freeze
+      private_constant :CHART_OPTION_ENUM_MAP, :CHART_AXIS_ENUM_MAP, :CHART_LAYOUT_ENUM_MAP
+
+      private
+
+      def normalize_enum_hash(hash, mapping)
+        out = hash.dup
+        mapping.each do |k, cat|
+          out[k] = Enums.from_xml(cat, out[k]) if out.key?(k)
+        end
+        out
+      end
+
+      def normalize_chart_layout_enums(layout)
+        layout.is_a?(Hash) ? normalize_enum_hash(layout, CHART_LAYOUT_ENUM_MAP) : layout
+      end
+
+      def normalize_chart_legend_enums(legend)
+        out = legend.key?(:position) ? legend.merge(position: Enums.from_xml(:chart_legend_position, legend[:position])) : legend.dup
+        out[:layout] = normalize_chart_layout_enums(out[:layout]) if out[:layout].is_a?(Hash)
+        out
+      end
+
+      def normalize_chart_data_labels_enums(dl)
+        out = dl.key?(:position) ? dl.merge(position: Enums.from_xml(:chart_data_label_position, dl[:position])) : dl.dup
+        if out[:labels].is_a?(Array)
+          out[:labels] = out[:labels].map do |lbl|
+            if lbl.is_a?(Hash)
+              item = lbl.key?(:position) ? lbl.merge(position: Enums.from_xml(:chart_data_label_position, lbl[:position])) : lbl.dup
+              item[:layout] = normalize_chart_layout_enums(item[:layout]) if item[:layout].is_a?(Hash)
+              item
+            else
+              lbl
+            end
+          end
+        end
+        out
+      end
+
+      def normalize_chart_disp_units_enums(du)
+        if du.is_a?(Hash)
+          du.key?(:built_in_unit) ? du.merge(built_in_unit: Enums.from_xml(:chart_built_in_unit, du[:built_in_unit])) : du
+        else
+          Enums.from_xml(:chart_built_in_unit, du)
+        end
+      end
+
+      def normalize_chart_axis_enums(axis)
+        out = normalize_enum_hash(axis, CHART_AXIS_ENUM_MAP)
+        out[:disp_units] = normalize_chart_disp_units_enums(out[:disp_units]) if out.key?(:disp_units)
+        out
+      end
+
+      def normalize_chart_trendline_enums(tl)
+        return tl unless tl.is_a?(Hash)
+
+        out = tl.key?(:type) ? tl.merge(type: Enums.from_xml(:chart_trendline_type, tl[:type])) : tl.dup
+        if out[:label].is_a?(Hash) && out[:label][:layout].is_a?(Hash)
+          out[:label] = out[:label].merge(layout: normalize_chart_layout_enums(out[:label][:layout]))
+        end
+        out
+      end
+
+      def normalize_chart_error_bars_enums(eb)
+        return eb unless eb.is_a?(Hash)
+
+        normalize_enum_hash(eb, { direction: :chart_error_direction, bar_type: :chart_error_bar_type, val_type: :chart_error_value_type })
+      end
+
+      def normalize_chart_series_enums(ser)
+        out = ser.dup
+        out[:type] = Enums.from_xml(:chart_type, out[:type]) if out.key?(:type)
+        out[:chart_type] = Enums.from_xml(:chart_type, out[:chart_type]) if out.key?(:chart_type)
+        out[:shape] = Enums.from_xml(:chart_bar_shape, out[:shape]) if out.key?(:shape)
+        out[:marker_symbol] = Enums.from_xml(:chart_marker_style, out[:marker_symbol]) if out.key?(:marker_symbol)
+        if out[:marker].is_a?(Hash) && out[:marker].key?(:symbol)
+          out[:marker] = out[:marker].merge(symbol: Enums.from_xml(:chart_marker_style, out[:marker][:symbol]))
+        end
+        out[:data_labels] = normalize_chart_data_labels_enums(out[:data_labels]) if out[:data_labels].is_a?(Hash)
+        if out[:data_points].is_a?(Array)
+          out[:data_points] = out[:data_points].map do |dp|
+            dp.is_a?(Hash) && dp.key?(:marker_symbol) ? dp.merge(marker_symbol: Enums.from_xml(:chart_marker_style, dp[:marker_symbol])) : dp
+          end
+        end
+        out[:trendline] = normalize_chart_trendline_enums(out[:trendline]) if out.key?(:trendline)
+        out[:trendlines] = out[:trendlines].map { |tl| normalize_chart_trendline_enums(tl) } if out[:trendlines].is_a?(Array)
+        out[:error_bars] = normalize_chart_error_bars_enums(out[:error_bars]) if out.key?(:error_bars)
+        out[:error_bars_list] = out[:error_bars_list].map { |eb| normalize_chart_error_bars_enums(eb) } if out[:error_bars_list].is_a?(Array)
+        out
+      end
+
+      def normalize_chart_options_enums(opts)
+        out = normalize_enum_hash(opts, CHART_OPTION_ENUM_MAP)
+        out[:val_axis_disp_units] = normalize_chart_disp_units_enums(out[:val_axis_disp_units]) if out.key?(:val_axis_disp_units)
+        out[:sec_val_axis_disp_units] = normalize_chart_disp_units_enums(out[:sec_val_axis_disp_units]) if out.key?(:sec_val_axis_disp_units)
+        out[:plot_area_layout] = normalize_chart_layout_enums(out[:plot_area_layout]) if out[:plot_area_layout].is_a?(Hash)
+        out[:title_layout] = normalize_chart_layout_enums(out[:title_layout]) if out[:title_layout].is_a?(Hash)
+        out[:cat_axis_title_layout] = normalize_chart_layout_enums(out[:cat_axis_title_layout]) if out[:cat_axis_title_layout].is_a?(Hash)
+        out[:val_axis_title_layout] = normalize_chart_layout_enums(out[:val_axis_title_layout]) if out[:val_axis_title_layout].is_a?(Hash)
+        out[:series_axis] = normalize_chart_axis_enums(out[:series_axis]) if out[:series_axis].is_a?(Hash)
+        if out[:print_settings].is_a?(Hash) && out[:print_settings][:page_setup].is_a?(Hash) && out[:print_settings][:page_setup].key?(:orientation)
+          ps = out[:print_settings][:page_setup].merge(orientation: Enums.from_xml(:orientation, out[:print_settings][:page_setup][:orientation]))
+          out[:print_settings] = out[:print_settings].merge(page_setup: ps)
+        end
+        if out[:pivot_fmts].is_a?(Array)
+          out[:pivot_fmts] = out[:pivot_fmts].map do |pf|
+            if pf.is_a?(Hash) && pf[:marker].is_a?(Hash) && pf[:marker].key?(:symbol)
+              pf.merge(marker: pf[:marker].merge(symbol: Enums.from_xml(:chart_marker_style, pf[:marker][:symbol])))
+            else
+              pf
+            end
+          end
+        end
+        out
       end
     end
 

@@ -69,7 +69,7 @@ module Xlsxrb
 
                 write_chart_legend_xml(xml, chart[:legend])
                 xml.empty_tag("c:plotVisOnly", { val: chart[:plot_vis_only] ? 1 : 0 }) unless chart[:plot_vis_only].nil?
-                xml.empty_tag("c:dispBlanksAs", { val: chart[:disp_blanks_as] }) if chart[:disp_blanks_as]
+                xml.empty_tag("c:dispBlanksAs", { val: Elements::Enums.to_xml(:chart_display_blanks_as, chart[:disp_blanks_as]) }) if chart[:disp_blanks_as]
                 xml.empty_tag("c:showDLblsOverMax", { val: chart[:show_d_lbls_over_max] ? 1 : 0 }) unless chart[:show_d_lbls_over_max].nil?
               end
 
@@ -1115,12 +1115,12 @@ module Xlsxrb
             xml.empty_tag("c:axId", { val: ax_id })
             xml.tag("c:scaling") do
               xml.empty_tag("c:logBase", { val: chart[log_key] }) if chart[log_key]
-              xml.empty_tag("c:orientation", { val: chart[orient_key] || "minMax" })
+              xml.empty_tag("c:orientation", { val: Elements::Enums.to_xml(:chart_axis_orientation, chart[orient_key]) || "minMax" })
               xml.empty_tag("c:max", { val: chart[max_key] }) if chart[max_key]
               xml.empty_tag("c:min", { val: chart[min_key] }) if chart[min_key]
             end
             xml.empty_tag("c:delete", { val: chart[del_key] ? 1 : 0 })
-            xml.empty_tag("c:axPos", { val: chart[pos_key] || default_pos })
+            xml.empty_tag("c:axPos", { val: Elements::Enums.to_xml(:chart_axis_position, chart[pos_key]) || default_pos })
             write_gridlines_xml(xml, "majorGridlines", chart[major_grid_key]) if chart[major_grid_key]
             write_gridlines_xml(xml, "minorGridlines", chart[minor_grid_key]) if chart[minor_grid_key]
             if chart[title_key]
@@ -1131,9 +1131,9 @@ module Xlsxrb
               vnf_hash = vnf.is_a?(Hash) ? vnf : { format_code: vnf }
               xml.empty_tag("c:numFmt", { formatCode: vnf_hash[:format_code] || "", sourceLinked: vnf_hash[:source_linked] ? 1 : 0 })
             end
-            xml.empty_tag("c:majorTickMark", { val: chart[major_tick_key] }) if chart[major_tick_key]
-            xml.empty_tag("c:minorTickMark", { val: chart[minor_tick_key] }) if chart[minor_tick_key]
-            xml.empty_tag("c:tickLblPos", { val: chart[tick_lbl_pos_key] }) if chart[tick_lbl_pos_key]
+            xml.empty_tag("c:majorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[major_tick_key]) }) if chart[major_tick_key]
+            xml.empty_tag("c:minorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[minor_tick_key]) }) if chart[minor_tick_key]
+            xml.empty_tag("c:tickLblPos", { val: Elements::Enums.to_xml(:chart_tick_label_position, chart[tick_lbl_pos_key]) }) if chart[tick_lbl_pos_key]
             if chart[line_color_key] || chart[fill_key] || chart[no_fill_key] || chart[line_dash_key]
               xml.tag("c:spPr") do
                 xml.empty_tag("a:noFill") if chart[no_fill_key]
@@ -1148,10 +1148,10 @@ module Xlsxrb
             end
             write_axis_txpr(xml, chart[rotation_key], chart[font_key])
             xml.empty_tag("c:crossAx", { val: 1 })
-            crosses_val = chart[crosses_key] || default_crosses
+            crosses_val = Elements::Enums.to_xml(:chart_axis_crosses, chart[crosses_key]) || default_crosses
             xml.empty_tag("c:crosses", { val: crosses_val }) if crosses_val
             xml.empty_tag("c:crossesAt", { val: chart[crosses_at_key] }) if !crosses_val && chart[crosses_at_key]
-            xml.empty_tag("c:crossBetween", { val: chart[cross_between_key] }) if chart[cross_between_key]
+            xml.empty_tag("c:crossBetween", { val: Elements::Enums.to_xml(:chart_axis_cross_between, chart[cross_between_key]) }) if chart[cross_between_key]
             xml.empty_tag("c:majorUnit", { val: chart[major_unit_key] }) if chart[major_unit_key]
             xml.empty_tag("c:minorUnit", { val: chart[minor_unit_key] }) if chart[minor_unit_key]
             write_disp_units_xml(xml, chart[disp_units_key]) if chart[disp_units_key]
@@ -1162,7 +1162,7 @@ module Xlsxrb
         def write_disp_units_xml(xml, disp_units)
           xml.tag("c:dispUnits") do
             if disp_units.is_a?(Hash)
-              xml.empty_tag("c:builtInUnit", { val: disp_units[:built_in_unit] }) if disp_units[:built_in_unit]
+              xml.empty_tag("c:builtInUnit", { val: Elements::Enums.to_xml(:chart_built_in_unit, disp_units[:built_in_unit]) }) if disp_units[:built_in_unit]
               xml.empty_tag("c:custUnit", { val: disp_units[:cust_unit] }) if disp_units[:cust_unit]
               if (dul = disp_units[:label])
                 xml.tag("c:dispUnitsLbl") do
@@ -1177,7 +1177,7 @@ module Xlsxrb
                 end
               end
             else
-              xml.empty_tag("c:builtInUnit", { val: disp_units.to_s })
+              xml.empty_tag("c:builtInUnit", { val: Elements::Enums.to_xml(:chart_built_in_unit, disp_units) })
             end
           end
         end
@@ -1272,11 +1272,11 @@ module Xlsxrb
         def write_plot_area_layout_xml(xml, layout, emit_empty: true)
           ml_entries = if layout.is_a?(Hash)
                          [
-                           ["c:layoutTarget", layout[:target]],
-                           ["c:xMode", layout[:x_mode]],
-                           ["c:yMode", layout[:y_mode]],
-                           ["c:wMode", layout[:w_mode]],
-                           ["c:hMode", layout[:h_mode]],
+                           ["c:layoutTarget", Elements::Enums.to_xml(:chart_layout_target, layout[:target])],
+                           ["c:xMode", Elements::Enums.to_xml(:chart_layout_mode, layout[:x_mode])],
+                           ["c:yMode", Elements::Enums.to_xml(:chart_layout_mode, layout[:y_mode])],
+                           ["c:wMode", Elements::Enums.to_xml(:chart_layout_mode, layout[:w_mode])],
+                           ["c:hMode", Elements::Enums.to_xml(:chart_layout_mode, layout[:h_mode])],
                            ["c:x", layout[:x]],
                            ["c:y", layout[:y]],
                            ["c:w", layout[:w]],
@@ -1334,15 +1334,15 @@ module Xlsxrb
           g_no_axes = NO_AXIS_CHARTS.include?(g_type)
 
           xml.tag("c:#{g_type}") do
-            xml.empty_tag("c:ofPieType", { val: chart[:of_pie_type] || "pie" }) if g_type == "ofPieChart"
+            xml.empty_tag("c:ofPieType", { val: Elements::Enums.to_xml(:chart_of_pie_type, chart[:of_pie_type]) || "pie" }) if g_type == "ofPieChart"
             if %w[barChart bar3DChart].include?(g_type)
-              xml.empty_tag("c:barDir", { val: chart[:bar_dir] || "col" })
+              xml.empty_tag("c:barDir", { val: Elements::Enums.to_xml(:chart_bar_direction, chart[:bar_dir]) || "col" })
               xml.empty_tag("c:grouping", { val: Elements::Enums.to_xml(:chart_grouping, chart[:grouping]) || "clustered" })
             elsif GROUPING_CHARTS.include?(g_type)
               xml.empty_tag("c:grouping", { val: Elements::Enums.to_xml(:chart_grouping, chart[:grouping]) || "standard" })
             end
-            xml.empty_tag("c:scatterStyle", { val: chart[:scatter_style] || "lineMarker" }) if g_type == "scatterChart"
-            xml.empty_tag("c:radarStyle", { val: chart[:radar_style] || "standard" }) if g_type == "radarChart"
+            xml.empty_tag("c:scatterStyle", { val: Elements::Enums.to_xml(:chart_scatter_style, chart[:scatter_style]) || "lineMarker" }) if g_type == "scatterChart"
+            xml.empty_tag("c:radarStyle", { val: Elements::Enums.to_xml(:chart_radar_style, chart[:radar_style]) || "standard" }) if g_type == "radarChart"
             xml.empty_tag("c:varyColors", { val: chart[:vary_colors] ? 1 : 0 }) unless chart[:vary_colors].nil?
             xml.empty_tag("c:wireframe", { val: chart[:wireframe] ? 1 : 0 }) unless chart[:wireframe].nil?
 
@@ -1350,7 +1350,7 @@ module Xlsxrb
 
             write_band_fmts_xml(xml, chart[:band_fmts]) if chart[:band_fmts]
             xml.empty_tag("c:gapWidth", { val: chart[:gap_width] }) if chart[:gap_width]
-            xml.empty_tag("c:splitType", { val: chart[:split_type] }) if chart[:split_type]
+            xml.empty_tag("c:splitType", { val: Elements::Enums.to_xml(:chart_split_type, chart[:split_type]) }) if chart[:split_type]
             xml.empty_tag("c:splitPos", { val: chart[:split_pos] }) if chart[:split_pos]
             if chart[:cust_split]&.any?
               xml.tag("c:custSplit") do
@@ -1360,11 +1360,11 @@ module Xlsxrb
             xml.empty_tag("c:secondPieSize", { val: chart[:second_pie_size] }) if chart[:second_pie_size]
             xml.empty_tag("c:gapDepth", { val: chart[:gap_depth] }) if chart[:gap_depth]
             xml.empty_tag("c:overlap", { val: chart[:overlap] }) if chart[:overlap]
-            xml.empty_tag("c:shape", { val: chart[:bar_shape] }) if chart[:bar_shape]
+            xml.empty_tag("c:shape", { val: Elements::Enums.to_xml(:chart_bar_shape, chart[:bar_shape]) }) if chart[:bar_shape]
             xml.empty_tag("c:bubble3D", { val: chart[:bubble_3d] ? 1 : 0 }) unless chart[:bubble_3d].nil?
             xml.empty_tag("c:bubbleScale", { val: chart[:bubble_scale] }) if chart[:bubble_scale]
             xml.empty_tag("c:showNegBubbles", { val: chart[:show_neg_bubbles] ? 1 : 0 }) unless chart[:show_neg_bubbles].nil?
-            xml.empty_tag("c:sizeRepresents", { val: chart[:size_represents] }) if chart[:size_represents]
+            xml.empty_tag("c:sizeRepresents", { val: Elements::Enums.to_xml(:chart_size_represents, chart[:size_represents]) }) if chart[:size_represents]
             # Doughnut charts carry both; Excel's defaults are 0 and 50.
             first_slice_ang = chart[:first_slice_ang] || (0 if g_type == "doughnutChart")
             hole_size = chart[:hole_size] || (50 if g_type == "doughnutChart")
@@ -1450,7 +1450,7 @@ module Xlsxrb
               end
             end
             xml.empty_tag("c:smooth", { val: ser[:smooth] ? 1 : 0 }) unless ser[:smooth].nil?
-            xml.empty_tag("c:shape", { val: ser[:shape] }) if ser[:shape]
+            xml.empty_tag("c:shape", { val: Elements::Enums.to_xml(:chart_bar_shape, ser[:shape]) }) if ser[:shape]
           end
         end
 
@@ -1480,7 +1480,7 @@ module Xlsxrb
           return unless source[:marker_symbol] || source[:marker_size] || has_sp
 
           xml.tag("c:marker") do
-            xml.empty_tag("c:symbol", { val: source[:marker_symbol] }) if source[:marker_symbol]
+            xml.empty_tag("c:symbol", { val: Elements::Enums.to_xml(:chart_marker_style, source[:marker_symbol]) }) if source[:marker_symbol]
             xml.empty_tag("c:size", { val: source[:marker_size] }) if source[:marker_size]
             if has_sp
               xml.tag("c:spPr") do
@@ -1575,7 +1575,7 @@ module Xlsxrb
 
         # : (XmlBuilder xml, untyped lbl) -> void
         def write_data_label_flags_xml(xml, lbl)
-          xml.empty_tag("c:dLblPos", { val: lbl[:position] }) if lbl[:position]
+          xml.empty_tag("c:dLblPos", { val: Elements::Enums.to_xml(:chart_data_label_position, lbl[:position]) }) if lbl[:position]
           xml.empty_tag("c:showLegendKey", { val: lbl[:show_legend_key] ? 1 : 0 }) unless lbl[:show_legend_key].nil?
           xml.empty_tag("c:showVal", { val: lbl[:show_val] ? 1 : 0 }) unless lbl[:show_val].nil?
           xml.empty_tag("c:showCatName", { val: lbl[:show_cat_name] ? 1 : 0 }) unless lbl[:show_cat_name].nil?
@@ -1594,7 +1594,7 @@ module Xlsxrb
                 write_ln_xml(xml, line_color: trendline[:line_color], line_width: trendline[:line_width], line_dash: trendline[:line_dash])
               end
             end
-            xml.empty_tag("c:trendlineType", { val: trendline[:type] || "linear" })
+            xml.empty_tag("c:trendlineType", { val: Elements::Enums.to_xml(:chart_trendline_type, trendline[:type]) || "linear" })
             xml.empty_tag("c:order", { val: trendline[:order] }) if trendline[:order]
             xml.empty_tag("c:period", { val: trendline[:period] }) if trendline[:period]
             xml.empty_tag("c:forward", { val: trendline[:forward] }) if trendline[:forward]
@@ -1629,9 +1629,9 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped err_bars) -> void
         def write_error_bars_xml(xml, err_bars)
           xml.tag("c:errBars") do
-            xml.empty_tag("c:errDir", { val: err_bars[:direction] }) if err_bars[:direction]
-            xml.empty_tag("c:errBarType", { val: err_bars[:bar_type] || "both" })
-            xml.empty_tag("c:errValType", { val: err_bars[:val_type] || "fixedVal" })
+            xml.empty_tag("c:errDir", { val: Elements::Enums.to_xml(:chart_error_direction, err_bars[:direction]) }) if err_bars[:direction]
+            xml.empty_tag("c:errBarType", { val: Elements::Enums.to_xml(:chart_error_bar_type, err_bars[:bar_type]) || "both" })
+            xml.empty_tag("c:errValType", { val: Elements::Enums.to_xml(:chart_error_value_type, err_bars[:val_type]) || "fixedVal" })
             xml.empty_tag("c:noEndCap", { val: err_bars[:no_end_cap] ? 1 : 0 }) unless err_bars[:no_end_cap].nil?
             xml.tag("c:plus") { xml.tag("c:numRef") { xml.text_tag("c:f", err_bars[:plus]) } } if err_bars[:plus]
             xml.tag("c:minus") { xml.tag("c:numRef") { xml.text_tag("c:f", err_bars[:minus]) } } if err_bars[:minus]
@@ -1649,7 +1649,7 @@ module Xlsxrb
                 write_simple_sp_pr_from_hash(xml, pf)
                 if (m = pf[:marker])
                   xml.tag("c:marker") do
-                    xml.empty_tag("c:symbol", { val: m[:symbol] }) if m[:symbol]
+                    xml.empty_tag("c:symbol", { val: Elements::Enums.to_xml(:chart_marker_style, m[:symbol]) }) if m[:symbol]
                     xml.empty_tag("c:size", { val: m[:size] }) if m[:size]
                   end
                 end
@@ -1694,12 +1694,12 @@ module Xlsxrb
             xml.empty_tag("c:axId", { val: 1 })
             xml.tag("c:scaling") do
               xml.empty_tag("c:logBase", { val: chart[:cat_axis_log_base] }) if chart[:cat_axis_log_base]
-              xml.empty_tag("c:orientation", { val: chart[:cat_axis_orientation] || "minMax" })
+              xml.empty_tag("c:orientation", { val: Elements::Enums.to_xml(:chart_axis_orientation, chart[:cat_axis_orientation]) || "minMax" })
               xml.empty_tag("c:max", { val: chart[:cat_axis_scaling_max] }) if chart[:cat_axis_scaling_max]
               xml.empty_tag("c:min", { val: chart[:cat_axis_scaling_min] }) if chart[:cat_axis_scaling_min]
             end
             xml.empty_tag("c:delete", { val: chart[:cat_axis_delete] ? 1 : 0 })
-            xml.empty_tag("c:axPos", { val: chart[:cat_axis_pos] || "b" })
+            xml.empty_tag("c:axPos", { val: Elements::Enums.to_xml(:chart_axis_position, chart[:cat_axis_pos]) || "b" })
             write_gridlines_xml(xml, "majorGridlines", chart[:cat_axis_major_gridlines]) if chart[:cat_axis_major_gridlines]
             write_gridlines_xml(xml, "minorGridlines", chart[:cat_axis_minor_gridlines]) if chart[:cat_axis_minor_gridlines]
             if chart[:cat_axis_title]
@@ -1709,9 +1709,9 @@ module Xlsxrb
             if (cnf = chart[:cat_axis_num_fmt])
               xml.empty_tag("c:numFmt", { formatCode: cnf[:format_code] || "", sourceLinked: cnf[:source_linked] ? 1 : 0 })
             end
-            xml.empty_tag("c:majorTickMark", { val: chart[:cat_axis_major_tick_mark] }) if chart[:cat_axis_major_tick_mark]
-            xml.empty_tag("c:minorTickMark", { val: chart[:cat_axis_minor_tick_mark] }) if chart[:cat_axis_minor_tick_mark]
-            xml.empty_tag("c:tickLblPos", { val: chart[:cat_axis_tick_lbl_pos] }) if chart[:cat_axis_tick_lbl_pos]
+            xml.empty_tag("c:majorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[:cat_axis_major_tick_mark]) }) if chart[:cat_axis_major_tick_mark]
+            xml.empty_tag("c:minorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[:cat_axis_minor_tick_mark]) }) if chart[:cat_axis_minor_tick_mark]
+            xml.empty_tag("c:tickLblPos", { val: Elements::Enums.to_xml(:chart_tick_label_position, chart[:cat_axis_tick_lbl_pos]) }) if chart[:cat_axis_tick_lbl_pos]
             if chart[:cat_axis_line_color] || chart[:cat_axis_fill] || chart[:cat_axis_no_fill] || chart[:cat_axis_line_dash]
               xml.tag("c:spPr") do
                 xml.empty_tag("a:noFill") if chart[:cat_axis_no_fill]
@@ -1726,20 +1726,20 @@ module Xlsxrb
             end
             write_axis_txpr(xml, chart[:cat_axis_label_rotation], chart[:cat_axis_font])
             xml.empty_tag("c:crossAx", { val: 2 })
-            xml.empty_tag("c:crosses", { val: chart[:cat_axis_crosses] }) if chart[:cat_axis_crosses]
+            xml.empty_tag("c:crosses", { val: Elements::Enums.to_xml(:chart_axis_crosses, chart[:cat_axis_crosses]) }) if chart[:cat_axis_crosses]
             xml.empty_tag("c:crossesAt", { val: chart[:cat_axis_crosses_at] }) if !chart[:cat_axis_crosses] && chart[:cat_axis_crosses_at]
             xml.empty_tag("c:auto", { val: chart[:cat_axis_auto] ? 1 : 0 }) unless chart[:cat_axis_auto].nil?
-            xml.empty_tag("c:lblAlgn", { val: chart[:cat_axis_lbl_algn] }) if chart[:cat_axis_lbl_algn]
+            xml.empty_tag("c:lblAlgn", { val: Elements::Enums.to_xml(:chart_label_alignment, chart[:cat_axis_lbl_algn]) }) if chart[:cat_axis_lbl_algn]
             xml.empty_tag("c:lblOffset", { val: chart[:cat_axis_lbl_offset] }) if chart[:cat_axis_lbl_offset]
             xml.empty_tag("c:tickLblSkip", { val: chart[:cat_axis_tick_lbl_skip] }) if chart[:cat_axis_tick_lbl_skip]
             xml.empty_tag("c:tickMarkSkip", { val: chart[:cat_axis_tick_mark_skip] }) if chart[:cat_axis_tick_mark_skip]
             xml.empty_tag("c:noMultiLvlLbl", { val: chart[:cat_axis_no_multi_lvl_lbl] ? 1 : 0 }) unless chart[:cat_axis_no_multi_lvl_lbl].nil?
             if el_name == "c:dateAx"
-              xml.empty_tag("c:baseTimeUnit", { val: chart[:cat_axis_base_time_unit] }) if chart[:cat_axis_base_time_unit]
+              xml.empty_tag("c:baseTimeUnit", { val: Elements::Enums.to_xml(:chart_time_unit, chart[:cat_axis_base_time_unit]) }) if chart[:cat_axis_base_time_unit]
               xml.empty_tag("c:majorUnit", { val: chart[:cat_axis_major_unit] }) if chart[:cat_axis_major_unit]
-              xml.empty_tag("c:majorTimeUnit", { val: chart[:cat_axis_major_time_unit] }) if chart[:cat_axis_major_time_unit]
+              xml.empty_tag("c:majorTimeUnit", { val: Elements::Enums.to_xml(:chart_time_unit, chart[:cat_axis_major_time_unit]) }) if chart[:cat_axis_major_time_unit]
               xml.empty_tag("c:minorUnit", { val: chart[:cat_axis_minor_unit] }) if chart[:cat_axis_minor_unit]
-              xml.empty_tag("c:minorTimeUnit", { val: chart[:cat_axis_minor_time_unit] }) if chart[:cat_axis_minor_time_unit]
+              xml.empty_tag("c:minorTimeUnit", { val: Elements::Enums.to_xml(:chart_time_unit, chart[:cat_axis_minor_time_unit]) }) if chart[:cat_axis_minor_time_unit]
             end
           end
 
@@ -1750,12 +1750,12 @@ module Xlsxrb
 
           xml.tag("c:serAx") do
             xml.empty_tag("c:axId", { val: 3 })
-            xml.tag("c:scaling") { xml.empty_tag("c:orientation", { val: chart[:ser_axis_orientation] || "minMax" }) }
+            xml.tag("c:scaling") { xml.empty_tag("c:orientation", { val: Elements::Enums.to_xml(:chart_axis_orientation, chart[:ser_axis_orientation]) || "minMax" }) }
             xml.empty_tag("c:delete", { val: chart[:ser_axis_delete] ? 1 : 0 })
-            xml.empty_tag("c:axPos", { val: chart[:ser_axis_pos] || "b" })
-            xml.empty_tag("c:majorTickMark", { val: chart[:ser_axis_major_tick_mark] }) if chart[:ser_axis_major_tick_mark]
-            xml.empty_tag("c:minorTickMark", { val: chart[:ser_axis_minor_tick_mark] }) if chart[:ser_axis_minor_tick_mark]
-            xml.empty_tag("c:tickLblPos", { val: chart[:ser_axis_tick_lbl_pos] }) if chart[:ser_axis_tick_lbl_pos]
+            xml.empty_tag("c:axPos", { val: Elements::Enums.to_xml(:chart_axis_position, chart[:ser_axis_pos]) || "b" })
+            xml.empty_tag("c:majorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[:ser_axis_major_tick_mark]) }) if chart[:ser_axis_major_tick_mark]
+            xml.empty_tag("c:minorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[:ser_axis_minor_tick_mark]) }) if chart[:ser_axis_minor_tick_mark]
+            xml.empty_tag("c:tickLblPos", { val: Elements::Enums.to_xml(:chart_tick_label_position, chart[:ser_axis_tick_lbl_pos]) }) if chart[:ser_axis_tick_lbl_pos]
             xml.empty_tag("c:crossAx", { val: 2 })
             xml.empty_tag("c:tickLblSkip", { val: chart[:ser_axis_tick_lbl_skip] }) if chart[:ser_axis_tick_lbl_skip]
             xml.empty_tag("c:tickMarkSkip", { val: chart[:ser_axis_tick_mark_skip] }) if chart[:ser_axis_tick_mark_skip]
@@ -1776,7 +1776,7 @@ module Xlsxrb
 
         # : (XmlBuilder xml, untyped legend) -> void
         def write_chart_legend_xml(xml, legend)
-          legend_pos = legend&.[](:position) || "r"
+          legend_pos = Elements::Enums.to_xml(:chart_legend_position, legend&.[](:position)) || "r"
           legend_overlay = legend&.[](:overlay)
           xml.tag("c:legend") do
             xml.empty_tag("c:legendPos", { val: legend_pos })
@@ -1823,7 +1823,7 @@ module Xlsxrb
                 {
                   paperSize: psu[:paper_size],
                   firstPageNumber: psu[:first_page_number],
-                  orientation: psu[:orientation],
+                  orientation: Elements::Enums.to_xml(:orientation, psu[:orientation]),
                   horizontalDpi: psu[:horizontal_dpi],
                   verticalDpi: psu[:vertical_dpi],
                   copies: psu[:copies]

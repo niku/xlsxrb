@@ -2020,6 +2020,34 @@ module Xlsxrb
 
       # : (?r_id: String?, ?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?anchor: String?, ?from: untyped, ?to: untyped, ?series: Array[untyped]?, ?legend: untyped, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?target: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize: (?r_id: String?, ?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?anchor: String?, ?from: untyped, ?to: untyped, ?series: Array[untyped]?, ?legend: untyped, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?target: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+
+      CHART_OPTION_ENUM_MAP: untyped
+
+      CHART_AXIS_ENUM_MAP: untyped
+
+      CHART_LAYOUT_ENUM_MAP: untyped
+
+      private
+
+      def normalize_enum_hash: (untyped hash, untyped mapping) -> untyped
+
+      def normalize_chart_layout_enums: (untyped layout) -> untyped
+
+      def normalize_chart_legend_enums: (untyped legend) -> untyped
+
+      def normalize_chart_data_labels_enums: (untyped dl) -> untyped
+
+      def normalize_chart_disp_units_enums: (untyped du) -> untyped
+
+      def normalize_chart_axis_enums: (untyped axis) -> untyped
+
+      def normalize_chart_trendline_enums: (untyped tl) -> untyped
+
+      def normalize_chart_error_bars_enums: (untyped eb) -> untyped
+
+      def normalize_chart_series_enums: (untyped ser) -> untyped
+
+      def normalize_chart_options_enums: (untyped opts) -> untyped
     end
 
     # Drawing shape entry (<xdr:sp>).

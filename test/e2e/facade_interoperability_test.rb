@@ -136,7 +136,7 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
         s.row([2, 20])
         s.chart(type: :bar, title: "Axes",
                 series: [{ cat_ref: "S1!$A$2:$A$3", val_ref: "S1!$B$2:$B$3" }],
-                legend: { position: "b" },
+                legend: { position: :bottom },
                 cat_axis_title: "Categories",
                 val_axis_title: "Values")
       end
@@ -242,7 +242,7 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
         s.row([2, 20])
         s.chart(type: :bar, title: "Axes",
                 series: [{ cat_ref: "S1!$A$2:$A$3", val_ref: "S1!$B$2:$B$3" }],
-                legend: { position: "b" },
+                legend: { position: :bottom },
                 cat_axis_title: "Categories",
                 val_axis_title: "Values")
       end

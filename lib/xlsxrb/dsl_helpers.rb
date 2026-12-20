@@ -635,9 +635,225 @@ module Xlsxrb
     CHART_ENUMS = {
       type: :chart_type,
       grouping: :chart_grouping,
-      edit_as: :edit_as
+      edit_as: :edit_as,
+      bar_dir: :chart_bar_direction,
+      disp_blanks_as: :chart_display_blanks_as,
+      display_blanks_as: :chart_display_blanks_as,
+      scatter_style: :chart_scatter_style,
+      radar_style: :chart_radar_style,
+      bar_shape: :chart_bar_shape,
+      size_represents: :chart_size_represents,
+      of_pie_type: :chart_of_pie_type,
+      split_type: :chart_split_type,
+      cat_axis_orientation: :chart_axis_orientation,
+      val_axis_orientation: :chart_axis_orientation,
+      sec_val_axis_orientation: :chart_axis_orientation,
+      ser_axis_orientation: :chart_axis_orientation,
+      cat_axis_pos: :chart_axis_position,
+      val_axis_pos: :chart_axis_position,
+      sec_val_axis_pos: :chart_axis_position,
+      ser_axis_pos: :chart_axis_position,
+      cat_axis_tick_lbl_pos: :chart_tick_label_position,
+      val_axis_tick_lbl_pos: :chart_tick_label_position,
+      sec_val_axis_tick_lbl_pos: :chart_tick_label_position,
+      ser_axis_tick_lbl_pos: :chart_tick_label_position,
+      cat_axis_major_tick_mark: :chart_tick_mark,
+      cat_axis_minor_tick_mark: :chart_tick_mark,
+      val_axis_major_tick_mark: :chart_tick_mark,
+      val_axis_minor_tick_mark: :chart_tick_mark,
+      sec_val_axis_major_tick_mark: :chart_tick_mark,
+      sec_val_axis_minor_tick_mark: :chart_tick_mark,
+      ser_axis_major_tick_mark: :chart_tick_mark,
+      ser_axis_minor_tick_mark: :chart_tick_mark,
+      cat_axis_crosses: :chart_axis_crosses,
+      val_axis_crosses: :chart_axis_crosses,
+      sec_val_axis_crosses: :chart_axis_crosses,
+      cat_axis_lbl_algn: :chart_label_alignment,
+      val_axis_cross_between: :chart_axis_cross_between,
+      sec_val_axis_cross_between: :chart_axis_cross_between,
+      cat_axis_base_time_unit: :chart_time_unit,
+      cat_axis_major_time_unit: :chart_time_unit,
+      cat_axis_minor_time_unit: :chart_time_unit
     }.freeze
-    private_constant :DATA_VALIDATION_ENUMS, :CONDITIONAL_FORMAT_ENUMS, :FONT_FILL_STYLE_ENUMS
+    CHART_AXIS_ENUMS = {
+      orientation: :chart_axis_orientation,
+      pos: :chart_axis_position,
+      tick_lbl_pos: :chart_tick_label_position,
+      major_tick_mark: :chart_tick_mark,
+      minor_tick_mark: :chart_tick_mark,
+      crosses: :chart_axis_crosses,
+      cross_between: :chart_axis_cross_between,
+      lbl_algn: :chart_label_alignment,
+      base_time_unit: :chart_time_unit,
+      major_time_unit: :chart_time_unit,
+      minor_time_unit: :chart_time_unit
+    }.freeze
+    CHART_LAYOUT_ENUMS = {
+      target: :chart_layout_target,
+      x_mode: :chart_layout_mode,
+      y_mode: :chart_layout_mode,
+      w_mode: :chart_layout_mode,
+      h_mode: :chart_layout_mode
+    }.freeze
+    CHART_SERIES_ENUMS = {
+      type: :chart_type,
+      chart_type: :chart_type,
+      shape: :chart_bar_shape,
+      marker_symbol: :chart_marker_style
+    }.freeze
+    CHART_ERROR_BAR_ENUMS = {
+      direction: :chart_error_direction,
+      bar_type: :chart_error_bar_type,
+      val_type: :chart_error_value_type
+    }.freeze
+    private_constant :DATA_VALIDATION_ENUMS, :CONDITIONAL_FORMAT_ENUMS, :FONT_FILL_STYLE_ENUMS,
+                     :CHART_AXIS_ENUMS, :CHART_LAYOUT_ENUMS, :CHART_SERIES_ENUMS, :CHART_ERROR_BAR_ENUMS
+
+    # Validates nested chart layout enums in-place/shallowly.
+    #
+    # @api private
+    #: (untyped layout) -> untyped
+    def self.validate_chart_layout!(layout)
+      validate_enum_fields!(layout, CHART_LAYOUT_ENUMS) if layout.is_a?(Hash)
+      layout
+    end
+
+    # Validates nested chart legend enums.
+    #
+    # @api private
+    #: (untyped legend) -> untyped
+    def self.validate_chart_legend!(legend)
+      return legend unless legend.is_a?(Hash)
+
+      validate_enum_fields!(legend, { position: :chart_legend_position })
+      validate_chart_layout!(legend[:layout]) if legend.key?(:layout)
+      legend
+    end
+
+    # Validates nested chart data label enums.
+    #
+    # @api private
+    #: (untyped data_labels) -> untyped
+    def self.validate_chart_data_labels!(data_labels)
+      return data_labels unless data_labels.is_a?(Hash)
+
+      validate_enum_fields!(data_labels, { position: :chart_data_label_position })
+      if data_labels[:labels].is_a?(Array)
+        data_labels[:labels].each do |lbl|
+          next unless lbl.is_a?(Hash)
+
+          validate_enum_fields!(lbl, { position: :chart_data_label_position })
+          validate_chart_layout!(lbl[:layout]) if lbl.key?(:layout)
+        end
+      end
+      data_labels
+    end
+
+    # Validates nested chart display units enum.
+    #
+    # @api private
+    #: (untyped disp_units) -> untyped
+    def self.validate_chart_disp_units!(disp_units)
+      if disp_units.is_a?(Hash)
+        validate_enum_fields!(disp_units, { built_in_unit: :chart_built_in_unit })
+      elsif !disp_units.nil?
+        Elements::Enums.normalize_input!(:chart_built_in_unit, disp_units, name: :disp_units)
+      end
+      disp_units
+    end
+
+    # Validates nested chart axis enums.
+    #
+    # @api private
+    #: (untyped axis) -> untyped
+    def self.validate_chart_axis!(axis)
+      return axis unless axis.is_a?(Hash)
+
+      validate_enum_fields!(axis, CHART_AXIS_ENUMS)
+      validate_chart_disp_units!(axis[:disp_units]) if axis.key?(:disp_units)
+      axis
+    end
+
+    # Validates nested chart trendline enums.
+    #
+    # @api private
+    #: (untyped trendline) -> untyped
+    def self.validate_chart_trendline!(trendline)
+      return trendline unless trendline.is_a?(Hash)
+
+      validate_enum_fields!(trendline, { type: :chart_trendline_type })
+      validate_chart_layout!(trendline[:label][:layout]) if trendline[:label].is_a?(Hash) && trendline[:label].key?(:layout)
+      trendline
+    end
+
+    # Validates nested chart error bars enums.
+    #
+    # @api private
+    #: (untyped error_bars) -> untyped
+    def self.validate_chart_error_bars!(error_bars)
+      validate_enum_fields!(error_bars, CHART_ERROR_BAR_ENUMS) if error_bars.is_a?(Hash)
+      error_bars
+    end
+
+    # Validates nested chart marker enums.
+    #
+    # @api private
+    #: (untyped marker) -> untyped
+    def self.validate_chart_marker!(marker)
+      validate_enum_fields!(marker, { symbol: :chart_marker_style }) if marker.is_a?(Hash)
+      marker
+    end
+
+    # Validates nested chart series enums.
+    #
+    # @api private
+    #: (untyped series) -> untyped
+    def self.validate_chart_series!(series)
+      return series unless series.is_a?(Hash)
+
+      validate_enum_fields!(series, CHART_SERIES_ENUMS)
+      validate_chart_marker!(series[:marker]) if series.key?(:marker)
+      validate_chart_data_labels!(series[:data_labels]) if series.key?(:data_labels)
+      if series[:data_points].is_a?(Array)
+        series[:data_points].each do |dp|
+          validate_enum_fields!(dp, { marker_symbol: :chart_marker_style }) if dp.is_a?(Hash)
+        end
+      end
+      validate_chart_trendline!(series[:trendline]) if series.key?(:trendline)
+      series[:trendlines].each { |tl| validate_chart_trendline!(tl) } if series[:trendlines].is_a?(Array)
+      validate_chart_error_bars!(series[:error_bars]) if series.key?(:error_bars)
+      series[:error_bars_list].each { |eb| validate_chart_error_bars!(eb) } if series[:error_bars_list].is_a?(Array)
+      series
+    end
+
+    # Validates all flat and nested chart enum options.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    def self.validate_chart_options!(opts)
+      validate_enum_fields!(opts, CHART_ENUMS)
+      validate_chart_legend!(opts[:legend]) if opts.key?(:legend)
+      validate_chart_data_labels!(opts[:data_labels]) if opts.key?(:data_labels)
+      validate_chart_disp_units!(opts[:val_axis_disp_units]) if opts.key?(:val_axis_disp_units)
+      validate_chart_disp_units!(opts[:sec_val_axis_disp_units]) if opts.key?(:sec_val_axis_disp_units)
+      validate_chart_axis!(opts[:category_axis]) if opts.key?(:category_axis)
+      validate_chart_axis!(opts[:value_axis]) if opts.key?(:value_axis)
+      validate_chart_axis!(opts[:secondary_value_axis]) if opts.key?(:secondary_value_axis)
+      validate_chart_axis!(opts[:secondary_axis]) if opts.key?(:secondary_axis)
+      validate_chart_axis!(opts[:series_axis]) if opts.key?(:series_axis)
+      validate_chart_layout!(opts[:plot_area_layout]) if opts.key?(:plot_area_layout)
+      validate_chart_layout!(opts[:plot_area][:layout]) if opts[:plot_area].is_a?(Hash) && opts[:plot_area].key?(:layout)
+      validate_chart_layout!(opts[:title_layout]) if opts.key?(:title_layout)
+      validate_chart_layout!(opts[:title][:layout]) if opts[:title].is_a?(Hash) && opts[:title].key?(:layout)
+      if opts[:print_settings].is_a?(Hash) && opts[:print_settings][:page_setup].is_a?(Hash)
+        validate_enum_fields!(opts[:print_settings][:page_setup], { orientation: :orientation })
+      end
+      if opts[:pivot_fmts].is_a?(Array)
+        opts[:pivot_fmts].each { |pf| validate_chart_marker!(pf[:marker]) if pf.is_a?(Hash) && pf.key?(:marker) }
+      end
+      opts[:series].each { |ser| validate_chart_series!(ser) } if opts[:series].is_a?(Array)
+      opts
+    end
 
     # Validates enum values in +opts+ against canonical Symbols in {Elements::Enums}.
     #

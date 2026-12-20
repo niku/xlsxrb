@@ -910,7 +910,7 @@ class PublicApiTest < Test::Unit::TestCase
     reloaded = Xlsxrb.load(StringIO.new(resaved))
     reloaded_chart = reloaded.sheet(0).charts.first
     assert_equal(:combo, reloaded_chart.type)
-    assert_equal(%w[barChart lineChart], reloaded_chart.series.map { |ser| ser[:chart_type] })
+    assert_equal(%i[bar line], reloaded_chart.series.map { |ser| ser[:chart_type] })
   end
 
   test "sheet tab colors accept color names and hex" do
@@ -2367,12 +2367,12 @@ class PublicApiTest < Test::Unit::TestCase
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
         s.chart(type: :pie) do |c|
-          c.legend position: "b"
+          c.legend position: :bottom
         end
       end
     end
     chart = wb.sheet(0).charts.first
-    assert_equal({ position: "b" }, chart.legend)
+    assert_equal({ position: :bottom }, chart.legend)
   end
 
   test "ChartBuilder#category_axis works via method_missing" do
@@ -3160,13 +3160,13 @@ class PublicApiTest < Test::Unit::TestCase
     cb = Xlsxrb::ChartBuilder.new
     cb.type = :line
     cb.title = "Sales"
-    cb.legend position: "bottom"
+    cb.legend position: :bottom
     cb.plot_area(layout: "default")
     cb.chart_space(rounded_corners: true)
     cb.style = 2
     cb.data_labels(show_val: true)
     cb.plot_visible_only = true
-    cb.display_blanks_as = "gap"
+    cb.display_blanks_as = :gap
     cb.view3d(rot_x: 30)
     cb.category_axis(title: "Months")
     cb.value_axis(title: "Revenue")
@@ -3176,13 +3176,13 @@ class PublicApiTest < Test::Unit::TestCase
       s.name = "Q1"
       s.categories = %w[Jan Feb]
       s.values = [10, 20]
-      s.marker symbol: "circle"
+      s.marker symbol: :circle
       s.fill color: "FF0000"
       s.line color: "FF0000"
-      s.trendline type: "linear"
+      s.trendline type: :linear
       s.data_labels show_val: false
       s.smooth = true
-      s.shape = "cone"
+      s.shape = :cone
       s.type = :bar
     end
 
@@ -5863,9 +5863,9 @@ class PublicApiTest < Test::Unit::TestCase
         s.chart(:surface3d, title: "Surface 3D", from_column: 11, from_row: 0, to_column: 17, to_row: 12) do |c|
           c.series(values: "Charts!$B$2:$B$3", categories: "Charts!$A$2:$A$3", name: "Q1")
           c.series(values: "Charts!$C$2:$C$3", categories: "Charts!$A$2:$A$3", name: "Q2")
-          assert_nil(c.series_axis(orientation: "maxMin", pos: "b", tick_lbl_pos: "nextTo", tick_lbl_skip: 2))
-          assert_equal({ orientation: "maxMin", pos: "b", tick_lbl_pos: "nextTo", tick_lbl_skip: 2 }, c.series_axis)
-          c.series_axis = { orientation: "maxMin", pos: "b", tick_lbl_pos: "nextTo", tick_lbl_skip: 2 }
+          assert_nil(c.series_axis(orientation: :max_min, pos: :bottom, tick_lbl_pos: :next_to, tick_lbl_skip: 2))
+          assert_equal({ orientation: :max_min, pos: :bottom, tick_lbl_pos: :next_to, tick_lbl_skip: 2 }, c.series_axis)
+          c.series_axis = { orientation: :max_min, pos: :bottom, tick_lbl_pos: :next_to, tick_lbl_skip: 2 }
         end
       end
     end
@@ -5898,8 +5898,8 @@ class PublicApiTest < Test::Unit::TestCase
         assert_equal(60, charts[1].options[:hole_size])
         assert_equal(90, charts[1].options[:first_slice_ang])
         assert_nil(charts[1].options[:data_table])
-        assert_equal("maxMin", charts[2].options[:ser_axis_orientation])
-        assert_equal("nextTo", charts[2].options[:ser_axis_tick_lbl_pos])
+        assert_equal(:max_min, charts[2].options[:ser_axis_orientation])
+        assert_equal(:next_to, charts[2].options[:ser_axis_tick_lbl_pos])
         assert_equal(2, charts[2].options[:ser_axis_tick_lbl_skip])
       end
     end

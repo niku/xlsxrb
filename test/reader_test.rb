@@ -6980,12 +6980,12 @@ class ReaderTest < Test::Unit::TestCase
         s.chart(
           type: :surface3d,
           series: [{ val_ref: "S1!$B$1:$C$1" }],
-          ser_axis_orientation: "maxMin",
+          ser_axis_orientation: :max_min,
           ser_axis_delete: true,
-          ser_axis_pos: "t",
-          ser_axis_major_tick_mark: "out",
-          ser_axis_minor_tick_mark: "in",
-          ser_axis_tick_lbl_pos: "high",
+          ser_axis_pos: :top,
+          ser_axis_major_tick_mark: :out,
+          ser_axis_minor_tick_mark: :in,
+          ser_axis_tick_lbl_pos: :high,
           ser_axis_tick_lbl_skip: 2,
           ser_axis_tick_mark_skip: 3
         )
@@ -6998,12 +6998,12 @@ class ReaderTest < Test::Unit::TestCase
 
     [loaded, reloaded].each do |wb|
       chart = wb.sheet(0).charts.first.to_h
-      assert_equal("maxMin", chart[:ser_axis_orientation])
+      assert_equal(:max_min, chart[:ser_axis_orientation])
       assert_equal(true, chart[:ser_axis_delete])
-      assert_equal("t", chart[:ser_axis_pos])
-      assert_equal("out", chart[:ser_axis_major_tick_mark])
-      assert_equal("in", chart[:ser_axis_minor_tick_mark])
-      assert_equal("high", chart[:ser_axis_tick_lbl_pos])
+      assert_equal(:top, chart[:ser_axis_pos])
+      assert_equal(:out, chart[:ser_axis_major_tick_mark])
+      assert_equal(:in, chart[:ser_axis_minor_tick_mark])
+      assert_equal(:high, chart[:ser_axis_tick_lbl_pos])
       assert_equal(2, chart[:ser_axis_tick_lbl_skip])
       assert_equal(3, chart[:ser_axis_tick_mark_skip])
     end

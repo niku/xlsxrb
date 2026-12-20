@@ -640,14 +640,14 @@
     "Xlsxrb::ChartBuilder#display_blanks_as": {
       "kind": "method",
       "signatures": [
-        "() -> String?"
+        "() -> Symbol?"
       ],
       "deprecated": false
     },
     "Xlsxrb::ChartBuilder#display_blanks_as=": {
       "kind": "method",
       "signatures": [
-        "(String? value) -> String?"
+        "(Symbol? value) -> Symbol?"
       ],
       "deprecated": false
     },
@@ -976,14 +976,14 @@
     "Xlsxrb::ChartBuilder::SeriesBuilder#shape": {
       "kind": "method",
       "signatures": [
-        "() -> String?"
+        "() -> Symbol?"
       ],
       "deprecated": false
     },
     "Xlsxrb::ChartBuilder::SeriesBuilder#shape=": {
       "kind": "method",
       "signatures": [
-        "(String? value) -> String?"
+        "(Symbol? value) -> Symbol?"
       ],
       "deprecated": false
     },

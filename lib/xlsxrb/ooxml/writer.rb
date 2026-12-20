@@ -1515,6 +1515,7 @@ module Xlsxrb
         chart[:prints_with_sheet] = prints_with_sheet unless prints_with_sheet.nil?
         chart[:plot_vis_only] = plot_vis_only unless plot_vis_only.nil?
         chart[:disp_blanks_as] = disp_blanks_as if disp_blanks_as
+        chart[:disp_blanks_as] ||= extra_options[:display_blanks_as] if extra_options && extra_options[:display_blanks_as]
         chart[:show_d_lbls_over_max] = show_d_lbls_over_max unless show_d_lbls_over_max.nil?
         chart[:data_table] = data_table == true ? { show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true } : data_table if data_table
         chart[:plot_area_fill] = plot_area_fill if plot_area_fill
@@ -1573,9 +1574,26 @@ module Xlsxrb
           chart[:cat_axis_line_color] ||= ca[:line_color]
           chart[:cat_axis_line_width] ||= ca[:line_width]
           chart[:cat_axis_line_dash] ||= ca[:line_dash]
+          chart[:cat_axis_fill] ||= ca[:fill]
+          chart[:cat_axis_no_fill] = ca[:no_fill] if chart[:cat_axis_no_fill].nil? && !ca[:no_fill].nil?
           chart[:cat_axis_scaling_min] ||= ca[:min]
           chart[:cat_axis_scaling_max] ||= ca[:max]
           chart[:cat_axis_label_rotation] ||= ca[:label_rotation] || ca[:rotation]
+          chart[:cat_axis_orientation] ||= ca[:orientation]
+          chart[:cat_axis_delete] = ca[:delete] if chart[:cat_axis_delete].nil? && !ca[:delete].nil?
+          chart[:cat_axis_major_tick_mark] ||= ca[:major_tick_mark]
+          chart[:cat_axis_minor_tick_mark] ||= ca[:minor_tick_mark]
+          chart[:cat_axis_tick_lbl_pos] ||= ca[:tick_lbl_pos]
+          chart[:cat_axis_crosses] ||= ca[:crosses]
+          chart[:cat_axis_crosses_at] ||= ca[:crosses_at]
+          chart[:cat_axis_lbl_algn] ||= ca[:lbl_algn]
+          chart[:cat_axis_log_base] ||= ca[:log_base]
+          chart[:cat_axis_type] ||= ca[:type]
+          chart[:cat_axis_base_time_unit] ||= ca[:base_time_unit]
+          chart[:cat_axis_major_time_unit] ||= ca[:major_time_unit]
+          chart[:cat_axis_minor_time_unit] ||= ca[:minor_time_unit]
+          chart[:cat_axis_major_unit] ||= ca[:major_unit]
+          chart[:cat_axis_minor_unit] ||= ca[:minor_unit]
         end
 
         if chart[:value_axis].is_a?(Hash)
@@ -1589,11 +1607,23 @@ module Xlsxrb
           chart[:val_axis_line_color] ||= va[:line_color]
           chart[:val_axis_line_width] ||= va[:line_width]
           chart[:val_axis_line_dash] ||= va[:line_dash]
+          chart[:val_axis_fill] ||= va[:fill]
+          chart[:val_axis_no_fill] = va[:no_fill] if chart[:val_axis_no_fill].nil? && !va[:no_fill].nil?
           chart[:val_axis_scaling_min] ||= va[:min]
           chart[:val_axis_scaling_max] ||= va[:max]
           chart[:val_axis_major_unit] ||= va[:major_unit]
           chart[:val_axis_minor_unit] ||= va[:minor_unit]
           chart[:val_axis_label_rotation] ||= va[:label_rotation] || va[:rotation]
+          chart[:val_axis_orientation] ||= va[:orientation]
+          chart[:val_axis_delete] = va[:delete] if chart[:val_axis_delete].nil? && !va[:delete].nil?
+          chart[:val_axis_major_tick_mark] ||= va[:major_tick_mark]
+          chart[:val_axis_minor_tick_mark] ||= va[:minor_tick_mark]
+          chart[:val_axis_tick_lbl_pos] ||= va[:tick_lbl_pos]
+          chart[:val_axis_crosses] ||= va[:crosses]
+          chart[:val_axis_crosses_at] ||= va[:crosses_at]
+          chart[:val_axis_cross_between] ||= va[:cross_between]
+          chart[:val_axis_log_base] ||= va[:log_base]
+          chart[:val_axis_disp_units] ||= va[:disp_units]
         end
 
         if chart[:secondary_value_axis].is_a?(Hash)

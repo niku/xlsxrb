@@ -3085,7 +3085,7 @@ Xlsxrb.write("chart_doughnut_options.xlsx") do |wb|
     s.chart(:doughnut, title: "Market Share (Hole 70%, 90 deg)", from_column: 3, from_row: 0, to_column: 10, to_row: 14) do |c|
       c.hole_size = 70
       c.first_slice_angle = 90
-      c.legend(position: "r")
+      c.legend(position: :right)
       c.series(
         name: "Share!$B$1",
         categories: "Share!$A$2:$A$4",

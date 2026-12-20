@@ -137,7 +137,7 @@ class ContractTest < Test::Unit::TestCase
         s.row([1, 10])
         s.chart(type: :bar, title: "Axes Test",
                 series: [{ cat_ref: "S1!$A$2:$A$2", val_ref: "S1!$B$2:$B$2" }],
-                legend: { position: "b" },
+                legend: { position: :bottom },
                 cat_axis_title: "Categories",
                 val_axis_title: "Values")
       end

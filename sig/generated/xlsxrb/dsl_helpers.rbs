@@ -266,6 +266,74 @@ module Xlsxrb
 
     CHART_ENUMS: untyped
 
+    CHART_AXIS_ENUMS: untyped
+
+    CHART_LAYOUT_ENUMS: untyped
+
+    CHART_SERIES_ENUMS: untyped
+
+    CHART_ERROR_BAR_ENUMS: untyped
+
+    # Validates nested chart layout enums in-place/shallowly.
+    #
+    # @api private
+    # : (untyped layout) -> untyped
+    def self.validate_chart_layout!: (untyped layout) -> untyped
+
+    # Validates nested chart legend enums.
+    #
+    # @api private
+    # : (untyped legend) -> untyped
+    def self.validate_chart_legend!: (untyped legend) -> untyped
+
+    # Validates nested chart data label enums.
+    #
+    # @api private
+    # : (untyped data_labels) -> untyped
+    def self.validate_chart_data_labels!: (untyped data_labels) -> untyped
+
+    # Validates nested chart display units enum.
+    #
+    # @api private
+    # : (untyped disp_units) -> untyped
+    def self.validate_chart_disp_units!: (untyped disp_units) -> untyped
+
+    # Validates nested chart axis enums.
+    #
+    # @api private
+    # : (untyped axis) -> untyped
+    def self.validate_chart_axis!: (untyped axis) -> untyped
+
+    # Validates nested chart trendline enums.
+    #
+    # @api private
+    # : (untyped trendline) -> untyped
+    def self.validate_chart_trendline!: (untyped trendline) -> untyped
+
+    # Validates nested chart error bars enums.
+    #
+    # @api private
+    # : (untyped error_bars) -> untyped
+    def self.validate_chart_error_bars!: (untyped error_bars) -> untyped
+
+    # Validates nested chart marker enums.
+    #
+    # @api private
+    # : (untyped marker) -> untyped
+    def self.validate_chart_marker!: (untyped marker) -> untyped
+
+    # Validates nested chart series enums.
+    #
+    # @api private
+    # : (untyped series) -> untyped
+    def self.validate_chart_series!: (untyped series) -> untyped
+
+    # Validates all flat and nested chart enum options.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    def self.validate_chart_options!: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+
     # Validates enum values in +opts+ against canonical Symbols in {Elements::Enums}.
     #
     # @param opts [Hash]
@@ -368,6 +436,40 @@ module Xlsxrb
     CHART_KEYS: untyped
 
     IMAGE_EXTENSION_ALIASES: untyped
+
+    PNG_MAGIC: untyped
+
+    JPEG_MAGIC: untyped
+
+    GIF87_MAGIC: untyped
+
+    GIF89_MAGIC: untyped
+
+    BMP_MAGIC: untyped
+
+    RIFF_MAGIC: untyped
+
+    WEBP_MAGIC: untyped
+
+    TIFF_LE_MAGIC: untyped
+
+    TIFF_BE_MAGIC: untyped
+
+    WMF_ALDUS_MAGIC: untyped
+
+    WMF_V1_MAGIC: untyped
+
+    WMF_V2_MAGIC: untyped
+
+    EMF_RECORD_MAGIC: untyped
+
+    EMF_SIGNATURE_MAGIC: untyped
+
+    UTF8_BOM_MAGIC: untyped
+
+    SVG_TAG_MAGIC: untyped
+
+    XML_DECL_MAGIC: untyped
 
     # Detects a supported image format extension from binary magic bytes.
     #

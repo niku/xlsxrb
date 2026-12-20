@@ -1059,6 +1059,57 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_image_format("\xFF\xFE\x00\x01".b) }
   end
 
+  test "validate_chart_options! enforces canonical DrawingML chart enum Symbols" do
+    opts = {
+      type: :bar,
+      bar_dir: :column,
+      disp_blanks_as: :zero,
+      legend: { position: :right, layout: { target: :inner, x_mode: :edge } },
+      data_labels: { position: :out_end, labels: [{ idx: 0, position: :center, layout: { w_mode: :factor } }] },
+      category_axis: { pos: :bottom, orientation: :min_max, tick_lbl_pos: :next_to, major_tick_mark: :cross, crosses: :auto_zero, lbl_algn: :center, base_time_unit: :days },
+      value_axis: { pos: :left, cross_between: :mid_cat, disp_units: { built_in_unit: :thousands } },
+      val_axis_disp_units: :millions,
+      plot_area: { layout: { y_mode: :edge } },
+      title: { layout: { h_mode: :factor } },
+      print_settings: { page_setup: { orientation: :landscape } },
+      pivot_fmts: [{ idx: 0, marker: { symbol: :triangle } }],
+      series: [{
+        type: :line,
+        shape: :cone_to_max,
+        marker: { symbol: :diamond },
+        marker_symbol: :circle,
+        data_points: [{ idx: 0, marker_symbol: :square }],
+        trendline: { type: :moving_avg, label: { layout: { target: :outer } } },
+        trendlines: [{ type: :linear }],
+        error_bars: { direction: :y, bar_type: :both, val_type: :fixed_val },
+        error_bars_list: [{ direction: :x, bar_type: :plus, val_type: :percentage }]
+      }]
+    }
+    assert_same(opts, Xlsxrb::DslHelpers.validate_chart_options!(opts))
+
+    [
+      { bar_dir: :col },
+      { legend: { position: "r" } },
+      { legend: { position: :right, layout: { target: "inner" } } },
+      { data_labels: { position: :outEnd } },
+      { data_labels: { labels: [{ position: "ctr" }] } },
+      { category_axis: { pos: "b" } },
+      { value_axis: { disp_units: "thousands" } },
+      { value_axis: { disp_units: { built_in_unit: "millions" } } },
+      { series: [{ shape: "cone" }] },
+      { series: [{ marker: { symbol: "circle" } }] },
+      { series: [{ data_points: [{ marker_symbol: "square" }] }] },
+      { series: [{ trendline: { type: "linear" } }] },
+      { series: [{ trendlines: [{ type: "poly" }] }] },
+      { series: [{ error_bars: { bar_type: "both" } }] },
+      { series: [{ error_bars_list: [{ val_type: :fixedVal }] }] },
+      { print_settings: { page_setup: { orientation: "landscape" } } },
+      { pivot_fmts: [{ marker: { symbol: "diamond" } }] }
+    ].each do |bad|
+      assert_raise(ArgumentError, bad.inspect) { Xlsxrb::DslHelpers.validate_chart_options!(bad) }
+    end
+  end
+
   test "normalize_header_footer_image validates bytes, position, and extension" do
     jpeg = "\xFF\xD8\xFF\xE0".b + "\x00" * 8
     gif = "GIF89a".b + "\x00" * 8

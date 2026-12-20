@@ -3225,15 +3225,14 @@ module Xlsxrb
       sheet if @current_sheet.nil?
 
       type = Elements::Enums.normalize_input!(:chart_type, type, name: :type) unless type.nil?
-      options = options.empty? ? {} : DslHelpers.validate_enum_fields!(DslHelpers.validate_allowed_keywords(options, allowed: DslHelpers::CHART_KEYS, context: "chart"), DslHelpers::CHART_ENUMS)
+      options = options.empty? ? {} : DslHelpers.validate_chart_options!(DslHelpers.validate_allowed_keywords(options, allowed: DslHelpers::CHART_KEYS, context: "chart"))
       options = options.merge(type: type) if type
       if block_given?
         builder = ChartBuilder.new
         builder.type = type if type
         yield builder
-        options = DslHelpers.validate_enum_fields!(builder.options.merge(options), DslHelpers::CHART_ENUMS)
+        options = DslHelpers.validate_chart_options!(builder.options.merge(options))
       end
-      options[:series].each { |ser| DslHelpers.validate_enum_fields!(ser, { type: :chart_type, chart_type: :chart_type }) if ser.is_a?(Hash) } if options[:series].is_a?(Array)
 
       @current_charts << options
       nil

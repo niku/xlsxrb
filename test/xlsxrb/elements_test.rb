@@ -4213,6 +4213,7 @@ class ElementsTest < Test::Unit::TestCase
     shared = REXML::Document.new(File.read(File.join(xsd_root, "shared-commonSimpleTypes.xsd"), encoding: Encoding::UTF_8))
     dml_main = REXML::Document.new(File.read(File.join(xsd_root, "dml-main.xsd"), encoding: Encoding::UTF_8))
     dml_draw = REXML::Document.new(File.read(File.join(xsd_root, "dml-spreadsheetDrawing.xsd"), encoding: Encoding::UTF_8))
+    dml_chart = REXML::Document.new(File.read(File.join(xsd_root, "dml-chart.xsd"), encoding: Encoding::UTF_8))
 
     enum_values = lambda do |doc, st_name|
       doc.get_elements("//xsd:simpleType[@name='#{st_name}']//xsd:enumeration").map { |e| e.attributes["value"] }
@@ -4249,6 +4250,32 @@ class ElementsTest < Test::Unit::TestCase
       phonetic_type: [sml, "ST_PhoneticType"],
       phonetic_alignment: [sml, "ST_PhoneticAlignment"],
       edit_as: [dml_draw, "ST_EditAs"],
+      chart_legend_position: [dml_chart, "ST_LegendPos"],
+      chart_bar_direction: [dml_chart, "ST_BarDir"],
+      chart_axis_position: [dml_chart, "ST_AxPos"],
+      chart_label_alignment: [dml_chart, "ST_LblAlgn"],
+      chart_data_label_position: [dml_chart, "ST_DLblPos"],
+      chart_size_represents: [dml_chart, "ST_SizeRepresents"],
+      chart_axis_orientation: [dml_chart, "ST_Orientation"],
+      chart_axis_crosses: [dml_chart, "ST_Crosses"],
+      chart_axis_cross_between: [dml_chart, "ST_CrossBetween"],
+      chart_tick_mark: [dml_chart, "ST_TickMark"],
+      chart_tick_label_position: [dml_chart, "ST_TickLblPos"],
+      chart_time_unit: [dml_chart, "ST_TimeUnit"],
+      chart_built_in_unit: [dml_chart, "ST_BuiltInUnit"],
+      chart_display_blanks_as: [dml_chart, "ST_DispBlanksAs"],
+      chart_scatter_style: [dml_chart, "ST_ScatterStyle"],
+      chart_radar_style: [dml_chart, "ST_RadarStyle"],
+      chart_bar_shape: [dml_chart, "ST_Shape"],
+      chart_of_pie_type: [dml_chart, "ST_OfPieType"],
+      chart_split_type: [dml_chart, "ST_SplitType"],
+      chart_marker_style: [dml_chart, "ST_MarkerStyle"],
+      chart_trendline_type: [dml_chart, "ST_TrendlineType"],
+      chart_error_direction: [dml_chart, "ST_ErrDir"],
+      chart_error_bar_type: [dml_chart, "ST_ErrBarType"],
+      chart_error_value_type: [dml_chart, "ST_ErrValType"],
+      chart_layout_target: [dml_chart, "ST_LayoutTarget"],
+      chart_layout_mode: [dml_chart, "ST_LayoutMode"],
       shape_preset: [dml_main, "ST_ShapeType"]
     }.each do |category, (doc, st_name)|
       expected = enum_values.call(doc, st_name).sort
@@ -4302,6 +4329,79 @@ class ElementsTest < Test::Unit::TestCase
     refute_includes(err_no_match.message, "did you mean")
 
     assert_true(Ractor.shareable?(Xlsxrb::Elements::Enums)) unless defined?(RBS::Test)
+  end
+
+  test "Elements::Chart normalizes closed DrawingML enums and preserves unknown XML strings" do
+    chart = Xlsxrb::Elements::Chart.new(
+      type: "barChart",
+      grouping: "clustered",
+      legend: { position: "tr", layout: { target: "inner", x_mode: "edge" } },
+      data_labels: { position: "outEnd", labels: [{ idx: 0, position: "inBase", layout: { w_mode: "factor" } }] },
+      category_axis: { pos: "b", orientation: "minMax", tick_lbl_pos: "nextTo", major_tick_mark: "cross", crosses: "autoZero", lbl_algn: "ctr", base_time_unit: "days" },
+      value_axis: { pos: "l", cross_between: "midCat", disp_units: { built_in_unit: "thousands" } },
+      series: [{
+        type: "lineChart",
+        shape: "coneToMax",
+        marker: { symbol: "diamond" },
+        marker_symbol: "circle",
+        data_points: [{ idx: 0, marker_symbol: "square" }],
+        trendline: { type: "movingAvg", label: { layout: { y_mode: "edge" } } },
+        error_bars: { direction: "y", bar_type: "both", val_type: "fixedVal" }
+      }],
+      bar_dir: "col",
+      disp_blanks_as: "zero",
+      scatter_style: "smoothMarker",
+      radar_style: "filled",
+      size_represents: "w",
+      of_pie_type: "bar",
+      split_type: "cust",
+      val_axis_disp_units: "millions",
+      series_axis: { pos: "b", orientation: "maxMin" },
+      print_settings: { page_setup: { orientation: "landscape" } },
+      pivot_fmts: [{ idx: 0, marker: { symbol: "triangle" } }]
+    )
+
+    assert_equal(:top_right, chart.legend[:position])
+    assert_equal({ target: :inner, x_mode: :edge }, chart.legend[:layout])
+    assert_equal(:out_end, chart.data_labels[:position])
+    assert_equal(:in_base, chart.data_labels[:labels][0][:position])
+    assert_equal({ w_mode: :factor }, chart.data_labels[:labels][0][:layout])
+    assert_equal(:bottom, chart.category_axis[:pos])
+    assert_equal(:min_max, chart.category_axis[:orientation])
+    assert_equal(:next_to, chart.category_axis[:tick_lbl_pos])
+    assert_equal(:cross, chart.category_axis[:major_tick_mark])
+    assert_equal(:auto_zero, chart.category_axis[:crosses])
+    assert_equal(:center, chart.category_axis[:lbl_algn])
+    assert_equal(:days, chart.category_axis[:base_time_unit])
+    assert_equal(:left, chart.value_axis[:pos])
+    assert_equal(:mid_cat, chart.value_axis[:cross_between])
+    assert_equal({ built_in_unit: :thousands }, chart.value_axis[:disp_units])
+    ser = chart.series.first
+    assert_equal(:line, ser[:type])
+    assert_equal(:cone_to_max, ser[:shape])
+    assert_equal({ symbol: :diamond }, ser[:marker])
+    assert_equal(:circle, ser[:marker_symbol])
+    assert_equal(:square, ser[:data_points][0][:marker_symbol])
+    assert_equal(:moving_avg, ser[:trendline][:type])
+    assert_equal({ y_mode: :edge }, ser[:trendline][:label][:layout])
+    assert_equal({ direction: :y, bar_type: :both, val_type: :fixed_val }, ser[:error_bars])
+    assert_equal(:column, chart.options[:bar_dir])
+    assert_equal(:zero, chart.options[:disp_blanks_as])
+    assert_equal(:smooth_marker, chart.options[:scatter_style])
+    assert_equal(:filled, chart.options[:radar_style])
+    assert_equal(:width, chart.options[:size_represents])
+    assert_equal(:bar, chart.options[:of_pie_type])
+    assert_equal(:cust, chart.options[:split_type])
+    assert_equal(:millions, chart.options[:val_axis_disp_units])
+    assert_equal({ pos: :bottom, orientation: :max_min }, chart.options[:series_axis])
+    assert_equal(:landscape, chart.options[:print_settings][:page_setup][:orientation])
+    assert_equal(:triangle, chart.options[:pivot_fmts][0][:marker][:symbol])
+
+    unknown = Xlsxrb::Elements::Chart.new(type: "barChart", legend: { position: "extPos" }, bar_dir: "extDir")
+    assert_equal("extPos", unknown.legend[:position])
+    assert_instance_of(String, unknown.legend[:position])
+    assert_equal("extDir", unknown.options[:bar_dir])
+    assert_instance_of(String, unknown.options[:bar_dir])
   end
 
   test "unknown external XML enum string round-trips as String without dynamic Symbol creation" do

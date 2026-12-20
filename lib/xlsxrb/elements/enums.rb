@@ -167,6 +167,45 @@ module Xlsxrb
           combo: "comboChart"
         }.freeze,
         chart_grouping: enum_map(%w[percentStacked clustered standard stacked]),
+        chart_legend_position: { bottom: "b", top_right: "tr", left: "l", right: "r", top: "t" }.freeze,
+        chart_bar_direction: { bar: "bar", column: "col" }.freeze,
+        chart_axis_position: { bottom: "b", left: "l", right: "r", top: "t" }.freeze,
+        chart_label_alignment: { center: "ctr", left: "l", right: "r" }.freeze,
+        chart_data_label_position: {
+          best_fit: "bestFit",
+          bottom: "b",
+          center: "ctr",
+          in_base: "inBase",
+          in_end: "inEnd",
+          left: "l",
+          out_end: "outEnd",
+          right: "r",
+          top: "t"
+        }.freeze,
+        chart_size_represents: { area: "area", width: "w" }.freeze,
+        chart_axis_orientation: enum_map(%w[maxMin minMax]),
+        chart_axis_crosses: enum_map(%w[autoZero max min]),
+        chart_axis_cross_between: enum_map(%w[between midCat]),
+        chart_tick_mark: enum_map(%w[cross in none out]),
+        chart_tick_label_position: enum_map(%w[high low nextTo none]),
+        chart_time_unit: enum_map(%w[days months years]),
+        chart_built_in_unit: enum_map(%w[
+                                        hundreds thousands tenThousands hundredThousands
+                                        millions tenMillions hundredMillions billions trillions
+                                      ]),
+        chart_display_blanks_as: enum_map(%w[span gap zero]),
+        chart_scatter_style: enum_map(%w[none line lineMarker marker smooth smoothMarker]),
+        chart_radar_style: enum_map(%w[standard marker filled]),
+        chart_bar_shape: enum_map(%w[cone coneToMax box cylinder pyramid pyramidToMax]),
+        chart_of_pie_type: enum_map(%w[pie bar]),
+        chart_split_type: enum_map(%w[auto cust percent pos val]),
+        chart_marker_style: enum_map(%w[circle dash diamond dot none picture plus square star triangle x auto]),
+        chart_trendline_type: enum_map(%w[exp linear log movingAvg poly power]),
+        chart_error_direction: enum_map(%w[x y]),
+        chart_error_bar_type: enum_map(%w[both minus plus]),
+        chart_error_value_type: enum_map(%w[cust fixedVal percentage stdDev stdErr]),
+        chart_layout_target: enum_map(%w[inner outer]),
+        chart_layout_mode: enum_map(%w[edge factor]),
         shape_preset: enum_map(SHAPE_PRESET_VALUES)
       }.freeze
       private_constant :TO_XML

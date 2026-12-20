@@ -217,18 +217,18 @@ module Xlsxrb
 
     # Gets how blank cells are displayed in the chart.
     #
-    # @return [String, nil]
+    # @return [Symbol, nil]
     # @api public
-    # : () -> String?
-    def display_blanks_as: () -> String?
+    # : () -> Symbol?
+    def display_blanks_as: () -> Symbol?
 
     # Sets display blanks as mode.
     #
-    # @param value [String, nil]
-    # @return [String, nil]
+    # @param value [Symbol, nil]
+    # @return [Symbol, nil]
     # @api public
-    # : (String? value) -> String?
-    def display_blanks_as=: (String? value) -> String?
+    # : (Symbol? value) -> Symbol?
+    def display_blanks_as=: (Symbol? value) -> Symbol?
 
     # Gets or configures 3D view properties for 3D charts.
     #
@@ -430,8 +430,6 @@ module Xlsxrb
     # : (bool? value) -> bool?
     def show_legend_key=: (bool? value) -> bool?
 
-    SERIES_ENUMS: untyped
-
     # @api private
     # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def validate_series_options: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
@@ -618,20 +616,20 @@ module Xlsxrb
       # : (bool? value) -> bool?
       def smooth=: (bool? value) -> bool?
 
-      # Gets 3D bar/column shape (e.g. "cylinder", "cone", "pyramid").
+      # Gets 3D bar/column shape (e.g. :cylinder, :cone, :pyramid).
       #
-      # @return [String, nil]
+      # @return [Symbol, nil]
       # @api public
-      # : () -> String?
-      def shape: () -> String?
+      # : () -> Symbol?
+      def shape: () -> Symbol?
 
       # Sets 3D bar/column shape for this series.
       #
-      # @param value [String, nil]
-      # @return [String, nil]
+      # @param value [Symbol, nil]
+      # @return [Symbol, nil]
       # @api public
-      # : (String? value) -> String?
-      def shape=: (String? value) -> String?
+      # : (Symbol? value) -> Symbol?
+      def shape=: (Symbol? value) -> Symbol?
 
       # Gets individual series chart type override in combo charts.
       #
