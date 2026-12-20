@@ -1095,9 +1095,13 @@ class PbtTest < Test::Unit::TestCase
     def set_sheet_features(pair, auto_filter:, merge_range:, comment_ref:, comment_text:, repeat_row: nil, repeat_col: nil)
       pair.builder_sheet.auto_filter = auto_filter
       pair.stream_proxy.auto_filter = auto_filter
-      if merge_range
-        pair.builder_sheet.merge(merge_range)
-        pair.stream_proxy.merge(merge_range)
+      @applied_merges ||= {}
+      sheet_merges = (@applied_merges[pair.builder_sheet.name] ||= [])
+      effective_merge = merge_range && !sheet_merges.include?(merge_range) ? merge_range : nil
+      if effective_merge
+        pair.builder_sheet.merge(effective_merge)
+        pair.stream_proxy.merge(effective_merge)
+        sheet_merges << effective_merge
       end
       if comment_ref
         pair.builder_sheet.comment(comment_ref, comment_text)
@@ -1111,7 +1115,7 @@ class PbtTest < Test::Unit::TestCase
         pair.builder_sheet.print_titles(columns: repeat_col..repeat_col)
         pair.stream_proxy.print_titles(columns: repeat_col..repeat_col)
       end
-      @recorded_ops << [:set_sheet_features, auto_filter, merge_range, comment_ref, comment_text, repeat_row, repeat_col]
+      @recorded_ops << [:set_sheet_features, auto_filter, effective_merge, comment_ref, comment_text, repeat_row, repeat_col]
       [pair.builder_sheet.print_titles, pair.stream_proxy.print_titles]
     end
 
@@ -2081,7 +2085,8 @@ class PbtTest < Test::Unit::TestCase
     end
 
     def add_merge_and_filter(auto_filter:, merge_range:)
-      @ops << [:merge_filter, auto_filter, merge_range]
+      effective_merge = @ops.any? { |op| op[0] == :merge_filter && op[2] == merge_range } ? nil : merge_range
+      @ops << [:merge_filter, auto_filter, effective_merge]
       nil
     end
 
@@ -2125,7 +2130,7 @@ class PbtTest < Test::Unit::TestCase
               sheet.freeze_pane(row: op[1], column: 0)
             when :merge_filter
               sheet.auto_filter = op[1]
-              sheet.merge(op[2])
+              sheet.merge(op[2]) if op[2]
             when :link_comment
               sheet.hyperlink(op[1], op[2])
               sheet.comment(op[1], op[3])
@@ -3440,7 +3445,7 @@ class PbtTest < Test::Unit::TestCase
           assert_equal state.print_titles_rows, ws1.print_titles&.rows
           assert_equal state.freeze_row, ws1.freeze_pane&.row
           assert_equal state.zoom_scale, ws1.sheet_view.zoom_scale
-          assert_equal state.tab_color, ws1.tab_color
+          assert_equal Xlsxrb::Elements::Color.normalize(state.tab_color), ws1.tab_color
           assert_equal(state.comments, ws1.comments.map { |cm| [cm.ref, cm.text] })
           assert_equal state.hyperlinks, ws1.hyperlinks.transform_values(&:url)
           assert_equal state.row_breaks, ws1.row_breaks.map(&:id)
@@ -4484,7 +4489,7 @@ class PbtTest < Test::Unit::TestCase
             assert_equal exp[:vert_align], sb.font_vertical_align
             assert_equal exp[:font_size], sb.font_size
             assert_equal exp[:font_name], sb.font_name
-            assert_equal exp[:font_color], sb.font_color
+            assert_equal Xlsxrb::Elements::Color.normalize(exp[:font_color]), sb.font_color
             assert_equal exp[:align_h], sb.align_horizontal
             assert_equal exp[:align_v], sb.align_vertical
             assert_equal exp[:wrap_text], sb.wrap_text?
@@ -4495,7 +4500,7 @@ class PbtTest < Test::Unit::TestCase
             assert_equal exp[:hidden], sb.hidden?
             assert_equal exp[:number_format], sb.number_format
             assert_equal exp[:fill_pattern], sb.fill_pattern if exp[:fill_mode] && exp[:fill_mode] != :gradient
-            assert_equal exp[:fill_color], sb.fill_color if exp[:fill_mode] == :solid
+            assert_equal Xlsxrb::Elements::Color.normalize(exp[:fill_color]), sb.fill_color if exp[:fill_mode] == :solid
           end
 
           xf_by_id, styles = sut.roundtrip_styles
@@ -4513,7 +4518,7 @@ class PbtTest < Test::Unit::TestCase
               assert_equal exp[:vert_align], font.vertical_align
               assert_equal exp[:font_size].to_f, font.size
               assert_equal exp[:font_name], font.name
-              assert_equal({ rgb: exp[:font_color] }, font.color)
+              assert_equal Xlsxrb::Elements::Color.normalize(exp[:font_color]), font.color
             end
 
             if exp[:fill_mode]
@@ -4522,22 +4527,22 @@ class PbtTest < Test::Unit::TestCase
               when :solid
                 assert_nil fill.gradient
                 assert_equal :solid, fill.pattern_type
-                assert_equal({ rgb: exp[:fill_color] }, fill.fg_color)
+                assert_equal Xlsxrb::Elements::Color.normalize(exp[:fill_color]), fill.fg_color
               when :pattern
                 assert_nil fill.gradient
                 assert_equal exp[:fill_pattern], fill.pattern_type
-                assert_equal({ rgb: exp[:fill_color] }, fill.fg_color)
-                assert_equal({ rgb: exp[:fill_bg] }, fill.bg_color)
+                assert_equal Xlsxrb::Elements::Color.normalize(exp[:fill_color]), fill.fg_color
+                assert_equal Xlsxrb::Elements::Color.normalize(exp[:fill_bg]), fill.bg_color
               when :gradient
                 assert_not_nil fill.gradient
-                assert_equal(exp[:fill_grad_stops].map { |c| { rgb: c } }, fill.gradient[:stops].map { |st| st[:color] })
+                assert_equal(exp[:fill_grad_stops].map { |c| Xlsxrb::Elements::Color.normalize(c) }, fill.gradient[:stops].map { |st| st[:color] })
               end
             end
 
             if exp[:border_style]
               border = styles.border(xf.border_id)
-              assert_equal({ style: exp[:border_style], color: { rgb: exp[:border_color] } }, border.left)
-              assert_equal({ style: exp[:border_style], color: { rgb: exp[:border_color] } }, border.bottom)
+              assert_equal({ style: exp[:border_style], color: Xlsxrb::Elements::Color.normalize(exp[:border_color]) }, border.left)
+              assert_equal({ style: exp[:border_style], color: Xlsxrb::Elements::Color.normalize(exp[:border_color]) }, border.bottom)
             end
 
             next unless exp[:align_h]
