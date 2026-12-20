@@ -576,6 +576,8 @@ module Xlsxrb
     # @api public
     #: (String name, String | Integer | Float | bool | Time | Date value, ?type: ::Symbol?, ?link_target: String?) -> void
     def custom_property(name, value, type: nil, link_target: nil)
+      raise ArgumentError, "custom property value must not be nil" if value.nil?
+
       prop = Elements::CustomProperty.new(name: name.to_s, value: value, type: type, link_target: link_target)
       @custom_properties << prop
     end

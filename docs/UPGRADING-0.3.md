@@ -132,3 +132,4 @@ These changes cannot be detected reliably at call time in 0.2.x and therefore do
 - `to_h` symmetry: `StreamRow#to_h` and `StreamSheet#to_h` now override `Enumerable#to_h` to match `Elements::Row#to_h` and `Elements::Worksheet#to_h`, and `Elements::Image#to_h` omits `:unmapped_data` to match `Cell`, `Row`, `Column`, `Worksheet`, and `Workbook`.
 - Image `width_emu:` and `height_emu:` pairing: passing only one of `width_emu:` or `height_emu:` to `image` in `WorksheetBuilder` or `StreamWriter` now raises `ArgumentError`. Supply both dimensions together or omit both.
 - `Elements::ConditionalFormat.new(formula:)` is rejected with `ArgumentError` hinting `:formulas` instead of being swallowed into `options`.
+- `custom_property` with `nil` value: `WorkbookBuilder#custom_property` and `StreamWriter#custom_property` now raise `ArgumentError` when given `nil`. Pass `""` for an empty string property.
