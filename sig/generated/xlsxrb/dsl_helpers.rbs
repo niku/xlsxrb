@@ -33,7 +33,7 @@ module Xlsxrb
     # : (untyped sqref, context: String) -> String
     def self.validate_sqref!: (untyped sqref, context: String) -> String
 
-    # Validates that a hyperlink defines at least one non-empty target (url or location).
+    # Validates a hyperlink defines at least one non-empty target (url or location).
     #
     # @param url [Object] Target external URL.
     # @param location [Object] Internal sheet location.
@@ -41,6 +41,47 @@ module Xlsxrb
     # @raise [ArgumentError] If both targets are nil or either is an empty String.
     # : (untyped url, untyped location) -> void
     def self.validate_hyperlink_target!: (untyped url, untyped location) -> void
+
+    # Validates a print area string (one or more comma-separated A1 ranges, optional '$' markers).
+    #
+    # @param range [Object]
+    # @param context [String]
+    # @return [String]
+    # @raise [ArgumentError]
+    # : (untyped range, ?context: String) -> String
+    def self.validate_print_area!: (untyped range, ?context: String) -> String
+
+    # Validates a pivot table source range (plain A1 range or 'Sheet'!$A$1:$B$4).
+    #
+    # @param source_ref [Object]
+    # @return [String]
+    # @raise [ArgumentError]
+    # : (untyped source_ref) -> String
+    def self.validate_pivot_source_ref!: (untyped source_ref) -> String
+
+    # Validates two-cell drawing anchor coordinates and optional EMU offsets.
+    #
+    # @raise [ArgumentError] If coordinates are negative, non-Integer, or inverted (from > to).
+    # : (from_column: untyped, from_row: untyped, to_column: untyped, to_row: untyped, context: String, ?from_column_offset: untyped, ?from_row_offset: untyped, ?to_column_offset: untyped, ?to_row_offset: untyped) -> void
+    def self.validate_drawing_anchor!: (from_column: untyped, from_row: untyped, to_column: untyped, to_row: untyped, context: String, ?from_column_offset: untyped, ?from_row_offset: untyped, ?to_column_offset: untyped, ?to_row_offset: untyped) -> void
+
+    # Validates sort_state range and condition references.
+    #
+    # @api private
+    # : (untyped ref, untyped conditions) -> void
+    def self.validate_sort_state_refs!: (untyped ref, untyped conditions) -> void
+
+    # Validates sparkline location references inside a sparkline_group sparklines array.
+    #
+    # @api private
+    # : (untyped sparklines) -> void
+    def self.validate_sparkline_refs!: (untyped sparklines) -> void
+
+    # Validates selection active_cell and sqref references.
+    #
+    # @api private
+    # : (untyped active_cell, untyped sqref) -> void
+    def self.validate_selection_refs!: (untyped active_cell, untyped sqref) -> void
 
     # Parses a merge range string into 0-based [r1, c1, r2, c2] bounds, or nil if invalid or inverted.
     #

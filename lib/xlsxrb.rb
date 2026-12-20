@@ -339,6 +339,7 @@ module Xlsxrb
   # @api public
   #: (String expression, ?ref: String?, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), **untyped attrs) -> Elements::Formula
   def self.array_formula(expression, ref: nil, cached_value: nil, **attrs)
+    DslHelpers.validate_cell_range!(ref, context: "array_formula") unless ref.nil?
     Elements::Formula.new(
       expression: expression,
       cached_value: cached_value,

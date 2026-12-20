@@ -1445,6 +1445,49 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("FF0000", wb.sheet("S").shapes.first.to_h[:fill_color])
     assert_equal("0000FF", wb.sheet("S").shapes.first.to_h[:line_color])
     assert_equal("00FF00", wb.sheet("S").charts.first.series.first[:fill_color])
+  end
+
+  test "S2 validates remaining refs, drawing anchors, and Workbook#valid?" do
+    png = "\x89PNG\r\n\x1a\n".b + ("x" * 16)
+
+    # print_area
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.print_area = "zz!" } } }
+    assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.print_area = "zz!" } } }
+    assert_equal("A1:B2, $D$1:$E$5", Xlsxrb.build { |w| w.sheet("S") { |s| s.print_area = "A1:B2, $D$1:$E$5" } }.sheet("S").print_area)
+
+    # selection & freeze_pane
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.selection("zz!") } } }
+    assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.selection("zz!") } } }
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.freeze_pane(row: 1, column: 1, top_left_cell: "zz!") } } }
+    assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.freeze_pane(row: 1, column: 1, top_left_cell: "zz!") } } }
+
+    # sort_state, sparkline_group, pivot_table, array_formula
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.sort_state("zz!", [{ ref: "zz!" }]) } } }
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.sort_state("A1:B5", [{ ref: "zz!" }]) } } }
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.sparkline_group(sparklines: [{ sqref: "zz!", formula: "A1:A5" }]) } } }
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.pivot_table("zz!", row_fields: ["k"], data_fields: [{ field: "v", subtotal: :sum }], field_names: %w[k v]) } } }
+    assert_raise(ArgumentError) { Xlsxrb.array_formula("SUM(A1:A2)", ref: "zz!") }
+
+    # Drawing anchors: negative or inverted from > to
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(preset: :rect, from_column: -1) } } }
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(preset: :rect, from_row: 5, to_row: 2) } } }
+    assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.image(png, from_column: 9, to_column: 2) } } }
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:bar, from_column: 5, to_column: 2) } } }
+
+    # Workbook#valid? catches invalid refs and anchors on manually edited workbooks
+    base = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }
+    ws = base.sheet("S")
+    bad_hl = base.with(sheets: [ws.with(hyperlinks: { "0" => Xlsxrb::Elements::Hyperlink.new(url: "https://example.com") })])
+    assert_false(bad_hl.valid?)
+    assert_include(bad_hl.errors.join("\n"), "hyperlink")
+
+    bad_tbl = base.with(sheets: [ws.with(tables: [Xlsxrb::Elements::Table.new(id: 1, name: "T1", ref: "zz!")])])
+    assert_false(bad_tbl.valid?)
+    assert_include(bad_tbl.errors.join("\n"), "table")
+
+    bad_anchor = base.with(sheets: [ws.with(shapes: [Xlsxrb::Elements::Shape.new(preset: :rect, from_column: 5, to_column: 2)])])
+    assert_false(bad_anchor.valid?)
+    assert_include(bad_anchor.errors.join("\n"), "to_column")
 
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_merge_range("B2:A1", strict_excel_mode: true) }
     assert_equal("B2:A1", Xlsxrb::DslHelpers.normalize_merge_range("B2:A1", strict_excel_mode: false))

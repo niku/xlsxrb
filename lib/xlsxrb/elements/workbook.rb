@@ -577,8 +577,84 @@ module Xlsxrb
               merge_index.add(range, bounds)
             end
           end
+          validate_sheet_refs_into(sheet, prefix, errs)
+          validate_sheet_drawing_anchors_into(sheet, prefix, errs)
           validate_sheet_columns_into(sheet.columns, prefix, errs)
           validate_sheet_rows_into(sheet.rows, prefix, errs)
+        end
+
+        #: (Elements::Worksheet sheet, String prefix, Array[String] errs) -> void
+        def validate_sheet_refs_into(sheet, prefix, errs)
+          sheet.hyperlinks.each_key do |ref|
+            DslHelpers.validate_cell_range!(ref, context: "hyperlink")
+          rescue ArgumentError => e
+            errs << "#{prefix}#{e.message}"
+          end
+          sheet.tables.each do |tbl|
+            ref = tbl.is_a?(Hash) ? tbl[:ref] : tbl.ref
+            next if ref.nil?
+
+            begin
+              DslHelpers.validate_cell_range!(ref, context: "table")
+            rescue ArgumentError => e
+              errs << "#{prefix}#{e.message}"
+            end
+          end
+          validate_optional_ref_into(sheet.auto_filter, :range, "auto_filter", prefix, errs)
+          validate_optional_ref_into(sheet.print_area, :print_area, "print_area", prefix, errs)
+          validate_optional_ref_into(sheet.freeze_pane&.top_left_cell, :cell, "freeze_pane top_left_cell", prefix, errs)
+          if sheet.sort_state
+            begin
+              DslHelpers.validate_sort_state_refs!(sheet.sort_state.ref, sheet.sort_state.conditions)
+            rescue ArgumentError => e
+              errs << "#{prefix}#{e.message}"
+            end
+          end
+          sheet.data_validations.each { |dv| validate_optional_ref_into(dv.sqref, :sqref, "data_validation", prefix, errs) }
+          sheet.conditional_formats.each { |cf| validate_optional_ref_into(cf.sqref, :sqref, "conditional_format", prefix, errs) }
+          sheet.protected_ranges.each { |pr| validate_optional_ref_into(pr.sqref, :sqref, "protected_range", prefix, errs) }
+          sheet.ignored_errors.each { |ie| validate_optional_ref_into(ie.sqref, :sqref, "ignored_error", prefix, errs) }
+          sheet.cell_watches.each { |cw| validate_optional_ref_into(cw, :cell, "cell_watch", prefix, errs) }
+          sheet.sparkline_groups.each do |sg|
+            DslHelpers.validate_sparkline_refs!(sg.sparklines)
+          rescue ArgumentError => e
+            errs << "#{prefix}#{e.message}"
+          end
+        end
+
+        #: (untyped value, Symbol kind, String context, String prefix, Array[String] errs) -> void
+        def validate_optional_ref_into(value, kind, context, prefix, errs)
+          return if value.nil?
+
+          case kind
+          when :cell then DslHelpers.validate_cell_ref!(value, context: context)
+          when :range then DslHelpers.validate_cell_range!(value, context: context)
+          when :sqref then DslHelpers.validate_sqref!(value, context: context)
+          when :print_area then DslHelpers.validate_print_area!(value, context: context)
+          end
+        rescue ArgumentError => e
+          errs << "#{prefix}#{e.message}"
+        end
+
+        #: (Elements::Worksheet sheet, String prefix, Array[String] errs) -> void
+        def validate_sheet_drawing_anchors_into(sheet, prefix, errs)
+          { "image" => sheet.images, "shape" => sheet.shapes, "chart" => sheet.charts }.each do |label, items|
+            items.each do |item|
+              next if item.from_column.nil? && item.from_row.nil? && item.to_column.nil? && item.to_row.nil?
+
+              begin
+                DslHelpers.validate_drawing_anchor!(
+                  from_column: item.from_column || 0, from_row: item.from_row || 0,
+                  to_column: item.to_column, to_row: item.to_row,
+                  from_column_offset: item.from_column_offset, from_row_offset: item.from_row_offset,
+                  to_column_offset: item.to_column_offset, to_row_offset: item.to_row_offset,
+                  context: label
+                )
+              rescue ArgumentError => e
+                errs << "#{prefix}#{e.message}"
+              end
+            end
+          end
         end
 
         #: (Array[Elements::Column] columns, String prefix, Array[String] errs) -> void

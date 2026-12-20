@@ -202,8 +202,9 @@ class SecurityResilienceTest < Test::Unit::TestCase
   def test_formula_attributes_are_escaped
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
+    assert_raise(ArgumentError) { Xlsxrb.array_formula("1+1", ref: ATTRIBUTE_BREAKOUT) }
     files = write_both_modes do |sheet|
-      sheet.row([Xlsxrb.array_formula("1+1", ref: ATTRIBUTE_BREAKOUT)])
+      sheet.row([Xlsxrb.array_formula("1+1", ref: "A1:C1")])
       sheet.row([Xlsxrb.shared_formula("1+1", shared_index: ATTRIBUTE_BREAKOUT, ref: "A2:A3")])
       sheet.row([Xlsxrb::Elements::Formula.new(expression: "1+1", type: :array, ref: ATTRIBUTE_BREAKOUT)])
     end
@@ -212,7 +213,7 @@ class SecurityResilienceTest < Test::Unit::TestCase
       formulas = REXML::XPath.match(doc, "//*[local-name()='f']")
 
       assert_equal 3, formulas.size
-      assert_equal ATTRIBUTE_BREAKOUT, formulas[0].attributes["ref"]
+      assert_equal "A1:C1", formulas[0].attributes["ref"]
       assert_equal ATTRIBUTE_BREAKOUT, formulas[1].attributes["si"]
       assert_equal ATTRIBUTE_BREAKOUT, formulas[2].attributes["ref"]
       assert_empty REXML::XPath.match(doc, "//*[local-name()='injected'] | //@injected")
@@ -301,8 +302,18 @@ class SecurityResilienceTest < Test::Unit::TestCase
           s.row([Xlsxrb.rich_text(Xlsxrb::Elements::RichTextRun.new(text: "a", font: font), { text: "b", font: { color: { theme: 1 } } }, { text: "c", font: { color: { indexed: 2 } } })])
           s.chart(type: :pie, from_column: 3, from_row: 0, to_column: 8, to_row: 12,
                   series: [{ categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2", data_points: [{ idx: attack, fill_color: "4F81BD" }] }])
-          s.pivot_table(attack, field_names: %w[Region Sales], row_fields: ["Region"],
-                                data_fields: [{ field: "Sales", name: attack, subtotal: :sum }], ref: attack, name: "P")
+          s.pivot_table("A1:B2", field_names: %w[Region Sales], row_fields: ["Region"],
+                                 data_fields: [{ field: "Sales", name: attack, subtotal: :sum }], ref: "D1", name: "P")
+        end
+      end
+      assert_raise(ArgumentError, label) do
+        write.call(StringIO.new) do |w|
+          w.sheet("S") do |s|
+            s.row(%w[Region Sales])
+            s.row(["East", 1])
+            s.pivot_table(attack, field_names: %w[Region Sales], row_fields: ["Region"],
+                                  data_fields: [{ field: "Sales", name: "Total", subtotal: :sum }], ref: attack, name: "P")
+          end
         end
       end
       xml_parts = entry_names(io.string).grep(/\.(xml|rels|vml)\z/)

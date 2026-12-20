@@ -489,6 +489,13 @@ module Xlsxrb
         options = DslHelpers.validate_chart_options!(builder.options.merge(options))
       end
       options = { from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0 }.merge(options)
+      DslHelpers.validate_drawing_anchor!(
+        from_column: options.fetch(:from_column, 0), from_row: options.fetch(:from_row, 0),
+        to_column: options[:to_column], to_row: options[:to_row],
+        from_column_offset: options[:from_column_offset], from_row_offset: options[:from_row_offset],
+        to_column_offset: options[:to_column_offset], to_row_offset: options[:to_row_offset],
+        context: "chart"
+      )
       @charts << options
       nil
     end
@@ -577,6 +584,7 @@ module Xlsxrb
       end
 
       validated = DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
+      DslHelpers.validate_sort_state_refs!(ref || validated[:ref], sort_conditions || validated[:sort_conditions] || validated[:conditions])
       entry = { ref: ref, sort_conditions: sort_conditions }
       entry[:case_sensitive] = true if case_sensitive
       entry[:sort_method] = Elements::Enums.normalize_input!(:sort_method, sort_method, name: :sort_method) if sort_method
@@ -599,6 +607,7 @@ module Xlsxrb
       else
         h = opts.respond_to?(:to_h) ? opts.to_h : opts
         validated = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
+        DslHelpers.validate_sort_state_refs!(validated[:ref], validated[:sort_conditions] || validated[:conditions])
         DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
         validated.delete(:case_sensitive) unless validated[:case_sensitive]
         @sort_state = validated
@@ -783,6 +792,7 @@ module Xlsxrb
           DslHelpers::SPARKLINE_GROUP_ENUMS
         )
       )
+      DslHelpers.validate_sparkline_refs!(sparklines)
       group = { sparklines: sparklines }
       group[:type] = Elements::Enums.normalize_input!(:sparkline_type, type, name: :type) unless type.nil?
       group.merge!(validated)
@@ -828,6 +838,7 @@ module Xlsxrb
         return @freeze_pane ? Elements::FreezePane.new(**@freeze_pane) : nil
       end
 
+      DslHelpers.validate_cell_ref!(top_left_cell, context: "freeze_pane top_left_cell") unless top_left_cell.nil?
       r = row || 0
       c = column ? Elements::Cell._column_index(column) : 0
       default_top_left = "#{Elements::Cell._column_letter(c)}#{r + 1}"
@@ -950,6 +961,7 @@ module Xlsxrb
       else
         sqref ||= active_cell
       end
+      DslHelpers.validate_selection_refs!(active_cell, sqref)
       sel = { active_cell: active_cell, sqref: sqref }
       sel[:pane] = Elements::Enums.normalize_input!(:pane, pane, name: :pane) if pane
       @selection = sel
@@ -1179,6 +1191,7 @@ module Xlsxrb
     # @api public
     #: (String? range) -> String?
     def print_area=(range)
+      DslHelpers.validate_print_area!(range) unless range.nil?
       @print_area = range&.to_s
     end
 
@@ -1287,6 +1300,13 @@ module Xlsxrb
         edit_as: :one_cell
       }
       img.merge!(opts)
+      DslHelpers.validate_drawing_anchor!(
+        from_column: img[:from_column], from_row: img[:from_row],
+        to_column: img[:to_column], to_row: img[:to_row],
+        from_column_offset: img[:from_column_offset], from_row_offset: img[:from_row_offset],
+        to_column_offset: img[:to_column_offset], to_row_offset: img[:to_row_offset],
+        context: "image"
+      )
       @images << img
       nil
     end
@@ -1388,6 +1408,13 @@ module Xlsxrb
       }
       shape_data[:name] = opts.delete(:name) || "Shape #{@shapes.size + 1}"
       shape_data.merge!(opts)
+      DslHelpers.validate_drawing_anchor!(
+        from_column: shape_data[:from_column], from_row: shape_data[:from_row],
+        to_column: shape_data[:to_column], to_row: shape_data[:to_row],
+        from_column_offset: shape_data[:from_column_offset], from_row_offset: shape_data[:from_row_offset],
+        to_column_offset: shape_data[:to_column_offset], to_row_offset: shape_data[:to_row_offset],
+        context: "shape"
+      )
       @shapes << shape_data
       nil
     end

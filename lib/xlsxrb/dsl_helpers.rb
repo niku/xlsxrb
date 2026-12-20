@@ -65,7 +65,7 @@ module Xlsxrb
       sqref
     end
 
-    # Validates that a hyperlink defines at least one non-empty target (url or location).
+    # Validates a hyperlink defines at least one non-empty target (url or location).
     #
     # @param url [Object] Target external URL.
     # @param location [Object] Internal sheet location.
@@ -76,6 +76,112 @@ module Xlsxrb
       raise ArgumentError, "hyperlink url must be a non-empty String" if url == ""
       raise ArgumentError, "hyperlink location must be a non-empty String" if location == ""
       raise ArgumentError, "hyperlink requires url or location:" if url.nil? && location.nil?
+    end
+
+    # Validates a print area string (one or more comma-separated A1 ranges, optional '$' markers).
+    #
+    # @param range [Object]
+    # @param context [String]
+    # @return [String]
+    # @raise [ArgumentError]
+    #: (untyped range, ?context: String) -> String
+    def self.validate_print_area!(range, context: "print_area")
+      raise ArgumentError, "Invalid #{context} range: #{range.inspect}" unless range.is_a?(String)
+
+      segments = range.split(",", -1)
+      raise ArgumentError, "Invalid #{context} range: #{range.inspect}" if segments.empty?
+
+      segments.each do |segment|
+        cleaned = segment.strip.delete("$")
+        validate_cell_range!(cleaned, context: context)
+      end
+      range
+    end
+
+    # Validates a pivot table source range (plain A1 range or 'Sheet'!$A$1:$B$4).
+    #
+    # @param source_ref [Object]
+    # @return [String]
+    # @raise [ArgumentError]
+    #: (untyped source_ref) -> String
+    def self.validate_pivot_source_ref!(source_ref)
+      raise ArgumentError, "Invalid pivot_table source_ref: #{source_ref.inspect}" unless source_ref.is_a?(String)
+
+      bang = source_ref.rindex("!")
+      if bang
+        sheet_part = source_ref[0...bang]
+        range_part = source_ref[(bang + 1)..]
+        raise ArgumentError, "Invalid pivot_table source_ref: #{source_ref.inspect}" if sheet_part.nil? || sheet_part.empty? || range_part.nil? || range_part.empty?
+
+        validate_cell_range!(range_part.delete("$"), context: "pivot_table source_ref")
+      else
+        validate_cell_range!(source_ref.delete("$"), context: "pivot_table source_ref")
+      end
+      source_ref
+    end
+
+    # Validates two-cell drawing anchor coordinates and optional EMU offsets.
+    #
+    # @raise [ArgumentError] If coordinates are negative, non-Integer, or inverted (from > to).
+    #: (from_column: untyped, from_row: untyped, to_column: untyped, to_row: untyped, context: String, ?from_column_offset: untyped, ?from_row_offset: untyped, ?to_column_offset: untyped, ?to_row_offset: untyped) -> void
+    def self.validate_drawing_anchor!(from_column:, from_row:, to_column:, to_row:, context:, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil)
+      { from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row }.each do |name, val|
+        next if val.nil? && name.start_with?("to_")
+
+        raise ArgumentError, "Invalid #{context} #{name}: #{val.inspect} (expected non-negative Integer)" unless val.is_a?(Integer) && val >= 0
+      end
+      raise ArgumentError, "Invalid #{context} anchor: to_column (#{to_column}) must be >= from_column (#{from_column})" if to_column && from_column && to_column < from_column
+      raise ArgumentError, "Invalid #{context} anchor: to_row (#{to_row}) must be >= from_row (#{from_row})" if to_row && from_row && to_row < from_row
+
+      { from_column_offset: from_column_offset, from_row_offset: from_row_offset, to_column_offset: to_column_offset, to_row_offset: to_row_offset }.each do |name, val|
+        next if val.nil?
+
+        raise ArgumentError, "Invalid #{context} #{name}: #{val.inspect} (expected non-negative Integer)" unless val.is_a?(Integer) && val >= 0
+      end
+    end
+
+    # Validates sort_state range and condition references.
+    #
+    # @api private
+    #: (untyped ref, untyped conditions) -> void
+    def self.validate_sort_state_refs!(ref, conditions)
+      validate_cell_range!(ref, context: "sort_state") unless ref.nil?
+      return unless conditions.is_a?(Array)
+
+      conditions.each do |cond|
+        cond_ref = if cond.is_a?(Hash)
+                     cond[:ref]
+                   elsif cond.respond_to?(:ref)
+                     cond.ref
+                   end
+        validate_cell_range!(cond_ref, context: "sort_state condition") unless cond_ref.nil?
+      end
+    end
+
+    # Validates sparkline location references inside a sparkline_group sparklines array.
+    #
+    # @api private
+    #: (untyped sparklines) -> void
+    def self.validate_sparkline_refs!(sparklines)
+      return unless sparklines.is_a?(Array)
+
+      sparklines.each do |sp|
+        sqref = if sp.is_a?(Hash)
+                  sp[:sqref]
+                elsif sp.respond_to?(:sqref)
+                  sp.sqref
+                end
+        validate_sqref!(sqref, context: "sparkline_group") unless sqref.nil?
+      end
+    end
+
+    # Validates selection active_cell and sqref references.
+    #
+    # @api private
+    #: (untyped active_cell, untyped sqref) -> void
+    def self.validate_selection_refs!(active_cell, sqref)
+      validate_cell_ref!(active_cell, context: "selection active_cell") unless active_cell.nil?
+      validate_sqref!(sqref, context: "selection") unless sqref.nil?
     end
 
     # Parses a merge range string into 0-based [r1, c1, r2, c2] bounds, or nil if invalid or inverted.
@@ -2036,6 +2142,10 @@ module Xlsxrb
     #: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) -> Hash[Symbol, untyped]
     def self.normalize_pivot_table_options(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts)
       opts = opts.empty? ? {} : validate_allowed_keywords(opts, allowed: PIVOT_TABLE_KEYS, context: "pivot_table")
+      validate_pivot_source_ref!(source_ref)
+      validate_cell_range!(ref, context: "pivot_table ref") unless ref.nil?
+      validate_cell_range!(opts[:dest_ref], context: "pivot_table dest_ref") if opts.key?(:dest_ref) && !opts[:dest_ref].nil?
+      validate_cell_range!(opts[:destination], context: "pivot_table destination") if opts.key?(:destination) && !opts[:destination].nil?
       r_fields = row_fields.map { |f| resolve_pivot_field(f, field_names) }
       c_fields = (column_fields || []).map { |f| resolve_pivot_field(f, field_names) }
       d_fields = data_fields.map { |df| resolve_pivot_data_field(df, field_names) }
