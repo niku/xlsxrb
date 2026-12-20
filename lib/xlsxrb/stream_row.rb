@@ -403,6 +403,24 @@ module Xlsxrb
       Ooxml::WorksheetParser.count_row_cells(@xml, @from, @to)
     end
 
+    # Converts this row into a Hash matching {Elements::Row#to_h}.
+    #
+    # @return [Hash{Symbol => Object}]
+    # @api public
+    #: () -> Hash[Symbol, untyped]
+    def to_h
+      {
+        index: @index,
+        cells: cells,
+        height: @height,
+        hidden: hidden?,
+        custom_height: custom_height?,
+        collapsed: collapsed?,
+        outline_level: @outline_level,
+        style_index: @style_index
+      }
+    end
+
     # Human-readable representation.
     #
     # @return [String]

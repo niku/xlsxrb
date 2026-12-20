@@ -1223,6 +1223,16 @@ module Xlsxrb
       end
     end
 
+    # Converts this worksheet into a Hash matching {Elements::Worksheet#to_h}.
+    # Loads the worksheet into memory to materialize all attributes.
+    #
+    # @return [Hash{Symbol => Object}]
+    # @api public
+    #: () -> Hash[Symbol, untyped]
+    def to_h
+      load.to_h
+    end
+
     private
 
     #: () -> Hash[Symbol, untyped]

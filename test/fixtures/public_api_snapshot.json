@@ -5432,6 +5432,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Image#to_h": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Image#to_row": {
       "kind": "attr_reader",
       "signatures": [
@@ -9550,6 +9557,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::StreamRow#to_h": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::StreamRow#unmapped_data": {
       "kind": "method",
       "signatures": [
@@ -10042,6 +10056,13 @@
       "kind": "method",
       "signatures": [
         "() -> Hash[String, Array[Elements::ThreadedComment]]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#to_h": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]"
       ],
       "deprecated": false
     },

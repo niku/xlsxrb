@@ -3879,7 +3879,7 @@ class ElementsTest < Test::Unit::TestCase
     refute_respond_to(img, :published)
     assert_same(img, img.with)
     assert_equal("renamed.png", img.with(filename: "renamed.png").filename)
-    assert_equal(30, img.to_h.size)
+    assert_equal(29, img.to_h.size)
   end
 
   test "all MetadataRecord classes are frozen non-Data value objects supporting ValueObject and to_h contracts" do
@@ -4772,6 +4772,31 @@ class ElementsTest < Test::Unit::TestCase
     wb_bad_name = Xlsxrb::Elements::Workbook.new(sheets: [ws], defined_names: [{ name: "N2", value: "A!$A$1", local_sheet_name: "Nope" }])
     assert_false(wb_bad_name.valid?)
     assert_include(wb_bad_name.errors.join("\n"), "unknown scope sheet")
+  end
+
+  test "B3 StreamRow#to_h, StreamSheet#to_h, and Image#to_h match Elements#to_h symmetry" do
+    minimal_png = "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\x00IEND\xaeB`\x82".b
+    wb = Xlsxrb.build do |w|
+      w.sheet("Data") do |s|
+        s.row(["hello", 42], height: 20)
+        s.image(minimal_png, from_column: 0, from_row: 1)
+      end
+    end
+    bytes = Xlsxrb.write(wb)
+    loaded = Xlsxrb.load(StringIO.new(bytes))
+
+    assert_not_include(loaded.sheet(0).images.first.to_h.keys, :unmapped_data)
+    assert_not_include(wb.sheet(0).images.first.to_h.keys, :unmapped_data)
+
+    stream_row_hash = nil
+    stream_sheet_hash = nil
+    Xlsxrb.read(StringIO.new(bytes)) do |ss|
+      stream_row_hash = ss.each_row.first.to_h
+      stream_sheet_hash = ss.to_h
+    end
+
+    assert_equal(loaded.sheet(0).rows.first.to_h, stream_row_hash)
+    assert_equal(loaded.sheet(0).to_h, stream_sheet_hash)
   end
 
   private

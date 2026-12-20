@@ -221,6 +221,13 @@ module Xlsxrb
     # : () -> Integer
     def raw_cell_count: () -> Integer
 
+    # Converts this row into a Hash matching {Elements::Row#to_h}.
+    #
+    # @return [Hash{Symbol => Object}]
+    # @api public
+    # : () -> Hash[Symbol, untyped]
+    def to_h: () -> Hash[Symbol, untyped]
+
     # Human-readable representation.
     #
     # @return [String]

@@ -257,6 +257,15 @@ module Xlsxrb
         !one_cell_anchor?
       end
 
+      # Converts this image metadata into a Hash, omitting internal `:unmapped_data`.
+      #
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      #: () -> Hash[Symbol, untyped]
+      def to_h
+        super.except(:unmapped_data)
+      end
+
       # Returns the size of the binary image data in bytes.
       #
       # @return [Integer]
