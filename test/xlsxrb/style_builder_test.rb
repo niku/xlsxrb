@@ -737,6 +737,37 @@ class StyleBuilderTest < Test::Unit::TestCase
     end
   end
 
+  test "flat Symbol fill_pattern works with fill_color and invalid types raise ArgumentError" do
+    built_bytes = Xlsxrb.write(Xlsxrb.build do |w|
+      w.style(:s, fill_color: "FF0000", fill_pattern: :solid)
+      w.style(:d, fill_color: "00FF00", fill_pattern: :dark_gray)
+      w.sheet("S") { |s| s.row(%w[a b], cell_styles: %i[s d]) }
+    end)
+
+    streamed = StringIO.new
+    Xlsxrb.write(streamed) do |w|
+      w.style(:s, fill_color: "FF0000", fill_pattern: :solid)
+      w.style(:d, fill_color: "00FF00", fill_pattern: :dark_gray)
+      w.sheet("S") { |s| s.row(%w[a b], cell_styles: %i[s d]) }
+    end
+
+    { built: built_bytes, streamed: streamed.string }.each do |mode, bytes|
+      wb = Xlsxrb.load(StringIO.new(bytes))
+      sheet = wb.sheet("S")
+      fills = %w[A1 B1].map { |ref| wb.styles.fills[wb.styles.cell_xfs[sheet[ref].style_index].fill_id] }
+      assert_equal(%i[solid dark_gray], fills.map(&:pattern_type), mode.to_s)
+      assert_equal("FFFF0000", fills[0].fg_color.rgb, mode.to_s)
+      assert_equal("FF00FF00", fills[1].fg_color.rgb, mode.to_s)
+    end
+
+    assert_raise(ArgumentError) do
+      Xlsxrb.build { |w| w.style(:bad, fill_pattern: 123) }
+    end
+    assert_raise(ArgumentError) do
+      Xlsxrb.write(StringIO.new) { |w| w.style(:bad, fill_pattern: "solid") }
+    end
+  end
+
   private
 
   def capture_stderr_for_style(&)

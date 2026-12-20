@@ -459,12 +459,21 @@ module Xlsxrb
       else
         self.fill_color = opts[:fill_color] if opts.key?(:fill_color)
         if opts.key?(:fill_pattern)
-          pattern = opts[:fill_pattern] || {}
-          fill_pattern(
-            pattern[:pattern_type] || :solid,
-            fg_color: pattern[:fg_color],
-            bg_color: pattern[:bg_color]
-          )
+          pattern = opts[:fill_pattern]
+          case pattern
+          when nil
+            nil
+          when Symbol
+            fill_pattern(pattern, fg_color: opts[:fill_color])
+          when Hash
+            fill_pattern(
+              pattern[:pattern_type] || :solid,
+              fg_color: pattern[:fg_color],
+              bg_color: pattern[:bg_color]
+            )
+          else
+            raise ArgumentError, "fill_pattern must be a Symbol or Hash, got #{pattern.class}"
+          end
         end
       end
       fill_gradient(**opts[:fill_gradient]) if opts.key?(:fill_gradient) && opts[:fill_gradient]

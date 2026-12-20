@@ -6,6 +6,7 @@
 - Add `#size`, `#length`, and `#empty?` to `Elements::Workbook` and `#length` alias to `Elements::RichText`.
 
 ### Fixed
+- Accept flat `Symbol` values for `fill_pattern:` alongside `Hash` in `style(..., fill_color:, fill_pattern:)` across build and streaming modes, and raise `ArgumentError` (instead of `TypeError`) for unsupported `fill_pattern:` types.
 - Fix broken links to `0012-the-argument-fixes-what-a-string-means.md` in ADR 0032, `CHANGELOG.md`, and `docs/UPGRADING-0.3.md`, and normalize conditional format `color_scale[:colors]` / `data_bar[:color]` to `Elements::Color`, `cfvo[:type]` to canonical `Symbol`s via `Elements::Enums` (`:cfvo_type`), and `cfvo[:val]` to `String` across build, load, and write paths so built and loaded `ConditionalFormat` records compare equal ([ADR 0032](docs/adr/0032-unified-color-representation.md), [ADR 0024](docs/adr/0024-canonical-snake-case-symbols-for-ooxml-enums.md)).
 - Replace O(N^2) merge-overlap checking in `WorksheetBuilder#merge`, `StreamWriter`, and `Elements::Workbook#valid?` with a spatial interval index (`DslHelpers::MergeRangeIndex`) so 4,000 non-overlapping merges scale linearly instead of taking ~20s.
 - Fix keyword-style `style(..., fill: { pattern_type: ... })` and `style(..., fill_pattern: { pattern_type: ... })` silently falling back to `patternType="solid"` by reading `:pattern_type` instead of the removed `:pattern` key and removing the unreachable `:color` branch in `StyleBuilder#apply_options_internal!`.
