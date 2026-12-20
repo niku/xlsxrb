@@ -2098,7 +2098,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#table configures correctly" do
     wb = Xlsxrb.build do |w|
       w.sheet("S") do |s|
-        s.table("A1:B2", columns: [{ name: "A" }])
+        s.table("A1:B2", columns: [{ name: "A" }, { name: "B" }])
       end
     end
     val = wb.sheet(0).tables
@@ -2438,7 +2438,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#table captures values" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.table("A1:B10", columns: [], name: "Table1")
+        s.table("A1:B10", columns: %w[A B], name: "Table1")
       end
     end
     tables = wb.sheet(0).tables

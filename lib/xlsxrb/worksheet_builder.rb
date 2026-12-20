@@ -41,6 +41,7 @@ module Xlsxrb
       @sparkline_groups = []
       @merge_cells_ranges = []
       @merge_index = DslHelpers::MergeRangeIndex.new
+      @table_index = DslHelpers::MergeRangeIndex.new
       @freeze_pane = nil
       @split_pane = nil
       @selection = nil
@@ -677,7 +678,18 @@ module Xlsxrb
       if @strict_excel_mode
         DslHelpers.validate_table_name!(tbl[:name], context: "table name") unless tbl[:name].nil?
         DslHelpers.validate_table_name!(tbl[:display_name], context: "table display_name") unless tbl[:display_name].nil?
+        DslHelpers.validate_table_column_count!(tbl[:ref], tbl[:columns])
         DslHelpers.validate_table_columns!(tbl[:columns])
+        if (bounds = DslHelpers.parse_merge_bounds(tbl[:ref]))
+          if (prev_tbl = @table_index.find_overlap(bounds))
+            raise ArgumentError, "Overlapping table ranges: #{prev_tbl} and #{tbl[:ref]}"
+          end
+          if (hit_merge = @merge_index.find_overlap(bounds))
+            raise ArgumentError, "Table range #{tbl[:ref]} overlaps merged cell range #{hit_merge}"
+          end
+
+          @table_index.add(tbl[:ref], bounds)
+        end
         DslHelpers.register_table_names!(tbl, @seen_table_names, @seen_table_display_names)
       end
       @tables << tbl
@@ -817,7 +829,12 @@ module Xlsxrb
     def merge(range)
       canonical = DslHelpers.normalize_merge_range(range, strict_excel_mode: @strict_excel_mode)
       if @strict_excel_mode
-        @merge_index.check_and_add!(canonical)
+        bounds = DslHelpers.parse_merge_bounds(canonical)
+        if bounds && (hit_tbl = @table_index.find_overlap(bounds))
+          raise ArgumentError, "Merged cell range #{canonical} overlaps table range #{hit_tbl}"
+        end
+
+        @merge_index.check_and_add!(canonical, bounds)
         @merge_cells_ranges << canonical
       else
         @merge_cells_ranges << canonical unless @merge_cells_ranges.include?(canonical)

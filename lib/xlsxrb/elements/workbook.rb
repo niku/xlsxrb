@@ -599,7 +599,7 @@ module Xlsxrb
               merge_index.add(range, bounds)
             end
           end
-          validate_sheet_refs_into(sheet, prefix, errs)
+          validate_sheet_refs_into(sheet, prefix, errs, merge_index: merge_index)
           validate_sheet_drawing_anchors_into(sheet, prefix, errs)
           validate_sheet_columns_into(sheet.columns, prefix, errs)
           validate_sheet_rows_into(sheet.rows, prefix, errs)
@@ -616,8 +616,8 @@ module Xlsxrb
           end
         end
 
-        #: (Elements::Worksheet sheet, String prefix, Array[String] errs) -> void
-        def validate_sheet_refs_into(sheet, prefix, errs)
+        #: (Elements::Worksheet sheet, String prefix, Array[String] errs, ?merge_index: DslHelpers::MergeRangeIndex?) -> void
+        def validate_sheet_refs_into(sheet, prefix, errs, merge_index: nil)
           if (sp_hash = sheet.sheet_protection&.legacy_password_hash) && !(sp_hash.is_a?(String) && sp_hash.match?(DslHelpers::LEGACY_PASSWORD_HASH_PATTERN))
             errs << "#{prefix}sheet_protection legacy_password_hash must be a 4-character hexadecimal string (got #{sp_hash.inspect})"
           end
@@ -632,17 +632,29 @@ module Xlsxrb
           rescue ArgumentError => e
             errs << "#{prefix}#{e.message}"
           end
+          table_index = DslHelpers::MergeRangeIndex.new
           sheet.tables.each do |tbl|
             ref = tbl.is_a?(Hash) ? tbl[:ref] : tbl.ref
+            cols = tbl.is_a?(Hash) ? tbl[:columns] : tbl.columns
             unless ref.nil?
               begin
                 DslHelpers.validate_cell_range!(ref, context: "table")
+                DslHelpers.validate_table_column_count!(ref, cols) if cols.is_a?(Array) && !cols.empty?
               rescue ArgumentError => e
                 errs << "#{prefix}#{e.message}"
               end
+              if (bounds = DslHelpers.parse_merge_bounds(ref))
+                if (prev_tbl = table_index.find_overlap(bounds))
+                  errs << "#{prefix}overlapping table ranges: #{prev_tbl.inspect} and #{ref.inspect}"
+                else
+                  table_index.add(ref, bounds)
+                end
+                if merge_index && (hit_merge = merge_index.find_overlap(bounds))
+                  errs << "#{prefix}table range #{ref.inspect} overlaps merged cell range #{hit_merge.inspect}"
+                end
+              end
             end
 
-            cols = tbl.is_a?(Hash) ? tbl[:columns] : tbl.columns
             begin
               DslHelpers.validate_table_columns!(cols)
             rescue ArgumentError => e

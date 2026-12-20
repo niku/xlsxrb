@@ -311,8 +311,8 @@ module Xlsxrb
       # : (Elements::WorkbookProtection protection, Array[String] errs) -> void
       private def self.validate_workbook_protection_into: (Elements::WorkbookProtection protection, Array[String] errs) -> void
 
-      # : (Elements::Worksheet sheet, String prefix, Array[String] errs) -> void
-      private def self.validate_sheet_refs_into: (Elements::Worksheet sheet, String prefix, Array[String] errs) -> void
+      # : (Elements::Worksheet sheet, String prefix, Array[String] errs, ?merge_index: DslHelpers::MergeRangeIndex?) -> void
+      private def self.validate_sheet_refs_into: (Elements::Worksheet sheet, String prefix, Array[String] errs, ?merge_index: DslHelpers::MergeRangeIndex?) -> void
 
       # : (untyped value, Symbol kind, String context, String prefix, Array[String] errs) -> void
       private def self.validate_optional_ref_into: (untyped value, Symbol kind, String context, String prefix, Array[String] errs) -> void

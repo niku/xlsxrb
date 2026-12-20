@@ -46,6 +46,7 @@ module ExcelRules
       workbook_sheets(parts, docs),
       shared_string_references(parts, docs),
       table_integrity(parts, docs),
+      table_geometry_integrity(parts, docs),
       defined_name_integrity(parts, docs),
       merged_cells(parts, docs),
       drawing_anchors(parts, docs),
@@ -378,6 +379,47 @@ module ExcelRules
       end
     end
 
+    violations
+  end
+
+  # Tables on the same worksheet must not overlap each other or intersect any merged cell range.
+  def table_geometry_integrity(parts, docs)
+    violations = []
+    parts.keys.grep(%r{\Axl/worksheets/([^/]+\.xml)\z}).each do |sheet|
+      rels_path = "xl/worksheets/_rels/#{File.basename(sheet)}.rels"
+      next unless parts.key?(rels_path)
+
+      sheet_dir = File.dirname(sheet)
+      table_refs = []
+      elements(docs.fetch(rels_path), "Relationship").each do |rel|
+        target = rel.attributes["Target"].to_s
+        next unless target.include?("tables/")
+
+        table_part = resolve(sheet_dir, target)
+        next unless parts.key?(table_part)
+
+        table_el = elements(docs.fetch(table_part), "table").first or next
+        ref = table_el.attributes["ref"].to_s
+        bounds = parse_range(ref) or next
+        table_refs.each do |prev_ref, prev_bounds|
+          next if bounds[2] < prev_bounds[0] || bounds[0] > prev_bounds[2] || bounds[3] < prev_bounds[1] || bounds[1] > prev_bounds[3]
+
+          violations << Violation.new(:table_geometry, sheet, "overlapping table ranges #{prev_ref} and #{ref}")
+        end
+        table_refs << [ref, bounds]
+      end
+      next if table_refs.empty?
+
+      elements(docs[sheet], "mergeCell").each do |mc|
+        mref = mc.attributes["ref"].to_s
+        mbounds = parse_range(mref) or next
+        table_refs.each do |tref, tbounds|
+          next if mbounds[2] < tbounds[0] || mbounds[0] > tbounds[2] || mbounds[3] < tbounds[1] || mbounds[1] > tbounds[3]
+
+          violations << Violation.new(:table_geometry, sheet, "table range #{tref} overlaps merged cell range #{mref}")
+        end
+      end
+    end
     violations
   end
 

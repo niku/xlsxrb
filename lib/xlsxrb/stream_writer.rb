@@ -100,6 +100,7 @@ module Xlsxrb
       @current_threaded_comments = []
       @current_merge_cells = []
       @current_merge_index = DslHelpers::MergeRangeIndex.new
+      @current_table_index = DslHelpers::MergeRangeIndex.new
       @current_freeze_pane = nil
       @current_split_pane = nil
       @current_selection = nil
@@ -1724,6 +1725,7 @@ module Xlsxrb
       @current_threaded_comments = []
       @current_merge_cells = []
       @current_merge_index = DslHelpers::MergeRangeIndex.new
+      @current_table_index = DslHelpers::MergeRangeIndex.new
       @current_freeze_pane = nil
       @current_split_pane = nil
       @current_selection = nil
@@ -3379,7 +3381,18 @@ module Xlsxrb
       if @strict_excel_mode
         DslHelpers.validate_table_name!(tbl[:name], context: "table name") unless tbl[:name].nil?
         DslHelpers.validate_table_name!(tbl[:display_name], context: "table display_name") unless tbl[:display_name].nil?
+        DslHelpers.validate_table_column_count!(tbl[:ref], tbl[:columns])
         DslHelpers.validate_table_columns!(tbl[:columns])
+        if (bounds = DslHelpers.parse_merge_bounds(tbl[:ref]))
+          if (prev_tbl = @current_table_index.find_overlap(bounds))
+            raise ArgumentError, "Overlapping table ranges: #{prev_tbl} and #{tbl[:ref]}"
+          end
+          if (hit_merge = @current_merge_index.find_overlap(bounds))
+            raise ArgumentError, "Table range #{tbl[:ref]} overlaps merged cell range #{hit_merge}"
+          end
+
+          @current_table_index.add(tbl[:ref], bounds)
+        end
         DslHelpers.register_table_names!(tbl, @seen_table_names, @seen_table_display_names)
       end
       @current_tables << tbl
@@ -3462,7 +3475,12 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       canonical = DslHelpers.normalize_merge_range(range, strict_excel_mode: @strict_excel_mode)
       if @strict_excel_mode
-        @current_merge_index.check_and_add!(canonical)
+        bounds = DslHelpers.parse_merge_bounds(canonical)
+        if bounds && (hit_tbl = @current_table_index.find_overlap(bounds))
+          raise ArgumentError, "Merged cell range #{canonical} overlaps table range #{hit_tbl}"
+        end
+
+        @current_merge_index.check_and_add!(canonical, bounds)
         @current_merge_cells << canonical
       else
         @current_merge_cells << canonical unless @current_merge_cells.include?(canonical)

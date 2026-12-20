@@ -1647,4 +1647,63 @@ class DslHelpersTest < Test::Unit::TestCase
     end
     assert_true(wb_ok.valid?)
   end
+
+  test "A1, A8, A9 reject overlapping tables, table-merge intersections, and mismatched column counts" do
+    # A9: column count mismatch
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.table("A1:B3", name: "Sales", columns: %w[a b c]) } } }
+    assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.table("A1:B3", name: "Sales", columns: %w[a]) } } }
+    relaxed_col = Xlsxrb.build(strict_excel_mode: false) { |w| w.sheet("S") { |s| s.table("A1:B3", name: "Sales", columns: %w[a]) } }
+    assert_false(relaxed_col.valid?)
+
+    # A1: overlapping and nested tables; adjacent tables remain allowed
+    assert_raise(ArgumentError) do
+      Xlsxrb.build do |w|
+        w.sheet("S") do |s|
+          s.table("A1:B3", name: "LeftTable", columns: %w[a b])
+          s.table("B1:C3", name: "RightTable", columns: %w[c d])
+        end
+      end
+    end
+    assert_raise(ArgumentError) do
+      Xlsxrb.write(StringIO.new) do |w|
+        w.sheet("S") do |s|
+          s.table("A1:D4", name: "OuterTable", columns: %w[a b c d])
+          s.table("B2:C3", name: "InnerTable", columns: %w[x y])
+        end
+      end
+    end
+    wb_adj = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.table("A1:B3", name: "LeftTable", columns: %w[a b])
+        s.table("C1:D3", name: "RightTable", columns: %w[c d])
+      end
+    end
+    assert_true(wb_adj.valid?)
+
+    # A8: table intersecting merge in both orders (build and stream)
+    assert_raise(ArgumentError) do
+      Xlsxrb.build do |w|
+        w.sheet("S") do |s|
+          s.table("A1:B3", name: "Sales", columns: %w[a b])
+          s.merge("A2:B2")
+        end
+      end
+    end
+    assert_raise(ArgumentError) do
+      Xlsxrb.write(StringIO.new) do |w|
+        w.sheet("S") do |s|
+          s.merge("B3:C3")
+          s.table("A1:B3", name: "Sales", columns: %w[a b])
+        end
+      end
+    end
+    relaxed_tm = Xlsxrb.build(strict_excel_mode: false) do |w|
+      w.sheet("S") do |s|
+        s.table("A1:B3", name: "Sales", columns: %w[a b])
+        s.merge("B3:C3")
+      end
+    end
+    assert_false(relaxed_tm.valid?)
+    assert_include(relaxed_tm.errors.join("\n"), "overlaps merged cell range")
+  end
 end

@@ -529,6 +529,26 @@ module Xlsxrb
       name
     end
 
+    # Validates that the number of table columns matches the column width of +ref+.
+    #
+    # @param ref [String]
+    # @param columns [Array]
+    # @return [void]
+    # @raise [ArgumentError] If +columns+ size does not equal the column span of +ref+.
+    # @api private
+    #: (untyped ref, untyped columns) -> void
+    def self.validate_table_column_count!(ref, columns)
+      return unless columns.is_a?(Array)
+
+      bounds = parse_merge_bounds(ref)
+      return unless bounds
+
+      ref_width = bounds[3] - bounds[1] + 1
+      return if columns.size == ref_width
+
+      raise ArgumentError, "table columns count (#{columns.size}) does not match range #{ref.inspect} width (#{ref_width})"
+    end
+
     # Validates that table column names are non-empty and case-insensitively unique.
     #
     # @param columns [Array<String, Hash, Elements::TableColumn>]

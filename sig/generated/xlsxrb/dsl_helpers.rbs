@@ -215,6 +215,16 @@ module Xlsxrb
     # : (untyped name) -> String
     def self.validate_defined_name!: (untyped name) -> String
 
+    # Validates that the number of table columns matches the column width of +ref+.
+    #
+    # @param ref [String]
+    # @param columns [Array]
+    # @return [void]
+    # @raise [ArgumentError] If +columns+ size does not equal the column span of +ref+.
+    # @api private
+    # : (untyped ref, untyped columns) -> void
+    def self.validate_table_column_count!: (untyped ref, untyped columns) -> void
+
     # Validates that table column names are non-empty and case-insensitively unique.
     #
     # @param columns [Array<String, Hash, Elements::TableColumn>]
