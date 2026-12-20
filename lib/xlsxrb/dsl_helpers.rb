@@ -1851,6 +1851,7 @@ module Xlsxrb
     IMAGE_KEYS = %i[
       file_data extension from_column from_row to_column to_row
       from_column_offset from_row_offset to_column_offset to_row_offset
+      width_emu height_emu
       edit_as published macro name description title hidden no_change_aspect no_crop
       alpha_mod_fix src_rect rotation line_color line_width locks_with_sheet prints_with_sheet
     ].freeze

@@ -3701,6 +3701,12 @@ module Xlsxrb
         edit_as: :one_cell
       }
       img.merge!(opts)
+      %i[width_emu height_emu].each do |dim|
+        next unless img.key?(dim) && !img[dim].nil?
+
+        val = img[dim]
+        raise ArgumentError, "Invalid image #{dim}: #{val.inspect} (expected non-negative Integer)" unless val.is_a?(Integer) && val >= 0
+      end
       DslHelpers.validate_drawing_anchor!(
         from_column: img[:from_column], from_row: img[:from_row],
         to_column: img[:to_column], to_row: img[:to_row],

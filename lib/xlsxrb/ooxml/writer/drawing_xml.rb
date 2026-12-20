@@ -338,10 +338,11 @@ module Xlsxrb
                 xml.tag("a:stretch") { xml.empty_tag("a:fillRect") }
               end
               xml.tag("xdr:spPr") do
-                if img[:rotation]
-                  xml.tag("a:xfrm", { rot: img[:rotation].to_i }) do
+                if img[:rotation] || img[:width_emu] || img[:height_emu]
+                  xfrm_attrs = img[:rotation] ? { rot: img[:rotation].to_i } : {}
+                  xml.tag("a:xfrm", xfrm_attrs) do
                     xml.empty_tag("a:off", { x: 0, y: 0 })
-                    xml.empty_tag("a:ext", { cx: 0, cy: 0 })
+                    xml.empty_tag("a:ext", { cx: (img[:width_emu] || 0).to_i, cy: (img[:height_emu] || 0).to_i })
                   end
                 end
                 xml.tag("a:prstGeom", { prst: "rect" }) { xml.empty_tag("a:avLst") }

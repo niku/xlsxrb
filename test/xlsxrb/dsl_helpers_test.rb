@@ -1529,4 +1529,26 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_nothing_raised { Xlsxrb::DslHelpers.check_duplicate_defined_name!("Tax", "Sheet1", existing) }
     assert_nothing_raised { Xlsxrb::DslHelpers.check_duplicate_defined_name!("Local", "Sheet2", existing) }
   end
+
+  test "T2 image accepts width_emu and height_emu and round-trips in build and stream modes" do
+    png = "\x89PNG\r\n\x1a\n".b + ("x" * 16)
+    built = Xlsxrb.build do |w|
+      w.sheet("S") { |s| s.image(png, width_emu: 952_500, height_emu: 476_250) }
+    end
+    streamed = StringIO.new
+    Xlsxrb.write(streamed) do |w|
+      w.sheet("S") { |s| s.image(png, width_emu: 952_500, height_emu: 476_250) }
+    end
+
+    { built: Xlsxrb.write(built), streamed: streamed.string }.each do |mode, bytes|
+      loaded_img = Xlsxrb.load(StringIO.new(bytes)).sheet("S").images.first
+      assert_equal(952_500, loaded_img.width_emu, mode.to_s)
+      assert_equal(476_250, loaded_img.height_emu, mode.to_s)
+    end
+    assert_equal(952_500, built.sheet("S").images.first.width_emu)
+    assert_equal(476_250, built.sheet("S").images.first.height_emu)
+
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.image(png, width_emu: -1) } } }
+    assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.image(png, height_emu: "10") } } }
+  end
 end
