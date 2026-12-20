@@ -175,7 +175,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:legend]
       else
-        @options[:legend] = DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_legend!(DslHelpers.validate_allowed_keywords(kwargs, allowed: LEGEND_KEYS, context: "ChartBuilder#legend")), "chart legend")
+        @options[:legend] = DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_legend!(DslHelpers.validate_allowed_keywords(kwargs, allowed: LEGEND_KEYS, context: "ChartBuilder#legend", aliases: AXIS_KEY_ALIASES)), "chart legend")
         nil
       end
     end
@@ -187,7 +187,7 @@ module Xlsxrb
     # @api public
     #: (untyped value) -> untyped
     def legend=(value)
-      @options[:legend] = value.is_a?(Hash) ? DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_legend!(DslHelpers.validate_allowed_keywords(value, allowed: LEGEND_KEYS, context: "ChartBuilder#legend=")), "chart legend") : value
+      @options[:legend] = value.is_a?(Hash) ? DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_legend!(DslHelpers.validate_allowed_keywords(value, allowed: LEGEND_KEYS, context: "ChartBuilder#legend=", aliases: AXIS_KEY_ALIASES)), "chart legend") : value
     end
 
     # Gets or configures the plot_area property for this chart.

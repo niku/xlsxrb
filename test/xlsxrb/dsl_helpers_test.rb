@@ -1551,4 +1551,12 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.image(png, width_emu: -1) } } }
     assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.image(png, height_emu: "10") } } }
   end
+
+  test "T3 ChartBuilder#legend and legend= hint :position for :pos" do
+    cb = Xlsxrb::ChartBuilder.new
+    err1 = assert_raise(ArgumentError) { cb.legend = { pos: :top } }
+    assert_match(/use :position/, err1.message)
+    err2 = assert_raise(ArgumentError) { cb.legend(pos: :top) }
+    assert_match(/use :position/, err2.message)
+  end
 end
