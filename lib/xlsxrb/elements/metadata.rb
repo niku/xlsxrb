@@ -2716,7 +2716,8 @@ module Xlsxrb
         :r_id, :name, :title, :type, :anchor, :from, :to, :series, :legend,
         :category_axis, :value_axis, :secondary_value_axis, :grouping,
         :gap_width, :overlap, :target, :from_column, :from_row, :to_column,
-        :to_row, :data_labels, :options,
+        :to_row, :from_column_offset, :from_row_offset, :to_column_offset,
+        :to_row_offset, :data_labels, :options,
         open_keywords: true
       )
 
@@ -2760,13 +2761,21 @@ module Xlsxrb
       attr_reader :to_column #: untyped
       # 0-based ending row index.
       attr_reader :to_row #: untyped
+      # Starting column offset in EMUs.
+      attr_reader :from_column_offset #: Integer?
+      # Starting row offset in EMUs.
+      attr_reader :from_row_offset #: Integer?
+      # Ending column offset in EMUs.
+      attr_reader :to_column_offset #: Integer?
+      # Ending row offset in EMUs.
+      attr_reader :to_row_offset #: Integer?
       # Data labels configuration.
       attr_reader :data_labels #: untyped
       # Additional chart styling or layout options.
       attr_reader :options #: Hash[Symbol, untyped]?
 
-      #: (?r_id: String?, ?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?anchor: String?, ?from: untyped, ?to: untyped, ?series: Array[untyped]?, ?legend: untyped, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?target: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
-      def initialize(r_id: nil, name: nil, title: nil, type: nil, anchor: nil, from: nil, to: nil, series: nil, legend: nil, category_axis: nil, value_axis: nil, secondary_value_axis: nil, grouping: nil, gap_width: nil, overlap: nil, target: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, data_labels: nil, options: nil, **extra)
+      #: (?r_id: String?, ?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?anchor: String?, ?from: untyped, ?to: untyped, ?series: Array[untyped]?, ?legend: untyped, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?target: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize(r_id: nil, name: nil, title: nil, type: nil, anchor: nil, from: nil, to: nil, series: nil, legend: nil, category_axis: nil, value_axis: nil, secondary_value_axis: nil, grouping: nil, gap_width: nil, overlap: nil, target: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, data_labels: nil, options: nil, **extra)
         opts = (options || {}).merge(extra)
         @r_id = r_id
         @name = name
@@ -2788,6 +2797,10 @@ module Xlsxrb
         @from_row = from_row
         @to_column = to_column
         @to_row = to_row
+        @from_column_offset = from_column_offset
+        @from_row_offset = from_row_offset
+        @to_column_offset = to_column_offset
+        @to_row_offset = to_row_offset
         @data_labels = data_labels
         @options = opts.empty? ? nil : opts
         freeze
@@ -2799,7 +2812,13 @@ module Xlsxrb
     class Shape
       include MetadataRecord
 
-      value_attributes :id, :name, :type, :anchor, :from, :to, :text, :preset, :width, :height, :left, :top, :options, open_keywords: true
+      value_attributes(
+        :id, :name, :type, :anchor, :from, :to, :text, :preset, :width, :height, :left, :top,
+        :from_column, :from_row, :to_column, :to_row,
+        :from_column_offset, :from_row_offset, :to_column_offset, :to_row_offset,
+        :options,
+        open_keywords: true
+      )
 
       # Drawing shape identifier.
       attr_reader :id #: Integer?
@@ -2825,11 +2844,27 @@ module Xlsxrb
       attr_reader :left #: (Float | Integer)?
       # Absolute top offset.
       attr_reader :top #: (Float | Integer)?
+      # 0-based starting column index.
+      attr_reader :from_column #: Integer?
+      # 0-based starting row index.
+      attr_reader :from_row #: Integer?
+      # 0-based ending column index.
+      attr_reader :to_column #: Integer?
+      # 0-based ending row index.
+      attr_reader :to_row #: Integer?
+      # Starting column offset in EMUs.
+      attr_reader :from_column_offset #: Integer?
+      # Starting row offset in EMUs.
+      attr_reader :from_row_offset #: Integer?
+      # Ending column offset in EMUs.
+      attr_reader :to_column_offset #: Integer?
+      # Ending row offset in EMUs.
+      attr_reader :to_row_offset #: Integer?
       # Additional shape styling or layout options.
       attr_reader :options #: Hash[Symbol, untyped]?
 
-      #: (?id: Integer?, ?name: String?, ?type: String?, ?anchor: String?, ?from: untyped, ?to: untyped, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
-      def initialize(id: nil, name: nil, type: nil, anchor: nil, from: nil, to: nil, text: nil, preset: nil, width: nil, height: nil, left: nil, top: nil, options: nil, **extra)
+      #: (?id: Integer?, ?name: String?, ?type: String?, ?anchor: String?, ?from: untyped, ?to: untyped, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize(id: nil, name: nil, type: nil, anchor: nil, from: nil, to: nil, text: nil, preset: nil, width: nil, height: nil, left: nil, top: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, options: nil, **extra)
         opts = (options || {}).merge(extra)
         @id = id
         @name = name
@@ -2843,6 +2878,14 @@ module Xlsxrb
         @height = height
         @left = left
         @top = top
+        @from_column = from_column
+        @from_row = from_row
+        @to_column = to_column
+        @to_row = to_row
+        @from_column_offset = from_column_offset
+        @from_row_offset = from_row_offset
+        @to_column_offset = to_column_offset
+        @to_row_offset = to_row_offset
         @options = opts.empty? ? nil : opts
         freeze
       end

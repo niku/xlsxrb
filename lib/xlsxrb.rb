@@ -1331,8 +1331,6 @@ module Xlsxrb
           end
         end
       end
-      sd[:shapes] = ws.shapes if ws.respond_to?(:shapes) && ws.shapes && !ws.shapes.empty?
-
       # Extract facade metadata from unmapped_data as fallback
       facade = ws.unmapped_data[:facade] if ws.respond_to?(:unmapped_data) && ws.unmapped_data.is_a?(Hash)
       facade&.each { |key, val| sd[key] = val unless sd.key?(key) }
@@ -2100,9 +2098,35 @@ module Xlsxrb
 
       {
         images: img_listener ? build_image_elements(zip_reader, drawing_dir, drawing_rels, img_listener.images) : [],
-        shapes: shape_listener ? shape_listener.shapes : [],
+        shapes: shape_listener ? shape_listener.shapes.map { |s| normalize_drawing_anchor_keys(s) } : [],
         charts: chart_listener ? build_chart_elements(zip_reader, drawing_dir, drawing_rels, chart_listener.charts) : []
       }
+    end
+
+    #: (Hash[Symbol, untyped] raw) -> Hash[Symbol, untyped]
+    def normalize_drawing_anchor_keys(raw)
+      h = raw.dup
+      from_col = h.delete(:from_col)
+      to_col = h.delete(:to_col)
+      from_col_off = h.delete(:from_colOff)
+      from_col_off = h.delete(:from_col_off) if h.key?(:from_col_off) && from_col_off.nil?
+      h.delete(:from_col_off)
+      from_row_off = h.delete(:from_rowOff)
+      from_row_off = h.delete(:from_row_off) if h.key?(:from_row_off) && from_row_off.nil?
+      h.delete(:from_row_off)
+      to_col_off = h.delete(:to_colOff)
+      to_col_off = h.delete(:to_col_off) if h.key?(:to_col_off) && to_col_off.nil?
+      h.delete(:to_col_off)
+      to_row_off = h.delete(:to_rowOff)
+      to_row_off = h.delete(:to_row_off) if h.key?(:to_row_off) && to_row_off.nil?
+      h.delete(:to_row_off)
+      h[:from_column] ||= from_col unless from_col.nil?
+      h[:to_column] ||= to_col unless to_col.nil?
+      h[:from_column_offset] ||= from_col_off unless from_col_off.nil?
+      h[:from_row_offset] ||= from_row_off unless from_row_off.nil?
+      h[:to_column_offset] ||= to_col_off unless to_col_off.nil?
+      h[:to_row_offset] ||= to_row_off unless to_row_off.nil?
+      h
     end
 
     #: (?zip_reader: Ooxml::ZipReader?, ?entry_name: String?) -> Array[Elements::Image]
@@ -2543,10 +2567,7 @@ module Xlsxrb
             end
           end
         end
-        from_col = chart.delete(:from_col)
-        to_col = chart.delete(:to_col)
-        chart[:from_column] ||= from_col if from_col
-        chart[:to_column] ||= to_col if to_col
+        chart = normalize_drawing_anchor_keys(chart)
         rid = chart.delete(:rid)
         chart[:r_id] ||= rid if rid
         ctype = chart.delete(:chart_type)

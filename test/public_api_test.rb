@@ -179,6 +179,84 @@ class PublicApiTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb.write { |w| w.workbook_protection(password: "") } }
   end
 
+  test "Image, Chart, and Shape unify drawing anchor attributes and round-trip offsets" do
+    png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==".unpack1("m0")
+
+    [
+      [
+        "build",
+        lambda {
+          Xlsxrb.write(Xlsxrb.build do |w|
+            w.sheet("S") do |s|
+              s.row([10, 20])
+              s.image(png, ext: "png", from_column: 1, from_row: 2, to_column: 4, to_row: 8,
+                           from_column_offset: 100, from_row_offset: 200, to_column_offset: 300, to_row_offset: 400)
+              s.chart(:bar, series: [{ val_ref: "S!$A$1:$B$1" }], from_column: 2, from_row: 3, to_column: 6, to_row: 12,
+                            from_column_offset: 111, from_row_offset: 222, to_column_offset: 333, to_row_offset: 444)
+              s.shape(preset: :rect, text: "hi", from_column: 3, from_row: 4, to_column: 7, to_row: 9,
+                      from_column_offset: 11, from_row_offset: 22, to_column_offset: 33, to_row_offset: 44)
+            end
+          end)
+        }
+      ],
+      [
+        "stream",
+        lambda {
+          Xlsxrb.write do |w|
+            w.sheet("S") do |s|
+              s.row([10, 20])
+              s.image(png, ext: "png", from_column: 1, from_row: 2, to_column: 4, to_row: 8,
+                           from_column_offset: 100, from_row_offset: 200, to_column_offset: 300, to_row_offset: 400)
+              s.chart(:bar, series: [{ val_ref: "S!$A$1:$B$1" }], from_column: 2, from_row: 3, to_column: 6, to_row: 12,
+                            from_column_offset: 111, from_row_offset: 222, to_column_offset: 333, to_row_offset: 444)
+              s.shape(preset: :rect, text: "hi", from_column: 3, from_row: 4, to_column: 7, to_row: 9,
+                      from_column_offset: 11, from_row_offset: 22, to_column_offset: 33, to_row_offset: 44)
+            end
+          end
+        }
+      ]
+    ].each do |mode, producer|
+      bytes = producer.call
+      loaded = Xlsxrb.load(StringIO.new(bytes)).sheet(0)
+      rewritten = Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes))))).sheet(0)
+      streamed = Xlsxrb.read(StringIO.new(bytes)) { |ss| break ss.shapes }
+
+      [loaded, rewritten].each do |ws|
+        img = ws.images.first
+        assert_equal([1, 2, 4, 8, 100, 200, 300, 400],
+                     [img.from_column, img.from_row, img.to_column, img.to_row,
+                      img.from_column_offset, img.from_row_offset, img.to_column_offset, img.to_row_offset], mode)
+
+        chart = ws.charts.first
+        assert_equal([2, 3, 6, 12, 111, 222, 333, 444],
+                     [chart.from_column, chart.from_row, chart.to_column, chart.to_row,
+                      chart.from_column_offset, chart.from_row_offset, chart.to_column_offset, chart.to_row_offset], mode)
+        %i[from_col to_col from_col_off from_row_off to_col_off to_row_off].each do |old_key|
+          refute(chart.options&.key?(old_key), "chart.options should not contain #{old_key}")
+        end
+
+        shape = ws.shapes.first
+        assert_equal([3, 4, 7, 9, 11, 22, 33, 44],
+                     [shape.from_column, shape.from_row, shape.to_column, shape.to_row,
+                      shape.from_column_offset, shape.from_row_offset, shape.to_column_offset, shape.to_row_offset], mode)
+        %i[from_col to_col from_col_off from_row_off to_col_off to_row_off from_colOff from_rowOff to_colOff to_rowOff].each do |old_key|
+          refute(shape.options&.key?(old_key), "shape.options should not contain #{old_key}")
+        end
+      end
+
+      assert_equal([3, 4, 7, 9, 11, 22, 33, 44],
+                   [streamed.first.from_column, streamed.first.from_row, streamed.first.to_column, streamed.first.to_row,
+                    streamed.first.from_column_offset, streamed.first.from_row_offset, streamed.first.to_column_offset, streamed.first.to_row_offset], mode)
+    end
+
+    # Builders reject abbreviated anchor keywords
+    %i[from_col to_col from_col_off from_row_off to_col_off to_row_off].each do |old_key|
+      assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.image(png, old_key => 1) } } }
+      assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:bar, old_key => 1) } } }
+      assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(preset: :rect, old_key => 1) } } }
+    end
+  end
+
   test "load and write a file whose app.xml has HeadingPairs, as Excel writes it" do
     source = StringIO.new
     Xlsxrb.write(source) { |w| w.sheet("Data") { |s| s.row(["x", 1]) } }

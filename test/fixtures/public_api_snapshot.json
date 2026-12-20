@@ -3710,10 +3710,24 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Chart#from_column_offset": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Chart#from_row": {
       "kind": "attr_reader",
       "signatures": [
         "untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#from_row_offset": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -3808,10 +3822,24 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Chart#to_column_offset": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Chart#to_row": {
       "kind": "attr_reader",
       "signatures": [
         "untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#to_row_offset": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -6360,6 +6388,34 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Shape#from_column": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Shape#from_column_offset": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Shape#from_row": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Shape#from_row_offset": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Shape#height": {
       "kind": "attr_reader",
       "signatures": [
@@ -6413,6 +6469,34 @@
       "kind": "attr_reader",
       "signatures": [
         "untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Shape#to_column": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Shape#to_column_offset": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Shape#to_row": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Shape#to_row_offset": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
       ],
       "deprecated": false
     },

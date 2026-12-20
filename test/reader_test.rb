@@ -11890,7 +11890,7 @@ class ReaderTest < Test::Unit::TestCase
         s.hyperlink("A1", "https://example.com")
         s.comment("A1", "legacy note")
         s.threaded_comment("B1", "thread 1", author: "Alice")
-        s.image(png, ext: "png", from_row: 0, from_col: 2)
+        s.image(png, ext: "png", from_row: 0, from_column: 2)
         s.chart(type: :line, series: [{ cat_ref: "First!$A$2:$A$3", val_ref: "First!$B$2:$B$3" }])
       end
       w.sheet("Second") do |s|

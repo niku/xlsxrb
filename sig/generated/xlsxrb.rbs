@@ -703,6 +703,9 @@ module Xlsxrb
   # : (Ooxml::ZipReader? zip_reader, String? entry_name, Array[Hash[Symbol, untyped]] relationships, need_images: bool, need_shapes: bool, need_charts: bool) -> Hash[Symbol, untyped]
   private def self.resolve_sheet_drawings: (Ooxml::ZipReader? zip_reader, String? entry_name, Array[Hash[Symbol, untyped]] relationships, need_images: bool, need_shapes: bool, need_charts: bool) -> Hash[Symbol, untyped]
 
+  # : (Hash[Symbol, untyped] raw) -> Hash[Symbol, untyped]
+  private def self.normalize_drawing_anchor_keys: (Hash[Symbol, untyped] raw) -> Hash[Symbol, untyped]
+
   # : (?zip_reader: Ooxml::ZipReader?, ?entry_name: String?) -> Array[Elements::Image]
   private def self.resolve_images: (?zip_reader: Ooxml::ZipReader?, ?entry_name: String?) -> Array[Elements::Image]
 

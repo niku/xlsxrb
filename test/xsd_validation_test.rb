@@ -498,9 +498,9 @@ class XsdValidationTest < Test::Unit::TestCase
         w.sheet("Shapes") do |s|
           s.shape(
             preset: :round_rect,
-            from_col: 1,
+            from_column: 1,
             from_row: 1,
-            to_col: 5,
+            to_column: 5,
             to_row: 5,
             text: "Rounded",
             line_color: "FF0000",

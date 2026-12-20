@@ -967,9 +967,8 @@ module Xlsxrb
       edit_data disable_field_list visual_totals print_drill
     ].freeze
     IMAGE_KEYS = %i[
-      file_data ext from_column from_col from_row to_column to_col to_row
-      from_column_offset from_col_off from_row_offset from_row_off
-      to_column_offset to_col_off to_row_offset to_row_off
+      file_data ext from_column from_row to_column to_row
+      from_column_offset from_row_offset to_column_offset to_row_offset
       edit_as published macro name description title hidden no_change_aspect no_crop
       alpha_mod_fix src_rect rotation line_color line_width locks_with_sheet prints_with_sheet
     ].freeze
@@ -985,9 +984,8 @@ module Xlsxrb
       text_anchor_ctr text_spacing text_rtl text_ea_ln_brk text_latin_ln_brk text_hanging_punct
       text_tab_stops text_bullet text_level text_paragraphs autofit
       outer_shadow inner_shadow glow soft_edge reflection blur
-      from_column from_col from_row to_column to_col to_row
-      from_column_offset from_col_off from_row_offset from_row_off
-      to_column_offset to_col_off to_row_offset to_row_off
+      from_column from_row to_column to_row
+      from_column_offset from_row_offset to_column_offset to_row_offset
       edit_as published locks_with_sheet prints_with_sheet
     ].freeze
     CHART_KEYS = %i[
@@ -1017,9 +1015,8 @@ module Xlsxrb
       scatter_style radar_style bar_shape bubble_3d bubble_scale show_neg_bubbles
       size_represents wireframe grouping bar_dir vary_colors style rounded_corners view_3d
       cat_axis_pos val_axis_pos name description frame_title frame_hidden frame_macro frame_no_grp
-      from_column from_col from_row to_column to_col to_row
-      from_column_offset from_col_off from_row_offset from_row_off
-      to_column_offset to_col_off to_row_offset to_row_off
+      from_column from_row to_column to_row
+      from_column_offset from_row_offset to_column_offset to_row_offset
       edit_as published locks_with_sheet prints_with_sheet
       plot_vis_only disp_blanks_as show_d_lbls_over_max data_table
       plot_area_fill plot_area_no_fill plot_area_line_color plot_area_line_width

@@ -361,8 +361,8 @@ module Xlsxrb
           chart = part[:chart]
           rid = "rId#{part[:rid_index]}"
           xml.tag("xdr:twoCellAnchor", { editAs: Elements::Enums.to_xml(:edit_as, chart[:edit_as]), fPublished: (1 if chart[:published]) }) do
-            write_anchor_xml(xml, "from", chart[:from_column] || chart[:from_col], chart[:from_row], col_off: chart[:from_col_off] || 0, row_off: chart[:from_row_off] || 0)
-            write_anchor_xml(xml, "to", chart[:to_column] || chart[:to_col], chart[:to_row], col_off: chart[:to_col_off] || 0, row_off: chart[:to_row_off] || 0)
+            write_anchor_xml(xml, "from", chart[:from_column] || chart[:from_col], chart[:from_row], col_off: chart[:from_column_offset] || chart[:from_col_off] || 0, row_off: chart[:from_row_offset] || chart[:from_row_off] || 0)
+            write_anchor_xml(xml, "to", chart[:to_column] || chart[:to_col], chart[:to_row], col_off: chart[:to_column_offset] || chart[:to_col_off] || 0, row_off: chart[:to_row_offset] || chart[:to_row_off] || 0)
             xml.tag("xdr:graphicFrame", { macro: chart[:frame_macro] || "" }) do
               chart_frame_name = chart[:name] || chart[:title] || "Chart"
               xml.tag("xdr:nvGraphicFramePr") do
@@ -401,8 +401,8 @@ module Xlsxrb
           shape = part[:shape]
           shape = shape.to_h if shape.is_a?(Elements::MetadataRecord)
           xml.tag("xdr:twoCellAnchor", { editAs: Elements::Enums.to_xml(:edit_as, shape[:edit_as]), fPublished: (1 if shape[:published]) }) do
-            write_anchor_xml(xml, "from", shape[:from_column] || shape[:from_col], shape[:from_row], col_off: shape[:from_col_off] || 0, row_off: shape[:from_row_off] || 0)
-            write_anchor_xml(xml, "to", shape[:to_column] || shape[:to_col], shape[:to_row], col_off: shape[:to_col_off] || 0, row_off: shape[:to_row_off] || 0)
+            write_anchor_xml(xml, "from", shape[:from_column] || shape[:from_col], shape[:from_row], col_off: shape[:from_column_offset] || shape[:from_col_off] || 0, row_off: shape[:from_row_offset] || shape[:from_row_off] || 0)
+            write_anchor_xml(xml, "to", shape[:to_column] || shape[:to_col], shape[:to_row], col_off: shape[:to_column_offset] || shape[:to_col_off] || 0, row_off: shape[:to_row_offset] || shape[:to_row_off] || 0)
             xml.tag("xdr:sp", { macro: shape[:macro], textlink: shape[:textlink] }) do
               xml.tag("xdr:nvSpPr") do
                 xml.empty_tag(
