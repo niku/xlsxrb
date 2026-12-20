@@ -325,6 +325,40 @@ class PublicApiTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { wb[-1] }
   end
 
+  test "Xlsxrb.write preserves existing path target when streaming or encrypted write fails" do
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "existing.xlsx")
+      File.binwrite(path, "ORIGINAL")
+
+      assert_raise(RuntimeError) do
+        Xlsxrb.write(path) do |w|
+          w.sheet("A") do |s|
+            s.row([1])
+            raise "boom"
+          end
+        end
+      end
+      assert_equal("ORIGINAL", File.binread(path))
+      assert_equal(["existing.xlsx"], Dir.children(dir))
+
+      assert_raise(RuntimeError) do
+        Xlsxrb.write(path, password: "secret", encryption_mode: :agile) do |w|
+          w.sheet("A") do |s|
+            s.row([1])
+            raise "encrypted boom"
+          end
+        end
+      end
+      assert_equal("ORIGINAL", File.binread(path))
+      assert_equal(["existing.xlsx"], Dir.children(dir))
+
+      # Normal overwrite via String and Pathname replaces content with no leftover temp files.
+      Xlsxrb.write(Pathname.new(path)) { |w| w.sheet("A") { |s| s.row(["replaced"]) } }
+      assert_equal(["existing.xlsx"], Dir.children(dir))
+      assert_equal("replaced", Xlsxrb.load(path).sheet(0)["A1"].value)
+    end
+  end
+
   test "freeze and split panes keep their top-left cell" do
     pane_tag = ->(data) { Xlsxrb::Ooxml::ZipReader.new(StringIO.new(data)).read_entry("xl/worksheets/sheet1.xml")[/<pane[^>]*>/] }
 

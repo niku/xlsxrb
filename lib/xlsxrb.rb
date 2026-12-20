@@ -1182,12 +1182,22 @@ module Xlsxrb
           plain_bytes = buf.string.b
           encrypted_bytes = Ooxml::Crypto.encrypt(plain_bytes, password, mode: write_encryption_mode(encryption_mode))
           if target.is_a?(String)
-            File.binwrite(target, encrypted_bytes)
+            with_atomic_file_target(target) { |tmp| File.binwrite(tmp, encrypted_bytes) }
           elsif target.respond_to?(:write)
             target.write(encrypted_bytes)
           end
         ensure
           stream_writer.cleanup!
+        end
+      elsif target.is_a?(String)
+        with_atomic_file_target(target) do |tmp|
+          stream_writer = StreamWriter.new(tmp, strict_excel_mode: strict, default_font: font, shared_strings: shared_strings, compression_level: compression_level)
+          begin
+            yield stream_writer
+            stream_writer.close
+          ensure
+            stream_writer.cleanup!
+          end
         end
       else
         stream_writer = StreamWriter.new(target, strict_excel_mode: strict, default_font: font, shared_strings: shared_strings, compression_level: compression_level)
@@ -1420,9 +1430,28 @@ module Xlsxrb
       )
       encrypted_bytes = Ooxml::Crypto.encrypt(buf.string.b, password, mode: write_encryption_mode(encryption_mode))
       if target.is_a?(String)
-        File.binwrite(target, encrypted_bytes)
+        with_atomic_file_target(target) { |tmp| File.binwrite(tmp, encrypted_bytes) }
       elsif target.respond_to?(:write)
         target.write(encrypted_bytes)
+      end
+    elsif target.is_a?(String)
+      with_atomic_file_target(target) do |tmp|
+        Ooxml::WorkbookWriter.write(
+          tmp,
+          sheets: sheet_data,
+          shared_strings: sst,
+          shared_strings_index: sst_index,
+          styles: workbook.styles,
+          defined_names: defined_names,
+          core_properties: wb_core,
+          app_properties: wb_app,
+          custom_properties: wb_custom,
+          workbook_protection: wb_prot,
+          workbook_properties: wb_properties,
+          workbook_view: wb_view,
+          calc_properties: wb_calc,
+          compression_level: compression_level
+        )
       end
     else
       Ooxml::WorkbookWriter.write(
@@ -1494,6 +1523,23 @@ module Xlsxrb
       raise ArgumentError, "target must be a file path or writable IO" unless normalized.is_a?(String) || normalized.respond_to?(:write)
 
       normalized
+    end
+
+    #: (String path) { (String) -> void } -> void
+    def with_atomic_file_target(path)
+      return yield path if File.exist?(path) && !File.file?(path)
+
+      dir = File.dirname(path)
+      base = File.basename(path)
+      tmp_path = nil
+      File.open(File.join(dir, ".#{base}.xlsxrb-#{Process.pid}-#{SecureRandom.hex(6)}.tmp"), File::WRONLY | File::CREAT | File::EXCL | File::BINARY) do |f|
+        tmp_path = f.path
+      end
+      yield tmp_path
+      File.rename(tmp_path, path)
+      tmp_path = nil
+    ensure
+      File.unlink(tmp_path) if tmp_path && File.exist?(tmp_path)
     end
 
     def resolve_workbook_entry(zip_reader)
