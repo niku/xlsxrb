@@ -8400,10 +8400,6 @@ class WriterTest < Test::Unit::TestCase
       w.sheet("Hidden1", state: :hidden) { |s| s.row(["h1"]) }
       w.sheet("Hidden2", hidden: true) { |s| s.row(["h2"]) }
       w.sheet("VeryHidden", state: :very_hidden) { |s| s.row(["vh"]) }
-      w.sheet("ViaProps") do |s|
-        s.sheet_properties(state: :hidden)
-        s.row(["p"])
-      end
       w.sheet("ViaStateMethod") do |s|
         s.state = :hidden
         s.row(["m"])
@@ -8416,9 +8412,14 @@ class WriterTest < Test::Unit::TestCase
                    ["Hidden1", :hidden],
                    ["Hidden2", :hidden],
                    ["VeryHidden", :very_hidden],
-                   ["ViaProps", :hidden],
                    ["ViaStateMethod", :hidden]
                  ], reread.sheets.map { |s| [s.name, s.state] })
+
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.sheet_properties(state: :hidden) } } }
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.sheet_properties(hidden: true) } } }
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.sheet_properties = { state: :very_hidden } } } }
+    assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.sheet_properties(hidden: true) } } }
+    assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.sheet_properties = { state: :very_hidden } } } }
   end
 
   test "StreamWriter and WorkbookBuilder reject invalid sheet state" do

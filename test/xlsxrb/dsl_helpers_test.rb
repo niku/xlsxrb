@@ -1087,10 +1087,11 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raises(ArgumentError) { Xlsxrb::DslHelpers.validate_font_fill_enums!({ scheme: "minor" }) }
     assert_raises(ArgumentError) { Xlsxrb::DslHelpers.validate_font_fill_enums!({ pattern: "darkGray" }) }
 
-    new_state, sp = Xlsxrb::DslHelpers.normalize_sheet_properties_options(state: :very_hidden, fit_to_page: true, tab_color: "FF112233")
-    assert_equal(:very_hidden, new_state)
+    sp = Xlsxrb::DslHelpers.normalize_sheet_properties_options(fit_to_page: true, tab_color: "FF112233")
     assert_equal(true, sp[:fit_to_page])
     assert_equal("FF112233", sp[:tab_color])
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_sheet_properties_options(state: :very_hidden) }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_sheet_properties_options(hidden: true) }
     assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_sheet_properties_options(state: "veryHidden") }
     assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_sheet_properties_options(state: :veryHidden) }
   end

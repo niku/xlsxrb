@@ -1366,8 +1366,7 @@ module Xlsxrb
     def sheet_properties(**opts)
       return Elements::SheetProperties.new(**@sheet_properties) if opts.empty?
 
-      new_state, validated = DslHelpers.normalize_sheet_properties_options(opts)
-      @state = new_state if new_state
+      validated = DslHelpers.normalize_sheet_properties_options(opts)
       @sheet_properties.merge!(validated)
       nil
     end
@@ -1380,9 +1379,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::SheetProperties opts) -> void
     def sheet_properties=(opts)
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      new_state, validated = DslHelpers.normalize_sheet_properties_options(h)
-      @state = new_state if new_state
-      @sheet_properties = validated
+      @sheet_properties = DslHelpers.normalize_sheet_properties_options(h)
       nil
     end
 

@@ -3701,8 +3701,7 @@ module Xlsxrb
       warn_late_sheet_setting("sheet_properties") unless opts.empty?
       return Elements::SheetProperties.new(**@current_sheet_properties) if opts.empty?
 
-      new_state, validated = DslHelpers.normalize_sheet_properties_options(opts)
-      @current_sheet_state = new_state if new_state
+      validated = DslHelpers.normalize_sheet_properties_options(opts)
       @current_sheet_properties.merge!(validated)
       nil
     end
@@ -3711,9 +3710,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       warn_late_sheet_setting("sheet_properties=")
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      new_state, validated = DslHelpers.normalize_sheet_properties_options(h)
-      @current_sheet_state = new_state if new_state
-      @current_sheet_properties = validated
+      @current_sheet_properties = DslHelpers.normalize_sheet_properties_options(h)
       nil
     end
 

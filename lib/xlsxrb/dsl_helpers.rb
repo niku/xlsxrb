@@ -899,27 +899,14 @@ module Xlsxrb
       base
     end
 
-    # Normalizes and validates keyword options for {Elements::SheetProperties} alongside sheet visibility keys.
+    # Normalizes and validates keyword options for {Elements::SheetProperties}.
     #
-    # @param opts [Hash] Raw keyword options from +sheet+, +sheet_properties+, or +sheet_properties=+.
-    # @return [Array(Symbol?, Hash{Symbol => Object})] Normalized state override (if any) and validated property hash.
-    # @raise [ArgumentError] If +:state+ is invalid or any unknown keyword is provided.
-    #: (Hash[untyped, untyped] opts) -> [Symbol?, Hash[Symbol, untyped]]
+    # @param opts [Hash] Raw keyword options from +sheet_properties+ or +sheet_properties=+.
+    # @return [Hash{Symbol => Object}] Validated property hash.
+    # @raise [ArgumentError] If any unknown keyword is provided.
+    #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.normalize_sheet_properties_options(opts)
-      new_state = nil #: Symbol?
-      prop_opts = {} #: Hash[Symbol, untyped]
-      opts.each do |k, v|
-        sym = k.to_sym
-        if sym == :state
-          new_state = Elements::Enums.normalize_input!(:sheet_state, v, name: :state)
-        elsif sym == :hidden
-          new_state = v ? :hidden : :visible
-        else
-          prop_opts[sym] = v
-        end
-      end
-
-      [new_state, Elements::StrictKeywords.normalize(Elements::SheetProperties, prop_opts)]
+      Elements::StrictKeywords.normalize(Elements::SheetProperties, opts)
     end
 
     OUTLINE_PROPERTY_KEYS = %i[summary_below summary_right show_outline_symbols apply_styles].freeze

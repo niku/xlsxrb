@@ -336,13 +336,13 @@ module Xlsxrb
     # : (untyped name, ?replace_char: String) -> String
     def self.sanitize_sheet_name: (untyped name, ?replace_char: String) -> String
 
-    # Normalizes and validates keyword options for {Elements::SheetProperties} alongside sheet visibility keys.
+    # Normalizes and validates keyword options for {Elements::SheetProperties}.
     #
-    # @param opts [Hash] Raw keyword options from +sheet+, +sheet_properties+, or +sheet_properties=+.
-    # @return [Array(Symbol?, Hash{Symbol => Object})] Normalized state override (if any) and validated property hash.
-    # @raise [ArgumentError] If +:state+ is invalid or any unknown keyword is provided.
-    # : (Hash[untyped, untyped] opts) -> [Symbol?, Hash[Symbol, untyped]]
-    def self.normalize_sheet_properties_options: (Hash[untyped, untyped] opts) -> [ Symbol?, Hash[Symbol, untyped] ]
+    # @param opts [Hash] Raw keyword options from +sheet_properties+ or +sheet_properties=+.
+    # @return [Hash{Symbol => Object}] Validated property hash.
+    # @raise [ArgumentError] If any unknown keyword is provided.
+    # : (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    def self.normalize_sheet_properties_options: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
 
     OUTLINE_PROPERTY_KEYS: untyped
 
