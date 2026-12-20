@@ -1141,7 +1141,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
           italic: h[:italic] ? true : false,
           strike: h[:strike] ? true : false,
           underline: norm_u.call(h[:underline]),
-          vert_align: Xlsxrb::Elements::Enums.from_xml(:vertical_align_run, h[:vert_align]),
+          vert_align: Xlsxrb::Elements::Enums.from_xml(:vertical_align_run, h[:vertical_align] || h[:vert_align]),
           color: normalize_parsed_color(h[:color], h)
         }
       end
