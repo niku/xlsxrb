@@ -818,7 +818,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     prot = reader.sheet_protection
     assert_not_nil(prot)
     assert_equal(true, prot[:sheet])
-    assert_equal("CF1A", prot[:password])
+    assert_equal("CF1A", prot[:legacy_password_hash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
