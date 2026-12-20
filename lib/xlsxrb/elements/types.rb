@@ -564,6 +564,7 @@ module Xlsxrb
       def size
         runs.size
       end
+      alias length size
 
       # Returns whether this rich text contains no text runs.
       #

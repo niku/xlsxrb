@@ -4245,6 +4245,29 @@ class ElementsTest < Test::Unit::TestCase
     refute_includes(Symbol.all_symbols.map(&:to_s), unknown_token)
   end
 
+  test "Workbook#size, #length, #empty? and RichText#length reflect element counts" do
+    empty_wb = Xlsxrb::Elements::Workbook.new(sheets: [])
+    assert_equal(0, empty_wb.size)
+    assert_equal(0, empty_wb.length)
+    assert_true(empty_wb.empty?)
+
+    wb = Xlsxrb::Elements::Workbook.new(
+      sheets: [
+        Xlsxrb::Elements::Worksheet.new(name: "S1"),
+        Xlsxrb::Elements::Worksheet.new(name: "S2")
+      ]
+    )
+    assert_equal(2, wb.size)
+    assert_equal(2, wb.length)
+    assert_false(wb.empty?)
+
+    empty_rt = Xlsxrb::Elements::RichText.new(runs: [])
+    assert_equal(0, empty_rt.length)
+    rt = Xlsxrb.rich_text("hello", { text: "world", bold: true })
+    assert_equal(rt.size, rt.length)
+    assert_equal(2, rt.length)
+  end
+
   test "page_setup rejects horizontal_centered and vertical_centered while print_options accepts them" do
     wb = Xlsxrb.build do |w|
       w.sheet("S") do |s|

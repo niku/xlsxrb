@@ -87,6 +87,22 @@ module Xlsxrb
       def each: () { (Elements::Worksheet) -> void } -> void
               | () -> Enumerator[Elements::Worksheet, void]
 
+      # Returns the number of worksheets in this workbook.
+      #
+      # @return [Integer]
+      # @api public
+      # : () -> Integer
+      def size: () -> Integer
+
+      alias length size
+
+      # Returns whether this workbook contains no worksheets.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def empty?: () -> bool
+
       # Returns validation error messages for this workbook.
       # When +errors:+ was not explicitly provided at construction, validates the workbook
       # on demand against Excel specification limits across sheets, rows, columns, and cells.

@@ -161,6 +161,25 @@ module Xlsxrb
         sheets.each(&)
       end
 
+      # Returns the number of worksheets in this workbook.
+      #
+      # @return [Integer]
+      # @api public
+      #: () -> Integer
+      def size
+        sheets.size
+      end
+      alias length size
+
+      # Returns whether this workbook contains no worksheets.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def empty?
+        sheets.empty?
+      end
+
       # Returns validation error messages for this workbook.
       # When +errors:+ was not explicitly provided at construction, validates the workbook
       # on demand against Excel specification limits across sheets, rows, columns, and cells.

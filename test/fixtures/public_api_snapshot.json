@@ -3931,6 +3931,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Workbook#empty?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Workbook#errors": {
       "kind": "method",
       "signatures": [
@@ -4005,6 +4012,13 @@
       "kind": "method",
       "signatures": [
         "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#size": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer"
       ],
       "deprecated": false
     },

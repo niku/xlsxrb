@@ -380,6 +380,8 @@ module Xlsxrb
       # : () -> Integer
       def size: () -> Integer
 
+      alias length size
+
       # Returns whether this rich text contains no text runs.
       #
       # @return [Boolean]
