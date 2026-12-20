@@ -713,6 +713,30 @@ class StyleBuilderTest < Test::Unit::TestCase
     end
   end
 
+  test "keyword style fill and fill_pattern honor pattern_type in build and stream modes" do
+    built_bytes = Xlsxrb.write(Xlsxrb.build do |w|
+      w.style(:dark, fill: { fg_color: "FF0000", pattern_type: :dark_gray })
+      w.style(:gray, fill: { pattern_type: :gray125 })
+      w.style(:pat, fill_pattern: { pattern_type: :dark_gray, fg_color: "FF0000" })
+      w.sheet("S") { |s| s.row(%w[a b c], cell_styles: %i[dark gray pat]) }
+    end)
+
+    streamed = StringIO.new
+    Xlsxrb.write(streamed) do |w|
+      w.style(:dark, fill: { fg_color: "FF0000", pattern_type: :dark_gray })
+      w.style(:gray, fill: { pattern_type: :gray125 })
+      w.style(:pat, fill_pattern: { pattern_type: :dark_gray, fg_color: "FF0000" })
+      w.sheet("S") { |s| s.row(%w[a b c], cell_styles: %i[dark gray pat]) }
+    end
+
+    { built: built_bytes, streamed: streamed.string }.each do |mode, bytes|
+      wb = Xlsxrb.load(StringIO.new(bytes))
+      sheet = wb.sheet("S")
+      fills = %w[A1 B1 C1].map { |ref| wb.styles.fills[wb.styles.cell_xfs[sheet[ref].style_index].fill_id].pattern_type }
+      assert_equal(%i[dark_gray gray125 dark_gray], fills, "#{mode} should preserve keyword pattern_type")
+    end
+  end
+
   private
 
   def capture_stderr_for_style(&)

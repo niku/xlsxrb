@@ -451,21 +451,17 @@ module Xlsxrb
 
       if opts.key?(:fill)
         fill_opts = opts[:fill] || {}
-        if fill_opts.key?(:color)
-          self.fill_color = fill_opts[:color]
-        else
-          fill_pattern(
-            fill_opts[:pattern] || :solid,
-            fg_color: fill_opts[:fg_color],
-            bg_color: fill_opts[:bg_color]
-          )
-        end
+        fill_pattern(
+          fill_opts[:pattern_type] || :solid,
+          fg_color: fill_opts[:fg_color],
+          bg_color: fill_opts[:bg_color]
+        )
       else
         self.fill_color = opts[:fill_color] if opts.key?(:fill_color)
         if opts.key?(:fill_pattern)
           pattern = opts[:fill_pattern] || {}
           fill_pattern(
-            pattern[:pattern] || :solid,
+            pattern[:pattern_type] || :solid,
             fg_color: pattern[:fg_color],
             bg_color: pattern[:bg_color]
           )
