@@ -278,6 +278,9 @@ module Xlsxrb
       def to_s: () -> String
 
       # Converts the cell value to Integer.
+      # For {Elements::Formula}, converts its cached value. For {Elements::RichText}, converts its plain text.
+      # Non-numeric types such as +nil+, booleans, +Date+, and {Elements::CellError} return +0+.
+      # Non-finite floats (+Float::NAN+, +Float::INFINITY+) raise +FloatDomainError+, matching Ruby's +Float#to_i+.
       #
       # @return [Integer]
       # @api public
@@ -285,20 +288,25 @@ module Xlsxrb
       def to_i: () -> Integer
 
       # Converts the cell value to Float.
+      # For {Elements::Formula}, converts its cached value. For {Elements::RichText}, converts its plain text.
+      # Non-numeric types such as +nil+, booleans, +Date+, and {Elements::CellError} return +0.0+.
       #
       # @return [Float]
       # @api public
       # : () -> Float
       def to_f: () -> Float
 
-      # Converts the cell value (numeric serial date or date string) to Date.
+      # Converts the cell value (Date, Time, numeric serial date, or date string/RichText) to Date.
+      # For {Elements::Formula}, converts its cached value. Out-of-range serials and unparseable values return +nil+.
       #
       # @return [Date, nil]
       # @api public
       # : () -> Date?
       def to_date: () -> Date?
 
-      # Converts the cell value (numeric serial datetime or datetime string) to Time.
+      # Converts the cell value (Time, Date, numeric serial datetime, or datetime string/RichText) to Time.
+      # Plain +Date+ values are converted to UTC midnight to match numeric serial conversion.
+      # For {Elements::Formula}, converts its cached value. Out-of-range serials and unparseable values return +nil+.
       #
       # @return [Time, nil]
       # @api public

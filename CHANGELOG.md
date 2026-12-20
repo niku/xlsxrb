@@ -3,6 +3,9 @@
 ### Added
 - Add `#size`, `#length`, and `#empty?` to `Elements::Workbook` and `#length` alias to `Elements::RichText`.
 
+### Fixed
+- Handle `Elements::RichText` (plain text), `Elements::Formula` (`cached_value`), `nil`, booleans, `Date`, `Time`, `Elements::CellError`, and out-of-range serials consistently in `Elements::Cell#to_i`, `#to_f`, `#to_date`, and `#to_time` (converting `Date#to_time` at UTC midnight, `Time#to_date` directly, and returning `0`/`0.0`/`nil` instead of raising `NoMethodError` or serial range errors; non-finite floats still raise `FloatDomainError` on `#to_i`).
+
 ### Changed
 - Raise `ArgumentError` instead of `Xlsxrb::Error` for argument and block validation failures in `Xlsxrb.write` and `Xlsxrb.build` (invalid target, non-workbook, conflicting workbook and block, missing required block).
 - Rename `Elements::WorkbookProperties#refresh_all` and `#refresh_all?` to `refresh_all_connections` and `refresh_all_connections?` (matching ECMA-376 `CT_WorkbookPr/@refreshAllConnections`), widen `default_theme_version` RBS to `(Integer | String)?`, and complete `<workbookPr>` round-trip (`filterPrivacy`, `defaultThemeVersion`, `refreshAllConnections`, `updateLinks`) in `Ooxml::WorkbookWriter`, `Ooxml::WorkbookParser`, and `Xlsxrb.load`.

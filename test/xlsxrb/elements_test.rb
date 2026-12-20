@@ -147,6 +147,99 @@ class ElementsTest < Test::Unit::TestCase
     assert_nil(Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "invalid-time").to_time)
   end
 
+  test "cell conversions handle all supported value types and out-of-range serials" do
+    make = ->(val, **opts) { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: val, **opts) }
+
+    # Numeric (including negative and non-finite floats)
+    assert_equal(42, make.call(42).to_i)
+    assert_equal(42.0, make.call(42).to_f)
+    assert_equal(123, make.call(123.45).to_i)
+    assert_in_delta(123.45, make.call(123.45).to_f)
+    assert_equal(-5, make.call(-5).to_i)
+    assert_equal(-5.0, make.call(-5).to_f)
+
+    assert_raises(FloatDomainError) { make.call(Float::NAN).to_i }
+    assert_predicate(make.call(Float::NAN).to_f, :nan?)
+    assert_raises(FloatDomainError) { make.call(Float::INFINITY).to_i }
+    assert_predicate(make.call(Float::INFINITY).to_f, :infinite?)
+
+    # String
+    assert_equal(123, make.call("123.45").to_i)
+    assert_in_delta(123.45, make.call("123.45").to_f)
+    assert_equal(0, make.call("abc").to_i)
+    assert_equal(0.0, make.call("abc").to_f)
+    assert_equal(0, make.call("").to_i)
+    assert_equal(0.0, make.call("").to_f)
+
+    # Time
+    time_val = Time.utc(2026, 1, 1, 12, 0, 0)
+    assert_equal(1_767_268_800, make.call(time_val).to_i)
+    assert_equal(1_767_268_800.0, make.call(time_val).to_f)
+    assert_equal(Date.new(2026, 1, 1), make.call(time_val).to_date)
+    assert_equal(time_val, make.call(time_val).to_time)
+
+    # Date (to_time yields UTC midnight)
+    date_val = Date.new(2026, 1, 1)
+    assert_equal(0, make.call(date_val).to_i)
+    assert_equal(0.0, make.call(date_val).to_f)
+    assert_equal(date_val, make.call(date_val).to_date)
+    converted_time = make.call(date_val).to_time
+    assert_equal(Time.utc(2026, 1, 1), converted_time)
+    assert_true(converted_time.utc?)
+
+    # DateTime subclass falls through to #to_time
+    dt_val = DateTime.new(2026, 1, 1, 9, 30, 0, "+09:00")
+    assert_equal(dt_val.to_time, make.call(dt_val).to_time)
+
+    # RichText (A1: plain text conversion)
+    rt_num = Xlsxrb.rich_text("42.5")
+    assert_equal(42, make.call(rt_num).to_i)
+    assert_equal(42.5, make.call(rt_num).to_f)
+    assert_equal("42.5", make.call(rt_num).to_s)
+    rt_date = Xlsxrb.rich_text("2026-01-01")
+    assert_equal(Date.new(2026, 1, 1), make.call(rt_date).to_date)
+    assert_equal(Time.parse("2026-01-01"), make.call(rt_date).to_time)
+
+    # Formula (B1: delegate to cached_value)
+    f_num = Xlsxrb.formula("1+1", cached_value: 42)
+    assert_equal(42, make.call(f_num).to_i)
+    assert_equal(42.0, make.call(f_num).to_f)
+    f_str = Xlsxrb.formula("1+1", cached_value: "7.5")
+    assert_equal(7, make.call(f_str).to_i)
+    assert_in_delta(7.5, make.call(f_str).to_f)
+    f_nil = Xlsxrb.formula("1+1")
+    assert_equal(0, make.call(f_nil).to_i)
+    assert_equal(0.0, make.call(f_nil).to_f)
+    assert_nil(make.call(f_nil).to_date)
+    assert_nil(make.call(f_nil).to_time)
+    f_date = Xlsxrb.formula("TODAY()", cached_value: 46_023)
+    assert_equal(Date.new(2026, 1, 1), make.call(f_date).to_date)
+    assert_equal(Time.utc(2026, 1, 1), make.call(f_date).to_time)
+
+    # nil, booleans, CellError (C1: 0 / 0.0 / nil)
+    [nil, true, false, Xlsxrb::Elements::CellError::DIV0].each do |v|
+      c = make.call(v)
+      assert_equal(0, c.to_i, "Expected 0 for #{v.inspect}.to_i")
+      assert_equal(0.0, c.to_f, "Expected 0.0 for #{v.inspect}.to_f")
+      assert_instance_of(Integer, c.to_i)
+      assert_instance_of(Float, c.to_f)
+      assert_nil(c.to_date, "Expected nil for #{v.inspect}.to_date")
+      assert_nil(c.to_time, "Expected nil for #{v.inspect}.to_time")
+    end
+
+    # Out-of-range numeric serials return nil for to_date / to_time
+    [-1, Float::NAN, Float::INFINITY, 10_000_000].each do |bad_serial|
+      c = make.call(bad_serial)
+      assert_nil(c.to_date, "Expected nil for #{bad_serial.inspect}.to_date")
+      assert_nil(c.to_time, "Expected nil for #{bad_serial.inspect}.to_time")
+    end
+
+    # date1904 support on to_date / to_time
+    c1904 = make.call(0, date1904: true)
+    assert_equal(Date.new(1904, 1, 1), c1904.to_date)
+    assert_equal(Time.utc(1904, 1, 1), c1904.to_time)
+  end
+
   test "cell formula predicate and expression methods" do
     cell_no_f = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 42)
     assert_false(cell_no_f.formula?)

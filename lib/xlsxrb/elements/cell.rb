@@ -506,55 +506,86 @@ module Xlsxrb
       end
 
       # Converts the cell value to Integer.
+      # For {Elements::Formula}, converts its cached value. For {Elements::RichText}, converts its plain text.
+      # Non-numeric types such as +nil+, booleans, +Date+, and {Elements::CellError} return +0+.
+      # Non-finite floats (+Float::NAN+, +Float::INFINITY+) raise +FloatDomainError+, matching Ruby's +Float#to_i+.
       #
       # @return [Integer]
       # @api public
       #: () -> Integer
       def to_i
-        value.to_i
+        val = value.instance_of?(Formula) ? value.cached_value : value
+        case val
+        when Numeric, String, Time then val.to_i
+        when RichText then to_s.to_i
+        else 0
+        end
       end
 
       # Converts the cell value to Float.
+      # For {Elements::Formula}, converts its cached value. For {Elements::RichText}, converts its plain text.
+      # Non-numeric types such as +nil+, booleans, +Date+, and {Elements::CellError} return +0.0+.
       #
       # @return [Float]
       # @api public
       #: () -> Float
       def to_f
-        value.to_f
+        val = value.instance_of?(Formula) ? value.cached_value : value
+        case val
+        when Numeric, String, Time then val.to_f
+        when RichText then to_s.to_f
+        else 0.0
+        end
       end
 
-      # Converts the cell value (numeric serial date or date string) to Date.
+      # Converts the cell value (Date, Time, numeric serial date, or date string/RichText) to Date.
+      # For {Elements::Formula}, converts its cached value. Out-of-range serials and unparseable values return +nil+.
       #
       # @return [Date, nil]
       # @api public
       #: () -> Date?
       def to_date
-        return value if value.is_a?(Date)
-
-        if value.is_a?(Numeric)
-          Ooxml::Utils.serial_to_date(value, date1904: date1904?)
-        else
+        val = value.is_a?(Formula) ? value.cached_value : value
+        case val
+        when Date then val
+        when Time then val.to_date
+        when Numeric
           begin
-            Date.parse(value.to_s)
+            Ooxml::Utils.serial_to_date(val, date1904: date1904?)
+          rescue StandardError
+            nil
+          end
+        when String, RichText
+          begin
+            Date.parse(val.to_s)
           rescue StandardError
             nil
           end
         end
       end
 
-      # Converts the cell value (numeric serial datetime or datetime string) to Time.
+      # Converts the cell value (Time, Date, numeric serial datetime, or datetime string/RichText) to Time.
+      # Plain +Date+ values are converted to UTC midnight to match numeric serial conversion.
+      # For {Elements::Formula}, converts its cached value. Out-of-range serials and unparseable values return +nil+.
       #
       # @return [Time, nil]
       # @api public
       #: () -> Time?
       def to_time
-        return value if value.is_a?(Time)
-
-        if value.is_a?(Numeric)
-          Ooxml::Utils.serial_to_datetime(value, date1904: date1904?)
-        else
+        val = value.is_a?(Formula) ? value.cached_value : value
+        case val
+        when Time then val
+        when Date
+          val.instance_of?(Date) ? Time.utc(val.year, val.month, val.day) : val.to_time
+        when Numeric
           begin
-            Time.parse(value.to_s)
+            Ooxml::Utils.serial_to_datetime(val, date1904: date1904?)
+          rescue StandardError
+            nil
+          end
+        when String, RichText
+          begin
+            Time.parse(val.to_s)
           rescue StandardError
             nil
           end
