@@ -84,6 +84,11 @@ class UtilsTest < Test::Unit::TestCase
     t_detail = Time.utc(2026, 5, 20, 14, 35, 42)
     serial_detail = Xlsxrb::Ooxml::Utils.datetime_to_serial(t_detail)
     assert_equal(t_detail, Xlsxrb::Ooxml::Utils.serial_to_datetime(serial_detail))
+
+    [Float::NAN, Float::INFINITY, -Float::INFINITY].each do |non_finite|
+      err = assert_raise(ArgumentError) { Xlsxrb::Ooxml::Utils.serial_to_datetime(non_finite) }
+      assert_equal("Excel serial date must be finite", err.message)
+    end
   end
 
   test "converts date in 1904 date system" do

@@ -149,6 +149,8 @@ module Xlsxrb
         # Excel serial numbers carry no timezone metadata; returned Time objects are in UTC.
         #: (Numeric serial, ?date1904: bool) -> Time
         def serial_to_datetime(serial, date1904: false)
+          raise ArgumentError, "Excel serial date must be finite" unless serial.finite?
+
           int_part, frac = serial.divmod(1)
           date = serial_to_date(int_part, date1904: date1904)
           total_seconds = (frac * 86_400).round

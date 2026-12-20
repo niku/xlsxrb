@@ -255,17 +255,18 @@ module Xlsxrb
   # : (untyped value, ?String? format_code, ?date1904: bool) -> String
   def self.format_value: (untyped value, ?String? format_code, ?date1904: bool) -> String
 
-  # Converts a Date or Time to an Excel numeric serial number (1900 or 1904 system).
+  # Converts a Date to an Excel integer serial number (1900 or 1904 system).
   #
   # @example
   #   Xlsxrb.date_to_serial(Date.new(2026, 1, 1)) #=> 46023
   #
-  # @param date_or_time [Date, Time] Date or Time instance.
+  # @param date [Date] Date instance (not Time or DateTime).
   # @param date1904 [Boolean] Whether to use the 1904 date system.
-  # @return [Integer, Float] Serial number.
+  # @return [Integer] Integer serial number.
+  # @raise [ArgumentError] If +date+ is not a plain +Date+ or is outside the supported Excel range.
   # @api public
-  # : (Date | Time date_or_time, ?date1904: bool) -> (Integer | Float)
-  def self.date_to_serial: (Date | Time date_or_time, ?date1904: bool) -> (Integer | Float)
+  # : (Date date, ?date1904: bool) -> Integer
+  def self.date_to_serial: (Date date, ?date1904: bool) -> Integer
 
   # Checks whether a serial number is a valid Excel date within the supported range.
   #
@@ -292,17 +293,18 @@ module Xlsxrb
   # : (Numeric serial, ?date1904: bool) -> Date
   def self.serial_to_date: (Numeric serial, ?date1904: bool) -> Date
 
-  # Converts a Time or Date to a fractional Excel serial number.
+  # Converts a Time or DateTime (or Time-like object) to a fractional Excel serial number.
   #
   # @example
   #   Xlsxrb.time_to_serial(Time.utc(2026, 1, 1, 12, 0, 0)) #=> 46023.5
   #
-  # @param time [Time, Date] Time or Date instance.
+  # @param time [Time, DateTime] Time, DateTime, or Time-like instance (not plain Date).
   # @param date1904 [Boolean] Whether to use the 1904 date system.
   # @return [Float] Fractional serial number.
+  # @raise [ArgumentError] If +time+ is a plain +Date+ or not a Time/DateTime, or is outside the supported Excel range.
   # @api public
-  # : (Time | Date time, ?date1904: bool) -> Float
-  def self.time_to_serial: (Time | Date time, ?date1904: bool) -> Float
+  # : (Time | Ooxml::Utils::_DateTime time, ?date1904: bool) -> Float
+  def self.time_to_serial: (Time | Ooxml::Utils::_DateTime time, ?date1904: bool) -> Float
 
   # Converts an Excel serial number to a Time (UTC).
   #

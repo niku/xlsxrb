@@ -426,7 +426,7 @@
     "Xlsxrb.date_to_serial": {
       "kind": "method",
       "signatures": [
-        "(Date | Time date_or_time, ?date1904: bool) -> (Integer | Float)"
+        "(Date date, ?date1904: bool) -> Integer"
       ],
       "deprecated": false
     },
@@ -546,7 +546,7 @@
     "Xlsxrb.time_to_serial": {
       "kind": "method",
       "signatures": [
-        "(Time | Date time, ?date1904: bool) -> Float"
+        "(Time | Ooxml::Utils::_DateTime time, ?date1904: bool) -> Float"
       ],
       "deprecated": false
     },

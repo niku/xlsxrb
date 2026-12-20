@@ -3319,6 +3319,22 @@ class PublicApiTest < Test::Unit::TestCase
     assert_false(Xlsxrb.valid_excel_date?(-1))
     assert_true(Xlsxrb.valid_excel_date?(s04, date1904: true))
     assert_false(Xlsxrb.valid_excel_date?(3_000_000, date1904: true))
+
+    # Strict type separation (Date vs Time/DateTime)
+    assert_instance_of(Integer, s)
+    assert_instance_of(Float, st)
+    assert_in_delta(46_023.5, Xlsxrb.time_to_serial(DateTime.new(2026, 1, 1, 12, 0, 0)), 1e-6)
+
+    unless defined?(RBS::Test)
+      assert_raise_message(/date_to_serial expects a Date/) { Xlsxrb.date_to_serial(t) }
+      assert_raise_message(/date_to_serial expects a Date/) { Xlsxrb.date_to_serial(DateTime.new(2026, 1, 1, 12, 0, 0)) }
+      assert_raise_message(/date_to_serial expects a Date/) { Xlsxrb.date_to_serial("2026-01-01") }
+      assert_raise_message(/time_to_serial expects a Time or DateTime/) { Xlsxrb.time_to_serial(d) }
+      assert_raise_message(/time_to_serial expects a Time or DateTime/) { Xlsxrb.time_to_serial("2026-01-01") }
+    end
+
+    assert_raise_message(/Excel serial date must be finite/) { Xlsxrb.serial_to_time(Float::NAN) }
+    assert_raise_message(/Excel serial date must be finite/) { Xlsxrb.serial_to_time(Float::INFINITY) }
   end
 
   test "Xlsxrb.write returns in-memory binary string when target is omitted" do

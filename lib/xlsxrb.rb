@@ -419,22 +419,21 @@ module Xlsxrb
     NumberFormatter.format(value, format_code, date1904: date1904)
   end
 
-  # Converts a Date or Time to an Excel numeric serial number (1900 or 1904 system).
+  # Converts a Date to an Excel integer serial number (1900 or 1904 system).
   #
   # @example
   #   Xlsxrb.date_to_serial(Date.new(2026, 1, 1)) #=> 46023
   #
-  # @param date_or_time [Date, Time] Date or Time instance.
+  # @param date [Date] Date instance (not Time or DateTime).
   # @param date1904 [Boolean] Whether to use the 1904 date system.
-  # @return [Integer, Float] Serial number.
+  # @return [Integer] Integer serial number.
+  # @raise [ArgumentError] If +date+ is not a plain +Date+ or is outside the supported Excel range.
   # @api public
-  #: (Date | Time date_or_time, ?date1904: bool) -> (Integer | Float)
-  def self.date_to_serial(date_or_time, date1904: false)
-    if date_or_time.is_a?(Time) || date_or_time.is_a?(DateTime)
-      Ooxml::Utils.datetime_to_serial(date_or_time, date1904: date1904)
-    else
-      Ooxml::Utils.date_to_serial(date_or_time, date1904: date1904)
-    end
+  #: (Date date, ?date1904: bool) -> Integer
+  def self.date_to_serial(date, date1904: false)
+    raise ArgumentError, "date_to_serial expects a Date, got #{date.class}; use Xlsxrb.time_to_serial for Time/DateTime" unless date.is_a?(Date) && !date.is_a?(DateTime)
+
+    Ooxml::Utils.date_to_serial(date, date1904: date1904)
   end
 
   # Checks whether a serial number is a valid Excel date within the supported range.
@@ -466,22 +465,29 @@ module Xlsxrb
     Ooxml::Utils.serial_to_date(serial, date1904: date1904)
   end
 
-  # Converts a Time or Date to a fractional Excel serial number.
+  # Converts a Time or DateTime (or Time-like object) to a fractional Excel serial number.
   #
   # @example
   #   Xlsxrb.time_to_serial(Time.utc(2026, 1, 1, 12, 0, 0)) #=> 46023.5
   #
-  # @param time [Time, Date] Time or Date instance.
+  # @param time [Time, DateTime] Time, DateTime, or Time-like instance (not plain Date).
   # @param date1904 [Boolean] Whether to use the 1904 date system.
   # @return [Float] Fractional serial number.
+  # @raise [ArgumentError] If +time+ is a plain +Date+ or not a Time/DateTime, or is outside the supported Excel range.
   # @api public
-  #: (Time | Date time, ?date1904: bool) -> Float
+  #: (Time | Ooxml::Utils::_DateTime time, ?date1904: bool) -> Float
   def self.time_to_serial(time, date1904: false)
-    if time.is_a?(Time) || time.is_a?(DateTime)
-      Ooxml::Utils.datetime_to_serial(time, date1904: date1904)
-    else
-      Ooxml::Utils.date_to_serial(time, date1904: date1904).to_f
-    end
+    t = if time.is_a?(DateTime) || time.instance_of?(Time)
+          time
+        elsif Ooxml::WorksheetWriter::TimeLike === time
+          Ooxml::WorksheetWriter::TimeLike.to_time(time)
+        elsif time.is_a?(Date)
+          raise ArgumentError, "time_to_serial expects a Time or DateTime, got Date; use Xlsxrb.date_to_serial for Date"
+        else
+          raise ArgumentError, "time_to_serial expects a Time or DateTime, got #{time.class}"
+        end
+
+    Ooxml::Utils.datetime_to_serial(t, date1904: date1904)
   end
 
   # Converts an Excel serial number to a Time (UTC).
