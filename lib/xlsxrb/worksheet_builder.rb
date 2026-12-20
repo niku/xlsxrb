@@ -1880,6 +1880,17 @@ module Xlsxrb
         end
       end
 
+      shape_id_base = img_objects.size + @charts.size + 2
+      shape_objects = @shapes.map.with_index do |s, si|
+        if s.is_a?(Elements::Shape)
+          s.id.nil? ? s.with(id: shape_id_base + si) : s
+        elsif s[:id].nil?
+          s.merge(id: shape_id_base + si)
+        else
+          s
+        end
+      end
+
       frame = Elements::Worksheet.new(
         name: @name, rows: [], columns: @columns, charts: @charts,
         conditional_formats: @conditional_formats,
@@ -1896,7 +1907,7 @@ module Xlsxrb
         merged_cells: @merge_cells_ranges,
         auto_filter: @auto_filter,
         tables: @tables,
-        shapes: @shapes,
+        shapes: shape_objects,
         freeze_pane: @freeze_pane,
         split_pane: @split_pane,
         filter_columns: @filter_columns,

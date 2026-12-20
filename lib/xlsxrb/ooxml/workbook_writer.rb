@@ -354,8 +354,10 @@ module Xlsxrb
               drawing_parts << { kind: :chart, chart: chart, rid_index: drawing_rels_data.size }
             end
 
+            shape_id_base = drawing_parts.size + 2
             sheet_shapes.each_with_index do |shape, si|
-              drawing_parts << { kind: :sp, shape: shape, id: drawing_parts.size + si + 2 }
+              shape_id = (shape.respond_to?(:id) ? shape.id : shape[:id]) || (shape_id_base + si)
+              drawing_parts << { kind: :sp, shape: shape, id: shape_id }
             end
 
             drawing_xml = chart_writer.send(:generate_drawing_xml, drawing_parts)

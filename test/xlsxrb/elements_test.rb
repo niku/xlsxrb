@@ -4802,6 +4802,31 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(loaded.sheet(0).to_h, stream_sheet_hash)
   end
 
+  test "P1 assigns sequential Shape#id on build matching loaded IDs and fixes double increment" do
+    minimal_png = "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\x00IEND\xaeB`\x82".b
+    wb = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.image(minimal_png, from_column: 0, from_row: 0)
+        s.shape(preset: :rect, text: "First", from_column: 1, from_row: 1, to_column: 3, to_row: 3)
+        s.shape(preset: :ellipse, text: "Second", from_column: 4, from_row: 1, to_column: 6, to_row: 3)
+      end
+    end
+    assert_equal([3, 4], wb.sheet(0).shapes.map(&:id))
+
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(wb)))
+    assert_equal(wb.sheet(0).shapes, loaded.sheet(0).shapes)
+
+    streamed = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.image(minimal_png, from_column: 0, from_row: 0)
+        s.shape(preset: :rect, text: "First", from_column: 1, from_row: 1, to_column: 3, to_row: 3)
+        s.shape(preset: :ellipse, text: "Second", from_column: 4, from_row: 1, to_column: 6, to_row: 3)
+      end
+    end
+    loaded_stream = Xlsxrb.load(StringIO.new(streamed))
+    assert_equal([3, 4], loaded_stream.sheet(0).shapes.map(&:id))
+  end
+
   private
 
   def capture_stderr_elements(&)
