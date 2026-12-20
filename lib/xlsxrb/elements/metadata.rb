@@ -2720,7 +2720,7 @@ module Xlsxrb
       include MetadataRecord
 
       value_attributes(
-        :r_id, :name, :title, :type, :anchor, :from, :to, :series, :legend,
+        :r_id, :name, :title, :type, :series, :legend,
         :category_axis, :value_axis, :secondary_value_axis, :grouping,
         :gap_width, :overlap, :target, :from_column, :from_row, :to_column,
         :to_row, :from_column_offset, :from_row_offset, :to_column_offset,
@@ -2736,12 +2736,6 @@ module Xlsxrb
       attr_reader :title #: (String | Hash[Symbol, untyped])?
       # Chart type (`bar`, `column`, `line`, `pie`, etc.).
       attr_reader :type #: (String | Symbol)?
-      # Anchor type (`twoCell`, `oneCell`, `absolute`).
-      attr_reader :anchor #: String?
-      # Top-left anchor coordinate hash.
-      attr_reader :from #: untyped
-      # Bottom-right anchor coordinate hash.
-      attr_reader :to #: untyped
       # Chart data series specifications.
       attr_reader :series #: Array[untyped]?
       # Legend configuration.
@@ -2781,16 +2775,13 @@ module Xlsxrb
       # Additional chart styling or layout options.
       attr_reader :options #: Hash[Symbol, untyped]?
 
-      #: (?r_id: String?, ?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?anchor: String?, ?from: untyped, ?to: untyped, ?series: Array[untyped]?, ?legend: untyped, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?target: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
-      def initialize(r_id: nil, name: nil, title: nil, type: nil, anchor: nil, from: nil, to: nil, series: nil, legend: nil, category_axis: nil, value_axis: nil, secondary_value_axis: nil, grouping: nil, gap_width: nil, overlap: nil, target: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, data_labels: nil, options: nil, **extra)
+      #: (?r_id: String?, ?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: untyped, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?target: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize(r_id: nil, name: nil, title: nil, type: nil, series: nil, legend: nil, category_axis: nil, value_axis: nil, secondary_value_axis: nil, grouping: nil, gap_width: nil, overlap: nil, target: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, data_labels: nil, options: nil, **extra)
         opts = (options || {}).merge(extra)
         @r_id = r_id
         @name = name
         @title = title
         @type = Enums.from_xml(:chart_type, type)
-        @anchor = anchor
-        @from = from
-        @to = to
         @series = series&.map { |s| s.is_a?(Hash) ? normalize_chart_series_enums(s) : s }
         @legend = legend.is_a?(Hash) ? normalize_chart_legend_enums(legend) : legend
         @category_axis = category_axis.is_a?(Hash) ? normalize_chart_axis_enums(category_axis) : category_axis
@@ -2992,7 +2983,7 @@ module Xlsxrb
       include MetadataRecord
 
       value_attributes(
-        :id, :name, :type, :anchor, :from, :to, :text, :preset, :width, :height, :left, :top,
+        :id, :name, :type, :text, :preset, :width, :height, :left, :top,
         :from_column, :from_row, :to_column, :to_row,
         :from_column_offset, :from_row_offset, :to_column_offset, :to_row_offset,
         :options,
@@ -3005,12 +2996,6 @@ module Xlsxrb
       attr_reader :name #: String?
       # Shape element type (`sp`, `cxnSp`, etc.).
       attr_reader :type #: String?
-      # Anchor type (`twoCell`, `oneCell`, `absolute`).
-      attr_reader :anchor #: String?
-      # Top-left anchor coordinate specification.
-      attr_reader :from #: untyped
-      # Bottom-right anchor coordinate specification.
-      attr_reader :to #: untyped
       # Text content inside the shape.
       attr_reader :text #: String?
       # Preset geometry (:rect, :round_rect, :ellipse, etc.).
@@ -3042,15 +3027,12 @@ module Xlsxrb
       # Additional shape styling or layout options.
       attr_reader :options #: Hash[Symbol, untyped]?
 
-      #: (?id: Integer?, ?name: String?, ?type: String?, ?anchor: String?, ?from: untyped, ?to: untyped, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
-      def initialize(id: nil, name: nil, type: nil, anchor: nil, from: nil, to: nil, text: nil, preset: nil, width: nil, height: nil, left: nil, top: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, options: nil, **extra)
+      #: (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize(id: nil, name: nil, type: nil, text: nil, preset: nil, width: nil, height: nil, left: nil, top: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, options: nil, **extra)
         opts = (options || {}).merge(extra)
         @id = id
         @name = name
         @type = type
-        @anchor = anchor
-        @from = from
-        @to = to
         @text = text
         @preset = Enums.from_xml(:shape_preset, preset)
         @width = width

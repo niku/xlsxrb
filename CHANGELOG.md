@@ -14,6 +14,7 @@
 - Handle `Elements::RichText` (plain text), `Elements::Formula` (`cached_value`), `nil`, booleans, `Date`, `Time`, `Elements::CellError`, and out-of-range serials consistently in `Elements::Cell#to_i`, `#to_f`, `#to_date`, and `#to_time` (converting `Date#to_time` at UTC midnight, `Time#to_date` directly, and returning `0`/`0.0`/`nil` instead of raising `NoMethodError` or serial range errors; non-finite floats still raise `FloatDomainError` on `#to_i`).
 
 ### Changed
+- Remove unused `anchor`, `from`, and `to` attributes from `Elements::Chart` and `Elements::Shape` (positioning is represented by `from_column`, `from_row`, `to_column`, `to_row`, and their `*_offset` attributes).
 - Reject negative `Integer` indices with `ArgumentError` in `Elements::Workbook#sheet` (and `#[]`), matching `Row#[]`, `StreamRow#[]`, and `Worksheet#[]`; use `workbook.sheets.last` to access the last sheet.
 - Introduce `Xlsxrb::ResourceLimitError < Xlsxrb::Error` as the common superclass for resource-limit errors: `max_cells` violations now raise `ResourceLimitError` instead of plain `Xlsxrb::Error`, and `Xlsxrb::ZipBombError` now inherits from `ResourceLimitError` instead of `ZipError`.
 - Raise `ArgumentError` instead of `NoMethodError` when `Xlsxrb.load` or `Xlsxrb.read` receives an unsupported `source` type (such as `nil`, `Integer`, `Symbol`, or `Hash`).

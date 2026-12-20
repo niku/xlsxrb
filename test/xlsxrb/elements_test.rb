@@ -3729,6 +3729,18 @@ class ElementsTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { wb[-1] }
   end
 
+  test "Elements::Chart and Elements::Shape omit removed anchor, from, and to attributes" do
+    chart = Xlsxrb::Elements::Chart.new(type: :bar, from_column: 0, from_row: 0)
+    shape = Xlsxrb::Elements::Shape.new(preset: :rect, from_column: 1, from_row: 2)
+
+    %i[anchor from to].each do |attr|
+      assert_false(chart.respond_to?(attr), "Chart should not respond to #{attr}")
+      assert_false(shape.respond_to?(attr), "Shape should not respond to #{attr}")
+      assert_false(chart.to_h.key?(attr), "Chart#to_h should omit #{attr}")
+      assert_false(shape.to_h.key?(attr), "Shape#to_h should omit #{attr}")
+    end
+  end
+
   test "WorkbookBuilder#build emits deprecation warning while Xlsxrb.build does not" do
     no_warn = capture_stderr_elements do
       wb = Xlsxrb.build do |b|

@@ -3686,13 +3686,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Chart#anchor": {
-      "kind": "attr_reader",
-      "signatures": [
-        "String?"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::Chart#category_axis": {
       "kind": "attr_reader",
       "signatures": [
@@ -3701,13 +3694,6 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Chart#data_labels": {
-      "kind": "attr_reader",
-      "signatures": [
-        "untyped"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Chart#from": {
       "kind": "attr_reader",
       "signatures": [
         "untyped"
@@ -3816,13 +3802,6 @@
       "kind": "attr_reader",
       "signatures": [
         "(String | Hash[Symbol, untyped])?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Chart#to": {
-      "kind": "attr_reader",
-      "signatures": [
-        "untyped"
       ],
       "deprecated": false
     },
@@ -6385,20 +6364,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Shape#anchor": {
-      "kind": "attr_reader",
-      "signatures": [
-        "String?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Shape#from": {
-      "kind": "attr_reader",
-      "signatures": [
-        "untyped"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::Shape#from_column": {
       "kind": "attr_reader",
       "signatures": [
@@ -6473,13 +6438,6 @@
       "kind": "attr_reader",
       "signatures": [
         "String?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Shape#to": {
-      "kind": "attr_reader",
-      "signatures": [
-        "untyped"
       ],
       "deprecated": false
     },
