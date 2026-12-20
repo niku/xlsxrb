@@ -1823,4 +1823,18 @@ class DslHelpersTest < Test::Unit::TestCase
       assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.shape(preset: :rect, line_color: bad) } } }
     end
   end
+
+  test "B5 requires image width_emu and height_emu to be provided together" do
+    minimal_png = "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\x00IEND\xaeB`\x82".b
+
+    [{ width_emu: 100 }, { height_emu: 200 }].each do |opts|
+      assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.image(minimal_png, **opts) } } }
+      assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.image(minimal_png, **opts) } } }
+    end
+
+    wb = Xlsxrb.build { |w| w.sheet("S") { |s| s.image(minimal_png, width_emu: 100, height_emu: 200) } }
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(wb)))
+    assert_equal(100, loaded.sheet(0).images.first.width_emu)
+    assert_equal(200, loaded.sheet(0).images.first.height_emu)
+  end
 end

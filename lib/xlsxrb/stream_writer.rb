@@ -3744,6 +3744,8 @@ module Xlsxrb
         val = img[dim]
         raise ArgumentError, "Invalid image #{dim}: #{val.inspect} (expected non-negative Integer)" unless val.is_a?(Integer) && val >= 0
       end
+      raise ArgumentError, "image width_emu and height_emu must both be provided together" if img[:width_emu].nil? != img[:height_emu].nil?
+
       DslHelpers.validate_drawing_anchor!(
         from_column: img[:from_column], from_row: img[:from_row],
         to_column: img[:to_column], to_row: img[:to_row],
