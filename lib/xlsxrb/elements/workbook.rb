@@ -194,7 +194,7 @@ module Xlsxrb
         explicit = @errors
         return explicit unless explicit.nil?
 
-        self.class.validate(@sheets, workbook_view: @workbook_view).freeze
+        self.class.validate(@sheets, workbook_view: @workbook_view, defined_names: @defined_names).freeze
       end
 
       # Returns whether the workbook is valid according to ECMA-376 and Microsoft Excel limits.
@@ -450,16 +450,19 @@ module Xlsxrb
       #
       # @param sheets [Array<Elements::Worksheet>]
       # @param workbook_view [Elements::WorkbookView, nil]
+      # @param defined_names [Array<Elements::DefinedName>]
       # @return [Array<String>] List of error messages.
       # @api private
-      #: (untyped sheets, ?workbook_view: Elements::WorkbookView?) -> Array[String]
-      def self.validate(sheets, workbook_view: nil)
+      #: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]) -> Array[String]
+      def self.validate(sheets, workbook_view: nil, defined_names: EMPTY_ARRAY)
         return ["sheets must be an Array (got #{sheets.class})"] unless sheets.is_a?(Array)
         return ["workbook must have at least one sheet"] if sheets.empty?
 
         errs = [] #: Array[String]
         errs << "workbook must have at least one visible sheet" if sheets.none? { |s| s.state == :visible }
         validate_duplicate_sheet_names_into(sheets, errs)
+        validate_duplicate_table_names_into(sheets, errs)
+        validate_duplicate_defined_names_into(sheets, defined_names, errs) unless defined_names.nil? || defined_names.empty?
         validate_workbook_view_into(sheets, workbook_view, errs) if workbook_view
         sheets.each_with_index { |sheet, idx| validate_sheet_into(sheet, idx, errs) }
         errs
@@ -500,13 +503,78 @@ module Xlsxrb
           errs << "first_sheet_index #{first_idx.inspect} is out of bounds (0..#{sheets.size - 1})"
         end
 
+        #: (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
+        def validate_duplicate_table_names_into(sheets, errs)
+          seen_names = {} #: Hash[String, String]
+          seen_display_names = {} #: Hash[String, String]
+          sheets.each do |s|
+            s.tables.each do |tbl|
+              name = tbl.is_a?(Hash) ? tbl[:name] : tbl.name
+              if name.is_a?(String)
+                key = name.downcase
+                if seen_names.key?(key)
+                  errs << "duplicate table name: #{name.inspect} — table names must be unique"
+                else
+                  seen_names[key] = name
+                end
+              end
+              dname = tbl.is_a?(Hash) ? tbl[:display_name] : tbl.display_name
+              next unless dname.is_a?(String)
+
+              dkey = dname.downcase
+              if seen_display_names.key?(dkey)
+                errs << "duplicate table display name: #{dname.inspect} — table display names must be unique"
+              else
+                seen_display_names[dkey] = dname
+              end
+            end
+          end
+        end
+
+        #: (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Array[String] errs) -> void
+        def validate_duplicate_defined_names_into(sheets, defined_names, errs)
+          seen = {} #: Hash[[String, String | Integer | nil], bool]
+          defined_names.each do |dn|
+            name = dn.is_a?(Hash) ? dn[:name] : dn.name
+            next unless name.is_a?(String)
+
+            sheet_id = dn.is_a?(Hash) ? dn[:local_sheet_id] : dn.local_sheet_id
+            sheet_name = dn.is_a?(Hash) ? dn[:local_sheet_name] : dn.local_sheet_name
+            scope_key = if sheet_id.nil?
+                          sheet_name&.downcase
+                        else
+                          sheets[sheet_id]&.name&.downcase || sheet_id
+                        end
+            pair = [name.downcase, scope_key]
+            if seen.key?(pair)
+              suffix = scope_key ? " in scope #{scope_key.inspect}" : nil
+              errs << "duplicate defined name: #{name.inspect}#{suffix}"
+            else
+              seen[pair] = true
+            end
+          end
+        end
+
         #: (Elements::Worksheet sheet, Integer idx, Array[String] errs) -> void
         def validate_sheet_into(sheet, idx, errs)
           prefix = "Sheet #{sheet.name.inspect} (index #{idx}): "
           sheet.errors.each { |err| errs << "#{prefix}#{err}" }
           errs << "#{prefix}invalid sheet state #{sheet.state.inspect} — allowed states are :visible, :hidden, :very_hidden" unless VALID_SHEET_STATES.include?(sheet.state)
+          seen_merges = [] #: Array[[String, [Integer, Integer, Integer, Integer]]]
           sheet.merged_cells.each do |range|
-            errs << "#{prefix}invalid merge range format: #{range.inspect}" unless range.is_a?(String) && range.match?(MERGE_RANGE_PATTERN)
+            unless range.is_a?(String) && range.match?(MERGE_RANGE_PATTERN)
+              errs << "#{prefix}invalid merge range format: #{range.inspect}"
+              next
+            end
+            bounds = DslHelpers.parse_merge_bounds(range)
+            if bounds.nil?
+              errs << "#{prefix}invalid merge range bounds: #{range.inspect}"
+              next
+            end
+            seen_merges.each do |prev_ref, prev_bounds|
+              errs << "#{prefix}overlapping merged cell ranges: #{prev_ref.inspect} and #{range.inspect}" if DslHelpers.ranges_overlap?(prev_bounds, bounds)
+            end
+            seen_merges << [range, bounds]
           end
           validate_sheet_columns_into(sheet.columns, prefix, errs)
           validate_sheet_rows_into(sheet.rows, prefix, errs)

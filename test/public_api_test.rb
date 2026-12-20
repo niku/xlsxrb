@@ -6583,4 +6583,71 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
   end
+
+  test "strict build and stream reject overlapping merges, duplicate table names, and duplicate defined names" do
+    runners = {
+      "build" => ->(&blk) { Xlsxrb.build(&blk) },
+      "stream" => ->(&blk) { Xlsxrb.write(&blk) }
+    }
+
+    runners.each do |label, run|
+      assert_raise(ArgumentError, "#{label} overlapping merge") do
+        run.call do |w|
+          w.sheet("S") do |s|
+            s.merge("A1:B2")
+            s.merge("B2:C3")
+          end
+        end
+      end
+      assert_raise(ArgumentError, "#{label} inverted merge") do
+        run.call { |w| w.sheet("S") { |s| s.merge("B2:A1") } }
+      end
+      assert_raise(ArgumentError, "#{label} same-sheet dup table") do
+        run.call do |w|
+          w.sheet("S") do |s|
+            s.table("A1:B2", columns: %w[A B], name: "Sales")
+            s.table("D1:E2", columns: %w[A B], name: "sales")
+          end
+        end
+      end
+      assert_raise(ArgumentError, "#{label} cross-sheet dup table") do
+        run.call do |w|
+          w.sheet("S1") { |s| s.table("A1:B2", columns: %w[A B], name: "Sales") }
+          w.sheet("S2") { |s| s.table("A1:B2", columns: %w[A B], name: "SALES") }
+        end
+      end
+      assert_raise(ArgumentError, "#{label} cross-sheet dup table display_name") do
+        run.call do |w|
+          w.sheet("S1") { |s| s.table("A1:B2", columns: %w[A B], name: "T1", display_name: "Disp") }
+          w.sheet("S2") { |s| s.table("A1:B2", columns: %w[A B], name: "T2", display_name: "disp") }
+        end
+      end
+      assert_raise(ArgumentError, "#{label} dup global defined_name") do
+        run.call do |w|
+          w.defined_name("Tax", "0.1")
+          w.defined_name("tax", "0.2")
+        end
+      end
+      assert_raise(ArgumentError, "#{label} dup sheet-scoped defined_name") do
+        run.call do |w|
+          w.sheet("S1") do |s|
+            s.defined_name("Local", "$A$1", scope: :sheet)
+            s.defined_name("LOCAL", "$B$1", scope: :sheet)
+          end
+        end
+      end
+      assert_raise(ArgumentError, "#{label} cross-sheet collision in same scope") do
+        run.call do |w|
+          w.defined_name("Shared", "0.1", scope: "S1")
+          w.sheet("S1") { |s| s.defined_name("shared", "$A$1", scope: :sheet) }
+        end
+      end
+      # Same name in distinct scopes succeeds
+      run.call do |w|
+        w.defined_name("Rate", "0.1")
+        w.sheet("S1") { |s| s.defined_name("Rate", "$A$1", scope: :sheet) }
+        w.sheet("S2") { |s| s.defined_name("Rate", "$A$1", scope: :sheet) }
+      end
+    end
+  end
 end

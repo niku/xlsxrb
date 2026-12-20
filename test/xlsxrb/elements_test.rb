@@ -4597,6 +4597,53 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(po.vertical_centered?)
   end
 
+  test "Workbook#errors reports overlapping/inverted merges, duplicate table names, and duplicate defined names" do
+    wb_overlap = Xlsxrb.build(strict_excel_mode: false) do |w|
+      w.sheet("S") do |s|
+        s.merge("A1:B2")
+        s.merge("B2:C3")
+        s.row(%w[a b c])
+      end
+    end
+    assert_false(wb_overlap.valid?)
+    assert_true(wb_overlap.errors.any? { |e| e.include?("overlapping merged cell ranges") })
+
+    wb_inverted = Xlsxrb.build(strict_excel_mode: false) do |w|
+      w.sheet("S") do |s|
+        s.merge("B2:A1")
+        s.row(["a"])
+      end
+    end
+    assert_false(wb_inverted.valid?)
+    assert_true(wb_inverted.errors.any? { |e| e.include?("invalid merge range bounds") })
+
+    wb_tables = Xlsxrb.build(strict_excel_mode: false) do |w|
+      w.sheet("S1") { |s| s.table("A1:B2", columns: %w[A B], name: "DupTbl", display_name: "Disp1") }
+      w.sheet("S2") { |s| s.table("A1:B2", columns: %w[A B], name: "duptbl", display_name: "disp1") }
+    end
+    assert_false(wb_tables.valid?)
+    assert_true(wb_tables.errors.any? { |e| e.include?("duplicate table name") })
+    assert_true(wb_tables.errors.any? { |e| e.include?("duplicate table display name") })
+
+    wb_dn = Xlsxrb.build(strict_excel_mode: false) do |w|
+      w.defined_name("Rate", "0.1")
+      w.defined_name("rate", "0.2")
+      w.sheet("S1") do |s|
+        s.defined_name("Local", "$A$1", scope: :sheet)
+        s.defined_name("local", "$B$1", scope: :sheet)
+      end
+    end
+    assert_false(wb_dn.valid?)
+    assert_equal(2, wb_dn.errors.count { |e| e.include?("duplicate defined name") })
+
+    wb_dn_ok = Xlsxrb.build do |w|
+      w.defined_name("Rate", "0.1")
+      w.sheet("S1") { |s| s.defined_name("Rate", "$A$1", scope: :sheet) }
+      w.sheet("S2") { |s| s.defined_name("Rate", "$A$1", scope: :sheet) }
+    end
+    assert_true(wb_dn_ok.valid?)
+  end
+
   private
 
   def capture_stderr_elements(&)

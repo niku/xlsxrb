@@ -287,16 +287,23 @@ module Xlsxrb
       #
       # @param sheets [Array<Elements::Worksheet>]
       # @param workbook_view [Elements::WorkbookView, nil]
+      # @param defined_names [Array<Elements::DefinedName>]
       # @return [Array<String>] List of error messages.
       # @api private
-      # : (untyped sheets, ?workbook_view: Elements::WorkbookView?) -> Array[String]
-      def self.validate: (untyped sheets, ?workbook_view: Elements::WorkbookView?) -> Array[String]
+      # : (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]) -> Array[String]
+      def self.validate: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]) -> Array[String]
 
       # : (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
       private def self.validate_duplicate_sheet_names_into: (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
 
       # : (Array[Elements::Worksheet] sheets, Elements::WorkbookView view, Array[String] errs) -> void
       private def self.validate_workbook_view_into: (Array[Elements::Worksheet] sheets, Elements::WorkbookView view, Array[String] errs) -> void
+
+      # : (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
+      private def self.validate_duplicate_table_names_into: (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
+
+      # : (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Array[String] errs) -> void
+      private def self.validate_duplicate_defined_names_into: (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Array[String] errs) -> void
 
       # : (Elements::Worksheet sheet, Integer idx, Array[String] errs) -> void
       private def self.validate_sheet_into: (Elements::Worksheet sheet, Integer idx, Array[String] errs) -> void

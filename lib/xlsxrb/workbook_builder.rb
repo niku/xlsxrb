@@ -32,6 +32,8 @@ module Xlsxrb
       @sheet_builders = [] # Keep track of sheet builders for style processing
       @style_log = StyleLog.new # When each style is defined, for the rows that use it
       @defined_names = []
+      @seen_table_names = {}
+      @seen_table_display_names = {}
       @styles = {}
       @named_cell_styles = []
       @core_properties = {}
@@ -389,7 +391,15 @@ module Xlsxrb
         @workbook_view.delete(:active_sheet_index)
       end
 
-      sheet_builder = WorksheetBuilder.new(name, strict_excel_mode: @strict_excel_mode, state: state, style_log: @style_log)
+      sheet_builder = WorksheetBuilder.new(
+        name,
+        strict_excel_mode: @strict_excel_mode,
+        state: state,
+        style_log: @style_log,
+        seen_table_names: @seen_table_names,
+        seen_table_display_names: @seen_table_display_names,
+        existing_defined_names: @defined_names
+      )
       sheet_builder.code_name = code_name if code_name
       sheet_builder.tab_color = tab_color if tab_color
       sheet_builder.sheet_properties(**opts) unless opts.empty?
@@ -448,6 +458,7 @@ module Xlsxrb
     #: (String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped) -> void
     def defined_name(name, value = nil, sheet: nil, scope: nil, hidden: false, columns: nil, rows: nil, range: nil)
       local_sheet = DslHelpers.resolve_defined_name_scope(scope)
+      DslHelpers.check_duplicate_defined_name!(name, local_sheet, @defined_names) if @strict_excel_mode
       normalized_val = DslHelpers.normalize_defined_name_value(value, sheet: sheet, columns: columns, rows: rows, range: range)
       entry = { name: name, value: normalized_val, hidden: hidden }
       entry[:local_sheet_name] = local_sheet if local_sheet

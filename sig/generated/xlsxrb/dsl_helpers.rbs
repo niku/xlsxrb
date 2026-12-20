@@ -42,6 +42,49 @@ module Xlsxrb
     # : (untyped url, untyped location) -> void
     def self.validate_hyperlink_target!: (untyped url, untyped location) -> void
 
+    # Parses a merge range string into 0-based [r1, c1, r2, c2] bounds, or nil if invalid or inverted.
+    #
+    # @param range [Object] Cell or range reference (e.g. "A1:B2").
+    # @return [Array(Integer, Integer, Integer, Integer), nil]
+    # : (untyped range) -> [Integer, Integer, Integer, Integer]?
+    def self.parse_merge_bounds: (untyped range) -> [ Integer, Integer, Integer, Integer ]?
+
+    # Returns true when two 0-based [r1, c1, r2, c2] rectangles share at least one cell.
+    #
+    # @param first [Array(Integer, Integer, Integer, Integer)]
+    # @param second [Array(Integer, Integer, Integer, Integer)]
+    # @return [Boolean]
+    # : ([Integer, Integer, Integer, Integer] first, [Integer, Integer, Integer, Integer] second) -> bool
+    def self.ranges_overlap?: ([ Integer, Integer, Integer, Integer ] first, [ Integer, Integer, Integer, Integer ] second) -> bool
+
+    # Checks that +range+ does not overlap any existing merge range and returns the canonical range string.
+    #
+    # @param range [String]
+    # @param existing_ranges [Array<String>]
+    # @return [String]
+    # @raise [ArgumentError] If +range+ overlaps any range in +existing_ranges+.
+    # : (String range, Array[String] existing_ranges) -> String
+    def self.check_merge_overlap!: (String range, Array[String] existing_ranges) -> String
+
+    # Registers explicit table name and display_name, raising ArgumentError on case-insensitive duplicates.
+    #
+    # @param table [Hash] Normalized table options hash.
+    # @param seen_names [Hash{String => Boolean}] Tracked lowercase table names.
+    # @param seen_display_names [Hash{String => Boolean}] Tracked lowercase table display names.
+    # @return [void]
+    # @raise [ArgumentError] If name or display_name duplicates an existing entry.
+    # : (Hash[Symbol, untyped] table, Hash[String, bool] seen_names, Hash[String, bool] seen_display_names) -> void
+    def self.register_table_names!: (Hash[Symbol, untyped] table, Hash[String, bool] seen_names, Hash[String, bool] seen_display_names) -> void
+
+    # Raises ArgumentError if a defined name with the same case-insensitive name and scope already exists.
+    #
+    # @param name [String]
+    # @param local_sheet [String, nil] Local scope sheet name, or nil for workbook scope.
+    # @param existing [Array<Hash>] Existing defined name entries.
+    # @return [void]
+    # : (String name, String? local_sheet, Array[untyped] existing) -> void
+    def self.check_duplicate_defined_name!: (String name, String? local_sheet, Array[untyped] existing) -> void
+
     # Normalizes merge cell range string into a canonical range reference (e.g. "A1:C3").
     #
     # @param range [String]

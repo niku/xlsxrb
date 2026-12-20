@@ -250,7 +250,7 @@ class ExcelRulesTest < Test::Unit::TestCase
   end
 
   test "overlapping merged cells are reported" do
-    data = Xlsxrb.write do |w|
+    data = Xlsxrb.write(strict_excel_mode: false) do |w|
       w.sheet("S") do |s|
         s.merge("A1:B2")
         s.merge("B2:C3")

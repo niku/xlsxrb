@@ -92,6 +92,8 @@ module Xlsxrb
       @current_data_validations = []
       @current_conditional_formats = []
       @current_tables = []
+      @seen_table_names = {}
+      @seen_table_display_names = {}
       @current_pivot_tables = []
       @current_sparkline_groups = []
       @current_comments = []
@@ -2793,6 +2795,7 @@ module Xlsxrb
     #: (String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped) -> void
     def defined_name(name, value = nil, sheet: nil, scope: nil, hidden: false, columns: nil, rows: nil, range: nil)
       local_sheet = DslHelpers.resolve_defined_name_scope(scope)
+      DslHelpers.check_duplicate_defined_name!(name, local_sheet, @defined_names) if @strict_excel_mode
       normalized_val = DslHelpers.normalize_defined_name_value(value, sheet: sheet, columns: columns, rows: rows, range: range)
       entry = { name: name, value: normalized_val, hidden: hidden }
       if local_sheet
@@ -3358,7 +3361,9 @@ module Xlsxrb
       raise ArgumentError, "table ref must be provided" unless ref
       raise ArgumentError, "table columns must be provided" if columns.nil?
 
-      @current_tables << DslHelpers.normalize_table_options(ref, columns: columns, name: name, display_name: display_name, style: style, **opts)
+      tbl = DslHelpers.normalize_table_options(ref, columns: columns, name: name, display_name: display_name, style: style, **opts)
+      DslHelpers.register_table_names!(tbl, @seen_table_names, @seen_table_display_names) if @strict_excel_mode
+      @current_tables << tbl
       nil
     end
 
@@ -3434,7 +3439,12 @@ module Xlsxrb
     def _sheet_merge(range)
       sheet if @current_sheet.nil?
       canonical = DslHelpers.normalize_merge_range(range, strict_excel_mode: @strict_excel_mode)
-      @current_merge_cells << canonical unless @current_merge_cells.include?(canonical)
+      if @strict_excel_mode
+        DslHelpers.check_merge_overlap!(canonical, @current_merge_cells)
+        @current_merge_cells << canonical
+      else
+        @current_merge_cells << canonical unless @current_merge_cells.include?(canonical)
+      end
       nil
     end
 

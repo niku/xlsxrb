@@ -1361,4 +1361,41 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.validate_hyperlink_target!(nil, "") }
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.validate_hyperlink_target!("https://example.com", "") }
   end
+
+  test "parse_merge_bounds, ranges_overlap?, check_merge_overlap!, register_table_names!, and check_duplicate_defined_name!" do
+    assert_equal([0, 0, 0, 0], Xlsxrb::DslHelpers.parse_merge_bounds("A1"))
+    assert_equal([0, 0, 1, 1], Xlsxrb::DslHelpers.parse_merge_bounds("A1:B2"))
+    assert_equal([1, 2, 3, 4], Xlsxrb::DslHelpers.parse_merge_bounds("C2:E4"))
+    [nil, 123, "", "A1:B2:C3", "B2:A1", "A3:B1", "XFE1:XFE2", "A1:A1048577"].each do |bad|
+      assert_nil(Xlsxrb::DslHelpers.parse_merge_bounds(bad), "expected nil for #{bad.inspect}")
+    end
+
+    assert_true(Xlsxrb::DslHelpers.ranges_overlap?([0, 0, 1, 1], [1, 1, 2, 2]))
+    assert_true(Xlsxrb::DslHelpers.ranges_overlap?([0, 0, 2, 2], [1, 1, 1, 1]))
+    assert_false(Xlsxrb::DslHelpers.ranges_overlap?([0, 0, 1, 1], [2, 0, 3, 1]))
+    assert_false(Xlsxrb::DslHelpers.ranges_overlap?([0, 0, 1, 1], [0, 2, 1, 3]))
+    assert_false(Xlsxrb::DslHelpers.ranges_overlap?([2, 0, 3, 1], [0, 0, 1, 1]))
+    assert_false(Xlsxrb::DslHelpers.ranges_overlap?([0, 2, 1, 3], [0, 0, 1, 1]))
+
+    assert_equal("C1:D2", Xlsxrb::DslHelpers.check_merge_overlap!("C1:D2", ["A1:B2"]))
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.check_merge_overlap!("B2:C3", ["A1:B2"]) }
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.check_merge_overlap!("A1:B2", ["A1:B2"]) }
+    assert_equal("bad", Xlsxrb::DslHelpers.check_merge_overlap!("bad", ["A1:B2"]))
+
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_merge_range("B2:A1", strict_excel_mode: true) }
+    assert_equal("B2:A1", Xlsxrb::DslHelpers.normalize_merge_range("B2:A1", strict_excel_mode: false))
+
+    names = {}
+    dnames = {}
+    Xlsxrb::DslHelpers.register_table_names!({ name: "Sales", display_name: "SalesDisp" }, names, dnames)
+    Xlsxrb::DslHelpers.register_table_names!({}, names, dnames)
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.register_table_names!({ name: "sales" }, names, dnames) }
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.register_table_names!({ display_name: "salesdisp" }, names, dnames) }
+
+    existing = [{ name: "Tax", local_sheet_name: nil }, { name: "Local", local_sheet_name: "Sheet1" }]
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.check_duplicate_defined_name!("tax", nil, existing) }
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.check_duplicate_defined_name!("local", "sheet1", existing) }
+    assert_nothing_raised { Xlsxrb::DslHelpers.check_duplicate_defined_name!("Tax", "Sheet1", existing) }
+    assert_nothing_raised { Xlsxrb::DslHelpers.check_duplicate_defined_name!("Local", "Sheet2", existing) }
+  end
 end

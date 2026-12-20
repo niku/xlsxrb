@@ -78,6 +78,108 @@ module Xlsxrb
       raise ArgumentError, "hyperlink requires url or location:" if url.nil? && location.nil?
     end
 
+    # Parses a merge range string into 0-based [r1, c1, r2, c2] bounds, or nil if invalid or inverted.
+    #
+    # @param range [Object] Cell or range reference (e.g. "A1:B2").
+    # @return [Array(Integer, Integer, Integer, Integer), nil]
+    #: (untyped range) -> [Integer, Integer, Integer, Integer]?
+    def self.parse_merge_bounds(range)
+      return nil unless range.is_a?(String)
+
+      parts = range.split(":", -1)
+      return nil unless [1, 2].include?(parts.size)
+
+      c1 = Elements::Cell._parse_ref(parts[0])
+      return nil unless c1 && Elements::Cell.valid_coordinates?(c1[0], c1[1])
+
+      if parts.size == 1
+        [c1[0], c1[1], c1[0], c1[1]]
+      else
+        c2 = Elements::Cell._parse_ref(parts[1])
+        return nil unless c2 && Elements::Cell.valid_coordinates?(c2[0], c2[1])
+        return nil if c1[0] > c2[0] || c1[1] > c2[1]
+
+        [c1[0], c1[1], c2[0], c2[1]]
+      end
+    end
+
+    # Returns true when two 0-based [r1, c1, r2, c2] rectangles share at least one cell.
+    #
+    # @param first [Array(Integer, Integer, Integer, Integer)]
+    # @param second [Array(Integer, Integer, Integer, Integer)]
+    # @return [Boolean]
+    #: ([Integer, Integer, Integer, Integer] first, [Integer, Integer, Integer, Integer] second) -> bool
+    def self.ranges_overlap?(first, second)
+      !(first[2] < second[0] || first[0] > second[2] || first[3] < second[1] || first[1] > second[3])
+    end
+
+    # Checks that +range+ does not overlap any existing merge range and returns the canonical range string.
+    #
+    # @param range [String]
+    # @param existing_ranges [Array<String>]
+    # @return [String]
+    # @raise [ArgumentError] If +range+ overlaps any range in +existing_ranges+.
+    #: (String range, Array[String] existing_ranges) -> String
+    def self.check_merge_overlap!(range, existing_ranges)
+      bounds = parse_merge_bounds(range)
+      return range unless bounds
+
+      existing_ranges.each do |prev|
+        prev_bounds = parse_merge_bounds(prev)
+        next unless prev_bounds && ranges_overlap?(prev_bounds, bounds)
+
+        raise ArgumentError, "Overlapping merged cell ranges: #{prev} and #{range}"
+      end
+      range
+    end
+
+    # Registers explicit table name and display_name, raising ArgumentError on case-insensitive duplicates.
+    #
+    # @param table [Hash] Normalized table options hash.
+    # @param seen_names [Hash{String => Boolean}] Tracked lowercase table names.
+    # @param seen_display_names [Hash{String => Boolean}] Tracked lowercase table display names.
+    # @return [void]
+    # @raise [ArgumentError] If name or display_name duplicates an existing entry.
+    #: (Hash[Symbol, untyped] table, Hash[String, bool] seen_names, Hash[String, bool] seen_display_names) -> void
+    def self.register_table_names!(table, seen_names, seen_display_names)
+      name = table[:name]
+      if name.is_a?(String)
+        key = name.downcase
+        raise ArgumentError, "Duplicate table name: #{name.inspect}" if seen_names.key?(key)
+
+        seen_names[key] = true
+      end
+
+      display_name = table[:display_name]
+      return unless display_name.is_a?(String)
+
+      dkey = display_name.downcase
+      raise ArgumentError, "Duplicate table display name: #{display_name.inspect}" if seen_display_names.key?(dkey)
+
+      seen_display_names[dkey] = true
+    end
+
+    # Raises ArgumentError if a defined name with the same case-insensitive name and scope already exists.
+    #
+    # @param name [String]
+    # @param local_sheet [String, nil] Local scope sheet name, or nil for workbook scope.
+    # @param existing [Array<Hash>] Existing defined name entries.
+    # @return [void]
+    #: (String name, String? local_sheet, Array[untyped] existing) -> void
+    def self.check_duplicate_defined_name!(name, local_sheet, existing)
+      name_key = name.to_s.downcase
+      scope_key = local_sheet&.downcase
+      duplicate = existing.any? do |entry|
+        entry_name = entry.is_a?(Hash) ? entry[:name] : entry.name
+        entry_scope = entry.is_a?(Hash) ? entry[:local_sheet_name] : entry.local_sheet_name
+        entry_name.to_s.downcase == name_key && entry_scope&.downcase == scope_key
+      end
+      return unless duplicate
+
+      scope_label = local_sheet ? " in scope #{local_sheet.inspect}" : ""
+      raise ArgumentError, "Duplicate defined name #{name.inspect}#{scope_label}"
+    end
+
     # Normalizes merge cell range string into a canonical range reference (e.g. "A1:C3").
     #
     # @param range [String]
@@ -86,7 +188,8 @@ module Xlsxrb
     #: (String range, ?strict_excel_mode: bool) -> String
     def self.normalize_merge_range(range, strict_excel_mode: true)
       str = range.to_s
-      raise ArgumentError, "Invalid merge range format: '#{str}'. Expected format like 'A1:B2'." if strict_excel_mode && !str.match?(/\A[A-Za-z]{1,3}\d+(:[A-Za-z]{1,3}\d+)?\z/)
+      bad = strict_excel_mode && (!str.match?(/\A[A-Za-z]{1,3}\d+(:[A-Za-z]{1,3}\d+)?\z/) || parse_merge_bounds(str).nil?)
+      raise ArgumentError, "Invalid merge range format: '#{str}'. Expected format like 'A1:B2'." if bad
 
       str
     end
