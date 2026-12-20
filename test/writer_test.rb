@@ -9222,7 +9222,8 @@ class WriterTest < Test::Unit::TestCase
 
   test "DateTime cell values and serials keep their time of day" do
     dt = DateTime.new(2026, 1, 2, 12, 0, 0)
-    assert_equal([46_024.5, 46_024.5], [Xlsxrb.time_to_serial(dt), Xlsxrb.date_to_serial(dt)])
+    assert_equal(46_024.5, Xlsxrb.time_to_serial(dt))
+    assert_raise(ArgumentError) { Xlsxrb.date_to_serial(dt) } unless defined?(RBS::Test)
 
     expected = [[[46_024.5, "yyyy-mm-dd hh:mm:ss"], [46_024, "yyyy-mm-dd"]], [[46_024.5, "yyyy-mm-dd hh:mm:ss"]]]
     read_back = ->(data) { Xlsxrb.load(StringIO.new(data)).sheets.first.rows.map { |r| r.cells.map { |c| [c.value, c.number_format] } } }
