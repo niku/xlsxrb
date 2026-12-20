@@ -37,6 +37,10 @@ module Xlsxrb
           else
             f = f.dup
             f[:size] ||= f[:sz] if f.key?(:sz)
+            if f.key?(:vert_align)
+              va = f.delete(:vert_align)
+              f[:vertical_align] = va unless f.key?(:vertical_align)
+            end
             Elements::Font.new(**f)
           end
         end.freeze

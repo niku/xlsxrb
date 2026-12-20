@@ -332,7 +332,7 @@ module Xlsxrb
 
     # Top-level keys accepted by #apply_options!.
     OPTION_KEYS = %i[
-      font bold italic font_size font_name font_color underline strike outline shadow condense extend vert_align vertical_align superscript subscript
+      font bold italic font_size font_name font_color underline strike outline shadow condense extend font_vertical_align superscript subscript
       fill fill_color fill_pattern fill_gradient
       border border_all border_left border_right border_top border_bottom border_start border_end border_vertical border_horizontal border_outline
       number_format
@@ -342,7 +342,7 @@ module Xlsxrb
 
     # Keys accepted inside the nested option hashes.
     NESTED_OPTION_KEYS = {
-      font: %i[bold italic size name color underline strike outline shadow condense extend vert_align vertical_align superscript subscript].freeze,
+      font: %i[bold italic size name color underline strike outline shadow condense extend vertical_align superscript subscript].freeze,
       fill: %i[color pattern fg_color bg_color].freeze,
       fill_pattern: %i[pattern fg_color bg_color].freeze,
       border: %i[all left right top bottom diagonal start end vertical horizontal outline].freeze,
@@ -352,7 +352,7 @@ module Xlsxrb
 
     # Flat keys that the nested form of each group replaces; giving both is ambiguous.
     FLAT_KEYS_BY_GROUP = {
-      font: %i[bold italic font_size font_name font_color underline strike outline shadow condense extend vert_align vertical_align superscript subscript].freeze,
+      font: %i[bold italic font_size font_name font_color underline strike outline shadow condense extend font_vertical_align superscript subscript].freeze,
       fill: %i[fill_color fill_pattern].freeze,
       border: %i[border_all border_left border_right border_top border_bottom border_start border_end border_vertical border_horizontal border_outline].freeze,
       alignment: %i[align_horizontal align_vertical wrap_text text_rotation indent shrink_to_fit].freeze,
@@ -416,8 +416,7 @@ module Xlsxrb
         self.shadow = font_opts[:shadow] if font_opts.key?(:shadow)
         self.condense = font_opts[:condense] if font_opts.key?(:condense)
         self.extend = font_opts[:extend] if font_opts.key?(:extend)
-        self.vertical_align = font_opts[:vertical_align] if font_opts.key?(:vertical_align)
-        self.vertical_align = font_opts[:vert_align] if font_opts.key?(:vert_align)
+        self.font_vertical_align = font_opts[:vertical_align] if font_opts.key?(:vertical_align)
         self.superscript = font_opts[:superscript] if font_opts.key?(:superscript)
         self.subscript = font_opts[:subscript] if font_opts.key?(:subscript)
       else
@@ -432,8 +431,7 @@ module Xlsxrb
         self.shadow = opts[:shadow] if opts.key?(:shadow)
         self.condense = opts[:condense] if opts.key?(:condense)
         self.extend = opts[:extend] if opts.key?(:extend)
-        self.vertical_align = opts[:vertical_align] if opts.key?(:vertical_align)
-        self.vertical_align = opts[:vert_align] if opts.key?(:vert_align)
+        self.font_vertical_align = opts[:font_vertical_align] if opts.key?(:font_vertical_align)
         self.superscript = opts[:superscript] if opts.key?(:superscript)
         self.subscript = opts[:subscript] if opts.key?(:subscript)
       end
@@ -541,8 +539,7 @@ module Xlsxrb
       self.shadow = opts[:shadow] if opts.key?(:shadow)
       self.condense = opts[:condense] if opts.key?(:condense)
       self.extend = opts[:extend] if opts.key?(:extend)
-      self.vertical_align = opts[:vertical_align] if opts.key?(:vertical_align)
-      self.vertical_align = opts[:vert_align] if opts.key?(:vert_align)
+      self.font_vertical_align = opts[:vertical_align] if opts.key?(:vertical_align)
       self.superscript = opts[:superscript] if opts.key?(:superscript)
       self.subscript = opts[:subscript] if opts.key?(:subscript)
       nil
@@ -768,7 +765,7 @@ module Xlsxrb
     # @return [Symbol, nil]
     # @api public
     #: () -> Symbol?
-    def vertical_align
+    def font_vertical_align
       @font_props[:vert_align]
     end
 
@@ -778,34 +775,13 @@ module Xlsxrb
     # @raise [ArgumentError] If +val+ is not a recognized canonical vertical alignment Symbol.
     # @api public
     #: (Symbol? val) -> Symbol?
-    def vertical_align=(val)
+    def font_vertical_align=(val)
       if val.nil?
         @font_props.delete(:vert_align)
       else
-        @font_props[:vert_align] = Elements::Enums.normalize_input!(:vertical_align_run, val, name: :vertical_align)
+        @font_props[:vert_align] = Elements::Enums.normalize_input!(:vertical_align_run, val, name: :font_vertical_align)
       end
       val
-    end
-
-    # Gets the vertical alignment of the font.
-    # @deprecated Use {#vertical_align} instead. Removed in 0.3.0.
-    # @return [Symbol, nil]
-    # @api public
-    #: () -> Symbol?
-    def vert_align
-      Deprecation.warn("StyleBuilder#vert_align is deprecated and will be removed in 0.3.0; use vertical_align instead.", uplevel: 1)
-      vertical_align
-    end
-
-    # Sets the vertical alignment of the font.
-    # @deprecated Use {#vertical_align=} instead. Removed in 0.3.0.
-    # @param val [Symbol, nil]
-    # @return [Symbol, nil]
-    # @api public
-    #: (Symbol? val) -> Symbol?
-    def vert_align=(val)
-      Deprecation.warn("StyleBuilder#vert_align= is deprecated and will be removed in 0.3.0; use vertical_align= instead.", uplevel: 1)
-      self.vertical_align = val
     end
 
     # Sets the font to superscript.
@@ -1810,19 +1786,11 @@ module Xlsxrb
     def strike? = definition_for_use.strike?
 
     #: () -> Symbol?
-    def vertical_align = definition_for_use.vertical_align
+    def font_vertical_align = definition_for_use.font_vertical_align
 
     #: (Symbol? val) -> Symbol?
-    def vertical_align=(val)
-      definition_for_use.vertical_align = val
-    end
-
-    #: () -> Symbol?
-    def vert_align = definition_for_use.vert_align
-
-    #: (Symbol? val) -> Symbol?
-    def vert_align=(val)
-      definition_for_use.vert_align = val
+    def font_vertical_align=(val)
+      definition_for_use.font_vertical_align = val
     end
 
     #: (bool val) -> bool

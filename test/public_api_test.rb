@@ -401,7 +401,7 @@ class PublicApiTest < Test::Unit::TestCase
     setup = loaded.sheets.first.page_setup
     assert_equal([300, 300, :over_then_down], [setup.horizontal_dpi, setup.vertical_dpi, setup.page_order])
     font = loaded.styles.font(loaded.styles.cell_xf(loaded.sheets.first.rows.first.cells.first.style_index).font_id)
-    assert_equal(:superscript, font.vert_align)
+    assert_equal(:superscript, font.vertical_align)
 
     again = Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded.with(sheets: [loaded.sheets.first.with(unmapped_data: {})]))))
     assert_equal([300, 300], [again.sheets.first.page_setup.horizontal_dpi, again.sheets.first.page_setup.vertical_dpi])
@@ -2698,10 +2698,10 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal true, builder.font_props[:strike]
   end
 
-  test "StyleBuilder#vertical_align= method" do
+  test "StyleBuilder#font_vertical_align= method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.vertical_align = :superscript
-    assert_equal :superscript, builder.vertical_align
+    builder.font_vertical_align = :superscript
+    assert_equal :superscript, builder.font_vertical_align
     assert_equal :superscript, builder.font_props[:vert_align]
   end
 

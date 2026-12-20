@@ -173,8 +173,8 @@ module Xlsxrb
           require "xlsxrb"
           output_path = ARGV[0] || "font_vertical_align.xlsx"
           Xlsxrb.write(output_path) do |w|
-            w.style("super") { |s| s.vertical_align = :superscript }
-            w.style("sub") { |s| s.vertical_align = :subscript }
+            w.style("super") { |s| s.font_vertical_align = :superscript }
+            w.style("sub") { |s| s.font_vertical_align = :subscript }
             w.sheet("Vertical Align") do |s|
               s.row(["Format", "Text"])
               s.row(["Superscript", "x2"], cell_styles: { 1 => "super" })

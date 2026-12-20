@@ -3043,7 +3043,7 @@ module Xlsxrb
     class Font
       include MetadataRecord
 
-      value_attributes :name, :size, :bold, :italic, :underline, :strike, :color, :family, :scheme, :outline, :shadow, :condense, :extend, :vert_align
+      value_attributes :name, :size, :bold, :italic, :underline, :strike, :color, :family, :scheme, :outline, :shadow, :condense, :extend, :vertical_align
 
       # Typeface name (e.g. "Calibri").
       attr_reader :name #: String?
@@ -3058,10 +3058,10 @@ module Xlsxrb
       # Theme font scheme (:major, :minor, :none).
       attr_reader :scheme #: (Symbol | String)?
       # Vertical alignment mode (:superscript, :subscript, :baseline).
-      attr_reader :vert_align #: (Symbol | String)?
+      attr_reader :vertical_align #: (Symbol | String)?
 
-      #: (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vert_align: (Symbol | String)?) -> void
-      def initialize(name: nil, size: nil, bold: nil, italic: nil, underline: nil, strike: nil, color: nil, family: nil, scheme: nil, outline: nil, shadow: nil, condense: nil, extend: nil, vert_align: nil)
+      #: (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vertical_align: (Symbol | String)?) -> void
+      def initialize(name: nil, size: nil, bold: nil, italic: nil, underline: nil, strike: nil, color: nil, family: nil, scheme: nil, outline: nil, shadow: nil, condense: nil, extend: nil, vertical_align: nil)
         @name = name
         @size = size
         @bold = bold
@@ -3081,7 +3081,7 @@ module Xlsxrb
         @shadow = shadow
         @condense = condense
         @extend = extend
-        @vert_align = Enums.from_xml(:vertical_align_run, vert_align)
+        @vertical_align = Enums.from_xml(:vertical_align_run, vertical_align)
         freeze
       end
 
@@ -3484,6 +3484,11 @@ module Xlsxrb
 
       #: (?font: (Elements::Font | Hash[Symbol, untyped])?, ?fill: (Elements::Fill | Hash[Symbol, untyped])?, ?border: (Elements::Border | Hash[Symbol, untyped])?, ?number_format: Hash[Symbol, untyped]?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::Protection | Hash[Symbol, untyped])?) -> void
       def initialize(font: nil, fill: nil, border: nil, number_format: nil, alignment: nil, protection: nil)
+        if font.is_a?(Hash) && font.key?(:vert_align)
+          font = font.dup
+          va = font.delete(:vert_align)
+          font[:vertical_align] = va unless font.key?(:vertical_align)
+        end
         @font = font.is_a?(Hash) ? Font.new(**font) : font
         # Differential fills from the styles reader name the pattern :pattern only.
         fill = fill.merge(pattern_type: fill[:pattern]).except(:pattern) if fill.is_a?(Hash) && fill.key?(:pattern) && !fill.key?(:pattern_type)
@@ -3576,7 +3581,7 @@ module Xlsxrb
     Sparkline::KEY_ALIASES = { data_ref: :formula, location_ref: :sqref }.freeze
     AppProperties::KEY_ALIASES = { application: :app_name }.freeze
     TableColumn::KEY_ALIASES = { data_formula: :calculated_column_formula }.freeze
-    Font::KEY_ALIASES = { sz: :size }.freeze
+    Font::KEY_ALIASES = { sz: :size, vert_align: :vertical_align }.freeze
     Fill::KEY_ALIASES = { pattern: :pattern_type }.freeze
     BackgroundImage::KEY_ALIASES = { ext: :extension, filename: :path, file_data: :data }.freeze
     WorkbookProtection::KEY_ALIASES = { password: :workbook_password }.freeze

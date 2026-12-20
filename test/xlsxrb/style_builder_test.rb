@@ -129,13 +129,17 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_nil(b.font_color)
     assert_nil(b.underline)
     assert_equal(false, b.strike?)
-    assert_nil(b.vertical_align)
+    assert_nil(b.font_vertical_align)
     assert_equal(false, b.superscript?)
     assert_equal(false, b.subscript?)
 
     refute_respond_to(b, :bold)
     refute_respond_to(b, :italic)
     refute_respond_to(b, :strike)
+    refute_respond_to(b, :vertical_align)
+    refute_respond_to(b, :vertical_align=)
+    refute_respond_to(b, :vert_align)
+    refute_respond_to(b, :vert_align=)
     refute_respond_to(b, :superscript)
     refute_respond_to(b, :subscript)
 
@@ -146,7 +150,7 @@ class StyleBuilderTest < Test::Unit::TestCase
     b.font_color = :red
     b.underline = :double
     b.strike = true
-    b.vertical_align = :superscript
+    b.font_vertical_align = :superscript
 
     assert_equal(true, b.bold?)
     assert_equal(true, b.font_props[:bold])
@@ -161,12 +165,12 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal(:double, b.font_props[:underline])
     assert_equal(true, b.strike?)
     assert_equal(true, b.font_props[:strike])
-    assert_equal(:superscript, b.vertical_align)
+    assert_equal(:superscript, b.font_vertical_align)
     assert_equal(:superscript, b.font_props[:vert_align])
     assert_equal(true, b.superscript?)
 
     b.subscript = true
-    assert_equal(:subscript, b.vertical_align)
+    assert_equal(:subscript, b.font_vertical_align)
     assert_equal(true, b.subscript?)
     assert_equal(false, b.superscript?)
 
@@ -522,31 +526,47 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_match(/unknown keyword: :patrn/, assert_raise(ArgumentError) { sb.fill_pattern = { patrn: "solid" } }.message)
   end
 
-  test "vertical_align, non-clobbering superscript/subscript, fill(color:), fill_pattern colors, border_outline=, and deprecations" do
+  test "font_vertical_align, non-clobbering superscript/subscript, fill(color:), fill_pattern colors, border_outline=, and deprecations" do
     b = Xlsxrb::StyleBuilder.new("s")
-    b.vertical_align = :superscript
-    assert_equal(:superscript, b.vertical_align)
-    b.vertical_align = :subscript
-    assert_equal(:subscript, b.vertical_align)
-    b.vertical_align = nil
-    assert_nil(b.vertical_align)
-    assert_raise(ArgumentError) { b.vertical_align = :middle }
-    assert_raise(ArgumentError) { b.vertical_align = :super }
-    assert_raise(ArgumentError) { b.vertical_align = :sub }
-    assert_raise(ArgumentError) { b.vertical_align = "superscript" } unless defined?(RBS::Test)
+    b.font_vertical_align = :superscript
+    assert_equal(:superscript, b.font_vertical_align)
+    b.font_vertical_align = :subscript
+    assert_equal(:subscript, b.font_vertical_align)
+    b.font_vertical_align = :baseline
+    assert_equal(:baseline, b.font_vertical_align)
+    b.font_vertical_align = nil
+    assert_nil(b.font_vertical_align)
+    assert_raise(ArgumentError) { b.font_vertical_align = :middle }
+    assert_raise(ArgumentError) { b.font_vertical_align = :super }
+    assert_raise(ArgumentError) { b.font_vertical_align = :sub }
+    assert_raise(ArgumentError) { b.font_vertical_align = "superscript" } unless defined?(RBS::Test)
+
+    # Flat font_vertical_align: vs nested font: { vertical_align: } and rejection of old keys
+    wb = Xlsxrb.build do |w|
+      w.style(:flat, font_vertical_align: :superscript)
+      w.style(:nested, font: { vertical_align: :subscript })
+      w.sheet("S") { |s| s.row(%w[x y], cell_styles: %i[flat nested]) }
+    end
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(wb)))
+    cells = loaded.sheet(0).rows.first.cells
+    assert_equal(:superscript, loaded.styles.font(loaded.styles.cell_xf(cells[0].style_index).font_id).vertical_align)
+    assert_equal(:subscript, loaded.styles.font(loaded.styles.cell_xf(cells[1].style_index).font_id).vertical_align)
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.style(:bad1, vertical_align: :superscript) } }
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.style(:bad2, vert_align: :superscript) } }
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.style(:bad3, font: { vert_align: :superscript }) } }
 
     # Non-clobbering false on superscript= and subscript=
     assert_equal(true, b.superscript = true)
     assert_equal(false, b.subscript = false)
     assert_equal(true, b.superscript?)
     assert_equal(false, b.superscript = false)
-    assert_nil(b.vertical_align)
+    assert_nil(b.font_vertical_align)
 
     assert_equal(true, b.subscript = true)
     assert_equal(false, b.superscript = false)
     assert_equal(true, b.subscript?)
     assert_equal(false, b.subscript = false)
-    assert_nil(b.vertical_align)
+    assert_nil(b.font_vertical_align)
 
     # fill(color:) and fill_pattern color resolution
     b.fill(color: :yellow)
@@ -564,14 +584,12 @@ class StyleBuilderTest < Test::Unit::TestCase
     b.border_outline = false
     assert_equal(false, b.border_outline?)
 
-    # Deprecation warnings for legacy StyleBuilder methods
+    # Removed vert_align methods stay absent; border_outline deprecation remains
+    refute_respond_to(b, :vert_align)
+    refute_respond_to(b, :vert_align=)
     captured = capture_stderr_for_style do
-      b.vert_align = :superscript
-      assert_equal(:superscript, b.vert_align)
       assert_nil(b.border_outline(true))
     end
-    assert_include(captured, "StyleBuilder#vert_align= is deprecated")
-    assert_include(captured, "StyleBuilder#vert_align is deprecated")
     assert_include(captured, "StyleBuilder#border_outline is deprecated")
     assert_equal(true, b.border_outline?)
   end
@@ -665,8 +683,8 @@ class StyleBuilderTest < Test::Unit::TestCase
   test "StyleBuilder rejects String, camelCase Symbol, and removed legacy enum aliases (ADR 0024)" do
     b = Xlsxrb::StyleBuilder.new("strict_enums")
 
-    assert_raise(ArgumentError) { b.vertical_align = :super }
-    assert_raise(ArgumentError) { b.vertical_align = :sub }
+    assert_raise(ArgumentError) { b.font_vertical_align = :super }
+    assert_raise(ArgumentError) { b.font_vertical_align = :sub }
     assert_raise(ArgumentError) { b.underline = :singleAccounting }
     assert_raise(ArgumentError) { b.fill_pattern(:darkGray) }
     assert_raise(ArgumentError) { b.fill_gradient(type: :Linear) }
@@ -675,7 +693,7 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { b.border_left = { style: :slantDashDot } }
 
     unless defined?(RBS::Test)
-      assert_raise(ArgumentError) { b.vertical_align = "superscript" }
+      assert_raise(ArgumentError) { b.font_vertical_align = "superscript" }
       assert_raise(ArgumentError) { b.underline = "double" }
       assert_raise(ArgumentError) { b.fill_pattern("solid") }
       assert_raise(ArgumentError) { b.fill_gradient(type: "linear") }

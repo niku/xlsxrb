@@ -284,7 +284,7 @@ module Xlsxrb
     # @return [Symbol, nil]
     # @api public
     # : () -> Symbol?
-    def vertical_align: () -> Symbol?
+    def font_vertical_align: () -> Symbol?
 
     # Sets the vertical alignment of the font.
     # @param val [Symbol, nil] Vertical alignment (:superscript, :subscript, :baseline, or nil).
@@ -292,22 +292,7 @@ module Xlsxrb
     # @raise [ArgumentError] If +val+ is not a recognized canonical vertical alignment Symbol.
     # @api public
     # : (Symbol? val) -> Symbol?
-    def vertical_align=: (Symbol? val) -> Symbol?
-
-    # Gets the vertical alignment of the font.
-    # @deprecated Use {#vertical_align} instead. Removed in 0.3.0.
-    # @return [Symbol, nil]
-    # @api public
-    # : () -> Symbol?
-    def vert_align: () -> Symbol?
-
-    # Sets the vertical alignment of the font.
-    # @deprecated Use {#vertical_align=} instead. Removed in 0.3.0.
-    # @param val [Symbol, nil]
-    # @return [Symbol, nil]
-    # @api public
-    # : (Symbol? val) -> Symbol?
-    def vert_align=: (Symbol? val) -> Symbol?
+    def font_vertical_align=: (Symbol? val) -> Symbol?
 
     # Sets the font to superscript.
     # @param val [Boolean]
@@ -939,16 +924,10 @@ module Xlsxrb
     def strike?: () -> bool
 
     # : () -> Symbol?
-    def vertical_align: () -> Symbol?
+    def font_vertical_align: () -> Symbol?
 
     # : (Symbol? val) -> Symbol?
-    def vertical_align=: (Symbol? val) -> Symbol?
-
-    # : () -> Symbol?
-    def vert_align: () -> Symbol?
-
-    # : (Symbol? val) -> Symbol?
-    def vert_align=: (Symbol? val) -> Symbol?
+    def font_vertical_align=: (Symbol? val) -> Symbol?
 
     # : (bool val) -> bool
     def superscript=: (bool val) -> bool

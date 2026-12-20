@@ -497,6 +497,14 @@ module Xlsxrb
             changed = true
           end
         end
+        if raw_font.key?(:vertical_align) && !raw_font[:vertical_align].nil?
+          va_norm = Enums.from_xml(:vertical_align_run, raw_font[:vertical_align])
+          unless va_norm == raw_font[:vertical_align]
+            out ||= raw_font.dup
+            out[:vertical_align] = va_norm
+            changed = true
+          end
+        end
         if raw_font.key?(:scheme) && !raw_font[:scheme].nil?
           sc_norm = Enums.from_xml(:font_scheme, raw_font[:scheme])
           unless sc_norm == raw_font[:scheme]

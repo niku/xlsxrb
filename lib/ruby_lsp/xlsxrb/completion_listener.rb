@@ -879,24 +879,14 @@ module RubyLsp
           documentation: "Returns whether font has strikethrough."
         },
         {
-          label: "vertical_align=",
-          detail: "(val) -> String | Symbol | nil",
+          label: "font_vertical_align=",
+          detail: "(val) -> Symbol | nil",
           documentation: "Sets font vertical alignment (:superscript, :subscript, :baseline, or nil)."
         },
         {
-          label: "vertical_align",
-          detail: "() -> String?",
+          label: "font_vertical_align",
+          detail: "() -> Symbol?",
           documentation: "Returns font vertical alignment."
-        },
-        {
-          label: "vert_align=",
-          detail: "(val) -> Object",
-          documentation: "Deprecated alias for `vertical_align=`."
-        },
-        {
-          label: "vert_align",
-          detail: "() -> String?",
-          documentation: "Deprecated alias for `vertical_align`."
         },
         {
           label: "superscript=",

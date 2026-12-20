@@ -182,7 +182,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     ].pack("C*").freeze
 
     wb = Xlsxrb.build do |w|
-      w.style(:styled, font: { underline: :double_accounting, vert_align: :superscript },
+      w.style(:styled, font: { underline: :double_accounting, vertical_align: :superscript },
                        fill: { pattern: :dark_gray, fg_color: "FFCCCCCC" },
                        border_all: :slant_dash_dot,
                        alignment: { horizontal: :center_continuous })

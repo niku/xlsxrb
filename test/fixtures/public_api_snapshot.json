@@ -4942,7 +4942,7 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Font#vert_align": {
+    "Xlsxrb::Elements::Font#vertical_align": {
       "kind": "attr_reader",
       "signatures": [
         "(Symbol | String)?"
@@ -9336,6 +9336,20 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::ReturnedStyleBuilder#font_vertical_align": {
+      "kind": "method",
+      "signatures": [
+        "() -> Symbol?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ReturnedStyleBuilder#font_vertical_align=": {
+      "kind": "method",
+      "signatures": [
+        "(Symbol? val) -> Symbol?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::ReturnedStyleBuilder#format_signature": {
       "kind": "method",
       "signatures": [
@@ -9550,34 +9564,6 @@
       "kind": "method",
       "signatures": [
         "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::ReturnedStyleBuilder#vert_align": {
-      "kind": "method",
-      "signatures": [
-        "() -> Symbol?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::ReturnedStyleBuilder#vert_align=": {
-      "kind": "method",
-      "signatures": [
-        "(Symbol? val) -> Symbol?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::ReturnedStyleBuilder#vertical_align": {
-      "kind": "method",
-      "signatures": [
-        "() -> Symbol?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::ReturnedStyleBuilder#vertical_align=": {
-      "kind": "method",
-      "signatures": [
-        "(Symbol? val) -> Symbol?"
       ],
       "deprecated": false
     },
@@ -11959,6 +11945,20 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::StyleBuilder#font_vertical_align": {
+      "kind": "method",
+      "signatures": [
+        "() -> Symbol?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StyleBuilder#font_vertical_align=": {
+      "kind": "method",
+      "signatures": [
+        "(Symbol? val) -> Symbol?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::StyleBuilder#hidden=": {
       "kind": "method",
       "signatures": [
@@ -12167,34 +12167,6 @@
       "kind": "method",
       "signatures": [
         "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::StyleBuilder#vert_align": {
-      "kind": "method",
-      "signatures": [
-        "() -> Symbol?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::StyleBuilder#vert_align=": {
-      "kind": "method",
-      "signatures": [
-        "(Symbol? val) -> Symbol?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::StyleBuilder#vertical_align": {
-      "kind": "method",
-      "signatures": [
-        "() -> Symbol?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::StyleBuilder#vertical_align=": {
-      "kind": "method",
-      "signatures": [
-        "(Symbol? val) -> Symbol?"
       ],
       "deprecated": false
     },
