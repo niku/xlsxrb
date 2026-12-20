@@ -1481,22 +1481,19 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("Production", wb_direct.custom_properties["Environment"].value)
     assert_equal(true, wb_direct.workbook_protection.lock_structure?)
 
-    wb_facade = Xlsxrb::Elements::Workbook.new(
+    wb_kwargs = Xlsxrb::Elements::Workbook.new(
       sheets: [ws],
-      unmapped_data: {
-        facade: {
-          core_properties: core_props,
-          app_properties: app_props,
-          custom_properties: custom_props,
-          workbook_protection: wb_prot
-        }
-      }
+      core_properties: core_props,
+      app_properties: app_props,
+      custom_properties: custom_props,
+      workbook_protection: wb_prot
     )
-    assert_equal("Report", wb_facade.core_properties.title)
-    assert_equal("Alice", wb_facade.core_properties.creator)
-    assert_equal("xlsxrb", wb_facade.app_properties.app_name)
-    assert_equal("Production", wb_facade.custom_properties["Environment"].value)
-    assert_true(wb_facade.workbook_protection.lock_structure?)
+    assert_equal("Report", wb_kwargs.core_properties.title)
+    assert_equal("Alice", wb_kwargs.core_properties.creator)
+    assert_equal("xlsxrb", wb_kwargs.app_properties.app_name)
+    assert_equal("Production", wb_kwargs.custom_properties["Environment"].value)
+    assert_true(wb_kwargs.workbook_protection.lock_structure?)
+    assert_equal({}, wb_kwargs.unmapped_data)
   end
 
   test "workbook save delegates to Xlsxrb.write with default arguments" do
@@ -4118,26 +4115,24 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(300, wb_from_unmapped.tab_ratio)
     assert_true(wb_from_unmapped.full_calc_on_load?)
 
-    wb_from_facade = Xlsxrb::Elements::Workbook.new(
+    wb_from_unmapped = Xlsxrb::Elements::Workbook.new(
       sheets: [vis_ws, hidden_ws],
       unmapped_data: {
-        facade: {
-          workbook_view: { active_sheet_index: 0, first_sheet_index: 1 },
-          calc_properties: { full_calc_on_load: true }
-        }
+        workbook_view: { active_sheet_index: 0, first_sheet_index: 1 },
+        calc_properties: { full_calc_on_load: true }
       }
     )
-    assert_equal(1, wb_from_facade.first_sheet_index)
-    assert_true(wb_from_facade.full_calc_on_load?)
+    assert_equal(1, wb_from_unmapped.first_sheet_index)
+    assert_true(wb_from_unmapped.full_calc_on_load?)
 
-    updated_wb = wb_from_facade.with(
+    updated_wb = wb_from_unmapped.with(
       workbook_view: { first_sheet_index: 0 },
       calc_properties: { full_calc_on_load: false }
     )
     assert_equal(0, updated_wb.first_sheet_index)
     assert_false(updated_wb.full_calc_on_load?)
-    assert_nil(updated_wb.unmapped_data.dig(:facade, :workbook_view))
-    assert_nil(updated_wb.unmapped_data.dig(:facade, :calc_properties))
+    assert_nil(updated_wb.unmapped_data[:workbook_view])
+    assert_nil(updated_wb.unmapped_data[:calc_properties])
 
     # Sheet state, merge range format, column errors/width bounds, row errors/height bounds, and child cells
     bad_col_neg = Xlsxrb::Elements::Column.new(index: 0, width: -0.1)

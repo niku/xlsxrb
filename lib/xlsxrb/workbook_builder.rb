@@ -651,26 +651,37 @@ module Xlsxrb
       wb_view[:active_sheet_index] = active_tab_idx unless active_tab_idx.nil?
       wb_view[:first_sheet_index] = first_sheet_idx unless first_sheet_idx.nil?
 
-      # Store workbook-level metadata in unmapped_data
-      wb_meta = {}
       dns = resolve_defined_names(@defined_names, processed_sheets)
-      wb_meta[:defined_names] = dns unless dns.empty?
-      wb_meta[:core_properties] = @core_properties unless @core_properties.empty?
-      wb_meta[:app_properties] = @app_properties unless @app_properties.empty?
-      wb_meta[:custom_properties] = @custom_properties unless @custom_properties.empty?
-      wb_meta[:workbook_protection] = @workbook_protection if @workbook_protection
-      wb_meta[:workbook_properties] = @workbook_properties unless @workbook_properties.empty?
-      wb_meta[:workbook_view] = wb_view unless wb_view.empty?
-      wb_meta[:calc_properties] = @calc_properties unless @calc_properties.empty?
+
+      # Renumber embedded image filenames sequentially across the entire workbook.
+      media_idx = 0
+      final_sheets = processed_sheets.map do |ws|
+        if ws.images.empty?
+          ws
+        else
+          renumbered = ws.images.map do |img|
+            media_idx += 1
+            ext = File.extname(img.filename).delete_prefix(".").downcase
+            ext = "png" if ext.empty?
+            target_name = "image#{media_idx}.#{ext}"
+            img.filename == target_name ? img : img.with(filename: target_name)
+          end
+          ws.with(images: renumbered)
+        end
+      end
 
       Elements::Workbook.new(
-        sheets: processed_sheets,
+        sheets: final_sheets,
         styles: styles_definition,
-        unmapped_data: wb_meta.empty? ? {} : { facade: wb_meta },
+        unmapped_data: {},
         defined_names: dns,
         workbook_properties: @workbook_properties,
         workbook_view: wb_view,
-        calc_properties: @calc_properties
+        calc_properties: @calc_properties,
+        core_properties: @core_properties,
+        app_properties: @app_properties,
+        custom_properties: @custom_properties,
+        workbook_protection: @workbook_protection
       )
     end
 
@@ -828,13 +839,17 @@ module Xlsxrb
       version_builders.each { |key, builder| all_style_builders[key] ||= builder if used_versions.key?(key) }
       variant_builders.each { |name, builder| all_style_builders[name] ||= builder }
 
+      is_date1904 = @workbook_properties[:date1904] ? true : false
       if all_style_builders.empty? && @named_cell_styles.empty?
-        named_sheets = sheets.map(&:worksheet)
-        if @default_font
-          temp_writer = Ooxml::Writer.new(default_font: @default_font)
-          return [named_sheets, extract_styles_from_writer(temp_writer)]
-        end
-        return [named_sheets, {}]
+        styles_def = if @default_font
+                       temp_writer = Ooxml::Writer.new(default_font: @default_font)
+                       extract_styles_from_writer(temp_writer)
+                     else
+                       {}
+                     end
+        styles_obj = Elements::Styles.new(styles_def)
+        named_sheets = sheets.map { |s| s.worksheet(nil, nil, styles: styles_obj, date1904: is_date1904) }
+        return [named_sheets, styles_def]
       end
 
       # Create a temporary writer to register styles and get numeric IDs
@@ -862,6 +877,7 @@ module Xlsxrb
 
       # Capture the style definitions from the temporary writer
       styles_definition = extract_styles_from_writer(temp_writer)
+      styles_obj = Elements::Styles.new(styles_definition)
 
       # Build all sheets with resolved style IDs and style inheritance
       updated_sheets = sheets.map do |sheet|
@@ -985,7 +1001,7 @@ module Xlsxrb
           row.to_row(sheet.attach_links(cells), resolved_row_style)
         end
 
-        sheet.worksheet(new_rows, new_columns)
+        sheet.worksheet(new_rows, new_columns, styles: styles_obj, date1904: is_date1904)
       end
 
       [updated_sheets, styles_definition]

@@ -1737,7 +1737,8 @@ class PublicApiTest < Test::Unit::TestCase
         s.auto_filter = "A1:B10"
       end
     end
-    assert_equal("A1:B10", wb.sheet(0).unmapped_data.dig(:facade, :auto_filter))
+    assert_equal("A1:B10", wb.sheet(0).auto_filter)
+    assert_equal({}, wb.sheet(0).unmapped_data)
   end
 
   test "WorksheetBuilder#freeze_pane configures correctly" do
@@ -1746,7 +1747,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.freeze_pane(row: 1, column: "B")
       end
     end
-    assert_equal({ row: 1, column: 1 }, wb.sheet(0).unmapped_data.dig(:facade, :freeze_pane))
+    assert_equal({ row: 1, column: 1, state: :frozen }, wb.sheet(0).freeze_pane.to_h)
   end
 
   test "WorksheetBuilder#header_footer configures correctly" do
@@ -1755,7 +1756,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.header_footer(odd_header: "test")
       end
     end
-    assert_equal({ odd_header: "test" }, wb.sheet(0).unmapped_data.dig(:facade, :header_footer))
+    assert_equal({ odd_header: "test" }, wb.sheet(0).header_footer.to_h)
   end
 
   test "WorkbookBuilder#core_properties configures correctly" do
@@ -1763,7 +1764,8 @@ class PublicApiTest < Test::Unit::TestCase
       w.core_properties(creator: "test")
       w.sheet("S")
     end
-    assert_equal({ creator: "test" }, wb.unmapped_data.dig(:facade, :core_properties))
+    assert_equal({ creator: "test" }, wb.core_properties.to_h)
+    assert_equal({}, wb.unmapped_data)
   end
 
   test "WorkbookBuilder#app_properties configures correctly" do
@@ -1771,7 +1773,7 @@ class PublicApiTest < Test::Unit::TestCase
       w.app_properties(company: "test")
       w.sheet("S")
     end
-    assert_equal({ company: "test" }, wb.unmapped_data.dig(:facade, :app_properties))
+    assert_equal({ company: "test" }, wb.app_properties.to_h)
   end
 
   test "WorkbookBuilder#custom_property configures correctly" do
@@ -1779,7 +1781,8 @@ class PublicApiTest < Test::Unit::TestCase
       w.custom_property("test", "test")
       w.sheet("S")
     end
-    assert_equal([{ name: "test", value: "test", type: :string }], wb.unmapped_data.dig(:facade, :custom_properties))
+    assert_equal("test", wb.custom_properties["test"].value)
+    assert_equal(:string, wb.custom_properties["test"].type)
   end
 
   test "WorkbookBuilder#workbook_protection configures correctly" do
@@ -1790,7 +1793,7 @@ class PublicApiTest < Test::Unit::TestCase
     # A plain-text password is stored as a SHA-512 hash, never as given.
     protection = wb.workbook_protection
     assert_equal(["SHA-512", 100_000], [protection.algorithm_name, protection.spin_count])
-    assert_not_include(wb.unmapped_data.dig(:facade, :workbook_protection), :password)
+    assert_not_include(protection.to_h, :password)
   end
 
   test "Elements::Workbook provides document properties and protection accessors" do
@@ -1829,7 +1832,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.split_pane(x_split: 1, y_split: 1)
       end
     end
-    val = wb.sheet(0).unmapped_data.dig(:facade, :split_pane)
+    val = wb.sheet(0).split_pane
     assert_not_nil(val)
     assert_not_equal([], val)
     assert_not_equal({}, val)
@@ -1841,7 +1844,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.page_margins(left: 0.5)
       end
     end
-    val = wb.sheet(0).unmapped_data.dig(:facade, :page_margins)
+    val = wb.sheet(0).page_margins
     assert_not_nil(val)
     assert_not_equal([], val)
     assert_not_equal({}, val)
@@ -1853,7 +1856,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.page_setup(orientation: :landscape)
       end
     end
-    val = wb.sheet(0).unmapped_data.dig(:facade, :page_setup)
+    val = wb.sheet(0).page_setup
     assert_not_nil(val)
     assert_not_equal([], val)
     assert_not_equal({}, val)
@@ -1865,7 +1868,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.sheet_protection(password: "123")
       end
     end
-    val = wb.sheet(0).unmapped_data.dig(:facade, :sheet_protection)
+    val = wb.sheet(0).sheet_protection
     assert_not_nil(val)
     assert_not_equal([], val)
     assert_not_equal({}, val)
@@ -1889,7 +1892,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.sort_state("A1:A10", [])
       end
     end
-    val = wb.sheet(0).unmapped_data.dig(:facade, :sort_state)
+    val = wb.sheet(0).sort_state
     assert_not_nil(val)
     assert_not_equal([], val)
     assert_not_equal({}, val)
@@ -1901,7 +1904,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.data_validation("A1", type: :whole)
       end
     end
-    val = wb.sheet(0).unmapped_data.dig(:facade, :data_validations)
+    val = wb.sheet(0).data_validations
     assert_not_nil(val)
     assert_not_equal([], val)
     assert_not_equal({}, val)
@@ -1913,7 +1916,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.conditional_format("A1", type: :cell_is)
       end
     end
-    val = wb.sheet(0).unmapped_data.dig(:facade, :conditional_formats)
+    val = wb.sheet(0).conditional_formats
     assert_not_nil(val)
     assert_not_equal([], val)
     assert_not_equal({}, val)
@@ -1925,7 +1928,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.table("A1:B2", columns: [{ name: "A" }])
       end
     end
-    val = wb.sheet(0).unmapped_data.dig(:facade, :tables)
+    val = wb.sheet(0).tables
     assert_not_nil(val)
     assert_not_equal([], val)
     assert_not_equal({}, val)
@@ -1937,7 +1940,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.comment("A1", "test")
       end
     end
-    val = wb.sheet(0).unmapped_data.dig(:facade, :comments)
+    val = wb.sheet(0).comments
     assert_not_nil(val)
     assert_not_equal([], val)
     assert_not_equal({}, val)
@@ -1949,10 +1952,11 @@ class PublicApiTest < Test::Unit::TestCase
         s.image(KitchenSinkWorkbook::MINIMAL_PNG, from_column: 0, from_row: 0)
       end
     end
-    val = wb.sheet(0).unmapped_data.dig(:facade, :images)
+    val = wb.sheet(0).images
     assert_not_nil(val)
-    assert_not_equal([], val)
-    assert_not_equal({}, val)
+    assert_equal(1, val.size)
+    assert_equal("image1.png", val.first.filename)
+    assert_equal("image/png", val.first.content_type)
   end
 
   test "WorksheetBuilder#shape configures correctly" do
@@ -1961,7 +1965,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.shape(preset: :rect, from_column: 0, from_row: 0)
       end
     end
-    val = wb.sheet(0).unmapped_data.dig(:facade, :shapes)
+    val = wb.sheet(0).shapes
     assert_not_nil(val)
     assert_not_equal([], val)
     assert_not_equal({}, val)
@@ -1972,7 +1976,7 @@ class PublicApiTest < Test::Unit::TestCase
       w.defined_name("A", "B")
       w.sheet("S")
     end
-    val = wb.unmapped_data.dig(:facade, :defined_names)
+    val = wb.defined_names
     assert_not_nil(val)
     assert_not_equal([], val)
     assert_not_equal({}, val)
@@ -1982,7 +1986,7 @@ class PublicApiTest < Test::Unit::TestCase
     wb = Xlsxrb.build do |w|
       w.sheet("S") { |s| s.print_area = "A1:A2" }
     end
-    val = wb.unmapped_data.dig(:facade, :defined_names)
+    val = wb.defined_names
     assert_not_nil(val)
     assert_not_equal([], val)
     assert_not_equal({}, val)
@@ -1992,7 +1996,7 @@ class PublicApiTest < Test::Unit::TestCase
     wb = Xlsxrb.build do |w|
       w.sheet("S") { |s| s.print_titles(rows: "1:2") }
     end
-    val = wb.unmapped_data.dig(:facade, :defined_names)
+    val = wb.defined_names
     assert_not_nil(val)
     assert_not_equal([], val)
     assert_not_equal({}, val)
@@ -2004,7 +2008,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.print_options(headings: true)
       end
     end
-    val = wb.sheet(0).unmapped_data.dig(:facade, :print_options)
+    val = wb.sheet(0).print_options
     assert_not_nil(val)
     assert_not_equal([], val)
     assert_not_equal({}, val)
@@ -2016,7 +2020,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.sheet_properties(tab_color: "FF0000")
       end
     end
-    val = wb.sheet(0).unmapped_data.dig(:facade, :sheet_properties)
+    val = wb.sheet(0).sheet_properties
     assert_not_nil(val)
     assert_not_equal([], val)
     assert_not_equal({}, val)
@@ -2028,7 +2032,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.sheet_view(zoom_scale: 150)
       end
     end
-    val = wb.sheet(0).unmapped_data.dig(:facade, :sheet_view)
+    val = wb.sheet(0).sheet_view
     assert_not_nil(val)
     assert_not_equal([], val)
     assert_not_equal({}, val)
@@ -2067,7 +2071,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.sparkline_group(sparklines: ["A1"])
       end
     end
-    val = wb.sheet(0).unmapped_data.dig(:facade, :sparkline_groups)
+    val = wb.sheet(0).sparkline_groups
     assert_not_nil(val)
     assert_not_equal([], val)
     assert_not_equal({}, val)
@@ -2092,8 +2096,8 @@ class PublicApiTest < Test::Unit::TestCase
         s.hyperlink("A1", "https://example.com", tooltip: "Example")
       end
     end
-    links = wb.sheet(0).unmapped_data.dig(:facade, :hyperlinks)
-    assert_equal "Example", links.first[:tooltip]
+    links = wb.sheet(0).hyperlinks
+    assert_equal "Example", links["A1"].tooltip
   end
 
   test "WorksheetBuilder#pivot_table captures options properly" do
@@ -2102,8 +2106,8 @@ class PublicApiTest < Test::Unit::TestCase
         s.pivot_table("Sheet1!A1:B10", row_fields: ["A"], data_fields: ["B"], name: "Pivot1")
       end
     end
-    pivots = wb.sheet(0).unmapped_data.dig(:facade, :pivot_tables)
-    assert_equal "Pivot1", pivots.first[:name]
+    pivots = wb.sheet(0).pivot_tables
+    assert_equal "Pivot1", pivots.first.name
   end
 
   test "WorksheetBuilder#merge supports different forms" do
@@ -2112,7 +2116,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.merge("A1:B2")
       end
     end
-    merges = wb.sheet(0).unmapped_data.dig(:facade, :merge_cells)
+    merges = wb.sheet(0).merged_cells
     assert_equal "A1:B2", merges.first
   end
 
@@ -2122,8 +2126,8 @@ class PublicApiTest < Test::Unit::TestCase
         s.selection("C3")
       end
     end
-    sel = wb.sheet(0).unmapped_data.dig(:facade, :selection)
-    assert_equal "C3", sel[:active_cell]
+    sel = wb.sheet(0).selection
+    assert_equal "C3", sel.active_cell
   end
 
   test "WorksheetBuilder#row_break adds row breaks" do
@@ -2133,9 +2137,9 @@ class PublicApiTest < Test::Unit::TestCase
         s.row_break(20)
       end
     end
-    breaks = wb.sheet(0).unmapped_data.dig(:facade, :row_breaks)
-    assert_equal 10, breaks[0][:id]
-    assert_equal 20, breaks[1][:id]
+    breaks = wb.sheet(0).row_breaks
+    assert_equal 10, breaks[0].id
+    assert_equal 20, breaks[1].id
   end
 
   test "WorksheetBuilder#column_break adds col breaks" do
@@ -2145,9 +2149,9 @@ class PublicApiTest < Test::Unit::TestCase
         s.column_break(5)
       end
     end
-    breaks = wb.sheet(0).unmapped_data.dig(:facade, :column_breaks)
-    assert_equal 2, breaks[0][:id]
-    assert_equal 5, breaks[1][:id]
+    breaks = wb.sheet(0).column_breaks
+    assert_equal 2, breaks[0].id
+    assert_equal 5, breaks[1].id
   end
 
   test "WorksheetBuilder#auto_filter captures range" do
@@ -2156,7 +2160,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.auto_filter = "A1:B10"
       end
     end
-    filter = wb.sheet(0).unmapped_data.dig(:facade, :auto_filter)
+    filter = wb.sheet(0).auto_filter
     assert_equal "A1:B10", filter
   end
 
@@ -2178,8 +2182,8 @@ class PublicApiTest < Test::Unit::TestCase
         s.sort_state("A2:A10", [])
       end
     end
-    state = wb.sheet(0).unmapped_data.dig(:facade, :sort_state)
-    assert_equal "A2:A10", state[:ref]
+    state = wb.sheet(0).sort_state
+    assert_equal "A2:A10", state.ref
   end
 
   test "WorksheetBuilder#data_validation captures validation" do
@@ -2188,8 +2192,8 @@ class PublicApiTest < Test::Unit::TestCase
         s.data_validation("A1", type: :list)
       end
     end
-    vals = wb.sheet(0).unmapped_data.dig(:facade, :data_validations)
-    assert_equal :list, vals.first[:type]
+    vals = wb.sheet(0).data_validations
+    assert_equal :list, vals.first.type
   end
 
   test "WorksheetBuilder#comment captures text" do
@@ -2198,9 +2202,9 @@ class PublicApiTest < Test::Unit::TestCase
         s.comment("A1", "Comment text", author: "Author")
       end
     end
-    vals = wb.sheet(0).unmapped_data.dig(:facade, :comments)
-    assert_equal "Comment text", vals.first[:text]
-    assert_equal "Author", vals.first[:author]
+    vals = wb.sheet(0).comments
+    assert_equal "Comment text", vals.first.text
+    assert_equal "Author", vals.first.author
   end
 
   test "WorksheetBuilder#sparkline_group captures options" do
@@ -2209,8 +2213,8 @@ class PublicApiTest < Test::Unit::TestCase
         s.sparkline_group(sparklines: ["A1"])
       end
     end
-    vals = wb.sheet(0).unmapped_data.dig(:facade, :sparkline_groups)
-    assert_equal ["A1"], vals.first[:sparklines]
+    vals = wb.sheet(0).sparkline_groups
+    assert_equal 1, vals.first.sparklines.size
   end
 
   test "WorksheetBuilder#freeze_pane captures cell" do
@@ -2219,9 +2223,9 @@ class PublicApiTest < Test::Unit::TestCase
         s.freeze_pane(row: 1, column: "B")
       end
     end
-    pane = wb.sheet(0).unmapped_data.dig(:facade, :freeze_pane)
-    assert_equal 1, pane[:row]
-    assert_equal 1, pane[:column]
+    pane = wb.sheet(0).freeze_pane
+    assert_equal 1, pane.row
+    assert_equal 1, pane.column
   end
 
   test "WorksheetBuilder#split_pane captures values" do
@@ -2230,9 +2234,9 @@ class PublicApiTest < Test::Unit::TestCase
         s.split_pane(x_split: 10, y_split: 20)
       end
     end
-    pane = wb.sheet(0).unmapped_data.dig(:facade, :split_pane)
-    assert_equal 10, pane[:x_split]
-    assert_equal 20, pane[:y_split]
+    pane = wb.sheet(0).split_pane
+    assert_equal 10, pane.x_split
+    assert_equal 20, pane.y_split
   end
 
   test "WorksheetBuilder#page_margins captures values" do
@@ -2241,8 +2245,8 @@ class PublicApiTest < Test::Unit::TestCase
         s.page_margins(left: 1.0)
       end
     end
-    marg = wb.sheet(0).unmapped_data.dig(:facade, :page_margins)
-    assert_equal 1.0, marg[:left]
+    marg = wb.sheet(0).page_margins
+    assert_equal 1.0, marg.left
   end
 
   # Tests migrated from test/facade_detailed_mutation_test_3.rb
@@ -2266,7 +2270,7 @@ class PublicApiTest < Test::Unit::TestCase
     end
     tables = wb.sheet(0).tables
     assert_equal "Table1", tables.first.name
-    assert_equal tables.map(&:to_h), wb.sheet(0).unmapped_data.dig(:facade, :tables)
+    assert_equal({}, wb.sheet(0).unmapped_data)
   end
 
   test "WorkbookBuilder#custom_property captures values" do
@@ -2274,16 +2278,14 @@ class PublicApiTest < Test::Unit::TestCase
       w.sheet("S")
       w.custom_property("Prop1", "Val1")
     end
-    cp = wb.unmapped_data.dig(:facade, :custom_properties)
-    assert_equal "Val1", cp.first[:value]
+    assert_equal "Val1", wb.custom_properties["Prop1"].value
   end
 
   test "WorksheetBuilder#print_area captures values" do
     wb = Xlsxrb.build do |w|
       w.sheet("Sheet1") { |s| s.print_area = "A1:B10" }
     end
-    dn = wb.unmapped_data.dig(:facade, :defined_names)
-    assert(dn.any? { |d| d[:name] == "_xlnm.Print_Area" })
+    assert(wb.defined_names.any? { |d| d.name == "_xlnm.Print_Area" })
   end
 
   test "WorkbookBuilder#core_properties captures values" do
@@ -2291,8 +2293,7 @@ class PublicApiTest < Test::Unit::TestCase
       w.sheet("S")
       w.core_properties(creator: "Dev")
     end
-    cp = wb.unmapped_data.dig(:facade, :core_properties)
-    assert_equal "Dev", cp[:creator]
+    assert_equal "Dev", wb.core_properties.creator
   end
 
   # Tests migrated from test/facade_detailed_mutation_test_4.rb
@@ -2323,8 +2324,7 @@ class PublicApiTest < Test::Unit::TestCase
       w.sheet("S1")
       w.workbook_properties(date1904: true)
     end
-    props = wb.unmapped_data.dig(:facade, :workbook_properties)
-    assert_equal true, props[:date1904]
+    assert_equal true, wb.workbook_properties.date1904?
   end
 
   test "WorksheetBuilder#page_setup captures options" do
@@ -2333,9 +2333,9 @@ class PublicApiTest < Test::Unit::TestCase
         s.page_setup(paper_size: 9, orientation: :landscape)
       end
     end
-    setup = wb.sheet(0).unmapped_data.dig(:facade, :page_setup)
-    assert_equal 9, setup[:paper_size]
-    assert_equal :landscape, setup[:orientation]
+    setup = wb.sheet(0).page_setup
+    assert_equal 9, setup.paper_size
+    assert_equal :landscape, setup.orientation
   end
 
   test "WorksheetBuilder#conditional_format captures values" do
@@ -2344,11 +2344,11 @@ class PublicApiTest < Test::Unit::TestCase
         s.conditional_format("A1:A10", type: :cell_is, operator: :greater_than, formula: "10")
       end
     end
-    cf = wb.sheet(0).unmapped_data.dig(:facade, :conditional_formats)
-    assert_equal "A1:A10", cf.first[:sqref]
-    assert_equal :cell_is, cf.first[:type]
-    assert_equal :greater_than, cf.first[:operator]
-    assert_equal "10", cf.first[:formula]
+    cf = wb.sheet(0).conditional_formats
+    assert_equal "A1:A10", cf.first.sqref
+    assert_equal :cell_is, cf.first.type
+    assert_equal :greater_than, cf.first.operator
+    assert_equal "10", cf.first.formula
   end
 
   test "ChartBuilder#title works via method_missing" do
@@ -2490,7 +2490,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.merge("A1:B2")
       end
     end
-    merges = wb.sheet(0).unmapped_data.dig(:facade, :merge_cells)
+    merges = wb.sheet(0).merged_cells
     assert_equal "A1:B2", merges.first
   end
 
@@ -2500,7 +2500,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.row_break(5)
       end
     end
-    breaks = wb.sheet(0).unmapped_data.dig(:facade, :row_breaks)
+    breaks = wb.sheet(0).row_breaks
     assert breaks
   end
 
@@ -2510,7 +2510,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.column_break("C")
       end
     end
-    breaks = wb.sheet(0).unmapped_data.dig(:facade, :column_breaks)
+    breaks = wb.sheet(0).column_breaks
     assert breaks
   end
 
@@ -2520,8 +2520,8 @@ class PublicApiTest < Test::Unit::TestCase
         s.selection("D4")
       end
     end
-    selection = wb.sheet(0).unmapped_data.dig(:facade, :selection)
-    assert_equal "D4", selection[:active_cell]
+    selection = wb.sheet(0).selection
+    assert_equal "D4", selection.active_cell
   end
 
   test "WorksheetBuilder#data_validation captures options" do
@@ -2530,8 +2530,8 @@ class PublicApiTest < Test::Unit::TestCase
         s.data_validation("A1:A10", type: :list)
       end
     end
-    val = wb.sheet(0).unmapped_data.dig(:facade, :data_validations).first
-    assert_equal :list, val[:type]
+    val = wb.sheet(0).data_validations.first
+    assert_equal :list, val.type
   end
 
   test "Elements::Cell#to_i converts string" do
@@ -3072,13 +3072,14 @@ class PublicApiTest < Test::Unit::TestCase
 
     workbook = wb.build
     assert_instance_of Xlsxrb::Elements::Workbook, workbook
-    assert_equal :always, workbook.unmapped_data[:facade][:workbook_properties][:update_links]
-    assert_equal "Test Title", workbook.unmapped_data[:facade][:core_properties][:title]
-    assert_equal "MyCompany", workbook.unmapped_data[:facade][:app_properties][:company]
-    assert_equal "Me", workbook.unmapped_data[:facade][:core_properties][:creator]
-    assert_equal "Boss", workbook.unmapped_data[:facade][:app_properties][:manager]
-    assert_equal "MyCustomProp", workbook.unmapped_data[:facade][:custom_properties].first[:name]
-    assert_equal "SHA-512", workbook.unmapped_data[:facade][:workbook_protection][:algorithm_name]
+    assert_equal :always, workbook.workbook_properties.update_links
+    assert_equal "Test Title", workbook.core_properties.title
+    assert_equal "MyCompany", workbook.app_properties.company
+    assert_equal "Me", workbook.core_properties.creator
+    assert_equal "Boss", workbook.app_properties.manager
+    assert_equal "MyCustomProp", workbook.custom_properties["MyCustomProp"].name
+    assert_equal "SHA-512", workbook.workbook_protection.algorithm_name
+    assert_equal({}, workbook.unmapped_data)
   end
 
   def test_worksheet_builder_public_methods
@@ -4775,7 +4776,7 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
     ws = wb.sheet(0)
-    fc = ws.unmapped_data.dig(:facade, :filter_columns) || {}
+    fc = ws.filter_columns
     assert fc.key?(1)
     assert fc.key?(2)
 

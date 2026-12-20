@@ -994,8 +994,8 @@ module Xlsxrb
       def initialize: (Elements::Worksheet frame, Array[PendingRow] rows, Hash[String, untyped] hyperlinks, Hash[String, untyped] comments, Hash[String, Array[untyped]] threaded_comments, Hash[Integer, Integer] column_style_clocks) -> void
 
       # Returns the worksheet with +rows+, or with the rows' named cells by default.
-      # : (?Array[Elements::Row]? rows, ?Array[Elements::Column]? columns) -> Elements::Worksheet
-      def worksheet: (?Array[Elements::Row]? rows, ?Array[Elements::Column]? columns) -> Elements::Worksheet
+      # : (?Array[Elements::Row]? rows, ?Array[Elements::Column]? columns, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?images: Array[Elements::Image]?) -> Elements::Worksheet
+      def worksheet: (?Array[Elements::Row]? rows, ?Array[Elements::Column]? columns, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?images: Array[Elements::Image]?) -> Elements::Worksheet
 
       # Attaches the sheet's hyperlinks and comments to the cells they refer to.
       # : (Array[Elements::Cell] cells) -> Array[Elements::Cell]

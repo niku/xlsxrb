@@ -1676,43 +1676,6 @@ module Xlsxrb
 
     #: (Array[PendingRow] rows) -> Snapshot
     def snapshot(rows)
-      facade_meta = {}
-      facade_meta[:hyperlinks] = @hyperlinks unless @hyperlinks.empty?
-      facade_meta[:auto_filter] = @auto_filter if @auto_filter
-      facade_meta[:filter_columns] = @filter_columns unless @filter_columns.empty?
-      facade_meta[:sort_state] = @sort_state if @sort_state
-      facade_meta[:data_validations] = @data_validations unless @data_validations.empty?
-      facade_meta[:conditional_formats] = @conditional_formats unless @conditional_formats.empty?
-      facade_meta[:tables] = @tables unless @tables.empty?
-      facade_meta[:pivot_tables] = @pivot_tables unless (@pivot_tables || []).empty?
-      facade_meta[:comments] = @comments unless @comments.empty?
-      facade_meta[:threaded_comments] = @threaded_comments unless @threaded_comments.empty?
-      facade_meta[:sparkline_groups] = @sparkline_groups unless @sparkline_groups.empty?
-      facade_meta[:merge_cells] = @merge_cells_ranges unless @merge_cells_ranges.empty?
-      facade_meta[:freeze_pane] = @freeze_pane if @freeze_pane
-      facade_meta[:split_pane] = @split_pane if @split_pane
-      facade_meta[:selection] = @selection if @selection
-      facade_meta[:page_margins] = @page_margins if @page_margins
-      facade_meta[:page_setup] = @page_setup unless @page_setup.empty?
-      facade_meta[:header_footer] = @header_footer unless @header_footer.empty?
-      facade_meta[:print_options] = @print_options unless @print_options.empty?
-      facade_meta[:sheet_protection] = @sheet_protection if @sheet_protection
-      facade_meta[:images] = @images unless @images.empty?
-      facade_meta[:shapes] = @shapes unless @shapes.empty?
-      facade_meta[:sheet_properties] = @sheet_properties unless @sheet_properties.empty?
-      facade_meta[:sheet_format] = @sheet_format unless @sheet_format.empty?
-      facade_meta[:sheet_view] = @sheet_view unless @sheet_view.empty?
-      facade_meta[:row_breaks] = @row_breaks unless @row_breaks.empty?
-      facade_meta[:column_breaks] = @col_breaks unless @col_breaks.empty?
-      facade_meta[:protected_ranges] = @protected_ranges unless @protected_ranges.empty?
-      facade_meta[:cell_watches] = @cell_watches unless @cell_watches.empty?
-      facade_meta[:ignored_errors] = @ignored_errors unless @ignored_errors.empty?
-      facade_meta[:phonetic_properties] = @phonetic_properties if @phonetic_properties
-      facade_meta[:sheet_calc_pr] = @sheet_calc_pr if @sheet_calc_pr
-      facade_meta[:background_image] = @background_image if @background_image
-      facade_meta[:print_area] = @print_area if @print_area
-      facade_meta[:print_titles] = @print_titles if @print_titles
-
       hl_hash = {}
       @hyperlinks.each do |h|
         if h.is_a?(Elements::Hyperlink)
@@ -1745,15 +1708,31 @@ module Xlsxrb
         (tc_hash[ref] ||= []) << obj
       end
 
+      img_objects = @images.map.with_index do |img, idx|
+        if img.is_a?(Elements::Image)
+          img
+        else
+          ext = (img[:ext] || "png").to_s.downcase
+          img_opts = img.except(:file_data, :ext)
+          Elements::Image.new(
+            filename: "image#{idx + 1}.#{ext}",
+            content_type: Elements::Image::MIME_TYPES.fetch(ext, "application/octet-stream"),
+            data: img[:file_data]&.b,
+            **img_opts
+          )
+        end
+      end
+
       frame = Elements::Worksheet.new(
         name: @name, rows: [], columns: @columns, charts: @charts,
         conditional_formats: @conditional_formats,
         data_validations: @data_validations,
-        unmapped_data: facade_meta.empty? ? {} : { facade: facade_meta },
+        unmapped_data: {},
         state: @state,
         hyperlinks: hl_hash,
         comments: @comments,
         threaded_comments: @threaded_comments,
+        images: img_objects,
         print_area: @print_area,
         print_titles: @print_titles,
         sparkline_groups: @sparkline_groups,
@@ -1782,7 +1761,8 @@ module Xlsxrb
         selection: @selection,
         sheet_calc_properties: @sheet_calc_pr,
         background_image: @background_image,
-        header_footer_images: @header_footer_images
+        header_footer_images: @header_footer_images,
+        pivot_tables: @pivot_tables
       )
       Snapshot.new(frame, rows, hl_hash, cm_hash, tc_hash, @column_style_clocks.dup)
     end
@@ -1922,10 +1902,13 @@ module Xlsxrb
       end
 
       # Returns the worksheet with +rows+, or with the rows' named cells by default.
-      #: (?Array[Elements::Row]? rows, ?Array[Elements::Column]? columns) -> Elements::Worksheet
-      def worksheet(rows = nil, columns = nil)
+      #: (?Array[Elements::Row]? rows, ?Array[Elements::Column]? columns, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?images: Array[Elements::Image]?) -> Elements::Worksheet
+      def worksheet(rows = nil, columns = nil, styles: nil, date1904: false, images: nil)
         rows ||= @rows.map { |row| row.to_row(attach_links(row.named_cells), row.style) }
-        @frame.with(rows: rows, columns: columns || @frame.columns, errors: nil)
+        changes = { rows: rows, columns: columns || @frame.columns, errors: nil, date1904: date1904 }
+        changes[:styles] = styles if styles
+        changes[:images] = images if images
+        @frame.with(**changes)
       end
 
       # Attaches the sheet's hyperlinks and comments to the cells they refer to.

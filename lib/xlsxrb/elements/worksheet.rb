@@ -296,7 +296,7 @@ module Xlsxrb
         @sheet_view = sv.is_a?(Elements::SheetView) ? sv : Elements::SheetView.new(**sv)
         sp = sheet_properties || {}
         @sheet_properties = sp.is_a?(Elements::SheetProperties) ? sp : Elements::SheetProperties.new(**sp)
-        sf = sheet_format || unmapped_data[:sheet_format] || unmapped_data.dig(:facade, :sheet_format) || {}
+        sf = sheet_format || unmapped_data[:sheet_format] || {}
         @sheet_format = sf.is_a?(Elements::SheetFormat) ? sf : Elements::SheetFormat.new(**sf)
         @row_breaks = (row_breaks || []).map do |brk|
           if brk.is_a?(Elements::PageBreak)
@@ -319,12 +319,12 @@ module Xlsxrb
           end
         end.freeze
         @column_breaks = breaks
-        pr = protected_ranges || unmapped_data[:protected_ranges] || unmapped_data.dig(:facade, :protected_ranges) || []
+        pr = protected_ranges || unmapped_data[:protected_ranges] || []
         @protected_ranges = pr.map { |r| r.is_a?(Elements::ProtectedRange) ? r : Elements::ProtectedRange.new(**r) }.freeze
-        @cell_watches = (cell_watches || unmapped_data[:cell_watches] || unmapped_data.dig(:facade, :cell_watches) || []).freeze
-        ie = ignored_errors || unmapped_data[:ignored_errors] || unmapped_data.dig(:facade, :ignored_errors) || []
+        @cell_watches = (cell_watches || unmapped_data[:cell_watches] || []).freeze
+        ie = ignored_errors || unmapped_data[:ignored_errors] || []
         @ignored_errors = ie.map { |r| r.is_a?(Elements::IgnoredError) ? r : Elements::IgnoredError.new(**r) }.freeze
-        pp = phonetic_properties || unmapped_data[:phonetic_properties] || unmapped_data.dig(:facade, :phonetic_properties)
+        pp = phonetic_properties || unmapped_data[:phonetic_properties]
         @phonetic_properties = if pp.nil?
                                  nil
                                elsif pp.is_a?(Elements::PhoneticProperties)
@@ -341,7 +341,7 @@ module Xlsxrb
                      else
                        Elements::Selection.new(**selection)
                      end
-        calc = sheet_calc_properties || unmapped_data[:sheet_calc_properties] || unmapped_data[:sheet_calc_pr] || unmapped_data.dig(:facade, :sheet_calc_properties) || unmapped_data.dig(:facade, :sheet_calc_pr)
+        calc = sheet_calc_properties || unmapped_data[:sheet_calc_properties] || unmapped_data[:sheet_calc_pr]
         @sheet_calc_pr = if calc.nil?
                            nil
                          elsif calc.is_a?(Elements::SheetCalcProperties)
@@ -349,7 +349,7 @@ module Xlsxrb
                          else
                            Elements::SheetCalcProperties.new(**calc)
                          end
-        bg = background_image || unmapped_data[:background_image] || unmapped_data.dig(:facade, :background_image)
+        bg = background_image || unmapped_data[:background_image]
         @background_image = if bg.nil?
                               nil
                             elsif bg.is_a?(Elements::BackgroundImage)
@@ -357,9 +357,9 @@ module Xlsxrb
                             else
                               Elements::BackgroundImage.new(**bg)
                             end
-        pt = pivot_tables || unmapped_data[:pivot_tables] || unmapped_data.dig(:facade, :pivot_tables) || []
+        pt = pivot_tables || unmapped_data[:pivot_tables] || []
         @pivot_tables = pt.map { |r| r.is_a?(Elements::PivotTable) ? r : Elements::PivotTable.new(**r) }.freeze
-        sp = split_pane || unmapped_data[:split_pane] || unmapped_data.dig(:facade, :split_pane)
+        sp = split_pane || unmapped_data[:split_pane]
         @split_pane = if sp.nil?
                         nil
                       elsif sp.is_a?(Elements::SplitPane)
@@ -367,7 +367,7 @@ module Xlsxrb
                       else
                         Elements::SplitPane.new(**sp)
                       end
-        fc = filter_columns || unmapped_data[:filter_columns] || unmapped_data.dig(:facade, :filter_columns) || {}
+        fc = filter_columns || unmapped_data[:filter_columns] || {}
         @filter_columns = fc.to_h do |k, v|
           column_id = k.to_i
           val = case v
@@ -382,7 +382,7 @@ module Xlsxrb
                 end
           [column_id, val]
         end.freeze
-        st = sort_state || unmapped_data[:sort_state] || unmapped_data.dig(:facade, :sort_state)
+        st = sort_state || unmapped_data[:sort_state]
         @sort_state = if st.nil?
                         nil
                       elsif st.is_a?(Elements::SortState)
@@ -390,7 +390,7 @@ module Xlsxrb
                       else
                         Elements::SortState.new(**st)
                       end
-        hfi = header_footer_images || unmapped_data[:header_footer_images] || unmapped_data.dig(:facade, :header_footer_images) || []
+        hfi = header_footer_images || unmapped_data[:header_footer_images] || []
         @header_footer_images = hfi.map { |r| r.is_a?(Elements::HeaderFooterImage) ? r : Elements::HeaderFooterImage.new(**r) }.freeze
       end
 
@@ -845,18 +845,6 @@ module Xlsxrb
         new_cf = changes.key?(:conditional_formats) ? changes[:conditional_formats] : conditional_formats
         new_dv = changes.key?(:data_validations) ? changes[:data_validations] : data_validations
         new_unmapped = changes.key?(:unmapped_data) ? changes[:unmapped_data] : unmapped_data
-        if new_unmapped.is_a?(Hash) && new_unmapped[:facade].is_a?(Hash)
-          stale_keys = changes.keys.select { |k| new_unmapped[:facade].key?(k) }
-          stale_keys << :col_breaks if changes.key?(:column_breaks) && new_unmapped[:facade].key?(:col_breaks)
-          stale_keys << :sheet_calc_pr if changes.key?(:sheet_calc_properties) && new_unmapped[:facade].key?(:sheet_calc_pr)
-          stale_keys << :merge_cells if changes.key?(:merged_cells) && new_unmapped[:facade].key?(:merge_cells)
-          unless stale_keys.empty?
-            new_unmapped = new_unmapped.dup
-            new_facade = new_unmapped[:facade].dup
-            stale_keys.each { |k| new_facade.delete(k) }
-            new_unmapped[:facade] = new_facade
-          end
-        end
         new_errors = changes.key?(:errors) ? changes[:errors] : errors
         new_state = changes.key?(:state) ? changes[:state] : state
         new_hyperlinks = changes.key?(:hyperlinks) ? changes[:hyperlinks] : hyperlinks

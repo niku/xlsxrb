@@ -1004,6 +1004,8 @@ module Xlsxrb
       end
 
       wb_unmapped = {}
+      wb_unmapped[:non_worksheet_sheets] = non_worksheet_sheets unless non_worksheet_sheets.empty?
+
       wb_props = {}
       wb_props[:date1904] = true if is_date1904
       wb_props[:code_name] = wb_parsed[:code_name] if wb_parsed[:code_name]
@@ -1011,41 +1013,40 @@ module Xlsxrb
       wb_props[:default_theme_version] = wb_parsed[:default_theme_version] unless wb_parsed[:default_theme_version].nil?
       wb_props[:refresh_all_connections] = wb_parsed[:refresh_all_connections] unless wb_parsed[:refresh_all_connections].nil?
       wb_props[:update_links] = wb_parsed[:update_links] if wb_parsed[:update_links]
-      wb_unmapped[:workbook_properties] = wb_props unless wb_props.empty?
 
       wb_view = {}
       wb_view[:active_sheet_index] = wb_parsed[:active_tab] unless wb_parsed[:active_tab].nil?
       wb_view[:first_sheet_index] = wb_parsed[:first_sheet] unless wb_parsed[:first_sheet].nil?
       wb_view[:show_sheet_tabs] = wb_parsed[:show_sheet_tabs] unless wb_parsed[:show_sheet_tabs].nil?
       wb_view[:tab_ratio] = wb_parsed[:tab_ratio] unless wb_parsed[:tab_ratio].nil?
-      wb_unmapped[:workbook_view] = wb_view unless wb_view.empty?
 
       calc_props = {}
       calc_props[:full_calc_on_load] = wb_parsed[:full_calc_on_load] unless wb_parsed[:full_calc_on_load].nil?
-      wb_unmapped[:calc_properties] = calc_props unless calc_props.empty?
 
-      wb_unmapped[:non_worksheet_sheets] = non_worksheet_sheets unless non_worksheet_sheets.empty?
-      wb_unmapped[:workbook_protection] = wb_parsed[:workbook_protection] if wb_parsed[:workbook_protection]
+      wb_prot = wb_parsed[:workbook_protection]
 
+      core_props = {}
       core_xml = zip_reader.read_entry("docProps/core.xml")
       if core_xml && !core_xml.empty?
         c_listener = Ooxml::Reader::CorePropertiesListener.new
         Ooxml::XmlParser.parse(core_xml, c_listener)
-        wb_unmapped[:core_properties] = c_listener.properties unless c_listener.properties.empty?
+        core_props = c_listener.properties unless c_listener.properties.empty?
       end
 
+      app_props = {}
       app_xml = zip_reader.read_entry("docProps/app.xml")
       if app_xml && !app_xml.empty?
         a_listener = Ooxml::Reader::AppPropertiesListener.new
         Ooxml::XmlParser.parse(app_xml, a_listener)
-        wb_unmapped[:app_properties] = a_listener.properties unless a_listener.properties.empty?
+        app_props = a_listener.properties unless a_listener.properties.empty?
       end
 
+      custom_props = {}
       custom_xml = zip_reader.read_entry("docProps/custom.xml")
       if custom_xml && !custom_xml.empty?
         cu_listener = Ooxml::Reader::CustomPropertiesListener.new
         Ooxml::XmlParser.parse(custom_xml, cu_listener)
-        wb_unmapped[:custom_properties] = cu_listener.properties unless cu_listener.properties.empty?
+        custom_props = cu_listener.properties unless cu_listener.properties.empty?
       end
 
       Elements::Workbook.new(
@@ -1053,7 +1054,14 @@ module Xlsxrb
         shared_strings: shared_strings,
         styles: styles,
         unmapped_data: wb_unmapped,
-        defined_names: defined_names
+        defined_names: defined_names,
+        workbook_properties: wb_props,
+        workbook_view: wb_view,
+        calc_properties: calc_props,
+        workbook_protection: wb_prot,
+        core_properties: core_props,
+        app_properties: app_props,
+        custom_properties: custom_props
       )
     ensure
       zip_reader&.close
@@ -1271,7 +1279,7 @@ module Xlsxrb
       sd[:phonetic_properties] = ws.phonetic_properties.respond_to?(:to_h) ? ws.phonetic_properties.to_h : ws.phonetic_properties if ws.respond_to?(:phonetic_properties) && ws.phonetic_properties
       sd[:sheet_calc_pr] = ws.sheet_calc_properties.respond_to?(:to_h) ? ws.sheet_calc_properties.to_h : ws.sheet_calc_properties if ws.respond_to?(:sheet_calc_properties) && ws.sheet_calc_properties
       sd[:freeze_pane] = ws.freeze_pane.respond_to?(:to_h) ? ws.freeze_pane.to_h : ws.freeze_pane if ws.respond_to?(:freeze_pane) && ws.freeze_pane
-      sd[:split_pane] = ws.unmapped_data.dig(:facade, :split_pane) || (ws.split_pane.respond_to?(:to_h) ? ws.split_pane.to_h : ws.split_pane) if ws.respond_to?(:split_pane) && ws.split_pane
+      sd[:split_pane] = ws.split_pane.respond_to?(:to_h) ? ws.split_pane.to_h : ws.split_pane if ws.respond_to?(:split_pane) && ws.split_pane
       sd[:sheet_view] = ws.sheet_view.respond_to?(:to_h) ? ws.sheet_view.to_h : ws.sheet_view if ws.respond_to?(:sheet_view) && ws.sheet_view && !ws.sheet_view.empty?
       if ws.respond_to?(:selection) && ws.selection
         sd[:selection] = if ws.selection.is_a?(Array)
@@ -1289,8 +1297,8 @@ module Xlsxrb
       sd[:tables] = ws.tables.map { |t| t.respond_to?(:to_h) ? t.to_h : t } if ws.respond_to?(:tables) && ws.tables && !ws.tables.empty?
       sd[:merge_cells] = ws.merged_cells if ws.respond_to?(:merged_cells) && ws.merged_cells && !ws.merged_cells.empty?
       sd[:auto_filter] = ws.auto_filter if ws.respond_to?(:auto_filter) && ws.auto_filter
-      sd[:filter_columns] = ws.unmapped_data.dig(:facade, :filter_columns) || (ws.filter_columns.transform_values { |fc| fc.respond_to?(:to_spec) ? fc.to_spec : fc } if ws.respond_to?(:filter_columns) && ws.filter_columns && !ws.filter_columns.empty?)
-      sd[:sort_state] = ws.unmapped_data.dig(:facade, :sort_state) || (ws.sort_state.respond_to?(:to_h) ? ws.sort_state.to_h : ws.sort_state) if ws.respond_to?(:sort_state) && ws.sort_state
+      sd[:filter_columns] = ws.filter_columns.transform_values { |fc| fc.respond_to?(:to_spec) ? fc.to_spec : fc } if ws.respond_to?(:filter_columns) && ws.filter_columns && !ws.filter_columns.empty?
+      sd[:sort_state] = ws.sort_state.respond_to?(:to_h) ? ws.sort_state.to_h : ws.sort_state if ws.respond_to?(:sort_state) && ws.sort_state
       sd[:pivot_tables] = ws.pivot_tables.map { |pt| pt.respond_to?(:to_h) ? pt.to_h : pt } if ws.respond_to?(:pivot_tables) && ws.pivot_tables && !ws.pivot_tables.empty?
       sd[:shapes] = ws.shapes.map { |s| s.respond_to?(:to_h) ? s.to_h : s } if ws.respond_to?(:shapes) && ws.shapes && !ws.shapes.empty?
       sd[:threaded_comments] = ws.threaded_comments if ws.respond_to?(:threaded_comments) && ws.threaded_comments && !ws.threaded_comments.empty?
@@ -1331,29 +1339,24 @@ module Xlsxrb
           end
         end
       end
-      # Extract facade metadata from unmapped_data as fallback
-      facade = ws.unmapped_data[:facade] if ws.respond_to?(:unmapped_data) && ws.unmapped_data.is_a?(Hash)
-      facade&.each { |key, val| sd[key] = val unless sd.key?(key) }
-
       sd
     end
 
-    # Extract workbook-level facade metadata
-    wb_facade = workbook.unmapped_data[:facade] || {}
-    wb_properties = (workbook.unmapped_data[:workbook_properties] || wb_facade[:workbook_properties] || {}).merge(
+    # Extract workbook-level metadata from first-class accessors (with top-level unmapped_data fallback for legacy manually built workbooks)
+    wb_properties = (workbook.unmapped_data[:workbook_properties] || {}).merge(
       workbook.respond_to?(:workbook_properties) && workbook.workbook_properties ? workbook.workbook_properties.to_h : {}
     )
-    wb_view = (workbook.unmapped_data[:workbook_view] || wb_facade[:workbook_view] || {}).merge(
+    wb_view = (workbook.unmapped_data[:workbook_view] || {}).merge(
       workbook.respond_to?(:workbook_view) && workbook.workbook_view ? workbook.workbook_view.to_h : {}
     )
-    wb_calc = (workbook.unmapped_data[:calc_properties] || wb_facade[:calc_properties] || {}).merge(
+    wb_calc = (workbook.unmapped_data[:calc_properties] || {}).merge(
       workbook.respond_to?(:calc_properties) && workbook.calc_properties ? workbook.calc_properties.to_h : {}
     )
-    wb_core = (workbook.respond_to?(:core_properties) && workbook.core_properties) || wb_facade[:core_properties]
-    wb_app = (workbook.respond_to?(:app_properties) && workbook.app_properties) || wb_facade[:app_properties]
-    wb_custom = (workbook.respond_to?(:custom_properties) && workbook.custom_properties) || wb_facade[:custom_properties]
-    wb_prot = (workbook.respond_to?(:workbook_protection) && workbook.workbook_protection) || wb_facade[:workbook_protection]
-    raw_dns = wb_facade[:defined_names] || (workbook.respond_to?(:defined_names) && !workbook.defined_names.empty? ? workbook.defined_names : nil)
+    wb_core = workbook.core_properties if workbook.respond_to?(:core_properties)
+    wb_app = workbook.app_properties if workbook.respond_to?(:app_properties)
+    wb_custom = workbook.custom_properties if workbook.respond_to?(:custom_properties)
+    wb_prot = workbook.workbook_protection if workbook.respond_to?(:workbook_protection)
+    raw_dns = workbook.respond_to?(:defined_names) && !workbook.defined_names.empty? ? workbook.defined_names : nil
     defined_names = if raw_dns
                       raw_dns.map { |dn| dn.is_a?(Elements::MetadataRecord) ? dn.to_h : dn.dup }
                     else

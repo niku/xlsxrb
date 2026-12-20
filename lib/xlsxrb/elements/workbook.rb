@@ -70,12 +70,12 @@ module Xlsxrb
                      workbook_properties: nil, workbook_view: nil, calc_properties: nil,
                      core_properties: nil, app_properties: nil, workbook_protection: nil,
                      custom_properties: nil, date1904: false)
-        dns = (defined_names || unmapped_data[:defined_names] || unmapped_data.dig(:facade, :defined_names) || []).map do |dn|
+        dns = (defined_names || unmapped_data[:defined_names] || []).map do |dn|
           dn.is_a?(Elements::DefinedName) ? dn : Elements::DefinedName.new(**dn)
         end
         unmapped = unmapped_data
 
-        raw_wb_props = workbook_properties || unmapped[:workbook_properties] || unmapped.dig(:facade, :workbook_properties) || {}
+        raw_wb_props = workbook_properties || unmapped[:workbook_properties] || {}
         norm_wb_props = raw_wb_props.is_a?(Elements::WorkbookProperties) ? raw_wb_props : Elements::WorkbookProperties.new(**raw_wb_props)
         if date1904 && !norm_wb_props.date1904?
           norm_wb_props = norm_wb_props.with(date1904: true)
@@ -83,19 +83,19 @@ module Xlsxrb
           unmapped[:workbook_properties] = (unmapped[:workbook_properties] || {}).merge(date1904: true)
         end
 
-        raw_wb_view = workbook_view || unmapped[:workbook_view] || unmapped.dig(:facade, :workbook_view) || {}
+        raw_wb_view = workbook_view || unmapped[:workbook_view] || {}
         norm_wb_view = raw_wb_view.is_a?(Elements::WorkbookView) ? raw_wb_view : Elements::WorkbookView.new(**raw_wb_view)
 
-        raw_calc_props = calc_properties || unmapped[:calc_properties] || unmapped.dig(:facade, :calc_properties) || {}
+        raw_calc_props = calc_properties || unmapped[:calc_properties] || {}
         norm_calc_props = raw_calc_props.is_a?(Elements::CalcProperties) ? raw_calc_props : Elements::CalcProperties.new(**raw_calc_props)
 
-        raw_core = core_properties || unmapped[:core_properties] || unmapped.dig(:facade, :core_properties) || {}
+        raw_core = core_properties || unmapped[:core_properties] || {}
         norm_core = raw_core.is_a?(Elements::CoreProperties) ? raw_core : Elements::CoreProperties.new(**raw_core)
 
-        raw_app = app_properties || unmapped[:app_properties] || unmapped.dig(:facade, :app_properties) || {}
+        raw_app = app_properties || unmapped[:app_properties] || {}
         norm_app = raw_app.is_a?(Elements::AppProperties) ? raw_app : Elements::AppProperties.new(**raw_app)
 
-        raw_prot = workbook_protection || unmapped[:workbook_protection] || unmapped.dig(:facade, :workbook_protection)
+        raw_prot = workbook_protection || unmapped[:workbook_protection]
         norm_prot = if raw_prot.nil?
                       nil
                     elsif raw_prot.is_a?(Elements::WorkbookProtection)
@@ -104,7 +104,7 @@ module Xlsxrb
                       Elements::WorkbookProtection.new(**raw_prot)
                     end
 
-        raw_custom = custom_properties || unmapped[:custom_properties] || unmapped.dig(:facade, :custom_properties) || {}
+        raw_custom = custom_properties || unmapped[:custom_properties] || {}
         norm_custom = if raw_custom.is_a?(Hash)
                         raw_custom.map do |k, v|
                           if v.is_a?(Elements::CustomProperty)
@@ -542,22 +542,11 @@ module Xlsxrb
       def strip_stale_unmapped_data(updated)
         return nil unless unmapped_data.is_a?(Hash)
 
-        changed_keys = STALE_UNMAPPED_KEYS.select { |k| updated.key?(k) }
+        changed_keys = STALE_UNMAPPED_KEYS.select { |k| updated.key?(k) && unmapped_data.key?(k) }
         return nil if changed_keys.empty?
 
-        facade = unmapped_data[:facade]
-        has_facade = facade.is_a?(Hash)
-        stale_top = changed_keys.any? { |k| unmapped_data.key?(k) }
-        stale_facade = has_facade && changed_keys.any? { |k| facade.key?(k) }
-        return nil unless stale_top || stale_facade
-
         cleaned = unmapped_data.dup
-        if stale_facade
-          cleaned_facade = facade.dup
-          changed_keys.each { |k| cleaned_facade.delete(k) }
-          cleaned[:facade] = cleaned_facade
-        end
-        changed_keys.each { |k| cleaned.delete(k) } if stale_top
+        changed_keys.each { |k| cleaned.delete(k) }
         cleaned
       end
 
