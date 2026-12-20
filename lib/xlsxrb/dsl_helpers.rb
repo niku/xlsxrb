@@ -321,6 +321,8 @@ module Xlsxrb
         return nil if @root.entries.empty?
 
         q_r1, q_c1, q_r2, q_c2 = bounds
+        return nil if @root.max_row < q_r1 || @root.min_row > q_r2 || @root.max_col < q_c1 || @root.min_col > q_c2
+
         stack = [@root] #: Array[Node]
         until stack.empty?
           node = stack.pop
@@ -409,11 +411,17 @@ module Xlsxrb
         best_enlarge = nil
         best_area = 0
         node.entries.each do |child|
-          cur_area = (child.max_row - child.min_row + 1) * (child.max_col - child.min_col + 1)
-          nr1 = [row1, child.min_row].min
-          nc1 = [col1, child.min_col].min
-          nr2 = [row2, child.max_row].max
-          nc2 = [col2, child.max_col].max
+          cmr = child.min_row
+          cmc = child.min_col
+          cxr = child.max_row
+          cxc = child.max_col
+          cur_area = (cxr - cmr + 1) * (cxc - cmc + 1)
+          # rubocop:disable Style/MinMaxComparison
+          nr1 = row1 < cmr ? row1 : cmr
+          nc1 = col1 < cmc ? col1 : cmc
+          nr2 = row2 > cxr ? row2 : cxr
+          nc2 = col2 > cxc ? col2 : cxc
+          # rubocop:enable Style/MinMaxComparison
           enlarge = ((nr2 - nr1 + 1) * (nc2 - nc1 + 1)) - cur_area
           next unless best_enlarge.nil? || enlarge < best_enlarge || (enlarge == best_enlarge && cur_area < best_area)
 

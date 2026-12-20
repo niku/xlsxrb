@@ -136,6 +136,7 @@ class ThroughputTest < Test::Unit::TestCase
 
   def test_merge_overlap_check_scales_linearly
     measure = lambda do |count|
+      a0 = GC.stat(:total_allocated_objects)
       t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       wb = Xlsxrb.build do |w|
         w.sheet("M") do |s|
@@ -143,12 +144,16 @@ class ThroughputTest < Test::Unit::TestCase
         end
       end
       t_build = [Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0, 0.0005].max
+      alloc_build = GC.stat(:total_allocated_objects) - a0
 
+      a1 = GC.stat(:total_allocated_objects)
       t1 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       assert_equal true, wb.valid?
       t_valid = [Process.clock_gettime(Process::CLOCK_MONOTONIC) - t1, 0.0005].max
+      alloc_valid = GC.stat(:total_allocated_objects) - a1
 
       io = StringIO.new
+      a2 = GC.stat(:total_allocated_objects)
       t2 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       Xlsxrb.write(io) do |w|
         w.sheet("M") do |s|
@@ -156,17 +161,27 @@ class ThroughputTest < Test::Unit::TestCase
         end
       end
       t_stream = [Process.clock_gettime(Process::CLOCK_MONOTONIC) - t2, 0.0005].max
+      alloc_stream = GC.stat(:total_allocated_objects) - a2
 
-      { build: t_build, valid: t_valid, stream: t_stream }
+      {
+        build: t_build, valid: t_valid, stream: t_stream,
+        build_alloc: alloc_build, valid_alloc: alloc_valid, stream_alloc: alloc_stream
+      }
     end
 
+    measure.call(50)
+    GC.start
     small = measure.call(400)
+    GC.start
     large = measure.call(4_000)
 
     %i[build valid stream].each do |phase|
+      alloc_ratio = large[:"#{phase}_alloc"].to_f / small[:"#{phase}_alloc"]
+      assert_operator alloc_ratio, :<=, 15.0,
+                      "#{phase} merge-overlap allocation ratio (400 -> 4,000) was #{alloc_ratio.round(2)}x, expected <= 15.0x"
       ratio = large[phase] / small[phase]
-      assert_operator ratio, :<=, 15.0,
-                      "#{phase} merge-overlap scaling ratio (400 -> 4,000) was #{ratio.round(2)}x, expected <= 15.0x"
+      assert_operator ratio, :<=, 25.0,
+                      "#{phase} merge-overlap scaling ratio (400 -> 4,000) was #{ratio.round(2)}x, expected <= 25.0x"
       assert_operator large[phase], :<, 2.0,
                       "#{phase} with 4,000 merges took #{large[phase].round(3)}s, expected < 2.0s"
     end
@@ -174,6 +189,7 @@ class ThroughputTest < Test::Unit::TestCase
 
   def test_large_and_mixed_merge_overlap_check_scales_linearly
     measure_blocks = lambda do |count|
+      a0 = GC.stat(:total_allocated_objects)
       t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       wb = Xlsxrb.build do |w|
         w.sheet("M") do |s|
@@ -184,20 +200,29 @@ class ThroughputTest < Test::Unit::TestCase
         end
       end
       t_build = [Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0, 0.0005].max
+      alloc_build = GC.stat(:total_allocated_objects) - a0
 
+      a1 = GC.stat(:total_allocated_objects)
       t1 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       assert_equal true, wb.valid?
       t_valid = [Process.clock_gettime(Process::CLOCK_MONOTONIC) - t1, 0.0005].max
+      alloc_valid = GC.stat(:total_allocated_objects) - a1
 
-      { build: t_build, valid: t_valid }
+      { build: t_build, valid: t_valid, build_alloc: alloc_build, valid_alloc: alloc_valid }
     end
 
+    measure_blocks.call(50)
+    GC.start
     small = measure_blocks.call(400)
+    GC.start
     large = measure_blocks.call(4_000)
     %i[build valid].each do |phase|
+      alloc_ratio = large[:"#{phase}_alloc"].to_f / small[:"#{phase}_alloc"]
+      assert_operator alloc_ratio, :<=, 15.0,
+                      "#{phase} 18x18 merge-overlap allocation ratio (400 -> 4,000) was #{alloc_ratio.round(2)}x, expected <= 15.0x"
       ratio = large[phase] / small[phase]
-      assert_operator ratio, :<=, 15.0,
-                      "#{phase} 18x18 merge-overlap scaling ratio (400 -> 4,000) was #{ratio.round(2)}x, expected <= 15.0x"
+      assert_operator ratio, :<=, 25.0,
+                      "#{phase} 18x18 merge-overlap scaling ratio (400 -> 4,000) was #{ratio.round(2)}x, expected <= 25.0x"
       assert_operator large[phase], :<, 2.0,
                       "#{phase} with 4,000 18x18 merges took #{large[phase].round(3)}s, expected < 2.0s"
     end
