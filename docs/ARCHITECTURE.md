@@ -402,7 +402,7 @@ When the Ooxml layer encounters an XML element or attribute not in its recognize
 3. Surface: The Elements layer receives these as the `unmapped_data` field — a Hash keyed by parent-context (e.g. `{ row: [...], cell: [...], worksheet: [...] }`).
 4. Restore: During write-back (`Ooxml::WorksheetWriter`), worksheet and cell `unmapped_data` entries are re-serialized to XML in their original order using `XmlBuilder`, preserving unrecognized worksheet/row/cell markup across round-trips. (Unknown XML inside auxiliary parts such as workbook-level extension lists is not guaranteed to round-trip.)
 
-Note: In 0.2.x, builder-constructed workbooks and worksheets also store internal build state under the `:facade` key in `unmapped_data`; separating that internal metadata out of public `unmapped_data` hashes is scheduled for 0.3.0 ([docs/UPGRADING-0.3.md](UPGRADING-0.3.md)).
+Note: `unmapped_data` is reserved for unknown XML preservation; internal `:facade` build state is no longer stored there ([docs/UPGRADING-0.3.md](UPGRADING-0.3.md)).
 
 ---
 
@@ -440,7 +440,7 @@ Note: In 0.2.x, builder-constructed workbooks and worksheets also store internal
 
 * Rubyish interface: Methods like `foreach` and `generate` follow Ruby's standard library conventions (e.g., `CSV.foreach`).
 * Clean namespace: Users only interact with the `Xlsxrb` module. Internal models are safely isolated within `Elements`.
-* Safety and LSP support: `Data` objects provide clear property definitions for editor autocomplete.
+* Safety and LSP support: Frozen value objects provide clear property definitions for editor autocomplete.
 * Constant memory streaming: Both read and write paths support row-at-a-time processing suitable for millions of rows.
 * Future-proofing: The `unmapped_data` mechanism and layered design accommodate future features without rewriting the underlying XML logic.
 
