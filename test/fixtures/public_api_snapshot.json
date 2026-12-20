@@ -324,6 +324,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::ResourceLimitError": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::ReturnedStyleBuilder": {
       "kind": "class",
       "deprecated": true

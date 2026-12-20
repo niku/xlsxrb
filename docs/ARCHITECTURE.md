@@ -432,7 +432,7 @@ Note: `unmapped_data` is reserved for unknown XML preservation; internal `:facad
 ### Exception Hierarchy
 
 * `ArgumentError`: raised for caller argument errors — invalid argument types, conflicting argument combinations, missing required blocks, unknown keywords, out-of-range coordinates or indices, and Excel limit violations during strict building.
-* `Xlsxrb::Error` (and its subclasses `ParseError`, `ZipError`, `ZipBombError`, `EncryptedFileError`, `InvalidPasswordError`, `DecryptionError`): raised for runtime state violations (writing to a closed or inactive sheet, streaming order violations, missing image binary data), resource-limit exhaustion (`max_cells`), and archive/XML/encryption format errors.
+* `Xlsxrb::Error` (and its subclasses `ParseError`, `ZipError`, `ResourceLimitError`, `ZipBombError`, `EncryptedFileError`, `InvalidPasswordError`, `DecryptionError`): raised for runtime state violations (writing to a closed or inactive sheet, streaming order violations, missing image binary data), resource-limit exhaustion (`max_cells`, `max_uncompressed_size`, `max_total_uncompressed_size`), and archive/XML/encryption format errors.
 
 ---
 

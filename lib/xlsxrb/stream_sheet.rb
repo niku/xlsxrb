@@ -267,7 +267,7 @@ module Xlsxrb
         counter = @cell_counter || [0]
         Ooxml::WorksheetParser.each_row(source, shared_strings: @shared_strings, styles: @styles, date1904: @date1904, trim_empty_rows: trim, pad_empty_rows: pad_rows, pad_empty_cells: pad_cells, type_cast: @type_cast) do |row|
           counter[0] += row.respond_to?(:raw_cell_count) ? row.raw_cell_count : row.cells.size
-          raise Xlsxrb::Error, "Resource limit exceeded: cell count exceeds max_cells (#{limit})" if counter[0] > limit
+          raise Xlsxrb::ResourceLimitError, "Resource limit exceeded: cell count exceeds max_cells (#{limit})" if counter[0] > limit
 
           yield row
         end

@@ -159,10 +159,15 @@ module Xlsxrb
   # @api public
   class ZipError < Error; end
 
+  # Raised when a resource limit (such as `max_uncompressed_size`, `max_total_uncompressed_size`, or `max_cells`) is exceeded.
+  #
+  # @api public
+  class ResourceLimitError < Error; end
+
   # Raised when ZIP decompression exceeds size bounds (ZIP bomb defense).
   #
   # @api public
-  class ZipBombError < ZipError; end
+  class ZipBombError < ResourceLimitError; end
 
   # Base exception for encrypted or password-protected XLSX documents.
   #
@@ -1629,7 +1634,7 @@ module Xlsxrb
                    Ooxml::WorksheetParser.each_row(sheet_xml, shared_strings: shared_strings, styles: styles) do |rr|
                      cell_count = rr.is_a?(Hash) ? rr[:cells].size : rr.cells.size
                      counter[0] += cell_count
-                     raise Xlsxrb::Error, "Resource limit exceeded: cell count exceeds max_cells (#{max_cells})" if counter[0] > max_cells
+                     raise Xlsxrb::ResourceLimitError, "Resource limit exceeded: cell count exceeds max_cells (#{max_cells})" if counter[0] > max_cells
 
                      rows_acc << rr
                    end

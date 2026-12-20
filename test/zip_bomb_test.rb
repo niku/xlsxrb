@@ -34,8 +34,9 @@ class ZipBombTest < Test::Unit::TestCase
     end
   end
 
-  test "ZipBombError is a subclass of Xlsxrb::ZipError and Xlsxrb::Error" do
-    assert_operator Xlsxrb::ZipBombError, :<, Xlsxrb::ZipError
+  test "ZipBombError is a subclass of Xlsxrb::ResourceLimitError and Xlsxrb::Error" do
+    assert_operator Xlsxrb::ResourceLimitError, :<, Xlsxrb::Error
+    assert_operator Xlsxrb::ZipBombError, :<, Xlsxrb::ResourceLimitError
     assert_operator Xlsxrb::ZipBombError, :<, Xlsxrb::Error
   end
 

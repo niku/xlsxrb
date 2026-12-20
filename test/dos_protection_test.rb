@@ -111,22 +111,22 @@ class DosProtectionTest < Test::Unit::TestCase
     assert_equal(2, wb_ok.sheets.size)
 
     # 6 cells fails in Xlsxrb.load.
-    err_load = assert_raise(Xlsxrb::Error) { Xlsxrb.load(StringIO.new(bytes), max_cells: 6) }
+    err_load = assert_raise(Xlsxrb::ResourceLimitError) { Xlsxrb.load(StringIO.new(bytes), max_cells: 6) }
     assert_match(/max_cells \(6\)/, err_load.message)
 
     # 6 cells fails across Xlsxrb.read streaming modes (each_row, each_row_values, each_cell, sheet.load).
-    err_stream = assert_raise(Xlsxrb::Error) do
+    err_stream = assert_raise(Xlsxrb::ResourceLimitError) do
       Xlsxrb.read(StringIO.new(bytes), max_cells: 6) { |s| s.each_row(&:values) }
     end
     assert_match(/max_cells \(6\)/, err_stream.message)
 
-    assert_raise(Xlsxrb::Error) do
+    assert_raise(Xlsxrb::ResourceLimitError) do
       Xlsxrb.read(StringIO.new(bytes), max_cells: 6) { |s| s.each_row_values { |_v| nil } }
     end
-    assert_raise(Xlsxrb::Error) do
+    assert_raise(Xlsxrb::ResourceLimitError) do
       Xlsxrb.read(StringIO.new(bytes), max_cells: 6) { |s| s.each_cell { |_c| nil } }
     end
-    assert_raise(Xlsxrb::Error) do
+    assert_raise(Xlsxrb::ResourceLimitError) do
       Xlsxrb.read(StringIO.new(bytes), max_cells: 6, &:load)
     end
 
@@ -161,8 +161,8 @@ class DosProtectionTest < Test::Unit::TestCase
     assert_equal([[nil, nil, "X"], [nil, "Y"]], stream_values)
     assert_equal([[0, 0, nil], [0, 1, nil], [0, 2, "X"], [1, 0, nil], [1, 1, "Y"]], stream_cells)
 
-    assert_raise(Xlsxrb::Error) { Xlsxrb.load(StringIO.new(bytes), pad_empty_cells: true, max_cells: 1) }
-    assert_raise(Xlsxrb::Error) do
+    assert_raise(Xlsxrb::ResourceLimitError) { Xlsxrb.load(StringIO.new(bytes), pad_empty_cells: true, max_cells: 1) }
+    assert_raise(Xlsxrb::ResourceLimitError) do
       Xlsxrb.read(StringIO.new(bytes), pad_empty_cells: true, max_cells: 1) { |ss| ss.each_row(&:values) }
     end
   end

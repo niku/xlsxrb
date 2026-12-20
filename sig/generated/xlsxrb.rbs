@@ -104,10 +104,16 @@ module Xlsxrb
   class ZipError < Error
   end
 
+  # Raised when a resource limit (such as `max_uncompressed_size`, `max_total_uncompressed_size`, or `max_cells`) is exceeded.
+  #
+  # @api public
+  class ResourceLimitError < Error
+  end
+
   # Raised when ZIP decompression exceeds size bounds (ZIP bomb defense).
   #
   # @api public
-  class ZipBombError < ZipError
+  class ZipBombError < ResourceLimitError
   end
 
   # Base exception for encrypted or password-protected XLSX documents.
