@@ -1207,7 +1207,7 @@ class OoxmlTest < Test::Unit::TestCase
         lock_structure: true,
         lock_windows: true,
         lock_revision: false,
-        workbook_password: "ABCD",
+        legacy_password_hash: "ABCD",
         algorithm_name: "SHA-512",
         salt_value: "c2FsdA==",
         spin_count: 100_000

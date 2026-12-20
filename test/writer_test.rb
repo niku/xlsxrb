@@ -40,7 +40,8 @@ class WriterTest < Test::Unit::TestCase
       assert_equal(XSTRING_TEXTS, rows[1].cells.map(&:value), mode.to_s) if rows[1]
     end
     rich = Xlsxrb.load(StringIO.new(files[:stream].string)).sheets.first.rows[2].cells.first.value
-    assert_equal("_x0041_\u0002b", rich)
+    assert_instance_of(Xlsxrb::Elements::RichText, rich)
+    assert_equal("_x0041_\u0002b", rich.to_s)
   end
 
   test "StreamWriter rejects text longer than a cell holds in strict Excel mode, as build does" do

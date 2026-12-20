@@ -6034,14 +6034,14 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::ProtectedRange#name": {
+    "Xlsxrb::Elements::ProtectedRange#legacy_password_hash": {
       "kind": "attr_reader",
       "signatures": [
         "String?"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::ProtectedRange#password": {
+    "Xlsxrb::Elements::ProtectedRange#name": {
       "kind": "attr_reader",
       "signatures": [
         "String?"
@@ -6864,7 +6864,7 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::SheetProtection#password": {
+    "Xlsxrb::Elements::SheetProtection#legacy_password_hash": {
       "kind": "attr_reader",
       "signatures": [
         "String?"
@@ -8195,6 +8195,20 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::WorkbookProtection#legacy_password_hash": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::WorkbookProtection#legacy_revisions_password_hash": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::WorkbookProtection#lock_revision?": {
       "kind": "method",
       "signatures": [
@@ -8224,13 +8238,6 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::WorkbookProtection#revisions_hash_value": {
-      "kind": "attr_reader",
-      "signatures": [
-        "String?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::WorkbookProtection#revisions_password": {
       "kind": "attr_reader",
       "signatures": [
         "String?"
@@ -8269,13 +8276,6 @@
       "kind": "attr_reader",
       "signatures": [
         "Integer?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::WorkbookProtection#workbook_password": {
-      "kind": "attr_reader",
-      "signatures": [
-        "String?"
       ],
       "deprecated": false
     },

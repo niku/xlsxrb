@@ -357,10 +357,71 @@ class PublicApiTest < Test::Unit::TestCase
 
     io = StringIO.new
     Xlsxrb.write(io) do |w|
-      w.workbook_protection = { password: "ABCD", lock_windows: true }
+      w.workbook_protection = { legacy_password_hash: "ABCD", lock_windows: true }
       w.sheet("S") { |s| s.row([1]) }
     end
     assert_equal('<workbookProtection workbookPassword="ABCD" lockWindows="1"/>', tag.call(io.string))
+
+    # 4-hex plain-text passwords are always SHA-512 hashed across build and stream (ADR 0031)
+    %w[1234 cafe].each do |pw|
+      wb_hex = Xlsxrb.build do |w|
+        w.workbook_protection(password: pw, lock_structure: true)
+        w.sheet("S") do |s|
+          s.sheet_protection(password: pw)
+          s.protected_range("r", "A1:B2", password: pw)
+          s.row([1])
+        end
+      end
+      assert_equal("SHA-512", wb_hex.workbook_protection.algorithm_name)
+      assert_nil(wb_hex.workbook_protection.legacy_password_hash)
+      assert_equal("SHA-512", wb_hex.sheet(0).sheet_protection.algorithm_name)
+      assert_nil(wb_hex.sheet(0).sheet_protection.legacy_password_hash)
+      assert_equal("SHA-512", wb_hex.sheet(0).protected_ranges.first.algorithm_name)
+      assert_nil(wb_hex.sheet(0).protected_ranges.first.legacy_password_hash)
+
+      stream_bytes = Xlsxrb.write do |w|
+        w.workbook_protection(password: pw, lock_structure: true)
+        w.sheet("S") do |s|
+          s.sheet_protection(password: pw)
+          s.protected_range("r", "A1:B2", password: pw)
+          s.row([1])
+        end
+      end
+      stream_loaded = Xlsxrb.load(StringIO.new(stream_bytes))
+      assert_equal("SHA-512", stream_loaded.workbook_protection.algorithm_name)
+      assert_nil(stream_loaded.workbook_protection.legacy_password_hash)
+      assert_equal("SHA-512", stream_loaded.sheet(0).sheet_protection.algorithm_name)
+      assert_nil(stream_loaded.sheet(0).sheet_protection.legacy_password_hash)
+      assert_equal("SHA-512", stream_loaded.sheet(0).protected_ranges.first.algorithm_name)
+      assert_nil(stream_loaded.sheet(0).protected_ranges.first.legacy_password_hash)
+    end
+
+    # Round-tripping legacy hash models via to_h and assignment does not re-hash
+    loaded_legacy = Xlsxrb.load(StringIO.new(io.string))
+    rebuilt = Xlsxrb.build do |w|
+      w.workbook_protection(**loaded_legacy.workbook_protection.to_h)
+      w.sheet("S") do |s|
+        s.sheet_protection = Xlsxrb::Elements::SheetProtection.new(legacy_password_hash: "CC3D", sheet: true)
+        s.row([1])
+      end
+    end
+    assert_equal("ABCD", rebuilt.workbook_protection.legacy_password_hash)
+    assert_nil(rebuilt.workbook_protection.algorithm_name)
+    assert_equal("CC3D", rebuilt.sheet(0).sheet_protection.legacy_password_hash)
+    assert_nil(rebuilt.sheet(0).sheet_protection.algorithm_name)
+
+    # Empty legacy hashes and old attribute names are rejected
+    assert_raise(ArgumentError) { Xlsxrb::Elements::SheetProtection.new(legacy_password_hash: "") }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::ProtectedRange.new(legacy_password_hash: "") }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::WorkbookProtection.new(legacy_password_hash: "") }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::WorkbookProtection.new(legacy_revisions_password_hash: "") }
+
+    unless defined?(RBS::Test)
+      assert_match(/use :legacy_password_hash/, assert_raise(ArgumentError) { Xlsxrb::Elements::SheetProtection.new(password: "CC3D") }.message)
+      assert_match(/use :legacy_password_hash/, assert_raise(ArgumentError) { Xlsxrb::Elements::ProtectedRange.new(password: "CC3D") }.message)
+      assert_match(/use :legacy_password_hash/, assert_raise(ArgumentError) { Xlsxrb::Elements::WorkbookProtection.new(workbook_password: "ABCD") }.message)
+      assert_match(/use :legacy_revisions_password_hash/, assert_raise(ArgumentError) { Xlsxrb::Elements::WorkbookProtection.new(revisions_password: "1234") }.message)
+    end
   end
 
   test "filter columns are readable and written from value objects" do
@@ -3311,7 +3372,7 @@ class PublicApiTest < Test::Unit::TestCase
     # 1. Via Xlsxrb.build
     wb_built = Xlsxrb.build do |w|
       w.sheet("ProtectedSheet") do |s|
-        s.protected_range("Range1", "A1:B10", password: "CCEE", security_descriptor: "O:BAG:BAD:")
+        s.protected_range("Range1", "A1:B10", legacy_password_hash: "CCEE", security_descriptor: "O:BAG:BAD:")
         s.protected_range("Range2", "C1:D5", password: "modern_password")
         s.cell_watch("A1")
         s.cell_watch("B10")
@@ -3323,7 +3384,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(2, built_sheet.protected_ranges.size)
     assert_equal("Range1", built_sheet.protected_ranges[0].name)
     assert_equal("A1:B10", built_sheet.protected_ranges[0].sqref)
-    assert_equal("CCEE", built_sheet.protected_ranges[0].password)
+    assert_equal("CCEE", built_sheet.protected_ranges[0].legacy_password_hash)
     assert_equal("O:BAG:BAD:", built_sheet.protected_ranges[0].security_descriptor)
     assert_equal("Range2", built_sheet.protected_ranges[1].name)
     assert_equal("C1:D5", built_sheet.protected_ranges[1].sqref)
@@ -3339,7 +3400,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(2, stream_sheet.protected_ranges.size)
     assert_equal("Range1", stream_sheet.protected_ranges[0].name)
     assert_equal("A1:B10", stream_sheet.protected_ranges[0].sqref)
-    assert_equal("CCEE", stream_sheet.protected_ranges[0].password)
+    assert_equal("CCEE", stream_sheet.protected_ranges[0].legacy_password_hash)
     assert_equal("O:BAG:BAD:", stream_sheet.protected_ranges[0].security_descriptor)
     assert_equal("Range2", stream_sheet.protected_ranges[1].name)
     assert_equal("C1:D5", stream_sheet.protected_ranges[1].sqref)
@@ -3350,14 +3411,14 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(2, loaded_sheet.protected_ranges.size)
     assert_equal("Range1", loaded_sheet.protected_ranges[0].name)
     assert_equal("A1:B10", loaded_sheet.protected_ranges[0].sqref)
-    assert_equal("CCEE", loaded_sheet.protected_ranges[0].password)
+    assert_equal("CCEE", loaded_sheet.protected_ranges[0].legacy_password_hash)
     assert_equal("O:BAG:BAD:", loaded_sheet.protected_ranges[0].security_descriptor)
     assert_equal(%w[A1 B10], loaded_sheet.cell_watches)
 
     # Re-write loaded workbook and verify attributes remain in XML and on reload
     rewritten = Xlsxrb.write(Xlsxrb.load(StringIO.new(data)))
     reloaded = Xlsxrb.load(StringIO.new(rewritten))
-    assert_equal("CCEE", reloaded.sheet(0).protected_ranges[0].password)
+    assert_equal("CCEE", reloaded.sheet(0).protected_ranges[0].legacy_password_hash)
     assert_equal("O:BAG:BAD:", reloaded.sheet(0).protected_ranges[0].security_descriptor)
 
     # 2. Via streaming Xlsxrb.write

@@ -14,7 +14,8 @@ module Xlsxrb
     # : (String range, ?strict_excel_mode: bool) -> String
     def self.normalize_merge_range: (String range, ?strict_excel_mode: bool) -> String
 
-    # Normalizes sheet protection options and hashes plain-text password if supplied.
+    # Normalizes protection options and unconditionally hashes a plain-text +password+ with SHA-512.
+    # Legacy 16-bit XOR hashes must be passed explicitly via +legacy_password_hash+.
     #
     # @param opts [Hash]
     # @param element_class [Class, nil] Optional metadata record class for strict keyword validation.
@@ -22,9 +23,9 @@ module Xlsxrb
     # : (Hash[untyped, untyped] opts, ?element_class: Class?) -> Hash[Symbol, untyped]
     def self.normalize_protection_options: (Hash[untyped, untyped] opts, ?element_class: Class?) -> Hash[Symbol, untyped]
 
-    # Normalizes workbook protection options. A plain-text +password+ is hashed into
-    # algorithm_name, hash_value, salt_value, and spin_count (as for sheet protection); a
-    # legacy 4-digit hexadecimal hash is kept as workbook_password.
+    # Normalizes workbook protection options. A plain-text +password+ is unconditionally hashed into
+    # algorithm_name, hash_value, salt_value, and spin_count. Legacy 16-bit XOR hashes must be passed
+    # explicitly via +legacy_password_hash+ / +legacy_revisions_password_hash+.
     #
     # @param opts [Hash]
     # @return [Hash]

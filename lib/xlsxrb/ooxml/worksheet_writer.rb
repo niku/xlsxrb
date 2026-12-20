@@ -994,7 +994,8 @@ module Xlsxrb
         attrs[:autoFilter] = "0" if opts[:allow_auto_filter]
         attrs[:pivotTables] = "0" if opts[:allow_pivot_tables]
         attrs[:selectUnlockedCells] = "1" if opts[:allow_select_unlocked_cells] == false
-        attrs[:password] = opts[:password] if opts[:password]
+        legacy_pw = opts[:legacy_password_hash] || opts[:password]
+        attrs[:password] = legacy_pw if legacy_pw
         attrs[:algorithmName] = opts[:algorithm_name] if opts[:algorithm_name]
         attrs[:hashValue] = opts[:hash_value] if opts[:hash_value]
         attrs[:saltValue] = opts[:salt_value] if opts[:salt_value]
@@ -1006,7 +1007,8 @@ module Xlsxrb
         @builder.open_tag("protectedRanges")
         ranges.each do |pr|
           attrs = { sqref: pr[:sqref].to_s, name: pr[:name].to_s }
-          attrs[:password] = pr[:password].to_s if pr[:password]
+          legacy_pw = pr[:legacy_password_hash] || pr[:password]
+          attrs[:password] = legacy_pw.to_s if legacy_pw
           attrs[:algorithmName] = pr[:algorithm_name].to_s if pr[:algorithm_name]
           attrs[:hashValue] = pr[:hash_value].to_s if pr[:hash_value]
           attrs[:saltValue] = pr[:salt_value].to_s if pr[:salt_value]

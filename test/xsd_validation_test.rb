@@ -883,9 +883,9 @@ class XsdValidationTest < Test::Unit::TestCase
     begin
       Xlsxrb.write(tmp_stream.path) do |w|
         w.workbook_protection(
-          workbook_password: "ABCD",
+          legacy_password_hash: "ABCD",
           workbook_password_character_set: "ISO-8859-1",
-          revisions_password: "1234",
+          legacy_revisions_password_hash: "1234",
           revisions_password_character_set: "UTF-8",
           lock_structure: true
         )
@@ -895,6 +895,8 @@ class XsdValidationTest < Test::Unit::TestCase
       validate_xlsx_file(tmp_stream.path)
 
       loaded = Xlsxrb.load(tmp_stream.path)
+      assert_equal "ABCD", loaded.workbook_protection.legacy_password_hash
+      assert_equal "1234", loaded.workbook_protection.legacy_revisions_password_hash
       assert_equal "ISO-8859-1", loaded.workbook_protection.workbook_password_character_set
       assert_equal "UTF-8", loaded.workbook_protection.revisions_password_character_set
       assert_equal "Summary!$A$1", loaded.custom_properties["LinkedRange"].link_target

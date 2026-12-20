@@ -604,10 +604,7 @@ module Xlsxrb
             lr = attributes["lockRevision"]
             prot[:lock_revision] = %w[1 true].include?(lr) unless lr.nil?
             wp = attributes["workbookPassword"]
-            if wp
-              prot[:password] = wp
-              prot[:workbook_password] = wp
-            end
+            prot[:legacy_password_hash] = wp if wp && !wp.empty?
             an = attributes["workbookAlgorithmName"]
             if an
               prot[:algorithm_name] = an
@@ -629,7 +626,7 @@ module Xlsxrb
               prot[:revisions_spin_count] = rsc.to_i if rsc
             end
             rp = attributes["revisionsPassword"]
-            prot[:revisions_password] = rp if rp
+            prot[:legacy_revisions_password_hash] = rp if rp && !rp.empty?
             wpcs = attributes["workbookPasswordCharacterSet"]
             prot[:workbook_password_character_set] = wpcs if wpcs
             rpcs = attributes["revisionsPasswordCharacterSet"]

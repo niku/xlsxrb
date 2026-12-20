@@ -3021,16 +3021,16 @@ module Xlsxrb
           attrs[:workbookHashValue] = wp[:hash_value]
           attrs[:workbookSaltValue] = wp[:salt_value]
           attrs[:workbookSpinCount] = wp[:spin_count]
-        elsif wp[:password]
-          attrs[:workbookPassword] = wp[:password]
+        elsif (legacy_pw = wp[:legacy_password_hash] || wp[:workbook_password] || wp[:password])
+          attrs[:workbookPassword] = legacy_pw
         end
         if wp[:revisions_algorithm_name]
           attrs[:revisionsAlgorithmName] = wp[:revisions_algorithm_name]
           attrs[:revisionsHashValue] = wp[:revisions_hash_value]
           attrs[:revisionsSaltValue] = wp[:revisions_salt_value]
           attrs[:revisionsSpinCount] = wp[:revisions_spin_count]
-        elsif wp[:revisions_password]
-          attrs[:revisionsPassword] = wp[:revisions_password]
+        elsif (legacy_rev = wp[:legacy_revisions_password_hash] || wp[:revisions_password])
+          attrs[:revisionsPassword] = legacy_rev
         end
         attrs.compact!
         xml.empty_tag("workbookProtection", attrs) unless attrs.empty?
@@ -3293,8 +3293,8 @@ module Xlsxrb
           attrs[:hashValue] = sheet_prot[:hash_value]
           attrs[:saltValue] = sheet_prot[:salt_value]
           attrs[:spinCount] = sheet_prot[:spin_count]
-        elsif sheet_prot[:password]
-          attrs[:password] = sheet_prot[:password]
+        elsif (legacy_pw = sheet_prot[:legacy_password_hash] || sheet_prot[:password])
+          attrs[:password] = legacy_pw
         end
         xml.empty_tag("sheetProtection", attrs)
       end
@@ -3304,7 +3304,8 @@ module Xlsxrb
         xml.tag("protectedRanges") do
           prot_ranges.each do |pr|
             attrs = { sqref: pr[:sqref] || "", name: pr[:name] || "" }
-            attrs[:password] = pr[:password] if pr[:password]
+            legacy_pw = pr[:legacy_password_hash] || pr[:password]
+            attrs[:password] = legacy_pw if legacy_pw
             attrs[:securityDescriptor] = pr[:security_descriptor] if pr[:security_descriptor]
             if pr[:algorithm_name]
               attrs[:algorithmName] = pr[:algorithm_name]

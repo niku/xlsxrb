@@ -24,7 +24,8 @@ module Xlsxrb
       str
     end
 
-    # Normalizes sheet protection options and hashes plain-text password if supplied.
+    # Normalizes protection options and unconditionally hashes a plain-text +password+ with SHA-512.
+    # Legacy 16-bit XOR hashes must be passed explicitly via +legacy_password_hash+.
     #
     # @param opts [Hash]
     # @param element_class [Class, nil] Optional metadata record class for strict keyword validation.
@@ -32,24 +33,25 @@ module Xlsxrb
     #: (Hash[untyped, untyped] opts, ?element_class: Class?) -> Hash[Symbol, untyped]
     def self.normalize_protection_options(opts, element_class: nil)
       normalized = opts.transform_keys(&:to_sym)
-      plain_password = normalized[:password]
+      plain_password = normalized.delete(:password)
+      if normalized.key?(:legacy_password_hash) && !normalized[:legacy_password_hash].nil?
+        legacy_hash = normalized[:legacy_password_hash]
+        raise ArgumentError, "legacy_password_hash must be a non-empty String" unless legacy_hash.is_a?(String) && !legacy_hash.empty?
+      end
       unless plain_password.nil?
         raise ArgumentError, "password must be a non-empty String" unless plain_password.is_a?(String) && !plain_password.empty?
 
-        needs_hash = normalized[:algorithm_name].nil? && normalized[:hash_value].nil? &&
-                     normalized[:salt_value].nil? && normalized[:spin_count].nil? &&
-                     !plain_password.match?(/\A[0-9A-Fa-f]{4}\z/)
-        if needs_hash
-          normalized.delete(:password)
-          normalized.merge!(Ooxml::Utils.hash_password(plain_password))
-        end
+        msg = "cannot combine password with legacy_password_hash or pre-hashed SHA-512 fields"
+        raise ArgumentError, msg if normalized[:legacy_password_hash] || normalized[:algorithm_name] || normalized[:hash_value] || normalized[:salt_value] || normalized[:spin_count]
+
+        normalized.merge!(Ooxml::Utils.hash_password(plain_password))
       end
       element_class ? Elements::StrictKeywords.normalize(element_class, normalized) : normalized
     end
 
-    # Normalizes workbook protection options. A plain-text +password+ is hashed into
-    # algorithm_name, hash_value, salt_value, and spin_count (as for sheet protection); a
-    # legacy 4-digit hexadecimal hash is kept as workbook_password.
+    # Normalizes workbook protection options. A plain-text +password+ is unconditionally hashed into
+    # algorithm_name, hash_value, salt_value, and spin_count. Legacy 16-bit XOR hashes must be passed
+    # explicitly via +legacy_password_hash+ / +legacy_revisions_password_hash+.
     #
     # @param opts [Hash]
     # @return [Hash]
@@ -57,14 +59,19 @@ module Xlsxrb
     def self.normalize_workbook_protection(opts)
       normalized = opts.transform_keys(&:to_sym)
       password = normalized.delete(:password)
+      %i[legacy_password_hash legacy_revisions_password_hash].each do |key|
+        next unless normalized.key?(key) && !normalized[key].nil?
+
+        val = normalized[key]
+        raise ArgumentError, "#{key} must be a non-empty String" unless val.is_a?(String) && !val.empty?
+      end
       unless password.nil?
         raise ArgumentError, "password must be a non-empty String" unless password.is_a?(String) && !password.empty?
 
-        if password.match?(/\A[0-9A-Fa-f]{4}\z/)
-          normalized[:workbook_password] ||= password
-        else
-          normalized.merge!(Ooxml::Utils.hash_password(password))
-        end
+        msg = "cannot combine password with legacy_password_hash or pre-hashed SHA-512 fields"
+        raise ArgumentError, msg if normalized[:legacy_password_hash] || normalized[:algorithm_name] || normalized[:hash_value] || normalized[:salt_value] || normalized[:spin_count]
+
+        normalized.merge!(Ooxml::Utils.hash_password(password))
       end
       Elements::StrictKeywords.normalize(Elements::WorkbookProtection, normalized)
     end

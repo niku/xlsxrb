@@ -212,13 +212,13 @@ module Xlsxrb
       include MetadataRecord
 
       # Legacy 16-bit XOR workbook password hash.
-      attr_reader workbook_password: String?
+      attr_reader legacy_password_hash: String?
 
       # Character set used when hashing the legacy workbook password.
       attr_reader workbook_password_character_set: String?
 
       # Legacy 16-bit XOR revisions password hash.
-      attr_reader revisions_password: String?
+      attr_reader legacy_revisions_password_hash: String?
 
       # Character set used when hashing the legacy revisions password.
       attr_reader revisions_password_character_set: String?
@@ -247,8 +247,8 @@ module Xlsxrb
       # Revisions password hash iteration spin count.
       attr_reader revisions_spin_count: Integer?
 
-      # : (?workbook_password: String?, ?workbook_password_character_set: String?, ?lock_structure: bool?, ?lock_windows: bool?, ?revisions_password: String?, ?revisions_password_character_set: String?, ?lock_revision: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?, ?revisions_algorithm_name: String?, ?revisions_hash_value: String?, ?revisions_salt_value: String?, ?revisions_spin_count: Integer?) -> void
-      def initialize: (?workbook_password: String?, ?workbook_password_character_set: String?, ?lock_structure: bool?, ?lock_windows: bool?, ?revisions_password: String?, ?revisions_password_character_set: String?, ?lock_revision: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?, ?revisions_algorithm_name: String?, ?revisions_hash_value: String?, ?revisions_salt_value: String?, ?revisions_spin_count: Integer?) -> void
+      # : (?legacy_password_hash: String?, ?workbook_password_character_set: String?, ?lock_structure: bool?, ?lock_windows: bool?, ?legacy_revisions_password_hash: String?, ?revisions_password_character_set: String?, ?lock_revision: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?, ?revisions_algorithm_name: String?, ?revisions_hash_value: String?, ?revisions_salt_value: String?, ?revisions_spin_count: Integer?) -> void
+      def initialize: (?legacy_password_hash: String?, ?workbook_password_character_set: String?, ?lock_structure: bool?, ?lock_windows: bool?, ?legacy_revisions_password_hash: String?, ?revisions_password_character_set: String?, ?lock_revision: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?, ?revisions_algorithm_name: String?, ?revisions_hash_value: String?, ?revisions_salt_value: String?, ?revisions_spin_count: Integer?) -> void
 
       # Returns whether the workbook structure is locked.
       # @return [Boolean]
@@ -550,7 +550,7 @@ module Xlsxrb
       include MetadataRecord
 
       # Legacy 16-bit XOR sheet password hash.
-      attr_reader password: String?
+      attr_reader legacy_password_hash: String?
 
       # Password hash algorithm name (e.g. "SHA-512").
       attr_reader algorithm_name: String?
@@ -564,8 +564,8 @@ module Xlsxrb
       # Password hash iteration spin count.
       attr_reader spin_count: Integer?
 
-      # : (?password: String?, ?sheet: bool?, ?allow_objects: bool?, ?allow_scenarios: bool?, ?allow_format_cells: bool?, ?allow_format_columns: bool?, ?allow_format_rows: bool?, ?allow_insert_columns: bool?, ?allow_insert_rows: bool?, ?allow_insert_hyperlinks: bool?, ?allow_delete_columns: bool?, ?allow_delete_rows: bool?, ?allow_select_locked_cells: bool?, ?allow_select_unlocked_cells: bool?, ?allow_sort: bool?, ?allow_auto_filter: bool?, ?allow_pivot_tables: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
-      def initialize: (?password: String?, ?sheet: bool?, ?allow_objects: bool?, ?allow_scenarios: bool?, ?allow_format_cells: bool?, ?allow_format_columns: bool?, ?allow_format_rows: bool?, ?allow_insert_columns: bool?, ?allow_insert_rows: bool?, ?allow_insert_hyperlinks: bool?, ?allow_delete_columns: bool?, ?allow_delete_rows: bool?, ?allow_select_locked_cells: bool?, ?allow_select_unlocked_cells: bool?, ?allow_sort: bool?, ?allow_auto_filter: bool?, ?allow_pivot_tables: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
+      # : (?legacy_password_hash: String?, ?sheet: bool?, ?allow_objects: bool?, ?allow_scenarios: bool?, ?allow_format_cells: bool?, ?allow_format_columns: bool?, ?allow_format_rows: bool?, ?allow_insert_columns: bool?, ?allow_insert_rows: bool?, ?allow_insert_hyperlinks: bool?, ?allow_delete_columns: bool?, ?allow_delete_rows: bool?, ?allow_select_locked_cells: bool?, ?allow_select_unlocked_cells: bool?, ?allow_sort: bool?, ?allow_auto_filter: bool?, ?allow_pivot_tables: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
+      def initialize: (?legacy_password_hash: String?, ?sheet: bool?, ?allow_objects: bool?, ?allow_scenarios: bool?, ?allow_format_cells: bool?, ?allow_format_columns: bool?, ?allow_format_rows: bool?, ?allow_insert_columns: bool?, ?allow_insert_rows: bool?, ?allow_insert_hyperlinks: bool?, ?allow_delete_columns: bool?, ?allow_delete_rows: bool?, ?allow_select_locked_cells: bool?, ?allow_select_unlocked_cells: bool?, ?allow_sort: bool?, ?allow_auto_filter: bool?, ?allow_pivot_tables: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
 
       # Returns whether worksheet protection is enabled (ECMA-376 default: false).
       # @return [Boolean]
@@ -1851,7 +1851,7 @@ module Xlsxrb
       attr_reader security_descriptor: String?
 
       # Legacy 16-bit XOR password hash.
-      attr_reader password: String?
+      attr_reader legacy_password_hash: String?
 
       # Password hash algorithm name (e.g. "SHA-512").
       attr_reader algorithm_name: String?
@@ -1865,8 +1865,8 @@ module Xlsxrb
       # Password hash iteration spin count.
       attr_reader spin_count: Integer?
 
-      # : (?name: String?, ?sqref: String?, ?security_descriptor: String?, ?password: String?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
-      def initialize: (?name: String?, ?sqref: String?, ?security_descriptor: String?, ?password: String?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
+      # : (?name: String?, ?sqref: String?, ?security_descriptor: String?, ?legacy_password_hash: String?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
+      def initialize: (?name: String?, ?sqref: String?, ?security_descriptor: String?, ?legacy_password_hash: String?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
     end
 
     # Ignored error rule (<ignoredError>).

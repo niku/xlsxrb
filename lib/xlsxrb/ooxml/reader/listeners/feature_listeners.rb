@@ -537,7 +537,7 @@ module Xlsxrb
           "selectUnlockedCells" => :allow_select_unlocked_cells
         }.freeze
         META_ATTR_MAP = {
-          "password" => :password, "algorithmName" => :algorithm_name,
+          "algorithmName" => :algorithm_name,
           "hashValue" => :hash_value, "saltValue" => :salt_value
         }.freeze
 
@@ -557,6 +557,8 @@ module Xlsxrb
             val = attributes[xml_attr]
             prot[sym] = val unless val.nil?
           end
+          pw = attributes["password"]
+          prot[:legacy_password_hash] = pw if pw && !pw.empty?
           prot[:spin_count] = attributes["spinCount"].to_i if attributes.key?("spinCount")
           @protection = prot
         end
@@ -590,7 +592,8 @@ module Xlsxrb
             pr = {}
             pr[:sqref] = attributes["sqref"] if attributes["sqref"]
             pr[:name] = attributes["name"] if attributes["name"]
-            pr[:password] = attributes["password"] if attributes["password"]
+            pw = attributes["password"]
+            pr[:legacy_password_hash] = pw if pw && !pw.empty?
             pr[:security_descriptor] = attributes["securityDescriptor"] if attributes["securityDescriptor"]
             pr[:algorithm_name] = attributes["algorithmName"] if attributes["algorithmName"]
             pr[:hash_value] = attributes["hashValue"] if attributes["hashValue"]

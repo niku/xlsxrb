@@ -49,12 +49,12 @@ module Xlsxrb
         include REXML::SAX2Listener
 
         WORKBOOK_PROTECTION_ATTRIBUTES = {
-          "workbookPassword" => %i[workbook_password string],
+          "workbookPassword" => %i[legacy_password_hash string],
           "workbookPasswordCharacterSet" => %i[workbook_password_character_set string],
           "lockStructure" => %i[lock_structure bool],
           "lockWindows" => %i[lock_windows bool],
           "lockRevision" => %i[lock_revision bool],
-          "revisionsPassword" => %i[revisions_password string],
+          "revisionsPassword" => %i[legacy_revisions_password_hash string],
           "revisionsPasswordCharacterSet" => %i[revisions_password_character_set string],
           "workbookAlgorithmName" => %i[algorithm_name string],
           "workbookHashValue" => %i[hash_value string],
@@ -135,6 +135,7 @@ module Xlsxrb
             attrs.each do |attr, value|
               key, kind = WORKBOOK_PROTECTION_ATTRIBUTES[attr]
               next unless key
+              next if %i[legacy_password_hash legacy_revisions_password_hash].include?(key) && value.empty?
 
               prot[key] = case kind
                           when :bool then %w[1 true].include?(value)

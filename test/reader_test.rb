@@ -3056,7 +3056,7 @@ class ReaderTest < Test::Unit::TestCase
     prot = reader.sheet_protection
     assert_not_nil(prot)
     assert_equal(true, prot[:sheet])
-    assert_equal("CF1A", prot[:password])
+    assert_equal("CF1A", prot[:legacy_password_hash])
     assert_equal(false, prot[:allow_objects])
     assert_equal(false, prot[:allow_scenarios])
   ensure
@@ -5080,7 +5080,7 @@ class ReaderTest < Test::Unit::TestCase
 
     assert_equal("A1:B10", ranges[0][:sqref])
     assert_equal("EditArea", ranges[0][:name])
-    assert_equal("CCEE", ranges[0][:password])
+    assert_equal("CCEE", ranges[0][:legacy_password_hash])
     assert_equal("O:BAG:BAD:", ranges[0][:security_descriptor])
 
     assert_equal("C1:D5", ranges[1][:sqref])
@@ -11493,7 +11493,8 @@ class ReaderTest < Test::Unit::TestCase
 
     sst = Xlsxrb::Ooxml::SharedStringsParser.parse(sst_xml)
     assert_equal("Line 1\nLine 2\nLine 3\nLine 4", sst[0])
-    assert_equal("Run 1\nRun 2\nRun 3", sst[1])
+    assert_instance_of(Xlsxrb::Elements::RichText, sst[1])
+    assert_equal("Run 1\nRun 2\nRun 3", sst[1].to_s)
 
     sheet_xml = <<~XML
       <?xml version="1.0" encoding="UTF-8" standalone="yes"?>

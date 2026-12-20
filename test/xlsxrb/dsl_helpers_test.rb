@@ -36,41 +36,59 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("mypassword", opts[:password])
     refute(opts.key?(:hash_value))
 
-    # Legacy 4-hex digit password is not hashed
-    legacy_opts = { password: "04B2" }
-    assert_equal({ password: "04B2" }, Xlsxrb::DslHelpers.normalize_protection_options(legacy_opts))
+    # 4-hex-digit plain-text password is always SHA-512 hashed (ADR 0031)
+    hex_hashed = Xlsxrb::DslHelpers.normalize_protection_options({ password: "04B2" })
+    assert_nil(hex_hashed[:legacy_password_hash])
+    assert_equal("SHA-512", hex_hashed[:algorithm_name])
+    assert_not_nil(hex_hashed[:hash_value])
 
-    # Already hashed options are preserved
-    pre_hashed = { password: "secret", hash_value: "already_hashed" }
-    assert_equal(pre_hashed, Xlsxrb::DslHelpers.normalize_protection_options(pre_hashed))
-    assert_equal({ password: "secret", algorithm_name: "SHA-512" }, Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", algorithm_name: "SHA-512" }))
-    assert_equal({ password: "secret", salt_value: "salt" }, Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", salt_value: "salt" }))
-    assert_equal({ password: "secret", spin_count: 100 }, Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", spin_count: 100 }))
+    # Explicit legacy_password_hash is preserved verbatim
+    assert_equal({ legacy_password_hash: "04B2" }, Xlsxrb::DslHelpers.normalize_protection_options({ legacy_password_hash: "04B2" }))
+
+    # Combining password with legacy_password_hash or pre-hashed SHA-512 fields raises ArgumentError
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", legacy_password_hash: "04B2" }) }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", hash_value: "already_hashed" }) }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", algorithm_name: "SHA-512" }) }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", salt_value: "salt" }) }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", spin_count: 100 }) }
 
     # Nil or missing password is allowed and does not hash
-    assert_equal({ password: nil }, Xlsxrb::DslHelpers.normalize_protection_options({ password: nil }))
     assert_equal({ allow_sort: true }, Xlsxrb::DslHelpers.normalize_protection_options({ "allow_sort" => true }))
     assert_equal({ allow_sort: true }, Xlsxrb::DslHelpers.normalize_protection_options({ allow_sort: true }, element_class: Xlsxrb::Elements::SheetProtection))
 
-    # Empty or non-String password raises ArgumentError
+    # Empty or non-String password / legacy_password_hash raises ArgumentError
     err_empty = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: "" }) }
     assert_equal("password must be a non-empty String", err_empty.message)
     err_int = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: 1234 }) }
     assert_equal("password must be a non-empty String", err_int.message)
+    err_legacy_empty = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ legacy_password_hash: "" }) }
+    assert_equal("legacy_password_hash must be a non-empty String", err_legacy_empty.message)
+    err_legacy_int = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ legacy_password_hash: 1234 }) }
+    assert_equal("legacy_password_hash must be a non-empty String", err_legacy_int.message)
   end
 
   test "normalize_workbook_protection hashes plain text password and validates password type" do
     hashed = Xlsxrb::DslHelpers.normalize_workbook_protection({ "password" => "secret", "lock_structure" => true })
     assert_nil(hashed[:password])
+    assert_nil(hashed[:legacy_password_hash])
     assert_equal("SHA-512", hashed[:algorithm_name])
     assert_not_nil(hashed[:hash_value])
     assert_not_nil(hashed[:salt_value])
     assert_equal(100_000, hashed[:spin_count])
     assert_equal(true, hashed[:lock_structure])
 
-    assert_equal({ workbook_password: "ABCD" }, Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "ABCD" }))
-    assert_equal({ workbook_password: "1234" }, Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "ABCD", workbook_password: "1234" }))
+    hex_hashed = Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "ABCD" })
+    assert_nil(hex_hashed[:legacy_password_hash])
+    assert_equal("SHA-512", hex_hashed[:algorithm_name])
+
+    assert_equal({ legacy_password_hash: "ABCD" }, Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_password_hash: "ABCD" }))
+    assert_equal({ legacy_revisions_password_hash: "1234" }, Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_revisions_password_hash: "1234" }))
     assert_equal({ lock_structure: true }, Xlsxrb::DslHelpers.normalize_workbook_protection({ password: nil, lock_structure: true }))
+
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "ABCD", legacy_password_hash: "1234" }) }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "ABCD", hash_value: "abc" }) }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_password_hash: "" }) }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_revisions_password_hash: "" }) }
 
     err_empty = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "" }) }
     assert_equal("password must be a non-empty String", err_empty.message)

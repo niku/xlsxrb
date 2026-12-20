@@ -306,17 +306,17 @@ module Xlsxrb
       include MetadataRecord
 
       value_attributes(
-        :workbook_password, :workbook_password_character_set, :lock_structure, :lock_windows, :revisions_password,
+        :legacy_password_hash, :workbook_password_character_set, :lock_structure, :lock_windows, :legacy_revisions_password_hash,
         :revisions_password_character_set, :lock_revision, :algorithm_name, :hash_value, :salt_value, :spin_count,
         :revisions_algorithm_name, :revisions_hash_value, :revisions_salt_value, :revisions_spin_count
       )
 
       # Legacy 16-bit XOR workbook password hash.
-      attr_reader :workbook_password #: String?
+      attr_reader :legacy_password_hash #: String?
       # Character set used when hashing the legacy workbook password.
       attr_reader :workbook_password_character_set #: String?
       # Legacy 16-bit XOR revisions password hash.
-      attr_reader :revisions_password #: String?
+      attr_reader :legacy_revisions_password_hash #: String?
       # Character set used when hashing the legacy revisions password.
       attr_reader :revisions_password_character_set #: String?
       # Password hash algorithm name (e.g. "SHA-512").
@@ -336,13 +336,16 @@ module Xlsxrb
       # Revisions password hash iteration spin count.
       attr_reader :revisions_spin_count #: Integer?
 
-      #: (?workbook_password: String?, ?workbook_password_character_set: String?, ?lock_structure: bool?, ?lock_windows: bool?, ?revisions_password: String?, ?revisions_password_character_set: String?, ?lock_revision: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?, ?revisions_algorithm_name: String?, ?revisions_hash_value: String?, ?revisions_salt_value: String?, ?revisions_spin_count: Integer?) -> void
-      def initialize(workbook_password: nil, workbook_password_character_set: nil, lock_structure: nil, lock_windows: nil, revisions_password: nil, revisions_password_character_set: nil, lock_revision: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil, revisions_algorithm_name: nil, revisions_hash_value: nil, revisions_salt_value: nil, revisions_spin_count: nil)
-        @workbook_password = workbook_password
+      #: (?legacy_password_hash: String?, ?workbook_password_character_set: String?, ?lock_structure: bool?, ?lock_windows: bool?, ?legacy_revisions_password_hash: String?, ?revisions_password_character_set: String?, ?lock_revision: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?, ?revisions_algorithm_name: String?, ?revisions_hash_value: String?, ?revisions_salt_value: String?, ?revisions_spin_count: Integer?) -> void
+      def initialize(legacy_password_hash: nil, workbook_password_character_set: nil, lock_structure: nil, lock_windows: nil, legacy_revisions_password_hash: nil, revisions_password_character_set: nil, lock_revision: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil, revisions_algorithm_name: nil, revisions_hash_value: nil, revisions_salt_value: nil, revisions_spin_count: nil)
+        raise ArgumentError, "legacy_password_hash must be a non-empty String" if !legacy_password_hash.nil? && !(legacy_password_hash.is_a?(String) && !legacy_password_hash.empty?)
+        raise ArgumentError, "legacy_revisions_password_hash must be a non-empty String" if !legacy_revisions_password_hash.nil? && !(legacy_revisions_password_hash.is_a?(String) && !legacy_revisions_password_hash.empty?)
+
+        @legacy_password_hash = legacy_password_hash
         @workbook_password_character_set = workbook_password_character_set
         @lock_structure = lock_structure
         @lock_windows = lock_windows
-        @revisions_password = revisions_password
+        @legacy_revisions_password_hash = legacy_revisions_password_hash
         @revisions_password_character_set = revisions_password_character_set
         @lock_revision = lock_revision
         @algorithm_name = algorithm_name
@@ -749,7 +752,7 @@ module Xlsxrb
       include MetadataRecord
 
       value_attributes(
-        :password, :sheet, :allow_objects, :allow_scenarios, :allow_format_cells,
+        :legacy_password_hash, :sheet, :allow_objects, :allow_scenarios, :allow_format_cells,
         :allow_format_columns, :allow_format_rows, :allow_insert_columns, :allow_insert_rows,
         :allow_insert_hyperlinks, :allow_delete_columns, :allow_delete_rows,
         :allow_select_locked_cells, :allow_select_unlocked_cells, :allow_sort,
@@ -758,7 +761,7 @@ module Xlsxrb
       )
 
       # Legacy 16-bit XOR sheet password hash.
-      attr_reader :password #: String?
+      attr_reader :legacy_password_hash #: String?
       # Password hash algorithm name (e.g. "SHA-512").
       attr_reader :algorithm_name #: String?
       # Base64-encoded password hash value.
@@ -768,9 +771,11 @@ module Xlsxrb
       # Password hash iteration spin count.
       attr_reader :spin_count #: Integer?
 
-      #: (?password: String?, ?sheet: bool?, ?allow_objects: bool?, ?allow_scenarios: bool?, ?allow_format_cells: bool?, ?allow_format_columns: bool?, ?allow_format_rows: bool?, ?allow_insert_columns: bool?, ?allow_insert_rows: bool?, ?allow_insert_hyperlinks: bool?, ?allow_delete_columns: bool?, ?allow_delete_rows: bool?, ?allow_select_locked_cells: bool?, ?allow_select_unlocked_cells: bool?, ?allow_sort: bool?, ?allow_auto_filter: bool?, ?allow_pivot_tables: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
-      def initialize(password: nil, sheet: nil, allow_objects: nil, allow_scenarios: nil, allow_format_cells: nil, allow_format_columns: nil, allow_format_rows: nil, allow_insert_columns: nil, allow_insert_rows: nil, allow_insert_hyperlinks: nil, allow_delete_columns: nil, allow_delete_rows: nil, allow_select_locked_cells: nil, allow_select_unlocked_cells: nil, allow_sort: nil, allow_auto_filter: nil, allow_pivot_tables: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil)
-        @password = password
+      #: (?legacy_password_hash: String?, ?sheet: bool?, ?allow_objects: bool?, ?allow_scenarios: bool?, ?allow_format_cells: bool?, ?allow_format_columns: bool?, ?allow_format_rows: bool?, ?allow_insert_columns: bool?, ?allow_insert_rows: bool?, ?allow_insert_hyperlinks: bool?, ?allow_delete_columns: bool?, ?allow_delete_rows: bool?, ?allow_select_locked_cells: bool?, ?allow_select_unlocked_cells: bool?, ?allow_sort: bool?, ?allow_auto_filter: bool?, ?allow_pivot_tables: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
+      def initialize(legacy_password_hash: nil, sheet: nil, allow_objects: nil, allow_scenarios: nil, allow_format_cells: nil, allow_format_columns: nil, allow_format_rows: nil, allow_insert_columns: nil, allow_insert_rows: nil, allow_insert_hyperlinks: nil, allow_delete_columns: nil, allow_delete_rows: nil, allow_select_locked_cells: nil, allow_select_unlocked_cells: nil, allow_sort: nil, allow_auto_filter: nil, allow_pivot_tables: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil)
+        raise ArgumentError, "legacy_password_hash must be a non-empty String" if !legacy_password_hash.nil? && !(legacy_password_hash.is_a?(String) && !legacy_password_hash.empty?)
+
+        @legacy_password_hash = legacy_password_hash
         @sheet = sheet
         @allow_objects = allow_objects
         @allow_scenarios = allow_scenarios
@@ -2572,7 +2577,7 @@ module Xlsxrb
     class ProtectedRange
       include MetadataRecord
 
-      value_attributes :name, :sqref, :security_descriptor, :password, :algorithm_name, :hash_value, :salt_value, :spin_count
+      value_attributes :name, :sqref, :security_descriptor, :legacy_password_hash, :algorithm_name, :hash_value, :salt_value, :spin_count
 
       # Protected range title.
       attr_reader :name #: String?
@@ -2581,7 +2586,7 @@ module Xlsxrb
       # Windows SDDL security descriptor string.
       attr_reader :security_descriptor #: String?
       # Legacy 16-bit XOR password hash.
-      attr_reader :password #: String?
+      attr_reader :legacy_password_hash #: String?
       # Password hash algorithm name (e.g. "SHA-512").
       attr_reader :algorithm_name #: String?
       # Base64-encoded password hash value.
@@ -2591,12 +2596,14 @@ module Xlsxrb
       # Password hash iteration spin count.
       attr_reader :spin_count #: Integer?
 
-      #: (?name: String?, ?sqref: String?, ?security_descriptor: String?, ?password: String?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
-      def initialize(name: nil, sqref: nil, security_descriptor: nil, password: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil)
+      #: (?name: String?, ?sqref: String?, ?security_descriptor: String?, ?legacy_password_hash: String?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
+      def initialize(name: nil, sqref: nil, security_descriptor: nil, legacy_password_hash: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil)
+        raise ArgumentError, "legacy_password_hash must be a non-empty String" if !legacy_password_hash.nil? && !(legacy_password_hash.is_a?(String) && !legacy_password_hash.empty?)
+
         @name = name
         @sqref = sqref
         @security_descriptor = security_descriptor
-        @password = password
+        @legacy_password_hash = legacy_password_hash
         @algorithm_name = algorithm_name
         @hash_value = hash_value
         @salt_value = salt_value
@@ -3584,7 +3591,13 @@ module Xlsxrb
     Font::KEY_ALIASES = { sz: :size, vert_align: :vertical_align }.freeze
     Fill::KEY_ALIASES = { pattern: :pattern_type }.freeze
     BackgroundImage::KEY_ALIASES = { ext: :extension, filename: :path, file_data: :data }.freeze
-    WorkbookProtection::KEY_ALIASES = { password: :workbook_password }.freeze
+    SheetProtection::KEY_ALIASES = { password: :legacy_password_hash }.freeze
+    ProtectedRange::KEY_ALIASES = { password: :legacy_password_hash }.freeze
+    WorkbookProtection::KEY_ALIASES = {
+      password: :legacy_password_hash,
+      workbook_password: :legacy_password_hash,
+      revisions_password: :legacy_revisions_password_hash
+    }.freeze
     ThreadedComment::KEY_ALIASES = { dt: :created_at, timestamp: :created_at, done: :resolved, person_id: :author_id, user_id: :author_id }.freeze
   end
 end

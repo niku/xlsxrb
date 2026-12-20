@@ -711,13 +711,14 @@ module Xlsxrb
         if @workbook_protection
           wp_attrs = {}
           wp = @workbook_protection
-          legacy_password = wp[:workbook_password] || wp[:password]
+          legacy_password = wp[:legacy_password_hash] || wp[:workbook_password] || wp[:password]
           wp_attrs[:workbookPassword] = legacy_password.to_s if legacy_password
           wp_attrs[:workbookPasswordCharacterSet] = wp[:workbook_password_character_set].to_s if wp[:workbook_password_character_set]
           wp_attrs[:lockStructure] = "1" if wp[:lock_structure]
           wp_attrs[:lockWindows] = "1" if wp[:lock_windows]
           wp_attrs[:lockRevision] = "1" if wp[:lock_revision]
-          wp_attrs[:revisionsPassword] = wp[:revisions_password].to_s if wp[:revisions_password]
+          legacy_rev_password = wp[:legacy_revisions_password_hash] || wp[:revisions_password]
+          wp_attrs[:revisionsPassword] = legacy_rev_password.to_s if legacy_rev_password
           wp_attrs[:revisionsPasswordCharacterSet] = wp[:revisions_password_character_set].to_s if wp[:revisions_password_character_set]
           if wp[:algorithm_name]
             wp_attrs[:workbookAlgorithmName] = wp[:algorithm_name].to_s
