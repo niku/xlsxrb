@@ -1132,7 +1132,7 @@ module Xlsxrb
   #: (String | Pathname | IO | StringIO | _Writable target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> void
   def self.write(target_or_workbook = OMITTED_TARGET, workbook_or_nil = nil, password: nil, encryption_mode: nil, strict_excel_mode: OMITTED_OPTION, default_font: OMITTED_OPTION, shared_strings: true, compression_level: DEFAULT_COMPRESSION_LEVEL, &)
     if block_given?
-      raise Error, "cannot pass both a workbook and a block to Xlsxrb.write" if !workbook_or_nil.nil? || target_or_workbook.is_a?(Elements::Workbook)
+      raise ArgumentError, "cannot pass both a workbook and a block to Xlsxrb.write" if !workbook_or_nil.nil? || target_or_workbook.is_a?(Elements::Workbook)
 
       strict = strict_excel_mode.equal?(OMITTED_OPTION) || strict_excel_mode
       font = default_font.equal?(OMITTED_OPTION) ? nil : default_font
@@ -1182,10 +1182,10 @@ module Xlsxrb
     raise ArgumentError, "default_font: is only supported when building or streaming with a block" unless default_font.equal?(OMITTED_OPTION)
 
     if workbook_or_nil.nil?
-      raise Error, "workbook must be an Elements::Workbook" if target_or_workbook.equal?(OMITTED_TARGET)
+      raise ArgumentError, "workbook must be an Elements::Workbook" if target_or_workbook.equal?(OMITTED_TARGET)
 
       wb = target_or_workbook
-      raise Error, "workbook must be an Elements::Workbook" unless wb.is_a?(Elements::Workbook)
+      raise ArgumentError, "workbook must be an Elements::Workbook" unless wb.is_a?(Elements::Workbook)
 
       io = StringIO.new
       io.binmode
@@ -1195,7 +1195,7 @@ module Xlsxrb
 
     target = normalize_write_target(target_or_workbook)
     workbook = workbook_or_nil
-    raise Error, "workbook must be an Elements::Workbook" unless workbook.is_a?(Elements::Workbook)
+    raise ArgumentError, "workbook must be an Elements::Workbook" unless workbook.is_a?(Elements::Workbook)
 
     if shared_strings
       sst = []
@@ -1449,7 +1449,7 @@ module Xlsxrb
   # @api public
   #: (?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?) ?{ (WorkbookBuilder) -> void } -> Elements::Workbook
   def self.build(strict_excel_mode: true, default_font: nil)
-    raise Error, "block is required" unless block_given?
+    raise ArgumentError, "block is required" unless block_given?
 
     builder = WorkbookBuilder.new(strict_excel_mode: strict_excel_mode, default_font: default_font)
     yield builder
@@ -1469,10 +1469,10 @@ module Xlsxrb
 
     #: (untyped target) -> untyped
     def normalize_write_target(target)
-      raise Error, "target is required" if target.nil?
+      raise ArgumentError, "target is required" if target.nil?
 
       normalized = defined?(Pathname) && target.is_a?(Pathname) ? target.to_s : target
-      raise Error, "target must be a file path or writable IO" unless normalized.is_a?(String) || normalized.respond_to?(:write)
+      raise ArgumentError, "target must be a file path or writable IO" unless normalized.is_a?(String) || normalized.respond_to?(:write)
 
       normalized
     end

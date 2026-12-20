@@ -429,6 +429,11 @@ Note: In 0.2.x, builder-constructed workbooks and worksheets also store internal
 * `Xlsxrb.read` / `.load`: propagate Ooxml-layer structural exceptions. Content-level issues appear via `errors` on returned objects.
 * `Xlsxrb.write`: builder/streaming block writes enforce `strict_excel_mode` (default `true`) during construction and validate `target`; `Xlsxrb.write(workbook)` serializes the `Elements::Workbook` as provided without rejecting Excel limit violations and rejects build-only options (`strict_excel_mode:`, `default_font:`) with `ArgumentError`.
 
+### Exception Hierarchy
+
+* `ArgumentError`: raised for caller argument errors — invalid argument types, conflicting argument combinations, missing required blocks, unknown keywords, out-of-range coordinates or indices, and Excel limit violations during strict building.
+* `Xlsxrb::Error` (and its subclasses `ParseError`, `ZipError`, `ZipBombError`, `EncryptedFileError`, `InvalidPasswordError`, `DecryptionError`): raised for runtime state violations (writing to a closed or inactive sheet, streaming order violations, missing image binary data), resource-limit exhaustion (`max_cells`), and archive/XML/encryption format errors.
+
 ---
 
 ## Benefits of this Approach

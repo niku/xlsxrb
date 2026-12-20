@@ -76,24 +76,25 @@ class PublicApiTest < Test::Unit::TestCase
 
     ws = Xlsxrb::Elements::Worksheet.new(name: "S")
     wb = Xlsxrb::Elements::Workbook.new(sheets: [ws])
-    assert_raise(Xlsxrb::Error) { Xlsxrb.write(nil, wb) }
+    assert_raise(ArgumentError) { Xlsxrb.write(nil, wb) }
   end
 
   test "Xlsxrb.write raises on non-workbook" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    assert_raise(Xlsxrb::Error) { Xlsxrb.write("/tmp/test.xlsx", "not a workbook") }
-    assert_raise(Xlsxrb::Error) { Xlsxrb.write("not a workbook") }
+    assert_raise(ArgumentError) { Xlsxrb.write }
+    assert_raise(ArgumentError) { Xlsxrb.write("/tmp/test.xlsx", "not a workbook") }
+    assert_raise(ArgumentError) { Xlsxrb.write("not a workbook") }
   end
 
   test "Xlsxrb.write rejects passing both workbook and block" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     wb = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S")])
-    err1 = assert_raise(Xlsxrb::Error) { Xlsxrb.write("out.xlsx", wb) { |w| w.sheet("S") { |s| s.row(["x"]) } } }
+    err1 = assert_raise(ArgumentError) { Xlsxrb.write("out.xlsx", wb) { |w| w.sheet("S") { |s| s.row(["x"]) } } }
     assert_equal("cannot pass both a workbook and a block to Xlsxrb.write", err1.message)
 
-    err2 = assert_raise(Xlsxrb::Error) { Xlsxrb.write(wb) { |w| w.sheet("S") { |s| s.row(["x"]) } } }
+    err2 = assert_raise(ArgumentError) { Xlsxrb.write(wb) { |w| w.sheet("S") { |s| s.row(["x"]) } } }
     assert_equal("cannot pass both a workbook and a block to Xlsxrb.write", err2.message)
   end
 
@@ -102,7 +103,7 @@ class PublicApiTest < Test::Unit::TestCase
 
     wb = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S")])
 
-    err_nil = assert_raise(Xlsxrb::Error) { Xlsxrb.write(nil) { |w| w.sheet("S") { |s| s.row(["x"]) } } }
+    err_nil = assert_raise(ArgumentError) { Xlsxrb.write(nil) { |w| w.sheet("S") { |s| s.row(["x"]) } } }
     assert_equal("target is required", err_nil.message)
 
     [
@@ -111,7 +112,7 @@ class PublicApiTest < Test::Unit::TestCase
       -> { Xlsxrb.write(123, wb) },
       -> { Xlsxrb.write(123, wb, password: "secret", encryption_mode: :agile) }
     ].each do |fn|
-      err = assert_raise(Xlsxrb::Error, &fn)
+      err = assert_raise(ArgumentError, &fn)
       assert_equal("target must be a file path or writable IO", err.message)
     end
   end
@@ -1139,13 +1140,18 @@ class PublicApiTest < Test::Unit::TestCase
   test "Xlsxrb.write raises on nil target" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    assert_raise(Xlsxrb::Error) { Xlsxrb.write(nil) { |_w| } } # rubocop:disable Lint/EmptyBlock
+    assert_raise(ArgumentError) { Xlsxrb.write(nil) { |_w| } } # rubocop:disable Lint/EmptyBlock
   end
 
   test "Xlsxrb.write raises without block" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    assert_raise(Xlsxrb::Error) { Xlsxrb.write("/tmp/test.xlsx") }
+    assert_raise(ArgumentError) { Xlsxrb.write("/tmp/test.xlsx") }
+  end
+
+  test "Xlsxrb.build raises ArgumentError without block" do
+    err = assert_raise(ArgumentError) { Xlsxrb.build }
+    assert_equal("block is required", err.message)
   end
 
   test "Xlsxrb.write with booleans and nil" do

@@ -4,6 +4,7 @@
 - Add `#size`, `#length`, and `#empty?` to `Elements::Workbook` and `#length` alias to `Elements::RichText`.
 
 ### Changed
+- Raise `ArgumentError` instead of `Xlsxrb::Error` for argument and block validation failures in `Xlsxrb.write` and `Xlsxrb.build` (invalid target, non-workbook, conflicting workbook and block, missing required block).
 - Rename `Elements::WorkbookProperties#refresh_all` and `#refresh_all?` to `refresh_all_connections` and `refresh_all_connections?` (matching ECMA-376 `CT_WorkbookPr/@refreshAllConnections`), widen `default_theme_version` RBS to `(Integer | String)?`, and complete `<workbookPr>` round-trip (`filterPrivacy`, `defaultThemeVersion`, `refreshAllConnections`, `updateLinks`) in `Ooxml::WorkbookWriter`, `Ooxml::WorkbookParser`, and `Xlsxrb.load`.
 - Rename `Elements::FilterColumn#hidden` and `#hidden?` (and filter column spec key `:hidden`) to `hidden_button` and `hidden_button?` (matching ECMA-376 `CT_FilterColumn/@hiddenButton` and `show_button`).
 - Remove `full_calc_on_load` from `Elements::SheetProperties` (rejecting `full_calc_on_load:` with `ArgumentError`) and consolidate `<sheetCalcPr>` parsing and state on `Elements::SheetCalcProperties` (`sheet_calc_properties`, while retaining `Worksheet#full_calc_on_load?` and `StreamSheet#full_calc_on_load?` delegates).
