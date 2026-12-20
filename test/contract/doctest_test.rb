@@ -140,7 +140,7 @@ class DoctestTest < Test::Unit::TestCase
         s.page_setup(orientation: :landscape)
         s.merge("A4:B4")
         s.hyperlink("B2", "https://example.com", display: "Example")
-        s.image(png_1x1, ext: "png", from_column: 3, from_row: 0, to_column: 4, to_row: 2)
+        s.image(png_1x1, extension: "png", from_column: 3, from_row: 0, to_column: 4, to_row: 2)
         s.row(%w[Label Amount Due])
         s.row(["Due", 100, Date.new(2026, 1, 2)])
         s.row(["Total", Xlsxrb.formula("B2*2", cached_value: 200), Time.utc(2026, 1, 2, 3, 4, 5)])

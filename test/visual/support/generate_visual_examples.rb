@@ -679,7 +679,7 @@ module Xlsxrb
           Xlsxrb.write(output_path) do |w|
             w.sheet("Images") do |s|
               s.row(["Logo Target cell:"])
-              s.image(dummy_png, ext: "png", from_column: 1, from_row: 1, to_column: 3, to_row: 5)
+              s.image(dummy_png, extension: "png", from_column: 1, from_row: 1, to_column: 3, to_row: 5)
             end
           end
         RUBY

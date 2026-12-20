@@ -2,6 +2,7 @@
 
 # rbs_inline: enabled
 
+require "pathname"
 require_relative "elements/cell"
 require_relative "ooxml/utils"
 
@@ -1256,7 +1257,7 @@ module Xlsxrb
       edit_data disable_field_list visual_totals print_drill
     ].freeze
     IMAGE_KEYS = %i[
-      file_data ext from_column from_row to_column to_row
+      file_data extension from_column from_row to_column to_row
       from_column_offset from_row_offset to_column_offset to_row_offset
       edit_as published macro name description title hidden no_change_aspect no_crop
       alpha_mod_fix src_rect rotation line_color line_width locks_with_sheet prints_with_sheet
@@ -1384,28 +1385,52 @@ module Xlsxrb
       nil
     end
 
+    # Reads binary image bytes from a String, Pathname, or readable IO.
+    #
+    # A String is always treated as raw image bytes and never as a file path (ADR 0012).
+    #
+    # @param input [String, Pathname, IO, StringIO] Image source.
+    # @param context [String] Method label used in error messages.
+    # @return [String] Non-empty binary image bytes.
+    # @raise [ArgumentError] If +input+ is unsupported or empty.
+    # @api private
+    #: (untyped input, ?context: String) -> String
+    def self.read_image_bytes(input, context: "image")
+      bytes = if input.is_a?(String)
+                input
+              elsif input.is_a?(Pathname)
+                input.binread
+              elsif input.respond_to?(:read)
+                input.read
+              else
+                raise ArgumentError, "#{context} data must be a non-empty binary String, Pathname, or readable IO"
+              end
+      raise ArgumentError, "#{context} data must be a non-empty binary String, Pathname, or readable IO" unless bytes.is_a?(String) && !bytes.empty?
+
+      bytes.b
+    end
+
     # Validates binary image bytes against supported magic-byte signatures and an optional extension.
     #
-    # @param data [String] Non-empty raw binary image bytes.
-    # @param ext [String, Symbol, nil] Optional expected image extension; auto-detected when nil.
+    # @param data [String, Pathname, IO, StringIO] Non-empty image data or readable source.
+    # @param extension [String, Symbol, nil] Optional expected image extension; auto-detected when nil.
     # @param context [String] Method label used in error messages.
     # @return [Array(String, String)] Normalized +[extension, content_type]+ pair.
-    # @raise [ArgumentError] If +data+ is empty/non-String, unrecognized, or disagrees with +ext+.
-    #: (untyped data, ?ext: (String | Symbol)?, ?context: String) -> [String, String]
-    def self.normalize_image_format(data, ext: nil, context: "image")
-      raise ArgumentError, "#{context} data must be a non-empty String of binary image bytes" unless data.is_a?(String) && !data.empty?
-
-      detected = detect_image_format(data)
+    # @raise [ArgumentError] If +data+ is empty/invalid, unrecognized, or disagrees with +extension+.
+    #: (untyped data, ?extension: (String | Symbol)?, ?context: String) -> [String, String]
+    def self.normalize_image_format(data, extension: nil, context: "image")
+      bytes = read_image_bytes(data, context: context)
+      detected = detect_image_format(bytes)
       raise ArgumentError, "Unrecognized #{context} data: bytes do not match a supported image format (PNG, JPEG, GIF, BMP, WebP, TIFF, EMF, WMF, SVG)" if detected.nil?
 
-      final_ext = if ext.nil?
+      final_ext = if extension.nil?
                     detected
                   else
-                    normalized_ext = ext.to_s.delete_prefix(".").downcase
-                    raise ArgumentError, "Invalid image extension: #{ext.inspect}" unless Elements::Image::MIME_TYPES.key?(normalized_ext)
+                    normalized_ext = extension.to_s.delete_prefix(".").downcase
+                    raise ArgumentError, "Invalid image extension: #{extension.inspect}" unless Elements::Image::MIME_TYPES.key?(normalized_ext)
 
                     canonical_ext = IMAGE_EXTENSION_ALIASES.fetch(normalized_ext, normalized_ext)
-                    raise ArgumentError, "Image extension #{ext.inspect} does not match detected image format #{detected.inspect}" if canonical_ext != detected
+                    raise ArgumentError, "Image extension #{extension.inspect} does not match detected image format #{detected.inspect}" if canonical_ext != detected
 
                     normalized_ext
                   end
@@ -1417,15 +1442,16 @@ module Xlsxrb
     #
     # A String +data+ is always treated as raw binary image bytes and never as a file path (ADR 0012).
     #
-    # @param data [String] Non-empty raw binary image bytes.
+    # @param data [String, Pathname, IO, StringIO] Non-empty image data or readable source.
     # @param position [Symbol] Header/footer slot (:left_header, :center_header, :right_header,
     #   :left_footer, :center_footer, :right_footer, *_even, *_first).
-    # @param ext [String, Symbol, nil] Optional expected image extension; auto-detected when nil.
+    # @param extension [String, Symbol, nil] Optional expected image extension; auto-detected when nil.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If +data+ is empty/non-String, unrecognized, mismatches +ext+, or +position+ is invalid.
-    #: (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> Hash[Symbol, untyped]
-    def self.normalize_header_footer_image(data, position: :left_header, ext: nil)
-      final_ext, content_type = normalize_image_format(data, ext: ext, context: "header_footer_image")
+    # @raise [ArgumentError] If +data+ is empty/invalid, unrecognized, mismatches +extension+, or +position+ is invalid.
+    #: (untyped data, ?position: Symbol, ?extension: (String | Symbol)?) -> Hash[Symbol, untyped]
+    def self.normalize_header_footer_image(data, position: :left_header, extension: nil)
+      bytes = read_image_bytes(data, context: "header_footer_image")
+      final_ext, content_type = normalize_image_format(bytes, extension: extension, context: "header_footer_image")
 
       canonical_pos = Elements::Enums.normalize_input!(:header_footer_position, position, name: :position) ||
                       raise(ArgumentError, "Invalid header_footer_image position: #{position.inspect}")
@@ -1433,7 +1459,7 @@ module Xlsxrb
       {
         position: canonical_pos,
         extension: final_ext,
-        data: data.b,
+        data: bytes,
         content_type: content_type
       }
     end

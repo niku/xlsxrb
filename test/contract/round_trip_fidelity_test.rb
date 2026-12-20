@@ -41,7 +41,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         s.column_break(3)
         s.hyperlink("A2", "https://example.com", tooltip: "Example")
         s.comment("B2", "Audited cell", author: "QA")
-        s.image(MINIMAL_PNG, ext: "png", from_column: 4, from_row: 4, to_column: 6, to_row: 6)
+        s.image(MINIMAL_PNG, extension: "png", from_column: 4, from_row: 4, to_column: 6, to_row: 6)
         s.table("A1:B5", columns: %w[ColA ColB], name: "RoundTripTable")
 
         s.row %w[ColA ColB Merged1 Merged2]

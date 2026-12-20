@@ -1209,7 +1209,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     workbook = Xlsxrb.build do |w|
       w.sheet("Img") do |s|
         s.row(["With image"])
-        s.image(MINIMAL_PNG, ext: "png", from_column: 0, from_row: 0)
+        s.image(MINIMAL_PNG, extension: "png", from_column: 0, from_row: 0)
       end
     end
 
@@ -1228,7 +1228,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     Xlsxrb.write(tmp.path) do |w|
       w.sheet("Img") do |s|
         s.row(["With image"])
-        s.image(MINIMAL_PNG, ext: "png")
+        s.image(MINIMAL_PNG, extension: "png")
       end
     end
 

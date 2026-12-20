@@ -1703,7 +1703,7 @@ Xlsxrb.write("executive_dashboard.xlsx") do |wb|
     s.row(["", "Executive Sales Dashboard"], height: 26, cell_styles: [nil, :title])
     s.row(["", "Q3 Performance Overview & Target Attainment"], height: 16, cell_styles: [nil, :subtitle])
     s.row([])
-    s.image(logo, ext: "png", from_column: 0, from_row: 0, to_column: 1, to_row: 1)
+    s.image(logo, extension: "png", from_column: 0, from_row: 0, to_column: 1, to_row: 1)
 
     # KPI Summary Cards
     s.row(["", "ACTUAL REVENUE", "TARGET REVENUE", "VARIANCE", "ATTAINMENT"], height: 14, cell_styles: [nil, :kpi_lbl, :kpi_lbl, :kpi_lbl, :kpi_lbl])
@@ -3045,7 +3045,7 @@ puts "Sheet properties workbook generated!"`
                   {
                     label: 's.image',
                     kind: monaco.languages.CompletionItemKind.Snippet,
-                    insertText: 's.image(${1:logo_bytes}, ext: "${2:png}", from_column: ${3:0}, from_row: ${4:0}, to_column: ${5:1}, to_row: ${6:1})',
+                    insertText: 's.image(${1:logo_bytes}, extension: "${2:png}", from_column: ${3:0}, from_row: ${4:0}, to_column: ${5:1}, to_row: ${6:1})',
                     insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
                     documentation: 'Insert an image into the worksheet',
                     detail: 'xlsxrb image embedding',

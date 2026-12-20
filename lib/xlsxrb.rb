@@ -1357,8 +1357,8 @@ module Xlsxrb
             opts[:from_row] = img.from_row
             opts[:to_column] = img.to_column
             opts[:to_row] = img.to_row
-            opts[:cx] ||= img.cx if img.cx
-            opts[:cy] ||= img.cy if img.cy
+            opts[:width_emu] ||= img.width_emu if img.width_emu
+            opts[:height_emu] ||= img.height_emu if img.height_emu
             opts
           else
             img
@@ -2054,7 +2054,10 @@ module Xlsxrb
           next unless note
 
           c[:visible] = true if note[:visible]
-          c[:anchor] = note[:anchor] if note[:anchor]
+          if (anc = note[:anchor])
+            c[:from_column], c[:from_column_offset], c[:from_row], c[:from_row_offset],
+              c[:to_column], c[:to_column_offset], c[:to_row], c[:to_row_offset] = anc
+          end
         end
       end
       comments
@@ -2238,8 +2241,8 @@ module Xlsxrb
           from_row: from_row,
           to_column: to_col,
           to_row: to_row,
-          cx: cx,
-          cy: cy,
+          width_emu: cx,
+          height_emu: cy,
           from_column_offset: raw_img[:from_col_off] || raw_img[:from_colOff],
           from_row_offset: raw_img[:from_row_off] || raw_img[:from_rowOff],
           to_column_offset: raw_img[:to_col_off] || raw_img[:to_colOff],

@@ -462,7 +462,14 @@ module Xlsxrb
               author: c[:author],
               text: c[:text],
               visible: c[:visible] || false,
-              anchor: c[:anchor]
+              from_column: c[:from_column],
+              from_column_offset: c[:from_column_offset],
+              from_row: c[:from_row],
+              from_row_offset: c[:from_row_offset],
+              to_column: c[:to_column],
+              to_column_offset: c[:to_column_offset],
+              to_row: c[:to_row],
+              to_row_offset: c[:to_row_offset]
             )
           end
         end.freeze

@@ -530,11 +530,18 @@ module Xlsxrb
       # @param text [String] The comment text.
       # @param author [String] The author name.
       # @param visible [Boolean] Whether the comment is always shown instead of on hover.
-      # @param anchor [Array<Integer>, nil] Optional 8-integer VML anchor coordinates.
+      # @param from_column [Integer, nil] Starting column index of the comment box (0-based).
+      # @param from_column_offset [Integer, nil] Starting column offset in pixels.
+      # @param from_row [Integer, nil] Starting row index of the comment box (0-based).
+      # @param from_row_offset [Integer, nil] Starting row offset in pixels.
+      # @param to_column [Integer, nil] Ending column index of the comment box (0-based).
+      # @param to_column_offset [Integer, nil] Ending column offset in pixels.
+      # @param to_row [Integer, nil] Ending row index of the comment box (0-based).
+      # @param to_row_offset [Integer, nil] Ending row offset in pixels.
       # @return [void]
       # @api public
-      # : (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?anchor: Array[Integer]?) -> void
-      def comment: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?anchor: Array[Integer]?) -> void
+      # : (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+      def comment: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
 
       # Adds a threaded comment to a cell.
       #
@@ -886,8 +893,8 @@ module Xlsxrb
       # @param opts [Hash] Additional anchor and sizing options.
       # @return [void]
       # @api public
-      # : (String file_data, ?ext: (String | Symbol)?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
-      def image: (String file_data, ?ext: (String | Symbol)?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
+      # : (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
+      def image: (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
 
       # Gets the worksheet background image (<picture>).
       #
@@ -898,9 +905,8 @@ module Xlsxrb
 
       # Sets the worksheet background image (<picture>).
       #
-      # @param val [String, Hash, Elements::Image, nil] Image binary data, or a Hash with +:data+ and
-      #   +:ext+. A String is always the image itself: to use a file, pass its bytes, as in
-      #   +{ data: File.binread(path), ext: "jpg" }+.
+      # @param val [String, Pathname, IO, StringIO, Hash, Elements::Image, nil] Image data, or a Hash with +:data+ and
+      #   optional +:extension+. A String is always the image itself: to use a file, pass a +Pathname+ or +File.binread(path)+.
       # @return [untyped]
       # @api public
       # : (untyped val) -> untyped
@@ -909,15 +915,15 @@ module Xlsxrb
       # Embeds an image into a print header or footer slot (<legacyDrawingHF>).
       #
       # Excel renders the embedded image wherever `&G` appears in the matching `header_footer`
-      # field. As required by ADR 0012, `data` is always raw binary image bytes and is never read as a path.
+      # field. As required by ADR 0012, `data` as a String is always raw binary image bytes and is never read as a path.
       #
-      # @param data [String] Raw binary image bytes.
+      # @param data [String, Pathname, IO, StringIO] Raw binary image bytes, Pathname, or readable IO.
       # @param position [Symbol] Target header/footer slot (`:left_header`, `:center_header`, etc.).
-      # @param ext [String, Symbol, nil] Optional expected image format extension; auto-detected from bytes when nil.
+      # @param extension [String, Symbol, nil] Optional expected image format extension; auto-detected from bytes when nil.
       # @return [void]
       # @api public
-      # : (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void
-      def header_footer_image: (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void
+      # : (String | Pathname | IO | StringIO data, ?position: Symbol, ?extension: (String | Symbol)?) -> void
+      def header_footer_image: (String | Pathname | IO | StringIO data, ?position: Symbol, ?extension: (String | Symbol)?) -> void
 
       # Configures or gets sheet view settings (zoom scale, grid lines visibility).
       #
@@ -1396,11 +1402,10 @@ module Xlsxrb
     # @param text [String] Comment text.
     # @param author [String] Author name.
     # @param visible [Boolean] Whether the comment is always shown instead of on hover.
-    # @param anchor [Array<Integer>, nil] Optional 8-integer VML anchor coordinates.
     # @return [void]
     # @api public
-    # : (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?anchor: Array[Integer]?) -> void
-    def comment: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?anchor: Array[Integer]?) -> void
+    # : (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+    def comment: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
 
     # Adds a threaded comment to a cell.
     #
@@ -1627,8 +1632,8 @@ module Xlsxrb
     # @param opts [Hash] Additional options.
     # @return [void]
     # @api public
-    # : (String file_data, ?ext: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
-    def image: (String file_data, ?ext: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
+    # : (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
+    def image: (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
 
     # Worksheet background image (<picture>).
     #
@@ -1641,7 +1646,7 @@ module Xlsxrb
     # Sets the worksheet background image (<picture>).
     #
     # @deprecated Call {#background_image=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
-    # @param val [String, Hash, Elements::Image, nil] Image binary data, or a Hash with +:data+ and +:ext+.
+    # @param val [String, Pathname, IO, StringIO, Hash, Elements::Image, nil] Image data, or a Hash with +:data+ and +:extension+.
     # @return [untyped]
     # @api public
     # : (untyped val) -> untyped
@@ -1650,13 +1655,13 @@ module Xlsxrb
     # Embeds an image into a print header or footer slot (<legacyDrawingHF>).
     #
     # @deprecated Call {#header_footer_image} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
-    # @param data [String] Raw binary image bytes.
+    # @param data [String, Pathname, IO, StringIO] Raw binary image bytes, Pathname, or readable IO.
     # @param position [Symbol] Target header/footer slot.
-    # @param ext [String, Symbol, nil] Optional expected image format extension; auto-detected from bytes when nil.
+    # @param extension [String, Symbol, nil] Optional expected image format extension; auto-detected from bytes when nil.
     # @return [void]
     # @api public
-    # : (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void
-    def header_footer_image: (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void
+    # : (String | Pathname | IO | StringIO data, ?position: Symbol, ?extension: (String | Symbol)?) -> void
+    def header_footer_image: (String | Pathname | IO | StringIO data, ?position: Symbol, ?extension: (String | Symbol)?) -> void
 
     # Inserts a drawing shape.
     #
@@ -2055,7 +2060,7 @@ module Xlsxrb
 
     def _sheet_pivot_table: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) -> untyped
 
-    def _sheet_comment: (untyped cell, untyped text, ?author: untyped, ?visible: untyped, ?anchor: untyped) -> untyped
+    def _sheet_comment: (untyped cell, untyped text, ?author: untyped, ?visible: untyped, ?from_column: untyped, ?from_column_offset: untyped, ?from_row: untyped, ?from_row_offset: untyped, ?to_column: untyped, ?to_column_offset: untyped, ?to_row: untyped, ?to_row_offset: untyped) -> untyped
 
     def _sheet_threaded_comment: (untyped cell, untyped text, ?author: untyped, ?created_at: untyped, ?id: untyped, ?parent_id: untyped, ?resolved: untyped, ?author_id: untyped, ?provider_id: untyped) -> untyped
 
@@ -2095,13 +2100,13 @@ module Xlsxrb
 
     def _sheet_sheet_protection=: (untyped opts) -> untyped
 
-    def _sheet_image: (untyped file_data, ?ext: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, **untyped opts) -> untyped
+    def _sheet_image: (untyped file_data, ?extension: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, **untyped opts) -> untyped
 
     def _sheet_background_image: () -> untyped
 
     def _sheet_background_image=: (untyped val) -> untyped
 
-    def _sheet_header_footer_image: (untyped data, ?position: untyped, ?ext: untyped) -> untyped
+    def _sheet_header_footer_image: (untyped data, ?position: untyped, ?extension: untyped) -> untyped
 
     def _sheet_shape: (?preset: untyped, ?text: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, **untyped opts) -> untyped
 

@@ -36,6 +36,6 @@ Xlsxrb.write(output_path) do |wb|
     s.row(["", "", "", ""])
     s.row(["", "", "", ""])
     s.row(["", "", "", "Boundary End"], cell_styles: [nil, "center", "center", "center"])
-    s.image(dummy_png, ext: "png", from_column: 1, from_row: 1, to_column: 3, to_row: 5)
+    s.image(dummy_png, extension: "png", from_column: 1, from_row: 1, to_column: 3, to_row: 5)
   end
 end

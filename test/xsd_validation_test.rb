@@ -629,7 +629,7 @@ class XsdValidationTest < Test::Unit::TestCase
       Xlsxrb.write(tmp.path) do |w|
         w.sheet("BgSheet") do |s|
           s.row([1, 2, 3])
-          s.background_image = { data: dummy_png, ext: "png" }
+          s.background_image = { data: dummy_png, extension: "png" }
           s.table("A1:C1", columns: %w[Col1 Col2 Col3], name: "Table1")
         end
       end

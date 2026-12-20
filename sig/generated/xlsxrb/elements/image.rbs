@@ -16,6 +16,8 @@ module Xlsxrb
     class Image
       include ValueObject
 
+      KEY_ALIASES: untyped
+
       # Image or shape name, or nil.
       attr_reader name: String?
 
@@ -41,10 +43,10 @@ module Xlsxrb
       attr_reader to_row: Integer?
 
       # Extent width in EMUs (English Metric Units), or nil.
-      attr_reader cx: Integer?
+      attr_reader width_emu: Integer?
 
       # Extent height in EMUs (English Metric Units), or nil.
-      attr_reader cy: Integer?
+      attr_reader height_emu: Integer?
 
       # Additional metadata from drawing XML.
       attr_reader unmapped_data: Hash[untyped, untyped]
@@ -99,8 +101,8 @@ module Xlsxrb
       # @param from_row [Integer] 0-based starting row index.
       # @param to_column [Integer, nil] 0-based ending column index (nil for 1-cell anchor).
       # @param to_row [Integer, nil] 0-based ending row index (nil for 1-cell anchor).
-      # @param cx [Integer, nil] Extent width in EMUs (English Metric Units).
-      # @param cy [Integer, nil] Extent height in EMUs (English Metric Units).
+      # @param width_emu [Integer, nil] Extent width in EMUs (English Metric Units).
+      # @param height_emu [Integer, nil] Extent height in EMUs (English Metric Units).
       # @param unmapped_data [Hash] Additional metadata from drawing XML.
       # @param from_column_offset [Integer, nil] Top-left horizontal offset in EMUs.
       # @param from_row_offset [Integer, nil] Top-left vertical offset in EMUs.
@@ -121,9 +123,8 @@ module Xlsxrb
       # @param locks_with_sheet [Boolean, nil] Whether object locks with worksheet protection (`fLocksWithSheet`).
       # @param prints_with_sheet [Boolean, nil] Whether object is printed with worksheet (`fPrintsWithSheet`).
       # @param published [Boolean, nil] Whether object is published (`fPublished`).
-      # : (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?cx: Integer?, ?cy: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line_color: (String | Hash[Symbol, untyped])?, ?line_width: Integer?, ?rotation: Integer?, ?src_rect: Hash[Symbol, Integer]?, ?alpha_mod_fix: Integer?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
-      # rubocop:disable Naming/MethodParameterName
-      def initialize: (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?cx: Integer?, ?cy: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line_color: (String | Hash[Symbol, untyped])?, ?line_width: Integer?, ?rotation: Integer?, ?src_rect: Hash[Symbol, Integer]?, ?alpha_mod_fix: Integer?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
+      # : (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line_color: (String | Hash[Symbol, untyped])?, ?line_width: Integer?, ?rotation: Integer?, ?src_rect: Hash[Symbol, Integer]?, ?alpha_mod_fix: Integer?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
+      def initialize: (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line_color: (String | Hash[Symbol, untyped])?, ?line_width: Integer?, ?rotation: Integer?, ?src_rect: Hash[Symbol, Integer]?, ?alpha_mod_fix: Integer?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
 
       # Returns whether the image is hidden.
       #

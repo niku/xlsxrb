@@ -1939,8 +1939,8 @@ class ElementsTest < Test::Unit::TestCase
       from_row: 2,
       to_column: 4,
       to_row: 6,
-      cx: 150_000,
-      cy: 200_000
+      width_emu: 150_000,
+      height_emu: 200_000
     )
 
     assert_equal("logo.png", img.filename)
@@ -1951,8 +1951,10 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(2, img.from_row)
     assert_equal(4, img.to_column)
     assert_equal(6, img.to_row)
-    assert_equal(150_000, img.cx)
-    assert_equal(200_000, img.cy)
+    assert_equal(150_000, img.width_emu)
+    assert_equal(200_000, img.height_emu)
+    assert_match(/:width_emu/, assert_raise(ArgumentError) { Xlsxrb::Elements::Image.new(filename: "a.png", cx: 10) }.message)
+    assert_match(/:height_emu/, assert_raise(ArgumentError) { Xlsxrb::Elements::Image.new(filename: "a.png", cy: 10) }.message)
     assert_equal("B3", img.ref)
     assert_equal("E7", img.to_cell_ref)
     assert_true(img.two_cell_anchor?)
@@ -2102,7 +2104,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({}, direct.unmapped_data)
 
     image_opts = {
-      ext: "png",
+      extension: "png",
       from_column: 1,
       from_row: 2,
       to_column: 4,
@@ -3884,7 +3886,6 @@ class ElementsTest < Test::Unit::TestCase
       series row_fields column_fields data_fields page_fields
     ].freeze
     sample_value_for = lambda do |klass, attr, seed|
-      return [1, 2, 3, 4, 5, 6, 7, seed] if attr == :anchor && klass == Xlsxrb::Elements::Comment
       return ["f#{seed}"] if attr == :formulas
       return [{ name: "Col#{seed}" }] if attr == :columns && klass == Xlsxrb::Elements::Table
       return { name: "Style#{seed}" } if attr == :style_info

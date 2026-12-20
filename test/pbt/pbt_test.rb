@@ -3039,7 +3039,7 @@ class PbtTest < Test::Unit::TestCase
           c.arguments do |s|
             idx = s.images.fetch(s.active_sheet).size
             Pbt.fixed_hash(
-              ext: Pbt.constant("png"),
+              extension: Pbt.constant("png"),
               from_column: Pbt.constant(0),
               from_row: Pbt.constant(10 + (idx * 5)),
               to_column: Pbt.constant(2),

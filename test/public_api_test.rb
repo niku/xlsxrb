@@ -190,7 +190,7 @@ class PublicApiTest < Test::Unit::TestCase
           Xlsxrb.write(Xlsxrb.build do |w|
             w.sheet("S") do |s|
               s.row([10, 20])
-              s.image(png, ext: "png", from_column: 1, from_row: 2, to_column: 4, to_row: 8,
+              s.image(png, extension: "png", from_column: 1, from_row: 2, to_column: 4, to_row: 8,
                            from_column_offset: 100, from_row_offset: 200, to_column_offset: 300, to_row_offset: 400)
               s.chart(:bar, series: [{ values: "S!$A$1:$B$1" }], from_column: 2, from_row: 3, to_column: 6, to_row: 12,
                             from_column_offset: 111, from_row_offset: 222, to_column_offset: 333, to_row_offset: 444)
@@ -206,7 +206,7 @@ class PublicApiTest < Test::Unit::TestCase
           Xlsxrb.write do |w|
             w.sheet("S") do |s|
               s.row([10, 20])
-              s.image(png, ext: "png", from_column: 1, from_row: 2, to_column: 4, to_row: 8,
+              s.image(png, extension: "png", from_column: 1, from_row: 2, to_column: 4, to_row: 8,
                            from_column_offset: 100, from_row_offset: 200, to_column_offset: 300, to_row_offset: 400)
               s.chart(:bar, series: [{ values: "S!$A$1:$B$1" }], from_column: 2, from_row: 3, to_column: 6, to_row: 12,
                             from_column_offset: 111, from_row_offset: 222, to_column_offset: 333, to_row_offset: 444)
@@ -652,12 +652,12 @@ class PublicApiTest < Test::Unit::TestCase
     add_images = lambda do |w|
       w.sheet("A") do |s|
         s.row([1])
-        s.image(png, ext: "png", from_row: 0)
-        s.image(png, ext: "png", from_row: 5)
+        s.image(png, extension: "png", from_row: 0)
+        s.image(png, extension: "png", from_row: 5)
       end
       w.sheet("B") do |s|
         s.row([1])
-        s.image(png, ext: "png", from_row: 0)
+        s.image(png, extension: "png", from_row: 0)
       end
     end
     check.call(Xlsxrb.write(Xlsxrb.build(&add_images)))
@@ -674,7 +674,7 @@ class PublicApiTest < Test::Unit::TestCase
         w.sheet("S#{i}") do |s|
           s.row(%w[A B])
           s.row([1, 2])
-          s.image(png, ext: "png", from_row: 3 + i)
+          s.image(png, extension: "png", from_row: 3 + i)
           s.comment("A1", "note #{i}")
           s.threaded_comment("B1", "thread #{i}", author: "x")
           s.table("A1:B2", name: "T#{i}", columns: %w[A B])
@@ -882,13 +882,20 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(["<x:Anchor>2, 15, 0, 10, 4, 15, 4, 4</x:Anchor>"], vml.call(data).scan(%r{<x:Anchor>[^<]*</x:Anchor>}))
 
     loaded = Xlsxrb.load(StringIO.new(data))
-    assert_nil(loaded.sheets.first.comments.first.anchor, "the default box reads back as no anchor")
-    moved = loaded.sheets.first.comments.first.with(anchor: [5, 0, 1, 0, 7, 0, 4, 0])
+    assert_nil(loaded.sheets.first.comments.first.from_column, "the default box reads back as no explicit position")
+    moved = loaded.sheets.first.comments.first.with(
+      from_column: 5, from_column_offset: 0, from_row: 1, from_row_offset: 0,
+      to_column: 7, to_column_offset: 0, to_row: 4, to_row_offset: 0
+    )
     rewritten = Xlsxrb.write(loaded.with(sheets: [loaded.sheets.first.with(comments: [moved])]))
     assert_include(vml.call(rewritten), "<x:Anchor>5, 0, 1, 0, 7, 0, 4, 0</x:Anchor>")
-    Xlsxrb.read(StringIO.new(rewritten)) { |sheet| assert_equal([5, 0, 1, 0, 7, 0, 4, 0], sheet.comments.first.anchor) }
+    Xlsxrb.read(StringIO.new(rewritten)) do |sheet|
+      cm = sheet.comments.first
+      assert_equal([5, 0, 1, 0, 7, 0, 4, 0], cm.vml_anchor)
+    end
 
-    assert_raise_message(/comment anchor must be an Array of 8 Integers/) { Xlsxrb::Elements::Comment.new(ref: "A1", anchor: [1, 2]) }
+    assert_match(/:from_column/, assert_raise(ArgumentError) { Xlsxrb::Elements::Comment.new(ref: "A1", anchor: [1, 2]) }.message)
+    assert_raise(ArgumentError) { Xlsxrb::Elements::Comment.new(ref: "A1", from_column: 1) }
   end
 
   test "built and loaded fills keep their pattern type" do
@@ -4627,8 +4634,8 @@ class PublicApiTest < Test::Unit::TestCase
       [:chart, ->(w) { w.chart(:bar) { |c| c.series(values: "Data!$B$2:$B$2") } }],
       [:image, ->(w) { w.image(png) }],
       [:background_image, :background_image.to_proc],
-      [:background_image=, ->(w) { w.background_image = { data: png, ext: "png" } }],
-      [:header_footer_image, ->(w) { w.header_footer_image(png, position: :left_header, ext: "png") }],
+      [:background_image=, ->(w) { w.background_image = { data: png, extension: "png" } }],
+      [:header_footer_image, ->(w) { w.header_footer_image(png, position: :left_header, extension: "png") }],
       [:shape, ->(w) { w.shape(preset: :rect) }],
       [:page_margins, ->(w) { w.page_margins(left: 0.75) }],
       [:page_margins=, ->(w) { w.page_margins = { left: 0.75 } }],
@@ -5956,9 +5963,11 @@ class PublicApiTest < Test::Unit::TestCase
         s.row(%w[Alpha Beta])
         s.row([10, 20])
         s.header_footer(odd_header: "&L&G", different_first: true, first_footer: "&R&G")
-        s.header_footer_image(png, position: :left_header, ext: "png")
-        s.header_footer_image(png, position: :right_footer_first, ext: "png")
-        s.comment("A1", "Custom anchored note", author: "QA", visible: true, anchor: anchor)
+        s.header_footer_image(png, position: :left_header, extension: "png")
+        s.header_footer_image(png, position: :right_footer_first, extension: "png")
+        s.comment("A1", "Custom anchored note", author: "QA", visible: true,
+                                                from_column: 2, from_column_offset: 10, from_row: 1, from_row_offset: 5,
+                                                to_column: 5, to_column_offset: 10, to_row: 6, to_row_offset: 4)
         s.table("A1:B2", name: "NoHeaderTbl", columns: %w[Alpha Beta]) do |t|
           assert_nil(t.header_row_count)
           t.header_row_count = 0
@@ -5994,7 +6003,7 @@ class PublicApiTest < Test::Unit::TestCase
         cm = ws.comments.first
         assert_equal("Custom anchored note", cm.text)
         assert_true(cm.visible?)
-        assert_equal(anchor, cm.anchor)
+        assert_equal(anchor, cm.vml_anchor)
 
         tbl = ws.tables.first
         assert_equal(0, tbl.header_row_count)
@@ -6008,11 +6017,32 @@ class PublicApiTest < Test::Unit::TestCase
       assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.header_footer_image(png, position: :bogus) } } }
       assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.header_footer_image("logo.png", position: :left_header) } } }
       assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.image("logo.png") } } }
-      assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.image(png, ext: "jpg") } } }
+      assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.image(png, extension: "jpg") } } }
       assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.background_image = "logo.png" } } }
-      assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.background_image = { data: png, ext: "jpg" } } } }
-      assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.comment("A1", "bad", anchor: [1, 2]) } } }
+      assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.background_image = { data: png, extension: "jpg" } } } }
+      assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.background_image = { data: png, ext: "png" } } } }
+      assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.image(png, ext: "png") } } }
+      assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.comment("A1", "bad", from_column: 1) } } }
       assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.table("A1:A1", columns: %w[A]) { |t| t.header_row_count = -1 } } } }
+    end
+
+    Tempfile.create(["xlsxrb-img", ".png"], binmode: true) do |tf|
+      tf.write(png)
+      tf.flush
+      pn = Pathname.new(tf.path)
+      wb_io = Xlsxrb.build do |wb|
+        wb.sheet("S") do |s|
+          s.row([1])
+          s.image(pn, from_column: 0, from_row: 0, to_column: 1, to_row: 1)
+          s.image(StringIO.new(png), from_column: 2, from_row: 0, to_column: 3, to_row: 1)
+          s.background_image = pn
+          s.header_footer_image(StringIO.new(png), position: :left_header)
+        end
+      end
+      assert_equal([png, png], wb_io.sheet("S").images.map(&:data))
+      assert_equal(png, wb_io.sheet("S").background_image.data)
+      assert_equal(png, wb_io.sheet("S").header_footer_images.first.data)
+      assert_raise(ArgumentError) { Xlsxrb.build { |wb| wb.sheet("S") { |s| s.image(tf.path) } } }
     end
 
     jpeg = "\xFF\xD8\xFF\xE0".b + ("\x00" * 16)

@@ -124,7 +124,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
 
     def set_background_image(mode:)
       val = case mode
-            when :hash then { data: TINY_PNG, ext: "png" }
+            when :hash then { data: TINY_PNG, extension: "png" }
             when :raw then TINY_PNG
             end
       @sheets[@active_sheet_idx][:background_image] = val
@@ -413,7 +413,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
           c.arguments(mode: Pbt.constant_from(:hash, :raw, :clear))
           c.next_state do |s, args|
             val = case args[:mode]
-                  when :hash then { data: TINY_PNG, ext: "png" }
+                  when :hash then { data: TINY_PNG, extension: "png" }
                   when :raw then TINY_PNG
                   end
             sheets = s.sheets.each_with_index.map do |sh, i|

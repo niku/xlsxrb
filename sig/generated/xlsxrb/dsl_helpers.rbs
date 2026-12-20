@@ -498,28 +498,40 @@ module Xlsxrb
     # : (String data) -> String?
     def self.detect_image_format: (String data) -> String?
 
+    # Reads binary image bytes from a String, Pathname, or readable IO.
+    #
+    # A String is always treated as raw image bytes and never as a file path (ADR 0012).
+    #
+    # @param input [String, Pathname, IO, StringIO] Image source.
+    # @param context [String] Method label used in error messages.
+    # @return [String] Non-empty binary image bytes.
+    # @raise [ArgumentError] If +input+ is unsupported or empty.
+    # @api private
+    # : (untyped input, ?context: String) -> String
+    def self.read_image_bytes: (untyped input, ?context: String) -> String
+
     # Validates binary image bytes against supported magic-byte signatures and an optional extension.
     #
-    # @param data [String] Non-empty raw binary image bytes.
-    # @param ext [String, Symbol, nil] Optional expected image extension; auto-detected when nil.
+    # @param data [String, Pathname, IO, StringIO] Non-empty image data or readable source.
+    # @param extension [String, Symbol, nil] Optional expected image extension; auto-detected when nil.
     # @param context [String] Method label used in error messages.
     # @return [Array(String, String)] Normalized +[extension, content_type]+ pair.
-    # @raise [ArgumentError] If +data+ is empty/non-String, unrecognized, or disagrees with +ext+.
-    # : (untyped data, ?ext: (String | Symbol)?, ?context: String) -> [String, String]
-    def self.normalize_image_format: (untyped data, ?ext: (String | Symbol)?, ?context: String) -> [ String, String ]
+    # @raise [ArgumentError] If +data+ is empty/invalid, unrecognized, or disagrees with +extension+.
+    # : (untyped data, ?extension: (String | Symbol)?, ?context: String) -> [String, String]
+    def self.normalize_image_format: (untyped data, ?extension: (String | Symbol)?, ?context: String) -> [ String, String ]
 
     # Normalizes a header/footer VML image specification into a canonical Hash.
     #
     # A String +data+ is always treated as raw binary image bytes and never as a file path (ADR 0012).
     #
-    # @param data [String] Non-empty raw binary image bytes.
+    # @param data [String, Pathname, IO, StringIO] Non-empty image data or readable source.
     # @param position [Symbol] Header/footer slot (:left_header, :center_header, :right_header,
     #   :left_footer, :center_footer, :right_footer, *_even, *_first).
-    # @param ext [String, Symbol, nil] Optional expected image extension; auto-detected when nil.
+    # @param extension [String, Symbol, nil] Optional expected image extension; auto-detected when nil.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If +data+ is empty/non-String, unrecognized, mismatches +ext+, or +position+ is invalid.
-    # : (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> Hash[Symbol, untyped]
-    def self.normalize_header_footer_image: (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> Hash[Symbol, untyped]
+    # @raise [ArgumentError] If +data+ is empty/invalid, unrecognized, mismatches +extension+, or +position+ is invalid.
+    # : (untyped data, ?position: Symbol, ?extension: (String | Symbol)?) -> Hash[Symbol, untyped]
+    def self.normalize_header_footer_image: (untyped data, ?position: Symbol, ?extension: (String | Symbol)?) -> Hash[Symbol, untyped]
 
     # Symbolizes keys and validates +opts+ against an {Elements::StrictKeywords} metadata class.
     #

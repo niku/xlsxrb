@@ -335,7 +335,7 @@ module Xlsxrb
             sheet_images.each do |img|
               # One media file per image: a sheet can hold several.
               media_idx += 1
-              media_name = "image#{media_idx}.#{media_extension(img[:ext])}"
+              media_name = "image#{media_idx}.#{media_extension(img[:extension] || img[:ext])}"
               zip.add_binary_entry("xl/media/#{media_name}", img[:file_data])
               drawing_rels_data << { type: :image, target: "../media/#{media_name}" }
               drawing_parts << { kind: :pic, img: img, rid_index: drawing_rels_data.size }
@@ -370,9 +370,17 @@ module Xlsxrb
             comment_idx += 1
             comment_writer = Xlsxrb::Ooxml::Writer.new
             sheet_comments.each do |c|
-              c = c.to_h if c.is_a?(Elements::MetadataRecord)
-              comment_writer.add_comment(c[:cell] || c[:ref], c[:text], author: c[:author] || "Author", visible: c[:visible] == true,
-                                                                        anchor: c[:anchor])
+              vml_anchor = if c.respond_to?(:vml_anchor)
+                             c.vml_anchor
+                           elsif c.is_a?(Hash) && !c[:from_column].nil?
+                             [c[:from_column], c[:from_column_offset] || 0, c[:from_row] || 0, c[:from_row_offset] || 0,
+                              c[:to_column] || 0, c[:to_column_offset] || 0, c[:to_row] || 0, c[:to_row_offset] || 0]
+                           elsif c.is_a?(Hash)
+                             c[:anchor]
+                           end
+              ch = c.is_a?(Elements::MetadataRecord) ? c.to_h : c
+              comment_writer.add_comment(ch[:cell] || ch[:ref], ch[:text], author: ch[:author] || "Author", visible: ch[:visible] == true,
+                                                                           anchor: vml_anchor)
             end
             zip.add_entry("xl/comments#{comment_idx}.xml", comment_writer.send(:generate_comments_xml, comment_writer.comments))
             zip.add_entry("xl/drawings/vmlDrawing#{comment_idx}.vml", comment_writer.send(:generate_vml_drawing_xml, comment_writer.comments))
@@ -594,7 +602,7 @@ module Xlsxrb
               b.empty_tag("Override", { PartName: "/xl/charts/chart#{chart_count}.xml", ContentType: "application/vnd.openxmlformats-officedocument.drawingml.chart+xml" })
             end
             sheet_images.each do |img|
-              ext = img[:ext] || "png"
+              ext = img[:extension] || img[:ext] || "png"
               next if image_exts[ext]
 
               b.empty_tag("Default", { Extension: ext, ContentType: media_content_type(ext) })

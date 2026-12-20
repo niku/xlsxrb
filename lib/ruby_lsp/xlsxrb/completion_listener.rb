@@ -189,12 +189,12 @@ module RubyLsp
         },
         {
           label: "image",
-          detail: "(file_data, ext: \"png\", from_column: 0, from_row: 0, to_column: 5, to_row: 10, **opts) -> void",
+          detail: "(file_data, extension: \"png\", from_column: 0, from_row: 0, to_column: 5, to_row: 10, **opts) -> void",
           documentation: "Inserts an image into the worksheet."
         },
         {
           label: "header_footer_image",
-          detail: "(data, position: :left_header, ext: \"png\") -> void",
+          detail: "(data, position: :left_header, extension: \"png\") -> void",
           documentation: "Embeds a header/footer image (`legacyDrawingHF`) rendered where `&G` appears in `header_footer`."
         },
         {

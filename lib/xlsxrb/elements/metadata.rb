@@ -1825,7 +1825,13 @@ module Xlsxrb
     class Comment
       include MetadataRecord
 
-      value_attributes :ref, :text, :author, :author_id, :visible, :anchor
+      KEY_ALIASES = { anchor: :from_column }.freeze
+
+      value_attributes(
+        :ref, :text, :author, :author_id, :visible,
+        :from_column, :from_column_offset, :from_row, :from_row_offset,
+        :to_column, :to_column_offset, :to_row, :to_row_offset
+      )
 
       # Target cell coordinate reference (e.g. "A1").
       attr_reader :ref #: String?
@@ -1835,20 +1841,73 @@ module Xlsxrb
       attr_reader :author #: String?
       # Zero-based author index in `<authors>`.
       attr_reader :author_id #: Integer?
-      # Eight-integer VML `<x:Anchor>` placement coordinates.
-      attr_reader :anchor #: Array[Integer]?
+      # Starting column index of the comment box (0-based), or nil for default placement.
+      attr_reader :from_column #: Integer?
+      # Starting column offset in pixels, or nil.
+      attr_reader :from_column_offset #: Integer?
+      # Starting row index of the comment box (0-based), or nil for default placement.
+      attr_reader :from_row #: Integer?
+      # Starting row offset in pixels, or nil.
+      attr_reader :from_row_offset #: Integer?
+      # Ending column index of the comment box (0-based), or nil for default placement.
+      attr_reader :to_column #: Integer?
+      # Ending column offset in pixels, or nil.
+      attr_reader :to_column_offset #: Integer?
+      # Ending row index of the comment box (0-based), or nil for default placement.
+      attr_reader :to_row #: Integer?
+      # Ending row offset in pixels, or nil.
+      attr_reader :to_row_offset #: Integer?
 
-      #: (?ref: String?, ?text: untyped, ?author: String?, ?author_id: Integer?, ?visible: bool?, ?anchor: Array[Integer]?) -> void
-      def initialize(ref: nil, text: nil, author: nil, author_id: nil, visible: false, anchor: nil)
-        raise ArgumentError, "comment anchor must be an Array of 8 Integers, got #{anchor.inspect}" unless anchor.nil? || (anchor.is_a?(Array) && anchor.size == 8 && anchor.all?(Integer))
+      #: (?ref: String?, ?text: untyped, ?author: String?, ?author_id: Integer?, ?visible: bool?, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+      def initialize(ref: nil, text: nil, author: nil, author_id: nil, visible: false,
+                     from_column: nil, from_column_offset: nil, from_row: nil, from_row_offset: nil,
+                     to_column: nil, to_column_offset: nil, to_row: nil, to_row_offset: nil)
+        anchor_coords = [from_column, from_column_offset, from_row, from_row_offset, to_column, to_column_offset, to_row, to_row_offset]
+        if anchor_coords.any? { |v| !v.nil? }
+          required = { from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row }
+          required.each do |k, v|
+            raise ArgumentError, "comment #{k} must be an Integer when positioning a comment, got #{v.inspect}" unless v.is_a?(Integer)
+          end
+          from_column_offset = 0 if from_column_offset.nil?
+          from_row_offset = 0 if from_row_offset.nil?
+          to_column_offset = 0 if to_column_offset.nil?
+          to_row_offset = 0 if to_row_offset.nil?
+          {
+            from_column_offset: from_column_offset,
+            from_row_offset: from_row_offset,
+            to_column_offset: to_column_offset,
+            to_row_offset: to_row_offset
+          }.each do |k, v|
+            raise ArgumentError, "comment #{k} must be an Integer, got #{v.inspect}" unless v.is_a?(Integer)
+          end
+        end
 
         @ref = ref
         @text = text
         @author = author
         @author_id = author_id
         @visible = visible
-        @anchor = anchor&.dup&.freeze
+        @from_column = from_column
+        @from_column_offset = from_column_offset
+        @from_row = from_row
+        @from_row_offset = from_row_offset
+        @to_column = to_column
+        @to_column_offset = to_column_offset
+        @to_row = to_row
+        @to_row_offset = to_row_offset
         freeze
+      end
+
+      # Returns the 8-integer VML `<x:Anchor>` array when positioned, or nil.
+      #
+      # @api private
+      #: () -> Array[Integer]?
+      def vml_anchor
+        fc = @from_column
+        return nil if fc.nil?
+
+        [fc, @from_column_offset || 0, @from_row || 0, @from_row_offset || 0,
+         @to_column || 0, @to_column_offset || 0, @to_row || 0, @to_row_offset || 0]
       end
 
       # Returns whether the comment is visible by default.

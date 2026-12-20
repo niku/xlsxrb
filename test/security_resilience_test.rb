@@ -160,21 +160,21 @@ class SecurityResilienceTest < Test::Unit::TestCase
     jpeg = "\xFF\xD8\xFF\xE0".b + ("\x00" * 16)
     ["png/../../../evil", 'png"/><Relationship Id="rId9" Target="file:///x" TargetMode="External', "p\u0001g", ""].each do |ext|
       error = assert_raise(ArgumentError, ext.inspect) do
-        write_both_modes { |sheet| sheet.image(png, ext: ext) }
+        write_both_modes { |sheet| sheet.image(png, extension: ext) }
       end
       assert_match(/Invalid image extension/, error.message)
 
       assert_raise(ArgumentError, ext.inspect) do
         Xlsxrb.write(StringIO.new) do |w|
           w.sheet("S") do |sheet|
-            sheet.background_image = { data: png, ext: ext }
+            sheet.background_image = { data: png, extension: ext }
             sheet.row([1])
           end
         end
       end
     end
 
-    write_both_modes { |sheet| sheet.image(jpeg, ext: "jpeg") }.each do |bytes|
+    write_both_modes { |sheet| sheet.image(jpeg, extension: "jpeg") }.each do |bytes|
       assert_include entry_names(bytes), "xl/media/image1.jpeg"
     end
   end

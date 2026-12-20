@@ -200,7 +200,7 @@ class ExcelRulesTest < Test::Unit::TestCase
       w.sheet("Mixed") do |s|
         s.row(%w[Cat Val])
         s.row(["A", 10])
-        s.image(minimal_png, ext: "png", from_column: 0, from_row: 3, to_column: 2, to_row: 6)
+        s.image(minimal_png, extension: "png", from_column: 0, from_row: 3, to_column: 2, to_row: 6)
         s.chart(type: :bar, title: "MixedChart", from_column: 3, from_row: 0, to_column: 8, to_row: 10,
                 series: [{ name: "S1", categories: "Mixed!$A$2:$A$2", values: "Mixed!$B$2:$B$2" }])
       end

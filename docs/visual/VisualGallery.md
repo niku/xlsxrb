@@ -3464,7 +3464,7 @@ Xlsxrb.write("embedded_images.xlsx") do |wb|
     s.row(["", "", "", ""])
     s.row(["", "", "", ""])
     s.row(["", "", "", "Boundary End"], cell_styles: [nil, "center", "center", "center"])
-    s.image(dummy_png, ext: "png", from_column: 1, from_row: 1, to_column: 3, to_row: 5)
+    s.image(dummy_png, extension: "png", from_column: 1, from_row: 1, to_column: 3, to_row: 5)
   end
 end
 ```
@@ -3943,7 +3943,14 @@ Xlsxrb.write("interactive_comment_anchor.xlsx") do |wb|
       "Verified against Q4 ledger.\nAnchored at columns D..F.",
       author: "Auditor",
       visible: true,
-      anchor: [3, 15, 0, 10, 5, 15, 4, 4]
+      from_column: 3,
+      from_column_offset: 15,
+      from_row: 0,
+      from_row_offset: 10,
+      to_column: 5,
+      to_column_offset: 15,
+      to_row: 4,
+      to_row_offset: 4
     )
   end
 end

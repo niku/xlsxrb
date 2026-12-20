@@ -304,12 +304,18 @@ module Xlsxrb
     # @param text [String] The comment text.
     # @param author [String] Author name.
     # @param visible [Boolean] Whether the comment is always shown instead of on hover.
-    # @param anchor [Array<Integer>, nil] Optional 8-integer VML anchor coordinates
-    #   ([left_col, dx1, top_row, dy1, right_col, dx2, bottom_row, dy2]).
+    # @param from_column [Integer, nil] Starting column index of the comment box (0-based).
+    # @param from_column_offset [Integer, nil] Starting column offset in pixels.
+    # @param from_row [Integer, nil] Starting row index of the comment box (0-based).
+    # @param from_row_offset [Integer, nil] Starting row offset in pixels.
+    # @param to_column [Integer, nil] Ending column index of the comment box (0-based).
+    # @param to_column_offset [Integer, nil] Ending column offset in pixels.
+    # @param to_row [Integer, nil] Ending row index of the comment box (0-based).
+    # @param to_row_offset [Integer, nil] Ending row offset in pixels.
     # @return [void]
     # @api public
-    # : (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?anchor: Array[Integer]?) -> void
-    def comment: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?anchor: Array[Integer]?) -> void
+    # : (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+    def comment: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
 
     # Adds a threaded comment to a cell.
     #
@@ -616,8 +622,8 @@ module Xlsxrb
     # @param opts [Hash] Additional image anchoring options.
     # @return [void]
     # @api public
-    # : (String file_data, ?ext: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
-    def image: (String file_data, ?ext: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
+    # : (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
+    def image: (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
 
     # Gets the worksheet background image (<picture>).
     #
@@ -628,9 +634,8 @@ module Xlsxrb
 
     # Sets the worksheet background image (<picture>).
     #
-    # @param val [String, Hash, Elements::Image, Elements::BackgroundImage, nil] Image binary data, or a Hash with +:data+ and
-    #   optional +:ext+. A String is always the image itself: to use a file, pass its bytes, as in
-    #   +{ data: File.binread(path), ext: "jpg" }+.
+    # @param val [String, Pathname, IO, StringIO, Hash, Elements::Image, Elements::BackgroundImage, nil] Image data, or a Hash with +:data+ and
+    #   optional +:extension+. A String is always the image itself: to use a file, pass a +Pathname+ or +File.binread(path)+.
     # @return [untyped]
     # @api public
     # : (untyped val) -> untyped
@@ -640,16 +645,16 @@ module Xlsxrb
     #
     # Excel renders the embedded image wherever `&G` appears in the matching `header_footer`
     # field (for example `header_footer(odd_header: "&L&G")` with `position: :left_header`).
-    # As required by ADR 0012, `data` is always raw binary image bytes and is never read as a path.
+    # As required by ADR 0012, `data` as a String is always raw binary image bytes and is never read as a path.
     #
-    # @param data [String] Raw binary image bytes.
+    # @param data [String, Pathname, IO, StringIO] Raw binary image bytes, Pathname, or readable IO.
     # @param position [Symbol] Target header/footer slot (`:left_header`, `:center_header`,
     #   `:right_header`, `:left_footer`, `:center_footer`, `:right_footer`, `*_even`, `*_first`).
-    # @param ext [String, Symbol, nil] Optional expected image format extension; auto-detected from bytes when nil.
+    # @param extension [String, Symbol, nil] Optional expected image format extension; auto-detected from bytes when nil.
     # @return [void]
     # @api public
-    # : (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void
-    def header_footer_image: (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void
+    # : (String | Pathname | IO | StringIO data, ?position: Symbol, ?extension: (String | Symbol)?) -> void
+    def header_footer_image: (String | Pathname | IO | StringIO data, ?position: Symbol, ?extension: (String | Symbol)?) -> void
 
     # Inserts a drawing shape (e.g. rectangle, callout, arrow).
     #

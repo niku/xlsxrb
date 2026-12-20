@@ -1084,22 +1084,22 @@ class DslHelpersTest < Test::Unit::TestCase
 
     # Auto-detection and alias handling
     assert_equal(["png", "image/png"], Xlsxrb::DslHelpers.normalize_image_format(png))
-    assert_equal(["jpeg", "image/jpeg"], Xlsxrb::DslHelpers.normalize_image_format(jpeg, ext: ".JPEG"))
-    assert_equal(["jpg", "image/jpeg"], Xlsxrb::DslHelpers.normalize_image_format(jpeg, ext: :jpg))
-    assert_equal(["tif", "image/tiff"], Xlsxrb::DslHelpers.normalize_image_format(tiff_le, ext: "tif"))
-    assert_equal(["tiff", "image/tiff"], Xlsxrb::DslHelpers.normalize_image_format(tiff_be, ext: ".tiff"))
+    assert_equal(["jpeg", "image/jpeg"], Xlsxrb::DslHelpers.normalize_image_format(jpeg, extension: ".JPEG"))
+    assert_equal(["jpg", "image/jpeg"], Xlsxrb::DslHelpers.normalize_image_format(jpeg, extension: :jpg))
+    assert_equal(["tif", "image/tiff"], Xlsxrb::DslHelpers.normalize_image_format(tiff_le, extension: "tif"))
+    assert_equal(["tiff", "image/tiff"], Xlsxrb::DslHelpers.normalize_image_format(tiff_be, extension: ".tiff"))
     assert_equal(["svg", "image/svg+xml"], Xlsxrb::DslHelpers.normalize_image_format(svg))
 
     # Rejections
     err_non_str = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_image_format(123, context: "custom") }
-    assert_equal("custom data must be a non-empty String of binary image bytes", err_non_str.message)
+    assert_equal("custom data must be a non-empty binary String, Pathname, or readable IO", err_non_str.message)
     err_empty = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_image_format("") }
-    assert_equal("image data must be a non-empty String of binary image bytes", err_empty.message)
+    assert_equal("image data must be a non-empty binary String, Pathname, or readable IO", err_empty.message)
     err_unknown = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_image_format("logo.png", context: "logo") }
     assert_equal("Unrecognized logo data: bytes do not match a supported image format (PNG, JPEG, GIF, BMP, WebP, TIFF, EMF, WMF, SVG)", err_unknown.message)
-    err_ext = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_image_format(png, ext: "xyz") }
+    err_ext = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_image_format(png, extension: "xyz") }
     assert_equal('Invalid image extension: "xyz"', err_ext.message)
-    err_mismatch = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_image_format(png, ext: "jpg") }
+    err_mismatch = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_image_format(png, extension: "jpg") }
     assert_equal('Image extension "jpg" does not match detected image format "png"', err_mismatch.message)
 
     # Non-UTF8 binary data safely triggers unrecognized error without Encoding::CompatibilityError
@@ -1165,7 +1165,7 @@ class DslHelpersTest < Test::Unit::TestCase
     gif = "GIF89a".b + ("\x00" * 8)
     png = "\x89PNG\r\n\x1A\n".b + ("\x00" * 8)
 
-    res = Xlsxrb::DslHelpers.normalize_header_footer_image(jpeg, position: :left_header, ext: ".JPG")
+    res = Xlsxrb::DslHelpers.normalize_header_footer_image(jpeg, position: :left_header, extension: ".JPG")
     assert_equal(:left_header, res[:position])
     assert_equal("jpg", res[:extension])
     assert_equal(jpeg, res[:data])
@@ -1180,7 +1180,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_match(/header_footer_image data/, err_empty.message)
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image("logo.png", position: :left_header) }
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image(png, position: :unknown_slot) }
-    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image(png, position: :left_header, ext: "jpg") }
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image(png, position: :left_header, extension: "jpg") }
     unless defined?(RBS::Test)
       assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image(png, position: nil) }
       assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_header_footer_image(png, position: "LH") }

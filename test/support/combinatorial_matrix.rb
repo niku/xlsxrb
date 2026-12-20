@@ -285,7 +285,7 @@ module Xlsxrb
         sheet.code_name = "MainSheetCode"
         sheet.sheet_calc_properties = { full_calc_on_load: true }
         sheet.phonetic_properties = { font_id: 0 }
-        sheet.background_image = { data: KitchenSinkWorkbook::MINIMAL_PNG, ext: "png" }
+        sheet.background_image = { data: KitchenSinkWorkbook::MINIMAL_PNG, extension: "png" }
       end
 
       def apply_post_row_sheet_annotations(sheet, feature_set)
@@ -312,7 +312,7 @@ module Xlsxrb
           sheet.shape(preset: :round_rect, text: "Banner", from_column: 9, from_row: 11, to_column: 12, to_row: 13)
         end
 
-        sheet.image(KitchenSinkWorkbook::MINIMAL_PNG, ext: "png", from_column: 9, from_row: 15, to_column: 11, to_row: 17) if feature_set[:images]
+        sheet.image(KitchenSinkWorkbook::MINIMAL_PNG, extension: "png", from_column: 9, from_row: 15, to_column: 11, to_row: 17) if feature_set[:images]
 
         if feature_set[:outline_and_breaks]
           sheet.group_rows(1..2, level: 1)
@@ -324,7 +324,7 @@ module Xlsxrb
           sheet.page_setup(orientation: :landscape, paper_size: 9)
           sheet.page_margins(left: 0.5, right: 0.5, top: 0.6, bottom: 0.6)
           sheet.header_footer(odd_header: "&L&G&CReport", odd_footer: "&P")
-          sheet.header_footer_image(KitchenSinkWorkbook::MINIMAL_PNG, position: :left_header, ext: "png")
+          sheet.header_footer_image(KitchenSinkWorkbook::MINIMAL_PNG, position: :left_header, extension: "png")
           sheet.print_options(grid_lines: true)
           sheet.print_area = "A1:E5"
           sheet.print_titles(rows: "1:1")

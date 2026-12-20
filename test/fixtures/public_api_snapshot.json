@@ -3990,13 +3990,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Comment#anchor": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Array[Integer]?"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::Comment#author": {
       "kind": "attr_reader",
       "signatures": [
@@ -4018,6 +4011,34 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Comment#from_column": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Comment#from_column_offset": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Comment#from_row": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Comment#from_row_offset": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Comment#ref": {
       "kind": "attr_reader",
       "signatures": [
@@ -4029,6 +4050,34 @@
       "kind": "attr_reader",
       "signatures": [
         "untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Comment#to_column": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Comment#to_column_offset": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Comment#to_row": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Comment#to_row_offset": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -5180,20 +5229,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Image#cx": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Integer?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Image#cy": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Integer?"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::Image#data": {
       "kind": "attr_reader",
       "signatures": [
@@ -5244,6 +5279,13 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Image#from_row_offset": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Image#height_emu": {
       "kind": "attr_reader",
       "signatures": [
         "Integer?"
@@ -5401,6 +5443,13 @@
       "kind": "attr_reader",
       "signatures": [
         "Hash[untyped, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Image#width_emu": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -10188,7 +10237,7 @@
     "Xlsxrb::StreamWriter#comment": {
       "kind": "method",
       "signatures": [
-        "(String | Integer cell, String text, ?author: ::String, ?visible: bool, ?anchor: Array[Integer]?) -> void"
+        "(String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void"
       ],
       "deprecated": true
     },
@@ -10345,7 +10394,7 @@
     "Xlsxrb::StreamWriter#header_footer_image": {
       "kind": "method",
       "signatures": [
-        "(String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void"
+        "(String | Pathname | IO | StringIO data, ?position: Symbol, ?extension: (String | Symbol)?) -> void"
       ],
       "deprecated": true
     },
@@ -10373,7 +10422,7 @@
     "Xlsxrb::StreamWriter#image": {
       "kind": "method",
       "signatures": [
-        "(String file_data, ?ext: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void"
+        "(String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void"
       ],
       "deprecated": true
     },
@@ -10856,7 +10905,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#comment": {
       "kind": "method",
       "signatures": [
-        "(String | Integer cell, String text, ?author: ::String, ?visible: bool, ?anchor: Array[Integer]?) -> void"
+        "(String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void"
       ],
       "deprecated": false
     },
@@ -10949,7 +10998,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#header_footer_image": {
       "kind": "method",
       "signatures": [
-        "(String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void"
+        "(String | Pathname | IO | StringIO data, ?position: Symbol, ?extension: (String | Symbol)?) -> void"
       ],
       "deprecated": false
     },
@@ -10977,7 +11026,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#image": {
       "kind": "method",
       "signatures": [
-        "(String file_data, ?ext: (String | Symbol)?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void"
+        "(String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -12493,7 +12542,7 @@
     "Xlsxrb::WorksheetBuilder#comment": {
       "kind": "method",
       "signatures": [
-        "(String | Integer cell, String text, ?author: ::String, ?visible: bool, ?anchor: Array[Integer]?) -> void"
+        "(String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void"
       ],
       "deprecated": false
     },
@@ -12586,7 +12635,7 @@
     "Xlsxrb::WorksheetBuilder#header_footer_image": {
       "kind": "method",
       "signatures": [
-        "(String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void"
+        "(String | Pathname | IO | StringIO data, ?position: Symbol, ?extension: (String | Symbol)?) -> void"
       ],
       "deprecated": false
     },
@@ -12614,7 +12663,7 @@
     "Xlsxrb::WorksheetBuilder#image": {
       "kind": "method",
       "signatures": [
-        "(String file_data, ?ext: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void"
+        "(String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void"
       ],
       "deprecated": false
     },

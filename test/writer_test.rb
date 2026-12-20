@@ -8725,7 +8725,7 @@ class WriterTest < Test::Unit::TestCase
     wb = Xlsxrb.build do |w|
       w.sheet("BgSheet") do |s|
         s.row(%w[Hello World])
-        s.background_image = { data: dummy_png, ext: "png" }
+        s.background_image = { data: dummy_png, extension: "png" }
       end
     end
 

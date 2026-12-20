@@ -17,10 +17,13 @@ module Xlsxrb
     # @api public
     class Image
       include ValueObject
+      singleton_class.prepend(StrictKeywords)
+
+      KEY_ALIASES = { cx: :width_emu, cy: :height_emu }.freeze
 
       value_attributes(
         :name, :filename, :content_type, :data,
-        :from_column, :from_row, :to_column, :to_row, :cx, :cy, :unmapped_data,
+        :from_column, :from_row, :to_column, :to_row, :width_emu, :height_emu, :unmapped_data,
         :from_column_offset, :from_row_offset, :to_column_offset, :to_row_offset,
         :description, :title, :hidden, :macro, :no_change_aspect, :no_crop,
         :line_color, :line_width, :rotation, :src_rect, :alpha_mod_fix,
@@ -44,9 +47,9 @@ module Xlsxrb
       # 0-based ending row index, or nil for 1-cell anchors.
       attr_reader :to_row #: Integer?
       # Extent width in EMUs (English Metric Units), or nil.
-      attr_reader :cx #: Integer?
+      attr_reader :width_emu #: Integer?
       # Extent height in EMUs (English Metric Units), or nil.
-      attr_reader :cy #: Integer?
+      attr_reader :height_emu #: Integer?
       # Additional metadata from drawing XML.
       attr_reader :unmapped_data #: Hash[untyped, untyped]
       # Top-left horizontal offset in EMUs, or nil.
@@ -99,8 +102,8 @@ module Xlsxrb
       # @param from_row [Integer] 0-based starting row index.
       # @param to_column [Integer, nil] 0-based ending column index (nil for 1-cell anchor).
       # @param to_row [Integer, nil] 0-based ending row index (nil for 1-cell anchor).
-      # @param cx [Integer, nil] Extent width in EMUs (English Metric Units).
-      # @param cy [Integer, nil] Extent height in EMUs (English Metric Units).
+      # @param width_emu [Integer, nil] Extent width in EMUs (English Metric Units).
+      # @param height_emu [Integer, nil] Extent height in EMUs (English Metric Units).
       # @param unmapped_data [Hash] Additional metadata from drawing XML.
       # @param from_column_offset [Integer, nil] Top-left horizontal offset in EMUs.
       # @param from_row_offset [Integer, nil] Top-left vertical offset in EMUs.
@@ -121,15 +124,13 @@ module Xlsxrb
       # @param locks_with_sheet [Boolean, nil] Whether object locks with worksheet protection (`fLocksWithSheet`).
       # @param prints_with_sheet [Boolean, nil] Whether object is printed with worksheet (`fPrintsWithSheet`).
       # @param published [Boolean, nil] Whether object is published (`fPublished`).
-      #: (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?cx: Integer?, ?cy: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line_color: (String | Hash[Symbol, untyped])?, ?line_width: Integer?, ?rotation: Integer?, ?src_rect: Hash[Symbol, Integer]?, ?alpha_mod_fix: Integer?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
-      # rubocop:disable Naming/MethodParameterName
+      #: (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line_color: (String | Hash[Symbol, untyped])?, ?line_width: Integer?, ?rotation: Integer?, ?src_rect: Hash[Symbol, Integer]?, ?alpha_mod_fix: Integer?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
       def initialize(filename:, name: nil, content_type: nil, data: nil, from_column: nil, from_row: 0,
-                     to_column: nil, to_row: nil, cx: nil, cy: nil, unmapped_data: EMPTY_HASH,
+                     to_column: nil, to_row: nil, width_emu: nil, height_emu: nil, unmapped_data: EMPTY_HASH,
                      from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil,
                      description: nil, title: nil, hidden: nil, macro: nil, no_change_aspect: nil, no_crop: nil,
                      line_color: nil, line_width: nil, rotation: nil, src_rect: nil, alpha_mod_fix: nil,
                      edit_as: nil, locks_with_sheet: nil, prints_with_sheet: nil, published: nil)
-        # rubocop:enable Naming/MethodParameterName
         @name = name
         @filename = filename
         ext = File.extname(filename).delete_prefix(".").downcase
@@ -139,8 +140,8 @@ module Xlsxrb
         @from_row = from_row
         @to_column = to_column
         @to_row = to_row
-        @cx = cx
-        @cy = cy
+        @width_emu = width_emu
+        @height_emu = height_emu
         @unmapped_data = unmapped_data
         @from_column_offset = from_column_offset
         @from_row_offset = from_row_offset

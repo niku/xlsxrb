@@ -1262,6 +1262,8 @@ module Xlsxrb
     class Comment
       include MetadataRecord
 
+      KEY_ALIASES: untyped
+
       # Target cell coordinate reference (e.g. "A1").
       attr_reader ref: String?
 
@@ -1274,11 +1276,38 @@ module Xlsxrb
       # Zero-based author index in `<authors>`.
       attr_reader author_id: Integer?
 
-      # Eight-integer VML `<x:Anchor>` placement coordinates.
-      attr_reader anchor: Array[Integer]?
+      # Starting column index of the comment box (0-based), or nil for default placement.
+      attr_reader from_column: Integer?
 
-      # : (?ref: String?, ?text: untyped, ?author: String?, ?author_id: Integer?, ?visible: bool?, ?anchor: Array[Integer]?) -> void
-      def initialize: (?ref: String?, ?text: untyped, ?author: String?, ?author_id: Integer?, ?visible: bool?, ?anchor: Array[Integer]?) -> void
+      # Starting column offset in pixels, or nil.
+      attr_reader from_column_offset: Integer?
+
+      # Starting row index of the comment box (0-based), or nil for default placement.
+      attr_reader from_row: Integer?
+
+      # Starting row offset in pixels, or nil.
+      attr_reader from_row_offset: Integer?
+
+      # Ending column index of the comment box (0-based), or nil for default placement.
+      attr_reader to_column: Integer?
+
+      # Ending column offset in pixels, or nil.
+      attr_reader to_column_offset: Integer?
+
+      # Ending row index of the comment box (0-based), or nil for default placement.
+      attr_reader to_row: Integer?
+
+      # Ending row offset in pixels, or nil.
+      attr_reader to_row_offset: Integer?
+
+      # : (?ref: String?, ?text: untyped, ?author: String?, ?author_id: Integer?, ?visible: bool?, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+      def initialize: (?ref: String?, ?text: untyped, ?author: String?, ?author_id: Integer?, ?visible: bool?, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+
+      # Returns the 8-integer VML `<x:Anchor>` array when positioned, or nil.
+      #
+      # @api private
+      # : () -> Array[Integer]?
+      def vml_anchor: () -> Array[Integer]?
 
       # Returns whether the comment is visible by default.
       # @return [Boolean]

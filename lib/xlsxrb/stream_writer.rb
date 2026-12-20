@@ -831,10 +831,17 @@ module Xlsxrb
       # @param text [String] The comment text.
       # @param author [String] The author name.
       # @param visible [Boolean] Whether the comment is always shown instead of on hover.
-      # @param anchor [Array<Integer>, nil] Optional 8-integer VML anchor coordinates.
+      # @param from_column [Integer, nil] Starting column index of the comment box (0-based).
+      # @param from_column_offset [Integer, nil] Starting column offset in pixels.
+      # @param from_row [Integer, nil] Starting row index of the comment box (0-based).
+      # @param from_row_offset [Integer, nil] Starting row offset in pixels.
+      # @param to_column [Integer, nil] Ending column index of the comment box (0-based).
+      # @param to_column_offset [Integer, nil] Ending column offset in pixels.
+      # @param to_row [Integer, nil] Ending row index of the comment box (0-based).
+      # @param to_row_offset [Integer, nil] Ending row offset in pixels.
       # @return [void]
       # @api public
-      #: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?anchor: Array[Integer]?) -> void
+      #: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
       def comment(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1312,7 +1319,7 @@ module Xlsxrb
       # @param opts [Hash] Additional anchor and sizing options.
       # @return [void]
       # @api public
-      #: (String file_data, ?ext: (String | Symbol)?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
+      #: (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
       def image(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1330,9 +1337,8 @@ module Xlsxrb
 
       # Sets the worksheet background image (<picture>).
       #
-      # @param val [String, Hash, Elements::Image, nil] Image binary data, or a Hash with +:data+ and
-      #   +:ext+. A String is always the image itself: to use a file, pass its bytes, as in
-      #   +{ data: File.binread(path), ext: "jpg" }+.
+      # @param val [String, Pathname, IO, StringIO, Hash, Elements::Image, nil] Image data, or a Hash with +:data+ and
+      #   optional +:extension+. A String is always the image itself: to use a file, pass a +Pathname+ or +File.binread(path)+.
       # @return [untyped]
       # @api public
       #: (untyped val) -> untyped
@@ -1345,14 +1351,14 @@ module Xlsxrb
       # Embeds an image into a print header or footer slot (<legacyDrawingHF>).
       #
       # Excel renders the embedded image wherever `&G` appears in the matching `header_footer`
-      # field. As required by ADR 0012, `data` is always raw binary image bytes and is never read as a path.
+      # field. As required by ADR 0012, `data` as a String is always raw binary image bytes and is never read as a path.
       #
-      # @param data [String] Raw binary image bytes.
+      # @param data [String, Pathname, IO, StringIO] Raw binary image bytes, Pathname, or readable IO.
       # @param position [Symbol] Target header/footer slot (`:left_header`, `:center_header`, etc.).
-      # @param ext [String, Symbol, nil] Optional expected image format extension; auto-detected from bytes when nil.
+      # @param extension [String, Symbol, nil] Optional expected image format extension; auto-detected from bytes when nil.
       # @return [void]
       # @api public
-      #: (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void
+      #: (String | Pathname | IO | StringIO data, ?position: Symbol, ?extension: (String | Symbol)?) -> void
       def header_footer_image(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2122,13 +2128,20 @@ module Xlsxrb
     # @param text [String] Comment text.
     # @param author [String] Author name.
     # @param visible [Boolean] Whether the comment is always shown instead of on hover.
-    # @param anchor [Array<Integer>, nil] Optional 8-integer VML anchor coordinates.
     # @return [void]
     # @api public
-    #: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?anchor: Array[Integer]?) -> void
-    def comment(cell, text, author: "Author", visible: false, anchor: nil)
+    #: (String | Integer cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+    def comment(cell, text, author: "Author", visible: false,
+                from_column: nil, from_column_offset: nil, from_row: nil, from_row_offset: nil,
+                to_column: nil, to_column_offset: nil, to_row: nil, to_row_offset: nil)
       warn_deprecated_sheet_method(:comment)
-      _sheet_comment(cell, text, author: author, visible: visible, anchor: anchor)
+      _sheet_comment(
+        cell, text, author: author, visible: visible,
+                    from_column: from_column, from_column_offset: from_column_offset,
+                    from_row: from_row, from_row_offset: from_row_offset,
+                    to_column: to_column, to_column_offset: to_column_offset,
+                    to_row: to_row, to_row_offset: to_row_offset
+      )
     end
 
     # Adds a threaded comment to a cell.
@@ -2405,10 +2418,10 @@ module Xlsxrb
     # @param opts [Hash] Additional options.
     # @return [void]
     # @api public
-    #: (String file_data, ?ext: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
-    def image(file_data, ext: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 10, **opts)
+    #: (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
+    def image(file_data, extension: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 10, **opts)
       warn_deprecated_sheet_method(:image)
-      _sheet_image(file_data, ext: ext, from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row, **opts)
+      _sheet_image(file_data, extension: extension, from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row, **opts)
     end
 
     # Worksheet background image (<picture>).
@@ -2425,7 +2438,7 @@ module Xlsxrb
     # Sets the worksheet background image (<picture>).
     #
     # @deprecated Call {#background_image=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
-    # @param val [String, Hash, Elements::Image, nil] Image binary data, or a Hash with +:data+ and +:ext+.
+    # @param val [String, Pathname, IO, StringIO, Hash, Elements::Image, nil] Image data, or a Hash with +:data+ and +:extension+.
     # @return [untyped]
     # @api public
     #: (untyped val) -> untyped
@@ -2437,15 +2450,15 @@ module Xlsxrb
     # Embeds an image into a print header or footer slot (<legacyDrawingHF>).
     #
     # @deprecated Call {#header_footer_image} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
-    # @param data [String] Raw binary image bytes.
+    # @param data [String, Pathname, IO, StringIO] Raw binary image bytes, Pathname, or readable IO.
     # @param position [Symbol] Target header/footer slot.
-    # @param ext [String, Symbol, nil] Optional expected image format extension; auto-detected from bytes when nil.
+    # @param extension [String, Symbol, nil] Optional expected image format extension; auto-detected from bytes when nil.
     # @return [void]
     # @api public
-    #: (String data, ?position: Symbol, ?ext: (String | Symbol)?) -> void
-    def header_footer_image(data, position: :left_header, ext: nil)
+    #: (String | Pathname | IO | StringIO data, ?position: Symbol, ?extension: (String | Symbol)?) -> void
+    def header_footer_image(data, position: :left_header, extension: nil)
       warn_deprecated_sheet_method(:header_footer_image)
-      _sheet_header_footer_image(data, position: position, ext: ext)
+      _sheet_header_footer_image(data, position: position, extension: extension)
     end
 
     # Inserts a drawing shape.
@@ -3355,14 +3368,25 @@ module Xlsxrb
       @current_pivot_tables << entry
     end
 
-    def _sheet_comment(cell, text, author: "Author", visible: false, anchor: nil)
-      raise ArgumentError, "comment anchor must be an Array of 8 Integers, got #{anchor.inspect}" unless anchor.nil? || (anchor.is_a?(Array) && anchor.size == 8 && anchor.all?(Integer))
-
+    def _sheet_comment(cell, text, author: "Author", visible: false,
+                       from_column: nil, from_column_offset: nil, from_row: nil, from_row_offset: nil,
+                       to_column: nil, to_column_offset: nil, to_row: nil, to_row_offset: nil)
+      cm = Elements::Comment.new(
+        ref: cell.to_s,
+        text: text.to_s,
+        author: author.to_s,
+        visible: visible ? true : false,
+        from_column: from_column,
+        from_column_offset: from_column_offset,
+        from_row: from_row,
+        from_row_offset: from_row_offset,
+        to_column: to_column,
+        to_column_offset: to_column_offset,
+        to_row: to_row,
+        to_row_offset: to_row_offset
+      )
       sheet if @current_sheet.nil?
-      ref_str = cell.to_s
-      entry = { ref: ref_str, text: text.to_s, author: author.to_s, visible: visible ? true : false }
-      entry[:anchor] = anchor.dup.freeze if anchor
-      @current_comments << entry
+      @current_comments << cm
       nil
     end
 
@@ -3627,14 +3651,15 @@ module Xlsxrb
       nil
     end
 
-    def _sheet_image(file_data, ext: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 10, **opts)
-      final_ext, _mime = DslHelpers.normalize_image_format(file_data, ext: ext, context: "image")
-      opts = opts.empty? ? {} : DslHelpers.validate_enum_fields!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::IMAGE_KEYS, context: "image"), { edit_as: :edit_as })
+    def _sheet_image(file_data, extension: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 10, **opts)
+      bytes = DslHelpers.read_image_bytes(file_data, context: "image")
+      final_ext, _mime = DslHelpers.normalize_image_format(bytes, extension: extension, context: "image")
+      opts = opts.empty? ? {} : DslHelpers.validate_enum_fields!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::IMAGE_KEYS, context: "image", aliases: { ext: :extension }), { edit_as: :edit_as })
       fc = from_column || 0
       tc = to_column || 5
       sheet if @current_sheet.nil?
       img = {
-        file_data: file_data, ext: final_ext, name: "",
+        file_data: bytes, extension: final_ext, name: "",
         from_column: fc, from_row: from_row, to_column: tc, to_row: to_row,
         from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0,
         edit_as: :one_cell
@@ -3662,7 +3687,9 @@ module Xlsxrb
       inferred_ext = nil
       case data
       when Hash
-        inferred_ext = data[:ext] || data[:extension] || (data[:filename] && File.extname(data[:filename]).delete_prefix("."))
+        raise ArgumentError, "unknown keyword: :ext for background_image; use :extension" if data.key?(:ext)
+
+        inferred_ext = data[:extension] || (data[:filename] && File.extname(data[:filename]).delete_prefix("."))
         data = data[:file_data] || data[:data]
       when Elements::Image
         inferred_ext = File.extname(data.filename).delete_prefix(".").downcase
@@ -3672,23 +3699,20 @@ module Xlsxrb
         data = data.data
       end
 
-      final_ext, mime = DslHelpers.normalize_image_format(data, ext: inferred_ext, context: "background_image")
+      bytes = DslHelpers.read_image_bytes(data, context: "background_image")
+      final_ext, mime = DslHelpers.normalize_image_format(bytes, extension: inferred_ext, context: "background_image")
 
-      opts = val.is_a?(Hash) ? val : {}
-      @current_background_image = opts.merge(
-        data: data.b,
-        file_data: data.b,
+      @current_background_image = Elements::BackgroundImage.new(
+        data: bytes,
         extension: final_ext,
-        ext: final_ext,
         path: "background.#{final_ext}",
-        filename: "background.#{final_ext}",
         content_type: mime
-      ).freeze
+      )
       val
     end
 
-    def _sheet_header_footer_image(data, position: :left_header, ext: nil)
-      normalized = DslHelpers.normalize_header_footer_image(data, position: position, ext: ext)
+    def _sheet_header_footer_image(data, position: :left_header, extension: nil)
+      normalized = DslHelpers.normalize_header_footer_image(data, position: position, extension: extension)
       sheet if @current_sheet.nil?
       @current_header_footer_images << normalized
       nil
