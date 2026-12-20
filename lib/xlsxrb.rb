@@ -2926,8 +2926,10 @@ module Xlsxrb
         else
           source
         end
-      else
+      elsif source.respond_to?(:read) || (source.respond_to?(:each) && !source.is_a?(Hash))
         source
+      else
+        raise ArgumentError, "source must be a file path, IO, or chunk Enumerable (got #{source.class})"
       end
     end
   end

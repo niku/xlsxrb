@@ -311,6 +311,14 @@ class PublicApiTest < Test::Unit::TestCase
     assert_raise(Xlsxrb::ZipError) { Xlsxrb.load(StringIO.new("\x00\x01not a zip".b)) }
   end
 
+  test "read and load raise ArgumentError for unsupported source types" do
+    [nil, 123, :sym, {}].each do |bad_source|
+      assert_raise(ArgumentError) { Xlsxrb.load(bad_source) }
+      assert_raise(ArgumentError) { Xlsxrb.read(bad_source) { |_sheet| nil } }
+      assert_raise(ArgumentError) { Xlsxrb.read(bad_source) }
+    end
+  end
+
   test "freeze and split panes keep their top-left cell" do
     pane_tag = ->(data) { Xlsxrb::Ooxml::ZipReader.new(StringIO.new(data)).read_entry("xl/worksheets/sheet1.xml")[/<pane[^>]*>/] }
 
