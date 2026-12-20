@@ -330,6 +330,25 @@ module Xlsxrb
         result
       end
 
+      # Returns a Hash mapping row attributes to their values (excluding internal `:errors` and `:unmapped_data`).
+      # Overrides `Enumerable#to_h` to match other Elements value objects.
+      #
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      #: () -> Hash[Symbol, untyped]
+      def to_h
+        {
+          index: @index,
+          cells: @cells,
+          height: @height,
+          hidden: @hidden,
+          custom_height: @custom_height,
+          collapsed: @collapsed,
+          outline_level: @outline_level,
+          style_index: @style_index
+        }
+      end
+
       # Returns whether the row index is within valid OOXML range (0..1048575).
       #
       # @param index [Object]

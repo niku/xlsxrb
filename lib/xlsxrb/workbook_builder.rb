@@ -1113,7 +1113,7 @@ module Xlsxrb
         style: (style unless style.is_a?(Integer)),
         style_index: (style if style.is_a?(Integer)),
         raw_value: raw_value,
-        format_code: format_code
+        number_format: format_code
       )
     end
 

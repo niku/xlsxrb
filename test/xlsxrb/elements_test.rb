@@ -281,7 +281,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([1, 1, 10, Xlsxrb::Elements::Formula.new(expression: "A1"), 1, {}, [], nil, nil, nil, nil, []], c1.deconstruct)
     assert_equal(1, c1.deconstruct_keys(%i[row_index value])[:row_index])
     assert_equal(10, c1.deconstruct_keys(%i[row_index value])[:value])
-    assert_equal({ ref: "B2", row_index: 1, column_index: 1, value: 10, formula: Xlsxrb::Elements::Formula.new(expression: "A1"), style_index: 1, format_code: nil, hyperlink: nil, comment: nil, threaded_comments: [] }, c1.deconstruct_keys(nil))
+    assert_equal({ ref: "B2", row_index: 1, column_index: 1, value: 10, formula: Xlsxrb::Elements::Formula.new(expression: "A1"), style_index: 1, number_format: nil, hyperlink: nil, comment: nil, threaded_comments: [] }, c1.deconstruct_keys(nil))
     case c1
     in { ref: "B2", value: 10 }
       assert_true(true)
@@ -1806,7 +1806,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_nil(c_empty.raw_value)
     assert_nil(c_empty.number_format)
 
-    c_num = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 1042, raw_value: "1042", format_code: "#,##0.00")
+    c_num = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 1042, raw_value: "1042", number_format: "#,##0.00")
     assert_equal("1042", c_num.raw_value)
     assert_equal("#,##0.00", c_num.number_format)
     assert_equal("1,042.00", c_num.formatted_value)
@@ -1819,7 +1819,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("", capture_stderr { c_num.number_format })
     assert_equal("", capture_stderr { c_num == c_num.with(value: 1042) })
 
-    c_date = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: Date.new(2014, 6, 1), format_code: "yyyy-mm-dd")
+    c_date = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: Date.new(2014, 6, 1), number_format: "yyyy-mm-dd")
     assert_equal("2014-06-01", c_date.formatted_value)
     assert_equal("06-01-14", c_date.formatted_value("mm-dd-yy"))
 
@@ -1831,7 +1831,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "row raw_values and formatted_values" do
-    c1 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 1042, raw_value: "1042", format_code: "#,##0")
+    c1 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 1042, raw_value: "1042", number_format: "#,##0")
     c2 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 2, value: 50, raw_value: "50", formula: "A1*2")
     row = Xlsxrb::Elements::Row.new(index: 0, cells: [c1, c2])
 
@@ -1841,7 +1841,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "worksheet and workbook cell and formatted_value lookups" do
-    c1 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 20.51, format_code: "\"$\"#,##0.00")
+    c1 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 20.51, number_format: "\"$\"#,##0.00")
     row = Xlsxrb::Elements::Row.new(index: 0, cells: [c1])
     ws = Xlsxrb::Elements::Worksheet.new(name: "Data", rows: [row])
     wb = Xlsxrb::Elements::Workbook.new(sheets: [ws])
@@ -1858,7 +1858,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "row values and worksheet each_row_values with type_cast: true" do
-    c1 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 44_927, format_code: "yyyy-mm-dd")
+    c1 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 44_927, number_format: "yyyy-mm-dd")
     c2 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: "hello")
     row = Xlsxrb::Elements::Row.new(index: 0, cells: [c1, c2])
 
@@ -3176,7 +3176,7 @@ class ElementsTest < Test::Unit::TestCase
       value: "hello",
       formula: "=A1+1",
       style_index: 4,
-      format_code: "yyyy-mm-dd",
+      number_format: "yyyy-mm-dd",
       hyperlink: hl,
       comment: cm,
       threaded_comments: [tc]
@@ -3188,14 +3188,14 @@ class ElementsTest < Test::Unit::TestCase
       value: "hello",
       formula: Xlsxrb::Elements::Formula.new(expression: "A1+1"),
       style_index: 4,
-      format_code: "yyyy-mm-dd",
+      number_format: "yyyy-mm-dd",
       hyperlink: hl,
       comment: cm,
       threaded_comments: [tc]
     }
     assert_equal(expected_cell_keys, full_cell.deconstruct_keys(nil))
     case full_cell
-    in { ref: "B3", value: "hello", formula: Xlsxrb::Elements::Formula, format_code: "yyyy-mm-dd" }
+    in { ref: "B3", value: "hello", formula: Xlsxrb::Elements::Formula, number_format: "yyyy-mm-dd" }
       assert_true(true)
     else
       flunk("Cell pattern match failed")
@@ -3657,13 +3657,13 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Cell#typed_value coerces date, datetime, and time cells and Row#values(type_cast: true) reuses it" do
-    date_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 44_927, format_code: "yyyy-mm-dd")
-    dt_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: 44_927.5, format_code: "yyyy-mm-dd hh:mm:ss")
-    time_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 2, value: 0.5, format_code: "hh:mm:ss")
-    d1904_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 3, value: 43_465, format_code: "yyyy-mm-dd", date1904: true)
-    num_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 4, value: 42.5, format_code: "#,##0.00")
-    str_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 5, value: "text", format_code: "yyyy-mm-dd")
-    bad_serial = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 6, value: -100_000_000, format_code: "yyyy-mm-dd")
+    date_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 44_927, number_format: "yyyy-mm-dd")
+    dt_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: 44_927.5, number_format: "yyyy-mm-dd hh:mm:ss")
+    time_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 2, value: 0.5, number_format: "hh:mm:ss")
+    d1904_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 3, value: 43_465, number_format: "yyyy-mm-dd", date1904: true)
+    num_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 4, value: 42.5, number_format: "#,##0.00")
+    str_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 5, value: "text", number_format: "yyyy-mm-dd")
+    bad_serial = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 6, value: -100_000_000, number_format: "yyyy-mm-dd")
 
     assert_equal(Date.new(2023, 1, 1), date_cell.typed_value)
     assert_equal(Time.utc(2023, 1, 1, 12, 0, 0), dt_cell.typed_value)
@@ -3719,24 +3719,43 @@ class ElementsTest < Test::Unit::TestCase
       hyperlink: hyperlink,
       comment: comment,
       raw_value: "42",
-      format_code: "0.00",
+      number_format: "0.00",
       date1904: true,
       threaded_comments: [tc]
     )
 
     h = cell.to_h
     assert_equal(
-      %i[row_index column_index value formula style style_index unmapped_data errors hyperlink comment raw_value format_code date1904 threaded_comments],
+      %i[row_index column_index value formula style style_index hyperlink comment raw_value number_format date1904 threaded_comments],
       h.keys
     )
     assert_equal(true, h[:date1904])
-    assert_equal(cell, Xlsxrb::Elements::Cell.new(**h))
+    refute_includes(h.keys, :errors)
+    refute_includes(h.keys, :unmapped_data)
+    assert_equal(cell.with(unmapped_data: {}), Xlsxrb::Elements::Cell.new(**h))
+
+    err_init = assert_raise(ArgumentError) { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, format_code: "0.00") }
+    assert_include(err_init.message, ":number_format")
+    err_with = assert_raise(ArgumentError) { cell.with(format_code: "0.00") }
+    assert_include(err_with.message, ":number_format")
 
     # Fast-created cell loaded from XLSX also round-trips via to_h
     bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.row(["hello", 123]) } }
-    loaded_cell = Xlsxrb.load(StringIO.new(bytes)).sheet(0)["B1"]
+    loaded_ws = Xlsxrb.load(StringIO.new(bytes)).sheet(0)
+    loaded_cell = loaded_ws["B1"]
     assert_equal(loaded_cell, Xlsxrb::Elements::Cell.new(**loaded_cell.to_h))
     assert_equal(false, loaded_cell.to_h[:date1904])
+
+    # Row#to_h, Column#to_h, and Worksheet#to_h omit internal :errors and :unmapped_data.
+    row_h = loaded_ws.row_at(0).to_h
+    refute_includes(row_h.keys, :errors)
+    refute_includes(row_h.keys, :unmapped_data)
+    assert_equal(0, row_h[:index])
+
+    ws_h = loaded_ws.to_h
+    refute_includes(ws_h.keys, :errors)
+    refute_includes(ws_h.keys, :unmapped_data)
+    assert_equal("S", ws_h[:name])
   end
 
   test "Workbook#sheet rejects negative Integer indices with ArgumentError" do
@@ -3839,7 +3858,9 @@ class ElementsTest < Test::Unit::TestCase
     refute_respond_to(col, :collapsed)
     assert_same(col, col.with)
     assert_equal(22, col.with(width: 22).width)
-    assert_equal(11, col.to_h.size)
+    assert_equal(9, col.to_h.size)
+    refute_includes(col.to_h.keys, :errors)
+    refute_includes(col.to_h.keys, :unmapped_data)
 
     img = Xlsxrb::Elements::Image.new(filename: "pic.png", data: "PNG", hidden: true, no_change_aspect: true, no_crop: true, published: true)
     assert_predicate(img, :frozen?)

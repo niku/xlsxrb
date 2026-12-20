@@ -1,7 +1,8 @@
 ## [Unreleased]
 
 ### Added
-- Add `#to_h` to `Elements::Cell`, returning all cell attributes in a Hash compatible with `Elements::Cell.new(**cell.to_h)`.
+- Add `#to_h` to `Elements::Cell`, `Elements::Row`, and `Elements::Worksheet` (overriding `Enumerable#to_h` on `Row` and `Worksheet`), and omit internal `:errors` and `:unmapped_data` from `Cell#to_h`, `Row#to_h`, `Column#to_h`, `Worksheet#to_h`, and `Workbook#to_h`.
+- Switch `Elements::Cell#initialize`, `#with`, `#deconstruct_keys`, and `#to_h` from `format_code:` to `number_format:` (rejecting `format_code:` with `ArgumentError` hinting `:number_format` while retaining the deprecated `Cell#format_code` reader).
 - Add `#size`, `#length`, and `#empty?` to `Elements::Workbook` and `#length` alias to `Elements::RichText`.
 
 ### Fixed

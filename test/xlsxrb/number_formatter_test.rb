@@ -334,17 +334,17 @@ class NumberFormatterTest < Test::Unit::TestCase
   end
 
   test "Elements::Cell format classification methods" do
-    date_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 44_927, format_code: "yyyy-mm-dd")
+    date_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 44_927, number_format: "yyyy-mm-dd")
     assert_equal(:date, date_cell.format_type)
     assert_true(date_cell.date_format?)
     assert_false(date_cell.time_format?)
 
-    time_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: 0.5, format_code: "hh:mm:ss")
+    time_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: 0.5, number_format: "hh:mm:ss")
     assert_equal(:time, time_cell.format_type)
     assert_true(time_cell.date_format?)
     assert_true(time_cell.time_format?)
 
-    num_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 2, value: 123, format_code: "#,##0.00")
+    num_cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 2, value: 123, number_format: "#,##0.00")
     assert_equal(:number, num_cell.format_type)
     assert_false(num_cell.date_format?)
     assert_false(num_cell.time_format?)

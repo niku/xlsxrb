@@ -188,7 +188,7 @@ class DoctestTest < Test::Unit::TestCase
         row_index: 0,
         column_index: 0,
         value: Xlsxrb::Ooxml::Utils.datetime_to_serial(Time.utc(2026, 1, 2, 3, 4, 5)),
-        format_code: "yyyy-mm-dd hh:mm:ss"
+        number_format: "yyyy-mm-dd hh:mm:ss"
       )
       sandbox.define_singleton_method(:cell) { sample_cell }
       fake_zone = Struct.new(:offset) do

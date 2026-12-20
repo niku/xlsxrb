@@ -103,6 +103,13 @@ module Xlsxrb
       # : () -> (Integer | String | Symbol | Hash[Symbol, untyped])?
       def style: () -> (Integer | String | Symbol | Hash[Symbol, untyped])?
 
+      # Returns a Hash mapping column attributes to their values (excluding internal `:errors` and `:unmapped_data`).
+      #
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      # : () -> Hash[Symbol, untyped]
+      def to_h: () -> Hash[Symbol, untyped]
+
       # Returns whether the column index is within valid OOXML range (0..16383).
       #
       # @param index [Object]

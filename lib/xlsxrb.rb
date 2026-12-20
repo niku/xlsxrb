@@ -2862,7 +2862,7 @@ module Xlsxrb
               value: cast_val,
               hyperlink: hl || rc.hyperlink,
               comment: cm || rc.comment,
-              format_code: fmt || rc.number_format,
+              number_format: fmt || rc.number_format,
               date1904: date1904 || rc.date1904?,
               threaded_comments: (tcs ? (rc.threaded_comments + tcs) : rc.threaded_comments)
             )
@@ -2902,7 +2902,7 @@ module Xlsxrb
             hyperlink: hl,
             comment: cm,
             raw_value: raw_val,
-            format_code: fmt,
+            number_format: fmt,
             errors: cell_errors,
             date1904: date1904,
             threaded_comments: tcs

@@ -141,6 +141,15 @@ module Xlsxrb
         style_index
       end
 
+      # Returns a Hash mapping column attributes to their values (excluding internal `:errors` and `:unmapped_data`).
+      #
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      #: () -> Hash[Symbol, untyped]
+      def to_h
+        super.except(:errors, :unmapped_data)
+      end
+
       # Returns whether the column index is within valid OOXML range (0..16383).
       #
       # @param index [Object]

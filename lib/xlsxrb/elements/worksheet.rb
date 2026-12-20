@@ -1088,6 +1088,39 @@ module Xlsxrb
         errs
       end
 
+      # Returns a Hash mapping public worksheet attributes to their values (excluding internal `:errors` and `:unmapped_data`).
+      # Overrides `Enumerable#to_h` to match other Elements value objects.
+      #
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      #: () -> Hash[Symbol, untyped]
+      def to_h
+        {
+          name: @name, rows: @rows, columns: @columns, charts: @charts,
+          data_validations: @data_validations, conditional_formats: @conditional_formats,
+          state: @state, hyperlinks: @hyperlinks, comments: @comments,
+          images: @images, styles: @styles, date1904: @date1904,
+          dimension: @dimension, trim_empty_rows: @trim_empty_rows,
+          pad_empty_rows: @pad_empty_rows, pad_empty_cells: @pad_empty_cells,
+          print_area: @print_area, print_titles: @print_titles,
+          sparkline_groups: @sparkline_groups, merged_cells: @merged_cells,
+          auto_filter: @auto_filter, tables: @tables, shapes: @shapes,
+          freeze_pane: @freeze_pane, page_setup: @page_setup,
+          page_margins: @page_margins, header_footer: @header_footer,
+          print_options: @print_options, sheet_protection: @sheet_protection,
+          sheet_view: @sheet_view, sheet_properties: @sheet_properties,
+          sheet_format: @sheet_format, row_breaks: @row_breaks,
+          column_breaks: @column_breaks, protected_ranges: @protected_ranges,
+          cell_watches: @cell_watches, ignored_errors: @ignored_errors,
+          phonetic_properties: @phonetic_properties, selection: @selection,
+          sheet_calc_properties: @sheet_calc_properties,
+          background_image: @background_image, threaded_comments: @threaded_comments,
+          pivot_tables: @pivot_tables, split_pane: @split_pane,
+          filter_columns: @filter_columns, sort_state: @sort_state,
+          header_footer_images: @header_footer_images
+        }
+      end
+
       private
 
       #: () -> String?

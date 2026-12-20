@@ -539,6 +539,14 @@ module Xlsxrb
       # : (untyped name, untyped rows) -> Array[String]
       def self.validate: (untyped name, untyped rows) -> Array[String]
 
+      # Returns a Hash mapping public worksheet attributes to their values (excluding internal `:errors` and `:unmapped_data`).
+      # Overrides `Enumerable#to_h` to match other Elements value objects.
+      #
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      # : () -> Hash[Symbol, untyped]
+      def to_h: () -> Hash[Symbol, untyped]
+
       private
 
       # : () -> String?

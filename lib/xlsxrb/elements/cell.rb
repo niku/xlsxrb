@@ -2,6 +2,8 @@
 
 # rbs_inline: enabled
 
+require_relative "types"
+
 module Xlsxrb
   module Elements
     # Represents a single cell in a worksheet.
@@ -16,6 +18,15 @@ module Xlsxrb
     #
     # @api public
     class Cell
+      ALLOWED_KEYWORDS = %i[
+        row_index column_index value formula style style_index unmapped_data
+        errors hyperlink comment raw_value number_format date1904 threaded_comments
+      ].freeze
+      OPEN_KEYWORDS = false
+      KEY_ALIASES = { format_code: :number_format }.freeze
+      private_constant :ALLOWED_KEYWORDS, :OPEN_KEYWORDS
+      singleton_class.prepend(StrictKeywords)
+
       # 0-based row index of the cell.
       attr_reader :row_index #: Integer
       # 0-based column index of the cell.
@@ -52,11 +63,11 @@ module Xlsxrb
       # @param hyperlink [Elements::Hyperlink, Hash, String, nil] Optional hyperlink metadata or URL.
       # @param comment [Elements::Comment, Hash, String, nil] Optional cell comment or note.
       # @param raw_value [String, nil] Optional unparsed raw string value.
-      # @param format_code [String, nil] Optional OpenXML number/date format code.
+      # @param number_format [String, nil] Optional OpenXML number/date format code.
       # @param date1904 [Boolean] Whether the cell belongs to a 1904 date system workbook.
       # @param threaded_comments [Array<Elements::ThreadedComment, Hash>, nil] Optional threaded comments.
-      #: (row_index: untyped, column_index: untyped, ?value: untyped, ?formula: (Elements::Formula | String | Hash[Symbol, untyped])?, ?style: (String | Symbol | Hash[Symbol, untyped])?, ?style_index: Integer?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?hyperlink: (Elements::Hyperlink | Hash[Symbol, untyped] | String)?, ?comment: (Elements::Comment | Hash[Symbol, untyped] | String)?, ?raw_value: String?, ?format_code: String?, ?date1904: bool, ?threaded_comments: Array[Elements::ThreadedComment | Hash[Symbol, untyped]]?) -> void
-      def initialize(row_index:, column_index:, value: nil, formula: nil, style: nil, style_index: nil, unmapped_data: EMPTY_HASH, errors: nil, hyperlink: nil, comment: nil, raw_value: nil, format_code: nil, date1904: false, threaded_comments: nil)
+      #: (row_index: untyped, column_index: untyped, ?value: untyped, ?formula: (Elements::Formula | String | Hash[Symbol, untyped])?, ?style: (String | Symbol | Hash[Symbol, untyped])?, ?style_index: Integer?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?hyperlink: (Elements::Hyperlink | Hash[Symbol, untyped] | String)?, ?comment: (Elements::Comment | Hash[Symbol, untyped] | String)?, ?raw_value: String?, ?number_format: String?, ?date1904: bool, ?threaded_comments: Array[Elements::ThreadedComment | Hash[Symbol, untyped]]?) -> void
+      def initialize(row_index:, column_index:, value: nil, formula: nil, style: nil, style_index: nil, unmapped_data: EMPTY_HASH, errors: nil, hyperlink: nil, comment: nil, raw_value: nil, number_format: nil, date1904: false, threaded_comments: nil)
         @row_index = row_index
         @column_index = column_index
         @value = value
@@ -85,7 +96,7 @@ module Xlsxrb
                      Elements::Comment.new(text: comment.to_s)
                    end
         @raw_value = raw_value
-        @format_code = format_code
+        @format_code = number_format
         @date1904 = date1904 ? true : false
         @threaded_comments = if threaded_comments
                                threaded_comments.map do |tc|
@@ -212,14 +223,14 @@ module Xlsxrb
           value: @value,
           formula: @formula,
           style_index: @style_index,
-          format_code: @format_code,
+          number_format: @format_code,
           hyperlink: @hyperlink,
           comment: @comment,
           threaded_comments: @threaded_comments
         }
       end
 
-      # Returns a Hash mapping cell attributes to their values.
+      # Returns a Hash mapping cell attributes to their values (excluding internal `:errors` and `:unmapped_data`).
       #
       # @return [Hash{Symbol => Object}]
       # @api public
@@ -232,12 +243,10 @@ module Xlsxrb
           formula: @formula,
           style: @style,
           style_index: @style_index,
-          unmapped_data: @unmapped_data,
-          errors: @errors,
           hyperlink: @hyperlink,
           comment: @comment,
           raw_value: @raw_value,
-          format_code: @format_code,
+          number_format: @format_code,
           date1904: @date1904 || false,
           threaded_comments: @threaded_comments
         }
@@ -248,6 +257,8 @@ module Xlsxrb
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Elements::Cell]
       def with(**changes)
+        raise ArgumentError, "unknown keyword: :format_code for Xlsxrb::Elements::Cell#with; use :number_format" if changes.key?(:format_code)
+
         self.class.new(
           row_index: changes.fetch(:row_index, row_index),
           column_index: changes.fetch(:column_index, column_index),
@@ -260,7 +271,7 @@ module Xlsxrb
           hyperlink: changes.fetch(:hyperlink, hyperlink),
           comment: changes.fetch(:comment, comment),
           raw_value: changes.fetch(:raw_value, raw_value),
-          format_code: changes.fetch(:format_code, @format_code),
+          number_format: changes.fetch(:number_format, @format_code),
           date1904: changes.fetch(:date1904, @date1904 || false),
           threaded_comments: changes.fetch(:threaded_comments, threaded_comments)
         )
@@ -492,7 +503,7 @@ module Xlsxrb
       # a date, datetime, or time number format; otherwise returns {#value}.
       #
       # @example
-      #   cell = Elements::Cell.new(row_index: 0, column_index: 0, value: 46_023, format_code: "yyyy-mm-dd")
+      #   cell = Elements::Cell.new(row_index: 0, column_index: 0, value: 46_023, number_format: "yyyy-mm-dd")
       #   cell.typed_value #=> #<Date: 2026-01-01>
       #
       # @return [Object, nil]

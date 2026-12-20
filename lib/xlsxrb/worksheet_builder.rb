@@ -1993,7 +1993,7 @@ module Xlsxrb
           Elements::Cell.fast_create(row_index, column_index, value, style, formula, raw_value, format_code)
         else
           Elements::Cell.new(row_index: row_index, column_index: column_index, value: value, formula: formula,
-                             style: style, raw_value: raw_value, format_code: format_code)
+                             style: style, raw_value: raw_value, number_format: format_code)
         end
       end
     end

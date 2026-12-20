@@ -3969,6 +3969,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Column#to_h": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Column#unmapped_data": {
       "kind": "attr_reader",
       "signatures": [
@@ -6147,6 +6154,13 @@
       "kind": "attr_reader",
       "signatures": [
         "(Integer | Symbol | String | Hash[Symbol, untyped])?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Row#to_h": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]"
       ],
       "deprecated": false
     },
@@ -8582,6 +8596,13 @@
       "kind": "method",
       "signatures": [
         "() -> Hash[String, Array[Elements::ThreadedComment]]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#to_h": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]"
       ],
       "deprecated": false
     },
