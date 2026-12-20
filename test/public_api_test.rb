@@ -147,6 +147,38 @@ class PublicApiTest < Test::Unit::TestCase
     assert_nil(Xlsxrb.write(io, wb, password: "pw", encryption_mode: :agile))
   end
 
+  test "Xlsxrb.write and protection builders reject empty or non-String passwords" do
+    wb = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }
+
+    # nil password writes unencrypted ZIP
+    assert_equal("PK".b, Xlsxrb.write(wb, password: nil).byteslice(0, 2))
+    assert_equal("PK".b, Xlsxrb.write(password: nil) { |w| w.sheet("S") { |s| s.row([1]) } }.byteslice(0, 2))
+
+    # Empty password raises ArgumentError on all Xlsxrb.write forms
+    [
+      -> { Xlsxrb.write(wb, password: "") },
+      -> { Xlsxrb.write(StringIO.new, wb, password: "") },
+      -> { Xlsxrb.write(password: "") { |w| w.sheet("S") { |s| s.row([1]) } } },
+      -> { Xlsxrb.write(StringIO.new, password: "") { |w| w.sheet("S") { |s| s.row([1]) } } }
+    ].each do |fn|
+      err = assert_raise(ArgumentError, &fn)
+      assert_equal("password must be a non-empty String", err.message)
+    end
+
+    unless defined?(RBS::Test)
+      err = assert_raise(ArgumentError) { Xlsxrb.write(wb, password: 123) }
+      assert_equal("password must be a non-empty String", err.message)
+    end
+
+    # Protection builders reject empty password in both build and stream modes
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.sheet_protection(password: "") } } }
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.protected_range("r", "A1:B2", password: "") } } }
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.workbook_protection(password: "") } }
+    assert_raise(ArgumentError) { Xlsxrb.write { |w| w.sheet("S") { |s| s.sheet_protection(password: "") } } }
+    assert_raise(ArgumentError) { Xlsxrb.write { |w| w.sheet("S") { |s| s.protected_range("r", "A1:B2", password: "") } } }
+    assert_raise(ArgumentError) { Xlsxrb.write { |w| w.workbook_protection(password: "") } }
+  end
+
   test "load and write a file whose app.xml has HeadingPairs, as Excel writes it" do
     source = StringIO.new
     Xlsxrb.write(source) { |w| w.sheet("Data") { |s| s.row(["x", 1]) } }

@@ -1131,6 +1131,8 @@ module Xlsxrb
   #: (Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> String
   #: (String | Pathname | IO | StringIO | _Writable target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> void
   def self.write(target_or_workbook = OMITTED_TARGET, workbook_or_nil = nil, password: nil, encryption_mode: nil, strict_excel_mode: OMITTED_OPTION, default_font: OMITTED_OPTION, shared_strings: true, compression_level: DEFAULT_COMPRESSION_LEVEL, &)
+    raise ArgumentError, "password must be a non-empty String" if !password.nil? && !(password.is_a?(String) && !password.empty?)
+
     if block_given?
       raise ArgumentError, "cannot pass both a workbook and a block to Xlsxrb.write" if !workbook_or_nil.nil? || target_or_workbook.is_a?(Elements::Workbook)
 
@@ -1146,7 +1148,7 @@ module Xlsxrb
 
       target = normalize_write_target(target_or_workbook)
 
-      if password && !password.empty?
+      if password
         buf = StringIO.new
         buf.binmode
         stream_writer = StreamWriter.new(buf, strict_excel_mode: strict, default_font: font, shared_strings: shared_strings, compression_level: compression_level)
@@ -1380,7 +1382,7 @@ module Xlsxrb
     end
     defined_names = nil if defined_names.empty?
 
-    if password && !password.empty?
+    if password
       buf = StringIO.new
       buf.binmode
       Ooxml::WorkbookWriter.write(

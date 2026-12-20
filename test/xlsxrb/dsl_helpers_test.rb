@@ -43,6 +43,39 @@ class DslHelpersTest < Test::Unit::TestCase
     # Already hashed options are preserved
     pre_hashed = { password: "secret", hash_value: "already_hashed" }
     assert_equal(pre_hashed, Xlsxrb::DslHelpers.normalize_protection_options(pre_hashed))
+    assert_equal({ password: "secret", algorithm_name: "SHA-512" }, Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", algorithm_name: "SHA-512" }))
+    assert_equal({ password: "secret", salt_value: "salt" }, Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", salt_value: "salt" }))
+    assert_equal({ password: "secret", spin_count: 100 }, Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", spin_count: 100 }))
+
+    # Nil or missing password is allowed and does not hash
+    assert_equal({ password: nil }, Xlsxrb::DslHelpers.normalize_protection_options({ password: nil }))
+    assert_equal({ allow_sort: true }, Xlsxrb::DslHelpers.normalize_protection_options({ "allow_sort" => true }))
+    assert_equal({ allow_sort: true }, Xlsxrb::DslHelpers.normalize_protection_options({ allow_sort: true }, element_class: Xlsxrb::Elements::SheetProtection))
+
+    # Empty or non-String password raises ArgumentError
+    err_empty = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: "" }) }
+    assert_equal("password must be a non-empty String", err_empty.message)
+    err_int = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: 1234 }) }
+    assert_equal("password must be a non-empty String", err_int.message)
+  end
+
+  test "normalize_workbook_protection hashes plain text password and validates password type" do
+    hashed = Xlsxrb::DslHelpers.normalize_workbook_protection({ "password" => "secret", "lock_structure" => true })
+    assert_nil(hashed[:password])
+    assert_equal("SHA-512", hashed[:algorithm_name])
+    assert_not_nil(hashed[:hash_value])
+    assert_not_nil(hashed[:salt_value])
+    assert_equal(100_000, hashed[:spin_count])
+    assert_equal(true, hashed[:lock_structure])
+
+    assert_equal({ workbook_password: "ABCD" }, Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "ABCD" }))
+    assert_equal({ workbook_password: "1234" }, Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "ABCD", workbook_password: "1234" }))
+    assert_equal({ lock_structure: true }, Xlsxrb::DslHelpers.normalize_workbook_protection({ password: nil, lock_structure: true }))
+
+    err_empty = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "" }) }
+    assert_equal("password must be a non-empty String", err_empty.message)
+    err_int = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ password: 1234 }) }
+    assert_equal("password must be a non-empty String", err_int.message)
   end
 
   # --- normalize_column_indices ---

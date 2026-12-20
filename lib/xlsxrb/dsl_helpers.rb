@@ -33,13 +33,16 @@ module Xlsxrb
     def self.normalize_protection_options(opts, element_class: nil)
       normalized = opts.transform_keys(&:to_sym)
       plain_password = normalized[:password]
-      needs_hash = plain_password.is_a?(String) && !plain_password.empty? &&
-                   normalized[:algorithm_name].nil? && normalized[:hash_value].nil? &&
-                   normalized[:salt_value].nil? && normalized[:spin_count].nil? &&
-                   !plain_password.match?(/\A[0-9A-Fa-f]{4}\z/)
-      if needs_hash
-        normalized.delete(:password)
-        normalized.merge!(Ooxml::Utils.hash_password(plain_password))
+      unless plain_password.nil?
+        raise ArgumentError, "password must be a non-empty String" unless plain_password.is_a?(String) && !plain_password.empty?
+
+        needs_hash = normalized[:algorithm_name].nil? && normalized[:hash_value].nil? &&
+                     normalized[:salt_value].nil? && normalized[:spin_count].nil? &&
+                     !plain_password.match?(/\A[0-9A-Fa-f]{4}\z/)
+        if needs_hash
+          normalized.delete(:password)
+          normalized.merge!(Ooxml::Utils.hash_password(plain_password))
+        end
       end
       element_class ? Elements::StrictKeywords.normalize(element_class, normalized) : normalized
     end
@@ -54,11 +57,13 @@ module Xlsxrb
     def self.normalize_workbook_protection(opts)
       normalized = opts.transform_keys(&:to_sym)
       password = normalized.delete(:password)
-      if !password.nil? && !password.to_s.empty?
-        if password.to_s.match?(/\A[0-9A-Fa-f]{4}\z/)
-          normalized[:workbook_password] ||= password.to_s
+      unless password.nil?
+        raise ArgumentError, "password must be a non-empty String" unless password.is_a?(String) && !password.empty?
+
+        if password.match?(/\A[0-9A-Fa-f]{4}\z/)
+          normalized[:workbook_password] ||= password
         else
-          normalized.merge!(Ooxml::Utils.hash_password(password.to_s))
+          normalized.merge!(Ooxml::Utils.hash_password(password))
         end
       end
       Elements::StrictKeywords.normalize(Elements::WorkbookProtection, normalized)
