@@ -2633,16 +2633,17 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(a0.shrink_to_fit?)
     assert_false(a0.justify_last_line?)
 
-    # Protection
-    p1 = Xlsxrb::Elements::Protection.new(locked: true, hidden: true)
+    # CellProtection
+    assert_false(Xlsxrb::Elements.const_defined?(:Protection))
+    p1 = Xlsxrb::Elements::CellProtection.new(locked: true, hidden: true)
     assert_true(p1.locked?)
     assert_true(p1.hidden?)
 
-    p0 = Xlsxrb::Elements::Protection.new(locked: false, hidden: false)
+    p0 = Xlsxrb::Elements::CellProtection.new(locked: false, hidden: false)
     assert_false(p0.locked?)
     assert_false(p0.hidden?)
 
-    p_def = Xlsxrb::Elements::Protection.new
+    p_def = Xlsxrb::Elements::CellProtection.new
     assert_true(p_def.locked?)
     assert_false(p_def.hidden?)
 
@@ -3873,7 +3874,7 @@ class ElementsTest < Test::Unit::TestCase
       return Xlsxrb::Elements::Fill.new(pattern_type: :solid) if attr == :fill
       return Xlsxrb::Elements::Border.new(left: { style: :thin }) if attr == :border
       return Xlsxrb::Elements::Alignment.new(horizontal: :center) if attr == :alignment && [Xlsxrb::Elements::Dxf, Xlsxrb::Elements::CellXf].include?(klass)
-      return Xlsxrb::Elements::Protection.new(locked: true) if attr == :protection
+      return Xlsxrb::Elements::CellProtection.new(locked: true) if attr == :protection
       return { style: seed.even? ? :medium : :thin } if %i[left right top bottom diagonal start end vertical horizontal].include?(attr) && klass == Xlsxrb::Elements::Border
       return seed.to_f if %i[left right top bottom].include?(attr) && [Xlsxrb::Elements::PageMargins, Xlsxrb::Elements::Shape].include?(klass)
       return :frozen if attr == :state && klass == Xlsxrb::Elements::FreezePane

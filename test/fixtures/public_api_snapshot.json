@@ -60,6 +60,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::CellProtection": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::CellStyle": {
       "kind": "class",
       "deprecated": false
@@ -193,10 +197,6 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::ProtectedRange": {
-      "kind": "class",
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Protection": {
       "kind": "class",
       "deprecated": false
     },
@@ -3539,6 +3539,20 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::CellProtection#hidden?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellProtection#locked?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::CellStyle#builtin_id": {
       "kind": "attr_reader",
       "signatures": [
@@ -3668,7 +3682,7 @@
     "Xlsxrb::Elements::CellXf#protection": {
       "kind": "attr_reader",
       "signatures": [
-        "Elements::Protection?"
+        "Elements::CellProtection?"
       ],
       "deprecated": false
     },
@@ -4732,7 +4746,7 @@
     "Xlsxrb::Elements::Dxf#protection": {
       "kind": "attr_reader",
       "signatures": [
-        "Elements::Protection?"
+        "Elements::CellProtection?"
       ],
       "deprecated": false
     },
@@ -6063,20 +6077,6 @@
       "kind": "attr_reader",
       "signatures": [
         "String?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Protection#hidden?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Protection#locked?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
       ],
       "deprecated": false
     },

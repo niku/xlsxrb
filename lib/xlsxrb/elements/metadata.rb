@@ -3475,9 +3475,9 @@ module Xlsxrb
       end
     end
 
-    # Protection style definition in stylesheet (<protection>).
+    # Cell protection style definition in stylesheet (<protection>, CT_CellProtection).
     # @api public
-    class Protection
+    class CellProtection
       include MetadataRecord
 
       value_attributes :locked, :hidden
@@ -3531,9 +3531,9 @@ module Xlsxrb
       # Cell alignment configuration, or nil.
       attr_reader :alignment #: Elements::Alignment?
       # Cell protection configuration, or nil.
-      attr_reader :protection #: Elements::Protection?
+      attr_reader :protection #: Elements::CellProtection?
 
-      #: (?num_fmt_id: Integer?, ?font_id: Integer?, ?fill_id: Integer?, ?border_id: Integer?, ?xf_id: Integer?, ?apply_number_format: bool?, ?apply_font: bool?, ?apply_fill: bool?, ?apply_border: bool?, ?apply_alignment: bool?, ?apply_protection: bool?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::Protection | Hash[Symbol, untyped])?, ?quote_prefix: bool?, ?pivot_button: bool?) -> void
+      #: (?num_fmt_id: Integer?, ?font_id: Integer?, ?fill_id: Integer?, ?border_id: Integer?, ?xf_id: Integer?, ?apply_number_format: bool?, ?apply_font: bool?, ?apply_fill: bool?, ?apply_border: bool?, ?apply_alignment: bool?, ?apply_protection: bool?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::CellProtection | Hash[Symbol, untyped])?, ?quote_prefix: bool?, ?pivot_button: bool?) -> void
       def initialize(
         num_fmt_id: nil, font_id: nil, fill_id: nil, border_id: nil, xf_id: nil,
         apply_number_format: nil, apply_font: nil, apply_fill: nil, apply_border: nil,
@@ -3552,7 +3552,7 @@ module Xlsxrb
         @apply_alignment = apply_alignment
         @apply_protection = apply_protection
         @alignment = alignment.is_a?(Hash) ? Alignment.new(**alignment) : alignment
-        @protection = protection.is_a?(Hash) ? Protection.new(**protection) : protection
+        @protection = protection.is_a?(Hash) ? CellProtection.new(**protection) : protection
         @quote_prefix = quote_prefix
         @pivot_button = pivot_button
         freeze
@@ -3641,9 +3641,9 @@ module Xlsxrb
       # Differential alignment override, or nil.
       attr_reader :alignment #: Elements::Alignment?
       # Differential protection override, or nil.
-      attr_reader :protection #: Elements::Protection?
+      attr_reader :protection #: Elements::CellProtection?
 
-      #: (?font: (Elements::Font | Hash[Symbol, untyped])?, ?fill: (Elements::Fill | Hash[Symbol, untyped])?, ?border: (Elements::Border | Hash[Symbol, untyped])?, ?number_format: Hash[Symbol, untyped]?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::Protection | Hash[Symbol, untyped])?) -> void
+      #: (?font: (Elements::Font | Hash[Symbol, untyped])?, ?fill: (Elements::Fill | Hash[Symbol, untyped])?, ?border: (Elements::Border | Hash[Symbol, untyped])?, ?number_format: Hash[Symbol, untyped]?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::CellProtection | Hash[Symbol, untyped])?) -> void
       def initialize(font: nil, fill: nil, border: nil, number_format: nil, alignment: nil, protection: nil)
         if font.is_a?(Hash) && font.key?(:vert_align)
           font = font.dup
@@ -3657,7 +3657,7 @@ module Xlsxrb
         @border = border.is_a?(Hash) ? Border.new(**border) : border
         @number_format = number_format
         @alignment = alignment.is_a?(Hash) ? Alignment.new(**alignment) : alignment
-        @protection = protection.is_a?(Hash) ? Protection.new(**protection) : protection
+        @protection = protection.is_a?(Hash) ? CellProtection.new(**protection) : protection
         freeze
       end
     end

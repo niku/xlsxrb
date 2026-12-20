@@ -454,7 +454,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       [Xlsxrb::Elements::PrintOptions, %i[grid_lines_set?]],
       [Xlsxrb::Elements::PageSetup, %i[use_printer_defaults?]],
       [Xlsxrb::Elements::PivotTable, %i[row_grand_totals? column_grand_totals?]],
-      [Xlsxrb::Elements::Protection, %i[locked?]],
+      [Xlsxrb::Elements::CellProtection, %i[locked?]],
       [Xlsxrb::Elements::WorkbookView, %i[show_sheet_tabs?]],
       [Xlsxrb::Elements::Border, %i[outline?]]
     ]
