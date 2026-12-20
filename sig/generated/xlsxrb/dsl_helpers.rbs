@@ -57,6 +57,51 @@ module Xlsxrb
     # : ([Integer, Integer, Integer, Integer] first, [Integer, Integer, Integer, Integer] second) -> bool
     def self.ranges_overlap?: ([ Integer, Integer, Integer, Integer ] first, [ Integer, Integer, Integer, Integer ] second) -> bool
 
+    # Spatial index for disjoint 0-based [r1, c1, r2, c2] merge rectangles.
+    # Avoids O(N^2) overlap checks during build, stream write, and Workbook#valid?.
+    #
+    # @api private
+    class MergeRangeIndex
+      BUCKET_SPAN: ::Integer
+
+      # : () -> void
+      def initialize: () -> void
+
+      # Returns the first overlapping range string, or nil if +bounds+ is disjoint.
+      #
+      # @param bounds [Array(Integer, Integer, Integer, Integer)]
+      # @return [String, nil]
+      # : ([Integer, Integer, Integer, Integer] bounds) -> String?
+      def find_overlap: ([ Integer, Integer, Integer, Integer ] bounds) -> String?
+
+      # Inserts a disjoint rectangle into the index.
+      #
+      # @param range [String]
+      # @param bounds [Array(Integer, Integer, Integer, Integer)]
+      # @return [void]
+      # : (String range, [Integer, Integer, Integer, Integer] bounds) -> void
+      def add: (String range, [ Integer, Integer, Integer, Integer ] bounds) -> void
+
+      # Raises ArgumentError if +range+ overlaps an indexed range, otherwise adds and returns +range+.
+      #
+      # @param range [String]
+      # @param bounds [Array(Integer, Integer, Integer, Integer), nil]
+      # @return [String]
+      # : (String range, ?[Integer, Integer, Integer, Integer]? bounds) -> String
+      def check_and_add!: (String range, ?[ Integer, Integer, Integer, Integer ]? bounds) -> String
+
+      private
+
+      # : (Hash[Integer, Array[[Integer, Integer, String, [Integer, Integer, Integer, Integer]]]] buckets, Integer key_start, Integer key_end, Integer query_start, Integer query_end) -> String?
+      def search_buckets: (Hash[Integer, Array[[ Integer, Integer, String, [ Integer, Integer, Integer, Integer ] ]]] buckets, Integer key_start, Integer key_end, Integer query_start, Integer query_end) -> String?
+
+      # : (Array[[Integer, Integer, String, [Integer, Integer, Integer, Integer]]] bucket, Integer query_start, Integer query_end) -> String?
+      def find_interval_overlap: (Array[[ Integer, Integer, String, [ Integer, Integer, Integer, Integer ] ]] bucket, Integer query_start, Integer query_end) -> String?
+
+      # : (Hash[Integer, Array[[Integer, Integer, String, [Integer, Integer, Integer, Integer]]]] buckets, Integer key, Integer start_pos, Integer end_pos, String range, [Integer, Integer, Integer, Integer] bounds) -> void
+      def insert_interval: (Hash[Integer, Array[[ Integer, Integer, String, [ Integer, Integer, Integer, Integer ] ]]] buckets, Integer key, Integer start_pos, Integer end_pos, String range, [ Integer, Integer, Integer, Integer ] bounds) -> void
+    end
+
     # Checks that +range+ does not overlap any existing merge range and returns the canonical range string.
     #
     # @param range [String]

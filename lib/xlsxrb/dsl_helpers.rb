@@ -113,6 +113,125 @@ module Xlsxrb
       !(first[2] < second[0] || first[0] > second[2] || first[3] < second[1] || first[1] > second[3])
     end
 
+    # Spatial index for disjoint 0-based [r1, c1, r2, c2] merge rectangles.
+    # Avoids O(N^2) overlap checks during build, stream write, and Workbook#valid?.
+    #
+    # @api private
+    class MergeRangeIndex
+      BUCKET_SPAN = 16
+      private_constant :BUCKET_SPAN
+
+      #: () -> void
+      def initialize
+        @by_row = {} #: Hash[Integer, Array[[Integer, Integer, String, [Integer, Integer, Integer, Integer]]]]
+        @by_col = {} #: Hash[Integer, Array[[Integer, Integer, String, [Integer, Integer, Integer, Integer]]]]
+        @large = [] #: Array[[String, [Integer, Integer, Integer, Integer]]]
+      end
+
+      # Returns the first overlapping range string, or nil if +bounds+ is disjoint.
+      #
+      # @param bounds [Array(Integer, Integer, Integer, Integer)]
+      # @return [String, nil]
+      #: ([Integer, Integer, Integer, Integer] bounds) -> String?
+      def find_overlap(bounds)
+        r1, c1, r2, c2 = bounds
+
+        hit = search_buckets(@by_row, r1, r2, c1, c2)
+        return hit if hit
+
+        hit = search_buckets(@by_col, c1, c2, r1, r2)
+        return hit if hit
+
+        @large.each do |prev_ref, prev_bounds|
+          return prev_ref if DslHelpers.ranges_overlap?(prev_bounds, bounds)
+        end
+
+        nil
+      end
+
+      # Inserts a disjoint rectangle into the index.
+      #
+      # @param range [String]
+      # @param bounds [Array(Integer, Integer, Integer, Integer)]
+      # @return [void]
+      #: (String range, [Integer, Integer, Integer, Integer] bounds) -> void
+      def add(range, bounds)
+        r1, c1, r2, c2 = bounds
+        if (r2 - r1) <= BUCKET_SPAN
+          r1.upto(r2) { |r| insert_interval(@by_row, r, c1, c2, range, bounds) }
+        elsif (c2 - c1) <= BUCKET_SPAN
+          c1.upto(c2) { |c| insert_interval(@by_col, c, r1, r2, range, bounds) }
+        else
+          @large << [range, bounds]
+        end
+        nil
+      end
+
+      # Raises ArgumentError if +range+ overlaps an indexed range, otherwise adds and returns +range+.
+      #
+      # @param range [String]
+      # @param bounds [Array(Integer, Integer, Integer, Integer), nil]
+      # @return [String]
+      #: (String range, ?[Integer, Integer, Integer, Integer]? bounds) -> String
+      def check_and_add!(range, bounds = nil)
+        bounds ||= DslHelpers.parse_merge_bounds(range)
+        return range unless bounds
+
+        if (prev = find_overlap(bounds))
+          raise ArgumentError, "Overlapping merged cell ranges: #{prev} and #{range}"
+        end
+
+        add(range, bounds)
+        range
+      end
+
+      private
+
+      #: (Hash[Integer, Array[[Integer, Integer, String, [Integer, Integer, Integer, Integer]]]] buckets, Integer key_start, Integer key_end, Integer query_start, Integer query_end) -> String?
+      def search_buckets(buckets, key_start, key_end, query_start, query_end)
+        return nil if buckets.empty?
+
+        if (key_end - key_start) <= buckets.size
+          key_start.upto(key_end) do |key|
+            bucket = buckets[key]
+            next unless bucket
+
+            hit = find_interval_overlap(bucket, query_start, query_end)
+            return hit if hit
+          end
+        else
+          buckets.each do |key, bucket|
+            next unless key.between?(key_start, key_end)
+
+            hit = find_interval_overlap(bucket, query_start, query_end)
+            return hit if hit
+          end
+        end
+        nil
+      end
+
+      #: (Array[[Integer, Integer, String, [Integer, Integer, Integer, Integer]]] bucket, Integer query_start, Integer query_end) -> String?
+      def find_interval_overlap(bucket, query_start, query_end)
+        idx = bucket.bsearch_index { |entry| entry[1] >= query_start }
+        return nil unless idx
+
+        entry = bucket[idx]
+        entry && entry[0] <= query_end ? entry[2] : nil
+      end
+
+      #: (Hash[Integer, Array[[Integer, Integer, String, [Integer, Integer, Integer, Integer]]]] buckets, Integer key, Integer start_pos, Integer end_pos, String range, [Integer, Integer, Integer, Integer] bounds) -> void
+      def insert_interval(buckets, key, start_pos, end_pos, range, bounds)
+        bucket = (buckets[key] ||= [])
+        idx = bucket.bsearch_index { |entry| entry[0] > start_pos }
+        entry = [start_pos, end_pos, range, bounds] #: [Integer, Integer, String, [Integer, Integer, Integer, Integer]]
+        if idx
+          bucket.insert(idx, entry)
+        else
+          bucket << entry
+        end
+      end
+    end
+
     # Checks that +range+ does not overlap any existing merge range and returns the canonical range string.
     #
     # @param range [String]

@@ -560,7 +560,7 @@ module Xlsxrb
           prefix = "Sheet #{sheet.name.inspect} (index #{idx}): "
           sheet.errors.each { |err| errs << "#{prefix}#{err}" }
           errs << "#{prefix}invalid sheet state #{sheet.state.inspect} — allowed states are :visible, :hidden, :very_hidden" unless VALID_SHEET_STATES.include?(sheet.state)
-          seen_merges = [] #: Array[[String, [Integer, Integer, Integer, Integer]]]
+          merge_index = DslHelpers::MergeRangeIndex.new
           sheet.merged_cells.each do |range|
             unless range.is_a?(String) && range.match?(MERGE_RANGE_PATTERN)
               errs << "#{prefix}invalid merge range format: #{range.inspect}"
@@ -571,10 +571,11 @@ module Xlsxrb
               errs << "#{prefix}invalid merge range bounds: #{range.inspect}"
               next
             end
-            seen_merges.each do |prev_ref, prev_bounds|
-              errs << "#{prefix}overlapping merged cell ranges: #{prev_ref.inspect} and #{range.inspect}" if DslHelpers.ranges_overlap?(prev_bounds, bounds)
+            if (prev_ref = merge_index.find_overlap(bounds))
+              errs << "#{prefix}overlapping merged cell ranges: #{prev_ref.inspect} and #{range.inspect}"
+            else
+              merge_index.add(range, bounds)
             end
-            seen_merges << [range, bounds]
           end
           validate_sheet_columns_into(sheet.columns, prefix, errs)
           validate_sheet_rows_into(sheet.rows, prefix, errs)

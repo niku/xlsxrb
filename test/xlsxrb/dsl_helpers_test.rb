@@ -1391,6 +1391,20 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.check_merge_overlap!("A1:B2", ["A1:B2"]) }
     assert_equal("bad", Xlsxrb::DslHelpers.check_merge_overlap!("bad", ["A1:B2"]))
 
+    idx = Xlsxrb::DslHelpers::MergeRangeIndex.new
+    assert_equal("bad", idx.check_and_add!("bad"))
+    assert_equal("C1:D2", idx.check_and_add!("C1:D2"))
+    assert_equal("A1:B2", idx.check_and_add!("A1:B2"))
+    assert_equal("A5:A100", idx.check_and_add!("A5:A100")) # tall narrow bucket
+    assert_equal("E1:Z1", idx.check_and_add!("E1:Z1")) # wide short bucket
+    assert_equal("F10:Z100", idx.check_and_add!("F10:Z100")) # large bucket
+    assert_raise(ArgumentError) { idx.check_and_add!("B2:C2") }
+    assert_raise(ArgumentError) { idx.check_and_add!("A50:C50") }
+    assert_raise(ArgumentError) { idx.check_and_add!("G1:G25") }
+    assert_raise(ArgumentError) { idx.check_and_add!("M50:N55") }
+    assert_equal("AA1:AB2", idx.check_and_add!("AA1:AB2"))
+    assert_equal("A101:A200", idx.check_and_add!("A101:A200"))
+
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_merge_range("B2:A1", strict_excel_mode: true) }
     assert_equal("B2:A1", Xlsxrb::DslHelpers.normalize_merge_range("B2:A1", strict_excel_mode: false))
 

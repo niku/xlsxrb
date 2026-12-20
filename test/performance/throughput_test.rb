@@ -133,4 +133,42 @@ class ThroughputTest < Test::Unit::TestCase
     assert_operator read_time_ratio, :<=, 25.0,
                     "Read time ratio was #{read_time_ratio.round(2)}x, expected <= 25.0x"
   end
+
+  def test_merge_overlap_check_scales_linearly
+    measure = lambda do |count|
+      t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      wb = Xlsxrb.build do |w|
+        w.sheet("M") do |s|
+          count.times { |i| s.merge("A#{i + 1}:B#{i + 1}") }
+        end
+      end
+      t_build = [Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0, 0.0005].max
+
+      t1 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      assert_equal true, wb.valid?
+      t_valid = [Process.clock_gettime(Process::CLOCK_MONOTONIC) - t1, 0.0005].max
+
+      io = StringIO.new
+      t2 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      Xlsxrb.write(io) do |w|
+        w.sheet("M") do |s|
+          count.times { |i| s.merge("A#{i + 1}:B#{i + 1}") }
+        end
+      end
+      t_stream = [Process.clock_gettime(Process::CLOCK_MONOTONIC) - t2, 0.0005].max
+
+      { build: t_build, valid: t_valid, stream: t_stream }
+    end
+
+    small = measure.call(400)
+    large = measure.call(4_000)
+
+    %i[build valid stream].each do |phase|
+      ratio = large[phase] / small[phase]
+      assert_operator ratio, :<=, 15.0,
+                      "#{phase} merge-overlap scaling ratio (400 -> 4,000) was #{ratio.round(2)}x, expected <= 15.0x"
+      assert_operator large[phase], :<, 2.0,
+                      "#{phase} with 4,000 merges took #{large[phase].round(3)}s, expected < 2.0s"
+    end
+  end
 end

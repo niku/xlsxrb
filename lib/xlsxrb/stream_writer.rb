@@ -99,6 +99,7 @@ module Xlsxrb
       @current_comments = []
       @current_threaded_comments = []
       @current_merge_cells = []
+      @current_merge_index = DslHelpers::MergeRangeIndex.new
       @current_freeze_pane = nil
       @current_split_pane = nil
       @current_selection = nil
@@ -1722,6 +1723,7 @@ module Xlsxrb
       @current_comments = []
       @current_threaded_comments = []
       @current_merge_cells = []
+      @current_merge_index = DslHelpers::MergeRangeIndex.new
       @current_freeze_pane = nil
       @current_split_pane = nil
       @current_selection = nil
@@ -3442,7 +3444,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       canonical = DslHelpers.normalize_merge_range(range, strict_excel_mode: @strict_excel_mode)
       if @strict_excel_mode
-        DslHelpers.check_merge_overlap!(canonical, @current_merge_cells)
+        @current_merge_index.check_and_add!(canonical)
         @current_merge_cells << canonical
       else
         @current_merge_cells << canonical unless @current_merge_cells.include?(canonical)

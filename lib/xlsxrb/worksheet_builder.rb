@@ -40,6 +40,7 @@ module Xlsxrb
       @threaded_comments = []
       @sparkline_groups = []
       @merge_cells_ranges = []
+      @merge_index = DslHelpers::MergeRangeIndex.new
       @freeze_pane = nil
       @split_pane = nil
       @selection = nil
@@ -801,7 +802,7 @@ module Xlsxrb
     def merge(range)
       canonical = DslHelpers.normalize_merge_range(range, strict_excel_mode: @strict_excel_mode)
       if @strict_excel_mode
-        DslHelpers.check_merge_overlap!(canonical, @merge_cells_ranges)
+        @merge_index.check_and_add!(canonical)
         @merge_cells_ranges << canonical
       else
         @merge_cells_ranges << canonical unless @merge_cells_ranges.include?(canonical)
