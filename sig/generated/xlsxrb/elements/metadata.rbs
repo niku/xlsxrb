@@ -1113,14 +1113,14 @@ module Xlsxrb
       # Whether custom filter conditions are joined with AND.
       attr_reader custom_filters_and: bool?
 
-      # : (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[untyped]?, ?dynamic_filter: Hash[Symbol, untyped]?, ?top10: Hash[Symbol, untyped]?, ?color_filter: Hash[Symbol, untyped]?, ?icon_filter: Hash[Symbol, untyped]?, ?hidden: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?) -> void
-      def initialize: (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[untyped]?, ?dynamic_filter: Hash[Symbol, untyped]?, ?top10: Hash[Symbol, untyped]?, ?color_filter: Hash[Symbol, untyped]?, ?icon_filter: Hash[Symbol, untyped]?, ?hidden: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?) -> void
+      # : (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[untyped]?, ?dynamic_filter: Hash[Symbol, untyped]?, ?top10: Hash[Symbol, untyped]?, ?color_filter: Hash[Symbol, untyped]?, ?icon_filter: Hash[Symbol, untyped]?, ?hidden_button: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?) -> void
+      def initialize: (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[untyped]?, ?dynamic_filter: Hash[Symbol, untyped]?, ?top10: Hash[Symbol, untyped]?, ?color_filter: Hash[Symbol, untyped]?, ?icon_filter: Hash[Symbol, untyped]?, ?hidden_button: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?) -> void
 
-      # Returns whether the filter column is hidden.
+      # Returns whether the AutoFilter button for this column is hidden.
       # @return [Boolean]
       # @api public
       # : () -> bool
-      def hidden?: () -> bool
+      def hidden_button?: () -> bool
 
       # Returns whether the filter dropdown button is shown.
       # @return [Boolean]

@@ -880,7 +880,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
                { type: :icon_filter, icon_set: "3Arrows", icon_id: (args[:flag_a] ? 1 : 2) }
              end
       spec = spec.dup
-      spec[:hidden] = true if args[:hidden]
+      spec[:hidden_button] = true if args[:hidden]
       spec[:show_button] = false unless args[:show_button]
       spec
     end
@@ -1017,7 +1017,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
     assert_equal(exp_sheet[:filter_columns].keys.sort, actual_ws.filter_columns.keys.sort, "[#{label}] filter_column keys")
     exp_sheet[:filter_columns].each do |col_id, exp_fc|
       act_fc = actual_ws.filter_columns.fetch(col_id)
-      assert_equal(exp_fc[:hidden] == true, act_fc.hidden?, "[#{label}] filter_column[#{col_id}].hidden?")
+      assert_equal(exp_fc[:hidden_button] == true, act_fc.hidden_button?, "[#{label}] filter_column[#{col_id}].hidden_button?")
       assert_equal(exp_fc[:show_button] != false, act_fc.show_button?, "[#{label}] filter_column[#{col_id}].show_button?")
       assert_equal(exp_fc, act_fc.to_spec, "[#{label}] filter_column[#{col_id}].to_spec")
     end

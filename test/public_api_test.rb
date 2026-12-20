@@ -5406,7 +5406,7 @@ class PublicApiTest < Test::Unit::TestCase
 
   test "all filterColumn types, button flags, and sortState options roundtrip via build, stream, and to_data" do
     filter_specs = {
-      0 => { type: :filters, values: %w[Alpha Beta], blank: true, hidden: true },
+      0 => { type: :filters, values: %w[Alpha Beta], blank: true, hidden_button: true },
       1 => { type: :custom, filters: [{ operator: "greaterThanOrEqual", val: "5" }, { operator: "lessThan", val: "50" }], and: true, show_button: false },
       2 => { type: :dynamic, dynamic_type: "aboveAverage" },
       3 => { type: :top10, top: true, percent: false, val: 5 },
@@ -5437,7 +5437,7 @@ class PublicApiTest < Test::Unit::TestCase
         ws = wb.sheet(0)
         assert_equal("A1:F2", ws.auto_filter)
         assert_equal(filter_specs, ws.filter_columns.transform_values(&:to_spec))
-        assert_equal(true, ws.filter_columns[0].hidden?)
+        assert_equal(true, ws.filter_columns[0].hidden_button?)
         assert_equal(false, ws.filter_columns[1].show_button?)
         assert_equal("A2:F2", ws.sort_state.ref)
         assert_equal(true, ws.sort_state.case_sensitive?)

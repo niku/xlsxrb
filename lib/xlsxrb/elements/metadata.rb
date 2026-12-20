@@ -1528,7 +1528,7 @@ module Xlsxrb
     class FilterColumn
       include MetadataRecord
 
-      value_attributes :column_id, :filters, :custom_filters, :dynamic_filter, :top10, :color_filter, :icon_filter, :hidden, :show_button, :blank, :custom_filters_and
+      value_attributes :column_id, :filters, :custom_filters, :dynamic_filter, :top10, :color_filter, :icon_filter, :hidden_button, :show_button, :blank, :custom_filters_and
 
       # 0-based column index within the autoFilter range.
       attr_reader :column_id #: Integer?
@@ -1549,8 +1549,8 @@ module Xlsxrb
       # Whether custom filter conditions are joined with AND.
       attr_reader :custom_filters_and #: bool?
 
-      #: (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[untyped]?, ?dynamic_filter: Hash[Symbol, untyped]?, ?top10: Hash[Symbol, untyped]?, ?color_filter: Hash[Symbol, untyped]?, ?icon_filter: Hash[Symbol, untyped]?, ?hidden: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?) -> void
-      def initialize(column_id: nil, filters: nil, custom_filters: nil, dynamic_filter: nil, top10: nil, color_filter: nil, icon_filter: nil, hidden: false, show_button: true, blank: nil, custom_filters_and: nil)
+      #: (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[untyped]?, ?dynamic_filter: Hash[Symbol, untyped]?, ?top10: Hash[Symbol, untyped]?, ?color_filter: Hash[Symbol, untyped]?, ?icon_filter: Hash[Symbol, untyped]?, ?hidden_button: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?) -> void
+      def initialize(column_id: nil, filters: nil, custom_filters: nil, dynamic_filter: nil, top10: nil, color_filter: nil, icon_filter: nil, hidden_button: false, show_button: true, blank: nil, custom_filters_and: nil)
         @column_id = column_id
         @filters = filters
         @custom_filters = custom_filters
@@ -1558,19 +1558,19 @@ module Xlsxrb
         @top10 = top10
         @color_filter = color_filter
         @icon_filter = icon_filter
-        @hidden = hidden || false
+        @hidden_button = hidden_button || false
         @show_button = show_button != false
         @blank = blank
         @custom_filters_and = custom_filters_and
         freeze
       end
 
-      # Returns whether the filter column is hidden.
+      # Returns whether the AutoFilter button for this column is hidden.
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def hidden?
-        @hidden ? true : false
+      def hidden_button?
+        @hidden_button ? true : false
       end
 
       # Returns whether the filter dropdown button is shown.
@@ -1596,8 +1596,8 @@ module Xlsxrb
       def self.from_spec(column_id, spec)
         return new(column_id: column_id, **spec.except(:column_id)) unless spec.key?(:type)
 
-        base = { column_id: column_id, hidden: spec[:hidden] || spec[:hidden_button] || false, show_button: spec[:show_button] != false }
-        detail = spec.except(:type, :hidden, :hidden_button, :show_button)
+        base = { column_id: column_id, hidden_button: spec[:hidden_button] || false, show_button: spec[:show_button] != false }
+        detail = spec.except(:type, :hidden_button, :show_button)
         case spec[:type].to_sym
         when :filters then new(**base, filters: Array(detail[:values]), blank: detail[:blank])
         when :custom then new(**base, custom_filters: detail[:filters] || [{ operator: detail[:operator], val: detail[:val] }], custom_filters_and: detail[:and])
@@ -1624,7 +1624,7 @@ module Xlsxrb
                elsif icon_filter then { type: :icon_filter, **icon_filter }
                else {}
                end
-        spec[:hidden] = true if hidden?
+        spec[:hidden_button] = true if hidden_button?
         spec[:show_button] = false unless show_button?
         spec
       end

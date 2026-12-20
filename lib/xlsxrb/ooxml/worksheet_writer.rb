@@ -1056,7 +1056,7 @@ module Xlsxrb
 
       def write_filter_column(col_id, filter)
         fc_attrs = { colId: col_id.to_s }
-        fc_attrs[:hiddenButton] = "1" if filter[:hidden] || filter[:hidden_button]
+        fc_attrs[:hiddenButton] = "1" if filter[:hidden_button]
         fc_attrs[:showButton] = "0" if filter[:show_button] == false
         @builder.open_tag("filterColumn", fc_attrs)
         case filter[:type]

@@ -2471,7 +2471,7 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::FilterColumn#hidden?": {
+    "Xlsxrb::Elements::FilterColumn#hidden_button?": {
       "kind": "method",
       "signatures": [
         "() -> bool"

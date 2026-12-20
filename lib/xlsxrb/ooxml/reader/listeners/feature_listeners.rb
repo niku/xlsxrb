@@ -105,7 +105,6 @@ module Xlsxrb
             @inside_custom_filters = false
           when "filterColumn"
             if @current_col_id && @current_filter
-              @current_filter[:hidden] = true if @fc_hidden_button
               @current_filter[:hidden_button] = true if @fc_hidden_button
               @current_filter[:show_button] = false if @fc_show_button == false
               @filter_columns[@current_col_id] = @current_filter

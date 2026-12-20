@@ -2363,11 +2363,18 @@ class ElementsTest < Test::Unit::TestCase
 
   # --- FilterColumn ---
 
-  test "filter_column initialization with hidden, show_button, and column_id normalization" do
+  test "filter_column initialization with hidden_button, show_button, and column_id normalization" do
     fc_default = Xlsxrb::Elements::FilterColumn.new(column_id: 0)
     assert_equal(0, fc_default.column_id)
-    assert_false(fc_default.hidden?)
+    assert_false(fc_default.hidden_button?)
     assert_true(fc_default.show_button?)
+    refute_respond_to(fc_default, :hidden?)
+    assert_raises(ArgumentError) { Xlsxrb::Elements::FilterColumn.new(column_id: 0, hidden: true) } unless defined?(RBS::Test)
+
+    fc_nil_false = Xlsxrb::Elements::FilterColumn.new(column_id: 0, hidden_button: nil)
+    assert_false(fc_nil_false.hidden_button?)
+    fc_explicit_false = Xlsxrb::Elements::FilterColumn.new(column_id: 0, hidden_button: false)
+    assert_false(fc_explicit_false.hidden_button?)
 
     fc_all = Xlsxrb::Elements::FilterColumn.new(
       column_id: 1,
@@ -2377,7 +2384,7 @@ class ElementsTest < Test::Unit::TestCase
       top10: { val: 5 },
       color_filter: { dxf_id: 0 },
       icon_filter: { icon_id: 1 },
-      hidden: true,
+      hidden_button: true,
       show_button: true
     )
     assert_equal(1, fc_all.column_id)
@@ -2387,8 +2394,16 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ val: 5 }, fc_all.top10)
     assert_equal({ dxf_id: 0 }, fc_all.color_filter)
     assert_equal({ icon_id: 1 }, fc_all.icon_filter)
-    assert_true(fc_all.hidden?)
+    assert_true(fc_all.hidden_button?)
     assert_true(fc_all.show_button?)
+
+    fc_spec_true = Xlsxrb::Elements::FilterColumn.from_spec(0, { type: :filters, values: ["A"], hidden_button: true })
+    assert_true(fc_spec_true.hidden_button?)
+    assert_equal({ type: :filters, values: ["A"], hidden_button: true }, fc_spec_true.to_spec)
+
+    fc_spec_false = Xlsxrb::Elements::FilterColumn.from_spec(0, { type: :filters, values: ["A"], hidden_button: false })
+    assert_false(fc_spec_false.hidden_button?)
+    assert_equal({ type: :filters, values: ["A"] }, fc_spec_false.to_spec)
 
     fc_hide_button = Xlsxrb::Elements::FilterColumn.new(column_id: 3, show_button: false)
     assert_false(fc_hide_button.show_button?)
@@ -2847,11 +2862,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(shp0.allow_select_unlocked_cells?)
 
     # FilterColumn
-    fc1 = Xlsxrb::Elements::FilterColumn.new(column_id: 0, hidden: true, show_button: true)
-    assert_true(fc1.hidden?)
+    fc1 = Xlsxrb::Elements::FilterColumn.new(column_id: 0, hidden_button: true, show_button: true)
+    assert_true(fc1.hidden_button?)
     assert_true(fc1.show_button?)
-    fc0 = Xlsxrb::Elements::FilterColumn.new(column_id: 0, hidden: false, show_button: false)
-    assert_false(fc0.hidden?)
+    fc0 = Xlsxrb::Elements::FilterColumn.new(column_id: 0, hidden_button: false, show_button: false)
+    assert_false(fc0.hidden_button?)
     assert_false(fc0.show_button?)
 
     # Comment
@@ -3738,7 +3753,7 @@ class ElementsTest < Test::Unit::TestCase
 
     empty_defaults = {
       [Xlsxrb::Elements::FreezePane, :state] => :frozen,
-      [Xlsxrb::Elements::FilterColumn, :hidden] => false,
+      [Xlsxrb::Elements::FilterColumn, :hidden_button] => false,
       [Xlsxrb::Elements::FilterColumn, :show_button] => true,
       [Xlsxrb::Elements::DefinedName, :value] => "",
       [Xlsxrb::Elements::Comment, :visible] => false,

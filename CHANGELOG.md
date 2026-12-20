@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Changed
+- Rename `Elements::FilterColumn#hidden` and `#hidden?` (and filter column spec key `:hidden`) to `hidden_button` and `hidden_button?` (matching ECMA-376 `CT_FilterColumn/@hiddenButton` and `show_button`).
 - Remove `full_calc_on_load` from `Elements::SheetProperties` (rejecting `full_calc_on_load:` with `ArgumentError`) and consolidate `<sheetCalcPr>` parsing and state on `Elements::SheetCalcProperties` (`sheet_calc_properties`, while retaining `Worksheet#full_calc_on_load?` and `StreamSheet#full_calc_on_load?` delegates).
 - Remove dead `horizontal_centered` and `vertical_centered` attributes and predicates from `Elements::PageSetup` (use `Elements::PrintOptions` / `sheet.print_options` instead).
 - Return effective ECMA-376 omitted-attribute defaults (`true` unless explicitly `false`) from boolean predicates across `SheetView`, `SheetProperties`, `HeaderFooter`, `PrintOptions`, `PageSetup`, `PivotTable`, `Protection`, and `ConditionalFormat*` (when `type == :above_average`), while preserving `nil`/omission in `to_h` ([ADR 0030](docs/adr/0030-ecma376-default-values-for-boolean-predicates.md)).
