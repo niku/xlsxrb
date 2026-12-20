@@ -3717,6 +3717,18 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(false, loaded_cell.to_h[:date1904])
   end
 
+  test "Workbook#sheet rejects negative Integer indices with ArgumentError" do
+    ws = Xlsxrb::Elements::Worksheet.new(name: "First")
+    wb = Xlsxrb::Elements::Workbook.new(sheets: [ws])
+
+    assert_equal(ws, wb.sheet(0))
+    assert_nil(wb.sheet(1))
+    assert_equal(ws, wb.sheet("First"))
+    assert_equal(ws, wb.sheet(:First))
+    assert_raise(ArgumentError) { wb.sheet(-1) }
+    assert_raise(ArgumentError) { wb[-1] }
+  end
+
   test "WorkbookBuilder#build emits deprecation warning while Xlsxrb.build does not" do
     no_warn = capture_stderr_elements do
       wb = Xlsxrb.build do |b|

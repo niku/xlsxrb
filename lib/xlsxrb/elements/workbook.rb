@@ -347,13 +347,16 @@ module Xlsxrb
       #   wb.sheet("Sales")
       #   wb.sheet(:Sales)
       #
-      # @param identifier [Integer, String, Symbol] 0-based index or sheet name.
+      # @param identifier [Integer, String, Symbol] Non-negative 0-based index or sheet name.
       # @return [Elements::Worksheet, nil]
+      # @raise [ArgumentError] If +identifier+ is a negative Integer.
       # @api public
       #: (?Integer | String | Symbol identifier) -> Elements::Worksheet?
       def sheet(identifier = 0)
         case identifier
         when Integer
+          raise ArgumentError, "Sheet index must be non-negative (got #{identifier})" if identifier.negative?
+
           sheets[identifier]
         when String, Symbol
           target = identifier.to_s

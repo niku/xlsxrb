@@ -319,6 +319,12 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  test "built workbook sheet and [] reject negative indices" do
+    wb = Xlsxrb.build { |b| b.sheet("Only") { |s| s.row([1]) } }
+    assert_raise(ArgumentError) { wb.sheet(-1) }
+    assert_raise(ArgumentError) { wb[-1] }
+  end
+
   test "freeze and split panes keep their top-left cell" do
     pane_tag = ->(data) { Xlsxrb::Ooxml::ZipReader.new(StringIO.new(data)).read_entry("xl/worksheets/sheet1.xml")[/<pane[^>]*>/] }
 
