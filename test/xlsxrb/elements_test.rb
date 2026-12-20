@@ -1862,10 +1862,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("$20.51", ws.formatted_value(0, 0))
     assert_equal("$20.51", ws.formatted_value("A1"))
     assert_nil(ws.formatted_value(1, 0))
-
-    assert_equal("$20.51", wb.formatted_value(0, 0, 0))
-    assert_equal("$20.51", wb.formatted_value("Data", "A1"))
-    assert_nil(wb.formatted_value("NonExistent", "A1"))
+    refute_respond_to(wb, :formatted_value)
+    assert_equal("$20.51", wb.sheet("Data").formatted_value("A1"))
   end
 
   test "row values and worksheet each_row_values with type_cast: true" do
@@ -2043,9 +2041,8 @@ class ElementsTest < Test::Unit::TestCase
     wb_imgs = wb.images
     assert_equal(1, wb_imgs.size)
     assert_equal(img, wb_imgs.first)
-    assert_equal([img], wb.images_at(0, "B3"))
-    assert_equal([img], wb.images_at("Sheet1", "B3"))
-    assert_equal([], wb.images_at("NonExistent", "B3"))
+    refute_respond_to(wb, :images_at)
+    assert_equal([img], wb.sheet("Sheet1").images_at("B3"))
 
     # 3. StreamSheet access and sheet.load
     Xlsxrb.read(xlsx_path) do |stream_sheet|

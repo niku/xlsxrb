@@ -7999,13 +7999,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Workbook#formatted_value": {
-      "kind": "method",
-      "signatures": [
-        "(Integer | String | untyped sheet_identifier, String | Symbol | Integer ref_or_row, ?Integer? col) -> String?"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::Workbook#full_calc_on_load?": {
       "kind": "method",
       "signatures": [
@@ -8017,13 +8010,6 @@
       "kind": "method",
       "signatures": [
         "() -> Array[Elements::Image]"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Workbook#images_at": {
-      "kind": "method",
-      "signatures": [
-        "(Integer | String | untyped sheet_identifier, String | Symbol | Integer ref_or_row, ?Integer? col) -> Array[Elements::Image]"
       ],
       "deprecated": false
     },
