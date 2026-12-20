@@ -1046,6 +1046,8 @@ module Xlsxrb
 
       TYPES: untyped
 
+      INT32_RANGE: untyped
+
       TYPE_ALIASES: untyped
 
       # Property name.
@@ -1456,6 +1458,8 @@ module Xlsxrb
     # @api public
     class ConditionalFormat
       include MetadataRecord
+
+      REMOVED_KEYWORDS: untyped
 
       # Target cell or range sequence reference.
       attr_reader sqref: String?
@@ -1907,6 +1911,8 @@ module Xlsxrb
     class Chart
       include MetadataRecord
 
+      REMOVED_KEYWORDS: untyped
+
       # Chart object name.
       attr_reader name: String?
 
@@ -2006,6 +2012,8 @@ module Xlsxrb
     # @api public
     class Shape
       include MetadataRecord
+
+      REMOVED_KEYWORDS: untyped
 
       # Drawing shape identifier.
       attr_reader id: Integer?
