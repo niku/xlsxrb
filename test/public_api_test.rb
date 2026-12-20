@@ -5463,7 +5463,7 @@ class PublicApiTest < Test::Unit::TestCase
       wb.sheet("First") do |s|
         s.row(%w[A B])
         s.threaded_comment("A1", "Root comment", author: "Alice", id: root_id)
-        s.threaded_comment("A1", "Reply comment", author: "Bob", parent_id: root_id, done: true)
+        s.threaded_comment("A1", "Reply comment", author: "Bob", parent_id: root_id, resolved: true)
       end
       wb.sheet("Second") do |s|
         s.row(%w[C D])
@@ -5504,6 +5504,44 @@ class PublicApiTest < Test::Unit::TestCase
 
       resaved = Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))
       assert_equal([["Second sheet note", "Alice"]], resaved.sheet(1).threaded_comments.map { |c| [c.text, c.author] })
+    end
+
+    # Round-trip created_at, resolved, and author_id (person.xml userId) and reject old kwargs
+    [
+      [
+        "build",
+        lambda {
+          Xlsxrb.write(Xlsxrb.build do |w|
+            w.sheet("S") do |s|
+              s.row([1])
+              s.threaded_comment("A1", "Note", author: "Alice", created_at: "2026-07-01T09:30:00Z", resolved: true, author_id: "u-alice")
+            end
+          end)
+        }
+      ],
+      [
+        "stream",
+        lambda {
+          Xlsxrb.write do |w|
+            w.sheet("S") do |s|
+              s.row([1])
+              s.threaded_comment("A1", "Note", author: "Alice", created_at: "2026-07-01T09:30:00Z", resolved: true, author_id: "u-alice")
+            end
+          end
+        }
+      ]
+    ].each do |mode, producer|
+      bytes = producer.call
+      tc = Xlsxrb.load(StringIO.new(bytes)).sheet(0).threaded_comments.first
+      assert_equal("2026-07-01T09:30:00Z", tc.created_at, mode)
+      assert_equal(true, tc.resolved?, mode)
+      person_xml = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes)).read_entry("xl/persons/person.xml")
+      assert_include(person_xml, 'userId="u-alice"', mode)
+    end
+
+    %i[timestamp done user_id].each do |old_key|
+      assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.threaded_comment("A1", "Note", old_key => "x") } } }
+      assert_raise(ArgumentError) { Xlsxrb.write { |w| w.sheet("S") { |s| s.threaded_comment("A1", "Note", old_key => "x") } } }
     end
   end
 

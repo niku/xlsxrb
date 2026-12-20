@@ -392,7 +392,7 @@ module Xlsxrb
                 id: c[:id],
                 parent_id: c[:parent_id],
                 done: c.key?(:done) ? c[:done] : c[:resolved],
-                user_id: c[:user_id],
+                user_id: c[:author_id] || c[:user_id],
                 provider_id: c[:provider_id],
                 sheet: sheet_key
               )

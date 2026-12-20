@@ -157,7 +157,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
     def populate_sheet(sheet, spec)
       spec[:rows].each { |r| sheet.row(r) }
       spec[:threaded_comments].each do |tc|
-        sheet.threaded_comment(tc[:cell], tc[:text], author: tc[:author], id: tc[:id], parent_id: tc[:parent_id], done: tc[:done])
+        sheet.threaded_comment(tc[:cell], tc[:text], author: tc[:author], id: tc[:id], parent_id: tc[:parent_id], resolved: tc[:done])
       end
       spec[:pivot_tables].each do |pt|
         sheet.pivot_table(

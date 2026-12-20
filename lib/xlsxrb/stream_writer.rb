@@ -846,10 +846,15 @@ module Xlsxrb
       # @param cell [String, Integer] The cell reference (e.g. "A1").
       # @param text [String] The comment text.
       # @param author [String] The author name.
-      # @param visible [Boolean] Whether the comment is always shown instead of on hover.      # @param opts [Hash] Options: timestamp, id, parent_id, done, user_id, provider_id.
+      # @param created_at [String, Time, nil] Optional ISO 8601 timestamp.
+      # @param id [String, nil] Optional GUID for this comment.
+      # @param parent_id [String, nil] Optional parent comment GUID for replies.
+      # @param resolved [Boolean, nil] Optional resolved flag.
+      # @param author_id [String, nil] Optional author/user ID.
+      # @param provider_id [String, nil] Optional provider ID.
       # @return [void]
       # @api public
-      #: (String | Integer cell, String text, ?author: untyped, ?timestamp: untyped, ?id: String?, ?parent_id: String?, ?done: bool?, ?user_id: String?, ?provider_id: String?) -> void
+      #: (String | Integer cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
       def threaded_comment(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2134,18 +2139,18 @@ module Xlsxrb
     # @param cell [String, Integer] Cell coordinate (e.g. "A1").
     # @param text [String] Comment text.
     # @param author [String] Author name.
-    # @param timestamp [String, Time, nil] Optional ISO 8601 timestamp.
+    # @param created_at [String, Time, nil] Optional ISO 8601 timestamp.
     # @param id [String, nil] Optional GUID for this comment.
     # @param parent_id [String, nil] Optional parent comment GUID for replies.
-    # @param done [Boolean, nil] Optional resolved flag.
-    # @param user_id [String, nil] Optional user ID.
+    # @param resolved [Boolean, nil] Optional resolved flag.
+    # @param author_id [String, nil] Optional author/user ID.
     # @param provider_id [String, nil] Optional provider ID.
     # @return [void]
     # @api public
-    #: (String | Integer cell, String text, ?author: untyped, ?timestamp: untyped, ?id: String?, ?parent_id: String?, ?done: bool?, ?user_id: String?, ?provider_id: String?) -> void
-    def threaded_comment(cell, text, author: "Author", timestamp: nil, id: nil, parent_id: nil, done: false, user_id: nil, provider_id: nil)
+    #: (String | Integer cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+    def threaded_comment(cell, text, author: "Author", created_at: nil, id: nil, parent_id: nil, resolved: false, author_id: nil, provider_id: nil)
       warn_deprecated_sheet_method(:threaded_comment)
-      _sheet_threaded_comment(cell, text, author: author, timestamp: timestamp, id: id, parent_id: parent_id, done: done, user_id: user_id, provider_id: provider_id)
+      _sheet_threaded_comment(cell, text, author: author, created_at: created_at, id: id, parent_id: parent_id, resolved: resolved, author_id: author_id, provider_id: provider_id)
     end
 
     # Adds a sparkline group.
@@ -3360,21 +3365,18 @@ module Xlsxrb
       nil
     end
 
-    def _sheet_threaded_comment(cell, text, author: "Author", timestamp: nil, id: nil, parent_id: nil, done: false, user_id: nil, provider_id: nil)
+    def _sheet_threaded_comment(cell, text, author: "Author", created_at: nil, id: nil, parent_id: nil, resolved: false, author_id: nil, provider_id: nil)
       sheet if @current_sheet.nil?
       ref_str = cell.to_s
       @current_threaded_comments << {
         ref: ref_str,
         text: text,
         author: author,
-        timestamp: timestamp,
-        created_at: timestamp,
+        created_at: created_at,
         id: id,
         parent_id: parent_id,
-        done: done ? true : false,
-        resolved: done ? true : false,
-        user_id: user_id,
-        author_id: user_id,
+        resolved: resolved ? true : false,
+        author_id: author_id,
         provider_id: provider_id
       }.compact
       nil

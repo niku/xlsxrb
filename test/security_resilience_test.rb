@@ -265,7 +265,7 @@ class SecurityResilienceTest < Test::Unit::TestCase
   def test_threaded_comment_attributes_are_escaped
     files = write_both_modes do |sheet|
       sheet.row([1])
-      sheet.threaded_comment("A1", "hi", id: ATTRIBUTE_BREAKOUT, parent_id: ATTRIBUTE_BREAKOUT, timestamp: ATTRIBUTE_BREAKOUT)
+      sheet.threaded_comment("A1", "hi", id: ATTRIBUTE_BREAKOUT, parent_id: ATTRIBUTE_BREAKOUT, created_at: ATTRIBUTE_BREAKOUT)
     end
     files.each do |bytes|
       doc = REXML::Document.new(read_part(bytes, "xl/threadedComments/threadedComment1.xml"))

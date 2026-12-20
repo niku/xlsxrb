@@ -708,29 +708,26 @@ module Xlsxrb
     # @param cell [String, Integer] Cell reference (e.g. "B2").
     # @param text [String] The comment text.
     # @param author [String] Author display name.
-    # @param timestamp [String, Time, nil] Optional ISO 8601 timestamp.
+    # @param created_at [String, Time, nil] Optional ISO 8601 timestamp.
     # @param id [String, nil] Optional GUID for this comment.
     # @param parent_id [String, nil] Optional parent comment GUID for replies.
-    # @param done [Boolean, nil] Optional resolved flag.
-    # @param user_id [String, nil] Optional user ID.
+    # @param resolved [Boolean, nil] Optional resolved flag.
+    # @param author_id [String, nil] Optional author/user ID.
     # @param provider_id [String, nil] Optional provider ID.
     # @return [void]
     # @api public
-    #: (String | Integer cell, String text, ?author: untyped, ?timestamp: untyped, ?id: String?, ?parent_id: String?, ?done: bool?, ?user_id: String?, ?provider_id: String?) -> void
-    def threaded_comment(cell, text, author: "Author", timestamp: nil, id: nil, parent_id: nil, done: false, user_id: nil, provider_id: nil)
+    #: (String | Integer cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+    def threaded_comment(cell, text, author: "Author", created_at: nil, id: nil, parent_id: nil, resolved: false, author_id: nil, provider_id: nil)
       ref_str = cell.to_s
       entry = {
         ref: ref_str,
         text: text,
         author: author,
-        timestamp: timestamp,
-        created_at: timestamp,
+        created_at: created_at,
         id: id,
         parent_id: parent_id,
-        done: done ? true : false,
-        resolved: done ? true : false,
-        user_id: user_id,
-        author_id: user_id,
+        resolved: resolved ? true : false,
+        author_id: author_id,
         provider_id: provider_id
       }.compact
       @threaded_comments << entry
