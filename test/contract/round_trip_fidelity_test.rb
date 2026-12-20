@@ -105,7 +105,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         assert_equal 1, s.tables.size
         assert_equal "RoundTripTable", s.tables.first.name
         assert_equal "A1:B5", s.tables.first.ref
-        assert_equal [{ name: "ColA" }, { name: "ColB" }], s.tables.first.columns.map(&:to_h)
+        assert_equal [{ id: 1, name: "ColA" }, { id: 2, name: "ColB" }], s.tables.first.columns.map(&:to_h)
         assert_equal [{ sqref: "A1:A5", type: :cell_is, priority: 1, operator: :greater_than, formula: ["10"], formulas: ["10"] }], s.conditional_formats.map(&:to_h)
         assert_equal [{ sqref: "B1:B5", type: :whole, operator: :between, formula1: "1", formula2: "100" }], s.data_validations.map(&:to_h)
         assert_equal({ tab_color: "FFFF0000" }, s.sheet_properties.to_h)
