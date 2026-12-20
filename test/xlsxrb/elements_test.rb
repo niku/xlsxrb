@@ -4679,6 +4679,33 @@ class ElementsTest < Test::Unit::TestCase
     assert_raises(ArgumentError) { color_cls.new(auto: "yes") }
   end
 
+  test "S4 open-keyword Elements classes reject removed keywords with hints" do
+    err = assert_raises(ArgumentError) { Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", type: :cell_is, rules: []) }
+    assert_include(err.message, ":rules")
+    err = assert_raises(ArgumentError) { Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", type: :cell_is, format_id: 0) }
+    assert_include(err.message, ":dxf_id")
+
+    err = assert_raises(ArgumentError) { Xlsxrb::Elements::Chart.new(type: :bar, anchor: 1) }
+    assert_include(err.message, ":from_column")
+    err = assert_raises(ArgumentError) { Xlsxrb::Elements::Chart.new(type: :bar, from: 1) }
+    assert_include(err.message, ":from_column")
+    err = assert_raises(ArgumentError) { Xlsxrb::Elements::Chart.new(type: :bar, to: 1) }
+    assert_include(err.message, ":to_column")
+    err = assert_raises(ArgumentError) { Xlsxrb::Elements::Chart.new(type: :bar, r_id: "rId1") }
+    assert_include(err.message, ":r_id")
+    err = assert_raises(ArgumentError) { Xlsxrb::Elements::Chart.new(type: :bar, target: "x") }
+    assert_include(err.message, ":target")
+
+    err = assert_raises(ArgumentError) { Xlsxrb::Elements::Shape.new(anchor: 1) }
+    assert_include(err.message, ":from_column")
+    assert_raises(ArgumentError) { Xlsxrb::Elements::Shape.new(from: 1) }
+    assert_raises(ArgumentError) { Xlsxrb::Elements::Shape.new(to: 1) }
+
+    # Non-removed unknown passthrough keys remain stored in options.
+    chart = Xlsxrb::Elements::Chart.new(type: :bar, custom_flag: true)
+    assert_equal({ custom_flag: true }, chart.options)
+  end
+
   private
 
   def capture_stderr_elements(&)

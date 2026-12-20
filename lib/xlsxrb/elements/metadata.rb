@@ -2117,6 +2117,11 @@ module Xlsxrb
     class ConditionalFormat
       include MetadataRecord
 
+      REMOVED_KEYWORDS = {
+        rules: "conditional formats are flat; pass rule attributes directly",
+        format_id: "use :dxf_id"
+      }.freeze
+
       value_attributes(
         :sqref, :type, :dxf_id, :priority, :operator, :formulas, :text, :time_period,
         :rank, :std_dev, :above_average, :equal_average, :bottom, :percent,
@@ -2765,6 +2770,14 @@ module Xlsxrb
     class Chart
       include MetadataRecord
 
+      REMOVED_KEYWORDS = {
+        anchor: "use :from_column, :from_row, :to_column, :to_row",
+        from: "use :from_column, :from_row",
+        to: "use :to_column, :to_row",
+        r_id: "internal relationship ID is no longer a public attribute",
+        target: "internal part path is no longer a public attribute"
+      }.freeze
+
       value_attributes(
         :name, :title, :type, :series, :legend,
         :category_axis, :value_axis, :secondary_value_axis, :grouping,
@@ -3021,6 +3034,12 @@ module Xlsxrb
     # @api public
     class Shape
       include MetadataRecord
+
+      REMOVED_KEYWORDS = {
+        anchor: "use :from_column, :from_row, :to_column, :to_row",
+        from: "use :from_column, :from_row",
+        to: "use :to_column, :to_row"
+      }.freeze
 
       value_attributes(
         :id, :name, :type, :text, :preset, :width, :height, :left, :top,

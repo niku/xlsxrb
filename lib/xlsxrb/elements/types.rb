@@ -41,6 +41,18 @@ module Xlsxrb
       # @raise [ArgumentError] for an unknown key or an alias given without its member.
       #: (Class klass, Hash[Symbol, untyped] kwargs) -> Hash[Symbol, untyped]
       def self.normalize(klass, kwargs)
+        if klass.const_defined?(:REMOVED_KEYWORDS, false)
+          removed = klass.const_get(:REMOVED_KEYWORDS, false)
+          kwargs.each_key do |key|
+            next unless removed.key?(key)
+
+            hint = removed[key]
+            message = "unknown keyword: #{key.inspect} for #{klass.name}"
+            message << "; #{hint}" if hint
+            raise ArgumentError, message
+          end
+        end
+
         return kwargs if klass.const_get(:OPEN_KEYWORDS, false)
 
         allowed = klass.const_get(:ALLOWED_KEYWORDS, false)
