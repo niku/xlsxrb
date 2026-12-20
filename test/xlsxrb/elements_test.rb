@@ -3681,6 +3681,42 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(wb.errors.any? { |e| e.include?("Sheet \"\" (index 0):") })
   end
 
+  test "Cell#to_h returns all cell attributes and round-trips through Cell.new" do
+    formula = Xlsxrb::Elements::Formula.new(expression: "SUM(A1:A2)", cached_value: 3)
+    hyperlink = Xlsxrb::Elements::Hyperlink.new(url: "https://example.com", display: "Example")
+    comment = Xlsxrb::Elements::Comment.new(ref: "B3", text: "Note", author: "Alice")
+    tc = Xlsxrb::Elements::ThreadedComment.new(ref: "B3", text: "Reply", author: "Bob")
+    cell = Xlsxrb::Elements::Cell.new(
+      row_index: 2,
+      column_index: 1,
+      value: 42,
+      formula: formula,
+      style: :total,
+      style_index: 3,
+      unmapped_data: { extra: "1" },
+      hyperlink: hyperlink,
+      comment: comment,
+      raw_value: "42",
+      format_code: "0.00",
+      date1904: true,
+      threaded_comments: [tc]
+    )
+
+    h = cell.to_h
+    assert_equal(
+      %i[row_index column_index value formula style style_index unmapped_data errors hyperlink comment raw_value format_code date1904 threaded_comments],
+      h.keys
+    )
+    assert_equal(true, h[:date1904])
+    assert_equal(cell, Xlsxrb::Elements::Cell.new(**h))
+
+    # Fast-created cell loaded from XLSX also round-trips via to_h
+    bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.row(["hello", 123]) } }
+    loaded_cell = Xlsxrb.load(StringIO.new(bytes)).sheet(0)["B1"]
+    assert_equal(loaded_cell, Xlsxrb::Elements::Cell.new(**loaded_cell.to_h))
+    assert_equal(false, loaded_cell.to_h[:date1904])
+  end
+
   test "WorkbookBuilder#build emits deprecation warning while Xlsxrb.build does not" do
     no_warn = capture_stderr_elements do
       wb = Xlsxrb.build do |b|

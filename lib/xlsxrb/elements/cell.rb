@@ -219,6 +219,30 @@ module Xlsxrb
         }
       end
 
+      # Returns a Hash mapping cell attributes to their values.
+      #
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      #: () -> Hash[Symbol, untyped]
+      def to_h
+        {
+          row_index: @row_index,
+          column_index: @column_index,
+          value: @value,
+          formula: @formula,
+          style: @style,
+          style_index: @style_index,
+          unmapped_data: @unmapped_data,
+          errors: @errors,
+          hyperlink: @hyperlink,
+          comment: @comment,
+          raw_value: @raw_value,
+          format_code: @format_code,
+          date1904: @date1904 || false,
+          threaded_comments: @threaded_comments
+        }
+      end
+
       # Returns a new Cell with specified attribute overrides.
       #
       # @param changes [Hash{Symbol => Object}] Attribute overrides.

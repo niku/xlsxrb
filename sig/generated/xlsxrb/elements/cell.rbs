@@ -107,6 +107,13 @@ module Xlsxrb
       # : (Array[Symbol]? _keys) -> Hash[Symbol, untyped]
       def deconstruct_keys: (Array[Symbol]? _keys) -> Hash[Symbol, untyped]
 
+      # Returns a Hash mapping cell attributes to their values.
+      #
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      # : () -> Hash[Symbol, untyped]
+      def to_h: () -> Hash[Symbol, untyped]
+
       # Returns a new Cell with specified attribute overrides.
       #
       # @param changes [Hash{Symbol => Object}] Attribute overrides.

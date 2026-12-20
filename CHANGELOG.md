@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Added
+- Add `#to_h` to `Elements::Cell`, returning all cell attributes in a Hash compatible with `Elements::Cell.new(**cell.to_h)`.
 - Add `#size`, `#length`, and `#empty?` to `Elements::Workbook` and `#length` alias to `Elements::RichText`.
 
 ### Fixed

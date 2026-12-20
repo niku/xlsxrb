@@ -3430,6 +3430,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Cell#to_h": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Cell#to_i": {
       "kind": "method",
       "signatures": [
