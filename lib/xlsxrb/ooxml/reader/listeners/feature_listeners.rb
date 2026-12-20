@@ -2202,16 +2202,22 @@ module Xlsxrb
           str.include?(".") ? str.to_f : str.to_i
         end
 
-        #: (Hash[String, String] attributes) -> (String | Hash[Symbol, untyped] | nil)
+        #: (Hash[String, String] attributes) -> (Elements::Color | nil)
         def parse_color(attributes)
           if attributes["rgb"]
-            attributes["rgb"]
+            Elements::Color.new(rgb: attributes["rgb"])
           elsif attributes["theme"] || attributes["tint"]
-            c = {}
-            c[:theme] = attributes["theme"].to_i if attributes["theme"]
-            c[:tint] = attributes["tint"].to_f if attributes["tint"]
-            c
+            Elements::Color.new(
+              theme: attributes["theme"]&.to_i,
+              tint: attributes["tint"]&.to_f
+            )
+          elsif attributes["indexed"]
+            Elements::Color.new(indexed: attributes["indexed"].to_i)
+          elsif %w[1 true].include?(attributes["auto"])
+            Elements::Color.new(auto: true)
           end
+        rescue ArgumentError
+          nil
         end
 
         #: (String? local_name, String? qname) -> String

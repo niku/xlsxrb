@@ -60,7 +60,7 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped rule) -> void
         def write_cf_rule: (untyped xml, untyped rule) -> untyped
 
-        # Emits a <color> element for CF rules, accepting either a plain RGB string or a hash.
+        # Emits a <color> element for CF rules, accepting Elements::Color, a plain RGB string, or a hash.
         # : (XmlBuilder xml, untyped color) -> void
         def write_cf_color_xml: (untyped xml, untyped color) -> untyped
 

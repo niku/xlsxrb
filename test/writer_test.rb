@@ -8499,24 +8499,24 @@ class WriterTest < Test::Unit::TestCase
     end
 
     reread = Xlsxrb.load(StringIO.new(buf.string))
-    assert_equal("FFFF1122", reread.sheets[0].tab_color)
-    assert_equal("FF00AAFF", reread.sheets[1].tab_color)
-    assert_equal(5, reread.sheets[2].tab_color[:theme])
-    assert_in_delta(0.4, reread.sheets[2].tab_color[:tint], 0.001)
-    assert_equal({ indexed: 12 }, reread.sheets[3].tab_color)
-    assert_equal({ auto: true }, reread.sheets[4].tab_color)
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF1122"), reread.sheets[0].tab_color)
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF00AAFF"), reread.sheets[1].tab_color)
+    assert_equal(5, reread.sheets[2].tab_color.theme)
+    assert_in_delta(0.4, reread.sheets[2].tab_color.tint, 0.001)
+    assert_equal(Xlsxrb::Elements::Color.new(indexed: 12), reread.sheets[3].tab_color)
+    assert_equal(Xlsxrb::Elements::Color.new(auto: true), reread.sheets[4].tab_color)
 
     # Test via streaming reader (StreamSheet)
     streaming_colors = []
     Xlsxrb.read(StringIO.new(buf.string)) do |s|
       streaming_colors << [s.name, s.tab_color]
     end
-    assert_equal("FFFF1122", streaming_colors[0][1])
-    assert_equal("FF00AAFF", streaming_colors[1][1])
-    assert_equal(5, streaming_colors[2][1][:theme])
-    assert_in_delta(0.4, streaming_colors[2][1][:tint], 0.001)
-    assert_equal({ indexed: 12 }, streaming_colors[3][1])
-    assert_equal({ auto: true }, streaming_colors[4][1])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF1122"), streaming_colors[0][1])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF00AAFF"), streaming_colors[1][1])
+    assert_equal(5, streaming_colors[2][1].theme)
+    assert_in_delta(0.4, streaming_colors[2][1].tint, 0.001)
+    assert_equal(Xlsxrb::Elements::Color.new(indexed: 12), streaming_colors[3][1])
+    assert_equal(Xlsxrb::Elements::Color.new(auto: true), streaming_colors[4][1])
 
     # Also test WorkbookBuilder (in-memory DOM write)
     wb = Xlsxrb.build do |b|
@@ -8531,9 +8531,9 @@ class WriterTest < Test::Unit::TestCase
     end
     dom_xlsx = Xlsxrb.write(wb)
     reread_dom = Xlsxrb.load(StringIO.new(dom_xlsx))
-    assert_equal("FFFFAABB", reread_dom.sheets[0].tab_color)
-    assert_equal(2, reread_dom.sheets[1].tab_color[:theme])
-    assert_in_delta(-0.3, reread_dom.sheets[1].tab_color[:tint], 0.001)
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFFAABB"), reread_dom.sheets[0].tab_color)
+    assert_equal(2, reread_dom.sheets[1].tab_color.theme)
+    assert_in_delta(-0.3, reread_dom.sheets[1].tab_color.tint, 0.001)
   end
 
   test "WorksheetBuilder and StreamWriter support ignored_errors authoring and round-trip" do
@@ -8872,11 +8872,11 @@ class WriterTest < Test::Unit::TestCase
     assert_equal(2, wb.styles.dxfs.size)
     assert_false(wb.styles.dxfs[0].font.bold?)
     assert_false(wb.styles.dxfs[0].font.italic?)
-    assert_equal(true, wb.styles.dxfs[0].font.color[:auto])
+    assert_equal(true, wb.styles.dxfs[0].font.color.auto?)
     assert_equal(:none, wb.styles.dxfs[0].fill.pattern_type)
-    assert_equal("FFFFFF00", wb.styles.dxfs[0].fill.bg_color[:rgb])
-    assert_equal(1, wb.styles.dxfs[1].font.color[:theme])
-    assert_equal(-0.25, wb.styles.dxfs[1].font.color[:tint])
+    assert_equal("FFFFFF00", wb.styles.dxfs[0].fill.bg_color.rgb)
+    assert_equal(1, wb.styles.dxfs[1].font.color.theme)
+    assert_equal(-0.25, wb.styles.dxfs[1].font.color.tint)
   end
 
   test "Ooxml::Writer#add_conditional_format supports dxf option and deduplication" do
@@ -9503,12 +9503,12 @@ class WriterTest < Test::Unit::TestCase
 
     assert_equal("Noto Sans", runs[0].font[:name])
     assert_equal(11, runs[0].font[:size])
-    assert_equal("FF000000", runs[0].font[:color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF000000"), runs[0].font[:color])
 
     assert_equal(true, runs[1].font[:bold])
     assert_equal("Noto Sans", runs[1].font[:name])
 
-    assert_equal("FFFF0000", runs[2].font[:color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), runs[2].font[:color])
     assert_equal("Noto Sans", runs[2].font[:name])
   end
 

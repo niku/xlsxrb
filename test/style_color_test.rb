@@ -9,12 +9,11 @@ class StyleColorTest < Test::Unit::TestCase
     builder.fill(fg_color: :blue)
     builder.border_all(color: :green)
 
-    assert_equal("FFFF0000", builder.font_props[:color])
-    assert_equal("FF0000FF", builder.fill_props[:fg_color])
-    assert_equal("FF00FF00", builder.border_props[:top][:color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), builder.font_props[:color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), builder.fill_props[:fg_color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF00FF00"), builder.border_props[:top][:color])
 
-    # Check invalid symbol defaults to to_s
-    builder.font_color = :unknown_custom_color
-    assert_equal("unknown_custom_color", builder.font_props[:color])
+    # Unknown symbol raises ArgumentError per ADR 0032
+    assert_raise(ArgumentError) { builder.font_color = :unknown_custom_color }
   end
 end

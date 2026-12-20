@@ -749,10 +749,10 @@ class DslHelpersTest < Test::Unit::TestCase
     }
     dxf = Xlsxrb::DslHelpers.extract_dxf_from_rule!(rule)
     assert_equal(
-      { color: "FF0000", bold: true, italic: false, underline: :single, size: 12, name: "Arial" },
+      { color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), bold: true, italic: false, underline: :single, size: 12, name: "Arial" },
       dxf[:font]
     )
-    assert_equal({ pattern: :solid, fg_color: "FFFF00" }, dxf[:fill])
+    assert_equal({ pattern: :solid, fg_color: Xlsxrb::Elements::Color.new(rgb: "FFFFFF00") }, dxf[:fill])
     assert_equal({ type: :cell_is, formula: "100" }, rule)
 
     # Allows boolean true/false on underline and validates font/fill enums
@@ -820,7 +820,7 @@ class DslHelpersTest < Test::Unit::TestCase
       colors: %w[FFFFFF 5B9BD5]
     )
     cs2 = rules2.first[:color_scale]
-    assert_equal(%w[FFFFFFFF FF5B9BD5], cs2[:colors])
+    assert_equal([Xlsxrb::Elements::Color.new(rgb: "FFFFFFFF"), Xlsxrb::Elements::Color.new(rgb: "FF5B9BD5")], cs2[:colors])
     assert_equal([{ type: "min" }, { type: "max" }], cs2[:cfvo])
 
     # 3-color scale
@@ -829,7 +829,14 @@ class DslHelpersTest < Test::Unit::TestCase
       color_scale: { colors: %w[F8696B FFEB84 63BE7B] }
     )
     cs3 = rules3.first[:color_scale]
-    assert_equal(%w[FFF8696B FFFFEB84 FF63BE7B], cs3[:colors])
+    assert_equal(
+      [
+        Xlsxrb::Elements::Color.new(rgb: "FFF8696B"),
+        Xlsxrb::Elements::Color.new(rgb: "FFFFEB84"),
+        Xlsxrb::Elements::Color.new(rgb: "FF63BE7B")
+      ],
+      cs3[:colors]
+    )
     assert_equal([{ type: "min" }, { type: "percent", val: "50" }, { type: "max" }], cs3[:cfvo])
   end
 
@@ -1287,25 +1294,25 @@ class DslHelpersTest < Test::Unit::TestCase
 
     sp = Xlsxrb::DslHelpers.normalize_sheet_properties_options(fit_to_page: true, tab_color: "FF112233")
     assert_equal(true, sp[:fit_to_page])
-    assert_equal("FF112233", sp[:tab_color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF112233"), sp[:tab_color])
     assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_sheet_properties_options(state: :very_hidden) }
     assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_sheet_properties_options(hidden: true) }
     assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_sheet_properties_options(state: "veryHidden") }
     assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_sheet_properties_options(state: :veryHidden) }
   end
 
-  test "normalize_tab_color normalizes 6-digit and #-prefixed hex strings" do
-    assert_equal("FFFF0000", Xlsxrb::DslHelpers.normalize_tab_color("ff0000"))
-    assert_equal("FFFF1122", Xlsxrb::DslHelpers.normalize_tab_color("#FF1122"))
-    assert_equal("80FF1122", Xlsxrb::DslHelpers.normalize_tab_color("#80FF1122"))
-    assert_equal("FF112233", Xlsxrb::DslHelpers.normalize_tab_color("FF112233"))
-    assert_equal("ff112233", Xlsxrb::DslHelpers.normalize_tab_color("ff112233"))
-    assert_equal({ theme: 1 }, Xlsxrb::DslHelpers.normalize_tab_color({ theme: 1 }))
+  test "normalize_tab_color normalizes valid specs to Elements::Color and rejects invalid inputs" do
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), Xlsxrb::DslHelpers.normalize_tab_color("ff0000"))
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF1122"), Xlsxrb::DslHelpers.normalize_tab_color("#FF1122"))
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "80FF1122"), Xlsxrb::DslHelpers.normalize_tab_color("#80FF1122"))
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF112233"), Xlsxrb::DslHelpers.normalize_tab_color("FF112233"))
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF112233"), Xlsxrb::DslHelpers.normalize_tab_color("ff112233"))
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), Xlsxrb::DslHelpers.normalize_tab_color(:red))
+    assert_equal(Xlsxrb::Elements::Color.new(theme: 1), Xlsxrb::DslHelpers.normalize_tab_color({ theme: 1 }))
     assert_nil(Xlsxrb::DslHelpers.normalize_tab_color(nil))
-    assert_equal("red", Xlsxrb::DslHelpers.normalize_tab_color("red"))
-    assert_equal("12345", Xlsxrb::DslHelpers.normalize_tab_color("12345"))
-    assert_equal("#12345", Xlsxrb::DslHelpers.normalize_tab_color("#12345"))
-    assert_equal("GGGGGG", Xlsxrb::DslHelpers.normalize_tab_color("GGGGGG"))
+    ["red", ":red", "12345", "#12345", "GGGGGG", ""].each do |bad|
+      assert_raises(ArgumentError, "expected #{bad.inspect} to fail") { Xlsxrb::DslHelpers.normalize_tab_color(bad) }
+    end
   end
 
   test "resolve_defined_name_scope and normalize_defined_name_value handle scope: :sheet and column ranges" do

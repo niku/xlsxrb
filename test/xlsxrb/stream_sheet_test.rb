@@ -119,7 +119,7 @@ class StreamSheetTest < Test::Unit::TestCase
 
     sheet = Xlsxrb::StreamSheet.new("Structure", xml.b, [])
 
-    assert_equal({ tab_color: "FFFF0000" }, sheet.sheet_properties.to_h)
+    assert_equal({ tab_color: { rgb: "FFFF0000" } }, sheet.sheet_properties.to_h)
     assert_equal({ show_grid_lines: false, zoom_scale: 125 }, sheet.sheet_view.to_h)
     assert_equal({ row: 1, column: 2, state: :frozen }, sheet.freeze_pane.to_h)
     assert_equal({ sheet: true }, sheet.sheet_protection.to_h)

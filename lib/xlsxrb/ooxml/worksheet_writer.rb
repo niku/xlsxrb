@@ -849,7 +849,15 @@ module Xlsxrb
 
       def build_tab_color_attrs(props)
         tc = props[:tab_color]
-        if tc.is_a?(Hash)
+        if tc.is_a?(Elements::Color)
+          attrs = {}
+          attrs[:auto] = "1" if tc.auto?
+          attrs[:indexed] = tc.indexed.to_s if tc.indexed
+          attrs[:rgb] = tc.rgb if tc.rgb
+          attrs[:theme] = tc.theme.to_s if tc.theme
+          attrs[:tint] = tc.tint.to_s if tc.tint
+          attrs.empty? ? nil : attrs
+        elsif tc.is_a?(Hash)
           attrs = {}
           attrs[:auto] = "1" if tc[:auto]
           attrs[:indexed] = tc[:indexed].to_s if tc[:indexed]
@@ -1183,7 +1191,15 @@ module Xlsxrb
                   b.empty_tag("cfvo", cfvo_attrs)
                 end
                 colors.each do |c|
-                  if c.is_a?(Hash)
+                  if c.is_a?(Elements::Color)
+                    c_attrs = {}
+                    c_attrs[:auto] = "1" if c.auto?
+                    c_attrs[:indexed] = c.indexed.to_s if c.indexed
+                    c_attrs[:rgb] = c.rgb if c.rgb
+                    c_attrs[:theme] = c.theme.to_s if c.theme
+                    c_attrs[:tint] = c.tint.to_s if c.tint
+                    b.empty_tag("color", c_attrs)
+                  elsif c.is_a?(Hash)
                     c_attrs = {}
                     c_attrs[:auto] = "1" if c[:auto]
                     c_attrs[:indexed] = c[:indexed].to_s if c[:indexed]
@@ -1217,7 +1233,15 @@ module Xlsxrb
                   cfvo_attrs[:gte] = "0" if cfvo[:gte] == false
                   b.empty_tag("cfvo", cfvo_attrs)
                 end
-                if db_color.is_a?(Hash)
+                if db_color.is_a?(Elements::Color)
+                  c_attrs = {}
+                  c_attrs[:auto] = "1" if db_color.auto?
+                  c_attrs[:indexed] = db_color.indexed.to_s if db_color.indexed
+                  c_attrs[:rgb] = db_color.rgb if db_color.rgb
+                  c_attrs[:theme] = db_color.theme.to_s if db_color.theme
+                  c_attrs[:tint] = db_color.tint.to_s if db_color.tint
+                  b.empty_tag("color", c_attrs)
+                elsif db_color.is_a?(Hash)
                   c_attrs = {}
                   c_attrs[:rgb] = db_color[:rgb] if db_color[:rgb]
                   c_attrs[:theme] = db_color[:theme].to_s if db_color[:theme]
@@ -1558,10 +1582,18 @@ module Xlsxrb
 
       def write_sparkline_color(tag, color)
         attrs = {}
-        if color.is_a?(String) || color.is_a?(Symbol)
+        if color.is_a?(Elements::Color)
+          attrs[:auto] = "1" if color.auto?
+          attrs[:indexed] = color.indexed.to_s if color.indexed
+          attrs[:rgb] = color.rgb if color.rgb
+          attrs[:theme] = color.theme.to_s if color.theme
+          attrs[:tint] = color.tint.to_s if color.tint
+        elsif color.is_a?(String) || color.is_a?(Symbol)
           resolved = Xlsxrb::StyleBuilder.resolve_color(color)
           attrs[:rgb] = resolved
         else
+          attrs[:auto] = "1" if color[:auto]
+          attrs[:indexed] = color[:indexed].to_s if color[:indexed]
           attrs[:rgb] = color[:rgb] if color[:rgb]
           attrs[:theme] = color[:theme].to_s if color[:theme]
           attrs[:tint] = color[:tint].to_s if color[:tint]
@@ -1733,7 +1765,19 @@ module Xlsxrb
             font_sz = font[:sz] || font[:size]
             buf << '<sz val="' << escape_xml(font_sz) << '"/>' if font_sz
             if font[:color]
-              if font[:color].is_a?(Hash)
+              if font[:color].is_a?(Elements::Color)
+                color_obj = font[:color]
+                if color_obj.rgb
+                  buf << '<color rgb="' << escape_xml(color_obj.rgb) << '"/>'
+                elsif color_obj.theme
+                  tint_attr = color_obj.tint ? %( tint="#{escape_xml(color_obj.tint)}") : ""
+                  buf << '<color theme="' << escape_xml(color_obj.theme) << '"' << tint_attr << "/>"
+                elsif color_obj.indexed
+                  buf << '<color indexed="' << escape_xml(color_obj.indexed) << '"/>'
+                elsif color_obj.auto?
+                  buf << '<color auto="1"/>'
+                end
+              elsif font[:color].is_a?(Hash)
                 c_hash = font[:color]
                 if c_hash[:rgb]
                   norm = StyleBuilder.normalize_color(c_hash[:rgb], alpha: true) || c_hash[:rgb].to_s

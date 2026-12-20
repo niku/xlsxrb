@@ -189,6 +189,19 @@ module Xlsxrb
     }.freeze
     private_constant :COLORS, :CSS_COLORS, :BORDER_INDEX_MAP
 
+    # Returns the uppercase 8-digit ARGB hex string for a named color Symbol, or nil if unknown.
+    #
+    # @param name [Symbol]
+    # @return [String, nil]
+    # @api private
+    #: (Symbol name) -> String?
+    def self.named_color_rgb(name)
+      return COLORS[name] if COLORS.key?(name)
+
+      hex = CSS_COLORS[name]
+      hex ? "FF#{hex}" : nil
+    end
+
     # Normalizes a color definition (CSS color name, hex code, or RGB integer) to an OpenXML hex color string.
     #
     # @example
@@ -694,21 +707,20 @@ module Xlsxrb
     end
 
     # Gets the font color.
-    # @return [String, nil]
+    # @return [Elements::Color, nil]
     # @api public
-    #: () -> String?
+    #: () -> Elements::Color?
     def font_color
       @font_props[:color]
     end
 
     # Sets the font color.
-    # @param color [String, Symbol]
-    # @return [String, Symbol]
+    # @param color [Elements::Color, String, Symbol, Hash, nil]
+    # @return [Elements::Color, nil]
     # @api public
-    #: (String | Symbol color) -> (String | Symbol)
+    #: (untyped color) -> Elements::Color?
     def font_color=(color)
-      @font_props[:color] = resolve_color(color)
-      color
+      @font_props[:color] = Elements::Color.normalize(color)
     end
 
     # Gets the font underline style.
@@ -832,19 +844,19 @@ module Xlsxrb
 
     # Sets or gets the fill pattern.
     # @param pattern_type [Symbol, nil] The pattern type.
-    # @param fg_color [String, Symbol, nil] The foreground color.
-    # @param bg_color [String, Symbol, nil] The background color.
+    # @param fg_color [Elements::Color, String, Symbol, Hash, nil] The foreground color.
+    # @param bg_color [Elements::Color, String, Symbol, Hash, nil] The background color.
     # @return [Symbol, void, nil]
     # @api public
     #: () -> Symbol?
-    #: (?Symbol? pattern_type, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    #: (?Symbol? pattern_type, ?fg_color: untyped, ?bg_color: untyped) -> void
     def fill_pattern(pattern_type = nil, fg_color: nil, bg_color: nil)
       return @fill_props[:pattern_type] if pattern_type.nil? && fg_color.nil? && bg_color.nil?
 
       @fill_props.delete(:gradient)
       @fill_props[:pattern_type] = Elements::Enums.normalize_input!(:pattern_type, pattern_type, name: :pattern_type) if pattern_type
-      @fill_props[:fg_color] = resolve_color(fg_color) if fg_color
-      @fill_props[:bg_color] = resolve_color(bg_color) if bg_color
+      @fill_props[:fg_color] = Elements::Color.normalize(fg_color) if fg_color
+      @fill_props[:bg_color] = Elements::Color.normalize(bg_color) if bg_color
       nil
     end
 
@@ -870,34 +882,33 @@ module Xlsxrb
     end
 
     # Gets a solid fill color.
-    # @return [String, nil]
+    # @return [Elements::Color, nil]
     # @api public
-    #: () -> String?
+    #: () -> Elements::Color?
     def fill_color
       @fill_props[:fg_color]
     end
 
     # Sets a solid fill color.
-    # @param color [String, Symbol]
-    # @return [String, Symbol]
+    # @param color [Elements::Color, String, Symbol, Hash, nil]
+    # @return [Elements::Color, nil]
     # @api public
-    #: (String | Symbol color) -> (String | Symbol)
+    #: (untyped color) -> Elements::Color?
     def fill_color=(color)
       @fill_props.delete(:gradient)
       @fill_props.delete(:bg_color)
       @fill_props[:pattern_type] = :solid
-      @fill_props[:fg_color] = resolve_color(color)
-      color
+      @fill_props[:fg_color] = Elements::Color.normalize(color)
     end
 
     # Configures fill properties or returns current fill properties.
     # @param pattern_type [Symbol, nil]
-    # @param fg_color [String, Symbol, nil]
-    # @param bg_color [String, Symbol, nil]
+    # @param fg_color [Elements::Color, String, Symbol, Hash, nil]
+    # @param bg_color [Elements::Color, String, Symbol, Hash, nil]
     # @return [Hash, void]
     # @api public
     #: () -> Hash[Symbol, untyped]
-    #: (?pattern_type: Symbol?, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    #: (?pattern_type: Symbol?, ?fg_color: untyped, ?bg_color: untyped) -> void
     def fill(pattern_type: nil, fg_color: nil, bg_color: nil)
       return @fill_props if pattern_type.nil? && fg_color.nil? && bg_color.nil?
 
@@ -938,11 +949,14 @@ module Xlsxrb
       return @fill_props[:gradient] if type.nil? && degree.nil? && (stops.nil? || stops.empty?)
 
       type = Elements::Enums.normalize_input!(:gradient_type, type, name: :type)
+      normalized_stops = stops&.map do |stop|
+        stop.is_a?(Hash) && stop.key?(:color) ? stop.merge(color: Elements::Color.normalize(stop[:color])) : stop
+      end
       @fill_props.clear
       @fill_props[:gradient] = {
         type: type,
         degree: degree,
-        stops: stops
+        stops: normalized_stops
       }.compact
       nil
     end
@@ -1611,7 +1625,7 @@ module Xlsxrb
         opts = DslHelpers.validate_allowed_keywords(value, allowed: allowed, context: context)
         style_val = opts.key?(:style) && !opts[:style].nil? ? opts[:style] : :thin
         entry = { style: self.class.border_style!(style_val) } #: Hash[Symbol, untyped]
-        entry[:color] = resolve_color(opts[:color]) if opts[:color]
+        entry[:color] = Elements::Color.normalize(opts[:color]) if opts[:color]
         [entry, opts]
       else
         [{ style: self.class.border_style!(value) }, nil]
@@ -1769,10 +1783,10 @@ module Xlsxrb
       definition_for_use.font_name = name
     end
 
-    #: () -> String?
+    #: () -> Elements::Color?
     def font_color = definition_for_use.font_color
 
-    #: (String | Symbol color) -> (String | Symbol)
+    #: (untyped color) -> Elements::Color?
     def font_color=(color)
       definition_for_use.font_color = color
     end
@@ -1821,7 +1835,7 @@ module Xlsxrb
     def subscript? = definition_for_use.subscript?
 
     #: () -> Symbol?
-    #: (?Symbol? pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    #: (?Symbol? pattern, ?fg_color: untyped, ?bg_color: untyped) -> void
     def fill_pattern(...) = definition_for_use.fill_pattern(...)
 
     #: (untyped pattern) -> untyped
@@ -1829,16 +1843,16 @@ module Xlsxrb
       definition_for_use.fill_pattern = pattern
     end
 
-    #: () -> String?
+    #: () -> Elements::Color?
     def fill_color = definition_for_use.fill_color
 
-    #: (String | Symbol color) -> (String | Symbol)
+    #: (untyped color) -> Elements::Color?
     def fill_color=(color)
       definition_for_use.fill_color = color
     end
 
     #: () -> Hash[Symbol, untyped]
-    #: (?pattern_type: Symbol?, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    #: (?pattern_type: Symbol?, ?fg_color: untyped, ?bg_color: untyped) -> void
     def fill(...) = definition_for_use.fill(...)
 
     #: (untyped opts) -> untyped

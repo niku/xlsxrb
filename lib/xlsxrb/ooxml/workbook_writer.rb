@@ -1348,10 +1348,23 @@ module Xlsxrb
       def color_tag_attrs(spec)
         return nil unless spec
 
-        spec = spec[:color] if spec.is_a?(Hash) && spec[:color].is_a?(Hash)
+        spec = spec[:color] if spec.is_a?(Hash) && (spec[:color].is_a?(Hash) || spec[:color].is_a?(Elements::Color))
         return nil unless spec
 
-        if spec.is_a?(Hash)
+        case spec
+        when Elements::Color
+          if spec.auto?
+            { auto: "1" }
+          elsif spec.rgb
+            { rgb: spec.rgb }
+          elsif spec.theme
+            attrs = { theme: spec.theme.to_s }
+            attrs[:tint] = spec.tint.to_s if spec.tint
+            attrs
+          elsif spec.indexed
+            { indexed: spec.indexed.to_s }
+          end
+        when Hash
           if spec[:auto]
             { auto: "1" }
           elsif spec[:rgb] || (spec[:color] && !spec[:color].is_a?(Hash))
@@ -1365,7 +1378,7 @@ module Xlsxrb
           elsif spec[:indexed]
             { indexed: spec[:indexed].to_s }
           end
-        elsif spec.is_a?(String) || spec.is_a?(Symbol)
+        when String, Symbol
           fmt = format_rgb_hex(spec)
           fmt ? { rgb: fmt } : nil
         end

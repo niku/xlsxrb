@@ -1697,15 +1697,14 @@ class OoxmlTest < Test::Unit::TestCase
     assert_equal(:double, f0[:underline])
     assert_equal(:superscript, f0[:vertical_align])
     assert_equal(12.5, f0[:size])
-    assert_equal("FFFF0000", f0[:color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), f0[:color])
     assert_equal("Arial & Co", f0[:name])
     assert_equal(2, f0[:family])
     assert_equal(:minor, f0[:scheme])
 
     assert_equal(:single, rt.runs[1].font[:underline])
-    assert_equal(4, rt.runs[1].font[:theme])
-    assert_equal(0.5, rt.runs[1].font[:tint])
-    assert_equal(64, rt.runs[2].font[:indexed])
+    assert_equal(Xlsxrb::Elements::Color.new(theme: 4, tint: 0.5), rt.runs[1].font[:color])
+    assert_equal(Xlsxrb::Elements::Color.new(indexed: 64), rt.runs[2].font[:color])
 
     assert_instance_of(String, plain)
     assert_equal("Plain", plain)

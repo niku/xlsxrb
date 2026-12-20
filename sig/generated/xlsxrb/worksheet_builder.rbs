@@ -686,18 +686,18 @@ module Xlsxrb
 
     # Gets the worksheet tab color.
     #
-    # @return [String, Hash, nil]
+    # @return [Elements::Color, nil]
     # @api public
-    # : () -> (String | Hash[Symbol, untyped] | nil)
-    def tab_color: () -> (String | Hash[Symbol, untyped] | nil)
+    # : () -> Elements::Color?
+    def tab_color: () -> Elements::Color?
 
     # Sets the tab color of this worksheet.
     #
-    # @param spec [String, Hash, Symbol, nil] Tab color hex string (e.g. "FF0000") or hash options.
-    # @return [String, Hash, nil]
+    # @param spec [Elements::Color, String, Symbol, Hash, nil] Tab color specification.
+    # @return [Elements::Color, nil]
     # @api public
-    # : (String | Symbol | Hash[Symbol, untyped] | nil spec) -> (String | Hash[Symbol, untyped] | nil)
-    def tab_color=: (String | Symbol | Hash[Symbol, untyped] | nil spec) -> (String | Hash[Symbol, untyped] | nil)
+    # : (Elements::Color | String | Symbol | Hash[Symbol, untyped] | nil spec) -> Elements::Color?
+    def tab_color=: (Elements::Color | String | Symbol | Hash[Symbol, untyped] | nil spec) -> Elements::Color?
 
     # Sets a single sheet property.
     #

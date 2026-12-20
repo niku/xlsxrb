@@ -1235,7 +1235,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(true, ws.print_options.grid_lines?)
     assert_equal(true, ws.sheet_protection.sheet?)
     assert_equal(false, ws.sheet_view.show_grid_lines?)
-    assert_equal("FFFF0000", ws.sheet_properties.tab_color)
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), ws.sheet_properties.tab_color)
     assert_equal(24.0, ws.sheet_format.default_row_height)
     assert_equal([{ id: 10, max: 16_383, manual: true }], ws.row_breaks.map(&:to_h))
     assert_equal([{ id: 5, max: 1_048_575, manual: true }], ws.column_breaks.map(&:to_h))
@@ -1260,7 +1260,7 @@ class ElementsTest < Test::Unit::TestCase
     ws_updated = ws_empty.with(freeze_pane: { row: 2, column: 1 }, sheet_properties: { tab_color: "00FF00" }, sheet_format: { default_row_height: 20 })
     assert_equal(2, ws_updated.freeze_pane.row)
     assert_equal(1, ws_updated.freeze_pane.column)
-    assert_equal("00FF00", ws_updated.sheet_properties.tab_color)
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF00FF00"), ws_updated.sheet_properties.tab_color)
     assert_equal(20, ws_updated.sheet_format.default_row_height)
 
     # deconstruct_keys
@@ -3376,14 +3376,14 @@ class ElementsTest < Test::Unit::TestCase
     # SheetProperties predicates
     sp_t = Xlsxrb::Elements::SheetProperties.new(
       filter_mode: true, enable_format_conditions_calculation: true,
-      tab_color_auto: true, auto_page_breaks: true, sync_horizontal: true, sync_vertical: true,
+      tab_color: { auto: true }, auto_page_breaks: true, sync_horizontal: true, sync_vertical: true,
       transition_evaluation: true, transition_entry: true, published: true
     )
     assert_true(sp_t.filter_mode?)
     assert_true(sp_t.enable_format_conditions_calculation?)
     refute_respond_to(sp_t, :full_calc_on_load?)
     assert_raises(ArgumentError) { Xlsxrb::Elements::SheetProperties.new(full_calc_on_load: true) } unless defined?(RBS::Test)
-    assert_true(sp_t.tab_color_auto?)
+    assert_true(sp_t.tab_color.auto?)
     assert_true(sp_t.auto_page_breaks?)
     assert_true(sp_t.sync_horizontal?)
     assert_true(sp_t.sync_vertical?)
@@ -3394,7 +3394,7 @@ class ElementsTest < Test::Unit::TestCase
     sp_f = Xlsxrb::Elements::SheetProperties.new
     assert_false(sp_f.filter_mode?)
     assert_true(sp_f.enable_format_conditions_calculation?)
-    assert_false(sp_f.tab_color_auto?)
+    assert_nil(sp_f.tab_color)
     assert_true(sp_f.auto_page_breaks?)
     assert_false(sp_f.sync_horizontal?)
     assert_false(sp_f.sync_vertical?)
@@ -3890,6 +3890,9 @@ class ElementsTest < Test::Unit::TestCase
       return [{ name: "Col#{seed}" }] if attr == :columns && klass == Xlsxrb::Elements::Table
       return { name: "Style#{seed}" } if attr == :style_info
       return [{ sqref: "A#{seed}", formula: "B#{seed}" }] if attr == :sparklines
+      return format("FF%06X", seed) if attr == :rgb && klass == Xlsxrb::Elements::Color
+      return ((seed % 10) - 5) / 10.0 if attr == :tint && klass == Xlsxrb::Elements::Color
+      return Xlsxrb::Elements::Color.new(rgb: format("FF%06X", seed)) if %i[color fg_color bg_color tab_color color_series color_negative color_axis color_markers color_first color_last color_high color_low].include?(attr)
       return Xlsxrb::Elements::Font.new(name: "Font#{seed}", bold: seed.odd?) if attr == :font
       return Xlsxrb::Elements::Fill.new(pattern_type: :solid) if attr == :fill
       return Xlsxrb::Elements::Border.new(left: { style: :thin }) if attr == :border
@@ -4642,6 +4645,38 @@ class ElementsTest < Test::Unit::TestCase
       w.sheet("S2") { |s| s.defined_name("Rate", "$A$1", scope: :sheet) }
     end
     assert_true(wb_dn_ok.valid?)
+  end
+
+  test "Elements::Color validates attributes and normalizes supported inputs per ADR 0032" do
+    color_cls = Xlsxrb::Elements::Color
+
+    assert_equal(color_cls.new(rgb: "FFFF0000"), color_cls.normalize("#F00"))
+    assert_equal(color_cls.new(rgb: "FFFF0000"), color_cls.normalize("#ff0000"))
+    assert_equal(color_cls.new(rgb: "80FF0000"), color_cls.normalize("#80ff0000"))
+    assert_equal(color_cls.new(rgb: "FFFF0000"), color_cls.normalize("FF0000"))
+    assert_equal(color_cls.new(rgb: "80FF0000"), color_cls.normalize("80ff0000"))
+    assert_equal(color_cls.new(rgb: "FFFF0000"), color_cls.normalize(:red))
+    assert_equal(color_cls.new(rgb: "FF000080"), color_cls.normalize(:navy))
+    assert_equal(color_cls.new(theme: 4, tint: 0.5), color_cls.normalize({ theme: 4, tint: 0.5 }))
+    assert_equal(color_cls.new(indexed: 12), color_cls.normalize({ indexed: 12 }))
+    assert_equal(color_cls.new(auto: true), color_cls.normalize({ auto: true }))
+    assert_true(color_cls.new(auto: true).auto?)
+    assert_false(color_cls.new.auto?)
+    assert_equal(color_cls.new(rgb: "FFFF0000"), color_cls.normalize({ rgb: :red }))
+    assert_nil(color_cls.normalize(nil))
+    existing = color_cls.new(rgb: "FF112233")
+    assert_same(existing, color_cls.normalize(existing))
+
+    ["red", ":red", "GGGGGG", "12345", "#12345", "F00", "", 12, :unknown_color, {}, { unknown: 1 }].each do |bad|
+      assert_raises(ArgumentError, "expected #{bad.inspect} to fail") { color_cls.normalize(bad) }
+    end
+
+    assert_raises(ArgumentError) { color_cls.new(indexed: -1) }
+    assert_raises(ArgumentError) { color_cls.new(theme: -1) }
+    assert_raises(ArgumentError) { color_cls.new(tint: 1.5) }
+    assert_raises(ArgumentError) { color_cls.new(tint: -1.5) }
+    assert_raises(ArgumentError) { color_cls.new(tint: Float::NAN) }
+    assert_raises(ArgumentError) { color_cls.new(auto: "yes") }
   end
 
   private

@@ -776,9 +776,11 @@ module Xlsxrb
     # @api public
     #: (sparklines: Array[String | Hash[Symbol, untyped]], ?type: Symbol?, **untyped opts) -> void
     def sparkline_group(sparklines:, type: nil, **opts)
-      validated = DslHelpers.validate_enum_fields!(
-        DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SPARKLINE_GROUP_KEYS, context: "Xlsxrb::Elements::SparklineGroup"),
-        DslHelpers::SPARKLINE_GROUP_ENUMS
+      validated = DslHelpers.normalize_sparkline_colors!(
+        DslHelpers.validate_enum_fields!(
+          DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SPARKLINE_GROUP_KEYS, context: "Xlsxrb::Elements::SparklineGroup"),
+          DslHelpers::SPARKLINE_GROUP_ENUMS
+        )
       )
       group = { sparklines: sparklines }
       group[:type] = Elements::Enums.normalize_input!(:sparkline_type, type, name: :type) unless type.nil?
@@ -1407,19 +1409,19 @@ module Xlsxrb
 
     # Gets the worksheet tab color.
     #
-    # @return [String, Hash, nil]
+    # @return [Elements::Color, nil]
     # @api public
-    #: () -> (String | Hash[Symbol, untyped] | nil)
+    #: () -> Elements::Color?
     def tab_color
       @sheet_properties[:tab_color]
     end
 
     # Sets the tab color of this worksheet.
     #
-    # @param spec [String, Hash, Symbol, nil] Tab color hex string (e.g. "FF0000") or hash options.
-    # @return [String, Hash, nil]
+    # @param spec [Elements::Color, String, Symbol, Hash, nil] Tab color specification.
+    # @return [Elements::Color, nil]
     # @api public
-    #: (String | Symbol | Hash[Symbol, untyped] | nil spec) -> (String | Hash[Symbol, untyped] | nil)
+    #: (Elements::Color | String | Symbol | Hash[Symbol, untyped] | nil spec) -> Elements::Color?
     def tab_color=(spec)
       @sheet_properties[:tab_color] = DslHelpers.normalize_tab_color(spec)
     end

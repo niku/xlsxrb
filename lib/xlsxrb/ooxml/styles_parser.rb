@@ -303,10 +303,14 @@ module Xlsxrb
           color = {}
           color[:auto] = true if %w[1 true].include?(attrs["auto"])
           color[:rgb] = attrs["rgb"] if attrs["rgb"]
-          color[:theme] = attrs["theme"]&.to_i if attrs["theme"]
-          color[:indexed] = attrs["indexed"]&.to_i if attrs["indexed"]
-          color[:tint] = attrs["tint"]&.to_f if attrs["tint"]
-          color
+          color[:theme] = attrs["theme"].to_i if attrs["theme"]
+          color[:indexed] = attrs["indexed"].to_i if attrs["indexed"]
+          color[:tint] = attrs["tint"].to_f if attrs["tint"]
+          return color if color.empty?
+
+          Elements::Color.new(**color)
+        rescue ArgumentError
+          {}
         end
       end
     end

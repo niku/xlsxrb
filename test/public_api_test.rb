@@ -945,7 +945,7 @@ class PublicApiTest < Test::Unit::TestCase
     loaded = Xlsxrb.load(StringIO.new(data))
     gradient = loaded.styles.fills.map(&:gradient).compact.first
     assert_equal([:linear, 45.0, [[0.0, "FFFFFFFF"], [1.0, "FF4F81BD"]]],
-                 [gradient[:type], gradient[:degree], gradient[:stops].map { |stop| [stop[:position], stop[:color][:rgb]] }])
+                 [gradient[:type], gradient[:degree], gradient[:stops].map { |stop| [stop[:position], stop[:color].rgb] }])
     assert_match(%r{<gradientFill type="linear" degree="45(\.0)?"><stop position="0(\.0)?"><color rgb="FFFFFFFF"/></stop>}, gradient_xml.call(Xlsxrb.write(loaded)))
   end
 
@@ -1037,10 +1037,12 @@ class PublicApiTest < Test::Unit::TestCase
       Xlsxrb::Ooxml::ZipReader.new(StringIO.new(Xlsxrb.write(built))).read_entry("xl/worksheets/sheet1.xml")[/<tabColor[^>]*>/]
     end
     assert_equal('<tabColor rgb="FFFF0000"/>', tab.call(:red))
-    assert_equal('<tabColor rgb="FF00FF00"/>', tab.call("green"))
+    assert_equal('<tabColor rgb="FF00FF00"/>', tab.call(:green))
     assert_equal('<tabColor rgb="FF00FF00"/>', tab.call("#00ff00"))
     assert_equal('<tabColor rgb="FF123456"/>', tab.call("FF123456"))
-    assert_raise_message(/unknown tab color: :redd/) { tab.call(:redd) }
+    assert_raise_message(/invalid color: :redd/) { tab.call(:redd) }
+    assert_raise(ArgumentError) { tab.call("green") }
+    assert_raise(ArgumentError) { tab.call("GGGGGG") }
   end
 
   test "page setup omits a DPI of zero" do
@@ -1723,12 +1725,12 @@ class PublicApiTest < Test::Unit::TestCase
     )
 
     assert_equal true, sb.font_props[:bold]
-    assert_equal "FFFF0000", sb.font_props[:color]
+    assert_equal Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), sb.font_props[:color]
     assert_equal "Arial", sb.font_props[:name]
     assert_equal 14, sb.font_props[:size]
 
     assert_equal :solid, sb.fill_props[:pattern_type]
-    assert_equal "FF0000FF", sb.fill_props[:fg_color]
+    assert_equal Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), sb.fill_props[:fg_color]
 
     assert_equal :thick, sb.border_props[:top][:style]
 
@@ -1745,8 +1747,8 @@ class PublicApiTest < Test::Unit::TestCase
     sb.number_format = "0.00"
 
     assert_equal true, sb.font_props[:bold]
-    assert_equal "FFFF0000", sb.font_props[:color]
-    assert_equal "FF0000FF", sb.fill_props[:fg_color]
+    assert_equal Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), sb.font_props[:color]
+    assert_equal Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), sb.fill_props[:fg_color]
   end
 
   test "Xlsxrb.formula returns a formula element" do
@@ -1812,7 +1814,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal("bold text, ", rt.runs[1].text)
     assert_equal({ bold: true }, rt.runs[1].font)
     assert_equal("red text", rt.runs[2].text)
-    assert_equal({ color: "FF0000" }, rt.runs[2].font)
+    assert_equal({ color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000") }, rt.runs[2].font)
   end
 
   test "Xlsxrb.rich_text supports alternating format hashes and format objects with to_font_hash" do
@@ -1826,7 +1828,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(4, rt.runs.size)
     assert_nil(rt.runs[0].font)
     assert_equal({ bold: true }, rt.runs[1].font)
-    assert_equal({ italic: true, color: "0000FF" }, rt.runs[2].font)
+    assert_equal({ italic: true, color: Xlsxrb::Elements::Color.new(rgb: "FF0000FF") }, rt.runs[2].font)
     assert_nil(rt.runs[3].font)
   end
 
@@ -2855,8 +2857,8 @@ class PublicApiTest < Test::Unit::TestCase
   test "StyleBuilder#font_color= method" do
     builder = Xlsxrb::StyleBuilder.new
     builder.font_color = "FF00FF"
-    assert_equal "FF00FF", builder.font_color
-    assert_equal "FF00FF", builder.font_props[:color]
+    assert_equal Xlsxrb::Elements::Color.new(rgb: "FFFF00FF"), builder.font_color
+    assert_equal Xlsxrb::Elements::Color.new(rgb: "FFFF00FF"), builder.font_props[:color]
   end
 
   test "StyleBuilder#underline= method" do
@@ -2884,14 +2886,14 @@ class PublicApiTest < Test::Unit::TestCase
     builder = Xlsxrb::StyleBuilder.new
     builder.fill_pattern(:solid, fg_color: "112233")
     assert_equal :solid, builder.fill_props[:pattern_type]
-    assert_equal "112233", builder.fill_props[:fg_color]
+    assert_equal Xlsxrb::Elements::Color.new(rgb: "FF112233"), builder.fill_props[:fg_color]
   end
 
   test "StyleBuilder#fill_color= method" do
     builder = Xlsxrb::StyleBuilder.new
     builder.fill_color = "00FF00"
-    assert_equal "00FF00", builder.fill_color
-    assert_equal "00FF00", builder.fill_props[:fg_color]
+    assert_equal Xlsxrb::Elements::Color.new(rgb: "FF00FF00"), builder.fill_color
+    assert_equal Xlsxrb::Elements::Color.new(rgb: "FF00FF00"), builder.fill_props[:fg_color]
     assert_equal :solid, builder.fill_props[:pattern_type]
   end
 
@@ -2899,7 +2901,7 @@ class PublicApiTest < Test::Unit::TestCase
     builder = Xlsxrb::StyleBuilder.new
     builder.fill(pattern_type: :dark_gray, bg_color: "FFFFFF")
     assert_equal :dark_gray, builder.fill_props[:pattern_type]
-    assert_equal "FFFFFF", builder.fill_props[:bg_color]
+    assert_equal Xlsxrb::Elements::Color.new(rgb: "FFFFFFFF"), builder.fill_props[:bg_color]
 
     err = assert_raise(ArgumentError) do
       Xlsxrb.build { |w| w.style(:bad, fill: { pattern: :solid, fg_color: "FF0000" }) }
@@ -3932,10 +3934,10 @@ class PublicApiTest < Test::Unit::TestCase
         # tab_color
         assert_nil s.tab_color
         assert_equal "FF0000", (s.tab_color = "FF0000")
-        assert_equal "FFFF0000", s.tab_color
+        assert_equal Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), s.tab_color
         assert_nil(s.tab_color = nil)
         assert_nil s.tab_color
-        assert_equal "FF0000FF", s.send(:tab_color=, "0000FF")
+        assert_equal Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), s.send(:tab_color=, "0000FF")
 
         # fit_to_page
         assert_equal false, s.fit_to_page?
@@ -4100,10 +4102,10 @@ class PublicApiTest < Test::Unit::TestCase
         s1_proxy = s
         assert_nil s.tab_color
         assert_equal "AABBCC", (s.tab_color = "AABBCC")
-        assert_equal "FFAABBCC", s.tab_color
+        assert_equal Xlsxrb::Elements::Color.new(rgb: "FFAABBCC"), s.tab_color
         assert_nil(s.tab_color = nil)
         assert_nil s.tab_color
-        assert_equal "FF112233", s.send(:tab_color=, "112233")
+        assert_equal Xlsxrb::Elements::Color.new(rgb: "FF112233"), s.send(:tab_color=, "112233")
 
         assert_equal false, s.fit_to_page?
         assert_equal true, (s.fit_to_page = true)
@@ -4890,7 +4892,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(1, ws.data_validations.size)
     assert_true(ws.sheet_protection.sheet?)
     assert_equal "B2:C5", ws.selection.sqref
-    assert_equal "FFFF0000", ws.sheet_properties.tab_color
+    assert_equal Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), ws.sheet_properties.tab_color
     assert ws.sheet_properties.enable_format_conditions_calculation?
     assert ws.print_options.grid_lines?
     assert_false ws.sheet_view.show_grid_lines?
@@ -5080,7 +5082,7 @@ class PublicApiTest < Test::Unit::TestCase
 
         ret_sp = s.sheet_properties(tab_color: "FF0000", filter_mode: true, code_name: "SheetCode")
         assert_nil(ret_sp)
-        assert_equal("FFFF0000", s.sheet_properties.tab_color)
+        assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), s.sheet_properties.tab_color)
         assert_true(s.sheet_properties.filter_mode?)
         assert_equal("SheetCode", s.sheet_properties.code_name)
 
@@ -5102,9 +5104,9 @@ class PublicApiTest < Test::Unit::TestCase
         assert_equal(22, s.sheet_format.default_row_height)
 
         s.sheet_properties = { tab_color: "00FF00" }
-        assert_equal("FF00FF00", s.sheet_properties.tab_color)
+        assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF00FF00"), s.sheet_properties.tab_color)
         s.sheet_properties = Xlsxrb::Elements::SheetProperties.new(tab_color: "0000FF")
-        assert_equal("FF0000FF", s.sheet_properties.tab_color)
+        assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), s.sheet_properties.tab_color)
 
         s.print_options = { grid_lines: false }
         assert_false(s.print_options.grid_lines?)
@@ -5135,7 +5137,7 @@ class PublicApiTest < Test::Unit::TestCase
         assert_true(proxy.sheet_format.zero_height?)
 
         assert_nil(proxy.sheet_properties(tab_color: "AABBCC", code_name: "CodeStream"))
-        assert_equal("FFAABBCC", proxy.sheet_properties.tab_color)
+        assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFAABBCC"), proxy.sheet_properties.tab_color)
         assert_equal("CodeStream", proxy.sheet_properties.code_name)
 
         assert_nil(proxy.print_options(headings: true, horizontal_centered: false))
@@ -5148,7 +5150,7 @@ class PublicApiTest < Test::Unit::TestCase
         proxy.sheet_format = { default_row_height: 32 }
         assert_equal(32, proxy.sheet_format.default_row_height)
         proxy.sheet_properties = { tab_color: "112233" }
-        assert_equal("FF112233", proxy.sheet_properties.tab_color)
+        assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF112233"), proxy.sheet_properties.tab_color)
         proxy.print_options = { grid_lines: true }
         assert_true(proxy.print_options.grid_lines?)
 
@@ -6649,5 +6651,50 @@ class PublicApiTest < Test::Unit::TestCase
         w.sheet("S2") { |s| s.defined_name("Rate", "$A$1", scope: :sheet) }
       end
     end
+  end
+
+  test "SpreadsheetML colors unify on Elements::Color across build, stream, and load (ADR 0032)" do
+    c_red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
+    c_blue = Xlsxrb::Elements::Color.new(rgb: "FF0000FF")
+    c_theme = Xlsxrb::Elements::Color.new(theme: 4, tint: 0.25)
+    c_idx = Xlsxrb::Elements::Color.new(indexed: 12)
+    c_auto = Xlsxrb::Elements::Color.new(auto: true)
+
+    build_proc = lambda do |w|
+      w.style(:styled, font_color: :red, fill_color: { theme: 4, tint: 0.25 }, border: { left: { style: :thin, color: c_idx } })
+      w.style(:grad, fill_gradient: { type: :linear, degree: 90, stops: [{ position: 0, color: "#0000FF" }, { position: 1, color: c_auto }] })
+      w.sheet("S1", tab_color: :red) do |s|
+        s.row([1, 2, Xlsxrb.rich_text(["hi", { color: "0000FF" }])], cell_styles: [:styled, :grad, nil])
+        s.sparkline_group(sparklines: [{ formula: "A1:B1", sqref: "D1" }], color_series: "#0000FF", color_high: c_theme)
+        s.conditional_format("A1:B1", type: :color_scale, colors: [:red, "0000FF"])
+      end
+    end
+
+    built = Xlsxrb.build(&build_proc)
+    built_bytes = Xlsxrb.write(built)
+    stream_bytes = Xlsxrb.write(&build_proc)
+
+    [built, Xlsxrb.load(StringIO.new(built_bytes)), Xlsxrb.load(StringIO.new(stream_bytes))].each do |wb|
+      ws = wb.sheet("S1")
+      assert_equal(c_red, ws.tab_color)
+      assert_equal(c_blue, ws.sparkline_groups.first.color_series)
+      assert_equal(c_theme, ws.sparkline_groups.first.color_high)
+      assert_equal(c_blue, ws["C1"].value.runs.first.font[:color])
+      assert_equal([c_red, c_blue], ws.conditional_formats.first.color_scale[:colors].map { |c| Xlsxrb::Elements::Color.normalize(c) })
+      styled_xf = wb.styles.cell_xf(ws["A1"].style_index)
+      assert_equal(c_red, wb.styles.font(styled_xf.font_id).color)
+      assert_equal(c_theme, wb.styles.fill(styled_xf.fill_id).fg_color)
+      assert_equal(c_idx, wb.styles.border(styled_xf.border_id).left[:color])
+      grad_xf = wb.styles.cell_xf(ws["B1"].style_index)
+      stops = wb.styles.fill(grad_xf.fill_id).gradient[:stops]
+      assert_equal([c_blue, c_auto], stops.map { |st| st[:color] })
+    end
+
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.style(:bad, font_color: "red") } }
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.style(:bad, fill_color: "GGGGGG") } }
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.tab_color = "red" } } }
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.sparkline_group(sparklines: [], color_series: "red") } } }
+    assert_raise(ArgumentError) { Xlsxrb.write { |w| w.sheet("S") { |s| s.sparkline_group(sparklines: [], color_series: "GGGGGG") } } }
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.conditional_format("A1:A2", type: :cell_is, operator: :greater_than, formula: "1", fill_color: "red") } } }
   end
 end

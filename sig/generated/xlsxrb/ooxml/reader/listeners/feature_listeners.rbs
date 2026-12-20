@@ -504,8 +504,8 @@ module Xlsxrb
         # : (String? str) -> (Integer | Float | nil)
         def parse_numeric: (String? str) -> (Integer | Float | nil)
 
-        # : (Hash[String, String] attributes) -> (String | Hash[Symbol, untyped] | nil)
-        def parse_color: (Hash[String, String] attributes) -> (String | Hash[Symbol, untyped] | nil)
+        # : (Hash[String, String] attributes) -> (Elements::Color | nil)
+        def parse_color: (Hash[String, String] attributes) -> (Elements::Color | nil)
 
         # : (String? local_name, String? qname) -> String
         def element_name: (String? local_name, String? qname) -> String

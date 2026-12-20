@@ -301,7 +301,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
         assert_raise(ArgumentError) { s.sheet_properties = { unknown_option: true } }
       end
     end
-    assert_equal "FF112233", wb.sheet("S").sheet_properties.tab_color
+    assert_equal Xlsxrb::Elements::Color.new(rgb: "FF112233"), wb.sheet("S").sheet_properties.tab_color
 
     io = StringIO.new
     Xlsxrb.write(io) do |w|
@@ -310,7 +310,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
         assert_raise(ArgumentError) { s.sheet_properties = { unknown_option: true } }
       end
     end
-    assert_equal "FF112233", Xlsxrb.load(StringIO.new(io.string)).sheet("S").sheet_properties.tab_color
+    assert_equal Xlsxrb::Elements::Color.new(rgb: "FF112233"), Xlsxrb.load(StringIO.new(io.string)).sheet("S").sheet_properties.tab_color
   end
 
   # DSL methods that intentionally pass through open/escape-hatch options or delegate via **opts.

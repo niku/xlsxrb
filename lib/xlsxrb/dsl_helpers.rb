@@ -1121,6 +1121,7 @@ module Xlsxrb
       font[:underline] = rule.delete(:underline) if rule.key?(:underline)
       font[:size] = rule.delete(:font_size) if rule.key?(:font_size)
       font[:name] = rule.delete(:font_name) if rule.key?(:font_name)
+      font[:color] = Elements::Color.normalize(font[:color]) if font.key?(:color)
       validate_font_fill_enums!(font) unless font.empty?
 
       fill = (rule.delete(:fill) || {}).dup
@@ -1128,6 +1129,8 @@ module Xlsxrb
         fill[:pattern] = :solid
         fill[:fg_color] = rule.delete(:fill_color)
       end
+      fill[:fg_color] = Elements::Color.normalize(fill[:fg_color]) if fill.key?(:fg_color)
+      fill[:bg_color] = Elements::Color.normalize(fill[:bg_color]) if fill.key?(:bg_color)
       validate_font_fill_enums!(fill) unless fill.empty?
 
       dxf = {}
@@ -1223,9 +1226,7 @@ module Xlsxrb
         cs = (opts[:color_scale] || {}).dup
         colors = cs[:colors] || opts.delete(:colors)
         if colors.is_a?(Array)
-          colors = colors.map do |c|
-            c.is_a?(String) && c =~ /\A[0-9A-Fa-f]{6}\z/ ? "FF#{c.upcase}" : c
-          end
+          colors = colors.map { |c| Elements::Color.normalize(c) }
           cs[:colors] = colors
           if !cs.key?(:cfvo) || cs[:cfvo].nil?
             cs[:cfvo] = if colors.size == 2
@@ -1236,6 +1237,13 @@ module Xlsxrb
           end
         end
         opts[:color_scale] = cs unless cs.empty?
+      end
+
+      # Normalize data_bar color
+      if opts[:data_bar].is_a?(Hash) && opts[:data_bar].key?(:color)
+        db = opts[:data_bar].dup
+        db[:color] = Elements::Color.normalize(db[:color])
+        opts[:data_bar] = db
       end
 
       # Normalize icon_set
@@ -1355,19 +1363,31 @@ module Xlsxrb
     # ECMA-376 default page margins applied when building sheets.
     DEFAULT_PAGE_MARGINS = { left: 0.7, right: 0.7, top: 0.75, bottom: 0.75, header: 0.3, footer: 0.3 }.freeze
 
-    # Normalizes a 6-digit RGB hex tab color string to 8-digit AARRGGBB.
+    # Normalizes a tab color specification to an {Elements::Color}, or returns nil.
     #
-    # @param spec [Object] Tab color hex string, Hash, Symbol, or nil.
-    # @return [Object]
-    #: (untyped spec) -> untyped
+    # @param spec [Elements::Color, String, Symbol, Hash, nil] Tab color specification.
+    # @return [Elements::Color, nil]
+    #: (untyped spec) -> Elements::Color?
     def self.normalize_tab_color(spec)
-      return spec unless spec.is_a?(String)
+      Elements::Color.normalize(spec)
+    end
 
-      hex = spec.delete_prefix("#")
-      return "FF#{hex.upcase}" if hex.match?(/\A[0-9A-Fa-f]{6}\z/)
-      return hex.upcase if spec.start_with?("#") && hex.match?(/\A[0-9A-Fa-f]{8}\z/)
+    SPARKLINE_COLOR_KEYS = %i[
+      color_series color_negative color_axis color_markers
+      color_first color_last color_high color_low
+    ].freeze
 
-      spec
+    # Normalizes sparkline group color options in-place to {Elements::Color}.
+    #
+    # @param opts [Hash]
+    # @return [Hash]
+    # @api private
+    #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    def self.normalize_sparkline_colors!(opts)
+      SPARKLINE_COLOR_KEYS.each do |key|
+        opts[key] = Elements::Color.normalize(opts[key]) if opts.key?(key)
+      end
+      opts
     end
 
     # Normalizes and validates keyword options for {Elements::SheetProperties}.

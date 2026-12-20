@@ -954,31 +954,24 @@ module Xlsxrb
 
       value_attributes(
         :tab_color, :filter_mode, :enable_format_conditions_calculation, :page_setup_properties,
-        :code_name, :fit_to_page, :tab_color_theme, :tab_color_tint, :tab_color_indexed,
-        :tab_color_auto, :outline_properties, :auto_page_breaks, :sync_horizontal, :sync_vertical, :sync_ref,
+        :code_name, :fit_to_page, :outline_properties, :auto_page_breaks, :sync_horizontal, :sync_vertical, :sync_ref,
         :transition_evaluation, :transition_entry, :published,
         :apply_styles, :summary_below, :summary_right, :show_outline_symbols
       )
 
-      # Worksheet tab color hex string or color specification.
-      attr_reader :tab_color #: (String | Symbol | Hash[Symbol, untyped])?
+      # Worksheet tab color.
+      attr_reader :tab_color #: Elements::Color?
       # Page setup sub-element properties hash.
       attr_reader :page_setup_properties #: Hash[Symbol, untyped]?
       # Worksheet VBA or application code name.
       attr_reader :code_name #: String?
-      # Theme color index for sheet tab color.
-      attr_reader :tab_color_theme #: Integer?
-      # Color tint adjustment for sheet tab color.
-      attr_reader :tab_color_tint #: Float?
-      # Indexed color table index for sheet tab color.
-      attr_reader :tab_color_indexed #: Integer?
       # Outline sub-element properties hash.
       attr_reader :outline_properties #: Hash[Symbol, untyped]?
       # Anchor cell reference for horizontal/vertical scroll synchronization.
       attr_reader :sync_ref #: String?
 
-      #: (?tab_color: (String | Symbol | Hash[Symbol, untyped])?, ?filter_mode: bool?, ?enable_format_conditions_calculation: bool?, ?page_setup_properties: Hash[Symbol, untyped]?, ?code_name: String?, ?fit_to_page: bool?, ?tab_color_theme: Integer?, ?tab_color_tint: Float?, ?tab_color_indexed: Integer?, ?tab_color_auto: bool?, ?outline_properties: Hash[Symbol, untyped]?, ?auto_page_breaks: bool?, ?sync_horizontal: bool?, ?sync_vertical: bool?, ?sync_ref: String?, ?transition_evaluation: bool?, ?transition_entry: bool?, ?published: bool?, ?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
-      def initialize(tab_color: nil, filter_mode: nil, enable_format_conditions_calculation: nil, page_setup_properties: nil, code_name: nil, fit_to_page: nil, tab_color_theme: nil, tab_color_tint: nil, tab_color_indexed: nil, tab_color_auto: nil, outline_properties: nil, auto_page_breaks: nil, sync_horizontal: nil, sync_vertical: nil, sync_ref: nil, transition_evaluation: nil, transition_entry: nil, published: nil, apply_styles: nil, summary_below: nil, summary_right: nil, show_outline_symbols: nil)
+      #: (?tab_color: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?filter_mode: bool?, ?enable_format_conditions_calculation: bool?, ?page_setup_properties: Hash[Symbol, untyped]?, ?code_name: String?, ?fit_to_page: bool?, ?outline_properties: Hash[Symbol, untyped]?, ?auto_page_breaks: bool?, ?sync_horizontal: bool?, ?sync_vertical: bool?, ?sync_ref: String?, ?transition_evaluation: bool?, ?transition_entry: bool?, ?published: bool?, ?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
+      def initialize(tab_color: nil, filter_mode: nil, enable_format_conditions_calculation: nil, page_setup_properties: nil, code_name: nil, fit_to_page: nil, outline_properties: nil, auto_page_breaks: nil, sync_horizontal: nil, sync_vertical: nil, sync_ref: nil, transition_evaluation: nil, transition_entry: nil, published: nil, apply_styles: nil, summary_below: nil, summary_right: nil, show_outline_symbols: nil)
         psp = page_setup_properties
         ftp = if fit_to_page.nil?
                 psp.is_a?(Hash) ? psp[:fit_to_page] : nil
@@ -991,16 +984,12 @@ module Xlsxrb
                 auto_page_breaks
               end
         out_pr = outline_properties || {}
-        @tab_color = tab_color
+        @tab_color = Elements::Color.normalize(tab_color)
         @filter_mode = filter_mode
         @enable_format_conditions_calculation = enable_format_conditions_calculation
         @page_setup_properties = psp
         @code_name = code_name
         @fit_to_page = ftp
-        @tab_color_theme = tab_color_theme
-        @tab_color_tint = tab_color_tint
-        @tab_color_indexed = tab_color_indexed
-        @tab_color_auto = tab_color_auto
         @outline_properties = outline_properties
         @auto_page_breaks = apb
         @sync_horizontal = sync_horizontal
@@ -1030,14 +1019,6 @@ module Xlsxrb
       #: () -> bool
       def enable_format_conditions_calculation?
         @enable_format_conditions_calculation != false
-      end
-
-      # Returns whether tab color is set to automatic.
-      # @return [Boolean]
-      # @api public
-      #: () -> bool
-      def tab_color_auto?
-        @tab_color_auto ? true : false
       end
 
       # Returns whether automatic page breaks are enabled (ECMA-376 default: true).
@@ -2503,21 +2484,21 @@ module Xlsxrb
       # Sparkline type (`line`, `column`, or `stacked`).
       attr_reader :type #: (String | Symbol)?
       # Main series color specification.
-      attr_reader :color_series #: String?
+      attr_reader :color_series #: Elements::Color?
       # Negative point color specification.
-      attr_reader :color_negative #: String?
+      attr_reader :color_negative #: Elements::Color?
       # Horizontal axis color specification.
-      attr_reader :color_axis #: String?
+      attr_reader :color_axis #: Elements::Color?
       # Data marker color specification.
-      attr_reader :color_markers #: String?
+      attr_reader :color_markers #: Elements::Color?
       # First point color specification.
-      attr_reader :color_first #: String?
+      attr_reader :color_first #: Elements::Color?
       # Last point color specification.
-      attr_reader :color_last #: String?
+      attr_reader :color_last #: Elements::Color?
       # High point color specification.
-      attr_reader :color_high #: String?
+      attr_reader :color_high #: Elements::Color?
       # Low point color specification.
-      attr_reader :color_low #: String?
+      attr_reader :color_low #: Elements::Color?
       # Individual sparklines belonging to this group.
       attr_reader :sparklines #: Array[Elements::Sparkline]
       # How empty cells are plotted (`gap`, `zero`, or `span`).
@@ -2529,17 +2510,17 @@ module Xlsxrb
       # Sparkline stroke weight in points.
       attr_reader :line_weight #: (Integer | Float)?
 
-      #: (?type: (String | Symbol)?, ?color_series: String?, ?color_negative: String?, ?color_axis: String?, ?color_markers: String?, ?color_first: String?, ?color_last: String?, ?color_high: String?, ?color_low: String?, ?sparklines: Array[Elements::Sparkline | Hash[Symbol, untyped]]?, ?display_empty_cells_as: (String | Symbol)?, ?markers: bool?, ?high: bool?, ?low: bool?, ?first: bool?, ?last: bool?, ?negative: bool?, ?manual_max: (Integer | Float)?, ?manual_min: (Integer | Float)?, ?line_weight: (Integer | Float)?, **untyped) -> void
+      #: (?type: (String | Symbol)?, ?color_series: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_negative: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_axis: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_markers: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_first: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_last: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_high: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_low: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?sparklines: Array[Elements::Sparkline | Hash[Symbol, untyped]]?, ?display_empty_cells_as: (String | Symbol)?, ?markers: bool?, ?high: bool?, ?low: bool?, ?first: bool?, ?last: bool?, ?negative: bool?, ?manual_max: (Integer | Float)?, ?manual_min: (Integer | Float)?, ?line_weight: (Integer | Float)?, **untyped) -> void
       def initialize(type: nil, color_series: nil, color_negative: nil, color_axis: nil, color_markers: nil, color_first: nil, color_last: nil, color_high: nil, color_low: nil, sparklines: nil, display_empty_cells_as: nil, markers: nil, high: nil, low: nil, first: nil, last: nil, negative: nil, manual_max: nil, manual_min: nil, line_weight: nil, **extra)
         @type = Enums.from_xml(:sparkline_type, type)
-        @color_series = color_series
-        @color_negative = color_negative
-        @color_axis = color_axis
-        @color_markers = color_markers
-        @color_first = color_first
-        @color_last = color_last
-        @color_high = color_high
-        @color_low = color_low
+        @color_series = Color.normalize(color_series)
+        @color_negative = Color.normalize(color_negative)
+        @color_axis = Color.normalize(color_axis)
+        @color_markers = Color.normalize(color_markers)
+        @color_first = Color.normalize(color_first)
+        @color_last = Color.normalize(color_last)
+        @color_high = Color.normalize(color_high)
+        @color_low = Color.normalize(color_low)
         @sparklines = (sparklines || []).map { |s| s.is_a?(Sparkline) ? s : Sparkline.new(**s) }
         @display_empty_cells_as = Enums.from_xml(:display_empty_cells_as, display_empty_cells_as)
         @markers = markers
@@ -3240,8 +3221,8 @@ module Xlsxrb
       attr_reader :size #: (Integer | Float | String)?
       # Underline style (:single, :double, :single_accounting, :double_accounting, :none).
       attr_reader :underline #: (Symbol | String | bool)?
-      # Font color specification hash or hex string.
-      attr_reader :color #: (Hash[Symbol, untyped] | String | Elements::Color)?
+      # Font color specification.
+      attr_reader :color #: Elements::Color?
       # Font family numeric identifier.
       attr_reader :family #: Integer?
       # Theme font scheme (:major, :minor, :none).
@@ -3249,7 +3230,7 @@ module Xlsxrb
       # Vertical alignment mode (:superscript, :subscript, :baseline).
       attr_reader :vertical_align #: (Symbol | String)?
 
-      #: (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vertical_align: (Symbol | String)?) -> void
+      #: (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vertical_align: (Symbol | String)?) -> void
       def initialize(name: nil, size: nil, bold: nil, italic: nil, underline: nil, strike: nil, color: nil, family: nil, scheme: nil, outline: nil, shadow: nil, condense: nil, extend: nil, vertical_align: nil)
         @name = name
         @size = size
@@ -3263,7 +3244,7 @@ module Xlsxrb
                        Enums.from_xml(:underline, underline)
                      end
         @strike = strike
-        @color = color
+        @color = Color.normalize(color)
         @family = family
         @scheme = Enums.from_xml(:font_scheme, scheme)
         @outline = outline
@@ -3343,20 +3324,27 @@ module Xlsxrb
 
       # Fill pattern type (:solid, :gray125, :none, etc.).
       attr_reader :pattern_type #: (Symbol | String)?
-      # Foreground pattern color specification hash or hex string.
-      attr_reader :fg_color #: (Hash[Symbol, untyped] | String | Elements::Color)?
-      # Background pattern color specification hash or hex string.
-      attr_reader :bg_color #: (Hash[Symbol, untyped] | String | Elements::Color)?
+      # Foreground pattern color specification.
+      attr_reader :fg_color #: Elements::Color?
+      # Background pattern color specification.
+      attr_reader :bg_color #: Elements::Color?
       # Gradient fill specification hash.
       attr_reader :gradient #: Hash[Symbol, untyped]?
 
-      #: (?pattern_type: (Symbol | String)?, ?fg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?bg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?gradient: Hash[Symbol, untyped]?) -> void
+      #: (?pattern_type: (Symbol | String)?, ?fg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?bg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?gradient: Hash[Symbol, untyped]?) -> void
       def initialize(pattern_type: nil, fg_color: nil, bg_color: nil, gradient: nil)
         @pattern_type = Enums.from_xml(:pattern_type, pattern_type)
-        @fg_color = fg_color
-        @bg_color = bg_color
-        @gradient = if gradient.is_a?(Hash) && gradient[:type]
-                      gradient.merge(type: Enums.from_xml(:gradient_type, gradient[:type]))
+        @fg_color = Color.normalize(fg_color)
+        @bg_color = Color.normalize(bg_color)
+        @gradient = if gradient.is_a?(Hash)
+                      grad = gradient.dup
+                      grad[:type] = Enums.from_xml(:gradient_type, grad[:type]) if grad[:type]
+                      if grad[:stops].is_a?(Array)
+                        grad[:stops] = grad[:stops].map do |stop|
+                          stop.is_a?(Hash) && stop.key?(:color) ? stop.merge(color: Color.normalize(stop[:color])).freeze : stop
+                        end.freeze
+                      end
+                      grad.freeze
                     else
                       gradient
                     end
@@ -3435,9 +3423,12 @@ module Xlsxrb
 
       #: (Hash[Symbol, untyped]? side) -> Hash[Symbol, untyped]?
       def normalize_border_side(side)
-        return side unless side.is_a?(Hash) && side[:style]
+        return side unless side.is_a?(Hash)
 
-        side.merge(style: Enums.from_xml(:border_style, side[:style])).freeze
+        updated = side
+        updated = updated.merge(style: Enums.from_xml(:border_style, updated[:style])) if updated[:style]
+        updated = updated.merge(color: Color.normalize(updated[:color])) if updated.key?(:color) && !updated[:color].nil?
+        updated.freeze
       end
     end
 
@@ -3736,14 +3727,14 @@ module Xlsxrb
       end
     end
 
-    # Color definition in stylesheet (<color>).
+    # Color definition in stylesheet (<color>, CT_Color).
     # @api public
     class Color
       include MetadataRecord
 
-      value_attributes :rgb, :indexed, :theme, :tint
+      value_attributes :rgb, :indexed, :theme, :tint, :auto
 
-      # Hex ARGB or RGB color string.
+      # Uppercase 8-digit ARGB hex string (e.g. "FFFF0000"), or nil.
       attr_reader :rgb #: String?
       # Indexed color table entry.
       attr_reader :indexed #: Integer?
@@ -3752,13 +3743,111 @@ module Xlsxrb
       # Color tint adjustment (-1.0..1.0).
       attr_reader :tint #: Float?
 
-      #: (?rgb: String?, ?indexed: Integer?, ?theme: Integer?, ?tint: Float?) -> void
-      def initialize(rgb: nil, indexed: nil, theme: nil, tint: nil)
-        @rgb = rgb
+      #: (?rgb: (String | Symbol)?, ?indexed: Integer?, ?theme: Integer?, ?tint: Numeric?, ?auto: bool?) -> void
+      def initialize(rgb: nil, indexed: nil, theme: nil, tint: nil, auto: nil)
+        @rgb = self.class.normalize_rgb(rgb)
+        raise ArgumentError, "invalid color indexed value: #{indexed.inspect} (expected non-negative Integer)" if !indexed.nil? && !(indexed.is_a?(Integer) && indexed >= 0)
+        raise ArgumentError, "invalid color theme value: #{theme.inspect} (expected non-negative Integer)" if !theme.nil? && !(theme.is_a?(Integer) && theme >= 0)
+        raise ArgumentError, "invalid color tint value: #{tint.inspect} (expected Numeric in -1.0..1.0)" if !tint.nil? && !(tint.is_a?(Numeric) && tint.finite? && (-1.0..1.0).cover?(tint))
+        raise ArgumentError, "invalid color auto value: #{auto.inspect} (expected true, false, or nil)" unless [nil, true, false].include?(auto)
+
         @indexed = indexed
         @theme = theme
-        @tint = tint
+        @tint = tint&.to_f
+        @auto = auto
         freeze
+      end
+
+      # Returns whether automatic color is enabled.
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def auto?
+        @auto ? true : false
+      end
+
+      # Normalizes any supported SpreadsheetML color input to an {Elements::Color}, or returns nil.
+      # Raises ArgumentError for unrecognized inputs per ADR 0032.
+      #
+      # @param spec [Elements::Color, String, Symbol, Hash, nil]
+      # @return [Elements::Color, nil]
+      # @api private
+      #: (untyped spec) -> Elements::Color?
+      def self.normalize(spec)
+        case spec
+        when nil, Color
+          spec
+        when Symbol
+          hex = StyleBuilder.named_color_rgb(spec)
+          raise ArgumentError, "invalid color: #{spec.inspect}" unless hex
+
+          new(rgb: hex)
+        when String
+          new(rgb: normalize_rgb(spec))
+        when Hash
+          raise ArgumentError, "invalid color: {} (empty color hash)" if spec.empty?
+
+          normalized = StrictKeywords.normalize(self, spec)
+          new(**normalized)
+        else
+          raise ArgumentError, "invalid color: #{spec.inspect}"
+        end
+      end
+
+      # Normalizes a hex String or named color Symbol to uppercase 8-character AARRGGBB.
+      #
+      # @param rgb [String, Symbol, nil]
+      # @return [String, nil]
+      # @api private
+      #: (untyped rgb) -> String?
+      def self.normalize_rgb(rgb)
+        return nil if rgb.nil?
+
+        if rgb.is_a?(Symbol)
+          hex = StyleBuilder.named_color_rgb(rgb)
+          raise ArgumentError, "invalid color: #{rgb.inspect}" unless hex
+
+          return hex
+        end
+
+        raise ArgumentError, "invalid color rgb: #{rgb.inspect}" unless rgb.is_a?(String)
+
+        if rgb.start_with?("#")
+          hex = rgb.delete_prefix("#")
+          return "FF#{hex[0]}#{hex[0]}#{hex[1]}#{hex[1]}#{hex[2]}#{hex[2]}".upcase if hex.match?(/\A[0-9A-Fa-f]{3}\z/)
+          return "FF#{hex.upcase}" if hex.match?(/\A[0-9A-Fa-f]{6}\z/)
+          return hex.upcase if hex.match?(/\A[0-9A-Fa-f]{8}\z/)
+        elsif rgb.match?(/\A[0-9A-Fa-f]{6}\z/)
+          return "FF#{rgb.upcase}"
+        elsif rgb.match?(/\A[0-9A-Fa-f]{8}\z/)
+          return rgb.upcase
+        end
+
+        raise ArgumentError, "invalid color rgb: #{rgb.inspect}"
+      end
+
+      # Folds legacy flat listener tab_color_* keys into a single :tab_color Elements::Color entry.
+      #
+      # @param props [Hash]
+      # @return [Hash]
+      # @api private
+      #: (Hash[Symbol, untyped] props) -> Hash[Symbol, untyped]
+      def self.fold_tab_color(props)
+        return props unless props.key?(:tab_color_theme) || props.key?(:tab_color_tint) || props.key?(:tab_color_indexed) || props.key?(:tab_color_auto)
+
+        folded = props.dup
+        theme = folded.delete(:tab_color_theme)
+        tint = folded.delete(:tab_color_tint)
+        indexed = folded.delete(:tab_color_indexed)
+        auto = folded.delete(:tab_color_auto)
+        folded[:tab_color] ||= if theme
+                                 new(theme: theme, tint: tint)
+                               elsif indexed
+                                 new(indexed: indexed)
+                               elsif auto
+                                 new(auto: true)
+                               end
+        folded
       end
     end
 

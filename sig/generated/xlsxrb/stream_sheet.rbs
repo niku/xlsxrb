@@ -480,7 +480,9 @@ module Xlsxrb
     # @return [String, Hash, nil] RGB hex string (e.g. "FFFF0000") or color hash (e.g. { theme: 3, tint: -0.5 }).
     # @api public
     # : () -> (String | Hash[Symbol, untyped])?
+    # : () -> Elements::Color?
     def tab_color: () -> (String | Hash[Symbol, untyped])?
+                 | () -> Elements::Color?
 
     # Returns the outline and grouping properties of the worksheet, or an empty hash if none configured.
     #

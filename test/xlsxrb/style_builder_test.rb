@@ -159,8 +159,8 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal(14, b.font_size)
     assert_equal("Arial", b.font_name)
     assert_equal("Arial", b.font_props[:name])
-    assert_equal("FFFF0000", b.font_color)
-    assert_equal("FFFF0000", b.font_props[:color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), b.font_color)
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), b.font_props[:color])
     assert_equal(:double, b.underline)
     assert_equal(:double, b.font_props[:underline])
     assert_equal(true, b.strike?)
@@ -181,7 +181,7 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal(false, b2.font_props[:bold])
     assert_equal(10.5, b2.font_props[:size])
     assert_equal("Calibri", b2.font_props[:name])
-    assert_equal("FF0000FF", b2.font_props[:color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), b2.font_props[:color])
     assert_equal(b2.font_props, b2.font)
   end
 
@@ -195,13 +195,13 @@ class StyleBuilderTest < Test::Unit::TestCase
 
     b.fill_color = :yellow
     assert_equal(:solid, b.fill_props[:pattern_type])
-    assert_equal("FFFFFF00", b.fill_props[:fg_color])
-    assert_equal("FFFFFF00", b.fill_color)
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFFFF00"), b.fill_props[:fg_color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFFFF00"), b.fill_color)
 
     assert_nil(b.fill(pattern_type: :gray125, fg_color: :white, bg_color: :black))
     assert_equal(:gray125, b.fill_props[:pattern_type])
-    assert_equal("FFFFFFFF", b.fill_props[:fg_color])
-    assert_equal("FF000000", b.fill_props[:bg_color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFFFFFF"), b.fill_props[:fg_color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF000000"), b.fill_props[:bg_color])
     assert_equal(b.fill_props, b.fill)
 
     assert_nil(b.fill_gradient(type: :linear, degree: 90, stops: [{ position: 0, color: "FF000000" }]))
@@ -217,8 +217,8 @@ class StyleBuilderTest < Test::Unit::TestCase
     grad_to_solid.fill_color = :yellow
     assert_nil(grad_to_solid.fill_gradient)
     assert_equal(:solid, grad_to_solid.fill_pattern)
-    assert_equal("FFFFFF00", grad_to_solid.fill_color)
-    assert_equal({ pattern_type: :solid, fg_color: "FFFFFF00" }, grad_to_solid.fill_props)
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFFFF00"), grad_to_solid.fill_color)
+    assert_equal({ pattern_type: :solid, fg_color: Xlsxrb::Elements::Color.new(rgb: "FFFFFF00") }, grad_to_solid.fill_props)
 
     fresh_solid = Xlsxrb::StyleBuilder.new
     fresh_solid.fill_color = :yellow
@@ -227,7 +227,7 @@ class StyleBuilderTest < Test::Unit::TestCase
     pat_to_solid = Xlsxrb::StyleBuilder.new
     pat_to_solid.fill_pattern(:gray125, fg_color: "FF112233", bg_color: "FF445566")
     pat_to_solid.fill_color = "#00FF00"
-    assert_equal({ pattern_type: :solid, fg_color: "FF00FF00" }, pat_to_solid.fill_props)
+    assert_equal({ pattern_type: :solid, fg_color: Xlsxrb::Elements::Color.new(rgb: "FF00FF00") }, pat_to_solid.fill_props)
 
     grad_to_pattern = Xlsxrb::StyleBuilder.new
     grad_to_pattern.fill_gradient(type: :linear, degree: 45, stops: [{ position: 0, color: "FFFF0000" }])
@@ -251,14 +251,14 @@ class StyleBuilderTest < Test::Unit::TestCase
     parsed_solid = styles.fill(styles.cell_xf(xf_solid).fill_id)
     assert_nil(parsed_solid.gradient)
     assert_equal(:solid, parsed_solid.pattern_type)
-    assert_equal({ rgb: "FFFFFF00" }, parsed_solid.fg_color)
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFFFF00"), parsed_solid.fg_color)
     assert_nil(parsed_solid.bg_color)
 
     parsed_pat = styles.fill(styles.cell_xf(xf_pat).fill_id)
     assert_nil(parsed_pat.gradient)
     assert_equal(:dark_gray, parsed_pat.pattern_type)
-    assert_equal({ rgb: "FF111111" }, parsed_pat.fg_color)
-    assert_equal({ rgb: "FF222222" }, parsed_pat.bg_color)
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF111111"), parsed_pat.fg_color)
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF222222"), parsed_pat.bg_color)
 
     parsed_grad = styles.fill(styles.cell_xf(xf_grad).fill_id)
     assert_not_nil(parsed_grad.gradient)
@@ -274,10 +274,10 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal({}, b.border)
 
     assert_nil(b.border_all(style: :thick, color: :blue))
-    assert_equal({ style: :thick, color: "FF0000FF" }, b.border_props[:left])
-    assert_equal({ style: :thick, color: "FF0000FF" }, b.border_props[:right])
-    assert_equal({ style: :thick, color: "FF0000FF" }, b.border_props[:top])
-    assert_equal({ style: :thick, color: "FF0000FF" }, b.border_props[:bottom])
+    assert_equal({ style: :thick, color: Xlsxrb::Elements::Color.new(rgb: "FF0000FF") }, b.border_props[:left])
+    assert_equal({ style: :thick, color: Xlsxrb::Elements::Color.new(rgb: "FF0000FF") }, b.border_props[:right])
+    assert_equal({ style: :thick, color: Xlsxrb::Elements::Color.new(rgb: "FF0000FF") }, b.border_props[:top])
+    assert_equal({ style: :thick, color: Xlsxrb::Elements::Color.new(rgb: "FF0000FF") }, b.border_props[:bottom])
 
     assert_nil(b.border_left(style: :double, color: :red))
     assert_nil(b.border_right(style: :dashed))
@@ -285,11 +285,11 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_nil(b.border_bottom(style: :thin))
     assert_nil(b.border_diagonal(style: :medium, color: :black, up: true, down: true))
 
-    assert_equal({ style: :double, color: "FFFF0000" }, b.border_props[:left])
+    assert_equal({ style: :double, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000") }, b.border_props[:left])
     assert_equal({ style: :dashed }, b.border_props[:right])
-    assert_equal({ style: :dotted, color: "FF00FF00" }, b.border_props[:top])
+    assert_equal({ style: :dotted, color: Xlsxrb::Elements::Color.new(rgb: "FF00FF00") }, b.border_props[:top])
     assert_equal({ style: :thin }, b.border_props[:bottom])
-    assert_equal({ style: :medium, color: "FF000000" }, b.border_props[:diagonal])
+    assert_equal({ style: :medium, color: Xlsxrb::Elements::Color.new(rgb: "FF000000") }, b.border_props[:diagonal])
     assert_equal(true, b.border_props[:diagonal_up])
     assert_equal(true, b.border_props[:diagonal_down])
     assert_equal(b.border_props, b.border)
@@ -298,12 +298,12 @@ class StyleBuilderTest < Test::Unit::TestCase
   test "border methods accept integer styles and canonical symbols" do
     b = Xlsxrb::StyleBuilder.new
     assert_nil(b.border_all(style: 1, color: :navy))
-    assert_equal({ style: :thin, color: "FF000080" }, b.border_props[:left])
-    assert_equal({ style: :thin, color: "FF000080" }, b.border_props[:right])
+    assert_equal({ style: :thin, color: Xlsxrb::Elements::Color.new(rgb: "FF000080") }, b.border_props[:left])
+    assert_equal({ style: :thin, color: Xlsxrb::Elements::Color.new(rgb: "FF000080") }, b.border_props[:right])
 
     assert_nil(b.border_left(style: :medium, color: "#FF0000"))
     assert_nil(b.border_right(style: :medium_dashed))
-    assert_equal({ style: :medium, color: "FFFF0000" }, b.border_props[:left])
+    assert_equal({ style: :medium, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000") }, b.border_props[:left])
     assert_equal({ style: :medium_dashed }, b.border_props[:right])
   end
 
@@ -385,9 +385,9 @@ class StyleBuilderTest < Test::Unit::TestCase
     )
 
     assert_equal(true, b_opt.font_props[:bold])
-    assert_equal("FFFF0000", b_opt.font_props[:color])
-    assert_equal("FFFFFF00", b_opt.fill_props[:fg_color])
-    assert_equal({ style: :thin, color: "FF000000" }, b_opt.border_props[:left])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), b_opt.font_props[:color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFFFF00"), b_opt.fill_props[:fg_color])
+    assert_equal({ style: :thin, color: Xlsxrb::Elements::Color.new(rgb: "FF000000") }, b_opt.border_props[:left])
     assert_equal(:right, b_opt.alignment[:horizontal])
     assert_equal(true, b_opt.alignment[:wrap_text])
     assert_equal(49, b_opt.number_format)
@@ -434,9 +434,9 @@ class StyleBuilderTest < Test::Unit::TestCase
       )
     )
     assert_equal(:thin, sb.border_props[:left][:style])
-    assert_equal("FFFF0000", sb.border_props[:left][:color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), sb.border_props[:left][:color])
     assert_equal(:double, sb.border_props[:right][:style])
-    assert_equal("0000FF", sb.border_props[:right][:color].sub(/\AFF/, ""))
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), sb.border_props[:right][:color])
     assert_equal(:dashed, sb.border_props[:top][:style])
     assert_equal(:thick, sb.border_props[:bottom][:style])
     assert_equal(:thin, sb.border_props[:diagonal][:style])
@@ -570,7 +570,7 @@ class StyleBuilderTest < Test::Unit::TestCase
 
     # fill(fg_color:) and fill_pattern color resolution
     b.fill(fg_color: :yellow)
-    assert_equal({ pattern_type: :solid, fg_color: "FFFFFF00" }, b.fill)
+    assert_equal({ pattern_type: :solid, fg_color: Xlsxrb::Elements::Color.new(rgb: "FFFFFF00") }, b.fill)
     assert_raise(ArgumentError) { b.fill(color: :red) }
     err_color = assert_raise(ArgumentError) { b.fill = { color: :red } }
     assert_include(err_color.message, ":fg_color")
@@ -584,8 +584,8 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_include(err_pat.message, ":pattern_type")
 
     b.fill_pattern(:solid, fg_color: :red, bg_color: :blue)
-    assert_equal("FFFF0000", b.fill_props[:fg_color])
-    assert_equal("FF0000FF", b.fill_props[:bg_color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), b.fill_props[:fg_color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), b.fill_props[:bg_color])
 
     # border_outline= / border_outline?
     assert_equal(false, b.border_outline?)
@@ -612,7 +612,7 @@ class StyleBuilderTest < Test::Unit::TestCase
       assert_equal({ style: :thin }, b.border_props[:bottom])
 
       b.border_left = { style: :double, color: :red }
-      assert_equal({ style: :double, color: "FFFF0000" }, b.border_props[:left])
+      assert_equal({ style: :double, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000") }, b.border_props[:left])
       b.border_left = nil
       assert_nil(b.border_props[:left])
 
@@ -626,9 +626,9 @@ class StyleBuilderTest < Test::Unit::TestCase
       b.border_horizontal = :dashed
 
       assert_equal({ style: :dashed }, b.border_props[:right])
-      assert_equal({ style: :thin, color: "FF00FF00" }, b.border_props[:top])
+      assert_equal({ style: :thin, color: Xlsxrb::Elements::Color.new(rgb: "FF00FF00") }, b.border_props[:top])
       assert_equal({ style: :thin }, b.border_props[:bottom])
-      assert_equal({ style: :medium, color: "FF000000" }, b.border_props[:diagonal])
+      assert_equal({ style: :medium, color: Xlsxrb::Elements::Color.new(rgb: "FF000000") }, b.border_props[:diagonal])
       assert_equal(true, b.border_props[:diagonal_up])
       assert_nil(b.border_props[:diagonal_down])
       assert_equal({ style: :thin }, b.border_props[:start])

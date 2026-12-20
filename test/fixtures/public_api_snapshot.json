@@ -3836,6 +3836,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Color#auto?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Color#indexed": {
       "kind": "attr_reader",
       "signatures": [
@@ -4630,14 +4637,14 @@
     "Xlsxrb::Elements::Fill#bg_color": {
       "kind": "attr_reader",
       "signatures": [
-        "(Hash[Symbol, untyped] | String | Elements::Color)?"
+        "Elements::Color?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::Fill#fg_color": {
       "kind": "attr_reader",
       "signatures": [
-        "(Hash[Symbol, untyped] | String | Elements::Color)?"
+        "Elements::Color?"
       ],
       "deprecated": false
     },
@@ -4742,7 +4749,7 @@
     "Xlsxrb::Elements::Font#color": {
       "kind": "attr_reader",
       "signatures": [
-        "(Hash[Symbol, untyped] | String | Elements::Color)?"
+        "Elements::Color?"
       ],
       "deprecated": false
     },
@@ -6503,35 +6510,7 @@
     "Xlsxrb::Elements::SheetProperties#tab_color": {
       "kind": "attr_reader",
       "signatures": [
-        "(String | Symbol | Hash[Symbol, untyped])?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::SheetProperties#tab_color_auto?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::SheetProperties#tab_color_indexed": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Integer?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::SheetProperties#tab_color_theme": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Integer?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::SheetProperties#tab_color_tint": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Float?"
+        "Elements::Color?"
       ],
       "deprecated": false
     },
@@ -6874,56 +6853,56 @@
     "Xlsxrb::Elements::SparklineGroup#color_axis": {
       "kind": "attr_reader",
       "signatures": [
-        "String?"
+        "Elements::Color?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::SparklineGroup#color_first": {
       "kind": "attr_reader",
       "signatures": [
-        "String?"
+        "Elements::Color?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::SparklineGroup#color_high": {
       "kind": "attr_reader",
       "signatures": [
-        "String?"
+        "Elements::Color?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::SparklineGroup#color_last": {
       "kind": "attr_reader",
       "signatures": [
-        "String?"
+        "Elements::Color?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::SparklineGroup#color_low": {
       "kind": "attr_reader",
       "signatures": [
-        "String?"
+        "Elements::Color?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::SparklineGroup#color_markers": {
       "kind": "attr_reader",
       "signatures": [
-        "String?"
+        "Elements::Color?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::SparklineGroup#color_negative": {
       "kind": "attr_reader",
       "signatures": [
-        "String?"
+        "Elements::Color?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::SparklineGroup#color_series": {
       "kind": "attr_reader",
       "signatures": [
-        "String?"
+        "Elements::Color?"
       ],
       "deprecated": false
     },
@@ -8566,7 +8545,8 @@
     "Xlsxrb::Elements::Worksheet#tab_color": {
       "kind": "method",
       "signatures": [
-        "() -> (String | Hash[Symbol, untyped])?"
+        "() -> (String | Hash[Symbol, untyped])?",
+        "() -> Elements::Color?"
       ],
       "deprecated": false
     },
@@ -9015,7 +8995,7 @@
       "kind": "method",
       "signatures": [
         "() -> Hash[Symbol, untyped]",
-        "(?pattern_type: Symbol?, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void"
+        "(?pattern_type: Symbol?, ?fg_color: untyped, ?bg_color: untyped) -> void"
       ],
       "deprecated": false
     },
@@ -9029,14 +9009,14 @@
     "Xlsxrb::ReturnedStyleBuilder#fill_color": {
       "kind": "method",
       "signatures": [
-        "() -> String?"
+        "() -> Elements::Color?"
       ],
       "deprecated": false
     },
     "Xlsxrb::ReturnedStyleBuilder#fill_color=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol color) -> (String | Symbol)"
+        "(untyped color) -> Elements::Color?"
       ],
       "deprecated": false
     },
@@ -9051,7 +9031,7 @@
       "kind": "method",
       "signatures": [
         "() -> Symbol?",
-        "(?Symbol? pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void"
+        "(?Symbol? pattern, ?fg_color: untyped, ?bg_color: untyped) -> void"
       ],
       "deprecated": false
     },
@@ -9087,14 +9067,14 @@
     "Xlsxrb::ReturnedStyleBuilder#font_color": {
       "kind": "method",
       "signatures": [
-        "() -> String?"
+        "() -> Elements::Color?"
       ],
       "deprecated": false
     },
     "Xlsxrb::ReturnedStyleBuilder#font_color=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol color) -> (String | Symbol)"
+        "(untyped color) -> Elements::Color?"
       ],
       "deprecated": false
     },
@@ -10004,7 +9984,8 @@
     "Xlsxrb::StreamSheet#tab_color": {
       "kind": "method",
       "signatures": [
-        "() -> (String | Hash[Symbol, untyped])?"
+        "() -> (String | Hash[Symbol, untyped])?",
+        "() -> Elements::Color?"
       ],
       "deprecated": false
     },
@@ -10735,14 +10716,14 @@
     "Xlsxrb::StreamWriter#tab_color": {
       "kind": "method",
       "signatures": [
-        "() -> (String | Hash[Symbol, untyped] | nil)"
+        "() -> Elements::Color?"
       ],
       "deprecated": true
     },
     "Xlsxrb::StreamWriter#tab_color=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol | Hash[Symbol, untyped] | nil spec) -> (String | Hash[Symbol, untyped] | nil)"
+        "(Elements::Color | String | Symbol | Hash[Symbol, untyped] | nil spec) -> Elements::Color?"
       ],
       "deprecated": true
     },
@@ -11340,14 +11321,14 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#tab_color": {
       "kind": "method",
       "signatures": [
-        "() -> (String | Hash[Symbol, untyped] | nil)"
+        "() -> Elements::Color?"
       ],
       "deprecated": false
     },
     "Xlsxrb::StreamWriter::WorksheetProxy#tab_color=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol | Hash[Symbol, untyped] | nil spec) -> (String | Hash[Symbol, untyped] | nil)"
+        "(Elements::Color | String | Symbol | Hash[Symbol, untyped] | nil spec) -> Elements::Color?"
       ],
       "deprecated": false
     },
@@ -11637,7 +11618,7 @@
       "kind": "method",
       "signatures": [
         "() -> Hash[Symbol, untyped]",
-        "(?pattern_type: Symbol?, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void"
+        "(?pattern_type: Symbol?, ?fg_color: untyped, ?bg_color: untyped) -> void"
       ],
       "deprecated": false
     },
@@ -11651,14 +11632,14 @@
     "Xlsxrb::StyleBuilder#fill_color": {
       "kind": "method",
       "signatures": [
-        "() -> String?"
+        "() -> Elements::Color?"
       ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#fill_color=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol color) -> (String | Symbol)"
+        "(untyped color) -> Elements::Color?"
       ],
       "deprecated": false
     },
@@ -11674,7 +11655,7 @@
       "kind": "method",
       "signatures": [
         "() -> Symbol?",
-        "(?Symbol? pattern_type, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void"
+        "(?Symbol? pattern_type, ?fg_color: untyped, ?bg_color: untyped) -> void"
       ],
       "deprecated": false
     },
@@ -11703,14 +11684,14 @@
     "Xlsxrb::StyleBuilder#font_color": {
       "kind": "method",
       "signatures": [
-        "() -> String?"
+        "() -> Elements::Color?"
       ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#font_color=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol color) -> (String | Symbol)"
+        "(untyped color) -> Elements::Color?"
       ],
       "deprecated": false
     },
@@ -12977,14 +12958,14 @@
     "Xlsxrb::WorksheetBuilder#tab_color": {
       "kind": "method",
       "signatures": [
-        "() -> (String | Hash[Symbol, untyped] | nil)"
+        "() -> Elements::Color?"
       ],
       "deprecated": false
     },
     "Xlsxrb::WorksheetBuilder#tab_color=": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol | Hash[Symbol, untyped] | nil spec) -> (String | Hash[Symbol, untyped] | nil)"
+        "(Elements::Color | String | Symbol | Hash[Symbol, untyped] | nil spec) -> Elements::Color?"
       ],
       "deprecated": false
     },

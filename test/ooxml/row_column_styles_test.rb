@@ -57,7 +57,7 @@ class RowColumnStylesTest < Test::Unit::TestCase
       parsed_styles = parsed_wb.styles
       refute_nil parsed_styles
       border = parsed_styles.borders.first
-      assert_equal("FFFF0000", border&.left&.dig(:color, :rgb))
+      assert_equal("FFFF0000", border.left[:color].rgb)
     end
   end
 

@@ -223,7 +223,19 @@ module Xlsxrb
                  end
           return unless spec
 
-          if spec.is_a?(Hash)
+          case spec
+          when Elements::Color
+            if spec.auto?
+              xml.empty_tag(tag, { auto: 1 })
+            elsif spec.rgb
+              formatted_rgb = format_rgb_hex(spec.rgb)
+              xml.empty_tag(tag, { rgb: formatted_rgb }) if formatted_rgb
+            elsif spec.theme
+              xml.empty_tag(tag, { theme: spec.theme, tint: spec.tint })
+            elsif spec.indexed
+              xml.empty_tag(tag, { indexed: spec.indexed })
+            end
+          when Hash
             if spec[:auto]
               xml.empty_tag(tag, { auto: 1 })
             elsif spec[:rgb] || (spec[:color] && !spec[:color].is_a?(Hash))
@@ -234,7 +246,7 @@ module Xlsxrb
             elsif spec[:indexed]
               xml.empty_tag(tag, { indexed: spec[:indexed] })
             end
-          elsif spec.is_a?(String) || spec.is_a?(Symbol)
+          when String, Symbol
             formatted_rgb = format_rgb_hex(spec)
             xml.empty_tag(tag, { rgb: formatted_rgb }) if formatted_rgb
           end

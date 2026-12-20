@@ -519,6 +519,14 @@ module Xlsxrb
             changed = true
           end
         end
+        if raw_font.key?(:color) && !raw_font[:color].nil?
+          color_norm = Elements::Color.normalize(raw_font[:color])
+          unless color_norm == raw_font[:color]
+            out ||= raw_font.dup
+            out[:color] = color_norm
+            changed = true
+          end
+        end
         changed ? out.freeze : raw_font
       end
     end

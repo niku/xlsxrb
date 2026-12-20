@@ -497,12 +497,22 @@ module Xlsxrb
     # ECMA-376 default page margins applied when building sheets.
     DEFAULT_PAGE_MARGINS: untyped
 
-    # Normalizes a 6-digit RGB hex tab color string to 8-digit AARRGGBB.
+    # Normalizes a tab color specification to an {Elements::Color}, or returns nil.
     #
-    # @param spec [Object] Tab color hex string, Hash, Symbol, or nil.
-    # @return [Object]
-    # : (untyped spec) -> untyped
-    def self.normalize_tab_color: (untyped spec) -> untyped
+    # @param spec [Elements::Color, String, Symbol, Hash, nil] Tab color specification.
+    # @return [Elements::Color, nil]
+    # : (untyped spec) -> Elements::Color?
+    def self.normalize_tab_color: (untyped spec) -> Elements::Color?
+
+    SPARKLINE_COLOR_KEYS: untyped
+
+    # Normalizes sparkline group color options in-place to {Elements::Color}.
+    #
+    # @param opts [Hash]
+    # @return [Hash]
+    # @api private
+    # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    def self.normalize_sparkline_colors!: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
 
     # Normalizes and validates keyword options for {Elements::SheetProperties}.
     #

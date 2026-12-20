@@ -295,7 +295,11 @@ module Xlsxrb
         sv = sheet_view || {}
         @sheet_view = sv.is_a?(Elements::SheetView) ? sv : Elements::SheetView.new(**sv)
         sp = sheet_properties || {}
-        @sheet_properties = sp.is_a?(Elements::SheetProperties) ? sp : Elements::SheetProperties.new(**sp)
+        @sheet_properties = if sp.is_a?(Elements::SheetProperties)
+                              sp
+                            else
+                              Elements::SheetProperties.new(**Elements::Color.fold_tab_color(sp))
+                            end
         sf = sheet_format || unmapped_data[:sheet_format] || {}
         @sheet_format = sf.is_a?(Elements::SheetFormat) ? sf : Elements::SheetFormat.new(**sf)
         @row_breaks = (row_breaks || []).map do |brk|
@@ -445,15 +449,9 @@ module Xlsxrb
       # @return [String, Hash, nil] RGB hex string (e.g. "FFFF0000") or color hash (e.g. { theme: 3, tint: -0.5 }).
       # @api public
       #: () -> (String | Hash[Symbol, untyped])?
+      #: () -> Elements::Color?
       def tab_color
-        props = sheet_properties
-        props = props.to_h if props.is_a?(Elements::MetadataRecord)
-        return props[:tab_color] if props[:tab_color]
-        return { theme: props[:tab_color_theme], tint: props[:tab_color_tint] } if props[:tab_color_theme]
-        return { indexed: props[:tab_color_indexed] } if props[:tab_color_indexed]
-        return { auto: true } if props[:tab_color_auto]
-
-        nil
+        sheet_properties.tab_color
       end
 
       # Returns the internal VBA or application code name of the worksheet, or nil if not specified.

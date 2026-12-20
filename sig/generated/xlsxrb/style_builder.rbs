@@ -11,6 +11,14 @@ module Xlsxrb
 
     BORDER_INDEX_MAP: untyped
 
+    # Returns the uppercase 8-digit ARGB hex string for a named color Symbol, or nil if unknown.
+    #
+    # @param name [Symbol]
+    # @return [String, nil]
+    # @api private
+    # : (Symbol name) -> String?
+    def self.named_color_rgb: (Symbol name) -> String?
+
     # Normalizes a color definition (CSS color name, hex code, or RGB integer) to an OpenXML hex color string.
     #
     # @example
@@ -236,17 +244,17 @@ module Xlsxrb
     def font_name=: (String name) -> String
 
     # Gets the font color.
-    # @return [String, nil]
+    # @return [Elements::Color, nil]
     # @api public
-    # : () -> String?
-    def font_color: () -> String?
+    # : () -> Elements::Color?
+    def font_color: () -> Elements::Color?
 
     # Sets the font color.
-    # @param color [String, Symbol]
-    # @return [String, Symbol]
+    # @param color [Elements::Color, String, Symbol, Hash, nil]
+    # @return [Elements::Color, nil]
     # @api public
-    # : (String | Symbol color) -> (String | Symbol)
-    def font_color=: (String | Symbol color) -> (String | Symbol)
+    # : (untyped color) -> Elements::Color?
+    def font_color=: (untyped color) -> Elements::Color?
 
     # Gets the font underline style.
     # @return [Symbol, nil]
@@ -322,14 +330,14 @@ module Xlsxrb
 
     # Sets or gets the fill pattern.
     # @param pattern_type [Symbol, nil] The pattern type.
-    # @param fg_color [String, Symbol, nil] The foreground color.
-    # @param bg_color [String, Symbol, nil] The background color.
+    # @param fg_color [Elements::Color, String, Symbol, Hash, nil] The foreground color.
+    # @param bg_color [Elements::Color, String, Symbol, Hash, nil] The background color.
     # @return [Symbol, void, nil]
     # @api public
     # : () -> Symbol?
-    # : (?Symbol? pattern_type, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    # : (?Symbol? pattern_type, ?fg_color: untyped, ?bg_color: untyped) -> void
     def fill_pattern: () -> Symbol?
-                    | (?Symbol? pattern_type, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+                    | (?Symbol? pattern_type, ?fg_color: untyped, ?bg_color: untyped) -> void
 
     # Sets the fill pattern.
     # @param pattern [Symbol, Hash, nil]
@@ -339,28 +347,28 @@ module Xlsxrb
     def fill_pattern=: (untyped pattern) -> untyped
 
     # Gets a solid fill color.
-    # @return [String, nil]
+    # @return [Elements::Color, nil]
     # @api public
-    # : () -> String?
-    def fill_color: () -> String?
+    # : () -> Elements::Color?
+    def fill_color: () -> Elements::Color?
 
     # Sets a solid fill color.
-    # @param color [String, Symbol]
-    # @return [String, Symbol]
+    # @param color [Elements::Color, String, Symbol, Hash, nil]
+    # @return [Elements::Color, nil]
     # @api public
-    # : (String | Symbol color) -> (String | Symbol)
-    def fill_color=: (String | Symbol color) -> (String | Symbol)
+    # : (untyped color) -> Elements::Color?
+    def fill_color=: (untyped color) -> Elements::Color?
 
     # Configures fill properties or returns current fill properties.
     # @param pattern_type [Symbol, nil]
-    # @param fg_color [String, Symbol, nil]
-    # @param bg_color [String, Symbol, nil]
+    # @param fg_color [Elements::Color, String, Symbol, Hash, nil]
+    # @param bg_color [Elements::Color, String, Symbol, Hash, nil]
     # @return [Hash, void]
     # @api public
     # : () -> Hash[Symbol, untyped]
-    # : (?pattern_type: Symbol?, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    # : (?pattern_type: Symbol?, ?fg_color: untyped, ?bg_color: untyped) -> void
     def fill: () -> Hash[Symbol, untyped]
-            | (?pattern_type: Symbol?, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+            | (?pattern_type: Symbol?, ?fg_color: untyped, ?bg_color: untyped) -> void
 
     # Sets fill options.
     # @param opts [Hash, Object]
@@ -900,11 +908,11 @@ module Xlsxrb
     # : (String name) -> String
     def font_name=: (String name) -> String
 
-    # : () -> String?
-    def font_color: () -> String?
+    # : () -> Elements::Color?
+    def font_color: () -> Elements::Color?
 
-    # : (String | Symbol color) -> (String | Symbol)
-    def font_color=: (String | Symbol color) -> (String | Symbol)
+    # : (untyped color) -> Elements::Color?
+    def font_color=: (untyped color) -> Elements::Color?
 
     # : () -> Symbol?
     def underline: () -> Symbol?
@@ -940,23 +948,23 @@ module Xlsxrb
     def subscript?: () -> bool
 
     # : () -> Symbol?
-    # : (?Symbol? pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    # : (?Symbol? pattern, ?fg_color: untyped, ?bg_color: untyped) -> void
     def fill_pattern: () -> Symbol?
-                    | (?Symbol? pattern, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+                    | (?Symbol? pattern, ?fg_color: untyped, ?bg_color: untyped) -> void
 
     # : (untyped pattern) -> untyped
     def fill_pattern=: (untyped pattern) -> untyped
 
-    # : () -> String?
-    def fill_color: () -> String?
+    # : () -> Elements::Color?
+    def fill_color: () -> Elements::Color?
 
-    # : (String | Symbol color) -> (String | Symbol)
-    def fill_color=: (String | Symbol color) -> (String | Symbol)
+    # : (untyped color) -> Elements::Color?
+    def fill_color=: (untyped color) -> Elements::Color?
 
     # : () -> Hash[Symbol, untyped]
-    # : (?pattern_type: Symbol?, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+    # : (?pattern_type: Symbol?, ?fg_color: untyped, ?bg_color: untyped) -> void
     def fill: () -> Hash[Symbol, untyped]
-            | (?pattern_type: Symbol?, ?fg_color: String | Symbol | nil, ?bg_color: String | Symbol | nil) -> void
+            | (?pattern_type: Symbol?, ?fg_color: untyped, ?bg_color: untyped) -> void
 
     # : (untyped opts) -> untyped
     def fill=: (untyped opts) -> untyped

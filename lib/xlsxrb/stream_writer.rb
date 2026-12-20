@@ -933,19 +933,19 @@ module Xlsxrb
 
       # Gets the tab color of this worksheet.
       #
-      # @return [String, Hash, nil]
+      # @return [Elements::Color, nil]
       # @api public
-      #: () -> (String | Hash[Symbol, untyped] | nil)
+      #: () -> Elements::Color?
       def tab_color
         @writer.__send__(:_sheet_tab_color)
       end
 
       # Sets the tab color of this worksheet.
       #
-      # @param spec [String, Hash, Symbol, nil] Tab color hex string or hash options.
-      # @return [String, Hash, nil]
+      # @param spec [Elements::Color, String, Symbol, Hash, nil] Tab color specification.
+      # @return [Elements::Color, nil]
       # @api public
-      #: (String | Symbol | Hash[Symbol, untyped] | nil spec) -> (String | Hash[Symbol, untyped] | nil)
+      #: (Elements::Color | String | Symbol | Hash[Symbol, untyped] | nil spec) -> Elements::Color?
       def tab_color=(spec)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2507,9 +2507,9 @@ module Xlsxrb
     # Gets the tab color of the current worksheet.
     #
     # @deprecated Call {#tab_color} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
-    # @return [String, Hash, nil]
+    # @return [Elements::Color, nil]
     # @api public
-    #: () -> (String | Hash[Symbol, untyped] | nil)
+    #: () -> Elements::Color?
     def tab_color
       warn_deprecated_sheet_method(:tab_color)
       _sheet_tab_color
@@ -2518,10 +2518,10 @@ module Xlsxrb
     # Sets the tab color of the current worksheet.
     #
     # @deprecated Call {#tab_color=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
-    # @param spec [String, Hash, Symbol, nil] Tab color hex string or hash options.
-    # @return [String, Hash, nil]
+    # @param spec [Elements::Color, String, Symbol, Hash, nil] Tab color specification.
+    # @return [Elements::Color, nil]
     # @api public
-    #: (String | Symbol | Hash[Symbol, untyped] | nil spec) -> (String | Hash[Symbol, untyped] | nil)
+    #: (Elements::Color | String | Symbol | Hash[Symbol, untyped] | nil spec) -> Elements::Color?
     def tab_color=(spec)
       warn_deprecated_sheet_method(:tab_color=)
       self._sheet_tab_color = spec
@@ -3425,9 +3425,11 @@ module Xlsxrb
 
     def _sheet_sparkline_group(sparklines:, type: nil, **opts)
       sheet if @current_sheet.nil?
-      validated = DslHelpers.validate_enum_fields!(
-        DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SPARKLINE_GROUP_KEYS, context: "Xlsxrb::Elements::SparklineGroup"),
-        DslHelpers::SPARKLINE_GROUP_ENUMS
+      validated = DslHelpers.normalize_sparkline_colors!(
+        DslHelpers.validate_enum_fields!(
+          DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SPARKLINE_GROUP_KEYS, context: "Xlsxrb::Elements::SparklineGroup"),
+          DslHelpers::SPARKLINE_GROUP_ENUMS
+        )
       )
       group = { sparklines: sparklines }
       group[:type] = Elements::Enums.normalize_input!(:sparkline_type, type, name: :type) unless type.nil?

@@ -427,14 +427,17 @@ module Xlsxrb
 
       def self.apply_rpr_color(font, attrs_str)
         if (rgb = extract_attr(attrs_str, "rgb"))
-          font[:color] = rgb
+          font[:color] = Elements::Color.new(rgb: rgb)
         elsif (theme = extract_attr(attrs_str, "theme"))
-          font[:theme] = theme.to_i
           tint = extract_attr(attrs_str, "tint")
-          font[:tint] = tint.to_f if tint
+          font[:color] = Elements::Color.new(theme: theme.to_i, tint: tint&.to_f)
         elsif (indexed = extract_attr(attrs_str, "indexed"))
-          font[:indexed] = indexed.to_i
+          font[:color] = Elements::Color.new(indexed: indexed.to_i)
+        elsif (auto = extract_attr(attrs_str, "auto")) && auto != "0" && !auto.casecmp?("false")
+          font[:color] = Elements::Color.new(auto: true)
         end
+      rescue ArgumentError
+        nil
       end
 
       private_class_method :apply_rpr_color

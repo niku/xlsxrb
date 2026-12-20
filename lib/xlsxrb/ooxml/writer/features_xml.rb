@@ -694,10 +694,10 @@ module Xlsxrb
           end
         end
 
-        # Emits a <color> element for CF rules, accepting either a plain RGB string or a hash.
+        # Emits a <color> element for CF rules, accepting Elements::Color, a plain RGB string, or a hash.
         # : (XmlBuilder xml, untyped color) -> void
         def write_cf_color_xml(xml, color)
-          if color.is_a?(Hash)
+          if color.is_a?(Elements::Color) || color.is_a?(Hash)
             write_color_xml(xml, color)
           else
             xml.empty_tag("color", { rgb: color || "" })

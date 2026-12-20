@@ -108,7 +108,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         assert_equal [{ id: 1, name: "ColA" }, { id: 2, name: "ColB" }], s.tables.first.columns.map(&:to_h)
         assert_equal [{ sqref: "A1:A5", type: :cell_is, priority: 1, operator: :greater_than, formulas: ["10"] }], s.conditional_formats.map(&:to_h)
         assert_equal [{ sqref: "B1:B5", type: :whole, operator: :between, formula1: "1", formula2: "100" }], s.data_validations.map(&:to_h)
-        assert_equal({ tab_color: "FFFF0000" }, s.sheet_properties.to_h)
+        assert_equal({ tab_color: { rgb: "FFFF0000" } }, s.sheet_properties.to_h)
         assert_equal({ default_row_height: 20.0 }, s.sheet_format.to_h)
       end
     ensure
@@ -161,7 +161,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
       assert_equal(:line, sg.type)
       assert_equal(true, sg.markers?)
       assert_equal(true, sg.high?)
-      assert_equal("FF0000FF", sg.color_series)
+      assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), sg.color_series)
       assert_equal(200, sg.manual_max)
       assert_equal(1.5, sg.line_weight)
       assert_equal(1, sg.sparklines.size)
@@ -188,7 +188,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         assert_equal(:line, st_sg.type)
         assert_equal(true, st_sg.markers?)
         assert_equal(true, st_sg.high?)
-        assert_equal("FF0000FF", st_sg.color_series)
+        assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), st_sg.color_series)
         assert_equal(200, st_sg.manual_max)
         assert_equal(1.5, st_sg.line_weight)
         assert_equal(1, stream_sheet.sparkline_groups.first.sparklines.size)

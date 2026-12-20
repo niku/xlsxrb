@@ -675,8 +675,8 @@ module Xlsxrb
     class SheetProperties
       include MetadataRecord
 
-      # Worksheet tab color hex string or color specification.
-      attr_reader tab_color: (String | Symbol | Hash[Symbol, untyped])?
+      # Worksheet tab color.
+      attr_reader tab_color: Elements::Color?
 
       # Page setup sub-element properties hash.
       attr_reader page_setup_properties: Hash[Symbol, untyped]?
@@ -684,23 +684,14 @@ module Xlsxrb
       # Worksheet VBA or application code name.
       attr_reader code_name: String?
 
-      # Theme color index for sheet tab color.
-      attr_reader tab_color_theme: Integer?
-
-      # Color tint adjustment for sheet tab color.
-      attr_reader tab_color_tint: Float?
-
-      # Indexed color table index for sheet tab color.
-      attr_reader tab_color_indexed: Integer?
-
       # Outline sub-element properties hash.
       attr_reader outline_properties: Hash[Symbol, untyped]?
 
       # Anchor cell reference for horizontal/vertical scroll synchronization.
       attr_reader sync_ref: String?
 
-      # : (?tab_color: (String | Symbol | Hash[Symbol, untyped])?, ?filter_mode: bool?, ?enable_format_conditions_calculation: bool?, ?page_setup_properties: Hash[Symbol, untyped]?, ?code_name: String?, ?fit_to_page: bool?, ?tab_color_theme: Integer?, ?tab_color_tint: Float?, ?tab_color_indexed: Integer?, ?tab_color_auto: bool?, ?outline_properties: Hash[Symbol, untyped]?, ?auto_page_breaks: bool?, ?sync_horizontal: bool?, ?sync_vertical: bool?, ?sync_ref: String?, ?transition_evaluation: bool?, ?transition_entry: bool?, ?published: bool?, ?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
-      def initialize: (?tab_color: (String | Symbol | Hash[Symbol, untyped])?, ?filter_mode: bool?, ?enable_format_conditions_calculation: bool?, ?page_setup_properties: Hash[Symbol, untyped]?, ?code_name: String?, ?fit_to_page: bool?, ?tab_color_theme: Integer?, ?tab_color_tint: Float?, ?tab_color_indexed: Integer?, ?tab_color_auto: bool?, ?outline_properties: Hash[Symbol, untyped]?, ?auto_page_breaks: bool?, ?sync_horizontal: bool?, ?sync_vertical: bool?, ?sync_ref: String?, ?transition_evaluation: bool?, ?transition_entry: bool?, ?published: bool?, ?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
+      # : (?tab_color: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?filter_mode: bool?, ?enable_format_conditions_calculation: bool?, ?page_setup_properties: Hash[Symbol, untyped]?, ?code_name: String?, ?fit_to_page: bool?, ?outline_properties: Hash[Symbol, untyped]?, ?auto_page_breaks: bool?, ?sync_horizontal: bool?, ?sync_vertical: bool?, ?sync_ref: String?, ?transition_evaluation: bool?, ?transition_entry: bool?, ?published: bool?, ?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
+      def initialize: (?tab_color: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?filter_mode: bool?, ?enable_format_conditions_calculation: bool?, ?page_setup_properties: Hash[Symbol, untyped]?, ?code_name: String?, ?fit_to_page: bool?, ?outline_properties: Hash[Symbol, untyped]?, ?auto_page_breaks: bool?, ?sync_horizontal: bool?, ?sync_vertical: bool?, ?sync_ref: String?, ?transition_evaluation: bool?, ?transition_entry: bool?, ?published: bool?, ?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
 
       # Returns whether filter mode is enabled.
       # @return [Boolean]
@@ -713,12 +704,6 @@ module Xlsxrb
       # @api public
       # : () -> bool
       def enable_format_conditions_calculation?: () -> bool
-
-      # Returns whether tab color is set to automatic.
-      # @return [Boolean]
-      # @api public
-      # : () -> bool
-      def tab_color_auto?: () -> bool
 
       # Returns whether automatic page breaks are enabled (ECMA-376 default: true).
       # @return [Boolean]
@@ -1734,28 +1719,28 @@ module Xlsxrb
       attr_reader type: (String | Symbol)?
 
       # Main series color specification.
-      attr_reader color_series: String?
+      attr_reader color_series: Elements::Color?
 
       # Negative point color specification.
-      attr_reader color_negative: String?
+      attr_reader color_negative: Elements::Color?
 
       # Horizontal axis color specification.
-      attr_reader color_axis: String?
+      attr_reader color_axis: Elements::Color?
 
       # Data marker color specification.
-      attr_reader color_markers: String?
+      attr_reader color_markers: Elements::Color?
 
       # First point color specification.
-      attr_reader color_first: String?
+      attr_reader color_first: Elements::Color?
 
       # Last point color specification.
-      attr_reader color_last: String?
+      attr_reader color_last: Elements::Color?
 
       # High point color specification.
-      attr_reader color_high: String?
+      attr_reader color_high: Elements::Color?
 
       # Low point color specification.
-      attr_reader color_low: String?
+      attr_reader color_low: Elements::Color?
 
       # Individual sparklines belonging to this group.
       attr_reader sparklines: Array[Elements::Sparkline]
@@ -1772,8 +1757,8 @@ module Xlsxrb
       # Sparkline stroke weight in points.
       attr_reader line_weight: (Integer | Float)?
 
-      # : (?type: (String | Symbol)?, ?color_series: String?, ?color_negative: String?, ?color_axis: String?, ?color_markers: String?, ?color_first: String?, ?color_last: String?, ?color_high: String?, ?color_low: String?, ?sparklines: Array[Elements::Sparkline | Hash[Symbol, untyped]]?, ?display_empty_cells_as: (String | Symbol)?, ?markers: bool?, ?high: bool?, ?low: bool?, ?first: bool?, ?last: bool?, ?negative: bool?, ?manual_max: (Integer | Float)?, ?manual_min: (Integer | Float)?, ?line_weight: (Integer | Float)?, **untyped) -> void
-      def initialize: (?type: (String | Symbol)?, ?color_series: String?, ?color_negative: String?, ?color_axis: String?, ?color_markers: String?, ?color_first: String?, ?color_last: String?, ?color_high: String?, ?color_low: String?, ?sparklines: Array[Elements::Sparkline | Hash[Symbol, untyped]]?, ?display_empty_cells_as: (String | Symbol)?, ?markers: bool?, ?high: bool?, ?low: bool?, ?first: bool?, ?last: bool?, ?negative: bool?, ?manual_max: (Integer | Float)?, ?manual_min: (Integer | Float)?, ?line_weight: (Integer | Float)?, **untyped) -> void
+      # : (?type: (String | Symbol)?, ?color_series: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_negative: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_axis: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_markers: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_first: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_last: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_high: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_low: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?sparklines: Array[Elements::Sparkline | Hash[Symbol, untyped]]?, ?display_empty_cells_as: (String | Symbol)?, ?markers: bool?, ?high: bool?, ?low: bool?, ?first: bool?, ?last: bool?, ?negative: bool?, ?manual_max: (Integer | Float)?, ?manual_min: (Integer | Float)?, ?line_weight: (Integer | Float)?, **untyped) -> void
+      def initialize: (?type: (String | Symbol)?, ?color_series: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_negative: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_axis: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_markers: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_first: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_last: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_high: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_low: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?sparklines: Array[Elements::Sparkline | Hash[Symbol, untyped]]?, ?display_empty_cells_as: (String | Symbol)?, ?markers: bool?, ?high: bool?, ?low: bool?, ?first: bool?, ?last: bool?, ?negative: bool?, ?manual_max: (Integer | Float)?, ?manual_min: (Integer | Float)?, ?line_weight: (Integer | Float)?, **untyped) -> void
 
       # Returns whether data markers are displayed.
       # @return [Boolean]
@@ -2190,8 +2175,8 @@ module Xlsxrb
       # Underline style (:single, :double, :single_accounting, :double_accounting, :none).
       attr_reader underline: (Symbol | String | bool)?
 
-      # Font color specification hash or hex string.
-      attr_reader color: (Hash[Symbol, untyped] | String | Elements::Color)?
+      # Font color specification.
+      attr_reader color: Elements::Color?
 
       # Font family numeric identifier.
       attr_reader family: Integer?
@@ -2202,8 +2187,8 @@ module Xlsxrb
       # Vertical alignment mode (:superscript, :subscript, :baseline).
       attr_reader vertical_align: (Symbol | String)?
 
-      # : (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vertical_align: (Symbol | String)?) -> void
-      def initialize: (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vertical_align: (Symbol | String)?) -> void
+      # : (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vertical_align: (Symbol | String)?) -> void
+      def initialize: (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vertical_align: (Symbol | String)?) -> void
 
       # Returns whether the font is bold.
       # @return [Boolean]
@@ -2259,17 +2244,17 @@ module Xlsxrb
       # Fill pattern type (:solid, :gray125, :none, etc.).
       attr_reader pattern_type: (Symbol | String)?
 
-      # Foreground pattern color specification hash or hex string.
-      attr_reader fg_color: (Hash[Symbol, untyped] | String | Elements::Color)?
+      # Foreground pattern color specification.
+      attr_reader fg_color: Elements::Color?
 
-      # Background pattern color specification hash or hex string.
-      attr_reader bg_color: (Hash[Symbol, untyped] | String | Elements::Color)?
+      # Background pattern color specification.
+      attr_reader bg_color: Elements::Color?
 
       # Gradient fill specification hash.
       attr_reader gradient: Hash[Symbol, untyped]?
 
-      # : (?pattern_type: (Symbol | String)?, ?fg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?bg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?gradient: Hash[Symbol, untyped]?) -> void
-      def initialize: (?pattern_type: (Symbol | String)?, ?fg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?bg_color: (Hash[Symbol, untyped] | String | Elements::Color)?, ?gradient: Hash[Symbol, untyped]?) -> void
+      # : (?pattern_type: (Symbol | String)?, ?fg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?bg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?gradient: Hash[Symbol, untyped]?) -> void
+      def initialize: (?pattern_type: (Symbol | String)?, ?fg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?bg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?gradient: Hash[Symbol, untyped]?) -> void
     end
 
     # Border style definition in stylesheet (<border>).
@@ -2537,12 +2522,12 @@ module Xlsxrb
       def custom_builtin?: () -> bool
     end
 
-    # Color definition in stylesheet (<color>).
+    # Color definition in stylesheet (<color>, CT_Color).
     # @api public
     class Color
       include MetadataRecord
 
-      # Hex ARGB or RGB color string.
+      # Uppercase 8-digit ARGB hex string (e.g. "FFFF0000"), or nil.
       attr_reader rgb: String?
 
       # Indexed color table entry.
@@ -2554,8 +2539,39 @@ module Xlsxrb
       # Color tint adjustment (-1.0..1.0).
       attr_reader tint: Float?
 
-      # : (?rgb: String?, ?indexed: Integer?, ?theme: Integer?, ?tint: Float?) -> void
-      def initialize: (?rgb: String?, ?indexed: Integer?, ?theme: Integer?, ?tint: Float?) -> void
+      # : (?rgb: (String | Symbol)?, ?indexed: Integer?, ?theme: Integer?, ?tint: Numeric?, ?auto: bool?) -> void
+      def initialize: (?rgb: (String | Symbol)?, ?indexed: Integer?, ?theme: Integer?, ?tint: Numeric?, ?auto: bool?) -> void
+
+      # Returns whether automatic color is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def auto?: () -> bool
+
+      # Normalizes any supported SpreadsheetML color input to an {Elements::Color}, or returns nil.
+      # Raises ArgumentError for unrecognized inputs per ADR 0032.
+      #
+      # @param spec [Elements::Color, String, Symbol, Hash, nil]
+      # @return [Elements::Color, nil]
+      # @api private
+      # : (untyped spec) -> Elements::Color?
+      def self.normalize: (untyped spec) -> Elements::Color?
+
+      # Normalizes a hex String or named color Symbol to uppercase 8-character AARRGGBB.
+      #
+      # @param rgb [String, Symbol, nil]
+      # @return [String, nil]
+      # @api private
+      # : (untyped rgb) -> String?
+      def self.normalize_rgb: (untyped rgb) -> String?
+
+      # Folds legacy flat listener tab_color_* keys into a single :tab_color Elements::Color entry.
+      #
+      # @param props [Hash]
+      # @return [Hash]
+      # @api private
+      # : (Hash[Symbol, untyped] props) -> Hash[Symbol, untyped]
+      def self.fold_tab_color: (Hash[Symbol, untyped] props) -> Hash[Symbol, untyped]
     end
   end
 end

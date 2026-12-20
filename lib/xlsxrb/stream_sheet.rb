@@ -822,7 +822,7 @@ module Xlsxrb
               else
                 {}
               end
-        raw.is_a?(Elements::SheetProperties) ? raw : Elements::SheetProperties.new(**raw)
+        raw.is_a?(Elements::SheetProperties) ? raw : Elements::SheetProperties.new(**Elements::Color.fold_tab_color(raw))
       end
     end
 
@@ -875,15 +875,9 @@ module Xlsxrb
     # @return [String, Hash, nil] RGB hex string (e.g. "FFFF0000") or color hash (e.g. { theme: 3, tint: -0.5 }).
     # @api public
     #: () -> (String | Hash[Symbol, untyped])?
+    #: () -> Elements::Color?
     def tab_color
-      props = sheet_properties
-      props = props.to_h if props.is_a?(Elements::MetadataRecord)
-      return props[:tab_color] if props[:tab_color]
-      return { theme: props[:tab_color_theme], tint: props[:tab_color_tint] } if props[:tab_color_theme]
-      return { indexed: props[:tab_color_indexed] } if props[:tab_color_indexed]
-      return { auto: true } if props[:tab_color_auto]
-
-      nil
+      sheet_properties.tab_color
     end
 
     # Returns the outline and grouping properties of the worksheet, or an empty hash if none configured.

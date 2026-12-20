@@ -607,18 +607,18 @@ module Xlsxrb
 
       # Gets the tab color of this worksheet.
       #
-      # @return [String, Hash, nil]
+      # @return [Elements::Color, nil]
       # @api public
-      # : () -> (String | Hash[Symbol, untyped] | nil)
-      def tab_color: () -> (String | Hash[Symbol, untyped] | nil)
+      # : () -> Elements::Color?
+      def tab_color: () -> Elements::Color?
 
       # Sets the tab color of this worksheet.
       #
-      # @param spec [String, Hash, Symbol, nil] Tab color hex string or hash options.
-      # @return [String, Hash, nil]
+      # @param spec [Elements::Color, String, Symbol, Hash, nil] Tab color specification.
+      # @return [Elements::Color, nil]
       # @api public
-      # : (String | Symbol | Hash[Symbol, untyped] | nil spec) -> (String | Hash[Symbol, untyped] | nil)
-      def tab_color=: (String | Symbol | Hash[Symbol, untyped] | nil spec) -> (String | Hash[Symbol, untyped] | nil)
+      # : (Elements::Color | String | Symbol | Hash[Symbol, untyped] | nil spec) -> Elements::Color?
+      def tab_color=: (Elements::Color | String | Symbol | Hash[Symbol, untyped] | nil spec) -> Elements::Color?
 
       # Configures or queries sheet properties.
       #
@@ -1698,19 +1698,19 @@ module Xlsxrb
     # Gets the tab color of the current worksheet.
     #
     # @deprecated Call {#tab_color} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
-    # @return [String, Hash, nil]
+    # @return [Elements::Color, nil]
     # @api public
-    # : () -> (String | Hash[Symbol, untyped] | nil)
-    def tab_color: () -> (String | Hash[Symbol, untyped] | nil)
+    # : () -> Elements::Color?
+    def tab_color: () -> Elements::Color?
 
     # Sets the tab color of the current worksheet.
     #
     # @deprecated Call {#tab_color=} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
-    # @param spec [String, Hash, Symbol, nil] Tab color hex string or hash options.
-    # @return [String, Hash, nil]
+    # @param spec [Elements::Color, String, Symbol, Hash, nil] Tab color specification.
+    # @return [Elements::Color, nil]
     # @api public
-    # : (String | Symbol | Hash[Symbol, untyped] | nil spec) -> (String | Hash[Symbol, untyped] | nil)
-    def tab_color=: (String | Symbol | Hash[Symbol, untyped] | nil spec) -> (String | Hash[Symbol, untyped] | nil)
+    # : (Elements::Color | String | Symbol | Hash[Symbol, untyped] | nil spec) -> Elements::Color?
+    def tab_color=: (Elements::Color | String | Symbol | Hash[Symbol, untyped] | nil spec) -> Elements::Color?
 
     # Configures or queries sheet properties (<sheetPr>).
     #

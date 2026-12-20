@@ -3113,7 +3113,16 @@ module Xlsxrb
       # : (untyped sheet_props) -> (nil | ::Hash[untyped, untyped])
       def resolve_tab_color_attrs(sheet_props)
         tc = sheet_props[:tab_color]
-        if tc.is_a?(Hash)
+        if tc.is_a?(Elements::Color)
+          attrs = {
+            auto: (1 if tc.auto?),
+            indexed: tc.indexed,
+            rgb: tc.rgb,
+            theme: tc.theme,
+            tint: tc.tint
+          }.compact
+          attrs.empty? ? nil : attrs
+        elsif tc.is_a?(Hash)
           attrs = {
             auto: (1 if tc[:auto]),
             indexed: tc[:indexed],
