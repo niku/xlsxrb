@@ -699,8 +699,11 @@ module Xlsxrb
         if @workbook_properties && !@workbook_properties.empty?
           attrs = {}
           attrs[:date1904] = "1" if @workbook_properties[:date1904]
-          attrs[:updateLinks] = Elements::Enums.to_xml(:update_links, @workbook_properties[:update_links]) if @workbook_properties[:update_links]
+          attrs[:defaultThemeVersion] = @workbook_properties[:default_theme_version].to_s if @workbook_properties[:default_theme_version]
           attrs[:codeName] = @workbook_properties[:code_name] if @workbook_properties[:code_name]
+          attrs[:filterPrivacy] = "1" if @workbook_properties[:filter_privacy]
+          attrs[:updateLinks] = Elements::Enums.to_xml(:update_links, @workbook_properties[:update_links]) if @workbook_properties[:update_links]
+          attrs[:refreshAllConnections] = "1" if @workbook_properties[:refresh_all_connections]
           b.empty_tag("workbookPr", attrs) unless attrs.empty?
         end
 

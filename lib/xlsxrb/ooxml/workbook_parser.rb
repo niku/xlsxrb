@@ -18,7 +18,9 @@ module Xlsxrb
           return {
             sheets: [], date1904: false, defined_names: [], active_tab: nil,
             full_calc_on_load: nil, first_sheet: nil, show_sheet_tabs: nil,
-            tab_ratio: nil, code_name: nil, workbook_protection: nil
+            tab_ratio: nil, code_name: nil, filter_privacy: nil,
+            default_theme_version: nil, refresh_all_connections: nil,
+            update_links: nil, workbook_protection: nil
           }
         end
 
@@ -34,6 +36,10 @@ module Xlsxrb
           show_sheet_tabs: listener.show_sheet_tabs,
           tab_ratio: listener.tab_ratio,
           code_name: listener.code_name,
+          filter_privacy: listener.filter_privacy,
+          default_theme_version: listener.default_theme_version,
+          refresh_all_connections: listener.refresh_all_connections,
+          update_links: listener.update_links,
           workbook_protection: listener.workbook_protection
         }
       end
@@ -61,7 +67,7 @@ module Xlsxrb
         }.transform_values(&:freeze).freeze
         private_constant :WORKBOOK_PROTECTION_ATTRIBUTES
 
-        attr_reader :sheets, :date1904, :defined_names, :active_tab, :full_calc_on_load, :first_sheet, :show_sheet_tabs, :tab_ratio, :code_name, :workbook_protection
+        attr_reader :sheets, :date1904, :defined_names, :active_tab, :full_calc_on_load, :first_sheet, :show_sheet_tabs, :tab_ratio, :code_name, :filter_privacy, :default_theme_version, :refresh_all_connections, :update_links, :workbook_protection
 
         def initialize
           @sheets = []
@@ -73,6 +79,10 @@ module Xlsxrb
           @show_sheet_tabs = nil
           @tab_ratio = nil
           @code_name = nil
+          @filter_privacy = nil
+          @default_theme_version = nil
+          @refresh_all_connections = nil
+          @update_links = nil
           @workbook_protection = nil
           @in_defined_name = false
           @current_dn = nil
@@ -100,6 +110,14 @@ module Xlsxrb
             d1904 = attrs["date1904"]
             @date1904 = %w[1 true].include?(d1904) unless d1904.nil?
             @code_name = attrs["codeName"] if attrs["codeName"]
+            fp = attrs["filterPrivacy"]
+            @filter_privacy = %w[1 true].include?(fp) unless fp.nil?
+            dtv = attrs["defaultThemeVersion"]
+            @default_theme_version = dtv.to_i if dtv
+            rac = attrs["refreshAllConnections"]
+            @refresh_all_connections = %w[1 true].include?(rac) unless rac.nil?
+            ul = attrs["updateLinks"]
+            @update_links = ul if ul
           when "workbookView"
             at = attrs["activeTab"]
             @active_tab = at.to_i if at

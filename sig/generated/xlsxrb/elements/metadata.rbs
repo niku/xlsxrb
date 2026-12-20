@@ -140,13 +140,13 @@ module Xlsxrb
       attr_reader code_name: String?
 
       # Default theme version identifier.
-      attr_reader default_theme_version: String?
+      attr_reader default_theme_version: (Integer | String)?
 
       # External link update policy (:user_set, :never, :always).
       attr_reader update_links: (Symbol | String)?
 
-      # : (?date1904: bool?, ?code_name: String?, ?filter_privacy: bool?, ?default_theme_version: String?, ?refresh_all: bool?, ?update_links: (Symbol | String)?) -> void
-      def initialize: (?date1904: bool?, ?code_name: String?, ?filter_privacy: bool?, ?default_theme_version: String?, ?refresh_all: bool?, ?update_links: (Symbol | String)?) -> void
+      # : (?date1904: bool?, ?code_name: String?, ?filter_privacy: bool?, ?default_theme_version: (Integer | String)?, ?refresh_all_connections: bool?, ?update_links: (Symbol | String)?) -> void
+      def initialize: (?date1904: bool?, ?code_name: String?, ?filter_privacy: bool?, ?default_theme_version: (Integer | String)?, ?refresh_all_connections: bool?, ?update_links: (Symbol | String)?) -> void
 
       # Returns whether the 1904 date system is used.
       # @return [Boolean]
@@ -164,7 +164,7 @@ module Xlsxrb
       # @return [Boolean]
       # @api public
       # : () -> bool
-      def refresh_all?: () -> bool
+      def refresh_all_connections?: () -> bool
     end
 
     # Workbook window and tab view settings (<workbookView>).

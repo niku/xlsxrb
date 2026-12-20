@@ -1007,6 +1007,10 @@ module Xlsxrb
       wb_props = {}
       wb_props[:date1904] = true if is_date1904
       wb_props[:code_name] = wb_parsed[:code_name] if wb_parsed[:code_name]
+      wb_props[:filter_privacy] = wb_parsed[:filter_privacy] unless wb_parsed[:filter_privacy].nil?
+      wb_props[:default_theme_version] = wb_parsed[:default_theme_version] unless wb_parsed[:default_theme_version].nil?
+      wb_props[:refresh_all_connections] = wb_parsed[:refresh_all_connections] unless wb_parsed[:refresh_all_connections].nil?
+      wb_props[:update_links] = wb_parsed[:update_links] if wb_parsed[:update_links]
       wb_unmapped[:workbook_properties] = wb_props unless wb_props.empty?
 
       wb_view = {}

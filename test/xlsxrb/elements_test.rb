@@ -2747,21 +2747,27 @@ class ElementsTest < Test::Unit::TestCase
 
     # WorkbookProperties
     wbp1 = Xlsxrb::Elements::WorkbookProperties.new(
-      date1904: true, filter_privacy: true, refresh_all: true
+      date1904: true, filter_privacy: true, refresh_all_connections: true,
+      default_theme_version: 166_925
     )
     assert_true(wbp1.date1904?)
     assert_true(wbp1.filter_privacy?)
-    assert_true(wbp1.refresh_all?)
+    assert_true(wbp1.refresh_all_connections?)
+    assert_equal(166_925, wbp1.default_theme_version)
+    refute_respond_to(wbp1, :refresh_all?)
+    assert_raises(ArgumentError) { Xlsxrb::Elements::WorkbookProperties.new(refresh_all: true) } unless defined?(RBS::Test)
+    wbp_str = Xlsxrb::Elements::WorkbookProperties.new(default_theme_version: "166925")
+    assert_equal("166925", wbp_str.default_theme_version)
     wbp0 = Xlsxrb::Elements::WorkbookProperties.new(
-      date1904: false, filter_privacy: false, refresh_all: false
+      date1904: false, filter_privacy: false, refresh_all_connections: false
     )
     assert_false(wbp0.date1904?)
     assert_false(wbp0.filter_privacy?)
-    assert_false(wbp0.refresh_all?)
+    assert_false(wbp0.refresh_all_connections?)
     wbp_default = Xlsxrb::Elements::WorkbookProperties.new
     assert_false(wbp_default.date1904?)
     assert_false(wbp_default.filter_privacy?)
-    assert_false(wbp_default.refresh_all?)
+    assert_false(wbp_default.refresh_all_connections?)
 
     # WorkbookView
     wbv1 = Xlsxrb::Elements::WorkbookView.new(

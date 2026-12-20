@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "test_helper"
+require_relative "support/excel_rules"
 require "zip"
 
 class WorkbookViewAndCalcPropertiesTest < Test::Unit::TestCase
@@ -189,6 +190,45 @@ class WorkbookViewAndCalcPropertiesTest < Test::Unit::TestCase
         assert_not_include(s1, 'tabSelected="1"')
         assert_include(s2, 'tabSelected="1"')
       end
+    end
+  end
+
+  test "WorkbookProperties round-trips all workbookPr attributes through build and stream" do
+    props = {
+      date1904: true,
+      code_name: "ThisWorkbook",
+      filter_privacy: true,
+      default_theme_version: 166_925,
+      refresh_all_connections: true,
+      update_links: :user_set
+    }
+
+    wb = Xlsxrb.build do |b|
+      assert_raises(ArgumentError) { b.workbook_properties(refresh_all: true) }
+      b.workbook_properties(**props)
+      b.sheet("S") { |s| s.row([1]) }
+    end
+
+    mem_bytes = Xlsxrb.write(wb)
+    stream_io = StringIO.new
+    Xlsxrb.write(stream_io) do |w|
+      assert_raises(ArgumentError) { w.workbook_properties(refresh_all: true) }
+      w.workbook_properties(**props)
+      w.sheet("S") { |s| s.row([1]) }
+    end
+    stream_bytes = stream_io.string
+
+    [mem_bytes, stream_bytes].each do |bytes|
+      assert_empty(ExcelRules.check(bytes).map(&:to_s))
+
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      loaded_props = loaded.workbook_properties
+      assert_true(loaded_props.date1904?)
+      assert_equal("ThisWorkbook", loaded_props.code_name)
+      assert_true(loaded_props.filter_privacy?)
+      assert_equal(166_925, loaded_props.default_theme_version)
+      assert_true(loaded_props.refresh_all_connections?)
+      assert_equal(:user_set, loaded_props.update_links)
     end
   end
 end

@@ -199,24 +199,24 @@ module Xlsxrb
 
       value_attributes(
         :date1904, :code_name, :filter_privacy,
-        :default_theme_version, :refresh_all,
+        :default_theme_version, :refresh_all_connections,
         :update_links
       )
 
       # VBA or application code name.
       attr_reader :code_name #: String?
       # Default theme version identifier.
-      attr_reader :default_theme_version #: String?
+      attr_reader :default_theme_version #: (Integer | String)?
       # External link update policy (:user_set, :never, :always).
       attr_reader :update_links #: (Symbol | String)?
 
-      #: (?date1904: bool?, ?code_name: String?, ?filter_privacy: bool?, ?default_theme_version: String?, ?refresh_all: bool?, ?update_links: (Symbol | String)?) -> void
-      def initialize(date1904: nil, code_name: nil, filter_privacy: nil, default_theme_version: nil, refresh_all: nil, update_links: nil)
+      #: (?date1904: bool?, ?code_name: String?, ?filter_privacy: bool?, ?default_theme_version: (Integer | String)?, ?refresh_all_connections: bool?, ?update_links: (Symbol | String)?) -> void
+      def initialize(date1904: nil, code_name: nil, filter_privacy: nil, default_theme_version: nil, refresh_all_connections: nil, update_links: nil)
         @date1904 = date1904
         @code_name = code_name
         @filter_privacy = filter_privacy
         @default_theme_version = default_theme_version
-        @refresh_all = refresh_all
+        @refresh_all_connections = refresh_all_connections
         @update_links = Enums.from_xml(:update_links, update_links)
         freeze
       end
@@ -241,8 +241,8 @@ module Xlsxrb
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def refresh_all?
-        @refresh_all ? true : false
+      def refresh_all_connections?
+        @refresh_all_connections ? true : false
       end
     end
 

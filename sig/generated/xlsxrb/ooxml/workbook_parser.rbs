@@ -33,6 +33,14 @@ module Xlsxrb
 
         attr_reader code_name: untyped
 
+        attr_reader filter_privacy: untyped
+
+        attr_reader default_theme_version: untyped
+
+        attr_reader refresh_all_connections: untyped
+
+        attr_reader update_links: untyped
+
         attr_reader workbook_protection: untyped
 
         def initialize: () -> untyped

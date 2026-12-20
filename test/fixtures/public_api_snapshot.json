@@ -4050,7 +4050,7 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::WorkbookProperties#refresh_all?": {
+    "Xlsxrb::Elements::WorkbookProperties#refresh_all_connections?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
