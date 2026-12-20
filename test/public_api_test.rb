@@ -2454,7 +2454,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal "A1:A10", cf.first.sqref
     assert_equal :cell_is, cf.first.type
     assert_equal :greater_than, cf.first.operator
-    assert_equal ["10"], cf.first.formula
+    assert_equal ["10"], cf.first.formulas
   end
 
   test "ChartBuilder#title works via method_missing" do
@@ -6290,7 +6290,7 @@ class PublicApiTest < Test::Unit::TestCase
 
       cf_rule = ws.conditional_formats.first
       assert_true(cf_rule.pivot?)
-      assert_equal(["80"], cf_rule.formula)
+      assert_equal(["80"], cf_rule.formulas)
 
       dxf_font = loaded.styles.dxfs.first.font
       assert_equal("Courier New", dxf_font.name)

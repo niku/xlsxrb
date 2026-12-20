@@ -90,7 +90,7 @@ class StreamSheetTest < Test::Unit::TestCase
     assert_equal("B2:B20", sheet.conditional_formats.first.sqref)
     assert_equal(:cell_is, sheet.conditional_formats.first.type)
     assert_equal(:greater_than, sheet.conditional_formats.first.operator)
-    assert_equal(["50"], sheet.conditional_formats.first.formula)
+    assert_equal(["50"], sheet.conditional_formats.first.formulas)
   end
 
   test "stream_sheet structure metadata: freeze_pane, sheet_view, sheet_properties, sheet_protection, page_setup, page_margins, header_footer, print_options, breaks" do

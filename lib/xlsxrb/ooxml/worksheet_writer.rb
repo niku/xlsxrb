@@ -1269,7 +1269,7 @@ module Xlsxrb
               end
               @builder.close_tag("cfRule")
             else
-              formulas = rule[:formula].is_a?(Array) ? rule[:formula] : (rule[:formulas] || [rule[:formula]].compact)
+              formulas = rule[:formulas] ? Array(rule[:formulas]) : (rule[:formula].is_a?(Array) ? rule[:formula] : [rule[:formula]].compact)
               if formulas.empty?
                 @builder.empty_tag("cfRule", r_attrs)
               else

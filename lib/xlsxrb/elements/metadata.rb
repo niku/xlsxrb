@@ -1990,132 +1990,22 @@ module Xlsxrb
       end
     end
 
-    # Conditional formatting rule (<cfRule>).
-    # @api public
-    class ConditionalFormatRule
-      include MetadataRecord
-
-      value_attributes(
-        :type, :dxf_id, :priority, :operator, :formula, :text, :time_period,
-        :rank, :std_dev, :above_average, :equal_average, :bottom, :percent,
-        :stop_if_true, :color_scale, :data_bar, :icon_set, :options,
-        open_keywords: true
-      )
-
-      # Rule type (`cellIs`, `expression`, `colorScale`, `dataBar`, `iconSet`, etc.).
-      attr_reader :type #: (Symbol | String)?
-      # Differential formatting record index (`dxfId`).
-      attr_reader :dxf_id #: Integer?
-      # Rule evaluation priority.
-      attr_reader :priority #: Integer?
-      # Comparison operator (`greaterThan`, `lessThan`, `equal`, etc.).
-      attr_reader :operator #: (Symbol | String)?
-      # Rule formula expression or array of formulas.
-      attr_reader :formula #: untyped
-      # Target text substring for text-based rules.
-      attr_reader :text #: String?
-      # Date time period (`today`, `last7Days`, etc.).
-      attr_reader :time_period #: (Symbol | String)?
-      # Top/bottom N rank value.
-      attr_reader :rank #: Integer?
-      # Standard deviation count for `aboveAverage` rules.
-      attr_reader :std_dev #: Integer?
-      # Color scale definition hash.
-      attr_reader :color_scale #: Hash[Symbol, untyped]?
-      # Data bar definition hash.
-      attr_reader :data_bar #: Hash[Symbol, untyped]?
-      # Icon set definition hash.
-      attr_reader :icon_set #: Hash[Symbol, untyped]?
-      # Additional formatting or DSL options.
-      attr_reader :options #: Hash[Symbol, untyped]?
-
-      #: (?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formula: untyped, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
-      def initialize(type: nil, dxf_id: nil, priority: nil, operator: nil, formula: nil, text: nil, time_period: nil, rank: nil, std_dev: nil, above_average: nil, equal_average: nil, bottom: nil, percent: nil, stop_if_true: nil, color_scale: nil, data_bar: nil, icon_set: nil, options: nil, **extra)
-        opts = (options || {}).merge(extra)
-        @type = Enums.from_xml(:cf_type, type)
-        @dxf_id = dxf_id
-        @priority = priority
-        @operator = Enums.from_xml(:cf_operator, operator)
-        @formula = formula
-        @text = text
-        @time_period = Enums.from_xml(:cf_time_period, time_period)
-        @rank = rank
-        @std_dev = std_dev
-        @above_average = above_average
-        @equal_average = equal_average
-        @bottom = bottom
-        @percent = percent
-        @stop_if_true = stop_if_true
-        @color_scale = color_scale
-        @data_bar = data_bar
-        @icon_set = if icon_set.is_a?(Hash) && icon_set[:icon_set]
-                      icon_set.merge(icon_set: Enums.from_xml(:cf_icon_set, icon_set[:icon_set])).freeze
-                    else
-                      icon_set
-                    end
-        @options = opts.empty? ? nil : opts
-        freeze
-      end
-
-      # Returns whether rule matches above average values (ECMA-376 default: true for :above_average rules).
-      # @return [Boolean]
-      # @api public
-      #: () -> bool
-      def above_average?
-        return @above_average ? true : false unless @type == :above_average
-
-        @above_average != false
-      end
-
-      # Returns whether rule matches equal average values.
-      # @return [Boolean]
-      # @api public
-      #: () -> bool
-      def equal_average?
-        @equal_average ? true : false
-      end
-
-      # Returns whether rule matches bottom values.
-      # @return [Boolean]
-      # @api public
-      #: () -> bool
-      def bottom?
-        @bottom ? true : false
-      end
-
-      # Returns whether rank is evaluated as a percentage.
-      # @return [Boolean]
-      # @api public
-      #: () -> bool
-      def percent?
-        @percent ? true : false
-      end
-
-      # Returns whether formatting evaluation stops if rule is true.
-      # @return [Boolean]
-      # @api public
-      #: () -> bool
-      def stop_if_true?
-        @stop_if_true ? true : false
-      end
-    end
-
     # Conditional format definition (<conditionalFormatting> and <cfRule>).
     # @api public
     class ConditionalFormat
       include MetadataRecord
 
       value_attributes(
-        :sqref, :type, :dxf_id, :priority, :operator, :formula, :text, :time_period,
+        :sqref, :type, :dxf_id, :priority, :operator, :formulas, :text, :time_period,
         :rank, :std_dev, :above_average, :equal_average, :bottom, :percent,
-        :stop_if_true, :color_scale, :data_bar, :icon_set, :pivot, :rules,
+        :stop_if_true, :color_scale, :data_bar, :icon_set, :pivot,
         :options,
         open_keywords: true
       )
 
       # Target cell or range sequence reference.
       attr_reader :sqref #: String?
-      # Primary rule type.
+      # Rule type.
       attr_reader :type #: (Symbol | String)?
       # Differential formatting record index (`dxfId`).
       attr_reader :dxf_id #: Integer?
@@ -2123,8 +2013,8 @@ module Xlsxrb
       attr_reader :priority #: Integer?
       # Comparison operator.
       attr_reader :operator #: (Symbol | String)?
-      # Rule formula expression or array of formulas.
-      attr_reader :formula #: untyped
+      # Rule formula expressions.
+      attr_reader :formulas #: Array[String]?
       # Target text substring.
       attr_reader :text #: String?
       # Date time period.
@@ -2139,23 +2029,18 @@ module Xlsxrb
       attr_reader :data_bar #: Hash[Symbol, untyped]?
       # Icon set definition hash.
       attr_reader :icon_set #: Hash[Symbol, untyped]?
-      # Nested rules for multi-rule conditional formatting blocks.
-      attr_reader :rules #: Array[Elements::ConditionalFormatRule]?
       # Additional formatting or DSL options.
       attr_reader :options #: Hash[Symbol, untyped]?
 
-      #: (?sqref: String?, ?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formula: untyped, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?rules: Array[untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
-      def initialize(sqref: nil, type: nil, dxf_id: nil, priority: nil, operator: nil, formula: nil, text: nil, time_period: nil, rank: nil, std_dev: nil, above_average: nil, equal_average: nil, bottom: nil, percent: nil, stop_if_true: nil, color_scale: nil, data_bar: nil, icon_set: nil, pivot: nil, rules: nil, options: nil, **extra)
-        wrapped_rules = if rules && !rules.empty?
-                          rules.map { |r| r.is_a?(ConditionalFormatRule) ? r : ConditionalFormatRule.new(**r) }
-                        end
+      #: (?sqref: String?, ?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formulas: (Array[untyped] | String | Numeric)?, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize(sqref: nil, type: nil, dxf_id: nil, priority: nil, operator: nil, formulas: nil, text: nil, time_period: nil, rank: nil, std_dev: nil, above_average: nil, equal_average: nil, bottom: nil, percent: nil, stop_if_true: nil, color_scale: nil, data_bar: nil, icon_set: nil, pivot: nil, options: nil, **extra)
         opts = (options || {}).merge(extra)
         @sqref = sqref
         @type = Enums.from_xml(:cf_type, type)
         @dxf_id = dxf_id
         @priority = priority
         @operator = Enums.from_xml(:cf_operator, operator)
-        @formula = formula
+        @formulas = formulas.nil? ? nil : Array(formulas).map(&:to_s).freeze
         @text = text
         @time_period = Enums.from_xml(:cf_time_period, time_period)
         @rank = rank
@@ -2173,7 +2058,6 @@ module Xlsxrb
                       icon_set
                     end
         @pivot = pivot
-        @rules = wrapped_rules
         @options = opts.empty? ? nil : opts
         freeze
       end

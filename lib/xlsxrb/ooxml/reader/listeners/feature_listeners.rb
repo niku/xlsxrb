@@ -1147,11 +1147,7 @@ module Xlsxrb
             @current_rule[:pivot] = true if @current_pivot
             @current_rule[:priority] = attributes["priority"].to_i if attributes["priority"]
             @current_rule[:operator] = attributes["operator"] if attributes["operator"]
-            if attributes["dxfId"]
-              did = attributes["dxfId"].to_i
-              @current_rule[:dxf_id] = did
-              @current_rule[:format_id] = did
-            end
+            @current_rule[:dxf_id] = attributes["dxfId"].to_i if attributes["dxfId"]
             @current_rule[:stop_if_true] = true if attributes["stopIfTrue"] == "1"
             @current_rule[:above_average] = false if attributes["aboveAverage"] == "0"
             @current_rule[:equal_average] = true if attributes["equalAverage"] == "1"
@@ -1223,7 +1219,6 @@ module Xlsxrb
             if @current_rule
               val = @text_buffer.dup
               (@current_rule[:formulas] ||= []) << val
-              @current_rule[:formula] = @current_rule[:formulas]
             end
             @inside_formula = false
           when "cfRule"

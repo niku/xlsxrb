@@ -474,9 +474,9 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_true(Xlsxrb::Elements::FilterColumn.new.show_button?)
     assert_false(Xlsxrb::Elements::FilterColumn.new(show_button: false).show_button?)
 
-    assert_false(Xlsxrb::Elements::ConditionalFormatRule.new(type: :cell_is).above_average?)
-    assert_true(Xlsxrb::Elements::ConditionalFormatRule.new(type: :above_average).above_average?)
-    assert_false(Xlsxrb::Elements::ConditionalFormatRule.new(type: :above_average, above_average: false).above_average?)
+    assert_false(Xlsxrb::Elements::ConditionalFormat.new(type: :cell_is).above_average?)
+    assert_true(Xlsxrb::Elements::ConditionalFormat.new(type: :above_average).above_average?)
+    assert_false(Xlsxrb::Elements::ConditionalFormat.new(type: :above_average, above_average: false).above_average?)
 
     bytes = Xlsxrb.write(Xlsxrb.build do |b|
       b.sheet("S") do |s|

@@ -140,7 +140,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
         cf.sqref,
         cf.type,
         cf.operator,
-        cf.formula,
+        cf.formulas,
         cf.rank,
         cf.percent?,
         cf.bottom?,

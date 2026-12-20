@@ -3405,26 +3405,14 @@ class ElementsTest < Test::Unit::TestCase
     ss_f = Xlsxrb::Elements::SortState.new
     assert_false(ss_f.case_sensitive?)
 
-    # ConditionalFormatRule predicates
-    cfr_t = Xlsxrb::Elements::ConditionalFormatRule.new(above_average: true, equal_average: true, bottom: true, percent: true, stop_if_true: true)
-    assert_true(cfr_t.above_average?)
-    assert_true(cfr_t.equal_average?)
-    assert_true(cfr_t.bottom?)
-    assert_true(cfr_t.percent?)
-    assert_true(cfr_t.stop_if_true?)
-
-    cfr_f = Xlsxrb::Elements::ConditionalFormatRule.new
-    assert_false(cfr_f.above_average?)
-    assert_false(cfr_f.equal_average?)
-    assert_false(cfr_f.bottom?)
-    assert_false(cfr_f.percent?)
-    assert_false(cfr_f.stop_if_true?)
-    assert_true(Xlsxrb::Elements::ConditionalFormatRule.new(type: :above_average).above_average?)
-    assert_false(Xlsxrb::Elements::ConditionalFormatRule.new(type: :above_average, above_average: false).above_average?)
-    assert_false(Xlsxrb::Elements::ConditionalFormatRule.new(type: :cell_is).above_average?)
-
-    # ConditionalFormat predicates
-    cf_t = Xlsxrb::Elements::ConditionalFormat.new(above_average: true, equal_average: true, bottom: true, percent: true, stop_if_true: true, pivot: true)
+    # ConditionalFormat predicates and flattened representation
+    assert_false(Xlsxrb::Elements.const_defined?(:ConditionalFormatRule))
+    cf_t = Xlsxrb::Elements::ConditionalFormat.new(above_average: true, equal_average: true, bottom: true, percent: true, stop_if_true: true, pivot: true, formulas: 42)
+    assert_false(cf_t.respond_to?(:rules))
+    assert_false(cf_t.respond_to?(:formula))
+    assert_equal(["42"], cf_t.formulas)
+    assert_false(cf_t.to_h.key?(:formula))
+    assert_false(cf_t.to_h.key?(:format_id))
     assert_true(cf_t.above_average?)
     assert_true(cf_t.equal_average?)
     assert_true(cf_t.bottom?)
@@ -3889,7 +3877,7 @@ class ElementsTest < Test::Unit::TestCase
     ].freeze
     sample_value_for = lambda do |klass, attr, seed|
       return [1, 2, 3, 4, 5, 6, 7, seed] if attr == :anchor && klass == Xlsxrb::Elements::Comment
-      return [{ priority: seed }] if attr == :rules
+      return ["f#{seed}"] if attr == :formulas
       return [{ name: "Col#{seed}" }] if attr == :columns && klass == Xlsxrb::Elements::Table
       return { name: "Style#{seed}" } if attr == :style_info
       return [{ sqref: "A#{seed}", formula: "B#{seed}" }] if attr == :sparklines
@@ -3920,7 +3908,7 @@ class ElementsTest < Test::Unit::TestCase
       val if val.is_a?(Class) && val.include?(Xlsxrb::Elements::MetadataRecord)
     end.uniq
 
-    assert_equal(53, metadata_classes.size)
+    assert_equal(52, metadata_classes.size)
 
     empty_defaults = {
       [Xlsxrb::Elements::FreezePane, :state] => :frozen,
@@ -3976,8 +3964,6 @@ class ElementsTest < Test::Unit::TestCase
                          Xlsxrb::Elements::TableStyleInfo.new(**kwargs[:style_info])
                        elsif klass == Xlsxrb::Elements::SparklineGroup && attr == :sparklines
                          kwargs[:sparklines].map { |s| Xlsxrb::Elements::Sparkline.new(**s) }
-                       elsif klass == Xlsxrb::Elements::ConditionalFormat && attr == :rules
-                         kwargs[:rules].map { |r| Xlsxrb::Elements::ConditionalFormatRule.new(**r) }
                        elsif klass == Xlsxrb::Elements::DataValidation && attr == :show_drop_down
                          kwargs[:hide_drop_down]
                        else
@@ -4103,7 +4089,6 @@ class ElementsTest < Test::Unit::TestCase
       Xlsxrb::Elements::Chart.new(type: "bar", custom_x: 1),
       Xlsxrb::Elements::Shape.new(preset: "rect", custom_x: 1),
       Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", custom_x: 1),
-      Xlsxrb::Elements::ConditionalFormatRule.new(type: "cellIs", custom_x: 1),
       Xlsxrb::Elements::PivotTable.new(name: "PT1", custom_x: 1)
     ].each do |ext|
       ext_copy = ext.with(custom_y: 2)

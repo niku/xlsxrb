@@ -1114,7 +1114,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("cellIs", cfs[0][:type])
     assert_equal("greaterThan", cfs[0][:operator])
     assert_equal(1, cfs[0][:priority])
-    assert_equal(0, cfs[0][:format_id])
+    assert_equal(0, cfs[0][:dxf_id])
     assert_equal(["100"], cfs[0][:formulas])
 
     assert_equal("colorScale", cfs[1][:type])

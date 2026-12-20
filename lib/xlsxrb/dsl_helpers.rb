@@ -992,6 +992,16 @@ module Xlsxrb
         validate_font_fill_enums!(dxf_h[:fill]) if dxf_h[:fill].is_a?(Hash)
       end
 
+      if opts.key?(:formula) || opts.key?(:formulas)
+        raw_formula = opts.key?(:formulas) ? opts.delete(:formulas) : opts.delete(:formula)
+        opts.delete(:formula)
+        opts[:formulas] = Array(raw_formula).map(&:to_s) unless raw_formula.nil?
+      end
+      if opts.key?(:format_id)
+        format_id = opts.delete(:format_id)
+        opts[:dxf_id] = format_id if opts[:dxf_id].nil?
+      end
+
       # Normalize color_scale
       if opts.key?(:color_scale) || opts[:type] == :color_scale
         cs = (opts[:color_scale] || {}).dup

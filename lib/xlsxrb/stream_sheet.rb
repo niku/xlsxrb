@@ -667,12 +667,7 @@ module Xlsxrb
                                  listener = Ooxml::Reader::ConditionalFormattingListener.new
                                  Ooxml::XmlParser.parse(raw_sheet_xml, listener)
                                  listener.rules.map do |cf|
-                                   if cf.is_a?(Elements::ConditionalFormat)
-                                     cf
-                                   else
-                                     rules = (cf[:rules] || []).map { |r| r.is_a?(Elements::ConditionalFormatRule) ? r : Elements::ConditionalFormatRule.new(**r) }
-                                     Elements::ConditionalFormat.new(**cf, rules: rules)
-                                   end
+                                   cf.is_a?(Elements::ConditionalFormat) ? cf : Elements::ConditionalFormat.new(**cf)
                                  end.freeze
                                else
                                  [].freeze

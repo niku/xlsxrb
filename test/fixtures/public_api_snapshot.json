@@ -96,10 +96,6 @@
       "kind": "class",
       "deprecated": false
     },
-    "Xlsxrb::Elements::ConditionalFormatRule": {
-      "kind": "class",
-      "deprecated": false
-    },
     "Xlsxrb::Elements::CoordinateAccess": {
       "kind": "module",
       "deprecated": false
@@ -4127,10 +4123,10 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::ConditionalFormat#formula": {
+    "Xlsxrb::Elements::ConditionalFormat#formulas": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "Array[String]?"
       ],
       "deprecated": false
     },
@@ -4183,13 +4179,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::ConditionalFormat#rules": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Array[Elements::ConditionalFormatRule]?"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::ConditionalFormat#sqref": {
       "kind": "attr_reader",
       "signatures": [
@@ -4226,132 +4215,6 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::ConditionalFormat#type": {
-      "kind": "attr_reader",
-      "signatures": [
-        "(Symbol | String)?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ConditionalFormatRule#above_average?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ConditionalFormatRule#bottom?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ConditionalFormatRule#color_scale": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Hash[Symbol, untyped]?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ConditionalFormatRule#data_bar": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Hash[Symbol, untyped]?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ConditionalFormatRule#dxf_id": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Integer?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ConditionalFormatRule#equal_average?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ConditionalFormatRule#formula": {
-      "kind": "attr_reader",
-      "signatures": [
-        "untyped"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ConditionalFormatRule#icon_set": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Hash[Symbol, untyped]?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ConditionalFormatRule#operator": {
-      "kind": "attr_reader",
-      "signatures": [
-        "(Symbol | String)?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ConditionalFormatRule#options": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Hash[Symbol, untyped]?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ConditionalFormatRule#percent?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ConditionalFormatRule#priority": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Integer?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ConditionalFormatRule#rank": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Integer?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ConditionalFormatRule#std_dev": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Integer?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ConditionalFormatRule#stop_if_true?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ConditionalFormatRule#text": {
-      "kind": "attr_reader",
-      "signatures": [
-        "String?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ConditionalFormatRule#time_period": {
-      "kind": "attr_reader",
-      "signatures": [
-        "(Symbol | String)?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ConditionalFormatRule#type": {
       "kind": "attr_reader",
       "signatures": [
         "(Symbol | String)?"

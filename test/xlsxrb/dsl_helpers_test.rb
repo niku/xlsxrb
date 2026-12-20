@@ -785,7 +785,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("A1:A10", rules.first[:sqref])
     assert_equal(:cell_is, rules.first[:type])
     assert_equal(:greater_than, rules.first[:operator])
-    assert_equal(100, rules.first[:formula])
+    assert_equal(["100"], rules.first[:formulas])
   end
 
   test "normalize_conditional_format with coordinate targeting" do
@@ -872,7 +872,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("C1:C10", rules.first[:sqref])
     assert_equal(:cell_is, rules.first[:type])
     assert_equal(:greater_than, rules.first[:operator])
-    assert_equal(100, rules.first[:formula])
+    assert_equal(["100"], rules.first[:formulas])
     assert_equal(true, rules.first[:bold])
     assert_equal("FF0000", rules.first[:fill_color])
     assert_equal(true, rules.first[:above_average])

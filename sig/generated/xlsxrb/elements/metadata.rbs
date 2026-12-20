@@ -1413,84 +1413,6 @@ module Xlsxrb
       def show_drop_down?: () -> bool
     end
 
-    # Conditional formatting rule (<cfRule>).
-    # @api public
-    class ConditionalFormatRule
-      include MetadataRecord
-
-      # Rule type (`cellIs`, `expression`, `colorScale`, `dataBar`, `iconSet`, etc.).
-      attr_reader type: (Symbol | String)?
-
-      # Differential formatting record index (`dxfId`).
-      attr_reader dxf_id: Integer?
-
-      # Rule evaluation priority.
-      attr_reader priority: Integer?
-
-      # Comparison operator (`greaterThan`, `lessThan`, `equal`, etc.).
-      attr_reader operator: (Symbol | String)?
-
-      # Rule formula expression or array of formulas.
-      attr_reader formula: untyped
-
-      # Target text substring for text-based rules.
-      attr_reader text: String?
-
-      # Date time period (`today`, `last7Days`, etc.).
-      attr_reader time_period: (Symbol | String)?
-
-      # Top/bottom N rank value.
-      attr_reader rank: Integer?
-
-      # Standard deviation count for `aboveAverage` rules.
-      attr_reader std_dev: Integer?
-
-      # Color scale definition hash.
-      attr_reader color_scale: Hash[Symbol, untyped]?
-
-      # Data bar definition hash.
-      attr_reader data_bar: Hash[Symbol, untyped]?
-
-      # Icon set definition hash.
-      attr_reader icon_set: Hash[Symbol, untyped]?
-
-      # Additional formatting or DSL options.
-      attr_reader options: Hash[Symbol, untyped]?
-
-      # : (?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formula: untyped, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
-      def initialize: (?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formula: untyped, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
-
-      # Returns whether rule matches above average values (ECMA-376 default: true for :above_average rules).
-      # @return [Boolean]
-      # @api public
-      # : () -> bool
-      def above_average?: () -> bool
-
-      # Returns whether rule matches equal average values.
-      # @return [Boolean]
-      # @api public
-      # : () -> bool
-      def equal_average?: () -> bool
-
-      # Returns whether rule matches bottom values.
-      # @return [Boolean]
-      # @api public
-      # : () -> bool
-      def bottom?: () -> bool
-
-      # Returns whether rank is evaluated as a percentage.
-      # @return [Boolean]
-      # @api public
-      # : () -> bool
-      def percent?: () -> bool
-
-      # Returns whether formatting evaluation stops if rule is true.
-      # @return [Boolean]
-      # @api public
-      # : () -> bool
-      def stop_if_true?: () -> bool
-    end
-
     # Conditional format definition (<conditionalFormatting> and <cfRule>).
     # @api public
     class ConditionalFormat
@@ -1499,7 +1421,7 @@ module Xlsxrb
       # Target cell or range sequence reference.
       attr_reader sqref: String?
 
-      # Primary rule type.
+      # Rule type.
       attr_reader type: (Symbol | String)?
 
       # Differential formatting record index (`dxfId`).
@@ -1511,8 +1433,8 @@ module Xlsxrb
       # Comparison operator.
       attr_reader operator: (Symbol | String)?
 
-      # Rule formula expression or array of formulas.
-      attr_reader formula: untyped
+      # Rule formula expressions.
+      attr_reader formulas: Array[String]?
 
       # Target text substring.
       attr_reader text: String?
@@ -1535,14 +1457,11 @@ module Xlsxrb
       # Icon set definition hash.
       attr_reader icon_set: Hash[Symbol, untyped]?
 
-      # Nested rules for multi-rule conditional formatting blocks.
-      attr_reader rules: Array[Elements::ConditionalFormatRule]?
-
       # Additional formatting or DSL options.
       attr_reader options: Hash[Symbol, untyped]?
 
-      # : (?sqref: String?, ?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formula: untyped, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?rules: Array[untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
-      def initialize: (?sqref: String?, ?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formula: untyped, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?rules: Array[untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      # : (?sqref: String?, ?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formulas: (Array[untyped] | String | Numeric)?, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize: (?sqref: String?, ?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formulas: (Array[untyped] | String | Numeric)?, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
 
       # Returns whether rule matches above average values (ECMA-376 default: true for :above_average rules).
       # @return [Boolean]

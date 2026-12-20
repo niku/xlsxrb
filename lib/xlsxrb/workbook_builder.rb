@@ -1131,6 +1131,8 @@ module Xlsxrb
         norm_cfs = ws.conditional_formats.each_with_index.map do |cf, idx|
           opts = cf.options ? cf.options.dup : {}
           opts.delete(:dxf)
+          opts.delete(:format_id)
+          opts.delete(:formula)
           priority = cf.priority || (idx + 1)
           dxf_id = cf.dxf_id
 
@@ -1152,13 +1154,8 @@ module Xlsxrb
               end
             end
           end
-          opts[:format_id] = dxf_id if dxf_id && !opts.key?(:format_id)
 
-          formula = cf.formula
-          unless formula.nil?
-            formula = Array(formula).map(&:to_s)
-            opts[:formulas] = formula unless opts.key?(:formulas)
-          end
+          formulas = cf.formulas
 
           color_scale = cf.color_scale
           data_bar = cf.data_bar
@@ -1175,7 +1172,7 @@ module Xlsxrb
           cf.with(
             priority: priority,
             dxf_id: dxf_id,
-            formula: formula,
+            formulas: formulas,
             color_scale: color_scale,
             data_bar: data_bar,
             options: opts.empty? ? nil : opts
