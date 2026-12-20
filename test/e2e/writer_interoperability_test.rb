@@ -745,7 +745,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.add_sheet("PivotSheet")
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum of Amount", subtotal: "sum" }],
+                           data_fields: [{ fld: 1, name: "Sum of Amount", subtotal: :sum }],
                            dest_ref: "A1:B3",
                            sheet: "PivotSheet")
     writer.write(xlsx_path)
@@ -1086,7 +1086,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
                            col_fields: [1],
-                           data_fields: [{ fld: 2, name: "Sum of Amount", subtotal: "sum" }],
+                           data_fields: [{ fld: 2, name: "Sum of Amount", subtotal: :sum }],
                            field_names: %w[Category Region Amount],
                            items: { 0 => %w[A B C], 1 => %w[East West] })
 
@@ -1964,7 +1964,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     [10, 20, 30].each_with_index { |v, i| writer.set_cell("C#{i + 1}", v) }
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
-                           data_fields: [{ fld: 2, name: "Sum", subtotal: "sum" }],
+                           data_fields: [{ fld: 2, name: "Sum", subtotal: :sum }],
                            pivot_table_style: {
                              name: "PivotStyleLight16",
                              show_row_headers: true,

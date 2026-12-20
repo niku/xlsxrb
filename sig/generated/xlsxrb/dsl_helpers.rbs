@@ -548,12 +548,14 @@ module Xlsxrb
     # : (untyped field, untyped field_names) -> Integer
     def self.resolve_pivot_field: (untyped field, untyped field_names) -> Integer
 
+    PIVOT_DATA_FIELD_KEYS: untyped
+
     # Normalizes a pivot table data field to a Hash with an Integer +:fld+.
     #
     # @param data_field [Hash, String, Integer] Data field specification.
     # @param field_names [Array<String>, nil] Optional field names list.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If neither +:fld+ nor +:field+ is present or field resolution fails.
+    # @raise [ArgumentError] If neither +:fld+ nor +:field+ is present, an unknown key or invalid subtotal is given, or field resolution fails.
     # : (untyped data_field, untyped field_names) -> Hash[Symbol, untyped]
     def self.resolve_pivot_data_field: (untyped data_field, untyped field_names) -> Hash[Symbol, untyped]
 

@@ -143,7 +143,7 @@ module Xlsxrb
                     xml.empty_tag("dataField", {
                                     name: df[:name] || "",
                                     fld: df[:fld] || "",
-                                    subtotal: df[:subtotal] || "sum",
+                                    subtotal: Elements::Enums.to_xml(:data_consolidate_function, df[:subtotal] || :sum),
                                     showDataAs: df[:show_data_as],
                                     baseField: df[:base_field],
                                     baseItem: df[:base_item],

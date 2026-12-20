@@ -1446,23 +1446,30 @@ module Xlsxrb
       index
     end
 
+    PIVOT_DATA_FIELD_KEYS = %i[fld field name subtotal num_fmt_id show_data_as base_field base_item].freeze
+
     # Normalizes a pivot table data field to a Hash with an Integer +:fld+.
     #
     # @param data_field [Hash, String, Integer] Data field specification.
     # @param field_names [Array<String>, nil] Optional field names list.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If neither +:fld+ nor +:field+ is present or field resolution fails.
+    # @raise [ArgumentError] If neither +:fld+ nor +:field+ is present, an unknown key or invalid subtotal is given, or field resolution fails.
     #: (untyped data_field, untyped field_names) -> Hash[Symbol, untyped]
     def self.resolve_pivot_data_field(data_field, field_names)
       data_field = { field: data_field } unless data_field.is_a?(Hash)
-      return data_field if data_field[:fld].is_a?(Integer) && !data_field.key?(:field)
+      data_field = validate_allowed_keywords(data_field, allowed: PIVOT_DATA_FIELD_KEYS, context: "pivot_table data_fields")
 
       field = data_field.key?(:field) ? data_field[:field] : data_field[:fld]
       raise ArgumentError, "pivot table data field #{data_field.inspect} needs fld: or field:" if field.nil?
 
       fld = resolve_pivot_field(field, field_names)
-      subtotal = (data_field[:subtotal] || "sum").to_s
-      caption = data_field[:name] || "#{subtotal[0].upcase}#{subtotal[1..]} of #{field_names ? field_names[fld] : "Field#{fld + 1}"}"
+      subtotal = if data_field[:subtotal].nil?
+                   :sum
+                 else
+                   Elements::Enums.normalize_input!(:data_consolidate_function, data_field[:subtotal], name: :subtotal)
+                 end
+      subtotal_xml = Elements::Enums.to_xml(:data_consolidate_function, subtotal)
+      caption = data_field[:name] || "#{subtotal_xml[0].upcase}#{subtotal_xml[1..]} of #{field_names ? field_names[fld] : "Field#{fld + 1}"}"
       data_field.except(:field).merge(fld: fld, name: caption, subtotal: subtotal)
     end
 

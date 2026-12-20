@@ -1002,9 +1002,9 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal([1], normalized[:column_fields])
     assert_equal(
       [
-        { fld: 2, name: "Average of Sales", subtotal: "average" },
-        { fld: 2, name: "Sum of Sales", subtotal: "sum" },
-        { fld: 2, name: "Total" }
+        { fld: 2, name: "Average of Sales", subtotal: :average },
+        { fld: 2, name: "Sum of Sales", subtotal: :sum },
+        { fld: 2, name: "Total", subtotal: :sum }
       ],
       normalized[:data_fields]
     )
@@ -1020,7 +1020,16 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise_message(/needs fld: or field:/) do
       Xlsxrb::DslHelpers.resolve_pivot_data_field({ name: "Sales" }, %w[Region Sales])
     end
-    assert_equal({ fld: 1, name: "Sum of Field2", subtotal: "sum" }, Xlsxrb::DslHelpers.resolve_pivot_data_field(1, nil))
+    assert_raise_message(/unknown keyword: :function for pivot_table data_fields/) do
+      Xlsxrb::DslHelpers.resolve_pivot_data_field({ field: "Sales", function: :sum }, %w[Region Sales])
+    end
+    assert_raise_message(/Invalid subtotal: :bogus/) do
+      Xlsxrb::DslHelpers.resolve_pivot_data_field({ field: "Sales", subtotal: :bogus }, %w[Region Sales])
+    end
+    assert_raise_message(/Invalid subtotal: "sum"/) do
+      Xlsxrb::DslHelpers.resolve_pivot_data_field({ field: "Sales", subtotal: "sum" }, %w[Region Sales])
+    end
+    assert_equal({ fld: 1, name: "Sum of Field2", subtotal: :sum }, Xlsxrb::DslHelpers.resolve_pivot_data_field(1, nil))
   end
 
   test "detect_image_format and normalize_image_format recognize magic bytes and enforce matching ext" do

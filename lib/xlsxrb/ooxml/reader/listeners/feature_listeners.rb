@@ -1730,7 +1730,7 @@ module Xlsxrb
               df = {
                 name: attributes["name"],
                 fld: attributes["fld"]&.to_i,
-                subtotal: attributes["subtotal"] || "sum"
+                subtotal: Elements::Enums.from_xml(:data_consolidate_function, attributes["subtotal"] || "sum")
               }
               df[:show_data_as] = attributes["showDataAs"] if attributes["showDataAs"]
               df[:base_field] = attributes["baseField"]&.to_i if attributes["baseField"]

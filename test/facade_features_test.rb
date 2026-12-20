@@ -1477,7 +1477,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.pivot_table(
           "Data!A1:C4",
           row_fields: [0],
-          data_fields: [{ fld: 2, name: "Sum of Amount", subtotal: "sum" }],
+          data_fields: [{ fld: 2, name: "Sum of Amount", subtotal: :sum }],
           dest_ref: "E1",
           name: "SalesPivot",
           field_names: %w[Region Product Amount]
@@ -1515,7 +1515,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.pivot_table(
           "Data!A1:C3",
           row_fields: [0],
-          data_fields: [{ fld: 2, name: "Total", subtotal: "sum" }],
+          data_fields: [{ fld: 2, name: "Total", subtotal: :sum }],
           field_names: %w[Region Product Amount]
         )
       end

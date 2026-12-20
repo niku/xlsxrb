@@ -361,7 +361,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
           c.guard { |s| s.sheets[s.active_sheet_idx][:pivot_tables].size < 2 }
           c.arguments(
             with_col_field: Pbt.boolean,
-            subtotal: Pbt.constant_from("sum", "count", "average", "max", "min")
+            subtotal: Pbt.constant_from(:sum, :count, :average, :max, :min)
           )
           c.next_state do |s, args|
             existing_count = s.sheets[s.active_sheet_idx][:pivot_tables].size

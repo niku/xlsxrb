@@ -363,7 +363,7 @@ module Xlsxrb
             "Main!A1:E5",
             field_names: %w[ID Region Quarter Date Amount],
             row_fields: ["Region"],
-            data_fields: [{ field: "Amount", name: "Total", subtotal: "sum" }],
+            data_fields: [{ field: "Amount", name: "Total", subtotal: :sum }],
             items: { 1 => %w[East North West] },
             ref: "A1",
             name: "MainPivot"

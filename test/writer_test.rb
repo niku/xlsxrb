@@ -1965,7 +1965,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
-                           data_fields: [{ fld: 2, name: "Sum of Amount", subtotal: "sum" }],
+                           data_fields: [{ fld: 2, name: "Sum of Amount", subtotal: :sum }],
                            dest_ref: "E1:F4")
     pivots = writer.pivot_tables
     assert_equal(1, pivots.size)
@@ -1978,7 +1978,7 @@ class WriterTest < Test::Unit::TestCase
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
                            col_fields: [1],
-                           data_fields: [{ fld: 2, name: "Sum of Amount", subtotal: "sum" }],
+                           data_fields: [{ fld: 2, name: "Sum of Amount", subtotal: :sum }],
                            field_names: %w[Category Region Amount],
                            items: { 0 => %w[A B C], 1 => %w[East West] })
     pivots = writer.pivot_tables
@@ -1994,7 +1994,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
-                           data_fields: [{ fld: 2, name: "Sum of Amount", subtotal: "sum" }],
+                           data_fields: [{ fld: 2, name: "Sum of Amount", subtotal: :sum }],
                            data_caption: "Custom Caption",
                            data_on_rows: true,
                            row_grand_totals: false,
@@ -2017,7 +2017,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
-                           data_fields: [{ fld: 2, name: "Sum", subtotal: "sum" }],
+                           data_fields: [{ fld: 2, name: "Sum", subtotal: :sum }],
                            grand_total_caption: "Grand Total",
                            error_caption: "#N/A",
                            show_error: true,
@@ -2049,7 +2049,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("B1", 10)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum", subtotal: "sum" }],
+                           data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
                            apply_number_formats: true,
                            apply_border_formats: true,
                            apply_font_formats: false,
@@ -2077,7 +2077,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
-                           data_fields: [{ fld: 2, name: "Sum of Amount", subtotal: "sum" }],
+                           data_fields: [{ fld: 2, name: "Sum of Amount", subtotal: :sum }],
                            source_name: "MyNamedRange")
     pivots = writer.pivot_tables
     assert_equal(1, pivots.size)
@@ -2088,7 +2088,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
-                           data_fields: [{ fld: 2, name: "% of Total", subtotal: "sum",
+                           data_fields: [{ fld: 2, name: "% of Total", subtotal: :sum,
                                            show_data_as: "percentOfTotal", base_field: 0, base_item: 0, num_fmt_id: 10 }])
     pivots = writer.pivot_tables
     df = pivots[0][:data_fields][0]
@@ -2102,7 +2102,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
-                           data_fields: [{ fld: 2, name: "Sum", subtotal: "sum" }],
+                           data_fields: [{ fld: 2, name: "Sum", subtotal: :sum }],
                            pivot_table_style: { name: "PivotStyleLight16",
                                                 show_row_headers: true,
                                                 show_col_headers: true,
@@ -4212,7 +4212,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A2", "X")
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
-                           row_fields: [0], data_fields: [{ fld: 1, name: "Sum", subtotal: "sum" }],
+                           row_fields: [0], data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
                            cache_save_data: false, cache_enable_refresh: false,
                            cache_refreshed_by: "Bot", cache_refreshed_version: 6,
                            cache_created_version: 5, cache_record_count: 99,
@@ -4238,7 +4238,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A2", "X")
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
-                           row_fields: [0], data_fields: [{ fld: 1, name: "Sum", subtotal: "sum" }],
+                           row_fields: [0], data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
                            row_page_count: 2, col_page_count: 3)
     xlsx_path = File.join(Dir.tmpdir, "loc_page_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -4257,7 +4257,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum", subtotal: "sum" }],
+                           data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
                            field_attrs: {
                              0 => { compact: false, outline: false, subtotal_top: false,
                                     show_all: true, num_fmt_id: 164, sort_type: "ascending" }
@@ -4283,7 +4283,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum", subtotal: "sum" }],
+                           data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
                            field_attrs: {
                              0 => { cache_caption: "Category", cache_formula: "='Sheet1'!A1", cache_num_fmt_id: 49 }
                            })
@@ -4305,7 +4305,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum", subtotal: "sum" }],
+                           data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
                            field_attrs: {
                              0 => { default_subtotal: false, insert_blank_row: true,
                                     insert_page_break: true, include_new_items_in_filter: true }
@@ -4329,7 +4329,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum", subtotal: "sum" }],
+                           data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
                            multiple_field_filters: false, show_drill: false,
                            show_data_tips: false, enable_drill: false,
                            show_member_property_tips: false,
@@ -4361,7 +4361,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum", subtotal: "sum" }],
+                           data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
                            compact_data: false, outline_data: true)
     xlsx_path = File.join(Dir.tmpdir, "ptd_cd_od_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -4380,7 +4380,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum", subtotal: "sum" }],
+                           data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
                            show_multiple_label: false, show_data_drop_down: false)
     xlsx_path = File.join(Dir.tmpdir, "ptd_sml_sddd_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -4399,7 +4399,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum", subtotal: "sum" }],
+                           data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
                            edit_data: true, disable_field_list: true)
     xlsx_path = File.join(Dir.tmpdir, "ptd_ed_dfl_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -4418,7 +4418,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
-                           data_fields: [{ fld: 1, name: "Sum", subtotal: "sum" }],
+                           data_fields: [{ fld: 1, name: "Sum", subtotal: :sum }],
                            visual_totals: false, print_drill: true)
     xlsx_path = File.join(Dir.tmpdir, "ptd_vt_pd_#{Process.pid}.xlsx")
     writer.write(xlsx_path)

@@ -3109,7 +3109,13 @@ module Xlsxrb
         @source_ref = source_ref
         @row_fields = row_fields
         @column_fields = column_fields || []
-        @data_fields = data_fields
+        @data_fields = data_fields&.map do |df|
+          if df.is_a?(Hash) && df.key?(:subtotal)
+            df.merge(subtotal: Enums.from_xml(:data_consolidate_function, df[:subtotal]))
+          else
+            df
+          end
+        end
         @page_fields = page_fields
         @data_caption = data_caption
         @page_wrap = page_wrap

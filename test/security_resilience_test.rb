@@ -301,7 +301,7 @@ class SecurityResilienceTest < Test::Unit::TestCase
           s.chart(type: :pie, from_column: 3, from_row: 0, to_column: 8, to_row: 12,
                   series: [{ cat_ref: "S!$A$2:$A$2", val_ref: "S!$B$2:$B$2", data_points: [{ idx: attack, fill_color: "4F81BD" }] }])
           s.pivot_table(attack, field_names: %w[Region Sales], row_fields: ["Region"],
-                                data_fields: [{ field: "Sales", name: "Sum", subtotal: attack }], ref: attack, name: "P")
+                                data_fields: [{ field: "Sales", name: attack, subtotal: :sum }], ref: attack, name: "P")
         end
       end
       xml_parts = entry_names(io.string).grep(/\.(xml|rels|vml)\z/)

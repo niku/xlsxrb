@@ -2320,7 +2320,7 @@ class ElementsTest < Test::Unit::TestCase
       source_ref: "Source!A1:Z100",
       row_fields: ["Region"],
       column_fields: ["Year"],
-      data_fields: [{ name: "Sales", fld: 2, subtotal: "sum" }],
+      data_fields: [{ name: "Sales", fld: 2, subtotal: :sum }],
       page_fields: ["Department"],
       data_caption: "Data",
       page_wrap: 2,
@@ -2339,7 +2339,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("Source!A1:Z100", pt2.source_ref)
     assert_equal(["Region"], pt2.row_fields)
     assert_equal(["Year"], pt2.column_fields)
-    assert_equal([{ name: "Sales", fld: 2, subtotal: "sum" }], pt2.data_fields)
+    assert_equal([{ name: "Sales", fld: 2, subtotal: :sum }], pt2.data_fields)
     assert_equal(["Department"], pt2.page_fields)
     assert_equal("Data", pt2.data_caption)
     assert_equal(2, pt2.page_wrap)
@@ -4333,6 +4333,7 @@ class ElementsTest < Test::Unit::TestCase
       horizontal_alignment: [sml, "ST_HorizontalAlignment"],
       vertical_alignment: [sml, "ST_VerticalAlignment"],
       totals_row_function: [sml, "ST_TotalsRowFunction"],
+      data_consolidate_function: [sml, "ST_DataConsolidateFunction"],
       sort_method: [sml, "ST_SortMethod"],
       phonetic_type: [sml, "ST_PhoneticType"],
       phonetic_alignment: [sml, "ST_PhoneticAlignment"],
@@ -4375,6 +4376,16 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(:very_hidden, Xlsxrb::Elements::Enums.from_xml(:sheet_state, :veryHidden))
     assert_equal(:very_hidden, Xlsxrb::Elements::Enums.from_xml(:sheet_state, :very_hidden))
     assert_equal("veryHidden", Xlsxrb::Elements::Enums.to_xml(:sheet_state, :very_hidden))
+
+    # Unknown external XML data_consolidate_function values stay String for round-trip fidelity
+    assert_equal(:count_nums, Xlsxrb::Elements::Enums.from_xml(:data_consolidate_function, "countNums"))
+    assert_equal("vendorAgg", Xlsxrb::Elements::Enums.from_xml(:data_consolidate_function, "vendorAgg"))
+    assert_equal("vendorAgg", Xlsxrb::Elements::Enums.to_xml(:data_consolidate_function, "vendorAgg"))
+    pt_unknown = Xlsxrb::Elements::PivotTable.new(
+      name: "P",
+      data_fields: [{ name: "Custom", fld: 0, subtotal: "vendorAgg" }]
+    )
+    assert_equal("vendorAgg", pt_unknown.data_fields.first[:subtotal])
 
     # Chart type alias :column maps to "barChart", while "barChart" parses back to :bar
     assert_equal("barChart", Xlsxrb::Elements::Enums.to_xml(:chart_type, :column))

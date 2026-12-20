@@ -567,7 +567,7 @@ class PublicApiTest < Test::Unit::TestCase
     end
 
     xml = pivot_xml.call(field_names: %w[Region Quarter Sales], row_fields: ["Region"], column_fields: ["Quarter"],
-                         data_fields: [{ field: "Sales", subtotal: "average" }, "Sales"])
+                         data_fields: [{ field: "Sales", subtotal: :average }, "Sales"])
     assert_match(%r{<rowFields count="1"><field x="0"/></rowFields><colFields count="1"><field x="1"/></colFields>}, xml)
     assert_match(%r{<dataField name="Average of Sales" fld="2" subtotal="average"/><dataField name="Sum of Sales" fld="2" subtotal="sum"/>}, xml)
     assert_match(%r{<dataField name="Total" fld="2" subtotal="sum"/>}, pivot_xml.call(row_fields: [0], data_fields: [{ fld: 2, name: "Total" }]))
@@ -609,7 +609,7 @@ class PublicApiTest < Test::Unit::TestCase
     end
     pt = wb.sheet(0).pivot_tables.first
     assert_equal([0], pt.row_fields)
-    assert_equal([{ fld: 1, name: "Sum of Sales", subtotal: "sum" }], pt.data_fields)
+    assert_equal([{ fld: 1, name: "Sum of Sales", subtotal: :sum }], pt.data_fields)
   end
 
   test "workbooks loaded with pivot tables are written back" do

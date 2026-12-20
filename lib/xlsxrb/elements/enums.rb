@@ -120,6 +120,7 @@ module Xlsxrb
         horizontal_alignment: enum_map(%w[general left center right fill justify centerContinuous distributed]),
         vertical_alignment: enum_map(%w[top center bottom justify distributed]),
         totals_row_function: enum_map(%w[none sum min max average count countNums stdDev var custom]),
+        data_consolidate_function: enum_map(%w[average count countNums max min product stdDev stdDevp sum var varp]),
         sort_method: enum_map(%w[stroke pinYin none]),
         phonetic_type: enum_map(%w[halfwidthKatakana fullwidthKatakana Hiragana noConversion]),
         phonetic_alignment: enum_map(%w[noControl left center distributed]),

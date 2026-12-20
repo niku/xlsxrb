@@ -717,7 +717,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_equal([0], pivots[0][:row_fields])
     assert_equal(1, pivots[0][:data_fields].size)
     assert_equal("Sum of Amount", pivots[0][:data_fields][0][:name])
-    assert_equal("sum", pivots[0][:data_fields][0][:subtotal])
+    assert_equal(:sum, pivots[0][:data_fields][0][:subtotal])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
