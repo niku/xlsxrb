@@ -1409,5 +1409,69 @@ module Xlsxrb
       end
       Elements::StrictKeywords.normalize(Elements::AppProperties, mapped)
     end
+
+    # Resolves a pivot table field given as a 0-based index or as a name in +field_names+.
+    #
+    # @param field [Integer, String, Symbol] 0-based field index or field name.
+    # @param field_names [Array<String>, nil] Optional field names list.
+    # @return [Integer]
+    # @raise [ArgumentError] If a field name is passed without +field_names+ or is missing from +field_names+.
+    #: (untyped field, untyped field_names) -> Integer
+    def self.resolve_pivot_field(field, field_names)
+      return field if field.is_a?(Integer)
+      raise ArgumentError, "pivot table field #{field.inspect} is a name; pass field_names: to resolve it" unless field_names
+
+      index = field_names.index(field.to_s)
+      raise ArgumentError, "pivot table field #{field.inspect} is not in field_names #{field_names.inspect}" unless index
+
+      index
+    end
+
+    # Normalizes a pivot table data field to a Hash with an Integer +:fld+.
+    #
+    # @param data_field [Hash, String, Integer] Data field specification.
+    # @param field_names [Array<String>, nil] Optional field names list.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If neither +:fld+ nor +:field+ is present or field resolution fails.
+    #: (untyped data_field, untyped field_names) -> Hash[Symbol, untyped]
+    def self.resolve_pivot_data_field(data_field, field_names)
+      data_field = { field: data_field } unless data_field.is_a?(Hash)
+      return data_field if data_field[:fld].is_a?(Integer) && !data_field.key?(:field)
+
+      field = data_field.key?(:field) ? data_field[:field] : data_field[:fld]
+      raise ArgumentError, "pivot table data field #{data_field.inspect} needs fld: or field:" if field.nil?
+
+      fld = resolve_pivot_field(field, field_names)
+      subtotal = (data_field[:subtotal] || "sum").to_s
+      caption = data_field[:name] || "#{subtotal[0].upcase}#{subtotal[1..]} of #{field_names ? field_names[fld] : "Field#{fld + 1}"}"
+      data_field.except(:field).merge(fld: fld, name: caption, subtotal: subtotal)
+    end
+
+    # Normalizes and validates pivot table options, resolving field names to 0-based indices.
+    #
+    # @param source_ref [String, nil] Source data range.
+    # @param row_fields [Array] Row axis field indices or names.
+    # @param data_fields [Array] Data aggregation field hashes or names.
+    # @param column_fields [Array, nil] Column axis field indices or names.
+    # @param ref [String, nil] Target cell for pivot table top-left corner.
+    # @param name [String, nil] Pivot table name.
+    # @param field_names [Array<String>, nil] Optional field names list.
+    # @param items [Hash, nil] Optional field items map.
+    # @param opts [Hash] Additional pivot table options.
+    # @return [Hash{Symbol => Object}]
+    #: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) -> Hash[Symbol, untyped]
+    def self.normalize_pivot_table_options(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts)
+      opts = opts.empty? ? {} : validate_allowed_keywords(opts, allowed: PIVOT_TABLE_KEYS, context: "pivot_table")
+      r_fields = row_fields.map { |f| resolve_pivot_field(f, field_names) }
+      c_fields = (column_fields || []).map { |f| resolve_pivot_field(f, field_names) }
+      d_fields = data_fields.map { |df| resolve_pivot_data_field(df, field_names) }
+      target_ref = ref || "E1"
+      {
+        source_ref: source_ref, row_fields: r_fields,
+        data_fields: d_fields, column_fields: c_fields,
+        ref: target_ref, destination: target_ref, name: name,
+        field_names: field_names, items: items
+      }.merge(opts)
+    end
   end
 end

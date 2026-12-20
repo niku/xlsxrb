@@ -527,5 +527,38 @@ module Xlsxrb
     # @raise [ArgumentError] If any unknown keyword is provided.
     # : (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.normalize_app_properties: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+
+    # Resolves a pivot table field given as a 0-based index or as a name in +field_names+.
+    #
+    # @param field [Integer, String, Symbol] 0-based field index or field name.
+    # @param field_names [Array<String>, nil] Optional field names list.
+    # @return [Integer]
+    # @raise [ArgumentError] If a field name is passed without +field_names+ or is missing from +field_names+.
+    # : (untyped field, untyped field_names) -> Integer
+    def self.resolve_pivot_field: (untyped field, untyped field_names) -> Integer
+
+    # Normalizes a pivot table data field to a Hash with an Integer +:fld+.
+    #
+    # @param data_field [Hash, String, Integer] Data field specification.
+    # @param field_names [Array<String>, nil] Optional field names list.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If neither +:fld+ nor +:field+ is present or field resolution fails.
+    # : (untyped data_field, untyped field_names) -> Hash[Symbol, untyped]
+    def self.resolve_pivot_data_field: (untyped data_field, untyped field_names) -> Hash[Symbol, untyped]
+
+    # Normalizes and validates pivot table options, resolving field names to 0-based indices.
+    #
+    # @param source_ref [String, nil] Source data range.
+    # @param row_fields [Array] Row axis field indices or names.
+    # @param data_fields [Array] Data aggregation field hashes or names.
+    # @param column_fields [Array, nil] Column axis field indices or names.
+    # @param ref [String, nil] Target cell for pivot table top-left corner.
+    # @param name [String, nil] Pivot table name.
+    # @param field_names [Array<String>, nil] Optional field names list.
+    # @param items [Hash, nil] Optional field items map.
+    # @param opts [Hash] Additional pivot table options.
+    # @return [Hash{Symbol => Object}]
+    # : (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) -> Hash[Symbol, untyped]
+    def self.normalize_pivot_table_options: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) -> Hash[Symbol, untyped]
   end
 end

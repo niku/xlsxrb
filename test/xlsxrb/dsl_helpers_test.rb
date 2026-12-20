@@ -988,6 +988,39 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_match(/unknown keyword: :bogus_dv_key for Xlsxrb::Elements::DataValidation/, err.message)
   end
 
+  test "normalize_pivot_table_options resolves field names and validates fields" do
+    normalized = Xlsxrb::DslHelpers.normalize_pivot_table_options(
+      "Data!A1:C4",
+      field_names: %w[Region Quarter Sales],
+      row_fields: ["Region"],
+      column_fields: ["Quarter"],
+      data_fields: [{ field: "Sales", subtotal: :average }, "Sales", { fld: 2, name: "Total" }]
+    )
+    assert_equal([0], normalized[:row_fields])
+    assert_equal([1], normalized[:column_fields])
+    assert_equal(
+      [
+        { fld: 2, name: "Average of Sales", subtotal: "average" },
+        { fld: 2, name: "Sum of Sales", subtotal: "sum" },
+        { fld: 2, name: "Total" }
+      ],
+      normalized[:data_fields]
+    )
+    assert_equal("E1", normalized[:ref])
+    assert_equal("E1", normalized[:destination])
+
+    assert_raise_message(/pivot table field "Region" is a name; pass field_names:/) do
+      Xlsxrb::DslHelpers.resolve_pivot_field("Region", nil)
+    end
+    assert_raise_message(/pivot table field "Missing" is not in field_names/) do
+      Xlsxrb::DslHelpers.resolve_pivot_field("Missing", %w[Region Sales])
+    end
+    assert_raise_message(/needs fld: or field:/) do
+      Xlsxrb::DslHelpers.resolve_pivot_data_field({ name: "Sales" }, %w[Region Sales])
+    end
+    assert_equal({ fld: 1, name: "Sum of Field2", subtotal: "sum" }, Xlsxrb::DslHelpers.resolve_pivot_data_field(1, nil))
+  end
+
   test "detect_image_format and normalize_image_format recognize magic bytes and enforce matching ext" do
     png = "\x89PNG\r\n\x1A\n".b + "\x00" * 8
     jpeg = "\xFF\xD8\xFF\xE0".b + "\x00" * 8

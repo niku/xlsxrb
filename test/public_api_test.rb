@@ -506,6 +506,39 @@ class PublicApiTest < Test::Unit::TestCase
     assert_raise_message(/needs fld: or field:/) { pivot_xml.call(field_names: %w[Region Quarter Sales], row_fields: [0], data_fields: [{ name: "Sales" }]) }
   end
 
+  test "pivot_table validates and resolves field names at build time and stream time" do
+    assert_raise_message(/pivot table field "Region" is a name; pass field_names:/) do
+      Xlsxrb.build do |w|
+        w.sheet("Data") { |s| s.pivot_table("Data!A1:B2", row_fields: ["Region"], data_fields: [{ fld: 1 }]) }
+      end
+    end
+    assert_raise_message(/pivot table field "Regoin" is not in field_names/) do
+      Xlsxrb.build do |w|
+        w.sheet("Data") { |s| s.pivot_table("Data!A1:B2", field_names: %w[Region Sales], row_fields: ["Regoin"], data_fields: [{ fld: 1 }]) }
+      end
+    end
+    assert_raise_message(/needs fld: or field:/) do
+      Xlsxrb.build do |w|
+        w.sheet("Data") { |s| s.pivot_table("Data!A1:B2", field_names: %w[Region Sales], row_fields: [0], data_fields: [{ name: "Sales" }]) }
+      end
+    end
+
+    assert_raise_message(/pivot table field "Region" is a name; pass field_names:/) do
+      Xlsxrb.write(StringIO.new(+"")) do |w|
+        w.sheet("Data") { |s| s.pivot_table("Data!A1:B2", row_fields: ["Region"], data_fields: [{ fld: 1 }]) }
+      end
+    end
+
+    wb = Xlsxrb.build do |w|
+      w.sheet("Data") do |s|
+        s.pivot_table("Data!A1:B2", field_names: %w[Region Sales], row_fields: ["Region"], data_fields: ["Sales"])
+      end
+    end
+    pt = wb.sheet(0).pivot_tables.first
+    assert_equal([0], pt.row_fields)
+    assert_equal([{ fld: 1, name: "Sum of Sales", subtotal: "sum" }], pt.data_fields)
+  end
+
   test "workbooks loaded with pivot tables are written back" do
     entries = ->(data) { Xlsxrb::Ooxml::ZipReader.new(StringIO.new(data)).read_all }
     %w[reader_pivot_table_generated_by_sdk reader_pivot_deep_generated_by_sdk].each do |fixture|
@@ -2103,7 +2136,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#pivot_table captures options properly" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.pivot_table("Sheet1!A1:B10", row_fields: ["A"], data_fields: ["B"], name: "Pivot1")
+        s.pivot_table("Sheet1!A1:B10", field_names: %w[A B], row_fields: ["A"], data_fields: ["B"], name: "Pivot1")
       end
     end
     pivots = wb.sheet(0).pivot_tables

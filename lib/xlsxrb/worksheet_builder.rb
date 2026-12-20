@@ -668,16 +668,12 @@ module Xlsxrb
     # @api public
     #: (String source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?ref: String?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void
     def pivot_table(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts)
-      opts = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::PIVOT_TABLE_KEYS, context: "pivot_table")
-      c_fields = column_fields || []
-      target_ref = ref || "E1"
+      entry = DslHelpers.normalize_pivot_table_options(
+        source_ref,
+        row_fields: row_fields, data_fields: data_fields, column_fields: column_fields,
+        ref: ref, name: name, field_names: field_names, items: items, **opts
+      )
       @pivot_tables ||= []
-      entry = {
-        source_ref: source_ref, row_fields: row_fields,
-        data_fields: data_fields, column_fields: c_fields,
-        ref: target_ref, destination: target_ref, name: name,
-        field_names: field_names, items: items
-      }.merge(opts)
       @pivot_tables << entry
     end
 

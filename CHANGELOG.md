@@ -4,6 +4,7 @@
 - Add `#size`, `#length`, and `#empty?` to `Elements::Workbook` and `#length` alias to `Elements::RichText`.
 
 ### Fixed
+- Validate and resolve `pivot_table` field names (`row_fields:`, `column_fields:`, and `data_fields:`) immediately in `WorksheetBuilder#pivot_table` and `StreamWriter` (`WorksheetProxy#pivot_table`) via `DslHelpers.normalize_pivot_table_options` instead of deferring `ArgumentError` until `Xlsxrb.write`.
 - Preserve `Elements::RichText` runs and `<rPr>` font formatting when loading shared strings (`Ooxml::SharedStringsParser`) and inline strings (`Ooxml::WorksheetParser`), keeping plain `<t>` strings on the existing `String` fast path and returning `Elements::RichText` for any `<si>` / `<is>` containing `<r>` run elements (Option 5A).
 - Resolve `Elements::ThreadedComment#author_id` from `<person userId>` and `#provider_id` from `<person providerId>` in `Xlsxrb.load`, `Xlsxrb.read`, and `Ooxml::Reader#threaded_comments` (falling back to `personId` when `xl/persons/person.xml` is absent), and match `display_name`, `user_id`, and `provider_id` when reusing records in `Ooxml::Writer#add_person` so threaded comment author metadata round-trips without substituting GUIDs into `userId`.
 - Preserve `<protectedRange>` `password` and `securityDescriptor` attributes in `ProtectedRangesListener` and `Ooxml::Writer#write_protected_ranges_xml` so legacy range protection passwords and security descriptors survive read and write round-trips.

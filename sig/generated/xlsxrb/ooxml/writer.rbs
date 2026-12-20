@@ -663,14 +663,6 @@ module Xlsxrb
       # : (untyped source_ref, row_fields: untyped, data_fields: untyped, ?col_fields: untyped, ?column_fields: untyped, ?dest_ref: untyped, ?destination: untyped, ?name: untyped?, ?field_names: untyped?, ?items: untyped?, ?sheet: untyped?, **untyped opts) -> untyped
       def add_pivot_table: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?col_fields: untyped, ?column_fields: untyped, ?dest_ref: untyped, ?destination: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, ?sheet: untyped, **untyped opts) -> untyped
 
-      # Resolves a pivot table field given as a 0-based index or as a name in field_names.
-      # : (untyped field, untyped field_names) -> Integer
-      def resolve_pivot_field: (untyped field, untyped field_names) -> untyped
-
-      # Normalizes a pivot table data field to a Hash with an Integer fld.
-      # : (untyped data_field, untyped field_names) -> Hash[Symbol, untyped]
-      def resolve_pivot_data_field: (untyped data_field, untyped field_names) -> untyped
-
       # Returns pivot table definitions for the first (or given) sheet.
       # : (?sheet: untyped?) -> untyped
       def pivot_tables: (?sheet: untyped) -> untyped
