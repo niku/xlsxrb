@@ -1408,6 +1408,20 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { idx.check_and_add!("M50:N55") }
     assert_equal("AA1:AB2", idx.check_and_add!("AA1:AB2"))
     assert_equal("A101:A200", idx.check_and_add!("A101:A200"))
+
+    # Multi-split R-tree stress test (> 200 disjoint rectangles)
+    tree = Xlsxrb::DslHelpers::MergeRangeIndex.new
+    assert_true(tree.empty?)
+    250.times do |i|
+      r = (i * 20) + 1
+      tree.check_and_add!("A#{r}:R#{r + 17}")
+    end
+    assert_false(tree.empty?)
+    assert_raise(ArgumentError) { tree.check_and_add!("D205:F208") }
+    assert_nothing_raised { tree.check_and_add!("T1:T1048576") }
+    assert_raise(ArgumentError) { tree.check_and_add!("T500:U505") }
+    assert_nothing_raised { tree.check_and_add!("U1:XFD1") }
+    assert_raise(ArgumentError) { tree.check_and_add!("ZZ1:AAA2") }
   end
 
   test "normalize_drawing_color! validates and normalizes DrawingML colors" do

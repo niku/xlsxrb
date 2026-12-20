@@ -171,4 +171,51 @@ class ThroughputTest < Test::Unit::TestCase
                       "#{phase} with 4,000 merges took #{large[phase].round(3)}s, expected < 2.0s"
     end
   end
+
+  def test_large_and_mixed_merge_overlap_check_scales_linearly
+    measure_blocks = lambda do |count|
+      t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      wb = Xlsxrb.build do |w|
+        w.sheet("M") do |s|
+          count.times do |i|
+            r1 = (i * 18) + 1
+            s.merge("A#{r1}:R#{r1 + 17}")
+          end
+        end
+      end
+      t_build = [Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0, 0.0005].max
+
+      t1 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      assert_equal true, wb.valid?
+      t_valid = [Process.clock_gettime(Process::CLOCK_MONOTONIC) - t1, 0.0005].max
+
+      { build: t_build, valid: t_valid }
+    end
+
+    small = measure_blocks.call(400)
+    large = measure_blocks.call(4_000)
+    %i[build valid].each do |phase|
+      ratio = large[phase] / small[phase]
+      assert_operator ratio, :<=, 15.0,
+                      "#{phase} 18x18 merge-overlap scaling ratio (400 -> 4,000) was #{ratio.round(2)}x, expected <= 15.0x"
+      assert_operator large[phase], :<, 2.0,
+                      "#{phase} with 4,000 18x18 merges took #{large[phase].round(3)}s, expected < 2.0s"
+    end
+
+    # Mixed layout: 4,000 small merges followed by 2,000 full-column merges.
+    t_mixed = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    wb_mixed = Xlsxrb.build do |w|
+      w.sheet("M") do |s|
+        4_000.times { |i| s.merge("A#{i + 1}:B#{i + 1}") }
+        2_000.times do |i|
+          col = Xlsxrb.column_letter(i + 2)
+          s.merge("#{col}1:#{col}1048576")
+        end
+      end
+    end
+    elapsed_mixed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - t_mixed
+    assert_equal true, wb_mixed.valid?
+    assert_operator elapsed_mixed, :<, 2.0,
+                    "mixed 4,000 small + 2,000 full-column merges took #{elapsed_mixed.round(3)}s, expected < 2.0s"
+  end
 end

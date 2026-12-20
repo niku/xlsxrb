@@ -219,19 +219,91 @@ module Xlsxrb
       !(first[2] < second[0] || first[0] > second[2] || first[3] < second[1] || first[1] > second[3])
     end
 
-    # Spatial index for disjoint 0-based [r1, c1, r2, c2] merge rectangles.
-    # Avoids O(N^2) overlap checks during build, stream write, and Workbook#valid?.
+    # 2D R-tree spatial index for disjoint 0-based [r1, c1, r2, c2] rectangles.
+    # Avoids O(N^2) overlap checks across small, large (e.g. 18x18), tall, wide,
+    # and mixed full-column merge layouts during build, stream write, and Workbook#valid?.
     #
     # @api private
     class MergeRangeIndex
-      BUCKET_SPAN = 16
-      private_constant :BUCKET_SPAN
+      MAX_ENTRIES = 16
+      MIN_ENTRIES = 8
+      private_constant :MAX_ENTRIES, :MIN_ENTRIES
+
+      # @api private
+      class Node # :nodoc:
+        attr_accessor :leaf, :min_row, :min_col, :max_row, :max_col, :entries
+
+        #: (bool leaf) -> void
+        def initialize(leaf)
+          @leaf = leaf
+          @min_row = 0
+          @min_col = 0
+          @max_row = 0
+          @max_col = 0
+          @entries = [] #: Array[untyped]
+        end
+
+        #: (Integer row1, Integer col1, Integer row2, Integer col2) -> void
+        def expand(row1, col1, row2, col2)
+          if @entries.empty?
+            @min_row = row1
+            @min_col = col1
+            @max_row = row2
+            @max_col = col2
+          else
+            @min_row = row1 if row1 < @min_row
+            @min_col = col1 if col1 < @min_col
+            @max_row = row2 if row2 > @max_row
+            @max_col = col2 if col2 > @max_col
+          end
+        end
+
+        #: () -> void
+        def recompute_bounds!
+          return if @entries.empty?
+
+          first = @entries[0]
+          if @leaf
+            min_r = first[0]
+            min_c = first[1]
+            max_r = first[2]
+            max_c = first[3]
+            @entries.each do |entry|
+              min_r = entry[0] if entry[0] < min_r
+              min_c = entry[1] if entry[1] < min_c
+              max_r = entry[2] if entry[2] > max_r
+              max_c = entry[3] if entry[3] > max_c
+            end
+          else
+            min_r = first.min_row
+            min_c = first.min_col
+            max_r = first.max_row
+            max_c = first.max_col
+            @entries.each do |child|
+              min_r = child.min_row if child.min_row < min_r
+              min_c = child.min_col if child.min_col < min_c
+              max_r = child.max_row if child.max_row > max_r
+              max_c = child.max_col if child.max_col > max_c
+            end
+          end
+          @min_row = min_r
+          @min_col = min_c
+          @max_row = max_r
+          @max_col = max_c
+        end
+      end
 
       #: () -> void
       def initialize
-        @by_row = {} #: Hash[Integer, Array[[Integer, Integer, String, [Integer, Integer, Integer, Integer]]]]
-        @by_col = {} #: Hash[Integer, Array[[Integer, Integer, String, [Integer, Integer, Integer, Integer]]]]
-        @large = [] #: Array[[String, [Integer, Integer, Integer, Integer]]]
+        @root = Node.new(true) #: Node
+      end
+
+      # Returns true if no rectangles have been indexed.
+      #
+      # @return [Boolean]
+      #: () -> bool
+      def empty?
+        @root.entries.empty?
       end
 
       # Returns the first overlapping range string, or nil if +bounds+ is disjoint.
@@ -240,22 +312,31 @@ module Xlsxrb
       # @return [String, nil]
       #: ([Integer, Integer, Integer, Integer] bounds) -> String?
       def find_overlap(bounds)
-        r1, c1, r2, c2 = bounds
+        return nil if @root.entries.empty?
 
-        hit = search_buckets(@by_row, r1, r2, c1, c2)
-        return hit if hit
+        q_r1, q_c1, q_r2, q_c2 = bounds
+        stack = [@root] #: Array[Node]
+        until stack.empty?
+          node = stack.pop
+          next unless node
+          next if node.max_row < q_r1 || node.min_row > q_r2 || node.max_col < q_c1 || node.min_col > q_c2
 
-        hit = search_buckets(@by_col, c1, c2, r1, r2)
-        return hit if hit
+          if node.leaf
+            node.entries.each do |entry|
+              return entry[4] unless entry[2] < q_r1 || entry[0] > q_r2 || entry[3] < q_c1 || entry[1] > q_c2
+            end
+          else
+            node.entries.each do |child|
+              next if child.max_row < q_r1 || child.min_row > q_r2 || child.max_col < q_c1 || child.min_col > q_c2
 
-        @large.each do |prev_ref, prev_bounds|
-          return prev_ref if DslHelpers.ranges_overlap?(prev_bounds, bounds)
+              stack << child
+            end
+          end
         end
-
         nil
       end
 
-      # Inserts a disjoint rectangle into the index.
+      # Inserts a disjoint rectangle into the R-tree index.
       #
       # @param range [String]
       # @param bounds [Array(Integer, Integer, Integer, Integer)]
@@ -263,12 +344,35 @@ module Xlsxrb
       #: (String range, [Integer, Integer, Integer, Integer] bounds) -> void
       def add(range, bounds)
         r1, c1, r2, c2 = bounds
-        if (r2 - r1) <= BUCKET_SPAN
-          r1.upto(r2) { |r| insert_interval(@by_row, r, c1, c2, range, bounds) }
-        elsif (c2 - c1) <= BUCKET_SPAN
-          c1.upto(c2) { |c| insert_interval(@by_col, c, r1, r2, range, bounds) }
-        else
-          @large << [range, bounds]
+        path = [] #: Array[Node]
+        node = @root
+        until node.leaf
+          path << node
+          node = choose_child(node, r1, c1, r2, c2)
+        end
+        node.expand(r1, c1, r2, c2)
+        node.entries << [r1, c1, r2, c2, range]
+
+        split_node = node.entries.size > MAX_ENTRIES ? split!(node) : nil
+        until path.empty?
+          parent = path.pop
+          break unless parent
+
+          if split_node
+            parent.expand(split_node.min_row, split_node.min_col, split_node.max_row, split_node.max_col)
+            parent.entries << split_node
+            parent.recompute_bounds!
+            split_node = parent.entries.size > MAX_ENTRIES ? split!(parent) : nil
+          else
+            parent.expand(r1, c1, r2, c2)
+          end
+        end
+
+        if split_node
+          new_root = Node.new(false)
+          new_root.entries << @root << split_node
+          new_root.recompute_bounds!
+          @root = new_root
         end
         nil
       end
@@ -293,48 +397,79 @@ module Xlsxrb
 
       private
 
-      #: (Hash[Integer, Array[[Integer, Integer, String, [Integer, Integer, Integer, Integer]]]] buckets, Integer key_start, Integer key_end, Integer query_start, Integer query_end) -> String?
-      def search_buckets(buckets, key_start, key_end, query_start, query_end)
-        return nil if buckets.empty?
+      #: (Node node, Integer row1, Integer col1, Integer row2, Integer col2) -> Node
+      def choose_child(node, row1, col1, row2, col2)
+        best = node.entries[0]
+        best_enlarge = nil
+        best_area = 0
+        node.entries.each do |child|
+          cur_area = (child.max_row - child.min_row + 1) * (child.max_col - child.min_col + 1)
+          nr1 = [row1, child.min_row].min
+          nc1 = [col1, child.min_col].min
+          nr2 = [row2, child.max_row].max
+          nc2 = [col2, child.max_col].max
+          enlarge = ((nr2 - nr1 + 1) * (nc2 - nc1 + 1)) - cur_area
+          next unless best_enlarge.nil? || enlarge < best_enlarge || (enlarge == best_enlarge && cur_area < best_area)
 
-        if (key_end - key_start) <= buckets.size
-          key_start.upto(key_end) do |key|
-            bucket = buckets[key]
-            next unless bucket
-
-            hit = find_interval_overlap(bucket, query_start, query_end)
-            return hit if hit
-          end
-        else
-          buckets.each do |key, bucket|
-            next unless key.between?(key_start, key_end)
-
-            hit = find_interval_overlap(bucket, query_start, query_end)
-            return hit if hit
-          end
+          best = child
+          best_enlarge = enlarge
+          best_area = cur_area
         end
-        nil
+        best
       end
 
-      #: (Array[[Integer, Integer, String, [Integer, Integer, Integer, Integer]]] bucket, Integer query_start, Integer query_end) -> String?
-      def find_interval_overlap(bucket, query_start, query_end)
-        idx = bucket.bsearch_index { |entry| entry[1] >= query_start }
-        return nil unless idx
+      #: (Node node) -> Node
+      def split!(node)
+        is_leaf = node.leaf
+        by_row = node.entries.sort_by { |item| is_leaf ? [item[0], item[2]] : [item.min_row, item.max_row] }
+        by_col = node.entries.sort_by { |item| is_leaf ? [item[1], item[3]] : [item.min_col, item.max_col] }
 
-        entry = bucket[idx]
-        entry && entry[0] <= query_end ? entry[2] : nil
+        row_cost = split_area_sum(by_row, is_leaf)
+        col_cost = split_area_sum(by_col, is_leaf)
+        sorted = col_cost < row_cost ? by_col : by_row
+
+        sibling = Node.new(is_leaf)
+        node.entries = sorted.slice(0, MIN_ENTRIES) || []
+        sibling.entries = sorted.slice(MIN_ENTRIES, sorted.size - MIN_ENTRIES) || []
+        node.recompute_bounds!
+        sibling.recompute_bounds!
+        sibling
       end
 
-      #: (Hash[Integer, Array[[Integer, Integer, String, [Integer, Integer, Integer, Integer]]]] buckets, Integer key, Integer start_pos, Integer end_pos, String range, [Integer, Integer, Integer, Integer] bounds) -> void
-      def insert_interval(buckets, key, start_pos, end_pos, range, bounds)
-        bucket = (buckets[key] ||= [])
-        idx = bucket.bsearch_index { |entry| entry[0] > start_pos }
-        entry = [start_pos, end_pos, range, bounds] #: [Integer, Integer, String, [Integer, Integer, Integer, Integer]]
-        if idx
-          bucket.insert(idx, entry)
+      #: (Array[untyped] sorted, bool is_leaf) -> Integer
+      def split_area_sum(sorted, is_leaf)
+        group_area(sorted, 0, MIN_ENTRIES, is_leaf) + group_area(sorted, MIN_ENTRIES, sorted.size - MIN_ENTRIES, is_leaf)
+      end
+
+      #: (Array[untyped] items, Integer start_idx, Integer len, bool is_leaf) -> Integer
+      def group_area(items, start_idx, len, is_leaf)
+        first = items[start_idx]
+        if is_leaf
+          min_r = first[0]
+          min_c = first[1]
+          max_r = first[2]
+          max_c = first[3]
+          (start_idx + 1).upto(start_idx + len - 1) do |idx|
+            entry = items[idx]
+            min_r = entry[0] if entry[0] < min_r
+            min_c = entry[1] if entry[1] < min_c
+            max_r = entry[2] if entry[2] > max_r
+            max_c = entry[3] if entry[3] > max_c
+          end
         else
-          bucket << entry
+          min_r = first.min_row
+          min_c = first.min_col
+          max_r = first.max_row
+          max_c = first.max_col
+          (start_idx + 1).upto(start_idx + len - 1) do |idx|
+            child = items[idx]
+            min_r = child.min_row if child.min_row < min_r
+            min_c = child.min_col if child.min_col < min_c
+            max_r = child.max_row if child.max_row > max_r
+            max_c = child.max_col if child.max_col > max_c
+          end
         end
+        (max_r - min_r + 1) * (max_c - min_c + 1)
       end
     end
 

@@ -98,15 +98,54 @@ module Xlsxrb
     # : ([Integer, Integer, Integer, Integer] first, [Integer, Integer, Integer, Integer] second) -> bool
     def self.ranges_overlap?: ([ Integer, Integer, Integer, Integer ] first, [ Integer, Integer, Integer, Integer ] second) -> bool
 
-    # Spatial index for disjoint 0-based [r1, c1, r2, c2] merge rectangles.
-    # Avoids O(N^2) overlap checks during build, stream write, and Workbook#valid?.
+    # 2D R-tree spatial index for disjoint 0-based [r1, c1, r2, c2] rectangles.
+    # Avoids O(N^2) overlap checks across small, large (e.g. 18x18), tall, wide,
+    # and mixed full-column merge layouts during build, stream write, and Workbook#valid?.
     #
     # @api private
     class MergeRangeIndex
-      BUCKET_SPAN: ::Integer
+      MAX_ENTRIES: ::Integer
+
+      MIN_ENTRIES: ::Integer
+
+      # @api private
+      class Node
+        # :nodoc:
+        attr_accessor leaf: untyped
+
+        # :nodoc:
+        attr_accessor min_row: untyped
+
+        # :nodoc:
+        attr_accessor min_col: untyped
+
+        # :nodoc:
+        attr_accessor max_row: untyped
+
+        # :nodoc:
+        attr_accessor max_col: untyped
+
+        # :nodoc:
+        attr_accessor entries: untyped
+
+        # : (bool leaf) -> void
+        def initialize: (bool leaf) -> void
+
+        # : (Integer row1, Integer col1, Integer row2, Integer col2) -> void
+        def expand: (Integer row1, Integer col1, Integer row2, Integer col2) -> void
+
+        # : () -> void
+        def recompute_bounds!: () -> void
+      end
 
       # : () -> void
       def initialize: () -> void
+
+      # Returns true if no rectangles have been indexed.
+      #
+      # @return [Boolean]
+      # : () -> bool
+      def empty?: () -> bool
 
       # Returns the first overlapping range string, or nil if +bounds+ is disjoint.
       #
@@ -115,7 +154,7 @@ module Xlsxrb
       # : ([Integer, Integer, Integer, Integer] bounds) -> String?
       def find_overlap: ([ Integer, Integer, Integer, Integer ] bounds) -> String?
 
-      # Inserts a disjoint rectangle into the index.
+      # Inserts a disjoint rectangle into the R-tree index.
       #
       # @param range [String]
       # @param bounds [Array(Integer, Integer, Integer, Integer)]
@@ -133,14 +172,17 @@ module Xlsxrb
 
       private
 
-      # : (Hash[Integer, Array[[Integer, Integer, String, [Integer, Integer, Integer, Integer]]]] buckets, Integer key_start, Integer key_end, Integer query_start, Integer query_end) -> String?
-      def search_buckets: (Hash[Integer, Array[[ Integer, Integer, String, [ Integer, Integer, Integer, Integer ] ]]] buckets, Integer key_start, Integer key_end, Integer query_start, Integer query_end) -> String?
+      # : (Node node, Integer row1, Integer col1, Integer row2, Integer col2) -> Node
+      def choose_child: (Node node, Integer row1, Integer col1, Integer row2, Integer col2) -> Node
 
-      # : (Array[[Integer, Integer, String, [Integer, Integer, Integer, Integer]]] bucket, Integer query_start, Integer query_end) -> String?
-      def find_interval_overlap: (Array[[ Integer, Integer, String, [ Integer, Integer, Integer, Integer ] ]] bucket, Integer query_start, Integer query_end) -> String?
+      # : (Node node) -> Node
+      def split!: (Node node) -> Node
 
-      # : (Hash[Integer, Array[[Integer, Integer, String, [Integer, Integer, Integer, Integer]]]] buckets, Integer key, Integer start_pos, Integer end_pos, String range, [Integer, Integer, Integer, Integer] bounds) -> void
-      def insert_interval: (Hash[Integer, Array[[ Integer, Integer, String, [ Integer, Integer, Integer, Integer ] ]]] buckets, Integer key, Integer start_pos, Integer end_pos, String range, [ Integer, Integer, Integer, Integer ] bounds) -> void
+      # : (Array[untyped] sorted, bool is_leaf) -> Integer
+      def split_area_sum: (Array[untyped] sorted, bool is_leaf) -> Integer
+
+      # : (Array[untyped] items, Integer start_idx, Integer len, bool is_leaf) -> Integer
+      def group_area: (Array[untyped] items, Integer start_idx, Integer len, bool is_leaf) -> Integer
     end
 
     # Checks that +range+ does not overlap any existing merge range and returns the canonical range string.
