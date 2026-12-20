@@ -1404,6 +1404,47 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { idx.check_and_add!("M50:N55") }
     assert_equal("AA1:AB2", idx.check_and_add!("AA1:AB2"))
     assert_equal("A101:A200", idx.check_and_add!("A101:A200"))
+  end
+
+  test "normalize_drawing_color! validates and normalizes DrawingML colors" do
+    assert_nil(Xlsxrb::DslHelpers.normalize_drawing_color!(nil))
+    assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!(:red))
+    assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!("#f00"))
+    assert_equal("112233", Xlsxrb::DslHelpers.normalize_drawing_color!("ff112233"))
+    assert_equal("AABBCC", Xlsxrb::DslHelpers.normalize_drawing_color!("aabbcc"))
+    assert_equal("00FF00", Xlsxrb::DslHelpers.normalize_drawing_color!(Xlsxrb::Elements::Color.new(rgb: "FF00FF00")))
+    assert_equal({ scheme: "accent1" }, Xlsxrb::DslHelpers.normalize_drawing_color!({ scheme: "accent1" }))
+    assert_equal("0000FF", Xlsxrb::DslHelpers.normalize_drawing_color!({ rgb: "#00f" }))
+
+    ["red", "nope", "GGGGGG", :not_a_color, 123, {}, Xlsxrb::Elements::Color.new(theme: 1)].each do |bad|
+      assert_raise(ArgumentError, "expected ArgumentError for #{bad.inspect}") do
+        Xlsxrb::DslHelpers.normalize_drawing_color!(bad, context: "shape")
+      end
+    end
+
+    assert_raise(ArgumentError) do
+      Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(preset: :rect, fill_color: "red") } }
+    end
+    assert_raise(ArgumentError) do
+      Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.shape(preset: :rect, line_color: "nope") } }
+    end
+    assert_raise(ArgumentError) do
+      Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:bar, series: [{ values: "S!$A$1:$A$1", fill_color: "red" }]) } }
+    end
+    assert_raise(ArgumentError) do
+      Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.chart(:bar, series: [{ values: "S!$A$1:$A$1", fill_color: "red" }]) } }
+    end
+
+    wb = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        s.shape(preset: :rect, fill_color: :red, line_color: "#00f")
+        s.chart(:bar, series: [{ values: "S!$A$1:$A$1", fill_color: :green }])
+      end
+    end
+    assert_equal("FF0000", wb.sheet("S").shapes.first.to_h[:fill_color])
+    assert_equal("0000FF", wb.sheet("S").shapes.first.to_h[:line_color])
+    assert_equal("00FF00", wb.sheet("S").charts.first.series.first[:fill_color])
 
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_merge_range("B2:A1", strict_excel_mode: true) }
     assert_equal("B2:A1", Xlsxrb::DslHelpers.normalize_merge_range("B2:A1", strict_excel_mode: false))

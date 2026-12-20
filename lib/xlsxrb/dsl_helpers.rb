@@ -1054,6 +1054,117 @@ module Xlsxrb
       layout
     end
 
+    # Validates and normalizes a DrawingML color specification to a 6-digit uppercase RGB hex string
+    # or preserves a scheme color hash (`{ scheme: ..., transforms: ... }`).
+    #
+    # @param color [String, Symbol, Elements::Color, Hash, nil] Color value.
+    # @param context [String] Caller label for error messages.
+    # @return [String, Hash, nil]
+    # @raise [ArgumentError] If +color+ is not a valid RGB hex string, named color Symbol, Elements::Color with rgb, or scheme Hash.
+    # @api private
+    #: (untyped color, ?context: String) -> untyped
+    def self.normalize_drawing_color!(color, context: "drawing")
+      case color
+      when nil
+        nil
+      when Symbol
+        argb = StyleBuilder.named_color_rgb(color)
+        raise ArgumentError, "Invalid #{context} color: #{color.inspect}" unless argb
+
+        argb[-6, 6].upcase
+      when String
+        hex = color.delete_prefix("#")
+        case hex
+        when /\A[0-9A-Fa-f]{3}\z/
+          hex.chars.map { |ch| ch * 2 }.join.upcase
+        when /\A[0-9A-Fa-f]{6}\z/
+          hex.upcase
+        when /\A[0-9A-Fa-f]{8}\z/
+          hex[-6, 6].upcase
+        else
+          raise ArgumentError, "Invalid #{context} color: #{color.inspect} (expected 3/6/8-digit hex String or named color Symbol)"
+        end
+      when Elements::Color
+        raise ArgumentError, "Invalid #{context} color: #{color.inspect} (DrawingML srgbClr requires rgb)" unless color.rgb
+
+        color.rgb[-6, 6].upcase
+      when Hash
+        return color if color.key?(:scheme)
+        return normalize_drawing_color!(color[:rgb], context: context) if color.key?(:rgb)
+
+        raise ArgumentError, "Invalid #{context} color: #{color.inspect}"
+      else
+        raise ArgumentError, "Invalid #{context} color: #{color.inspect}"
+      end
+    end
+
+    # Normalizes color fields inside a shape options hash in-place.
+    #
+    # @param opts [Hash]
+    # @return [Hash]
+    # @api private
+    #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    def self.normalize_shape_colors!(opts)
+      %i[fill_color line_color].each do |key|
+        opts[key] = normalize_drawing_color!(opts[key], context: "shape #{key}") if opts.key?(key)
+      end
+      if opts[:gradient_fill].is_a?(Hash) && opts[:gradient_fill][:stops].is_a?(Array)
+        opts[:gradient_fill] = opts[:gradient_fill].merge(
+          stops: opts[:gradient_fill][:stops].map { |gs| gs.is_a?(Hash) && gs.key?(:color) ? gs.merge(color: normalize_drawing_color!(gs[:color], context: "shape gradient_fill stop color")) : gs }
+        )
+      end
+      if opts[:pattern_fill].is_a?(Hash)
+        pf = opts[:pattern_fill].dup
+        %i[fg_color bg_color].each { |key| pf[key] = normalize_drawing_color!(pf[key], context: "shape pattern_fill #{key}") if pf.key?(key) }
+        opts[:pattern_fill] = pf
+      end
+      if opts[:text_font].is_a?(Hash)
+        tf = opts[:text_font].dup
+        %i[color line_color highlight].each { |key| tf[key] = normalize_drawing_color!(tf[key], context: "shape text_font #{key}") if tf.key?(key) }
+        opts[:text_font] = tf
+      end
+      %i[outer_shadow inner_shadow glow].each do |key|
+        next unless opts[key].is_a?(Hash) && opts[key].key?(:color)
+
+        opts[key] = opts[key].merge(color: normalize_drawing_color!(opts[key][:color], context: "shape #{key} color"))
+      end
+      opts
+    end
+
+    # Normalizes color fields inside a chart sub-hash (axis, title, legend, plot_area, chart_space, wall) in-place.
+    #
+    # @api private
+    #: (untyped obj, String context) -> untyped
+    def self.normalize_drawing_box_colors!(obj, context)
+      return obj unless obj.is_a?(Hash)
+
+      out = obj.dup
+      %i[fill_color line_color].each do |key|
+        out[key] = normalize_drawing_color!(out[key], context: "#{context} #{key}") if out.key?(key)
+      end
+      out[:font] = out[:font].merge(color: normalize_drawing_color!(out[:font][:color], context: "#{context} font color")) if out[:font].is_a?(Hash) && out[:font].key?(:color)
+      out
+    end
+
+    # Normalizes color fields inside a chart series hash.
+    #
+    # @api private
+    #: (untyped series) -> untyped
+    def self.normalize_chart_series_colors!(series)
+      return series unless series.is_a?(Hash)
+
+      out = series.dup
+      %i[fill_color line_color marker_fill marker_line_color].each do |key|
+        out[key] = normalize_drawing_color!(out[key], context: "chart series #{key}") if out.key?(key)
+      end
+      if out[:data_points].is_a?(Array)
+        out[:data_points] = out[:data_points].map do |dp|
+          dp.is_a?(Hash) && dp.key?(:fill_color) ? dp.merge(fill_color: normalize_drawing_color!(dp[:fill_color], context: "chart data_point fill_color")) : dp
+        end
+      end
+      out
+    end
+
     # Validates nested chart legend enums.
     #
     # @api private
@@ -1173,15 +1284,27 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def self.validate_chart_options!(opts)
       validate_enum_fields!(opts, CHART_ENUMS)
-      validate_chart_legend!(opts[:legend]) if opts.key?(:legend)
+      %i[title_fill_color title_line_color cat_axis_fill cat_axis_line_color val_axis_fill val_axis_line_color cat_axis_title_fill cat_axis_title_line_color val_axis_title_fill val_axis_title_line_color].each do |key|
+        opts[key] = normalize_drawing_color!(opts[key], context: "chart #{key}") if opts.key?(key)
+      end
+      opts[:title_font] = opts[:title_font].merge(color: normalize_drawing_color!(opts[:title_font][:color], context: "chart title_font color")) if opts[:title_font].is_a?(Hash) && opts[:title_font].key?(:color)
+      opts[:title] = normalize_drawing_box_colors!(opts[:title], "chart title") if opts[:title].is_a?(Hash)
+      if opts.key?(:legend)
+        validate_chart_legend!(opts[:legend])
+        opts[:legend] = normalize_drawing_box_colors!(opts[:legend], "chart legend") if opts[:legend].is_a?(Hash)
+      end
       validate_chart_data_labels!(opts[:data_labels]) if opts.key?(:data_labels)
       validate_chart_disp_units!(opts[:val_axis_disp_units]) if opts.key?(:val_axis_disp_units)
       validate_chart_disp_units!(opts[:sec_val_axis_disp_units]) if opts.key?(:sec_val_axis_disp_units)
-      validate_chart_axis!(opts[:category_axis]) if opts.key?(:category_axis)
-      validate_chart_axis!(opts[:value_axis]) if opts.key?(:value_axis)
-      validate_chart_axis!(opts[:secondary_value_axis]) if opts.key?(:secondary_value_axis)
-      validate_chart_axis!(opts[:secondary_axis]) if opts.key?(:secondary_axis)
-      validate_chart_axis!(opts[:series_axis]) if opts.key?(:series_axis)
+      %i[category_axis value_axis secondary_value_axis secondary_axis series_axis].each do |key|
+        next unless opts.key?(key)
+
+        validate_chart_axis!(opts[key])
+        opts[key] = normalize_drawing_box_colors!(opts[key], "chart #{key}") if opts[key].is_a?(Hash)
+      end
+      %i[plot_area chart_space].each do |key|
+        opts[key] = normalize_drawing_box_colors!(opts[key], "chart #{key}") if opts[key].is_a?(Hash)
+      end
       validate_chart_layout!(opts[:plot_area_layout]) if opts.key?(:plot_area_layout)
       validate_chart_layout!(opts[:plot_area][:layout]) if opts[:plot_area].is_a?(Hash) && opts[:plot_area].key?(:layout)
       validate_chart_layout!(opts[:title_layout]) if opts.key?(:title_layout)
@@ -1190,7 +1313,12 @@ module Xlsxrb
       if opts[:pivot_fmts].is_a?(Array)
         opts[:pivot_fmts].each { |pf| validate_chart_marker!(pf[:marker]) if pf.is_a?(Hash) && pf.key?(:marker) }
       end
-      opts[:series].each { |ser| validate_chart_series!(ser) } if opts[:series].is_a?(Array)
+      if opts[:series].is_a?(Array)
+        opts[:series] = opts[:series].map do |ser|
+          validate_chart_series!(ser)
+          normalize_chart_series_colors!(ser)
+        end
+      end
       opts
     end
 

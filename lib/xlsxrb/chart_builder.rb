@@ -97,7 +97,7 @@ module Xlsxrb
       else
         validated = DslHelpers.validate_allowed_keywords(kwargs, allowed: TITLE_KEYS, context: "ChartBuilder#title")
         DslHelpers.validate_chart_layout!(validated[:layout]) if validated.key?(:layout)
-        @options[:title] = validated
+        @options[:title] = DslHelpers.normalize_drawing_box_colors!(validated, "chart title")
         nil
       end
     end
@@ -112,7 +112,7 @@ module Xlsxrb
       if value.is_a?(Hash)
         validated = DslHelpers.validate_allowed_keywords(value, allowed: TITLE_KEYS, context: "ChartBuilder#title=")
         DslHelpers.validate_chart_layout!(validated[:layout]) if validated.key?(:layout)
-        @options[:title] = validated
+        @options[:title] = DslHelpers.normalize_drawing_box_colors!(validated, "chart title")
       else
         @options[:title] = value
       end
@@ -175,7 +175,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:legend]
       else
-        @options[:legend] = DslHelpers.validate_chart_legend!(DslHelpers.validate_allowed_keywords(kwargs, allowed: LEGEND_KEYS, context: "ChartBuilder#legend"))
+        @options[:legend] = DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_legend!(DslHelpers.validate_allowed_keywords(kwargs, allowed: LEGEND_KEYS, context: "ChartBuilder#legend")), "chart legend")
         nil
       end
     end
@@ -187,7 +187,7 @@ module Xlsxrb
     # @api public
     #: (untyped value) -> untyped
     def legend=(value)
-      @options[:legend] = value.is_a?(Hash) ? DslHelpers.validate_chart_legend!(DslHelpers.validate_allowed_keywords(value, allowed: LEGEND_KEYS, context: "ChartBuilder#legend=")) : value
+      @options[:legend] = value.is_a?(Hash) ? DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_legend!(DslHelpers.validate_allowed_keywords(value, allowed: LEGEND_KEYS, context: "ChartBuilder#legend=")), "chart legend") : value
     end
 
     # Gets or configures the plot_area property for this chart.
@@ -206,7 +206,7 @@ module Xlsxrb
       else
         validated = DslHelpers.validate_allowed_keywords(kwargs, allowed: PLOT_AREA_KEYS, context: "ChartBuilder#plot_area")
         DslHelpers.validate_chart_layout!(validated[:layout]) if validated.key?(:layout)
-        @options[:plot_area] = validated
+        @options[:plot_area] = DslHelpers.normalize_drawing_box_colors!(validated, "chart plot_area")
         nil
       end
     end
@@ -221,7 +221,7 @@ module Xlsxrb
       if value.is_a?(Hash)
         validated = DslHelpers.validate_allowed_keywords(value, allowed: PLOT_AREA_KEYS, context: "ChartBuilder#plot_area=")
         DslHelpers.validate_chart_layout!(validated[:layout]) if validated.key?(:layout)
-        @options[:plot_area] = validated
+        @options[:plot_area] = DslHelpers.normalize_drawing_box_colors!(validated, "chart plot_area")
       else
         @options[:plot_area] = value
       end
@@ -243,7 +243,7 @@ module Xlsxrb
       else
         validated = DslHelpers.validate_allowed_keywords(kwargs, allowed: CHART_SPACE_KEYS, context: "ChartBuilder#chart_space")
         DslHelpers.validate_enum_fields!(validated[:print_settings][:page_setup], { orientation: :orientation }) if validated[:print_settings].is_a?(Hash) && validated[:print_settings][:page_setup].is_a?(Hash)
-        @options[:chart_space] = validated
+        @options[:chart_space] = DslHelpers.normalize_drawing_box_colors!(validated, "chart chart_space")
         nil
       end
     end
@@ -258,7 +258,7 @@ module Xlsxrb
       if value.is_a?(Hash)
         validated = DslHelpers.validate_allowed_keywords(value, allowed: CHART_SPACE_KEYS, context: "ChartBuilder#chart_space=")
         DslHelpers.validate_enum_fields!(validated[:print_settings][:page_setup], { orientation: :orientation }) if validated[:print_settings].is_a?(Hash) && validated[:print_settings][:page_setup].is_a?(Hash)
-        @options[:chart_space] = validated
+        @options[:chart_space] = DslHelpers.normalize_drawing_box_colors!(validated, "chart chart_space")
       else
         @options[:chart_space] = value
       end
@@ -393,7 +393,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:category_axis]
       else
-        @options[:category_axis] = DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(kwargs, allowed: CATEGORY_AXIS_KEYS, context: "ChartBuilder#category_axis", aliases: AXIS_KEY_ALIASES))
+        @options[:category_axis] = DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(kwargs, allowed: CATEGORY_AXIS_KEYS, context: "ChartBuilder#category_axis", aliases: AXIS_KEY_ALIASES)), "chart category_axis")
         nil
       end
     end
@@ -405,7 +405,7 @@ module Xlsxrb
     # @api public
     #: (untyped value) -> untyped
     def category_axis=(value)
-      @options[:category_axis] = value.is_a?(Hash) ? DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(value, allowed: CATEGORY_AXIS_KEYS, context: "ChartBuilder#category_axis=", aliases: AXIS_KEY_ALIASES)) : value
+      @options[:category_axis] = value.is_a?(Hash) ? DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(value, allowed: CATEGORY_AXIS_KEYS, context: "ChartBuilder#category_axis=", aliases: AXIS_KEY_ALIASES)), "chart category_axis") : value
     end
 
     # Gets or configures the value axis properties for this chart.
@@ -422,7 +422,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:value_axis]
       else
-        @options[:value_axis] = DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(kwargs, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#value_axis", aliases: AXIS_KEY_ALIASES))
+        @options[:value_axis] = DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(kwargs, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#value_axis", aliases: AXIS_KEY_ALIASES)), "chart value_axis")
         nil
       end
     end
@@ -434,7 +434,7 @@ module Xlsxrb
     # @api public
     #: (untyped value) -> untyped
     def value_axis=(value)
-      @options[:value_axis] = value.is_a?(Hash) ? DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(value, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#value_axis=", aliases: AXIS_KEY_ALIASES)) : value
+      @options[:value_axis] = value.is_a?(Hash) ? DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(value, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#value_axis=", aliases: AXIS_KEY_ALIASES)), "chart value_axis") : value
     end
 
     # Gets or configures the secondary value axis properties for combo charts.
@@ -451,7 +451,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:secondary_value_axis]
       else
-        @options[:secondary_value_axis] = DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(kwargs, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#secondary_value_axis", aliases: AXIS_KEY_ALIASES))
+        @options[:secondary_value_axis] = DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(kwargs, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#secondary_value_axis", aliases: AXIS_KEY_ALIASES)), "chart secondary_value_axis")
         nil
       end
     end
@@ -463,7 +463,7 @@ module Xlsxrb
     # @api public
     #: (untyped value) -> untyped
     def secondary_value_axis=(value)
-      @options[:secondary_value_axis] = value.is_a?(Hash) ? DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(value, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#secondary_value_axis=", aliases: AXIS_KEY_ALIASES)) : value
+      @options[:secondary_value_axis] = value.is_a?(Hash) ? DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(value, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#secondary_value_axis=", aliases: AXIS_KEY_ALIASES)), "chart secondary_value_axis") : value
     end
 
     # Gets or configures the chart data table (`<c:dTable>`).
@@ -519,7 +519,7 @@ module Xlsxrb
       if kwargs.empty?
         @options[:series_axis]
       else
-        @options[:series_axis] = DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(kwargs, allowed: SERIES_AXIS_KEYS, context: "ChartBuilder#series_axis", aliases: AXIS_KEY_ALIASES))
+        @options[:series_axis] = DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(kwargs, allowed: SERIES_AXIS_KEYS, context: "ChartBuilder#series_axis", aliases: AXIS_KEY_ALIASES)), "chart series_axis")
         nil
       end
     end
@@ -531,7 +531,7 @@ module Xlsxrb
     # @api public
     #: (untyped value) -> untyped
     def series_axis=(value)
-      @options[:series_axis] = value.is_a?(Hash) ? DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(value, allowed: SERIES_AXIS_KEYS, context: "ChartBuilder#series_axis=", aliases: AXIS_KEY_ALIASES)) : value
+      @options[:series_axis] = value.is_a?(Hash) ? DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(value, allowed: SERIES_AXIS_KEYS, context: "ChartBuilder#series_axis=", aliases: AXIS_KEY_ALIASES)), "chart series_axis") : value
     end
 
     # Returns the gap width percentage between bar/column clusters (`<c:gapWidth>`), or nil.
@@ -637,6 +637,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def validate_series_options(opts)
       DslHelpers.validate_chart_series!(opts)
+      DslHelpers.normalize_chart_series_colors!(opts)
     end
     private :validate_series_options
 

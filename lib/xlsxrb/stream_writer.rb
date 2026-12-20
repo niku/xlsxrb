@@ -3675,6 +3675,7 @@ module Xlsxrb
       bytes = DslHelpers.read_image_bytes(file_data, context: "image")
       final_ext, _mime = DslHelpers.normalize_image_format(bytes, extension: extension, context: "image")
       opts = opts.empty? ? {} : DslHelpers.validate_enum_fields!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::IMAGE_KEYS, context: "image", aliases: { ext: :extension }), { edit_as: :edit_as })
+      opts[:line_color] = DslHelpers.normalize_drawing_color!(opts[:line_color], context: "image line_color") if opts.key?(:line_color)
       fc = from_column || 0
       tc = to_column || 5
       sheet if @current_sheet.nil?
@@ -3741,7 +3742,7 @@ module Xlsxrb
     def _sheet_shape(preset: :rect, text: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 5, **opts)
       preset = Elements::Enums.normalize_input!(:shape_preset, preset, name: :preset) ||
                raise(ArgumentError, "Invalid preset: nil (expected a canonical Symbol)")
-      opts = opts.empty? ? {} : DslHelpers.validate_enum_fields!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SHAPE_KEYS, context: "shape"), { edit_as: :edit_as })
+      opts = opts.empty? ? {} : DslHelpers.normalize_shape_colors!(DslHelpers.validate_enum_fields!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SHAPE_KEYS, context: "shape"), { edit_as: :edit_as }))
       fc = from_column || 0
       tc = to_column || 5
       sheet if @current_sheet.nil?

@@ -414,6 +414,37 @@ module Xlsxrb
     # : (untyped layout) -> untyped
     def self.validate_chart_layout!: (untyped layout) -> untyped
 
+    # Validates and normalizes a DrawingML color specification to a 6-digit uppercase RGB hex string
+    # or preserves a scheme color hash (`{ scheme: ..., transforms: ... }`).
+    #
+    # @param color [String, Symbol, Elements::Color, Hash, nil] Color value.
+    # @param context [String] Caller label for error messages.
+    # @return [String, Hash, nil]
+    # @raise [ArgumentError] If +color+ is not a valid RGB hex string, named color Symbol, Elements::Color with rgb, or scheme Hash.
+    # @api private
+    # : (untyped color, ?context: String) -> untyped
+    def self.normalize_drawing_color!: (untyped color, ?context: String) -> untyped
+
+    # Normalizes color fields inside a shape options hash in-place.
+    #
+    # @param opts [Hash]
+    # @return [Hash]
+    # @api private
+    # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    def self.normalize_shape_colors!: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+
+    # Normalizes color fields inside a chart sub-hash (axis, title, legend, plot_area, chart_space, wall) in-place.
+    #
+    # @api private
+    # : (untyped obj, String context) -> untyped
+    def self.normalize_drawing_box_colors!: (untyped obj, String context) -> untyped
+
+    # Normalizes color fields inside a chart series hash.
+    #
+    # @api private
+    # : (untyped series) -> untyped
+    def self.normalize_chart_series_colors!: (untyped series) -> untyped
+
     # Validates nested chart legend enums.
     #
     # @api private
