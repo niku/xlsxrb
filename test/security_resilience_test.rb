@@ -292,8 +292,8 @@ class SecurityResilienceTest < Test::Unit::TestCase
     writers.each do |label, write|
       io = StringIO.new
       write.call(io) do |w|
-        w.custom_property("Count", attack, type: :integer)
-        w.custom_property("Ratio", attack, type: :float)
+        w.custom_property("Count", 42, type: :integer)
+        w.custom_property("Ratio", 1.5, type: :float)
         w.custom_property("When", Time.utc(2026, 1, 2), type: :date)
         w.custom_property(attack, attack, link_target: attack)
         w.sheet("S") do |s|

@@ -4129,6 +4129,18 @@ class ElementsTest < Test::Unit::TestCase
       assert_include(err.message, hint.inspect) if hint
     end
     assert_raise(ArgumentError) { Xlsxrb::Elements::CustomProperty.new(name: "d", value: "not-a-date", type: :date) }
+    assert_equal("1", Xlsxrb::Elements::CustomProperty.new(name: "s", value: 1, type: :string).value)
+    assert_equal(1.0, Xlsxrb::Elements::CustomProperty.new(name: "f", value: 1, type: :float).value)
+    assert_raise(ArgumentError) { Xlsxrb::Elements::CustomProperty.new(name: "k", value: "abc", type: :integer) }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::CustomProperty.new(name: "k", value: true, type: :integer) }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::CustomProperty.new(name: "k", value: 2**40) }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::CustomProperty.new(name: "k", value: 2**70) }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::CustomProperty.new(name: "k", value: -2_147_483_649, type: :integer) }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::CustomProperty.new(name: "k", value: Float::NAN) }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::CustomProperty.new(name: "k", value: Float::INFINITY, type: :float) }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::CustomProperty.new(name: "k", value: -Float::INFINITY, type: :float) }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::CustomProperty.new(name: "k", value: "abc", type: :float) }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::CustomProperty.new(name: "k", value: "true", type: :boolean) }
 
     # CoreProperties timestamp normalization
     cp_time = Xlsxrb::Elements::CoreProperties.new(

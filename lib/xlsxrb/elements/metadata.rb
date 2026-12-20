@@ -1488,6 +1488,7 @@ module Xlsxrb
       include MetadataRecord
 
       TYPES = %i[string integer float boolean date].freeze
+      INT32_RANGE = (-2_147_483_648..2_147_483_647)
       TYPE_ALIASES = {
         int: :integer,
         number: :integer,
@@ -1497,7 +1498,7 @@ module Xlsxrb
         filetime: :date,
         lpwstr: :string
       }.freeze
-      private_constant :TYPE_ALIASES
+      private_constant :TYPE_ALIASES, :INT32_RANGE
 
       value_attributes :name, :value, :type, :link_target
 
@@ -1543,15 +1544,36 @@ module Xlsxrb
       # @api private
       #: (untyped value, Symbol type) -> untyped
       def self.normalize_value(value, type)
-        return value unless type == :date
+        return nil if value.nil?
 
-        case value
-        when Time then value.utc
-        when DateTime then value.to_time.utc
-        when Date then Time.utc(value.year, value.month, value.day)
-        when String then parse_w3cdtf_timestamp(value, name: :date)
-        else
-          raise ArgumentError, "Invalid date custom property value: #{value.inspect} (expected Time, Date, or ISO-8601 String)"
+        case type
+        when :string
+          value.to_s
+        when :integer
+          raise ArgumentError, "Invalid integer custom property value: #{value.inspect} (expected Integer)" unless value.is_a?(Integer)
+          raise ArgumentError, "Invalid integer custom property value: #{value} (outside signed 32-bit vt:i4 range #{INT32_RANGE})" unless INT32_RANGE.cover?(value)
+
+          value
+        when :float
+          raise ArgumentError, "Invalid float custom property value: #{value.inspect} (expected finite Numeric)" unless value.is_a?(Numeric)
+
+          num = value.to_f
+          raise ArgumentError, "Invalid float custom property value: #{value.inspect} (expected finite Numeric)" unless num.finite?
+
+          num
+        when :boolean
+          return value if [true, false].include?(value)
+
+          raise ArgumentError, "Invalid boolean custom property value: #{value.inspect} (expected true or false)"
+        when :date
+          case value
+          when Time then value.utc
+          when DateTime then value.to_time.utc
+          when Date then Time.utc(value.year, value.month, value.day)
+          when String then parse_w3cdtf_timestamp(value, name: :date)
+          else
+            raise ArgumentError, "Invalid date custom property value: #{value.inspect} (expected Time, Date, or ISO-8601 String)"
+          end
         end
       end
 
