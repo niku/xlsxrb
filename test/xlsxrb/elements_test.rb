@@ -4853,6 +4853,22 @@ class ElementsTest < Test::Unit::TestCase
     end
   end
 
+  test "P3 omits empty border sides in StylesParser so single-side borders match build and load" do
+    wb = Xlsxrb.build do |w|
+      w.style(:left_only, border: { left: { style: :thin, color: "FF0000" } })
+      w.sheet("A") { |s| s.row(["x"], cell_styles: [:left_only]) }
+    end
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(wb)))
+    built_border = wb.styles.borders.last
+    loaded_border = loaded.styles.borders.last
+    assert_equal({ style: :thin, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000") }, loaded_border.left.to_h)
+    assert_nil(loaded_border.right)
+    assert_nil(loaded_border.top)
+    assert_nil(loaded_border.bottom)
+    assert_nil(loaded_border.diagonal)
+    assert_equal(built_border, loaded_border)
+  end
+
   private
 
   def capture_stderr_elements(&)

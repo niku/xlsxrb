@@ -216,8 +216,10 @@ module Xlsxrb
             @current_font[:color] = color unless color.empty?
           elsif @current_border && @current_border_side
             color = extract_color(attrs)
-            @current_border[@current_border_side] ||= {}
-            @current_border[@current_border_side][:color] = color unless color.empty?
+            unless color.empty?
+              @current_border[@current_border_side] ||= {}
+              @current_border[@current_border_side][:color] = color
+            end
           end
         end
 
@@ -234,8 +236,7 @@ module Xlsxrb
 
           @current_border_side = side.to_sym
           style = attrs["style"]
-          @current_border[@current_border_side] ||= {}
-          @current_border[@current_border_side][:style] = style if style
+          @current_border[@current_border_side] = { style: style } if style
         end
 
         def handle_xf(attrs)
