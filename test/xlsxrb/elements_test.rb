@@ -3802,6 +3802,8 @@ class ElementsTest < Test::Unit::TestCase
       dxf_id data_dxf_id priority rank std_dev totals_row_count header_row_count page_wrap family
       text_rotation indent relative_indent reading_order num_fmt_id fill_id border_id xf_id
       builtin_id i_level indexed theme
+      from_column from_row to_column to_row
+      from_column_offset from_row_offset to_column_offset to_row_offset
     ].freeze
     hash_attrs = %i[
       page_setup_properties outline_properties dynamic_filter top10 color_filter icon_filter

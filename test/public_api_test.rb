@@ -5539,9 +5539,11 @@ class PublicApiTest < Test::Unit::TestCase
       assert_include(person_xml, 'userId="u-alice"', mode)
     end
 
-    %i[timestamp done user_id].each do |old_key|
-      assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.threaded_comment("A1", "Note", old_key => "x") } } }
-      assert_raise(ArgumentError) { Xlsxrb.write { |w| w.sheet("S") { |s| s.threaded_comment("A1", "Note", old_key => "x") } } }
+    unless defined?(RBS::Test)
+      %i[timestamp done user_id].each do |old_key|
+        assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.threaded_comment("A1", "Note", old_key => "x") } } }
+        assert_raise(ArgumentError) { Xlsxrb.write { |w| w.sheet("S") { |s| s.threaded_comment("A1", "Note", old_key => "x") } } }
+      end
     end
   end
 
