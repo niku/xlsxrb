@@ -240,9 +240,7 @@ module Xlsxrb
         @options[:chart_space]
       else
         validated = DslHelpers.validate_allowed_keywords(kwargs, allowed: CHART_SPACE_KEYS, context: "ChartBuilder#chart_space")
-        if validated[:print_settings].is_a?(Hash) && validated[:print_settings][:page_setup].is_a?(Hash)
-          DslHelpers.validate_enum_fields!(validated[:print_settings][:page_setup], { orientation: :orientation })
-        end
+        DslHelpers.validate_enum_fields!(validated[:print_settings][:page_setup], { orientation: :orientation }) if validated[:print_settings].is_a?(Hash) && validated[:print_settings][:page_setup].is_a?(Hash)
         @options[:chart_space] = validated
         nil
       end
@@ -257,9 +255,7 @@ module Xlsxrb
     def chart_space=(value)
       if value.is_a?(Hash)
         validated = DslHelpers.validate_allowed_keywords(value, allowed: CHART_SPACE_KEYS, context: "ChartBuilder#chart_space=")
-        if validated[:print_settings].is_a?(Hash) && validated[:print_settings][:page_setup].is_a?(Hash)
-          DslHelpers.validate_enum_fields!(validated[:print_settings][:page_setup], { orientation: :orientation })
-        end
+        DslHelpers.validate_enum_fields!(validated[:print_settings][:page_setup], { orientation: :orientation }) if validated[:print_settings].is_a?(Hash) && validated[:print_settings][:page_setup].is_a?(Hash)
         @options[:chart_space] = validated
       else
         @options[:chart_space] = value

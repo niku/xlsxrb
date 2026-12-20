@@ -285,7 +285,7 @@ module Xlsxrb
 
       DslHelpers.normalize_column_indices(index).each do |idx|
         @column_style_clocks[idx] = @style_log.clock unless style.nil?
-        norm_width = width.nil? ? nil : width.to_f
+        norm_width = width&.to_f
         existing_idx = @columns.find_index { |c| c.index == idx }
         if existing_idx
           prev = @columns[existing_idx]
@@ -1280,13 +1280,14 @@ module Xlsxrb
       inferred_ext = nil
       # SECURITY NOTE: A String is the image itself and is never read as a path. Reading it
       # as one let text that names a file put that file's bytes into the workbook (ADR 0012).
-      if data.is_a?(Hash)
+      case data
+      when Hash
         inferred_ext = data[:ext] || data[:extension] || (data[:filename] && File.extname(data[:filename]).delete_prefix("."))
         data = data[:file_data] || data[:data]
-      elsif data.is_a?(Elements::Image)
+      when Elements::Image
         inferred_ext = File.extname(data.filename).delete_prefix(".").downcase
         data = data.data
-      elsif data.is_a?(Elements::BackgroundImage)
+      when Elements::BackgroundImage
         inferred_ext = data.extension
         data = data.data
       end

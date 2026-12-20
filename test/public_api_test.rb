@@ -5850,9 +5850,9 @@ class PublicApiTest < Test::Unit::TestCase
       assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.table("A1:A1", columns: %w[A]) { |t| t.header_row_count = -1 } } } }
     end
 
-    jpeg = "\xFF\xD8\xFF\xE0".b + "\x00" * 16
+    jpeg = "\xFF\xD8\xFF\xE0".b + ("\x00" * 16)
     svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>'
-    webp = "RIFF\x10\x00\x00\x00WEBP".b + "\x00" * 8
+    webp = "RIFF\x10\x00\x00\x00WEBP".b + ("\x00" * 8)
     tiff = "II*\x00\x08\x00\x00\x00".b
     mem_auto = Xlsxrb.write(Xlsxrb.build do |wb|
       wb.sheet("S") do |s|

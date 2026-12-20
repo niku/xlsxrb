@@ -156,8 +156,8 @@ class SecurityResilienceTest < Test::Unit::TestCase
   ATTRIBUTE_BREAKOUT = '1" injected="1"><injected/><x y="'
 
   def test_image_extension_cannot_reach_entry_names_or_relationships
-    png = "\x89PNG\r\n\x1A\n".b + "\x00" * 16
-    jpeg = "\xFF\xD8\xFF\xE0".b + "\x00" * 16
+    png = "\x89PNG\r\n\x1A\n".b + ("\x00" * 16)
+    jpeg = "\xFF\xD8\xFF\xE0".b + ("\x00" * 16)
     ["png/../../../evil", 'png"/><Relationship Id="rId9" Target="file:///x" TargetMode="External', "p\u0001g", ""].each do |ext|
       error = assert_raise(ArgumentError, ext.inspect) do
         write_both_modes { |sheet| sheet.image(png, ext: ext) }
@@ -350,7 +350,7 @@ class SecurityResilienceTest < Test::Unit::TestCase
   end
 
   def test_background_image_string_is_never_read_as_a_path
-    png = "\x89PNG\r\n\x1A\n".b + "\x00" * 16
+    png = "\x89PNG\r\n\x1A\n".b + ("\x00" * 16)
     Tempfile.create(["secret", ".png"]) do |secret|
       secret.binmode
       secret.write(png)

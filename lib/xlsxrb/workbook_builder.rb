@@ -690,9 +690,7 @@ module Xlsxrb
           updates[:id] = tbl.id || table_id
           updates[:display_name] = tbl.display_name || tbl.name if tbl.display_name.nil? && tbl.name
           updates[:auto_filter] = { ref: tbl.ref } if tbl.auto_filter.nil? && tbl.header_row_shown? && tbl.ref
-          if tbl.style_info && !tbl.style_info.to_h.key?(:show_row_stripes)
-            updates[:style_info] = tbl.style_info.with(show_row_stripes: true)
-          end
+          updates[:style_info] = tbl.style_info.with(show_row_stripes: true) if tbl.style_info && !tbl.style_info.to_h.key?(:show_row_stripes)
           tbl.with(**updates)
         end
         ws.with(tables: norm_tables)

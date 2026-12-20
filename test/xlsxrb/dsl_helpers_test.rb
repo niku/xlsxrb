@@ -1024,23 +1024,23 @@ class DslHelpersTest < Test::Unit::TestCase
   end
 
   test "detect_image_format and normalize_image_format recognize magic bytes and enforce matching ext" do
-    png = "\x89PNG\r\n\x1A\n".b + "\x00" * 8
-    jpeg = "\xFF\xD8\xFF\xE0".b + "\x00" * 8
-    gif87 = "GIF87a".b + "\x00" * 8
-    gif89 = "GIF89a".b + "\x00" * 8
-    bmp = "BM".b + "\x00" * 12
+    png = "\x89PNG\r\n\x1A\n".b + ("\x00" * 8)
+    jpeg = "\xFF\xD8\xFF\xE0".b + ("\x00" * 8)
+    gif87 = "GIF87a".b + ("\x00" * 8)
+    gif89 = "GIF89a".b + ("\x00" * 8)
+    bmp = "BM".b + ("\x00" * 12)
     webp = "RIFF\x10\x00\x00\x00WEBP".b
     tiff_le = "II*\x00".b
     tiff_be = "MM\x00*".b
     wmf_aldus = "\xD7\xCD\xC6\x9A".b
     wmf_v1 = "\x01\x00\x09\x00".b
     wmf_v2 = "\x02\x00\x09\x00".b
-    emf = "\x01\x00\x00\x00".b + "\x00" * 36 + " EMF".b
+    emf = "\x01\x00\x00\x00".b + ("\x00" * 36) + " EMF".b
     svg = '<svg xmlns="http://www.w3.org/2000/svg"></svg>'
     svg_bom_ws = "\xEF\xBB\xBF  \n<svg/>".b
     svg_xml = '<?xml version="1.0"?><svg/>'
-    svg_at_boundary = '<?xml version="1.0"?>' + (" " * 487) + "<svg"
-    svg_past_boundary = '<?xml version="1.0"?>' + (" " * 488) + "<svg"
+    svg_at_boundary = "<?xml version=\"1.0\"?>#{" " * 487}<svg"
+    svg_past_boundary = "<?xml version=\"1.0\"?>#{" " * 488}<svg"
 
     assert_equal("png", Xlsxrb::DslHelpers.detect_image_format(png))
     assert_equal("jpg", Xlsxrb::DslHelpers.detect_image_format(jpeg))
@@ -1061,11 +1061,11 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_nil(Xlsxrb::DslHelpers.detect_image_format(svg_past_boundary))
 
     # Boundary rejections
-    assert_nil(Xlsxrb::DslHelpers.detect_image_format("BM".b + "\x00" * 11))
+    assert_nil(Xlsxrb::DslHelpers.detect_image_format("BM".b + ("\x00" * 11)))
     assert_nil(Xlsxrb::DslHelpers.detect_image_format("RIFF\x10\x00\x00\x00WEB".b))
     assert_nil(Xlsxrb::DslHelpers.detect_image_format("RIFF\x10\x00\x00\x00WAVE".b))
-    assert_nil(Xlsxrb::DslHelpers.detect_image_format("\x01\x00\x00\x00".b + "\x00" * 35 + " EMF".b))
-    assert_nil(Xlsxrb::DslHelpers.detect_image_format("\x01\x00\x00\x00".b + "\x00" * 36 + " XYZ".b))
+    assert_nil(Xlsxrb::DslHelpers.detect_image_format("\x01\x00\x00\x00".b + ("\x00" * 35) + " EMF".b))
+    assert_nil(Xlsxrb::DslHelpers.detect_image_format("\x01\x00\x00\x00".b + ("\x00" * 36) + " XYZ".b))
     assert_nil(Xlsxrb::DslHelpers.detect_image_format('<?xml version="1.0"?><root/>'))
     assert_nil(Xlsxrb::DslHelpers.detect_image_format("\xEF\xBB\xBF".b))
     assert_nil(Xlsxrb::DslHelpers.detect_image_format("logo.png"))
@@ -1146,9 +1146,9 @@ class DslHelpersTest < Test::Unit::TestCase
   end
 
   test "normalize_header_footer_image validates bytes, position, and extension" do
-    jpeg = "\xFF\xD8\xFF\xE0".b + "\x00" * 8
-    gif = "GIF89a".b + "\x00" * 8
-    png = "\x89PNG\r\n\x1A\n".b + "\x00" * 8
+    jpeg = "\xFF\xD8\xFF\xE0".b + ("\x00" * 8)
+    gif = "GIF89a".b + ("\x00" * 8)
+    png = "\x89PNG\r\n\x1A\n".b + ("\x00" * 8)
 
     res = Xlsxrb::DslHelpers.normalize_header_footer_image(jpeg, position: :left_header, ext: ".JPG")
     assert_equal(:left_header, res[:position])

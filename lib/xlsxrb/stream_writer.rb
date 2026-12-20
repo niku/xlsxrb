@@ -3127,7 +3127,7 @@ module Xlsxrb
             @current_row_writer&.set_column_style(idx, style_id)
           end
         else
-          entry = { index: idx, width: (width.to_f unless width.nil?), hidden: hidden, custom_width: custom_width || !width.nil?, outline_level: outline_level }
+          entry = { index: idx, width: width&.to_f, hidden: hidden, custom_width: custom_width || !width.nil?, outline_level: outline_level }
           entry[:collapsed] = true if collapsed
           entry[:best_fit] = true if best_fit
           if style_id
@@ -3659,13 +3659,14 @@ module Xlsxrb
 
       data = val
       inferred_ext = nil
-      if data.is_a?(Hash)
+      case data
+      when Hash
         inferred_ext = data[:ext] || data[:extension] || (data[:filename] && File.extname(data[:filename]).delete_prefix("."))
         data = data[:file_data] || data[:data]
-      elsif data.is_a?(Elements::Image)
+      when Elements::Image
         inferred_ext = File.extname(data.filename).delete_prefix(".").downcase
         data = data.data
-      elsif data.is_a?(Elements::BackgroundImage)
+      when Elements::BackgroundImage
         inferred_ext = data.extension
         data = data.data
       end

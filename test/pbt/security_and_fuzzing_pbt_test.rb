@@ -621,16 +621,16 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
     end
 
     formats = {
-      "png" => "\x89PNG\r\n\x1A\n".b + "\x00" * 8,
-      "jpg" => "\xFF\xD8\xFF\xE0".b + "\x00" * 8,
-      "jpeg" => "\xFF\xD8\xFF\xE0".b + "\x00" * 8,
-      "gif" => "GIF89a".b + "\x00" * 8,
-      "bmp" => "BM".b + "\x00" * 12,
-      "webp" => "RIFF\x10\x00\x00\x00WEBP".b + "\x00" * 4,
-      "tiff" => "II*\x00".b + "\x00" * 8,
-      "tif" => "MM\x00*".b + "\x00" * 8,
-      "emf" => "\x01\x00\x00\x00".b + "\x00" * 36 + " EMF".b,
-      "wmf" => "\xD7\xCD\xC6\x9A".b + "\x00" * 8,
+      "png" => "\x89PNG\r\n\x1A\n".b + ("\x00" * 8),
+      "jpg" => "\xFF\xD8\xFF\xE0".b + ("\x00" * 8),
+      "jpeg" => "\xFF\xD8\xFF\xE0".b + ("\x00" * 8),
+      "gif" => "GIF89a".b + ("\x00" * 8),
+      "bmp" => "BM".b + ("\x00" * 12),
+      "webp" => "RIFF\x10\x00\x00\x00WEBP".b + ("\x00" * 4),
+      "tiff" => "II*\x00".b + ("\x00" * 8),
+      "tif" => "MM\x00*".b + ("\x00" * 8),
+      "emf" => "\x01\x00\x00\x00".b + ("\x00" * 36) + " EMF".b,
+      "wmf" => "\xD7\xCD\xC6\x9A".b + ("\x00" * 8),
       "svg" => "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>".b
     }
     Pbt.assert(num_runs: 30) do

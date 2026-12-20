@@ -479,7 +479,7 @@ module Xlsxrb
   def self.time_to_serial(time, date1904: false)
     t = if time.is_a?(DateTime) || time.instance_of?(Time)
           time
-        elsif Ooxml::WorksheetWriter::TimeLike === time
+        elsif time.is_a?(Time)
           Ooxml::WorksheetWriter::TimeLike.to_time(time)
         elsif time.is_a?(Date)
           raise ArgumentError, "time_to_serial expects a Time or DateTime, got Date; use Xlsxrb.date_to_serial for Date"

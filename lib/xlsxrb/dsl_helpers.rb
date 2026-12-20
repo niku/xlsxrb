@@ -846,9 +846,7 @@ module Xlsxrb
       validate_chart_layout!(opts[:plot_area][:layout]) if opts[:plot_area].is_a?(Hash) && opts[:plot_area].key?(:layout)
       validate_chart_layout!(opts[:title_layout]) if opts.key?(:title_layout)
       validate_chart_layout!(opts[:title][:layout]) if opts[:title].is_a?(Hash) && opts[:title].key?(:layout)
-      if opts[:print_settings].is_a?(Hash) && opts[:print_settings][:page_setup].is_a?(Hash)
-        validate_enum_fields!(opts[:print_settings][:page_setup], { orientation: :orientation })
-      end
+      validate_enum_fields!(opts[:print_settings][:page_setup], { orientation: :orientation }) if opts[:print_settings].is_a?(Hash) && opts[:print_settings][:page_setup].is_a?(Hash)
       if opts[:pivot_fmts].is_a?(Array)
         opts[:pivot_fmts].each { |pf| validate_chart_marker!(pf[:marker]) if pf.is_a?(Hash) && pf.key?(:marker) }
       end
@@ -1338,9 +1336,7 @@ module Xlsxrb
       raise ArgumentError, "#{context} data must be a non-empty String of binary image bytes" unless data.is_a?(String) && !data.empty?
 
       detected = detect_image_format(data)
-      if detected.nil?
-        raise ArgumentError, "Unrecognized #{context} data: bytes do not match a supported image format (PNG, JPEG, GIF, BMP, WebP, TIFF, EMF, WMF, SVG)"
-      end
+      raise ArgumentError, "Unrecognized #{context} data: bytes do not match a supported image format (PNG, JPEG, GIF, BMP, WebP, TIFF, EMF, WMF, SVG)" if detected.nil?
 
       final_ext = if ext.nil?
                     detected
@@ -1349,9 +1345,7 @@ module Xlsxrb
                     raise ArgumentError, "Invalid image extension: #{ext.inspect}" unless Elements::Image::MIME_TYPES.key?(normalized_ext)
 
                     canonical_ext = IMAGE_EXTENSION_ALIASES.fetch(normalized_ext, normalized_ext)
-                    if canonical_ext != detected
-                      raise ArgumentError, "Image extension #{ext.inspect} does not match detected image format #{detected.inspect}"
-                    end
+                    raise ArgumentError, "Image extension #{ext.inspect} does not match detected image format #{detected.inspect}" if canonical_ext != detected
 
                     normalized_ext
                   end

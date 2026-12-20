@@ -2896,8 +2896,8 @@ module Xlsxrb
         out
       end
 
-      def normalize_chart_data_labels_enums(dl)
-        out = dl.key?(:position) ? dl.merge(position: Enums.from_xml(:chart_data_label_position, dl[:position])) : dl.dup
+      def normalize_chart_data_labels_enums(data_labels)
+        out = data_labels.key?(:position) ? data_labels.merge(position: Enums.from_xml(:chart_data_label_position, data_labels[:position])) : data_labels.dup
         if out[:labels].is_a?(Array)
           out[:labels] = out[:labels].map do |lbl|
             if lbl.is_a?(Hash)
@@ -2912,11 +2912,11 @@ module Xlsxrb
         out
       end
 
-      def normalize_chart_disp_units_enums(du)
-        if du.is_a?(Hash)
-          du.key?(:built_in_unit) ? du.merge(built_in_unit: Enums.from_xml(:chart_built_in_unit, du[:built_in_unit])) : du
+      def normalize_chart_disp_units_enums(disp_units)
+        if disp_units.is_a?(Hash)
+          disp_units.key?(:built_in_unit) ? disp_units.merge(built_in_unit: Enums.from_xml(:chart_built_in_unit, disp_units[:built_in_unit])) : disp_units
         else
-          Enums.from_xml(:chart_built_in_unit, du)
+          Enums.from_xml(:chart_built_in_unit, disp_units)
         end
       end
 
@@ -2926,20 +2926,18 @@ module Xlsxrb
         out
       end
 
-      def normalize_chart_trendline_enums(tl)
-        return tl unless tl.is_a?(Hash)
+      def normalize_chart_trendline_enums(trendline)
+        return trendline unless trendline.is_a?(Hash)
 
-        out = tl.key?(:type) ? tl.merge(type: Enums.from_xml(:chart_trendline_type, tl[:type])) : tl.dup
-        if out[:label].is_a?(Hash) && out[:label][:layout].is_a?(Hash)
-          out[:label] = out[:label].merge(layout: normalize_chart_layout_enums(out[:label][:layout]))
-        end
+        out = trendline.key?(:type) ? trendline.merge(type: Enums.from_xml(:chart_trendline_type, trendline[:type])) : trendline.dup
+        out[:label] = out[:label].merge(layout: normalize_chart_layout_enums(out[:label][:layout])) if out[:label].is_a?(Hash) && out[:label][:layout].is_a?(Hash)
         out
       end
 
-      def normalize_chart_error_bars_enums(eb)
-        return eb unless eb.is_a?(Hash)
+      def normalize_chart_error_bars_enums(error_bars)
+        return error_bars unless error_bars.is_a?(Hash)
 
-        normalize_enum_hash(eb, { direction: :chart_error_direction, bar_type: :chart_error_bar_type, val_type: :chart_error_value_type })
+        normalize_enum_hash(error_bars, { direction: :chart_error_direction, bar_type: :chart_error_bar_type, val_type: :chart_error_value_type })
       end
 
       def normalize_chart_series_enums(ser)
@@ -2948,9 +2946,7 @@ module Xlsxrb
         out[:chart_type] = Enums.from_xml(:chart_type, out[:chart_type]) if out.key?(:chart_type)
         out[:shape] = Enums.from_xml(:chart_bar_shape, out[:shape]) if out.key?(:shape)
         out[:marker_symbol] = Enums.from_xml(:chart_marker_style, out[:marker_symbol]) if out.key?(:marker_symbol)
-        if out[:marker].is_a?(Hash) && out[:marker].key?(:symbol)
-          out[:marker] = out[:marker].merge(symbol: Enums.from_xml(:chart_marker_style, out[:marker][:symbol]))
-        end
+        out[:marker] = out[:marker].merge(symbol: Enums.from_xml(:chart_marker_style, out[:marker][:symbol])) if out[:marker].is_a?(Hash) && out[:marker].key?(:symbol)
         out[:data_labels] = normalize_chart_data_labels_enums(out[:data_labels]) if out[:data_labels].is_a?(Hash)
         if out[:data_points].is_a?(Array)
           out[:data_points] = out[:data_points].map do |dp|

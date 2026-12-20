@@ -2035,15 +2035,15 @@ module Xlsxrb
 
       def normalize_chart_legend_enums: (untyped legend) -> untyped
 
-      def normalize_chart_data_labels_enums: (untyped dl) -> untyped
+      def normalize_chart_data_labels_enums: (untyped data_labels) -> untyped
 
-      def normalize_chart_disp_units_enums: (untyped du) -> untyped
+      def normalize_chart_disp_units_enums: (untyped disp_units) -> untyped
 
       def normalize_chart_axis_enums: (untyped axis) -> untyped
 
-      def normalize_chart_trendline_enums: (untyped tl) -> untyped
+      def normalize_chart_trendline_enums: (untyped trendline) -> untyped
 
-      def normalize_chart_error_bars_enums: (untyped eb) -> untyped
+      def normalize_chart_error_bars_enums: (untyped error_bars) -> untyped
 
       def normalize_chart_series_enums: (untyped ser) -> untyped
 
