@@ -1349,19 +1349,21 @@ module Xlsxrb
           cs[:colors] = colors
           if !cs.key?(:cfvo) || cs[:cfvo].nil?
             cs[:cfvo] = if colors.size == 2
-                          [{ type: "min" }, { type: "max" }]
+                          [{ type: :min }, { type: :max }]
                         else
-                          [{ type: "min" }, { type: "percent", val: "50" }, { type: "max" }]
+                          [{ type: :min }, { type: :percent, val: "50" }, { type: :max }]
                         end
           end
         end
+        cs[:cfvo] = normalize_cfvo_list!(cs[:cfvo]) if cs[:cfvo].is_a?(Array)
         opts[:color_scale] = cs unless cs.empty?
       end
 
-      # Normalize data_bar color
-      if opts[:data_bar].is_a?(Hash) && opts[:data_bar].key?(:color)
+      # Normalize data_bar color and cfvo
+      if opts[:data_bar].is_a?(Hash)
         db = opts[:data_bar].dup
-        db[:color] = Elements::Color.normalize(db[:color])
+        db[:color] = Elements::Color.normalize(db[:color]) if db.key?(:color)
+        db[:cfvo] = normalize_cfvo_list!(db[:cfvo]) if db[:cfvo].is_a?(Array)
         opts[:data_bar] = db
       end
 
@@ -1376,32 +1378,50 @@ module Xlsxrb
           if !is.key?(:cfvo) || is[:cfvo].nil?
             is[:cfvo] = if xml_style.start_with?("4")
                           [
-                            { type: "percent", val: "0" },
-                            { type: "percent", val: "25" },
-                            { type: "percent", val: "50" },
-                            { type: "percent", val: "75" }
+                            { type: :percent, val: "0" },
+                            { type: :percent, val: "25" },
+                            { type: :percent, val: "50" },
+                            { type: :percent, val: "75" }
                           ]
                         elsif xml_style.start_with?("5")
                           [
-                            { type: "percent", val: "0" },
-                            { type: "percent", val: "20" },
-                            { type: "percent", val: "40" },
-                            { type: "percent", val: "60" },
-                            { type: "percent", val: "80" }
+                            { type: :percent, val: "0" },
+                            { type: :percent, val: "20" },
+                            { type: :percent, val: "40" },
+                            { type: :percent, val: "60" },
+                            { type: :percent, val: "80" }
                           ]
                         else
                           [
-                            { type: "percent", val: "0" },
-                            { type: "percent", val: "33" },
-                            { type: "percent", val: "67" }
+                            { type: :percent, val: "0" },
+                            { type: :percent, val: "33" },
+                            { type: :percent, val: "67" }
                           ]
                         end
           end
         end
+        is[:cfvo] = normalize_cfvo_list!(is[:cfvo]) if is[:cfvo].is_a?(Array)
         opts[:icon_set] = is unless is.empty?
       end
 
       sqrefs.map { |ref| opts.merge(sqref: ref) }
+    end
+
+    # Validates and normalizes conditional format value object (CFVO) entries.
+    #
+    # @param cfvos [Array<Hash>]
+    # @return [Array<Hash>]
+    # @api private
+    #: (Array[untyped] cfvos) -> Array[untyped]
+    def self.normalize_cfvo_list!(cfvos)
+      cfvos.map do |cfvo|
+        next cfvo unless cfvo.is_a?(Hash)
+
+        out = cfvo.dup
+        out[:type] = Elements::Enums.normalize_input!(:cfvo_type, out[:type], name: :type) if out.key?(:type) && !out[:type].nil?
+        out[:val] = out[:val].to_s if out.key?(:val) && !out[:val].nil?
+        out
+      end
     end
 
     FORBIDDEN_SHEET_CHARS = %r{[\\/?*\[\]:]|[\x00-\x08\x0B\x0C\x0E-\x1F]}

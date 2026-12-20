@@ -510,20 +510,20 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
                                             formula: "100", priority: 1, format_id: 0)
     writer.add_conditional_format("B1:B10", type: :color_scale, priority: 2,
                                             color_scale: {
-                                              cfvo: [{ type: "min" }, { type: "max" }],
+                                              cfvo: [{ type: :min }, { type: :max }],
                                               colors: %w[FF0000FF FFFF0000]
                                             })
     writer.add_conditional_format("C1:C10", type: :data_bar, priority: 3,
                                             data_bar: {
-                                              cfvo: [{ type: "min" }, { type: "max" }],
+                                              cfvo: [{ type: :min }, { type: :max }],
                                               color: "FF638EC6"
                                             })
     writer.add_conditional_format("D1:D10", type: :icon_set, priority: 4,
                                             icon_set: {
                                               icon_set: :three_traffic_lights1,
-                                              cfvo: [{ type: "percent", val: "0" },
-                                                     { type: "percent", val: "33" },
-                                                     { type: "percent", val: "67" }]
+                                              cfvo: [{ type: :percent, val: "0" },
+                                                     { type: :percent, val: "33" },
+                                                     { type: :percent, val: "67" }]
                                             })
     writer.write(xlsx_path)
 
@@ -834,16 +834,16 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 50)
     writer.add_conditional_format("A1:A10", type: :data_bar, priority: 1,
                                             data_bar: {
-                                              cfvo: [{ type: "min" }, { type: "max" }],
+                                              cfvo: [{ type: :min }, { type: :max }],
                                               color: "FF638EC6",
                                               min_length: 5, max_length: 90, show_value: false
                                             })
     writer.add_conditional_format("B1:B10", type: :icon_set, priority: 2,
                                             icon_set: {
                                               icon_set: :three_arrows,
-                                              cfvo: [{ type: "percent", val: "0" },
-                                                     { type: "percent", val: "33" },
-                                                     { type: "percent", val: "67" }],
+                                              cfvo: [{ type: :percent, val: "0" },
+                                                     { type: :percent, val: "33" },
+                                                     { type: :percent, val: "67" }],
                                               reverse: true, show_value: false
                                             })
 
@@ -1325,12 +1325,12 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 50)
     writer.add_conditional_format("A1:A10", type: :color_scale, priority: 1,
                                             color_scale: {
-                                              cfvo: [{ type: "min" }, { type: "max" }],
+                                              cfvo: [{ type: :min }, { type: :max }],
                                               colors: [{ theme: 4, tint: -0.25 }, { theme: 9 }]
                                             })
     writer.add_conditional_format("B1:B10", type: :data_bar, priority: 2,
                                             data_bar: {
-                                              cfvo: [{ type: "min" }, { type: "max" }],
+                                              cfvo: [{ type: :min }, { type: :max }],
                                               color: { indexed: 10 }
                                             })
 

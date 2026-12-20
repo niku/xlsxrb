@@ -547,13 +547,13 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_equal("colorScale", cfs[1][:type])
     cs = cfs[1][:color_scale]
     assert_equal(2, cs[:cfvo].size)
-    assert_equal("min", cs[:cfvo][0][:type])
-    assert_equal([{ rgb: "FF00FF00" }, { rgb: "FFFF0000" }], cs[:colors])
+    assert_equal(:min, cs[:cfvo][0][:type])
+    assert_equal([Xlsxrb::Elements::Color.new(rgb: "FF00FF00"), Xlsxrb::Elements::Color.new(rgb: "FFFF0000")], cs[:colors])
 
     assert_equal("dataBar", cfs[2][:type])
     db = cfs[2][:data_bar]
     assert_equal(2, db[:cfvo].size)
-    assert_equal({ rgb: "FF63C384" }, db[:color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF63C384"), db[:color])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -1772,12 +1772,12 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
 
     cs_colors = cfs[0][:color_scale][:colors]
     assert_equal(2, cs_colors.size)
-    assert_equal(4, cs_colors[0][:theme])
-    assert_in_delta(-0.25, cs_colors[0][:tint], 0.001)
-    assert_equal(9, cs_colors[1][:theme])
+    assert_equal(4, cs_colors[0].theme)
+    assert_in_delta(-0.25, cs_colors[0].tint, 0.001)
+    assert_equal(9, cs_colors[1].theme)
 
     db_color = cfs[1][:data_bar][:color]
-    assert_equal(10, db_color[:indexed])
+    assert_equal(10, db_color.indexed)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

@@ -489,6 +489,31 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_true(loaded_ws.conditional_formats.first.above_average?)
   end
 
+  def test_adr_0032_and_0024_conditional_format_color_and_cfvo_parity
+    built = Xlsxrb.build do |b|
+      b.sheet("S") do |s|
+        s.row([1, 2, 3])
+        s.conditional_format("A1:A3", type: :color_scale, color_scale: { cfvo: [{ type: :min }, { type: :max }], colors: %w[FF0000 00FF00] })
+        s.conditional_format("B1:B3", type: :data_bar, data_bar: { cfvo: [{ type: :min }, { type: :max }], color: "0000FF" })
+        s.conditional_format("C1:C3", type: :icon_set, icon_set: { icon_set: :three_arrows, cfvo: [{ type: :percent, val: 0 }, { type: :percent, val: 33 }, { type: :percent, val: 67 }] })
+      end
+    end
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
+
+    built_cfs = built.sheet("S").conditional_formats
+    loaded_cfs = loaded.sheet("S").conditional_formats
+    assert_equal(built_cfs, loaded_cfs)
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), loaded_cfs[0].color_scale[:colors][0])
+    assert_equal(:min, loaded_cfs[0].color_scale[:cfvo][0][:type])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), loaded_cfs[1].data_bar[:color])
+    assert_equal("0", loaded_cfs[2].icon_set[:cfvo][0][:val])
+    assert_raises(ArgumentError) do
+      Xlsxrb.build do |b|
+        b.sheet("S") { |s| s.conditional_format("A1:A2", type: :color_scale, color_scale: { cfvo: [{ type: "min" }, { type: :max }], colors: %w[FF0000 00FF00] }) }
+      end
+    end
+  end
+
   def test_adr_0009_and_0011_constants_and_utf16_limits
     assert_equal(1, Xlsxrb::DEFAULT_COMPRESSION_LEVEL, "ADR 0009: DEFAULT_COMPRESSION_LEVEL must be 1 (Zlib::BEST_SPEED)")
     assert_equal(31, Xlsxrb::DslHelpers::MAX_SHEET_NAME_LENGTH, "ADR 0011: MAX_SHEET_NAME_LENGTH must be 31 UTF-16 code units")

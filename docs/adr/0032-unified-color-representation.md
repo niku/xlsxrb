@@ -16,7 +16,7 @@ SpreadsheetML `<color>`, `<fgColor>`, `<bgColor>`, `<tabColor>`, and sparkline c
 
 In addition, invalid color inputs were silently dropped or written verbatim. Passing a color-name string (such as `"red"`), a malformed hex string (such as `"GGGGGG"`), a hash (such as `{ theme: 1 }`), or an `Elements::Color` object to style builders produced either no `<color>` element or malformed XML without raising an error, while rich-text runs and conditional formats accepted `{ theme: 1 }`.
 
-This violated [ADR 0010](0010-one-dsl-for-built-and-streamed-workbooks.md) (built and loaded models must agree) and [ADR 0012](0012-argument-determines-meaning-of-a-string.md) (string values must not ambiguously mix color names and hex codes).
+This violated [ADR 0010](0010-one-dsl-for-built-and-streamed-workbooks.md) (built and loaded models must agree) and [ADR 0012](0012-the-argument-fixes-what-a-string-means.md) (string values must not ambiguously mix color names and hex codes).
 
 ## Options Considered
 

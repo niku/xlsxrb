@@ -1089,20 +1089,20 @@ class ReaderTest < Test::Unit::TestCase
                                             formula: "100", priority: 1, format_id: 0)
     writer.add_conditional_format("B1:B10", type: :color_scale, priority: 2,
                                             color_scale: {
-                                              cfvo: [{ type: "min" }, { type: "max" }],
+                                              cfvo: [{ type: :min }, { type: :max }],
                                               colors: %w[FF0000FF FFFF0000]
                                             })
     writer.add_conditional_format("C1:C10", type: :data_bar, priority: 3,
                                             data_bar: {
-                                              cfvo: [{ type: "min" }, { type: "max" }],
+                                              cfvo: [{ type: :min }, { type: :max }],
                                               color: "FF638EC6"
                                             })
     writer.add_conditional_format("D1:D10", type: :icon_set, priority: 4,
                                             icon_set: {
                                               icon_set: :three_traffic_lights1,
-                                              cfvo: [{ type: "percent", val: "0" },
-                                                     { type: "percent", val: "33" },
-                                                     { type: "percent", val: "67" }]
+                                              cfvo: [{ type: :percent, val: "0" },
+                                                     { type: :percent, val: "33" },
+                                                     { type: :percent, val: "67" }]
                                             })
     writer.write(xlsx_path)
 
@@ -1119,12 +1119,12 @@ class ReaderTest < Test::Unit::TestCase
 
     assert_equal("colorScale", cfs[1][:type])
     assert_equal(2, cfs[1][:color_scale][:cfvo].size)
-    assert_equal("min", cfs[1][:color_scale][:cfvo][0][:type])
-    assert_equal([{ rgb: "FF0000FF" }, { rgb: "FFFF0000" }], cfs[1][:color_scale][:colors])
+    assert_equal(:min, cfs[1][:color_scale][:cfvo][0][:type])
+    assert_equal([Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), Xlsxrb::Elements::Color.new(rgb: "FFFF0000")], cfs[1][:color_scale][:colors])
 
     assert_equal("dataBar", cfs[2][:type])
     assert_equal(2, cfs[2][:data_bar][:cfvo].size)
-    assert_equal({ rgb: "FF638EC6" }, cfs[2][:data_bar][:color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF638EC6"), cfs[2][:data_bar][:color])
 
     assert_equal("iconSet", cfs[3][:type])
     assert_equal("3TrafficLights1", cfs[3][:icon_set][:icon_set])
@@ -1142,7 +1142,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 50)
     writer.add_conditional_format("A1:A10", type: :data_bar, priority: 1,
                                             data_bar: {
-                                              cfvo: [{ type: "min" }, { type: "max" }],
+                                              cfvo: [{ type: :min }, { type: :max }],
                                               color: "FF638EC6",
                                               min_length: 5, max_length: 90, show_value: false
                                             })
@@ -1169,9 +1169,9 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_conditional_format("A1:A10", type: :icon_set, priority: 1,
                                             icon_set: {
                                               icon_set: :three_arrows,
-                                              cfvo: [{ type: "percent", val: "0" },
-                                                     { type: "percent", val: "33" },
-                                                     { type: "percent", val: "67" }],
+                                              cfvo: [{ type: :percent, val: "0" },
+                                                     { type: :percent, val: "33" },
+                                                     { type: :percent, val: "67" }],
                                               reverse: true, show_value: false
                                             })
     writer.write(xlsx_path)
@@ -3803,12 +3803,12 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 50)
     writer.add_conditional_format("A1:A10", type: :color_scale, priority: 1,
                                             color_scale: {
-                                              cfvo: [{ type: "min" }, { type: "max" }],
+                                              cfvo: [{ type: :min }, { type: :max }],
                                               colors: [{ theme: 4, tint: -0.25 }, { theme: 9 }]
                                             })
     writer.add_conditional_format("B1:B10", type: :data_bar, priority: 2,
                                             data_bar: {
-                                              cfvo: [{ type: "min" }, { type: "max" }],
+                                              cfvo: [{ type: :min }, { type: :max }],
                                               color: { indexed: 10 }
                                             })
     writer.write(xlsx_path)
@@ -3819,12 +3819,12 @@ class ReaderTest < Test::Unit::TestCase
 
     cs_colors = cfs[0][:color_scale][:colors]
     assert_equal(2, cs_colors.size)
-    assert_equal(4, cs_colors[0][:theme])
-    assert_in_delta(-0.25, cs_colors[0][:tint], 0.001)
-    assert_equal(9, cs_colors[1][:theme])
+    assert_equal(4, cs_colors[0].theme)
+    assert_in_delta(-0.25, cs_colors[0].tint, 0.001)
+    assert_equal(9, cs_colors[1].theme)
 
     db_color = cfs[1][:data_bar][:color]
-    assert_equal(10, db_color[:indexed])
+    assert_equal(10, db_color.indexed)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -4809,7 +4809,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_conditional_format("A1:A10",
                                   type: :color_scale,
                                   color_scale: {
-                                    cfvo: [{ type: "min" }, { type: "num", val: "50", gte: false }, { type: "max" }],
+                                    cfvo: [{ type: :min }, { type: :num, val: "50", gte: false }, { type: :max }],
                                     colors: [{ rgb: "FFFF0000" }, { rgb: "FFFFFF00" }, { rgb: "FF00FF00" }]
                                   })
     writer.write(xlsx_path)
@@ -5683,7 +5683,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_conditional_format("A1:A5", type: :icon_set, priority: 1,
                                            icon_set: { icon_set: :three_arrows, percent: false,
-                                                       cfvo: [{ type: "min" }, { type: "num", val: "33" }, { type: "num", val: "67" }] })
+                                                       cfvo: [{ type: :min }, { type: :num, val: "33" }, { type: :num, val: "67" }] })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)

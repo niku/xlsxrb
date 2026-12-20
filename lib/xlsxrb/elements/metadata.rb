@@ -2154,6 +2154,23 @@ module Xlsxrb
       # Additional formatting or DSL options.
       attr_reader :options #: Hash[Symbol, untyped]?
 
+      # Normalizes an array of CFVO hashes by converting +type+ through {Enums} and +val+ to String.
+      #
+      # @api private
+      #: (untyped cfvos) -> untyped
+      def self.normalize_cfvo_list(cfvos)
+        return cfvos unless cfvos.is_a?(Array)
+
+        cfvos.map do |cfvo|
+          next cfvo unless cfvo.is_a?(Hash)
+
+          out = cfvo.dup
+          out[:type] = Enums.from_xml(:cfvo_type, out[:type]) if out.key?(:type)
+          out[:val] = out[:val].to_s if out.key?(:val) && !out[:val].nil?
+          out.freeze
+        end.freeze
+      end
+
       #: (?sqref: String?, ?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formulas: (Array[untyped] | String | Numeric)?, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize(sqref: nil, type: nil, dxf_id: nil, priority: nil, operator: nil, formulas: nil, text: nil, time_period: nil, rank: nil, std_dev: nil, above_average: nil, equal_average: nil, bottom: nil, percent: nil, stop_if_true: nil, color_scale: nil, data_bar: nil, icon_set: nil, pivot: nil, options: nil, **extra)
         opts = (options || {}).merge(extra)
@@ -2172,10 +2189,27 @@ module Xlsxrb
         @bottom = bottom
         @percent = percent
         @stop_if_true = stop_if_true
-        @color_scale = color_scale
-        @data_bar = data_bar
-        @icon_set = if icon_set.is_a?(Hash) && icon_set[:icon_set]
-                      icon_set.merge(icon_set: Enums.from_xml(:cf_icon_set, icon_set[:icon_set])).freeze
+        @color_scale = if color_scale.is_a?(Hash)
+                         cs = color_scale.dup
+                         cs[:cfvo] = self.class.normalize_cfvo_list(cs[:cfvo]) if cs.key?(:cfvo)
+                         cs[:colors] = cs[:colors].map { |c| Color.normalize(c) }.freeze if cs[:colors].is_a?(Array)
+                         cs.freeze
+                       else
+                         color_scale
+                       end
+        @data_bar = if data_bar.is_a?(Hash)
+                      db = data_bar.dup
+                      db[:cfvo] = self.class.normalize_cfvo_list(db[:cfvo]) if db.key?(:cfvo)
+                      db[:color] = Color.normalize(db[:color]) if db.key?(:color)
+                      db.freeze
+                    else
+                      data_bar
+                    end
+        @icon_set = if icon_set.is_a?(Hash)
+                      is = icon_set.dup
+                      is[:icon_set] = Enums.from_xml(:cf_icon_set, is[:icon_set]) if is[:icon_set]
+                      is[:cfvo] = self.class.normalize_cfvo_list(is[:cfvo]) if is.key?(:cfvo)
+                      is.freeze
                     else
                       icon_set
                     end

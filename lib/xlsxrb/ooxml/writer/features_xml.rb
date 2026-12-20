@@ -645,7 +645,7 @@ module Xlsxrb
               xml.tag("colorScale") do
                 cs[:cfvo]&.each do |cfvo|
                   xml.empty_tag("cfvo", {
-                                  type: cfvo[:type] || "",
+                                  type: Elements::Enums.to_xml(:cfvo_type, cfvo[:type]) || "",
                                   val: cfvo[:val],
                                   gte: cfvo[:gte] == false ? 0 : nil
                                 })
@@ -663,7 +663,7 @@ module Xlsxrb
                       }) do
                 db[:cfvo]&.each do |cfvo|
                   xml.empty_tag("cfvo", {
-                                  type: cfvo[:type] || "",
+                                  type: Elements::Enums.to_xml(:cfvo_type, cfvo[:type]) || "",
                                   val: cfvo[:val],
                                   gte: cfvo[:gte] == false ? 0 : nil
                                 })
@@ -682,7 +682,7 @@ module Xlsxrb
                       }) do
                 is[:cfvo]&.each do |cfvo|
                   xml.empty_tag("cfvo", {
-                                  type: cfvo[:type] || "",
+                                  type: Elements::Enums.to_xml(:cfvo_type, cfvo[:type]) || "",
                                   val: cfvo[:val],
                                   gte: cfvo[:gte] == false ? 0 : nil
                                 })

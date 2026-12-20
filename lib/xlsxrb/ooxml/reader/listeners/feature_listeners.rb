@@ -1208,20 +1208,21 @@ module Xlsxrb
             end
             @cfvo_target = :icon_set
           when "cfvo"
-            cfvo = { type: attributes["type"] }
+            cfvo = { type: Elements::Enums.from_xml(:cfvo_type, attributes["type"]) }
             cfvo[:val] = attributes["val"] if attributes["val"]
             gte = attributes["gte"]
             cfvo[:gte] = %w[1 true].include?(gte) unless gte.nil?
             append_cfvo(cfvo)
           when "color"
             if attributes["rgb"]
-              append_cf_color({ rgb: attributes["rgb"] })
+              append_cf_color(Elements::Color.new(rgb: attributes["rgb"]))
             elsif attributes["theme"]
-              c = { theme: attributes["theme"].to_i }
-              c[:tint] = attributes["tint"].to_f if attributes["tint"]
-              append_cf_color(c)
+              tint = attributes["tint"]&.to_f
+              append_cf_color(Elements::Color.new(theme: attributes["theme"].to_i, tint: tint))
             elsif attributes["indexed"]
-              append_cf_color({ indexed: attributes["indexed"].to_i })
+              append_cf_color(Elements::Color.new(indexed: attributes["indexed"].to_i))
+            elsif %w[1 true].include?(attributes["auto"])
+              append_cf_color(Elements::Color.new(auto: true))
             end
           end
         end

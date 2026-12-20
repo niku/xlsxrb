@@ -503,6 +503,14 @@ module Xlsxrb
     # : (?String? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
     def self.normalize_conditional_format: (?String? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
 
+    # Validates and normalizes conditional format value object (CFVO) entries.
+    #
+    # @param cfvos [Array<Hash>]
+    # @return [Array<Hash>]
+    # @api private
+    # : (Array[untyped] cfvos) -> Array[untyped]
+    def self.normalize_cfvo_list!: (Array[untyped] cfvos) -> Array[untyped]
+
     FORBIDDEN_SHEET_CHARS: ::Regexp
 
     MAX_SHEET_NAME_LENGTH: ::Integer

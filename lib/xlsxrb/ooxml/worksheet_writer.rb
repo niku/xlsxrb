@@ -1182,10 +1182,10 @@ module Xlsxrb
                 "FFFFEB84", # Yellow
                 "FF63BE7B"  # Green
               ]
-              cfvos = cs[:cfvo] || (colors.size == 2 ? [{ type: "min" }, { type: "max" }] : [{ type: "min" }, { type: "percent", val: "50" }, { type: "max" }])
+              cfvos = cs[:cfvo] || (colors.size == 2 ? [{ type: :min }, { type: :max }] : [{ type: :min }, { type: :percent, val: "50" }, { type: :max }])
               @builder.tag("colorScale") do |b|
                 cfvos.each do |cfvo|
-                  cfvo_attrs = { type: cfvo[:type] }
+                  cfvo_attrs = { type: Elements::Enums.to_xml(:cfvo_type, cfvo[:type]) }
                   cfvo_attrs[:val] = cfvo[:val].to_s if cfvo[:val]
                   cfvo_attrs[:gte] = "0" if cfvo[:gte] == false
                   b.empty_tag("cfvo", cfvo_attrs)
@@ -1218,8 +1218,8 @@ module Xlsxrb
               db = rule[:data_bar] || {}
               db_color = db[:color] || rule[:color] || "FF5A8DD4"
               cfvos = db[:cfvo] || [
-                { type: "min" },
-                { type: "max" }
+                { type: :min },
+                { type: :max }
               ]
               db_attrs = {}
               db_attrs[:minLength] = db[:min_length].to_s if db[:min_length]
@@ -1228,7 +1228,7 @@ module Xlsxrb
 
               @builder.tag("dataBar", db_attrs) do |b|
                 cfvos.each do |cfvo|
-                  cfvo_attrs = { type: cfvo[:type] }
+                  cfvo_attrs = { type: Elements::Enums.to_xml(:cfvo_type, cfvo[:type]) }
                   cfvo_attrs[:val] = cfvo[:val].to_s if cfvo[:val]
                   cfvo_attrs[:gte] = "0" if cfvo[:gte] == false
                   b.empty_tag("cfvo", cfvo_attrs)
@@ -1258,24 +1258,24 @@ module Xlsxrb
               icon_style = Elements::Enums.to_xml(:cf_icon_set, raw_icon_style)
               cfvos = is[:cfvo] || if icon_style.to_s.start_with?("4")
                                      [
-                                       { type: "percent", val: "0" },
-                                       { type: "percent", val: "25" },
-                                       { type: "percent", val: "50" },
-                                       { type: "percent", val: "75" }
+                                       { type: :percent, val: "0" },
+                                       { type: :percent, val: "25" },
+                                       { type: :percent, val: "50" },
+                                       { type: :percent, val: "75" }
                                      ]
                                    elsif icon_style.to_s.start_with?("5")
                                      [
-                                       { type: "percent", val: "0" },
-                                       { type: "percent", val: "20" },
-                                       { type: "percent", val: "40" },
-                                       { type: "percent", val: "60" },
-                                       { type: "percent", val: "80" }
+                                       { type: :percent, val: "0" },
+                                       { type: :percent, val: "20" },
+                                       { type: :percent, val: "40" },
+                                       { type: :percent, val: "60" },
+                                       { type: :percent, val: "80" }
                                      ]
                                    else
                                      [
-                                       { type: "percent", val: "0" },
-                                       { type: "percent", val: "33" },
-                                       { type: "percent", val: "67" }
+                                       { type: :percent, val: "0" },
+                                       { type: :percent, val: "33" },
+                                       { type: :percent, val: "67" }
                                      ]
                                    end
               is_attrs = { iconSet: icon_style }
@@ -1285,7 +1285,7 @@ module Xlsxrb
 
               @builder.tag("iconSet", is_attrs) do |b|
                 cfvos.each do |cfvo|
-                  cfvo_attrs = { type: cfvo[:type] }
+                  cfvo_attrs = { type: Elements::Enums.to_xml(:cfvo_type, cfvo[:type]) }
                   cfvo_attrs[:val] = cfvo[:val].to_s if cfvo[:val]
                   cfvo_attrs[:gte] = "0" if cfvo[:gte] == false
                   b.empty_tag("cfvo", cfvo_attrs)

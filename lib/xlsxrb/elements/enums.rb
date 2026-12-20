@@ -86,6 +86,7 @@ module Xlsxrb
                                 between notBetween containsText notContains beginsWith endsWith
                               ]),
         cf_time_period: enum_map(%w[today yesterday tomorrow last7Days thisMonth lastMonth nextMonth thisWeek lastWeek nextWeek]),
+        cfvo_type: enum_map(%w[num percent max min formula percentile]),
         cf_icon_set: {
           three_arrows: "3Arrows",
           three_arrows_gray: "3ArrowsGray",

@@ -821,7 +821,7 @@ class DslHelpersTest < Test::Unit::TestCase
     )
     cs2 = rules2.first[:color_scale]
     assert_equal([Xlsxrb::Elements::Color.new(rgb: "FFFFFFFF"), Xlsxrb::Elements::Color.new(rgb: "FF5B9BD5")], cs2[:colors])
-    assert_equal([{ type: "min" }, { type: "max" }], cs2[:cfvo])
+    assert_equal([{ type: :min }, { type: :max }], cs2[:cfvo])
 
     # 3-color scale
     rules3 = Xlsxrb::DslHelpers.normalize_conditional_format(
@@ -837,7 +837,7 @@ class DslHelpersTest < Test::Unit::TestCase
       ],
       cs3[:colors]
     )
-    assert_equal([{ type: "min" }, { type: "percent", val: "50" }, { type: "max" }], cs3[:cfvo])
+    assert_equal([{ type: :min }, { type: :percent, val: "50" }, { type: :max }], cs3[:cfvo])
   end
 
   test "normalize_conditional_format auto-completes icon_set with 3, 4, 5 icons" do

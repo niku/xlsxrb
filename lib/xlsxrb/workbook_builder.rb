@@ -1174,13 +1174,12 @@ module Xlsxrb
           color_scale = cf.color_scale
           data_bar = cf.data_bar
           if cf.type == :color_scale && color_scale.nil?
-            colors = (opts.delete(:colors) || %w[FFF8696B FFFFEB84 FF63BE7B]).map { |c| c.is_a?(Hash) ? c : { rgb: c.to_s } }
-            cfvos = colors.size == 2 ? [{ type: "min" }, { type: "max" }] : [{ type: "min" }, { type: "percent", val: "50" }, { type: "max" }]
+            colors = (opts.delete(:colors) || %w[FFF8696B FFFFEB84 FF63BE7B]).map { |c| Elements::Color.normalize(c) }
+            cfvos = colors.size == 2 ? [{ type: :min }, { type: :max }] : [{ type: :min }, { type: :percent, val: "50" }, { type: :max }]
             color_scale = { cfvo: cfvos, colors: colors }
           elsif cf.type == :data_bar && data_bar.nil?
-            db_color = opts.delete(:color) || "FF5A8DD4"
-            db_color = { rgb: db_color.to_s } unless db_color.is_a?(Hash)
-            data_bar = { cfvo: [{ type: "min" }, { type: "max" }], color: db_color }
+            db_color = Elements::Color.normalize(opts.delete(:color) || "FF5A8DD4")
+            data_bar = { cfvo: [{ type: :min }, { type: :max }], color: db_color }
           end
 
           cf.with(
