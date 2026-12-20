@@ -592,10 +592,17 @@ module Xlsxrb
           end
           sheet.tables.each do |tbl|
             ref = tbl.is_a?(Hash) ? tbl[:ref] : tbl.ref
-            next if ref.nil?
+            unless ref.nil?
+              begin
+                DslHelpers.validate_cell_range!(ref, context: "table")
+              rescue ArgumentError => e
+                errs << "#{prefix}#{e.message}"
+              end
+            end
 
+            cols = tbl.is_a?(Hash) ? tbl[:columns] : tbl.columns
             begin
-              DslHelpers.validate_cell_range!(ref, context: "table")
+              DslHelpers.validate_table_columns!(cols)
             rescue ArgumentError => e
               errs << "#{prefix}#{e.message}"
             end

@@ -152,6 +152,15 @@ module Xlsxrb
     # : (String range, Array[String] existing_ranges) -> String
     def self.check_merge_overlap!: (String range, Array[String] existing_ranges) -> String
 
+    # Validates that table column names are non-empty and case-insensitively unique.
+    #
+    # @param columns [Array<String, Hash, Elements::TableColumn>]
+    # @return [void]
+    # @raise [ArgumentError] If any column name is empty or duplicated (case-insensitive).
+    # @api private
+    # : (untyped columns) -> void
+    def self.validate_table_columns!: (untyped columns) -> void
+
     # Registers explicit table name and display_name, raising ArgumentError on case-insensitive duplicates.
     #
     # @param table [Hash] Normalized table options hash.

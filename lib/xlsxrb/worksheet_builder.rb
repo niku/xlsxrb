@@ -674,7 +674,10 @@ module Xlsxrb
       raise ArgumentError, "table columns must be provided" if columns.nil?
 
       tbl = DslHelpers.normalize_table_options(ref, columns: columns, name: name, display_name: display_name, style: style, **opts)
-      DslHelpers.register_table_names!(tbl, @seen_table_names, @seen_table_display_names) if @strict_excel_mode
+      if @strict_excel_mode
+        DslHelpers.validate_table_columns!(tbl[:columns])
+        DslHelpers.register_table_names!(tbl, @seen_table_names, @seen_table_display_names)
+      end
       @tables << tbl
       nil
     end

@@ -1488,6 +1488,30 @@ class DslHelpersTest < Test::Unit::TestCase
     bad_anchor = base.with(sheets: [ws.with(shapes: [Xlsxrb::Elements::Shape.new(preset: :rect, from_column: 5, to_column: 2)])])
     assert_false(bad_anchor.valid?)
     assert_include(bad_anchor.errors.join("\n"), "to_column")
+  end
+
+  test "S3 rejects duplicate or empty table column names in strict mode and Workbook#valid?" do
+    assert_raise(ArgumentError) do
+      Xlsxrb.build { |w| w.sheet("S") { |s| s.table("A1:B2", columns: %w[a A], name: "T1") } }
+    end
+    assert_raise(ArgumentError) do
+      Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.table("A1:B2", columns: %w[a a], name: "T1") } }
+    end
+    assert_raise(ArgumentError) do
+      Xlsxrb.build { |w| w.sheet("S") { |s| s.table("A1:B2", columns: ["a", ""], name: "T1") } }
+    end
+
+    relaxed = Xlsxrb.build(strict_excel_mode: false) do |w|
+      w.sheet("S") { |s| s.table("A1:B2", columns: %w[a A], name: "T1") }
+    end
+    assert_false(relaxed.valid?)
+    assert_include(relaxed.errors.join("\n"), "duplicate table column name")
+
+    empty_col = Xlsxrb.build(strict_excel_mode: false) do |w|
+      w.sheet("S") { |s| s.table("A1:B2", columns: ["a", ""], name: "T1") }
+    end
+    assert_false(empty_col.valid?)
+    assert_include(empty_col.errors.join("\n"), "table column name must be a non-empty String")
 
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_merge_range("B2:A1", strict_excel_mode: true) }
     assert_equal("B2:A1", Xlsxrb::DslHelpers.normalize_merge_range("B2:A1", strict_excel_mode: false))

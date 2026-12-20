@@ -358,6 +358,35 @@ module Xlsxrb
       range
     end
 
+    # Validates that table column names are non-empty and case-insensitively unique.
+    #
+    # @param columns [Array<String, Hash, Elements::TableColumn>]
+    # @return [void]
+    # @raise [ArgumentError] If any column name is empty or duplicated (case-insensitive).
+    # @api private
+    #: (untyped columns) -> void
+    def self.validate_table_columns!(columns)
+      return unless columns.is_a?(Array)
+
+      seen = {} #: Hash[String, String]
+      columns.each do |col|
+        raw_name = if col.is_a?(Hash)
+                     col[:name]
+                   elsif col.respond_to?(:name)
+                     col.name
+                   else
+                     col
+                   end
+        name = raw_name.to_s
+        raise ArgumentError, "table column name must be a non-empty String" if name.empty?
+
+        key = name.downcase
+        raise ArgumentError, "duplicate table column name: #{name.inspect}" if seen.key?(key)
+
+        seen[key] = name
+      end
+    end
+
     # Registers explicit table name and display_name, raising ArgumentError on case-insensitive duplicates.
     #
     # @param table [Hash] Normalized table options hash.
