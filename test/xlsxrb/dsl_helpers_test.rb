@@ -227,6 +227,143 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(:sum, tot_tbl1[:columns][1][:totals_row_function])
   end
 
+  test "normalize_table_options converts names, formulas, and totals row counts to their canonical types" do
+    hash_subclass = Class.new(Hash)
+    assert_equal(
+      {
+        ref: "A1:D3",
+        columns: [
+          "id",
+          { name: "total", formula: :"[@a]*2", totals_row_formula: "SUM([total])", calculated_column_formula: "[@a]*2", totals_row_function: :custom },
+          { name: "x", calculated_column_formula: "[@b]", formula: "[@ignored]" },
+          { totals_row_function: :sum }
+        ],
+        name: "Sales",
+        display_name: "SalesTable",
+        style: "TableStyleLight1"
+      },
+      Xlsxrb::DslHelpers.normalize_table_options(
+        "A1:D3",
+        columns: [
+          :id,
+          hash_subclass[{ name: :total, formula: :"[@a]*2", totals_row_formula: :"SUM([total])" }],
+          { name: "x", calculated_column_formula: "[@b]", formula: "[@ignored]" },
+          { totals_row_function: :sum }
+        ],
+        name: :Sales,
+        display_name: :SalesTable,
+        style: "TableStyleLight1"
+      )
+    )
+
+    array_subclass = Class.new(Array)
+    assert_equal({ ref: "A1:B2", columns: %w[a b] }, Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: array_subclass[:a, :b]))
+    { nil => 0, "3" => 3 }.each do |given, count|
+      assert_equal({ ref: "A1:B2", columns: %w[a b], totals_row_count: count }, Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: %w[a b], totals_row_count: given))
+    end
+    capture_warnings do
+      { nil => 0, 2 => 2 }.each do |given, count|
+        assert_equal({ ref: "A1:B2", columns: %w[a b], totals_row_count: count }, Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: %w[a b], totals_row: given))
+      end
+    end
+
+    # The deprecation warning points at the caller outside the library, not at the library frame that called normalize_table_options.
+    line = nil
+    warning = capture_warnings do
+      Xlsxrb.build do |w|
+        w.sheet("S") do |s|
+          line = __LINE__ + 1
+          s.table("A1:B3", columns: %w[A B], totals_row: true)
+        end
+      end
+    end
+    assert_equal("#{__FILE__}:#{line}: warning: [Xlsxrb DEPRECATION] Table option totals_row: is deprecated and will be removed in 0.3.0; use totals_row_count: instead.\n", warning)
+
+    {
+      -> { Xlsxrb::DslHelpers.normalize_table_options("A0", columns: %w[a]) } => 'Invalid table range: "A0"',
+      -> { Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: %w[a], bogus: 1) } => "unknown keyword: :bogus for table",
+      -> { Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: [{ name: "a", bogus: 1 }]) } => "unknown keyword: :bogus for table column",
+      -> { Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: [{ name: "a", totals_row_function: "sum" }]) } =>
+        "Invalid totals_row_function: \"sum\" (expected a canonical Symbol such as :none, :sum, :min, :max, :average, :count, :count_nums, :std_dev, :var, :custom); did you mean :sum?"
+    }.each do |call, message|
+      assert_raise_message(message) { call.call }
+    end
+  end
+
+  test "normalize_sparkline_colors! converts each present sparkline color in place and leaves other keys alone" do
+    keys = %i[color_series color_negative color_axis color_markers color_first color_last color_high color_low]
+    hexes = %w[FF0000 00FF00 0000FF #112233 445566 778899 AABBCC DDEEFF]
+    opts = keys.zip(hexes).to_h.merge(other: "123456")
+    assert_same(opts, Xlsxrb::DslHelpers.normalize_sparkline_colors!(opts))
+    expected = keys.zip(%w[FFFF0000 FF00FF00 FF0000FF FF112233 FF445566 FF778899 FFAABBCC FFDDEEFF]).to_h { |key, rgb| [key, Xlsxrb::Elements::Color.new(rgb: rgb)] }
+    assert_equal(expected.merge(other: "123456"), opts)
+
+    assert_equal({ show_markers: true }, Xlsxrb::DslHelpers.normalize_sparkline_colors!({ show_markers: true }))
+    assert_equal({ color_series: nil }, Xlsxrb::DslHelpers.normalize_sparkline_colors!({ color_series: nil }))
+  end
+
+  test "normalize_sheet_properties_options adds tab_color only when it is given" do
+    assert_equal({ fit_to_page: true }, Xlsxrb::DslHelpers.normalize_sheet_properties_options(fit_to_page: true))
+    assert_equal({ tab_color: Xlsxrb::Elements::Color.new(rgb: "FF112233") }, Xlsxrb::DslHelpers.normalize_sheet_properties_options(tab_color: "112233"))
+  end
+
+  test "validate_print_area! accepts comma-separated ranges with spaces and dollar signs and names the context in errors" do
+    spaced = " $A$1:$B$2 ,C3 "
+    assert_same(spaced, Xlsxrb::DslHelpers.validate_print_area!(spaced))
+    string_subclass = Class.new(String)
+    assert_equal("A1:B2", Xlsxrb::DslHelpers.validate_print_area!(string_subclass.new("A1:B2")))
+    many = Array.new(170) { |i| "A#{i + 1}" }.join(",")
+    assert_same(many, Xlsxrb::DslHelpers.validate_print_area!(many))
+
+    {
+      [5, "print_area"] => "Invalid print_area range: 5",
+      ["", "print_area"] => 'Invalid print_area range: ""',
+      ["A1:B2,", "print_area"] => 'Invalid print_area range: ""',
+      ["A1, B0", "page"] => 'Invalid page range: "B0"',
+      ["", "page"] => 'Invalid page range: ""',
+      [nil, "page"] => "Invalid page range: nil"
+    }.each do |(range, context), message|
+      call = context == "print_area" ? -> { Xlsxrb::DslHelpers.validate_print_area!(range) } : -> { Xlsxrb::DslHelpers.validate_print_area!(range, context: context) }
+      assert_raise(ArgumentError.new(message)) { call.call }
+    end
+  end
+
+  test "normalize_workbook_protection skips nil legacy hashes, names the key in errors, and rejects password with any pre-hashed field" do
+    assert_equal(
+      { lock_structure: true, legacy_password_hash: "CC1D", legacy_revisions_password_hash: nil },
+      Xlsxrb::DslHelpers.normalize_workbook_protection({ "lock_structure" => true, legacy_password_hash: "CC1D", legacy_revisions_password_hash: nil })
+    )
+    %i[legacy_password_hash legacy_revisions_password_hash].each do |key|
+      assert_raise(ArgumentError.new("#{key} must be a 4-character hexadecimal string")) { Xlsxrb::DslHelpers.normalize_workbook_protection({ key => "XYZ" }) }
+    end
+
+    nil_fields = { legacy_password_hash: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil }
+    hashed = Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "secret", lock_structure: true, **nil_fields })
+    assert_equal({ legacy_password_hash: nil, algorithm_name: "SHA-512", spin_count: 100_000, lock_structure: true }, hashed.except(:hash_value, :salt_value))
+    assert_kind_of(String, hashed[:hash_value])
+    assert_kind_of(String, hashed[:salt_value])
+    string_subclass = Class.new(String)
+    assert_equal("SHA-512", Xlsxrb::DslHelpers.normalize_workbook_protection({ password: string_subclass.new("secret") })[:algorithm_name])
+    assert_equal({ legacy_password_hash: "CC1D" }, Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_password_hash: string_subclass.new("CC1D") }))
+
+    { legacy_password_hash: "CC1D", algorithm_name: "SHA-512", hash_value: "v", salt_value: "v", spin_count: 100 }.each do |key, value|
+      assert_raise(ArgumentError.new("cannot combine password with legacy_password_hash or pre-hashed SHA-512 fields")) do
+        Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "x", key => value })
+      end
+    end
+    ["", 5].each do |password|
+      assert_raise(ArgumentError.new("password must be a non-empty String")) { Xlsxrb::DslHelpers.normalize_workbook_protection({ password: password }) }
+    end
+  end
+
+  test "ranges_overlap? matches a cell-by-cell intersection for every pair of rectangles on a 3x3 grid" do
+    rects = [0, 1, 2].repeated_permutation(4).select { |r1, c1, r2, c2| r1 <= r2 && c1 <= c2 }
+    cells = rects.to_h { |r1, c1, r2, c2| [[r1, c1, r2, c2], (r1..r2).to_a.product((c1..c2).to_a)] }
+    rects.product(rects).each do |first, second|
+      assert_equal(cells[first].intersect?(cells[second]), Xlsxrb::DslHelpers.ranges_overlap?(first, second), "#{first.inspect} vs #{second.inspect}")
+    end
+  end
+
   # --- absolute_range ---
 
   test "absolute_range converts range and single cell to absolute references" do
