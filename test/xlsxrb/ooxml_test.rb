@@ -474,23 +474,6 @@ class OoxmlTest < Test::Unit::TestCase
     end
   end
 
-  test "zip_writer writes ZIP64 end of central directory for 65,535 or more entries" do
-    io = StringIO.new
-    Xlsxrb::Ooxml::ZipWriter.open(io) do |w|
-      65_535.times { |i| w.add_entry("f#{i}.txt", i.to_s) }
-    end
-
-    data = io.string.b
-    eocd = data.rindex("PK\x05\x06".b)
-    assert_equal([0xFFFF, 0xFFFF], data.byteslice(eocd + 8, 4).unpack("vv"))
-    zip64_eocd = data.index("PK\x06\x06".b)
-    assert_equal([65_535, 65_535], data.byteslice(zip64_eocd + 24, 16).unpack("Q<Q<"))
-
-    reader = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(data))
-    assert_equal(65_535, reader.entry_names.size)
-    assert_equal("65534", reader.read_entry("f65534.txt"))
-  end
-
   test "zip_writer sets UTF-8 general purpose bit 11 for non-ASCII entry names" do
     require "zip"
     io = StringIO.new
@@ -1957,5 +1940,30 @@ class OoxmlTest < Test::Unit::TestCase
       out, status = Open3.capture2e("unzip", "-t", f.path)
       assert_true(status.success?, out)
     end
+  end
+end
+
+# Writes 65,535 ZIP entries, which takes over a second. It covers the Ooxml
+# namespace instead of joining OoxmlTest so mutant selects it only for subjects
+# that no class-level cover reaches (such as ZipWriter), not for every mutation of
+# the classes OoxmlTest covers, none of which this test calls.
+class OoxmlZip64EntryCountTest < Test::Unit::TestCase
+  cover Xlsxrb::Ooxml
+
+  test "zip_writer writes ZIP64 end of central directory for 65,535 or more entries" do
+    io = StringIO.new
+    Xlsxrb::Ooxml::ZipWriter.open(io) do |w|
+      65_535.times { |i| w.add_entry("f#{i}.txt", i.to_s) }
+    end
+
+    data = io.string.b
+    eocd = data.rindex("PK\x05\x06".b)
+    assert_equal([0xFFFF, 0xFFFF], data.byteslice(eocd + 8, 4).unpack("vv"))
+    zip64_eocd = data.index("PK\x06\x06".b)
+    assert_equal([65_535, 65_535], data.byteslice(zip64_eocd + 24, 16).unpack("Q<Q<"))
+
+    reader = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(data))
+    assert_equal(65_535, reader.entry_names.size)
+    assert_equal("65534", reader.read_entry("f65534.txt"))
   end
 end

@@ -4355,143 +4355,6 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ errors: ["custom error"] }, wb_explicit.deconstruct_keys([:errors]))
   end
 
-  test "Elements::Enums matches ECMA-376 XSD enumerations and supports bidirectional normalization" do
-    require "rexml/document"
-
-    xsd_root = File.expand_path("../fixtures/xsd", __dir__)
-    sml = REXML::Document.new(File.read(File.join(xsd_root, "sml.xsd"), encoding: Encoding::UTF_8))
-    shared = REXML::Document.new(File.read(File.join(xsd_root, "shared-commonSimpleTypes.xsd"), encoding: Encoding::UTF_8))
-    dml_main = REXML::Document.new(File.read(File.join(xsd_root, "dml-main.xsd"), encoding: Encoding::UTF_8))
-    dml_draw = REXML::Document.new(File.read(File.join(xsd_root, "dml-spreadsheetDrawing.xsd"), encoding: Encoding::UTF_8))
-    dml_chart = REXML::Document.new(File.read(File.join(xsd_root, "dml-chart.xsd"), encoding: Encoding::UTF_8))
-
-    enum_values = lambda do |doc, st_name|
-      doc.get_elements("//xsd:simpleType[@name='#{st_name}']//xsd:enumeration").map { |e| e.attributes["value"] }
-    end
-
-    {
-      sheet_state: [sml, "ST_SheetState"],
-      formula_type: [sml, "ST_CellFormulaType"],
-      orientation: [sml, "ST_Orientation"],
-      page_order: [sml, "ST_PageOrder"],
-      cell_comments: [sml, "ST_CellComments"],
-      pane_state: [sml, "ST_PaneState"],
-      pane: [sml, "ST_Pane"],
-      sheet_view_type: [sml, "ST_SheetViewType"],
-      update_links: [sml, "ST_UpdateLinks"],
-      data_validation_type: [sml, "ST_DataValidationType"],
-      data_validation_operator: [sml, "ST_DataValidationOperator"],
-      data_validation_error_style: [sml, "ST_DataValidationErrorStyle"],
-      data_validation_ime_mode: [sml, "ST_DataValidationImeMode"],
-      cf_type: [sml, "ST_CfType"],
-      cf_operator: [sml, "ST_ConditionalFormattingOperator"],
-      cf_time_period: [sml, "ST_TimePeriod"],
-      cf_icon_set: [sml, "ST_IconSetType"],
-      underline: [sml, "ST_UnderlineValues"],
-      vertical_align_run: [shared, "ST_VerticalAlignRun"],
-      font_scheme: [sml, "ST_FontScheme"],
-      pattern_type: [sml, "ST_PatternType"],
-      gradient_type: [sml, "ST_GradientType"],
-      border_style: [sml, "ST_BorderStyle"],
-      horizontal_alignment: [sml, "ST_HorizontalAlignment"],
-      vertical_alignment: [sml, "ST_VerticalAlignment"],
-      totals_row_function: [sml, "ST_TotalsRowFunction"],
-      data_consolidate_function: [sml, "ST_DataConsolidateFunction"],
-      sort_method: [sml, "ST_SortMethod"],
-      phonetic_type: [sml, "ST_PhoneticType"],
-      phonetic_alignment: [sml, "ST_PhoneticAlignment"],
-      edit_as: [dml_draw, "ST_EditAs"],
-      chart_legend_position: [dml_chart, "ST_LegendPos"],
-      chart_bar_direction: [dml_chart, "ST_BarDir"],
-      chart_axis_position: [dml_chart, "ST_AxPos"],
-      chart_label_alignment: [dml_chart, "ST_LblAlgn"],
-      chart_data_label_position: [dml_chart, "ST_DLblPos"],
-      chart_size_represents: [dml_chart, "ST_SizeRepresents"],
-      chart_axis_orientation: [dml_chart, "ST_Orientation"],
-      chart_axis_crosses: [dml_chart, "ST_Crosses"],
-      chart_axis_cross_between: [dml_chart, "ST_CrossBetween"],
-      chart_tick_mark: [dml_chart, "ST_TickMark"],
-      chart_tick_label_position: [dml_chart, "ST_TickLblPos"],
-      chart_time_unit: [dml_chart, "ST_TimeUnit"],
-      chart_built_in_unit: [dml_chart, "ST_BuiltInUnit"],
-      chart_display_blanks_as: [dml_chart, "ST_DispBlanksAs"],
-      chart_scatter_style: [dml_chart, "ST_ScatterStyle"],
-      chart_radar_style: [dml_chart, "ST_RadarStyle"],
-      chart_bar_shape: [dml_chart, "ST_Shape"],
-      chart_of_pie_type: [dml_chart, "ST_OfPieType"],
-      chart_split_type: [dml_chart, "ST_SplitType"],
-      chart_marker_style: [dml_chart, "ST_MarkerStyle"],
-      chart_trendline_type: [dml_chart, "ST_TrendlineType"],
-      chart_error_direction: [dml_chart, "ST_ErrDir"],
-      chart_error_bar_type: [dml_chart, "ST_ErrBarType"],
-      chart_error_value_type: [dml_chart, "ST_ErrValType"],
-      chart_layout_target: [dml_chart, "ST_LayoutTarget"],
-      chart_layout_mode: [dml_chart, "ST_LayoutMode"],
-      shape_preset: [dml_main, "ST_ShapeType"]
-    }.each do |category, (doc, st_name)|
-      expected = enum_values.call(doc, st_name).sort
-      actual = Xlsxrb::Elements::Enums.xml_values_for(category).sort
-      assert_equal(expected, actual, "Mismatch between XSD #{st_name} and Elements::Enums[:#{category}]")
-    end
-
-    # Known values round-trip cleanly between XML and canonical snake_case Symbols
-    assert_equal(:very_hidden, Xlsxrb::Elements::Enums.from_xml(:sheet_state, "veryHidden"))
-    assert_equal(:very_hidden, Xlsxrb::Elements::Enums.from_xml(:sheet_state, :veryHidden))
-    assert_equal(:very_hidden, Xlsxrb::Elements::Enums.from_xml(:sheet_state, :very_hidden))
-    assert_equal("veryHidden", Xlsxrb::Elements::Enums.to_xml(:sheet_state, :very_hidden))
-
-    # Unknown external XML data_consolidate_function values stay String for round-trip fidelity
-    assert_equal(:count_nums, Xlsxrb::Elements::Enums.from_xml(:data_consolidate_function, "countNums"))
-    assert_equal("vendorAgg", Xlsxrb::Elements::Enums.from_xml(:data_consolidate_function, "vendorAgg"))
-    assert_equal("vendorAgg", Xlsxrb::Elements::Enums.to_xml(:data_consolidate_function, "vendorAgg"))
-    pt_unknown = Xlsxrb::Elements::PivotTable.new(
-      name: "P",
-      data_fields: [{ name: "Custom", field: 0, subtotal: "vendorAgg" }]
-    )
-    assert_equal("vendorAgg", pt_unknown.data_fields.first[:subtotal])
-
-    # Chart type alias :column maps to "barChart", while "barChart" parses back to :bar
-    assert_equal("barChart", Xlsxrb::Elements::Enums.to_xml(:chart_type, :column))
-    assert_equal("barChart", Xlsxrb::Elements::Enums.to_xml(:chart_type, :bar))
-    assert_equal(:bar, Xlsxrb::Elements::Enums.from_xml(:chart_type, "barChart"))
-    assert_equal(:column, Xlsxrb::Elements::Enums.from_xml(:chart_type, :column))
-
-    # Unknown external XML Strings stay Strings (preserving round-trip without dynamic Symbol registration)
-    assert_equal("customFuturePreset", Xlsxrb::Elements::Enums.from_xml(:shape_preset, "customFuturePreset"))
-    assert_equal("customFuturePreset", Xlsxrb::Elements::Enums.to_xml(:shape_preset, "customFuturePreset"))
-    assert_nil(Xlsxrb::Elements::Enums.from_xml(:shape_preset, nil))
-    assert_nil(Xlsxrb::Elements::Enums.to_xml(:shape_preset, nil))
-    assert_includes(Xlsxrb::Elements::Enums.symbols_for(:header_footer_position), :left_header)
-
-    # Strict input validation rejects Strings, camelCase Symbols, and typos with hints
-    assert_nil(Xlsxrb::Elements::Enums.normalize_input!(:orientation, nil))
-    assert_equal(:landscape, Xlsxrb::Elements::Enums.normalize_input!(:orientation, :landscape))
-
-    err_str = assert_raises(ArgumentError) { Xlsxrb::Elements::Enums.normalize_input!(:orientation, "landscape") }
-    assert_includes(err_str.message, "did you mean :landscape?")
-
-    err_camel = assert_raises(ArgumentError) { Xlsxrb::Elements::Enums.normalize_input!(:cf_operator, :greaterThan) }
-    assert_includes(err_camel.message, "did you mean :greater_than?")
-
-    err_xml_str = assert_raises(ArgumentError) { Xlsxrb::Elements::Enums.normalize_input!(:shape_preset, "roundRect") }
-    assert_includes(err_xml_str.message, "did you mean :round_rect?")
-    assert_includes(err_xml_str.message, "187 values")
-
-    err_typo = assert_raises(ArgumentError) { Xlsxrb::Elements::Enums.normalize_input!(:orientation, :landscpe) }
-    assert_includes(err_typo.message, "did you mean :landscape?")
-
-    err_camel_str = assert_raises(ArgumentError) { Xlsxrb::Elements::Enums.normalize_input!(:cf_operator, "greaterThan") }
-    assert_includes(err_camel_str.message, "did you mean :greater_than?")
-
-    err_no_match = assert_raises(ArgumentError) do
-      Xlsxrb::Elements::Enums.normalize_input!(:orientation, 123, name: :page_orientation)
-    end
-    assert_includes(err_no_match.message, "Invalid page_orientation: 123")
-    refute_includes(err_no_match.message, "did you mean")
-
-    assert_true(Ractor.shareable?(Xlsxrb::Elements::Enums)) unless defined?(RBS::Test)
-  end
-
   test "Elements::Chart normalizes closed DrawingML enums and preserves unknown XML strings" do
     chart = Xlsxrb::Elements::Chart.new(
       type: "barChart",
@@ -4873,5 +4736,152 @@ class ElementsTest < Test::Unit::TestCase
 
   def capture_stderr_elements(&)
     capture_warnings(&)
+  end
+end
+
+# Parses five ECMA-376 schema files, which takes seconds. It covers the Elements
+# namespace and PivotTable instead of joining ElementsTest, so mutant selects it
+# for Elements::Enums, for PivotTable (whose constructor it calls), and for
+# subjects that no class-level cover reaches, but not for every mutation of the
+# other classes ElementsTest covers, none of which this test calls.
+class ElementsEnumsXsdTest < Test::Unit::TestCase
+  cover Xlsxrb::Elements
+  cover Xlsxrb::Elements::PivotTable
+
+  test "Elements::Enums matches ECMA-376 XSD enumerations and supports bidirectional normalization" do
+    require "rexml/document"
+
+    xsd_root = File.expand_path("../fixtures/xsd", __dir__)
+    sml = REXML::Document.new(File.read(File.join(xsd_root, "sml.xsd"), encoding: Encoding::UTF_8))
+    shared = REXML::Document.new(File.read(File.join(xsd_root, "shared-commonSimpleTypes.xsd"), encoding: Encoding::UTF_8))
+    dml_main = REXML::Document.new(File.read(File.join(xsd_root, "dml-main.xsd"), encoding: Encoding::UTF_8))
+    dml_draw = REXML::Document.new(File.read(File.join(xsd_root, "dml-spreadsheetDrawing.xsd"), encoding: Encoding::UTF_8))
+    dml_chart = REXML::Document.new(File.read(File.join(xsd_root, "dml-chart.xsd"), encoding: Encoding::UTF_8))
+
+    enum_values = lambda do |doc, st_name|
+      doc.get_elements("//xsd:simpleType[@name='#{st_name}']//xsd:enumeration").map { |e| e.attributes["value"] }
+    end
+
+    {
+      sheet_state: [sml, "ST_SheetState"],
+      formula_type: [sml, "ST_CellFormulaType"],
+      orientation: [sml, "ST_Orientation"],
+      page_order: [sml, "ST_PageOrder"],
+      cell_comments: [sml, "ST_CellComments"],
+      pane_state: [sml, "ST_PaneState"],
+      pane: [sml, "ST_Pane"],
+      sheet_view_type: [sml, "ST_SheetViewType"],
+      update_links: [sml, "ST_UpdateLinks"],
+      data_validation_type: [sml, "ST_DataValidationType"],
+      data_validation_operator: [sml, "ST_DataValidationOperator"],
+      data_validation_error_style: [sml, "ST_DataValidationErrorStyle"],
+      data_validation_ime_mode: [sml, "ST_DataValidationImeMode"],
+      cf_type: [sml, "ST_CfType"],
+      cf_operator: [sml, "ST_ConditionalFormattingOperator"],
+      cf_time_period: [sml, "ST_TimePeriod"],
+      cf_icon_set: [sml, "ST_IconSetType"],
+      underline: [sml, "ST_UnderlineValues"],
+      vertical_align_run: [shared, "ST_VerticalAlignRun"],
+      font_scheme: [sml, "ST_FontScheme"],
+      pattern_type: [sml, "ST_PatternType"],
+      gradient_type: [sml, "ST_GradientType"],
+      border_style: [sml, "ST_BorderStyle"],
+      horizontal_alignment: [sml, "ST_HorizontalAlignment"],
+      vertical_alignment: [sml, "ST_VerticalAlignment"],
+      totals_row_function: [sml, "ST_TotalsRowFunction"],
+      data_consolidate_function: [sml, "ST_DataConsolidateFunction"],
+      sort_method: [sml, "ST_SortMethod"],
+      phonetic_type: [sml, "ST_PhoneticType"],
+      phonetic_alignment: [sml, "ST_PhoneticAlignment"],
+      edit_as: [dml_draw, "ST_EditAs"],
+      chart_legend_position: [dml_chart, "ST_LegendPos"],
+      chart_bar_direction: [dml_chart, "ST_BarDir"],
+      chart_axis_position: [dml_chart, "ST_AxPos"],
+      chart_label_alignment: [dml_chart, "ST_LblAlgn"],
+      chart_data_label_position: [dml_chart, "ST_DLblPos"],
+      chart_size_represents: [dml_chart, "ST_SizeRepresents"],
+      chart_axis_orientation: [dml_chart, "ST_Orientation"],
+      chart_axis_crosses: [dml_chart, "ST_Crosses"],
+      chart_axis_cross_between: [dml_chart, "ST_CrossBetween"],
+      chart_tick_mark: [dml_chart, "ST_TickMark"],
+      chart_tick_label_position: [dml_chart, "ST_TickLblPos"],
+      chart_time_unit: [dml_chart, "ST_TimeUnit"],
+      chart_built_in_unit: [dml_chart, "ST_BuiltInUnit"],
+      chart_display_blanks_as: [dml_chart, "ST_DispBlanksAs"],
+      chart_scatter_style: [dml_chart, "ST_ScatterStyle"],
+      chart_radar_style: [dml_chart, "ST_RadarStyle"],
+      chart_bar_shape: [dml_chart, "ST_Shape"],
+      chart_of_pie_type: [dml_chart, "ST_OfPieType"],
+      chart_split_type: [dml_chart, "ST_SplitType"],
+      chart_marker_style: [dml_chart, "ST_MarkerStyle"],
+      chart_trendline_type: [dml_chart, "ST_TrendlineType"],
+      chart_error_direction: [dml_chart, "ST_ErrDir"],
+      chart_error_bar_type: [dml_chart, "ST_ErrBarType"],
+      chart_error_value_type: [dml_chart, "ST_ErrValType"],
+      chart_layout_target: [dml_chart, "ST_LayoutTarget"],
+      chart_layout_mode: [dml_chart, "ST_LayoutMode"],
+      shape_preset: [dml_main, "ST_ShapeType"]
+    }.each do |category, (doc, st_name)|
+      expected = enum_values.call(doc, st_name).sort
+      actual = Xlsxrb::Elements::Enums.xml_values_for(category).sort
+      assert_equal(expected, actual, "Mismatch between XSD #{st_name} and Elements::Enums[:#{category}]")
+    end
+
+    # Known values round-trip cleanly between XML and canonical snake_case Symbols
+    assert_equal(:very_hidden, Xlsxrb::Elements::Enums.from_xml(:sheet_state, "veryHidden"))
+    assert_equal(:very_hidden, Xlsxrb::Elements::Enums.from_xml(:sheet_state, :veryHidden))
+    assert_equal(:very_hidden, Xlsxrb::Elements::Enums.from_xml(:sheet_state, :very_hidden))
+    assert_equal("veryHidden", Xlsxrb::Elements::Enums.to_xml(:sheet_state, :very_hidden))
+
+    # Unknown external XML data_consolidate_function values stay String for round-trip fidelity
+    assert_equal(:count_nums, Xlsxrb::Elements::Enums.from_xml(:data_consolidate_function, "countNums"))
+    assert_equal("vendorAgg", Xlsxrb::Elements::Enums.from_xml(:data_consolidate_function, "vendorAgg"))
+    assert_equal("vendorAgg", Xlsxrb::Elements::Enums.to_xml(:data_consolidate_function, "vendorAgg"))
+    pt_unknown = Xlsxrb::Elements::PivotTable.new(
+      name: "P",
+      data_fields: [{ name: "Custom", field: 0, subtotal: "vendorAgg" }]
+    )
+    assert_equal("vendorAgg", pt_unknown.data_fields.first[:subtotal])
+
+    # Chart type alias :column maps to "barChart", while "barChart" parses back to :bar
+    assert_equal("barChart", Xlsxrb::Elements::Enums.to_xml(:chart_type, :column))
+    assert_equal("barChart", Xlsxrb::Elements::Enums.to_xml(:chart_type, :bar))
+    assert_equal(:bar, Xlsxrb::Elements::Enums.from_xml(:chart_type, "barChart"))
+    assert_equal(:column, Xlsxrb::Elements::Enums.from_xml(:chart_type, :column))
+
+    # Unknown external XML Strings stay Strings (preserving round-trip without dynamic Symbol registration)
+    assert_equal("customFuturePreset", Xlsxrb::Elements::Enums.from_xml(:shape_preset, "customFuturePreset"))
+    assert_equal("customFuturePreset", Xlsxrb::Elements::Enums.to_xml(:shape_preset, "customFuturePreset"))
+    assert_nil(Xlsxrb::Elements::Enums.from_xml(:shape_preset, nil))
+    assert_nil(Xlsxrb::Elements::Enums.to_xml(:shape_preset, nil))
+    assert_includes(Xlsxrb::Elements::Enums.symbols_for(:header_footer_position), :left_header)
+
+    # Strict input validation rejects Strings, camelCase Symbols, and typos with hints
+    assert_nil(Xlsxrb::Elements::Enums.normalize_input!(:orientation, nil))
+    assert_equal(:landscape, Xlsxrb::Elements::Enums.normalize_input!(:orientation, :landscape))
+
+    err_str = assert_raises(ArgumentError) { Xlsxrb::Elements::Enums.normalize_input!(:orientation, "landscape") }
+    assert_includes(err_str.message, "did you mean :landscape?")
+
+    err_camel = assert_raises(ArgumentError) { Xlsxrb::Elements::Enums.normalize_input!(:cf_operator, :greaterThan) }
+    assert_includes(err_camel.message, "did you mean :greater_than?")
+
+    err_xml_str = assert_raises(ArgumentError) { Xlsxrb::Elements::Enums.normalize_input!(:shape_preset, "roundRect") }
+    assert_includes(err_xml_str.message, "did you mean :round_rect?")
+    assert_includes(err_xml_str.message, "187 values")
+
+    err_typo = assert_raises(ArgumentError) { Xlsxrb::Elements::Enums.normalize_input!(:orientation, :landscpe) }
+    assert_includes(err_typo.message, "did you mean :landscape?")
+
+    err_camel_str = assert_raises(ArgumentError) { Xlsxrb::Elements::Enums.normalize_input!(:cf_operator, "greaterThan") }
+    assert_includes(err_camel_str.message, "did you mean :greater_than?")
+
+    err_no_match = assert_raises(ArgumentError) do
+      Xlsxrb::Elements::Enums.normalize_input!(:orientation, 123, name: :page_orientation)
+    end
+    assert_includes(err_no_match.message, "Invalid page_orientation: 123")
+    refute_includes(err_no_match.message, "did you mean")
+
+    assert_true(Ractor.shareable?(Xlsxrb::Elements::Enums)) unless defined?(RBS::Test)
   end
 end
