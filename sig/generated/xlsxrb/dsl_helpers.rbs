@@ -306,7 +306,7 @@ module Xlsxrb
     # : (String marks) -> String
     def self.order_combining_marks: (String marks) -> String
 
-    # Validates that table column names are non-empty and case-insensitively unique.
+    # Validates that table column names are non-empty and unique as Excel compares them.
     #
     # @param columns [Array<String, Hash, Elements::TableColumn>]
     # @return [void]

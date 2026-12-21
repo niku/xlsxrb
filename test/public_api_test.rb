@@ -6741,6 +6741,14 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  test "build and stream reject table column names that Excel treats as the same name" do
+    { "build" => ->(&blk) { Xlsxrb.build(&blk) }, "stream" => ->(&blk) { Xlsxrb.write(&blk) } }.each do |label, run|
+      assert_raise_message("duplicate table column name: #{"\u3042".inspect}", label) do
+        run.call { |w| w.sheet("S") { |s| s.table("A1:B2", columns: %W[\u30A2 \u3042], name: "T") } }
+      end
+    end
+  end
+
   test "build and stream compare sheet names and defined name scopes as Excel does" do
     { "build" => ->(&blk) { Xlsxrb.build(&blk) }, "stream" => ->(&blk) { Xlsxrb.write(&blk) } }.each do |label, run|
       assert_raise_message("Sheet name '\u3057\u30FC\u3068' is already used. Excel requires unique sheet names.", "#{label} kana sheet") do

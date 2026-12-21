@@ -248,6 +248,9 @@ class ExcelRulesTest < Test::Unit::TestCase
     bad_cols = patched("xl/tables/table1.xml" => ->(xml) { xml.sub('name="Quarter"', 'name="Region"') })
     assert_include(rules(bad_cols), :table_integrity)
 
+    width_cols = patched("xl/tables/table1.xml" => ->(xml) { xml.sub('name="Quarter"', "name=\"\uFF32egion\"") })
+    assert_include(rules(width_cols), :table_integrity)
+
     bad_count = patched("xl/tables/table1.xml" => ->(xml) { xml.sub('<tableColumns count="3">', '<tableColumns count="5">') })
     assert_include(rules(bad_count), :table_integrity)
   end

@@ -696,7 +696,7 @@ module Xlsxrb
     end
     private_class_method :order_combining_marks
 
-    # Validates that table column names are non-empty and case-insensitively unique.
+    # Validates that table column names are non-empty and unique as Excel compares them.
     #
     # @param columns [Array<String, Hash, Elements::TableColumn>]
     # @return [void]
@@ -718,7 +718,7 @@ module Xlsxrb
         name = raw_name.to_s
         raise ArgumentError, "table column name must be a non-empty String" if name.empty?
 
-        key = name.downcase
+        key = excel_name_key(name)
         raise ArgumentError, "duplicate table column name: #{name.inspect}" if seen.key?(key)
 
         seen[key] = name

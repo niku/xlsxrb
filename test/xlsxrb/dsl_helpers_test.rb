@@ -1773,6 +1773,14 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(unexpanded.values, unexpanded.keys.map(&key))
   end
 
+  test "validate_table_columns! treats column names as Excel does" do
+    assert_raise_message("duplicate table column name: #{"\u3042\u3044".inspect}") do
+      Xlsxrb::DslHelpers.validate_table_columns!(%W[\uFF71\uFF72 \u3042\u3044])
+    end
+    assert_raise_message("duplicate table column name: \"SS\"") { Xlsxrb::DslHelpers.validate_table_columns!(%W[\u00DF SS]) }
+    assert_nothing_raised { Xlsxrb::DslHelpers.validate_table_columns!(%W[\u30AB \u30AC e \u00E9]) }
+  end
+
   test "table and defined name duplicate checks treat names as Excel does" do
     names = {}
     dnames = {}

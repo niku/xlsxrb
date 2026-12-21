@@ -371,10 +371,10 @@ module ExcelRules
         cname = col.attributes["name"].to_s
         if cname.empty?
           violations << Violation.new(:table_integrity, part, "empty tableColumn name")
-        elsif col_names.key?(cname.downcase)
+        elsif col_names.key?(Xlsxrb::DslHelpers.excel_name_key(cname))
           violations << Violation.new(:table_integrity, part, "duplicate tableColumn name #{cname.inspect}")
         else
-          col_names[cname.downcase] = true
+          col_names[Xlsxrb::DslHelpers.excel_name_key(cname)] = true
         end
       end
     end
