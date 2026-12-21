@@ -20,6 +20,23 @@ class ConcurrentTest < Test::Unit::TestCase
     end
   end
 
+  def test_ractor_checks_table_and_defined_names_as_excel_compares_them
+    omit "Ractors are not supported in this Ruby version" unless defined?(Ractor)
+    omit "RBS::Test runtime hooks are incompatible with Ractor isolation" if defined?(RBS::Test)
+    omit_ractor_spawning_before_ruby4
+
+    ractor = Ractor.new do
+      Xlsxrb.build do |w|
+        w.sheet("S") { |s| s.table("A1:B2", columns: %w[A B], name: "Sales\u30A2") }
+        w.defined_name("Rate\uFF76\uFF9E\u30FC\u2460\u0662", "1")
+        w.defined_name("rate\u30AC\u30A212", "2")
+      end
+    rescue StandardError => e
+      [e.class.name, e.message]
+    end
+    assert_equal(["ArgumentError", "Duplicate defined name #{"rate\u30AC\u30A212".inspect}"], ractor.value)
+  end
+
   def test_ractor_safety
     omit "Ractors are not supported in this Ruby version" unless defined?(Ractor)
     omit "RBS::Test runtime hooks are incompatible with Ractor isolation" if defined?(RBS::Test)

@@ -3,6 +3,7 @@
 # rbs_inline: enabled
 
 require "pathname"
+require "unicode_normalize/normalize"
 require_relative "elements/cell"
 require_relative "ooxml/utils"
 
@@ -565,6 +566,136 @@ module Xlsxrb
       raise ArgumentError, "table columns count (#{columns.size}) does not match range #{ref.inspect} width (#{ref_width})"
     end
 
+    # String#unicode_normalize caches results in a Hash that non-main Ractors cannot use, so the
+    # name key reads the standard library's frozen (shareable) normalization tables directly.
+    CANONICAL_DECOMPOSITIONS = UnicodeNormalize::DECOMPOSITION_TABLE #: Hash[String, String]
+    COMBINING_CLASSES = UnicodeNormalize::CLASS_TABLE #: Hash[String, Integer]
+    # Compatibility characters that Excel keeps distinct from their decomposition: those that
+    # decompose to Han, to several characters with a prolonged sound mark, to a spaced combining
+    # mark, or to a high hamza, and four single characters.
+    DISTINCT_COMPATIBILITY_FORMS = /\p{Han}|.\u30FC|\u30FC.|\A[ \u0640]\p{M}|\u0674/
+    DISTINCT_COMPATIBILITY_CHARACTERS = /[\u1D4C\u2D6F\u309F\u30FF]/
+    COMPATIBILITY_DECOMPOSITIONS = UnicodeNormalize::KOMPATIBLE_TABLE.reject do |char, decomposition|
+      decomposition.match?(DISTINCT_COMPATIBILITY_FORMS) || char.match?(DISTINCT_COMPATIBILITY_CHARACTERS)
+    end.freeze #: Hash[String, String]
+    # Precomposed Hangul syllables, which decompose by arithmetic rather than by table.
+    HANGUL_SYLLABLES = /[\uAC00-\uD7A3]/
+    COMBINING_MARKS = /\p{M}{2,}/
+    # Characters Excel ignores: format characters, Hangul fillers, and variation selectors.
+    IGNORED_CHARACTERS = /[\p{Cf}\u034F\u3164\uFFA0\uFE00-\uFE0F]/
+    # Negative and dingbat circled digits and the ideographic zero, which have no decomposition.
+    OTHER_DIGITS = "\u3007\u24FF\u24F5-\u24FD\u2776-\u277E\u2780-\u2788\u278A-\u2792"
+    # A decomposed kana and the prolonged sound mark or iteration mark of its kana type that repeats it.
+    KANA_REPETITIONS = /
+      [\u3041-\u3096\u30A1-\u30FA][\u3099\u309A]?\u30FC |
+      (?!\u304B\u3099\u309D\u3099)[\u3041-\u3096][\u3099\u309A]?\u309D |
+      (?!\u30AB\u3099\u30FD\u3099)[\u30A1-\u30FA][\u3099\u309A]?\u30FD
+    /x
+    SMALL_KANA = "\u3041\u3043\u3045\u3047\u3049\u3063\u3083\u3085\u3087\u308E\u3095\u3096\u31F0-\u31FF"
+    ORDINARY_KANA = "あいうえおつやゆよわかけくしすとぬはひふへほむらりるれろ"
+    # Every kana that has a vowel, mapped to that vowel, which a following prolonged sound mark repeats.
+    KANA_VOWELS = {
+      "あ" => "あかさたなはまやらわ",
+      "い" => "いきしちにひみりゐ",
+      "う" => "うくすつぬふむゆる",
+      "え" => "えけせてねへめれゑ",
+      "お" => "おこそとのほもよろを"
+    }.flat_map { |vowel, row| row.chars.map { |kana| [kana.freeze, vowel] } }.to_h.freeze #: Hash[String, String]
+    private_constant :CANONICAL_DECOMPOSITIONS, :COMBINING_CLASSES, :DISTINCT_COMPATIBILITY_FORMS, :DISTINCT_COMPATIBILITY_CHARACTERS,
+                     :COMPATIBILITY_DECOMPOSITIONS, :HANGUL_SYLLABLES, :COMBINING_MARKS, :IGNORED_CHARACTERS, :OTHER_DIGITS,
+                     :KANA_REPETITIONS, :SMALL_KANA, :ORDINARY_KANA, :KANA_VOWELS
+
+    # Returns the key under which Excel for Mac treats two names as the same name
+    # ([ADR 0033](../../docs/adr/0033-names-compare-as-excel-compares-them.md)).
+    #
+    # Excel ignores letter case (including ß against SS), width, kana type and size, and most
+    # compatibility differences (① against 1), and compares canonically equivalent sequences as
+    # equal. It keeps accents, dakuten, the dotless i, and compatibility characters made of Han
+    # (㈱ against (株)) distinct.
+    #
+    # @param name [String]
+    # @return [String]
+    # @api private
+    #: (String name) -> String
+    def self.excel_name_key(name)
+      expanded = decompose_canonically(name.gsub(IGNORED_CHARACTERS, ""))
+                 .gsub(/[^\x00-\x7F]/) { |char| COMPATIBILITY_DECOMPOSITIONS.fetch(char, char) }
+      # Case folding would turn the iota subscript into the letter iota, which Excel keeps apart
+      # from it, so the key holds a NUL, which no name can contain, in its place.
+      folded = decompose_canonically(expanded.tr("\u0345", "\0").downcase(:fold))
+               .gsub(COMBINING_MARKS) { |marks| order_combining_marks(marks) }
+               .tr(OTHER_DIGITS, "001-91-91-91-9")
+               .gsub(/[\p{Nd}&&[^0-9]]/) { |digit| ascii_digit(digit.ord) }
+      fold_kana(folded)
+    end
+
+    # Replaces every character that has a canonical decomposition with it, without reordering marks.
+    #: (String text) -> String
+    def self.decompose_canonically(text)
+      text.gsub(HANGUL_SYLLABLES) { |syllable| decompose_hangul(syllable.ord - 0xAC00) }
+          .gsub(/[^\x00-\x7F]/) { |char| CANONICAL_DECOMPOSITIONS.fetch(char, char) }
+    end
+    private_class_method :decompose_canonically
+
+    # Returns the ASCII digit with the value of a decimal digit. Unicode encodes digits as runs
+    # from 0 to 9, which can adjoin.
+    #: (Integer code) -> String
+    def self.ascii_digit(code)
+      preceding = (1..).take_while { |distance| (code - distance).chr(Encoding::UTF_8).match?(/\p{Nd}/) }
+      (0x30 + (preceding.size % 10)).chr
+    end
+    private_class_method :ascii_digit
+
+    # Folds decomposed kana: expands repetition marks, then makes katakana hiragana and small
+    # kana ordinary kana. A mark is expanded only directly after a kana, so in a run of marks
+    # only the first one is.
+    #
+    # An iteration mark repeats the kana without its dakuten or handakuten. Excel treats ga
+    # differently: its iteration mark repeats the dakuten, and a voiced one is not expanded.
+    #: (String text) -> String
+    def self.fold_kana(text)
+      expanded = text.gsub(KANA_REPETITIONS) do |match|
+        if match.end_with?("\u30FC")
+          match.tr("\u30FC", KANA_VOWELS.fetch(ordinary_hiragana(match.chr), "\u30FC"))
+        elsif match.match?(/\A[\u304B\u30AB]\u3099/)
+          match.chop * 2
+        else
+          match.tr("\u309D\u30FD", match.chr)
+        end
+      end
+      ordinary_hiragana(expanded)
+    end
+    private_class_method :fold_kana
+
+    # Replaces katakana with hiragana and small kana with ordinary kana.
+    #: (String text) -> String
+    def self.ordinary_hiragana(text)
+      text.tr("\u30A1-\u30F6\u30FD", "\u3041-\u3096\u309D").tr(SMALL_KANA, ORDINARY_KANA)
+    end
+    private_class_method :ordinary_hiragana
+
+    # Returns the conjoining jamo of the Hangul syllable at the given offset from U+AC00.
+    #: (Integer offset) -> String
+    def self.decompose_hangul(offset)
+      lead, rest = offset.divmod(588)
+      vowel, trail = rest.divmod(28)
+      jamo = [0x1100 + lead, 0x1161 + vowel]
+      jamo << (0x11A7 + trail) unless trail.zero?
+      jamo.pack("U*")
+    end
+    private_class_method :decompose_hangul
+
+    # Sorts each run of non-starter marks by combining class, keeping equal classes in order
+    # (the canonical ordering of Unicode normalization).
+    #: (String marks) -> String
+    def self.order_combining_marks(marks)
+      classed = marks.chars.map { |mark| [COMBINING_CLASSES.fetch(mark, 0), mark] }
+      runs = classed.slice_before { |combining_class, _mark| combining_class.zero? }
+      # Array#join flattens the nested runs and groups.
+      runs.map { |run| run.group_by(&:first).sort.map { |_combining_class, group| group.map(&:last) } }.join
+    end
+    private_class_method :order_combining_marks
+
     # Validates that table column names are non-empty and case-insensitively unique.
     #
     # @param columns [Array<String, Hash, Elements::TableColumn>]
@@ -605,7 +736,7 @@ module Xlsxrb
     def self.register_table_names!(table, seen_names, seen_display_names)
       name = table[:name]
       if name.is_a?(String)
-        key = name.downcase
+        key = excel_name_key(name)
         raise ArgumentError, "Duplicate table name: #{name.inspect}" if seen_names.key?(key)
 
         seen_names[key] = true
@@ -614,7 +745,7 @@ module Xlsxrb
       display_name = table[:display_name]
       return unless display_name.is_a?(String)
 
-      dkey = display_name.downcase
+      dkey = excel_name_key(display_name)
       raise ArgumentError, "Duplicate table display name: #{display_name.inspect}" if seen_display_names.key?(dkey)
 
       seen_display_names[dkey] = true
@@ -628,12 +759,12 @@ module Xlsxrb
     # @return [void]
     #: (String name, String? local_sheet, Array[untyped] existing) -> void
     def self.check_duplicate_defined_name!(name, local_sheet, existing)
-      name_key = name.to_s.downcase
+      name_key = excel_name_key(name.to_s)
       scope_key = local_sheet&.downcase
       duplicate = existing.any? do |entry|
         entry_name = entry.is_a?(Hash) ? entry[:name] : entry.name
         entry_scope = entry.is_a?(Hash) ? entry[:local_sheet_name] : entry.local_sheet_name
-        entry_name.to_s.downcase == name_key && entry_scope&.downcase == scope_key
+        excel_name_key(entry_name.to_s) == name_key && entry_scope&.downcase == scope_key
       end
       return unless duplicate
 
@@ -657,7 +788,7 @@ module Xlsxrb
         name = dn.is_a?(Hash) ? dn[:name] : dn.name
         next unless name.is_a?(String) && !name.empty?
 
-        dn_by_key[name.downcase] ||= name
+        dn_by_key[excel_name_key(name)] ||= name
       end
       return [] if dn_by_key.empty?
 
@@ -667,7 +798,7 @@ module Xlsxrb
           val = tbl.is_a?(Hash) ? tbl[attr] : tbl.public_send(attr)
           next unless val.is_a?(String) && !val.empty?
 
-          match = dn_by_key[val.downcase]
+          match = dn_by_key[excel_name_key(val)]
           next unless match
 
           collisions << "table #{attr} #{val.inspect} collides with defined name #{match.inspect}"

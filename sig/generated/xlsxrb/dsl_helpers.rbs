@@ -225,6 +225,87 @@ module Xlsxrb
     # : (untyped ref, untyped columns) -> void
     def self.validate_table_column_count!: (untyped ref, untyped columns) -> void
 
+    # String#unicode_normalize caches results in a Hash that non-main Ractors cannot use, so the
+    # name key reads the standard library's frozen (shareable) normalization tables directly.
+    CANONICAL_DECOMPOSITIONS: Hash[String, String]
+
+    COMBINING_CLASSES: Hash[String, Integer]
+
+    # Compatibility characters that Excel keeps distinct from their decomposition: those that
+    # decompose to Han, to several characters with a prolonged sound mark, to a spaced combining
+    # mark, or to a high hamza, and four single characters.
+    DISTINCT_COMPATIBILITY_FORMS: ::Regexp
+
+    DISTINCT_COMPATIBILITY_CHARACTERS: ::Regexp
+
+    COMPATIBILITY_DECOMPOSITIONS: Hash[String, String]
+
+    # Precomposed Hangul syllables, which decompose by arithmetic rather than by table.
+    HANGUL_SYLLABLES: ::Regexp
+
+    COMBINING_MARKS: ::Regexp
+
+    # Characters Excel ignores: format characters, Hangul fillers, and variation selectors.
+    IGNORED_CHARACTERS: ::Regexp
+
+    # Negative and dingbat circled digits and the ideographic zero, which have no decomposition.
+    OTHER_DIGITS: ::String
+
+    # A decomposed kana and the prolonged sound mark or iteration mark of its kana type that repeats it.
+    KANA_REPETITIONS: ::Regexp
+
+    SMALL_KANA: ::String
+
+    ORDINARY_KANA: ::String
+
+    # Every kana that has a vowel, mapped to that vowel, which a following prolonged sound mark repeats.
+    KANA_VOWELS: Hash[String, String]
+
+    # Returns the key under which Excel for Mac treats two names as the same name
+    # ([ADR 0033](../../docs/adr/0033-names-compare-as-excel-compares-them.md)).
+    #
+    # Excel ignores letter case (including ß against SS), width, kana type and size, and most
+    # compatibility differences (① against 1), and compares canonically equivalent sequences as
+    # equal. It keeps accents, dakuten, the dotless i, and compatibility characters made of Han
+    # (㈱ against (株)) distinct.
+    #
+    # @param name [String]
+    # @return [String]
+    # @api private
+    # : (String name) -> String
+    def self.excel_name_key: (String name) -> String
+
+    # Replaces every character that has a canonical decomposition with it, without reordering marks.
+    # : (String text) -> String
+    def self.decompose_canonically: (String text) -> String
+
+    # Returns the ASCII digit with the value of a decimal digit. Unicode encodes digits as runs
+    # from 0 to 9, which can adjoin.
+    # : (Integer code) -> String
+    def self.ascii_digit: (Integer code) -> String
+
+    # Folds decomposed kana: expands repetition marks, then makes katakana hiragana and small
+    # kana ordinary kana. A mark is expanded only directly after a kana, so in a run of marks
+    # only the first one is.
+    #
+    # An iteration mark repeats the kana without its dakuten or handakuten. Excel treats ga
+    # differently: its iteration mark repeats the dakuten, and a voiced one is not expanded.
+    # : (String text) -> String
+    def self.fold_kana: (String text) -> String
+
+    # Replaces katakana with hiragana and small kana with ordinary kana.
+    # : (String text) -> String
+    def self.ordinary_hiragana: (String text) -> String
+
+    # Returns the conjoining jamo of the Hangul syllable at the given offset from U+AC00.
+    # : (Integer offset) -> String
+    def self.decompose_hangul: (Integer offset) -> String
+
+    # Sorts each run of non-starter marks by combining class, keeping equal classes in order
+    # (the canonical ordering of Unicode normalization).
+    # : (String marks) -> String
+    def self.order_combining_marks: (String marks) -> String
+
     # Validates that table column names are non-empty and case-insensitively unique.
     #
     # @param columns [Array<String, Hash, Elements::TableColumn>]

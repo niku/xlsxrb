@@ -6716,6 +6716,31 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  test "build and stream reject table and defined names that differ only in width or kana type, as Excel does" do
+    { "build" => ->(&blk) { Xlsxrb.build(&blk) }, "stream" => ->(&blk) { Xlsxrb.write(&blk) } }.each do |label, run|
+      assert_raise_message("Duplicate defined name #{"n_\u3042".inspect}", "#{label} defined names") do
+        run.call do |w|
+          w.sheet("S") { |s| s << [1, 2] }
+          w.defined_name("n_\u30A2", "S!$A$1")
+          w.defined_name("n_\u3042", "S!$B$1")
+        end
+      end
+      assert_raise_message("Duplicate table name: #{"\uFF33ales".inspect}", "#{label} table names") do
+        run.call do |w|
+          w.sheet("S1") { |s| s.table("A1:B2", columns: %w[A B], name: "Sales") }
+          w.sheet("S2") { |s| s.table("A1:B2", columns: %w[A B], name: "\uFF33ales") }
+        end
+      end
+      assert_nothing_raised("#{label} dakuten stays distinct") do
+        run.call do |w|
+          w.sheet("S") { |s| s << [1, 2] }
+          w.defined_name("n_\u30AB", "S!$A$1")
+          w.defined_name("n_\u30AC", "S!$B$1")
+        end
+      end
+    end
+  end
+
   test "strict build and stream reject overlapping merges, duplicate table names, and duplicate defined names" do
     runners = {
       "build" => ->(&blk) { Xlsxrb.build(&blk) },

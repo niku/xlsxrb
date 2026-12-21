@@ -348,10 +348,10 @@ module ExcelRules
           violations << Violation.new(:table_integrity, part, "invalid table #{label} #{val.inspect}")
         elsif coords && Xlsxrb::Elements::Cell.valid_coordinates?(coords[0], coords[1])
           violations << Violation.new(:table_integrity, part, "table #{label} #{val.inspect} must not resemble a cell reference")
-        elsif seen.key?(val.downcase)
+        elsif seen.key?(Xlsxrb::DslHelpers.excel_name_key(val))
           violations << Violation.new(:table_integrity, part, "duplicate table #{label} #{val.inspect}")
         else
-          seen[val.downcase] = part
+          seen[Xlsxrb::DslHelpers.excel_name_key(val)] = part
         end
       end
 
@@ -432,7 +432,7 @@ module ExcelRules
       table = elements(docs[part], "table").first or next
       %w[name displayName].each do |attr|
         val = table.attributes[attr].to_s
-        table_names[val.downcase] = val unless val.empty?
+        table_names[Xlsxrb::DslHelpers.excel_name_key(val)] = val unless val.empty?
       end
     end
 
@@ -441,8 +441,8 @@ module ExcelRules
       name = dn.attributes["name"].to_s
       if name.empty? || name.match?(/\A\d/) || name.match?(/\s/)
         violations << Violation.new(:defined_name_integrity, "xl/workbook.xml", "invalid definedName #{name.inspect}")
-      elsif table_names.key?(name.downcase)
-        violations << Violation.new(:defined_name_integrity, "xl/workbook.xml", "definedName #{name.inspect} collides with table name #{table_names[name.downcase].inspect}")
+      elsif table_names.key?(Xlsxrb::DslHelpers.excel_name_key(name))
+        violations << Violation.new(:defined_name_integrity, "xl/workbook.xml", "definedName #{name.inspect} collides with table name #{table_names[Xlsxrb::DslHelpers.excel_name_key(name)].inspect}")
       end
     end
     violations

@@ -4578,6 +4578,20 @@ class ElementsTest < Test::Unit::TestCase
     )
   end
 
+  test "Workbook.validate reports table and defined names that Excel treats as the same name" do
+    table = ->(name, display_name, ref) { Xlsxrb::Elements::Table.new(name: name, display_name: display_name, ref: ref, columns: [Xlsxrb::Elements::TableColumn.new(name: "h")]) }
+    sheet = Xlsxrb::Elements::Worksheet.new(name: "S", tables: [table.call("Sales\u30A2", "Stra\u00DFe", "A1:A2"), table.call("sales\u3042", "\uFF33TRASSE", "C1:C2"), table.call("Sales\u30AC", "Stra\u00DF\u00E9", "E1:E2")])
+    names = %W[Tax\u30A2 TAX\u3042 Tax\u30AC].map { |n| Xlsxrb::Elements::DefinedName.new(name: n, value: "1") }
+    assert_equal(
+      [
+        "duplicate table name: #{"sales\u3042".inspect} — table names must be unique",
+        "duplicate table display name: #{"\uFF33TRASSE".inspect} — table display names must be unique",
+        "duplicate defined name: #{"TAX\u3042".inspect}"
+      ],
+      Xlsxrb::Elements::Workbook.validate([sheet], defined_names: names)
+    )
+  end
+
   test "Styles#fonts maps the sz and vert_align aliases without changing the given hashes and keeps Font objects" do
     font = Xlsxrb::Elements::Font.new(name: "Calibri")
     inputs = [{ name: "Arial", sz: 11, vert_align: :superscript }, { size: 12, sz: 9 }, { vert_align: :subscript, vertical_align: :superscript }, { bold: true }, font]

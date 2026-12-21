@@ -249,6 +249,11 @@ class ExcelRulesTest < Test::Unit::TestCase
     assert_include(rules(bad_count), :table_integrity)
   end
 
+  test "a defined name that Excel treats as the same name as a table is reported" do
+    colliding = patched("xl/workbook.xml" => ->(xml) { xml.sub("</sheets>", "</sheets><definedNames><definedName name=\"\uFF33ALES\">1</definedName></definedNames>") })
+    assert_include(rules(colliding), :defined_name_integrity)
+  end
+
   test "overlapping merged cells are reported" do
     data = Xlsxrb.write(strict_excel_mode: false) do |w|
       w.sheet("S") do |s|

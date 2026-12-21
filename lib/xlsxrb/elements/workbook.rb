@@ -521,7 +521,7 @@ module Xlsxrb
                 rescue ArgumentError => e
                   errs << e.message
                 end
-                errs << "duplicate table name: #{name.inspect} — table names must be unique" unless seen_names.add?(name.downcase)
+                errs << "duplicate table name: #{name.inspect} — table names must be unique" unless seen_names.add?(DslHelpers.excel_name_key(name))
               end
               dname = tbl.display_name
               next unless dname.is_a?(String)
@@ -531,7 +531,7 @@ module Xlsxrb
               rescue ArgumentError => e
                 errs << e.message
               end
-              errs << "duplicate table display name: #{dname.inspect} — table display names must be unique" unless seen_display_names.add?(dname.downcase)
+              errs << "duplicate table display name: #{dname.inspect} — table display names must be unique" unless seen_display_names.add?(DslHelpers.excel_name_key(dname))
             end
           end
         end
@@ -568,7 +568,7 @@ module Xlsxrb
                         else
                           sheet_id
                         end
-            next if seen.add?([name.downcase, scope_key])
+            next if seen.add?([DslHelpers.excel_name_key(name), scope_key])
 
             errs << "duplicate defined name: #{name.inspect}#{" in scope #{scope_key.inspect}" if scope_key}"
           end

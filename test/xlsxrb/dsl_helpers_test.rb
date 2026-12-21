@@ -1686,6 +1686,111 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_nothing_raised { Xlsxrb::DslHelpers.check_duplicate_defined_name!("Local", "Sheet2", existing) }
   end
 
+  test "excel_name_key folds case and decomposes canonically equivalent sequences" do
+    key = Xlsxrb::DslHelpers.method(:excel_name_key)
+    assert_equal("sales_1", key.call("SaLeS_1"))
+    # Full case folding: German sharp s, final sigma, and the long s.
+    assert_equal("strasse", key.call("STRA\u00DFE"))
+    assert_equal("strasse", key.call("Stra\u1E9Ee"))
+    assert_equal("\u03C3s", key.call("\u03C2\u017F"))
+    # Canonically equivalent sequences give one key: composed accents, the Kelvin and Angstrom signs,
+    # Hangul syllables with and without a final consonant, and marks in either order.
+    assert_equal("e\u0301ka\u030A", key.call("\u00E9\u212A\u212B"))
+    assert_equal("\u1112\u1161\u11AB\u1100\u1161\u1100\u1173\u11AF", key.call("\uD55C\uAC00\uAE00"))
+    assert_equal("e\u0323\u0302a\u0323\u0302", key.call("e\u0302\u0323a\u0302\u0323"))
+    assert_equal("x\u093C\u0323\u0302\u0300\u0301", key.call("x\u0302\u0323\u0300\u093C\u0301"))
+    # A mark of class 0 (U+0903) starts a new run, so marks are not moved across it.
+    assert_equal("a\u0323\u0302\u0903\u0323\u0302", key.call("a\u0302\u0323\u0903\u0302\u0323"))
+    # A character that folds to a composed one is decomposed after folding.
+    assert_equal(key.call("\u03B9\u0308\u0301"), key.call("\u0390"))
+    # The iota subscript is not the letter iota.
+    assert_equal("\u03B1\u0313\0", key.call("\u1F88"))
+    assert_equal("\u03B1\u0313\u03B9", key.call("\u1F08\u0399"))
+    # Accents, the dotless i, and the dotted capital I stay distinct.
+    assert_equal(%W[e e\u0301 \u0131 i\u0307], %W[e \u00E9 \u0131 \u0130].map(&key))
+    names = %W[\u00DF \uFF41 \u30A2 A]
+    snapshot = names.map(&:dup)
+    names.each(&key)
+    assert_equal(snapshot, names)
+  end
+
+  test "excel_name_key replaces compatibility characters except those Excel keeps distinct" do
+    key = Xlsxrb::DslHelpers.method(:excel_name_key)
+    # Full-width and half-width forms, circled and superscript digits, letterlike symbols, and squared kana.
+    assert_equal("ab\u304B\u3099xy", key.call("\uFF21\uFF42\uFF76\uFF9Ex\uFF39"))
+    assert_equal("\u306F\u309A", key.call("\uFF8A\uFF9F"))
+    assert_equal("1220iiitm...(a)", key.call("\u2460\u00B2\u2473\u2162\u2122\u2026\u249C"))
+    assert_equal(%W[\u304D\u308D \u304D\u3099\u304B\u3099 \u00B0c], %W[\u3314 \u3310 \u2103].map(&key))
+    assert_equal(key.call("\u03A5"), key.call("\u03D2"))
+    assert_equal("\u03C5\u0301", key.call("\u03D3"))
+    # Characters made of Han, squared words with a prolonged sound mark, spacing accents,
+    # high hamza letters, and four single characters keep their own identity.
+    kept = %W[\u3231 \u337B \u3280 \u2F00 \u334D \u00A8 \u00B4 \uFFE3 \u0675 \uFBDD \u1D4C \u2D6F \u309F \u30FF]
+    assert_equal(kept, kept.map(&key))
+    # Format characters, Hangul fillers, and variation selectors are ignored.
+    assert_equal("ab", key.call("\u200Ba\u00AD\u034F\u3164\uFFA0\uFE00\uFE0Fb\uFEFF"))
+  end
+
+  test "excel_name_key reads the digits of every script as ASCII digits" do
+    key = Xlsxrb::DslHelpers.method(:excel_name_key)
+    assert_equal("0123456789", key.call([*0x0660..0x0669].pack("U*")))
+    assert_equal("059", key.call("\u0966\u096B\u096F"))
+    # Two sets of digits that adjoin are read separately.
+    assert_equal("0909", key.call("\u{116D0}\u{116D9}\u{116DA}\u{116E3}"))
+    assert_equal("0019191919", key.call("\u3007\u24FF\u24F5\u24FD\u2776\u277E\u2780\u2788\u278A\u2792"))
+  end
+
+  test "excel_name_key folds kana type and size and expands repetition marks" do
+    key = Xlsxrb::DslHelpers.method(:excel_name_key)
+    # Katakana becomes hiragana and small kana ordinary kana across the whole range.
+    assert_equal("\u3042\u3046\u3099\u3051\u3093", key.call("\u30A1\u30F4\u30F6\u30F3"))
+    assert_equal("\u308F\u3099\u30FB", key.call("\u30F7\u30FB"))
+    assert_equal("\u3042\u3044\u3046\u3048\u304A\u3064\u3084\u3086\u3088\u308F\u304B\u3051", key.call("\u3041\u3043\u3045\u3047\u3049\u3063\u3083\u3085\u3087\u308E\u3095\u3096"))
+    assert_equal("\u304F\u3057\u3059\u3068\u306C\u306F\u3072\u3075\u3078\u307B\u3080\u3089\u308A\u308B\u308C\u308D", key.call([*0x31F0..0x31FF].pack("U*")))
+    assert_equal("\u304B\u3099", key.call("\u30AC"))
+
+    # A prolonged sound mark repeats the vowel of the kana before it, once.
+    same = {
+      "\u304B\u30FC" => "\u304B\u3042", "\u30AD\u30FC" => "\u304D\u3044", "\u30E5\u30FC" => "\u3086\u3046",
+      "\u30D9\u30FC" => "\u3079\u3048", "\u30DD\u30FC" => "\u307D\u304A", "\u30B5\u30FC\u30D0\u30FC" => "\u3055\u3042\u3070\u3042",
+      # An iteration mark repeats the kana without its dakuten; a voiced one adds the dakuten.
+      "\u304B\u309D" => "\u304B\u304B", "\u30AB\u30FD" => "\u304B\u304B", "\u304B\u309E" => "\u304B\u304C",
+      "\u304E\u309D" => "\u304E\u304D", "\u304E\u309E" => "\u304E\u304E", "\u3074\u309D" => "\u3074\u3072", "\u30D1\u30FE" => "\u3071\u3070",
+      # Ga repeats with its dakuten.
+      "\u304C\u309D" => "\u304C\u304C", "\u30AC\u30FD" => "\u304C\u304C",
+      "\u304B\u304D\u309D" => "\u304B\u304D\u304D", "\u30FD" => "\u309D", "\u30F3\uFF70" => "\u3093\u30FC"
+    }
+    assert_equal(same.values.map(&key), same.keys.map(&key))
+    unexpanded = {
+      # Only the first of several marks is expanded.
+      "\u304B\u30FC\u30FC" => "\u304B\u3042\u30FC", "\u304C\u30FC\u30FC" => "\u304B\u3099\u3042\u30FC", "\u304B\u309D\u309D" => "\u304B\u304B\u309D",
+      "\u3042\u309D\u30FC" => "\u3042\u3042\u30FC",
+      # A voiced iteration mark after ga.
+      "\u304C\u309E" => "\u304B\u3099\u309D\u3099", "\u30AC\u30FE" => "\u304B\u3099\u309D\u3099",
+      # An iteration mark after the other kana type, and marks after a kana without a vowel or another character.
+      "\u304B\u30FD" => "\u304B\u309D", "\u30AB\u309D" => "\u304B\u309D", "\u30F3\u30FC" => "\u3093\u30FC", "\u4E00\u30FC" => "\u4E00\u30FC", "x\u309D" => "x\u309D"
+    }
+    assert_equal(unexpanded.values, unexpanded.keys.map(&key))
+  end
+
+  test "table and defined name duplicate checks treat names as Excel does" do
+    names = {}
+    dnames = {}
+    Xlsxrb::DslHelpers.register_table_names!({ name: "Sales\u30A2", display_name: "Stra\u00DFe" }, names, dnames)
+    assert_raise_message("Duplicate table name: #{"sales\u3042".inspect}") { Xlsxrb::DslHelpers.register_table_names!({ name: "sales\u3042" }, names, dnames) }
+    assert_raise_message("Duplicate table display name: #{"\uFF33TRASSE".inspect}") { Xlsxrb::DslHelpers.register_table_names!({ display_name: "\uFF33TRASSE" }, names, dnames) }
+    assert_nothing_raised { Xlsxrb::DslHelpers.register_table_names!({ name: "Sales\u30AC", display_name: "Stra\u00DF\u00E9" }, names, dnames) }
+
+    existing = [{ name: "Tax\u30A2", local_sheet_name: nil }]
+    assert_raise_message("Duplicate defined name #{"TAX\u3042".inspect}") { Xlsxrb::DslHelpers.check_duplicate_defined_name!("TAX\u3042", nil, existing) }
+    assert_nothing_raised { Xlsxrb::DslHelpers.check_duplicate_defined_name!("Tax\u30AC", nil, existing) }
+
+    assert_equal(
+      ["table name #{"\uFF34ax\u30A2".inspect} collides with defined name #{"tax\u3042".inspect}"],
+      Xlsxrb::DslHelpers.table_defined_name_collisions([{ name: "\uFF34ax\u30A2", display_name: "Tax\u30AC" }], [{ name: "tax\u3042" }])
+    )
+  end
+
   test "T2 image accepts width_emu and height_emu and round-trips in build and stream modes" do
     png = "\x89PNG\r\n\x1a\n".b + ("x" * 16)
     built = Xlsxrb.build do |w|
