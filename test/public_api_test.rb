@@ -4805,6 +4805,14 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
     assert_equal(1, nested_direct_err.scan("[Xlsxrb DEPRECATION] StreamWriter#row is deprecated").size)
+
+    capture_stderr do
+      Xlsxrb.write(StringIO.new) do |w|
+        w.sheet("TabColorReturn")
+        assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), w.send(:tab_color=, "FF0000"))
+        assert_nil(w.send(:tab_color=, nil))
+      end
+    end
   end
 
   test "outline_properties 0-arg getter returns show_outline_symbols and apply_styles in both modes" do

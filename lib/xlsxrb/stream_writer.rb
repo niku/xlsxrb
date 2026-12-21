@@ -2528,7 +2528,7 @@ module Xlsxrb
     #: (Elements::Color | String | Symbol | Hash[Symbol, untyped] | nil spec) -> Elements::Color?
     def tab_color=(spec)
       warn_deprecated_sheet_method(:tab_color=)
-      self._sheet_tab_color = spec
+      __send__(:_sheet_tab_color=, spec)
     end
 
     # Configures or queries sheet properties (<sheetPr>).

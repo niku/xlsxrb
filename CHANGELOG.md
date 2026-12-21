@@ -7,6 +7,7 @@
 - Add `#size`, `#length`, and `#empty?` to `Elements::Workbook` and `#length` alias to `Elements::RichText`.
 
 ### Fixed
+- Return the normalized `Elements::Color` (or `nil`) from the deprecated `StreamWriter#tab_color=` method via `__send__(:_sheet_tab_color=, spec)`, matching `WorksheetProxy#tab_color=` and its RBS signature.
 - Accept flat `Symbol` values for `fill_pattern:` alongside `Hash` in `style(..., fill_color:, fill_pattern:)` across build and streaming modes, and raise `ArgumentError` (instead of `TypeError`) for unsupported `fill_pattern:` types.
 - Hint `:position` when `:pos` is passed to `ChartBuilder#legend` or `#legend=`, matching the axis keyword alias hint.
 - Fix broken links to `0012-the-argument-fixes-what-a-string-means.md` in ADR 0032, `CHANGELOG.md`, and `docs/UPGRADING-0.3.md`, and normalize conditional format `color_scale[:colors]` / `data_bar[:color]` to `Elements::Color`, `cfvo[:type]` to canonical `Symbol`s via `Elements::Enums` (`:cfvo_type`), and `cfvo[:val]` to `String` across build, load, and write paths so built and loaded `ConditionalFormat` records compare equal ([ADR 0032](docs/adr/0032-unified-color-representation.md), [ADR 0024](docs/adr/0024-canonical-snake-case-symbols-for-ooxml-enums.md)).
