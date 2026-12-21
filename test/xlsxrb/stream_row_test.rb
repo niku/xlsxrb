@@ -72,6 +72,15 @@ class StreamRowTest < Test::Unit::TestCase
     assert_nil(row.cell_at(0))
   end
 
+  test "raw_cell_count counts only the cell elements inside the row's byte slice" do
+    inside = %(<c r="A2"><v>1</v></c><c r="B2"/><c r="C2" t="s"><v>0</v></c>)
+    xml = %(<c r="A1"><v>9</v></c>#{inside}<c r="A3"><v>9</v></c>).b
+    from = xml.index("<c r=\"A2\"")
+    row = Xlsxrb::StreamRow.fast_create(1, xml, from, from + inside.bytesize, ["s"])
+    assert_equal(3, row.raw_cell_count)
+    assert_equal(0, Xlsxrb::StreamRow.fast_create(1, xml, from, from, ["s"]).raw_cell_count)
+  end
+
   test "stream_row unmapped_data returns EMPTY_HASH" do
     row_without_style = Xlsxrb::StreamRow.new(
       index: 0,
