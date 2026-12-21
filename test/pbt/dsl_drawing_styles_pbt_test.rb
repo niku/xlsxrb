@@ -129,8 +129,8 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
     dxf = styles.dxf(dxf_id)
     return :missing if dxf.nil?
 
-    font_sig = ([dxf.font.bold?, dxf.font.italic?, dxf.font.color&.[](:rgb)] if dxf.font)
-    fill_sig = ([dxf.fill.pattern_type, dxf.fill.fg_color&.[](:rgb), dxf.fill.bg_color&.[](:rgb)] if dxf.fill)
+    font_sig = ([dxf.font.bold?, dxf.font.italic?, dxf.font.color.is_a?(Xlsxrb::Elements::Color) ? dxf.font.color.rgb : dxf.font.color&.[](:rgb)] if dxf.font)
+    fill_sig = ([dxf.fill.pattern_type, dxf.fill.fg_color.is_a?(Xlsxrb::Elements::Color) ? dxf.fill.fg_color.rgb : dxf.fill.fg_color&.[](:rgb), dxf.fill.bg_color.is_a?(Xlsxrb::Elements::Color) ? dxf.fill.bg_color.rgb : dxf.fill.bg_color&.[](:rgb)] if dxf.fill)
     [font_sig, fill_sig]
   end
 
@@ -590,7 +590,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
 
   def normalize_shapes(worksheet)
     worksheet.shapes.map do |sh|
-      [sh.preset, sh.text, sh.from, sh.to]
+      [sh.preset, sh.text, sh.from_column, sh.from_row, sh.to_column, sh.to_row]
     end
   end
 
@@ -1114,6 +1114,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
       return out.empty? ? nil : out
     end
 
+    color = color.to_h if color.is_a?(Xlsxrb::Elements::Color)
     return nil if color.nil? || color.empty?
 
     {

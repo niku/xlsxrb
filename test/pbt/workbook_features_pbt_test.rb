@@ -836,7 +836,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
       totals_row = args[:totals_row]
       end_row = totals_row ? 6 : 5
       ref = slot_idx.zero? ? "F1:I#{end_row}" : "K1:N#{end_row}"
-      name = "Tbl#{seq}"
+      name = "Table_#{seq}"
       col0 = { name: "Item", totals_row_label: (totals_row ? "Total" : nil) }.compact
       col1 = { name: "Qty", totals_row_function: (totals_row ? args[:tot_fn] : nil) }.compact
       col2 = { name: "Price", calculated_column_formula: (args[:with_calc_formula] ? "#{name}[[#This Row],[Qty]]*10" : nil) }.compact
