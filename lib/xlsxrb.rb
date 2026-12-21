@@ -1545,6 +1545,8 @@ module Xlsxrb
         current = File.expand_path(link, File.dirname(current))
       end
       raise Errno::ELOOP, path
+    rescue NotImplementedError
+      current || path
     end
 
     #: (String path) { (String) -> void } -> void
@@ -1554,7 +1556,7 @@ module Xlsxrb
 
       existing_mode = begin
         File.stat(resolved).mode & 0o7777
-      rescue Errno::ENOENT
+      rescue Errno::ENOENT, NotImplementedError
         nil
       end
 
@@ -1565,8 +1567,12 @@ module Xlsxrb
         tmp_path = f.path
       end
       yield tmp_path
-      target_mode = existing_mode || (0o666 & ~File.umask)
-      File.chmod(target_mode, tmp_path)
+      begin
+        target_mode = existing_mode || (0o666 & ~File.umask)
+        File.chmod(target_mode, tmp_path)
+      rescue NotImplementedError
+        nil
+      end
       File.rename(tmp_path, resolved)
       tmp_path = nil
     ensure

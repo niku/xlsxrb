@@ -2,6 +2,8 @@
 
 require "test_helper"
 require_relative "support/kitchen_sink_workbook"
+require "open3"
+require "rbconfig"
 require "tempfile"
 require_relative "support/excel_rules"
 
@@ -439,6 +441,31 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal(target_path, File.readlink(link_path))
       assert_equal(0o600, File.stat(target_path).mode & 0o777)
       assert_equal("built", Xlsxrb.load(target_path).sheet(0)["A1"].value)
+    end
+  end
+
+  test "Xlsxrb.write succeeds when POSIX symlink, stat, umask, or chmod raise NotImplementedError" do
+    Dir.mktmpdir do |dir|
+      built_target = File.join(dir, "wasm_built.xlsx")
+      stream_target = File.join(dir, "wasm_stream.xlsx")
+      lib_dir = File.expand_path("../lib", __dir__)
+      script = <<~RUBY
+        require "xlsxrb"
+        wb = Xlsxrb.build { |w| w.sheet("A") { |s| s.row(["wasm"]) } }
+
+        File.define_singleton_method(:symlink?) { |_p| raise NotImplementedError, "symlink? unimplemented" }
+        File.define_singleton_method(:stat) { |_p| raise NotImplementedError, "stat unimplemented" }
+        File.define_singleton_method(:umask) { raise NotImplementedError, "umask unimplemented" }
+        File.define_singleton_method(:chmod) { |_m, _p| raise NotImplementedError, "chmod unimplemented" }
+
+        Xlsxrb.write(ARGV[0], wb)
+        Xlsxrb.write(ARGV[1]) { |w| w.sheet("A") { |s| s.row(["stream"]) } }
+      RUBY
+
+      _stdout, stderr, status = Open3.capture3(RbConfig.ruby, "-I", lib_dir, "-e", script, built_target, stream_target)
+      assert_true(status.success?, stderr)
+      assert_equal("wasm", Xlsxrb.load(built_target).sheet(0)["A1"].value)
+      assert_equal("stream", Xlsxrb.load(stream_target).sheet(0)["A1"].value)
     end
   end
 
