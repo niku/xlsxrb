@@ -4413,6 +4413,141 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ errors: ["custom error"] }, wb_explicit.deconstruct_keys([:errors]))
   end
 
+  test "Workbook.validate reports every invalid sheet reference with the sheet prefix and its context" do
+    refs = {
+      sheet_protection: { legacy_password_hash: "CC1D" },
+      protected_ranges: [{ name: "Edit", sqref: "A1:B2", legacy_password_hash: "83AF" }, { name: "Open", sqref: "C1" }],
+      hyperlinks: { "A1:B1" => "https://example.com" },
+      tables: [
+        { name: "Sales", ref: "A1:B3", columns: %w[a b] }, { name: "Costs", ref: "D1:E3", columns: %w[c d] },
+        { name: "NoRef", columns: [] }, { name: "NoColumns", ref: "K1:L2", columns: [] }
+      ],
+      merged_cells: ["G1:H1"],
+      auto_filter: "A1:B3",
+      print_area: "A1:H9",
+      freeze_pane: { top_left_cell: "A2", row: 1 },
+      split_pane: { top_left_cell: "B2", x_split: 100 },
+      selection: { active_cell: "C3", sqref: "C3:D4" },
+      comments: [{ ref: "E5", text: "note" }],
+      sort_state: { ref: "A1:B3", conditions: [{ ref: "A2:A3" }] },
+      data_validations: [{ sqref: "F1:F9", type: :whole }],
+      conditional_formats: [{ sqref: "G2:G9", type: :expression, formulas: ["TRUE"] }],
+      ignored_errors: [{ sqref: "H2:H9", number_stored_as_text: true }],
+      cell_watches: ["I1"],
+      sparkline_groups: [{ sparklines: [{ sqref: "J1", formula: "Data!A1:A2" }] }]
+    }
+    valid = Xlsxrb::Elements::Worksheet.new(name: "Data", **refs)
+    assert_equal([], Xlsxrb::Elements::Workbook.validate([valid]))
+
+    invalid = Xlsxrb::Elements::Worksheet.new(
+      name: "Bad",
+      sheet_protection: { legacy_password_hash: "XYZ1" },
+      protected_ranges: [{ name: "Open", sqref: "C1" }, { name: "Edit", sqref: "A0", legacy_password_hash: "12345" }],
+      hyperlinks: { "ZZZZ1" => "https://example.com" },
+      tables: [{ name: "Sales", ref: "A1:B2", columns: %w[a b c] }, { name: "Costs", ref: "B2:C3", columns: %w[a a] }],
+      merged_cells: ["B1:C1"],
+      auto_filter: "A1:",
+      print_area: "1A",
+      freeze_pane: { top_left_cell: "A0", row: 1 },
+      split_pane: { top_left_cell: "B0", x_split: 100 },
+      selection: [{ active_cell: "C3", sqref: "C3" }, { active_cell: "C0", sqref: "D0" }],
+      comments: [{ ref: "E0", text: "note" }],
+      sort_state: { ref: "A0", conditions: [{ ref: "K0" }] },
+      data_validations: [{ sqref: "F0", type: :whole }],
+      conditional_formats: [{ sqref: "G0", type: :expression, formulas: ["TRUE"] }],
+      ignored_errors: [{ sqref: "H0", number_stored_as_text: true }],
+      cell_watches: ["I0"],
+      sparkline_groups: [{ sparklines: [{ sqref: "J0", formula: "Bad!A1:A2" }] }]
+    )
+    prefix = 'Sheet "Bad" (index 0): '
+    assert_equal(
+      [
+        "sheet_protection legacy_password_hash must be a 4-character hexadecimal string (got \"XYZ1\")",
+        "protected_range legacy_password_hash must be a 4-character hexadecimal string (got \"12345\")",
+        'Invalid hyperlink range: "ZZZZ1"',
+        'table columns count (3) does not match range "A1:B2" width (2)',
+        'table range "A1:B2" overlaps merged cell range "B1:C1"',
+        'overlapping table ranges: "A1:B2" and "B2:C3"',
+        'duplicate table column name: "a"',
+        'Invalid auto_filter range: "A1:"',
+        'Invalid print_area range: "1A"',
+        'Invalid freeze_pane top_left_cell cell reference: "A0"',
+        'Invalid split_pane top_left_cell cell reference: "B0"',
+        'Invalid selection active_cell cell reference: "C0"',
+        'Invalid selection sqref range: "D0"',
+        'Invalid comment cell reference: "E0"',
+        'Invalid sort_state range: "A0"',
+        'Invalid data_validation range: "F0"',
+        'Invalid conditional_format range: "G0"',
+        'Invalid protected_range range: "A0"',
+        'Invalid ignored_error range: "H0"',
+        'Invalid cell_watch cell reference: "I0"',
+        'Invalid sparkline_group range: "J0"'
+      ].map { |msg| "#{prefix}#{msg}" },
+      Xlsxrb::Elements::Workbook.validate([invalid])
+    )
+
+    sort_conditions = Xlsxrb::Elements::Worksheet.new(name: "Sort", sort_state: { ref: "A1:B3", conditions: [{ ref: "K0" }] })
+    assert_equal(['Sheet "Sort" (index 0): Invalid sort_state condition range: "K0"'], Xlsxrb::Elements::Workbook.validate([sort_conditions]))
+  end
+
+  test "Workbook.validate reports invalid and case-insensitively duplicated table names and display names across sheets" do
+    first = Xlsxrb::Elements::Worksheet.new(
+      name: "One",
+      tables: [
+        { ref: "E1:E2", columns: %w[e] },
+        { name: "Sales", display_name: "SalesView", ref: "A1:A2", columns: %w[a] },
+        { name: "B1", display_name: "C1", ref: "C1:C2", columns: %w[c] }
+      ]
+    )
+    second = Xlsxrb::Elements::Worksheet.new(
+      name: "Two",
+      tables: [
+        { name: "SALES", display_name: "salesview", ref: "A1:A2", columns: %w[a] },
+        { name: "Costs", display_name: "CostsView", ref: "C1:C2", columns: %w[c] },
+        { name: "sales", display_name: "SALESVIEW", ref: "E1:E2", columns: %w[e] }
+      ]
+    )
+    assert_equal(
+      [
+        'table name "B1" must not resemble a cell reference',
+        'table display_name "C1" must not resemble a cell reference',
+        'duplicate table name: "SALES" — table names must be unique',
+        'duplicate table display name: "salesview" — table display names must be unique',
+        'duplicate table name: "sales" — table names must be unique',
+        'duplicate table display name: "SALESVIEW" — table display names must be unique'
+      ],
+      Xlsxrb::Elements::Workbook.validate([first, second])
+    )
+  end
+
+  test "Styles#fonts maps the sz and vert_align aliases without changing the given hashes and keeps Font objects" do
+    font = Xlsxrb::Elements::Font.new(name: "Calibri")
+    inputs = [{ name: "Arial", sz: 11, vert_align: :superscript }, { size: 12, sz: 9 }, { vert_align: :subscript, vertical_align: :superscript }, { bold: true }, font]
+    snapshot = inputs.map { |f| f.is_a?(Hash) ? f.dup : f }
+    fonts = Xlsxrb::Elements::Styles.new(fonts: inputs).fonts
+    assert_equal(
+      [{ name: "Arial", size: 11, vertical_align: :superscript }, { size: 12 }, { vertical_align: :superscript }, { bold: true }, { name: "Calibri" }],
+      fonts.map(&:to_h)
+    )
+    assert_same(font, fonts.last)
+    assert_true(fonts.frozen?)
+    assert_equal(snapshot, inputs)
+  end
+
+  test "Table#totals_row_shown? prefers the explicit flag and otherwise reports whether totals_row_count is positive" do
+    assert_true(Xlsxrb::Elements::Table.new(ref: "A1:B2", totals_row_shown: true, totals_row_count: 0).totals_row_shown?)
+    assert_false(Xlsxrb::Elements::Table.new(ref: "A1:B2", totals_row_shown: false, totals_row_count: 1).totals_row_shown?)
+    assert_true(Xlsxrb::Elements::Table.new(ref: "A1:B2", totals_row_count: 2).totals_row_shown?)
+    assert_false(Xlsxrb::Elements::Table.new(ref: "A1:B2", totals_row_count: 0).totals_row_shown?)
+    assert_false(Xlsxrb::Elements::Table.new(ref: "A1:B2").totals_row_shown?)
+  end
+
+  test "SortState accepts sort_conditions as an alias for conditions" do
+    assert_equal([{ ref: "A1:A2" }], Xlsxrb::Elements::SortState.new(ref: "A1:B2", sort_conditions: [{ ref: "A1:A2" }]).conditions)
+    assert_equal([{ ref: "B1:B2" }], Xlsxrb::Elements::SortState.new(ref: "A1:B2", conditions: [{ ref: "B1:B2" }], sort_conditions: [{ ref: "A1:A2" }]).conditions)
+  end
+
   test "Elements::Chart normalizes closed DrawingML enums and preserves unknown XML strings" do
     chart = Xlsxrb::Elements::Chart.new(
       type: "barChart",
@@ -4484,6 +4619,569 @@ class ElementsTest < Test::Unit::TestCase
     assert_instance_of(String, unknown.legend[:position])
     assert_equal("extDir", unknown.options[:bar_dir])
     assert_instance_of(String, unknown.options[:bar_dir])
+  end
+
+  test "ConditionalFormat normalizes color scale, data bar, and icon set hashes into frozen copies and keeps other values as given" do
+    hash_subclass = Class.new(Hash)
+    color_scale = hash_subclass[{ cfvo: [{ type: "min" }, { type: "percentile", val: 50 }, { type: "max", val: nil }, { val: 7 }, "raw"], colors: %w[FF0000 00FF00], extra: 1 }]
+    data_bar = hash_subclass[{ cfvo: [{ type: "num", val: 1.5 }], color: "0000FF", min_length: 10 }]
+    icon_set = hash_subclass[{ icon_set: "3Arrows", cfvo: [{ type: "percent", val: 33 }], reverse: true }]
+    given = [color_scale, data_bar, icon_set].map { |h| Marshal.load(Marshal.dump(h.to_h)) }
+    cf = Xlsxrb::Elements::ConditionalFormat.new(
+      sqref: "A1:A9", type: "colorScale", operator: "greaterThan", formulas: 5, time_period: "today",
+      color_scale: color_scale, data_bar: data_bar, icon_set: icon_set, options: { a: 1 }, b: 2
+    )
+    color = ->(rgb) { Xlsxrb::Elements::Color.new(rgb: rgb) }
+    assert_equal(
+      { cfvo: [{ type: :min }, { type: :percentile, val: "50" }, { type: :max, val: nil }, { val: "7" }, "raw"], colors: [color.call("FFFF0000"), color.call("FF00FF00")], extra: 1 },
+      cf.color_scale
+    )
+    assert_equal({ cfvo: [{ type: :num, val: "1.5" }], color: color.call("FF0000FF"), min_length: 10 }, cf.data_bar)
+    assert_equal({ icon_set: :three_arrows, cfvo: [{ type: :percent, val: "33" }], reverse: true }, cf.icon_set)
+    assert_equal(["5"], cf.formulas)
+    assert_equal({ a: 1, b: 2 }, cf.options)
+    assert_equal(given, [color_scale, data_bar, icon_set].map(&:to_h))
+    [cf.color_scale, cf.color_scale[:cfvo], cf.color_scale[:cfvo][0], cf.color_scale[:colors], cf.data_bar, cf.data_bar[:cfvo], cf.icon_set, cf.icon_set[:cfvo], cf.formulas].each do |value|
+      assert_true(value.frozen?, value.inspect)
+    end
+
+    passthrough = Xlsxrb::Elements::ConditionalFormat.new(color_scale: "x", data_bar: "y", icon_set: "z")
+    assert_equal(%w[x y z], [passthrough.color_scale, passthrough.data_bar, passthrough.icon_set])
+    assert_nil(passthrough.formulas)
+    assert_nil(passthrough.options)
+    partial = Xlsxrb::Elements::ConditionalFormat.new(color_scale: { cfvo: "raw", colors: "FF0000" }, data_bar: { min_length: 1 }, icon_set: { show_value: false })
+    assert_equal({ cfvo: "raw", colors: "FF0000" }, partial.color_scale)
+    assert_equal({ min_length: 1 }, partial.data_bar)
+    assert_equal({ show_value: false }, partial.icon_set)
+  end
+
+  test "RichTextRun normalizes run font enums and colors into a frozen copy and returns canonical fonts unchanged" do
+    run_font = ->(font) { Xlsxrb::Elements::RichTextRun.new(text: "a", font: font).font }
+    assert_nil(run_font.call(nil))
+    assert_equal("x", run_font.call("x"))
+    red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
+    canonical = { underline: :single, vert_align: :superscript, vertical_align: :subscript, scheme: :minor, color: red, bold: true }
+    assert_same(canonical, run_font.call(canonical))
+    blank = { underline: nil, vert_align: nil, vertical_align: nil, scheme: nil, color: nil }
+    assert_same(blank, run_font.call(blank))
+
+    given = { underline: true, vert_align: "superscript", vertical_align: "subscript", scheme: "minor", color: "FF0000", bold: true }
+    normalized = run_font.call(given)
+    assert_equal(canonical, normalized)
+    assert_true(normalized.frozen?)
+    assert_equal({ underline: true, vert_align: "superscript", vertical_align: "subscript", scheme: "minor", color: "FF0000", bold: true }, given)
+    {
+      { underline: true } => { underline: :single }, { underline: false } => { underline: nil }, { underline: "double" } => { underline: :double },
+      { vert_align: "baseline" } => { vert_align: :baseline }, { vertical_align: "superscript" } => { vertical_align: :superscript },
+      { scheme: "major" } => { scheme: :major }, { color: "00FF00" } => { color: Xlsxrb::Elements::Color.new(rgb: "FF00FF00") }
+    }.each do |font, expected|
+      given = font.dup
+      result = run_font.call(given)
+      assert_equal(expected, result, font.inspect)
+      assert_true(result.frozen?, font.inspect)
+      assert_equal(font, given, font.inspect)
+      assert_false(given.frozen?, font.inspect)
+    end
+  end
+
+  test "Cell.new converts hyperlink, comment, and threaded comment inputs and derives style_index from an Integer style" do
+    cell = ->(**kwargs) { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, **kwargs) }
+    assert_equal([3, 3], cell.call(style: 3).then { |c| [c.style, c.style_index] })
+    assert_equal([:bold, nil], cell.call(style: :bold).then { |c| [c.style, c.style_index] })
+    assert_equal(5, cell.call(style: 3, style_index: 5).style_index)
+    assert_equal([{}, true], cell.call(unmapped_data: nil).unmapped_data.then { |u| [u, u.frozen?] })
+    assert_equal({ source: 1 }, cell.call(unmapped_data: { source: 1 }).unmapped_data)
+    errors = ["e"]
+    assert_same(errors, cell.call(errors: errors).errors)
+    assert_true(errors.frozen?)
+
+    assert_nil(cell.call(hyperlink: "").hyperlink)
+    assert_equal(Xlsxrb::Elements::Hyperlink.new(url: "http://a"), cell.call(hyperlink: "http://a").hyperlink)
+    assert_equal(Xlsxrb::Elements::Hyperlink.new(url: "u", display: "d"), cell.call(hyperlink: { url: "u", display: "d" }).hyperlink)
+    link = Xlsxrb::Elements::Hyperlink.new(url: "x")
+    assert_same(link, cell.call(hyperlink: link).hyperlink)
+
+    note = Xlsxrb::Elements::Comment.new(text: "n")
+    assert_same(note, cell.call(comment: note).comment)
+    assert_nil(cell.call(comment: "").comment)
+    assert_equal({ text: "c", visible: false }, cell.call(comment: "c").comment.to_h)
+    assert_equal({ text: "h", author: "a", visible: false }, cell.call(comment: { text: "h", author: "a" }).comment.to_h)
+    assert_equal({ text: "5", visible: false }, cell.call(comment: 5).comment.to_h)
+
+    reply = Xlsxrb::Elements::ThreadedComment.new(ref: "A1", text: "r")
+    threaded = cell.call(threaded_comments: [{ ref: "A1", text: "t" }, reply]).threaded_comments
+    assert_equal([Xlsxrb::Elements::ThreadedComment.new(ref: "A1", text: "t"), reply], threaded)
+    assert_same(reply, threaded.last)
+    assert_true(threaded.frozen?)
+    assert_equal([[], true], cell.call.threaded_comments.then { |t| [t, t.frozen?] })
+  end
+
+  test "Cell#with keeps every attribute it is not given and replaces the ones it is given" do
+    full = Xlsxrb::Elements::Cell.new(
+      row_index: 1, column_index: 2, value: 3, formula: "A1", style: :bold, style_index: 4, unmapped_data: { u: 1 }, errors: ["e"],
+      hyperlink: "http://a", comment: "c", raw_value: "3", number_format: "0.0", date1904: true, threaded_comments: [{ ref: "C2", text: "t" }]
+    )
+    kept = full.with
+    assert_equal(full.to_h, kept.to_h)
+    assert_equal([{ u: 1 }, ["e"]], [kept.unmapped_data, kept.errors])
+    changes = {
+      row_index: 5, column_index: 6, value: 7, formula: Xlsxrb::Elements::Formula.new(expression: "B1"), style: :italic, style_index: 8,
+      hyperlink: Xlsxrb::Elements::Hyperlink.new(url: "http://b"), comment: Xlsxrb::Elements::Comment.new(text: "d"), raw_value: "7", number_format: "0",
+      date1904: false, threaded_comments: []
+    }
+    changes.each do |key, value|
+      assert_equal(full.to_h.merge(key => value), full.with(key => value).to_h, key.inspect)
+    end
+    assert_equal({ v: 2 }, full.with(unmapped_data: { v: 2 }).unmapped_data)
+    assert_equal(["f"], full.with(errors: ["f"]).errors)
+    assert_false(Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0).with(value: 1).to_h[:date1904])
+    assert_raise(ArgumentError.new("unknown keyword: :format_code for Xlsxrb::Elements::Cell#with; use :number_format")) { full.with(format_code: "0") }
+  end
+
+  test "Image picks a content type from the file extension, defaults from_column to zero, and freezes hash options" do
+    line_color = { rgb: "x" }
+    src_rect = { l: 1 }
+    image = Xlsxrb::Elements::Image.new(filename: "a.PNG", line_color: line_color, src_rect: src_rect)
+    assert_equal(["image/png", 0], [image.content_type, image.from_column])
+    assert_equal([line_color, src_rect], [image.line_color, image.src_rect])
+    assert_true(image.line_color.frozen?)
+    assert_true(image.src_rect.frozen?)
+    assert_false(line_color.frozen?)
+    assert_false(src_rect.frozen?)
+    assert_equal(%w[x y], Xlsxrb::Elements::Image.new(filename: "a.png", line_color: "x", src_rect: "y").then { |i| [i.line_color, i.src_rect] })
+    assert_equal("application/octet-stream", Xlsxrb::Elements::Image.new(filename: "a.xyz").content_type)
+    assert_equal("application/octet-stream", Xlsxrb::Elements::Image.new(filename: "noext").content_type)
+    assert_equal("x/y", Xlsxrb::Elements::Image.new(filename: "a.png", content_type: "x/y").content_type)
+    assert_equal(4, Xlsxrb::Elements::Image.new(filename: "a.png", from_column: 4).from_column)
+
+    %i[hidden no_change_aspect no_crop published].each do |flag|
+      assert_equal([true, false, false], [1, false, nil].map { |value| Xlsxrb::Elements::Image.new(filename: "a.png", flag => value).public_send(:"#{flag}?") }, flag.inspect)
+    end
+    %i[locks_with_sheet prints_with_sheet].each do |flag|
+      assert_equal([true, false, true], [1, false, nil].map { |value| Xlsxrb::Elements::Image.new(filename: "a.png", flag => value).public_send(:"#{flag}?") }, flag.inspect)
+    end
+    %i[always_calculate_array assign_to_name data_table_2d data_table_row].each do |flag|
+      assert_equal([true, false, false], [1, false, nil].map { |value| Xlsxrb::Elements::Formula.new(expression: "A1", flag => value).public_send(:"#{flag}?") }, flag.inspect)
+    end
+  end
+
+  test "CellXf builds Alignment and CellProtection from hashes and keeps other values as given" do
+    xf = Xlsxrb::Elements::CellXf.new(alignment: { horizontal: :center }, protection: { locked: false })
+    assert_equal([Xlsxrb::Elements::Alignment.new(horizontal: :center), Xlsxrb::Elements::CellProtection.new(locked: false)], [xf.alignment, xf.protection])
+    alignment = Xlsxrb::Elements::Alignment.new(wrap_text: true)
+    kept = Xlsxrb::Elements::CellXf.new(alignment: alignment, protection: "p")
+    assert_same(alignment, kept.alignment)
+    assert_equal("p", kept.protection)
+    assert_equal([nil, nil], Xlsxrb::Elements::CellXf.new.then { |x| [x.alignment, x.protection] })
+  end
+
+  test "DataValidation#with carries hide_drop_down over unless the change sets the drop-down flag itself" do
+    hidden = Xlsxrb::Elements::DataValidation.new(sqref: "A1", hide_drop_down: true)
+    assert_same(hidden, hidden.with)
+    assert_true(hidden.with(prompt: "p").hide_drop_down?)
+    assert_false(hidden.with(hide_drop_down: false).hide_drop_down?)
+    capture_warnings { assert_false(hidden.with(show_drop_down: false).hide_drop_down?) }
+    assert_equal({ sqref: "A1", prompt: "x" }, Xlsxrb::Elements::DataValidation.new(sqref: "A1").with(prompt: "x").to_h)
+  end
+
+  test "Row#[] with a Range selects cells by column and warns about negative indexes and sparse rows" do
+    row = Xlsxrb::Elements::Row.new(index: 0, cells: [0, 2, 3].map { |c| Xlsxrb::Elements::Cell.new(row_index: 0, column_index: c, value: c) })
+    negative = "[Xlsxrb DEPRECATION] Negative column index in Row#[] range will raise ArgumentError in 0.3.0."
+    sparse = "[Xlsxrb DEPRECATION] Slicing a sparse row with Row#[Range] is deprecated; in 0.3.0 it will return a position-preserving Array with nil for empty columns."
+    {
+      (0..3) => [[0, 2, 3], [sparse]], (0...3) => [[0, 2], [sparse]], (2..) => [[2, 3], []], (..2) => [[0, 2], [sparse]], ("A".."C") => [[0, 2], [sparse]],
+      ("C"..) => [[2, 3], []], (-1..2) => [[0, 2], [negative, sparse]], (0..-1) => [[], [negative]], (5..6) => [[], [sparse]], (2..3) => [[2, 3], []], (2...4) => [[2, 3], []]
+    }.each do |range, (values, warnings)|
+      selected = nil
+      output = capture_warnings { selected = row[range] }
+      assert_equal(values, selected.map(&:value), range.inspect)
+      assert_equal(warnings, warnings.select { |warning| output.include?(warning) }, range.inspect)
+      assert_equal(warnings.size, output.scan("[Xlsxrb DEPRECATION]").size, range.inspect)
+    end
+    assert_equal([], capture_warnings { assert_equal([], Xlsxrb::Elements::Row.new(index: 0, cells: [])[1..]) }.lines)
+  end
+
+  test "Border normalizes the style and color of each side into a frozen hash and keeps other values as given" do
+    border = Xlsxrb::Elements::Border.new(left: { style: "thin", color: "FF0000" }, right: { color: nil }, top: "raw", bottom: { width: 1 })
+    assert_equal({ style: :thin, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000") }, border.left)
+    assert_equal({ color: nil }, border.right)
+    assert_equal("raw", border.top)
+    assert_equal({ width: 1 }, border.bottom)
+    assert_true(border.left.frozen?)
+    assert_true(border.right.frozen?)
+  end
+
+  test "MetadataRecord#to_h converts nested records and structs to hashes, keeps rich text, and folds options under the attributes" do
+    point = Struct.new(:a)
+    assert_equal({ name: "n", text: { a: 1 }, bar: 2, foo: 1 }, Xlsxrb::Elements::Shape.new(name: "n", text: point.new(1), options: { name: "ignored", bar: 2 }, foo: 1).to_h)
+    assert_equal({ name: "n", text: { x: 1 } }, Xlsxrb::Elements::Shape.new(name: "n", text: { x: 1 }).to_h)
+    assert_equal(
+      { heading_pairs: [["Worksheets", 2], { a: 1 }], titles_of_parts: ["Sheet1"] },
+      Xlsxrb::Elements::AppProperties.new(heading_pairs: [["Worksheets", 2], point.new(1)], titles_of_parts: ["Sheet1"]).to_h
+    )
+    rich = Xlsxrb::Elements::RichText.new(runs: [Xlsxrb::Elements::RichTextRun.new(text: "x")])
+    assert_same(rich, Xlsxrb::Elements::Comment.new(ref: "A1", text: rich).to_h[:text])
+  end
+
+  test "Cell.normalize_formula strips a leading equals sign, maps hash keys to Formula attributes, and drops empty formulas" do
+    formula = ->(expression, **attrs) { Xlsxrb::Elements::Formula.new(expression: expression, **attrs) }
+    given = formula.call("A1")
+    assert_same(given, Xlsxrb::Elements::Cell.normalize_formula(given))
+    full = {
+      expression: "E1", type: :array, ref: "E1:E2", shared_index: 1, calculate_always: true, always_calculate_array: true, assign_to_name: true,
+      data_table_2d: true, data_table_row: true, data_table_ref1: "A1", data_table_ref2: "B1"
+    }
+    {
+      "=SUM(A1)" => formula.call("SUM(A1)"), "B1" => formula.call("B1"), 42 => formula.call("42"), :"=G1" => formula.call("G1"),
+      { expression: "=C1", cached_value: 3 } => formula.call("C1", cached_value: 3), { formula: "D1", value: 4 } => formula.call("D1", cached_value: 4),
+      { formula: "D1", cached_value: 5, value: 4 } => formula.call("D1", cached_value: 5), { expression: "X1", formula: "D1" } => formula.call("X1"),
+      { expression: :F1 } => formula.call("F1"), { shared: true } => formula.call(""), { shared_index: "2" } => formula.call("", shared_index: 2),
+      full => formula.call("E1", **full.except(:expression))
+    }.each do |given_formula, expected|
+      assert_equal(expected, Xlsxrb::Elements::Cell.normalize_formula(given_formula), given_formula.inspect)
+    end
+    [nil, "=", "", {}, { expression: "=" }, :"="].each do |empty|
+      assert_nil(Xlsxrb::Elements::Cell.normalize_formula(empty), empty.inspect)
+    end
+  end
+
+  test "Fill normalizes the pattern, colors, and gradient stops into frozen copies and keeps other values as given" do
+    gradient = { type: "path", degree: 90, stops: [{ position: 0, color: "FF0000" }, { position: 1 }, "raw"] }
+    fill = Xlsxrb::Elements::Fill.new(pattern_type: "solid", fg_color: "00FF00", bg_color: :red, gradient: gradient)
+    assert_equal(:solid, fill.pattern_type)
+    assert_equal([Xlsxrb::Elements::Color.new(rgb: "FF00FF00"), Xlsxrb::Elements::Color.new(rgb: "FFFF0000")], [fill.fg_color, fill.bg_color])
+    assert_equal({ type: :path, degree: 90, stops: [{ position: 0, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000") }, { position: 1 }, "raw"] }, fill.gradient)
+    assert_equal({ type: "path", degree: 90, stops: [{ position: 0, color: "FF0000" }, { position: 1 }, "raw"] }, gradient)
+    [fill.gradient, fill.gradient[:stops], fill.gradient[:stops][0]].each { |value| assert_true(value.frozen?, value.inspect) }
+    assert_equal("x", Xlsxrb::Elements::Fill.new(gradient: "x").gradient)
+    assert_equal({ degree: 5, stops: "raw" }, Xlsxrb::Elements::Fill.new(gradient: { degree: 5, stops: "raw" }).gradient)
+    assert_equal({ type: nil }, Xlsxrb::Elements::Fill.new(gradient: { type: nil }).gradient)
+  end
+
+  test "FilterColumn.from_spec builds each filter type and to_spec turns it back into the same spec" do
+    filter_column = Xlsxrb::Elements::FilterColumn
+    two = [{ operator: :less_than, val: 1 }, { operator: :greater_than, val: 9 }]
+    [
+      [{ type: :filters, values: "x", blank: true, hidden_button: true, show_button: false },
+       { column_id: 3, filters: ["x"], hidden_button: true, show_button: false, blank: true },
+       { type: :filters, values: ["x"], blank: true, hidden_button: true, show_button: false }],
+      [{ type: "custom", operator: :greater_than, val: 5 }, { column_id: 3, custom_filters: [{ operator: :greater_than, val: 5 }], hidden_button: false, show_button: true },
+       { type: :custom, operator: :greater_than, val: 5 }],
+      [{ type: :custom, filters: two, and: true }, { column_id: 3, custom_filters: two, hidden_button: false, show_button: true, custom_filters_and: true },
+       { type: :custom, filters: two, and: true }],
+      [{ type: :dynamic, kind: :today, hidden_button: nil, show_button: nil }, { column_id: 3, dynamic_filter: { kind: :today }, hidden_button: false, show_button: true },
+       { type: :dynamic, kind: :today }],
+      [{ type: :top10, top: true, val: 3 }, { column_id: 3, top10: { top: true, val: 3 }, hidden_button: false, show_button: true }, { type: :top10, top: true, val: 3 }],
+      [{ type: :color_filter, dxf_id: 1 }, { column_id: 3, color_filter: { dxf_id: 1 }, hidden_button: false, show_button: true }, { type: :color_filter, dxf_id: 1 }],
+      [{ type: :icon_filter, icon_set: :three_arrows, icon_id: 0 }, { column_id: 3, icon_filter: { icon_set: :three_arrows, icon_id: 0 }, hidden_button: false, show_button: true },
+       { type: :icon_filter, icon_set: :three_arrows, icon_id: 0 }],
+      [{ filters: ["a"], column_id: 99 }, { column_id: 3, filters: ["a"], hidden_button: false, show_button: true }, { type: :filters, values: ["a"] }]
+    ].each do |spec, attributes, round_trip|
+      column = filter_column.from_spec(3, spec)
+      assert_equal(attributes, column.to_h, spec.inspect)
+      assert_equal(round_trip, column.to_spec, spec.inspect)
+    end
+    { :bogus => "unknown filter type: :bogus", "bogus" => 'unknown filter type: "bogus"' }.each do |type, message|
+      assert_raise(ArgumentError.new(message)) { filter_column.from_spec(1, { type: type }) }
+    end
+
+    {
+      filter_column.new(filters: [], blank: true) => { type: :filters, values: [], blank: true },
+      filter_column.new(blank: true) => { type: :filters, values: [], blank: true },
+      filter_column.new(filters: []) => {},
+      filter_column.new(custom_filters: []) => {},
+      filter_column.new(custom_filters: two, custom_filters_and: false) => { type: :custom, filters: two, and: false },
+      filter_column.new(custom_filters: two) => { type: :custom, filters: two },
+      filter_column.new(hidden_button: nil, show_button: nil) => {}
+    }.each do |column, spec|
+      assert_equal(spec, column.to_spec, column.inspect)
+    end
+    assert_false(filter_column.new(hidden_button: nil).hidden_button?)
+    assert_true(filter_column.new(show_button: nil).show_button?)
+  end
+
+  test "CustomProperty infers or validates its type and converts the value to that type" do
+    prop = Xlsxrb::Elements::CustomProperty
+    { 1 => :integer, 1.5 => :float, true => :boolean, false => :boolean, Time.at(0) => :date, Date.new(2024, 1, 2) => :date,
+      DateTime.new(2024, 1, 2) => :date, "s" => :string, :sym => :string, nil => :string }.each do |value, type|
+      assert_equal(type, prop.normalize_type!(nil, value), value.inspect)
+    end
+    assert_equal(:float, prop.normalize_type!(:float, nil))
+    types = ":string, :integer, :float, :boolean, :date"
+    {
+      :int => "Invalid custom property type: :int (expected one of #{types}); use :integer",
+      :i4 => "Invalid custom property type: :i4 (expected one of #{types}); use :integer",
+      "string" => "Invalid custom property type: \"string\" (expected one of #{types})",
+      :bogus => "Invalid custom property type: :bogus (expected one of #{types})"
+    }.each do |type, message|
+      assert_raise(ArgumentError.new(message)) { prop.normalize_type!(type, 1) }
+    end
+
+    utc = Time.utc(2024, 1, 1, 18, 4, 5)
+    [
+      [2_147_483_647, :integer, 2_147_483_647], [-2_147_483_648, :integer, -2_147_483_648], [3, :float, 3.0], [true, :boolean, true], [false, :boolean, false],
+      [nil, :boolean, nil], [5, :string, "5"], [Time.new(2024, 1, 2, 3, 4, 5, "+09:00"), :date, utc], [DateTime.new(2024, 1, 2, 3, 4, 5, "+09:00"), :date, utc],
+      [Date.new(2024, 1, 2), :date, Time.utc(2024, 1, 2)], ["2024-01-02", :date, Time.utc(2024, 1, 2)], ["2024-01-02T03:04:05+09:00", :date, utc]
+    ].each do |value, type, expected|
+      result = prop.normalize_value(value, type)
+      assert_equal(expected, result, value.inspect)
+      assert_equal(expected.class, result.class, value.inspect)
+      assert_true(result.utc?, value.inspect) if type == :date
+    end
+    range = "-2147483648..2147483647"
+    [
+      [2_147_483_648, :integer, "Invalid integer custom property value: 2147483648 (outside signed 32-bit vt:i4 range #{range})"],
+      [-2_147_483_649, :integer, "Invalid integer custom property value: -2147483649 (outside signed 32-bit vt:i4 range #{range})"],
+      ["1", :integer, 'Invalid integer custom property value: "1" (expected Integer)'],
+      [1.0, :integer, "Invalid integer custom property value: 1.0 (expected Integer)"],
+      [Float::NAN, :float, "Invalid float custom property value: NaN (expected finite Numeric)"],
+      [Float::INFINITY, :float, "Invalid float custom property value: Infinity (expected finite Numeric)"],
+      ["1.5", :float, 'Invalid float custom property value: "1.5" (expected finite Numeric)'],
+      [1, :boolean, "Invalid boolean custom property value: 1 (expected true or false)"],
+      ["2024-13-45", :date, 'Invalid date timestamp: "2024-13-45" (expected Time, Date, or ISO-8601 String)'],
+      ["x2024-01-02", :date, 'Invalid date timestamp: "x2024-01-02" (expected Time, Date, or ISO-8601 String)'],
+      ["2024-01-02x", :date, 'Invalid date timestamp: "2024-01-02x" (expected Time, Date, or ISO-8601 String)'],
+      [5, :date, "Invalid date custom property value: 5 (expected Time, Date, or ISO-8601 String)"]
+    ].each do |value, type, message|
+      assert_raise(ArgumentError.new(message)) { prop.normalize_value(value, type) }
+    end
+
+    five = prop.new(name: "n", value: 5)
+    assert_equal("5", five.to_s)
+    assert_equal("", prop.new(name: "n").to_s)
+    assert_true(five == 5)
+    assert_false(five == 6)
+    assert_true(five == prop.new(name: "n", value: 5))
+    assert_false(five == prop.new(name: "m", value: 5))
+  end
+
+  test "Enums.normalize_input! names the option, lists up to 12 canonical Symbols, and suggests the closest one" do
+    enums = Xlsxrb::Elements::Enums
+    assert_equal(:greater_than, enums.normalize_input!(:cf_operator, :greater_than))
+    assert_nil(enums.normalize_input!(:cf_operator, nil))
+    operators = ":less_than, :less_than_or_equal, :equal, :not_equal, :greater_than_or_equal, :greater_than, :between, :not_between, :contains_text, :not_contains, :begins_with, :ends_with"
+    {
+      [:cf_operator, "greaterThan", {}] => "Invalid cf_operator: \"greaterThan\" (expected a canonical Symbol such as #{operators}); did you mean :greater_than?",
+      [:cf_operator, "greater_than", { name: :operator }] => "Invalid operator: \"greater_than\" (expected a canonical Symbol such as #{operators}); did you mean :greater_than?",
+      [:cf_operator, :greaterThan, {}] => "Invalid cf_operator: :greaterThan (expected a canonical Symbol such as #{operators}); did you mean :greater_than?",
+      [:cf_operator, "greter_than", {}] => "Invalid cf_operator: \"greter_than\" (expected a canonical Symbol such as #{operators}); did you mean :greater_than?",
+      [:cf_operator, "zzzz", {}] => "Invalid cf_operator: \"zzzz\" (expected a canonical Symbol such as #{operators})",
+      [:cf_operator, 5, {}] => "Invalid cf_operator: 5 (expected a canonical Symbol such as #{operators})",
+      [:border_style, "zzzz", {}] => 'Invalid border_style: "zzzz" (expected a canonical Symbol such as :none, :thin, :medium, :dashed, :dotted, :thick, :double, :hair, ... (14 values))',
+      [:sheet_state, "veryHidden", { name: "state" }] => 'Invalid state: "veryHidden" (expected a canonical Symbol such as :visible, :hidden, :very_hidden); did you mean :very_hidden?'
+    }.each do |(category, value, kwargs), message|
+      assert_raise(ArgumentError.new(message)) { enums.normalize_input!(category, value, **kwargs) }
+    end
+  end
+
+  test "Enums.from_xml and Enums.to_xml map known values and pass unknown values through" do
+    enums = Xlsxrb::Elements::Enums
+    { :greater_than => :greater_than, :greaterThan => :greater_than, :nope => :nope, "greaterThan" => :greater_than, "nope" => "nope", 5 => 5, nil => nil }.each do |given, expected|
+      assert_equal(expected, enums.from_xml(:cf_operator, given), given.inspect)
+    end
+    { :greater_than => "greaterThan", :unknown_sym => "unknown_sym", "raw" => "raw", 5 => "5", nil => nil }.each do |given, expected|
+      assert_equal(expected, enums.to_xml(:cf_operator, given), given.inspect)
+    end
+    assert_true(enums.symbols_for(:cf_operator).frozen?)
+  end
+
+  test "Color.normalize_rgb expands short, six-digit, and eight-digit hex forms and rejects anything else" do
+    {
+      "#abc" => "FFAABBCC", "#a1B2c3" => "FFA1B2C3", "#12345678" => "12345678", "abcdef" => "FFABCDEF", "1234abcd" => "1234ABCD", :red => "FFFF0000", nil => nil
+    }.each do |given, rgb|
+      assert_equal(rgb, Xlsxrb::Elements::Color.normalize_rgb(given), given.inspect)
+    end
+    {
+      "#abcd" => 'invalid color rgb: "#abcd"', "#12" => 'invalid color rgb: "#12"', "abc" => 'invalid color rgb: "abc"', "ABCDEFG" => 'invalid color rgb: "ABCDEFG"',
+      "zzzzzz" => 'invalid color rgb: "zzzzzz"', "#zzz" => 'invalid color rgb: "#zzz"', "#zzzzzz" => 'invalid color rgb: "#zzzzzz"', "#zzzzzzzz" => 'invalid color rgb: "#zzzzzzzz"',
+      "zzzzzzzz" => 'invalid color rgb: "zzzzzzzz"', "x#abcdef" => 'invalid color rgb: "x#abcdef"', :nope => "invalid color: :nope", 5 => "invalid color rgb: 5"
+    }.each do |given, message|
+      assert_raise(ArgumentError.new(message)) { Xlsxrb::Elements::Color.normalize_rgb(given) }
+    end
+  end
+
+  test "Color.normalize and Color.new accept only the documented forms and ranges" do
+    color = Xlsxrb::Elements::Color.new(rgb: "FF000000")
+    assert_same(color, Xlsxrb::Elements::Color.normalize(color))
+    assert_nil(Xlsxrb::Elements::Color.normalize(nil))
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), Xlsxrb::Elements::Color.normalize(:red))
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFAABBCC"), Xlsxrb::Elements::Color.normalize("#abc"))
+    assert_equal(Xlsxrb::Elements::Color.new(theme: 1, tint: 0.5), Xlsxrb::Elements::Color.normalize({ theme: 1, tint: 0.5 }))
+    {
+      :nope => "invalid color: :nope", {} => "invalid color: {} (empty color hash)", { rgb: "abc123", bogus: 1 } => "unknown keyword: :bogus for Xlsxrb::Elements::Color",
+      5 => "invalid color: 5", [1] => "invalid color: [1]"
+    }.each do |given, message|
+      assert_raise(ArgumentError.new(message)) { Xlsxrb::Elements::Color.normalize(given) }
+    end
+
+    assert_equal({ indexed: 0 }, Xlsxrb::Elements::Color.new(indexed: 0).to_h)
+    assert_equal({ theme: 0 }, Xlsxrb::Elements::Color.new(theme: 0).to_h)
+    [[1, 1.0], [-1.0, -1.0], [0.25, 0.25]].each do |given, tint|
+      assert_equal(tint, Xlsxrb::Elements::Color.new(tint: given).tint)
+      assert_instance_of(Float, Xlsxrb::Elements::Color.new(tint: given).tint)
+    end
+    assert_true(Xlsxrb::Elements::Color.new(auto: true).auto?)
+    assert_false(Xlsxrb::Elements::Color.new(auto: false).auto?)
+    assert_false(Xlsxrb::Elements::Color.new.auto?)
+    {
+      { indexed: -1 } => "invalid color indexed value: -1 (expected non-negative Integer)",
+      { indexed: 1.0 } => "invalid color indexed value: 1.0 (expected non-negative Integer)",
+      { theme: -1 } => "invalid color theme value: -1 (expected non-negative Integer)",
+      { theme: "1" } => 'invalid color theme value: "1" (expected non-negative Integer)',
+      { tint: 1.0001 } => "invalid color tint value: 1.0001 (expected Numeric in -1.0..1.0)",
+      { tint: -1.0001 } => "invalid color tint value: -1.0001 (expected Numeric in -1.0..1.0)",
+      { tint: Float::NAN } => "invalid color tint value: NaN (expected Numeric in -1.0..1.0)",
+      { tint: Float::INFINITY } => "invalid color tint value: Infinity (expected Numeric in -1.0..1.0)",
+      { tint: "0.5" } => 'invalid color tint value: "0.5" (expected Numeric in -1.0..1.0)',
+      { auto: 1 } => "invalid color auto value: 1 (expected true, false, or nil)"
+    }.each do |kwargs, message|
+      assert_raise(ArgumentError.new(message)) { Xlsxrb::Elements::Color.new(**kwargs) }
+    end
+  end
+
+  test "Color.fold_tab_color folds the flat tab color keys into one Color without changing the given hash" do
+    plain = { a: 1 }
+    assert_same(plain, Xlsxrb::Elements::Color.fold_tab_color(plain))
+    given = { a: 1, tab_color_theme: 2, tab_color_tint: -0.25, tab_color_indexed: 5, tab_color_auto: true }
+    assert_equal({ a: 1, tab_color: Xlsxrb::Elements::Color.new(theme: 2, tint: -0.25) }, Xlsxrb::Elements::Color.fold_tab_color(given))
+    assert_equal({ a: 1, tab_color_theme: 2, tab_color_tint: -0.25, tab_color_indexed: 5, tab_color_auto: true }, given)
+    assert_equal({ tab_color: Xlsxrb::Elements::Color.new(theme: 3) }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color_theme: 3 }))
+    assert_equal({ tab_color: Xlsxrb::Elements::Color.new(indexed: 5) }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color_indexed: 5, tab_color_auto: true }))
+    assert_equal({ tab_color: Xlsxrb::Elements::Color.new(auto: true) }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color_auto: true }))
+    assert_equal({ tab_color: nil }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color_auto: false }))
+    assert_equal({ tab_color: nil }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color_tint: 0.5 }))
+    existing = Xlsxrb::Elements::Color.new(rgb: "FF000000")
+    assert_equal({ tab_color: existing }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color: existing, tab_color_theme: 1 }))
+  end
+
+  test "Dxf builds style objects from hashes, maps the vert_align and pattern aliases, and keeps other values as given" do
+    font = { bold: true, vert_align: :superscript }
+    fill = { pattern: :solid, fg_color: "FF0000" }
+    dxf = Xlsxrb::Elements::Dxf.new(font: font, fill: fill, border: { left: { style: :thin } }, number_format: "0.0", alignment: { horizontal: :center }, protection: { locked: false })
+    assert_equal(Xlsxrb::Elements::Font.new(bold: true, vertical_align: :superscript), dxf.font)
+    assert_equal(Xlsxrb::Elements::Fill.new(pattern_type: :solid, fg_color: "FF0000"), dxf.fill)
+    assert_equal(Xlsxrb::Elements::Border.new(left: { style: :thin }), dxf.border)
+    assert_equal("0.0", dxf.number_format)
+    assert_equal(Xlsxrb::Elements::Alignment.new(horizontal: :center), dxf.alignment)
+    assert_equal(Xlsxrb::Elements::CellProtection.new(locked: false), dxf.protection)
+    assert_equal([{ bold: true, vert_align: :superscript }, { pattern: :solid, fg_color: "FF0000" }], [font, fill])
+
+    both = Xlsxrb::Elements::Dxf.new(font: { vert_align: :subscript, vertical_align: :superscript }, fill: { pattern: :solid, pattern_type: :gray125 })
+    assert_equal([Xlsxrb::Elements::Font.new(vertical_align: :superscript), Xlsxrb::Elements::Fill.new(pattern_type: :gray125)], [both.font, both.fill])
+    plain = Xlsxrb::Elements::Dxf.new(font: { bold: true }, fill: { pattern_type: :solid })
+    assert_equal([Xlsxrb::Elements::Font.new(bold: true), Xlsxrb::Elements::Fill.new(pattern_type: :solid)], [plain.font, plain.fill])
+    font_object = Xlsxrb::Elements::Font.new(bold: true)
+    kept = Xlsxrb::Elements::Dxf.new(font: font_object, fill: "x", border: "b", alignment: "a", protection: "p")
+    assert_same(font_object, kept.font)
+    assert_equal(%w[x b a p], [kept.fill, kept.border, kept.alignment, kept.protection])
+  end
+
+  test "Comment requires integer anchor coordinates, defaults missing offsets to zero, and exposes them as a VML anchor" do
+    anchored = Xlsxrb::Elements::Comment.new(ref: "B2", text: "t", from_column: 1, from_row: 2, to_column: 3, to_row: 4)
+    assert_equal(
+      { ref: "B2", text: "t", visible: false, from_column: 1, from_column_offset: 0, from_row: 2, from_row_offset: 0, to_column: 3, to_column_offset: 0, to_row: 4, to_row_offset: 0 },
+      anchored.to_h
+    )
+    assert_equal([1, 0, 2, 0, 3, 0, 4, 0], anchored.vml_anchor)
+    offsets = Xlsxrb::Elements::Comment.new(ref: "B2", from_column: 1, from_column_offset: 5, from_row: 2, from_row_offset: 6, to_column: 3, to_column_offset: 7, to_row: 4, to_row_offset: 8)
+    assert_equal([1, 5, 2, 6, 3, 7, 4, 8], offsets.vml_anchor)
+    unanchored = Xlsxrb::Elements::Comment.new(ref: "B2")
+    assert_nil(unanchored.vml_anchor)
+    assert_equal({ ref: "B2", visible: false }, unanchored.to_h)
+
+    corners = { from_column: 1, from_row: 1, to_column: 2, to_row: 2 }
+    corners.each_key do |key|
+      assert_raise(ArgumentError.new("comment #{key} must be an Integer when positioning a comment, got \"1\"")) { Xlsxrb::Elements::Comment.new(ref: "A1", **corners, key => "1") }
+    end
+    %i[from_column_offset from_row_offset to_column_offset to_row_offset].each do |key|
+      assert_raise(ArgumentError.new("comment #{key} must be an Integer, got 1.5")) { Xlsxrb::Elements::Comment.new(ref: "A1", **corners, key => 1.5) }
+      assert_raise(ArgumentError.new("comment from_column must be an Integer when positioning a comment, got nil")) { Xlsxrb::Elements::Comment.new(ref: "A1", key => 3) }
+    end
+  end
+
+  test "Elements::Chart normalizes enums in series, legends, and data labels without changing the given hashes" do
+    hash_subclass = Class.new(Hash)
+    array_subclass = Class.new(Array)
+    build_series = lambda do
+      [
+        {
+          type: "lineChart", chart_type: "barChart", shape: "box", marker_symbol: "dash",
+          marker: hash_subclass[{ symbol: "star", size: 5 }], data_labels: hash_subclass[{ position: "ctr" }],
+          data_points: array_subclass[{ idx: 0, marker_symbol: "plus" }, { idx: 1 }, "raw"],
+          trendline: { type: "poly", label: { layout: hash_subclass[{ x_mode: "edge" }] } },
+          trendlines: array_subclass[{ type: "exp" }, "raw"], error_bars: { direction: "x" },
+          error_bars_list: array_subclass[{ bar_type: "minus" }, "raw"]
+        },
+        { name: "S2" },
+        { marker: "m", data_labels: "d", data_points: "p", trendline: "t", trendlines: "ts", error_bars: "e", error_bars_list: "el" },
+        { marker: { size: 2 }, trendline: { label: "x" } },
+        { trendline: { label: { text: "a" }, order: 2 } },
+        { trendline: { label: { layout: "keep" } } }
+      ]
+    end
+    series = build_series.call
+    legend = { layout: hash_subclass[{ y_mode: "factor" }] }
+    chart = Xlsxrb::Elements::Chart.new(type: "barChart", series: series, legend: legend)
+    assert_equal(
+      [
+        {
+          type: :line, chart_type: :bar, shape: :box, marker_symbol: :dash, marker: { symbol: :star, size: 5 }, data_labels: { position: :center },
+          data_points: [{ idx: 0, marker_symbol: :plus }, { idx: 1 }, "raw"], trendline: { type: :poly, label: { layout: { x_mode: :edge } } },
+          trendlines: [{ type: :exp }, "raw"], error_bars: { direction: :x }, error_bars_list: [{ bar_type: :minus }, "raw"]
+        },
+        { name: "S2" },
+        { marker: "m", data_labels: "d", data_points: "p", trendline: "t", trendlines: "ts", error_bars: "e", error_bars_list: "el" },
+        { marker: { size: 2 }, trendline: { label: "x" } },
+        { trendline: { label: { text: "a" }, order: 2 } },
+        { trendline: { label: { layout: "keep" } } }
+      ],
+      chart.series
+    )
+    assert_equal(build_series.call, series)
+    assert_equal({ layout: { y_mode: :factor } }, chart.legend)
+    assert_equal({ layout: { y_mode: "factor" } }, legend)
+
+    assert_equal({ position: :bottom, layout: "keep" }, Xlsxrb::Elements::Chart.new(type: "barChart", legend: { position: "b", layout: "keep" }).legend)
+    assert_equal({ labels: "keep" }, Xlsxrb::Elements::Chart.new(type: "barChart", data_labels: { labels: "keep" }).data_labels)
+    assert_equal(
+      { labels: [{ layout: { h_mode: :edge } }, "raw", { position: :top, layout: "keep" }] },
+      Xlsxrb::Elements::Chart.new(type: "barChart", data_labels: { labels: [{ layout: hash_subclass[{ h_mode: "edge" }] }, "raw", { position: "t", layout: "keep" }] }).data_labels
+    )
+  end
+
+  test "Elements::Chart normalizes enums in nested chart options, including Hash subclasses, and keeps other values as given" do
+    # A Hash subclass stands in for hashes such as ActiveSupport::HashWithIndifferentAccess.
+    hash_subclass = Class.new(Hash)
+    chart = Xlsxrb::Elements::Chart.new(
+      type: "barChart",
+      title_layout: hash_subclass[{ target: "inner", x_mode: "edge" }],
+      plot_area_layout: hash_subclass[{ y_mode: "factor" }],
+      cat_axis_title_layout: hash_subclass[{ w_mode: "edge" }],
+      val_axis_title_layout: hash_subclass[{ h_mode: "factor" }],
+      sec_val_axis_disp_units: { built_in_unit: "hundreds" },
+      series_axis: hash_subclass[{ position: "t" }],
+      print_settings: hash_subclass[{ page_setup: hash_subclass[{ orientation: "portrait" }] }],
+      pivot_fmts: Class.new(Array)[hash_subclass[{ idx: 0, marker: hash_subclass[{ symbol: "x" }] }], { idx: 1 }, "raw", { marker: "plain" }, { marker: { size: 3 } }]
+    )
+    assert_equal(
+      {
+        title_layout: { target: :inner, x_mode: :edge },
+        plot_area_layout: { y_mode: :factor },
+        cat_axis_title_layout: { w_mode: :edge },
+        val_axis_title_layout: { h_mode: :factor },
+        sec_val_axis_disp_units: { built_in_unit: :hundreds },
+        series_axis: { position: :top },
+        print_settings: { page_setup: { orientation: :portrait } },
+        pivot_fmts: [{ idx: 0, marker: { symbol: :x } }, { idx: 1 }, "raw", { marker: "plain" }, { marker: { size: 3 } }]
+      },
+      chart.options
+    )
+    assert_equal({ sec_val_axis_disp_units: :thousands }, Xlsxrb::Elements::Chart.new(type: "barChart", sec_val_axis_disp_units: "thousands").options)
+
+    kept = { title_layout: "keep", plot_area_layout: "keep", cat_axis_title_layout: "keep", val_axis_title_layout: "keep", series_axis: "keep", print_settings: "keep", pivot_fmts: "keep" }
+    assert_equal(kept, Xlsxrb::Elements::Chart.new(type: "barChart", **kept).options)
+    assert_equal({ print_settings: { page_setup: "keep" } }, Xlsxrb::Elements::Chart.new(type: "barChart", print_settings: { page_setup: "keep" }).options)
+    assert_equal({ print_settings: { page_setup: { paper_size: 9 } } }, Xlsxrb::Elements::Chart.new(type: "barChart", print_settings: { page_setup: { paper_size: 9 } }).options)
   end
 
   test "unknown external XML enum string round-trips as String without dynamic Symbol creation" do
