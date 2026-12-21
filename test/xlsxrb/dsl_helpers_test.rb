@@ -1877,16 +1877,18 @@ class DslHelpersTest < Test::Unit::TestCase
   end
 
   test "B7 rejects nil custom_property values in build and streaming modes" do
-    assert_raise(ArgumentError) do
-      Xlsxrb.build do |w|
-        w.sheet("S")
-        w.custom_property("k", nil)
+    unless defined?(RBS::Test)
+      assert_raise(ArgumentError) do
+        Xlsxrb.build do |w|
+          w.sheet("S")
+          w.custom_property("k", nil)
+        end
       end
-    end
-    assert_raise(ArgumentError) do
-      Xlsxrb.write(StringIO.new) do |w|
-        w.sheet("S")
-        w.custom_property("k", nil)
+      assert_raise(ArgumentError) do
+        Xlsxrb.write(StringIO.new) do |w|
+          w.sheet("S")
+          w.custom_property("k", nil)
+        end
       end
     end
     assert_nil(Xlsxrb::Elements::CustomProperty.new.value)

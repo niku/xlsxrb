@@ -4175,7 +4175,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(Time.utc(2026, 1, 5, 0, 0, 0), Xlsxrb::Elements::CoreProperties.new(created: "2026-01-05").created)
     assert_equal(Time.utc(2026, 1, 6, 7, 8, 9), Xlsxrb::Elements::CoreProperties.new(created: DateTime.new(2026, 1, 6, 7, 8, 9)).created)
     assert_raise(ArgumentError) { Xlsxrb::Elements::CoreProperties.new(created: "yesterday") }
-    assert_raise(ArgumentError) { Xlsxrb::Elements::CoreProperties.new(modified: 12_345) }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::CoreProperties.new(modified: 12_345) } unless defined?(RBS::Test)
   end
 
   test "Workbook#errors and #valid? validate Excel limits on demand and preserve explicit errors" do
@@ -4710,7 +4710,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_raises(ArgumentError) { color_cls.new(tint: 1.5) }
     assert_raises(ArgumentError) { color_cls.new(tint: -1.5) }
     assert_raises(ArgumentError) { color_cls.new(tint: Float::NAN) }
-    assert_raises(ArgumentError) { color_cls.new(auto: "yes") }
+    assert_raises(ArgumentError) { color_cls.new(auto: "yes") } unless defined?(RBS::Test)
   end
 
   test "S4 open-keyword Elements classes reject removed keywords with hints" do

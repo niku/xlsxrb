@@ -314,6 +314,8 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   test "read and load raise ArgumentError for unsupported source types" do
+    omit "Passes unsupported argument types rejected by RBS::Test runtime hooks before ArgumentError" if defined?(RBS::Test)
+
     [nil, 123, :sym, {}].each do |bad_source|
       assert_raise(ArgumentError) { Xlsxrb.load(bad_source) }
       assert_raise(ArgumentError) { Xlsxrb.read(bad_source) { |_sheet| nil } }
@@ -4445,7 +4447,7 @@ class PublicApiTest < Test::Unit::TestCase
       %i[standard bogus].each do |bad_mode|
         assert_raise(ArgumentError, "#{label}: #{bad_mode.inspect}") { writer.call(password: "secret", encryption_mode: bad_mode) }
       end
-      assert_raise(ArgumentError, "#{label}: string mode") { writer.call(password: "secret", encryption_mode: "agile") }
+      assert_raise(ArgumentError, "#{label}: string mode") { writer.call(password: "secret", encryption_mode: "agile") } unless defined?(RBS::Test)
       assert_raise(ArgumentError, "#{label}: without password") { writer.call(encryption_mode: :agile) }
     end
 
@@ -6639,13 +6641,17 @@ class PublicApiTest < Test::Unit::TestCase
     }
 
     runners.each do |label, run|
-      [0, "not a ref", "zzz!", "", "XFE1", "A1048577"].each do |bad_ref|
+      bad_refs = ["not a ref", "zzz!", "", "XFE1", "A1048577"]
+      bad_refs.unshift(0) unless defined?(RBS::Test)
+      bad_refs.each do |bad_ref|
         assert_raise(ArgumentError, "#{label} comment #{bad_ref.inspect}") { run.call { |s| s.comment(bad_ref, "x") } }
         assert_raise(ArgumentError, "#{label} threaded_comment #{bad_ref.inspect}") { run.call { |s| s.threaded_comment(bad_ref, "x", author: "A") } }
         assert_raise(ArgumentError, "#{label} cell_watch #{bad_ref.inspect}") { run.call { |s| s.cell_watch(bad_ref) } }
       end
 
-      [0, "not a ref", "zz!", "", "A1:", "A1:B2:C3"].each do |bad_range|
+      bad_ranges = ["not a ref", "zz!", "", "A1:", "A1:B2:C3"]
+      bad_ranges.unshift(0) unless defined?(RBS::Test)
+      bad_ranges.each do |bad_range|
         assert_raise(ArgumentError, "#{label} hyperlink #{bad_range.inspect}") { run.call { |s| s.hyperlink(bad_range, "https://example.com") } }
         assert_raise(ArgumentError, "#{label} auto_filter #{bad_range.inspect}") { run.call { |s| s.auto_filter = bad_range } }
         assert_raise(ArgumentError, "#{label} table #{bad_range.inspect}") { run.call { |s| s.table(bad_range, columns: ["A"]) } }
