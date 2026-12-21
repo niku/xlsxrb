@@ -131,54 +131,195 @@ if (encInfo == null || encPackage == null || encPackage.Length < 8)
 }
 
 string password = "OpenXmlSecretPass123";
-int headerSize = BitConverter.ToInt32(encInfo, 8);
-int verifierOffset = 12 + headerSize;
-int saltSize = BitConverter.ToInt32(encInfo, verifierOffset);
-byte[] salt = encInfo.Skip(verifierOffset + 4).Take(saltSize).ToArray();
-
-byte[] derivedKey;
-using (var sha1 = SHA1.Create())
-{
-    byte[] pwBytes = System.Text.Encoding.Unicode.GetBytes(password);
-    byte[] h = sha1.ComputeHash(salt.Concat(pwBytes).ToArray());
-
-    for (int i = 0; i < 50000; i++)
-    {
-        byte[] iBytes = BitConverter.GetBytes(i);
-        h = sha1.ComputeHash(iBytes.Concat(h).ToArray());
-    }
-
-    byte[] x = sha1.ComputeHash(h.Concat(BitConverter.GetBytes(0)).ToArray());
-
-    byte[] buf1 = new byte[64];
-    byte[] buf2 = new byte[64];
-    Array.Copy(x, buf1, x.Length);
-    Array.Copy(x, buf2, x.Length);
-    for (int i = 0; i < 64; i++)
-    {
-        buf1[i] ^= 0x36;
-        buf2[i] ^= 0x5C;
-    }
-
-    byte[] k1 = sha1.ComputeHash(buf1);
-    byte[] k2 = sha1.ComputeHash(buf2);
-    derivedKey = k1.Concat(k2).Take(16).ToArray();
-}
-
+ushort versionMajor = BitConverter.ToUInt16(encInfo, 0);
+ushort versionMinor = BitConverter.ToUInt16(encInfo, 2);
 long totalSize = BitConverter.ToInt64(encPackage, 0);
 byte[] cipherData = encPackage.Skip(8).ToArray();
 byte[] plainZip;
 
-using (var aes = Aes.Create())
+if (versionMajor == 4 && versionMinor == 4)
 {
-    aes.Key = derivedKey;
-    aes.Mode = CipherMode.ECB;
-    aes.Padding = PaddingMode.None;
+    // Agile Encryption ([MS-OFFCRYPTO] 2.3.4)
+    string xml = System.Text.Encoding.UTF8.GetString(encInfo, 8, encInfo.Length - 8).TrimEnd('\0');
 
-    using (var decryptor = aes.CreateDecryptor())
+    string XmlAttr(string tag, string attr)
     {
-        byte[] decryptedPackage = decryptor.TransformFinalBlock(cipherData, 0, cipherData.Length);
-        plainZip = decryptedPackage.Take((int)totalSize).ToArray();
+        var tagMatch = System.Text.RegularExpressions.Regex.Match(xml, $@"<(?:[a-zA-Z0-9_]+:)?{tag}\b[^>]*>");
+        if (!tagMatch.Success) throw new Exception($"Missing <{tag}> in EncryptionInfo XML");
+        var attrMatch = System.Text.RegularExpressions.Regex.Match(tagMatch.Value, $@"\b{attr}=""([^""]*)""");
+        if (!attrMatch.Success) throw new Exception($"Missing {attr} on <{tag}> in EncryptionInfo XML");
+        return attrMatch.Groups[1].Value;
+    }
+
+    HashAlgorithm CreateHash(string name) => name.ToUpperInvariant() switch
+    {
+        "SHA512" => SHA512.Create(),
+        "SHA256" => SHA256.Create(),
+        "SHA1" => SHA1.Create(),
+        _ => throw new Exception($"Unsupported hash algorithm: {name}")
+    };
+
+    HMAC CreateHmac(string name, byte[] key) => name.ToUpperInvariant() switch
+    {
+        "SHA512" => new HMACSHA512(key),
+        "SHA256" => new HMACSHA256(key),
+        "SHA1" => new HMACSHA1(key),
+        _ => throw new Exception($"Unsupported HMAC algorithm: {name}")
+    };
+
+    byte[] AgileHash(string alg, byte[] data)
+    {
+        using var hash = CreateHash(alg);
+        return hash.ComputeHash(data);
+    }
+
+    byte[] AgileDeriveHFinal(string alg, string pw, byte[] salt, int spinCount)
+    {
+        byte[] pwBytes = System.Text.Encoding.Unicode.GetBytes(pw);
+        using var hash = CreateHash(alg);
+        byte[] h = hash.ComputeHash(salt.Concat(pwBytes).ToArray());
+        for (int i = 0; i < spinCount; i++)
+        {
+            byte[] iBytes = BitConverter.GetBytes(i);
+            h = hash.ComputeHash(iBytes.Concat(h).ToArray());
+        }
+        return h;
+    }
+
+    byte[] AgileDeriveKey(string alg, byte[] hFinal, byte[] blockKey, int keyBytes)
+    {
+        byte[] h = AgileHash(alg, hFinal.Concat(blockKey).ToArray());
+        byte[] res = new byte[keyBytes];
+        for (int i = 0; i < keyBytes; i++)
+        {
+            res[i] = i < h.Length ? h[i] : (byte)0x36;
+        }
+        return res;
+    }
+
+    byte[] AgileDecryptBlock(byte[] key, byte[] iv, byte[] data)
+    {
+        byte[] fullIv = new byte[16];
+        Array.Copy(iv, fullIv, Math.Min(iv.Length, 16));
+        using var aes = Aes.Create();
+        aes.Key = key;
+        aes.IV = fullIv;
+        aes.Mode = CipherMode.CBC;
+        aes.Padding = PaddingMode.None;
+        using var decryptor = aes.CreateDecryptor();
+        return decryptor.TransformFinalBlock(data, 0, data.Length);
+    }
+
+    byte[] keyDataSalt = Convert.FromBase64String(XmlAttr("keyData", "saltValue"));
+    string keyDataHashAlg = XmlAttr("keyData", "hashAlgorithm");
+    int keyDataKeyBytes = int.Parse(XmlAttr("keyData", "keyBits")) / 8;
+
+    byte[] encHmacKey = Convert.FromBase64String(XmlAttr("dataIntegrity", "encryptedHmacKey"));
+    byte[] encHmacVal = Convert.FromBase64String(XmlAttr("dataIntegrity", "encryptedHmacValue"));
+
+    int spinCount = int.Parse(XmlAttr("encryptedKey", "spinCount"));
+    byte[] encSalt = Convert.FromBase64String(XmlAttr("encryptedKey", "saltValue"));
+    string encHashAlg = XmlAttr("encryptedKey", "hashAlgorithm");
+    int encKeyBytes = int.Parse(XmlAttr("encryptedKey", "keyBits")) / 8;
+    int encHashSize = int.Parse(XmlAttr("encryptedKey", "hashSize"));
+    byte[] encVerifierInput = Convert.FromBase64String(XmlAttr("encryptedKey", "encryptedVerifierHashInput"));
+    byte[] encVerifierVal = Convert.FromBase64String(XmlAttr("encryptedKey", "encryptedVerifierHashValue"));
+    byte[] encKeyVal = Convert.FromBase64String(XmlAttr("encryptedKey", "encryptedKeyValue"));
+
+    byte[] bkVerifierInput = new byte[] { 0xfe, 0xa7, 0xd2, 0x76, 0x3b, 0x4b, 0x9e, 0x79 };
+    byte[] bkVerifierValue = new byte[] { 0xd7, 0xaa, 0x0f, 0x6d, 0x30, 0x61, 0x34, 0x4e };
+    byte[] bkKey = new byte[] { 0x14, 0x6e, 0x0b, 0xe7, 0xab, 0xac, 0xd0, 0xd6 };
+    byte[] bkIntegrityKey = new byte[] { 0x5f, 0xb2, 0xad, 0x01, 0x0c, 0xb9, 0xe1, 0xf6 };
+    byte[] bkIntegrityValue = new byte[] { 0xa0, 0x67, 0x7f, 0x02, 0xb2, 0x2c, 0x84, 0x33 };
+
+    byte[] hFinal = AgileDeriveHFinal(encHashAlg, password, encSalt, spinCount);
+
+    byte[] kVerInput = AgileDeriveKey(encHashAlg, hFinal, bkVerifierInput, encKeyBytes);
+    byte[] verInput = AgileDecryptBlock(kVerInput, encSalt, encVerifierInput);
+    byte[] expectedHash = AgileHash(encHashAlg, verInput);
+
+    byte[] kVerVal = AgileDeriveKey(encHashAlg, hFinal, bkVerifierValue, encKeyBytes);
+    byte[] decryptedHash = AgileDecryptBlock(kVerVal, encSalt, encVerifierVal);
+    if (!decryptedHash.Take(encHashSize).SequenceEqual(expectedHash.Take(encHashSize)))
+    {
+        throw new Exception("Agile password verification failed");
+    }
+
+    byte[] kKey = AgileDeriveKey(encHashAlg, hFinal, bkKey, encKeyBytes);
+    byte[] packageKey = AgileDecryptBlock(kKey, encSalt, encKeyVal).Take(keyDataKeyBytes).ToArray();
+
+    int hmacDigestLen = AgileHash(keyDataHashAlg, Array.Empty<byte>()).Length;
+    byte[] hmacKey = AgileDecryptBlock(packageKey, AgileHash(keyDataHashAlg, keyDataSalt.Concat(bkIntegrityKey).ToArray()), encHmacKey).Take(hmacDigestLen).ToArray();
+    byte[] expectedHmac = AgileDecryptBlock(packageKey, AgileHash(keyDataHashAlg, keyDataSalt.Concat(bkIntegrityValue).ToArray()), encHmacVal).Take(hmacDigestLen).ToArray();
+    using (var hmac = CreateHmac(keyDataHashAlg, hmacKey))
+    {
+        byte[] actualHmac = hmac.ComputeHash(encPackage);
+        if (!actualHmac.SequenceEqual(expectedHmac))
+        {
+            throw new Exception("Agile dataIntegrity HMAC verification failed");
+        }
+    }
+
+    int segmentSize = 4096;
+    var decrypted = new List<byte>();
+    int numBlocks = (cipherData.Length + segmentSize - 1) / segmentSize;
+    for (int i = 0; i < numBlocks; i++)
+    {
+        int offset = i * segmentSize;
+        int len = Math.Min(segmentSize, cipherData.Length - offset);
+        byte[] chunk = cipherData.Skip(offset).Take(len).ToArray();
+        byte[] iv = AgileHash(keyDataHashAlg, keyDataSalt.Concat(BitConverter.GetBytes(i)).ToArray());
+        decrypted.AddRange(AgileDecryptBlock(packageKey, iv, chunk));
+    }
+    plainZip = decrypted.Take((int)totalSize).ToArray();
+}
+else
+{
+    int headerSize = BitConverter.ToInt32(encInfo, 8);
+    int verifierOffset = 12 + headerSize;
+    int saltSize = BitConverter.ToInt32(encInfo, verifierOffset);
+    byte[] salt = encInfo.Skip(verifierOffset + 4).Take(saltSize).ToArray();
+
+    byte[] derivedKey;
+    using (var sha1 = SHA1.Create())
+    {
+        byte[] pwBytes = System.Text.Encoding.Unicode.GetBytes(password);
+        byte[] h = sha1.ComputeHash(salt.Concat(pwBytes).ToArray());
+
+        for (int i = 0; i < 50000; i++)
+        {
+            byte[] iBytes = BitConverter.GetBytes(i);
+            h = sha1.ComputeHash(iBytes.Concat(h).ToArray());
+        }
+
+        byte[] x = sha1.ComputeHash(h.Concat(BitConverter.GetBytes(0)).ToArray());
+
+        byte[] buf1 = new byte[64];
+        byte[] buf2 = new byte[64];
+        Array.Copy(x, buf1, x.Length);
+        Array.Copy(x, buf2, x.Length);
+        for (int i = 0; i < 64; i++)
+        {
+            buf1[i] ^= 0x36;
+            buf2[i] ^= 0x5C;
+        }
+
+        byte[] k1 = sha1.ComputeHash(buf1);
+        byte[] k2 = sha1.ComputeHash(buf2);
+        derivedKey = k1.Concat(k2).Take(16).ToArray();
+    }
+
+    using (var aes = Aes.Create())
+    {
+        aes.Key = derivedKey;
+        aes.Mode = CipherMode.ECB;
+        aes.Padding = PaddingMode.None;
+
+        using (var decryptor = aes.CreateDecryptor())
+        {
+            byte[] decryptedPackage = decryptor.TransformFinalBlock(cipherData, 0, cipherData.Length);
+            plainZip = decryptedPackage.Take((int)totalSize).ToArray();
+        }
     }
 }
 

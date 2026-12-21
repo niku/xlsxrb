@@ -111,8 +111,8 @@ class StyleInteroperabilityTest < Test::Unit::TestCase
     assert_equal(true, style_builder.font_props[:italic])
     assert_equal(11, style_builder.font_props[:size])
     assert_equal("Calibri", style_builder.font_props[:name])
-    assert_equal("FFFF0000", style_builder.font_props[:color])
-    assert_equal("FF0000FF", style_builder.fill_props[:fg_color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), style_builder.font_props[:color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), style_builder.fill_props[:fg_color])
     assert_equal(:solid, style_builder.fill_props[:pattern_type])
     assert(style_builder.border_props.key?(:left))
   end
