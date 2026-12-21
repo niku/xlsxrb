@@ -4544,7 +4544,7 @@ class ElementsTest < Test::Unit::TestCase
       [
         'duplicate defined name: "TOTAL"',
         'duplicate defined name: "total"',
-        'duplicate defined name: "local" in scope "one"',
+        'duplicate defined name: "local" in scope "ONE"',
         'defined name "Far" references out-of-bounds local_sheet_id 2',
         'defined name "far" references out-of-bounds local_sheet_id 2',
         'duplicate defined name: "far" in scope 2',
@@ -4589,6 +4589,25 @@ class ElementsTest < Test::Unit::TestCase
         "duplicate defined name: #{"TAX\u3042".inspect}"
       ],
       Xlsxrb::Elements::Workbook.validate([sheet], defined_names: names)
+    )
+  end
+
+  test "Workbook.validate compares sheet names and defined name scopes as Excel does" do
+    sheets = %W[Data \uFF24ATA \u30B7\u30FC\u30C8 \u3057\u30FC\u3068 \u30B8\u30FC\u30C8].map { |n| Xlsxrb::Elements::Worksheet.new(name: n) }
+    names = [
+      Xlsxrb::Elements::DefinedName.new(name: "Rate", value: "1", local_sheet_id: 0),
+      Xlsxrb::Elements::DefinedName.new(name: "rate", value: "1", local_sheet_name: "\uFF44ata"),
+      Xlsxrb::Elements::DefinedName.new(name: "Kana", value: "1", local_sheet_name: "\u3057\u30FC\u3068"),
+      Xlsxrb::Elements::DefinedName.new(name: "Kana", value: "1", local_sheet_name: "\u30B7\u30FC\u30C8"),
+      Xlsxrb::Elements::DefinedName.new(name: "Kana", value: "1", local_sheet_name: "\u30B8\u30FC\u30C8")
+    ]
+    assert_equal(
+      [
+        "duplicate sheet name: #{%W[Data \uFF24ATA \u30B7\u30FC\u30C8 \u3057\u30FC\u3068].map(&:inspect).join(", ")} — sheet names must be unique",
+        "duplicate defined name: \"rate\" in scope #{"\uFF44ata".inspect}",
+        "duplicate defined name: \"Kana\" in scope #{"\u30B7\u30FC\u30C8".inspect}"
+      ],
+      Xlsxrb::Elements::Workbook.validate(sheets, defined_names: names)
     )
   end
 

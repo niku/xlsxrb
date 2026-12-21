@@ -222,9 +222,12 @@ class ExcelRulesTest < Test::Unit::TestCase
     end
   end
 
-  test "duplicate sheet names, sheetIds, or out-of-bounds activeTab are reported" do
+  test "duplicate sheet names (as Excel compares them), sheetIds, or out-of-bounds activeTab are reported" do
     dup_name = patched("xl/workbook.xml" => ->(xml) { xml.sub("</sheets>", '<sheet name="data" sheetId="2" r:id="rId1"/></sheets>') })
     assert_include(rules(dup_name), :workbook_sheet)
+
+    width_dup_name = patched("xl/workbook.xml" => ->(xml) { xml.sub("</sheets>", "<sheet name=\"\uFF24ata\" sheetId=\"2\" r:id=\"rId1\"/></sheets>") })
+    assert_include(rules(width_dup_name), :workbook_sheet)
 
     dup_id = patched("xl/workbook.xml" => ->(xml) { xml.sub("</sheets>", '<sheet name="Other" sheetId="1" r:id="rId1"/></sheets>') })
     assert_include(rules(dup_id), :workbook_sheet)

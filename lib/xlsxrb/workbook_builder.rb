@@ -375,8 +375,8 @@ module Xlsxrb
       raise ArgumentError, "Sheet name '#{name}' cannot start or end with an apostrophe (Excel limitation)" if @strict_excel_mode && (name.start_with?("'") || name.end_with?("'"))
       raise ArgumentError, "Sheet name '#{name}' is reserved by Excel (Excel limitation)" if @strict_excel_mode && name.casecmp?("History")
 
-      existing_names = @sheets.map { |s| s.respond_to?(:name) ? s.name.downcase : s.to_s.downcase } + @sheet_builders.map { |sb| sb.name.downcase }
-      raise ArgumentError, "Sheet name '#{name}' is already used. Excel requires unique sheet names." if @strict_excel_mode && existing_names.include?(name.downcase)
+      existing_names = @sheets.map { |s| DslHelpers.excel_name_key(s.respond_to?(:name) ? s.name : s.to_s) } + @sheet_builders.map { |sb| DslHelpers.excel_name_key(sb.name) }
+      raise ArgumentError, "Sheet name '#{name}' is already used. Excel requires unique sheet names." if @strict_excel_mode && existing_names.include?(DslHelpers.excel_name_key(name))
 
       active = opts.delete(:active)
       state = opts.delete(:state) if opts.key?(:state)
@@ -772,8 +772,8 @@ module Xlsxrb
       names.map do |dn|
         resolved = dn.dup
         if dn[:local_sheet_name]
-          target_key = dn[:local_sheet_name].to_s.downcase
-          idx = sheet_names.find_index { |n| n.downcase == target_key }
+          target_key = DslHelpers.excel_name_key(dn[:local_sheet_name].to_s)
+          idx = sheet_names.find_index { |n| DslHelpers.excel_name_key(n) == target_key }
           raise ArgumentError, "Defined name #{dn[:name].inspect} references unknown scope sheet #{dn[:local_sheet_name].inspect}" if idx.nil?
 
           resolved[:local_sheet_id] = idx

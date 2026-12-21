@@ -1784,6 +1784,11 @@ class DslHelpersTest < Test::Unit::TestCase
     existing = [{ name: "Tax\u30A2", local_sheet_name: nil }]
     assert_raise_message("Duplicate defined name #{"TAX\u3042".inspect}") { Xlsxrb::DslHelpers.check_duplicate_defined_name!("TAX\u3042", nil, existing) }
     assert_nothing_raised { Xlsxrb::DslHelpers.check_duplicate_defined_name!("Tax\u30AC", nil, existing) }
+    # Neither scope is written as its key, so both sides must be folded to match.
+    scoped = [{ name: "Rate", local_sheet_name: "\u30B7\u30FC\u30C8" }]
+    assert_raise_message("Duplicate defined name \"rate\" in scope #{"\uFF7C\uFF70\uFF84".inspect}") { Xlsxrb::DslHelpers.check_duplicate_defined_name!("rate", "\uFF7C\uFF70\uFF84", scoped) }
+    assert_nothing_raised { Xlsxrb::DslHelpers.check_duplicate_defined_name!("rate", "\u30B8\u30FC\u30C8", scoped) }
+    assert_nothing_raised { Xlsxrb::DslHelpers.check_duplicate_defined_name!("rate", nil, scoped) }
 
     assert_equal(
       ["table name #{"\uFF34ax\u30A2".inspect} collides with defined name #{"tax\u3042".inspect}"],

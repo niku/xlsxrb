@@ -6741,6 +6741,33 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  test "build and stream compare sheet names and defined name scopes as Excel does" do
+    { "build" => ->(&blk) { Xlsxrb.build(&blk) }, "stream" => ->(&blk) { Xlsxrb.write(&blk) } }.each do |label, run|
+      assert_raise_message("Sheet name '\u3057\u30FC\u3068' is already used. Excel requires unique sheet names.", "#{label} kana sheet") do
+        run.call do |w|
+          w.sheet("\u30B7\u30FC\u30C8") { |s| s << [1] }
+          w.sheet("\u3057\u30FC\u3068") { |s| s << [1] }
+        end
+      end
+      assert_raise_message("Duplicate defined name \"rate\" in scope #{"\uFF44ata".inspect}", "#{label} scoped defined names") do
+        run.call do |w|
+          w.sheet("Data") { |s| s << [1] }
+          w.defined_name("Rate", "1", scope: "Data")
+          w.defined_name("rate", "2", scope: "\uFF44ata")
+        end
+      end
+    end
+
+    data = Xlsxrb.write do |w|
+      w.sheet("Data") { |s| s << [1] }
+      w.sheet("\u30B8\u30FC\u30C8") { |s| s << [1] }
+      w.defined_name("Rate", "1", scope: "\uFF44ata")
+    end
+    loaded = Xlsxrb.load(StringIO.new(data))
+    assert_equal(%W[Data \u30B8\u30FC\u30C8], loaded.sheets.map(&:name))
+    assert_equal([0], loaded.defined_names.map(&:local_sheet_id))
+  end
+
   test "strict build and stream reject overlapping merges, duplicate table names, and duplicate defined names" do
     runners = {
       "build" => ->(&blk) { Xlsxrb.build(&blk) },

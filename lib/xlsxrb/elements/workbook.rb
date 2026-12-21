@@ -483,7 +483,7 @@ module Xlsxrb
             name = s.name
             next unless name.is_a?(String)
 
-            (grouped[name.downcase] ||= []) << name
+            (grouped[DslHelpers.excel_name_key(name)] ||= []) << name
           end
           dups = grouped.values.select { |group| group.size > 1 }.flatten.uniq
           errs << "duplicate sheet name: #{dups.map(&:inspect).join(", ")} — sheet names must be unique" unless dups.empty?
@@ -558,19 +558,14 @@ module Xlsxrb
                           end
             if !sheet_id.nil? && scope_sheet.nil?
               errs << "defined name #{name.inspect} references out-of-bounds local_sheet_id #{sheet_id.inspect}"
-            elsif sheet_id.nil? && !sheet_name.nil? && sheets.none? { |s| s.name.casecmp?(sheet_name) }
+            elsif sheet_id.nil? && !sheet_name.nil? && sheets.none? { |s| DslHelpers.excel_name_key(s.name) == DslHelpers.excel_name_key(sheet_name) }
               errs << "defined name #{name.inspect} references unknown scope sheet #{sheet_name.inspect}"
             end
-            scope_key = if scope_sheet
-                          scope_sheet.name.downcase
-                        elsif sheet_id.nil?
-                          sheet_name&.downcase
-                        else
-                          sheet_id
-                        end
+            scope = scope_sheet ? scope_sheet.name : sheet_id || sheet_name
+            scope_key = scope.is_a?(String) ? DslHelpers.excel_name_key(scope) : scope
             next if seen.add?([DslHelpers.excel_name_key(name), scope_key])
 
-            errs << "duplicate defined name: #{name.inspect}#{" in scope #{scope_key.inspect}" if scope_key}"
+            errs << "duplicate defined name: #{name.inspect}#{" in scope #{scope.inspect}" if scope}"
           end
         end
 

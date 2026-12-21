@@ -271,10 +271,10 @@ module ExcelRules
 
       if name.empty? || name.match?(FORBIDDEN_SHEET_CHARS) || name.start_with?("'") || name.end_with?("'")
         violations << Violation.new(:workbook_sheet, "xl/workbook.xml", "invalid sheet name #{name.inspect}")
-      elsif seen_names.key?(name.downcase)
+      elsif seen_names.key?(Xlsxrb::DslHelpers.excel_name_key(name))
         violations << Violation.new(:workbook_sheet, "xl/workbook.xml", "duplicate sheet name #{name.inspect} (case-insensitive)")
       else
-        seen_names[name.downcase] = true
+        seen_names[Xlsxrb::DslHelpers.excel_name_key(name)] = true
       end
     end
 

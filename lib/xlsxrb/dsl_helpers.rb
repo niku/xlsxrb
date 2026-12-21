@@ -760,11 +760,11 @@ module Xlsxrb
     #: (String name, String? local_sheet, Array[untyped] existing) -> void
     def self.check_duplicate_defined_name!(name, local_sheet, existing)
       name_key = excel_name_key(name.to_s)
-      scope_key = local_sheet&.downcase
+      scope_key = local_sheet && excel_name_key(local_sheet)
       duplicate = existing.any? do |entry|
         entry_name = entry.is_a?(Hash) ? entry[:name] : entry.name
         entry_scope = entry.is_a?(Hash) ? entry[:local_sheet_name] : entry.local_sheet_name
-        excel_name_key(entry_name.to_s) == name_key && entry_scope&.downcase == scope_key
+        excel_name_key(entry_name.to_s) == name_key && (entry_scope && excel_name_key(entry_scope)) == scope_key
       end
       return unless duplicate
 
