@@ -4856,6 +4856,12 @@ class ElementsTest < Test::Unit::TestCase
       { heading_pairs: [["Worksheets", 2], { a: 1 }], titles_of_parts: ["Sheet1"] },
       Xlsxrb::Elements::AppProperties.new(heading_pairs: [["Worksheets", 2], point.new(1)], titles_of_parts: ["Sheet1"]).to_h
     )
+    pairs = Class.new(Array)
+    assert_equal(
+      { heading_pairs: [["Worksheets", 2], { a: 1 }] },
+      Xlsxrb::Elements::AppProperties.new(heading_pairs: pairs[pairs["Worksheets", 2], point.new(1)]).to_h
+    )
+    assert_equal({ name: "n", k: 1 }, Xlsxrb::Elements::Shape.new(name: "n", options: Class.new(Hash)[k: 1]).to_h)
     rich = Xlsxrb::Elements::RichText.new(runs: [Xlsxrb::Elements::RichTextRun.new(text: "x")])
     assert_same(rich, Xlsxrb::Elements::Comment.new(ref: "A1", text: rich).to_h[:text])
   end

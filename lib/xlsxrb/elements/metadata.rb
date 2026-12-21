@@ -41,22 +41,21 @@ module Xlsxrb
           val = instance_variable_get(ivar)
           next if val.nil?
 
-          res[name] = if val.is_a?(Array)
+          res[name] = case val
+                      when Array
                         # Nested Arrays, such as the [name, count] pairs of AppProperties#heading_pairs,
                         # respond to to_h but are not key-value pairs, so they stay as they are.
-                        val.map { |v| v.respond_to?(:to_h) && !v.is_a?(String) && !v.is_a?(Array) ? v.to_h : v }
-                      elsif val.respond_to?(:to_h) && !val.is_a?(String) && !val.is_a?(Hash) && !val.is_a?(RichText)
+                        val.map { |v| v.respond_to?(:to_h) && !v.is_a?(Array) ? v.to_h : v }
+                      when RichText
                         # RichText is Enumerable over its runs, so Enumerable#to_h would treat each run as a
                         # key-value pair. It stays a value object, which the writers accept as cell and comment text.
-                        val.to_h
-                      else
                         val
+                      else
+                        val.respond_to?(:to_h) ? val.to_h : val
                       end
         end
-        if ivars.key?(:options) && res[:options].is_a?(Hash)
-          opts = res.delete(:options)
-          opts.each { |ok, ov| res[ok] ||= ov }
-        end
+        # Options are folded in under the attributes, which take precedence over them.
+        res.delete(:options)&.each { |ok, ov| res[ok] ||= ov }
         res
       end
 
