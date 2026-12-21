@@ -62,6 +62,10 @@ jobs:
     name: Mutation Tests
     # Mutation results do not depend on the Ruby version, so they run once,
     # on the newest Ruby in the test matrices, in parallel with the other jobs.
+    permissions:
+      contents: read
+      # Reads earlier runs of this workflow to find the diff-scoped mutation base.
+      actions: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -81,10 +85,46 @@ jobs:
         run: bundle exec rake ensure_reader_fixtures
       - name: Run Mutation Tests (Pure Logic)
         run: bundle exec rake mutant:pure
+      # On a push, diff-scoped mutation covers only what changed since the last
+      # commit of this branch whose push passed this job, not everything since
+      # main: re-checking a long-lived branch's whole diff on every push can take
+      # more than an hour, and a newer push cancels the run (cancel-in-progress)
+      # before it ends. A pushed commit counts only once this job passed for it, so
+      # changes from cancelled or failed runs are checked again by the next run.
+      # A commit that is no longer an ancestor of HEAD (after a force-push) is
+      # skipped; with none left, or if the API cannot be read, the base is main.
+      # Pull requests still check their whole diff against the base branch.
+      - name: Find the last commit that passed mutation tests
+        id: mutant-base
+        if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+          JOB_NAME: Mutation Tests
+        run: |
+          base=origin/main
+          reason="no earlier push of this branch passed the mutation job"
+          runs=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/main.yml/runs" \
+            -f branch="$BRANCH" -f event=push -f per_page=100 \
+            --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | \"\(.id) \(.head_sha)\"") \
+            || { runs=""; reason="the workflow runs could not be listed"; }
+          while read -r run_id sha; do
+            [ -n "$run_id" ] || continue
+            git merge-base --is-ancestor "$sha" HEAD 2>/dev/null || continue
+            conclusion=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs" \
+              --jq ".jobs[] | select(.name == \"$JOB_NAME\") | .conclusion" </dev/null) || conclusion=""
+            if [ "$conclusion" = "success" ]; then
+              base=$sha
+              reason="run $run_id passed the mutation job at $sha"
+              break
+            fi
+          done <<< "$runs"
+          echo "Diff-scoped mutation base: $base ($reason)"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
       - name: Run Diff-Scoped Mutation Tests
         if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref != 'refs/heads/main')
         env:
-          MUTANT_BASE: origin/${{ github.base_ref || 'main' }}
+          MUTANT_BASE: ${{ steps.mutant-base.outputs.base || format('origin/{0}', github.base_ref || 'main') }}
           MUTANT_NAMESPACE: "Xlsxrb::Elements* Xlsxrb::DslHelpers* Xlsxrb::Ooxml::Utils* Xlsxrb::Ooxml::XmlBuilder* Xlsxrb::Ooxml::ZipGenerator* Xlsxrb::Ooxml::Cfb* Xlsxrb::StreamRow* Xlsxrb::Colors* Xlsxrb::NumberFormatter.format_type_for Xlsxrb::NumberFormatter.date_format_for? Xlsxrb::NumberFormatter.datetime_format_for? Xlsxrb::NumberFormatter.time_format_for? Xlsxrb::NumberFormatter.date_only_format_for? Xlsxrb::NumberFormatter.split_sections Xlsxrb::NumberFormatter.elapsed_time_format?"
         run: bundle exec rake mutant:diff
 
