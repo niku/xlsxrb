@@ -4,6 +4,7 @@ require "test_helper"
 
 class DslHelpersTest < Test::Unit::TestCase
   cover Xlsxrb::DslHelpers
+  cover Xlsxrb::Elements::Workbook
 
   # --- normalize_merge_range ---
 
