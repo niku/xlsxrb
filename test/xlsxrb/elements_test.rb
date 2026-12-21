@@ -4137,8 +4137,16 @@ class ElementsTest < Test::Unit::TestCase
     refute_equal(inst_a, inst_sub)
     assert_false(inst_a.eql?(inst_sub))
 
+    assert_kind_of(Integer, inst_a.hash)
+    assert_equal(inst_a.hash, vo_class_a.new(val: 1).hash)
+    refute_equal(inst_a.hash, vo_class_a.new(val: 2).hash)
+    refute_equal(inst_a.hash, inst_b.hash)
+    assert_equal({ inst_a => :a, inst_b => :b }, { vo_class_a.new(val: 1) => :a, vo_class_b.new(val: 1) => :b })
+
     assert_equal({ code: "#REF!" }, Xlsxrb::Elements::CellError::REF.to_h)
     assert_equal('#<Xlsxrb::Elements::CellError code="#REF!">', Xlsxrb::Elements::CellError::REF.inspect)
+    assert_equal("#<Xlsxrb::Elements::CellProtection locked=true, hidden=nil>", Xlsxrb::Elements::CellProtection.new(locked: true).inspect)
+    assert_equal("#<#{vo_class_a} val=1>", inst_a.inspect)
 
     typo_err = assert_raises(ArgumentError) { Xlsxrb::Elements::DataValidation.new(sqre: "A1") }
     assert_includes(typo_err.message, "unknown keyword: :sqre for Xlsxrb::Elements::DataValidation")

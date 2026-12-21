@@ -35,7 +35,7 @@ module Xlsxrb
       # @api public
       #: () -> Hash[Symbol, untyped]
       def to_h
-        ivars = self.class.const_get(:VALUE_IVARS, false)
+        ivars = self.class.const_get(:VALUE_IVARS)
         res = {} #: Hash[Symbol, untyped]
         ivars.each do |name, ivar|
           val = instance_variable_get(ivar)
@@ -2082,7 +2082,7 @@ module Xlsxrb
       def with(**changes)
         return self if changes.empty?
 
-        ivars = self.class.const_get(:VALUE_IVARS, false)
+        ivars = self.class.const_get(:VALUE_IVARS)
         current = ivars.transform_values { |ivar| instance_variable_get(ivar) }
         hide = current.delete(:show_drop_down)
         current[:hide_drop_down] = hide unless changes.key?(:hide_drop_down) || changes.key?(:show_drop_down) || hide.nil?

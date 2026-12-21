@@ -128,7 +128,7 @@ module Xlsxrb
       def ==(other)
         return false unless other.instance_of?(self.class)
 
-        self.class.const_get(:VALUE_IVARS, false).each_value do |ivar|
+        self.class.const_get(:VALUE_IVARS).each_value do |ivar|
           return false unless instance_variable_get(ivar) == other.instance_variable_get(ivar)
         end
         true
@@ -143,7 +143,7 @@ module Xlsxrb
       def eql?(other)
         return false unless other.instance_of?(self.class)
 
-        self.class.const_get(:VALUE_IVARS, false).each_value do |ivar|
+        self.class.const_get(:VALUE_IVARS).each_value do |ivar|
           return false unless instance_variable_get(ivar).eql?(other.instance_variable_get(ivar))
         end
         true
@@ -156,7 +156,7 @@ module Xlsxrb
       #: () -> Integer
       def hash
         values = [self.class] #: Array[untyped]
-        self.class.const_get(:VALUE_IVARS, false).each_value do |ivar|
+        self.class.const_get(:VALUE_IVARS).each_value do |ivar|
           values << instance_variable_get(ivar)
         end
         values.hash
@@ -169,7 +169,7 @@ module Xlsxrb
       # @api public
       #: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
       def deconstruct_keys(keys)
-        ivars = self.class.const_get(:VALUE_IVARS, false)
+        ivars = self.class.const_get(:VALUE_IVARS)
         return ivars.transform_values { |ivar| instance_variable_get(ivar) } if keys.nil?
 
         result = {} #: Hash[Symbol, untyped]
@@ -189,7 +189,7 @@ module Xlsxrb
       def with(**changes)
         return self if changes.empty?
 
-        ivars = self.class.const_get(:VALUE_IVARS, false)
+        ivars = self.class.const_get(:VALUE_IVARS)
         current = ivars.transform_values { |ivar| instance_variable_get(ivar) }
         self.class.new(**current, **changes)
       end
@@ -200,7 +200,7 @@ module Xlsxrb
       # @api public
       #: () -> Hash[Symbol, untyped]
       def to_h
-        self.class.const_get(:VALUE_IVARS, false).transform_values { |ivar| instance_variable_get(ivar) }
+        self.class.const_get(:VALUE_IVARS).transform_values { |ivar| instance_variable_get(ivar) }
       end
 
       # Returns a human-readable string representation showing class name and attributes.
@@ -209,10 +209,10 @@ module Xlsxrb
       # @api public
       #: () -> String
       def inspect
-        pairs = self.class.const_get(:VALUE_IVARS, false).map do |name, ivar|
+        pairs = self.class.const_get(:VALUE_IVARS).map do |name, ivar|
           "#{name}=#{instance_variable_get(ivar).inspect}"
         end
-        "#<#{self.class.name} #{pairs.join(", ")}>"
+        "#<#{self.class} #{pairs.join(", ")}>"
       end
     end
 
