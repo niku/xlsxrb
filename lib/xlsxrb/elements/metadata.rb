@@ -2084,7 +2084,8 @@ module Xlsxrb
         ivars = self.class.const_get(:VALUE_IVARS)
         current = ivars.transform_values { |ivar| instance_variable_get(ivar) }
         hide = current.delete(:show_drop_down)
-        current[:hide_drop_down] = hide unless changes.key?(:hide_drop_down) || changes.key?(:show_drop_down) || hide.nil?
+        # Passing hide_drop_down: together with the deprecated show_drop_down: would let the current value win.
+        current[:hide_drop_down] = hide unless changes.key?(:show_drop_down)
         self.class.new(**current, **changes)
       end
 
