@@ -4558,6 +4558,26 @@ class ElementsTest < Test::Unit::TestCase
     )
   end
 
+  test "Workbook.validate scopes a defined name with an invalid local_sheet_id by the id itself instead of a sheet" do
+    sheets = [Xlsxrb::Elements::Worksheet.new(name: "One"), Xlsxrb::Elements::Worksheet.new(name: "Two")]
+    defined = ->(name, id) { Xlsxrb::Elements::DefinedName.new(name: name, value: "1", local_sheet_id: id) }
+    names = [
+      defined.call("Str", "0"), defined.call("str", "0"), defined.call("Sym", :a),
+      defined.call("Last", 1), defined.call("Last", -1), defined.call("Half", 0), defined.call("Half", 0.5)
+    ]
+    assert_equal(
+      [
+        'defined name "Str" references out-of-bounds local_sheet_id "0"',
+        'defined name "str" references out-of-bounds local_sheet_id "0"',
+        'duplicate defined name: "str" in scope "0"',
+        'defined name "Sym" references out-of-bounds local_sheet_id :a',
+        'defined name "Last" references out-of-bounds local_sheet_id -1',
+        'defined name "Half" references out-of-bounds local_sheet_id 0.5'
+      ],
+      Xlsxrb::Elements::Workbook.validate(sheets, defined_names: names)
+    )
+  end
+
   test "Styles#fonts maps the sz and vert_align aliases without changing the given hashes and keeps Font objects" do
     font = Xlsxrb::Elements::Font.new(name: "Calibri")
     inputs = [{ name: "Arial", sz: 11, vert_align: :superscript }, { size: 12, sz: 9 }, { vert_align: :subscript, vertical_align: :superscript }, { bold: true }, font]

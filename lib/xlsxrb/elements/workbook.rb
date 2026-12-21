@@ -551,15 +551,22 @@ module Xlsxrb
 
             sheet_id = dn.local_sheet_id
             sheet_name = dn.local_sheet_name
-            if !sheet_id.nil? && !(sheet_id.is_a?(Integer) && sheet_id >= 0 && sheet_id < sheets.size)
+            # Only an Integer inside the sheet list names a sheet; any other id (a String, a negative or
+            # fractional number) is reported and becomes its own scope rather than borrowing a sheet's.
+            scope_sheet = case sheet_id
+                          when Integer then sheets.at(sheet_id) unless sheet_id.negative?
+                          end
+            if !sheet_id.nil? && scope_sheet.nil?
               errs << "defined name #{name.inspect} references out-of-bounds local_sheet_id #{sheet_id.inspect}"
             elsif sheet_id.nil? && !sheet_name.nil? && sheets.none? { |s| s.name.casecmp?(sheet_name) }
               errs << "defined name #{name.inspect} references unknown scope sheet #{sheet_name.inspect}"
             end
-            scope_key = if sheet_id.nil?
+            scope_key = if scope_sheet
+                          scope_sheet.name.downcase
+                        elsif sheet_id.nil?
                           sheet_name&.downcase
                         else
-                          sheets.at(sheet_id)&.name&.downcase || sheet_id
+                          sheet_id
                         end
             next if seen.add?([name.downcase, scope_key])
 

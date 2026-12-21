@@ -8,6 +8,7 @@
 
 ### Fixed
 - Leave the caller's `Time` unchanged when it is passed to `core_properties`, `custom_property`, or `threaded_comment(created_at:)`, or to `Elements::CoreProperties` or `Elements::CustomProperty`. These converted the timestamp with `Time#utc`, which changes the receiver in place, so the caller's `Time` became UTC after the call. The stored and written values are still UTC.
+- Report a defined name whose `local_sheet_id` is not an `Integer` (for example `"0"` or `:a`) as out of bounds in `Elements::Workbook#errors` and `Elements::Workbook.validate`, instead of raising `TypeError`. An out-of-bounds `local_sheet_id`, such as `-1` or `0.5`, no longer counts as the scope of the sheet that `Array#at` returns for it (the last sheet for `-1`, the first for `0.5`), so it no longer causes duplicate-name errors against that sheet's names.
 - Return the normalized `Elements::Color` (or `nil`) from the deprecated `StreamWriter#tab_color=` method via `__send__(:_sheet_tab_color=, spec)`, matching `WorksheetProxy#tab_color=` and its RBS signature.
 - Accept flat `Symbol` values for `fill_pattern:` alongside `Hash` in `style(..., fill_color:, fill_pattern:)` across build and streaming modes, and raise `ArgumentError` (instead of `TypeError`) for unsupported `fill_pattern:` types.
 - Hint `:position` when `:pos` is passed to `ChartBuilder#legend` or `#legend=`, matching the axis keyword alias hint.
