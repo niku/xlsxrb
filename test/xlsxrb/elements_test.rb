@@ -19,6 +19,64 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::ThreadedComment
   cover Xlsxrb::Elements::Comment
   cover Xlsxrb::Elements::FilterColumn
+  # The classes below have no other test class covering them. Without a cover
+  # here, mutant would select tests for them at the Xlsxrb::Elements namespace
+  # level: every test class that covers any Elements class, so a cover added
+  # elsewhere for one class would also run for all of these.
+  cover Xlsxrb::Elements::Alignment
+  cover Xlsxrb::Elements::AppProperties
+  cover Xlsxrb::Elements::BackgroundImage
+  cover Xlsxrb::Elements::Border
+  cover Xlsxrb::Elements::CalcProperties
+  cover Xlsxrb::Elements::CellProtection
+  cover Xlsxrb::Elements::CellStyle
+  cover Xlsxrb::Elements::CellXf
+  cover Xlsxrb::Elements::Chart
+  cover Xlsxrb::Elements::Color
+  cover Xlsxrb::Elements::Colors
+  cover Xlsxrb::Elements::ConditionalFormat
+  cover Xlsxrb::Elements::CoreProperties
+  cover Xlsxrb::Elements::CustomProperty
+  cover Xlsxrb::Elements::DataValidation
+  cover Xlsxrb::Elements::DefinedName
+  cover Xlsxrb::Elements::Dxf
+  cover Xlsxrb::Elements::Enums
+  cover Xlsxrb::Elements::Fill
+  cover Xlsxrb::Elements::Font
+  cover Xlsxrb::Elements::FreezePane
+  cover Xlsxrb::Elements::HeaderFooter
+  cover Xlsxrb::Elements::HeaderFooterImage
+  cover Xlsxrb::Elements::Hyperlink
+  cover Xlsxrb::Elements::IgnoredError
+  cover Xlsxrb::Elements::MetadataRecord
+  cover Xlsxrb::Elements::PageBreak
+  cover Xlsxrb::Elements::PageMargins
+  cover Xlsxrb::Elements::PageSetup
+  cover Xlsxrb::Elements::PhoneticProperties
+  cover Xlsxrb::Elements::PrintOptions
+  cover Xlsxrb::Elements::PrintTitles
+  cover Xlsxrb::Elements::ProtectedRange
+  cover Xlsxrb::Elements::RichTextRun
+  cover Xlsxrb::Elements::Selection
+  cover Xlsxrb::Elements::Shape
+  cover Xlsxrb::Elements::SheetCalcProperties
+  cover Xlsxrb::Elements::SheetFormat
+  cover Xlsxrb::Elements::SheetProperties
+  cover Xlsxrb::Elements::SheetProtection
+  cover Xlsxrb::Elements::SheetView
+  cover Xlsxrb::Elements::SortState
+  cover Xlsxrb::Elements::Sparkline
+  cover Xlsxrb::Elements::SparklineGroup
+  cover Xlsxrb::Elements::SplitPane
+  cover Xlsxrb::Elements::StrictKeywords
+  cover Xlsxrb::Elements::Table
+  cover Xlsxrb::Elements::TableStyleInfo
+  cover Xlsxrb::Elements::TableStyles
+  cover Xlsxrb::Elements::ValueObject
+  cover Xlsxrb::Elements::ValueObject::ClassMethods
+  cover Xlsxrb::Elements::WorkbookProperties
+  cover Xlsxrb::Elements::WorkbookProtection
+  cover Xlsxrb::Elements::WorkbookView
   # --- Cell ---
 
   test "cell creates a valid cell" do
@@ -4739,14 +4797,14 @@ class ElementsTest < Test::Unit::TestCase
   end
 end
 
-# Parses five ECMA-376 schema files. It covers the Elements namespace and
-# PivotTable instead of joining ElementsTest, so mutant selects it
-# for Elements::Enums, for PivotTable (whose constructor it calls), and for
-# subjects that no class-level cover reaches, but not for every mutation of the
-# other classes ElementsTest covers, none of which this test calls.
+# Parses five ECMA-376 schema files. It is kept out of ElementsTest and covers
+# only the classes whose methods it calls (Elements::Enums, and StrictKeywords
+# through the PivotTable constructor), so mutant does not run it for
+# mutations of the other Elements classes.
 class ElementsEnumsXsdTest < Test::Unit::TestCase
-  cover Xlsxrb::Elements
+  cover Xlsxrb::Elements::Enums
   cover Xlsxrb::Elements::PivotTable
+  cover Xlsxrb::Elements::StrictKeywords
 
   test "Elements::Enums matches ECMA-376 XSD enumerations and supports bidirectional normalization" do
     require "rexml/document"
