@@ -244,7 +244,7 @@ module Xlsxrb
                 dt = c[:timestamp] || c[:dt]
                 dt_str = case dt
                          when Time, DateTime
-                           dt.to_time.utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+                           dt.to_time.getutc.strftime("%Y-%m-%dT%H:%M:%SZ")
                          when String
                            dt
                          else

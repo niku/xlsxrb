@@ -5973,6 +5973,37 @@ class PublicApiTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb.write { |w| w.core_properties(modified: "yesterday") } }
   end
 
+  test "timestamps given to core_properties, custom_property, and threaded_comment keep their UTC offset across build and stream" do
+    local = -> { Time.new(2026, 1, 2, 3, 4, 5, "+09:00") }
+    utc = Time.utc(2026, 1, 1, 18, 4, 5)
+    given = []
+    populate = proc do |w|
+      w.core_properties(created: given.push(local.call).last, modified: given.push(local.call).last)
+      w.custom_property("Due", given.push(local.call).last)
+      w.sheet("S") do |s|
+        s.row(["a"])
+        s.threaded_comment("A1", "note", created_at: given.push(local.call).last)
+      end
+    end
+
+    built = Xlsxrb.build(&populate)
+    assert_equal([utc, utc, utc], [built.core_properties.created, built.core_properties.modified, built.custom_properties["Due"].value])
+    [Xlsxrb.write(built), Xlsxrb.write(&populate)].each do |bytes|
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      assert_equal([utc, utc, utc], [loaded.core_properties.created, loaded.core_properties.modified, loaded.custom_properties["Due"].value])
+      assert_equal("2026-01-01T18:04:05Z", loaded.sheets.first.threaded_comments.first.created_at)
+    end
+    created = local.call
+    assert_equal(utc, Xlsxrb::Elements::CoreProperties.new(created: created).created)
+    value = local.call
+    assert_equal(utc, Xlsxrb::Elements::CustomProperty.new(name: "Due", value: value).value)
+
+    assert_equal(10, (given + [created, value]).size)
+    (given + [created, value]).each do |time|
+      assert_equal([false, 32_400], [time.utc?, time.utc_offset])
+    end
+  end
+
   test "defined_name supports scope: :sheet and column ranges across build, stream, and load" do
     populate = proc do |w|
       w.sheet("First") { |s| s.row([1, 2]) }

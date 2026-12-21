@@ -106,7 +106,7 @@ module Xlsxrb
       def self.parse_timestamp(value, name:)
         case value
         when nil then nil
-        when Time then value.utc
+        when Time then value.getutc
         when DateTime then value.to_time.utc
         when Date then Time.utc(value.year, value.month, value.day)
         when String then CustomProperty.parse_w3cdtf_timestamp(value, name: name)
@@ -1567,7 +1567,7 @@ module Xlsxrb
           raise ArgumentError, "Invalid boolean custom property value: #{value.inspect} (expected true or false)"
         when :date
           case value
-          when Time then value.utc
+          when Time then value.getutc
           when DateTime then value.to_time.utc
           when Date then Time.utc(value.year, value.month, value.day)
           when String then parse_w3cdtf_timestamp(value, name: :date)

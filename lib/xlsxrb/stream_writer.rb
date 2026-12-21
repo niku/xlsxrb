@@ -3452,7 +3452,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       formatted_ts = case created_at
                      when nil then Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ")
-                     when Time then created_at.utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+                     when Time then created_at.getutc.strftime("%Y-%m-%dT%H:%M:%SZ")
                      else created_at
                      end
       @current_threaded_comments << {

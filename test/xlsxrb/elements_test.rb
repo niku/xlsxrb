@@ -4900,6 +4900,38 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(filter_column.new(show_button: nil).show_button?)
   end
 
+  test "CoreProperties and CustomProperty store a given Time as UTC without changing the given Time" do
+    given = Array.new(3) { Time.new(2026, 1, 2, 3, 4, 5, "+09:00") }
+    core = Xlsxrb::Elements::CoreProperties.new(created: given[0], modified: given[1])
+    custom = Xlsxrb::Elements::CustomProperty.new(name: "Due", value: given[2])
+    utc = Time.utc(2026, 1, 1, 18, 4, 5)
+    [core.created, core.modified, custom.value].each do |stored|
+      assert_equal([utc, true], [stored, stored.utc?])
+    end
+    given.each do |time|
+      assert_equal([false, 32_400], [time.utc?, time.utc_offset])
+    end
+
+    date_time = DateTime.new(2026, 3, 4, 5, 6, 7, "+09:00")
+    from_dates = Xlsxrb::Elements::CoreProperties.new(created: date_time, modified: Date.new(2026, 3, 4))
+    from_date_time = Xlsxrb::Elements::CustomProperty.new(name: "Due", value: date_time).value
+    from_date = Xlsxrb::Elements::CustomProperty.new(name: "Due", value: Date.new(2026, 3, 4)).value
+    [[from_dates.created, Time.utc(2026, 3, 3, 20, 6, 7)], [from_date_time, Time.utc(2026, 3, 3, 20, 6, 7)],
+     [from_dates.modified, Time.utc(2026, 3, 4)], [from_date, Time.utc(2026, 3, 4)]].each do |stored, expected|
+      assert_equal([expected, true], [stored, stored.utc?])
+    end
+
+    assert_raise(ArgumentError.new("Invalid created timestamp: :x (expected Time, Date, or ISO-8601 String)")) { Xlsxrb::Elements::CoreProperties.new(created: :x) }
+    assert_raise(ArgumentError.new('Invalid modified timestamp: "x" (expected Time, Date, or ISO-8601 String)')) { Xlsxrb::Elements::CoreProperties.new(modified: "x") }
+    {
+      float: "Invalid float custom property value: :x (expected finite Numeric)",
+      boolean: "Invalid boolean custom property value: :x (expected true or false)",
+      date: "Invalid date custom property value: :x (expected Time, Date, or ISO-8601 String)"
+    }.each do |type, message|
+      assert_raise(ArgumentError.new(message)) { Xlsxrb::Elements::CustomProperty.new(name: "Due", value: :x, type: type) }
+    end
+  end
+
   test "CustomProperty infers or validates its type and converts the value to that type" do
     prop = Xlsxrb::Elements::CustomProperty
     { 1 => :integer, 1.5 => :float, true => :boolean, false => :boolean, Time.at(0) => :date, Date.new(2024, 1, 2) => :date,

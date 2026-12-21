@@ -1817,7 +1817,7 @@ module Xlsxrb
 
         dt = case timestamp
              when Time, DateTime
-               timestamp.to_time.utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+               timestamp.to_time.getutc.strftime("%Y-%m-%dT%H:%M:%SZ")
              when String
                timestamp
              else

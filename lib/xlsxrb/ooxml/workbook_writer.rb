@@ -1694,7 +1694,7 @@ module Xlsxrb
         if @core_properties[:created]
           created_val = @core_properties[:created]
           created_str = if created_val.respond_to?(:iso8601)
-                          created_val.respond_to?(:utc) ? created_val.utc.iso8601 : created_val.iso8601
+                          created_val.respond_to?(:getutc) ? created_val.getutc.iso8601 : created_val.iso8601
                         else
                           created_val
                         end
@@ -1703,7 +1703,7 @@ module Xlsxrb
         if @core_properties[:modified]
           modified_val = @core_properties[:modified]
           modified_str = if modified_val.respond_to?(:iso8601)
-                           modified_val.respond_to?(:utc) ? modified_val.utc.iso8601 : modified_val.iso8601
+                           modified_val.respond_to?(:getutc) ? modified_val.getutc.iso8601 : modified_val.iso8601
                          else
                            modified_val
                          end
@@ -1807,7 +1807,7 @@ module Xlsxrb
           when :boolean
             b.tag("vt:bool") { |_| b.text(prop[:value] ? "true" : "false") }
           when :date
-            val = prop[:value].respond_to?(:utc) ? prop[:value].utc.iso8601 : prop[:value].to_s
+            val = prop[:value].respond_to?(:getutc) ? prop[:value].getutc.iso8601 : prop[:value].to_s
             b.tag("vt:filetime") { |_| b.text(val) }
           else
             b.tag("vt:lpwstr") { |_| b.text(prop[:value].to_s) }
