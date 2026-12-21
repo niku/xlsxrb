@@ -33,6 +33,11 @@ jobs:
         run: bundle exec rake rubocop
       - name: Run Bundler Audit
         run: bundle exec rake bundle:audit
+      - name: Cache SDK-generated reader fixtures
+        uses: actions/cache@v6
+        with:
+          path: test/fixtures/reader_generated
+          key: reader-fixtures-${{ hashFiles('test/fixtures/sdk_scenarios/reader_*_generated_by_sdk.cs', 'vendor/sdk_runner/Program.cs', 'vendor/sdk_runner/sdk_runner.csproj') }}
       - name: Run Unit & Contract Tests
         env:
           COVERAGE: '1'
@@ -83,6 +88,11 @@ jobs:
         run: |
           bundle exec rake sig
           git diff --exit-code sig/
+      - name: Cache SDK-generated reader fixtures
+        uses: actions/cache@v6
+        with:
+          path: test/fixtures/reader_generated
+          key: reader-fixtures-${{ hashFiles('test/fixtures/sdk_scenarios/reader_*_generated_by_sdk.cs', 'vendor/sdk_runner/Program.cs', 'vendor/sdk_runner/sdk_runner.csproj') }}
       - name: Run RBS Runtime Type Validation
         run: bundle exec rake test:rbs
 
