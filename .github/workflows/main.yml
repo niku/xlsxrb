@@ -50,6 +50,35 @@ jobs:
         run: bundle exec rake coverage:diff
       - name: Run Property-Based Tests (PBT)
         run: bundle exec rake test:pbt
+      - name: Upload Coverage Report
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 14
+
+  mutation:
+    runs-on: ubuntu-latest
+    name: Mutation Tests
+    # Mutation results do not depend on the Ruby version, so they run once,
+    # on the newest Ruby in the test matrices, in parallel with the other jobs.
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+          bundler-cache: true
+      - name: Cache SDK-generated reader fixtures
+        uses: actions/cache@v6
+        with:
+          path: test/fixtures/reader_generated
+          key: reader-fixtures-${{ hashFiles('test/fixtures/sdk_scenarios/reader_*_generated_by_sdk.cs', 'vendor/sdk_runner/Program.cs', 'vendor/sdk_runner/sdk_runner.csproj') }}
+      - name: Generate reader fixtures
+        run: bundle exec rake ensure_reader_fixtures
       - name: Run Mutation Tests (Pure Logic)
         run: bundle exec rake mutant:pure
       - name: Run Diff-Scoped Mutation Tests
@@ -58,12 +87,6 @@ jobs:
           MUTANT_BASE: origin/${{ github.base_ref || 'main' }}
           MUTANT_NAMESPACE: "Xlsxrb::Elements* Xlsxrb::DslHelpers* Xlsxrb::Ooxml::Utils* Xlsxrb::Ooxml::XmlBuilder* Xlsxrb::Ooxml::ZipGenerator* Xlsxrb::Ooxml::Cfb* Xlsxrb::StreamRow* Xlsxrb::Colors* Xlsxrb::NumberFormatter.format_type_for Xlsxrb::NumberFormatter.date_format_for? Xlsxrb::NumberFormatter.datetime_format_for? Xlsxrb::NumberFormatter.time_format_for? Xlsxrb::NumberFormatter.date_only_format_for? Xlsxrb::NumberFormatter.split_sections Xlsxrb::NumberFormatter.elapsed_time_format?"
         run: bundle exec rake mutant:diff
-      - name: Upload Coverage Report
-        uses: actions/upload-artifact@v7
-        with:
-          name: coverage-report
-          path: coverage/
-          retention-days: 14
 
   types:
     runs-on: ubuntu-latest
