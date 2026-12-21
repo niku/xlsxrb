@@ -510,25 +510,20 @@ module Xlsxrb
 
         #: (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
         def validate_duplicate_table_names_into(sheets, errs)
-          seen_names = {} #: Hash[String, String]
-          seen_display_names = {} #: Hash[String, String]
+          seen_names = Set.new #: Set[String]
+          seen_display_names = Set.new #: Set[String]
           sheets.each do |s|
             s.tables.each do |tbl|
-              name = tbl.is_a?(Hash) ? tbl[:name] : tbl.name
+              name = tbl.name
               if name.is_a?(String)
                 begin
-                  DslHelpers.validate_table_name!(name, context: "table name")
+                  DslHelpers.validate_table_name!(name)
                 rescue ArgumentError => e
                   errs << e.message
                 end
-                key = name.downcase
-                if seen_names.key?(key)
-                  errs << "duplicate table name: #{name.inspect} — table names must be unique"
-                else
-                  seen_names[key] = name
-                end
+                errs << "duplicate table name: #{name.inspect} — table names must be unique" unless seen_names.add?(name.downcase)
               end
-              dname = tbl.is_a?(Hash) ? tbl[:display_name] : tbl.display_name
+              dname = tbl.display_name
               next unless dname.is_a?(String)
 
               begin
@@ -536,21 +531,16 @@ module Xlsxrb
               rescue ArgumentError => e
                 errs << e.message
               end
-              dkey = dname.downcase
-              if seen_display_names.key?(dkey)
-                errs << "duplicate table display name: #{dname.inspect} — table display names must be unique"
-              else
-                seen_display_names[dkey] = dname
-              end
+              errs << "duplicate table display name: #{dname.inspect} — table display names must be unique" unless seen_display_names.add?(dname.downcase)
             end
           end
         end
 
         #: (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Array[String] errs) -> void
         def validate_duplicate_defined_names_into(sheets, defined_names, errs)
-          seen = {} #: Hash[[String, String | Integer | nil], bool]
+          seen = Set.new #: Set[[String, String | Integer | nil]]
           defined_names.each do |dn|
-            name = dn.is_a?(Hash) ? dn[:name] : dn.name
+            name = dn.name
             next unless name.is_a?(String)
 
             begin
@@ -559,8 +549,8 @@ module Xlsxrb
               errs << e.message
             end
 
-            sheet_id = dn.is_a?(Hash) ? dn[:local_sheet_id] : dn.local_sheet_id
-            sheet_name = dn.is_a?(Hash) ? dn[:local_sheet_name] : dn.local_sheet_name
+            sheet_id = dn.local_sheet_id
+            sheet_name = dn.local_sheet_name
             if !sheet_id.nil? && !(sheet_id.is_a?(Integer) && sheet_id >= 0 && sheet_id < sheets.size)
               errs << "defined name #{name.inspect} references out-of-bounds local_sheet_id #{sheet_id.inspect}"
             elsif sheet_id.nil? && !sheet_name.nil? && sheets.none? { |s| s.name.casecmp?(sheet_name) }
@@ -569,15 +559,11 @@ module Xlsxrb
             scope_key = if sheet_id.nil?
                           sheet_name&.downcase
                         else
-                          sheets[sheet_id]&.name&.downcase || sheet_id
+                          sheets.at(sheet_id)&.name&.downcase || sheet_id
                         end
-            pair = [name.downcase, scope_key]
-            if seen.key?(pair)
-              suffix = scope_key ? " in scope #{scope_key.inspect}" : nil
-              errs << "duplicate defined name: #{name.inspect}#{suffix}"
-            else
-              seen[pair] = true
-            end
+            next if seen.add?([name.downcase, scope_key])
+
+            errs << "duplicate defined name: #{name.inspect}#{" in scope #{scope_key.inspect}" if scope_key}"
           end
         end
 
@@ -620,32 +606,32 @@ module Xlsxrb
           end
         end
 
-        #: (Elements::Worksheet sheet, String prefix, Array[String] errs, ?merge_index: DslHelpers::MergeRangeIndex?) -> void
-        def validate_sheet_refs_into(sheet, prefix, errs, merge_index: nil)
-          if (sp_hash = sheet.sheet_protection&.legacy_password_hash) && !(sp_hash.is_a?(String) && sp_hash.match?(DslHelpers::LEGACY_PASSWORD_HASH_PATTERN))
+        #: (Elements::Worksheet sheet, String prefix, Array[String] errs, merge_index: DslHelpers::MergeRangeIndex) -> void
+        def validate_sheet_refs_into(sheet, prefix, errs, merge_index:)
+          if (sp_hash = sheet.sheet_protection&.legacy_password_hash) && !sp_hash.match?(DslHelpers::LEGACY_PASSWORD_HASH_PATTERN)
             errs << "#{prefix}sheet_protection legacy_password_hash must be a 4-character hexadecimal string (got #{sp_hash.inspect})"
           end
           sheet.protected_ranges.each do |pr|
             pr_hash = pr.legacy_password_hash
-            next if pr_hash.nil? || (pr_hash.is_a?(String) && pr_hash.match?(DslHelpers::LEGACY_PASSWORD_HASH_PATTERN))
+            next if pr_hash.nil? || pr_hash.match?(DslHelpers::LEGACY_PASSWORD_HASH_PATTERN)
 
             errs << "#{prefix}protected_range legacy_password_hash must be a 4-character hexadecimal string (got #{pr_hash.inspect})"
           end
           sheet.hyperlinks.each_key do |ref|
             DslHelpers.validate_cell_range!(ref, context: "hyperlink")
           rescue ArgumentError => e
-            errs << "#{prefix}#{e.message}"
+            errs << "#{prefix}#{e}"
           end
           table_index = DslHelpers::MergeRangeIndex.new
           sheet.tables.each do |tbl|
-            ref = tbl.is_a?(Hash) ? tbl[:ref] : tbl.ref
-            cols = tbl.is_a?(Hash) ? tbl[:columns] : tbl.columns
+            ref = tbl.ref
+            cols = tbl.columns
             unless ref.nil?
               begin
                 DslHelpers.validate_cell_range!(ref, context: "table")
-                DslHelpers.validate_table_column_count!(ref, cols) if cols.is_a?(Array) && !cols.empty?
+                DslHelpers.validate_table_column_count!(ref, cols) unless cols.empty?
               rescue ArgumentError => e
-                errs << "#{prefix}#{e.message}"
+                errs << "#{prefix}#{e}"
               end
               if (bounds = DslHelpers.parse_merge_bounds(ref))
                 if (prev_tbl = table_index.find_overlap(bounds))
@@ -653,7 +639,7 @@ module Xlsxrb
                 else
                   table_index.add(ref, bounds)
                 end
-                if merge_index && (hit_merge = merge_index.find_overlap(bounds))
+                if (hit_merge = merge_index.find_overlap(bounds))
                   errs << "#{prefix}table range #{ref.inspect} overlaps merged cell range #{hit_merge.inspect}"
                 end
               end
@@ -662,26 +648,23 @@ module Xlsxrb
             begin
               DslHelpers.validate_table_columns!(cols)
             rescue ArgumentError => e
-              errs << "#{prefix}#{e.message}"
+              errs << "#{prefix}#{e}"
             end
           end
           validate_optional_ref_into(sheet.auto_filter, :range, "auto_filter", prefix, errs)
           validate_optional_ref_into(sheet.print_area, :print_area, "print_area", prefix, errs)
           validate_optional_ref_into(sheet.freeze_pane&.top_left_cell, :cell, "freeze_pane top_left_cell", prefix, errs)
           validate_optional_ref_into(sheet.split_pane&.top_left_cell, :cell, "split_pane top_left_cell", prefix, errs)
-          if sheet.selection
-            selections = sheet.selection.is_a?(Array) ? sheet.selection : [sheet.selection]
-            selections.each do |sel|
-              validate_optional_ref_into(sel.active_cell, :cell, "selection active_cell", prefix, errs)
-              validate_optional_ref_into(sel.sqref, :sqref, "selection sqref", prefix, errs)
-            end
+          Array(sheet.selection).each do |sel|
+            validate_optional_ref_into(sel.active_cell, :cell, "selection active_cell", prefix, errs)
+            validate_optional_ref_into(sel.sqref, :sqref, "selection sqref", prefix, errs)
           end
           sheet.comments.each { |cm| validate_optional_ref_into(cm.ref, :cell, "comment", prefix, errs) }
           if sheet.sort_state
             begin
               DslHelpers.validate_sort_state_refs!(sheet.sort_state.ref, sheet.sort_state.conditions)
             rescue ArgumentError => e
-              errs << "#{prefix}#{e.message}"
+              errs << "#{prefix}#{e}"
             end
           end
           sheet.data_validations.each { |dv| validate_optional_ref_into(dv.sqref, :sqref, "data_validation", prefix, errs) }
@@ -692,7 +675,7 @@ module Xlsxrb
           sheet.sparkline_groups.each do |sg|
             DslHelpers.validate_sparkline_refs!(sg.sparklines)
           rescue ArgumentError => e
-            errs << "#{prefix}#{e.message}"
+            errs << "#{prefix}#{e}"
           end
         end
 
@@ -707,7 +690,7 @@ module Xlsxrb
           when :print_area then DslHelpers.validate_print_area!(value, context: context)
           end
         rescue ArgumentError => e
-          errs << "#{prefix}#{e.message}"
+          errs << "#{prefix}#{e}"
         end
 
         #: (Elements::Worksheet sheet, String prefix, Array[String] errs) -> void
@@ -725,7 +708,7 @@ module Xlsxrb
                   context: label
                 )
               rescue ArgumentError => e
-                errs << "#{prefix}#{e.message}"
+                errs << "#{prefix}#{e}"
               end
             end
           end

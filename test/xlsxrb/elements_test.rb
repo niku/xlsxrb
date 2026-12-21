@@ -4505,7 +4505,8 @@ class ElementsTest < Test::Unit::TestCase
       tables: [
         { name: "SALES", display_name: "salesview", ref: "A1:A2", columns: %w[a] },
         { name: "Costs", display_name: "CostsView", ref: "C1:C2", columns: %w[c] },
-        { name: "sales", display_name: "SALESVIEW", ref: "E1:E2", columns: %w[e] }
+        { name: Class.new(String).new("sales"), display_name: Class.new(String).new("SALESVIEW"), ref: "E1:E2", columns: %w[e] },
+        { name: :Sales, display_name: :SalesView, ref: "G1:G2", columns: %w[g] }
       ]
     )
     assert_equal(
@@ -4518,6 +4519,34 @@ class ElementsTest < Test::Unit::TestCase
         'duplicate table display name: "SALESVIEW" — table display names must be unique'
       ],
       Xlsxrb::Elements::Workbook.validate([first, second])
+    )
+  end
+
+  test "Workbook.validate reports invalid, out-of-scope, and case-insensitively duplicated defined names per scope" do
+    sheets = [Xlsxrb::Elements::Worksheet.new(name: "One"), Xlsxrb::Elements::Worksheet.new(name: "Two")]
+    defined = ->(name, **scope) { Xlsxrb::Elements::DefinedName.new(name: name, value: "1", **scope) }
+    names = [
+      defined.call(:Sym), defined.call(:Sym), defined.call("Total"), defined.call("TOTAL"), defined.call(Class.new(String).new("total")), defined.call("Total", local_sheet_id: 1),
+      defined.call("Local", local_sheet_id: 0), defined.call("local", local_sheet_name: "ONE"), defined.call("LOCAL", local_sheet_name: "Two"),
+      defined.call("Far", local_sheet_id: 2), defined.call("far", local_sheet_id: 2), defined.call("Neg", local_sheet_id: -1),
+      defined.call("Ghost", local_sheet_name: "Three"), defined.call("ghost", local_sheet_name: "three"),
+      defined.call("has space"), defined.call("Both", local_sheet_id: 0, local_sheet_name: "Nowhere")
+    ]
+    assert_equal(
+      [
+        'duplicate defined name: "TOTAL"',
+        'duplicate defined name: "total"',
+        'duplicate defined name: "local" in scope "one"',
+        'defined name "Far" references out-of-bounds local_sheet_id 2',
+        'defined name "far" references out-of-bounds local_sheet_id 2',
+        'duplicate defined name: "far" in scope 2',
+        'defined name "Neg" references out-of-bounds local_sheet_id -1',
+        'defined name "Ghost" references unknown scope sheet "Three"',
+        'defined name "ghost" references unknown scope sheet "three"',
+        'duplicate defined name: "ghost" in scope "three"',
+        'defined name "has space" must not contain whitespace'
+      ],
+      Xlsxrb::Elements::Workbook.validate(sheets, defined_names: names)
     )
   end
 
