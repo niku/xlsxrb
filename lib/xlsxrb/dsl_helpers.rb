@@ -222,7 +222,9 @@ module Xlsxrb
     # @return [Boolean]
     #: ([Integer, Integer, Integer, Integer] first, [Integer, Integer, Integer, Integer] second) -> bool
     def self.ranges_overlap?(first, second)
-      !(first[2] < second[0] || first[0] > second[2] || first[3] < second[1] || first[1] > second[3])
+      top1, left1, bottom1, right1 = first
+      top2, left2, bottom2, right2 = second
+      !(bottom1 < top2 || top1 > bottom2 || right1 < left2 || left1 > right2)
     end
 
     # 2D R-tree spatial index for disjoint 0-based [r1, c1, r2, c2] rectangles.
