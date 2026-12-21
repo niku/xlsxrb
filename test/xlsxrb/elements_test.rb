@@ -4739,8 +4739,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 end
 
-# Parses five ECMA-376 schema files, which takes seconds. It covers the Elements
-# namespace and PivotTable instead of joining ElementsTest, so mutant selects it
+# Parses five ECMA-376 schema files. It covers the Elements namespace and
+# PivotTable instead of joining ElementsTest, so mutant selects it
 # for Elements::Enums, for PivotTable (whose constructor it calls), and for
 # subjects that no class-level cover reaches, but not for every mutation of the
 # other classes ElementsTest covers, none of which this test calls.
@@ -4758,8 +4758,27 @@ class ElementsEnumsXsdTest < Test::Unit::TestCase
     dml_draw = REXML::Document.new(File.read(File.join(xsd_root, "dml-spreadsheetDrawing.xsd"), encoding: Encoding::UTF_8))
     dml_chart = REXML::Document.new(File.read(File.join(xsd_root, "dml-chart.xsd"), encoding: Encoding::UTF_8))
 
+    # Indexes each schema's enumeration values by the named simple type that
+    # contains them, in one walk per document. This gives the same values as an
+    # XPath query `//xsd:simpleType[@name='...']//xsd:enumeration` per type, but
+    # those queries each scan the whole document and took most of this test's
+    # run time, which mutant spends again for every mutation it selects the
+    # test for.
+    xsd_ns = "http://www.w3.org/2001/XMLSchema"
+    enum_indexes = Hash.new do |indexes, doc|
+      index = {}
+      walk = lambda do |element, type_names|
+        if element.namespace == xsd_ns
+          type_names = [*type_names, element.attributes["name"]] if element.name == "simpleType" && element.attributes["name"]
+          type_names.each { |name| (index[name] ||= []) << element.attributes["value"] } if element.name == "enumeration"
+        end
+        element.each_element { |child| walk.call(child, type_names) }
+      end
+      walk.call(doc.root, [])
+      indexes[doc] = index
+    end
     enum_values = lambda do |doc, st_name|
-      doc.get_elements("//xsd:simpleType[@name='#{st_name}']//xsd:enumeration").map { |e| e.attributes["value"] }
+      enum_indexes[doc].fetch(st_name, [])
     end
 
     {
