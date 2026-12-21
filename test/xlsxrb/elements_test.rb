@@ -4665,11 +4665,11 @@ class ElementsTest < Test::Unit::TestCase
     blank = { underline: nil, vert_align: nil, vertical_align: nil, scheme: nil, color: nil }
     assert_same(blank, run_font.call(blank))
 
-    given = { underline: true, vert_align: "superscript", vertical_align: "subscript", scheme: "minor", color: "FF0000", bold: true }
+    given = Class.new(Hash)[underline: true, vert_align: "superscript", vertical_align: "subscript", scheme: "minor", color: "FF0000", bold: true]
     normalized = run_font.call(given)
     assert_equal(canonical, normalized)
     assert_true(normalized.frozen?)
-    assert_equal({ underline: true, vert_align: "superscript", vertical_align: "subscript", scheme: "minor", color: "FF0000", bold: true }, given)
+    assert_equal({ underline: true, vert_align: "superscript", vertical_align: "subscript", scheme: "minor", color: "FF0000", bold: true }, given.to_h)
     {
       { underline: true } => { underline: :single }, { underline: false } => { underline: nil }, { underline: "double" } => { underline: :double },
       { vert_align: "baseline" } => { vert_align: :baseline }, { vertical_align: "superscript" } => { vertical_align: :superscript },

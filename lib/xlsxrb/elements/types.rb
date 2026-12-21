@@ -485,61 +485,28 @@ module Xlsxrb
 
       private
 
+      # Returns raw_font itself when no value changes, so canonical fonts are not copied.
       #: (Hash[Symbol, untyped]? raw_font) -> Hash[Symbol, untyped]?
       def normalize_run_font(raw_font)
-        return nil if raw_font.nil?
         return raw_font unless raw_font.is_a?(Hash)
 
-        changed = false
-        out = nil #: Hash[Symbol, untyped]?
-        if raw_font.key?(:underline) && !raw_font[:underline].nil?
-          u_raw = raw_font[:underline]
-          u_norm = if u_raw == true
-                     :single
-                   elsif u_raw == false
-                     nil
-                   else
-                     Enums.from_xml(:underline, u_raw)
-                   end
-          unless u_norm == u_raw
-            out ||= raw_font.dup
-            out[:underline] = u_norm
-            changed = true
-          end
+        changes = nil #: Hash[Symbol, untyped]?
+        raw_font.each do |key, value|
+          normalized = normalize_run_font_value(key, value)
+          (changes ||= {})[key] = normalized unless normalized == value
         end
-        if raw_font.key?(:vert_align) && !raw_font[:vert_align].nil?
-          va_norm = Enums.from_xml(:vertical_align_run, raw_font[:vert_align])
-          unless va_norm == raw_font[:vert_align]
-            out ||= raw_font.dup
-            out[:vert_align] = va_norm
-            changed = true
-          end
+        changes ? raw_font.merge(changes).freeze : raw_font
+      end
+
+      #: (Symbol key, untyped value) -> untyped
+      def normalize_run_font_value(key, value)
+        case key
+        when :underline then value == true ? :single : (Enums.from_xml(:underline, value) unless value == false)
+        when :vert_align, :vertical_align then Enums.from_xml(:vertical_align_run, value)
+        when :scheme then Enums.from_xml(:font_scheme, value)
+        when :color then Color.normalize(value)
+        else value
         end
-        if raw_font.key?(:vertical_align) && !raw_font[:vertical_align].nil?
-          va_norm = Enums.from_xml(:vertical_align_run, raw_font[:vertical_align])
-          unless va_norm == raw_font[:vertical_align]
-            out ||= raw_font.dup
-            out[:vertical_align] = va_norm
-            changed = true
-          end
-        end
-        if raw_font.key?(:scheme) && !raw_font[:scheme].nil?
-          sc_norm = Enums.from_xml(:font_scheme, raw_font[:scheme])
-          unless sc_norm == raw_font[:scheme]
-            out ||= raw_font.dup
-            out[:scheme] = sc_norm
-            changed = true
-          end
-        end
-        if raw_font.key?(:color) && !raw_font[:color].nil?
-          color_norm = Elements::Color.normalize(raw_font[:color])
-          unless color_norm == raw_font[:color]
-            out ||= raw_font.dup
-            out[:color] = color_norm
-            changed = true
-          end
-        end
-        changed ? out.freeze : raw_font
       end
     end
 

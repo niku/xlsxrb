@@ -324,8 +324,12 @@ module Xlsxrb
 
       private
 
+      # Returns raw_font itself when no value changes, so canonical fonts are not copied.
       # : (Hash[Symbol, untyped]? raw_font) -> Hash[Symbol, untyped]?
       def normalize_run_font: (Hash[Symbol, untyped]? raw_font) -> Hash[Symbol, untyped]?
+
+      # : (Symbol key, untyped value) -> untyped
+      def normalize_run_font_value: (Symbol key, untyped value) -> untyped
     end
 
     # Represents a rich text string with multiple formatting runs.
