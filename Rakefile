@@ -90,12 +90,33 @@ task :ensure_reader_fixtures do
   raise failures.pop
 end
 
-Rake::TestTask.new(test: :ensure_reader_fixtures) do |t|
-  t.libs << "test"
-  t.libs << "lib"
-  t.test_files = FileList["test/xlsxrb/**/*_test.rb", "test/ooxml/**/*_test.rb", "test/*_test.rb", "test/contract/**/*_test.rb"]
+# Runs test files through test-unit's own runner rather than Rake::TestTask.
+# Rake::TestTask's loader requires the files itself and hands test-unit no
+# paths, so `--parallel=process` workers would start with nothing to load.
+# Worker processes, unlike threads, are not serialized by the GVL, which the
+# CPU-bound suites (test:rbs, test:pbt) need to use more than one core.
+# TEST_PARALLEL=thread restores thread workers; TEST (comma-separated globs)
+# and TESTOPTS (extra test-unit options) work as they did with Rake::TestTask.
+def run_test_unit(test_files)
+  files = ENV["TEST"] ? FileList[ENV["TEST"].split(",")] : test_files
   workers = ENV.fetch("TEST_WORKERS", Etc.nprocessors)
-  t.options = "--parallel --n-workers=#{workers}"
+  parallel = ENV.fetch("TEST_PARALLEL", "process")
+  # Workers store coverage under per-process names (see test_helper_simplecov.rb),
+  # so results left by an earlier run would otherwise be merged into this one.
+  FileUtils.rm_f(File.expand_path("coverage/.resultset.json", __dir__)) if ENV["COVERAGE"] == "1" || ENV["CI"] == "true"
+  runner = 'ENV["XLSXRB_TEST_MAIN_PID"] = Process.pid.to_s; require "test/unit"; exit Test::Unit::AutoRunner.run(true, nil, ARGV)'
+  # RUBYOPT carries -w (Rake::TestTask's default) into the worker processes too.
+  sh(
+    { "RUBYOPT" => "#{ENV.fetch("RUBYOPT", "")} -w".strip },
+    FileUtils::RUBY, "-e", runner, "--",
+    "-Ilib#{File::PATH_SEPARATOR}test", "--collector=load", "--parallel=#{parallel}", "--n-workers=#{workers}",
+    *ENV.fetch("TESTOPTS", "").split, *files
+  )
+end
+
+desc "Run tests"
+task test: :ensure_reader_fixtures do
+  run_test_unit(FileList["test/xlsxrb/**/*_test.rb", "test/ooxml/**/*_test.rb", "test/*_test.rb", "test/contract/**/*_test.rb"])
 end
 
 namespace :test do
@@ -104,29 +125,20 @@ namespace :test do
     ENV["RBS_TEST"] = "1"
     Rake::Task["test"].invoke
   end
-  Rake::TestTask.new(:unit) do |t|
-    t.libs << "test"
-    t.libs << "lib"
-    t.test_files = FileList["test/xlsxrb/**/*_test.rb", "test/ooxml/**/*_test.rb", "test/*_test.rb"]
-    workers = ENV.fetch("TEST_WORKERS", Etc.nprocessors)
-    t.options = "--parallel --n-workers=#{workers}"
+
+  desc "Run tests for unit"
+  task :unit do
+    run_test_unit(FileList["test/xlsxrb/**/*_test.rb", "test/ooxml/**/*_test.rb", "test/*_test.rb"])
   end
 
-  Rake::TestTask.new(:contract) do |t|
-    t.libs << "test"
-    t.libs << "lib"
-    t.test_files = FileList["test/contract/**/*_test.rb"]
-    workers = ENV.fetch("TEST_WORKERS", Etc.nprocessors)
-    t.options = "--parallel --n-workers=#{workers}"
+  desc "Run tests for contract"
+  task :contract do
+    run_test_unit(FileList["test/contract/**/*_test.rb"])
   end
 
   desc "Run property-based tests (PBT)"
-  Rake::TestTask.new(:pbt) do |t|
-    t.libs << "test"
-    t.libs << "lib"
-    t.test_files = FileList["test/pbt/**/*_test.rb"]
-    workers = ENV.fetch("TEST_WORKERS", Etc.nprocessors)
-    t.options = "--parallel --n-workers=#{workers}"
+  task :pbt do
+    run_test_unit(FileList["test/pbt/**/*_test.rb"])
   end
 
   desc "Run memory and performance tests"
