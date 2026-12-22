@@ -1570,7 +1570,7 @@ module Xlsxrb
       begin
         target_mode = existing_mode || (0o666 & ~File.umask)
         File.chmod(target_mode, tmp_path)
-      rescue NotImplementedError
+      rescue NotImplementedError, Errno::ENOSYS # Ruby Wasm has no chmod and raises ENOSYS.
         nil
       end
       File.rename(tmp_path, resolved)

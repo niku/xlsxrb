@@ -471,6 +471,22 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  test "Xlsxrb.write succeeds when File.chmod raises Errno::ENOSYS, as on Ruby Wasm" do
+    Dir.mktmpdir do |dir|
+      target = File.join(dir, "wasm.xlsx")
+      script = <<~RUBY
+        require "xlsxrb"
+        File.define_singleton_method(:chmod) { |_m, _p| raise Errno::ENOSYS }
+        Xlsxrb.write(ARGV[0]) { |w| w.sheet("A") { |s| s.row(["wasm"]) } }
+      RUBY
+
+      _stdout, stderr, status = Open3.capture3(RbConfig.ruby, "-I", File.expand_path("../lib", __dir__), "-e", script, target)
+      assert_true(status.success?, stderr)
+      assert_equal(["wasm.xlsx"], Dir.children(dir))
+      assert_equal("wasm", Xlsxrb.load(target).sheet(0)["A1"].value)
+    end
+  end
+
   test "freeze and split panes keep their top-left cell" do
     pane_tag = ->(data) { Xlsxrb::Ooxml::ZipReader.new(StringIO.new(data)).read_entry("xl/worksheets/sheet1.xml")[/<pane[^>]*>/] }
 
