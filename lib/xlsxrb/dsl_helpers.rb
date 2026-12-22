@@ -1199,44 +1199,33 @@ module Xlsxrb
       if range
         value = range
       elsif columns || rows
-        if columns.instance_of?(Range)
-          c1 = Elements::Cell._column_letter(Elements::Cell._column_index(columns.begin))
-          c2_raw = columns.end
-          c2_idx = if c2_raw.instance_of?(Integer)
-                     columns.exclude_end? ? c2_raw - 1 : c2_raw
-                   else
-                     Elements::Cell._column_index(c2_raw)
-                   end
-          c2 = Elements::Cell._column_letter(c2_idx)
-          value = if rows.instance_of?(Range)
-                    r1 = rows.begin
-                    r2 = rows.exclude_end? ? rows.end - 1 : rows.end
-                    "$#{c1}$#{r1 + 1}:$#{c2}$#{r2 + 1}"
-                  elsif rows
-                    "$#{c1}$#{rows + 1}:$#{c2}$#{rows + 1}"
-                  else
-                    "$#{c1}:$#{c2}"
-                  end
-        else
-          c_letter = Elements::Cell._column_letter(columns ? Elements::Cell._column_index(columns) : 0)
-          value = if rows.is_a?(Range)
-                    r1 = rows.begin
-                    r2 = rows.exclude_end? ? rows.end - 1 : rows.end
-                    "$#{c_letter}$#{r1 + 1}:$#{c_letter}$#{r2 + 1}"
-                  elsif rows
-                    "$#{c_letter}$#{rows + 1}"
-                  else
-                    "$#{c_letter}:$#{c_letter}"
-                  end
-        end
+        column_run = index_run(columns || 0) { |column| Elements::Cell._column_index(column) }
+        value = if rows
+                  area_ref(column_run, index_run(rows) { |row| row })
+                else
+                  column_run.map { |column| Elements::Cell._column_letter(column) }.join(":")
+                end
       end
 
       str = value.to_s
-      abs = format_absolute_reference(str)
-      if abs
-        sheet ? "#{quote_sheet_name(sheet)}!#{abs}" : abs
+      absolute = format_absolute_reference(str)
+      return str unless absolute
+
+      sheet ? "#{quote_sheet_name(sheet)}!#{absolute}" : absolute
+    end
+
+    # Returns the first and last index of +spec+, a Range or a single value whose index the block gives.
+    #
+    # @api private
+    #: (untyped spec) { (untyped) -> Integer } -> [Integer, Integer]
+    def self.index_run(spec)
+      case spec
+      when Range
+        last = yield(spec.end)
+        [yield(spec.begin), spec.exclude_end? ? last - 1 : last]
       else
-        str
+        index = yield(spec)
+        [index, index]
       end
     end
 

@@ -2393,4 +2393,13 @@ class DslHelpersTest < Test::Unit::TestCase
     root = index.instance_variable_get(:@root)
     assert_equal([false, [8, 10]], [root.leaf, root.entries.map { |node| node.entries.size }])
   end
+
+  test "normalize_defined_name_value reads ranges of letters and indexes, with or without their end" do
+    value = ->(**opts) { Xlsxrb::DslHelpers.normalize_defined_name_value(**opts) }
+    {
+      { columns: "B".."D" } => "$B:$D", { columns: "B"..."D" } => "$B:$C", { columns: :B...:D } => "$B:$C", { columns: 2 } => "$C:$C",
+      { columns: "B".."C", rows: 3 } => "$B$4:$C$4", { columns: 1...3, rows: 2...4 } => "$B$3:$C$4", { rows: 1..1 } => "$A$2",
+      { columns: "B", rows: 1..2, range: "D4" } => "$D$4"
+    }.each { |given, expected| assert_equal(expected, value.call(**given), given.inspect) }
+  end
 end
