@@ -1551,12 +1551,10 @@ class DslHelpersTest < Test::Unit::TestCase
 
     # Multi-split R-tree stress test (> 200 disjoint rectangles)
     tree = Xlsxrb::DslHelpers::MergeRangeIndex.new
-    assert_true(tree.empty?)
     250.times do |i|
       r = (i * 20) + 1
       tree.check_and_add!("A#{r}:R#{r + 17}")
     end
-    assert_false(tree.empty?)
     assert_raise(ArgumentError) { tree.check_and_add!("D205:F208") }
     assert_nothing_raised { tree.check_and_add!("T1:T1048576") }
     assert_raise(ArgumentError) { tree.check_and_add!("T500:U505") }
@@ -2258,5 +2256,141 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError) do
       Xlsxrb.build { |w| w.sheet("S") { |s| s.conditional_format("A1:A2", type: :icon_set, icon_set: { unknown: true }) } }
     end
+  end
+
+  # --- MergeRangeIndex ---
+
+  def merge_index_node(leaf, *bounds)
+    index = Xlsxrb::DslHelpers::MergeRangeIndex
+    index.const_get(:Node).new(leaf, bounds.map { |rectangle| index.const_get(:Rectangle).new(*rectangle, rectangle.join(",")) })
+  end
+
+  def merge_index_bounds(entry)
+    [entry.min_row, entry.min_col, entry.max_row, entry.max_col]
+  end
+
+  test "MergeRangeIndex bounds overlap exactly when the rectangles share a cell" do
+    rectangles = (0..2).to_a.repeated_permutation(4).select { |r1, c1, r2, c2| r1 <= r2 && c1 <= c2 }
+    rectangles.product(rectangles) do |first, second|
+      nodes = [merge_index_node(true, first), merge_index_node(true, second)]
+      assert_equal(Xlsxrb::DslHelpers.ranges_overlap?(first, second), nodes[0].overlaps?(nodes[1]), [first, second].inspect)
+    end
+  end
+
+  test "MergeRangeIndex nodes cover their entries and measure their growth" do
+    node = merge_index_node(true, [5, 6, 7, 8], [4, 7, 5, 9], [6, 2, 9, 3])
+    assert_equal([4, 2, 9, 9], merge_index_bounds(node))
+    assert_equal(48, node.area)
+    { [4, 2, 9, 9] => 0, [5, 5, 6, 6] => 0, [3, 2, 4, 3] => 8, [9, 9, 10, 9] => 8, [4, 1, 4, 2] => 6, [4, 9, 4, 11] => 12, [3, 1, 10, 10] => 32 }.each do |bounds, growth|
+      assert_equal(growth, node.enlargement(merge_index_node(true, bounds)), bounds.inspect)
+    end
+    node.entries = node.entries.first(1)
+    assert_equal([5, 6, 7, 8], merge_index_bounds(node))
+    node.cover(merge_index_node(true, [6, 7, 9, 7]))
+    assert_equal([5, 6, 9, 8], merge_index_bounds(node))
+    assert_equal([0, 0, 1_048_575, 16_383], merge_index_bounds(merge_index_node(true, [0, 0, 1_048_575, 16_383])))
+  end
+
+  test "MergeRangeIndex adds to the child that grows least, then to the smallest" do
+    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
+    choose = lambda do |bounds, *children|
+      nodes = children.map { |child| merge_index_node(true, child) }
+      parent = merge_index_node(false)
+      parent.entries = nodes
+      nodes.index(index.__send__(:choose_child, parent, merge_index_node(true, bounds).entries.first))
+    end
+    assert_equal(1, choose.call([10, 0, 10, 0], [0, 0, 1, 1], [8, 0, 9, 0]))
+    assert_equal(1, choose.call([10, 0, 10, 0], [0, 0, 8, 99], [9, 0, 9, 90]))
+    assert_equal(1, choose.call([3, 3, 3, 3], [0, 0, 9, 9], [2, 2, 4, 4], [1, 1, 5, 5]))
+    assert_equal(0, choose.call([2, 0, 2, 0], [0, 0, 1, 0], [3, 0, 4, 0]))
+    assert_equal(0, choose.call([1, 0, 1, 0], [0, 0, 0, 16_383], [0, 0, 0, 16_383]))
+    assert_equal(1, choose.call([1, 5, 1, 5], [0, 0, 0, 0], [0, 4, 1_048_575, 16_383]))
+  end
+
+  test "MergeRangeIndex divides a full node by row or by column" do
+    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
+    split = lambda do |leaf, rectangles|
+      node = merge_index_node(leaf, *rectangles)
+      sibling = index.__send__(:split!, node)
+      assert_equal([leaf, leaf], [node.leaf, sibling.leaf])
+      [node, sibling].each do |part|
+        columns = part.entries.map { |entry| merge_index_bounds(entry) }.transpose
+        assert_equal([columns[0].min, columns[1].min, columns[2].max, columns[3].max], merge_index_bounds(part))
+      end
+      [node, sibling].map { |part| part.entries.map(&:range) }
+    end
+    names = ->(rectangles) { rectangles.map { |rectangle| rectangle.join(",") } }
+    [true, false].each do |leaf|
+      rows = (0..16).map { |i| [i * 3, 16 - i, (i * 3) + 1, 16 - i] }
+      wide = (0..16).map { |i| [i, i % 2, i, 50] }
+      tall = (0..16).map { |i| [i % 2, i, 50, i] }
+      [rows, wide, tall].each do |rectangles|
+        assert_equal([names.call(rectangles.first(8)), names.call(rectangles.drop(8))], split.call(leaf, rectangles.reverse))
+      end
+      # Equal areas are divided by row.
+      diagonal = (0..16).map { |i| [i, 16 - i, i, 16 - i] }
+      assert_equal(names.call(diagonal.first(8)), split.call(leaf, diagonal.reverse).first)
+    end
+  end
+
+  test "MergeRangeIndex finds what a scan of every range finds and keeps its tree balanced" do
+    random = Random.new(20)
+    rectangles = (0...20).to_a.product((0...20).to_a).map do |row, column|
+      top = (row * 6) + random.rand(3)
+      left = (column * 6) + random.rand(3)
+      [top, left, top + random.rand(3), left + random.rand(3)]
+    end
+    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
+    assert_nil(index.find_overlap([0, 0, 1_048_575, 16_383]))
+    rectangles.shuffle(random: random).each { |bounds| index.add(bounds.join(","), bounds) }
+
+    500.times do
+      top = random.rand(125)
+      left = random.rand(125)
+      query = [top, left, top + random.rand(4), left + random.rand(4)]
+      expected = rectangles.select { |bounds| Xlsxrb::DslHelpers.ranges_overlap?(bounds, query) }.map { |bounds| bounds.join(",") }
+      found = index.find_overlap(query)
+      expected.empty? ? assert_nil(found) : assert_include(expected, found)
+    end
+
+    depths = []
+    ranges = []
+    visit = lambda do |node, depth|
+      assert_operator(node.entries.size, :<=, 16)
+      assert_operator(node.entries.size, :>=, depth.zero? ? 2 : 8)
+      columns = node.entries.map { |entry| merge_index_bounds(entry) }.transpose
+      assert_equal([columns[0].min, columns[1].min, columns[2].max, columns[3].max], merge_index_bounds(node))
+      if node.leaf
+        depths << depth
+        ranges.concat(node.entries.map(&:range))
+      else
+        node.entries.each { |child| visit.call(child, depth + 1) }
+      end
+    end
+    visit.call(index.instance_variable_get(:@root), 0)
+    assert_equal([2], depths.uniq)
+    assert_equal(rectangles.map { |bounds| bounds.join(",") }.sort, ranges.sort)
+  end
+
+  test "MergeRangeIndex#check_and_add! names both ranges and adds only ranges it can read" do
+    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
+    assert_equal("B2:C3", index.check_and_add!("B2:C3"))
+    assert_equal("custom", index.check_and_add!("custom", [9, 9, 9, 9]))
+    assert_equal("bad range", index.check_and_add!("bad range"))
+    assert_equal("D1", index.check_and_add!("D1", nil))
+    assert_raise(ArgumentError.new("Overlapping merged cell ranges: B2:C3 and C3:D4")) { index.check_and_add!("C3:D4") }
+    assert_raise(ArgumentError.new("Overlapping merged cell ranges: custom and J10")) { index.check_and_add!("J10") }
+    assert_equal("D1:E4", index.check_and_add!("D1:E4"))
+  end
+
+  test "MergeRangeIndex starts empty and divides a node that is already overfull" do
+    empty = merge_index_node(true)
+    assert_equal([1_048_576, 16_384, -1, -1], merge_index_bounds(empty))
+
+    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
+    index.instance_variable_set(:@root, merge_index_node(true, *(0..16).map { |row| [row, 0, row, 0] }))
+    index.add("A18", [17, 0, 17, 0])
+    root = index.instance_variable_get(:@root)
+    assert_equal([false, [8, 10]], [root.leaf, root.entries.map { |node| node.entries.size }])
   end
 end

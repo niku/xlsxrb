@@ -108,44 +108,67 @@ module Xlsxrb
 
       MIN_ENTRIES: ::Integer
 
+      # Overlap check shared by the indexed rectangles and the nodes that cover them.
+      #
+      # @api private
+      module Bounds
+        # :nodoc:
+        attr_reader min_row: Integer
+
+        attr_reader min_col: Integer
+
+        attr_reader max_row: Integer
+
+        attr_reader max_col: Integer
+
+        # : (Bounds other) -> bool
+        def overlaps?: (Bounds other) -> bool
+      end
+
+      # An indexed range.
+      #
+      # @api private
+      class Rectangle
+        include Bounds
+
+        attr_reader range: String?
+
+        # : (Integer min_row, Integer min_col, Integer max_row, Integer max_col, String? range) -> void
+        def initialize: (Integer min_row, Integer min_col, Integer max_row, Integer max_col, String? range) -> void
+      end
+
+      # A tree node. The entries of a leaf are {Rectangle}s and those of other nodes are Nodes.
+      #
       # @api private
       class Node
-        # :nodoc:
-        attr_accessor leaf: untyped
+        include Bounds
 
-        # :nodoc:
-        attr_accessor min_row: untyped
+        attr_reader leaf: bool
 
-        # :nodoc:
-        attr_accessor min_col: untyped
+        attr_reader entries: Array[untyped]
 
-        # :nodoc:
-        attr_accessor max_row: untyped
+        # : (bool leaf, Array[untyped] entries) -> void
+        def initialize: (bool leaf, Array[untyped] entries) -> void
 
-        # :nodoc:
-        attr_accessor max_col: untyped
+        # Replaces the entries and shrinks the bounds to them.
+        # : (Array[untyped] entries) -> void
+        def entries=: (Array[untyped] entries) -> void
 
-        # :nodoc:
-        attr_accessor entries: untyped
+        # Extends the bounds to cover +other+. Here and in {#enlargement}, Array#max would
+        # allocate an Array per call when a library extends that method.
+        # : (Bounds other) -> void
+        def cover: (Bounds other) -> void
 
-        # : (bool leaf) -> void
-        def initialize: (bool leaf) -> void
+        # : () -> Integer
+        def area: () -> Integer
 
-        # : (Integer row1, Integer col1, Integer row2, Integer col2) -> void
-        def expand: (Integer row1, Integer col1, Integer row2, Integer col2) -> void
-
-        # : () -> void
-        def recompute_bounds!: () -> void
+        # Returns how many cells the bounds would gain by covering +other+.
+        # : (Bounds other) -> Integer
+        def enlargement: (Bounds other) -> Integer
       end
 
       # : () -> void
       def initialize: () -> void
-
-      # Returns true if no rectangles have been indexed.
-      #
-      # @return [Boolean]
-      # : () -> bool
-      def empty?: () -> bool
 
       # Returns the first overlapping range string, or nil if +bounds+ is disjoint.
       #
@@ -172,17 +195,21 @@ module Xlsxrb
 
       private
 
-      # : (Node node, Integer row1, Integer col1, Integer row2, Integer col2) -> Node
-      def choose_child: (Node node, Integer row1, Integer col1, Integer row2, Integer col2) -> Node
+      # Returns an indexed rectangle under +node+ that overlaps +rectangle+, or nil.
+      # : (Node node, Rectangle rectangle) -> Rectangle?
+      def find_overlapping: (Node node, Rectangle rectangle) -> Rectangle?
 
+      # : (Rectangle rectangle) -> void
+      def insert: (Rectangle rectangle) -> void
+
+      # Returns the child that grows least by covering +rectangle+, and the smallest of those that grow equally.
+      # : (Node node, Rectangle rectangle) -> Node
+      def choose_child: (Node node, Rectangle rectangle) -> Node
+
+      # Moves part of the entries of +node+ to a new node and returns it. Divides the entries by
+      # row or by column, whichever gives nodes that cover fewer cells.
       # : (Node node) -> Node
       def split!: (Node node) -> Node
-
-      # : (Array[untyped] sorted, bool is_leaf) -> Integer
-      def split_area_sum: (Array[untyped] sorted, bool is_leaf) -> Integer
-
-      # : (Array[untyped] items, Integer start_idx, Integer len, bool is_leaf) -> Integer
-      def group_area: (Array[untyped] items, Integer start_idx, Integer len, bool is_leaf) -> Integer
     end
 
     # Checks that +range+ does not overlap any existing merge range and returns the canonical range string.

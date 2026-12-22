@@ -238,81 +238,97 @@ module Xlsxrb
       MIN_ENTRIES = 8
       private_constant :MAX_ENTRIES, :MIN_ENTRIES
 
+      # Overlap check shared by the indexed rectangles and the nodes that cover them.
+      #
       # @api private
-      class Node # :nodoc:
-        attr_accessor :leaf, :min_row, :min_col, :max_row, :max_col, :entries
+      module Bounds # :nodoc:
+        attr_reader :min_row #: Integer
+        attr_reader :min_col #: Integer
+        attr_reader :max_row #: Integer
+        attr_reader :max_col #: Integer
 
-        #: (bool leaf) -> void
-        def initialize(leaf)
-          @leaf = leaf
-          @min_row = 0
-          @min_col = 0
-          @max_row = 0
-          @max_col = 0
-          @entries = [] #: Array[untyped]
-        end
-
-        #: (Integer row1, Integer col1, Integer row2, Integer col2) -> void
-        def expand(row1, col1, row2, col2)
-          if @entries.empty?
-            @min_row = row1
-            @min_col = col1
-            @max_row = row2
-            @max_col = col2
-          else
-            @min_row = row1 if row1 < @min_row
-            @min_col = col1 if col1 < @min_col
-            @max_row = row2 if row2 > @max_row
-            @max_col = col2 if col2 > @max_col
-          end
-        end
-
-        #: () -> void
-        def recompute_bounds!
-          return if @entries.empty?
-
-          first = @entries[0]
-          if @leaf
-            min_r = first[0]
-            min_c = first[1]
-            max_r = first[2]
-            max_c = first[3]
-            @entries.each do |entry|
-              min_r = entry[0] if entry[0] < min_r
-              min_c = entry[1] if entry[1] < min_c
-              max_r = entry[2] if entry[2] > max_r
-              max_c = entry[3] if entry[3] > max_c
-            end
-          else
-            min_r = first.min_row
-            min_c = first.min_col
-            max_r = first.max_row
-            max_c = first.max_col
-            @entries.each do |child|
-              min_r = child.min_row if child.min_row < min_r
-              min_c = child.min_col if child.min_col < min_c
-              max_r = child.max_row if child.max_row > max_r
-              max_c = child.max_col if child.max_col > max_c
-            end
-          end
-          @min_row = min_r
-          @min_col = min_c
-          @max_row = max_r
-          @max_col = max_c
+        #: (Bounds other) -> bool
+        def overlaps?(other)
+          @min_row <= other.max_row && @max_row >= other.min_row && @min_col <= other.max_col && @max_col >= other.min_col
         end
       end
+
+      # An indexed range.
+      #
+      # @api private
+      class Rectangle # :nodoc:
+        include Bounds
+
+        attr_reader :range #: String?
+
+        #: (Integer min_row, Integer min_col, Integer max_row, Integer max_col, String? range) -> void
+        def initialize(min_row, min_col, max_row, max_col, range)
+          @min_row = min_row
+          @min_col = min_col
+          @max_row = max_row
+          @max_col = max_col
+          @range = range
+        end
+      end
+
+      # A tree node. The entries of a leaf are {Rectangle}s and those of other nodes are Nodes.
+      #
+      # @api private
+      class Node # :nodoc:
+        include Bounds
+
+        attr_reader :leaf #: bool
+        attr_reader :entries #: Array[untyped]
+
+        #: (bool leaf, Array[untyped] entries) -> void
+        def initialize(leaf, entries)
+          @leaf = leaf
+          self.entries = entries
+        end
+
+        # Replaces the entries and shrinks the bounds to them.
+        #: (Array[untyped] entries) -> void
+        def entries=(entries)
+          @entries = entries
+          @min_row = MAX_ROW
+          @min_col = MAX_COLUMN
+          @max_row = -1
+          @max_col = -1
+          entries.each { |entry| cover(entry) }
+        end
+
+        # Extends the bounds to cover +other+. Here and in {#enlargement}, Array#max would
+        # allocate an Array per call when a library extends that method.
+        #: (Bounds other) -> void
+        def cover(other)
+          @min_row = other.min_row if other.min_row < @min_row
+          @min_col = other.min_col if other.min_col < @min_col
+          @max_row = other.max_row if other.max_row > @max_row
+          @max_col = other.max_col if other.max_col > @max_col
+        end
+
+        #: () -> Integer
+        def area
+          (@max_row - @min_row + 1) * (@max_col - @min_col + 1)
+        end
+
+        # Returns how many cells the bounds would gain by covering +other+.
+        #: (Bounds other) -> Integer
+        def enlargement(other)
+          # rubocop:disable Style/MinMaxComparison
+          top = other.min_row < @min_row ? other.min_row : @min_row
+          left = other.min_col < @min_col ? other.min_col : @min_col
+          bottom = other.max_row > @max_row ? other.max_row : @max_row
+          right = other.max_col > @max_col ? other.max_col : @max_col
+          # rubocop:enable Style/MinMaxComparison
+          ((bottom - top + 1) * (right - left + 1)) - area
+        end
+      end
+      private_constant :Bounds, :Rectangle, :Node
 
       #: () -> void
       def initialize
-        @root = Node.new(true) #: Node
-      end
-
-      # Returns true if no rectangles have been indexed.
-      #
-      # @return [Boolean]
-      #: () -> bool
-      def empty?
-        @root.entries.empty?
+        @root = Node.new(true, []) #: Node
       end
 
       # Returns the first overlapping range string, or nil if +bounds+ is disjoint.
@@ -321,30 +337,7 @@ module Xlsxrb
       # @return [String, nil]
       #: ([Integer, Integer, Integer, Integer] bounds) -> String?
       def find_overlap(bounds)
-        return nil if @root.entries.empty?
-
-        q_r1, q_c1, q_r2, q_c2 = bounds
-        return nil if @root.max_row < q_r1 || @root.min_row > q_r2 || @root.max_col < q_c1 || @root.min_col > q_c2
-
-        stack = [@root] #: Array[Node]
-        until stack.empty?
-          node = stack.pop
-          next unless node
-          next if node.max_row < q_r1 || node.min_row > q_r2 || node.max_col < q_c1 || node.min_col > q_c2
-
-          if node.leaf
-            node.entries.each do |entry|
-              return entry[4] unless entry[2] < q_r1 || entry[0] > q_r2 || entry[3] < q_c1 || entry[1] > q_c2
-            end
-          else
-            node.entries.each do |child|
-              next if child.max_row < q_r1 || child.min_row > q_r2 || child.max_col < q_c1 || child.min_col > q_c2
-
-              stack << child
-            end
-          end
-        end
-        nil
+        find_overlapping(@root, Rectangle.new(*bounds, nil))&.range
       end
 
       # Inserts a disjoint rectangle into the R-tree index.
@@ -354,38 +347,7 @@ module Xlsxrb
       # @return [void]
       #: (String range, [Integer, Integer, Integer, Integer] bounds) -> void
       def add(range, bounds)
-        r1, c1, r2, c2 = bounds
-        path = [] #: Array[Node]
-        node = @root
-        until node.leaf
-          path << node
-          node = choose_child(node, r1, c1, r2, c2)
-        end
-        node.expand(r1, c1, r2, c2)
-        node.entries << [r1, c1, r2, c2, range]
-
-        split_node = node.entries.size > MAX_ENTRIES ? split!(node) : nil
-        until path.empty?
-          parent = path.pop
-          break unless parent
-
-          if split_node
-            parent.expand(split_node.min_row, split_node.min_col, split_node.max_row, split_node.max_col)
-            parent.entries << split_node
-            parent.recompute_bounds!
-            split_node = parent.entries.size > MAX_ENTRIES ? split!(parent) : nil
-          else
-            parent.expand(r1, c1, r2, c2)
-          end
-        end
-
-        if split_node
-          new_root = Node.new(false)
-          new_root.entries << @root << split_node
-          new_root.recompute_bounds!
-          @root = new_root
-        end
-        nil
+        insert(Rectangle.new(*bounds, range))
       end
 
       # Raises ArgumentError if +range+ overlaps an indexed range, otherwise adds and returns +range+.
@@ -394,99 +356,60 @@ module Xlsxrb
       # @param bounds [Array(Integer, Integer, Integer, Integer), nil]
       # @return [String]
       #: (String range, ?[Integer, Integer, Integer, Integer]? bounds) -> String
-      def check_and_add!(range, bounds = nil)
-        bounds ||= DslHelpers.parse_merge_bounds(range)
+      def check_and_add!(range, bounds = DslHelpers.parse_merge_bounds(range))
         return range unless bounds
 
-        if (prev = find_overlap(bounds))
-          raise ArgumentError, "Overlapping merged cell ranges: #{prev} and #{range}"
-        end
+        rectangle = Rectangle.new(*bounds, range)
+        overlapping = find_overlapping(@root, rectangle)
+        raise ArgumentError, "Overlapping merged cell ranges: #{overlapping.range} and #{range}" if overlapping
 
-        add(range, bounds)
+        insert(rectangle)
         range
       end
 
       private
 
-      #: (Node node, Integer row1, Integer col1, Integer row2, Integer col2) -> Node
-      def choose_child(node, row1, col1, row2, col2)
-        best = node.entries[0]
-        best_enlarge = nil
-        best_area = 0
-        node.entries.each do |child|
-          cmr = child.min_row
-          cmc = child.min_col
-          cxr = child.max_row
-          cxc = child.max_col
-          cur_area = (cxr - cmr + 1) * (cxc - cmc + 1)
-          # rubocop:disable Style/MinMaxComparison
-          nr1 = row1 < cmr ? row1 : cmr
-          nc1 = col1 < cmc ? col1 : cmc
-          nr2 = row2 > cxr ? row2 : cxr
-          nc2 = col2 > cxc ? col2 : cxc
-          # rubocop:enable Style/MinMaxComparison
-          enlarge = ((nr2 - nr1 + 1) * (nc2 - nc1 + 1)) - cur_area
-          next unless best_enlarge.nil? || enlarge < best_enlarge || (enlarge == best_enlarge && cur_area < best_area)
+      # Returns an indexed rectangle under +node+ that overlaps +rectangle+, or nil.
+      #: (Node node, Rectangle rectangle) -> Rectangle?
+      def find_overlapping(node, rectangle)
+        node.entries.each do |entry|
+          next unless entry.overlaps?(rectangle)
 
-          best = child
-          best_enlarge = enlarge
-          best_area = cur_area
+          found = node.leaf ? entry : find_overlapping(entry, rectangle)
+          return found if found
         end
-        best
+        nil
       end
 
+      #: (Rectangle rectangle) -> void
+      def insert(rectangle)
+        path = [@root] #: Array[Node]
+        path << choose_child(path.last, rectangle) until path.last.leaf
+        added = rectangle #: untyped
+        path.reverse_each do |node|
+          node.cover(rectangle)
+          node.entries << added if added
+          added = (split!(node) if node.entries.size > MAX_ENTRIES)
+        end
+        @root = Node.new(false, [@root, added]) if added
+      end
+
+      # Returns the child that grows least by covering +rectangle+, and the smallest of those that grow equally.
+      #: (Node node, Rectangle rectangle) -> Node
+      def choose_child(node, rectangle)
+        node.entries.min_by { |child| (child.enlargement(rectangle) * MAX_ROW * MAX_COLUMN) + child.area }
+      end
+
+      # Moves part of the entries of +node+ to a new node and returns it. Divides the entries by
+      # row or by column, whichever gives nodes that cover fewer cells.
       #: (Node node) -> Node
       def split!(node)
-        is_leaf = node.leaf
-        by_row = node.entries.sort_by { |item| is_leaf ? [item[0], item[2]] : [item.min_row, item.max_row] }
-        by_col = node.entries.sort_by { |item| is_leaf ? [item[1], item[3]] : [item.min_col, item.max_col] }
-
-        row_cost = split_area_sum(by_row, is_leaf)
-        col_cost = split_area_sum(by_col, is_leaf)
-        sorted = col_cost < row_cost ? by_col : by_row
-
-        sibling = Node.new(is_leaf)
-        node.entries = sorted.slice(0, MIN_ENTRIES) || []
-        sibling.entries = sorted.slice(MIN_ENTRIES, sorted.size - MIN_ENTRIES) || []
-        node.recompute_bounds!
-        sibling.recompute_bounds!
+        by_row = node.entries.sort_by(&:min_row)
+        by_col = node.entries.sort_by(&:min_col)
+        halves = [by_row, by_col].map { |sorted| [sorted.first(MIN_ENTRIES), sorted.drop(MIN_ENTRIES)].map { |entries| Node.new(node.leaf, entries) } } #: Array[untyped]
+        kept, sibling = halves.min_by { |nodes| nodes.sum(&:area) }
+        node.entries = kept.entries
         sibling
-      end
-
-      #: (Array[untyped] sorted, bool is_leaf) -> Integer
-      def split_area_sum(sorted, is_leaf)
-        group_area(sorted, 0, MIN_ENTRIES, is_leaf) + group_area(sorted, MIN_ENTRIES, sorted.size - MIN_ENTRIES, is_leaf)
-      end
-
-      #: (Array[untyped] items, Integer start_idx, Integer len, bool is_leaf) -> Integer
-      def group_area(items, start_idx, len, is_leaf)
-        first = items[start_idx]
-        if is_leaf
-          min_r = first[0]
-          min_c = first[1]
-          max_r = first[2]
-          max_c = first[3]
-          (start_idx + 1).upto(start_idx + len - 1) do |idx|
-            entry = items[idx]
-            min_r = entry[0] if entry[0] < min_r
-            min_c = entry[1] if entry[1] < min_c
-            max_r = entry[2] if entry[2] > max_r
-            max_c = entry[3] if entry[3] > max_c
-          end
-        else
-          min_r = first.min_row
-          min_c = first.min_col
-          max_r = first.max_row
-          max_c = first.max_col
-          (start_idx + 1).upto(start_idx + len - 1) do |idx|
-            child = items[idx]
-            min_r = child.min_row if child.min_row < min_r
-            min_c = child.min_col if child.min_col < min_c
-            max_r = child.max_row if child.max_row > max_r
-            max_c = child.max_col if child.max_col > max_c
-          end
-        end
-        (max_r - min_r + 1) * (max_c - min_c + 1)
       end
     end
 
