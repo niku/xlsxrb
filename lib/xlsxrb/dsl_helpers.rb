@@ -21,12 +21,33 @@ module Xlsxrb
     # @raise [ArgumentError] If +ref+ is not a valid in-bounds A1 cell reference.
     #: (untyped ref, context: String) -> String
     def self.validate_cell_ref!(ref, context:)
-      raise ArgumentError, "Invalid #{context} cell reference: #{ref.inspect}" unless ref.is_a?(String)
-
-      coords = Elements::Cell._parse_ref(ref)
-      raise ArgumentError, "Invalid #{context} cell reference: #{ref.inspect}" unless coords && Elements::Cell.valid_coordinates?(coords[0], coords[1])
+      coordinates = case ref when String then cell_coordinates(ref) end
+      raise ArgumentError, "Invalid #{context} cell reference: #{ref.inspect}" unless coordinates
 
       ref
+    end
+
+    # Returns the 0-based row and column of the A1 cell reference +ref+, or nil unless it is inside the bounds of a sheet.
+    #
+    # @api private
+    #: (String ref) -> [Integer, Integer]?
+    def self.cell_coordinates(ref)
+      coordinates = Elements::Cell._parse_ref(ref)
+      coordinates if coordinates && Elements::Cell.valid_coordinates?(*coordinates)
+    end
+
+    # Returns the coordinates of the two cells that the A1 reference or range +range+ names
+    # (the same cell twice for a single reference), or nil if it is invalid.
+    #
+    # @api private
+    #: (untyped range) -> [[Integer, Integer], [Integer, Integer]]?
+    def self.range_corners(range)
+      case range
+      when String
+        first, colon, last = range.partition(":")
+        corners = [first, colon.empty? ? first : last].map { |ref| cell_coordinates(ref) } #: untyped
+        corners unless corners.include?(nil)
+      end
     end
 
     # Validates a single A1 cell reference or range (e.g. "A1" or "A1:B10") against Excel bounds.
@@ -37,14 +58,7 @@ module Xlsxrb
     # @raise [ArgumentError] If +range+ is not a valid in-bounds A1 cell reference or range.
     #: (untyped range, context: String) -> String
     def self.validate_cell_range!(range, context:)
-      raise ArgumentError, "Invalid #{context} range: #{range.inspect}" unless range.is_a?(String)
-
-      parts = range.split(":", -1)
-      valid_parts = [1, 2].include?(parts.size) && parts.all? do |part|
-        coords = Elements::Cell._parse_ref(part)
-        coords && Elements::Cell.valid_coordinates?(coords[0], coords[1])
-      end
-      raise ArgumentError, "Invalid #{context} range: #{range.inspect}" unless valid_parts
+      raise ArgumentError, "Invalid #{context} range: #{range.inspect}" unless range_corners(range)
 
       range
     end
@@ -89,14 +103,13 @@ module Xlsxrb
     def self.validate_print_area!(range, context: "print_area")
       raise ArgumentError, "Invalid #{context} range: #{range.inspect}" unless range.is_a?(String)
 
-      segments = range.split(",", -1)
-      raise ArgumentError, "Invalid #{context} range: #{range.inspect}" if segments.empty?
+      raise ArgumentError, "Invalid #{context} range: #{range.inspect}" if range.empty? || range.end_with?(",")
 
-      segments.each do |segment|
+      # String#split returns its receiver when it is given a block.
+      range.split(",") do |segment|
         cleaned = segment.strip.delete("$")
         validate_cell_range!(cleaned, context: context)
       end
-      range
     end
 
     # Validates a pivot table source range (plain A1 range or 'Sheet'!$A$1:$B$4).
@@ -108,16 +121,10 @@ module Xlsxrb
     def self.validate_pivot_source_ref!(source_ref)
       raise ArgumentError, "Invalid pivot_table source_ref: #{source_ref.inspect}" unless source_ref.is_a?(String)
 
-      bang = source_ref.rindex("!")
-      if bang
-        sheet_part = source_ref[0...bang]
-        range_part = source_ref[(bang + 1)..]
-        raise ArgumentError, "Invalid pivot_table source_ref: #{source_ref.inspect}" if sheet_part.nil? || sheet_part.empty? || range_part.nil? || range_part.empty?
+      sheet, bang, range = source_ref.rpartition("!")
+      raise ArgumentError, "Invalid pivot_table source_ref: #{source_ref.inspect}" if bang == "!" && (sheet.empty? || range.empty?)
 
-        validate_cell_range!(range_part.delete("$"), context: "pivot_table source_ref")
-      else
-        validate_cell_range!(source_ref.delete("$"), context: "pivot_table source_ref")
-      end
+      validate_cell_range!(range.delete("$"), context: "pivot_table source_ref")
       source_ref
     end
 
@@ -126,25 +133,29 @@ module Xlsxrb
     # @raise [ArgumentError] If coordinates are negative, non-Integer, or inverted (from > to).
     #: (from_column: untyped, from_row: untyped, to_column: untyped, to_row: untyped, context: String, ?from_column_offset: untyped, ?from_row_offset: untyped, ?to_column_offset: untyped, ?to_row_offset: untyped) -> void
     def self.validate_drawing_anchor!(from_column:, from_row:, to_column:, to_row:, context:, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil)
-      { from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row }.each do |name, val|
-        next if val.nil? && name.start_with?("to_")
-
-        raise ArgumentError, "Invalid #{context} #{name}: #{val.inspect} (expected non-negative Integer)" unless val.is_a?(Integer) && val >= 0
-
-        if name.end_with?("_column") && val >= Xlsxrb::MAX_COLUMN
-          raise ArgumentError, "Invalid #{context} #{name}: #{val} exceeds Excel limit of #{Xlsxrb::MAX_COLUMN} columns"
-        elsif name.end_with?("_row") && val >= Xlsxrb::MAX_ROW
-          raise ArgumentError, "Invalid #{context} #{name}: #{val} exceeds Excel limit of #{Xlsxrb::MAX_ROW} rows"
-        end
+      to_column = from_column if to_column.nil?
+      to_row = from_row if to_row.nil?
+      { from_column: from_column, to_column: to_column }.each do |name, value|
+        validate_anchor_number!(name, value, context)
+        raise ArgumentError, "Invalid #{context} #{name}: #{value} exceeds Excel limit of #{MAX_COLUMN} columns" if value >= MAX_COLUMN
       end
-      raise ArgumentError, "Invalid #{context} anchor: to_column (#{to_column}) must be >= from_column (#{from_column})" if to_column && from_column && to_column < from_column
-      raise ArgumentError, "Invalid #{context} anchor: to_row (#{to_row}) must be >= from_row (#{from_row})" if to_row && from_row && to_row < from_row
-
-      { from_column_offset: from_column_offset, from_row_offset: from_row_offset, to_column_offset: to_column_offset, to_row_offset: to_row_offset }.each do |name, val|
-        next if val.nil?
-
-        raise ArgumentError, "Invalid #{context} #{name}: #{val.inspect} (expected non-negative Integer)" unless val.is_a?(Integer) && val >= 0
+      { from_row: from_row, to_row: to_row }.each do |name, value|
+        validate_anchor_number!(name, value, context)
+        raise ArgumentError, "Invalid #{context} #{name}: #{value} exceeds Excel limit of #{MAX_ROW} rows" if value >= MAX_ROW
       end
+      raise ArgumentError, "Invalid #{context} anchor: to_column (#{to_column}) must be >= from_column (#{from_column})" if to_column < from_column
+      raise ArgumentError, "Invalid #{context} anchor: to_row (#{to_row}) must be >= from_row (#{from_row})" if to_row < from_row
+
+      { from_column_offset: from_column_offset, from_row_offset: from_row_offset, to_column_offset: to_column_offset, to_row_offset: to_row_offset }.compact.each do |name, value|
+        validate_anchor_number!(name, value, context)
+      end
+    end
+
+    # @api private
+    #: (Symbol name, untyped value, String context) -> void
+    def self.validate_anchor_number!(name, value, context)
+      valid = case value when Integer then !value.negative? end
+      raise ArgumentError, "Invalid #{context} #{name}: #{value.inspect} (expected non-negative Integer)" unless valid
     end
 
     # Validates sort_state range and condition references.
@@ -153,15 +164,23 @@ module Xlsxrb
     #: (untyped ref, untyped conditions) -> void
     def self.validate_sort_state_refs!(ref, conditions)
       validate_cell_range!(ref, context: "sort_state") unless ref.nil?
-      return unless conditions.is_a?(Array)
+      each_reference(conditions, :ref) { |condition_ref| validate_cell_range!(condition_ref, context: "sort_state condition") }
+    end
 
-      conditions.each do |cond|
-        cond_ref = if cond.is_a?(Hash)
-                     cond[:ref]
-                   elsif cond.respond_to?(:ref)
-                     cond.ref
-                   end
-        validate_cell_range!(cond_ref, context: "sort_state condition") unless cond_ref.nil?
+    # Yields the reference that each Hash or value object in +entries+ has under +name+.
+    #
+    # @api private
+    #: (untyped entries, Symbol name) { (untyped) -> void } -> void
+    def self.each_reference(entries, name)
+      case entries
+      when Array
+        entries.each do |entry|
+          reference = case entry
+                      when Hash then entry[name]
+                      else entry.public_send(name) if entry.respond_to?(name)
+                      end
+          yield reference unless reference.nil?
+        end
       end
     end
 
@@ -170,16 +189,7 @@ module Xlsxrb
     # @api private
     #: (untyped sparklines) -> void
     def self.validate_sparkline_refs!(sparklines)
-      return unless sparklines.is_a?(Array)
-
-      sparklines.each do |sp|
-        sqref = if sp.is_a?(Hash)
-                  sp[:sqref]
-                elsif sp.respond_to?(:sqref)
-                  sp.sqref
-                end
-        validate_sqref!(sqref, context: "sparkline_group") unless sqref.nil?
-      end
+      each_reference(sparklines, :sqref) { |sqref| validate_sqref!(sqref, context: "sparkline_group") }
     end
 
     # Validates selection active_cell and sqref references.
@@ -197,23 +207,9 @@ module Xlsxrb
     # @return [Array(Integer, Integer, Integer, Integer), nil]
     #: (untyped range) -> [Integer, Integer, Integer, Integer]?
     def self.parse_merge_bounds(range)
-      return nil unless range.is_a?(String)
-
-      parts = range.split(":", -1)
-      return nil unless [1, 2].include?(parts.size)
-
-      c1 = Elements::Cell._parse_ref(parts[0])
-      return nil unless c1 && Elements::Cell.valid_coordinates?(c1[0], c1[1])
-
-      if parts.size == 1
-        [c1[0], c1[1], c1[0], c1[1]]
-      else
-        c2 = Elements::Cell._parse_ref(parts[1])
-        return nil unless c2 && Elements::Cell.valid_coordinates?(c2[0], c2[1])
-        return nil if c1[0] > c2[0] || c1[1] > c2[1]
-
-        [c1[0], c1[1], c2[0], c2[1]]
-      end
+      bounds = range_corners(range)&.flatten #: untyped
+      top, left, bottom, right = bounds
+      bounds if bounds && top <= bottom && left <= right
     end
 
     # Returns true when two 0-based [r1, c1, r2, c2] rectangles share at least one cell.
@@ -447,8 +443,7 @@ module Xlsxrb
       raise ArgumentError, "#{context} #{name.inspect} must not start with a digit" if name.match?(/\A\d/)
       raise ArgumentError, "#{context} #{name.inspect} must not contain whitespace" if name.match?(/\s/)
 
-      coords = Elements::Cell._parse_ref(name)
-      raise ArgumentError, "#{context} #{name.inspect} must not resemble a cell reference" if coords && Elements::Cell.valid_coordinates?(coords[0], coords[1])
+      raise ArgumentError, "#{context} #{name.inspect} must not resemble a cell reference" if cell_coordinates(name)
 
       name
     end
@@ -742,8 +737,7 @@ module Xlsxrb
     #: (String range, ?strict_excel_mode: bool) -> String
     def self.normalize_merge_range(range, strict_excel_mode: true)
       str = range.to_s
-      bad = strict_excel_mode && (!str.match?(/\A[A-Za-z]{1,3}\d+(:[A-Za-z]{1,3}\d+)?\z/) || parse_merge_bounds(str).nil?)
-      raise ArgumentError, "Invalid merge range format: '#{str}'. Expected format like 'A1:B2'." if bad
+      raise ArgumentError, "Invalid merge range format: '#{str}'. Expected format like 'A1:B2'." if strict_excel_mode && !parse_merge_bounds(str)
 
       str
     end
@@ -755,9 +749,27 @@ module Xlsxrb
     # @api private
     #: (Symbol key, untyped value) -> void
     def self.validate_legacy_password_hash!(key, value)
-      return if value.is_a?(String) && value.match?(LEGACY_PASSWORD_HASH_PATTERN)
+      return if value.nil? || (value.is_a?(String) && value.match?(LEGACY_PASSWORD_HASH_PATTERN))
 
       raise ArgumentError, "#{key} must be a 4-character hexadecimal string"
+    end
+
+    PREHASHED_PASSWORD_KEYS = %i[legacy_password_hash algorithm_name hash_value salt_value spin_count].freeze
+    private_constant :PREHASHED_PASSWORD_KEYS
+
+    # Returns +opts+ with Symbol keys and with +password+ replaced by its SHA-512 fields.
+    #
+    # @api private
+    #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    def self.hash_password_option(opts)
+      normalized = opts.transform_keys(&:to_sym)
+      password = normalized.delete(:password)
+      %i[legacy_password_hash legacy_revisions_password_hash].each { |key| validate_legacy_password_hash!(key, normalized[key]) }
+      return normalized if password.nil?
+      raise ArgumentError, "password must be a non-empty String" unless password.is_a?(String) && !password.empty?
+      raise ArgumentError, "cannot combine password with legacy_password_hash or pre-hashed SHA-512 fields" if normalized.values_at(*PREHASHED_PASSWORD_KEYS).any?
+
+      normalized.merge(Ooxml::Utils.hash_password(password))
     end
 
     # Normalizes protection options and unconditionally hashes a plain-text +password+ with SHA-512.
@@ -768,19 +780,11 @@ module Xlsxrb
     # @return [Hash]
     #: (Hash[untyped, untyped] opts, ?element_class: Class?) -> Hash[Symbol, untyped]
     def self.normalize_protection_options(opts, element_class: nil)
-      normalized = opts.transform_keys(&:to_sym)
-      plain_password = normalized.delete(:password)
-      validate_legacy_password_hash!(:legacy_password_hash, normalized[:legacy_password_hash]) if normalized.key?(:legacy_password_hash) && !normalized[:legacy_password_hash].nil?
-      unless plain_password.nil?
-        raise ArgumentError, "password must be a non-empty String" unless plain_password.is_a?(String) && !plain_password.empty?
+      normalized = hash_password_option(opts)
+      return normalized unless element_class
 
-        msg = "cannot combine password with legacy_password_hash or pre-hashed SHA-512 fields"
-        raise ArgumentError, msg if normalized[:legacy_password_hash] || normalized[:algorithm_name] || normalized[:hash_value] || normalized[:salt_value] || normalized[:spin_count]
-
-        normalized.merge!(Ooxml::Utils.hash_password(plain_password))
-      end
-      normalized[:sheet] = true if element_class == Elements::SheetProtection && !normalized.key?(:sheet)
-      element_class ? Elements::StrictKeywords.normalize(element_class, normalized) : normalized
+      normalized = { sheet: true, **normalized } if element_class == Elements::SheetProtection
+      Elements::StrictKeywords.normalize(element_class, normalized)
     end
 
     # Normalizes workbook protection options. A plain-text +password+ is unconditionally hashed into
@@ -791,22 +795,7 @@ module Xlsxrb
     # @return [Hash]
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.normalize_workbook_protection(opts)
-      normalized = opts.transform_keys(&:to_sym)
-      password = normalized.delete(:password)
-      %i[legacy_password_hash legacy_revisions_password_hash].each do |key|
-        next unless normalized.key?(key) && !normalized[key].nil?
-
-        validate_legacy_password_hash!(key, normalized[key])
-      end
-      unless password.nil?
-        raise ArgumentError, "password must be a non-empty String" unless password.is_a?(String) && !password.empty?
-
-        msg = "cannot combine password with legacy_password_hash or pre-hashed SHA-512 fields"
-        raise ArgumentError, msg if normalized[:legacy_password_hash] || normalized[:algorithm_name] || normalized[:hash_value] || normalized[:salt_value] || normalized[:spin_count]
-
-        normalized.merge!(Ooxml::Utils.hash_password(password))
-      end
-      Elements::StrictKeywords.normalize(Elements::WorkbookProtection, normalized)
+      Elements::StrictKeywords.normalize(Elements::WorkbookProtection, hash_password_option(opts))
     end
 
     # Normalizes column index or letter or Range to an array of 0-based column integers.
@@ -849,48 +838,40 @@ module Xlsxrb
     #: (String ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
     def self.normalize_table_options(ref, columns:, name: nil, display_name: nil, style: nil, **opts)
       validate_cell_range!(ref, context: "table")
-      opts = validate_allowed_keywords(opts, allowed: TABLE_KEYS, context: "table") unless opts.empty?
-      tbl = { ref: ref }
-      cols = columns.is_a?(Array) ? columns : [columns]
-      tbl[:columns] = cols.map do |c|
-        if c.is_a?(Hash)
-          col = validate_allowed_keywords(c, allowed: TABLE_COLUMN_KEYS, context: "table column")
-          col[:name] = col[:name].to_s if col.key?(:name)
-          calc_f = col[:calculated_column_formula] || col[:formula]
-          col[:calculated_column_formula] = calc_f.to_s if calc_f
-          tot_f = col[:totals_row_formula]
-          col[:totals_row_formula] = tot_f.to_s if tot_f
-          if col.key?(:totals_row_function)
-            col[:totals_row_function] = Elements::Enums.normalize_input!(:totals_row_function, col[:totals_row_function], name: :totals_row_function)
-          elsif tot_f
-            col[:totals_row_function] = :custom
-          end
-          col
-        else
-          c.to_s
-        end
-      end
-      tbl[:name] = name.to_s if name
-      tbl[:display_name] = display_name.to_s if display_name
-      tbl[:style] = style if style
-
-      # Normalize total row options
+      opts = validate_allowed_keywords(opts, allowed: TABLE_KEYS, context: "table")
       if opts.key?(:totals_row)
         Deprecation.warn("Table option totals_row: is deprecated and will be removed in 0.3.0; use totals_row_count: instead.", uplevel: nil)
-        tr = opts.delete(:totals_row)
-        tbl[:totals_row_count] = if tr == true
-                                   1
-                                 elsif tr == false
-                                   0
-                                 else
-                                   tr.to_i
-                                 end
-      elsif opts.key?(:totals_row_count)
-        tbl[:totals_row_count] = opts.delete(:totals_row_count).to_i
+        shown = opts.delete(:totals_row)
+        opts = { totals_row_count: { true => 1, false => nil }.fetch(shown, shown), **opts } # nil counts as 0 below
       end
 
-      tbl.merge!(opts)
-      tbl
+      columns = case columns when Array then columns else [columns] end
+      {
+        ref: ref,
+        columns: columns.map { |column| normalize_table_column(column) },
+        name: name&.to_s,
+        display_name: display_name&.to_s,
+        style: style
+      }.compact.merge(opts.to_h { |key, value| [key, key == :totals_row_count ? value.to_i : value] })
+    end
+
+    # Returns the name of a table column, or its options with names and formulas as Strings.
+    #
+    # @api private
+    #: (untyped column) -> (String | Hash[Symbol, untyped])
+    def self.normalize_table_column(column)
+      case column
+      when Hash
+        column = validate_allowed_keywords(column, allowed: TABLE_COLUMN_KEYS, context: "table column")
+        validate_enum_fields!(column, { totals_row_function: :totals_row_function })
+        column.slice(:name).each { |key, name| column[key] = name.to_s }
+        formula = column[:calculated_column_formula] || column[:formula]
+        column[:calculated_column_formula] = formula.to_s if formula
+        total = column[:totals_row_formula]
+        total ? { totals_row_function: :custom, **column, totals_row_formula: total.to_s } : column
+      else
+        column.to_s
+      end
     end
 
     # Converts a cell range (e.g. "A1:B2" or "A1") to an absolute reference format (e.g. "$A$1:$B$2" or "$A$1").
@@ -975,9 +956,9 @@ module Xlsxrb
     # @return [String, nil]
     #: (String | Symbol word, Array[String | Symbol] candidates) -> String?
     def self.closest_name(word, candidates)
-      return nil unless defined?(DidYouMean::SpellChecker)
+      return unless defined?(DidYouMean::SpellChecker)
 
-      DidYouMean::SpellChecker.new(dictionary: candidates.map(&:to_s)).correct(word.to_s).first
+      DidYouMean::SpellChecker.new(dictionary: candidates.map(&:to_s)).correct(word).first
     end
 
     # Raises ArgumentError when +name+ is a style name that has not been defined.
@@ -989,14 +970,18 @@ module Xlsxrb
     # @raise [ArgumentError] if +name+ is an undefined style name.
     #: (untyped name, untyped defined_names) -> void
     def self.check_style_name!(name, defined_names)
-      return unless name.is_a?(String) || name.is_a?(Symbol)
-      return if DEFAULT_STYLE_NAMES.include?(name) || defined_names.include?(name.to_s)
+      return if DEFAULT_STYLE_NAMES.include?(name)
 
-      user_names = defined_names.to_a.map { |n| n.is_a?(Array) ? n.first : n }.map(&:to_s).reject { |n| n.start_with?("__") }.sort
+      case name
+      when String, Symbol then return if defined_names.include?(name.to_s)
+      else return
+      end
+
+      user_names = defined_names.map { |defined, _| defined }.reject { |defined| defined.start_with?("__") }.sort
       message = "Undefined style #{name.inspect}"
       suggestion = closest_name(name, user_names)
       message << "; did you mean #{suggestion.to_sym.inspect}?" if suggestion
-      message << (user_names.empty? ? " (no styles are defined; define one with style(name, ...))" : " (defined styles: #{user_names.map { |n| n.to_sym.inspect }.join(", ")})")
+      message << (user_names.empty? ? " (no styles are defined; define one with style(name, ...))" : " (defined styles: #{user_names.map { |defined| defined.to_sym.inspect }.join(", ")})")
       raise ArgumentError, message
     end
 
@@ -1283,66 +1268,55 @@ module Xlsxrb
     #: (?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> Array[Hash[Symbol, untyped]]
     def self.normalize_data_validation(sqref = nil, **opts)
       if block_given?
-        builder = Xlsxrb::DataValidationBuilder.new(sqref, **opts)
+        builder = DataValidationBuilder.new(sqref, **opts)
         yield builder
         opts = builder.to_h
-      else
-        opts = opts.dup
       end
-      sqref = opts.delete(:sqref) || sqref
+      sqrefs = target_sqrefs(sqref, opts, "data validation")
+      opts = opts.except(*TARGET_KEYS)
       normalize_deprecated_dv_options!(opts)
 
-      list_val = opts.delete(:list)
-      if list_val.is_a?(Array)
+      case list = opts.delete(:list)
+      when Array
         opts[:type] ||= :list
-        opts[:formula1] ||= %("#{list_val.join(",")}")
+        opts[:formula1] ||= %("#{list.join(",")}")
       end
 
       # ST_Xstring conversion for newlines in prompt and error messages
-      opts[:prompt] = opts[:prompt].to_s.gsub(/\r\n|\r|\n/, "_x000a_") if opts[:prompt]
-      opts[:error] = opts[:error].to_s.gsub(/\r\n|\r|\n/, "_x000a_") if opts[:error]
-      opts[:prompt_title] = opts[:prompt_title].to_s.gsub(/\r\n|\r|\n/, "_x000a_") if opts[:prompt_title]
-      opts[:error_title] = opts[:error_title].to_s.gsub(/\r\n|\r|\n/, "_x000a_") if opts[:error_title]
+      opts = opts.to_h { |key, value| [key, DV_MESSAGE_KEYS.include?(key) ? value&.to_s&.gsub(/\r\n|\r|\n/, "_x000a_") : value] }
 
-      # Auto-infer show_input_message / show_error_message
-      opts[:show_input_message] = true if !opts.key?(:show_input_message) && (!opts[:prompt].nil? || !opts[:prompt_title].nil?)
-      opts[:show_error_message] = true if !opts.key?(:show_error_message) && (!opts[:error].nil? || !opts[:error_title].nil?)
-
-      # Determine sqrefs
-      sqrefs = []
-      has_coords = opts.key?(:columns) || opts.key?(:rows)
-      if sqref.nil? && has_coords
-        cols_val = opts.delete(:columns)
-        raw_cols = cols_val || 0
-
-        rows_val = opts.delete(:rows)
-        raw_rows = rows_val || (0...Xlsxrb::MAX_ROW)
-
-        except_rows = opts.delete(:except_rows)
-
-        col_indices = normalize_column_indices(raw_cols)
-        col_runs = compress_runs(col_indices)
-        row_runs = compress_runs(raw_rows)
-        row_runs = row_runs.flat_map { |s, e| complement_runs(except_rows, s, e) } if except_rows
-        sqrefs = chunked_sqrefs(col_runs, row_runs)
-      elsif sqref
-        opts.delete(:columns)
-        opts.delete(:rows)
-        opts.delete(:except_rows)
-        str_sqref = validate_sqref!(sqref, context: "data validation")
-        refs = str_sqref.split
-        sqrefs = if refs.size > Xlsxrb::MAX_REFS_PER_VALIDATION
-                   refs.each_slice(Xlsxrb::MAX_REFS_PER_VALIDATION).map { |chunk| chunk.join(" ") }
-                 else
-                   [str_sqref]
-                 end
-      end
-
-      raise ArgumentError, "data validation sqref or coordinates (columns/rows) must be provided" if sqrefs.empty?
+      # Show the messages that are given unless the caller says otherwise.
+      opts = { show_input_message: true, **opts } if opts[:prompt] || opts[:prompt_title]
+      opts = { show_error_message: true, **opts } if opts[:error] || opts[:error_title]
 
       validate_enum_fields!(opts, DATA_VALIDATION_ENUMS)
-      opts = validate_strict_keywords(Xlsxrb::Elements::DataValidation, opts)
+      opts = validate_strict_keywords(Elements::DataValidation, opts)
       sqrefs.map { |ref| opts.merge(sqref: ref) }
+    end
+
+    TARGET_KEYS = %i[sqref columns rows except_rows].freeze
+    DV_MESSAGE_KEYS = %i[prompt error prompt_title error_title].freeze
+    private_constant :TARGET_KEYS, :DV_MESSAGE_KEYS
+
+    # Returns the references of a rule given by +sqref+ or by the +columns+, +rows+, and +except_rows+
+    # options, split so that each holds at most {MAX_REFS_PER_VALIDATION} ranges.
+    #
+    # @api private
+    #: (String? sqref, Hash[Symbol, untyped] opts, String context) -> Array[String]
+    def self.target_sqrefs(sqref, opts, context)
+      sqref = opts[:sqref] || sqref
+      sqrefs = if sqref
+                 validate_sqref!(sqref, context: context).split.each_slice(MAX_REFS_PER_VALIDATION).map { |refs| refs.join(" ") }
+               elsif opts.key?(:columns) || opts.key?(:rows)
+                 col_runs = compress_runs(normalize_column_indices(opts[:columns] || 0))
+                 row_runs = compress_runs(opts[:rows] || (0...MAX_ROW))
+                 chunked_sqrefs(col_runs, row_runs.flat_map { |first, last| complement_runs(opts[:except_rows], first, last) })
+               else
+                 []
+               end
+      raise ArgumentError, "#{context} sqref or coordinates (columns/rows) must be provided" if sqrefs.empty?
+
+      sqrefs
     end
 
     # Normalizes deprecated data validation option aliases with deprecation warnings.
@@ -1443,7 +1417,22 @@ module Xlsxrb
       cat_axis_major_time_unit: :chart_time_unit,
       cat_axis_minor_time_unit: :chart_time_unit
     }.freeze
+    CHART_LAYOUT_ENUMS = {
+      target: :chart_layout_target,
+      x_mode: :chart_layout_mode,
+      y_mode: :chart_layout_mode,
+      w_mode: :chart_layout_mode,
+      h_mode: :chart_layout_mode
+    }.freeze
+    CHART_LEGEND_ENUMS = { position: :chart_legend_position, layout: CHART_LAYOUT_ENUMS }.freeze
+    CHART_DATA_LABELS_ENUMS = {
+      position: :chart_data_label_position,
+      labels: { position: :chart_data_label_position, layout: CHART_LAYOUT_ENUMS }.freeze
+    }.freeze
+    CHART_DISP_UNITS_ENUMS = { nil => :chart_built_in_unit, built_in_unit: :chart_built_in_unit }.freeze
     CHART_AXIS_ENUMS = {
+      pos: "unknown keyword: :pos for chart axis; use :position",
+      disp_units: CHART_DISP_UNITS_ENUMS,
       orientation: :chart_axis_orientation,
       position: :chart_axis_position,
       tick_lbl_pos: :chart_tick_label_position,
@@ -1456,34 +1445,130 @@ module Xlsxrb
       major_time_unit: :chart_time_unit,
       minor_time_unit: :chart_time_unit
     }.freeze
-    CHART_LAYOUT_ENUMS = {
-      target: :chart_layout_target,
-      x_mode: :chart_layout_mode,
-      y_mode: :chart_layout_mode,
-      w_mode: :chart_layout_mode,
-      h_mode: :chart_layout_mode
-    }.freeze
-    CHART_SERIES_ENUMS = {
-      type: :chart_type,
-      chart_type: :chart_type,
-      shape: :chart_bar_shape,
-      marker_symbol: :chart_marker_style
-    }.freeze
+    CHART_TRENDLINE_ENUMS = { type: :chart_trendline_type, label: { layout: CHART_LAYOUT_ENUMS }.freeze }.freeze
     CHART_ERROR_BAR_ENUMS = {
       direction: :chart_error_direction,
       bar_type: :chart_error_bar_type,
       val_type: :chart_error_value_type
     }.freeze
+    CHART_MARKER_ENUMS = { symbol: :chart_marker_style }.freeze
+    CHART_SERIES_ENUMS = {
+      cat_ref: "unknown keyword: :cat_ref for chart series; use :categories",
+      val_ref: "unknown keyword: :val_ref for chart series; use :values",
+      type: :chart_type,
+      chart_type: :chart_type,
+      shape: :chart_bar_shape,
+      marker_symbol: :chart_marker_style,
+      marker: CHART_MARKER_ENUMS,
+      data_labels: CHART_DATA_LABELS_ENUMS,
+      data_points: { marker_symbol: :chart_marker_style }.freeze,
+      trendline: CHART_TRENDLINE_ENUMS,
+      trendlines: CHART_TRENDLINE_ENUMS,
+      error_bars: CHART_ERROR_BAR_ENUMS,
+      error_bars_list: CHART_ERROR_BAR_ENUMS
+    }.freeze
+    CHART_OPTION_ENUMS = {
+      **CHART_ENUMS,
+      legend: CHART_LEGEND_ENUMS,
+      data_labels: CHART_DATA_LABELS_ENUMS,
+      val_axis_disp_units: CHART_DISP_UNITS_ENUMS,
+      sec_val_axis_disp_units: CHART_DISP_UNITS_ENUMS,
+      category_axis: CHART_AXIS_ENUMS,
+      value_axis: CHART_AXIS_ENUMS,
+      secondary_value_axis: CHART_AXIS_ENUMS,
+      secondary_axis: CHART_AXIS_ENUMS,
+      series_axis: CHART_AXIS_ENUMS,
+      plot_area_layout: CHART_LAYOUT_ENUMS,
+      plot_area: { layout: CHART_LAYOUT_ENUMS }.freeze,
+      title_layout: CHART_LAYOUT_ENUMS,
+      title: { layout: CHART_LAYOUT_ENUMS }.freeze,
+      print_settings: { page_setup: { orientation: :orientation }.freeze }.freeze,
+      pivot_fmts: { marker: CHART_MARKER_ENUMS }.freeze,
+      series: CHART_SERIES_ENUMS
+    }.freeze
     private_constant :DATA_VALIDATION_ENUMS, :CONDITIONAL_FORMAT_ENUMS, :FONT_FILL_STYLE_ENUMS,
-                     :CHART_AXIS_ENUMS, :CHART_LAYOUT_ENUMS, :CHART_SERIES_ENUMS, :CHART_ERROR_BAR_ENUMS
+                     :CHART_LAYOUT_ENUMS, :CHART_LEGEND_ENUMS, :CHART_DATA_LABELS_ENUMS, :CHART_DISP_UNITS_ENUMS,
+                     :CHART_AXIS_ENUMS, :CHART_TRENDLINE_ENUMS, :CHART_ERROR_BAR_ENUMS, :CHART_MARKER_ENUMS,
+                     :CHART_SERIES_ENUMS, :CHART_OPTION_ENUMS
+
+    # Raises ArgumentError unless the values in +value+ that +enums+ names are canonical Symbols.
+    #
+    # +enums+ maps an option to its {Elements::Enums} category, to the table of a nested Hash or
+    # Array of Hashes, or to the error message for an option that is not accepted. A +nil+ key gives
+    # the category for a value that is not a Hash.
+    #
+    # @api private
+    #: (untyped value, untyped enums, ?untyped name) -> untyped
+    def self.validate_nested_enums!(value, enums, name = nil)
+      case enums
+      when Symbol then Elements::Enums.normalize_input!(enums, value, name: name)
+      when String then raise ArgumentError, enums
+      when Hash
+        case value
+        when Hash then value.each { |key, item| validate_nested_enums!(item, enums[key], key) }
+        when Array then value.each { |item| validate_nested_enums!(item, enums, name) }
+        else validate_nested_enums!(value, enums[nil], name)
+        end
+      end
+      value
+    end
+
+    # Returns +value+ with the DrawingML colors that +contexts+ names converted by {normalize_drawing_color!}.
+    #
+    # +contexts+ maps an option to the text that names it in error messages, or to the table of a
+    # nested Hash or Array of Hashes.
+    #
+    # @api private
+    #: (untyped value, untyped contexts) -> untyped
+    def self.normalize_drawing_colors(value, contexts)
+      case contexts
+      when String then normalize_drawing_color!(value, context: contexts)
+      when Hash
+        case value
+        when Hash then value.to_h { |key, item| [key, normalize_drawing_colors(item, contexts[key])] }
+        when Array then value.map { |item| normalize_drawing_colors(item, contexts) }
+        else value
+        end
+      else value
+      end
+    end
+
+    SHAPE_COLORS = {
+      fill_color: "shape fill_color",
+      line_color: "shape line_color",
+      gradient_fill: { stops: { color: "shape gradient_fill stop color" }.freeze }.freeze,
+      pattern_fill: { fg_color: "shape pattern_fill fg_color", bg_color: "shape pattern_fill bg_color" }.freeze,
+      text_font: {
+        color: "shape text_font color",
+        line_color: "shape text_font line_color",
+        highlight: "shape text_font highlight"
+      }.freeze,
+      outer_shadow: { color: "shape outer_shadow color" }.freeze,
+      inner_shadow: { color: "shape inner_shadow color" }.freeze,
+      glow: { color: "shape glow color" }.freeze
+    }.freeze
+    CHART_SERIES_COLORS = {
+      fill_color: "chart series fill_color",
+      line_color: "chart series line_color",
+      marker_fill: "chart series marker_fill",
+      marker_line_color: "chart series marker_line_color",
+      data_points: { fill_color: "chart data_point fill_color" }.freeze
+    }.freeze
+    CHART_COLOR_KEYS = %i[
+      title_fill_color title_line_color cat_axis_fill cat_axis_line_color val_axis_fill val_axis_line_color
+      cat_axis_title_fill cat_axis_title_line_color val_axis_title_fill val_axis_title_line_color
+    ].freeze
+    CHART_BOX_KEYS = %i[
+      title legend category_axis value_axis secondary_value_axis secondary_axis series_axis plot_area chart_space
+    ].freeze
+    private_constant :SHAPE_COLORS, :CHART_SERIES_COLORS, :CHART_COLOR_KEYS, :CHART_BOX_KEYS
 
     # Validates nested chart layout enums in-place/shallowly.
     #
     # @api private
     #: (untyped layout) -> untyped
     def self.validate_chart_layout!(layout)
-      validate_enum_fields!(layout, CHART_LAYOUT_ENUMS) if layout.is_a?(Hash)
-      layout
+      validate_nested_enums!(layout, CHART_LAYOUT_ENUMS)
     end
 
     # Validates and normalizes a DrawingML color specification to a 6-digit uppercase RGB hex string
@@ -1503,38 +1588,34 @@ module Xlsxrb
         argb = StyleBuilder.named_color_rgb(color)
         raise ArgumentError, "Invalid #{context} color: #{color.inspect}" unless argb
 
-        argb[-6, 6].upcase
+        argb.delete_prefix("FF")
+      when /\A#\h{3}\z/
+        color.delete_prefix("#").chars.map { |digit| digit * 2 }.join.upcase
+      when /\A#?\h{6}(\h{2})?\z/
+        opaque_rgb!(color.delete_prefix("#"), color, context)
       when String
-        if color.match?(/\A#[0-9A-Fa-f]{3}\z/)
-          color[1, 3].chars.map { |ch| ch * 2 }.join.upcase
-        else
-          hex = color.delete_prefix("#")
-          case hex
-          when /\A[0-9A-Fa-f]{6}\z/
-            hex.upcase
-          when /\A[0-9A-Fa-f]{8}\z/
-            raise ArgumentError, "Invalid #{context} color: #{color.inspect} (non-FF alpha is not supported in srgbClr; use fill_alpha:/line_alpha: instead)" unless hex[0, 2].casecmp?("FF")
-
-            hex[2, 6].upcase
-          else
-            raise ArgumentError, "Invalid #{context} color: #{color.inspect} (expected #RGB, 6-digit RGB, or FF-prefixed 8-digit ARGB hex String or named color Symbol)"
-          end
-        end
+        raise ArgumentError, "Invalid #{context} color: #{color.inspect} (expected #RGB, 6-digit RGB, or FF-prefixed 8-digit ARGB hex String or named color Symbol)"
       when Elements::Color
         raise ArgumentError, "Invalid #{context} color: #{color.inspect} (DrawingML srgbClr requires rgb)" unless color.rgb
 
-        rgb = color.rgb
-        raise ArgumentError, "Invalid #{context} color: #{color.inspect} (non-FF alpha is not supported in srgbClr; use fill_alpha:/line_alpha: instead)" if rgb.length == 8 && !rgb[0, 2].casecmp?("FF")
-
-        rgb[-6, 6].upcase
+        opaque_rgb!(color.rgb, color, context)
       when Hash
         return color if color.key?(:scheme)
-        return normalize_drawing_color!(color[:rgb], context: context) if color.key?(:rgb)
 
-        raise ArgumentError, "Invalid #{context} color: #{color.inspect}"
+        rgb = color.fetch(:rgb) { raise ArgumentError, "Invalid #{context} color: #{color}" }
+        normalize_drawing_color!(rgb, context: context)
       else
         raise ArgumentError, "Invalid #{context} color: #{color.inspect}"
       end
+    end
+
+    # Returns the 6 uppercase RGB digits of +hex+, which has 6 digits or 8 with an alpha of FF.
+    #
+    # @api private
+    #: (String hex, untyped color, String context) -> String
+    def self.opaque_rgb!(hex, color, context)
+      hex.upcase[/\A(?:FF)?(\h{6})\z/, 1] ||
+        raise(ArgumentError, "Invalid #{context} color: #{color.inspect} (non-FF alpha is not supported in srgbClr; use fill_alpha:/line_alpha: instead)")
     end
 
     # Normalizes color fields inside a shape options hash in-place.
@@ -1544,30 +1625,7 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def self.normalize_shape_colors!(opts)
-      %i[fill_color line_color].each do |key|
-        opts[key] = normalize_drawing_color!(opts[key], context: "shape #{key}") if opts.key?(key)
-      end
-      if opts[:gradient_fill].is_a?(Hash) && opts[:gradient_fill][:stops].is_a?(Array)
-        opts[:gradient_fill] = opts[:gradient_fill].merge(
-          stops: opts[:gradient_fill][:stops].map { |gs| gs.is_a?(Hash) && gs.key?(:color) ? gs.merge(color: normalize_drawing_color!(gs[:color], context: "shape gradient_fill stop color")) : gs }
-        )
-      end
-      if opts[:pattern_fill].is_a?(Hash)
-        pf = opts[:pattern_fill].dup
-        %i[fg_color bg_color].each { |key| pf[key] = normalize_drawing_color!(pf[key], context: "shape pattern_fill #{key}") if pf.key?(key) }
-        opts[:pattern_fill] = pf
-      end
-      if opts[:text_font].is_a?(Hash)
-        tf = opts[:text_font].dup
-        %i[color line_color highlight].each { |key| tf[key] = normalize_drawing_color!(tf[key], context: "shape text_font #{key}") if tf.key?(key) }
-        opts[:text_font] = tf
-      end
-      %i[outer_shadow inner_shadow glow].each do |key|
-        next unless opts[key].is_a?(Hash) && opts[key].key?(:color)
-
-        opts[key] = opts[key].merge(color: normalize_drawing_color!(opts[key][:color], context: "shape #{key} color"))
-      end
-      opts
+      normalize_drawing_colors(opts, SHAPE_COLORS)
     end
 
     # Normalizes color fields inside a chart sub-hash (axis, title, legend, plot_area, chart_space, wall) in-place.
@@ -1575,14 +1633,7 @@ module Xlsxrb
     # @api private
     #: (untyped obj, String context) -> untyped
     def self.normalize_drawing_box_colors!(obj, context)
-      return obj unless obj.is_a?(Hash)
-
-      out = obj.dup
-      %i[fill_color line_color].each do |key|
-        out[key] = normalize_drawing_color!(out[key], context: "#{context} #{key}") if out.key?(key)
-      end
-      out[:font] = out[:font].merge(color: normalize_drawing_color!(out[:font][:color], context: "#{context} font color")) if out[:font].is_a?(Hash) && out[:font].key?(:color)
-      out
+      normalize_drawing_colors(obj, { fill_color: "#{context} fill_color", line_color: "#{context} line_color", font: { color: "#{context} font color" } })
     end
 
     # Normalizes color fields inside a chart series hash.
@@ -1590,18 +1641,7 @@ module Xlsxrb
     # @api private
     #: (untyped series) -> untyped
     def self.normalize_chart_series_colors!(series)
-      return series unless series.is_a?(Hash)
-
-      out = series.dup
-      %i[fill_color line_color marker_fill marker_line_color].each do |key|
-        out[key] = normalize_drawing_color!(out[key], context: "chart series #{key}") if out.key?(key)
-      end
-      if out[:data_points].is_a?(Array)
-        out[:data_points] = out[:data_points].map do |dp|
-          dp.is_a?(Hash) && dp.key?(:fill_color) ? dp.merge(fill_color: normalize_drawing_color!(dp[:fill_color], context: "chart data_point fill_color")) : dp
-        end
-      end
-      out
+      normalize_drawing_colors(series, CHART_SERIES_COLORS)
     end
 
     # Validates nested chart legend enums.
@@ -1609,11 +1649,7 @@ module Xlsxrb
     # @api private
     #: (untyped legend) -> untyped
     def self.validate_chart_legend!(legend)
-      return legend unless legend.is_a?(Hash)
-
-      validate_enum_fields!(legend, { position: :chart_legend_position })
-      validate_chart_layout!(legend[:layout]) if legend.key?(:layout)
-      legend
+      validate_nested_enums!(legend, CHART_LEGEND_ENUMS)
     end
 
     # Validates nested chart data label enums.
@@ -1621,31 +1657,7 @@ module Xlsxrb
     # @api private
     #: (untyped data_labels) -> untyped
     def self.validate_chart_data_labels!(data_labels)
-      return data_labels unless data_labels.is_a?(Hash)
-
-      validate_enum_fields!(data_labels, { position: :chart_data_label_position })
-      if data_labels[:labels].is_a?(Array)
-        data_labels[:labels].each do |lbl|
-          next unless lbl.is_a?(Hash)
-
-          validate_enum_fields!(lbl, { position: :chart_data_label_position })
-          validate_chart_layout!(lbl[:layout]) if lbl.key?(:layout)
-        end
-      end
-      data_labels
-    end
-
-    # Validates nested chart display units enum.
-    #
-    # @api private
-    #: (untyped disp_units) -> untyped
-    def self.validate_chart_disp_units!(disp_units)
-      if disp_units.is_a?(Hash)
-        validate_enum_fields!(disp_units, { built_in_unit: :chart_built_in_unit })
-      elsif !disp_units.nil?
-        Elements::Enums.normalize_input!(:chart_built_in_unit, disp_units, name: :disp_units)
-      end
-      disp_units
+      validate_nested_enums!(data_labels, CHART_DATA_LABELS_ENUMS)
     end
 
     # Validates nested chart axis enums.
@@ -1653,13 +1665,7 @@ module Xlsxrb
     # @api private
     #: (untyped axis) -> untyped
     def self.validate_chart_axis!(axis)
-      return axis unless axis.is_a?(Hash)
-
-      raise ArgumentError, "unknown keyword: :pos for chart axis; use :position" if axis.key?(:pos)
-
-      validate_enum_fields!(axis, CHART_AXIS_ENUMS)
-      validate_chart_disp_units!(axis[:disp_units]) if axis.key?(:disp_units)
-      axis
+      validate_nested_enums!(axis, CHART_AXIS_ENUMS)
     end
 
     # Validates nested chart trendline enums.
@@ -1667,20 +1673,7 @@ module Xlsxrb
     # @api private
     #: (untyped trendline) -> untyped
     def self.validate_chart_trendline!(trendline)
-      return trendline unless trendline.is_a?(Hash)
-
-      validate_enum_fields!(trendline, { type: :chart_trendline_type })
-      validate_chart_layout!(trendline[:label][:layout]) if trendline[:label].is_a?(Hash) && trendline[:label].key?(:layout)
-      trendline
-    end
-
-    # Validates nested chart error bars enums.
-    #
-    # @api private
-    #: (untyped error_bars) -> untyped
-    def self.validate_chart_error_bars!(error_bars)
-      validate_enum_fields!(error_bars, CHART_ERROR_BAR_ENUMS) if error_bars.is_a?(Hash)
-      error_bars
+      validate_nested_enums!(trendline, CHART_TRENDLINE_ENUMS)
     end
 
     # Validates nested chart marker enums.
@@ -1688,8 +1681,7 @@ module Xlsxrb
     # @api private
     #: (untyped marker) -> untyped
     def self.validate_chart_marker!(marker)
-      validate_enum_fields!(marker, { symbol: :chart_marker_style }) if marker.is_a?(Hash)
-      marker
+      validate_nested_enums!(marker, CHART_MARKER_ENUMS)
     end
 
     # Validates nested chart series enums.
@@ -1697,24 +1689,7 @@ module Xlsxrb
     # @api private
     #: (untyped series) -> untyped
     def self.validate_chart_series!(series)
-      return series unless series.is_a?(Hash)
-
-      raise ArgumentError, "unknown keyword: :cat_ref for chart series; use :categories" if series.key?(:cat_ref)
-      raise ArgumentError, "unknown keyword: :val_ref for chart series; use :values" if series.key?(:val_ref)
-
-      validate_enum_fields!(series, CHART_SERIES_ENUMS)
-      validate_chart_marker!(series[:marker]) if series.key?(:marker)
-      validate_chart_data_labels!(series[:data_labels]) if series.key?(:data_labels)
-      if series[:data_points].is_a?(Array)
-        series[:data_points].each do |dp|
-          validate_enum_fields!(dp, { marker_symbol: :chart_marker_style }) if dp.is_a?(Hash)
-        end
-      end
-      validate_chart_trendline!(series[:trendline]) if series.key?(:trendline)
-      series[:trendlines].each { |tl| validate_chart_trendline!(tl) } if series[:trendlines].is_a?(Array)
-      validate_chart_error_bars!(series[:error_bars]) if series.key?(:error_bars)
-      series[:error_bars_list].each { |eb| validate_chart_error_bars!(eb) } if series[:error_bars_list].is_a?(Array)
-      series
+      validate_nested_enums!(series, CHART_SERIES_ENUMS)
     end
 
     # Validates all flat and nested chart enum options.
@@ -1722,43 +1697,16 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def self.validate_chart_options!(opts)
-      validate_enum_fields!(opts, CHART_ENUMS)
-      %i[title_fill_color title_line_color cat_axis_fill cat_axis_line_color val_axis_fill val_axis_line_color cat_axis_title_fill cat_axis_title_line_color val_axis_title_fill val_axis_title_line_color].each do |key|
-        opts[key] = normalize_drawing_color!(opts[key], context: "chart #{key}") if opts.key?(key)
+      validate_nested_enums!(opts, CHART_OPTION_ENUMS)
+      opts.to_h do |key, value|
+        [key, case key
+              when *CHART_COLOR_KEYS then normalize_drawing_color!(value, context: "chart #{key}")
+              when *CHART_BOX_KEYS then normalize_drawing_box_colors!(value, "chart #{key}")
+              when :title_font then normalize_drawing_colors(value, { color: "chart title_font color" })
+              when :series then normalize_chart_series_colors!(value)
+              else value
+              end]
       end
-      opts[:title_font] = opts[:title_font].merge(color: normalize_drawing_color!(opts[:title_font][:color], context: "chart title_font color")) if opts[:title_font].is_a?(Hash) && opts[:title_font].key?(:color)
-      opts[:title] = normalize_drawing_box_colors!(opts[:title], "chart title") if opts[:title].is_a?(Hash)
-      if opts.key?(:legend)
-        validate_chart_legend!(opts[:legend])
-        opts[:legend] = normalize_drawing_box_colors!(opts[:legend], "chart legend") if opts[:legend].is_a?(Hash)
-      end
-      validate_chart_data_labels!(opts[:data_labels]) if opts.key?(:data_labels)
-      validate_chart_disp_units!(opts[:val_axis_disp_units]) if opts.key?(:val_axis_disp_units)
-      validate_chart_disp_units!(opts[:sec_val_axis_disp_units]) if opts.key?(:sec_val_axis_disp_units)
-      %i[category_axis value_axis secondary_value_axis secondary_axis series_axis].each do |key|
-        next unless opts.key?(key)
-
-        validate_chart_axis!(opts[key])
-        opts[key] = normalize_drawing_box_colors!(opts[key], "chart #{key}") if opts[key].is_a?(Hash)
-      end
-      %i[plot_area chart_space].each do |key|
-        opts[key] = normalize_drawing_box_colors!(opts[key], "chart #{key}") if opts[key].is_a?(Hash)
-      end
-      validate_chart_layout!(opts[:plot_area_layout]) if opts.key?(:plot_area_layout)
-      validate_chart_layout!(opts[:plot_area][:layout]) if opts[:plot_area].is_a?(Hash) && opts[:plot_area].key?(:layout)
-      validate_chart_layout!(opts[:title_layout]) if opts.key?(:title_layout)
-      validate_chart_layout!(opts[:title][:layout]) if opts[:title].is_a?(Hash) && opts[:title].key?(:layout)
-      validate_enum_fields!(opts[:print_settings][:page_setup], { orientation: :orientation }) if opts[:print_settings].is_a?(Hash) && opts[:print_settings][:page_setup].is_a?(Hash)
-      if opts[:pivot_fmts].is_a?(Array)
-        opts[:pivot_fmts].each { |pf| validate_chart_marker!(pf[:marker]) if pf.is_a?(Hash) && pf.key?(:marker) }
-      end
-      if opts[:series].is_a?(Array)
-        opts[:series] = opts[:series].map do |ser|
-          validate_chart_series!(ser)
-          normalize_chart_series_colors!(ser)
-        end
-      end
-      opts
     end
 
     # Validates enum values in +opts+ against canonical Symbols in {Elements::Enums}.
@@ -1769,11 +1717,7 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] opts, Hash[Symbol, Symbol] mapping) -> Hash[Symbol, untyped]
     def self.validate_enum_fields!(opts, mapping)
-      mapping.each do |field, category|
-        next unless opts.key?(field)
-
-        Elements::Enums.normalize_input!(category, opts[field], name: field)
-      end
+      mapping.each { |field, category| Elements::Enums.normalize_input!(category, opts[field], name: field) }
       opts
     end
 
@@ -1785,13 +1729,13 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] hash) -> Hash[Symbol, untyped]
     def self.validate_font_fill_enums!(hash)
-      if hash.key?(:underline)
-        u = hash[:underline]
-        hash[:underline] = Elements::Enums.normalize_input!(:underline, u, name: :underline) unless [true, false].include?(u)
-      end
+      underline = hash[:underline]
+      Elements::Enums.normalize_input!(:underline, underline) unless [true, false].include?(underline)
       validate_enum_fields!(hash, FONT_FILL_STYLE_ENUMS)
-      hash
     end
+
+    DXF_FONT_KEYS = { font_color: :color, bold: :bold, italic: :italic, underline: :underline, font_size: :size, font_name: :name }.freeze
+    private_constant :DXF_FONT_KEYS
 
     # Extracts a differential format (dxf) hash from a conditional formatting rule hash.
     # Mutates the rule hash by deleting extracted font and fill keys.
@@ -1800,29 +1744,22 @@ module Xlsxrb
     # @return [Hash, nil]
     #: (Hash[Symbol, untyped] rule) -> Hash[Symbol, untyped]?
     def self.extract_dxf_from_rule!(rule)
-      font = (rule.delete(:font) || {}).dup
-      font[:color] = rule.delete(:font_color) if rule.key?(:font_color)
-      font[:bold] = rule.delete(:bold) if rule.key?(:bold)
-      font[:italic] = rule.delete(:italic) if rule.key?(:italic)
-      font[:underline] = rule.delete(:underline) if rule.key?(:underline)
-      font[:size] = rule.delete(:font_size) if rule.key?(:font_size)
-      font[:name] = rule.delete(:font_name) if rule.key?(:font_name)
-      font[:color] = Elements::Color.normalize(font[:color]) if font.key?(:color)
-      validate_font_fill_enums!(font) unless font.empty?
+      font = { **rule.delete(:font), **rule.slice(*DXF_FONT_KEYS.keys).transform_keys(DXF_FONT_KEYS) }
+      fill = { **rule.delete(:fill) }
+      rule.slice(:fill_color).each_value { |color| fill.update(pattern: :solid, fg_color: color) }
+      rule.delete_if { |key, _| key == :fill_color || DXF_FONT_KEYS.key?(key) }
 
-      fill = (rule.delete(:fill) || {}).dup
-      if rule.key?(:fill_color)
-        fill[:pattern] = :solid
-        fill[:fg_color] = rule.delete(:fill_color)
-      end
-      fill[:fg_color] = Elements::Color.normalize(fill[:fg_color]) if fill.key?(:fg_color)
-      fill[:bg_color] = Elements::Color.normalize(fill[:bg_color]) if fill.key?(:bg_color)
-      validate_font_fill_enums!(fill) unless fill.empty?
+      dxf = { font: font, fill: fill }.reject { |_, part| part.empty? }
+      dxf.transform_values! { |part| validate_font_fill_enums!(normalize_colors(part, %i[color fg_color bg_color])) }
+      (dxf unless dxf.empty?)
+    end
 
-      dxf = {}
-      dxf[:font] = font unless font.empty?
-      dxf[:fill] = fill unless fill.empty?
-      dxf.empty? ? nil : dxf
+    # Returns a copy of +opts+ with the colors under +keys+ converted to {Elements::Color}.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] opts, Array[Symbol] keys) -> Hash[Symbol, untyped]
+    def self.normalize_colors(opts, keys)
+      opts.to_h { |key, value| [key, keys.include?(key) ? Elements::Color.normalize(value) : value] }
     end
 
     # Normalizes conditional format arguments (sqref, coordinate targeting, types, operators, color scales, icon sets).
@@ -1838,142 +1775,94 @@ module Xlsxrb
         yield builder
         opts = builder.to_h
       else
-        opts = opts.empty? ? {} : validate_allowed_keywords(opts, allowed: CONDITIONAL_FORMAT_KEYS, context: "conditional_format")
+        opts = validate_allowed_keywords(opts, allowed: CONDITIONAL_FORMAT_KEYS, context: "conditional_format")
       end
-      sqref = opts.delete(:sqref) || sqref
+      sqrefs = target_sqrefs(sqref, opts, "conditional format")
+      opts = opts.except(*TARGET_KEYS)
 
-      # Determine sqrefs
-      sqrefs = []
-      has_coords = opts.key?(:columns) || opts.key?(:rows)
-      if sqref.nil? && has_coords
-        cols_val = opts.delete(:columns)
-        raw_cols = cols_val || 0
-
-        rows_val = opts.delete(:rows)
-        raw_rows = rows_val || (0...Xlsxrb::MAX_ROW)
-
-        except_rows = opts.delete(:except_rows)
-
-        col_indices = normalize_column_indices(raw_cols)
-        col_runs = compress_runs(col_indices)
-        row_runs = compress_runs(raw_rows)
-        row_runs = row_runs.flat_map { |s, e| complement_runs(except_rows, s, e) } if except_rows
-        sqrefs = chunked_sqrefs(col_runs, row_runs)
-      elsif sqref
-        opts.delete(:columns)
-        opts.delete(:rows)
-        opts.delete(:except_rows)
-        str_sqref = validate_sqref!(sqref, context: "conditional format")
-        refs = str_sqref.split
-        sqrefs = if refs.size > Xlsxrb::MAX_REFS_PER_VALIDATION
-                   refs.each_slice(Xlsxrb::MAX_REFS_PER_VALIDATION).map { |chunk| chunk.join(" ") }
-                 else
-                   [str_sqref]
-                 end
-      end
-
-      raise ArgumentError, "conditional format sqref or coordinates (columns/rows) must be provided" if sqrefs.empty?
-
-      # Infer rule type if not explicitly provided
-      if opts[:type].nil?
-        if opts[:time_period]
-          opts[:type] = :time_period
-        elsif opts[:rank]
-          opts[:type] = :top10
-        elsif !opts[:above_average].nil? || !opts[:equal_average].nil? || opts[:std_dev]
-          opts[:type] = :above_average
-        elsif opts[:text]
-          opts[:type] = :contains_text
-        end
-      end
-
+      type = opts[:type] || infer_conditional_format_type(opts)
+      opts[:type] = type if type
       validate_enum_fields!(opts, CONDITIONAL_FORMAT_ENUMS)
-      validate_font_fill_enums!(opts)
-      validate_font_fill_enums!(opts[:font]) if opts[:font].is_a?(Hash)
-      validate_font_fill_enums!(opts[:fill]) if opts[:fill].is_a?(Hash)
-      if opts[:dxf].is_a?(Hash)
-        dxf_h = opts[:dxf]
-        validate_font_fill_enums!(dxf_h[:font]) if dxf_h[:font].is_a?(Hash)
-        validate_font_fill_enums!(dxf_h[:fill]) if dxf_h[:fill].is_a?(Hash)
-      end
+      dxf_parts = case dxf = opts[:dxf] when Hash then dxf.values_at(:font, :fill) end
+      [opts, opts[:font], opts[:fill], *dxf_parts].each { |part| case part when Hash then validate_font_fill_enums!(part) end }
 
-      if opts.key?(:formula) || opts.key?(:formulas)
-        raw_formula = opts.key?(:formulas) ? opts.delete(:formulas) : opts.delete(:formula)
-        opts.delete(:formula)
-        opts[:formulas] = Array(raw_formula).map(&:to_s) unless raw_formula.nil?
-      end
-      if opts.key?(:format_id)
-        format_id = opts.delete(:format_id)
-        opts[:dxf_id] = format_id if opts[:dxf_id].nil?
-      end
+      formula = opts.delete(:formula)
+      formulas = opts.delete(:formulas) { formula }
+      opts[:formulas] = Array(formulas).map(&:to_s) unless formulas.nil?
+      format_id = opts.delete(:format_id)
+      opts[:dxf_id] ||= format_id if format_id
 
-      # Normalize color_scale
-      if opts.key?(:color_scale) || opts[:type] == :color_scale
-        raw_cs = opts[:color_scale]
-        cs = raw_cs.is_a?(Hash) ? validate_allowed_keywords(raw_cs, allowed: CF_COLOR_SCALE_KEYS, context: "color_scale") : (raw_cs || {}).dup
-        colors = cs[:colors] || opts.delete(:colors)
-        if colors.is_a?(Array)
-          colors = colors.map { |c| Elements::Color.normalize(c) }
-          cs[:colors] = colors
-          if !cs.key?(:cfvo) || cs[:cfvo].nil?
-            cs[:cfvo] = if colors.size == 2
-                          [{ type: :min }, { type: :max }]
-                        else
-                          [{ type: :min }, { type: :percent, val: "50" }, { type: :max }]
-                        end
-          end
-        end
-        cs[:cfvo] = normalize_cfvo_list!(cs[:cfvo]) if cs[:cfvo].is_a?(Array)
-        opts[:color_scale] = cs unless cs.empty?
-      end
-
-      # Normalize data_bar color and cfvo
-      if opts[:data_bar].is_a?(Hash)
-        db = validate_allowed_keywords(opts[:data_bar], allowed: CF_DATA_BAR_KEYS, context: "data_bar")
-        db[:color] = Elements::Color.normalize(db[:color]) if db.key?(:color)
-        db[:cfvo] = normalize_cfvo_list!(db[:cfvo]) if db[:cfvo].is_a?(Array)
-        opts[:data_bar] = db
-      end
-
-      # Normalize icon_set
-      if opts.key?(:icon_set) || opts[:type] == :icon_set
-        raw_is = opts[:icon_set]
-        is = raw_is.is_a?(Hash) ? validate_allowed_keywords(raw_is, allowed: CF_ICON_SET_KEYS, context: "icon_set") : (raw_is || {}).dup
-        style_name = is[:icon_set] || opts.delete(:icon_style) || is[:icon_style]
-        if style_name
-          canonical_style = Elements::Enums.normalize_input!(:cf_icon_set, style_name, name: :icon_style)
-          is[:icon_set] = canonical_style
-          xml_style = Elements::Enums.to_xml(:cf_icon_set, canonical_style)
-          if !is.key?(:cfvo) || is[:cfvo].nil?
-            is[:cfvo] = if xml_style.start_with?("4")
-                          [
-                            { type: :percent, val: "0" },
-                            { type: :percent, val: "25" },
-                            { type: :percent, val: "50" },
-                            { type: :percent, val: "75" }
-                          ]
-                        elsif xml_style.start_with?("5")
-                          [
-                            { type: :percent, val: "0" },
-                            { type: :percent, val: "20" },
-                            { type: :percent, val: "40" },
-                            { type: :percent, val: "60" },
-                            { type: :percent, val: "80" }
-                          ]
-                        else
-                          [
-                            { type: :percent, val: "0" },
-                            { type: :percent, val: "33" },
-                            { type: :percent, val: "67" }
-                          ]
-                        end
-          end
-        end
-        is[:cfvo] = normalize_cfvo_list!(is[:cfvo]) if is[:cfvo].is_a?(Array)
-        opts[:icon_set] = is unless is.empty?
-      end
+      colors = opts.delete(:colors)
+      icon_style = opts.delete(:icon_style)
+      visual = {
+        color_scale: (normalize_color_scale(opts[:color_scale], colors) if opts.key?(:color_scale) || type == :color_scale),
+        data_bar: normalize_data_bar(opts[:data_bar]),
+        icon_set: (normalize_icon_set(opts[:icon_set], icon_style) if opts.key?(:icon_set) || type == :icon_set)
+      }
+      opts.update(visual.reject { |_, value| [nil, {}].include?(value) })
 
       sqrefs.map { |ref| opts.merge(sqref: ref) }
+    end
+
+    # Returns the rule type that the given options imply, or nil.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] opts) -> Symbol?
+    def self.infer_conditional_format_type(opts)
+      if opts[:time_period] then :time_period
+      elsif opts[:rank] then :top10
+      elsif !opts.values_at(:above_average, :equal_average, :std_dev).compact.empty? then :above_average
+      elsif opts[:text] then :contains_text
+      end
+    end
+
+    # @api private
+    #: (untyped scale, untyped colors) -> Hash[Symbol, untyped]
+    def self.normalize_color_scale(scale, colors)
+      scale = validate_allowed_keywords(scale || {}, allowed: CF_COLOR_SCALE_KEYS, context: "color_scale")
+      case colors = scale[:colors] || colors
+      when Array
+        scale[:colors] = colors.map { |color| Elements::Color.normalize(color) }
+        scale[:cfvo] ||= colors.size == 2 ? [{ type: :min }, { type: :max }] : [{ type: :min }, { type: :percent, val: "50" }, { type: :max }]
+      end
+      normalize_cfvo_option(scale)
+    end
+
+    # @api private
+    #: (untyped bar) -> untyped
+    def self.normalize_data_bar(bar)
+      case bar
+      when Hash
+        bar = validate_allowed_keywords(bar, allowed: CF_DATA_BAR_KEYS, context: "data_bar")
+        normalize_cfvo_option(normalize_colors(bar, %i[color]))
+      else bar
+      end
+    end
+
+    ICON_THRESHOLDS = { "4" => %w[0 25 50 75].freeze, "5" => %w[0 20 40 60 80].freeze }.freeze
+    DEFAULT_ICON_THRESHOLDS = %w[0 33 67].freeze
+    private_constant :ICON_THRESHOLDS, :DEFAULT_ICON_THRESHOLDS
+
+    # @api private
+    #: (untyped icons, untyped style) -> Hash[Symbol, untyped]
+    def self.normalize_icon_set(icons, style)
+      icons = validate_allowed_keywords(icons || {}, allowed: CF_ICON_SET_KEYS, context: "icon_set")
+      style = icons[:icon_set] || style || icons[:icon_style]
+      if style
+        icons[:icon_set] = Elements::Enums.normalize_input!(:cf_icon_set, style, name: :icon_style)
+        thresholds = ICON_THRESHOLDS.fetch(Elements::Enums.to_xml(:cf_icon_set, style)[0], DEFAULT_ICON_THRESHOLDS)
+        icons[:cfvo] ||= thresholds.map { |val| { type: :percent, val: val } }
+      end
+      normalize_cfvo_option(icons)
+    end
+
+    # @api private
+    #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    def self.normalize_cfvo_option(opts)
+      case cfvo = opts[:cfvo]
+      when Array then opts.merge(cfvo: normalize_cfvo_list!(cfvo))
+      else opts
+      end
     end
 
     # Validates and normalizes conditional format value object (CFVO) entries.
@@ -1984,12 +1873,17 @@ module Xlsxrb
     #: (Array[untyped] cfvos) -> Array[untyped]
     def self.normalize_cfvo_list!(cfvos)
       cfvos.map do |cfvo|
-        next cfvo unless cfvo.is_a?(Hash)
-
-        out = cfvo.dup
-        out[:type] = Elements::Enums.normalize_input!(:cfvo_type, out[:type], name: :type) if out.key?(:type) && !out[:type].nil?
-        out[:val] = out[:val].to_s if out.key?(:val) && !out[:val].nil?
-        out
+        case cfvo
+        when Hash
+          cfvo.to_h do |key, value|
+            [key, case key
+                  when :type then Elements::Enums.normalize_input!(:cfvo_type, value, name: :type)
+                  when :val then value&.to_s
+                  else value
+                  end]
+          end
+        else cfvo
+        end
       end
     end
 
@@ -2097,9 +1991,7 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def self.normalize_sparkline_colors!(opts)
-      SPARKLINE_COLOR_KEYS.each do |key|
-        opts[key] = Elements::Color.normalize(opts[key]) if opts.key?(key)
-      end
+      opts.slice(*SPARKLINE_COLOR_KEYS).each { |key, color| opts[key] = Elements::Color.normalize(color) }
       opts
     end
 
@@ -2110,9 +2002,7 @@ module Xlsxrb
     # @raise [ArgumentError] If any unknown keyword is provided.
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.normalize_sheet_properties_options(opts)
-      normalized = Elements::StrictKeywords.normalize(Elements::SheetProperties, opts)
-      normalized[:tab_color] = normalize_tab_color(normalized[:tab_color]) if normalized.key?(:tab_color)
-      normalized
+      normalize_colors(Elements::StrictKeywords.normalize(Elements::SheetProperties, opts), %i[tab_color])
     end
 
     OUTLINE_PROPERTY_KEYS = %i[summary_below summary_right show_outline_symbols apply_styles].freeze
@@ -2242,7 +2132,8 @@ module Xlsxrb
       ser_axis_tick_lbl_skip ser_axis_tick_mark_skip
     ].freeze
 
-    IMAGE_EXTENSION_ALIASES = { "jpeg" => "jpg", "tif" => "tiff" }.freeze
+    # Extensions accepted for a detected format besides its own name.
+    IMAGE_EXTENSION_ALIASES = { "jpg" => ["jpeg"].freeze, "tiff" => ["tif"].freeze }.freeze
     PNG_MAGIC = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A].pack("C*").freeze
     JPEG_MAGIC = [0xFF, 0xD8, 0xFF].pack("C*").freeze
     GIF87_MAGIC = "GIF87a".b.freeze
@@ -2276,17 +2167,13 @@ module Xlsxrb
       return "jpg" if bytes.start_with?(JPEG_MAGIC)
       return "gif" if bytes.start_with?(GIF87_MAGIC, GIF89_MAGIC)
       return "bmp" if bytes.bytesize >= 14 && bytes.start_with?(BMP_MAGIC)
-      return "webp" if bytes.bytesize >= 12 && bytes.start_with?(RIFF_MAGIC) && bytes.byteslice(8, 4) == WEBP_MAGIC
+      return "webp" if bytes.start_with?(RIFF_MAGIC) && bytes.byteslice(8, 4) == WEBP_MAGIC
       return "tiff" if bytes.start_with?(TIFF_LE_MAGIC, TIFF_BE_MAGIC)
       return "wmf" if bytes.start_with?(WMF_ALDUS_MAGIC, WMF_V1_MAGIC, WMF_V2_MAGIC)
-      return "emf" if bytes.bytesize >= 44 && bytes.start_with?(EMF_RECORD_MAGIC) && bytes.byteslice(40, 4) == EMF_SIGNATURE_MAGIC
+      return "emf" if bytes.start_with?(EMF_RECORD_MAGIC) && bytes.byteslice(40, 4) == EMF_SIGNATURE_MAGIC
 
-      head = bytes.byteslice(0, 512)
-      head = head.byteslice(3..) if head.start_with?(UTF8_BOM_MAGIC)
-      head = head.lstrip
-      return "svg" if head.start_with?(SVG_TAG_MAGIC) || (head.start_with?(XML_DECL_MAGIC) && head.include?(SVG_TAG_MAGIC))
-
-      nil
+      head = bytes.byteslice(0, 512).delete_prefix(UTF8_BOM_MAGIC).lstrip
+      "svg" if head.start_with?(SVG_TAG_MAGIC) || (head.start_with?(XML_DECL_MAGIC) && head.include?(SVG_TAG_MAGIC))
     end
 
     # Reads binary image bytes from a String, Pathname, or readable IO.
@@ -2300,14 +2187,10 @@ module Xlsxrb
     # @api private
     #: (untyped input, ?context: String) -> String
     def self.read_image_bytes(input, context: "image")
-      bytes = if input.is_a?(String)
-                input
-              elsif input.is_a?(Pathname)
-                input.binread
-              elsif input.respond_to?(:read)
-                input.read
-              else
-                raise ArgumentError, "#{context} data must be a non-empty binary String, Pathname, or readable IO"
+      bytes = case input
+              when String then input
+              when Pathname then input.binread
+              else input.read if input.respond_to?(:read)
               end
       raise ArgumentError, "#{context} data must be a non-empty binary String, Pathname, or readable IO" unless bytes.is_a?(String) && !bytes.empty?
 
@@ -2333,8 +2216,8 @@ module Xlsxrb
                     normalized_ext = extension.to_s.delete_prefix(".").downcase
                     raise ArgumentError, "Invalid image extension: #{extension.inspect}" unless Elements::Image::MIME_TYPES.key?(normalized_ext)
 
-                    canonical_ext = IMAGE_EXTENSION_ALIASES.fetch(normalized_ext, normalized_ext)
-                    raise ArgumentError, "Image extension #{extension.inspect} does not match detected image format #{detected.inspect}" if canonical_ext != detected
+                    accepted = [detected, *IMAGE_EXTENSION_ALIASES[detected]]
+                    raise ArgumentError, "Image extension #{extension.inspect} does not match detected image format #{detected.inspect}" unless accepted.include?(normalized_ext)
 
                     normalized_ext
                   end
@@ -2389,19 +2272,17 @@ module Xlsxrb
     # @raise [ArgumentError] If any unknown keyword is provided.
     #: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol, Symbol]) -> Hash[Symbol, untyped]
     def self.validate_allowed_keywords(opts, allowed:, context:, aliases: {})
-      sym_opts = opts.transform_keys(&:to_sym)
-      sym_opts.each_key do |key|
+      opts.transform_keys(&:to_sym).each_key do |key|
         next if allowed.include?(key)
 
         message = "unknown keyword: #{key.inspect} for #{context}"
-        if aliases.key?(key)
-          message << "; use #{aliases[key].inspect}"
+        if (replacement = aliases[key])
+          message << "; use #{replacement.inspect}"
         elsif (suggestion = closest_name(key, allowed))
           message << "; did you mean #{suggestion.to_sym.inspect}?"
         end
         raise ArgumentError, message
       end
-      sym_opts
     end
 
     # Normalizes and validates keyword options for {Elements::AppProperties}, mapping +:application+ to +:app_name+.
@@ -2427,11 +2308,11 @@ module Xlsxrb
     # @raise [ArgumentError] If a field name is passed without +field_names+ or is missing from +field_names+.
     #: (untyped field, untyped field_names) -> Integer
     def self.resolve_pivot_field(field, field_names)
-      return field if field.is_a?(Integer)
+      case field when Integer then return field end
       raise ArgumentError, "pivot table field #{field.inspect} is a name; pass field_names: to resolve it" unless field_names
 
       index = field_names.index(field.to_s)
-      raise ArgumentError, "pivot table field #{field.inspect} is not in field_names #{field_names.inspect}" unless index
+      raise ArgumentError, "pivot table field #{field.inspect} is not in field_names #{field_names}" unless index
 
       index
     end
@@ -2446,26 +2327,15 @@ module Xlsxrb
     # @raise [ArgumentError] If +:field+ is missing, an unknown key or invalid subtotal is given, or field resolution fails.
     #: (untyped data_field, untyped field_names) -> Hash[Symbol, untyped]
     def self.resolve_pivot_data_field(data_field, field_names)
-      data_field = { field: data_field } unless data_field.is_a?(Hash)
-      data_field = validate_allowed_keywords(
-        data_field,
-        allowed: PIVOT_DATA_FIELD_KEYS,
-        context: "pivot_table data_fields",
-        aliases: { fld: :field }
-      )
-
+      data_field = case data_field when Hash then data_field else { field: data_field } end
+      data_field = validate_allowed_keywords(data_field, allowed: PIVOT_DATA_FIELD_KEYS, context: "pivot_table data_fields", aliases: { fld: :field })
       field = data_field[:field]
-      raise ArgumentError, "pivot table data field #{data_field.inspect} needs field:" if field.nil?
+      raise ArgumentError, "pivot table data field #{data_field} needs field:" if field.nil?
 
-      field_idx = resolve_pivot_field(field, field_names)
-      subtotal = if data_field[:subtotal].nil?
-                   :sum
-                 else
-                   Elements::Enums.normalize_input!(:data_consolidate_function, data_field[:subtotal], name: :subtotal)
-                 end
-      subtotal_xml = Elements::Enums.to_xml(:data_consolidate_function, subtotal)
-      caption = data_field[:name] || "#{subtotal_xml[0].upcase}#{subtotal_xml[1..]} of #{field_names ? field_names[field_idx] : "Field#{field_idx + 1}"}"
-      data_field.merge(field: field_idx, name: caption, subtotal: subtotal)
+      index = resolve_pivot_field(field, field_names)
+      subtotal = Elements::Enums.normalize_input!(:data_consolidate_function, data_field[:subtotal], name: :subtotal) || :sum
+      function = Elements::Enums.to_xml(:data_consolidate_function, subtotal).sub(/./, &:upcase)
+      { name: "#{function} of #{field_names ? field_names.at(index) : "Field#{index + 1}"}", **data_field.compact, field: index, subtotal: subtotal }
     end
 
     # Normalizes and validates pivot table options, resolving field names to 0-based indices.
@@ -2482,20 +2352,16 @@ module Xlsxrb
     # @return [Hash{Symbol => Object}]
     #: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) -> Hash[Symbol, untyped]
     def self.normalize_pivot_table_options(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts)
-      opts = opts.empty? ? {} : validate_allowed_keywords(opts, allowed: PIVOT_TABLE_KEYS, context: "pivot_table")
+      opts = validate_allowed_keywords(opts, allowed: PIVOT_TABLE_KEYS, context: "pivot_table")
       validate_pivot_source_ref!(source_ref)
-      validate_cell_range!(ref, context: "pivot_table ref") unless ref.nil?
-      validate_cell_range!(opts[:dest_ref], context: "pivot_table dest_ref") if opts.key?(:dest_ref) && !opts[:dest_ref].nil?
-      validate_cell_range!(opts[:destination], context: "pivot_table destination") if opts.key?(:destination) && !opts[:destination].nil?
-      r_fields = row_fields.map { |f| resolve_pivot_field(f, field_names) }
-      c_fields = (column_fields || []).map { |f| resolve_pivot_field(f, field_names) }
-      d_fields = data_fields.map { |df| resolve_pivot_data_field(df, field_names) }
+      { ref: ref, **opts.slice(:dest_ref, :destination) }.compact.each { |key, range| validate_cell_range!(range, context: "pivot_table #{key}") }
       target_ref = ref || "E1"
       {
-        source_ref: source_ref, row_fields: r_fields,
-        data_fields: d_fields, column_fields: c_fields,
-        ref: target_ref, destination: target_ref, name: name,
-        field_names: field_names, items: items
+        source_ref: source_ref,
+        row_fields: row_fields.map { |field| resolve_pivot_field(field, field_names) },
+        data_fields: data_fields.map { |field| resolve_pivot_data_field(field, field_names) },
+        column_fields: [*column_fields].map { |field| resolve_pivot_field(field, field_names) },
+        ref: target_ref, destination: target_ref, name: name, field_names: field_names, items: items
       }.merge(opts)
     end
   end

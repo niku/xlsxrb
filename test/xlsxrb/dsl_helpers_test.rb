@@ -4,7 +4,6 @@ require "test_helper"
 
 class DslHelpersTest < Test::Unit::TestCase
   cover Xlsxrb::DslHelpers
-  cover Xlsxrb::Elements::Workbook
 
   # --- normalize_merge_range ---
 
@@ -23,10 +22,12 @@ class DslHelpersTest < Test::Unit::TestCase
   # --- normalize_protection_options ---
 
   test "normalize_protection_options hashes plain text password" do
-    opts = { allow_select_locked_cells: false, password: "mypassword" }
+    # A plain-text password of 4 hex digits is hashed like any other (ADR 0031)
+    opts = { allow_select_locked_cells: false, password: "04B2" }
     normalized = Xlsxrb::DslHelpers.normalize_protection_options(opts)
 
     assert_nil(normalized[:password])
+    assert_nil(normalized[:legacy_password_hash])
     assert_equal("SHA-512", normalized[:algorithm_name])
     assert_not_nil(normalized[:hash_value])
     assert_not_nil(normalized[:salt_value])
@@ -34,14 +35,8 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(false, normalized[:allow_select_locked_cells])
 
     # Original opts must not be mutated
-    assert_equal("mypassword", opts[:password])
+    assert_equal("04B2", opts[:password])
     refute(opts.key?(:hash_value))
-
-    # 4-hex-digit plain-text password is always SHA-512 hashed (ADR 0031)
-    hex_hashed = Xlsxrb::DslHelpers.normalize_protection_options({ password: "04B2" })
-    assert_nil(hex_hashed[:legacy_password_hash])
-    assert_equal("SHA-512", hex_hashed[:algorithm_name])
-    assert_not_nil(hex_hashed[:hash_value])
 
     # Explicit legacy_password_hash is preserved verbatim
     assert_equal({ legacy_password_hash: "04B2" }, Xlsxrb::DslHelpers.normalize_protection_options({ legacy_password_hash: "04B2" }))
@@ -75,7 +70,7 @@ class DslHelpersTest < Test::Unit::TestCase
   end
 
   test "normalize_workbook_protection hashes plain text password and validates password type" do
-    hashed = Xlsxrb::DslHelpers.normalize_workbook_protection({ "password" => "secret", "lock_structure" => true })
+    hashed = Xlsxrb::DslHelpers.normalize_workbook_protection({ "password" => "ABCD", "lock_structure" => true })
     assert_nil(hashed[:password])
     assert_nil(hashed[:legacy_password_hash])
     assert_equal("SHA-512", hashed[:algorithm_name])
@@ -83,10 +78,6 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_not_nil(hashed[:salt_value])
     assert_equal(100_000, hashed[:spin_count])
     assert_equal(true, hashed[:lock_structure])
-
-    hex_hashed = Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "ABCD" })
-    assert_nil(hex_hashed[:legacy_password_hash])
-    assert_equal("SHA-512", hex_hashed[:algorithm_name])
 
     assert_equal({ legacy_password_hash: "ABCD" }, Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_password_hash: "ABCD" }))
     assert_equal({ legacy_revisions_password_hash: "1234" }, Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_revisions_password_hash: "1234" }))
@@ -101,6 +92,69 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("password must be a non-empty String", err_empty.message)
     err_int = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ password: 1234 }) }
     assert_equal("password must be a non-empty String", err_int.message)
+  end
+
+  test "normalize_workbook_protection skips nil legacy hashes, names the key in errors, and rejects password with any pre-hashed field" do
+    assert_equal(
+      { lock_structure: true, legacy_password_hash: "CC1D", legacy_revisions_password_hash: nil },
+      Xlsxrb::DslHelpers.normalize_workbook_protection({ "lock_structure" => true, legacy_password_hash: "CC1D", legacy_revisions_password_hash: nil })
+    )
+    %i[legacy_password_hash legacy_revisions_password_hash].each do |key|
+      assert_raise(ArgumentError.new("#{key} must be a 4-character hexadecimal string")) { Xlsxrb::DslHelpers.normalize_workbook_protection({ key => "XYZ" }) }
+    end
+
+    nil_fields = { legacy_password_hash: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil }
+    string_subclass = Class.new(String)
+    hashed = Xlsxrb::DslHelpers.normalize_workbook_protection({ password: string_subclass.new("secret"), lock_structure: true, **nil_fields })
+    assert_equal({ legacy_password_hash: nil, algorithm_name: "SHA-512", spin_count: 100_000, lock_structure: true }, hashed.except(:hash_value, :salt_value))
+    assert_kind_of(String, hashed[:hash_value])
+    assert_kind_of(String, hashed[:salt_value])
+    assert_equal({ legacy_password_hash: "CC1D" }, Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_password_hash: string_subclass.new("CC1D") }))
+
+    { legacy_password_hash: "CC1D", algorithm_name: "SHA-512", hash_value: "v", salt_value: "v", spin_count: 100 }.each do |key, value|
+      assert_raise(ArgumentError.new("cannot combine password with legacy_password_hash or pre-hashed SHA-512 fields")) do
+        Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "x", key => value })
+      end
+    end
+    ["", 5].each do |password|
+      assert_raise(ArgumentError.new("password must be a non-empty String")) { Xlsxrb::DslHelpers.normalize_workbook_protection({ password: password }) }
+    end
+  end
+
+  test "protection options hash a plain password and reject other password fields next to it" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    helpers = Xlsxrb::DslHelpers
+    elements = Xlsxrb::Elements
+    given = { "password" => Class.new(String).new("secret"), "algorithm_name" => nil }
+    normalized = helpers.normalize_protection_options(given)
+    assert_equal(%i[algorithm_name hash_value salt_value spin_count], normalized.keys.sort)
+    assert_equal("SHA-512", normalized[:algorithm_name])
+    assert_equal(%w[password algorithm_name], given.keys)
+
+    ["", 1, false].each do |password|
+      assert_raise(ArgumentError.new("password must be a non-empty String")) { helpers.normalize_protection_options({ password: password }) }
+    end
+    { legacy_password_hash: "ABCD", algorithm_name: "SHA-512", hash_value: "h", salt_value: "s", spin_count: 1 }.each do |key, value|
+      assert_raise(ArgumentError.new("cannot combine password with legacy_password_hash or pre-hashed SHA-512 fields"), key.inspect) do
+        helpers.normalize_workbook_protection({ password: "x", key => value })
+      end
+    end
+    %i[legacy_password_hash legacy_revisions_password_hash].each do |key|
+      [Class.new(String).new("aB09"), nil].each { |value| assert_equal(value, helpers.normalize_workbook_protection({ key => value })[key]) }
+      ["ABC", "ABCDE", "ABCG", 1234, :ABCD].each do |value|
+        assert_raise(ArgumentError.new("#{key} must be a 4-character hexadecimal string")) { helpers.normalize_workbook_protection({ key => value }) }
+      end
+    end
+
+    assert_equal({ sheet: true }, helpers.normalize_protection_options({}, element_class: elements::SheetProtection))
+    assert_equal({ sheet: false }, helpers.normalize_protection_options({ "sheet" => false }, element_class: elements::SheetProtection))
+    assert_equal({ name: "r", sqref: "A1" }, helpers.normalize_protection_options({ name: "r", sqref: "A1" }, element_class: elements::ProtectedRange))
+    assert_equal({ zzz: 1 }, helpers.normalize_protection_options({ zzz: 1 }))
+    assert_raise(ArgumentError.new("unknown keyword: :zzz for Xlsxrb::Elements::SheetProtection")) do
+      helpers.normalize_protection_options({ zzz: 1 }, element_class: elements::SheetProtection)
+    end
+    assert_raise(ArgumentError.new("unknown keyword: :zzz for Xlsxrb::Elements::WorkbookProtection")) { helpers.normalize_workbook_protection({ zzz: 1 }) }
   end
 
   # --- normalize_column_indices ---
@@ -269,17 +323,10 @@ class DslHelpersTest < Test::Unit::TestCase
       end
     end
 
-    # The deprecation warning points at the caller outside the library, not at the library frame that called normalize_table_options.
-    line = nil
-    warning = capture_warnings do
-      Xlsxrb.build do |w|
-        w.sheet("S") do |s|
-          line = __LINE__ + 1
-          s.table("A1:B3", columns: %w[A B], totals_row: true)
-        end
-      end
-    end
-    assert_equal("#{__FILE__}:#{line}: warning: [Xlsxrb DEPRECATION] Table option totals_row: is deprecated and will be removed in 0.3.0; use totals_row_count: instead.\n", warning)
+    # The exact location is tested in public_api_test.rb, since a method that mutant inserts belongs to no file.
+    warning = capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.table("A1:B2", columns: %w[a b], totals_row: true) } } }
+    assert_not_match(/worksheet_builder/, warning)
+    assert_match(/\A\S+:\d+: warning: \[Xlsxrb DEPRECATION\] Table option totals_row: is deprecated and will be removed in 0\.3\.0; use totals_row_count: instead\.\n\z/, warning)
 
     {
       -> { Xlsxrb::DslHelpers.normalize_table_options("A0", columns: %w[a]) } => 'Invalid table range: "A0"',
@@ -320,41 +367,13 @@ class DslHelpersTest < Test::Unit::TestCase
     {
       [5, "print_area"] => "Invalid print_area range: 5",
       ["", "print_area"] => 'Invalid print_area range: ""',
-      ["A1:B2,", "print_area"] => 'Invalid print_area range: ""',
+      ["A1:B2,", "print_area"] => 'Invalid print_area range: "A1:B2,"',
       ["A1, B0", "page"] => 'Invalid page range: "B0"',
       ["", "page"] => 'Invalid page range: ""',
       [nil, "page"] => "Invalid page range: nil"
     }.each do |(range, context), message|
       call = context == "print_area" ? -> { Xlsxrb::DslHelpers.validate_print_area!(range) } : -> { Xlsxrb::DslHelpers.validate_print_area!(range, context: context) }
       assert_raise(ArgumentError.new(message)) { call.call }
-    end
-  end
-
-  test "normalize_workbook_protection skips nil legacy hashes, names the key in errors, and rejects password with any pre-hashed field" do
-    assert_equal(
-      { lock_structure: true, legacy_password_hash: "CC1D", legacy_revisions_password_hash: nil },
-      Xlsxrb::DslHelpers.normalize_workbook_protection({ "lock_structure" => true, legacy_password_hash: "CC1D", legacy_revisions_password_hash: nil })
-    )
-    %i[legacy_password_hash legacy_revisions_password_hash].each do |key|
-      assert_raise(ArgumentError.new("#{key} must be a 4-character hexadecimal string")) { Xlsxrb::DslHelpers.normalize_workbook_protection({ key => "XYZ" }) }
-    end
-
-    nil_fields = { legacy_password_hash: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil }
-    hashed = Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "secret", lock_structure: true, **nil_fields })
-    assert_equal({ legacy_password_hash: nil, algorithm_name: "SHA-512", spin_count: 100_000, lock_structure: true }, hashed.except(:hash_value, :salt_value))
-    assert_kind_of(String, hashed[:hash_value])
-    assert_kind_of(String, hashed[:salt_value])
-    string_subclass = Class.new(String)
-    assert_equal("SHA-512", Xlsxrb::DslHelpers.normalize_workbook_protection({ password: string_subclass.new("secret") })[:algorithm_name])
-    assert_equal({ legacy_password_hash: "CC1D" }, Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_password_hash: string_subclass.new("CC1D") }))
-
-    { legacy_password_hash: "CC1D", algorithm_name: "SHA-512", hash_value: "v", salt_value: "v", spin_count: 100 }.each do |key, value|
-      assert_raise(ArgumentError.new("cannot combine password with legacy_password_hash or pre-hashed SHA-512 fields")) do
-        Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "x", key => value })
-      end
-    end
-    ["", 5].each do |password|
-      assert_raise(ArgumentError.new("password must be a non-empty String")) { Xlsxrb::DslHelpers.normalize_workbook_protection({ password: password }) }
     end
   end
 
@@ -1088,6 +1107,817 @@ class DslHelpersTest < Test::Unit::TestCase
     end
   end
 
+  # --- rewritten helpers ---
+
+  test "check_style_name! accepts defined and built-in names and lists the defined ones otherwise" do
+    helpers = Xlsxrb::DslHelpers
+    defined_names = { "title" => 1, "__date" => 2, "body" => 3 }
+    ["title", :title, :default, "none", 5, nil, { bold: true }].each { |name| assert_nil(helpers.check_style_name!(name, defined_names), name.inspect) }
+    assert_nil(helpers.check_style_name!(:title, ["title"]))
+    {
+      [:titel, defined_names] => "Undefined style :titel; did you mean :title? (defined styles: :body, :title)",
+      ["zzzzzzzz", %w[title body]] => 'Undefined style "zzzzzzzz" (defined styles: :body, :title)',
+      [:titel, { title: 1 }] => "Undefined style :titel; did you mean :title? (defined styles: :title)",
+      [:bold, { "__date" => 2 }] => "Undefined style :bold (no styles are defined; define one with style(name, ...))"
+    }.each { |args, message| assert_raise(ArgumentError.new(message)) { helpers.check_style_name!(*args) } }
+  end
+
+  test "closest_name returns a String, or nil without a close candidate or without DidYouMean" do
+    helpers = Xlsxrb::DslHelpers
+    assert_equal("title", helpers.closest_name(:titel, %i[body title]))
+    assert_equal("title", helpers.closest_name("titel", %w[body title]))
+    assert_nil(helpers.closest_name("zzzzzz", %w[body title]))
+
+    checker = DidYouMean.send(:remove_const, :SpellChecker)
+    begin
+      assert_nil(helpers.closest_name("titel", %w[body title]))
+    ensure
+      DidYouMean.const_set(:SpellChecker, checker)
+    end
+  end
+
+  test "check_merge_overlap! skips ranges it cannot read and names both overlapping ranges" do
+    helpers = Xlsxrb::DslHelpers
+    assert_equal("B2:C3", helpers.check_merge_overlap!("B2:C3", ["bad range", "D4:E5"]))
+    assert_equal("bad range", helpers.check_merge_overlap!("bad range", ["A1:C3"]))
+    assert_raise(ArgumentError.new("Overlapping merged cell ranges: C3:D4 and B2:C3")) do
+      helpers.check_merge_overlap!("B2:C3", ["bad range", "F1:G2", "C3:D4"])
+    end
+  end
+
+  test "check_table_defined_name_collisions! raises the first collision" do
+    tables = [{ name: "First" }, { name: "Second" }]
+    names = [{ name: "second" }, { name: "first" }]
+    messages = Xlsxrb::DslHelpers.table_defined_name_collisions(tables, names)
+    assert_equal(2, messages.size)
+    assert_raise(ArgumentError.new(messages.first)) { Xlsxrb::DslHelpers.check_table_defined_name_collisions!(tables, names) }
+    assert_nil(Xlsxrb::DslHelpers.check_table_defined_name_collisions!(tables, []))
+  end
+
+  test "detect_image_format reads only the bytes that identify a format" do
+    detect = ->(data) { Xlsxrb::DslHelpers.detect_image_format(data) }
+    assert_equal([nil, "bmp", "bmp"], [11, 12, 13].map { |padding| detect.call("BM#{"\x00" * padding}".b) })
+    assert_equal("webp", detect.call("RIFF\x10\x00\x00\x00WEBPVP8 more".b))
+    assert_nil(detect.call("RIFX\x10\x00\x00\x00WEBPVP8 more".b))
+    assert_equal("emf", detect.call("\x01\x00\x00\x00#{"\x00" * 36} EMF and more".b))
+    assert_nil(detect.call("\x02\x00\x00\x00#{"\x00" * 36} EMF and more".b))
+    assert_nil(detect.call("abc<svg/>"))
+    assert_nil(detect.call("abc<?xml <svg/>"))
+    assert_equal("svg", detect.call("\uFEFF<svg><text>\u3042</text></svg>"))
+  end
+
+  test "read_image_bytes reads Strings, Pathnames, and IO objects as binary" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    helpers = Xlsxrb::DslHelpers
+    path = Class.new(Pathname) do
+      define_method(:binread) { "\u3042" }
+      define_method(:read) { raise "text mode" }
+    end.new("x")
+    reader = Struct.new(:read)
+    ["\u3042", Class.new(String).new("\u3042"), path, reader.new("\u3042"), StringIO.new("\u3042")].each do |input|
+      assert_equal("\u3042".b, helpers.read_image_bytes(input), input.class.inspect)
+      assert_equal(Encoding::BINARY, helpers.read_image_bytes(input.is_a?(StringIO) ? StringIO.new("x") : input).encoding)
+    end
+    ["", nil, 1, reader.new(nil), reader.new(""), reader.new(:sym)].each do |input|
+      assert_raise(ArgumentError.new("logo data must be a non-empty binary String, Pathname, or readable IO"), input.inspect) do
+        helpers.read_image_bytes(input, context: "logo")
+      end
+    end
+  end
+
+  test "validate_chart_options! checks every chart option that names an enum" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    axis = %i[orientation position tick_lbl_pos major_tick_mark minor_tick_mark crosses cross_between lbl_algn base_time_unit major_time_unit minor_time_unit]
+           .to_h { |key| [key, key] }
+    layout = %i[target x_mode y_mode w_mode h_mode].to_h { |key| [key, key] }
+    axis[:disp_units] = [:disp_units, { built_in_unit: :built_in_unit }]
+    labels = { position: :position, labels: [[{ position: :position, layout: layout }]] }
+    trendline = { type: :type, label: { layout: layout } }
+    error_bars = %i[direction bar_type val_type].to_h { |key| [key, key] }
+    flat = %i[
+      type grouping edit_as bar_dir disp_blanks_as display_blanks_as scatter_style radar_style bar_shape size_represents of_pie_type split_type
+      cat_axis_orientation val_axis_orientation sec_val_axis_orientation ser_axis_orientation cat_axis_pos val_axis_pos sec_val_axis_pos ser_axis_pos
+      cat_axis_tick_lbl_pos val_axis_tick_lbl_pos sec_val_axis_tick_lbl_pos ser_axis_tick_lbl_pos
+      cat_axis_major_tick_mark cat_axis_minor_tick_mark val_axis_major_tick_mark val_axis_minor_tick_mark
+      sec_val_axis_major_tick_mark sec_val_axis_minor_tick_mark ser_axis_major_tick_mark ser_axis_minor_tick_mark
+      cat_axis_crosses val_axis_crosses sec_val_axis_crosses cat_axis_lbl_algn val_axis_cross_between sec_val_axis_cross_between
+      cat_axis_base_time_unit cat_axis_major_time_unit cat_axis_minor_time_unit
+    ].to_h { |key| [key, key] }
+    series = {
+      type: :type, chart_type: :chart_type, shape: :shape, marker_symbol: :marker_symbol, marker: { symbol: :symbol },
+      data_labels: labels, data_points: [[{ marker_symbol: :marker_symbol }]], trendline: trendline, trendlines: [[trendline]],
+      error_bars: error_bars, error_bars_list: [[error_bars]]
+    }
+    options = {
+      **flat, legend: { position: :position, layout: layout }, data_labels: labels,
+              val_axis_disp_units: [:val_axis_disp_units, { built_in_unit: :built_in_unit }],
+              sec_val_axis_disp_units: [:sec_val_axis_disp_units, { built_in_unit: :built_in_unit }],
+              category_axis: axis, value_axis: axis, secondary_value_axis: axis, secondary_axis: axis, series_axis: axis,
+              plot_area_layout: layout, plot_area: { layout: layout }, title_layout: layout, title: { layout: layout },
+              print_settings: { page_setup: { orientation: :orientation } }, pivot_fmts: [[{ marker: { symbol: :symbol } }]], series: [[series]]
+    }
+    # Each Symbol leaf names the option in its error message. An Array leaf lists alternative
+    # shapes of the option, and an Array in an Array is an Array of Hashes.
+    invalid = lambda do |shape|
+      case shape
+      when Symbol then [["bad", "Invalid #{shape}: \"bad\" "]]
+      when Hash then shape.flat_map { |key, item| invalid.call(item).map { |value, message| [{ key => value }, message] } }
+      when Array
+        nested = shape.first.is_a?(Array)
+        (nested ? shape.first : shape).flat_map { |item| invalid.call(item).map { |value, message| [nested ? [{}, value] : value, message] } }
+      end
+    end
+    cases = invalid.call(options)
+    assert_equal(176, cases.size)
+    cases.each do |given, message|
+      error = assert_raise(ArgumentError, given.inspect) { Xlsxrb::DslHelpers.validate_chart_options!(given) }
+      assert_equal(message, error.message[0, message.size], given.inspect)
+    end
+
+    assert_raise(ArgumentError.new("unknown keyword: :pos for chart axis; use :position")) { Xlsxrb::DslHelpers.validate_chart_axis!({ pos: :left }) }
+    assert_raise(ArgumentError.new("unknown keyword: :cat_ref for chart series; use :categories")) { Xlsxrb::DslHelpers.validate_chart_series!({ cat_ref: "A1" }) }
+    assert_raise(ArgumentError.new("unknown keyword: :val_ref for chart series; use :values")) { Xlsxrb::DslHelpers.validate_chart_series!({ val_ref: "A1" }) }
+  end
+
+  test "nested chart validators check their own table and return what they were given" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    helpers = Xlsxrb::DslHelpers
+    {
+      validate_chart_layout!: { target: "inner" }, validate_chart_legend!: { position: "r" },
+      validate_chart_data_labels!: { labels: [{ position: "ctr" }] }, validate_chart_axis!: { crosses: "min" },
+      validate_chart_marker!: { symbol: "dot" }, validate_chart_series!: { shape: "cone" }, validate_chart_trendline!: { type: "linear" }
+    }.each do |name, bad|
+      assert_raise(ArgumentError, name.inspect) { helpers.public_send(name, bad) }
+      [nil, true, "text", { other: 1 }].each { |given| assert_same(given, helpers.public_send(name, given)) }
+    end
+  end
+
+  test "validate_chart_options! normalizes the colors of charts, their boxes, and their series" do
+    helpers = Xlsxrb::DslHelpers
+    flat = %i[
+      title_fill_color title_line_color cat_axis_fill cat_axis_line_color val_axis_fill val_axis_line_color
+      cat_axis_title_fill cat_axis_title_line_color val_axis_title_fill val_axis_title_line_color
+    ]
+    boxes = %i[title legend category_axis value_axis secondary_value_axis secondary_axis series_axis plot_area chart_space]
+    paths = flat.to_h { |key| ["chart #{key}", ->(color) { { key => color } }] }
+    boxes.each do |key|
+      paths["chart #{key} fill_color"] = ->(color) { { key => { fill_color: color } } }
+      paths["chart #{key} line_color"] = ->(color) { { key => { line_color: color, other: 1 } } }
+      paths["chart #{key} font color"] = ->(color) { { key => { font: { color: color, size: 9 } } } }
+    end
+    paths["chart title_font color"] = ->(color) { { title_font: { color: color, size: 9 } } }
+    %i[fill_color line_color marker_fill marker_line_color].each { |key| paths["chart series #{key}"] = ->(color) { { series: [{ key => color }, { name: "x" }] } } }
+    paths["chart data_point fill_color"] = ->(color) { { series: [{ data_points: [{ idx: 0, fill_color: color }] }] } }
+    paths.each do |context, build|
+      given = build.call(:red)
+      assert_equal(build.call("FF0000"), helpers.validate_chart_options!(given))
+      assert_equal(build.call(:red), given)
+      assert_raise(ArgumentError.new("Invalid #{context} color: :nope")) { helpers.validate_chart_options!(build.call(:nope)) }
+    end
+    plain = { title: "Sales", legend: true, title_font: nil, series: nil }
+    assert_equal(plain, helpers.validate_chart_options!(plain))
+  end
+
+  test "normalize_shape_colors! normalizes every nested shape color" do
+    helpers = Xlsxrb::DslHelpers
+    paths = {
+      "fill_color" => ->(color) { { fill_color: color, preset: :rect } },
+      "line_color" => ->(color) { { line_color: color } },
+      "gradient_fill stop color" => ->(color) { { gradient_fill: { angle: 90, stops: [{ pos: 0, color: color }, { pos: 1 }] } } },
+      "pattern_fill fg_color" => ->(color) { { pattern_fill: { fg_color: color } } },
+      "pattern_fill bg_color" => ->(color) { { pattern_fill: { bg_color: color } } },
+      "text_font color" => ->(color) { { text_font: { color: color } } },
+      "text_font line_color" => ->(color) { { text_font: { line_color: color } } },
+      "text_font highlight" => ->(color) { { text_font: { highlight: color } } },
+      "outer_shadow color" => ->(color) { { outer_shadow: { color: color, dist: 1 } } },
+      "inner_shadow color" => ->(color) { { inner_shadow: { color: color } } },
+      "glow color" => ->(color) { { glow: { color: color } } }
+    }
+    paths.each do |context, build|
+      assert_equal(build.call("FF0000"), helpers.normalize_shape_colors!(build.call(:red)))
+      assert_raise(ArgumentError.new("Invalid shape #{context} color: :nope")) { helpers.normalize_shape_colors!(build.call(:nope)) }
+    end
+  end
+
+  test "normalize_drawing_color! names the context and the reason in errors" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    helpers = Xlsxrb::DslHelpers
+    alpha = "(non-FF alpha is not supported in srgbClr; use fill_alpha:/line_alpha: instead)"
+    format = "(expected #RGB, 6-digit RGB, or FF-prefixed 8-digit ARGB hex String or named color Symbol)"
+    clear = Xlsxrb::Elements::Color.new(rgb: "00112233")
+    theme = Xlsxrb::Elements::Color.new(theme: 1)
+    {
+      :nope => ":nope", "80112233" => "\"80112233\" #{alpha}", "#80112233" => "\"#80112233\" #{alpha}",
+      clear => "#{clear.inspect} #{alpha}", theme => "#{theme.inspect} (DrawingML srgbClr requires rgb)",
+      { theme: 1 } => "{theme: 1}", { rgb: :nope } => ":nope", 12 => "12"
+    }.each { |color, reason| assert_raise(ArgumentError.new("Invalid box color: #{reason}")) { helpers.normalize_drawing_color!(color, context: "box") } }
+    ["#ab", "#abcd", "abc", "12345", "1234567", "123456789", "x123456", "123456x", "#fffx", "x#fff", "112233\n", "xFF112233", "#fff\n", ""].each do |color|
+      assert_raise(ArgumentError.new("Invalid drawing color: #{color.inspect} #{format}")) { helpers.normalize_drawing_color!(color) }
+    end
+    { "#a1f" => "AA11FF", "aabbcc" => "AABBCC", "#aabbcc" => "AABBCC", "ffaabbcc" => "AABBCC", "#FFaabbcc" => "AABBCC" }.each do |color, expected|
+      assert_equal(expected, helpers.normalize_drawing_color!(color))
+    end
+    scheme = { scheme: :accent1, rgb: "nope" }
+    assert_same(scheme, helpers.normalize_drawing_color!(scheme))
+    assert_nil(helpers.normalize_drawing_color!({ rgb: nil }))
+  end
+
+  test "extract_dxf_from_rule! merges the short options into font and fill and removes them from the rule" do
+    helpers = Xlsxrb::DslHelpers
+    red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
+    given_font = { name: "Arial", size: 9, color: :blue }
+    rule = { type: :cell_is, font: given_font, font_color: :red, bold: nil, fill: { pattern: :none, bg_color: :red, fg_color: :red }, dxf_id: 1 }
+    assert_equal(
+      { font: { name: "Arial", size: 9, color: red, bold: nil }, fill: { pattern: :none, bg_color: red, fg_color: red } },
+      helpers.extract_dxf_from_rule!(rule)
+    )
+    assert_equal({ type: :cell_is, dxf_id: 1 }, rule)
+    assert_equal({ name: "Arial", size: 9, color: :blue }, given_font)
+    assert_equal({ fill: { pattern: :solid, fg_color: red } }, helpers.extract_dxf_from_rule!({ fill: { pattern: :none }, fill_color: :red }))
+    assert_equal({ fill: { pattern: :solid, fg_color: nil } }, helpers.extract_dxf_from_rule!({ fill_color: nil }))
+    assert_nil(helpers.extract_dxf_from_rule!({ font: nil, fill: {} }))
+    assert_raise(ArgumentError) { helpers.extract_dxf_from_rule!({ font: { scheme: "minor" } }) }
+  end
+
+  test "normalize_data_validation fills in list, message, and target options" do
+    dv = ->(*args, **opts) { Xlsxrb::DslHelpers.normalize_data_validation(*args, **opts) }
+    assert_equal([{ type: :list, formula1: '"a,b"', sqref: "A1" }], dv.call("A1", list: %w[a b]))
+    assert_equal([{ type: :custom, formula1: "X", sqref: "B2" }], dv.call("A1", sqref: "B2", list: %w[a b], type: :custom, formula1: "X"))
+    assert_equal([{ type: :whole, sqref: "A1" }], dv.call("A1", type: :whole, list: nil, columns: 3, rows: 1, except_rows: 2))
+    %i[prompt prompt_title].each do |key|
+      assert_equal([{ key => "a_x000a_b_x000a_c_x000a_d", show_input_message: true, sqref: "A1" }], dv.call("A1", key => "a\r\nb\rc\nd"))
+      assert_equal([{ key => "a", show_input_message: false, sqref: "A1" }], dv.call("A1", key => "a", show_input_message: false))
+    end
+    %i[error error_title].each do |key|
+      assert_equal([{ key => "a_x000a_b_x000a_c_x000a_d", show_error_message: true, sqref: "A1" }], dv.call("A1", key => "a\r\nb\rc\nd"))
+      assert_equal([{ key => "a", show_error_message: nil, sqref: "A1" }], dv.call("A1", key => "a", show_error_message: nil))
+    end
+    assert_equal([{ prompt: nil, error: nil, sqref: "A1" }], dv.call("A1", prompt: nil, error: nil))
+    assert_equal([{ prompt: "5", show_input_message: true, sqref: "A1" }], dv.call("A1", prompt: :"5"))
+    assert_equal(["A1 B2"], dv.call("A1 B2").map { |rule| rule[:sqref] })
+    assert_equal(["A1:A1048576"], dv.call(columns: nil).map { |rule| rule[:sqref] })
+    assert_equal(["A3"], dv.call(rows: 2).map { |rule| rule[:sqref] })
+    assert_equal(["B1:B2 B4:B1048576"], dv.call(columns: 1, except_rows: 2).map { |rule| rule[:sqref] })
+    assert_raise(ArgumentError.new("Invalid data validation sqref: \"\"")) { dv.call("") }
+    assert_raise(ArgumentError.new("data validation sqref or coordinates (columns/rows) must be provided")) { dv.call(type: :whole) }
+    assert_raise(ArgumentError.new("data validation sqref or coordinates (columns/rows) must be provided")) { dv.call(rows: 1, except_rows: 1) }
+    assert_raise(ArgumentError.new("conditional format sqref or coordinates (columns/rows) must be provided")) { Xlsxrb::DslHelpers.normalize_conditional_format(rank: 1) }
+    assert_raise(ArgumentError) { dv.call("A1", operator: "equal") }
+
+    block = Xlsxrb::DslHelpers.normalize_data_validation("C1", type: :whole) { |builder| builder.formula1 = "1" }
+    assert_equal([[:whole, "1", "C1"]], block.map { |rule| rule.values_at(:type, :formula1, :sqref) })
+  end
+
+  test "rules split a sqref that has more ranges than Excel accepts" do
+    limit = Xlsxrb::MAX_REFS_PER_VALIDATION
+    refs = ["A1"] * (limit + 1)
+    assert_equal([limit, 1], Xlsxrb::DslHelpers.normalize_conditional_format(refs.join(" "), rank: 1).map { |rule| rule[:sqref].split.size })
+  end
+
+  test "normalize_conditional_format infers the type and converts formulas and dxf ids" do
+    cf = ->(**opts) { Xlsxrb::DslHelpers.normalize_conditional_format("A1", **opts).first.except(:sqref) }
+    {
+      { time_period: :today, rank: 1 } => :time_period, { rank: 1, above_average: true } => :top10,
+      { above_average: false, text: "x" } => :above_average, { equal_average: false } => :above_average, { std_dev: 1 } => :above_average,
+      { text: "x" } => :contains_text, { rank: 1, type: :cell_is } => :cell_is
+    }.each { |given, type| assert_equal({ **given, type: type }, cf.call(**given)) }
+    assert_equal({}, cf.call)
+    assert_equal({ stop_if_true: true }, cf.call(stop_if_true: true))
+    assert_equal({ type: :cell_is, formulas: %w[1 2] }, cf.call(type: :cell_is, formula: 9, formulas: [1, 2]))
+    assert_equal({ type: :cell_is, formulas: %w[9] }, cf.call(type: :cell_is, formula: 9))
+    assert_equal({ type: :cell_is }, cf.call(type: :cell_is, formula: 9, formulas: nil))
+    assert_equal({ dxf_id: 3 }, cf.call(format_id: 3))
+    assert_equal({ dxf_id: 4 }, cf.call(format_id: 3, dxf_id: 4))
+    assert_equal({ dxf_id: 3 }, cf.call(format_id: 3, dxf_id: nil))
+    assert_equal({}, cf.call(format_id: nil))
+    [
+      { type: "cellIs" }, { operator: "equal" }, { time_period: "today" }, { underline: "single" }, { font: { underline: "single" } },
+      { fill: { pattern: "solid" } }, { dxf: { font: { underline: "single" } } }, { dxf: { fill: { pattern: "solid" } } }
+    ].each { |given| assert_raise(ArgumentError, given.inspect) { cf.call(**given) } }
+    dxf = Xlsxrb::Elements::Dxf.new(font: { bold: true })
+    assert_equal({ dxf: dxf }, cf.call(dxf: dxf))
+  end
+
+  test "normalize_conditional_format completes color scales, data bars, and icon sets" do
+    cf = ->(**opts) { Xlsxrb::DslHelpers.normalize_conditional_format("A1", **opts).first.except(:sqref) }
+    red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
+    own = [{ type: :num, val: 1 }, { type: nil, val: nil }, { gte: true }]
+    own_out = [{ type: :num, val: "1" }, { type: nil, val: nil }, { gte: true }]
+    two = [{ type: :min }, { type: :max }]
+    three = [{ type: :min }, { type: :percent, val: "50" }, { type: :max }]
+    {
+      { type: :color_scale } => {},
+      { type: :color_scale, colors: [:red, "FF0000"] } => { color_scale: { colors: [red, red], cfvo: two } },
+      { color_scale: nil, colors: [:red] } => { color_scale: { colors: [red], cfvo: three } },
+      { color_scale: { "colors" => [:red] }, colors: %i[red red] } => { color_scale: { colors: [red], cfvo: three } },
+      { color_scale: { cfvo: own, colors: %i[red red] } } => { color_scale: { cfvo: own_out, colors: [red, red] } },
+      { color_scale: { cfvo: own } } => { color_scale: { cfvo: own_out } },
+      { data_bar: { "color" => :red, cfvo: own } } => { data_bar: { color: red, cfvo: own_out } },
+      { data_bar: { show_value: false } } => { data_bar: { show_value: false } },
+      { type: :icon_set } => {},
+      { icon_set: { cfvo: own } } => { icon_set: { cfvo: own_out } },
+      { icon_set: { reverse: true }, icon_style: :three_flags } => { icon_set: { reverse: true, icon_set: :three_flags, cfvo: %w[0 33 67].map { |val| { type: :percent, val: val } } } },
+      { icon_set: { icon_set: :four_arrows, cfvo: own }, icon_style: :three_flags } => { icon_set: { icon_set: :four_arrows, cfvo: own_out } },
+      { icon_set: { icon_style: :five_arrows }, icon_style: :three_flags } => { icon_set: { icon_style: :five_arrows, icon_set: :three_flags, cfvo: %w[0 33 67].map { |val| { type: :percent, val: val } } } },
+      { icon_set: { icon_style: :five_arrows, cfvo: own } } => { icon_set: { icon_style: :five_arrows, icon_set: :five_arrows, cfvo: own_out } }
+    }.each { |given, expected| assert_equal(given.slice(:type).merge(expected), cf.call(**given), given.inspect) }
+    assert_equal([{ type: :num, val: 1 }, { type: nil, val: nil }, { gte: true }], own)
+
+    {
+      { color_scale: { zzz: 1 } } => "unknown keyword: :zzz for color_scale",
+      { data_bar: { zzz: 1 } } => "unknown keyword: :zzz for data_bar",
+      { icon_set: { zzz: 1 } } => "unknown keyword: :zzz for icon_set",
+      { zzzzzz: 1 } => "unknown keyword: :zzzzzz for conditional_format"
+    }.each { |given, message| assert_raise(ArgumentError.new(message)) { cf.call(**given) } }
+    error = assert_raise(ArgumentError) { cf.call(type: :icon_set, icon_style: "3Flags") }
+    assert_match(/\AInvalid icon_style: "3Flags" /, error.message)
+    error = assert_raise(ArgumentError) { cf.call(data_bar: { cfvo: [{ type: "num" }] }) }
+    assert_match(/\AInvalid type: "num" /, error.message)
+  end
+
+  test "normalize_cfvo_list! keeps entries that are not hashes" do
+    entry = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
+    assert_equal([entry, { type: :min }], Xlsxrb::DslHelpers.normalize_cfvo_list!([entry, { type: :min }]))
+  end
+
+  test "normalize_table_options converts names, columns, and totals rows without changing its input" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    helpers = Xlsxrb::DslHelpers
+    column = ->(spec) { helpers.normalize_table_options("A1:B2", columns: spec)[:columns] }
+    assert_equal({ ref: "A1:B2", columns: ["a"] }, helpers.normalize_table_options("A1:B2", columns: :a))
+    assert_equal(
+      { ref: "A1:B2", columns: [], name: "n", display_name: "d", style: { name: :s }, id: 3 },
+      helpers.normalize_table_options("A1:B2", columns: [], name: :n, display_name: :d, style: { name: :s }, "id" => 3)
+    )
+    given = { "name" => nil, formula: :"1+1", totals_row_formula: :"SUM(1)" }
+    assert_equal(
+      [{ name: "", formula: :"1+1", calculated_column_formula: "1+1", totals_row_formula: "SUM(1)", totals_row_function: :custom }],
+      column.call(given)
+    )
+    assert_equal({ "name" => nil, formula: :"1+1", totals_row_formula: :"SUM(1)" }, given)
+    assert_equal([{ calculated_column_formula: "A", formula: "B" }], column.call({ calculated_column_formula: :A, formula: "B" }))
+    assert_equal([{ totals_row_formula: "A", totals_row_function: nil }], column.call({ totals_row_formula: "A", totals_row_function: nil }))
+    assert_equal([{ totals_row_formula: nil, id: 1 }], column.call({ totals_row_formula: nil, id: 1 }))
+
+    assert_equal(2, helpers.normalize_table_options("A1", columns: "a", totals_row_count: "2")[:totals_row_count])
+    { true => 1, false => 0, nil => 0, 3 => 3, "2" => 2 }.each do |value, count|
+      table = nil
+      warning = capture_warnings { table = helpers.normalize_table_options("A1", columns: "a", totals_row: value) }
+      assert_equal({ ref: "A1", columns: ["a"], totals_row_count: count }, table)
+      assert_match(/warning: \[Xlsxrb DEPRECATION\] Table option totals_row: is deprecated and will be removed in 0.3.0; use totals_row_count: instead\.\n\z/, warning)
+    end
+    capture_warnings { assert_equal(5, helpers.normalize_table_options("A1", columns: "a", totals_row: true, totals_row_count: 5)[:totals_row_count]) }
+
+    assert_raise(ArgumentError.new("unknown keyword: :zzzzzz for table")) { helpers.normalize_table_options("A1", columns: "a", zzzzzz: 1) }
+    assert_raise(ArgumentError.new("unknown keyword: :zzzzzz for table column")) { column.call({ zzzzzz: 1 }) }
+    assert_raise(ArgumentError.new('Invalid table range: "zz!"')) { helpers.normalize_table_options("zz!", columns: "a") }
+    error = assert_raise(ArgumentError) { column.call({ totals_row_function: "sum" }) }
+    assert_match(/\AInvalid totals_row_function: "sum" /, error.message)
+  end
+
+  test "reference validators name their context and skip missing references" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    helpers = Xlsxrb::DslHelpers
+    text = Class.new(String)
+    record = Struct.new(:ref, :sqref)
+    assert_equal("B2", helpers.validate_cell_ref!(text.new("B2"), context: "x"))
+    assert_equal("B2:C3", helpers.validate_cell_range!(text.new("B2:C3"), context: "x"))
+    assert_equal("B2 C3:D4", helpers.validate_sqref!(text.new("B2 C3:D4"), context: "x"))
+    [nil, 1, :A1, "", "A", "A0", "XFE1", "A1048577", "A1:B2"].each do |ref|
+      assert_raise(ArgumentError.new("Invalid x cell reference: #{ref.inspect}")) { helpers.validate_cell_ref!(ref, context: "x") }
+    end
+    [nil, 1, :A1, "", "A1:", ":A1", "A1:B2:C3", "A1:XFE1", "A1:A1048577", "A:B"].each do |range|
+      assert_raise(ArgumentError.new("Invalid x range: #{range.inspect}")) { helpers.validate_cell_range!(range, context: "x") }
+    end
+    [nil, 1, "", " "].each do |sqref|
+      assert_raise(ArgumentError.new("Invalid x sqref: #{sqref.inspect}")) { helpers.validate_sqref!(sqref, context: "x") }
+    end
+    assert_raise(ArgumentError.new('Invalid x range: "zz!"')) { helpers.validate_sqref!("A1 zz!", context: "x") }
+
+    [["", nil, "hyperlink url must be a non-empty String"], ["u", "", "hyperlink location must be a non-empty String"], [nil, nil, "hyperlink requires url or location:"]].each do |url, location, message|
+      assert_raise(ArgumentError.new(message)) { helpers.validate_hyperlink_target!(url, location) }
+    end
+    [["u", nil], [nil, "l"], %w[u l]].each { |url, location| assert_nil(helpers.validate_hyperlink_target!(url, location)) }
+
+    ["A1", "Data!A1:B2", "'It''s!'!$A$1:$B$2", text.new("Data!A1")].each { |ref| assert_same(ref, helpers.validate_pivot_source_ref!(ref)) }
+    [nil, 1, "!A1", "Data!", "!"].each do |ref|
+      assert_raise(ArgumentError.new("Invalid pivot_table source_ref: #{ref.inspect}")) { helpers.validate_pivot_source_ref!(ref) }
+    end
+    { "zz!!zz" => "zz", "Data!$A" => "A", "$A" => "A" }.each do |ref, range|
+      assert_raise(ArgumentError.new("Invalid pivot_table source_ref range: #{range.inspect}")) { helpers.validate_pivot_source_ref!(ref) }
+    end
+
+    [nil, "A1", { ref: "zz" }].each { |entries| assert_nothing_raised { helpers.validate_sort_state_refs!(nil, entries) } }
+    helpers.validate_sort_state_refs!("A1:B2", [{ ref: "A1" }, {}, record.new(nil), record.new("B1"), 5])
+    assert_raise(ArgumentError.new('Invalid sort_state range: "zz"')) { helpers.validate_sort_state_refs!("zz", nil) }
+    [{ ref: "zz" }, record.new("zz")].each do |entry|
+      assert_raise(ArgumentError.new('Invalid sort_state condition range: "zz"')) { helpers.validate_sort_state_refs!(nil, [{ ref: "A1" }, entry]) }
+    end
+    helpers.validate_sparkline_refs!([{ sqref: "A1" }, {}, record.new(nil, "B1"), 5])
+    [{ sqref: "" }, record.new(nil, "")].each do |entry|
+      assert_raise(ArgumentError.new('Invalid sparkline_group sqref: ""')) { helpers.validate_sparkline_refs!([{}, entry]) }
+    end
+    assert_nothing_raised { helpers.validate_selection_refs!(nil, nil) }
+    helpers.validate_selection_refs!("A1", "A1 B2")
+    assert_raise(ArgumentError.new('Invalid selection active_cell cell reference: "zz"')) { helpers.validate_selection_refs!("zz", nil) }
+    assert_raise(ArgumentError.new('Invalid selection sqref: ""')) { helpers.validate_selection_refs!(nil, "") }
+  end
+
+  test "normalize_merge_range names the range it rejects" do
+    helpers = Xlsxrb::DslHelpers
+    ["A1:B2:C3", "B2:A1", "XFE1", "ABCD1", "A1:ABCD1", "-A1", "1A", "A1\n", "$A$1", "A1:", ""].each do |range|
+      assert_raise(ArgumentError.new("Invalid merge range format: '#{range}'. Expected format like 'A1:B2'.")) { helpers.normalize_merge_range(range) }
+    end
+    ["a1:b2", "A1:XFD1048576", "ab12"].each { |range| assert_equal(range, helpers.normalize_merge_range(range)) }
+  end
+
+  test "table and defined names must be words that are not cell references" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    helpers = Xlsxrb::DslHelpers
+    ["Sales", "ABCD1", "XFE1", "A1048577", "A", "S1x", Class.new(String).new("Sales")].each { |name| assert_same(name, helpers.validate_table_name!(name)) }
+    {
+      nil => "must be a non-empty String (got nil)", "" => 'must be a non-empty String (got "")', :Sales => "must be a non-empty String (got :Sales)",
+      "1st" => '"1st" must not start with a digit', "a b" => '"a b" must not contain whitespace', "a\n1" => '"a\n1" must not contain whitespace',
+      "XFD1048576" => '"XFD1048576" must not resemble a cell reference', "a1" => '"a1" must not resemble a cell reference'
+    }.each { |name, reason| assert_raise(ArgumentError.new("display name #{reason}")) { helpers.validate_table_name!(name, context: "display name") } }
+    assert_raise(ArgumentError.new('table name "1st" must not start with a digit')) { helpers.validate_table_name!("1st") }
+    ["Rate", "A1", "x\u3042", Class.new(String).new("Rate")].each { |name| assert_same(name, helpers.validate_defined_name!(name)) }
+    {
+      nil => "must be a non-empty String (got nil)", "" => 'must be a non-empty String (got "")', :Rate => "must be a non-empty String (got :Rate)",
+      "1st" => '"1st" must not start with a digit', "a b" => '"a b" must not contain whitespace'
+    }.each { |name, reason| assert_raise(ArgumentError.new("defined name #{reason}")) { helpers.validate_defined_name!(name) } }
+  end
+
+  test "resolve_defined_name_scope explains the scopes it rejects" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    helpers = Xlsxrb::DslHelpers
+    assert_nil(helpers.resolve_defined_name_scope(nil, current_sheet: "S"))
+    assert_nil(helpers.resolve_defined_name_scope(:workbook, current_sheet: "S"))
+    assert_equal("S", helpers.resolve_defined_name_scope(Class.new(String).new("S")))
+    assert_raise(ArgumentError.new("scope: :sheet is only valid on a worksheet; pass a sheet name String or :workbook")) { helpers.resolve_defined_name_scope(:sheet) }
+    ["", :other, 1].each do |scope|
+      assert_raise(ArgumentError.new("Invalid defined_name scope: #{scope.inspect} (expected :workbook, :sheet, or a sheet name String)")) { helpers.resolve_defined_name_scope(scope) }
+    end
+  end
+
+  test "normalize_defined_name_value reads ranges of letters and indexes, with or without their end" do
+    value = ->(**opts) { Xlsxrb::DslHelpers.normalize_defined_name_value(**opts) }
+    {
+      { columns: "B".."D" } => "$B:$D", { columns: "B"..."D" } => "$B:$C", { columns: :B...:D } => "$B:$C", { columns: 2 } => "$C:$C",
+      { columns: "B".."C", rows: 3 } => "$B$4:$C$4", { columns: 1...3, rows: 2...4 } => "$B$3:$C$4", { rows: 1..1 } => "$A$2",
+      { columns: "B", rows: 1..2, range: "D4" } => "$D$4"
+    }.each { |given, expected| assert_equal(expected, value.call(**given), given.inspect) }
+  end
+
+  test "pivot options validate their references and resolve every field" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    helpers = Xlsxrb::DslHelpers
+    pivot = ->(source = "A1:B2", **opts) { helpers.normalize_pivot_table_options(source, row_fields: [0], data_fields: [1], **opts) }
+    base = {
+      source_ref: "A1:B2", row_fields: [0], data_fields: [{ field: 1, name: "Sum of Field2", subtotal: :sum }], column_fields: [],
+      ref: "E1", destination: "E1", name: nil, field_names: nil, items: nil
+    }
+    assert_equal(base, pivot.call)
+    assert_equal(base.merge(ref: "F2", destination: "F2", name: "P", items: [1]), pivot.call(ref: "F2", name: "P", items: [1]))
+    assert_equal(base.merge(destination: "G3"), pivot.call(destination: "G3"))
+    assert_equal(base.merge(dest_ref: nil, destination: nil), pivot.call(dest_ref: nil, destination: nil))
+    %i[ref dest_ref destination].each do |key|
+      assert_raise(ArgumentError.new("Invalid pivot_table #{key} range: \"zz\"")) { pivot.call(key => "zz") }
+    end
+    assert_raise(ArgumentError.new("Invalid pivot_table source_ref: nil")) { pivot.call(nil) }
+    assert_raise(ArgumentError.new("unknown keyword: :zzzzzz for pivot_table")) { pivot.call(zzzzzz: 1) }
+
+    names = %w[Region Sales]
+    assert_equal(1, helpers.resolve_pivot_field(:Sales, names))
+    assert_equal(7, helpers.resolve_pivot_field(7, names))
+    assert_raise(ArgumentError.new('pivot table field "Sales" is a name; pass field_names: to resolve it')) { helpers.resolve_pivot_field("Sales", nil) }
+    assert_raise(ArgumentError.new('pivot table field :Other is not in field_names ["Region", "Sales"]')) { helpers.resolve_pivot_field(:Other, names) }
+    data = ->(field, given = names) { helpers.resolve_pivot_data_field(field, given) }
+    assert_equal({ field: 1, name: "Sum of Sales", subtotal: :sum }, data.call({ "field" => "Sales", subtotal: nil, name: nil }))
+    assert_equal({ field: 0, name: "CountNums of Region", subtotal: :count_nums, base_item: 1 }, data.call({ field: 0, subtotal: :count_nums, base_item: 1 }))
+    assert_equal({ field: 0, name: "Mine", subtotal: :sum }, data.call({ field: 0, name: "Mine" }, nil))
+    assert_raise(ArgumentError.new('pivot table data field {name: "x"} needs field:')) { data.call({ name: "x" }) }
+    assert_raise(ArgumentError.new("unknown keyword: :fld for pivot_table data_fields; use :field")) { data.call({ fld: 1 }) }
+  end
+
+  test "validate_allowed_keywords symbolizes keys and explains the ones it rejects" do
+    check = ->(opts, **rest) { Xlsxrb::DslHelpers.validate_allowed_keywords(opts, allowed: %i[color size], context: "font", **rest) }
+    given = { "color" => 1, size: 2 }
+    assert_equal({ color: 1, size: 2 }, check.call(given))
+    assert_equal({ "color" => 1, size: 2 }, given)
+    assert_raise(ArgumentError.new("unknown keyword: :colour for font; did you mean :color?")) { check.call({ size: 1, "colour" => 1 }) }
+    assert_raise(ArgumentError.new("unknown keyword: :zzzzzz for font")) { check.call({ zzzzzz: 1 }) }
+    assert_raise(ArgumentError.new("unknown keyword: :colour for font; use :size")) { check.call({ colour: 1 }, aliases: { colour: :size }) }
+  end
+
+  # --- MergeRangeIndex ---
+
+  def merge_index_node(leaf, *bounds)
+    index = Xlsxrb::DslHelpers::MergeRangeIndex
+    index.const_get(:Node).new(leaf, bounds.map { |rectangle| index.const_get(:Rectangle).new(*rectangle, rectangle.join(",")) })
+  end
+
+  def merge_index_bounds(entry)
+    [entry.min_row, entry.min_col, entry.max_row, entry.max_col]
+  end
+
+  test "MergeRangeIndex bounds overlap exactly when the rectangles share a cell" do
+    rectangles = (0..2).to_a.repeated_permutation(4).select { |r1, c1, r2, c2| r1 <= r2 && c1 <= c2 }
+    rectangles.product(rectangles) do |first, second|
+      nodes = [merge_index_node(true, first), merge_index_node(true, second)]
+      assert_equal(Xlsxrb::DslHelpers.ranges_overlap?(first, second), nodes[0].overlaps?(nodes[1]), [first, second].inspect)
+    end
+  end
+
+  test "MergeRangeIndex nodes cover their entries and measure their growth" do
+    node = merge_index_node(true, [5, 6, 7, 8], [4, 7, 5, 9], [6, 2, 9, 3])
+    assert_equal([4, 2, 9, 9], merge_index_bounds(node))
+    assert_equal(48, node.area)
+    { [4, 2, 9, 9] => 0, [5, 5, 6, 6] => 0, [3, 2, 4, 3] => 8, [9, 9, 10, 9] => 8, [4, 1, 4, 2] => 6, [4, 9, 4, 11] => 12, [3, 1, 10, 10] => 32 }.each do |bounds, growth|
+      assert_equal(growth, node.enlargement(merge_index_node(true, bounds)), bounds.inspect)
+    end
+    node.entries = node.entries.first(1)
+    assert_equal([5, 6, 7, 8], merge_index_bounds(node))
+    node.cover(merge_index_node(true, [6, 7, 9, 7]))
+    assert_equal([5, 6, 9, 8], merge_index_bounds(node))
+    assert_equal([0, 0, 1_048_575, 16_383], merge_index_bounds(merge_index_node(true, [0, 0, 1_048_575, 16_383])))
+  end
+
+  test "MergeRangeIndex adds to the child that grows least, then to the smallest" do
+    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
+    choose = lambda do |bounds, *children|
+      nodes = children.map { |child| merge_index_node(true, child) }
+      parent = merge_index_node(false)
+      parent.entries = nodes
+      nodes.index(index.__send__(:choose_child, parent, merge_index_node(true, bounds).entries.first))
+    end
+    assert_equal(1, choose.call([10, 0, 10, 0], [0, 0, 1, 1], [8, 0, 9, 0]))
+    assert_equal(1, choose.call([10, 0, 10, 0], [0, 0, 8, 99], [9, 0, 9, 90]))
+    assert_equal(1, choose.call([3, 3, 3, 3], [0, 0, 9, 9], [2, 2, 4, 4], [1, 1, 5, 5]))
+    assert_equal(0, choose.call([2, 0, 2, 0], [0, 0, 1, 0], [3, 0, 4, 0]))
+    assert_equal(0, choose.call([1, 0, 1, 0], [0, 0, 0, 16_383], [0, 0, 0, 16_383]))
+    assert_equal(1, choose.call([1, 5, 1, 5], [0, 0, 0, 0], [0, 4, 1_048_575, 16_383]))
+  end
+
+  test "MergeRangeIndex divides a full node by row or by column" do
+    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
+    split = lambda do |leaf, rectangles|
+      node = merge_index_node(leaf, *rectangles)
+      sibling = index.__send__(:split!, node)
+      assert_equal([leaf, leaf], [node.leaf, sibling.leaf])
+      [node, sibling].each do |part|
+        columns = part.entries.map { |entry| merge_index_bounds(entry) }.transpose
+        assert_equal([columns[0].min, columns[1].min, columns[2].max, columns[3].max], merge_index_bounds(part))
+      end
+      [node, sibling].map { |part| part.entries.map(&:range) }
+    end
+    names = ->(rectangles) { rectangles.map { |rectangle| rectangle.join(",") } }
+    [true, false].each do |leaf|
+      rows = (0..16).map { |i| [i * 3, 16 - i, (i * 3) + 1, 16 - i] }
+      wide = (0..16).map { |i| [i, i % 2, i, 50] }
+      tall = (0..16).map { |i| [i % 2, i, 50, i] }
+      [rows, wide, tall].each do |rectangles|
+        assert_equal([names.call(rectangles.first(8)), names.call(rectangles.drop(8))], split.call(leaf, rectangles.reverse))
+      end
+      # Equal areas are divided by row.
+      diagonal = (0..16).map { |i| [i, 16 - i, i, 16 - i] }
+      assert_equal(names.call(diagonal.first(8)), split.call(leaf, diagonal.reverse).first)
+    end
+  end
+
+  test "MergeRangeIndex finds what a scan of every range finds and keeps its tree balanced" do
+    random = Random.new(20)
+    rectangles = (0...20).to_a.product((0...20).to_a).map do |row, column|
+      top = (row * 6) + random.rand(3)
+      left = (column * 6) + random.rand(3)
+      [top, left, top + random.rand(3), left + random.rand(3)]
+    end
+    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
+    assert_nil(index.find_overlap([0, 0, 1_048_575, 16_383]))
+    rectangles.shuffle(random: random).each { |bounds| index.add(bounds.join(","), bounds) }
+
+    500.times do
+      top = random.rand(125)
+      left = random.rand(125)
+      query = [top, left, top + random.rand(4), left + random.rand(4)]
+      expected = rectangles.select { |bounds| Xlsxrb::DslHelpers.ranges_overlap?(bounds, query) }.map { |bounds| bounds.join(",") }
+      found = index.find_overlap(query)
+      expected.empty? ? assert_nil(found) : assert_include(expected, found)
+    end
+
+    depths = []
+    ranges = []
+    visit = lambda do |node, depth|
+      assert_operator(node.entries.size, :<=, 16)
+      assert_operator(node.entries.size, :>=, depth.zero? ? 2 : 8)
+      columns = node.entries.map { |entry| merge_index_bounds(entry) }.transpose
+      assert_equal([columns[0].min, columns[1].min, columns[2].max, columns[3].max], merge_index_bounds(node))
+      if node.leaf
+        depths << depth
+        ranges.concat(node.entries.map(&:range))
+      else
+        node.entries.each { |child| visit.call(child, depth + 1) }
+      end
+    end
+    visit.call(index.instance_variable_get(:@root), 0)
+    assert_equal([2], depths.uniq)
+    assert_equal(rectangles.map { |bounds| bounds.join(",") }.sort, ranges.sort)
+  end
+
+  test "MergeRangeIndex#check_and_add! names both ranges and adds only ranges it can read" do
+    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
+    assert_equal("B2:C3", index.check_and_add!("B2:C3"))
+    assert_equal("custom", index.check_and_add!("custom", [9, 9, 9, 9]))
+    assert_equal("bad range", index.check_and_add!("bad range"))
+    assert_equal("D1", index.check_and_add!("D1", nil))
+    assert_raise(ArgumentError.new("Overlapping merged cell ranges: B2:C3 and C3:D4")) { index.check_and_add!("C3:D4") }
+    assert_raise(ArgumentError.new("Overlapping merged cell ranges: custom and J10")) { index.check_and_add!("J10") }
+    assert_equal("D1:E4", index.check_and_add!("D1:E4"))
+  end
+
+  test "MergeRangeIndex starts empty and divides a node that is already overfull" do
+    empty = merge_index_node(true)
+    assert_equal([1_048_576, 16_384, -1, -1], merge_index_bounds(empty))
+
+    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
+    index.instance_variable_set(:@root, merge_index_node(true, *(0..16).map { |row| [row, 0, row, 0] }))
+    index.add("A18", [17, 0, 17, 0])
+    root = index.instance_variable_get(:@root)
+    assert_equal([false, [8, 10]], [root.leaf, root.entries.map { |node| node.entries.size }])
+  end
+
+  test "range_corners and parse_merge_bounds read one or two cells" do
+    helpers = Xlsxrb::DslHelpers
+    { "B3" => [[2, 1], [2, 1]], "b3:C4" => [[2, 1], [3, 2]], "C4:B3" => [[3, 2], [2, 1]], "XFD1048576" => [[1_048_575, 16_383]] * 2 }.each do |range, corners|
+      assert_equal(corners, helpers.range_corners(range), range)
+    end
+    ["", ":", "A1:", ":A1", "A1:B2:C3", "A1:B2:", "XFE1", "A1:A1048577", "A0", nil, 5, :A1].each do |range|
+      assert_nil(helpers.range_corners(range), range.inspect)
+      assert_nil(helpers.parse_merge_bounds(range), range.inspect)
+    end
+    { "B3" => [2, 1, 2, 1], "B3:C4" => [2, 1, 3, 2], "B3:B4" => [2, 1, 3, 1], "B3:C3" => [2, 1, 2, 2] }.each { |range, bounds| assert_equal(bounds, helpers.parse_merge_bounds(range), range) }
+    ["C3:B4", "B4:C3"].each { |range| assert_nil(helpers.parse_merge_bounds(range), range) }
+    assert_equal([0, 0, 1, 1], helpers.parse_merge_bounds(Class.new(String).new("A1:B2")))
+  end
+
+  test "validate_pivot_source_ref! accepts a range with or without a sheet" do
+    helpers = Xlsxrb::DslHelpers
+    ["A1:B2", "$A$1:$B$2", "S!A1", "'It''s!'!$A$1:$B$2"].each { |ref| assert_same(ref, helpers.validate_pivot_source_ref!(ref)) }
+    { "!A1" => '"!A1"', "S!" => '"S!"', "!" => '"!"', nil => "nil", 5 => "5" }.each do |ref, shown|
+      assert_raise(ArgumentError.new("Invalid pivot_table source_ref: #{shown}")) { helpers.validate_pivot_source_ref!(ref) }
+    end
+    { "" => "", "S!$A$0" => "A0", "A1:" => "A1:" }.each do |ref, shown|
+      assert_raise(ArgumentError.new("Invalid pivot_table source_ref range: #{shown.inspect}")) { helpers.validate_pivot_source_ref!(ref) }
+    end
+  end
+
+  test "validate_drawing_anchor! reports every coordinate that is not a cell of the sheet" do
+    check = lambda do |**spec|
+      Xlsxrb::DslHelpers.validate_drawing_anchor!(from_column: 1, from_row: 2, to_column: 3, to_row: 4, context: "image", **spec)
+      nil
+    rescue ArgumentError => e
+      e.message
+    end
+    [
+      {}, { to_column: nil, to_row: nil }, { to_column: 1, to_row: 2 }, { from_column: 0, from_row: 0, to_column: 0, to_row: 0 },
+      { from_column: 16_383, from_row: 1_048_575, to_column: 16_383, to_row: 1_048_575 }, { from_row: 20_000, to_row: 20_000 },
+      { from_column_offset: 0, from_row_offset: 5, to_column_offset: 2_000_000, to_row_offset: nil }
+    ].each { |spec| assert_nil(check.call(**spec), spec.inspect) }
+    %i[from_column from_row to_column to_row from_column_offset from_row_offset to_column_offset to_row_offset].each do |name|
+      [-1, 1.5, "1", false].each { |value| assert_equal("Invalid image #{name}: #{value.inspect} (expected non-negative Integer)", check.call(name => value)) }
+    end
+    %i[from_column from_row].each { |name| assert_equal("Invalid image #{name}: nil (expected non-negative Integer)", check.call(name => nil)) }
+    [16_384, 16_385].each do |value|
+      %i[from_column to_column].each { |name| assert_equal("Invalid image #{name}: #{value} exceeds Excel limit of 16384 columns", check.call(name => value)) }
+    end
+    [1_048_576, 1_048_577].each do |value|
+      %i[from_row to_row].each { |name| assert_equal("Invalid image #{name}: #{value} exceeds Excel limit of 1048576 rows", check.call(name => value)) }
+    end
+    assert_equal("Invalid image anchor: to_column (0) must be >= from_column (1)", check.call(to_column: 0))
+    assert_equal("Invalid image anchor: to_row (1) must be >= from_row (2)", check.call(to_row: 1))
+    assert_equal("Invalid image to_row_offset: -1 (expected non-negative Integer)", check.call(to_column_offset: nil, to_row_offset: -1))
+  end
+
+  test "normalize_drawing_color! accepts each way of writing an opaque color" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    normalize = ->(color) { Xlsxrb::DslHelpers.normalize_drawing_color!(color, context: "line") }
+    rgb = ->(hex) { Xlsxrb::Elements::Color.new(rgb: hex) }
+    {
+      red: "FF0000", rebeccapurple: "663399", "ffff00" => "FFFF00", "#FFFFFF00" => "FFFF00", rgb.call("1a2b3c") => "1A2B3C", rgb.call("FFffff00") => "FFFF00", { rgb: "#abc" } => "AABBCC"
+    }.each { |given, expected| assert_equal(expected, normalize.call(given), given.inspect) }
+    assert_raise(ArgumentError.new("Invalid line color: #<Pathname:x>")) { normalize.call(Pathname("x")) }
+  end
+
+  test "images are recognized by how they start and accept each name of their format" do
+    helpers = Xlsxrb::DslHelpers
+    ["II*\x00", "MM\x00*", "\xD7\xCD\xC6\x9A", "\x01\x00\x09\x00", "\x02\x00\x09\x00"].each do |magic|
+      assert_not_nil(helpers.detect_image_format("#{magic}data"), magic.inspect)
+      assert_nil(helpers.detect_image_format("data#{magic}"), magic.inspect)
+    end
+    { "jpg" => "\xFF\xD8\xFF", "tiff" => "II*\x00", "png" => "\x89PNG\r\n\x1A\n" }.each do |format, bytes|
+      { "jpg" => %w[jpg jpeg .JPG], "tiff" => ["tif", "tiff", :tif], "png" => ["png"] }.each do |name, extensions|
+        extensions.each do |extension|
+          call = -> { helpers.normalize_image_format(bytes, extension: extension).first }
+          next assert_equal(extension.to_s.delete(".").downcase, call.call) if name == format
+
+          assert_raise(ArgumentError.new("Image extension #{extension.inspect} does not match detected image format #{format.inspect}")) { call.call }
+        end
+      end
+    end
+    assert_raise(ArgumentError.new("image data must be a non-empty binary String, Pathname, or readable IO")) { helpers.read_image_bytes("") }
+  end
+
+  test "normalize_header_footer_image names the image and its position in errors" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    png = "\x89PNG\r\n\x1A\n".b
+    normalize = ->(data, **opts) { Xlsxrb::DslHelpers.normalize_header_footer_image(data, **opts) }
+    assert_equal({ position: :left_header, extension: "png", data: png, content_type: "image/png" }, normalize.call(png))
+    assert_equal(:right_footer, normalize.call(png, position: :right_footer)[:position])
+    assert_raise(ArgumentError.new("Invalid header_footer_image position: nil")) { normalize.call(png, position: nil) }
+    error = assert_raise(ArgumentError) { normalize.call(png, position: "LH") }
+    assert_match(/\AInvalid position: "LH" /, error.message)
+    assert_raise(ArgumentError.new("header_footer_image data must be a non-empty binary String, Pathname, or readable IO")) { normalize.call("") }
+    error = assert_raise(ArgumentError) { normalize.call("data") }
+    assert_match(/\AUnrecognized header_footer_image data: /, error.message)
+  end
+
+  test "rules given with a block start from the arguments and drop the options that locate them" do
+    helpers = Xlsxrb::DslHelpers
+    formats = helpers.normalize_conditional_format("A1", operator: :equal, formula: 1) do |rule|
+      assert_equal(["A1", :equal, 1], [rule.sqref, rule.operator, rule.formula])
+      rule.type = :cell_is
+    end
+    assert_equal([{ operator: :equal, type: :cell_is, formulas: ["1"], sqref: "A1" }], formats)
+    located = { columns: %w[C A], rows: 0..9, except_rows: [0] }
+    assert_equal([{ type: :unique_values, sqref: "A2:A10 C2:C10" }], helpers.normalize_conditional_format(type: :unique_values, **located))
+
+    validations = helpers.normalize_data_validation("A1", type: :whole) do |rule|
+      assert_equal(["A1", :whole], [rule.sqref, rule.type])
+      rule.formula1 = "1"
+    end
+    assert_equal([["A1", :whole, "1"]], validations.map { |rule| rule.values_at(:sqref, :type, :formula1) })
+    assert_equal([{ type: :whole, sqref: "A2:A10 C2:C10" }], helpers.normalize_data_validation(type: :whole, **located))
+    assert_equal([{ prompt_title: nil, error_title: nil, sqref: "A1" }], helpers.normalize_data_validation("A1", prompt_title: nil, error_title: nil))
+  end
+
+  test "normalize_conditional_format builds only the visual rules that are asked for" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    normalize = ->(**opts) { Xlsxrb::DslHelpers.normalize_conditional_format("A1", **opts).first.except(:sqref) }
+    unused = { colors: %i[red blue], icon_style: :three_arrows }
+    assert_equal({}, normalize.call(**unused))
+    assert_equal({ type: :data_bar, data_bar: true }, normalize.call(type: :data_bar, data_bar: true, **unused))
+    assert_equal({ data_bar: { cfvo: "x" } }, normalize.call(data_bar: { cfvo: "x" }))
+    assert_equal({ dxf: { font: nil } }, normalize.call(dxf: { font: nil }))
+    assert_equal({ font: nil }, normalize.call(font: nil))
+    assert_equal([true, nil, { cfvo: "x" }], [true, nil, { cfvo: "x" }].map { |bar| Xlsxrb::DslHelpers.normalize_data_bar(bar) })
+    assert_equal({ cfvo: 5 }, Xlsxrb::DslHelpers.normalize_cfvo_option({ cfvo: 5 }))
+    assert_nil(Xlsxrb::DslHelpers.infer_conditional_format_type({ time_period: nil, rank: nil, text: nil }))
+  end
+
+  test "enum errors name the option that holds the value" do
+    helpers = Xlsxrb::DslHelpers
+    error = assert_raise(ArgumentError) { helpers.validate_enum_fields!({ kind: "x" }, { kind: :data_validation_type }) }
+    assert_match(/\AInvalid kind: "x" /, error.message)
+    error = assert_raise(ArgumentError) { helpers.validate_font_fill_enums!({ underline: "x" }) }
+    assert_match(/\AInvalid underline: "x" /, error.message)
+    error = assert_raise(ArgumentError) { helpers.validate_nested_enums!([:hundreds, "x"], { nil => :chart_built_in_unit }, :units) }
+    assert_match(/\AInvalid units: "x" /, error.message)
+  end
+
+  test "pivot options keep what they are given and name the fields they cannot resolve" do
+    helpers = Xlsxrb::DslHelpers
+    options = helpers.normalize_pivot_table_options("A1:B2", row_fields: ["a"], data_fields: [1, 5], field_names: %w[a b], tag: "not a range")
+    assert_equal(
+      { source_ref: "A1:B2", row_fields: [0], data_fields: [{ name: "Sum of b", field: 1, subtotal: :sum }, { name: "Sum of ", field: 5, subtotal: :sum }],
+        column_fields: [], ref: "E1", destination: "E1", name: nil, field_names: %w[a b], items: nil, tag: "not a range" }, options
+    )
+    assert_raise(ArgumentError.new('pivot table field "c" is not in field_names ["a", "b"]')) { helpers.resolve_pivot_field("c", %w[a b]) }
+    data_field = { name: "Total" }
+    assert_raise(ArgumentError.new("pivot table data field #{data_field} needs field:")) { helpers.resolve_pivot_data_field(data_field, nil) }
+  end
+
+  test "normalize_merge_range converts its argument to a String" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    assert_equal("A1:B2", Xlsxrb::DslHelpers.normalize_merge_range(:"A1:B2"))
+    assert_equal("x", Xlsxrb::DslHelpers.normalize_merge_range(:x, strict_excel_mode: false))
+    ["A01:B2", "A1:B2:C3", "AAAA1", "B2:A1", ""].each do |range|
+      assert_raise(ArgumentError.new("Invalid merge range format: '#{range}'. Expected format like 'A1:B2'.")) { Xlsxrb::DslHelpers.normalize_merge_range(range) }
+    end
+  end
+
   test "normalize_print_titles_columns supports Symbol and Symbol/String ranges" do
     assert_equal("A:A", Xlsxrb::DslHelpers.normalize_print_titles_columns(:A))
     assert_equal("AB:AB", Xlsxrb::DslHelpers.normalize_print_titles_columns(:ab))
@@ -1283,7 +2113,7 @@ class DslHelpersTest < Test::Unit::TestCase
         error_bars_list: [{ direction: :x, bar_type: :plus, val_type: :percentage }]
       }]
     }
-    assert_same(opts, Xlsxrb::DslHelpers.validate_chart_options!(opts))
+    assert_equal(opts, Xlsxrb::DslHelpers.validate_chart_options!(opts))
 
     [
       { bar_dir: :col },
@@ -2256,150 +3086,5 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError) do
       Xlsxrb.build { |w| w.sheet("S") { |s| s.conditional_format("A1:A2", type: :icon_set, icon_set: { unknown: true }) } }
     end
-  end
-
-  # --- MergeRangeIndex ---
-
-  def merge_index_node(leaf, *bounds)
-    index = Xlsxrb::DslHelpers::MergeRangeIndex
-    index.const_get(:Node).new(leaf, bounds.map { |rectangle| index.const_get(:Rectangle).new(*rectangle, rectangle.join(",")) })
-  end
-
-  def merge_index_bounds(entry)
-    [entry.min_row, entry.min_col, entry.max_row, entry.max_col]
-  end
-
-  test "MergeRangeIndex bounds overlap exactly when the rectangles share a cell" do
-    rectangles = (0..2).to_a.repeated_permutation(4).select { |r1, c1, r2, c2| r1 <= r2 && c1 <= c2 }
-    rectangles.product(rectangles) do |first, second|
-      nodes = [merge_index_node(true, first), merge_index_node(true, second)]
-      assert_equal(Xlsxrb::DslHelpers.ranges_overlap?(first, second), nodes[0].overlaps?(nodes[1]), [first, second].inspect)
-    end
-  end
-
-  test "MergeRangeIndex nodes cover their entries and measure their growth" do
-    node = merge_index_node(true, [5, 6, 7, 8], [4, 7, 5, 9], [6, 2, 9, 3])
-    assert_equal([4, 2, 9, 9], merge_index_bounds(node))
-    assert_equal(48, node.area)
-    { [4, 2, 9, 9] => 0, [5, 5, 6, 6] => 0, [3, 2, 4, 3] => 8, [9, 9, 10, 9] => 8, [4, 1, 4, 2] => 6, [4, 9, 4, 11] => 12, [3, 1, 10, 10] => 32 }.each do |bounds, growth|
-      assert_equal(growth, node.enlargement(merge_index_node(true, bounds)), bounds.inspect)
-    end
-    node.entries = node.entries.first(1)
-    assert_equal([5, 6, 7, 8], merge_index_bounds(node))
-    node.cover(merge_index_node(true, [6, 7, 9, 7]))
-    assert_equal([5, 6, 9, 8], merge_index_bounds(node))
-    assert_equal([0, 0, 1_048_575, 16_383], merge_index_bounds(merge_index_node(true, [0, 0, 1_048_575, 16_383])))
-  end
-
-  test "MergeRangeIndex adds to the child that grows least, then to the smallest" do
-    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
-    choose = lambda do |bounds, *children|
-      nodes = children.map { |child| merge_index_node(true, child) }
-      parent = merge_index_node(false)
-      parent.entries = nodes
-      nodes.index(index.__send__(:choose_child, parent, merge_index_node(true, bounds).entries.first))
-    end
-    assert_equal(1, choose.call([10, 0, 10, 0], [0, 0, 1, 1], [8, 0, 9, 0]))
-    assert_equal(1, choose.call([10, 0, 10, 0], [0, 0, 8, 99], [9, 0, 9, 90]))
-    assert_equal(1, choose.call([3, 3, 3, 3], [0, 0, 9, 9], [2, 2, 4, 4], [1, 1, 5, 5]))
-    assert_equal(0, choose.call([2, 0, 2, 0], [0, 0, 1, 0], [3, 0, 4, 0]))
-    assert_equal(0, choose.call([1, 0, 1, 0], [0, 0, 0, 16_383], [0, 0, 0, 16_383]))
-    assert_equal(1, choose.call([1, 5, 1, 5], [0, 0, 0, 0], [0, 4, 1_048_575, 16_383]))
-  end
-
-  test "MergeRangeIndex divides a full node by row or by column" do
-    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
-    split = lambda do |leaf, rectangles|
-      node = merge_index_node(leaf, *rectangles)
-      sibling = index.__send__(:split!, node)
-      assert_equal([leaf, leaf], [node.leaf, sibling.leaf])
-      [node, sibling].each do |part|
-        columns = part.entries.map { |entry| merge_index_bounds(entry) }.transpose
-        assert_equal([columns[0].min, columns[1].min, columns[2].max, columns[3].max], merge_index_bounds(part))
-      end
-      [node, sibling].map { |part| part.entries.map(&:range) }
-    end
-    names = ->(rectangles) { rectangles.map { |rectangle| rectangle.join(",") } }
-    [true, false].each do |leaf|
-      rows = (0..16).map { |i| [i * 3, 16 - i, (i * 3) + 1, 16 - i] }
-      wide = (0..16).map { |i| [i, i % 2, i, 50] }
-      tall = (0..16).map { |i| [i % 2, i, 50, i] }
-      [rows, wide, tall].each do |rectangles|
-        assert_equal([names.call(rectangles.first(8)), names.call(rectangles.drop(8))], split.call(leaf, rectangles.reverse))
-      end
-      # Equal areas are divided by row.
-      diagonal = (0..16).map { |i| [i, 16 - i, i, 16 - i] }
-      assert_equal(names.call(diagonal.first(8)), split.call(leaf, diagonal.reverse).first)
-    end
-  end
-
-  test "MergeRangeIndex finds what a scan of every range finds and keeps its tree balanced" do
-    random = Random.new(20)
-    rectangles = (0...20).to_a.product((0...20).to_a).map do |row, column|
-      top = (row * 6) + random.rand(3)
-      left = (column * 6) + random.rand(3)
-      [top, left, top + random.rand(3), left + random.rand(3)]
-    end
-    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
-    assert_nil(index.find_overlap([0, 0, 1_048_575, 16_383]))
-    rectangles.shuffle(random: random).each { |bounds| index.add(bounds.join(","), bounds) }
-
-    500.times do
-      top = random.rand(125)
-      left = random.rand(125)
-      query = [top, left, top + random.rand(4), left + random.rand(4)]
-      expected = rectangles.select { |bounds| Xlsxrb::DslHelpers.ranges_overlap?(bounds, query) }.map { |bounds| bounds.join(",") }
-      found = index.find_overlap(query)
-      expected.empty? ? assert_nil(found) : assert_include(expected, found)
-    end
-
-    depths = []
-    ranges = []
-    visit = lambda do |node, depth|
-      assert_operator(node.entries.size, :<=, 16)
-      assert_operator(node.entries.size, :>=, depth.zero? ? 2 : 8)
-      columns = node.entries.map { |entry| merge_index_bounds(entry) }.transpose
-      assert_equal([columns[0].min, columns[1].min, columns[2].max, columns[3].max], merge_index_bounds(node))
-      if node.leaf
-        depths << depth
-        ranges.concat(node.entries.map(&:range))
-      else
-        node.entries.each { |child| visit.call(child, depth + 1) }
-      end
-    end
-    visit.call(index.instance_variable_get(:@root), 0)
-    assert_equal([2], depths.uniq)
-    assert_equal(rectangles.map { |bounds| bounds.join(",") }.sort, ranges.sort)
-  end
-
-  test "MergeRangeIndex#check_and_add! names both ranges and adds only ranges it can read" do
-    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
-    assert_equal("B2:C3", index.check_and_add!("B2:C3"))
-    assert_equal("custom", index.check_and_add!("custom", [9, 9, 9, 9]))
-    assert_equal("bad range", index.check_and_add!("bad range"))
-    assert_equal("D1", index.check_and_add!("D1", nil))
-    assert_raise(ArgumentError.new("Overlapping merged cell ranges: B2:C3 and C3:D4")) { index.check_and_add!("C3:D4") }
-    assert_raise(ArgumentError.new("Overlapping merged cell ranges: custom and J10")) { index.check_and_add!("J10") }
-    assert_equal("D1:E4", index.check_and_add!("D1:E4"))
-  end
-
-  test "MergeRangeIndex starts empty and divides a node that is already overfull" do
-    empty = merge_index_node(true)
-    assert_equal([1_048_576, 16_384, -1, -1], merge_index_bounds(empty))
-
-    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
-    index.instance_variable_set(:@root, merge_index_node(true, *(0..16).map { |row| [row, 0, row, 0] }))
-    index.add("A18", [17, 0, 17, 0])
-    root = index.instance_variable_get(:@root)
-    assert_equal([false, [8, 10]], [root.leaf, root.entries.map { |node| node.entries.size }])
-  end
-
-  test "normalize_defined_name_value reads ranges of letters and indexes, with or without their end" do
-    value = ->(**opts) { Xlsxrb::DslHelpers.normalize_defined_name_value(**opts) }
-    {
-      { columns: "B".."D" } => "$B:$D", { columns: "B"..."D" } => "$B:$C", { columns: :B...:D } => "$B:$C", { columns: 2 } => "$C:$C",
-      { columns: "B".."C", rows: 3 } => "$B$4:$C$4", { columns: 1...3, rows: 2...4 } => "$B$3:$C$4", { rows: 1..1 } => "$A$2",
-      { columns: "B", rows: 1..2, range: "D4" } => "$D$4"
-    }.each { |given, expected| assert_equal(expected, value.call(**given), given.inspect) }
   end
 end

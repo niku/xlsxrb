@@ -15,6 +15,19 @@ module Xlsxrb
     # : (untyped ref, context: String) -> String
     def self.validate_cell_ref!: (untyped ref, context: String) -> String
 
+    # Returns the 0-based row and column of the A1 cell reference +ref+, or nil unless it is inside the bounds of a sheet.
+    #
+    # @api private
+    # : (String ref) -> [Integer, Integer]?
+    def self.cell_coordinates: (String ref) -> [ Integer, Integer ]?
+
+    # Returns the coordinates of the two cells that the A1 reference or range +range+ names
+    # (the same cell twice for a single reference), or nil if it is invalid.
+    #
+    # @api private
+    # : (untyped range) -> [[Integer, Integer], [Integer, Integer]]?
+    def self.range_corners: (untyped range) -> [ [ Integer, Integer ], [ Integer, Integer ] ]?
+
     # Validates a single A1 cell reference or range (e.g. "A1" or "A1:B10") against Excel bounds.
     #
     # @param range [Object] Cell reference or range to validate.
@@ -65,11 +78,21 @@ module Xlsxrb
     # : (from_column: untyped, from_row: untyped, to_column: untyped, to_row: untyped, context: String, ?from_column_offset: untyped, ?from_row_offset: untyped, ?to_column_offset: untyped, ?to_row_offset: untyped) -> void
     def self.validate_drawing_anchor!: (from_column: untyped, from_row: untyped, to_column: untyped, to_row: untyped, context: String, ?from_column_offset: untyped, ?from_row_offset: untyped, ?to_column_offset: untyped, ?to_row_offset: untyped) -> void
 
+    # @api private
+    # : (Symbol name, untyped value, String context) -> void
+    def self.validate_anchor_number!: (Symbol name, untyped value, String context) -> void
+
     # Validates sort_state range and condition references.
     #
     # @api private
     # : (untyped ref, untyped conditions) -> void
     def self.validate_sort_state_refs!: (untyped ref, untyped conditions) -> void
+
+    # Yields the reference that each Hash or value object in +entries+ has under +name+.
+    #
+    # @api private
+    # : (untyped entries, Symbol name) { (untyped) -> void } -> void
+    def self.each_reference: (untyped entries, Symbol name) { (untyped) -> void } -> void
 
     # Validates sparkline location references inside a sparkline_group sparklines array.
     #
@@ -397,6 +420,14 @@ module Xlsxrb
     # : (Symbol key, untyped value) -> void
     def self.validate_legacy_password_hash!: (Symbol key, untyped value) -> void
 
+    PREHASHED_PASSWORD_KEYS: untyped
+
+    # Returns +opts+ with Symbol keys and with +password+ replaced by its SHA-512 fields.
+    #
+    # @api private
+    # : (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    def self.hash_password_option: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+
     # Normalizes protection options and unconditionally hashes a plain-text +password+ with SHA-512.
     # Legacy 16-bit XOR hashes must be passed explicitly via +legacy_password_hash+.
     #
@@ -445,6 +476,12 @@ module Xlsxrb
     # @return [Hash]
     # : (String ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
     def self.normalize_table_options: (String ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
+
+    # Returns the name of a table column, or its options with names and formulas as Strings.
+    #
+    # @api private
+    # : (untyped column) -> (String | Hash[Symbol, untyped])
+    def self.normalize_table_column: (untyped column) -> (String | Hash[Symbol, untyped])
 
     # Converts a cell range (e.g. "A1:B2" or "A1") to an absolute reference format (e.g. "$A$1:$B$2" or "$A$1").
     #
@@ -645,6 +682,17 @@ module Xlsxrb
     # : (?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> Array[Hash[Symbol, untyped]]
     def self.normalize_data_validation: (?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> Array[Hash[Symbol, untyped]]
 
+    TARGET_KEYS: untyped
+
+    DV_MESSAGE_KEYS: untyped
+
+    # Returns the references of a rule given by +sqref+ or by the +columns+, +rows+, and +except_rows+
+    # options, split so that each holds at most {MAX_REFS_PER_VALIDATION} ranges.
+    #
+    # @api private
+    # : (String? sqref, Hash[Symbol, untyped] opts, String context) -> Array[String]
+    def self.target_sqrefs: (String? sqref, Hash[Symbol, untyped] opts, String context) -> Array[String]
+
     # Normalizes deprecated data validation option aliases with deprecation warnings.
     # : (Hash[untyped, untyped] opts) -> void
     def self.normalize_deprecated_dv_options!: (Hash[untyped, untyped] opts) -> void
@@ -665,13 +713,52 @@ module Xlsxrb
 
     CHART_ENUMS: untyped
 
+    CHART_LAYOUT_ENUMS: untyped
+
+    CHART_LEGEND_ENUMS: untyped
+
+    CHART_DATA_LABELS_ENUMS: untyped
+
+    CHART_DISP_UNITS_ENUMS: untyped
+
     CHART_AXIS_ENUMS: untyped
 
-    CHART_LAYOUT_ENUMS: untyped
+    CHART_TRENDLINE_ENUMS: untyped
+
+    CHART_ERROR_BAR_ENUMS: untyped
+
+    CHART_MARKER_ENUMS: untyped
 
     CHART_SERIES_ENUMS: untyped
 
-    CHART_ERROR_BAR_ENUMS: untyped
+    CHART_OPTION_ENUMS: untyped
+
+    # Raises ArgumentError unless the values in +value+ that +enums+ names are canonical Symbols.
+    #
+    # +enums+ maps an option to its {Elements::Enums} category, to the table of a nested Hash or
+    # Array of Hashes, or to the error message for an option that is not accepted. A +nil+ key gives
+    # the category for a value that is not a Hash.
+    #
+    # @api private
+    # : (untyped value, untyped enums, ?untyped name) -> untyped
+    def self.validate_nested_enums!: (untyped value, untyped enums, ?untyped name) -> untyped
+
+    # Returns +value+ with the DrawingML colors that +contexts+ names converted by {normalize_drawing_color!}.
+    #
+    # +contexts+ maps an option to the text that names it in error messages, or to the table of a
+    # nested Hash or Array of Hashes.
+    #
+    # @api private
+    # : (untyped value, untyped contexts) -> untyped
+    def self.normalize_drawing_colors: (untyped value, untyped contexts) -> untyped
+
+    SHAPE_COLORS: untyped
+
+    CHART_SERIES_COLORS: untyped
+
+    CHART_COLOR_KEYS: untyped
+
+    CHART_BOX_KEYS: untyped
 
     # Validates nested chart layout enums in-place/shallowly.
     #
@@ -689,6 +776,12 @@ module Xlsxrb
     # @api private
     # : (untyped color, ?context: String) -> untyped
     def self.normalize_drawing_color!: (untyped color, ?context: String) -> untyped
+
+    # Returns the 6 uppercase RGB digits of +hex+, which has 6 digits or 8 with an alpha of FF.
+    #
+    # @api private
+    # : (String hex, untyped color, String context) -> String
+    def self.opaque_rgb!: (String hex, untyped color, String context) -> String
 
     # Normalizes color fields inside a shape options hash in-place.
     #
@@ -722,12 +815,6 @@ module Xlsxrb
     # : (untyped data_labels) -> untyped
     def self.validate_chart_data_labels!: (untyped data_labels) -> untyped
 
-    # Validates nested chart display units enum.
-    #
-    # @api private
-    # : (untyped disp_units) -> untyped
-    def self.validate_chart_disp_units!: (untyped disp_units) -> untyped
-
     # Validates nested chart axis enums.
     #
     # @api private
@@ -739,12 +826,6 @@ module Xlsxrb
     # @api private
     # : (untyped trendline) -> untyped
     def self.validate_chart_trendline!: (untyped trendline) -> untyped
-
-    # Validates nested chart error bars enums.
-    #
-    # @api private
-    # : (untyped error_bars) -> untyped
-    def self.validate_chart_error_bars!: (untyped error_bars) -> untyped
 
     # Validates nested chart marker enums.
     #
@@ -782,6 +863,8 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] hash) -> Hash[Symbol, untyped]
     def self.validate_font_fill_enums!: (Hash[Symbol, untyped] hash) -> Hash[Symbol, untyped]
 
+    DXF_FONT_KEYS: untyped
+
     # Extracts a differential format (dxf) hash from a conditional formatting rule hash.
     # Mutates the rule hash by deleting extracted font and fill keys.
     #
@@ -789,6 +872,12 @@ module Xlsxrb
     # @return [Hash, nil]
     # : (Hash[Symbol, untyped] rule) -> Hash[Symbol, untyped]?
     def self.extract_dxf_from_rule!: (Hash[Symbol, untyped] rule) -> Hash[Symbol, untyped]?
+
+    # Returns a copy of +opts+ with the colors under +keys+ converted to {Elements::Color}.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] opts, Array[Symbol] keys) -> Hash[Symbol, untyped]
+    def self.normalize_colors: (Hash[Symbol, untyped] opts, Array[Symbol] keys) -> Hash[Symbol, untyped]
 
     # Normalizes conditional format arguments (sqref, coordinate targeting, types, operators, color scales, icon sets).
     #
@@ -798,6 +887,32 @@ module Xlsxrb
     # @return [Array<Hash>]
     # : (?String? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
     def self.normalize_conditional_format: (?String? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
+
+    # Returns the rule type that the given options imply, or nil.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] opts) -> Symbol?
+    def self.infer_conditional_format_type: (Hash[Symbol, untyped] opts) -> Symbol?
+
+    # @api private
+    # : (untyped scale, untyped colors) -> Hash[Symbol, untyped]
+    def self.normalize_color_scale: (untyped scale, untyped colors) -> Hash[Symbol, untyped]
+
+    # @api private
+    # : (untyped bar) -> untyped
+    def self.normalize_data_bar: (untyped bar) -> untyped
+
+    ICON_THRESHOLDS: untyped
+
+    DEFAULT_ICON_THRESHOLDS: untyped
+
+    # @api private
+    # : (untyped icons, untyped style) -> Hash[Symbol, untyped]
+    def self.normalize_icon_set: (untyped icons, untyped style) -> Hash[Symbol, untyped]
+
+    # @api private
+    # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    def self.normalize_cfvo_option: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
 
     # Validates and normalizes conditional format value object (CFVO) entries.
     #
@@ -899,6 +1014,7 @@ module Xlsxrb
 
     CHART_KEYS: untyped
 
+    # Extensions accepted for a detected format besides its own name.
     IMAGE_EXTENSION_ALIASES: untyped
 
     PNG_MAGIC: untyped

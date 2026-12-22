@@ -4688,6 +4688,19 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal("", clean)
   end
 
+  test "the totals_row: deprecation warning points at the caller outside the library" do
+    line = nil
+    err = capture_stderr do
+      Xlsxrb.build do |w|
+        w.sheet("S") do |s|
+          line = __LINE__ + 1
+          s.table("A1:B3", columns: %w[A B], totals_row: true)
+        end
+      end
+    end
+    assert_equal("#{__FILE__}:#{line}: warning: [Xlsxrb DEPRECATION] Table option totals_row: is deprecated and will be removed in 0.3.0; use totals_row_count: instead.\n", err) unless defined?(RBS::Test)
+  end
+
   test "StreamWriter direct sheet-level methods emit deprecation warnings once without affecting WorksheetProxy" do
     png = [
       0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
