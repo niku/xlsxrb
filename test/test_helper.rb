@@ -10,6 +10,18 @@ if ENV["RBS_TEST"] == "1"
   ENV["RBS_TEST_TARGET"] ||= "Xlsxrb::*"
   ENV["RBS_TEST_OPT"] ||= "-I sig -r bigdecimal -r date -r fileutils -r openssl -r pathname -r securerandom -r stringio -r tempfile -r time -r zlib"
   require "rbs/test/setup"
+
+  # Worker processes send a test's exception to the main process with Marshal, which cannot dump
+  # the RBS types that a type error refers to. The worker then died and the run never ended, so the
+  # error keeps only its message.
+  RBS::Test::Tester::TypeError.prepend(
+    Module.new do
+      def initialize(errors)
+        super
+        @errors = nil
+      end
+    end
+  )
 end
 
 $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
