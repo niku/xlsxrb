@@ -5616,6 +5616,13 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(built_border, loaded_border)
   end
 
+  test "Worksheet.new and Worksheet#with accept unmapped_data: nil" do
+    ws = Xlsxrb::Elements::Worksheet.new(name: "S", unmapped_data: nil)
+    assert_equal({}, ws.unmapped_data)
+    assert_true(ws.unmapped_data.frozen?)
+    assert_equal({}, ws.with(unmapped_data: nil).unmapped_data)
+  end
+
   private
 
   def capture_stderr_elements(&)

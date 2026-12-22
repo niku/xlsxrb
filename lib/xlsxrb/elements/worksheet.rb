@@ -300,7 +300,7 @@ module Xlsxrb
                             else
                               Elements::SheetProperties.new(**Elements::Color.fold_tab_color(sp))
                             end
-        sf = sheet_format || unmapped_data[:sheet_format] || {}
+        sf = sheet_format || @unmapped_data[:sheet_format] || {}
         @sheet_format = sf.is_a?(Elements::SheetFormat) ? sf : Elements::SheetFormat.new(**sf)
         @row_breaks = (row_breaks || []).map do |brk|
           if brk.is_a?(Elements::PageBreak)
@@ -323,12 +323,12 @@ module Xlsxrb
           end
         end.freeze
         @column_breaks = breaks
-        pr = protected_ranges || unmapped_data[:protected_ranges] || []
+        pr = protected_ranges || @unmapped_data[:protected_ranges] || []
         @protected_ranges = pr.map { |r| r.is_a?(Elements::ProtectedRange) ? r : Elements::ProtectedRange.new(**r) }.freeze
-        @cell_watches = (cell_watches || unmapped_data[:cell_watches] || []).freeze
-        ie = ignored_errors || unmapped_data[:ignored_errors] || []
+        @cell_watches = (cell_watches || @unmapped_data[:cell_watches] || []).freeze
+        ie = ignored_errors || @unmapped_data[:ignored_errors] || []
         @ignored_errors = ie.map { |r| r.is_a?(Elements::IgnoredError) ? r : Elements::IgnoredError.new(**r) }.freeze
-        pp = phonetic_properties || unmapped_data[:phonetic_properties]
+        pp = phonetic_properties || @unmapped_data[:phonetic_properties]
         @phonetic_properties = if pp.nil?
                                  nil
                                elsif pp.is_a?(Elements::PhoneticProperties)
@@ -345,7 +345,7 @@ module Xlsxrb
                      else
                        Elements::Selection.new(**selection)
                      end
-        calc = sheet_calc_properties || unmapped_data[:sheet_calc_properties] || unmapped_data[:sheet_calc_pr]
+        calc = sheet_calc_properties || @unmapped_data[:sheet_calc_properties] || @unmapped_data[:sheet_calc_pr]
         @sheet_calc_pr = if calc.nil?
                            nil
                          elsif calc.is_a?(Elements::SheetCalcProperties)
@@ -353,7 +353,7 @@ module Xlsxrb
                          else
                            Elements::SheetCalcProperties.new(**calc)
                          end
-        bg = background_image || unmapped_data[:background_image]
+        bg = background_image || @unmapped_data[:background_image]
         @background_image = if bg.nil?
                               nil
                             elsif bg.is_a?(Elements::BackgroundImage)
@@ -361,9 +361,9 @@ module Xlsxrb
                             else
                               Elements::BackgroundImage.new(**bg)
                             end
-        pt = pivot_tables || unmapped_data[:pivot_tables] || []
+        pt = pivot_tables || @unmapped_data[:pivot_tables] || []
         @pivot_tables = pt.map { |r| r.is_a?(Elements::PivotTable) ? r : Elements::PivotTable.new(**r) }.freeze
-        sp = split_pane || unmapped_data[:split_pane]
+        sp = split_pane || @unmapped_data[:split_pane]
         @split_pane = if sp.nil?
                         nil
                       elsif sp.is_a?(Elements::SplitPane)
@@ -371,7 +371,7 @@ module Xlsxrb
                       else
                         Elements::SplitPane.new(**sp)
                       end
-        fc = filter_columns || unmapped_data[:filter_columns] || {}
+        fc = filter_columns || @unmapped_data[:filter_columns] || {}
         @filter_columns = fc.to_h do |k, v|
           column_id = k.to_i
           val = case v
@@ -386,7 +386,7 @@ module Xlsxrb
                 end
           [column_id, val]
         end.freeze
-        st = sort_state || unmapped_data[:sort_state]
+        st = sort_state || @unmapped_data[:sort_state]
         @sort_state = if st.nil?
                         nil
                       elsif st.is_a?(Elements::SortState)
@@ -394,7 +394,7 @@ module Xlsxrb
                       else
                         Elements::SortState.new(**st)
                       end
-        hfi = header_footer_images || unmapped_data[:header_footer_images] || []
+        hfi = header_footer_images || @unmapped_data[:header_footer_images] || []
         @header_footer_images = hfi.map { |r| r.is_a?(Elements::HeaderFooterImage) ? r : Elements::HeaderFooterImage.new(**r) }.freeze
       end
 
