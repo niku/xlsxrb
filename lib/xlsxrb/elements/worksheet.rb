@@ -741,6 +741,7 @@ module Xlsxrb
       end
 
       # Returns a new Worksheet with attributes replaced (Data-like behavior).
+      # A new name or new rows are validated again unless +errors:+ is given.
       #
       # @param changes [Hash]
       # @return [Worksheet]
@@ -750,6 +751,7 @@ module Xlsxrb
         current = { **to_h, unmapped_data: unmapped_data, errors: errors }
         # New rows can cover another range, so the dimension is computed again unless it is given.
         current[:dimension] = nil if changes.key?(:rows)
+        current[:errors] = nil if changes.key?(:name) || changes.key?(:rows)
         self.class.new(**current.to_h { |key, value| [key, changes.fetch(key, value)] })
       end
 

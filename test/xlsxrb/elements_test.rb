@@ -5903,6 +5903,26 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("A1:Z9", ws.with(rows: [row], dimension: "A1:Z9").dimension)
   end
 
+  test "Worksheet#with validates a new name and new rows" do
+    ws = Xlsxrb::Elements::Worksheet.new(name: "S")
+    bad = ws.with(name: "Bad/Name")
+    assert_equal(Xlsxrb::Elements::Worksheet.validate("Bad/Name", []), bad.errors)
+    assert_equal([true, false, true], [ws.valid?, bad.valid?, bad.with(name: "Good").valid?])
+    assert_false(Xlsxrb::Elements::Workbook.new(sheets: [bad]).valid?)
+
+    row = Xlsxrb::Elements::Row.new(index: 0)
+    twice = ws.with(rows: [row, row])
+    assert_equal(Xlsxrb::Elements::Worksheet.validate("S", [row, row]), twice.errors)
+    assert_equal([false, true], [twice.valid?, twice.with(rows: [row]).valid?])
+    assert_true(twice.errors.frozen?)
+  end
+
+  test "Worksheet#with keeps the errors when neither the name nor the rows change" do
+    given = Xlsxrb::Elements::Worksheet.new(name: "S", errors: ["given"])
+    assert_equal([["given"], [], []], [given.with(state: :hidden), given.with(name: "T"), given.with(rows: [])].map(&:errors))
+    assert_equal(["other"], given.with(name: "T", rows: [], errors: ["other"]).errors)
+  end
+
   test "Worksheet#with clears optional attributes given as nil" do
     full = Xlsxrb::Elements::Worksheet.new(name: "S", freeze_pane: { row: 1 }, print_area: "A1:B2")
     cleared = full.with(freeze_pane: nil, print_area: nil)
