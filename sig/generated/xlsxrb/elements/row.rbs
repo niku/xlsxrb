@@ -49,6 +49,15 @@ module Xlsxrb
       # : (index: Integer, ?cells: Array[Elements::Cell], ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil, ?style_index: (Integer | Symbol | String | Hash[Symbol, untyped] | nil), ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?) -> void
       def initialize: (index: Integer, ?cells: Array[Elements::Cell], ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil, ?style_index: Integer | Symbol | String | Hash[Symbol, untyped] | nil, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?) -> void
 
+      # Returns a new Row with specified attributes replaced.
+      # A new index or new cells are validated again unless +errors:+ is given.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Elements::Row]
+      # @api public
+      # : (**untyped changes) -> Elements::Row
+      def with: (**untyped changes) -> Elements::Row
+
       # Access a cell by 0-based column index, column letter/Symbol, or column range.
       #
       # @example

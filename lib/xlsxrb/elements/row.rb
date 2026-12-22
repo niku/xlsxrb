@@ -63,6 +63,19 @@ module Xlsxrb
         freeze
       end
 
+      # Returns a new Row with specified attributes replaced.
+      # A new index or new cells are validated again unless +errors:+ is given.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Elements::Row]
+      # @api public
+      #: (**untyped changes) -> Elements::Row
+      def with(**changes)
+        return super if !changes.key?(:index) && !changes.key?(:cells)
+
+        super(errors: nil, **changes)
+      end
+
       # Access a cell by 0-based column index, column letter/Symbol, or column range.
       #
       # @example

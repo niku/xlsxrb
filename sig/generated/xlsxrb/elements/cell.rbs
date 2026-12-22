@@ -121,6 +121,7 @@ module Xlsxrb
       def to_h: () -> Hash[Symbol, untyped]
 
       # Returns a new Cell with specified attribute overrides.
+      # A new row index, column index, or value is validated again unless +errors:+ is given.
       #
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Elements::Cell]

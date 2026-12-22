@@ -3997,6 +3997,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Column#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped changes) -> Elements::Column"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Column.valid_index?": {
       "kind": "method",
       "signatures": [
@@ -6189,6 +6196,13 @@
       "kind": "method",
       "signatures": [
         "(?type_cast: bool) -> Array[untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Row#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped changes) -> Elements::Row"
       ],
       "deprecated": false
     },

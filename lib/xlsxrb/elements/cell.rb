@@ -253,12 +253,14 @@ module Xlsxrb
       end
 
       # Returns a new Cell with specified attribute overrides.
+      # A new row index, column index, or value is validated again unless +errors:+ is given.
       #
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Elements::Cell]
       def with(**changes)
         raise ArgumentError, "unknown keyword: :format_code for Xlsxrb::Elements::Cell#with; use :number_format" if changes.key?(:format_code)
 
+        revalidate = changes.key?(:row_index) || changes.key?(:column_index) || changes.key?(:value)
         self.class.new(
           row_index: changes.fetch(:row_index, row_index),
           column_index: changes.fetch(:column_index, column_index),
@@ -267,12 +269,12 @@ module Xlsxrb
           style: changes.fetch(:style, style),
           style_index: changes.fetch(:style_index, style_index),
           unmapped_data: changes.fetch(:unmapped_data, unmapped_data),
-          errors: changes.fetch(:errors, errors),
+          errors: changes.fetch(:errors, (errors unless revalidate)),
           hyperlink: changes.fetch(:hyperlink, hyperlink),
           comment: changes.fetch(:comment, comment),
           raw_value: changes.fetch(:raw_value, raw_value),
           number_format: changes.fetch(:number_format, @format_code),
-          date1904: changes.fetch(:date1904, @date1904 || false),
+          date1904: changes.fetch(:date1904, @date1904),
           threaded_comments: changes.fetch(:threaded_comments, threaded_comments)
         )
       end

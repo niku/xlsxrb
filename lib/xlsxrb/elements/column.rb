@@ -60,6 +60,19 @@ module Xlsxrb
         freeze
       end
 
+      # Returns a new Column with specified attributes replaced.
+      # A new index is validated again unless +errors:+ is given.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Elements::Column]
+      # @api public
+      #: (**untyped changes) -> Elements::Column
+      def with(**changes)
+        return super unless changes.key?(:index)
+
+        super(errors: nil, **changes)
+      end
+
       # Returns whether the column definition is valid according to OOXML specifications.
       #
       # @return [Boolean]

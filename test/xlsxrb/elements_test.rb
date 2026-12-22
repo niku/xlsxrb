@@ -5923,6 +5923,46 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(["other"], given.with(name: "T", rows: [], errors: ["other"]).errors)
   end
 
+  test "Row#with validates a new index and new cells" do
+    row = Xlsxrb::Elements::Row.new(index: 0)
+    bad = row.with(index: -1)
+    assert_equal(Xlsxrb::Elements::Row.validate(-1, []), bad.errors)
+    assert_equal([true, false, true], [row.valid?, bad.valid?, bad.with(index: 1).valid?])
+    assert_equal(Xlsxrb::Elements::Row.validate(0, {}), row.with(cells: {}).errors)
+    assert_false(row.with(cells: {}).valid?)
+
+    given = Xlsxrb::Elements::Row.new(index: 0, errors: ["given"])
+    assert_equal([["given"], [], []], [given.with(height: 20), given.with(index: 1), given.with(cells: [])].map(&:errors))
+    assert_equal(["other"], given.with(index: 1, cells: [], errors: ["other"]).errors)
+    assert_same(given, given.with)
+  end
+
+  test "Column#with validates a new index" do
+    column = Xlsxrb::Elements::Column.new(index: 0)
+    bad = column.with(index: 16_384)
+    assert_equal(Xlsxrb::Elements::Column.validate(16_384), bad.errors)
+    assert_equal([true, false, true], [column.valid?, bad.valid?, bad.with(index: 1).valid?])
+
+    given = Xlsxrb::Elements::Column.new(index: 0, errors: ["given"])
+    assert_equal([["given"], []], [given.with(width: 20), given.with(index: 1)].map(&:errors))
+    assert_equal(["other"], given.with(index: 1, errors: ["other"]).errors)
+    assert_same(given, given.with)
+  end
+
+  test "Cell#with validates a new row index, column index, and value" do
+    cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 1)
+    long = "a" * 32_768
+    { row_index: -1, column_index: 16_384, value: long }.each do |key, invalid|
+      bad = cell.with(key => invalid)
+      assert_equal(Xlsxrb::Elements::Cell.validate(bad.row_index, bad.column_index, bad.value), bad.errors, key)
+      assert_equal([false, true], [bad.valid?, bad.with(key => 1).valid?], key)
+    end
+
+    given = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, errors: ["given"])
+    assert_equal([["given"], [], [], []], [given.with(style: :bold), given.with(row_index: 1), given.with(column_index: 1), given.with(value: nil)].map(&:errors))
+    assert_equal(["other"], given.with(value: 1, errors: ["other"]).errors)
+  end
+
   test "Worksheet#with clears optional attributes given as nil" do
     full = Xlsxrb::Elements::Worksheet.new(name: "S", freeze_pane: { row: 1 }, print_area: "A1:B2")
     cleared = full.with(freeze_pane: nil, print_area: nil)

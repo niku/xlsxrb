@@ -47,6 +47,15 @@ module Xlsxrb
       # : (index: Integer, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?style_index: (Integer | String | Symbol | Hash[Symbol, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?best_fit: bool, ?collapsed: bool, ?end_index: Integer?) -> void
       def initialize: (index: Integer, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?style_index: (Integer | String | Symbol | Hash[Symbol, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?best_fit: bool, ?collapsed: bool, ?end_index: Integer?) -> void
 
+      # Returns a new Column with specified attributes replaced.
+      # A new index is validated again unless +errors:+ is given.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Elements::Column]
+      # @api public
+      # : (**untyped changes) -> Elements::Column
+      def with: (**untyped changes) -> Elements::Column
+
       # Returns whether the column definition is valid according to OOXML specifications.
       #
       # @return [Boolean]
