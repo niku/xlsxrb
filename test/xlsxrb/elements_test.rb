@@ -5969,6 +5969,24 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([nil, nil], [cleared.freeze_pane, cleared.print_area])
   end
 
+  test "Worksheet#hash changes with every attribute that Worksheet#== compares" do
+    lists = WORKSHEET_LIST_ELEMENTS.transform_values { |klass, spec| [klass.new(**spec)] }
+    singles = WORKSHEET_DEFAULTED_ELEMENTS.merge(WORKSHEET_OPTIONAL_ELEMENTS).transform_values { |klass, spec| klass.new(**spec) }
+    blank = Xlsxrb::Elements::Worksheet.new(name: "Blank")
+    changed = WORKSHEET_PLAIN_VALUES.merge(lists, singles)
+    unequal = changed.reject { |key, value| blank == blank.with(key => value) }
+    assert_operator(unequal.size, :>, 30)
+    unequal.each { |key, value| assert_not_equal(blank.hash, blank.with(key => value).hash, key) }
+    assert_equal(blank.hash, Xlsxrb::Elements::Worksheet.new(name: "Blank").hash)
+  end
+
+  test "Worksheet objects that are equal have the same hash, also for a subclass" do
+    sheet = Xlsxrb::Elements::Worksheet.new(name: "S")
+    other = Class.new(Xlsxrb::Elements::Worksheet).new(name: "S")
+    assert_equal(sheet, other)
+    assert_equal(sheet.hash, other.hash)
+  end
+
   private
 
   def capture_stderr_elements(&)

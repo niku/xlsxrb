@@ -7,6 +7,7 @@
 - Add `#size`, `#length`, and `#empty?` to `Elements::Workbook` and `#length` alias to `Elements::RichText`.
 
 ### Fixed
+- Return the same `Elements::Worksheet#hash` for worksheets that are equal when one of them is an instance of a subclass, so that both are found as the same Hash key.
 - Validate a new index, cells, or value in `Elements::Row#with`, `Elements::Column#with`, and `Elements::Cell#with`. The copy kept the errors of the original, so `row.with(index: -1)` stayed `valid?`, and `cell.with(value: "short")` on a cell whose text exceeded the 32,767-character limit stayed invalid. Errors are kept when none of these attributes change, and `errors:` given to `with` is used as given.
 - Validate a new name or new rows in `Elements::Worksheet#with`. The copy kept the errors of the original, so `with(name: "Bad/Name")` stayed `valid?`, as did a workbook with that sheet, and correcting an invalid name left the sheet invalid. Errors are kept when neither changes, and `errors:` given to `with` is used as given.
 - Return the calculation properties from `Elements::Worksheet#to_h`. Its `:sheet_calc_properties` was always nil, so a worksheet rebuilt from `to_h` lost them.

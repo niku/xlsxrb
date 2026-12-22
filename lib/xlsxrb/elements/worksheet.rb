@@ -841,7 +841,7 @@ module Xlsxrb
       #: () -> Integer
       def hash
         [
-          self.class, name, rows, columns, charts, conditional_formats, data_validations,
+          name, rows, columns, charts, conditional_formats, data_validations,
           state, hyperlinks, comments, threaded_comments, merged_cells, auto_filter, tables, shapes, freeze_pane,
           page_setup, page_margins, header_footer, print_options, sheet_protection, sheet_view,
           sheet_properties, sheet_format, row_breaks, column_breaks, protected_ranges,
