@@ -25,6 +25,9 @@ module Xlsxrb
 
       FROM_XML: untyped
 
+      # An error message lists all values of an enumeration up to this number of values.
+      MAX_LISTED_VALUES: ::Integer
+
       # Normalizes an XML string or Symbol into a canonical Symbol if recognized,
       # leaving unknown external XML strings untouched.
       #

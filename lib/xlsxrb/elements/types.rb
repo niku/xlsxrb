@@ -25,11 +25,6 @@ module Xlsxrb
       # @rbs %a{rbs:test:skip}
       #: (*untyped args, **untyped kwargs) -> untyped
       def new(*args, **kwargs)
-        return super if kwargs.empty?
-
-        allowed = const_get(:ALLOWED_KEYWORDS, false)
-        return super if kwargs.each_key.all? { |key| allowed.include?(key) }
-
         super(*args, **StrictKeywords.normalize(self, kwargs))
       end
 
@@ -41,41 +36,26 @@ module Xlsxrb
       # @raise [ArgumentError] for an unknown key or an alias given without its member.
       #: (Class klass, Hash[Symbol, untyped] kwargs) -> Hash[Symbol, untyped]
       def self.normalize(klass, kwargs)
-        if klass.const_defined?(:REMOVED_KEYWORDS, false)
-          removed = klass.const_get(:REMOVED_KEYWORDS, false)
-          kwargs.each_key do |key|
-            next unless removed.key?(key)
-
-            hint = removed[key]
-            message = "unknown keyword: #{key.inspect} for #{klass.name}"
-            message << "; #{hint}" if hint
-            raise ArgumentError, message
-          end
+        unknown = kwargs.keys - klass.const_get(:ALLOWED_KEYWORDS)
+        unknown.each do |key|
+          hint = klass::REMOVED_KEYWORDS[key]
+          raise ArgumentError, "unknown keyword: #{key.inspect} for #{klass}; #{hint}" if hint
         end
+        return kwargs if klass.const_get(:OPEN_KEYWORDS)
 
-        return kwargs if klass.const_get(:OPEN_KEYWORDS, false)
+        unknown.each do |key|
+          member = klass::KEY_ALIASES[key]
+          next unless kwargs[member].nil?
 
-        allowed = klass.const_get(:ALLOWED_KEYWORDS, false)
-        aliases = klass.const_defined?(:KEY_ALIASES, false) ? klass.const_get(:KEY_ALIASES, false) : {}
-        result = kwargs.dup
-        kwargs.each_key do |key|
-          next if allowed.include?(key)
-
-          member = aliases[key]
-          if member && !kwargs[member].nil?
-            result.delete(key)
-            next
-          end
-
-          message = "unknown keyword: #{key.inspect} for #{klass.name}"
+          message = "unknown keyword: #{key.inspect} for #{klass}"
           if member
             message << "; use #{member.inspect}"
-          elsif defined?(DidYouMean::SpellChecker) && (suggestion = DidYouMean::SpellChecker.new(dictionary: allowed.map(&:to_s)).correct(key.to_s).first)
+          elsif (suggestion = DslHelpers.closest_name(key, klass.const_get(:ALLOWED_KEYWORDS)))
             message << "; did you mean #{suggestion.to_sym.inspect}?"
           end
           raise ArgumentError, message
         end
-        result
+        kwargs.except(*unknown)
       end
     end
 
@@ -86,6 +66,10 @@ module Xlsxrb
     #
     # @api public
     module ValueObject
+      # Defaults for classes that have not renamed or removed keywords; see {StrictKeywords}.
+      KEY_ALIASES = EMPTY_HASH # :nodoc:
+      REMOVED_KEYWORDS = EMPTY_HASH # :nodoc:
+
       # Class-level helper defining the immutable attribute layout of a value object.
       #
       # @api private
@@ -106,7 +90,6 @@ module Xlsxrb
           private_constant :ALLOWED_KEYWORDS
           const_set(:OPEN_KEYWORDS, open_keywords ? true : false)
           private_constant :OPEN_KEYWORDS
-          nil
         end
       end
 
@@ -271,15 +254,13 @@ module Xlsxrb
       #: (expression: String, ?cached_value: untyped, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?always_calculate_array: bool?, ?assign_to_name: bool?, ?data_table_2d: bool?, ?data_table_row: bool?, ?data_table_ref1: String?, ?data_table_ref2: String?) -> void
       def initialize(expression:, cached_value: nil, type: nil, ref: nil, shared_index: nil, calculate_always: nil, always_calculate_array: nil, assign_to_name: nil, data_table_2d: nil, data_table_row: nil, data_table_ref1: nil, data_table_ref2: nil)
         case cached_value
-        when nil, String, Numeric, true, false, Date, CellError
+        when nil, String, Numeric, true, false, Date, Time, CellError
           nil
         else
-          unless cached_value.is_a?(Time)
-            Xlsxrb::Deprecation.warn(
-              "Unsupported cached_value type #{cached_value.class} in Elements::Formula is deprecated and will raise ArgumentError in 0.3.0.",
-              uplevel: nil
-            )
-          end
+          Deprecation.warn(
+            "Unsupported cached_value type #{cached_value.class} in Elements::Formula is deprecated and will raise ArgumentError in 0.3.0.",
+            uplevel: nil
+          )
         end
         @expression = expression
         @cached_value = cached_value
@@ -320,7 +301,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def shared?
-        [:shared, "shared"].include?(type)
+        type == :shared
       end
 
       # Returns whether the formula is an array formula.
@@ -329,7 +310,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def array?
-        [:array, "array"].include?(type)
+        type == :array
       end
 
       # Returns whether the formula is a data table.
@@ -338,7 +319,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def data_table?
-        [:data_table, "data_table", :dataTable, "dataTable"].include?(type)
+        type.to_s == "data_table"
       end
 
       # Returns whether the always calculate array flag is set.

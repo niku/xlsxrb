@@ -24,6 +24,7 @@ module Xlsxrb
       ].freeze
       OPEN_KEYWORDS = false
       KEY_ALIASES = { format_code: :number_format }.freeze
+      REMOVED_KEYWORDS = EMPTY_HASH # :nodoc:
       private_constant :ALLOWED_KEYWORDS, :OPEN_KEYWORDS
       singleton_class.prepend(StrictKeywords)
 
@@ -66,41 +67,45 @@ module Xlsxrb
       # @param number_format [String, nil] Optional OpenXML number/date format code.
       # @param date1904 [Boolean] Whether the cell belongs to a 1904 date system workbook.
       # @param threaded_comments [Array<Elements::ThreadedComment, Hash>, nil] Optional threaded comments.
-      #: (row_index: untyped, column_index: untyped, ?value: untyped, ?formula: (Elements::Formula | String | Hash[Symbol, untyped])?, ?style: (String | Symbol | Hash[Symbol, untyped])?, ?style_index: Integer?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?hyperlink: (Elements::Hyperlink | Hash[Symbol, untyped] | String)?, ?comment: (Elements::Comment | Hash[Symbol, untyped] | String)?, ?raw_value: String?, ?number_format: String?, ?date1904: bool, ?threaded_comments: Array[Elements::ThreadedComment | Hash[Symbol, untyped]]?) -> void
-      def initialize(row_index:, column_index:, value: nil, formula: nil, style: nil, style_index: nil, unmapped_data: EMPTY_HASH, errors: nil, hyperlink: nil, comment: nil, raw_value: nil, number_format: nil, date1904: false, threaded_comments: nil)
+      #: (row_index: untyped, column_index: untyped, ?value: untyped, ?formula: (Elements::Formula | String | Hash[Symbol, untyped])?, ?style: (String | Symbol | Hash[Symbol, untyped])?, ?style_index: Integer?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[String]?, ?hyperlink: (Elements::Hyperlink | Hash[Symbol, untyped] | String)?, ?comment: (Elements::Comment | Hash[Symbol, untyped] | String)?, ?raw_value: String?, ?number_format: String?, ?date1904: bool, ?threaded_comments: Array[Elements::ThreadedComment | Hash[Symbol, untyped]]?) -> void
+      def initialize(row_index:, column_index:, value: nil, formula: nil, style: nil, style_index: nil, unmapped_data: nil, errors: nil, hyperlink: nil, comment: nil, raw_value: nil, number_format: nil, date1904: false, threaded_comments: nil)
         @row_index = row_index
         @column_index = column_index
         @value = value
         @formula = self.class.normalize_formula(formula)
         @style = style
-        @style_index = style_index || (style if style.is_a?(Integer))
+        @style_index = style_index || case style
+                                      when Integer then style
+                                      end
         @unmapped_data = unmapped_data || EMPTY_HASH
-        computed_errors = errors || self.class.validate(row_index, column_index, value)
-        @errors = computed_errors.frozen? ? computed_errors : computed_errors.freeze
+        @errors = (errors || self.class.validate(row_index, column_index, value)).freeze
         @hyperlink = case hyperlink
                      when Hash
-                       Elements::Hyperlink.new(**hyperlink)
+                       Hyperlink.new(**hyperlink)
                      when String
-                       hyperlink.empty? ? nil : Elements::Hyperlink.new(url: hyperlink)
+                       (Hyperlink.new(url: hyperlink) unless hyperlink.empty?)
                      else
                        hyperlink
                      end
         @comment = case comment
-                   when nil, Elements::Comment
+                   when nil, Comment
                      comment
                    when String
-                     comment.empty? ? nil : Elements::Comment.new(text: comment)
+                     (Comment.new(text: comment) unless comment.empty?)
                    when Hash
-                     Elements::Comment.new(**comment)
+                     Comment.new(**comment)
                    else
-                     Elements::Comment.new(text: comment.to_s)
+                     Comment.new(text: comment.to_s)
                    end
         @raw_value = raw_value
         @format_code = number_format
         @date1904 = date1904 ? true : false
         @threaded_comments = if threaded_comments
                                threaded_comments.map do |tc|
-                                 tc.is_a?(Elements::ThreadedComment) ? tc : Elements::ThreadedComment.new(**tc)
+                                 case tc
+                                 when ThreadedComment then tc
+                                 else ThreadedComment.new(**tc)
+                                 end
                                end.freeze
                              else
                                EMPTY_ARRAY
@@ -117,16 +122,22 @@ module Xlsxrb
 
       # Assigns instance variables directly, in the same order as #initialize, for
       # fast_create. One method call instead of one instance_variable_set per variable.
+      # Unlike #initialize, it takes the formula only as an Elements::Formula.
       # @api private
-      #: (untyped row_index, untyped column_index, untyped value, untyped style_index, untyped formula, String? raw_value, String? format_code, bool date1904) -> Cell
+      #: (untyped row_index, untyped column_index, untyped value, untyped style_index, Elements::Formula? formula, String? raw_value, String? format_code, bool date1904) -> Cell
       def init_fast(row_index, column_index, value, style_index, formula, raw_value, format_code, date1904)
-        integer_style = style_index.is_a?(Integer)
         @row_index = row_index
         @column_index = column_index
         @value = value
-        @formula = formula.nil? ? nil : self.class.normalize_formula(formula)
-        @style = integer_style ? nil : style_index
-        @style_index = integer_style ? style_index : nil
+        @formula = formula
+        case style_index
+        when Integer
+          @style = nil
+          @style_index = style_index
+        else
+          @style = style_index
+          @style_index = nil
+        end
         @unmapped_data = EMPTY_HASH
         @errors = EMPTY_ERRORS
         @hyperlink = nil
@@ -139,21 +150,27 @@ module Xlsxrb
       end
       private :init_fast
 
+      # Returns the value, or the cached result when the value is a formula.
+      #: () -> untyped
+      def computed_value
+        case formula = value
+        when Formula then formula.cached_value
+        else formula
+        end
+      end
+      private :computed_value
+
       # @api private
       #: (untyped formula) -> Elements::Formula?
       def self.normalize_formula(formula)
         case formula
-        when nil, Elements::Formula
+        when Formula
           formula
-        when String
-          expr = formula.delete_prefix("=")
-          expr.empty? ? nil : Elements::Formula.new(expression: expr)
         when Hash
-          expr = (formula[:expression] || formula[:formula] || "").to_s.delete_prefix("=")
-          is_shared = formula[:shared] || formula[:shared_index]
-          return nil if expr.empty? && !is_shared
+          expr = (formula[:expression] || formula[:formula]).to_s.delete_prefix("=")
+          return nil if expr.empty? && !(formula[:shared] || formula[:shared_index])
 
-          Elements::Formula.new(
+          Formula.new(
             expression: expr,
             cached_value: formula[:cached_value] || formula[:value],
             type: formula[:type],
@@ -168,8 +185,9 @@ module Xlsxrb
             data_table_ref2: formula[:data_table_ref2]
           )
         else
+          # A String, or nil, which has no text.
           expr = formula.to_s.delete_prefix("=")
-          expr.empty? ? nil : Elements::Formula.new(expression: expr)
+          Formula.new(expression: expr) unless expr.empty?
         end
       end
 
@@ -247,7 +265,7 @@ module Xlsxrb
           comment: @comment,
           raw_value: @raw_value,
           number_format: @format_code,
-          date1904: @date1904 || false,
+          date1904: @date1904,
           threaded_comments: @threaded_comments
         }
       end
@@ -434,7 +452,7 @@ module Xlsxrb
       # @api public
       #: () -> Symbol?
       def format_type
-        @format_code ? NumberFormatter.format_type(@format_code) : nil
+        NumberFormatter.format_type(@format_code)
       end
 
       # Returns the number format code for this cell.
@@ -462,7 +480,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def date_format?
-        @format_code ? NumberFormatter.date_format?(@format_code) : false
+        NumberFormatter.date_format?(@format_code)
       end
 
       # Returns whether the cell has a datetime format (date with time).
@@ -480,7 +498,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def date_only_format?
-        @format_code ? NumberFormatter.date_only_format?(@format_code) : false
+        NumberFormatter.date_only_format?(@format_code)
       end
 
       # Returns whether the cell has a time-only format.
@@ -489,7 +507,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def time_format?
-        @format_code ? NumberFormatter.time_format?(@format_code) : false
+        NumberFormatter.time_format?(@format_code)
       end
 
       # Returns whether the cell belongs to a workbook using the 1904 date system.
@@ -518,9 +536,9 @@ module Xlsxrb
       # Coerces a numeric cell value to Date or Time when +format_code+ denotes a date/datetime/time format.
       #
       # @api private
-      #: (untyped value, String? format_code, ?date1904: bool) -> untyped
-      def self.coerce_typed_value(value, format_code, date1904: false)
-        return value unless value.is_a?(Numeric) && format_code
+      #: (untyped value, String? format_code, date1904: bool) -> untyped
+      def self.coerce_typed_value(value, format_code, date1904:)
+        return value unless value.is_a?(Numeric)
 
         case NumberFormatter.format_type(format_code)
         when :date
@@ -530,7 +548,8 @@ module Xlsxrb
         else
           value
         end
-      rescue StandardError
+      rescue ArgumentError
+        # A serial number outside the dates Excel supports.
         value
       end
 
@@ -552,7 +571,7 @@ module Xlsxrb
       # @api public
       #: () -> Integer
       def to_i
-        val = value.instance_of?(Formula) ? value.cached_value : value
+        val = computed_value
         case val
         when Numeric, String, Time then val.to_i
         when RichText then to_s.to_i
@@ -568,7 +587,7 @@ module Xlsxrb
       # @api public
       #: () -> Float
       def to_f
-        val = value.instance_of?(Formula) ? value.cached_value : value
+        val = computed_value
         case val
         when Numeric, String, Time then val.to_f
         when RichText then to_s.to_f
@@ -583,7 +602,7 @@ module Xlsxrb
       # @api public
       #: () -> Date?
       def to_date
-        val = value.is_a?(Formula) ? value.cached_value : value
+        val = computed_value
         case val
         when Date then val
         when Time then val.to_date
@@ -610,7 +629,7 @@ module Xlsxrb
       # @api public
       #: () -> Time?
       def to_time
-        val = value.is_a?(Formula) ? value.cached_value : value
+        val = computed_value
         case val
         when Time then val
         when Date
@@ -669,23 +688,19 @@ module Xlsxrb
 
       # @api private
       def self._column_index(letter)
-        if letter.is_a?(Integer)
-          raise ArgumentError, "Column index must be >= 0, got #{letter}" if letter.negative?
+        case letter
+        when Integer
+          index = letter
+        when String, Symbol
+          text = letter.to_s
+          return calculate_column_index(text.upcase) if text.match?(/\A[a-zA-Z]+\z/)
 
-          return letter
+          index = text.to_i if text.match?(/\A-?\d+\z/)
         end
+        raise ArgumentError, "Invalid column letter: #{letter.inspect}" unless index
+        raise ArgumentError, "Column index must be >= 0, got #{index}" if index.negative?
 
-        str = letter.to_s
-        if str.match?(/\A-?\d+\z/)
-          val = str.to_i
-          raise ArgumentError, "Column index must be >= 0, got #{val}" if val.negative?
-
-          return val
-        end
-
-        raise ArgumentError, "Invalid column letter: #{letter.inspect}" unless str.match?(/\A[a-zA-Z]+\z/)
-
-        calculate_column_index(str.upcase)
+        index
       end
 
       # Slices +cells+ by column range (Integer, String letter, or Symbol endpoints) and warns when sparse columns are skipped.
@@ -693,10 +708,8 @@ module Xlsxrb
       # @api private
       #: (Array[Elements::Cell] cells, (Range[Integer?] | Range[String?] | Range[Symbol?]) range) -> Array[Elements::Cell]
       def self._slice_row_cells(cells, range)
-        b = range.begin
-        e = range.end
-        b_idx = b.nil? || b.is_a?(Integer) ? b : _column_index(b)
-        e_idx = e.nil? || e.is_a?(Integer) ? e : _column_index(e)
+        b_idx = _slice_endpoint(range.begin)
+        e_idx = _slice_endpoint(range.end)
         Deprecation.warn("Negative column index in Row#[] range will raise ArgumentError in 0.3.0.") if b_idx&.negative? || e_idx&.negative?
         col_range = Range.new(b_idx, e_idx, range.exclude_end?)
         matched = cells.select { |c| col_range.cover?(c.column_index) }
@@ -704,6 +717,15 @@ module Xlsxrb
         Deprecation.warn("Slicing a sparse row with Row#[Range] is deprecated; in 0.3.0 it will return a position-preserving Array with nil for empty columns.") if matched.size < expected_count
         matched
       end
+
+      #: ((Integer | String | Symbol)? endpoint) -> Integer?
+      def self._slice_endpoint(endpoint)
+        case endpoint
+        when nil, Integer then endpoint
+        else _column_index(endpoint)
+        end
+      end
+      private_class_method :_slice_endpoint
 
       #: (Integer? b_idx, Integer? e_idx, bool exclude_end, Array[Elements::Cell] cells) -> Integer
       def self._expected_range_count(b_idx, e_idx, exclude_end, cells)

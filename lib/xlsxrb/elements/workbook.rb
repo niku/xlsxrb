@@ -54,7 +54,7 @@ module Xlsxrb
 
       # @param sheets [Array<Elements::Worksheet>] Worksheets in the workbook.
       # @param shared_strings [Array<String, Elements::RichText>] Shared strings table.
-      # @param styles [Elements::Styles, Hash] Styles definition.
+      # @param styles [Elements::Styles, Hash, nil] Styles definition.
       # @param unmapped_data [Hash] Additional metadata for round-tripping.
       # @param errors [Array<String>, nil] Validation errors.
       # @param defined_names [Array<Hash>, nil] Defined names list.
@@ -66,85 +66,34 @@ module Xlsxrb
       # @param workbook_protection [Elements::WorkbookProtection, Hash, nil] Workbook protection.
       # @param custom_properties [Hash, Array, nil] Custom properties.
       # @param date1904 [Boolean] Whether the workbook uses the 1904 date system.
-      #: (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: Elements::Styles | Hash[untyped, untyped], ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calc_properties: (Elements::CalcProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
-      def initialize(sheets: [], shared_strings: [], styles: {}, unmapped_data: {}, errors: nil, defined_names: nil,
+      #: (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calc_properties: (Elements::CalcProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
+      def initialize(sheets: [], shared_strings: [], styles: nil, unmapped_data: {}, errors: nil, defined_names: nil,
                      workbook_properties: nil, workbook_view: nil, calc_properties: nil,
                      core_properties: nil, app_properties: nil, workbook_protection: nil,
                      custom_properties: nil, date1904: false)
-        dns = (defined_names || unmapped_data[:defined_names] || []).map do |dn|
-          dn.is_a?(Elements::DefinedName) ? dn : Elements::DefinedName.new(**dn)
+        properties = record(WorkbookProperties, workbook_properties || unmapped_data[:workbook_properties])
+        if date1904 && !properties.date1904?
+          properties = properties.with(date1904: true)
+          unmapped_data = unmapped_data.merge(workbook_properties: { **unmapped_data[:workbook_properties], date1904: true })
         end
-        unmapped = unmapped_data
-
-        raw_wb_props = workbook_properties || unmapped[:workbook_properties] || {}
-        norm_wb_props = raw_wb_props.is_a?(Elements::WorkbookProperties) ? raw_wb_props : Elements::WorkbookProperties.new(**raw_wb_props)
-        if date1904 && !norm_wb_props.date1904?
-          norm_wb_props = norm_wb_props.with(date1904: true)
-          unmapped = unmapped.dup
-          unmapped[:workbook_properties] = (unmapped[:workbook_properties] || {}).merge(date1904: true)
-        end
-
-        raw_wb_view = workbook_view || unmapped[:workbook_view] || {}
-        norm_wb_view = raw_wb_view.is_a?(Elements::WorkbookView) ? raw_wb_view : Elements::WorkbookView.new(**raw_wb_view)
-
-        raw_calc_props = calc_properties || unmapped[:calc_properties] || {}
-        norm_calc_props = raw_calc_props.is_a?(Elements::CalcProperties) ? raw_calc_props : Elements::CalcProperties.new(**raw_calc_props)
-
-        raw_core = core_properties || unmapped[:core_properties] || {}
-        norm_core = raw_core.is_a?(Elements::CoreProperties) ? raw_core : Elements::CoreProperties.new(**raw_core)
-
-        raw_app = app_properties || unmapped[:app_properties] || {}
-        norm_app = raw_app.is_a?(Elements::AppProperties) ? raw_app : Elements::AppProperties.new(**raw_app)
-
-        raw_prot = workbook_protection || unmapped[:workbook_protection]
-        norm_prot = if raw_prot.nil?
-                      nil
-                    elsif raw_prot.is_a?(Elements::WorkbookProtection)
-                      raw_prot
-                    else
-                      Elements::WorkbookProtection.new(**raw_prot)
-                    end
-
-        raw_custom = custom_properties || unmapped[:custom_properties] || {}
-        norm_custom = if raw_custom.is_a?(Hash)
-                        raw_custom.map do |k, v|
-                          if v.is_a?(Elements::CustomProperty)
-                            v
-                          elsif v.is_a?(Hash)
-                            raw_type = v[:type] || v["type"]
-                            Elements::CustomProperty.new(name: (v[:name] || v["name"] || k).to_s, value: v.key?(:value) ? v[:value] : v["value"], type: raw_type.is_a?(String) ? raw_type.to_sym : raw_type, link_target: v[:link_target] || v["link_target"])
-                          else
-                            Elements::CustomProperty.new(name: k.to_s, value: v)
-                          end
-                        end
-                      elsif raw_custom.is_a?(Array)
-                        raw_custom.map do |v|
-                          if v.is_a?(Hash)
-                            raw_type = v[:type] || v["type"]
-                            Elements::CustomProperty.new(name: (v[:name] || v["name"]).to_s, value: v.key?(:value) ? v[:value] : v["value"], type: raw_type.is_a?(String) ? raw_type.to_sym : raw_type, link_target: v[:link_target] || v["link_target"])
-                          else
-                            v
-                          end
-                        end
-                      else
-                        []
-                      end.to_h { |cp| [cp.name.to_s, cp] }.freeze
-
-        norm_styles = styles.is_a?(Elements::Styles) ? styles : Elements::Styles.new(styles || {})
 
         @sheets = sheets.freeze
         @shared_strings = shared_strings.freeze
-        @styles = norm_styles
-        @unmapped_data = unmapped
-        @errors = errors&.freeze #: Array[String]?
-        @defined_names = dns.freeze
-        @workbook_properties = norm_wb_props
-        @workbook_view = norm_wb_view
-        @calc_properties = norm_calc_props
-        @core_properties = norm_core
-        @app_properties = norm_app
-        @workbook_protection = norm_prot
-        @custom_properties = norm_custom
+        @styles = case styles
+                  when Styles then styles
+                  else Styles.new(styles)
+                  end
+        @unmapped_data = unmapped_data
+        @errors = errors.freeze #: Array[String]?
+        @defined_names = (defined_names || unmapped_data[:defined_names] || []).map { |name| record(DefinedName, name) }.freeze
+        @workbook_properties = properties
+        @workbook_view = record(WorkbookView, workbook_view || unmapped_data[:workbook_view])
+        @calc_properties = record(CalcProperties, calc_properties || unmapped_data[:calc_properties])
+        @core_properties = record(CoreProperties, core_properties || unmapped_data[:core_properties])
+        @app_properties = record(AppProperties, app_properties || unmapped_data[:app_properties])
+        protection = workbook_protection || unmapped_data[:workbook_protection]
+        @workbook_protection = (record(WorkbookProtection, protection) if protection)
+        @custom_properties = custom_property_list(custom_properties || unmapped_data[:custom_properties]).to_h { |property| [property.name, property] }.freeze
         freeze
       end
 
@@ -224,7 +173,7 @@ module Xlsxrb
       #: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
       def deconstruct_keys(keys)
         result = super
-        result[:errors] = errors if @errors.nil? && result.key?(:errors)
+        result[:errors] = errors if result.key?(:errors)
         result
       end
 
@@ -261,8 +210,7 @@ module Xlsxrb
       # @api public
       #: () -> Elements::Worksheet?
       def active_sheet
-        idx = active_sheet_index
-        idx ? sheets[idx] : sheets.first
+        sheets.at(active_sheet_index || 0)
       end
 
       # Returns the 0-based index of the first sheet tab visible in the sheet tab scroll area, or nil if not set.
@@ -280,8 +228,7 @@ module Xlsxrb
       # @api public
       #: () -> Elements::Worksheet?
       def first_sheet
-        idx = first_sheet_index
-        idx ? sheets[idx] : sheets.first
+        sheets.at(first_sheet_index || 0)
       end
 
       # Returns whether sheet tabs are displayed in the workbook window.
@@ -325,20 +272,10 @@ module Xlsxrb
       def defined_name(name, sheet: nil)
         sheet_idx = case sheet
                     when Integer then sheet
-                    when String, Symbol
-                      target = sheet.to_s
-                      sheets.find_index { |s| s.name == target }
+                    when String, Symbol then find_index { |candidate| candidate.name == sheet.to_s }
                     end
-
-        dn_name = ->(dn) { dn.respond_to?(:name) ? dn.name : dn[:name] }
-        dn_local = ->(dn) { dn.respond_to?(:local_sheet_id) ? dn.local_sheet_id : dn[:local_sheet_id] }
-
-        if sheet_idx
-          defined_names.find { |dn| dn_name.call(dn) == name && dn_local.call(dn) == sheet_idx }
-        else
-          defined_names.find { |dn| dn_name.call(dn) == name && dn_local.call(dn).nil? } ||
-            defined_names.find { |dn| dn_name.call(dn) == name }
-        end
+        named = defined_names.select { |defined| defined.name == name }
+        named.find { |defined| defined.local_sheet_id == sheet_idx } || (named.first unless sheet_idx)
       end
 
       # Returns the worksheet at the given 0-based index or by name.
@@ -358,10 +295,10 @@ module Xlsxrb
         when Integer
           raise ArgumentError, "Sheet index must be non-negative (got #{identifier})" if identifier.negative?
 
-          sheets[identifier]
+          sheets.at(identifier)
         when String, Symbol
           target = identifier.to_s
-          sheets.find { |s| s.name == target }
+          find { |s| s.name == target }
         end
       end
       alias [] sheet
@@ -372,7 +309,7 @@ module Xlsxrb
       # @api public
       #: () -> Array[Elements::Image]
       def images
-        sheets.flat_map(&:images)
+        flat_map(&:images)
       end
 
       # Loads all sheets into memory, returning an Elements::Workbook where every
@@ -401,7 +338,7 @@ module Xlsxrb
       # @api public
       #: (String | IO | StringIO filepath, ?shared_strings: bool, ?compression_level: Integer?, **untyped options) -> void
       def save(filepath, shared_strings: true, compression_level: nil, **options)
-        Xlsxrb::Deprecation.warn("Elements::Workbook#save is deprecated and will be removed in 0.3.0; use Xlsxrb.write(filepath, workbook) instead.")
+        Deprecation.warn("Elements::Workbook#save is deprecated and will be removed in 0.3.0; use Xlsxrb.write(filepath, workbook) instead.")
         Xlsxrb.write(filepath, self, shared_strings: shared_strings, compression_level: compression_level, **options)
       end
 
@@ -418,7 +355,7 @@ module Xlsxrb
       # @api public
       #: (?shared_strings: bool, ?compression_level: Integer?, **untyped options) -> String
       def to_data(shared_strings: true, compression_level: nil, **options)
-        Xlsxrb::Deprecation.warn("Elements::Workbook#to_data is deprecated and will be removed in 0.3.0; use Xlsxrb.write(workbook) instead.")
+        Deprecation.warn("Elements::Workbook#to_data is deprecated and will be removed in 0.3.0; use Xlsxrb.write(workbook) instead.")
         Xlsxrb.write(self, shared_strings: shared_strings, compression_level: compression_level, **options)
       end
 
@@ -432,29 +369,25 @@ module Xlsxrb
       def with(**changes)
         return self if changes.empty?
 
-        updated = changes.dup
-        if updated.key?(:sheets) && !updated.key?(:defined_names) && updated[:sheets].is_a?(Array)
-          synced = sync_sheet_print_defined_names(updated[:sheets])
-          updated[:defined_names] = synced if synced
+        case sheets = changes[:sheets]
+        when Array
+          synced = sync_sheet_print_defined_names(sheets)
+          changes = { defined_names: synced, **changes } if synced
         end
 
-        unless updated.key?(:unmapped_data)
-          cleaned = strip_stale_unmapped_data(updated)
-          updated[:unmapped_data] = cleaned if cleaned
-        end
-
-        super(**updated)
+        # Metadata kept from the file does not outlive the attribute it was read into.
+        super(unmapped_data: unmapped_data.except(*(STALE_UNMAPPED_KEYS & changes.keys)), **changes)
       end
 
       # Validates workbook structure and Excel specification limits across sheets, rows, columns, and cells.
       #
       # @param sheets [Array<Elements::Worksheet>]
       # @param workbook_view [Elements::WorkbookView, nil]
-      # @param defined_names [Array<Elements::DefinedName>]
+      # @param defined_names [Array<Elements::DefinedName>, nil]
       # @return [Array<String>] List of error messages.
       # @api private
-      #: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName], ?workbook_protection: Elements::WorkbookProtection?) -> Array[String]
-      def self.validate(sheets, workbook_view: nil, defined_names: EMPTY_ARRAY, workbook_protection: nil)
+      #: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?) -> Array[String]
+      def self.validate(sheets, workbook_view: nil, defined_names: nil, workbook_protection: nil)
         return ["sheets must be an Array (got #{sheets.class})"] unless sheets.is_a?(Array)
         return ["workbook must have at least one sheet"] if sheets.empty?
 
@@ -462,10 +395,9 @@ module Xlsxrb
         errs << "workbook must have at least one visible sheet" if sheets.none? { |s| s.state == :visible }
         validate_duplicate_sheet_names_into(sheets, errs)
         validate_duplicate_table_names_into(sheets, errs)
-        validate_duplicate_defined_names_into(sheets, defined_names, errs) unless defined_names.nil? || defined_names.empty?
-        unless defined_names.nil? || defined_names.empty?
-          all_tables = sheets.flat_map(&:tables)
-          errs.concat(DslHelpers.table_defined_name_collisions(all_tables, defined_names))
+        if defined_names
+          validate_duplicate_defined_names_into(sheets, defined_names, errs)
+          errs.concat(DslHelpers.table_defined_name_collisions(sheets.flat_map(&:tables), defined_names))
         end
         validate_workbook_view_into(sheets, workbook_view, errs) if workbook_view
         validate_workbook_protection_into(workbook_protection, errs) if workbook_protection
@@ -491,21 +423,22 @@ module Xlsxrb
 
         #: (Array[Elements::Worksheet] sheets, Elements::WorkbookView view, Array[String] errs) -> void
         def validate_workbook_view_into(sheets, view, errs)
-          active_idx = view.active_sheet_index
-          unless active_idx.nil?
-            if !active_idx.is_a?(Integer) || active_idx.negative? || active_idx >= sheets.size
-              errs << "active_sheet_index #{active_idx.inspect} is out of bounds (0..#{sheets.size - 1})"
-            elsif sheets[active_idx].state != :visible
-              target = sheets[active_idx]
-              errs << "active_sheet #{target.name.inspect} (index #{active_idx}) must be visible (got #{target.state.inspect})"
-            end
+          { active_sheet_index: view.active_sheet_index, first_sheet_index: view.first_sheet_index }.compact.each do |name, index|
+            errs << "#{name} #{index.inspect} is out of bounds (0..#{sheets.size - 1})" unless sheet_at(sheets, index)
           end
 
-          first_idx = view.first_sheet_index
-          return if first_idx.nil?
-          return if first_idx.is_a?(Integer) && !first_idx.negative? && first_idx < sheets.size
+          active = sheet_at(sheets, view.active_sheet_index)
+          return if active.nil? || active.state == :visible
 
-          errs << "first_sheet_index #{first_idx.inspect} is out of bounds (0..#{sheets.size - 1})"
+          errs << "active_sheet #{active.name.inspect} (index #{view.active_sheet_index}) must be visible (got #{active.state.inspect})"
+        end
+
+        # Returns the sheet at +index+, or nil unless it is an Integer inside the sheet list.
+        #: (Array[Elements::Worksheet] sheets, untyped index) -> Elements::Worksheet?
+        def sheet_at(sheets, index)
+          case index
+          when Integer then sheets.at(index) unless index.negative?
+          end
         end
 
         #: (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
@@ -553,9 +486,7 @@ module Xlsxrb
             sheet_name = dn.local_sheet_name
             # Only an Integer inside the sheet list names a sheet; any other id (a String, a negative or
             # fractional number) is reported and becomes its own scope rather than borrowing a sheet's.
-            scope_sheet = case sheet_id
-                          when Integer then sheets.at(sheet_id) unless sheet_id.negative?
-                          end
+            scope_sheet = sheet_at(sheets, sheet_id)
             if !sheet_id.nil? && scope_sheet.nil?
               errs << "defined name #{name.inspect} references out-of-bounds local_sheet_id #{sheet_id.inspect}"
             elsif sheet_id.nil? && !sheet_name.nil? && sheets.none? { |s| DslHelpers.excel_name_key(s.name) == DslHelpers.excel_name_key(sheet_name) }
@@ -600,11 +531,10 @@ module Xlsxrb
         #: (Elements::WorkbookProtection protection, Array[String] errs) -> void
         def validate_workbook_protection_into(protection, errs)
           %i[legacy_password_hash legacy_revisions_password_hash].each do |attr|
-            val = protection.public_send(attr)
-            next if val.nil?
-            next if val.is_a?(String) && val.match?(DslHelpers::LEGACY_PASSWORD_HASH_PATTERN)
-
-            errs << "workbook_protection #{attr} must be a 4-character hexadecimal string (got #{val.inspect})"
+            case value = protection.public_send(attr)
+            when nil, DslHelpers::LEGACY_PASSWORD_HASH_PATTERN then nil
+            else errs << "workbook_protection #{attr} must be a 4-character hexadecimal string (got #{value.inspect})"
+            end
           end
         end
 
@@ -721,48 +651,82 @@ module Xlsxrb
           columns.each do |col|
             col.errors.each { |err| errs << "#{prefix}column #{col.index}: #{err}" }
             w = col.width
-            errs << "#{prefix}column #{col.index}: width #{w.inspect} must be between 0 and 255 characters" if !w.nil? && !(w.is_a?(Numeric) && (0..255).cover?(w))
+            errs << "#{prefix}column #{col.index}: width #{w.inspect} must be between 0 and 255 characters" unless w.nil? || (0..255).cover?(w)
           end
         end
 
         #: (untyped rows, String prefix, Array[String] errs) -> void
         def validate_sheet_rows_into(rows, prefix, errs)
-          return unless rows.is_a?(Array)
-
-          rows.each do |row|
-            row.errors.each { |err| errs << "#{prefix}row #{row.index}: #{err}" }
-            h = row.height
-            errs << "#{prefix}row #{row.index}: height #{h.inspect} must be between 0 and 409 points" if !h.nil? && !(h.is_a?(Numeric) && (0..409).cover?(h))
-            cells = row.cells
-            next unless cells.is_a?(Array)
-
-            cells.each do |cell|
-              cell_prefix = "#{prefix}row #{row.index}, column #{cell.column_index}: "
-              cell_errs = cell.errors.empty? ? Cell.validate(cell.row_index, cell.column_index, cell.value) : cell.errors
-              cell_errs.each { |err| errs << "#{cell_prefix}#{err}" }
-              f = cell.formula || (cell.value.is_a?(Elements::Formula) ? cell.value : nil)
-              next unless f
-
-              validate_optional_ref_into(f.ref, :range, "formula ref", cell_prefix, errs)
-              validate_optional_ref_into(f.data_table_ref1, :cell, "formula data_table_ref1", cell_prefix, errs)
-              validate_optional_ref_into(f.data_table_ref2, :cell, "formula data_table_ref2", cell_prefix, errs)
+          case rows
+          when Array
+            rows.each do |row|
+              row.errors.each { |err| errs << "#{prefix}row #{row.index}: #{err}" }
+              height = row.height
+              errs << "#{prefix}row #{row.index}: height #{height.inspect} must be between 0 and 409 points" unless height.nil? || (0..409).cover?(height)
+              case cells = row.cells
+              when Array then cells.each { |cell| validate_cell_into(cell, "#{prefix}row #{row.index}, column #{cell.column_index}: ", errs) }
+              end
             end
+          end
+        end
+
+        #: (Elements::Cell cell, String prefix, Array[String] errs) -> void
+        def validate_cell_into(cell, prefix, errs)
+          # Cells read from a file are created without validation.
+          cell_errors = cell.errors.empty? ? Cell.validate(cell.row_index, cell.column_index, cell.value) : cell.errors
+          cell_errors.each { |err| errs << "#{prefix}#{err}" }
+          formula = cell.formula || cell.value
+          case formula
+          when Formula
+            validate_optional_ref_into(formula.ref, :range, "formula ref", prefix, errs)
+            validate_optional_ref_into(formula.data_table_ref1, :cell, "formula data_table_ref1", prefix, errs)
+            validate_optional_ref_into(formula.data_table_ref2, :cell, "formula data_table_ref2", prefix, errs)
           end
         end
       end
 
       private
 
-      #: (Hash[Symbol, untyped] updated) -> Hash[untyped, untyped]?
-      def strip_stale_unmapped_data(updated)
-        return nil unless unmapped_data.is_a?(Hash)
+      # Returns +value+ as an instance of the value object class +klass+, building it from a Hash.
+      #: (Class klass, untyped value) -> untyped
+      def record(klass, value)
+        case value
+        when klass then value
+        else klass.new(**value)
+        end
+      end
 
-        changed_keys = STALE_UNMAPPED_KEYS.select { |k| updated.key?(k) && unmapped_data.key?(k) }
-        return nil if changed_keys.empty?
+      # Returns the custom properties given as a Hash of name => property or value, or as an Array.
+      #: (untyped entries) -> Array[Elements::CustomProperty]?
+      def custom_property_list(entries)
+        case entries
+        when Hash
+          entries.map do |name, entry|
+            case entry
+            when CustomProperty then entry
+            when Hash then custom_property(name, entry)
+            else CustomProperty.new(name: name.to_s, value: entry)
+            end
+          end
+        when Array
+          entries.map do |entry|
+            case entry
+            when Hash then custom_property(nil, entry)
+            else entry
+            end
+          end
+        end
+      end
 
-        cleaned = unmapped_data.dup
-        changed_keys.each { |k| cleaned.delete(k) }
-        cleaned
+      # Builds a custom property from a Hash with Symbol or String keys.
+      #: (untyped name, Hash[untyped, untyped] entry) -> Elements::CustomProperty
+      def custom_property(name, entry)
+        fields = entry.transform_keys(&:to_sym)
+        type = case given = fields[:type]
+               when String then given.to_sym
+               else given
+               end
+        CustomProperty.new(name: (fields[:name] || name).to_s, value: fields[:value], type: type, link_target: fields[:link_target])
       end
 
       #: (Array[untyped] new_sheets) -> Array[Elements::DefinedName]?

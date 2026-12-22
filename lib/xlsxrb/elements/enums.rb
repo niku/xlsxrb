@@ -26,10 +26,7 @@ module Xlsxrb
       # @api private
       #: (Array[String] xml_values) -> Hash[Symbol, String]
       def self.enum_map(xml_values)
-        xml_values.each_with_object({}) do |xml_val, map|
-          frozen_xml = xml_val.frozen? ? xml_val : -xml_val
-          map[xml_to_symbol(frozen_xml)] = frozen_xml
-        end.freeze
+        xml_values.to_h { |xml_val| [xml_to_symbol(xml_val), -xml_val] }.freeze
       end
       private_class_method :enum_map
 
@@ -220,6 +217,10 @@ module Xlsxrb
       end.freeze
       private_constant :FROM_XML
 
+      # An error message lists all values of an enumeration up to this number of values.
+      MAX_LISTED_VALUES = 12
+      private_constant :MAX_LISTED_VALUES
+
       # Normalizes an XML string or Symbol into a canonical Symbol if recognized,
       # leaving unknown external XML strings untouched.
       #
@@ -228,18 +229,10 @@ module Xlsxrb
       # @return [Object] Canonical Symbol if known, otherwise original value.
       #: (Symbol category, untyped value) -> untyped
       def self.from_xml(category, value)
-        return nil if value.nil?
-
-        to_xml_map = TO_XML.fetch(category)
-        from_xml_map = FROM_XML.fetch(category)
-
         case value
-        when Symbol
-          return value if to_xml_map.key?(value)
-
-          from_xml_map[value.to_s] || value
-        when String
-          from_xml_map[value] || value
+        when Symbol, String
+          # The text of a canonical Symbol is no other Symbol's XML value, so it stays as it is.
+          FROM_XML.fetch(category)[value.to_s] || value
         else
           value
         end
@@ -255,8 +248,7 @@ module Xlsxrb
       def self.to_xml(category, value)
         return nil if value.nil?
 
-        to_xml_map = TO_XML.fetch(category)
-        value.is_a?(Symbol) ? (to_xml_map[value] || value.to_s) : value.to_s
+        (TO_XML.fetch(category)[value] || value).to_s
       end
 
       # Validates and returns a canonical Symbol for strict high-level DSL inputs.
@@ -272,21 +264,16 @@ module Xlsxrb
         return nil if value.nil?
 
         to_xml_map = TO_XML.fetch(category)
-        return value if value.is_a?(Symbol) && to_xml_map.key?(value)
+        return value if to_xml_map.key?(value)
 
-        from_xml_map = FROM_XML.fetch(category)
-        suggested = from_xml_map[value.to_s]
-        if suggested.nil? && value.is_a?(String)
-          sym = value.to_sym
-          suggested = sym if to_xml_map.key?(sym)
-        end
-        if suggested.nil?
-          match = DidYouMean::SpellChecker.new(dictionary: to_xml_map.keys.map(&:to_s)).correct(value.to_s).first
-          suggested = match.to_sym if match
-        end
+        text = value.to_s
+        names = to_xml_map.keys.map(&:to_s)
+        suggested = FROM_XML.fetch(category)[text] ||
+                    (text.to_sym if names.include?(text)) ||
+                    DidYouMean::SpellChecker.new(dictionary: names).correct(text).first&.to_sym
 
         keys = to_xml_map.keys
-        preview = keys.size > 12 ? "#{keys.first(8).map(&:inspect).join(", ")}, ... (#{keys.size} values)" : keys.map(&:inspect).join(", ")
+        preview = keys.size > MAX_LISTED_VALUES ? "#{keys.first(8).map(&:inspect).join(", ")}, ... (#{keys.size} values)" : keys.map(&:inspect).join(", ")
         msg = "Invalid #{name}: #{value.inspect} (expected a canonical Symbol such as #{preview})"
         msg << "; did you mean #{suggested.inspect}?" if suggested
         raise ArgumentError, msg

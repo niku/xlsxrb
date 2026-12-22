@@ -153,10 +153,10 @@ module Xlsxrb
         @macro = macro
         @no_change_aspect = no_change_aspect
         @no_crop = no_crop
-        @line_color = line_color.is_a?(Hash) ? line_color.dup.freeze : line_color
+        @line_color = line_color.dup.freeze
         @line_width = line_width
         @rotation = rotation
-        @src_rect = src_rect.is_a?(Hash) ? src_rect.dup.freeze : src_rect
+        @src_rect = src_rect.dup.freeze
         @alpha_mod_fix = alpha_mod_fix
         @edit_as = Enums.from_xml(:edit_as, edit_as)
         @locks_with_sheet = locks_with_sheet
@@ -198,7 +198,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def locks_with_sheet?
-        @locks_with_sheet != false
+        @locks_with_sheet.nil? || @locks_with_sheet ? true : false
       end
 
       # Returns whether the image is printed with the sheet (`fPrintsWithSheet`).
@@ -207,7 +207,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def prints_with_sheet?
-        @prints_with_sheet != false
+        @prints_with_sheet.nil? || @prints_with_sheet ? true : false
       end
 
       # Returns whether the image is marked published (`fPublished`).

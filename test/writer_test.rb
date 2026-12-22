@@ -8228,7 +8228,7 @@ class WriterTest < Test::Unit::TestCase
         Xlsxrb::Elements::Row.new(
           index: 0,
           cells: [
-            Xlsxrb::Elements::Cell.fast_create(0, 0, korean_str, nil, korean_formula, nil, nil, false)
+            Xlsxrb::Elements::Cell.fast_create(0, 0, korean_str, nil, Xlsxrb::Elements::Formula.new(expression: korean_formula), nil, nil, false)
           ]
         )
       ]

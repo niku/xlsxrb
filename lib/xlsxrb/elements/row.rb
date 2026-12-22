@@ -49,9 +49,8 @@ module Xlsxrb
       #: (index: Integer, ?cells: Array[Elements::Cell], ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil, ?style_index: (Integer | Symbol | String | Hash[Symbol, untyped] | nil), ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?) -> void
       def initialize(index:, cells: EMPTY_CELLS, height: nil, hidden: false, custom_height: false, collapsed: false,
                      outline_level: nil, style_index: nil, unmapped_data: EMPTY_HASH, errors: nil)
-        computed_errors = errors || self.class.validate(index, cells)
         @index = index
-        @cells = cells.frozen? ? cells : cells.freeze
+        @cells = cells.freeze
         @height = height
         @hidden = hidden ? true : false
         @custom_height = custom_height ? true : false
@@ -59,7 +58,7 @@ module Xlsxrb
         @outline_level = outline_level
         @style_index = style_index
         @unmapped_data = unmapped_data
-        @errors = computed_errors.frozen? ? computed_errors : computed_errors.freeze
+        @errors = (errors || self.class.validate(index, cells)).freeze
         freeze
       end
 

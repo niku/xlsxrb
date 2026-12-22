@@ -4495,6 +4495,13 @@ class ElementsTest < Test::Unit::TestCase
       Xlsxrb::Elements::Workbook.validate([invalid])
     )
 
+    bad_table = Xlsxrb::Elements::Worksheet.new(name: "Table", tables: [{ name: "Sales", ref: "A0", columns: [] }])
+    assert_equal(['Sheet "Table" (index 0): Invalid table range: "A0"'], Xlsxrb::Elements::Workbook.validate([bad_table]))
+    taken = Xlsxrb::Elements::Worksheet.new(name: "Table", tables: [{ name: "Sales", ref: "A1:A2", columns: ["a"] }])
+    names = [Xlsxrb::Elements::DefinedName.new(name: "SALES", value: "1")]
+    assert_equal(Xlsxrb::DslHelpers.table_defined_name_collisions(taken.tables, names), Xlsxrb::Elements::Workbook.validate([taken], defined_names: names))
+    assert_equal(1, Xlsxrb::Elements::Workbook.validate([taken], defined_names: names).size)
+
     sort_conditions = Xlsxrb::Elements::Worksheet.new(name: "Sort", sort_state: { ref: "A1:B3", conditions: [{ ref: "K0" }] })
     assert_equal(['Sheet "Sort" (index 0): Invalid sort_state condition range: "K0"'], Xlsxrb::Elements::Workbook.validate([sort_conditions]))
   end
@@ -5120,6 +5127,8 @@ class ElementsTest < Test::Unit::TestCase
       [:cf_operator, "greter_than", {}] => "Invalid cf_operator: \"greter_than\" (expected a canonical Symbol such as #{operators}); did you mean :greater_than?",
       [:cf_operator, "zzzz", {}] => "Invalid cf_operator: \"zzzz\" (expected a canonical Symbol such as #{operators})",
       [:cf_operator, 5, {}] => "Invalid cf_operator: 5 (expected a canonical Symbol such as #{operators})",
+      [:header_footer_position, "LH", {}] => "Invalid header_footer_position: \"LH\" (expected a canonical Symbol such as :left_header, :center_header, :right_header, :left_footer, :center_footer, :right_footer, :left_header_even, :center_header_even, ... (18 values)); did you mean :left_header?",
+      [:header_footer_position, :LH, {}] => "Invalid header_footer_position: :LH (expected a canonical Symbol such as :left_header, :center_header, :right_header, :left_footer, :center_footer, :right_footer, :left_header_even, :center_header_even, ... (18 values)); did you mean :left_header?",
       [:border_style, "zzzz", {}] => 'Invalid border_style: "zzzz" (expected a canonical Symbol such as :none, :thin, :medium, :dashed, :dotted, :thick, :double, :hair, ... (14 values))',
       [:sheet_state, "veryHidden", { name: "state" }] => 'Invalid state: "veryHidden" (expected a canonical Symbol such as :visible, :hidden, :very_hidden); did you mean :very_hidden?'
     }.each do |(category, value, kwargs), message|
@@ -5138,9 +5147,28 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(enums.symbols_for(:cf_operator).frozen?)
   end
 
+  test "Enums maps XML values to snake_case Symbols and keeps the XML value of each" do
+    enums = Xlsxrb::Elements::Enums
+    {
+      "solid" => :solid, "veryHidden" => :very_hidden, "sysDashDotDot" => :sys_dash_dot_dot, "rect2D" => :rect2d,
+      "3Arrows" => :"3_arrows", "aXBc" => :a_xbc, "a1Bc2De" => :a1_bc2_de, "aXBcYB" => :a_xbc_yb, "a1B" => :a1b, "XMLData" => :xmldata
+    }.each do |xml, symbol|
+      assert_equal(symbol, enums.__send__(:xml_to_symbol, xml), xml)
+    end
+    token = +"dashDot"
+    map = enums.__send__(:enum_map, [token, "solid"])
+    assert_equal({ dash_dot: "dashDot", solid: "solid" }, map)
+    assert_true(map.frozen?)
+    assert_true(map.values.all?(&:frozen?))
+    assert_false(token.frozen?)
+    assert_equal(%i[visible hidden very_hidden], enums.symbols_for(:sheet_state))
+    assert_equal(%w[visible hidden veryHidden], enums.xml_values_for(:sheet_state))
+    assert_true(enums.xml_values_for(:sheet_state).frozen?)
+  end
+
   test "Color.normalize_rgb expands short, six-digit, and eight-digit hex forms and rejects anything else" do
     {
-      "#abc" => "FFAABBCC", "#a1B2c3" => "FFA1B2C3", "#12345678" => "12345678", "abcdef" => "FFABCDEF", "1234abcd" => "1234ABCD", :red => "FFFF0000", nil => nil
+      "#abc" => "FFAABBCC", "#a1B2c3" => "FFA1B2C3", "#12345678" => "12345678", "#abcdef12" => "ABCDEF12", "abcdef" => "FFABCDEF", "1234abcd" => "1234ABCD", :red => "FFFF0000", nil => nil
     }.each do |given, rgb|
       assert_equal(rgb, Xlsxrb::Elements::Color.normalize_rgb(given), given.inspect)
     end
@@ -5181,6 +5209,7 @@ class ElementsTest < Test::Unit::TestCase
     {
       { indexed: -1 } => "invalid color indexed value: -1 (expected non-negative Integer)",
       { indexed: 1.0 } => "invalid color indexed value: 1.0 (expected non-negative Integer)",
+      { indexed: "1" } => 'invalid color indexed value: "1" (expected non-negative Integer)',
       { theme: -1 } => "invalid color theme value: -1 (expected non-negative Integer)",
       { theme: "1" } => 'invalid color theme value: "1" (expected non-negative Integer)',
       { tint: 1.0001 } => "invalid color tint value: 1.0001 (expected Numeric in -1.0..1.0)",
@@ -5188,7 +5217,7 @@ class ElementsTest < Test::Unit::TestCase
       { tint: Float::NAN } => "invalid color tint value: NaN (expected Numeric in -1.0..1.0)",
       { tint: Float::INFINITY } => "invalid color tint value: Infinity (expected Numeric in -1.0..1.0)",
       { tint: "0.5" } => 'invalid color tint value: "0.5" (expected Numeric in -1.0..1.0)',
-      { auto: 1 } => "invalid color auto value: 1 (expected true, false, or nil)"
+      { auto: "1" } => 'invalid color auto value: "1" (expected true, false, or nil)'
     }.each do |kwargs, message|
       assert_raise(ArgumentError.new(message)) { Xlsxrb::Elements::Color.new(**kwargs) }
     end
@@ -5202,11 +5231,885 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ a: 1, tab_color_theme: 2, tab_color_tint: -0.25, tab_color_indexed: 5, tab_color_auto: true }, given)
     assert_equal({ tab_color: Xlsxrb::Elements::Color.new(theme: 3) }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color_theme: 3 }))
     assert_equal({ tab_color: Xlsxrb::Elements::Color.new(indexed: 5) }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color_indexed: 5, tab_color_auto: true }))
+    assert_equal({ tab_color: Xlsxrb::Elements::Color.new(indexed: 6) }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color_indexed: 6 }))
     assert_equal({ tab_color: Xlsxrb::Elements::Color.new(auto: true) }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color_auto: true }))
     assert_equal({ tab_color: nil }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color_auto: false }))
     assert_equal({ tab_color: nil }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color_tint: 0.5 }))
     existing = Xlsxrb::Elements::Color.new(rgb: "FF000000")
     assert_equal({ tab_color: existing }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color: existing, tab_color_theme: 1 }))
+  end
+
+  test "Font reads underline: true as single and false as none, and normalizes its color" do
+    { true => :single, false => nil, nil => nil, "double" => :double, :singleAccounting => :single_accounting }.each do |given, underline|
+      font = Xlsxrb::Elements::Font.new(underline: given)
+      underline.nil? ? assert_nil(font.underline, given.inspect) : assert_equal(underline, font.underline, given.inspect)
+    end
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), Xlsxrb::Elements::Font.new(color: :red).color)
+  end
+
+  test "FreezePane is frozen unless another state is given" do
+    assert_equal(:frozen, Xlsxrb::Elements::FreezePane.new(row: 1).state)
+    assert_equal(:frozen, Xlsxrb::Elements::FreezePane.new(row: 1, state: nil).state)
+    assert_equal(:frozen_split, Xlsxrb::Elements::FreezePane.new(row: 1, state: "frozenSplit").state)
+  end
+
+  test "Comment and DefinedName convert to the text and value they hold" do
+    comment = Xlsxrb::Elements::Comment.new(ref: "A1", text: Xlsxrb.rich_text("a", "b"))
+    assert_equal("ab", comment.to_s)
+    assert_instance_of(String, comment.to_s)
+    assert_equal("", Xlsxrb::Elements::Comment.new(ref: "A1").to_s)
+    assert_false(comment.empty?)
+    assert_true(Xlsxrb::Elements::Comment.new(ref: "A1", text: "").empty?)
+    assert_true(Xlsxrb::Elements::Comment.new(ref: "A1").empty?)
+    assert_equal("Data!$A$1", Xlsxrb::Elements::DefinedName.new(name: "n", value: "Data!$A$1").to_s)
+    assert_equal("", Xlsxrb::Elements::DefinedName.new(name: "n").to_s)
+  end
+
+  test "CellError lists the valid codes when the given one is not valid" do
+    codes = "#NULL!, #DIV/0!, #VALUE!, #REF!, #NAME?, #NUM!, #N/A, #GETTING_DATA"
+    assert_raise(ArgumentError.new("invalid error code: \"#NOPE\" (must be one of #{codes})")) { Xlsxrb::Elements::CellError.new(code: "#NOPE") }
+  end
+
+  test "Formula knows its kind and converts to its expression" do
+    formula = Xlsxrb::Elements::Formula
+    { :array => true, "array" => true, :shared => false, nil => false }.each do |type, expected|
+      assert_equal(expected, formula.new(expression: "A1", type: type).array?, type.inspect)
+    end
+    assert_equal("SUM(A1:A2)", formula.new(expression: "SUM(A1:A2)").to_s)
+  end
+
+  test "Color and DefinedName handle values the signatures do not allow" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    assert_raise(ArgumentError.new("invalid color: (1/2)")) { Xlsxrb::Elements::Color.normalize(Rational(1, 2)) }
+    assert_equal("5", Xlsxrb::Elements::DefinedName.new(name: "n", value: 5).to_s)
+  end
+
+  test "CustomProperty reads a plain date as midnight UTC" do
+    assert_equal(Time.utc(2026, 3, 4), Xlsxrb::Elements::CustomProperty.new(name: "d", value: "2026-03-04", type: :date).value)
+  end
+
+  test "Dxf ignores nil vert_align and pattern aliases" do
+    dxf = Xlsxrb::Elements::Dxf.new(font: { vert_align: nil, bold: true }, fill: { pattern: nil, fg_color: :red })
+    assert_equal([nil, true], [dxf.font.vertical_align, dxf.font.bold?])
+    assert_equal([nil, "FFFF0000"], [dxf.fill.pattern_type, dxf.fill.fg_color.rgb])
+  end
+
+  test "Cell converts its value to a date and a time" do
+    elements = Xlsxrb::Elements
+    cell = ->(value, **opts) { elements::Cell.new(row_index: 0, column_index: 0, value: value, **opts) }
+    cached = ->(value) { elements::Formula.new(expression: "A1", cached_value: value) }
+    rich = elements::RichText.new(runs: [{ text: "4 May " }, { text: "2026" }])
+    day = Date.new(2026, 5, 4)
+    noon = Time.utc(2026, 5, 4, 12, 30)
+    {
+      day => [day, Time.utc(2026, 5, 4)], noon => [day, noon], DateTime.new(2026, 5, 4, 12, 30) => [DateTime.new(2026, 5, 4, 12, 30), noon],
+      46_146 => [day, Time.utc(2026, 5, 4)], "4 May 2026" => [day, Time.parse("4 May 2026")], rich => [day, Time.parse("4 May 2026")],
+      "no date" => [nil, nil], nil => [nil, nil], true => [nil, nil], -1.0e12 => [nil, nil], Float::NAN => [nil, nil]
+    }.each do |value, (date, time)|
+      [value, cached.call(value)].each do |given|
+        converted = [cell.call(given).to_date, cell.call(given).to_time]
+        assert_equal([date, time], converted, given.inspect)
+      end
+    end
+    assert_equal([day, Time.utc(2026, 5, 4)], [cell.call(46_146 - 1462, date1904: true).to_date, cell.call(46_146 - 1462, date1904: true).to_time])
+  end
+
+  test "Cell.coerce_typed_value converts only the numbers that a date format describes" do
+    coerce = ->(value, format, date1904: false) { Xlsxrb::Elements::Cell.coerce_typed_value(value, format, date1904: date1904) }
+    assert_equal(Date.new(2026, 5, 4), coerce.call(46_146, "yyyy-mm-dd"))
+    assert_equal(Date.new(2030, 5, 5), coerce.call(46_146, "yyyy-mm-dd", date1904: true))
+    assert_equal(Time.utc(2026, 5, 4, 12), coerce.call(46_146.5, "yyyy-mm-dd hh:mm"))
+    assert_equal(Time.utc(2030, 5, 5, 12), coerce.call(46_146.5, "yyyy-mm-dd hh:mm", date1904: true))
+    ["text", nil, true].each { |value| assert_equal(value, coerce.call(value, "yyyy-mm-dd")) }
+    assert_equal(5, coerce.call(5, "0.00"))
+    assert_equal(5, coerce.call(5, nil))
+    assert_equal(-1.0e12, coerce.call(-1.0e12, "yyyy-mm-dd"))
+    assert_equal(-1.0e12, coerce.call(-1.0e12, "hh:mm"))
+  end
+
+  test "Cell reads links and comments from every kind of value" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    elements = Xlsxrb::Elements
+    link = lambda do |value|
+      cell = elements::Cell.new(row_index: 0, column_index: 0, hyperlink: value)
+      [cell.hyperlink?, cell.url, cell.tooltip]
+    end
+    assert_equal([false, nil, nil], link.call(nil))
+    assert_equal([true, "u", nil], link.call("u"))
+    assert_equal([true, "u", "t"], link.call({ url: "u", location: "l", tooltip: "t" }))
+    assert_equal([true, "l", nil], link.call({ location: "l" }))
+    assert_equal([true, nil, nil], link.call(:other))
+
+    comment = lambda do |value|
+      cell = elements::Cell.new(row_index: 0, column_index: 0, comment: value)
+      [cell.comment?, cell.comment_text]
+    end
+    assert_equal([false, nil], comment.call(nil))
+    assert_equal([true, "c"], comment.call("c"))
+    assert_equal([true, "c"], comment.call({ text: "c", author: "a" }))
+    assert_equal([true, "c"], comment.call(:c))
+    assert_equal([true, "ab"], comment.call({ text: elements::RichText.new(runs: [{ text: "a" }, { text: "b" }]) }))
+
+    threaded = elements::ThreadedComment.new(id: "1", text: "t", author_id: "p")
+    cell = elements::Cell.new(row_index: 0, column_index: 0, threaded_comments: [threaded, { id: "2", text: "u", author_id: "p" }])
+    assert_true(cell.threaded_comment?)
+    assert_same(threaded, cell.threaded_comment)
+    assert_equal(%w[t u], cell.threaded_comments.map(&:text))
+    assert_true(cell.threaded_comments.frozen?)
+    empty = elements::Cell.new(row_index: 0, column_index: 0)
+    assert_equal([false, nil, []], [empty.threaded_comment?, empty.threaded_comment, empty.threaded_comments])
+  end
+
+  test "Cell.normalize_formula keeps a shared formula without text" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    normalize = ->(formula) { Xlsxrb::Elements::Cell.normalize_formula(formula) }
+    [{ shared: true }, { shared_index: 0 }, { expression: "=", shared_index: "0" }].each { |given| assert_equal("", normalize.call(given).expression, given.inspect) }
+    [{}, { shared: false }, { shared_index: nil }, { formula: "=" }, "=", "", nil].each { |given| assert_nil(normalize.call(given), given.inspect) }
+    assert_equal(3, normalize.call({ formula: "A1", shared_index: "3" }).shared_index)
+    assert_equal("A1", normalize.call(:"=A1").expression)
+    assert_equal([1, 2], [normalize.call({ formula: "A1", value: 1 }), normalize.call({ formula: "A1", value: 1, cached_value: 2 })].map(&:cached_value))
+  end
+
+  test "Cell date predicates follow the number format" do
+    predicates = %i[date_format? datetime_format? date_only_format? time_format? date1904?]
+    { "yyyy-mm-dd" => [true, false, true, false, false], "yyyy-mm-dd hh:mm" => [true, true, false, false, false], "hh:mm" => [true, false, false, true, false], "0" => [false] * 5, nil => [false] * 5 }
+      .each do |format, expected|
+        cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, number_format: format)
+        assert_equal(expected, predicates.map { |name| cell.public_send(name) }, format.inspect)
+        assert_equal(format && Xlsxrb::NumberFormatter.format_type(format), cell.format_type)
+      end
+    assert_equal([true, true], [Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, date1904: true).date1904?, Xlsxrb::Elements::Cell.fast_create(0, 0, 1, nil, nil, nil, nil, true).date1904?])
+  end
+
+  test "Cell.validate explains each coordinate and value it rejects" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    validate = ->(row, column, value = nil) { Xlsxrb::Elements::Cell.validate(row, column, value) }
+    assert_equal([], validate.call(0, 0))
+    assert_equal([], validate.call(1_048_575, 16_383, "a" * 32_767))
+    [-1, "1", nil, 1.0].each do |bad|
+      assert_equal(["row_index must be a non-negative Integer (got #{bad.inspect})"], validate.call(bad, 0))
+      assert_equal(["column_index must be a non-negative Integer (got #{bad.inspect})"], validate.call(0, bad))
+    end
+    assert_equal(["row_index must be < 1048576 (got 1048576, max row is 1048575)"], validate.call(1_048_576, 0))
+    assert_equal(["column_index must be < 16384 (got 16384, max column is XFD=16383)"], validate.call(0, 16_384))
+    assert_equal(["unsupported value type: Symbol (:a) \u2014 supported types: String, Numeric, true/false, Date, Time, Formula, RichText, CellError, or nil"], validate.call(0, 0, :a))
+    message = "cell text exceeds Excel limit of 32,767 characters (counted in UTF-16 code units, got 32768)"
+    assert_equal([message], validate.call(0, 0, "a" * 32_768))
+    assert_equal([message], validate.call(0, 0, Class.new(String).new("a" * 32_768)))
+  end
+
+  test "Workbook.validate reports sheet lists, views, and protection it cannot use" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    elements = Xlsxrb::Elements
+    validate = ->(sheets, **opts) { elements::Workbook.validate(sheets, **opts) }
+    sheets = Class.new(Array).new([elements::Worksheet.new(name: "One"), elements::Worksheet.new(name: "Two", state: :hidden)])
+    assert_equal(["sheets must be an Array (got String)"], validate.call("x"))
+    assert_equal(["workbook must have at least one sheet"], validate.call([]))
+    assert_equal(["workbook must have at least one visible sheet"], validate.call([sheets.last]))
+    assert_equal([], validate.call(sheets))
+    assert_equal([], validate.call(sheets, defined_names: []))
+
+    view = ->(**opts) { validate.call(sheets, workbook_view: elements::WorkbookView.new(**opts)) }
+    assert_equal([], view.call)
+    assert_equal([], view.call(active_sheet_index: 0, first_sheet_index: 1))
+    assert_equal(['active_sheet "Two" (index 1) must be visible (got :hidden)'], view.call(active_sheet_index: 1))
+    %i[active_sheet_index first_sheet_index].each do |key|
+      [-1, 2, "a", 0.5].each { |index| assert_equal(["#{key} #{index.inspect} is out of bounds (0..1)"], view.call(key => index)) }
+    end
+
+    %i[legacy_password_hash legacy_revisions_password_hash].each do |key|
+      check = ->(value) { validate.call(sheets, workbook_protection: elements::WorkbookProtection.new(key => value)) }
+      [nil, "aB09"].each { |value| assert_equal([], check.call(value)) }
+      %w[ABC ABCDE ABCG].each do |value|
+        assert_equal(["workbook_protection #{key} must be a 4-character hexadecimal string (got #{value.inspect})"], check.call(value))
+      end
+    end
+    three = [*sheets, elements::Worksheet.new(name: "Three")]
+    assert_equal(["first_sheet_index 3 is out of bounds (0..2)"], validate.call(three, workbook_view: elements::WorkbookView.new(first_sheet_index: 3)))
+    both = elements::WorkbookProtection.new(legacy_password_hash: "ABCD", legacy_revisions_password_hash: "zz")
+    assert_equal(1, elements::Workbook.new(sheets: sheets, workbook_protection: both).errors.size)
+    assert_equal(['workbook_protection legacy_revisions_password_hash must be a 4-character hexadecimal string (got "zz")'], validate.call(sheets, workbook_protection: both))
+  end
+
+  test "Workbook.validate reports columns, rows, and cells with their position" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    elements = Xlsxrb::Elements
+    errors = lambda do |**spec|
+      elements::Workbook.validate([elements::Worksheet.new(name: "S", errors: [], **spec)]).map do |error|
+        assert_true(error.start_with?('Sheet "S" (index 0): '), error)
+        error.delete_prefix('Sheet "S" (index 0): ')
+      end
+    end
+    column = ->(width) { errors.call(columns: [elements::Column.new(index: 2, width: width, errors: [])]) }
+    row = ->(height) { errors.call(rows: [elements::Row.new(index: 3, height: height, errors: [])]) }
+    [nil, 0, 0.5, 255].each { |width| assert_equal([], column.call(width)) }
+    [-1, 255.5, "9"].each { |width| assert_equal(["column 2: width #{width.inspect} must be between 0 and 255 characters"], column.call(width)) }
+    [nil, 0, 0.5, 409].each { |height| assert_equal([], row.call(height)) }
+    [-1, 409.5, "9"].each { |height| assert_equal(["row 3: height #{height.inspect} must be between 0 and 409 points"], row.call(height)) }
+    assert_equal(["column 2: a", "column 2: b"], errors.call(columns: [elements::Column.new(index: 2, errors: %w[a b])]))
+    assert_equal(["row 3: a", "row 3: b"], errors.call(rows: [elements::Row.new(index: 3, errors: %w[a b])]))
+    assert_equal([], errors.call(rows: nil))
+    assert_equal(["row 3: a"], errors.call(rows: Class.new(Array).new([elements::Row.new(index: 3, cells: nil, errors: ["a"])])))
+
+    cells = [
+      elements::Cell.fast_create(3, 1, :bad), elements::Cell.new(row_index: 3, column_index: 2, errors: %w[a b]), elements::Cell.fast_create(3, 3, 1),
+      elements::Cell.fast_create(3, 4, elements::Formula.new(expression: "A1", ref: "zz", data_table_ref1: "yy", data_table_ref2: "xx")),
+      elements::Cell.fast_create(3, 5, elements::Formula.new(expression: "A1", ref: "vv"), nil, elements::Formula.new(expression: "A1", ref: "ww"))
+    ]
+    assert_equal(
+      [
+        "row 3, column 1: unsupported value type: Symbol (:bad) \u2014 supported types: String, Numeric, true/false, Date, Time, Formula, RichText, CellError, or nil",
+        "row 3, column 2: a", "row 3, column 2: b",
+        'row 3, column 4: Invalid formula ref range: "zz"', 'row 3, column 4: Invalid formula data_table_ref1 cell reference: "yy"',
+        'row 3, column 4: Invalid formula data_table_ref2 cell reference: "xx"', 'row 3, column 5: Invalid formula ref range: "ww"'
+      ],
+      errors.call(rows: [elements::Row.new(index: 3, cells: Class.new(Array).new(cells), errors: [])])
+    )
+  end
+
+  test "Workbook#defined_name prefers the scope it is asked for" do
+    elements = Xlsxrb::Elements
+    first = elements::DefinedName.new(name: "Rate", value: "1", local_sheet_id: 1)
+    global = elements::DefinedName.new(name: "Rate", value: "2")
+    local = elements::DefinedName.new(name: "Total", value: "3", local_sheet_id: 0)
+    workbook = elements::Workbook.new(sheets: %w[One Two].map { |name| elements::Worksheet.new(name: name) }, defined_names: [local, first, global])
+    lookup = ->(*args, **opts) { workbook.defined_name(*args, **opts)&.value }
+    assert_equal(%w[2 3], [lookup.call("Rate"), lookup.call("Total")])
+    [1, "Two", :Two].each { |sheet| assert_equal(["1", nil], [lookup.call("Rate", sheet: sheet), lookup.call("Total", sheet: sheet)], sheet.inspect) }
+    assert_equal(["3", nil], [lookup.call("Total", sheet: 0), lookup.call("Rate", sheet: 0)])
+    assert_equal(%w[2 3], [lookup.call("Rate", sheet: "Other"), lookup.call("Total", sheet: "Other")])
+    assert_nil(lookup.call("Missing"))
+  end
+
+  test "Worksheet#each_row and #each_cell trim, pad, and follow the sheet unless an option is given" do
+    elements = Xlsxrb::Elements
+    row = lambda do |index, *cells|
+      elements::Row.new(index: index, cells: cells.map { |column, value| elements::Cell.new(row_index: index, column_index: column, value: value) })
+    end
+    rows = [row.call(1, [0, "a"]), row.call(2, [0, nil]), row.call(4, [1, "b"]), row.call(5, [0, ""]), row.call(7)]
+    options = %i[trim_empty_rows pad_empty_rows pad_empty_cells]
+    [false, true].repeated_permutation(3) do |trim, pad_rows, pad_cells|
+      expected = [[1, [[0, "a"]]], [2, [[0, nil]]], [4, pad_cells ? [[0, nil], [1, "b"]] : [[1, "b"]]]]
+      expected.push([5, [[0, ""]]], [7, []]) unless trim
+      expected.push([0, []], [3, []], *([[6, []]] unless trim)).sort_by!(&:first) if pad_rows
+      cells = expected.flat_map { |index, pairs| pairs.map { |column, value| [index, column, value] } }
+
+      given = options.zip([trim, pad_rows, pad_cells]).to_h
+      opposite = given.transform_values(&:!)
+      # The options come from the sheet, from the call, or from the call against the sheet.
+      [[given, {}], [{}, given], [opposite, given]].each do |sheet_options, call_options|
+        sheet = elements::Worksheet.new(name: "S", rows: rows, **sheet_options)
+        listed = []
+        sheet.each_row(**call_options) { |r| listed << r }
+        [listed, sheet.each_row(**call_options).to_a].each do |result|
+          assert_equal(expected, result.map { |r| [r.index, r.cells.map { |c| [c.column_index, c.value] }] }, [sheet_options, call_options].inspect)
+        end
+        listed = []
+        sheet.each_cell(**call_options) { |c| listed << c }
+        [listed, sheet.each_cell(**call_options).to_a].each do |result|
+          assert_equal(cells, result.map { |c| [c.row_index, c.column_index, c.value] }, [sheet_options, call_options].inspect)
+        end
+      end
+    end
+
+    blank = elements::Worksheet.new(name: "S", rows: [row.call(0), row.call(1, [0, nil])], trim_empty_rows: true)
+    assert_equal([], blank.each_row.to_a)
+  end
+
+  test "Worksheet#each_cell passes its options to #each_row with and without a block" do
+    recorder = Class.new(Xlsxrb::Elements::Worksheet) do
+      def each_row(**options)
+        yield Xlsxrb::Elements::Row.new(index: 0, cells: [Xlsxrb::Elements::Cell.fast_create(0, 0, options)])
+      end
+    end
+    sheet = recorder.new(name: "S")
+    %i[trim_empty_rows pad_empty_rows pad_empty_cells].each do |name|
+      options = { trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil, name => true }
+      assert_equal([options], sheet.each_cell(name => true).map(&:value))
+    end
+  end
+
+  test "Worksheet equality compares every attribute that its hash covers" do
+    worksheet = Xlsxrb::Elements::Worksheet
+    elements = Xlsxrb::Elements
+    base = { name: "S", rows: [elements::Row.new(index: 0)] }
+    sheet = worksheet.new(**base)
+    assert_true(sheet == worksheet.new(**base))
+    assert_true(sheet.eql?(Class.new(worksheet).new(**base)))
+    assert_equal(sheet.hash, Class.new(worksheet).new(**base).hash)
+    [nil, "S", :S, Object.new].each { |other| assert_equal(false, sheet == other) }
+
+    {
+      name: "T", rows: [elements::Row.new(index: 1)], columns: [elements::Column.new(index: 1)], charts: [{ type: :bar }],
+      conditional_formats: [{ sqref: "A1", type: :expression }], data_validations: [{ sqref: "A1" }], state: :hidden,
+      hyperlinks: { "A1" => "https://example.com" }, comments: [{ ref: "A1", text: "c" }],
+      threaded_comments: [elements::ThreadedComment.new(ref: "A1", text: "t")], merged_cells: ["A1:B1"], auto_filter: "A1:B2",
+      tables: [{ ref: "A1:B2", columns: %w[a b] }], shapes: [{ preset: "rect" }], freeze_pane: { row: 1 },
+      page_setup: { orientation: :landscape }, page_margins: { left: 1.0 }, header_footer: { odd_header: "h" }, print_options: { grid_lines: true },
+      sheet_protection: { sheet: true }, sheet_view: { zoom_scale: 50 }, sheet_properties: { tab_color: "FFFF0000" }, sheet_format: { default_row_height: 20 },
+      row_breaks: [{ id: 1 }], column_breaks: [{ id: 1 }], protected_ranges: [{ name: "E", sqref: "A1" }], cell_watches: ["A1"],
+      ignored_errors: [{ sqref: "A1" }], phonetic_properties: { font_id: 1 }, selection: { active_cell: "B2" },
+      sheet_calc_properties: { full_calc_on_load: true }, background_image: { data: "x" }
+    }.each do |name, value|
+      other = worksheet.new(**base, name => value)
+      assert_equal(false, sheet == other, name.inspect)
+      assert_not_equal(sheet.hash, other.hash, name.inspect)
+    end
+  end
+
+  test "Worksheet spans its dimension over every row that has cells" do
+    dimension = lambda do |*cells_by_row, value: 1, **options|
+      rows = cells_by_row.map { |index, *columns| Xlsxrb::Elements::Row.new(index: index, cells: columns.map { |column| Xlsxrb::Elements::Cell.fast_create(index, column, value) }) }
+      Xlsxrb::Elements::Worksheet.new(name: "S", rows: rows, **options).dimension
+    end
+    assert_nil(dimension.call)
+    assert_nil(dimension.call([0], [3]))
+    assert_equal("C3", dimension.call([2, 2]))
+    assert_equal("B3:E8", dimension.call([0], [4, 3, 4], [2, 2], [7, 1, 2], [9]))
+    # Cells without a value count, also in rows that reading the sheet leaves out.
+    assert_equal("B3:C4", dimension.call([2, 2], [3, 1], value: nil, trim_empty_rows: true))
+  end
+
+  test "Worksheet finds images and threaded comments by reference or by row and column" do
+    elements = Xlsxrb::Elements
+    comments = %w[B9 B9 C1].map { |ref| elements::ThreadedComment.new(ref: ref, text: "t") }
+    images = [[8, 1], [8, 1], [0, 2]].map { |row, column| elements::Image.new(filename: "a.png", from_row: row, from_column: column) }
+    sheet = elements::Worksheet.new(name: "S", threaded_comments: comments, images: images)
+    [["B9"], [:b9], ["b9"], [8, 1], [8, "B"], [8, :b], %w[08 B]].each do |position|
+      assert_same(comments.first, sheet.threaded_comment(*position), position.inspect)
+      assert_equal(comments.first(2), sheet.threaded_comments_at(*position), position.inspect)
+      assert_equal(images.first(2), sheet.images_at(*position), position.inspect)
+    end
+    assert_same(comments.last, sheet.threaded_comment(0, 2))
+    assert_nil(sheet.threaded_comment("A1"))
+    assert_equal([[], []], [sheet.threaded_comments_at("A1"), sheet.images_at("A1")])
+  end
+
+  test "Worksheet#deconstruct_keys adds the derived attributes to those of to_h" do
+    row = Xlsxrb::Elements::Row.new(index: 0, cells: [Xlsxrb::Elements::Cell.fast_create(0, 0, 1)])
+    sheet = Xlsxrb::Elements::Worksheet.new(name: "S", rows: [row], unmapped_data: { a: 1 }, errors: ["e"], sheet_properties: { code_name: "Code" })
+    assert_nil(sheet.to_h[:dimension])
+    keys = sheet.deconstruct_keys(nil)
+    assert_equal({ dimension: "A1", unmapped_data: { a: 1 }, errors: ["e"], code_name: "Code" }, keys.slice(:dimension, :unmapped_data, :errors, :code_name))
+    assert_equal(sheet.to_h, keys.except(:unmapped_data, :errors, :code_name))
+  end
+
+  test "Worksheet counts a very hidden sheet as hidden" do
+    { visible: [true, false, false], hidden: [false, true, false], very_hidden: [false, true, true] }.each do |state, answers|
+      sheet = Xlsxrb::Elements::Worksheet.new(name: "S", state: state)
+      assert_equal(answers, [sheet.visible?, sheet.hidden?, sheet.very_hidden?], state.inspect)
+    end
+  end
+
+  test "Cell._column_index reads letters and indexes given as Integers, Strings, or Symbols" do
+    read = ->(column) { Xlsxrb::Elements::Cell._column_index(column) }
+    { 0 => 0, 5 => 5, "010" => 10, "5": 5, "A" => 0, "aB" => 27, xfd: 16_383 }.each { |column, index| assert_equal(index, read.call(column), column.inspect) }
+    { -1 => -1, "-2" => -2 }.each { |column, index| assert_raise(ArgumentError.new("Column index must be >= 0, got #{index}")) { read.call(column) } }
+    ["", "A1", "1A", "A\n", "5\n", :-, nil, 1.0].each { |column| assert_raise(ArgumentError.new("Invalid column letter: #{column.inspect}")) { read.call(column) } }
+  end
+
+  test "Cell#formatted_value counts dates from the date system of the cell" do
+    text = ->(date1904) { Xlsxrb::Elements::Cell.fast_create(0, 0, 1, nil, nil, nil, "yyyy-mm-dd", date1904).formatted_value }
+    assert_equal(%w[1904-01-02 1900-01-01], [text.call(true), text.call(false)])
+  end
+
+  test "Cell date and time questions are false without a number format" do
+    cell = ->(format) { Xlsxrb::Elements::Cell.fast_create(0, 0, 1, nil, nil, nil, format) }
+    questions = %i[datetime_format? date_only_format? time_format?]
+    assert_equal([[nil, false], [:date, true], [:text, false]], [nil, "yyyy-mm-dd", "@"].map { |format| [cell.call(format).format_type, cell.call(format).date_format?] })
+    { nil => [false, false, false], "yyyy-mm-dd" => [false, true, false], "h:mm" => [false, false, true], "yyyy-mm-dd h:mm" => [true, false, false] }.each do |format, answers|
+      assert_equal(answers, questions.map { |question| cell.call(format).public_send(question) }, format.inspect)
+    end
+  end
+
+  test "Cell converts the cached value of a formula and of its subclasses" do
+    [Xlsxrb::Elements::Formula, Class.new(Xlsxrb::Elements::Formula)].each do |klass|
+      cell = ->(cached) { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: klass.new(expression: "A1", cached_value: cached)) }
+      assert_equal([Date.new(2026, 1, 1), Time.utc(2026, 1, 1)], [cell.call(46_023).to_date, cell.call(46_023).to_time])
+    end
+  end
+
+  test "Formula names its kind for every spelling of the type" do
+    kinds = ->(type) { %i[shared? array? data_table?].map { |question| Xlsxrb::Elements::Formula.new(expression: "A1", type: type).public_send(question) } }
+    [:shared, "shared"].each { |type| assert_equal([true, false, false], kinds.call(type)) }
+    [:array, "array"].each { |type| assert_equal([false, true, false], kinds.call(type)) }
+    [:data_table, "data_table", :dataTable, "dataTable"].each { |type| assert_equal([false, false, true], kinds.call(type)) }
+    [nil, :normal].each { |type| assert_equal([false, false, false], kinds.call(type)) }
+  end
+
+  test "Workbook builds custom properties from hashes with Symbol or String keys" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    elements = Xlsxrb::Elements
+    build = ->(properties) { elements::Workbook.new(custom_properties: properties).custom_properties.values.map { |property| [property.name, property.value, property.type, property.link_target] } }
+    assert_equal([["n", "1", :string, nil]], build.call({ n: { "value" => "1", "type" => "string" } }))
+    assert_equal([["n", 1.0, :float, nil]], build.call({ n: { value: 1, type: "float" } }))
+    assert_equal([["n", 1, :integer, nil]], build.call({ n: { value: 1, type: :integer } }))
+    assert_equal([["n", 1, :integer, nil]], build.call({ n: { value: 1 } }))
+    assert_equal([["n", nil, elements::CustomProperty.new(name: "n", value: nil, link_target: "Cell").type, "Cell"]], build.call({ n: { link_target: "Cell" } }))
+    assert_equal([["m", 1, :integer, nil]], build.call([{ name: :m, value: 1 }]))
+    message = "Invalid custom property type: 5 (expected one of :string, :integer, :float, :boolean, :date)"
+    assert_raise(ArgumentError.new(message)) { build.call({ n: { value: 1, type: 5 } }) }
+    assert_equal({}, elements::Workbook.new.custom_properties)
+    assert_equal(elements::Styles.new({}), elements::Workbook.new.styles)
+    assert_equal([[], []], [elements::Workbook.new.sheets, elements::Workbook.new.shared_strings])
+  end
+
+  test "Workbook#with keeps the print names in step with the sheets unless names are given" do
+    elements = Xlsxrb::Elements
+    sheets = [elements::Worksheet.new(name: "One")]
+    workbook = elements::Workbook.new(sheets: sheets)
+    printed = Class.new(Array).new([elements::Worksheet.new(name: "One", print_area: "A1:B2")])
+    assert_equal([["_xlnm.Print_Area", "'One'!$A$1:$B$2", 0]], workbook.with(sheets: printed).defined_names.map { |name| [name.name, name.value, name.local_sheet_id] })
+    assert_equal([], workbook.with(sheets: printed, defined_names: []).defined_names)
+    assert_same(workbook, workbook.with)
+    assert_equal([], workbook.with(sheets: sheets).defined_names)
+    named = workbook.with(defined_names: [{ name: "Rate", value: "1" }])
+    assert_equal(named.defined_names, named.with(sheets: sheets).defined_names)
+  end
+
+  test "Cell.fast_create stores what it is given and tells a style name from a style index" do
+    create = ->(*args) { Xlsxrb::Elements::Cell.fast_create(*args) }
+    formula = Xlsxrb::Elements::Formula.new(expression: "A1")
+    cell = create.call(1, 2, "v", 5, formula, "raw", "0.00", true)
+    assert_equal([1, 2, "v", 5, nil, formula, "raw", "0.00", true], [cell.row_index, cell.column_index, cell.value, cell.style_index, cell.style, cell.formula, cell.raw_value, cell.number_format, cell.date1904?])
+    assert_equal([{}, [], nil, nil, []], [cell.unmapped_data, cell.errors, cell.hyperlink, cell.comment, cell.threaded_comments])
+    assert_true(cell.frozen?)
+    plain = create.call(0, 0, nil)
+    assert_equal([nil, nil, nil, nil, nil, false], [plain.style_index, plain.style, plain.formula, plain.raw_value, plain.number_format, plain.date1904?])
+    # Cells of both constructors share an object shape.
+    assert_equal(Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: nil).instance_variables, plain.instance_variables)
+    assert_equal(plain.instance_variables, cell.instance_variables)
+    named = create.call(0, 0, nil, "title")
+    assert_equal([nil, "title"], [named.style_index, named.style])
+  end
+
+  test "Chart takes its series as an Array only" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    build = ->(series) { Xlsxrb::Elements::Chart.new(series: series).series }
+    assert_nil(build.call(nil))
+    assert_equal([5, { values: "S!$A$1" }], build.call([5, { values: "S!$A$1" }]))
+    [5, "S!$A$1"].each { |series| assert_raise(NoMethodError) { build.call(series) } }
+  end
+
+  test "Formula warns only about cached values that a cell cannot hold" do
+    [nil, "s", 1, 1.5, true, false, Date.new(2026, 1, 2), Time.utc(2026, 1, 2), Xlsxrb::Elements::CellError.new(code: "#N/A")].each do |value|
+      assert_equal("", capture_warnings { Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: value) }, value.inspect)
+    end
+    warning = capture_warnings { Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: :sym) }
+    assert_match(
+      /\A\S+:\d+: warning: \[Xlsxrb DEPRECATION\] Unsupported cached_value type Symbol in Elements::Formula is deprecated and will raise ArgumentError in 0\.3\.0\.\n\z/,
+      warning
+    )
+  end
+
+  test "DataValidation warns about show_drop_down unless hide_drop_down is given as well" do
+    validation = Xlsxrb::Elements::DataValidation
+    assert_equal("", capture_warnings { validation.new(sqref: "A1") })
+    assert_equal("", capture_warnings { assert_false(validation.new(sqref: "A1", show_drop_down: true, hide_drop_down: false).hide_drop_down?) })
+    warning = capture_warnings { assert_true(validation.new(sqref: "A1", show_drop_down: true).hide_drop_down?) }
+    assert_match(/\A\S+:\d+: warning: \[Xlsxrb DEPRECATION\] Elements::DataValidation keyword :show_drop_down is deprecated/, warning)
+  end
+
+  test "Column keeps given flags and freezes the given errors" do
+    column = Xlsxrb::Elements::Column.new(index: 0)
+    assert_equal([false, false, false, false], [column.hidden?, column.custom_width?, column.best_fit?, column.collapsed?])
+    errors = ["e"]
+    assert_same(errors, Xlsxrb::Elements::Column.new(index: 0, errors: errors).errors)
+    assert_true(errors.frozen?)
+  end
+
+  test "Elements::Chart normalizes each closed enum of its axes and options" do
+    axis = {
+      orientation: %w[maxMin max_min], position: %w[r right], tick_lbl_pos: %w[nextTo next_to], major_tick_mark: %w[out out], minor_tick_mark: %w[in in],
+      crosses: %w[autoZero auto_zero], cross_between: %w[midCat mid_cat], lbl_algn: %w[ctr center], base_time_unit: %w[days days], major_time_unit: %w[months months], minor_time_unit: %w[years years]
+    }
+    options = {
+      edit_as: %w[oneCell one_cell], bar_dir: %w[col column], disp_blanks_as: %w[span span], display_blanks_as: %w[gap gap], scatter_style: %w[lineMarker line_marker],
+      radar_style: %w[filled filled], bar_shape: %w[coneToMax cone_to_max], size_represents: %w[area area], of_pie_type: %w[pie pie], split_type: %w[percent percent]
+    }
+    %w[cat val sec_val ser].each do |prefix|
+      { orientation: :orientation, pos: :position, tick_lbl_pos: :tick_lbl_pos, major_tick_mark: :major_tick_mark, minor_tick_mark: :minor_tick_mark }.each do |suffix, key|
+        options[:"#{prefix}_axis_#{suffix}"] = axis[key]
+      end
+    end
+    %w[cat val sec_val].each { |prefix| options[:"#{prefix}_axis_crosses"] = axis[:crosses] }
+    %w[val sec_val].each { |prefix| options[:"#{prefix}_axis_cross_between"] = axis[:cross_between] }
+    options[:cat_axis_lbl_algn] = axis[:lbl_algn]
+    %i[base_time_unit major_time_unit minor_time_unit].each { |key| options[:"cat_axis_#{key}"] = axis[key] }
+
+    xml = ->(pairs) { pairs.transform_values(&:first) }
+    canonical = ->(pairs) { pairs.transform_values { |pair| pair.last.to_sym } }
+    chart = Xlsxrb::Elements::Chart.new(type: "barChart", category_axis: xml.call(axis), value_axis: xml.call(axis), secondary_value_axis: xml.call(axis), options: xml.call(options))
+    assert_equal([canonical.call(axis)] * 3, [chart.category_axis, chart.value_axis, chart.secondary_value_axis])
+    assert_equal(canonical.call(options), chart.options)
+    assert_nil(Xlsxrb::Elements::Chart.new(type: "barChart").options)
+  end
+
+  test "Comment requires all four cell positions and Integer offsets once one coordinate is given" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    comment = Xlsxrb::Elements::Comment
+    position = { from_column: 1, from_row: 2, to_column: 3, to_row: 4 }
+    offsets = { from_column_offset: 5, from_row_offset: 6, to_column_offset: 7, to_row_offset: 8 }
+    position.each_key do |key|
+      missing = position.keys.find { |other| other != key }
+      assert_raise(ArgumentError.new("comment #{missing} must be an Integer when positioning a comment, got nil")) { comment.new(key => 1) }
+      assert_raise(ArgumentError.new("comment #{key} must be an Integer when positioning a comment, got \"1\"")) { comment.new(**position, key => "1") }
+    end
+    offsets.each_key do |key|
+      assert_raise(ArgumentError.new("comment from_column must be an Integer when positioning a comment, got nil")) { comment.new(key => 1) }
+      assert_raise(ArgumentError.new("comment #{key} must be an Integer, got \"1\"")) { comment.new(**position, key => "1") }
+    end
+    assert_equal([1, 0, 2, 0, 3, 0, 4, 0], comment.new(**position).vml_anchor)
+    assert_equal([1, 5, 2, 6, 3, 7, 4, 8], comment.new(**position, **offsets).vml_anchor)
+    assert_nil(comment.new(ref: "A1").vml_anchor)
+    assert_equal([6, 15, 7, 10, 8, 15, 11, 4], comment.default_anchor(5, 7))
+  end
+
+  test "ConditionalFormat keeps the unnamed cfvo entries and reads an above average rule" do
+    format = Xlsxrb::Elements::ConditionalFormat
+    cfvo = [{ type: "num", val: 5, gte: false }, { type: :max, val: nil }]
+    assert_equal([{ type: :num, val: "5", gte: false }, { type: :max, val: nil }], format.new(type: "iconSet", icon_set: { cfvo: cfvo }).icon_set[:cfvo])
+    { nil => true, true => true, false => false }.each do |given, expected|
+      assert_equal(expected, format.new(type: :above_average, above_average: given).above_average?, given.inspect)
+      assert_equal(given ? true : false, format.new(type: :top10, above_average: given).above_average?, given.inspect)
+    end
+  end
+
+  test "Border normalizes the style and color of every side" do
+    sides = %i[left right top bottom diagonal start end vertical horizontal]
+    border = Xlsxrb::Elements::Border.new(**sides.to_h { |side| [side, { style: "mediumDashed", color: "#ff0000" }] })
+    expected = { style: :medium_dashed, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000") }
+    sides.each { |side| assert_equal(expected, border.public_send(side), side) }
+  end
+
+  test "protection objects reject an empty or non-String legacy password hash" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    {
+      Xlsxrb::Elements::SheetProtection => %i[legacy_password_hash],
+      Xlsxrb::Elements::ProtectedRange => %i[legacy_password_hash],
+      Xlsxrb::Elements::WorkbookProtection => %i[legacy_password_hash legacy_revisions_password_hash]
+    }.each do |klass, names|
+      names.each do |name|
+        ["", 5, false].each do |value|
+          assert_raise(ArgumentError.new("#{name} must be a non-empty String")) { klass.new(name => value) }
+        end
+        assert_equal("CC1A", klass.new(name => "CC1A").public_send(name))
+        assert_nil(klass.new(name => nil).public_send(name))
+      end
+    end
+  end
+
+  test "SheetProperties reads flags from the nested property hashes unless they are given directly" do
+    nested = {
+      page_setup_properties: %i[fit_to_page auto_page_breaks],
+      outline_properties: %i[apply_styles summary_below summary_right show_outline_symbols]
+    }
+    nested.each do |group, flags|
+      flags.each do |flag|
+        klass = Xlsxrb::Elements::SheetProperties
+        assert_not_include(klass.new.to_h, flag)
+        assert_not_include(klass.new(group => {}).to_h, flag)
+        assert_equal(false, klass.new(flag => false).to_h[flag])
+        [true, false].each do |value|
+          properties = klass.new(group => { flag => value })
+          assert_equal(value, properties.to_h[flag], flag)
+          assert_equal({ flag => value }, properties.public_send(group))
+          assert_equal(value, klass.new(group => { flag => !value }, flag => value).to_h[flag], flag)
+        end
+      end
+    end
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), Xlsxrb::Elements::SheetProperties.new(tab_color: :red).tab_color)
+  end
+
+  test "PivotTable normalizes the subtotal of its data fields and keeps extra options" do
+    fields = [{ field: "Sales", subtotal: "countNums" }, { field: "Cost" }, "Plain"]
+    pivot = Xlsxrb::Elements::PivotTable.new(data_fields: fields, options: { a: 1 }, b: 2)
+    assert_equal([{ field: "Sales", subtotal: :count_nums }, { field: "Cost" }, "Plain"], pivot.data_fields)
+    assert_equal({ a: 1, b: 2 }, pivot.options)
+    assert_nil(Xlsxrb::Elements::PivotTable.new.options)
+    assert_nil(Xlsxrb::Elements::PivotTable.new.data_fields)
+    assert_equal({ a: 1, b: 2 }, Xlsxrb::Elements::Shape.new(options: { a: 1 }, b: 2).options)
+    assert_nil(Xlsxrb::Elements::Shape.new.options)
+  end
+
+  test "SparklineGroup normalizes its colors and builds sparklines from hashes" do
+    colors = %i[color_series color_negative color_axis color_markers color_first color_last color_high color_low]
+    sparkline = Xlsxrb::Elements::Sparkline.new(formula: "A1:C1", sqref: "D1")
+    group = Xlsxrb::Elements::SparklineGroup.new(**colors.to_h { |name| [name, :red] }, sparklines: [sparkline, { formula: "A2:C2", sqref: "D2" }], line_weight: 1.5)
+    colors.each { |name| assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), group.public_send(name), name) }
+    assert_same(sparkline, group.sparklines.first)
+    assert_equal(Xlsxrb::Elements::Sparkline.new(formula: "A2:C2", sqref: "D2"), group.sparklines.last)
+    assert_equal(1.5, group.line_weight)
+    assert_equal([], Xlsxrb::Elements::SparklineGroup.new.sparklines)
+  end
+
+  test "Table takes its row counts from the shown flags unless a count is given" do
+    table = Xlsxrb::Elements::Table
+    { totals_row_shown: :totals_row_count, header_row_shown: :header_row_count }.each do |flag, count|
+      { nil => nil, true => 1, false => 0 }.each do |shown, expected|
+        actual = table.new(flag => shown).public_send(count)
+        expected.nil? ? assert_nil(actual) : assert_equal(expected, actual)
+        assert_equal(3, table.new(flag => shown, count => 3).public_send(count))
+      end
+    end
+    assert_equal([true, false, false, true], [{ totals_row_shown: true }, { totals_row_shown: false, totals_row_count: 1 }, {}, { totals_row_count: 1 }].map { |given| table.new(**given).totals_row_shown? })
+  end
+
+  test "Table builds its columns and style info from hashes" do
+    column = Xlsxrb::Elements::TableColumn.new(name: "A")
+    style = Xlsxrb::Elements::TableStyleInfo.new(name: "TableStyleLight1", show_row_stripes: true)
+    table = Xlsxrb::Elements::Table.new(columns: [column, { name: "B" }], style_info: { name: "TableStyleLight1", show_row_stripes: true })
+    assert_same(column, table.columns.first)
+    assert_equal(Xlsxrb::Elements::TableColumn.new(name: "B"), table.columns.last)
+    assert_equal(style, table.style_info)
+    assert_same(style, Xlsxrb::Elements::Table.new(style_info: style).style_info)
+    assert_nil(Xlsxrb::Elements::Table.new.style_info)
+    assert_equal([], Xlsxrb::Elements::Table.new.columns)
+  end
+
+  test "Table.style_info_from adds the root flags to a style name only" do
+    flags = { show_first_column: true, show_last_column: false, show_row_stripes: true, show_column_stripes: false }
+    from = Xlsxrb::Elements::Table.method(:style_info_from)
+    assert_equal({ name: "TableStyleLight1", **flags }, from.call({ style: :TableStyleLight1, ref: "A1:B2", **flags }))
+    assert_equal({ name: "TableStyleLight1" }, from.call({ style: "TableStyleLight1" }))
+    info = Xlsxrb::Elements::TableStyleInfo.new(name: "TableStyleLight1")
+    assert_same(info, from.call({ style: info, **flags }))
+    assert_equal({ name: "TableStyleLight1" }, from.call({ style: { name: "TableStyleLight1" }, **flags }))
+    assert_nil(from.call(flags))
+  end
+
+  test "ThreadedComment converts to its text" do
+    assert_equal("hi", Xlsxrb::Elements::ThreadedComment.new(text: "hi").to_s)
+    assert_equal("", Xlsxrb::Elements::ThreadedComment.new.to_s)
+  end
+
+  test "PageBreak is manual when the flag is 1 or true" do
+    { 1 => true, true => true, 0 => false, false => false, nil => false }.each do |given, expected|
+      assert_equal(expected, Xlsxrb::Elements::PageBreak.new(manual: given).manual?, given.inspect)
+    end
+  end
+
+  test "Row freezes its cells and errors and keeps the given metadata" do
+    cells = [Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 1)]
+    errors = ["e"]
+    row = Xlsxrb::Elements::Row.new(index: 0, cells: cells, outline_level: 2, style_index: 3, unmapped_data: { a: 1 }, errors: errors)
+    assert_same(cells, row.cells)
+    assert_same(errors, row.errors)
+    assert_equal([true, true], [cells.frozen?, errors.frozen?])
+    assert_equal({ a: 1 }, row.unmapped_data)
+    assert_equal([2, 3], row.to_h.values_at(:outline_level, :style_index))
+    plain = Xlsxrb::Elements::Row.new(index: 0)
+    assert_equal([{}, [], true], [plain.unmapped_data, plain.errors, plain.errors.frozen?])
+  end
+
+  test "Image copies its option hashes and starts at the first row and column" do
+    line = { rgb: "FF0000" }
+    crop = { top: 1 }
+    image = Xlsxrb::Elements::Image.new(filename: "a.png", line_color: line, src_rect: crop)
+    assert_equal([line, crop], [image.line_color, image.src_rect])
+    assert_equal([true, true, false, false], [image.line_color.frozen?, image.src_rect.frozen?, line.frozen?, crop.frozen?])
+    assert_equal([0, 0], [image.from_row, image.from_column])
+    plain = Xlsxrb::Elements::Image.new(filename: "a.png", line_color: "FF0000")
+    assert_equal("FF0000", plain.line_color)
+    assert_nil(plain.src_rect)
+  end
+
+  test "MetadataRecord classes list their attributes, reject other keywords, and know when they are empty" do
+    build = lambda do |*names, **options, &body|
+      Class.new do
+        include Xlsxrb::Elements::MetadataRecord
+
+        value_attributes(*names, **options)
+        class_eval(&body) if body
+        attr_reader(*names)
+
+        define_method(:initialize) do |**given|
+          names.each { |name| instance_variable_set(:"@#{name}", given[name]) }
+          super()
+          freeze
+        end
+      end
+    end
+
+    names = %i[size color]
+    klass = build.call(*names, extra_keywords: %i[old_size])
+    assert_equal([%i[size color], { size: :@size, color: :@color }, %i[size color old_size], false], %i[VALUE_ATTRIBUTES VALUE_IVARS ALLOWED_KEYWORDS OPEN_KEYWORDS].map { |name| klass.const_get(name) })
+    %i[VALUE_ATTRIBUTES VALUE_IVARS ALLOWED_KEYWORDS OPEN_KEYWORDS].each do |name|
+      assert_true(klass.const_get(name).frozen?, name)
+      assert_not_include(klass.constants(false), name)
+    end
+    assert_equal(klass.new(size: 1), klass.new(size: 1, old_size: 2))
+    assert_raise(ArgumentError) { klass.new(1, size: 1) }
+    assert_raise(ArgumentError) { klass.new(other: 1) }
+
+    open_class = build.call(:size, open_keywords: true)
+    assert_equal(true, open_class.const_get(:OPEN_KEYWORDS))
+    assert_equal(open_class.new(size: 1), open_class.new(size: 1, other: 2))
+
+    [{}, { size: "" }, { size: [], color: {} }].each { |given| assert_true(klass.new(**given).empty?, given.inspect) }
+    [{ size: 0 }, { size: false }, { size: "", color: "a" }, { size: "a", color: "" }].each { |given| assert_false(klass.new(**given).empty?, given.inspect) }
+  end
+
+  test "StrictKeywords names the class and the replacement of a keyword it rejects" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    elements = Xlsxrb::Elements
+    {
+      [elements::ConditionalFormat, { sqref: "A1", format_id: 1 }] => "unknown keyword: :format_id for Xlsxrb::Elements::ConditionalFormat; use :dxf_id",
+      [elements::FreezePane, { row: 1, col: 2 }] => "unknown keyword: :col for Xlsxrb::Elements::FreezePane; use :column",
+      [elements::FreezePane, { colunm: 1 }] => "unknown keyword: :colunm for Xlsxrb::Elements::FreezePane; did you mean :column?",
+      [elements::FreezePane, { zzzzzz: 1 }] => "unknown keyword: :zzzzzz for Xlsxrb::Elements::FreezePane",
+      [elements::Cell, { row_index: 0, column_index: 0, valeu: 1 }] => "unknown keyword: :valeu for Xlsxrb::Elements::Cell; did you mean :value?"
+    }.each do |(klass, given), message|
+      assert_raise(ArgumentError.new(message)) { klass.new(**given) }
+    end
+    given = { column: 2, col: 3 }
+    assert_equal({ column: 2 }, elements::StrictKeywords.normalize(elements::FreezePane, given))
+    assert_raise(ArgumentError.new("unknown keyword: :zzz for Xlsxrb::Elements::FreezePane")) do
+      elements::StrictKeywords.normalize(elements::FreezePane, { **given, zzz: 1 })
+    end
+    assert_equal({ column: 2, col: 3 }, given)
+  end
+
+  test "Workbook builds its records from value objects, hashes, or unmapped data" do
+    elements = Xlsxrb::Elements
+    workbook = elements::Workbook
+    defaults = workbook.new
+    assert_equal([[], [], {}, [], {}], [defaults.sheets, defaults.shared_strings, defaults.unmapped_data, defaults.defined_names, defaults.custom_properties])
+    assert_equal(elements::Styles.new, defaults.styles)
+    assert_nil(defaults.workbook_protection)
+    assert_false(defaults.date1904?)
+    {
+      workbook_properties: [elements::WorkbookProperties, { code_name: "Book" }],
+      workbook_view: [elements::WorkbookView, { active_sheet_index: 1 }],
+      calc_properties: [elements::CalcProperties, { full_calc_on_load: true }],
+      core_properties: [elements::CoreProperties, { title: "T" }],
+      app_properties: [elements::AppProperties, { company: "C" }],
+      workbook_protection: [elements::WorkbookProtection, { lock_structure: true }]
+    }.each do |name, (klass, fields)|
+      record = klass.new(**fields)
+      other = { name => { fields.keys.first => fields.values.first == true ? false : fields.values.first * 2 } }
+      assert_equal(klass.new, defaults.public_send(name), name) unless name == :workbook_protection
+      assert_equal(record, workbook.new(name => fields).public_send(name), name)
+      assert_equal(record, workbook.new(unmapped_data: { name => fields }).public_send(name), name)
+      assert_same(record, workbook.new(name => record, unmapped_data: other).public_send(name), name)
+    end
+    name = elements::DefinedName.new(name: "N", value: "1")
+    names = [name, { name: "M", value: "2" }]
+    expected = [name, elements::DefinedName.new(name: "M", value: "2")]
+    given = workbook.new(defined_names: names, unmapped_data: { defined_names: [] }).defined_names
+    assert_equal(expected, given)
+    assert_same(name, given.first)
+    assert_true(given.frozen?)
+    assert_equal(expected, workbook.new(unmapped_data: { defined_names: names }).defined_names)
+    styles = elements::Styles.new({ fonts: [{ size: 9 }] })
+    assert_same(styles, workbook.new(styles: styles).styles)
+    assert_equal([9], workbook.new(styles: { fonts: [{ size: 9 }] }).styles.fonts.map(&:size))
+    sheets = []
+    strings = ["a"]
+    errors = ["e"]
+    built = workbook.new(sheets: sheets, shared_strings: strings, errors: errors)
+    assert_equal([true, true, true], [sheets, strings, errors].map(&:frozen?))
+    assert_equal([["a"], ["e"]], [built.shared_strings, built.errors])
+  end
+
+  test "Workbook date1904: adds the flag to its properties and to the unmapped ones" do
+    workbook = Xlsxrb::Elements::Workbook
+    unmapped = { workbook_properties: { code_name: "Book" }, other: 1 }
+    dated = workbook.new(date1904: true, unmapped_data: unmapped)
+    assert_true(dated.date1904?)
+    assert_equal("Book", dated.code_name)
+    assert_equal({ workbook_properties: { code_name: "Book", date1904: true }, other: 1 }, dated.unmapped_data)
+    assert_equal({ workbook_properties: { code_name: "Book" }, other: 1 }, unmapped)
+    assert_equal({ workbook_properties: { date1904: true } }, workbook.new(date1904: true).unmapped_data)
+
+    properties = Xlsxrb::Elements::WorkbookProperties.new(date1904: true)
+    given = workbook.new(date1904: true, workbook_properties: properties)
+    assert_same(properties, given.workbook_properties)
+    assert_equal({}, given.unmapped_data)
+    assert_true(workbook.new(workbook_properties: properties).date1904?)
+    assert_false(workbook.new(unmapped_data: unmapped).date1904?)
+  end
+
+  test "Workbook keys custom properties by name for hashes and arrays" do
+    workbook = Xlsxrb::Elements::Workbook
+    property = Xlsxrb::Elements::CustomProperty
+    given = property.new(name: "Own", value: 1)
+    from_hash = workbook.new(custom_properties: {
+                               ignored: given, plain: 5, keyed: { value: "x" }, "key" => { "name" => :Named, "value" => "7", "type" => "string", "link_target" => "S!$A$1" }
+                             }).custom_properties
+    assert_equal(
+      {
+        "Own" => given, "plain" => property.new(name: "plain", value: 5), "keyed" => property.new(name: "keyed", value: "x"),
+        "Named" => property.new(name: "Named", value: "7", type: :string, link_target: "S!$A$1")
+      }, from_hash
+    )
+    assert_same(given, from_hash["Own"])
+    assert_true(from_hash.frozen?)
+    from_array = workbook.new(custom_properties: [given, { name: "B", value: "2", type: :string }, { value: "3" }]).custom_properties
+    assert_equal({ "Own" => given, "B" => property.new(name: "B", value: "2", type: :string), "" => property.new(name: "", value: "3") }, from_array)
+    assert_equal({ "a" => property.new(name: "a", value: 1) }, workbook.new(unmapped_data: { custom_properties: { a: 1 } }).custom_properties)
+    assert_equal({}, workbook.new(custom_properties: {}, unmapped_data: { custom_properties: { a: 1 } }).custom_properties)
+  end
+
+  test "Workbook finds the active and the first visible sheet, falling back to the first one" do
+    sheets = %w[A B C].map { |name| Xlsxrb::Elements::Worksheet.new(name: name) }
+    build = ->(view) { Xlsxrb::Elements::Workbook.new(sheets: sheets, workbook_view: view) }
+    { active_sheet: :active_sheet_index, first_sheet: :first_sheet_index }.each do |reader, index|
+      assert_same(sheets[0], build.call({}).public_send(reader))
+      assert_same(sheets[2], build.call({ index => 2 }).public_send(reader))
+      assert_nil(build.call({ index => 9 }).public_send(reader))
+    end
+    workbook = build.call({})
+    assert_same(sheets[0], workbook.sheet)
+    assert_same(sheets[1], workbook.sheet(1))
+    assert_same(sheets[1], workbook.sheet(:B))
+    assert_nil(workbook.sheet(9))
+    assert_nil(workbook.sheet("Z"))
+    assert_raise(ArgumentError.new("Sheet index must be non-negative (got -2)")) { workbook.sheet(-2) }
+  end
+
+  test "Workbook#with drops the unmapped data of the attributes it replaces" do
+    unmapped = { calc_properties: { full_calc_on_load: true }, core_properties: { title: "T" }, sheets: 1 }
+    workbook = Xlsxrb::Elements::Workbook.new(unmapped_data: unmapped)
+    changed = workbook.with(calc_properties: { full_calc_on_load: false }, sheets: [])
+    assert_equal({ core_properties: { title: "T" }, sheets: 1 }, changed.unmapped_data)
+    assert_equal({ calc_properties: { full_calc_on_load: true }, core_properties: { title: "T" }, sheets: 1 }, unmapped)
+    assert_equal({ a: 1 }, workbook.with(calc_properties: { full_calc_on_load: false }, unmapped_data: { a: 1 }).unmapped_data)
+    assert_equal(["e"], workbook.with(errors: ["e"]).deconstruct_keys(%i[errors])[:errors])
+  end
+
+  test "Styles#fonts reads the size and vertical alignment aliases" do
+    font = Xlsxrb::Elements::Font.new(size: 8)
+    entries = [font, { sz: 11, vert_align: :superscript, bold: true }, { size: 12, sz: 11, vertical_align: :subscript, vert_align: :superscript }, { sz: nil, vert_align: nil }]
+    fonts = Xlsxrb::Elements::Styles.new({ fonts: entries }).fonts
+    assert_same(font, fonts.first)
+    assert_equal([[8, nil], [11, :superscript], [12, :subscript], [nil, nil]], fonts.map { |entry| [entry.size, entry.vertical_align] })
+    assert_true(fonts[1].bold?)
+    assert_true(fonts.frozen?)
+  end
+
+  test "FilterColumn reads filter hashes with only the keys their type needs" do
+    filter = Xlsxrb::Elements::FilterColumn
+    plain = filter.from_spec(2, { type: "filters" })
+    assert_equal([2, [], false, true], [plain.column_id, plain.filters, plain.to_h[:hidden_button], plain.show_button?])
+    assert_nil(plain.blank)
+    custom = filter.from_spec(0, { type: :custom, val: 5, hidden_button: true, show_button: false })
+    assert_equal([[{ operator: nil, val: 5 }], true, false], [custom.custom_filters, custom.hidden_button?, custom.show_button?])
+    assert_equal({ type: :custom, operator: nil, val: 5, hidden_button: true, show_button: false }, custom.to_spec)
+    assert_equal([{ operator: :equal, val: nil }], filter.from_spec(0, { type: :custom, operator: :equal }).custom_filters)
+    assert_equal({ type: :custom, operator: nil, val: nil }, filter.new(custom_filters: [{}]).to_spec)
+    assert_raise(ArgumentError.new("unknown filter type: :nope")) { filter.from_spec(0, { type: :nope }) }
   end
 
   test "Dxf builds style objects from hashes, maps the vert_align and pattern aliases, and keeps other values as given" do
@@ -6151,6 +7054,26 @@ class ElementsTest < Test::Unit::TestCase
 
   def capture_stderr_elements(&)
     capture_warnings(&)
+  end
+end
+
+# Checks that a deprecation warning does not name StrictKeywords#new, through which every element
+# is built. It is kept out of ElementsTest, which covers StrictKeywords: mutant evaluates the
+# method it mutates outside its file, so the warning would name that method instead.
+class ElementsWarningLocationTest < Test::Unit::TestCase
+  cover Xlsxrb::Elements::DataValidation
+  cover Xlsxrb::Elements::Formula
+
+  test "deprecation warnings of elements name the caller instead of the constructor's wrapper" do
+    file, line = Xlsxrb::Elements::StrictKeywords.instance_method(:new).source_location
+    wrapper = (line..(line + 3)).map { |number| "#{File.basename(file)}:#{number}:" }
+    [
+      capture_warnings { Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: :sym) },
+      capture_warnings { Xlsxrb::Elements::DataValidation.new(sqref: "A1", show_drop_down: true) }
+    ].each do |warning|
+      assert_include(warning, "[Xlsxrb DEPRECATION]")
+      wrapper.each { |location| assert_not_include(warning, location) }
+    end
   end
 end
 

@@ -5,6 +5,19 @@ require "test_helper"
 class StreamRowTest < Test::Unit::TestCase
   cover Xlsxrb::StreamRow
 
+  test "to_h returns the same Hash as the row in memory" do
+    xml = %(<c r="A1"><v>42</v></c>).b
+    attributes = { index: 3, height: 22.5, outline_level: 1, style_index: 2 }
+    flags = %i[hidden custom_height collapsed]
+    [[true, false, false], [false, true, false], [false, false, true]].each do |values|
+      row = Xlsxrb::StreamRow.new(xml_bytes: xml, from: 0, to: xml.bytesize, shared_strings: [], **attributes, **flags.zip(values).to_h)
+      expected = { **attributes, **flags.zip(values).to_h, cells: row.cells }
+      assert_equal(expected, row.to_h)
+      assert_equal([42], row.to_h[:cells].map(&:value))
+      assert_equal(Xlsxrb::Elements::Row.new(**expected).to_h.slice(*expected.keys), row.to_h)
+    end
+  end
+
   test "stream_row parses sparse cells and fills array with nil" do
     xml = %(<c r="A1"><v>42</v></c><c r="D1" t="s"><v>0</v></c>).b
     row = Xlsxrb::StreamRow.new(

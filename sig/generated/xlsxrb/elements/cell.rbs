@@ -20,6 +20,8 @@ module Xlsxrb
 
       KEY_ALIASES: untyped
 
+      REMOVED_KEYWORDS: untyped
+
       # 0-based row index of the cell.
       attr_reader row_index: Integer
 
@@ -70,8 +72,8 @@ module Xlsxrb
       # @param number_format [String, nil] Optional OpenXML number/date format code.
       # @param date1904 [Boolean] Whether the cell belongs to a 1904 date system workbook.
       # @param threaded_comments [Array<Elements::ThreadedComment, Hash>, nil] Optional threaded comments.
-      # : (row_index: untyped, column_index: untyped, ?value: untyped, ?formula: (Elements::Formula | String | Hash[Symbol, untyped])?, ?style: (String | Symbol | Hash[Symbol, untyped])?, ?style_index: Integer?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?hyperlink: (Elements::Hyperlink | Hash[Symbol, untyped] | String)?, ?comment: (Elements::Comment | Hash[Symbol, untyped] | String)?, ?raw_value: String?, ?number_format: String?, ?date1904: bool, ?threaded_comments: Array[Elements::ThreadedComment | Hash[Symbol, untyped]]?) -> void
-      def initialize: (row_index: untyped, column_index: untyped, ?value: untyped, ?formula: (Elements::Formula | String | Hash[Symbol, untyped])?, ?style: (String | Symbol | Hash[Symbol, untyped])?, ?style_index: Integer?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?hyperlink: (Elements::Hyperlink | Hash[Symbol, untyped] | String)?, ?comment: (Elements::Comment | Hash[Symbol, untyped] | String)?, ?raw_value: String?, ?number_format: String?, ?date1904: bool, ?threaded_comments: Array[Elements::ThreadedComment | Hash[Symbol, untyped]]?) -> void
+      # : (row_index: untyped, column_index: untyped, ?value: untyped, ?formula: (Elements::Formula | String | Hash[Symbol, untyped])?, ?style: (String | Symbol | Hash[Symbol, untyped])?, ?style_index: Integer?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[String]?, ?hyperlink: (Elements::Hyperlink | Hash[Symbol, untyped] | String)?, ?comment: (Elements::Comment | Hash[Symbol, untyped] | String)?, ?raw_value: String?, ?number_format: String?, ?date1904: bool, ?threaded_comments: Array[Elements::ThreadedComment | Hash[Symbol, untyped]]?) -> void
+      def initialize: (row_index: untyped, column_index: untyped, ?value: untyped, ?formula: (Elements::Formula | String | Hash[Symbol, untyped])?, ?style: (String | Symbol | Hash[Symbol, untyped])?, ?style_index: Integer?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[String]?, ?hyperlink: (Elements::Hyperlink | Hash[Symbol, untyped] | String)?, ?comment: (Elements::Comment | Hash[Symbol, untyped] | String)?, ?raw_value: String?, ?number_format: String?, ?date1904: bool, ?threaded_comments: Array[Elements::ThreadedComment | Hash[Symbol, untyped]]?) -> void
 
       # @api private
       # rubocop:disable Style/OptionalBooleanParameter
@@ -79,9 +81,14 @@ module Xlsxrb
 
       # Assigns instance variables directly, in the same order as #initialize, for
       # fast_create. One method call instead of one instance_variable_set per variable.
+      # Unlike #initialize, it takes the formula only as an Elements::Formula.
       # @api private
-      # : (untyped row_index, untyped column_index, untyped value, untyped style_index, untyped formula, String? raw_value, String? format_code, bool date1904) -> Cell
-      def init_fast: (untyped row_index, untyped column_index, untyped value, untyped style_index, untyped formula, String? raw_value, String? format_code, bool date1904) -> Cell
+      # : (untyped row_index, untyped column_index, untyped value, untyped style_index, Elements::Formula? formula, String? raw_value, String? format_code, bool date1904) -> Cell
+      def init_fast: (untyped row_index, untyped column_index, untyped value, untyped style_index, Elements::Formula? formula, String? raw_value, String? format_code, bool date1904) -> Cell
+
+      # Returns the value, or the cached result when the value is a formula.
+      # : () -> untyped
+      def computed_value: () -> untyped
 
       # @api private
       # : (untyped formula) -> Elements::Formula?
@@ -282,8 +289,8 @@ module Xlsxrb
       # Coerces a numeric cell value to Date or Time when +format_code+ denotes a date/datetime/time format.
       #
       # @api private
-      # : (untyped value, String? format_code, ?date1904: bool) -> untyped
-      def self.coerce_typed_value: (untyped value, String? format_code, ?date1904: bool) -> untyped
+      # : (untyped value, String? format_code, date1904: bool) -> untyped
+      def self.coerce_typed_value: (untyped value, String? format_code, date1904: bool) -> untyped
 
       # Returns the string representation of the cell value.
       #
@@ -355,6 +362,9 @@ module Xlsxrb
       # @api private
       # : (Array[Elements::Cell] cells, (Range[Integer?] | Range[String?] | Range[Symbol?]) range) -> Array[Elements::Cell]
       def self._slice_row_cells: (Array[Elements::Cell] cells, Range[Integer?] | Range[String?] | Range[Symbol?] range) -> Array[Elements::Cell]
+
+      # : ((Integer | String | Symbol)? endpoint) -> Integer?
+      def self._slice_endpoint: ((Integer | String | Symbol)? endpoint) -> Integer?
 
       # : (Integer? b_idx, Integer? e_idx, bool exclude_end, Array[Elements::Cell] cells) -> Integer
       def self._expected_range_count: (Integer? b_idx, Integer? e_idx, bool exclude_end, Array[Elements::Cell] cells) -> Integer

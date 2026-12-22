@@ -16,8 +16,20 @@ module Xlsxrb
 
       #: (Module base) -> void
       def self.included(base) # :nodoc:
-        base.extend(ValueObject::ClassMethods)
+        base.extend(ClassMethods)
         base.singleton_class.prepend(StrictKeywords)
+      end
+
+      # Raises ArgumentError unless the legacy password hash +value+ is nil or a non-empty String.
+      #
+      # @api private
+      #: (Symbol name, untyped value) -> void
+      def self.check_password_hash!(name, value)
+        valid = case value
+                when nil then true
+                when String then !value.empty?
+                end
+        raise ArgumentError, "#{name} must be a non-empty String" unless valid
       end
 
       # Returns whether all attributes are nil or empty.
@@ -26,7 +38,8 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def empty?
-        to_h.values.all? { |v| v.nil? || (v.respond_to?(:empty?) && v.empty?) }
+        # to_h leaves out the attributes that are nil.
+        to_hash.each_value.all? { |v| v.respond_to?(:empty?) && v.empty? }
       end
 
       # Converts the value object to a Hash of non-nil attributes.
@@ -292,7 +305,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_sheet_tabs?
-        @show_sheet_tabs != false
+        @show_sheet_tabs.nil? || @show_sheet_tabs ? true : false
       end
     end
 
@@ -356,8 +369,8 @@ module Xlsxrb
 
       #: (?legacy_password_hash: String?, ?workbook_password_character_set: String?, ?lock_structure: bool?, ?lock_windows: bool?, ?legacy_revisions_password_hash: String?, ?revisions_password_character_set: String?, ?lock_revision: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?, ?revisions_algorithm_name: String?, ?revisions_hash_value: String?, ?revisions_salt_value: String?, ?revisions_spin_count: Integer?) -> void
       def initialize(legacy_password_hash: nil, workbook_password_character_set: nil, lock_structure: nil, lock_windows: nil, legacy_revisions_password_hash: nil, revisions_password_character_set: nil, lock_revision: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil, revisions_algorithm_name: nil, revisions_hash_value: nil, revisions_salt_value: nil, revisions_spin_count: nil)
-        raise ArgumentError, "legacy_password_hash must be a non-empty String" if !legacy_password_hash.nil? && !(legacy_password_hash.is_a?(String) && !legacy_password_hash.empty?)
-        raise ArgumentError, "legacy_revisions_password_hash must be a non-empty String" if !legacy_revisions_password_hash.nil? && !(legacy_revisions_password_hash.is_a?(String) && !legacy_revisions_password_hash.empty?)
+        MetadataRecord.check_password_hash!(:legacy_password_hash, legacy_password_hash)
+        MetadataRecord.check_password_hash!(:legacy_revisions_password_hash, legacy_revisions_password_hash)
 
         @legacy_password_hash = legacy_password_hash
         @workbook_password_character_set = workbook_password_character_set
@@ -489,7 +502,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def use_printer_defaults?
-        @use_printer_defaults != false
+        @use_printer_defaults.nil? || @use_printer_defaults ? true : false
       end
     end
 
@@ -585,7 +598,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def scale_with_doc?
-        @scale_with_doc != false
+        @scale_with_doc.nil? || @scale_with_doc ? true : false
       end
 
       # Returns whether header and footer align with page margins (ECMA-376 default: true).
@@ -593,7 +606,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def align_with_margins?
-        @align_with_margins != false
+        @align_with_margins.nil? || @align_with_margins ? true : false
       end
     end
 
@@ -627,7 +640,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def grid_lines_set?
-        @grid_lines_set != false
+        @grid_lines_set.nil? || @grid_lines_set ? true : false
       end
 
       # Returns whether row and column headings are printed.
@@ -697,7 +710,7 @@ module Xlsxrb
       attr_reader :state #: (Symbol | String)
 
       #: (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (Symbol | String)?) -> void
-      def initialize(row: nil, column: nil, top_left_cell: nil, active_pane: nil, state: :frozen)
+      def initialize(row: nil, column: nil, top_left_cell: nil, active_pane: nil, state: nil)
         @row = row
         @column = column
         @top_left_cell = top_left_cell
@@ -791,7 +804,7 @@ module Xlsxrb
 
       #: (?legacy_password_hash: String?, ?sheet: bool?, ?allow_objects: bool?, ?allow_scenarios: bool?, ?allow_format_cells: bool?, ?allow_format_columns: bool?, ?allow_format_rows: bool?, ?allow_insert_columns: bool?, ?allow_insert_rows: bool?, ?allow_insert_hyperlinks: bool?, ?allow_delete_columns: bool?, ?allow_delete_rows: bool?, ?allow_select_locked_cells: bool?, ?allow_select_unlocked_cells: bool?, ?allow_sort: bool?, ?allow_auto_filter: bool?, ?allow_pivot_tables: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
       def initialize(legacy_password_hash: nil, sheet: nil, allow_objects: nil, allow_scenarios: nil, allow_format_cells: nil, allow_format_columns: nil, allow_format_rows: nil, allow_insert_columns: nil, allow_insert_rows: nil, allow_insert_hyperlinks: nil, allow_delete_columns: nil, allow_delete_rows: nil, allow_select_locked_cells: nil, allow_select_unlocked_cells: nil, allow_sort: nil, allow_auto_filter: nil, allow_pivot_tables: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil)
-        raise ArgumentError, "legacy_password_hash must be a non-empty String" if !legacy_password_hash.nil? && !(legacy_password_hash.is_a?(String) && !legacy_password_hash.empty?)
+        MetadataRecord.check_password_hash!(:legacy_password_hash, legacy_password_hash)
 
         @legacy_password_hash = legacy_password_hash
         @sheet = sheet
@@ -830,7 +843,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def allow_objects?
-        @allow_objects != false
+        @allow_objects.nil? || @allow_objects ? true : false
       end
 
       # Returns whether editing scenarios is allowed on a protected sheet (ECMA-376 default: true).
@@ -838,7 +851,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def allow_scenarios?
-        @allow_scenarios != false
+        @allow_scenarios.nil? || @allow_scenarios ? true : false
       end
 
       # Returns whether formatting cells is allowed on a protected sheet (ECMA-376 default: false).
@@ -910,7 +923,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def allow_select_locked_cells?
-        @allow_select_locked_cells != false
+        @allow_select_locked_cells.nil? || @allow_select_locked_cells ? true : false
       end
 
       # Returns whether selecting unlocked cells is allowed on a protected sheet (ECMA-376 default: true).
@@ -918,7 +931,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def allow_select_unlocked_cells?
-        @allow_select_unlocked_cells != false
+        @allow_select_unlocked_cells.nil? || @allow_select_unlocked_cells ? true : false
       end
 
       # Returns whether sorting is allowed on a protected sheet (ECMA-376 default: false).
@@ -971,36 +984,26 @@ module Xlsxrb
 
       #: (?tab_color: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?filter_mode: bool?, ?enable_format_conditions_calculation: bool?, ?page_setup_properties: Hash[Symbol, untyped]?, ?code_name: String?, ?fit_to_page: bool?, ?outline_properties: Hash[Symbol, untyped]?, ?auto_page_breaks: bool?, ?sync_horizontal: bool?, ?sync_vertical: bool?, ?sync_ref: String?, ?transition_evaluation: bool?, ?transition_entry: bool?, ?published: bool?, ?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
       def initialize(tab_color: nil, filter_mode: nil, enable_format_conditions_calculation: nil, page_setup_properties: nil, code_name: nil, fit_to_page: nil, outline_properties: nil, auto_page_breaks: nil, sync_horizontal: nil, sync_vertical: nil, sync_ref: nil, transition_evaluation: nil, transition_entry: nil, published: nil, apply_styles: nil, summary_below: nil, summary_right: nil, show_outline_symbols: nil)
-        psp = page_setup_properties
-        ftp = if fit_to_page.nil?
-                psp.is_a?(Hash) ? psp[:fit_to_page] : nil
-              else
-                fit_to_page
-              end
-        apb = if auto_page_breaks.nil?
-                psp.is_a?(Hash) ? psp[:auto_page_breaks] : nil
-              else
-                auto_page_breaks
-              end
-        out_pr = outline_properties || {}
-        @tab_color = Elements::Color.normalize(tab_color)
+        page = page_setup_properties || {}
+        outline = outline_properties || {}
+        @tab_color = Color.normalize(tab_color)
         @filter_mode = filter_mode
         @enable_format_conditions_calculation = enable_format_conditions_calculation
-        @page_setup_properties = psp
+        @page_setup_properties = page_setup_properties
         @code_name = code_name
-        @fit_to_page = ftp
+        @fit_to_page = fit_to_page.nil? ? page[:fit_to_page] : fit_to_page
         @outline_properties = outline_properties
-        @auto_page_breaks = apb
+        @auto_page_breaks = auto_page_breaks.nil? ? page[:auto_page_breaks] : auto_page_breaks
         @sync_horizontal = sync_horizontal
         @sync_vertical = sync_vertical
         @sync_ref = sync_ref
         @transition_evaluation = transition_evaluation
         @transition_entry = transition_entry
         @published = published
-        @apply_styles = apply_styles.nil? ? out_pr[:apply_styles] : apply_styles
-        @summary_below = summary_below.nil? ? out_pr[:summary_below] : summary_below
-        @summary_right = summary_right.nil? ? out_pr[:summary_right] : summary_right
-        @show_outline_symbols = show_outline_symbols.nil? ? out_pr[:show_outline_symbols] : show_outline_symbols
+        @apply_styles = apply_styles.nil? ? outline[:apply_styles] : apply_styles
+        @summary_below = summary_below.nil? ? outline[:summary_below] : summary_below
+        @summary_right = summary_right.nil? ? outline[:summary_right] : summary_right
+        @show_outline_symbols = show_outline_symbols.nil? ? outline[:show_outline_symbols] : show_outline_symbols
         freeze
       end
 
@@ -1017,7 +1020,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def enable_format_conditions_calculation?
-        @enable_format_conditions_calculation != false
+        @enable_format_conditions_calculation.nil? || @enable_format_conditions_calculation ? true : false
       end
 
       # Returns whether automatic page breaks are enabled (ECMA-376 default: true).
@@ -1025,7 +1028,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def auto_page_breaks?
-        @auto_page_breaks != false
+        @auto_page_breaks.nil? || @auto_page_breaks ? true : false
       end
 
       # Returns whether horizontal scrolling is synced.
@@ -1065,7 +1068,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def published?
-        @published != false
+        @published.nil? || @published ? true : false
       end
 
       # Returns whether fit to page is enabled.
@@ -1089,7 +1092,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def summary_below?
-        @summary_below != false
+        @summary_below.nil? || @summary_below ? true : false
       end
 
       # Returns whether summary columns appear to the right of detail columns (ECMA-376 default: true).
@@ -1097,7 +1100,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def summary_right?
-        @summary_right != false
+        @summary_right.nil? || @summary_right ? true : false
       end
 
       # Returns whether outline symbols are shown (ECMA-376 default: true).
@@ -1105,7 +1108,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_outline_symbols?
-        @show_outline_symbols != false
+        @show_outline_symbols.nil? || @show_outline_symbols ? true : false
       end
     end
 
@@ -1260,7 +1263,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_grid_lines?
-        @show_grid_lines != false
+        @show_grid_lines.nil? || @show_grid_lines ? true : false
       end
 
       # Returns whether row and column headers are shown (ECMA-376 default: true).
@@ -1268,7 +1271,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_row_column_headers?
-        @show_row_column_headers != false
+        @show_row_column_headers.nil? || @show_row_column_headers ? true : false
       end
 
       # Returns whether zero values are displayed (ECMA-376 default: true).
@@ -1276,7 +1279,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_zeros?
-        @show_zeros != false
+        @show_zeros.nil? || @show_zeros ? true : false
       end
 
       # Returns whether right-to-left layout is enabled.
@@ -1300,7 +1303,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_ruler?
-        @show_ruler != false
+        @show_ruler.nil? || @show_ruler ? true : false
       end
 
       # Returns whether outline symbols are shown (ECMA-376 default: true).
@@ -1308,7 +1311,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_outline_symbols?
-        @show_outline_symbols != false
+        @show_outline_symbols.nil? || @show_outline_symbols ? true : false
       end
 
       # Returns whether the default grid line color is used (ECMA-376 default: true).
@@ -1316,7 +1319,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def default_grid_color?
-        @default_grid_color != false
+        @default_grid_color.nil? || @default_grid_color ? true : false
       end
 
       # Returns whether white space is displayed in page layout view (ECMA-376 default: true).
@@ -1324,7 +1327,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_white_space?
-        @show_white_space != false
+        @show_white_space.nil? || @show_white_space ? true : false
       end
     end
 
@@ -1530,7 +1533,7 @@ module Xlsxrb
       #: (untyped type, untyped value) -> Symbol
       def self.normalize_type!(type, value)
         return infer_type(value) if type.nil?
-        return type if type.is_a?(Symbol) && TYPES.include?(type)
+        return type if TYPES.include?(type)
 
         canonical = TYPE_ALIASES[type]
         msg = "Invalid custom property type: #{type.inspect} (expected one of #{TYPES.map(&:inspect).join(", ")})"
@@ -1616,10 +1619,9 @@ module Xlsxrb
       # Matches against another CustomProperty or scalar value.
       #: (untyped other) -> bool
       def ==(other)
-        if other.is_a?(CustomProperty)
-          super
-        else
-          value == other
+        case other
+        when CustomProperty then super
+        else value == other
         end
       end
     end
@@ -1660,7 +1662,7 @@ module Xlsxrb
         @color_filter = color_filter
         @icon_filter = icon_filter
         @hidden_button = hidden_button || false
-        @show_button = show_button != false
+        @show_button = show_button.nil? || show_button ? true : false
         @blank = blank
         @custom_filters_and = custom_filters_and
         freeze
@@ -1695,18 +1697,19 @@ module Xlsxrb
       # @api private
       #: (Integer column_id, Hash[Symbol, untyped] spec) -> FilterColumn
       def self.from_spec(column_id, spec)
-        return new(column_id: column_id, **spec.except(:column_id)) unless spec.key?(:type)
+        type = spec[:type]
+        return new(column_id: column_id, **spec.except(:column_id)) if type.nil?
 
-        base = { column_id: column_id, hidden_button: spec[:hidden_button] || false, show_button: spec[:show_button] != false }
+        base = { column_id: column_id, hidden_button: spec[:hidden_button], show_button: spec[:show_button] }
         detail = spec.except(:type, :hidden_button, :show_button)
-        case spec[:type].to_sym
+        case type.to_sym
         when :filters then new(**base, filters: Array(detail[:values]), blank: detail[:blank])
         when :custom then new(**base, custom_filters: detail[:filters] || [{ operator: detail[:operator], val: detail[:val] }], custom_filters_and: detail[:and])
         when :dynamic then new(**base, dynamic_filter: detail)
         when :top10 then new(**base, top10: detail)
         when :color_filter then new(**base, color_filter: detail)
         when :icon_filter then new(**base, icon_filter: detail)
-        else raise ArgumentError, "unknown filter type: #{spec[:type].inspect}"
+        else raise ArgumentError, "unknown filter type: #{type.inspect}"
         end
       end
 
@@ -1869,11 +1872,9 @@ module Xlsxrb
                      from_column: nil, from_column_offset: nil, from_row: nil, from_row_offset: nil,
                      to_column: nil, to_column_offset: nil, to_row: nil, to_row_offset: nil)
         anchor_coords = [from_column, from_column_offset, from_row, from_row_offset, to_column, to_column_offset, to_row, to_row_offset]
-        if anchor_coords.any? { |v| !v.nil? }
+        unless anchor_coords.all?(&:nil?)
           required = { from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row }
-          required.each do |k, v|
-            raise ArgumentError, "comment #{k} must be an Integer when positioning a comment, got #{v.inspect}" unless v.is_a?(Integer)
-          end
+          required.each { |k, v| self.class.check_integer!(k, v, " when positioning a comment") }
           from_column_offset = 0 if from_column_offset.nil?
           from_row_offset = 0 if from_row_offset.nil?
           to_column_offset = 0 if to_column_offset.nil?
@@ -1883,9 +1884,7 @@ module Xlsxrb
             from_row_offset: from_row_offset,
             to_column_offset: to_column_offset,
             to_row_offset: to_row_offset
-          }.each do |k, v|
-            raise ArgumentError, "comment #{k} must be an Integer, got #{v.inspect}" unless v.is_a?(Integer)
-          end
+          }.each { |k, v| self.class.check_integer!(k, v) }
         end
 
         @ref = ref
@@ -1904,16 +1903,26 @@ module Xlsxrb
         freeze
       end
 
+      # Raises ArgumentError unless the anchor coordinate +value+ is an Integer.
+      #
+      # @api private
+      #: (Symbol name, untyped value, ?String? context) -> void
+      def self.check_integer!(name, value, context = nil)
+        case value
+        when Integer then nil
+        else raise ArgumentError, "comment #{name} must be an Integer#{context}, got #{value.inspect}"
+        end
+      end
+
       # Returns the 8-integer VML `<x:Anchor>` array when positioned, or nil.
       #
       # @api private
       #: () -> Array[Integer]?
       def vml_anchor
-        fc = @from_column
-        return nil if fc.nil?
-
-        [fc, @from_column_offset || 0, @from_row || 0, @from_row_offset || 0,
-         @to_column || 0, @to_column_offset || 0, @to_row || 0, @to_row_offset || 0]
+        # The constructor sets either all eight coordinates or none.
+        anchor = [@from_column, @from_column_offset, @from_row, @from_row_offset,
+                  @to_column, @to_column_offset, @to_row, @to_row_offset].compact
+        anchor unless anchor.empty?
       end
 
       # Returns whether the comment is visible by default.
@@ -2053,7 +2062,7 @@ module Xlsxrb
       #: (?sqref: String?, ?type: (String | Symbol)?, ?error_style: (String | Symbol)?, ?operator: (String | Symbol)?, ?allow_blank: bool?, ?show_input_message: bool?, ?show_error_message: bool?, ?prompt_title: String?, ?prompt: String?, ?error_title: String?, ?error: String?, ?formula1: String?, ?formula2: String?, ?ime_mode: (String | Symbol)?, ?show_drop_down: bool?, ?hide_drop_down: bool?) -> void
       def initialize(sqref: nil, type: nil, error_style: nil, operator: nil, allow_blank: nil, show_input_message: nil, show_error_message: nil, prompt_title: nil, prompt: nil, error_title: nil, error: nil, formula1: nil, formula2: nil, ime_mode: nil, show_drop_down: nil, hide_drop_down: nil)
         if hide_drop_down.nil? && !show_drop_down.nil?
-          Xlsxrb::Deprecation.warn(
+          Deprecation.warn(
             'Elements::DataValidation keyword :show_drop_down is deprecated and will be removed in 0.3.0; use :hide_drop_down instead (OOXML showDropDown="1" hides the dropdown arrow).',
             uplevel: nil
           )
@@ -2131,7 +2140,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_drop_down?
-        Xlsxrb::Deprecation.warn(
+        Deprecation.warn(
           "Elements::DataValidation#show_drop_down? is deprecated and will be removed in 0.3.0; use #hide_drop_down? instead."
         )
         @show_drop_down ? true : false
@@ -2186,21 +2195,66 @@ module Xlsxrb
       # Additional formatting or DSL options.
       attr_reader :options #: Hash[Symbol, untyped]?
 
+      # Normalizes the options of a color scale, data bar, or icon set into a frozen copy.
+      #
+      # @api private
+      #: (untyped options) -> untyped
+      def self.normalize_rule_options(options)
+        case options
+        when Hash then options.to_h { |key, value| [key, normalize_rule_option(key, value)] }.freeze
+        else options
+        end
+      end
+
+      # Normalizes one option of a rule: +cfvo+ entries, colors, and the icon set name.
+      #
+      # @api private
+      #: (untyped key, untyped value) -> untyped
+      def self.normalize_rule_option(key, value)
+        case key
+        when :cfvo then normalize_cfvo_list(value)
+        when :colors then normalize_colors(value)
+        when :color then Color.normalize(value)
+        when :icon_set then Enums.from_xml(:cf_icon_set, value)
+        else value
+        end
+      end
+
+      # @api private
+      #: (untyped colors) -> untyped
+      def self.normalize_colors(colors)
+        case colors
+        when Array then colors.map { |color| Color.normalize(color) }.freeze
+        else colors
+        end
+      end
+
       # Normalizes an array of CFVO hashes by converting +type+ through {Enums} and +val+ to String.
       #
       # @api private
       #: (untyped cfvos) -> untyped
       def self.normalize_cfvo_list(cfvos)
-        return cfvos unless cfvos.is_a?(Array)
+        case cfvos
+        when Array then cfvos.map { |cfvo| normalize_cfvo(cfvo) }.freeze
+        else cfvos
+        end
+      end
 
-        cfvos.map do |cfvo|
-          next cfvo unless cfvo.is_a?(Hash)
-
-          out = cfvo.dup
-          out[:type] = Enums.from_xml(:cfvo_type, out[:type]) if out.key?(:type)
-          out[:val] = out[:val].to_s if out.key?(:val) && !out[:val].nil?
-          out.freeze
-        end.freeze
+      # @api private
+      #: (untyped cfvo) -> untyped
+      def self.normalize_cfvo(cfvo)
+        case cfvo
+        when Hash
+          cfvo.to_h do |key, value|
+            case key
+            when :type then [key, Enums.from_xml(:cfvo_type, value)]
+            when :val then [key, value&.to_s]
+            else [key, value]
+            end
+          end.freeze
+        else
+          cfvo
+        end
       end
 
       #: (?sqref: String?, ?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formulas: (Array[untyped] | String | Numeric)?, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
@@ -2211,7 +2265,7 @@ module Xlsxrb
         @dxf_id = dxf_id
         @priority = priority
         @operator = Enums.from_xml(:cf_operator, operator)
-        @formulas = formulas.nil? ? nil : Array(formulas).map(&:to_s).freeze
+        @formulas = (Array(formulas).map(&:to_s).freeze unless formulas.nil?)
         @text = text
         @time_period = Enums.from_xml(:cf_time_period, time_period)
         @rank = rank
@@ -2221,32 +2275,11 @@ module Xlsxrb
         @bottom = bottom
         @percent = percent
         @stop_if_true = stop_if_true
-        @color_scale = if color_scale.is_a?(Hash)
-                         cs = color_scale.dup
-                         cs[:cfvo] = self.class.normalize_cfvo_list(cs[:cfvo]) if cs.key?(:cfvo)
-                         cs[:colors] = cs[:colors].map { |c| Color.normalize(c) }.freeze if cs[:colors].is_a?(Array)
-                         cs.freeze
-                       else
-                         color_scale
-                       end
-        @data_bar = if data_bar.is_a?(Hash)
-                      db = data_bar.dup
-                      db[:cfvo] = self.class.normalize_cfvo_list(db[:cfvo]) if db.key?(:cfvo)
-                      db[:color] = Color.normalize(db[:color]) if db.key?(:color)
-                      db.freeze
-                    else
-                      data_bar
-                    end
-        @icon_set = if icon_set.is_a?(Hash)
-                      is = icon_set.dup
-                      is[:icon_set] = Enums.from_xml(:cf_icon_set, is[:icon_set]) if is[:icon_set]
-                      is[:cfvo] = self.class.normalize_cfvo_list(is[:cfvo]) if is.key?(:cfvo)
-                      is.freeze
-                    else
-                      icon_set
-                    end
+        @color_scale = self.class.normalize_rule_options(color_scale)
+        @data_bar = self.class.normalize_rule_options(data_bar)
+        @icon_set = self.class.normalize_rule_options(icon_set)
         @pivot = pivot
-        @options = opts.empty? ? nil : opts
+        @options = (opts unless opts.empty?)
         freeze
       end
 
@@ -2257,7 +2290,7 @@ module Xlsxrb
       def above_average?
         return @above_average ? true : false unless @type == :above_average
 
-        @above_average != false
+        @above_average.nil? || @above_average ? true : false
       end
 
       # Returns whether rule matches equal average values.
@@ -2419,25 +2452,25 @@ module Xlsxrb
       attr_reader :auto_filter #: (Hash[Symbol, untyped] | bool)?
 
       #: (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped]]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped])?, ?auto_filter: (Hash[Symbol, untyped] | bool)?, ?totals_row_shown: bool?, ?header_row_shown: bool?, **untyped) -> void
-      def initialize(id: nil, name: nil, display_name: nil, ref: nil, totals_row_count: nil, header_row_count: nil, columns: nil, style_info: nil, auto_filter: nil, totals_row_shown: nil, header_row_shown: nil, **extra)
-        trs = totals_row_shown.nil? ? extra[:totals_row_shown] : totals_row_shown
-        trc = totals_row_count
-        trc = trs ? 1 : 0 if trc.nil? && !trs.nil?
-        hrc = header_row_count
-        if hrc.nil?
-          hrs = header_row_shown.nil? ? extra[:header_row_shown] : header_row_shown
-          hrc = hrs ? 1 : 0 unless hrs.nil?
-        end
+      def initialize(id: nil, name: nil, display_name: nil, ref: nil, totals_row_count: nil, header_row_count: nil, columns: nil, style_info: nil, auto_filter: nil, totals_row_shown: nil, header_row_shown: nil, **)
         @id = id
         @name = name
         @display_name = display_name
         @ref = ref
-        @totals_row_count = trc
-        @header_row_count = hrc
-        @columns = (columns || []).map { |c| c.is_a?(TableColumn) ? c : TableColumn.new(**c) }
-        @style_info = style_info.is_a?(Hash) ? TableStyleInfo.new(**style_info) : style_info
+        @totals_row_count = row_count(totals_row_count, totals_row_shown)
+        @header_row_count = row_count(header_row_count, header_row_shown)
+        @columns = (columns || []).map do |column|
+          case column
+          when TableColumn then column
+          else TableColumn.new(**column)
+          end
+        end
+        @style_info = case style_info
+                      when Hash then TableStyleInfo.new(**style_info)
+                      else style_info
+                      end
         @auto_filter = auto_filter
-        @totals_row_shown = trs
+        @totals_row_shown = totals_row_shown
         freeze
       end
 
@@ -2450,10 +2483,24 @@ module Xlsxrb
       #: (Hash[Symbol, untyped] table) -> (Hash[Symbol, untyped] | Elements::TableStyleInfo)?
       def self.style_info_from(table)
         style = table[:style]
-        return style if style.nil? || style.is_a?(Hash) || style.is_a?(TableStyleInfo)
-
-        { name: style.to_s }.merge(table.slice(:show_first_column, :show_last_column, :show_row_stripes, :show_column_stripes))
+        case style
+        when nil, Hash, TableStyleInfo then style
+        else { name: style.to_s, **table.slice(:show_first_column, :show_last_column, :show_row_stripes, :show_column_stripes) }
+        end
       end
+
+      # The number of header or totals rows: +count+, or 1 or 0 from the flag that shows the row.
+      #: (Integer? count, bool? shown) -> Integer?
+      def row_count(count, shown)
+        return count unless count.nil?
+
+        case shown
+        when nil then nil
+        when false then 0
+        else 1
+        end
+      end
+      private :row_count
 
       # Returns whether the table totals row is shown.
       # @return [Boolean]
@@ -2462,7 +2509,7 @@ module Xlsxrb
       def totals_row_shown?
         return @totals_row_shown ? true : false unless @totals_row_shown.nil?
 
-        (totals_row_count || 0).positive?
+        totals_row_count.to_i.positive?
       end
 
       # Returns whether the table header row is shown.
@@ -2577,7 +2624,7 @@ module Xlsxrb
       attr_reader :line_weight #: (Integer | Float)?
 
       #: (?type: (String | Symbol)?, ?color_series: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_negative: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_axis: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_markers: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_first: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_last: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_high: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_low: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?sparklines: Array[Elements::Sparkline | Hash[Symbol, untyped]]?, ?display_empty_cells_as: (String | Symbol)?, ?markers: bool?, ?high: bool?, ?low: bool?, ?first: bool?, ?last: bool?, ?negative: bool?, ?manual_max: (Integer | Float)?, ?manual_min: (Integer | Float)?, ?line_weight: (Integer | Float)?, **untyped) -> void
-      def initialize(type: nil, color_series: nil, color_negative: nil, color_axis: nil, color_markers: nil, color_first: nil, color_last: nil, color_high: nil, color_low: nil, sparklines: nil, display_empty_cells_as: nil, markers: nil, high: nil, low: nil, first: nil, last: nil, negative: nil, manual_max: nil, manual_min: nil, line_weight: nil, **extra)
+      def initialize(type: nil, color_series: nil, color_negative: nil, color_axis: nil, color_markers: nil, color_first: nil, color_last: nil, color_high: nil, color_low: nil, sparklines: nil, display_empty_cells_as: nil, markers: nil, high: nil, low: nil, first: nil, last: nil, negative: nil, manual_max: nil, manual_min: nil, line_weight: nil, **)
         @type = Enums.from_xml(:sparkline_type, type)
         @color_series = Color.normalize(color_series)
         @color_negative = Color.normalize(color_negative)
@@ -2587,7 +2634,12 @@ module Xlsxrb
         @color_last = Color.normalize(color_last)
         @color_high = Color.normalize(color_high)
         @color_low = Color.normalize(color_low)
-        @sparklines = (sparklines || []).map { |s| s.is_a?(Sparkline) ? s : Sparkline.new(**s) }
+        @sparklines = (sparklines || []).map do |sparkline|
+          case sparkline
+          when Sparkline then sparkline
+          else Sparkline.new(**sparkline)
+          end
+        end
         @display_empty_cells_as = Enums.from_xml(:display_empty_cells_as, display_empty_cells_as)
         @markers = markers
         @high = high
@@ -2597,7 +2649,7 @@ module Xlsxrb
         @negative = negative
         @manual_max = manual_max
         @manual_min = manual_min
-        @line_weight = line_weight || extra[:line_weight]
+        @line_weight = line_weight
         freeze
       end
 
@@ -2676,7 +2728,7 @@ module Xlsxrb
 
       #: (?name: String?, ?sqref: String?, ?security_descriptor: String?, ?legacy_password_hash: String?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
       def initialize(name: nil, sqref: nil, security_descriptor: nil, legacy_password_hash: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil)
-        raise ArgumentError, "legacy_password_hash must be a non-empty String" if !legacy_password_hash.nil? && !(legacy_password_hash.is_a?(String) && !legacy_password_hash.empty?)
+        MetadataRecord.check_password_hash!(:legacy_password_hash, legacy_password_hash)
 
         @name = name
         @sqref = sqref
@@ -2863,11 +2915,11 @@ module Xlsxrb
         @name = name
         @title = title
         @type = Enums.from_xml(:chart_type, type)
-        @series = series&.map { |s| s.is_a?(Hash) ? normalize_chart_series_enums(s) : s }
-        @legend = legend.is_a?(Hash) ? normalize_chart_legend_enums(legend) : legend
-        @category_axis = category_axis.is_a?(Hash) ? normalize_chart_axis_enums(category_axis) : category_axis
-        @value_axis = value_axis.is_a?(Hash) ? normalize_chart_axis_enums(value_axis) : value_axis
-        @secondary_value_axis = secondary_value_axis.is_a?(Hash) ? normalize_chart_axis_enums(secondary_value_axis) : secondary_value_axis
+        @series = series&.map { |entry| normalize_enums(entry, SERIES_ENUMS) }
+        @legend = normalize_enums(legend, LEGEND_ENUMS)
+        @category_axis = normalize_enums(category_axis, AXIS_ENUMS)
+        @value_axis = normalize_enums(value_axis, AXIS_ENUMS)
+        @secondary_value_axis = normalize_enums(secondary_value_axis, AXIS_ENUMS)
         @grouping = Enums.from_xml(:chart_grouping, grouping)
         @gap_width = gap_width
         @overlap = overlap
@@ -2879,12 +2931,57 @@ module Xlsxrb
         @from_row_offset = from_row_offset
         @to_column_offset = to_column_offset
         @to_row_offset = to_row_offset
-        @data_labels = data_labels.is_a?(Hash) ? normalize_chart_data_labels_enums(data_labels) : data_labels
-        @options = opts.empty? ? nil : normalize_chart_options_enums(opts)
+        @data_labels = normalize_enums(data_labels, DATA_LABELS_ENUMS)
+        @options = (normalize_enums(opts, OPTION_ENUMS) unless opts.empty?)
         freeze
       end
 
-      CHART_OPTION_ENUM_MAP = {
+      # Which enum category each chart option holds, by key. A nested Hash describes the option
+      # Hash, or each Hash in the Array, found under that key. The entry under nil applies when
+      # something other than a Hash or an Array is given there.
+      LAYOUT_ENUMS = {
+        target: :chart_layout_target,
+        x_mode: :chart_layout_mode,
+        y_mode: :chart_layout_mode,
+        w_mode: :chart_layout_mode,
+        h_mode: :chart_layout_mode
+      }.freeze
+      LEGEND_ENUMS = { position: :chart_legend_position, layout: LAYOUT_ENUMS }.freeze
+      DATA_LABELS_ENUMS = {
+        position: :chart_data_label_position,
+        labels: { position: :chart_data_label_position, layout: LAYOUT_ENUMS }.freeze
+      }.freeze
+      DISP_UNITS_ENUMS = { nil => :chart_built_in_unit, built_in_unit: :chart_built_in_unit }.freeze
+      AXIS_ENUMS = {
+        orientation: :chart_axis_orientation,
+        position: :chart_axis_position,
+        tick_lbl_pos: :chart_tick_label_position,
+        major_tick_mark: :chart_tick_mark,
+        minor_tick_mark: :chart_tick_mark,
+        crosses: :chart_axis_crosses,
+        cross_between: :chart_axis_cross_between,
+        lbl_algn: :chart_label_alignment,
+        base_time_unit: :chart_time_unit,
+        major_time_unit: :chart_time_unit,
+        minor_time_unit: :chart_time_unit,
+        disp_units: DISP_UNITS_ENUMS
+      }.freeze
+      TRENDLINE_ENUMS = { type: :chart_trendline_type, label: { layout: LAYOUT_ENUMS }.freeze }.freeze
+      ERROR_BARS_ENUMS = { direction: :chart_error_direction, bar_type: :chart_error_bar_type, val_type: :chart_error_value_type }.freeze
+      SERIES_ENUMS = {
+        type: :chart_type,
+        chart_type: :chart_type,
+        shape: :chart_bar_shape,
+        marker_symbol: :chart_marker_style,
+        marker: { symbol: :chart_marker_style }.freeze,
+        data_labels: DATA_LABELS_ENUMS,
+        data_points: { marker_symbol: :chart_marker_style }.freeze,
+        trendline: TRENDLINE_ENUMS,
+        trendlines: TRENDLINE_ENUMS,
+        error_bars: ERROR_BARS_ENUMS,
+        error_bars_list: ERROR_BARS_ENUMS
+      }.freeze
+      OPTION_ENUMS = {
         edit_as: :edit_as,
         bar_dir: :chart_bar_direction,
         disp_blanks_as: :chart_display_blanks_as,
@@ -2923,137 +3020,37 @@ module Xlsxrb
         sec_val_axis_cross_between: :chart_axis_cross_between,
         cat_axis_base_time_unit: :chart_time_unit,
         cat_axis_major_time_unit: :chart_time_unit,
-        cat_axis_minor_time_unit: :chart_time_unit
+        cat_axis_minor_time_unit: :chart_time_unit,
+        val_axis_disp_units: DISP_UNITS_ENUMS,
+        sec_val_axis_disp_units: DISP_UNITS_ENUMS,
+        plot_area_layout: LAYOUT_ENUMS,
+        title_layout: LAYOUT_ENUMS,
+        cat_axis_title_layout: LAYOUT_ENUMS,
+        val_axis_title_layout: LAYOUT_ENUMS,
+        series_axis: AXIS_ENUMS,
+        print_settings: { page_setup: { orientation: :orientation }.freeze }.freeze,
+        pivot_fmts: { marker: { symbol: :chart_marker_style }.freeze }.freeze
       }.freeze
-      CHART_AXIS_ENUM_MAP = {
-        orientation: :chart_axis_orientation,
-        position: :chart_axis_position,
-        tick_lbl_pos: :chart_tick_label_position,
-        major_tick_mark: :chart_tick_mark,
-        minor_tick_mark: :chart_tick_mark,
-        crosses: :chart_axis_crosses,
-        cross_between: :chart_axis_cross_between,
-        lbl_algn: :chart_label_alignment,
-        base_time_unit: :chart_time_unit,
-        major_time_unit: :chart_time_unit,
-        minor_time_unit: :chart_time_unit
-      }.freeze
-      CHART_LAYOUT_ENUM_MAP = {
-        target: :chart_layout_target,
-        x_mode: :chart_layout_mode,
-        y_mode: :chart_layout_mode,
-        w_mode: :chart_layout_mode,
-        h_mode: :chart_layout_mode
-      }.freeze
-      private_constant :CHART_OPTION_ENUM_MAP, :CHART_AXIS_ENUM_MAP, :CHART_LAYOUT_ENUM_MAP
+      private_constant :LAYOUT_ENUMS, :LEGEND_ENUMS, :DATA_LABELS_ENUMS, :DISP_UNITS_ENUMS, :AXIS_ENUMS,
+                       :TRENDLINE_ENUMS, :ERROR_BARS_ENUMS, :SERIES_ENUMS, :OPTION_ENUMS
 
       private
 
-      def normalize_enum_hash(hash, mapping)
-        out = hash.dup
-        mapping.each do |k, cat|
-          out[k] = Enums.from_xml(cat, out[k]) if out.key?(k)
-        end
-        out
-      end
-
-      def normalize_chart_layout_enums(layout)
-        layout.is_a?(Hash) ? normalize_enum_hash(layout, CHART_LAYOUT_ENUM_MAP) : layout
-      end
-
-      def normalize_chart_legend_enums(legend)
-        out = legend.key?(:position) ? legend.merge(position: Enums.from_xml(:chart_legend_position, legend[:position])) : legend.dup
-        out[:layout] = normalize_chart_layout_enums(out[:layout]) if out[:layout].is_a?(Hash)
-        out
-      end
-
-      def normalize_chart_data_labels_enums(data_labels)
-        out = data_labels.key?(:position) ? data_labels.merge(position: Enums.from_xml(:chart_data_label_position, data_labels[:position])) : data_labels.dup
-        if out[:labels].is_a?(Array)
-          out[:labels] = out[:labels].map do |lbl|
-            if lbl.is_a?(Hash)
-              item = lbl.key?(:position) ? lbl.merge(position: Enums.from_xml(:chart_data_label_position, lbl[:position])) : lbl.dup
-              item[:layout] = normalize_chart_layout_enums(item[:layout]) if item[:layout].is_a?(Hash)
-              item
-            else
-              lbl
-            end
+      # Returns +value+ with the enum values that +enums+ names converted through {Enums}.
+      #: (untyped value, untyped enums) -> untyped
+      def normalize_enums(value, enums)
+        case enums
+        when Symbol
+          Enums.from_xml(enums, value)
+        when Hash
+          case value
+          when Hash then value.to_h { |key, item| [key, normalize_enums(item, enums[key])] }
+          when Array then value.map { |item| normalize_enums(item, enums) }
+          else normalize_enums(value, enums[nil])
           end
-        end
-        out
-      end
-
-      def normalize_chart_disp_units_enums(disp_units)
-        if disp_units.is_a?(Hash)
-          disp_units.key?(:built_in_unit) ? disp_units.merge(built_in_unit: Enums.from_xml(:chart_built_in_unit, disp_units[:built_in_unit])) : disp_units
         else
-          Enums.from_xml(:chart_built_in_unit, disp_units)
+          value
         end
-      end
-
-      def normalize_chart_axis_enums(axis)
-        out = normalize_enum_hash(axis, CHART_AXIS_ENUM_MAP)
-        out[:disp_units] = normalize_chart_disp_units_enums(out[:disp_units]) if out.key?(:disp_units)
-        out
-      end
-
-      def normalize_chart_trendline_enums(trendline)
-        return trendline unless trendline.is_a?(Hash)
-
-        out = trendline.key?(:type) ? trendline.merge(type: Enums.from_xml(:chart_trendline_type, trendline[:type])) : trendline.dup
-        out[:label] = out[:label].merge(layout: normalize_chart_layout_enums(out[:label][:layout])) if out[:label].is_a?(Hash) && out[:label][:layout].is_a?(Hash)
-        out
-      end
-
-      def normalize_chart_error_bars_enums(error_bars)
-        return error_bars unless error_bars.is_a?(Hash)
-
-        normalize_enum_hash(error_bars, { direction: :chart_error_direction, bar_type: :chart_error_bar_type, val_type: :chart_error_value_type })
-      end
-
-      def normalize_chart_series_enums(ser)
-        out = ser.dup
-        out[:type] = Enums.from_xml(:chart_type, out[:type]) if out.key?(:type)
-        out[:chart_type] = Enums.from_xml(:chart_type, out[:chart_type]) if out.key?(:chart_type)
-        out[:shape] = Enums.from_xml(:chart_bar_shape, out[:shape]) if out.key?(:shape)
-        out[:marker_symbol] = Enums.from_xml(:chart_marker_style, out[:marker_symbol]) if out.key?(:marker_symbol)
-        out[:marker] = out[:marker].merge(symbol: Enums.from_xml(:chart_marker_style, out[:marker][:symbol])) if out[:marker].is_a?(Hash) && out[:marker].key?(:symbol)
-        out[:data_labels] = normalize_chart_data_labels_enums(out[:data_labels]) if out[:data_labels].is_a?(Hash)
-        if out[:data_points].is_a?(Array)
-          out[:data_points] = out[:data_points].map do |dp|
-            dp.is_a?(Hash) && dp.key?(:marker_symbol) ? dp.merge(marker_symbol: Enums.from_xml(:chart_marker_style, dp[:marker_symbol])) : dp
-          end
-        end
-        out[:trendline] = normalize_chart_trendline_enums(out[:trendline]) if out.key?(:trendline)
-        out[:trendlines] = out[:trendlines].map { |tl| normalize_chart_trendline_enums(tl) } if out[:trendlines].is_a?(Array)
-        out[:error_bars] = normalize_chart_error_bars_enums(out[:error_bars]) if out.key?(:error_bars)
-        out[:error_bars_list] = out[:error_bars_list].map { |eb| normalize_chart_error_bars_enums(eb) } if out[:error_bars_list].is_a?(Array)
-        out
-      end
-
-      def normalize_chart_options_enums(opts)
-        out = normalize_enum_hash(opts, CHART_OPTION_ENUM_MAP)
-        out[:val_axis_disp_units] = normalize_chart_disp_units_enums(out[:val_axis_disp_units]) if out.key?(:val_axis_disp_units)
-        out[:sec_val_axis_disp_units] = normalize_chart_disp_units_enums(out[:sec_val_axis_disp_units]) if out.key?(:sec_val_axis_disp_units)
-        out[:plot_area_layout] = normalize_chart_layout_enums(out[:plot_area_layout]) if out[:plot_area_layout].is_a?(Hash)
-        out[:title_layout] = normalize_chart_layout_enums(out[:title_layout]) if out[:title_layout].is_a?(Hash)
-        out[:cat_axis_title_layout] = normalize_chart_layout_enums(out[:cat_axis_title_layout]) if out[:cat_axis_title_layout].is_a?(Hash)
-        out[:val_axis_title_layout] = normalize_chart_layout_enums(out[:val_axis_title_layout]) if out[:val_axis_title_layout].is_a?(Hash)
-        out[:series_axis] = normalize_chart_axis_enums(out[:series_axis]) if out[:series_axis].is_a?(Hash)
-        if out[:print_settings].is_a?(Hash) && out[:print_settings][:page_setup].is_a?(Hash) && out[:print_settings][:page_setup].key?(:orientation)
-          ps = out[:print_settings][:page_setup].merge(orientation: Enums.from_xml(:orientation, out[:print_settings][:page_setup][:orientation]))
-          out[:print_settings] = out[:print_settings].merge(page_setup: ps)
-        end
-        if out[:pivot_fmts].is_a?(Array)
-          out[:pivot_fmts] = out[:pivot_fmts].map do |pf|
-            if pf.is_a?(Hash) && pf[:marker].is_a?(Hash) && pf[:marker].key?(:symbol)
-              pf.merge(marker: pf[:marker].merge(symbol: Enums.from_xml(:chart_marker_style, pf[:marker][:symbol])))
-            else
-              pf
-            end
-          end
-        end
-        out
       end
     end
 
@@ -3133,7 +3130,7 @@ module Xlsxrb
         @from_row_offset = from_row_offset
         @to_column_offset = to_column_offset
         @to_row_offset = to_row_offset
-        @options = opts.empty? ? nil : opts
+        @options = (opts unless opts.empty?)
         freeze
       end
     end
@@ -3189,13 +3186,7 @@ module Xlsxrb
         @source_ref = source_ref
         @row_fields = row_fields
         @column_fields = column_fields || []
-        @data_fields = data_fields&.map do |df|
-          if df.is_a?(Hash) && df.key?(:subtotal)
-            df.merge(subtotal: Enums.from_xml(:data_consolidate_function, df[:subtotal]))
-          else
-            df
-          end
-        end
+        @data_fields = data_fields&.map { |field| normalize_data_field(field) }
         @page_fields = page_fields
         @data_caption = data_caption
         @page_wrap = page_wrap
@@ -3206,16 +3197,32 @@ module Xlsxrb
         @show_row_stripes = show_row_stripes
         @show_column_stripes = show_column_stripes
         @cache = cache
-        @options = merged_opts.empty? ? nil : merged_opts
+        @options = (merged_opts unless merged_opts.empty?)
         freeze
       end
+
+      #: (untyped field) -> untyped
+      def normalize_data_field(field)
+        case field
+        when Hash
+          field.to_h do |key, value|
+            case key
+            when :subtotal then [key, Enums.from_xml(:data_consolidate_function, value)]
+            else [key, value]
+            end
+          end
+        else
+          field
+        end
+      end
+      private :normalize_data_field
 
       # Returns whether column grand totals are displayed (ECMA-376 default: true).
       # @return [Boolean]
       # @api public
       #: () -> bool
       def column_grand_totals?
-        @column_grand_totals != false
+        @column_grand_totals.nil? || @column_grand_totals ? true : false
       end
 
       # Returns whether row grand totals are displayed (ECMA-376 default: true).
@@ -3223,7 +3230,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def row_grand_totals?
-        @row_grand_totals != false
+        @row_grand_totals.nil? || @row_grand_totals ? true : false
       end
 
       # Returns whether row headers formatting is shown.
@@ -3316,12 +3323,10 @@ module Xlsxrb
         @size = size
         @bold = bold
         @italic = italic
-        @underline = if underline == true
-                       :single
-                     elsif underline == false
-                       nil
-                     else
-                       Enums.from_xml(:underline, underline)
+        @underline = case underline
+                     when true then :single
+                     when false then nil
+                     else Enums.from_xml(:underline, underline)
                      end
         @strike = strike
         @color = Color.normalize(color)
@@ -3416,19 +3421,49 @@ module Xlsxrb
         @pattern_type = Enums.from_xml(:pattern_type, pattern_type)
         @fg_color = Color.normalize(fg_color)
         @bg_color = Color.normalize(bg_color)
-        @gradient = if gradient.is_a?(Hash)
-                      grad = gradient.dup
-                      grad[:type] = Enums.from_xml(:gradient_type, grad[:type]) if grad[:type]
-                      if grad[:stops].is_a?(Array)
-                        grad[:stops] = grad[:stops].map do |stop|
-                          stop.is_a?(Hash) && stop.key?(:color) ? stop.merge(color: Color.normalize(stop[:color])).freeze : stop
-                        end.freeze
-                      end
-                      grad.freeze
-                    else
-                      gradient
-                    end
+        @gradient = normalize_gradient(gradient)
         freeze
+      end
+
+      private
+
+      #: (untyped gradient) -> untyped
+      def normalize_gradient(gradient)
+        case gradient
+        when Hash
+          gradient.to_h do |key, value|
+            case key
+            when :type then [key, Enums.from_xml(:gradient_type, value)]
+            when :stops then [key, normalize_stops(value)]
+            else [key, value]
+            end
+          end.freeze
+        else
+          gradient
+        end
+      end
+
+      #: (untyped stops) -> untyped
+      def normalize_stops(stops)
+        case stops
+        when Array then stops.map { |stop| normalize_stop(stop) }.freeze
+        else stops
+        end
+      end
+
+      #: (untyped stop) -> untyped
+      def normalize_stop(stop)
+        case stop
+        when Hash
+          stop.to_h do |key, value|
+            case key
+            when :color then [key, Color.normalize(value)]
+            else [key, value]
+            end
+          end.freeze
+        else
+          stop
+        end
       end
     end
 
@@ -3496,19 +3531,25 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def outline?
-        @outline != false
+        @outline.nil? || @outline ? true : false
       end
 
       private
 
       #: (Hash[Symbol, untyped]? side) -> Hash[Symbol, untyped]?
       def normalize_border_side(side)
-        return side unless side.is_a?(Hash)
-
-        updated = side
-        updated = updated.merge(style: Enums.from_xml(:border_style, updated[:style])) if updated[:style]
-        updated = updated.merge(color: Color.normalize(updated[:color])) if updated.key?(:color) && !updated[:color].nil?
-        updated.freeze
+        case side
+        when Hash
+          side.to_h do |key, value|
+            case key
+            when :style then [key, Enums.from_xml(:border_style, value)]
+            when :color then [key, Color.normalize(value)]
+            else [key, value]
+            end
+          end.freeze
+        else
+          side
+        end
       end
     end
 
@@ -3593,7 +3634,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def locked?
-        @locked != false
+        @locked.nil? || @locked ? true : false
       end
 
       # Returns whether the cell formula is hidden.
@@ -3650,8 +3691,14 @@ module Xlsxrb
         @apply_border = apply_border
         @apply_alignment = apply_alignment
         @apply_protection = apply_protection
-        @alignment = alignment.is_a?(Hash) ? Alignment.new(**alignment) : alignment
-        @protection = protection.is_a?(Hash) ? CellProtection.new(**protection) : protection
+        @alignment = case alignment
+                     when Hash then Alignment.new(**alignment)
+                     else alignment
+                     end
+        @protection = case protection
+                      when Hash then CellProtection.new(**protection)
+                      else protection
+                      end
         @quote_prefix = quote_prefix
         @pivot_button = pivot_button
         freeze
@@ -3744,19 +3791,28 @@ module Xlsxrb
 
       #: (?font: (Elements::Font | Hash[Symbol, untyped])?, ?fill: (Elements::Fill | Hash[Symbol, untyped])?, ?border: (Elements::Border | Hash[Symbol, untyped])?, ?number_format: Hash[Symbol, untyped]?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::CellProtection | Hash[Symbol, untyped])?) -> void
       def initialize(font: nil, fill: nil, border: nil, number_format: nil, alignment: nil, protection: nil)
-        if font.is_a?(Hash) && font.key?(:vert_align)
-          font = font.dup
-          va = font.delete(:vert_align)
-          font[:vertical_align] = va unless font.key?(:vertical_align)
-        end
-        @font = font.is_a?(Hash) ? Font.new(**font) : font
-        # Differential fills from the styles reader name the pattern :pattern only.
-        fill = fill.merge(pattern_type: fill[:pattern]).except(:pattern) if fill.is_a?(Hash) && fill.key?(:pattern) && !fill.key?(:pattern_type)
-        @fill = fill.is_a?(Hash) ? Fill.new(**fill) : fill
-        @border = border.is_a?(Hash) ? Border.new(**border) : border
+        # Differential styles from the styles reader name these members :vert_align and :pattern.
+        @font = case font
+                when Hash then Font.new(vertical_align: font[:vert_align], **font.except(:vert_align))
+                else font
+                end
+        @fill = case fill
+                when Hash then Fill.new(pattern_type: fill[:pattern], **fill.except(:pattern))
+                else fill
+                end
+        @border = case border
+                  when Hash then Border.new(**border)
+                  else border
+                  end
         @number_format = number_format
-        @alignment = alignment.is_a?(Hash) ? Alignment.new(**alignment) : alignment
-        @protection = protection.is_a?(Hash) ? CellProtection.new(**protection) : protection
+        @alignment = case alignment
+                     when Hash then Alignment.new(**alignment)
+                     else alignment
+                     end
+        @protection = case protection
+                      when Hash then CellProtection.new(**protection)
+                      else protection
+                      end
         freeze
       end
     end
@@ -3826,9 +3882,10 @@ module Xlsxrb
       #: (?rgb: (String | Symbol)?, ?indexed: Integer?, ?theme: Integer?, ?tint: Numeric?, ?auto: bool?) -> void
       def initialize(rgb: nil, indexed: nil, theme: nil, tint: nil, auto: nil)
         @rgb = self.class.normalize_rgb(rgb)
-        raise ArgumentError, "invalid color indexed value: #{indexed.inspect} (expected non-negative Integer)" if !indexed.nil? && !(indexed.is_a?(Integer) && indexed >= 0)
-        raise ArgumentError, "invalid color theme value: #{theme.inspect} (expected non-negative Integer)" if !theme.nil? && !(theme.is_a?(Integer) && theme >= 0)
-        raise ArgumentError, "invalid color tint value: #{tint.inspect} (expected Numeric in -1.0..1.0)" if !tint.nil? && !(tint.is_a?(Numeric) && tint.finite? && (-1.0..1.0).cover?(tint))
+        raise ArgumentError, "invalid color indexed value: #{indexed.inspect} (expected non-negative Integer)" unless self.class.valid_index?(indexed)
+        raise ArgumentError, "invalid color theme value: #{theme.inspect} (expected non-negative Integer)" unless self.class.valid_index?(theme)
+        # A Range of Floats covers no NaN, no infinity, and nothing that is not Numeric.
+        raise ArgumentError, "invalid color tint value: #{tint.inspect} (expected Numeric in -1.0..1.0)" unless tint.nil? || (-1.0..1.0).cover?(tint)
         raise ArgumentError, "invalid color auto value: #{auto.inspect} (expected true, false, or nil)" unless [nil, true, false].include?(auto)
 
         @indexed = indexed
@@ -3846,6 +3903,17 @@ module Xlsxrb
         @auto ? true : false
       end
 
+      # Returns whether +value+ can be an indexed or theme color number: nil or a non-negative Integer.
+      #
+      # @api private
+      #: (untyped value) -> bool?
+      def self.valid_index?(value)
+        case value
+        when nil then true
+        when Integer then value >= 0
+        end
+      end
+
       # Normalizes any supported SpreadsheetML color input to an {Elements::Color}, or returns nil.
       # Raises ArgumentError for unrecognized inputs per ADR 0032.
       #
@@ -3857,13 +3925,8 @@ module Xlsxrb
         case spec
         when nil, Color
           spec
-        when Symbol
-          hex = StyleBuilder.named_color_rgb(spec)
-          raise ArgumentError, "invalid color: #{spec.inspect}" unless hex
-
-          new(rgb: hex)
-        when String
-          new(rgb: normalize_rgb(spec))
+        when Symbol, String
+          new(rgb: spec)
         when Hash
           raise ArgumentError, "invalid color: {} (empty color hash)" if spec.empty?
 
@@ -3881,29 +3944,20 @@ module Xlsxrb
       # @api private
       #: (untyped rgb) -> String?
       def self.normalize_rgb(rgb)
-        return nil if rgb.nil?
-
-        if rgb.is_a?(Symbol)
-          hex = StyleBuilder.named_color_rgb(rgb)
-          raise ArgumentError, "invalid color: #{rgb.inspect}" unless hex
-
-          return hex
+        case rgb
+        when nil
+          nil
+        when Symbol
+          StyleBuilder.named_color_rgb(rgb) || raise(ArgumentError, "invalid color: #{rgb.inspect}")
+        when /\A#\h{3}\z/
+          "FF#{rgb.delete_prefix("#").gsub(/./, '\0\0').upcase}"
+        when /\A#?\h{6}\z/
+          "FF#{rgb.delete_prefix("#").upcase}"
+        when /\A#?\h{8}\z/
+          rgb.delete_prefix("#").upcase
+        else
+          raise ArgumentError, "invalid color rgb: #{rgb.inspect}"
         end
-
-        raise ArgumentError, "invalid color rgb: #{rgb.inspect}" unless rgb.is_a?(String)
-
-        if rgb.start_with?("#")
-          hex = rgb.delete_prefix("#")
-          return "FF#{hex[0]}#{hex[0]}#{hex[1]}#{hex[1]}#{hex[2]}#{hex[2]}".upcase if hex.match?(/\A[0-9A-Fa-f]{3}\z/)
-          return "FF#{hex.upcase}" if hex.match?(/\A[0-9A-Fa-f]{6}\z/)
-          return hex.upcase if hex.match?(/\A[0-9A-Fa-f]{8}\z/)
-        elsif rgb.match?(/\A[0-9A-Fa-f]{6}\z/)
-          return "FF#{rgb.upcase}"
-        elsif rgb.match?(/\A[0-9A-Fa-f]{8}\z/)
-          return rgb.upcase
-        end
-
-        raise ArgumentError, "invalid color rgb: #{rgb.inspect}"
       end
 
       # Folds legacy flat listener tab_color_* keys into a single :tab_color Elements::Color entry.

@@ -506,6 +506,8 @@ module Xlsxrb
       # : (Array[Symbol]?) -> Hash[Symbol, untyped]
       def deconstruct_keys: (Array[Symbol]?) -> Hash[Symbol, untyped]
 
+      EQUALITY_ATTRIBUTES: untyped
+
       # Compare worksheets for equality.
       # : (untyped other) -> bool
       def ==: (untyped other) -> bool

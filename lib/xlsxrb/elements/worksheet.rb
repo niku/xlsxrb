@@ -468,57 +468,18 @@ module Xlsxrb
       # @api public
       #: (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Elements::Row) -> void } -> void
       #: (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Elements::Row, void]
-      def each_row(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil, &block)
-        return to_enum(:each_row, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells) unless block
+      def each_row(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil)
+        return to_enum(:each_row, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells) unless block_given?
 
-        trim = if trim_empty_rows.nil?
-                 @trim_empty_rows
-               else
-                 (trim_empty_rows ? true : false)
-               end
-        pad_rows = if pad_empty_rows.nil?
-                     @pad_empty_rows
-                   else
-                     (pad_empty_rows ? true : false)
-                   end
-        pad_cells = if pad_empty_cells.nil?
-                      @pad_empty_cells
-                    else
-                      (pad_empty_cells ? true : false)
-                    end
+        trim = trim_empty_rows.nil? ? @trim_empty_rows : trim_empty_rows
+        pad_rows = pad_empty_rows.nil? ? @pad_empty_rows : pad_empty_rows
+        pad_cells = pad_empty_cells.nil? ? @pad_empty_cells : pad_empty_cells
 
-        row_consumer = if trim
-                         pending_empty = []
-                         lambda do |row|
-                           if row.empty?
-                             pending_empty << row
-                           else
-                             pending_empty.each(&block)
-                             pending_empty.clear
-                             block.call(row)
-                           end
-                         end
-                       else
-                         block
-                       end
-
-        if pad_rows
-          current_expected_idx = 0
-          inner_consumer = row_consumer
-          row_consumer = lambda do |row|
-            while current_expected_idx < row.index
-              empty_row = Row.new(index: current_expected_idx)
-              inner_consumer.call(pad_cells ? empty_row.padded : empty_row)
-              current_expected_idx += 1
-            end
-            inner_consumer.call(row)
-            current_expected_idx = row.index + 1
-          end
-        end
-
-        rows.each do |row|
-          row_to_yield = pad_cells ? row.padded : row
-          row_consumer.call(row_to_yield)
+        next_index = 0
+        (trim ? rows.reverse.drop_while(&:empty?).reverse : rows).each do |row|
+          (next_index...row.index).each { |index| yield Row.new(index: index) } if pad_rows
+          yield(pad_cells ? row.padded : row)
+          next_index = row.index + 1
         end
       end
 
@@ -588,7 +549,7 @@ module Xlsxrb
       #: (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Array[Elements::Image]
       def images_at(ref_or_row, col = nil)
         ref = if col
-                c_idx = col.is_a?(Integer) ? col : Cell._column_index(col)
+                c_idx = Cell._column_index(col)
                 "#{Cell._column_letter(c_idx)}#{ref_or_row.to_i + 1}"
               else
                 ref_or_row.to_s.upcase
@@ -686,7 +647,7 @@ module Xlsxrb
       #: (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::ThreadedComment?
       def threaded_comment(ref_or_row, col = nil)
         ref = if col
-                c_idx = col.is_a?(Integer) ? col : Cell._column_index(col)
+                c_idx = Cell._column_index(col)
                 "#{Cell._column_letter(c_idx)}#{ref_or_row.to_i + 1}"
               else
                 ref_or_row.to_s.upcase
@@ -703,7 +664,7 @@ module Xlsxrb
       #: (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Array[Elements::ThreadedComment]
       def threaded_comments_at(ref_or_row, col = nil)
         ref = if col
-                c_idx = col.is_a?(Integer) ? col : Cell._column_index(col)
+                c_idx = Cell._column_index(col)
                 "#{Cell._column_letter(c_idx)}#{ref_or_row.to_i + 1}"
               else
                 ref_or_row.to_s.upcase
@@ -758,80 +719,25 @@ module Xlsxrb
       # Support pattern matching.
       #: (Array[Symbol]?) -> Hash[Symbol, untyped]
       def deconstruct_keys(_keys)
-        {
-          name: name,
-          rows: rows,
-          columns: columns,
-          charts: charts,
-          conditional_formats: conditional_formats,
-          data_validations: data_validations,
-          unmapped_data: unmapped_data,
-          errors: errors,
-          state: state,
-          hyperlinks: hyperlinks,
-          comments: comments,
-          threaded_comments: threaded_comments,
-          styles: styles,
-          date1904: date1904?,
-          dimension: dimension,
-          print_area: print_area,
-          print_titles: print_titles,
-          sparkline_groups: sparkline_groups,
-          trim_empty_rows: @trim_empty_rows,
-          pad_empty_rows: @pad_empty_rows,
-          pad_empty_cells: @pad_empty_cells,
-          merged_cells: merged_cells,
-          auto_filter: auto_filter,
-          tables: tables,
-          shapes: shapes,
-          freeze_pane: freeze_pane,
-          split_pane: split_pane,
-          pivot_tables: pivot_tables,
-          filter_columns: filter_columns,
-          sort_state: sort_state,
-          images: images,
-          header_footer_images: header_footer_images,
-          page_setup: page_setup,
-          page_margins: page_margins,
-          header_footer: header_footer,
-          print_options: print_options,
-          sheet_protection: sheet_protection,
-          sheet_view: sheet_view,
-          sheet_properties: sheet_properties,
-          sheet_format: sheet_format,
-          row_breaks: row_breaks,
-          column_breaks: column_breaks,
-          protected_ranges: protected_ranges,
-          cell_watches: cell_watches,
-          ignored_errors: ignored_errors,
-          phonetic_properties: phonetic_properties,
-          selection: selection,
-          sheet_calc_properties: sheet_calc_properties,
-          code_name: code_name,
-          background_image: background_image
-        }
+        { **to_h, unmapped_data: unmapped_data, errors: errors, dimension: dimension, code_name: code_name }
       end
+
+      EQUALITY_ATTRIBUTES = %i[
+        name rows columns charts conditional_formats data_validations
+        state hyperlinks comments threaded_comments merged_cells auto_filter tables shapes freeze_pane
+        page_setup page_margins header_footer print_options sheet_protection sheet_view
+        sheet_properties sheet_format row_breaks column_breaks protected_ranges
+        cell_watches ignored_errors phonetic_properties selection sheet_calc_properties background_image
+      ].freeze
+      private_constant :EQUALITY_ATTRIBUTES
 
       # Compare worksheets for equality.
       #: (untyped other) -> bool
       def ==(other)
-        return false unless other.is_a?(Worksheet)
-
-        name == other.name && rows == other.rows && columns == other.columns && charts == other.charts &&
-          conditional_formats == other.conditional_formats && data_validations == other.data_validations &&
-          state == other.state && hyperlinks == other.hyperlinks && comments == other.comments &&
-          threaded_comments == other.threaded_comments &&
-          merged_cells == other.merged_cells && auto_filter == other.auto_filter &&
-          tables == other.tables && shapes == other.shapes && freeze_pane == other.freeze_pane &&
-          page_setup == other.page_setup && page_margins == other.page_margins &&
-          header_footer == other.header_footer && print_options == other.print_options &&
-          sheet_protection == other.sheet_protection && sheet_view == other.sheet_view &&
-          sheet_properties == other.sheet_properties && sheet_format == other.sheet_format &&
-          row_breaks == other.row_breaks && column_breaks == other.column_breaks &&
-          protected_ranges == other.protected_ranges && cell_watches == other.cell_watches &&
-          ignored_errors == other.ignored_errors && phonetic_properties == other.phonetic_properties &&
-          selection == other.selection && sheet_calc_properties == other.sheet_calc_properties &&
-          background_image == other.background_image
+        case other
+        when Worksheet then EQUALITY_ATTRIBUTES.all? { |name| public_send(name) == other.public_send(name) }
+        else false
+        end
       end
       alias eql? ==
 
@@ -840,13 +746,7 @@ module Xlsxrb
       # @return [Integer]
       #: () -> Integer
       def hash
-        [
-          name, rows, columns, charts, conditional_formats, data_validations,
-          state, hyperlinks, comments, threaded_comments, merged_cells, auto_filter, tables, shapes, freeze_pane,
-          page_setup, page_margins, header_footer, print_options, sheet_protection, sheet_view,
-          sheet_properties, sheet_format, row_breaks, column_breaks, protected_ranges,
-          cell_watches, ignored_errors, phonetic_properties, selection, sheet_calc_properties, background_image
-        ].hash
+        EQUALITY_ATTRIBUTES.map { |name| public_send(name) }.hash
       end
 
       FORBIDDEN_NAME_CHARS = %r{[\\/?*\[\]:]|[\x00-\x08\x0B\x0C\x0E-\x1F]}
@@ -972,29 +872,11 @@ module Xlsxrb
 
       #: () -> String?
       def compute_dimension
-        return nil if rows.empty?
+        filled = rows.reject { |row| row.cells.empty? }
+        return if filled.empty?
 
-        min_r = nil
-        max_r = nil
-        min_c = nil
-        max_c = nil
-
-        rows.each do |r|
-          next if r.cells.empty?
-
-          min_r = r.index if min_r.nil? || r.index < min_r
-          max_r = r.index if max_r.nil? || r.index > max_r
-          r.cells.each do |c|
-            min_c = c.column_index if min_c.nil? || c.column_index < min_c
-            max_c = c.column_index if max_c.nil? || c.column_index > max_c
-          end
-        end
-
-        return nil if min_r.nil? || min_c.nil?
-
-        start_cell = "#{Elements::Cell._column_letter(min_c)}#{min_r + 1}"
-        end_cell = "#{Elements::Cell._column_letter(max_c)}#{max_r + 1}"
-        start_cell == end_cell ? start_cell : "#{start_cell}:#{end_cell}"
+        columns = filled.flat_map { |row| row.map(&:column_index) }
+        DslHelpers.area_ref(columns.minmax, filled.map(&:index).minmax)
       end
     end
   end

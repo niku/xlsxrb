@@ -12,6 +12,12 @@ module Xlsxrb
       # : (Module base) -> void
       def self.included: (Module base) -> void
 
+      # Raises ArgumentError unless the legacy password hash +value+ is nil or a non-empty String.
+      #
+      # @api private
+      # : (Symbol name, untyped value) -> void
+      def self.check_password_hash!: (Symbol name, untyped value) -> void
+
       # Returns whether all attributes are nil or empty.
       #
       # @return [Boolean]
@@ -1290,6 +1296,12 @@ module Xlsxrb
       # : (?ref: String?, ?text: untyped, ?author: String?, ?author_id: Integer?, ?visible: bool?, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
       def initialize: (?ref: String?, ?text: untyped, ?author: String?, ?author_id: Integer?, ?visible: bool?, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
 
+      # Raises ArgumentError unless the anchor coordinate +value+ is an Integer.
+      #
+      # @api private
+      # : (Symbol name, untyped value, ?String? context) -> void
+      def self.check_integer!: (Symbol name, untyped value, ?String? context) -> void
+
       # Returns the 8-integer VML `<x:Anchor>` array when positioned, or nil.
       #
       # @api private
@@ -1503,11 +1515,31 @@ module Xlsxrb
       # Additional formatting or DSL options.
       attr_reader options: Hash[Symbol, untyped]?
 
+      # Normalizes the options of a color scale, data bar, or icon set into a frozen copy.
+      #
+      # @api private
+      # : (untyped options) -> untyped
+      def self.normalize_rule_options: (untyped options) -> untyped
+
+      # Normalizes one option of a rule: +cfvo+ entries, colors, and the icon set name.
+      #
+      # @api private
+      # : (untyped key, untyped value) -> untyped
+      def self.normalize_rule_option: (untyped key, untyped value) -> untyped
+
+      # @api private
+      # : (untyped colors) -> untyped
+      def self.normalize_colors: (untyped colors) -> untyped
+
       # Normalizes an array of CFVO hashes by converting +type+ through {Enums} and +val+ to String.
       #
       # @api private
       # : (untyped cfvos) -> untyped
       def self.normalize_cfvo_list: (untyped cfvos) -> untyped
+
+      # @api private
+      # : (untyped cfvo) -> untyped
+      def self.normalize_cfvo: (untyped cfvo) -> untyped
 
       # : (?sqref: String?, ?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formulas: (Array[untyped] | String | Numeric)?, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize: (?sqref: String?, ?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formulas: (Array[untyped] | String | Numeric)?, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
@@ -1661,6 +1693,10 @@ module Xlsxrb
       # @api private
       # : (Hash[Symbol, untyped] table) -> (Hash[Symbol, untyped] | Elements::TableStyleInfo)?
       def self.style_info_from: (Hash[Symbol, untyped] table) -> (Hash[Symbol, untyped] | Elements::TableStyleInfo)?
+
+      # The number of header or totals rows: +count+, or 1 or 0 from the flag that shows the row.
+      # : (Integer? count, bool? shown) -> Integer?
+      def row_count: (Integer? count, bool? shown) -> Integer?
 
       # Returns whether the table totals row is shown.
       # @return [Boolean]
@@ -1979,33 +2015,32 @@ module Xlsxrb
       # : (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: untyped, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize: (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: untyped, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
 
-      CHART_OPTION_ENUM_MAP: untyped
+      # Which enum category each chart option holds, by key. A nested Hash describes the option
+      # Hash, or each Hash in the Array, found under that key. The entry under nil applies when
+      # something other than a Hash or an Array is given there.
+      LAYOUT_ENUMS: untyped
 
-      CHART_AXIS_ENUM_MAP: untyped
+      LEGEND_ENUMS: untyped
 
-      CHART_LAYOUT_ENUM_MAP: untyped
+      DATA_LABELS_ENUMS: untyped
+
+      DISP_UNITS_ENUMS: untyped
+
+      AXIS_ENUMS: untyped
+
+      TRENDLINE_ENUMS: untyped
+
+      ERROR_BARS_ENUMS: untyped
+
+      SERIES_ENUMS: untyped
+
+      OPTION_ENUMS: untyped
 
       private
 
-      def normalize_enum_hash: (untyped hash, untyped mapping) -> untyped
-
-      def normalize_chart_layout_enums: (untyped layout) -> untyped
-
-      def normalize_chart_legend_enums: (untyped legend) -> untyped
-
-      def normalize_chart_data_labels_enums: (untyped data_labels) -> untyped
-
-      def normalize_chart_disp_units_enums: (untyped disp_units) -> untyped
-
-      def normalize_chart_axis_enums: (untyped axis) -> untyped
-
-      def normalize_chart_trendline_enums: (untyped trendline) -> untyped
-
-      def normalize_chart_error_bars_enums: (untyped error_bars) -> untyped
-
-      def normalize_chart_series_enums: (untyped ser) -> untyped
-
-      def normalize_chart_options_enums: (untyped opts) -> untyped
+      # Returns +value+ with the enum values that +enums+ names converted through {Enums}.
+      # : (untyped value, untyped enums) -> untyped
+      def normalize_enums: (untyped value, untyped enums) -> untyped
     end
 
     # Drawing shape entry (<xdr:sp>).
@@ -2113,6 +2148,9 @@ module Xlsxrb
 
       # : (?name: String?, ?ref: String?, ?source_ref: String?, ?row_fields: Array[untyped]?, ?column_fields: Array[untyped]?, ?data_fields: Array[untyped]?, ?page_fields: Array[untyped]?, ?data_caption: String?, ?page_wrap: Integer?, ?column_grand_totals: bool?, ?row_grand_totals: bool?, ?show_row_headers: bool?, ?show_column_headers: bool?, ?show_row_stripes: bool?, ?show_column_stripes: bool?, ?cache: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize: (?name: String?, ?ref: String?, ?source_ref: String?, ?row_fields: Array[untyped]?, ?column_fields: Array[untyped]?, ?data_fields: Array[untyped]?, ?page_fields: Array[untyped]?, ?data_caption: String?, ?page_wrap: Integer?, ?column_grand_totals: bool?, ?row_grand_totals: bool?, ?show_row_headers: bool?, ?show_column_headers: bool?, ?show_row_stripes: bool?, ?show_column_stripes: bool?, ?cache: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+
+      # : (untyped field) -> untyped
+      def normalize_data_field: (untyped field) -> untyped
 
       # Returns whether column grand totals are displayed (ECMA-376 default: true).
       # @return [Boolean]
@@ -2269,6 +2307,17 @@ module Xlsxrb
 
       # : (?pattern_type: (Symbol | String)?, ?fg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?bg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?gradient: Hash[Symbol, untyped]?) -> void
       def initialize: (?pattern_type: (Symbol | String)?, ?fg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?bg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?gradient: Hash[Symbol, untyped]?) -> void
+
+      private
+
+      # : (untyped gradient) -> untyped
+      def normalize_gradient: (untyped gradient) -> untyped
+
+      # : (untyped stops) -> untyped
+      def normalize_stops: (untyped stops) -> untyped
+
+      # : (untyped stop) -> untyped
+      def normalize_stop: (untyped stop) -> untyped
     end
 
     # Border style definition in stylesheet (<border>).
@@ -2561,6 +2610,12 @@ module Xlsxrb
       # @api public
       # : () -> bool
       def auto?: () -> bool
+
+      # Returns whether +value+ can be an indexed or theme color number: nil or a non-negative Integer.
+      #
+      # @api private
+      # : (untyped value) -> bool?
+      def self.valid_index?: (untyped value) -> bool?
 
       # Normalizes any supported SpreadsheetML color input to an {Elements::Color}, or returns nil.
       # Raises ArgumentError for unrecognized inputs per ADR 0032.

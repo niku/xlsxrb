@@ -58,7 +58,7 @@ module Xlsxrb
 
       # @param sheets [Array<Elements::Worksheet>] Worksheets in the workbook.
       # @param shared_strings [Array<String, Elements::RichText>] Shared strings table.
-      # @param styles [Elements::Styles, Hash] Styles definition.
+      # @param styles [Elements::Styles, Hash, nil] Styles definition.
       # @param unmapped_data [Hash] Additional metadata for round-tripping.
       # @param errors [Array<String>, nil] Validation errors.
       # @param defined_names [Array<Hash>, nil] Defined names list.
@@ -70,8 +70,8 @@ module Xlsxrb
       # @param workbook_protection [Elements::WorkbookProtection, Hash, nil] Workbook protection.
       # @param custom_properties [Hash, Array, nil] Custom properties.
       # @param date1904 [Boolean] Whether the workbook uses the 1904 date system.
-      # : (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: Elements::Styles | Hash[untyped, untyped], ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calc_properties: (Elements::CalcProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
-      def initialize: (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: Elements::Styles | Hash[untyped, untyped], ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calc_properties: (Elements::CalcProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
+      # : (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calc_properties: (Elements::CalcProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
+      def initialize: (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calc_properties: (Elements::CalcProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
 
       # Iterate over worksheets.
       #
@@ -287,17 +287,21 @@ module Xlsxrb
       #
       # @param sheets [Array<Elements::Worksheet>]
       # @param workbook_view [Elements::WorkbookView, nil]
-      # @param defined_names [Array<Elements::DefinedName>]
+      # @param defined_names [Array<Elements::DefinedName>, nil]
       # @return [Array<String>] List of error messages.
       # @api private
-      # : (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName], ?workbook_protection: Elements::WorkbookProtection?) -> Array[String]
-      def self.validate: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName], ?workbook_protection: Elements::WorkbookProtection?) -> Array[String]
+      # : (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?) -> Array[String]
+      def self.validate: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?) -> Array[String]
 
       # : (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
       private def self.validate_duplicate_sheet_names_into: (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
 
       # : (Array[Elements::Worksheet] sheets, Elements::WorkbookView view, Array[String] errs) -> void
       private def self.validate_workbook_view_into: (Array[Elements::Worksheet] sheets, Elements::WorkbookView view, Array[String] errs) -> void
+
+      # Returns the sheet at +index+, or nil unless it is an Integer inside the sheet list.
+      # : (Array[Elements::Worksheet] sheets, untyped index) -> Elements::Worksheet?
+      private def self.sheet_at: (Array[Elements::Worksheet] sheets, untyped index) -> Elements::Worksheet?
 
       # : (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
       private def self.validate_duplicate_table_names_into: (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
@@ -326,10 +330,22 @@ module Xlsxrb
       # : (untyped rows, String prefix, Array[String] errs) -> void
       private def self.validate_sheet_rows_into: (untyped rows, String prefix, Array[String] errs) -> void
 
+      # : (Elements::Cell cell, String prefix, Array[String] errs) -> void
+      private def self.validate_cell_into: (Elements::Cell cell, String prefix, Array[String] errs) -> void
+
       private
 
-      # : (Hash[Symbol, untyped] updated) -> Hash[untyped, untyped]?
-      def strip_stale_unmapped_data: (Hash[Symbol, untyped] updated) -> Hash[untyped, untyped]?
+      # Returns +value+ as an instance of the value object class +klass+, building it from a Hash.
+      # : (Class klass, untyped value) -> untyped
+      def record: (Class klass, untyped value) -> untyped
+
+      # Returns the custom properties given as a Hash of name => property or value, or as an Array.
+      # : (untyped entries) -> Array[Elements::CustomProperty]?
+      def custom_property_list: (untyped entries) -> Array[Elements::CustomProperty]?
+
+      # Builds a custom property from a Hash with Symbol or String keys.
+      # : (untyped name, Hash[untyped, untyped] entry) -> Elements::CustomProperty
+      def custom_property: (untyped name, Hash[untyped, untyped] entry) -> Elements::CustomProperty
 
       # : (Array[untyped] new_sheets) -> Array[Elements::DefinedName]?
       def sync_sheet_print_defined_names: (Array[untyped] new_sheets) -> Array[Elements::DefinedName]?

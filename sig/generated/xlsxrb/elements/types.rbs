@@ -45,6 +45,11 @@ module Xlsxrb
     #
     # @api public
     module ValueObject
+      # Defaults for classes that have not renamed or removed keywords; see {StrictKeywords}.
+      KEY_ALIASES: untyped
+
+      REMOVED_KEYWORDS: untyped
+
       # Class-level helper defining the immutable attribute layout of a value object.
       #
       # @api private

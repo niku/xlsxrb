@@ -31,17 +31,10 @@ module Xlsxrb
       # @api public
       #: () -> Array[Elements::Font]
       def fonts
-        @fonts ||= (@data[:fonts] || EMPTY_ARRAY).map do |f|
-          if f.is_a?(Elements::Font)
-            f
-          else
-            f = f.dup
-            f[:size] ||= f[:sz] if f.key?(:sz)
-            if f.key?(:vert_align)
-              va = f.delete(:vert_align)
-              f[:vertical_align] = va unless f.key?(:vertical_align)
-            end
-            Elements::Font.new(**f)
+        @fonts ||= (@data[:fonts] || EMPTY_ARRAY).map do |font|
+          case font
+          when Font then font
+          else Font.new(size: font[:sz], vertical_align: font[:vert_align], **font.except(:sz, :vert_align))
           end
         end.freeze
       end
