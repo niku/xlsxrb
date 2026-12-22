@@ -1549,10 +1549,14 @@ module Xlsxrb
         when :string
           value.to_s
         when :integer
-          raise ArgumentError, "Invalid integer custom property value: #{value.inspect} (expected Integer)" unless value.is_a?(Integer)
-          raise ArgumentError, "Invalid integer custom property value: #{value} (outside signed 32-bit vt:i4 range #{INT32_RANGE})" unless INT32_RANGE.cover?(value)
+          case value
+          when Integer
+            raise ArgumentError, "Invalid integer custom property value: #{value} (outside signed 32-bit vt:i4 range #{INT32_RANGE})" unless INT32_RANGE.cover?(value)
 
-          value
+            value
+          else
+            raise ArgumentError, "Invalid integer custom property value: #{value.inspect} (expected Integer)"
+          end
         when :float
           raise ArgumentError, "Invalid float custom property value: #{value.inspect} (expected finite Numeric)" unless value.is_a?(Numeric)
 

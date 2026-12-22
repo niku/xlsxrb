@@ -5065,6 +5065,7 @@ class ElementsTest < Test::Unit::TestCase
       [Float::NAN, :float, "Invalid float custom property value: NaN (expected finite Numeric)"],
       [Float::INFINITY, :float, "Invalid float custom property value: Infinity (expected finite Numeric)"],
       ["1.5", :float, 'Invalid float custom property value: "1.5" (expected finite Numeric)'],
+      [Rational(10**400, 3), :float, "Invalid float custom property value: (#{10**400}/3) (expected finite Numeric)"],
       [1, :boolean, "Invalid boolean custom property value: 1 (expected true or false)"],
       ["2024-13-45", :date, 'Invalid date timestamp: "2024-13-45" (expected Time, Date, or ISO-8601 String)'],
       ["x2024-01-02", :date, 'Invalid date timestamp: "x2024-01-02" (expected Time, Date, or ISO-8601 String)'],
