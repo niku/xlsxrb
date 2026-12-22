@@ -57,11 +57,35 @@ jobs:
           path: coverage/
           retention-days: 14
 
-  mutation:
+  mutation-pure:
     runs-on: ubuntu-latest
-    name: Mutation Tests
-    # Mutation results do not depend on the Ruby version, so they run once,
+    name: Mutation Tests (Pure Logic)
+    # Mutation results do not depend on the Ruby version, so the mutation jobs run once,
     # on the newest Ruby in the test matrices, in parallel with the other jobs.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+          bundler-cache: true
+      - name: Cache SDK-generated reader fixtures
+        uses: actions/cache@v6
+        with:
+          path: test/fixtures/reader_generated
+          key: reader-fixtures-${{ hashFiles('test/fixtures/sdk_scenarios/reader_*_generated_by_sdk.cs', 'vendor/sdk_runner/Program.cs', 'vendor/sdk_runner/sdk_runner.csproj') }}
+      - name: Generate reader fixtures
+        run: bundle exec rake ensure_reader_fixtures
+      - name: Run Mutation Tests (Pure Logic)
+        run: bundle exec rake mutant:pure
+
+  mutation-diff:
+    runs-on: ubuntu-latest
+    name: Mutation Tests (Diff-Scoped)
+    if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
     permissions:
       contents: read
       # Reads earlier runs of this workflow to find the diff-scoped mutation base.
@@ -83,8 +107,6 @@ jobs:
           key: reader-fixtures-${{ hashFiles('test/fixtures/sdk_scenarios/reader_*_generated_by_sdk.cs', 'vendor/sdk_runner/Program.cs', 'vendor/sdk_runner/sdk_runner.csproj') }}
       - name: Generate reader fixtures
         run: bundle exec rake ensure_reader_fixtures
-      - name: Run Mutation Tests (Pure Logic)
-        run: bundle exec rake mutant:pure
       # On a push, diff-scoped mutation covers only what changed since the last
       # commit of this branch whose push passed this job, not everything since
       # main: re-checking a long-lived branch's whole diff on every push can take
@@ -96,11 +118,11 @@ jobs:
       # Pull requests still check their whole diff against the base branch.
       - name: Find the last commit that passed mutation tests
         id: mutant-base
-        if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.ref_name }}
-          JOB_NAME: Mutation Tests
+          JOB_NAME: Mutation Tests (Diff-Scoped)
         run: |
           base=origin/main
           reason="no earlier push of this branch passed the mutation job"
@@ -122,7 +144,6 @@ jobs:
           echo "Diff-scoped mutation base: $base ($reason)"
           echo "base=$base" >> "$GITHUB_OUTPUT"
       - name: Run Diff-Scoped Mutation Tests
-        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref != 'refs/heads/main')
         env:
           MUTANT_BASE: ${{ steps.mutant-base.outputs.base || format('origin/{0}', github.base_ref || 'main') }}
           MUTANT_NAMESPACE: "Xlsxrb::Elements* Xlsxrb::DslHelpers* Xlsxrb::Ooxml::Utils* Xlsxrb::Ooxml::XmlBuilder* Xlsxrb::Ooxml::ZipGenerator* Xlsxrb::Ooxml::Cfb* Xlsxrb::StreamRow* Xlsxrb::Colors* Xlsxrb::NumberFormatter.format_type_for Xlsxrb::NumberFormatter.date_format_for? Xlsxrb::NumberFormatter.datetime_format_for? Xlsxrb::NumberFormatter.time_format_for? Xlsxrb::NumberFormatter.date_only_format_for? Xlsxrb::NumberFormatter.split_sections Xlsxrb::NumberFormatter.elapsed_time_format?"
