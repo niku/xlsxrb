@@ -557,10 +557,10 @@ module Xlsxrb
     def self.validate_table_column_count!(ref, columns)
       return unless columns.is_a?(Array)
 
-      bounds = parse_merge_bounds(ref)
-      return unless bounds
+      _top, left, _bottom, right = parse_merge_bounds(ref)
+      return unless left
 
-      ref_width = bounds[3] - bounds[1] + 1
+      ref_width = right - left + 1
       return if columns.size == ref_width
 
       raise ArgumentError, "table columns count (#{columns.size}) does not match range #{ref.inspect} width (#{ref_width})"
@@ -706,7 +706,7 @@ module Xlsxrb
     def self.validate_table_columns!(columns)
       return unless columns.is_a?(Array)
 
-      seen = {} #: Hash[String, String]
+      seen = Set.new #: Set[String]
       columns.each do |col|
         raw_name = if col.is_a?(Hash)
                      col[:name]
@@ -718,10 +718,7 @@ module Xlsxrb
         name = raw_name.to_s
         raise ArgumentError, "table column name must be a non-empty String" if name.empty?
 
-        key = excel_name_key(name)
-        raise ArgumentError, "duplicate table column name: #{name.inspect}" if seen.key?(key)
-
-        seen[key] = name
+        raise ArgumentError, "duplicate table column name: #{name.inspect}" unless seen.add?(excel_name_key(name))
       end
     end
 
@@ -766,10 +763,7 @@ module Xlsxrb
         entry_scope = entry.is_a?(Hash) ? entry[:local_sheet_name] : entry.local_sheet_name
         excel_name_key(entry_name.to_s) == name_key && (entry_scope && excel_name_key(entry_scope)) == scope_key
       end
-      return unless duplicate
-
-      scope_label = local_sheet ? " in scope #{local_sheet.inspect}" : ""
-      raise ArgumentError, "Duplicate defined name #{name.inspect}#{scope_label}"
+      raise ArgumentError, "Duplicate defined name #{name.inspect}#{" in scope #{local_sheet.inspect}" if local_sheet}" if duplicate
     end
 
     # Returns collision error messages where a table name or display_name matches any
@@ -781,16 +775,11 @@ module Xlsxrb
     # @api private
     #: (Array[untyped] tables, Array[untyped] defined_names) -> Array[String]
     def self.table_defined_name_collisions(tables, defined_names)
-      return [] if tables.empty? || defined_names.empty?
-
       dn_by_key = {} #: Hash[String, String]
       defined_names.each do |dn|
         name = dn.is_a?(Hash) ? dn[:name] : dn.name
-        next unless name.is_a?(String) && !name.empty?
-
-        dn_by_key[excel_name_key(name)] ||= name
+        dn_by_key[excel_name_key(name)] ||= name if name.is_a?(String)
       end
-      return [] if dn_by_key.empty?
 
       collisions = [] #: Array[String]
       tables.each do |tbl|

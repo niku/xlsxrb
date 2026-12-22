@@ -1781,6 +1781,79 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_nothing_raised { Xlsxrb::DslHelpers.validate_table_columns!(%W[\u30AB \u30AC e \u00E9]) }
   end
 
+  test "validate_table_columns! reads names from Strings, Hashes, and column elements" do
+    validate = Xlsxrb::DslHelpers.method(:validate_table_columns!)
+    column = Xlsxrb::Elements::TableColumn.new(name: "Name", id: 1)
+    options = Class.new(Hash).new.merge!(name: "Name")
+    ["name", :name, { name: "NAME" }, { name: :Name }, options, column].each do |duplicate|
+      assert_raise_message(/\Aduplicate table column name: "name"\z/i) { validate.call([column, duplicate]) }
+    end
+    assert_raise_message('duplicate table column name: "1"') { validate.call([1, { name: 1 }]) }
+    [nil, "", {}, { name: nil }, { name: "" }].each do |empty|
+      assert_raise_message("table column name must be a non-empty String") { validate.call(["A", empty]) }
+    end
+    assert_raise_message('duplicate table column name: "A"') { validate.call(Class.new(Array).new(%w[A A])) }
+    assert_equal([nil, nil], [validate.call(nil), validate.call("A")])
+  end
+
+  test "validate_table_column_count! compares the columns with the width of the range" do
+    validate = Xlsxrb::DslHelpers.method(:validate_table_column_count!)
+    assert_raise_message('table columns count (2) does not match range "B1:D9" width (3)') { validate.call("B1:D9", %w[A B]) }
+    assert_raise_message('table columns count (1) does not match range "B1:D9" width (3)') { validate.call("B1:D9", Class.new(Array).new(["A"])) }
+    assert_nil(validate.call("B1:D9", %w[A B C]))
+    # Columns that are not an Array, and ranges that cannot be parsed, are reported by other checks.
+    assert_equal([nil, nil, nil], [validate.call("B1:D9", nil), validate.call("B1:D9", "A"), validate.call("?", ["A"])])
+  end
+
+  test "register_table_names! records the names that are Strings" do
+    names = {}
+    display_names = {}
+    text = Class.new(String)
+    register = ->(table) { Xlsxrb::DslHelpers.register_table_names!(table, names, display_names) }
+    register.call({ name: :Symbol, display_name: 5 })
+    assert_equal([{}, {}], [names, display_names])
+    register.call({ name: text.new("Sales"), display_name: text.new("Shown") })
+    assert_equal([{ "sales" => true }, { "shown" => true }], [names, display_names])
+    assert_raise_message('Duplicate table name: "SALES"') { register.call({ name: "SALES" }) }
+    assert_raise_message('Duplicate table display name: "SHOWN"') { register.call({ display_name: "SHOWN" }) }
+  end
+
+  test "check_duplicate_defined_name! compares names and scopes of Hash and DefinedName entries" do
+    check = Xlsxrb::DslHelpers.method(:check_duplicate_defined_name!)
+    options = Class.new(Hash).new.merge!(name: "Tax", local_sheet_name: "Data")
+    entries = [{ name: :Tax, local_sheet_name: "Data" }, options, Xlsxrb::Elements::DefinedName.new(name: "Tax", value: "1", local_sheet_name: "Data")]
+    entries.each do |entry|
+      assert_raise_message('Duplicate defined name "tax" in scope "data"') { check.call("tax", "data", [entry]) }
+      assert_raise_message('Duplicate defined name :tax in scope "data"') { check.call(:tax, "data", [{}, entry]) }
+      assert_equal([nil, nil, nil], [check.call("tax", nil, [entry]), check.call("tax", "other", [entry]), check.call("rate", "data", [entry])])
+    end
+    [{ name: "Tax" }, Xlsxrb::Elements::DefinedName.new(name: "Tax", value: "1")].each do |entry|
+      assert_raise_message('Duplicate defined name "tax"') { check.call("tax", nil, [entry]) }
+      assert_nil(check.call("tax", "data", [entry]))
+    end
+  end
+
+  test "table_defined_name_collisions compares every table name with every defined name" do
+    collisions = Xlsxrb::DslHelpers.method(:table_defined_name_collisions)
+    text = Class.new(String)
+    options = Class.new(Hash)
+    defined_names = [{}, { name: :Symbol }, { name: "" }, options.new.merge!(name: text.new("Tax")), Xlsxrb::Elements::DefinedName.new(name: "Rate", value: "1"), { name: "TAX" }]
+    tables = [
+      { name: "", display_name: "tax" }, { name: 5, display_name: text.new("rate") }, options.new.merge!(name: "Tax"),
+      Xlsxrb::Elements::Table.new(id: 1, name: "Free", display_name: "Rate", ref: "A1:B2")
+    ]
+    assert_equal(
+      [
+        'table display_name "tax" collides with defined name "Tax"',
+        'table display_name "rate" collides with defined name "Rate"',
+        'table name "Tax" collides with defined name "Tax"',
+        'table display_name "Rate" collides with defined name "Rate"'
+      ],
+      collisions.call(tables, defined_names)
+    )
+    assert_equal([[], [], []], [collisions.call([], defined_names), collisions.call(tables, []), collisions.call(tables, [{ name: "Other" }])])
+  end
+
   test "table and defined name duplicate checks treat names as Excel does" do
     names = {}
     dnames = {}
