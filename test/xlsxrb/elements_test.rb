@@ -5842,6 +5842,73 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(ws, Xlsxrb::Elements::Worksheet.new(**ws.to_h))
   end
 
+  # Keywords of Worksheet.new that take plain values, each with a value that differs from the default.
+  WORKSHEET_PLAIN_VALUES = {
+    name: "Full",
+    rows: [Xlsxrb::Elements::Row.new(index: 0, cells: [Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 1)])],
+    columns: [Xlsxrb::Elements::Column.new(index: 0, width: 12)],
+    unmapped_data: { extra: 1 },
+    errors: ["given"],
+    conditional_formats: [Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", type: :expression, formulas: ["TRUE"])],
+    state: :hidden,
+    hyperlinks: { "A1" => Xlsxrb::Elements::Hyperlink.new(url: "https://a.example") },
+    images: [Xlsxrb::Elements::Image.new(filename: "a.png")],
+    styles: Xlsxrb::Elements::Styles.new,
+    date1904: true,
+    dimension: "A1:C3",
+    trim_empty_rows: true,
+    pad_empty_rows: true,
+    pad_empty_cells: true,
+    print_area: "A1:B2",
+    print_titles: Xlsxrb::Elements::PrintTitles.new(rows: "1:1"),
+    sparkline_groups: [Xlsxrb::Elements::SparklineGroup.new(type: :column)],
+    merged_cells: ["A1:B1"],
+    auto_filter: "A1:B3",
+    tables: [Xlsxrb::Elements::Table.new(id: 1, name: "T", ref: "D1:D2")],
+    sheet_properties: Xlsxrb::Elements::SheetProperties.new(code_name: "Code"),
+    row_breaks: [Xlsxrb::Elements::PageBreak.new(id: 3)],
+    column_breaks: [Xlsxrb::Elements::PageBreak.new(id: 4)],
+    cell_watches: ["A1"],
+    filter_columns: { 0 => Xlsxrb::Elements::FilterColumn.new(column_id: 0, filters: ["a"]) }
+  }.freeze
+
+  test "Worksheet#with replaces only the given attribute, for every keyword of Worksheet.new" do
+    lists = WORKSHEET_LIST_ELEMENTS.transform_values { |klass, spec| [klass.new(**spec)] }
+    singles = WORKSHEET_DEFAULTED_ELEMENTS.merge(WORKSHEET_OPTIONAL_ELEMENTS).transform_values { |klass, spec| klass.new(**spec) }
+    values = WORKSHEET_PLAIN_VALUES.merge(lists, singles)
+    keywords = Xlsxrb::Elements::Worksheet.instance_method(:initialize).parameters.map(&:last)
+    assert_equal(keywords.sort, values.keys.sort)
+
+    read = ->(ws) { { **ws.to_h, unmapped_data: ws.unmapped_data, errors: ws.errors } }
+    full = Xlsxrb::Elements::Worksheet.new(**values)
+    blank = Xlsxrb::Elements::Worksheet.new(name: "Blank", dimension: "Z9")
+    assert_equal(values, read.call(full))
+    assert_equal(values, read.call(full.with))
+    assert_equal(values, read.call(blank.with(**values)))
+
+    values.each do |key, value|
+      expected = read.call(blank).merge(key => value)
+      expected[:dimension] = nil if key == :rows
+      assert_not_equal(read.call(blank)[key], value, key)
+      assert_equal(expected, read.call(blank.with(key => value)), key)
+    end
+  end
+
+  test "Worksheet#with computes the dimension again for new rows unless a dimension is given" do
+    ws = Xlsxrb::Elements::Worksheet.new(name: "S", dimension: "A1:C3")
+    row = Xlsxrb::Elements::Row.new(index: 4, cells: [Xlsxrb::Elements::Cell.new(row_index: 4, column_index: 1, value: 1)])
+    assert_equal("A1:C3", ws.with(name: "T").dimension)
+    assert_equal(Xlsxrb::Elements::Worksheet.new(name: "S", rows: [row]).dimension, ws.with(rows: [row]).dimension)
+    assert_not_equal("A1:C3", ws.with(rows: [row]).dimension)
+    assert_equal("A1:Z9", ws.with(rows: [row], dimension: "A1:Z9").dimension)
+  end
+
+  test "Worksheet#with clears optional attributes given as nil" do
+    full = Xlsxrb::Elements::Worksheet.new(name: "S", freeze_pane: { row: 1 }, print_area: "A1:B2")
+    cleared = full.with(freeze_pane: nil, print_area: nil)
+    assert_equal([nil, nil], [cleared.freeze_pane, cleared.print_area])
+  end
+
   private
 
   def capture_stderr_elements(&)
