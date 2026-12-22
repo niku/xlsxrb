@@ -5970,6 +5970,19 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([nil, nil], [cleared.freeze_pane, cleared.print_area])
   end
 
+  test "Worksheet.new reads row breaks and filter column ids given as strings in base 10" do
+    ws = Xlsxrb::Elements::Worksheet.new(name: "S", row_breaks: ["010"], filter_columns: { "010" => ["a"] })
+    assert_equal([10], ws.row_breaks.map(&:id))
+    assert_equal({ 10 => 10 }, ws.filter_columns.transform_values(&:column_id))
+  end
+
+  test "Worksheet reads its tab color, code name, and fit-to-page flag from the sheet properties" do
+    ws = Xlsxrb::Elements::Worksheet.new(name: "S", sheet_properties: { tab_color: "FFFF0000", code_name: "Code", fit_to_page: true })
+    assert_equal([Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), "Code", true], [ws.tab_color, ws.code_name, ws.fit_to_page?])
+    blank = Xlsxrb::Elements::Worksheet.new(name: "S")
+    assert_equal([nil, nil, false], [blank.tab_color, blank.code_name, blank.fit_to_page?])
+  end
+
   test "Worksheet#hash changes with every attribute that Worksheet#== compares" do
     lists = WORKSHEET_LIST_ELEMENTS.transform_values { |klass, spec| [klass.new(**spec)] }
     singles = WORKSHEET_DEFAULTED_ELEMENTS.merge(WORKSHEET_OPTIONAL_ELEMENTS).transform_values { |klass, spec| klass.new(**spec) }
@@ -5998,6 +6011,92 @@ class ElementsTest < Test::Unit::TestCase
 
     rows = [3, 1, 3, 2, 1, 3].map { |index| Xlsxrb::Elements::Row.new(index: index) }
     assert_equal(["duplicate row index: 3, 1 — row indices within a sheet must be unique"], validate.call("S", rows))
+  end
+
+  test "Workbook.validate reports each duplicate sheet name once and skips names that are not Strings" do
+    names = [nil, 5, "A", "A", Class.new(String).new("a"), "B"]
+    errors = Xlsxrb::Elements::Workbook.validate(names.map { |name| Xlsxrb::Elements::Worksheet.new(name: name) })
+    assert_equal(['duplicate sheet name: "A", "a" — sheet names must be unique'], errors.grep(/duplicate/))
+  end
+
+  test "Workbook.validate compares scopes given as String subclasses and keeps an out-of-bounds scope apart from the workbook" do
+    text = Class.new(String)
+    defined = ->(name, **scope) { Xlsxrb::Elements::DefinedName.new(name: name, value: "1", **scope) }
+    names = [
+      defined.call("Rate", local_sheet_name: text.new("one")), defined.call("Rate", local_sheet_name: text.new("ONE")),
+      defined.call("Far", local_sheet_id: 2), defined.call("Far")
+    ]
+    assert_equal(
+      ['duplicate defined name: "Rate" in scope "ONE"', 'defined name "Far" references out-of-bounds local_sheet_id 2'],
+      Xlsxrb::Elements::Workbook.validate([Xlsxrb::Elements::Worksheet.new(name: "One")], defined_names: names)
+    )
+  end
+
+  test "Workbook.validate reports every problem of a sheet with the sheet's name and index" do
+    sheet = Xlsxrb::Elements::Worksheet.new(
+      name: "a/b", state: :bogus,
+      merged_cells: [5, nil, "bad", "B2:A1", "D1:E2", "E2:F3", Class.new(String).new("H1:I2")],
+      images: [Xlsxrb::Elements::Image.new(filename: "a.png", from_row: -1)],
+      columns: [Xlsxrb::Elements::Column.new(index: 0, width: 256)],
+      rows: [Xlsxrb::Elements::Row.new(index: 0, height: 410)]
+    )
+    assert_equal(
+      [
+        "worksheet name cannot contain \\, /, ?, *, [, ], or :",
+        "invalid sheet state :bogus — allowed states are :visible, :hidden, :very_hidden",
+        "invalid merge range format: 5",
+        "invalid merge range format: nil",
+        'invalid merge range format: "bad"',
+        'invalid merge range bounds: "B2:A1"',
+        'overlapping merged cell ranges: "D1:E2" and "E2:F3"',
+        "Invalid image from_row: -1 (expected non-negative Integer)",
+        "column 0: width 256 must be between 0 and 255 characters",
+        "row 0: height 410 must be between 0 and 409 points"
+      ].map { |message| "Sheet \"a/b\" (index 1): #{message}" },
+      Xlsxrb::Elements::Workbook.validate([Xlsxrb::Elements::Worksheet.new(name: "S"), sheet])
+    )
+  end
+
+  test "Workbook.validate checks the anchor of every kind of drawing" do
+    kinds = {
+      "image" => ->(anchor) { { images: [Xlsxrb::Elements::Image.new(filename: "a.png", **anchor)] } },
+      "shape" => ->(anchor) { { shapes: [Xlsxrb::Elements::Shape.new(**anchor)] } },
+      "chart" => ->(anchor) { { charts: [Xlsxrb::Elements::Chart.new(type: :bar, **anchor)] } }
+    }
+    none = { from_column: nil, from_row: nil, to_column: nil, to_row: nil }
+    errors = lambda do |spec|
+      Xlsxrb::Elements::Workbook.validate([Xlsxrb::Elements::Worksheet.new(name: "S", **spec)]).map { |e| e.delete_prefix('Sheet "S" (index 0): ') }
+    end
+    kinds.each do |label, build|
+      none.each_key do |key|
+        assert_equal([], errors.call(build.call(none.merge(key => 0))), "#{label} #{key}")
+        assert_equal(["Invalid #{label} #{key}: -1 (expected non-negative Integer)"], errors.call(build.call(none.merge(key => -1))))
+        # Offsets are checked only when a position is given. An image always has one: its column defaults to 0.
+        %i[from_column_offset from_row_offset to_column_offset to_row_offset].each do |offset|
+          invalid_offset = ["Invalid #{label} #{offset}: -1 (expected non-negative Integer)"]
+          assert_equal(invalid_offset, errors.call(build.call(none.merge(key => 0, offset => -1))))
+          assert_equal(label == "image" ? invalid_offset : [], errors.call(build.call(none.merge(offset => -1))))
+        end
+      end
+    end
+
+    # A comment is given either no position or all four.
+    comment = ->(**anchor) { { comments: [Xlsxrb::Elements::Comment.new(ref: "A1", text: "t", **anchor)] } }
+    zero = none.transform_values { 0 }
+    assert_equal([[], []], [errors.call(comment.call), errors.call(comment.call(**zero))])
+    assert_equal(["Invalid comment to_row: -1 (expected non-negative Integer)"], errors.call(comment.call(**zero, to_row: -1)))
+
+    shapes = [Xlsxrb::Elements::Shape.new(**none), Xlsxrb::Elements::Shape.new(**none, to_row: -2)]
+    assert_equal(["Invalid shape to_row: -2 (expected non-negative Integer)"], errors.call({ shapes: shapes }))
+  end
+
+  test "Workbook.validate_optional_ref_into names the given context for every kind of reference" do
+    %i[cell range sqref print_area].each do |kind|
+      errors = []
+      Xlsxrb::Elements::Workbook.send(:validate_optional_ref_into, "?", kind, "some ref", "Prefix: ", errors)
+      assert_equal(1, errors.size, kind)
+      assert_match(/\APrefix: Invalid some ref/, errors.first, kind)
+    end
   end
 
   private
