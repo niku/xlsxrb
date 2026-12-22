@@ -299,7 +299,7 @@ task :wasm do
   stdlib_files = [
     "date.rb", "delegate.rb", "forwardable.rb", "securerandom.rb",
     "random/formatter.rb", "set.rb", "tempfile.rb", "tmpdir.rb", "fileutils.rb",
-    "pp.rb", "prettyprint.rb"
+    "pp.rb", "prettyprint.rb", "unicode_normalize/normalize.rb", "unicode_normalize/tables.rb"
   ]
   stdlib_files.each do |name|
     path = $LOAD_PATH.find { |p| File.exist?(File.join(p, name)) }
