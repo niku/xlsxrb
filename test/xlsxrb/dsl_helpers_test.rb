@@ -228,6 +228,8 @@ class DslHelpersTest < Test::Unit::TestCase
   end
 
   test "normalize_table_options converts names, formulas, and totals row counts to their canonical types" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     hash_subclass = Class.new(Hash)
     assert_equal(
       {
@@ -1821,6 +1823,8 @@ class DslHelpersTest < Test::Unit::TestCase
   end
 
   test "check_duplicate_defined_name! compares names and scopes of Hash and DefinedName entries" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     check = Xlsxrb::DslHelpers.method(:check_duplicate_defined_name!)
     options = Class.new(Hash).new.merge!(name: "Tax", local_sheet_name: "Data")
     entries = [{ name: :Tax, local_sheet_name: "Data" }, options, Xlsxrb::Elements::DefinedName.new(name: "Tax", value: "1", local_sheet_name: "Data")]

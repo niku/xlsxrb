@@ -4500,6 +4500,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Workbook.validate reports invalid and case-insensitively duplicated table names and display names across sheets" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     first = Xlsxrb::Elements::Worksheet.new(
       name: "One",
       tables: [
@@ -4531,6 +4533,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Workbook.validate reports invalid, out-of-scope, and case-insensitively duplicated defined names per scope" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     sheets = [Xlsxrb::Elements::Worksheet.new(name: "One"), Xlsxrb::Elements::Worksheet.new(name: "Two")]
     defined = ->(name, **scope) { Xlsxrb::Elements::DefinedName.new(name: name, value: "1", **scope) }
     names = [
@@ -4559,6 +4563,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Workbook.validate scopes a defined name with an invalid local_sheet_id by the id itself instead of a sheet" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     sheets = [Xlsxrb::Elements::Worksheet.new(name: "One"), Xlsxrb::Elements::Worksheet.new(name: "Two")]
     defined = ->(name, id) { Xlsxrb::Elements::DefinedName.new(name: name, value: "1", local_sheet_id: id) }
     names = [
@@ -4712,6 +4718,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "ConditionalFormat normalizes color scale, data bar, and icon set hashes into frozen copies and keeps other values as given" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     hash_subclass = Class.new(Hash)
     color_scale = hash_subclass[{ cfvo: [{ type: "min" }, { type: "percentile", val: 50 }, { type: "max", val: nil }, { val: 7 }, "raw"], colors: %w[FF0000 00FF00], extra: 1 }]
     data_bar = hash_subclass[{ cfvo: [{ type: "num", val: 1.5 }], color: "0000FF", min_length: 10 }]
@@ -4746,6 +4754,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "RichTextRun normalizes run font enums and colors into a frozen copy and returns canonical fonts unchanged" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     run_font = ->(font) { Xlsxrb::Elements::RichTextRun.new(text: "a", font: font).font }
     assert_nil(run_font.call(nil))
     assert_equal("x", run_font.call("x"))
@@ -4775,6 +4785,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Cell.new converts hyperlink, comment, and threaded comment inputs and derives style_index from an Integer style" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     cell = ->(**kwargs) { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, **kwargs) }
     assert_equal([3, 3], cell.call(style: 3).then { |c| [c.style, c.style_index] })
     assert_equal([:bold, nil], cell.call(style: :bold).then { |c| [c.style, c.style_index] })
@@ -4829,6 +4841,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Image picks a content type from the file extension, defaults from_column to zero, and freezes hash options" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     line_color = { rgb: "x" }
     src_rect = { l: 1 }
     image = Xlsxrb::Elements::Image.new(filename: "a.PNG", line_color: line_color, src_rect: src_rect)
@@ -4856,6 +4870,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "CellXf builds Alignment and CellProtection from hashes and keeps other values as given" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     xf = Xlsxrb::Elements::CellXf.new(alignment: { horizontal: :center }, protection: { locked: false })
     assert_equal([Xlsxrb::Elements::Alignment.new(horizontal: :center), Xlsxrb::Elements::CellProtection.new(locked: false)], [xf.alignment, xf.protection])
     alignment = Xlsxrb::Elements::Alignment.new(wrap_text: true)
@@ -4892,6 +4908,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Border normalizes the style and color of each side into a frozen hash and keeps other values as given" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     border = Xlsxrb::Elements::Border.new(left: { style: "thin", color: "FF0000" }, right: { color: nil }, top: "raw", bottom: { width: 1 })
     assert_equal({ style: :thin, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000") }, border.left)
     assert_equal({ color: nil }, border.right)
@@ -4902,6 +4920,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "MetadataRecord#to_h converts nested records and structs to hashes, keeps rich text, and folds options under the attributes" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     point = Struct.new(:a)
     assert_equal({ name: "n", text: { a: 1 }, bar: 2, foo: 1 }, Xlsxrb::Elements::Shape.new(name: "n", text: point.new(1), options: { name: "ignored", bar: 2 }, foo: 1).to_h)
     assert_equal({ name: "n", text: { x: 1 } }, Xlsxrb::Elements::Shape.new(name: "n", text: { x: 1 }).to_h)
@@ -4942,6 +4962,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Fill normalizes the pattern, colors, and gradient stops into frozen copies and keeps other values as given" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     gradient = { type: "path", degree: 90, stops: [{ position: 0, color: "FF0000" }, { position: 1 }, "raw"] }
     fill = Xlsxrb::Elements::Fill.new(pattern_type: "solid", fg_color: "00FF00", bg_color: :red, gradient: gradient)
     assert_equal(:solid, fill.pattern_type)
@@ -4997,6 +5019,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "CoreProperties and CustomProperty store a given Time as UTC without changing the given Time" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     given = Array.new(3) { Time.new(2026, 1, 2, 3, 4, 5, "+09:00") }
     core = Xlsxrb::Elements::CoreProperties.new(created: given[0], modified: given[1])
     custom = Xlsxrb::Elements::CustomProperty.new(name: "Due", value: given[2])
@@ -5130,6 +5154,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Color.normalize and Color.new accept only the documented forms and ranges" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     color = Xlsxrb::Elements::Color.new(rgb: "FF000000")
     assert_same(color, Xlsxrb::Elements::Color.normalize(color))
     assert_nil(Xlsxrb::Elements::Color.normalize(nil))
@@ -5184,6 +5210,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Dxf builds style objects from hashes, maps the vert_align and pattern aliases, and keeps other values as given" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     font = { bold: true, vert_align: :superscript }
     fill = { pattern: :solid, fg_color: "FF0000" }
     dxf = Xlsxrb::Elements::Dxf.new(font: font, fill: fill, border: { left: { style: :thin } }, number_format: "0.0", alignment: { horizontal: :center }, protection: { locked: false })
@@ -5206,6 +5234,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Comment requires integer anchor coordinates, defaults missing offsets to zero, and exposes them as a VML anchor" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     anchored = Xlsxrb::Elements::Comment.new(ref: "B2", text: "t", from_column: 1, from_row: 2, to_column: 3, to_row: 4)
     assert_equal(
       { ref: "B2", text: "t", visible: false, from_column: 1, from_column_offset: 0, from_row: 2, from_row_offset: 0, to_column: 3, to_column_offset: 0, to_row: 4, to_row_offset: 0 },
@@ -5725,6 +5755,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Worksheet.new defaults, freezes, and normalizes its plain values" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     ws = Xlsxrb::Elements::Worksheet.new(name: "S")
     assert_equal([[], [], [], [], [], [], {}, {}, :visible], [ws.rows, ws.columns, ws.images, ws.merged_cells, ws.cell_watches, ws.conditional_formats, ws.hyperlinks, ws.unmapped_data, ws.state])
     assert_true([ws.rows, ws.columns, ws.images, ws.merged_cells, ws.cell_watches, ws.conditional_formats, ws.hyperlinks, ws.errors].all?(&:frozen?))
@@ -5744,6 +5776,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Worksheet.new builds conditional formats, hyperlinks, and sheet properties from Hashes and keeps elements as given" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     format = Xlsxrb::Elements::ConditionalFormat.new(sqref: "B1", type: :expression, formulas: ["TRUE"])
     formats = Xlsxrb::Elements::Worksheet.new(name: "S", conditional_formats: [{ sqref: "A1", type: :expression, formulas: ["FALSE"] }, format]).conditional_formats
     assert_equal([Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", type: :expression, formulas: ["FALSE"]), format], formats)
@@ -5822,6 +5856,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Worksheet.new builds filter columns keyed by Integer column from specs, value lists, single values, and elements" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     kept = Xlsxrb::Elements::FilterColumn.new(column_id: 3, filters: ["k"])
     columns = Xlsxrb::Elements::Worksheet.new(name: "S", filter_columns: { "0" => { type: :filters, values: ["a"] }, 1 => %w[b c], 2 => 5, 3 => kept }).filter_columns
     assert_equal({
@@ -5874,6 +5910,8 @@ class ElementsTest < Test::Unit::TestCase
   }.freeze
 
   test "Worksheet#with replaces only the given attribute, for every keyword of Worksheet.new" do
+    omit "Reads the keywords of Worksheet#initialize, which RBS runtime checks wrap" if defined?(RBS::Test)
+
     lists = WORKSHEET_LIST_ELEMENTS.transform_values { |klass, spec| [klass.new(**spec)] }
     singles = WORKSHEET_DEFAULTED_ELEMENTS.merge(WORKSHEET_OPTIONAL_ELEMENTS).transform_values { |klass, spec| klass.new(**spec) }
     values = WORKSHEET_PLAIN_VALUES.merge(lists, singles)
@@ -5925,6 +5963,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Row#with validates a new index and new cells" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     row = Xlsxrb::Elements::Row.new(index: 0)
     bad = row.with(index: -1)
     assert_equal(Xlsxrb::Elements::Row.validate(-1, []), bad.errors)
@@ -5971,6 +6011,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Worksheet.new reads row breaks and filter column ids given as strings in base 10" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     ws = Xlsxrb::Elements::Worksheet.new(name: "S", row_breaks: ["010"], filter_columns: { "010" => ["a"] })
     assert_equal([10], ws.row_breaks.map(&:id))
     assert_equal({ 10 => 10 }, ws.filter_columns.transform_values(&:column_id))
@@ -6014,6 +6056,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Workbook.validate reports each duplicate sheet name once and skips names that are not Strings" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     names = [nil, 5, "A", "A", Class.new(String).new("a"), "B"]
     errors = Xlsxrb::Elements::Workbook.validate(names.map { |name| Xlsxrb::Elements::Worksheet.new(name: name) })
     assert_equal(['duplicate sheet name: "A", "a" — sheet names must be unique'], errors.grep(/duplicate/))
@@ -6033,6 +6077,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Workbook.validate reports every problem of a sheet with the sheet's name and index" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     sheet = Xlsxrb::Elements::Worksheet.new(
       name: "a/b", state: :bogus,
       merged_cells: [5, nil, "bad", "B2:A1", "D1:E2", "E2:F3", Class.new(String).new("H1:I2")],
@@ -6058,6 +6104,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Workbook.validate checks the anchor of every kind of drawing" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     kinds = {
       "image" => ->(anchor) { { images: [Xlsxrb::Elements::Image.new(filename: "a.png", **anchor)] } },
       "shape" => ->(anchor) { { shapes: [Xlsxrb::Elements::Shape.new(**anchor)] } },
