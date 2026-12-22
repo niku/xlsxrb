@@ -231,6 +231,11 @@ module Xlsxrb
 
     COMBINING_CLASSES: Hash[String, Integer]
 
+    # The decimal digits of every script, as of Unicode 17, mapped to ASCII digits. They are listed
+    # by the zero of each set because \p{Nd} knows only the digits of the running Ruby's Unicode
+    # version. Sets that decompose to ASCII digits in every supported Ruby are left out.
+    DECIMAL_DIGITS: Hash[String, String]
+
     # Compatibility characters that Excel keeps distinct from their decomposition: those that
     # decompose to Han, to several characters with a prolonged sound mark, to a spaced combining
     # mark, or to a high hamza, and four single characters.
@@ -278,11 +283,6 @@ module Xlsxrb
     # Replaces every character that has a canonical decomposition with it, without reordering marks.
     # : (String text) -> String
     def self.decompose_canonically: (String text) -> String
-
-    # Returns the ASCII digit with the value of a decimal digit. Unicode encodes digits as runs
-    # from 0 to 9, which can adjoin.
-    # : (Integer code) -> String
-    def self.ascii_digit: (Integer code) -> String
 
     # Folds decomposed kana: expands repetition marks, then makes katakana hiragana and small
     # kana ordinary kana. A mark is expanded only directly after a kana, so in a run of marks

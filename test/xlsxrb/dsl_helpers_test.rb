@@ -1737,6 +1737,8 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("059", key.call("\u0966\u096B\u096F"))
     # Two sets of digits that adjoin are read separately.
     assert_equal("0909", key.call("\u{116D0}\u{116D9}\u{116DA}\u{116E3}"))
+    # Digits added in Unicode 16 and 17 are read by every Ruby, also by one with an older Unicode version.
+    assert_equal("050505", key.call("\u{10D40}\u{10D45}\u{1CCF0}\u{1CCF5}\u{11DE0}\u{11DE5}"))
     assert_equal("0019191919", key.call("\u3007\u24FF\u24F5\u24FD\u2776\u277E\u2780\u2788\u278A\u2792"))
   end
 

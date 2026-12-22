@@ -570,6 +570,18 @@ module Xlsxrb
     # name key reads the standard library's frozen (shareable) normalization tables directly.
     CANONICAL_DECOMPOSITIONS = UnicodeNormalize::DECOMPOSITION_TABLE #: Hash[String, String]
     COMBINING_CLASSES = UnicodeNormalize::CLASS_TABLE #: Hash[String, Integer]
+    # The decimal digits of every script, as of Unicode 17, mapped to ASCII digits. They are listed
+    # by the zero of each set because \p{Nd} knows only the digits of the running Ruby's Unicode
+    # version. Sets that decompose to ASCII digits in every supported Ruby are left out.
+    DECIMAL_DIGITS = [
+      0x0660, 0x06F0, 0x07C0, 0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66,
+      0x0CE6, 0x0D66, 0x0DE6, 0x0E50, 0x0ED0, 0x0F20, 0x1040, 0x1090, 0x17E0, 0x1810,
+      0x1946, 0x19D0, 0x1A80, 0x1A90, 0x1B50, 0x1BB0, 0x1C40, 0x1C50, 0xA620, 0xA8D0,
+      0xA900, 0xA9D0, 0xA9F0, 0xAA50, 0xABF0, 0x104A0, 0x10D30, 0x10D40, 0x11066, 0x110F0,
+      0x11136, 0x111D0, 0x112F0, 0x11450, 0x114D0, 0x11650, 0x116C0, 0x116D0, 0x116DA, 0x11730,
+      0x118E0, 0x11950, 0x11BF0, 0x11C50, 0x11D50, 0x11DA0, 0x11DE0, 0x11F50, 0x16130, 0x16A60,
+      0x16AC0, 0x16B50, 0x16D70, 0x1CCF0, 0x1E140, 0x1E2F0, 0x1E4F0, 0x1E5F1, 0x1E950
+    ].flat_map { |zero| Array.new(10) { |value| [[zero + value].pack("U").freeze, value.to_s.freeze] } }.to_h.freeze #: Hash[String, String]
     # Compatibility characters that Excel keeps distinct from their decomposition: those that
     # decompose to Han, to several characters with a prolonged sound mark, to a spaced combining
     # mark, or to a high hamza, and four single characters.
@@ -577,7 +589,7 @@ module Xlsxrb
     DISTINCT_COMPATIBILITY_CHARACTERS = /[\u1D4C\u2D6F\u309F\u30FF]/
     COMPATIBILITY_DECOMPOSITIONS = UnicodeNormalize::KOMPATIBLE_TABLE.reject do |char, decomposition|
       decomposition.match?(DISTINCT_COMPATIBILITY_FORMS) || char.match?(DISTINCT_COMPATIBILITY_CHARACTERS)
-    end.freeze #: Hash[String, String]
+    end.merge(DECIMAL_DIGITS).freeze #: Hash[String, String]
     # Precomposed Hangul syllables, which decompose by arithmetic rather than by table.
     HANGUL_SYLLABLES = /[\uAC00-\uD7A3]/
     COMBINING_MARKS = /\p{M}{2,}/
@@ -601,7 +613,7 @@ module Xlsxrb
       "え" => "えけせてねへめれゑ",
       "お" => "おこそとのほもよろを"
     }.flat_map { |vowel, row| row.chars.map { |kana| [kana.freeze, vowel] } }.to_h.freeze #: Hash[String, String]
-    private_constant :CANONICAL_DECOMPOSITIONS, :COMBINING_CLASSES, :DISTINCT_COMPATIBILITY_FORMS, :DISTINCT_COMPATIBILITY_CHARACTERS,
+    private_constant :CANONICAL_DECOMPOSITIONS, :COMBINING_CLASSES, :DECIMAL_DIGITS, :DISTINCT_COMPATIBILITY_FORMS, :DISTINCT_COMPATIBILITY_CHARACTERS,
                      :COMPATIBILITY_DECOMPOSITIONS, :HANGUL_SYLLABLES, :COMBINING_MARKS, :IGNORED_CHARACTERS, :OTHER_DIGITS,
                      :KANA_REPETITIONS, :SMALL_KANA, :ORDINARY_KANA, :KANA_VOWELS
 
@@ -625,7 +637,6 @@ module Xlsxrb
       folded = decompose_canonically(expanded.tr("\u0345", "\0").downcase(:fold))
                .gsub(COMBINING_MARKS) { |marks| order_combining_marks(marks) }
                .tr(OTHER_DIGITS, "001-91-91-91-9")
-               .gsub(/[\p{Nd}&&[^0-9]]/) { |digit| ascii_digit(digit.ord) }
       fold_kana(folded)
     end
 
@@ -636,15 +647,6 @@ module Xlsxrb
           .gsub(/[^\x00-\x7F]/) { |char| CANONICAL_DECOMPOSITIONS.fetch(char, char) }
     end
     private_class_method :decompose_canonically
-
-    # Returns the ASCII digit with the value of a decimal digit. Unicode encodes digits as runs
-    # from 0 to 9, which can adjoin.
-    #: (Integer code) -> String
-    def self.ascii_digit(code)
-      preceding = (1..).take_while { |distance| (code - distance).chr(Encoding::UTF_8).match?(/\p{Nd}/) }
-      (0x30 + (preceding.size % 10)).chr
-    end
-    private_class_method :ascii_digit
 
     # Folds decomposed kana: expands repetition marks, then makes katakana hiragana and small
     # kana ordinary kana. A mark is expanded only directly after a kana, so in a run of marks
