@@ -918,7 +918,7 @@ module Xlsxrb
       #: (untyped name, untyped rows) -> Array[String]
       def self.validate(name, rows)
         errs = []
-        if name.nil? || !name.is_a?(String) || name.empty?
+        if !name.is_a?(String) || name.empty?
           errs << "worksheet name must be a non-empty String (got #{name.inspect})"
         else
           errs << "worksheet name cannot exceed 31 characters, counted in UTF-16 code units (got #{Ooxml::Utils.utf16_length(name)})" if Ooxml::Utils.utf16_length(name) > 31
@@ -926,13 +926,11 @@ module Xlsxrb
           errs << "worksheet name cannot start or end with an apostrophe" if name.start_with?("'") || name.end_with?("'")
           errs << "worksheet name 'History' is reserved by Excel" if name.casecmp?("History")
         end
-        errs << "rows must be an Array (got #{rows.class})" unless rows.is_a?(Array)
         if rows.is_a?(Array)
-          indices = rows.map(&:index)
-          if indices.uniq.size != indices.size
-            dups = indices.select { |i| indices.count(i) > 1 }.uniq
-            errs << "duplicate row index: #{dups.join(", ")} — row indices within a sheet must be unique"
-          end
+          dups = rows.map(&:index).tally.select { |_index, count| count > 1 }.keys
+          errs << "duplicate row index: #{dups.join(", ")} — row indices within a sheet must be unique" unless dups.empty?
+        else
+          errs << "rows must be an Array (got #{rows.class})"
         end
         errs
       end

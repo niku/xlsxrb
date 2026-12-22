@@ -5987,6 +5987,18 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(sheet.hash, other.hash)
   end
 
+  test "Worksheet.validate reports names that are not Strings, rows that are not Arrays, and each duplicate row index once" do
+    validate = Xlsxrb::Elements::Worksheet.method(:validate)
+    [nil, "", 5, [], [1]].each do |name|
+      assert_equal(["worksheet name must be a non-empty String (got #{name.inspect})"], validate.call(name, []))
+    end
+    assert_equal([], validate.call(Class.new(String).new("S"), Class.new(Array).new))
+    assert_equal(["rows must be an Array (got Hash)"], validate.call("S", {}))
+
+    rows = [3, 1, 3, 2, 1, 3].map { |index| Xlsxrb::Elements::Row.new(index: index) }
+    assert_equal(["duplicate row index: 3, 1 — row indices within a sheet must be unique"], validate.call("S", rows))
+  end
+
   private
 
   def capture_stderr_elements(&)
