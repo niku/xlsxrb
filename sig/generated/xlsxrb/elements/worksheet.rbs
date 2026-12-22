@@ -211,8 +211,8 @@ module Xlsxrb
       # @param sheet_calc_properties [Hash, nil] Worksheet calculation properties.
       # @param background_image [Hash, nil] Worksheet background image specification.
       # @param threaded_comments [Array<Hash>] Threaded comments in the sheet.
-      # : (name: String?, ?rows: Array[Elements::Row], ?columns: Array[Elements::Column], ?charts: Array[untyped], ?data_validations: Array[untyped], ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?conditional_formats: Array[untyped]?, ?state: (Symbol | String), ?hyperlinks: Hash[String, untyped], ?comments: Array[untyped], ?images: Array[Elements::Image], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?print_area: String?, ?print_titles: untyped, ?sparkline_groups: Array[untyped], ?merged_cells: Array[String], ?auto_filter: String?, ?tables: Array[untyped], ?shapes: Array[untyped], ?freeze_pane: untyped, ?page_setup: untyped, ?page_margins: untyped, ?header_footer: untyped, ?print_options: untyped, ?sheet_protection: untyped, ?sheet_view: untyped, ?sheet_properties: untyped, ?sheet_format: untyped, ?row_breaks: Array[untyped], ?column_breaks: Array[untyped]?, ?protected_ranges: Array[untyped], ?cell_watches: Array[String], ?ignored_errors: Array[untyped], ?phonetic_properties: untyped, ?selection: untyped, ?sheet_calc_properties: untyped, ?background_image: untyped, ?threaded_comments: Array[untyped], ?pivot_tables: Array[untyped]?, ?split_pane: untyped, ?filter_columns: Hash[Integer, untyped]?, ?sort_state: untyped, ?header_footer_images: Array[untyped]?) -> void
-      def initialize: (name: String?, ?rows: Array[Elements::Row], ?columns: Array[Elements::Column], ?charts: Array[untyped], ?data_validations: Array[untyped], ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?conditional_formats: Array[untyped]?, ?state: Symbol | String, ?hyperlinks: Hash[String, untyped], ?comments: Array[untyped], ?images: Array[Elements::Image], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?print_area: String?, ?print_titles: untyped, ?sparkline_groups: Array[untyped], ?merged_cells: Array[String], ?auto_filter: String?, ?tables: Array[untyped], ?shapes: Array[untyped], ?freeze_pane: untyped, ?page_setup: untyped, ?page_margins: untyped, ?header_footer: untyped, ?print_options: untyped, ?sheet_protection: untyped, ?sheet_view: untyped, ?sheet_properties: untyped, ?sheet_format: untyped, ?row_breaks: Array[untyped], ?column_breaks: Array[untyped]?, ?protected_ranges: Array[untyped], ?cell_watches: Array[String], ?ignored_errors: Array[untyped], ?phonetic_properties: untyped, ?selection: untyped, ?sheet_calc_properties: untyped, ?background_image: untyped, ?threaded_comments: Array[untyped], ?pivot_tables: Array[untyped]?, ?split_pane: untyped, ?filter_columns: Hash[Integer, untyped]?, ?sort_state: untyped, ?header_footer_images: Array[untyped]?) -> void
+      # : (name: String?, ?rows: Array[Elements::Row]?, ?columns: Array[Elements::Column]?, ?charts: Array[untyped]?, ?data_validations: Array[untyped]?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[String]?, ?conditional_formats: Array[untyped]?, ?state: (Symbol | String)?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[untyped]?, ?images: Array[Elements::Image]?, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?print_area: String?, ?print_titles: untyped, ?sparkline_groups: Array[untyped]?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[untyped]?, ?shapes: Array[untyped]?, ?freeze_pane: untyped, ?page_setup: untyped?, ?page_margins: untyped, ?header_footer: untyped?, ?print_options: untyped?, ?sheet_protection: untyped, ?sheet_view: untyped?, ?sheet_properties: untyped?, ?sheet_format: untyped?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[untyped]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[untyped]?, ?phonetic_properties: untyped, ?selection: untyped, ?sheet_calc_properties: untyped, ?background_image: untyped, ?threaded_comments: Array[untyped]?, ?pivot_tables: Array[untyped]?, ?split_pane: untyped, ?filter_columns: Hash[Integer, untyped]?, ?sort_state: untyped, ?header_footer_images: Array[untyped]?) -> void
+      def initialize: (name: String?, ?rows: Array[Elements::Row]?, ?columns: Array[Elements::Column]?, ?charts: Array[untyped]?, ?data_validations: Array[untyped]?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[String]?, ?conditional_formats: Array[untyped]?, ?state: (Symbol | String)?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[untyped]?, ?images: Array[Elements::Image]?, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?print_area: String?, ?print_titles: untyped, ?sparkline_groups: Array[untyped]?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[untyped]?, ?shapes: Array[untyped]?, ?freeze_pane: untyped, ?page_setup: untyped?, ?page_margins: untyped, ?header_footer: untyped?, ?print_options: untyped?, ?sheet_protection: untyped, ?sheet_view: untyped?, ?sheet_properties: untyped?, ?sheet_format: untyped?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[untyped]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[untyped]?, ?phonetic_properties: untyped, ?selection: untyped, ?sheet_calc_properties: untyped, ?background_image: untyped, ?threaded_comments: Array[untyped]?, ?pivot_tables: Array[untyped]?, ?split_pane: untyped, ?filter_columns: Hash[Integer, untyped]?, ?sort_state: untyped, ?header_footer_images: Array[untyped]?) -> void
 
       # Returns whether trailing empty rows are omitted during iteration.
       #
@@ -518,6 +518,34 @@ module Xlsxrb
       def hash: () -> Integer
 
       FORBIDDEN_NAME_CHARS: ::Regexp
+
+      # Returns value when it is already a klass, and otherwise builds a klass from value's keywords
+      # (nil builds a klass with its defaults).
+      #
+      # @param klass [Class] The element class.
+      # @param value [Object, Hash] An element or the keywords for one.
+      # @return [Object]
+      # @api private
+      # : (untyped klass, untyped value) -> untyped
+      def self.element: (untyped klass, untyped value) -> untyped
+
+      # Like {element}, but nil stays nil.
+      #
+      # @param klass [Class] The element class.
+      # @param value [Object, Hash, nil] An element, the keywords for one, or nil.
+      # @return [Object, nil]
+      # @api private
+      # : (untyped klass, untyped value) -> untyped
+      def self.optional_element: (untyped klass, untyped value) -> untyped
+
+      # Returns a frozen Array with {element} applied to each value; nil gives an empty Array.
+      #
+      # @param klass [Class] The element class.
+      # @param values [Array, nil] Elements or the keywords for them.
+      # @return [Array]
+      # @api private
+      # : (untyped klass, Array[untyped]? values) -> Array[untyped]
+      def self.elements_of: (untyped klass, Array[untyped]? values) -> Array[untyped]
 
       # @api private
       # : () -> Regexp

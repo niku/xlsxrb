@@ -5623,6 +5623,219 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({}, ws.with(unmapped_data: nil).unmapped_data)
   end
 
+  WORKSHEET_LIST_ELEMENTS = {
+    charts: [Xlsxrb::Elements::Chart, { name: "Chart 1" }],
+    data_validations: [Xlsxrb::Elements::DataValidation, { sqref: "A1" }],
+    comments: [Xlsxrb::Elements::Comment, { ref: "A1", text: "note" }],
+    threaded_comments: [Xlsxrb::Elements::ThreadedComment, { id: "{1}", ref: "A1", text: "thread" }],
+    shapes: [Xlsxrb::Elements::Shape, { id: 2, name: "Box" }],
+    protected_ranges: [Xlsxrb::Elements::ProtectedRange, { name: "R", sqref: "A1" }],
+    ignored_errors: [Xlsxrb::Elements::IgnoredError, { sqref: "A1", eval_error: true }],
+    pivot_tables: [Xlsxrb::Elements::PivotTable, { name: "P", ref: "A1:B2" }],
+    header_footer_images: [Xlsxrb::Elements::HeaderFooterImage, { position: "LH", path: "a.png" }]
+  }.freeze
+  WORKSHEET_DEFAULTED_ELEMENTS = {
+    page_setup: [Xlsxrb::Elements::PageSetup, { scale: 50 }],
+    header_footer: [Xlsxrb::Elements::HeaderFooter, { odd_header: "&CTitle" }],
+    print_options: [Xlsxrb::Elements::PrintOptions, { headings: true }],
+    sheet_view: [Xlsxrb::Elements::SheetView, { show_grid_lines: false }],
+    sheet_format: [Xlsxrb::Elements::SheetFormat, { default_row_height: 20.0 }]
+  }.freeze
+  WORKSHEET_OPTIONAL_ELEMENTS = {
+    freeze_pane: [Xlsxrb::Elements::FreezePane, { row: 1 }],
+    page_margins: [Xlsxrb::Elements::PageMargins, { left: 1.0 }],
+    sheet_protection: [Xlsxrb::Elements::SheetProtection, { sheet: true }],
+    phonetic_properties: [Xlsxrb::Elements::PhoneticProperties, { font_id: 1 }],
+    selection: [Xlsxrb::Elements::Selection, { active_cell: "B2" }],
+    sheet_calc_properties: [Xlsxrb::Elements::SheetCalcProperties, { full_calc_on_load: true }],
+    background_image: [Xlsxrb::Elements::BackgroundImage, { path: "bg.png" }],
+    split_pane: [Xlsxrb::Elements::SplitPane, { x_split: 100 }],
+    sort_state: [Xlsxrb::Elements::SortState, { ref: "A1:A3" }]
+  }.freeze
+  # Keywords that Worksheet.new also reads from unmapped_data when the keyword is omitted or nil.
+  WORKSHEET_UNMAPPED_FALLBACKS = %i[sheet_format protected_ranges ignored_errors phonetic_properties sheet_calc_properties background_image
+                                    pivot_tables split_pane sort_state header_footer_images].freeze
+
+  test "Worksheet.new builds list elements from Hashes, keeps elements as given, and reads nil as none" do
+    WORKSHEET_LIST_ELEMENTS.each do |key, (klass, spec)|
+      element = klass.new(**spec)
+      built = Xlsxrb::Elements::Worksheet.new(name: "S", key => [spec]).public_send(key)
+      assert_equal([element], built, key)
+      assert_instance_of(klass, built.first, key)
+      assert_true(built.frozen?, key)
+
+      kept = Xlsxrb::Elements::Worksheet.new(name: "S", key => [element]).public_send(key)
+      assert_same(element, kept.first, key)
+
+      none = Xlsxrb::Elements::Worksheet.new(name: "S", key => nil).public_send(key)
+      assert_equal([], none, key)
+      assert_true(none.frozen?, key)
+    end
+  end
+
+  test "Worksheet.new builds single elements from Hashes, keeps elements as given, and reads nil as the default or none" do
+    WORKSHEET_DEFAULTED_ELEMENTS.merge(WORKSHEET_OPTIONAL_ELEMENTS).each do |key, (klass, spec)|
+      element = klass.new(**spec)
+      built = Xlsxrb::Elements::Worksheet.new(name: "S", key => spec).public_send(key)
+      assert_equal(element, built, key)
+      assert_instance_of(klass, built, key)
+      assert_same(element, Xlsxrb::Elements::Worksheet.new(name: "S", key => element).public_send(key), key)
+
+      expected_nil = WORKSHEET_DEFAULTED_ELEMENTS.key?(key) ? klass.new : nil
+      assert_equal(expected_nil, Xlsxrb::Elements::Worksheet.new(name: "S", key => nil).public_send(key), key)
+    end
+  end
+
+  test "Worksheet.new reads elements from unmapped_data when their keyword is omitted" do
+    WORKSHEET_UNMAPPED_FALLBACKS.each do |key|
+      klass, spec = WORKSHEET_LIST_ELEMENTS[key] || WORKSHEET_DEFAULTED_ELEMENTS[key] || WORKSHEET_OPTIONAL_ELEMENTS.fetch(key)
+      value = WORKSHEET_LIST_ELEMENTS.key?(key) ? [spec] : spec
+      expected = WORKSHEET_LIST_ELEMENTS.key?(key) ? [klass.new(**spec)] : klass.new(**spec)
+      assert_equal(expected, Xlsxrb::Elements::Worksheet.new(name: "S", unmapped_data: { key => value }).public_send(key), key)
+
+      given = WORKSHEET_LIST_ELEMENTS.key?(key) ? [] : klass.new
+      assert_equal(given, Xlsxrb::Elements::Worksheet.new(name: "S", key => given, unmapped_data: { key => value }).public_send(key), key)
+    end
+
+    calc = Xlsxrb::Elements::Worksheet.new(name: "S", unmapped_data: { sheet_calc_pr: { full_calc_on_load: true } })
+    assert_equal(Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: true), calc.sheet_calc_properties)
+    assert_equal(%w[A1], Xlsxrb::Elements::Worksheet.new(name: "S", unmapped_data: { cell_watches: %w[A1] }).cell_watches)
+  end
+
+  test "Worksheet.new reads a selection list element by element" do
+    element = Xlsxrb::Elements::Selection.new(pane: :bottom_right, active_cell: "C3")
+    selection = Xlsxrb::Elements::Worksheet.new(name: "S", selection: [{ active_cell: "B2" }, element]).selection
+    assert_equal([Xlsxrb::Elements::Selection.new(active_cell: "B2"), element], selection)
+    assert_instance_of(Xlsxrb::Elements::Selection, selection.first)
+    assert_same(element, selection.last)
+  end
+
+  test "Worksheet.new reads page breaks from elements, Hashes, and row numbers or column letters" do
+    element = Xlsxrb::Elements::PageBreak.new(id: 7, max: 9, manual: true)
+    ws = Xlsxrb::Elements::Worksheet.new(name: "S", row_breaks: [element, { id: 3 }, "5"], column_breaks: [element, { id: 4 }, "C"])
+    assert_equal([element, Xlsxrb::Elements::PageBreak.new(id: 3), Xlsxrb::Elements::PageBreak.new(id: 5, max: 16_383, manual: true)], ws.row_breaks)
+    assert_equal([element, Xlsxrb::Elements::PageBreak.new(id: 4), Xlsxrb::Elements::PageBreak.new(id: 2, max: 1_048_575, manual: true)], ws.column_breaks)
+    assert_same(element, ws.row_breaks.first)
+    assert_same(element, ws.column_breaks.first)
+    assert_instance_of(Xlsxrb::Elements::PageBreak, ws.row_breaks[1])
+    assert_instance_of(Xlsxrb::Elements::PageBreak, ws.column_breaks[1])
+    assert_true(ws.row_breaks.frozen? && ws.column_breaks.frozen?)
+    assert_equal([[], []], Xlsxrb::Elements::Worksheet.new(name: "S", row_breaks: nil, column_breaks: nil).then { [it.row_breaks, it.column_breaks] })
+  end
+
+  test "Worksheet.new defaults, freezes, and normalizes its plain values" do
+    ws = Xlsxrb::Elements::Worksheet.new(name: "S")
+    assert_equal([[], [], [], [], [], [], {}, {}, :visible], [ws.rows, ws.columns, ws.images, ws.merged_cells, ws.cell_watches, ws.conditional_formats, ws.hyperlinks, ws.unmapped_data, ws.state])
+    assert_true([ws.rows, ws.columns, ws.images, ws.merged_cells, ws.cell_watches, ws.conditional_formats, ws.hyperlinks, ws.errors].all?(&:frozen?))
+    assert_equal([false, false, false, false], [ws.date1904?, ws.trim_empty_rows?, ws.pad_empty_rows?, ws.pad_empty_cells?])
+    assert_equal([Xlsxrb::Elements::SheetProperties.new, Xlsxrb::Elements::PageSetup.new], [ws.sheet_properties, ws.page_setup])
+
+    flagged = Xlsxrb::Elements::Worksheet.new(name: "S", date1904: 1, trim_empty_rows: 1, pad_empty_rows: 1, pad_empty_cells: 1, state: "hidden")
+    assert_equal([true, true, true, true, :hidden], [flagged.date1904?, flagged.trim_empty_rows?, flagged.pad_empty_rows?, flagged.pad_empty_cells?, flagged.state])
+
+    errors = ["given"]
+    assert_equal(["given"], Xlsxrb::Elements::Worksheet.new(name: "S", errors: errors).errors)
+    styles = Xlsxrb::Elements::Styles.new
+    assert_same(styles, Xlsxrb::Elements::Worksheet.new(name: "S", styles: styles).styles)
+    assert_true(errors.frozen?)
+    assert_equal(Xlsxrb::Elements::Worksheet.validate("Bad/Name", []), Xlsxrb::Elements::Worksheet.new(name: "Bad/Name").errors)
+    assert_not_empty(Xlsxrb::Elements::Worksheet.new(name: "Bad/Name").errors)
+  end
+
+  test "Worksheet.new builds conditional formats, hyperlinks, and sheet properties from Hashes and keeps elements as given" do
+    format = Xlsxrb::Elements::ConditionalFormat.new(sqref: "B1", type: :expression, formulas: ["TRUE"])
+    formats = Xlsxrb::Elements::Worksheet.new(name: "S", conditional_formats: [{ sqref: "A1", type: :expression, formulas: ["FALSE"] }, format]).conditional_formats
+    assert_equal([Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", type: :expression, formulas: ["FALSE"]), format], formats)
+    assert_instance_of(Xlsxrb::Elements::ConditionalFormat, formats.first)
+    assert_same(format, formats.last)
+
+    link = Xlsxrb::Elements::Hyperlink.new(location: "S!A1")
+    links = Xlsxrb::Elements::Worksheet.new(name: "S", hyperlinks: { A1: { url: "https://a.example" }, "B2" => "https://b.example", "C3" => link }).hyperlinks
+    assert_equal({ "A1" => Xlsxrb::Elements::Hyperlink.new(url: "https://a.example"), "B2" => Xlsxrb::Elements::Hyperlink.new(url: "https://b.example"), "C3" => link }, links)
+    assert_instance_of(Xlsxrb::Elements::Hyperlink, links["A1"])
+    assert_instance_of(Xlsxrb::Elements::Hyperlink, links["B2"])
+    assert_same(link, links["C3"])
+
+    tabbed = Xlsxrb::Elements::Worksheet.new(name: "S", sheet_properties: { tab_color_theme: 4, code_name: "Code" }).sheet_properties
+    assert_equal(Xlsxrb::Elements::SheetProperties.new(tab_color: Xlsxrb::Elements::Color.new(theme: 4), code_name: "Code"), tabbed)
+    properties = Xlsxrb::Elements::SheetProperties.new(code_name: "Kept")
+    assert_same(properties, Xlsxrb::Elements::Worksheet.new(name: "S", sheet_properties: properties).sheet_properties)
+  end
+
+  test "Worksheet.new builds print titles from rows and columns or cols and keeps PrintTitles as given" do
+    titles = Xlsxrb::Elements::PrintTitles.new(rows: "1:1")
+    assert_equal(Xlsxrb::Elements::PrintTitles.new(rows: "1:2", columns: "A:B"), Xlsxrb::Elements::Worksheet.new(name: "S", print_titles: { rows: "1:2", columns: "A:B" }).print_titles)
+    assert_equal(Xlsxrb::Elements::PrintTitles.new(rows: nil, columns: "C:D"), Xlsxrb::Elements::Worksheet.new(name: "S", print_titles: { cols: "C:D" }).print_titles)
+    assert_equal(Xlsxrb::Elements::PrintTitles.new(columns: "A:A"), Xlsxrb::Elements::Worksheet.new(name: "S", print_titles: { columns: "A:A", cols: "Z:Z" }).print_titles)
+    assert_equal(Xlsxrb::Elements::PrintTitles.new(rows: "3:3"), Xlsxrb::Elements::Worksheet.new(name: "S", print_titles: { rows: "3:3" }).print_titles)
+    assert_same(titles, Xlsxrb::Elements::Worksheet.new(name: "S", print_titles: titles).print_titles)
+    assert_nil(Xlsxrb::Elements::Worksheet.new(name: "S").print_titles)
+  end
+
+  test "Worksheet.new builds sparklines from Hashes with any of their key spellings, from elements, and from ranges" do
+    sparkline = Xlsxrb::Elements::Sparkline.new(sqref: "Z1", formula: "S!Z2:Z3")
+    group = Xlsxrb::Elements::SparklineGroup.new(type: :column, sparklines: [sparkline])
+    specs = [
+      { sqref: :A1, formula: :"S!A2:A3" }, { location_ref: "B1", data_ref: "S!B2:B3" }, { location: "C1", f: "S!C2:C3" },
+      { location: "D1", data: "S!D2:D3" }, { sqref: "E1" }, sparkline, :F1, { formula: "S!G2:G3" }
+    ]
+    groups = Xlsxrb::Elements::Worksheet.new(name: "S", sparkline_groups: [{ type: :line, sparklines: specs }, group, { type: :win_loss }]).sparkline_groups
+    expected = [
+      Xlsxrb::Elements::Sparkline.new(sqref: "A1", formula: "S!A2:A3"), Xlsxrb::Elements::Sparkline.new(sqref: "B1", formula: "S!B2:B3"),
+      Xlsxrb::Elements::Sparkline.new(sqref: "C1", formula: "S!C2:C3"), Xlsxrb::Elements::Sparkline.new(sqref: "D1", formula: "S!D2:D3"),
+      Xlsxrb::Elements::Sparkline.new(sqref: "E1", formula: nil), sparkline, Xlsxrb::Elements::Sparkline.new(sqref: "F1"),
+      Xlsxrb::Elements::Sparkline.new(sqref: nil, formula: "S!G2:G3")
+    ]
+    assert_equal(Xlsxrb::Elements::SparklineGroup.new(type: :line, sparklines: expected), groups.first)
+    assert_equal(expected, groups.first.sparklines)
+    assert_nil(groups.first.sparklines[4].formula)
+    assert_nil(groups.first.sparklines[7].sqref)
+    assert_true(groups.first.sparklines.all?(Xlsxrb::Elements::Sparkline))
+    assert_same(sparkline, groups.first.sparklines[5])
+    assert_same(group, groups[1])
+    assert_equal([], groups.last.sparklines)
+    assert_equal(:win_loss, groups.last.type)
+    assert_true(groups.frozen?)
+    assert_equal([], Xlsxrb::Elements::Worksheet.new(name: "S", sparkline_groups: nil).sparkline_groups)
+  end
+
+  test "Worksheet.new builds tables, their columns, and their style from Hashes and keeps elements as given" do
+    column = Xlsxrb::Elements::TableColumn.new(id: 9, name: "Kept")
+    table = Xlsxrb::Elements::Table.new(id: 5, name: "Given", ref: "D1:D2", columns: [column])
+    tables = Xlsxrb::Elements::Worksheet.new(name: "S", tables: [
+                                               { id: 1, name: "T", ref: "A1:C2", columns: [{ id: 1, name: "One" }, column, :Three], style: "TableStyleMedium2", show_row_stripes: true },
+                                               { id: 2, name: "U", ref: "E1:E2", style_info: { name: "TableStyleLight1" } },
+                                               table
+                                             ]).tables
+    assert_equal([Xlsxrb::Elements::TableColumn.new(id: 1, name: "One"), column, Xlsxrb::Elements::TableColumn.new(id: 3, name: "Three")], tables.first.columns)
+    assert_instance_of(Xlsxrb::Elements::TableColumn, tables.first.columns.first)
+    assert_same(column, tables.first.columns[1])
+    assert_equal(Xlsxrb::Elements::TableStyleInfo.new(name: "TableStyleMedium2", show_row_stripes: true), tables.first.style_info)
+    assert_equal(Xlsxrb::Elements::TableStyleInfo.new(name: "TableStyleLight1"), tables[1].style_info)
+    assert_instance_of(Xlsxrb::Elements::TableStyleInfo, tables[1].style_info)
+    assert_equal([], tables[1].columns)
+    assert_equal(Xlsxrb::Elements::Table.new(id: 2, name: "U", ref: "E1:E2", columns: [], style_info: Xlsxrb::Elements::TableStyleInfo.new(name: "TableStyleLight1")), tables[1])
+    assert_same(table, tables.last)
+    assert_true(tables.frozen?)
+    assert_equal([], Xlsxrb::Elements::Worksheet.new(name: "S", tables: nil).tables)
+  end
+
+  test "Worksheet.new builds filter columns keyed by Integer column from specs, value lists, single values, and elements" do
+    kept = Xlsxrb::Elements::FilterColumn.new(column_id: 3, filters: ["k"])
+    columns = Xlsxrb::Elements::Worksheet.new(name: "S", filter_columns: { "0" => { type: :filters, values: ["a"] }, 1 => %w[b c], 2 => 5, 3 => kept }).filter_columns
+    assert_equal({
+                   0 => Xlsxrb::Elements::FilterColumn.from_spec(0, { type: :filters, values: ["a"] }),
+                   1 => Xlsxrb::Elements::FilterColumn.new(column_id: 1, filters: %w[b c]),
+                   2 => Xlsxrb::Elements::FilterColumn.new(column_id: 2, filters: ["5"]),
+                   3 => kept
+                 }, columns)
+    assert_same(kept, columns[3])
+    assert_true(columns.frozen?)
+    assert_equal({}, Xlsxrb::Elements::Worksheet.new(name: "S").filter_columns)
+    from_unmapped = Xlsxrb::Elements::Worksheet.new(name: "S", unmapped_data: { filter_columns: { 4 => ["d"] } }).filter_columns
+    assert_equal({ 4 => Xlsxrb::Elements::FilterColumn.new(column_id: 4, filters: ["d"]) }, from_unmapped)
+  end
+
   private
 
   def capture_stderr_elements(&)

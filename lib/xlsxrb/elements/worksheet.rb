@@ -178,224 +178,135 @@ module Xlsxrb
       # @param sheet_calc_properties [Hash, nil] Worksheet calculation properties.
       # @param background_image [Hash, nil] Worksheet background image specification.
       # @param threaded_comments [Array<Hash>] Threaded comments in the sheet.
-      #: (name: String?, ?rows: Array[Elements::Row], ?columns: Array[Elements::Column], ?charts: Array[untyped], ?data_validations: Array[untyped], ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?conditional_formats: Array[untyped]?, ?state: (Symbol | String), ?hyperlinks: Hash[String, untyped], ?comments: Array[untyped], ?images: Array[Elements::Image], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?print_area: String?, ?print_titles: untyped, ?sparkline_groups: Array[untyped], ?merged_cells: Array[String], ?auto_filter: String?, ?tables: Array[untyped], ?shapes: Array[untyped], ?freeze_pane: untyped, ?page_setup: untyped, ?page_margins: untyped, ?header_footer: untyped, ?print_options: untyped, ?sheet_protection: untyped, ?sheet_view: untyped, ?sheet_properties: untyped, ?sheet_format: untyped, ?row_breaks: Array[untyped], ?column_breaks: Array[untyped]?, ?protected_ranges: Array[untyped], ?cell_watches: Array[String], ?ignored_errors: Array[untyped], ?phonetic_properties: untyped, ?selection: untyped, ?sheet_calc_properties: untyped, ?background_image: untyped, ?threaded_comments: Array[untyped], ?pivot_tables: Array[untyped]?, ?split_pane: untyped, ?filter_columns: Hash[Integer, untyped]?, ?sort_state: untyped, ?header_footer_images: Array[untyped]?) -> void
-      def initialize(name:, rows: [], columns: [], charts: [], data_validations: [], unmapped_data: {}, errors: nil, conditional_formats: nil, state: :visible, hyperlinks: {}, comments: [], images: [], styles: nil, date1904: false, dimension: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, print_area: nil, print_titles: nil, sparkline_groups: [], merged_cells: [], auto_filter: nil, tables: [], shapes: [], freeze_pane: nil, page_setup: {}, page_margins: nil, header_footer: {}, print_options: {}, sheet_protection: nil, sheet_view: {}, sheet_properties: {}, sheet_format: {}, row_breaks: [], column_breaks: nil, protected_ranges: [], cell_watches: [], ignored_errors: [], phonetic_properties: nil, selection: nil, sheet_calc_properties: nil, background_image: nil, threaded_comments: [], pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil)
+      #: (name: String?, ?rows: Array[Elements::Row]?, ?columns: Array[Elements::Column]?, ?charts: Array[untyped]?, ?data_validations: Array[untyped]?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[String]?, ?conditional_formats: Array[untyped]?, ?state: (Symbol | String)?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[untyped]?, ?images: Array[Elements::Image]?, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?print_area: String?, ?print_titles: untyped, ?sparkline_groups: Array[untyped]?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[untyped]?, ?shapes: Array[untyped]?, ?freeze_pane: untyped, ?page_setup: untyped?, ?page_margins: untyped, ?header_footer: untyped?, ?print_options: untyped?, ?sheet_protection: untyped, ?sheet_view: untyped?, ?sheet_properties: untyped?, ?sheet_format: untyped?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[untyped]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[untyped]?, ?phonetic_properties: untyped, ?selection: untyped, ?sheet_calc_properties: untyped, ?background_image: untyped, ?threaded_comments: Array[untyped]?, ?pivot_tables: Array[untyped]?, ?split_pane: untyped, ?filter_columns: Hash[Integer, untyped]?, ?sort_state: untyped, ?header_footer_images: Array[untyped]?) -> void
+      def initialize(name:, rows: nil, columns: nil, charts: nil, data_validations: nil, unmapped_data: nil, errors: nil, conditional_formats: nil, state: nil, hyperlinks: nil, comments: nil, images: nil, styles: nil, date1904: false, dimension: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, print_area: nil, print_titles: nil, sparkline_groups: nil, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selection: nil, sheet_calc_properties: nil, background_image: nil, threaded_comments: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil)
         @name = name
         @rows = (rows || []).freeze
         @columns = (columns || []).freeze
-        @charts = (charts || []).map { |c| c.is_a?(Elements::Chart) ? c : Elements::Chart.new(**c) }.freeze
-        cf = (conditional_formats || []).map do |c|
-          if c.is_a?(Hash)
-            Elements::ConditionalFormat.new(**c)
-          else
-            c
+        @charts = self.class.elements_of(Chart, charts)
+        @conditional_formats = (conditional_formats || []).map do |c|
+          case c
+          when Hash then ConditionalFormat.new(**c)
+          else c
           end
-        end
-        @conditional_formats = cf.freeze
-        @data_validations = (data_validations || []).map { |dv| dv.is_a?(Elements::DataValidation) ? dv : Elements::DataValidation.new(**dv) }.freeze
+        end.freeze
+        @data_validations = self.class.elements_of(DataValidation, data_validations)
         @unmapped_data = (unmapped_data || {}).freeze
         computed_errors = errors || self.class.validate(@name, @rows)
         @errors = computed_errors.freeze
         @state = Enums.from_xml(:sheet_state, state || :visible)
-        @hyperlinks = (hyperlinks || {}).to_h do |ref, hl|
+        @hyperlinks = hyperlinks.to_h do |ref, hl|
           hl_obj = case hl
                    when Hash
-                     Elements::Hyperlink.new(**hl)
+                     Hyperlink.new(**hl)
                    when String
-                     Elements::Hyperlink.new(url: hl)
+                     Hyperlink.new(url: hl)
                    else
                      hl
                    end
           [ref.to_s, hl_obj]
         end.freeze
-        @comments = (comments || []).map { |c| c.is_a?(Elements::Comment) ? c : Elements::Comment.new(**c) }.freeze
+        @comments = self.class.elements_of(Comment, comments)
         @images = (images || []).freeze
         @styles = styles
         @date1904 = date1904 ? true : false
         @dimension = dimension
         @print_area = print_area
-        @print_titles = if print_titles.nil?
-                          nil
-                        elsif print_titles.is_a?(Elements::PrintTitles)
-                          print_titles
-                        else
-                          pt_cols = print_titles[:columns] || print_titles[:cols]
-                          Elements::PrintTitles.new(rows: print_titles[:rows], columns: pt_cols)
+        @print_titles = case print_titles
+                        when nil, PrintTitles then print_titles
+                        else PrintTitles.new(rows: print_titles[:rows], columns: print_titles[:columns] || print_titles[:cols])
                         end
         @sparkline_groups = (sparkline_groups || []).map do |sg|
-          if sg.is_a?(Hash)
+          case sg
+          when Hash
             sls = (sg[:sparklines] || []).map do |s|
-              if s.is_a?(Hash)
+              case s
+              when Hash
                 sqref = s[:sqref] || s[:location_ref] || s[:location]
                 formula = s[:formula] || s[:data_ref] || s[:f] || s[:data]
-                Elements::Sparkline.new(sqref: sqref&.to_s, formula: formula&.to_s)
-              elsif s.is_a?(Elements::Sparkline)
-                s
-              else
-                Elements::Sparkline.new(sqref: s.to_s)
+                Sparkline.new(sqref: sqref&.to_s, formula: formula&.to_s)
+              when Sparkline then s
+              else Sparkline.new(sqref: s.to_s)
               end
             end
-            Elements::SparklineGroup.new(**sg, sparklines: sls)
-          else
-            sg
+            SparklineGroup.new(**sg, sparklines: sls)
+          else sg
           end
         end.freeze
         @trim_empty_rows = trim_empty_rows ? true : false
         @pad_empty_rows = pad_empty_rows ? true : false
         @pad_empty_cells = pad_empty_cells ? true : false
-        @threaded_comments = (threaded_comments || []).map { |tc| tc.is_a?(Elements::ThreadedComment) ? tc : Elements::ThreadedComment.new(**tc) }.freeze
+        @threaded_comments = self.class.elements_of(ThreadedComment, threaded_comments)
         @merged_cells = (merged_cells || []).freeze
         @auto_filter = auto_filter
         @tables = (tables || []).map do |tb|
-          if tb.is_a?(Hash)
+          case tb
+          when Hash
             cols = (tb[:columns] || []).each_with_index.map do |col, idx|
-              if col.is_a?(Hash)
-                Elements::TableColumn.new(**col)
-              elsif col.is_a?(Elements::TableColumn)
-                col
-              else
-                Elements::TableColumn.new(name: col.to_s, id: idx + 1)
+              case col
+              when Hash, TableColumn then self.class.element(TableColumn, col)
+              else TableColumn.new(name: col.to_s, id: idx + 1)
               end
             end
-            si = tb[:style_info] || Elements::Table.style_info_from(tb)
-            si = Elements::TableStyleInfo.new(**si) if si.is_a?(Hash)
-            Elements::Table.new(**tb, columns: cols, style_info: si)
-          else
-            tb
+            # Table.new builds the TableStyleInfo when this is a Hash.
+            Table.new(**tb, columns: cols, style_info: tb[:style_info] || Table.style_info_from(tb))
+          else tb
           end
         end.freeze
-        @shapes = (shapes || []).map { |s| s.is_a?(Elements::Shape) ? s : Elements::Shape.new(**s) }.freeze
-        @freeze_pane = if freeze_pane.nil?
-                         nil
-                       elsif freeze_pane.is_a?(Elements::FreezePane)
-                         freeze_pane
-                       else
-                         Elements::FreezePane.new(**freeze_pane)
-                       end
-        ps = page_setup || {}
-        @page_setup = ps.is_a?(Elements::PageSetup) ? ps : Elements::PageSetup.new(**ps)
-        @page_margins = if page_margins.nil?
-                          nil
-                        elsif page_margins.is_a?(Elements::PageMargins)
-                          page_margins
-                        else
-                          Elements::PageMargins.new(**page_margins)
-                        end
-        hf = header_footer || {}
-        @header_footer = hf.is_a?(Elements::HeaderFooter) ? hf : Elements::HeaderFooter.new(**hf)
-        po = print_options || {}
-        @print_options = po.is_a?(Elements::PrintOptions) ? po : Elements::PrintOptions.new(**po)
-        @sheet_protection = if sheet_protection.nil?
-                              nil
-                            elsif sheet_protection.is_a?(Elements::SheetProtection)
-                              sheet_protection
-                            else
-                              Elements::SheetProtection.new(**sheet_protection)
+        @shapes = self.class.elements_of(Shape, shapes)
+        @freeze_pane = self.class.optional_element(FreezePane, freeze_pane)
+        @page_setup = self.class.element(PageSetup, page_setup)
+        @page_margins = self.class.optional_element(PageMargins, page_margins)
+        @header_footer = self.class.element(HeaderFooter, header_footer)
+        @print_options = self.class.element(PrintOptions, print_options)
+        @sheet_protection = self.class.optional_element(SheetProtection, sheet_protection)
+        @sheet_view = self.class.element(SheetView, sheet_view)
+        @sheet_properties = case sheet_properties
+                            when SheetProperties then sheet_properties
+                            else SheetProperties.new(**Color.fold_tab_color(sheet_properties || {}))
                             end
-        sv = sheet_view || {}
-        @sheet_view = sv.is_a?(Elements::SheetView) ? sv : Elements::SheetView.new(**sv)
-        sp = sheet_properties || {}
-        @sheet_properties = if sp.is_a?(Elements::SheetProperties)
-                              sp
-                            else
-                              Elements::SheetProperties.new(**Elements::Color.fold_tab_color(sp))
-                            end
-        sf = sheet_format || @unmapped_data[:sheet_format] || {}
-        @sheet_format = sf.is_a?(Elements::SheetFormat) ? sf : Elements::SheetFormat.new(**sf)
+        @sheet_format = self.class.element(SheetFormat, sheet_format || @unmapped_data[:sheet_format])
         @row_breaks = (row_breaks || []).map do |brk|
-          if brk.is_a?(Elements::PageBreak)
-            brk
-          elsif brk.is_a?(Hash)
-            Elements::PageBreak.new(**brk)
-          else
-            Elements::PageBreak.new(id: brk.to_i, max: 16_383, manual: true)
+          case brk
+          when Hash, PageBreak then self.class.element(PageBreak, brk)
+          else PageBreak.new(id: brk.to_i, max: 16_383, manual: true)
           end
         end.freeze
-        raw_col_breaks = column_breaks || []
-        breaks = raw_col_breaks.map do |brk|
-          if brk.is_a?(Elements::PageBreak)
-            brk
-          elsif brk.is_a?(Hash)
-            Elements::PageBreak.new(**brk)
-          else
-            col_id = Elements::Cell._column_index(brk)
-            Elements::PageBreak.new(id: col_id, max: 1_048_575, manual: true)
+        @column_breaks = (column_breaks || []).map do |brk|
+          case brk
+          when Hash, PageBreak then self.class.element(PageBreak, brk)
+          else PageBreak.new(id: Cell._column_index(brk), max: 1_048_575, manual: true)
           end
         end.freeze
-        @column_breaks = breaks
-        pr = protected_ranges || @unmapped_data[:protected_ranges] || []
-        @protected_ranges = pr.map { |r| r.is_a?(Elements::ProtectedRange) ? r : Elements::ProtectedRange.new(**r) }.freeze
+        @protected_ranges = self.class.elements_of(ProtectedRange, protected_ranges || @unmapped_data[:protected_ranges])
         @cell_watches = (cell_watches || @unmapped_data[:cell_watches] || []).freeze
-        ie = ignored_errors || @unmapped_data[:ignored_errors] || []
-        @ignored_errors = ie.map { |r| r.is_a?(Elements::IgnoredError) ? r : Elements::IgnoredError.new(**r) }.freeze
-        pp = phonetic_properties || @unmapped_data[:phonetic_properties]
-        @phonetic_properties = if pp.nil?
-                                 nil
-                               elsif pp.is_a?(Elements::PhoneticProperties)
-                                 pp
-                               else
-                                 Elements::PhoneticProperties.new(**pp)
-                               end
-        @selection = if selection.nil?
-                       nil
-                     elsif selection.is_a?(Elements::Selection)
-                       selection
-                     elsif selection.is_a?(Array)
-                       selection.map { |s| s.is_a?(Elements::Selection) ? s : Elements::Selection.new(**s) }
-                     else
-                       Elements::Selection.new(**selection)
+        @ignored_errors = self.class.elements_of(IgnoredError, ignored_errors || @unmapped_data[:ignored_errors])
+        @phonetic_properties = self.class.optional_element(PhoneticProperties, phonetic_properties || @unmapped_data[:phonetic_properties])
+        @selection = case selection
+                     when Array then selection.map { |s| self.class.element(Selection, s) }
+                     else self.class.optional_element(Selection, selection)
                      end
         calc = sheet_calc_properties || @unmapped_data[:sheet_calc_properties] || @unmapped_data[:sheet_calc_pr]
-        @sheet_calc_pr = if calc.nil?
-                           nil
-                         elsif calc.is_a?(Elements::SheetCalcProperties)
-                           calc
-                         else
-                           Elements::SheetCalcProperties.new(**calc)
-                         end
-        bg = background_image || @unmapped_data[:background_image]
-        @background_image = if bg.nil?
-                              nil
-                            elsif bg.is_a?(Elements::BackgroundImage)
-                              bg
-                            else
-                              Elements::BackgroundImage.new(**bg)
-                            end
-        pt = pivot_tables || @unmapped_data[:pivot_tables] || []
-        @pivot_tables = pt.map { |r| r.is_a?(Elements::PivotTable) ? r : Elements::PivotTable.new(**r) }.freeze
-        sp = split_pane || @unmapped_data[:split_pane]
-        @split_pane = if sp.nil?
-                        nil
-                      elsif sp.is_a?(Elements::SplitPane)
-                        sp
-                      else
-                        Elements::SplitPane.new(**sp)
-                      end
-        fc = filter_columns || @unmapped_data[:filter_columns] || {}
-        @filter_columns = fc.to_h do |k, v|
+        @sheet_calc_pr = self.class.optional_element(SheetCalcProperties, calc)
+        @background_image = self.class.optional_element(BackgroundImage, background_image || @unmapped_data[:background_image])
+        @pivot_tables = self.class.elements_of(PivotTable, pivot_tables || @unmapped_data[:pivot_tables])
+        @split_pane = self.class.optional_element(SplitPane, split_pane || @unmapped_data[:split_pane])
+        @filter_columns = (filter_columns || @unmapped_data[:filter_columns]).to_h do |k, v|
           column_id = k.to_i
           val = case v
-                when Elements::FilterColumn
+                when FilterColumn
                   v
                 when Hash
-                  Elements::FilterColumn.from_spec(column_id, v)
+                  FilterColumn.from_spec(column_id, v)
                 when Array
-                  Elements::FilterColumn.new(column_id: column_id, filters: v)
+                  FilterColumn.new(column_id: column_id, filters: v)
                 else
-                  Elements::FilterColumn.new(column_id: column_id, filters: [v.to_s])
+                  FilterColumn.new(column_id: column_id, filters: [v.to_s])
                 end
           [column_id, val]
         end.freeze
-        st = sort_state || @unmapped_data[:sort_state]
-        @sort_state = if st.nil?
-                        nil
-                      elsif st.is_a?(Elements::SortState)
-                        st
-                      else
-                        Elements::SortState.new(**st)
-                      end
-        hfi = header_footer_images || @unmapped_data[:header_footer_images] || []
-        @header_footer_images = hfi.map { |r| r.is_a?(Elements::HeaderFooterImage) ? r : Elements::HeaderFooterImage.new(**r) }.freeze
+        @sort_state = self.class.optional_element(SortState, sort_state || @unmapped_data[:sort_state])
+        @header_footer_images = self.class.elements_of(HeaderFooterImage, header_footer_images || @unmapped_data[:header_footer_images])
       end
 
       # Returns whether trailing empty rows are omitted during iteration.
@@ -1039,6 +950,43 @@ module Xlsxrb
 
       FORBIDDEN_NAME_CHARS = %r{[\\/?*\[\]:]|[\x00-\x08\x0B\x0C\x0E-\x1F]}
       private_constant :FORBIDDEN_NAME_CHARS
+
+      # Returns value when it is already a klass, and otherwise builds a klass from value's keywords
+      # (nil builds a klass with its defaults).
+      #
+      # @param klass [Class] The element class.
+      # @param value [Object, Hash] An element or the keywords for one.
+      # @return [Object]
+      # @api private
+      #: (untyped klass, untyped value) -> untyped
+      def self.element(klass, value)
+        case value
+        when klass then value
+        else klass.new(**value)
+        end
+      end
+
+      # Like {element}, but nil stays nil.
+      #
+      # @param klass [Class] The element class.
+      # @param value [Object, Hash, nil] An element, the keywords for one, or nil.
+      # @return [Object, nil]
+      # @api private
+      #: (untyped klass, untyped value) -> untyped
+      def self.optional_element(klass, value)
+        element(klass, value) unless value.nil?
+      end
+
+      # Returns a frozen Array with {element} applied to each value; nil gives an empty Array.
+      #
+      # @param klass [Class] The element class.
+      # @param values [Array, nil] Elements or the keywords for them.
+      # @return [Array]
+      # @api private
+      #: (untyped klass, Array[untyped]? values) -> Array[untyped]
+      def self.elements_of(klass, values)
+        (values || []).map { |value| element(klass, value) }.freeze
+      end
 
       # @api private
       #: () -> Regexp
