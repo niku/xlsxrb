@@ -7,6 +7,7 @@
 - Add `#size`, `#length`, and `#empty?` to `Elements::Workbook` and `#length` alias to `Elements::RichText`.
 
 ### Fixed
+- Return the calculation properties from `Elements::Worksheet#to_h`. Its `:sheet_calc_properties` was always nil, so a worksheet rebuilt from `to_h` lost them.
 - Accept `unmapped_data: nil` in `Elements::Worksheet.new` and `Elements::Worksheet#with`, which raised `NoMethodError` while reading the sheet settings that `unmapped_data` can carry; nil is read as an empty Hash.
 - Compare the column names of a table in the same way ([ADR 0033](docs/adr/0033-names-compare-as-excel-compares-them.md)), so columns such as `ア` and `あ`, or `ß` and `SS`, are reported as duplicates when a table is built, streamed, or validated. Excel for Mac renumbers such a header (`あ2`), which `downcase` let through.
 - Compare sheet names, and the sheet names that scope defined names, in the same way ([ADR 0033](docs/adr/0033-names-compare-as-excel-compares-them.md)), so sheets named `ア` and `あ`, or `①` and `1`, are duplicates. Build and stream mode raise `ArgumentError` for duplicate sheet names, `Elements::Workbook#errors` reports them, and a defined name scoped to `"ｄata"` is scoped to the sheet `"Data"`. An error about a duplicate name in a sheet's scope shows the sheet name as it was given instead of in lowercase. Excel for Mac opens a workbook with such sheet names only by repairing it, which renames the sheets.

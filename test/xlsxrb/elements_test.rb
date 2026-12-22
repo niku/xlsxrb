@@ -5836,6 +5836,12 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ 4 => Xlsxrb::Elements::FilterColumn.new(column_id: 4, filters: ["d"]) }, from_unmapped)
   end
 
+  test "Worksheet#to_h includes the calculation properties" do
+    ws = Xlsxrb::Elements::Worksheet.new(name: "S", sheet_calc_properties: { full_calc_on_load: true })
+    assert_equal(Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: true), ws.to_h[:sheet_calc_properties])
+    assert_equal(ws, Xlsxrb::Elements::Worksheet.new(**ws.to_h))
+  end
+
   private
 
   def capture_stderr_elements(&)

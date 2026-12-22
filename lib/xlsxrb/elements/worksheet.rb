@@ -1061,7 +1061,7 @@ module Xlsxrb
           column_breaks: @column_breaks, protected_ranges: @protected_ranges,
           cell_watches: @cell_watches, ignored_errors: @ignored_errors,
           phonetic_properties: @phonetic_properties, selection: @selection,
-          sheet_calc_properties: @sheet_calc_properties,
+          sheet_calc_properties: @sheet_calc_pr,
           background_image: @background_image, threaded_comments: @threaded_comments,
           pivot_tables: @pivot_tables, split_pane: @split_pane,
           filter_columns: @filter_columns, sort_state: @sort_state,
