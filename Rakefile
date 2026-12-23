@@ -1180,7 +1180,10 @@ namespace :mutant do
           "Xlsxrb::Elements::Cell.calculate_column_letter",
           "Xlsxrb::Elements::Cell.calculate_column_index",
           "Xlsxrb::Elements::Cell.valid_coordinates?",
-          "Xlsxrb::Elements::Cell.valid_value?"
+          "Xlsxrb::Elements::Cell.valid_value?",
+          "Xlsxrb::Elements::Cell.validate",
+          "Xlsxrb::Elements::Cell._parse_ref",
+          "Xlsxrb::Elements::Cell._expected_range_count"
         ]
       },
       {
@@ -1252,7 +1255,14 @@ namespace :mutant do
           "Xlsxrb::Ooxml::Cfb::Reader.cfb?",
           "Xlsxrb::Ooxml::Cfb::DirEntry#stream?",
           "Xlsxrb::Ooxml::Cfb::DirEntry#root?",
-          "Xlsxrb::Ooxml::Cfb::DirEntry#storage?"
+          "Xlsxrb::Ooxml::Cfb::DirEntry#storage?",
+          "Xlsxrb::Ooxml::Cfb::Writer.write",
+          "Xlsxrb::Ooxml::Cfb::Writer#initialize",
+          "Xlsxrb::Ooxml::Cfb::Writer#build",
+          "Xlsxrb::Ooxml::Cfb::Writer#split_into_sectors",
+          "Xlsxrb::Ooxml::Cfb::Writer#serialize_dir_entry",
+          "Xlsxrb::Ooxml::Cfb::Writer#insert_entry_to_tree",
+          "Xlsxrb::Ooxml::Cfb::Writer#entry_name_before?"
         ]
       },
       {
