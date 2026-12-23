@@ -204,7 +204,7 @@ module Xlsxrb
       col_index = 0
       while col_index < max_len
         val = col_index < values.size ? values[col_index] : nil
-        unless val.nil? || val.is_a?(String) || (val.is_a?(Numeric) && !(val.is_a?(Float) && (val.infinite? || val.nan?))) || val.is_a?(TrueClass) || val.is_a?(FalseClass) || val.is_a?(Date) || val.is_a?(Time) || val.is_a?(Elements::Formula) || val.is_a?(Elements::RichText) || val.is_a?(Elements::CellError)
+        unless val.nil? || val.is_a?(String) || val.is_a?(Integer) || (val.is_a?(Numeric) && Elements::Cell.valid_number?(val)) || val.is_a?(TrueClass) || val.is_a?(FalseClass) || val.is_a?(Date) || val.is_a?(Time) || val.is_a?(Elements::Formula) || val.is_a?(Elements::RichText) || val.is_a?(Elements::CellError)
           if val.is_a?(Hash)
             raise ArgumentError, "Hash cell values are not supported; pass Xlsxrb.formula(...) or Elements::Formula.new(...) for formulas"
           elsif val.is_a?(Array)

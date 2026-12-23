@@ -380,6 +380,15 @@ module Xlsxrb
       # : (untyped row_index, untyped column_index) -> bool
       def self.valid_coordinates?: (untyped row_index, untyped column_index) -> bool
 
+      # Returns whether the value is a number that a cell can hold: an Integer, or a Float or
+      # BigDecimal other than NaN and the infinities. A Rational or Complex is not, because
+      # neither has a decimal form that reads back as the same number.
+      #
+      # @param value [Object]
+      # @return [Boolean]
+      # : (untyped value) -> bool
+      def self.valid_number?: (untyped value) -> bool
+
       # Returns whether the value type is supported by OOXML specifications.
       #
       # @param value [Object]

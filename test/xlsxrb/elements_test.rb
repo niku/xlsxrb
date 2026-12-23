@@ -150,6 +150,14 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(Xlsxrb::Elements::Cell.valid_value?("test"))
     assert_true(Xlsxrb::Elements::Cell.valid_value?(100))
     assert_true(Xlsxrb::Elements::Cell.valid_value?(100.5))
+    assert_true(Xlsxrb::Elements::Cell.valid_value?(2**80))
+    assert_true(Xlsxrb::Elements::Cell.valid_value?(BigDecimal("1.5")))
+    [Float::NAN, Float::INFINITY, -Float::INFINITY, BigDecimal("NaN"), BigDecimal("Infinity"), 1r / 3, Complex(1, 2)].each do |number|
+      assert_false(Xlsxrb::Elements::Cell.valid_value?(number), number.inspect)
+      assert_false(Xlsxrb::Elements::Cell.valid_number?(number), number.inspect)
+    end
+    [0, -1, 2**80, 0.5, -0.5, BigDecimal("1.5")].each { |number| assert_true(Xlsxrb::Elements::Cell.valid_number?(number), number.inspect) }
+    [nil, "1", true, :a, Date.new(2026, 1, 1)].each { |other| assert_false(Xlsxrb::Elements::Cell.valid_number?(other), other.inspect) }
     assert_true(Xlsxrb::Elements::Cell.valid_value?(true))
     assert_true(Xlsxrb::Elements::Cell.valid_value?(false))
     assert_true(Xlsxrb::Elements::Cell.valid_value?(Date.new(2026, 1, 1)))
@@ -5397,7 +5405,7 @@ class ElementsTest < Test::Unit::TestCase
     end
     assert_equal(["row_index must be < 1048576 (got 1048576, max row is 1048575)"], validate.call(1_048_576, 0))
     assert_equal(["column_index must be < 16384 (got 16384, max column is XFD=16383)"], validate.call(0, 16_384))
-    assert_equal(["unsupported value type: Symbol (:a) \u2014 supported types: String, Numeric, true/false, Date, Time, Formula, RichText, CellError, or nil"], validate.call(0, 0, :a))
+    assert_equal(["unsupported value type: Symbol (:a) \u2014 supported types: String, Integer, finite Float or BigDecimal, true/false, Date, Time, Formula, RichText, CellError, or nil"], validate.call(0, 0, :a))
     message = "cell text exceeds Excel limit of 32,767 characters (counted in UTF-16 code units, got 32768)"
     assert_equal([message], validate.call(0, 0, "a" * 32_768))
     assert_equal([message], validate.call(0, 0, Class.new(String).new("a" * 32_768)))
@@ -5472,7 +5480,7 @@ class ElementsTest < Test::Unit::TestCase
     ]
     assert_equal(
       [
-        "row 3, column 1: unsupported value type: Symbol (:bad) \u2014 supported types: String, Numeric, true/false, Date, Time, Formula, RichText, CellError, or nil",
+        "row 3, column 1: unsupported value type: Symbol (:bad) \u2014 supported types: String, Integer, finite Float or BigDecimal, true/false, Date, Time, Formula, RichText, CellError, or nil",
         "row 3, column 2: a", "row 3, column 2: b",
         'row 3, column 4: Invalid formula ref range: "zz"', 'row 3, column 4: Invalid formula data_table_ref1 cell reference: "yy"',
         'row 3, column 4: Invalid formula data_table_ref2 cell reference: "xx"', 'row 3, column 5: Invalid formula ref range: "ww"'

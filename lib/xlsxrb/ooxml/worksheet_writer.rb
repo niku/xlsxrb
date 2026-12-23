@@ -308,10 +308,16 @@ module Xlsxrb
             when TimeLike # after Date, so Date values skip TimeLike.===
               xml_val = Xlsxrb::Ooxml::Utils.datetime_to_serial(TimeLike.to_time(value), date1904: @date1904)
             when BigDecimal
+              raise ArgumentError, "Non-finite BigDecimal #{value} is not supported in XLSX" unless value.finite?
+
               xml_val = value.to_s("F")
             when Xlsxrb::Elements::CellError
               xml_val = value.code
               type = "e"
+            when Integer, Float, nil
+              nil
+            else
+              raise ArgumentError, "Invalid cell value type or value: #{value.class} for value #{value.inspect}"
             end
           end
 
@@ -488,8 +494,12 @@ module Xlsxrb
             when Xlsxrb::Elements::CellError
               buf << "<c r=\"#{col_ref}#{row_num_str}\" t=\"e\"><v>#{escape_xml(value.code)}</v></c>"
             when BigDecimal
+              raise ArgumentError, "Non-finite BigDecimal #{value} is not supported in XLSX" unless value.finite?
+
               buf << "<c r=\"#{col_ref}#{row_num_str}\"><v>#{value.to_s("F")}</v></c>"
             else
+              raise ArgumentError, "Invalid cell value type or value: #{value.class} for value #{value.inspect}" unless value.is_a?(Xlsxrb::Elements::RichText)
+
               if sst_index
                 idx = (sst_index[value] ||= begin
                   sst << value
@@ -729,10 +739,14 @@ module Xlsxrb
             type = "inlineStr"
           end
         when BigDecimal
+          raise ArgumentError, "Non-finite BigDecimal #{value} is not supported in XLSX" unless value.finite?
+
           xml_val = value.to_s("F")
         when Xlsxrb::Elements::CellError
           xml_val = value.code
           type = "e"
+        else
+          raise ArgumentError, "Invalid cell value type or value: #{value.class} for value #{value.inspect}"
         end
 
         raise ArgumentError, "Non-finite Float #{xml_val} is not supported in XLSX" if xml_val.is_a?(Float) && !xml_val.finite?

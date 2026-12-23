@@ -7,6 +7,7 @@
 - Add `#size`, `#length`, and `#empty?` to `Elements::Workbook` and `#length` alias to `Elements::RichText`.
 
 ### Fixed
+- Reject cell values that a cell cannot hold, in the same way when a workbook is built and when it is streamed. A `Rational` or `Complex` was written as number content that is not a number (`<v>1/3</v>`, `<v>1+2i</v>`) by `Xlsxrb.build`, and a non-finite `BigDecimal` as `<v>NaN</v>` by both. `StreamWriter` wrote a `Rational`, a `Symbol`, an `Elements::Cell`, or any other object as the text of its `to_s`, or as number content when the cell had a style, where `Xlsxrb.build` raised. Both now raise `ArgumentError`; convert a `Rational` with `to_f` or pass a `BigDecimal`. `Elements::Cell.valid_value?` returns false for these values and for a non-finite `Float`, so `Elements::Workbook#errors` reports them, and `Elements::Cell.valid_number?` tells whether a number can be written.
 - Leave out the end of an exclusive range of column letters in `defined_name`, so `columns: "A"..."D"` names columns A to C as `columns: 0...3` does. The end was included. A range that holds one cell, such as `columns: 0, rows: 1..1`, is now written as `$A$2` instead of `$A$2:$A$2`.
 - Report duplicate row indices in `Elements::Worksheet.new` in time proportional to the number of rows. With one duplicate among 20,000 rows, the check took about 1.3 seconds and now takes about 2 milliseconds.
 - Return the same `Elements::Worksheet#hash` for worksheets that are equal when one of them is an instance of a subclass, so that both are found as the same Hash key.

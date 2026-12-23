@@ -782,6 +782,21 @@ module Xlsxrb
           column_index.instance_of?(Integer) && column_index >= 0 && column_index < 16_384
       end
 
+      # Returns whether the value is a number that a cell can hold: an Integer, or a Float or
+      # BigDecimal other than NaN and the infinities. A Rational or Complex is not, because
+      # neither has a decimal form that reads back as the same number.
+      #
+      # @param value [Object]
+      # @return [Boolean]
+      #: (untyped value) -> bool
+      def self.valid_number?(value)
+        case value
+        when Integer then true
+        when Float, BigDecimal then value.finite?
+        else false
+        end
+      end
+
       # Returns whether the value type is supported by OOXML specifications.
       #
       # @param value [Object]
@@ -789,8 +804,10 @@ module Xlsxrb
       #: (untyped value) -> bool
       def self.valid_value?(value)
         case value
-        when nil, String, Numeric, true, false, Date, Formula, RichText, CellError
+        when nil, String, true, false, Date, Formula, RichText, CellError
           true
+        when Numeric
+          valid_number?(value)
         else
           value.is_a?(Time)
         end
@@ -815,7 +832,7 @@ module Xlsxrb
         errs << "column_index must be a non-negative Integer (got #{column_index.inspect})" if !column_index.is_a?(Integer) || column_index.negative?
         errs << "row_index must be < 1048576 (got #{row_index}, max row is 1048575)" if row_index.is_a?(Integer) && row_index >= 1_048_576
         errs << "column_index must be < 16384 (got #{column_index}, max column is XFD=16383)" if column_index.is_a?(Integer) && column_index >= 16_384
-        errs << "unsupported value type: #{value.class} (#{value.inspect}) — supported types: String, Numeric, true/false, Date, Time, Formula, RichText, CellError, or nil" unless valid_val
+        errs << "unsupported value type: #{value.class} (#{value.inspect}) — supported types: String, Integer, finite Float or BigDecimal, true/false, Date, Time, Formula, RichText, CellError, or nil" unless valid_val
         errs << "cell text exceeds Excel limit of 32,767 characters (counted in UTF-16 code units, got #{utf16_len})" if too_long
         errs
       end

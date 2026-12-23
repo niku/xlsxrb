@@ -354,6 +354,54 @@ class PublicApiTest < Test::Unit::TestCase
     assert_include(err_s.message, ":show_row_column_headers")
   end
 
+  test "cell values that a cell cannot hold are rejected when built and when streamed" do
+    modes = { build: ->(&block) { Xlsxrb.build(&block) }, write: ->(&block) { Xlsxrb.write(StringIO.new, &block) } }
+    cell = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }.sheets.first.rows.first.cells.first
+    [1r / 3, Complex(1, 2), :a, cell].each do |value|
+      message = "Invalid cell value type or value: #{value.class} for value #{value.inspect}"
+      modes.each do |mode, run|
+        assert_raise(ArgumentError.new(message), "#{mode} #{value.class}") { run.call { |w| w.sheet("S") { |s| s.row([value]) } } }
+        assert_raise(ArgumentError.new(message), "#{mode} styled #{value.class}") do
+          run.call do |w|
+            w.style("b", bold: true)
+            w.sheet("S") { |s| s.row([value], cell_styles: "b") }
+          end
+        end
+      end
+    end
+    [Float::NAN, Float::INFINITY, BigDecimal("NaN"), BigDecimal("-Infinity")].each do |value|
+      modes.each do |mode, run|
+        assert_raise(ArgumentError, "#{mode} #{value.inspect}") { run.call { |w| w.sheet("S") { |s| s.row([value]) } } }
+        assert_raise(ArgumentError, "#{mode} styled #{value.inspect}") do
+          run.call do |w|
+            w.style("b", bold: true)
+            w.sheet("S") { |s| s.row([value], cell_styles: "b") }
+          end
+        end
+      end
+    end
+
+    values = [2**80, 1.5, BigDecimal("2.5")]
+    io = StringIO.new
+    Xlsxrb.write(io) do |w|
+      w.style("b", bold: true)
+      w.sheet("S") do |s|
+        s.row(values)
+        s.row(values, cell_styles: "b")
+      end
+    end
+    loaded = Xlsxrb.load(StringIO.new(io.string))
+    assert_equal([[2**80, 1.5, 2.5], [2**80, 1.5, 2.5]], loaded.sheets.first.rows.map { |row| row.cells.map(&:value) })
+    built = Xlsxrb.build { |w| w.sheet("S") { |s| s.row(values) } }
+    assert_equal([values, []], [built.sheets.first.rows.first.cells.map(&:value), built.errors])
+    rational = built.with(sheets: [built.sheets.first.with(rows: [built.sheets.first.rows.first.with(cells: [cell.with(value: 1r / 3)])])])
+    assert_equal(
+      ["Sheet \"S\" (index 0): row 0, column 0: unsupported value type: Rational ((1/3)) \u2014 supported types: String, Integer, " \
+       "finite Float or BigDecimal, true/false, Date, Time, Formula, RichText, CellError, or nil"],
+      rational.errors
+    )
+  end
+
   test "style options reject values of the wrong type or outside their range when built and when streamed" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
