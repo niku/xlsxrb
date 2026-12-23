@@ -270,13 +270,23 @@ module Xlsxrb
         }
       end
 
+      # The keywords that {#with} accepts.
+      WITH_KEYWORDS = %i[
+        row_index column_index value formula style style_index unmapped_data errors hyperlink comment raw_value
+        number_format date1904 threaded_comments
+      ].freeze #: Array[Symbol]
+      private_constant :WITH_KEYWORDS
+
       # Returns a new Cell with specified attribute overrides.
       # A new row index, column index, or value is validated again unless +errors:+ is given.
       #
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Elements::Cell]
+      # @raise [ArgumentError] If a key is not an attribute of the cell.
       def with(**changes)
         raise ArgumentError, "unknown keyword: :format_code for Xlsxrb::Elements::Cell#with; use :number_format" if changes.key?(:format_code)
+
+        changes.each_key { |key| raise ArgumentError, "unknown keyword: #{key.inspect}" unless WITH_KEYWORDS.include?(key) }
 
         revalidate = changes.key?(:row_index) || changes.key?(:column_index) || changes.key?(:value)
         self.class.new(

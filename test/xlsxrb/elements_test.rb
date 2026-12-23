@@ -7000,6 +7000,26 @@ class ElementsTest < Test::Unit::TestCase
     end
   end
 
+  test "Worksheet#with and Cell#with raise for a key that is not an attribute" do
+    cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 1)
+    sheet = Xlsxrb::Elements::Worksheet.new(name: "S", rows: [Xlsxrb::Elements::Row.new(index: 0, cells: [cell])])
+
+    assert_raise(ArgumentError.new("unknown keyword: :bogus")) { sheet.with(bogus: 1) }
+    assert_raise(ArgumentError.new("unknown keywords: :bogus, :other")) { sheet.with(name: "T", bogus: 1, other: 2) }
+    assert_raise(ArgumentError.new("unknown keyword: :code_name")) { sheet.with(code_name: "Sheet1") }
+    assert_raise(ArgumentError.new("unknown keyword: :bogus")) { cell.with(bogus: 1) }
+    assert_raise(ArgumentError.new("unknown keyword: :bogus")) { cell.with(value: 2, bogus: 1, other: 2) }
+    assert_raise(ArgumentError.new("unknown keyword: :ref")) { cell.with(ref: "B2") }
+
+    every = cell.to_h.merge(errors: [], unmapped_data: {})
+    assert_equal(
+      %i[row_index column_index value formula style style_index unmapped_data errors hyperlink comment raw_value number_format date1904 threaded_comments].sort,
+      every.keys.sort
+    )
+    assert_equal(cell, cell.with(**every))
+    assert_equal("T", sheet.with(name: "T").name)
+  end
+
   test "Worksheet#with computes the dimension again for new rows unless a dimension is given" do
     ws = Xlsxrb::Elements::Worksheet.new(name: "S", dimension: "A1:C3")
     row = Xlsxrb::Elements::Row.new(index: 4, cells: [Xlsxrb::Elements::Cell.new(row_index: 4, column_index: 1, value: 1)])

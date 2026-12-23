@@ -498,6 +498,7 @@ module Xlsxrb
       #
       # @param changes [Hash]
       # @return [Worksheet]
+      # @raise [ArgumentError] If a key is not an attribute of the worksheet.
       # @api public
       # : (**untyped) -> Elements::Worksheet
       def with: (**untyped) -> Elements::Worksheet

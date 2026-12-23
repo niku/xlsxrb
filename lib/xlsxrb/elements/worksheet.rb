@@ -706,6 +706,7 @@ module Xlsxrb
       #
       # @param changes [Hash]
       # @return [Worksheet]
+      # @raise [ArgumentError] If a key is not an attribute of the worksheet.
       # @api public
       #: (**untyped) -> Elements::Worksheet
       def with(**changes)
@@ -713,7 +714,8 @@ module Xlsxrb
         # New rows can cover another range, so the dimension is computed again unless it is given.
         current[:dimension] = nil if changes.key?(:rows)
         current[:errors] = nil if changes.key?(:name) || changes.key?(:rows)
-        self.class.new(**current.to_h { |key, value| [key, changes.fetch(key, value)] })
+        # A key that is not an attribute reaches the constructor, which raises ArgumentError for it.
+        self.class.new(**current, **changes)
       end
 
       # Support pattern matching.

@@ -127,11 +127,15 @@ module Xlsxrb
       # : () -> Hash[Symbol, untyped]
       def to_h: () -> Hash[Symbol, untyped]
 
+      # The keywords that {#with} accepts.
+      WITH_KEYWORDS: Array[Symbol]
+
       # Returns a new Cell with specified attribute overrides.
       # A new row index, column index, or value is validated again unless +errors:+ is given.
       #
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Elements::Cell]
+      # @raise [ArgumentError] If a key is not an attribute of the cell.
       def with: (**untyped changes) -> untyped
 
       # Returns whether the cell is valid according to OOXML specifications.
