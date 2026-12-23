@@ -122,6 +122,12 @@ module Xlsxrb
       # : () -> bool
       def valid?: () -> bool
 
+      # Returns a one-line summary that names the sheets instead of listing every cell.
+      #
+      # @return [String]
+      # : () -> String
+      def inspect: () -> String
+
       # Returns a Hash mapping public workbook attributes to their values,
       # omitting internal transport/diagnostic keys (+:shared_strings+, +:errors+, +:unmapped_data+).
       #

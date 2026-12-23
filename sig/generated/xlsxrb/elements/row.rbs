@@ -168,6 +168,13 @@ module Xlsxrb
       # : () -> bool
       def valid?: () -> bool
 
+      # Returns a one-line summary with the value of each cell, in the order of the cells,
+      # instead of every attribute of every cell.
+      #
+      # @return [String]
+      # : () -> String
+      def inspect: () -> String
+
       # Returns whether the row contains no cell values (or all cell values are nil or empty strings).
       #
       # @return [Boolean]

@@ -264,6 +264,15 @@ module Xlsxrb
         errors.empty?
       end
 
+      # Returns a one-line summary with the value of each cell, in the order of the cells,
+      # instead of every attribute of every cell.
+      #
+      # @return [String]
+      #: () -> String
+      def inspect
+        "#<#{self.class} index=#{index}, cell_values=#{map(&:value)}>"
+      end
+
       # Returns whether the row contains no cell values (or all cell values are nil or empty strings).
       #
       # @return [Boolean]

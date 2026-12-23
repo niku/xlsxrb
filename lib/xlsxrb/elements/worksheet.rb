@@ -565,6 +565,14 @@ module Xlsxrb
         errors.empty?
       end
 
+      # Returns a one-line summary with the number of rows and columns instead of every cell.
+      #
+      # @return [String]
+      #: () -> String
+      def inspect
+        "#<#{self.class} name=#{name.inspect}, state=#{state.inspect}, dimension=#{dimension.inspect}, rows=#{rows.size}, columns=#{columns.size}>"
+      end
+
       # Returns whether the worksheet is hidden (:hidden or :very_hidden).
       #
       # @return [Boolean]

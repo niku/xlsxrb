@@ -147,6 +147,13 @@ module Xlsxrb
       # : () -> bool
       def valid?: () -> bool
 
+      # Returns a one-line summary with the position and value, followed by the formula, style,
+      # number format, and errors that the cell has.
+      #
+      # @return [String]
+      # : () -> String
+      def inspect: () -> String
+
       # Returns the Excel-style reference (e.g. "A1", "B2").
       #
       # @return [String]

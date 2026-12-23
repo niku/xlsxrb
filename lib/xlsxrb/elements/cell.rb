@@ -318,6 +318,21 @@ module Xlsxrb
         errors.empty?
       end
 
+      # Returns a one-line summary with the position and value, followed by the formula, style,
+      # number format, and errors that the cell has.
+      #
+      # @return [String]
+      #: () -> String
+      def inspect
+        shown = { row_index: row_index, column_index: column_index, value: value }
+        shown[:formula] = formula.expression if formula
+        shown[:style_index] = style_index if style_index
+        shown[:style] = style if style
+        shown[:number_format] = number_format if number_format
+        shown[:errors] = errors unless errors.empty?
+        "#<#{self.class} #{shown.map { |name, attribute| "#{name}=#{attribute.inspect}" }.join(", ")}>"
+      end
+
       # Returns the Excel-style reference (e.g. "A1", "B2").
       #
       # @return [String]

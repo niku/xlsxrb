@@ -3339,6 +3339,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Cell#inspect": {
+      "kind": "method",
+      "signatures": [
+        "() -> String"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Cell#number_format": {
       "kind": "method",
       "signatures": [
@@ -6150,6 +6157,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Row#inspect": {
+      "kind": "method",
+      "signatures": [
+        "() -> String"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Row#outline_level": {
       "kind": "attr_reader",
       "signatures": [
@@ -7838,6 +7852,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Workbook#inspect": {
+      "kind": "method",
+      "signatures": [
+        "() -> String"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Workbook#length": {
       "kind": "alias",
       "signatures": [
@@ -8392,6 +8413,13 @@
       "kind": "method",
       "signatures": [
         "(String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Array[Elements::Image]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Worksheet#inspect": {
+      "kind": "method",
+      "signatures": [
+        "() -> String"
       ],
       "deprecated": false
     },

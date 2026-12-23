@@ -1867,6 +1867,36 @@ class ElementsTest < Test::Unit::TestCase
     assert_match(%r{at xl/worksheets/sheet1.xml row 1 cell A1}, cell.errors.first)
   end
 
+  test "inspect of a workbook, worksheet, row, and cell is a one-line summary" do
+    elements = Xlsxrb::Elements
+    formula = elements::Formula.new(expression: "A1*2")
+    plain = elements::Cell.new(row_index: 0, column_index: 0, value: 1)
+    full = elements::Cell.new(row_index: 0, column_index: 2, value: 2, formula: formula, style_index: 3, number_format: "0.00")
+    named = elements::Cell.new(row_index: 0, column_index: 3, value: "x", style: "bold")
+    invalid = elements::Cell.new(row_index: -1, column_index: 0)
+    assert_equal("#<Xlsxrb::Elements::Cell row_index=0, column_index=0, value=1>", plain.inspect)
+    assert_equal('#<Xlsxrb::Elements::Cell row_index=0, column_index=2, value=2, formula="A1*2", style_index=3, number_format="0.00">', full.inspect)
+    assert_equal('#<Xlsxrb::Elements::Cell row_index=0, column_index=3, value="x", style="bold">', named.inspect)
+    assert_equal(
+      '#<Xlsxrb::Elements::Cell row_index=-1, column_index=0, value=nil, errors=["row_index must be a non-negative Integer (got -1)"]>',
+      invalid.inspect
+    )
+
+    row = elements::Row.new(index: 0, cells: [plain, full, named])
+    assert_equal('#<Xlsxrb::Elements::Row index=0, cell_values=[1, 2, "x"]>', row.inspect)
+    assert_equal("#<Xlsxrb::Elements::Row index=4, cell_values=[]>", elements::Row.new(index: 4).inspect)
+
+    sheet = elements::Worksheet.new(name: "S", rows: [row], columns: [elements::Column.new(index: 0)], state: :hidden)
+    assert_equal('#<Xlsxrb::Elements::Worksheet name="S", state=:hidden, dimension="A1:D1", rows=1, columns=1>', sheet.inspect)
+    empty = elements::Worksheet.new(name: "E")
+    assert_equal('#<Xlsxrb::Elements::Worksheet name="E", state=:visible, dimension=nil, rows=0, columns=0>', empty.inspect)
+
+    workbook = elements::Workbook.new(sheets: [sheet, empty])
+    assert_equal('#<Xlsxrb::Elements::Workbook sheets=["S", "E"]>', workbook.inspect)
+    assert_equal("#{workbook.inspect}\n", PP.pp(workbook, +""))
+    assert_equal("#<Xlsxrb::Elements::Workbook sheets=[]>", elements::Workbook.new(sheets: []).inspect)
+  end
+
   test "Cell._raw_value_for gives the text a file stores for a value" do
     raw = Xlsxrb::Elements::Cell.method(:_raw_value_for)
     assert_equal(["1", "0", nil], [raw.call(true), raw.call(false), raw.call(nil)])

@@ -157,6 +157,14 @@ module Xlsxrb
         errors.empty?
       end
 
+      # Returns a one-line summary that names the sheets instead of listing every cell.
+      #
+      # @return [String]
+      #: () -> String
+      def inspect
+        "#<#{self.class} sheets=#{sheet_names}>"
+      end
+
       # Returns a Hash mapping public workbook attributes to their values,
       # omitting internal transport/diagnostic keys (+:shared_strings+, +:errors+, +:unmapped_data+).
       #
