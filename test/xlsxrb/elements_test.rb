@@ -5437,6 +5437,19 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([true, true], [Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, date1904: true).date1904?, Xlsxrb::Elements::Cell.fast_create(0, 0, 1, nil, nil, nil, nil, true).date1904?])
   end
 
+  test "Cell._expected_range_count counts the columns a range of a row covers" do
+    count = lambda do |first, last, exclude_end, columns|
+      cells = columns.map { |column| Xlsxrb::Elements::Cell.new(row_index: 0, column_index: column) }
+      Xlsxrb::Elements::Cell.send(:_expected_range_count, first, last, exclude_end, cells)
+    end
+    assert_equal([2, 1, 3, 2], [count.call(2, 3, false, []), count.call(2, 3, true, []), count.call(nil, 2, false, []), count.call(nil, 2, true, [])])
+    # A range that starts before the first column covers it from the first column.
+    assert_equal(4, count.call(-2, 3, false, []))
+    assert_equal([1, 0, 0], [count.call(2, 2, false, []), count.call(2, 2, true, []), count.call(3, 1, false, [])])
+    # An endless range ends at the last column that has a cell, wherever that cell is in the list.
+    assert_equal([4, 2, 0, 0], [count.call(nil, nil, false, [1, 3, 0]), count.call(2, nil, false, [1, 3, 0]), count.call(4, nil, false, [1, 3, 0]), count.call(nil, nil, false, [])])
+  end
+
   test "Cell._parse_ref reads column letters in either case and a row without a leading zero" do
     parse = Xlsxrb::Elements::Cell.method(:_parse_ref)
     assert_equal([[0, 0], [0, 25], [0, 25], [9, 26], [11, 27], [1_048_575, 16_383]], %w[A1 Z1 z1 aA10 Ab12 XFD1048576].map(&parse))
