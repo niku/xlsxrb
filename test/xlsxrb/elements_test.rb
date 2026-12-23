@@ -99,8 +99,8 @@ class ElementsTest < Test::Unit::TestCase
     # Out of boundary
     over_cell = Xlsxrb::Elements::Cell.new(row_index: 1_048_576, column_index: 16_384, value: "over")
     refute(over_cell.valid?)
-    assert(over_cell.errors.any? { |e| e.include?("row_index must be < 1048576") })
-    assert(over_cell.errors.any? { |e| e.include?("column_index must be < 16384") })
+    assert(over_cell.errors.map(&:to_s).any? { |e| e.include?("row_index must be < 1048576") })
+    assert(over_cell.errors.map(&:to_s).any? { |e| e.include?("column_index must be < 16384") })
   end
 
   test "cell valid_coordinates? checks boundaries and types" do
@@ -476,32 +476,32 @@ class ElementsTest < Test::Unit::TestCase
 
   test "cell with negative row_index is invalid" do
     cell = Xlsxrb::Elements::Cell.new(row_index: -1, column_index: 0, value: "x")
-    assert(cell.errors.any? { |e| e.include?("row_index must be a non-negative Integer") && e.include?("-1") })
+    assert(cell.errors.map(&:to_s).any? { |e| e.include?("row_index must be a non-negative Integer") && e.include?("-1") })
   end
 
   test "cell with negative column_index is invalid" do
     cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: -1, value: "x")
-    assert(cell.errors.any? { |e| e.include?("column_index must be a non-negative Integer") && e.include?("-1") })
+    assert(cell.errors.map(&:to_s).any? { |e| e.include?("column_index must be a non-negative Integer") && e.include?("-1") })
   end
 
   test "cell with too large row_index is invalid" do
     cell = Xlsxrb::Elements::Cell.new(row_index: 1_048_576, column_index: 0)
-    assert(cell.errors.any? { |e| e.include?("row_index must be < 1048576") && e.include?("1048576") })
+    assert(cell.errors.map(&:to_s).any? { |e| e.include?("row_index must be < 1048576") && e.include?("1048576") })
   end
 
   test "cell with too large column_index is invalid" do
     cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 16_384)
-    assert(cell.errors.any? { |e| e.include?("column_index must be < 16384") && e.include?("16384") })
+    assert(cell.errors.map(&:to_s).any? { |e| e.include?("column_index must be < 16384") && e.include?("16384") })
   end
 
   test "cell validate edge cases and all supported/unsupported types" do
     # Non-integer indices
-    errs1 = Xlsxrb::Elements::Cell.validate("0", :zero, "val")
+    errs1 = Xlsxrb::Elements::Cell.validate("0", :zero, "val").map(&:to_s)
     assert(errs1.any? { |e| e.include?("row_index must be a non-negative Integer") })
     assert(errs1.any? { |e| e.include?("column_index must be a non-negative Integer") })
 
     # Unsupported value type
-    errs2 = Xlsxrb::Elements::Cell.validate(0, 0, Object.new)
+    errs2 = Xlsxrb::Elements::Cell.validate(0, 0, Object.new).map(&:to_s)
     assert(errs2.any? { |e| e.include?("unsupported value type: Object") })
 
     # All valid types return empty errors
@@ -514,14 +514,14 @@ class ElementsTest < Test::Unit::TestCase
     assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, Date.today))
     assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, Time.now))
     assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, Xlsxrb::Elements::Formula.new(expression: "SUM(A1)")))
-    errs_hash = Xlsxrb::Elements::Cell.validate(0, 0, { formula: "SUM(A1)" })
+    errs_hash = Xlsxrb::Elements::Cell.validate(0, 0, { formula: "SUM(A1)" }).map(&:to_s)
     assert_equal(1, errs_hash.size)
     assert_include(errs_hash.first, "unsupported value type")
     assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, Xlsxrb::Elements::RichText.new(runs: [])))
     assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, Xlsxrb::Elements::CellError.new(code: "#REF!")))
 
     # Combined: invalid row with supported Formula value should only report row error
-    errs3 = Xlsxrb::Elements::Cell.validate(-1, 0, Xlsxrb::Elements::Formula.new(expression: "A1"))
+    errs3 = Xlsxrb::Elements::Cell.validate(-1, 0, Xlsxrb::Elements::Formula.new(expression: "A1")).map(&:to_s)
     assert_equal(1, errs3.size)
     assert(errs3.first.include?("row_index must be a non-negative Integer"))
   end
@@ -637,7 +637,7 @@ class ElementsTest < Test::Unit::TestCase
 
   test "cell with unsupported value type is invalid" do
     cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: [1, 2, 3])
-    assert(cell.errors.any? { |e| e.include?("unsupported value type") })
+    assert(cell.errors.map(&:to_s).any? { |e| e.include?("unsupported value type") })
   end
 
   test "cell with formula" do
@@ -659,21 +659,23 @@ class ElementsTest < Test::Unit::TestCase
   test "row with negative index is invalid" do
     row = Xlsxrb::Elements::Row.new(index: -1)
     refute(row.valid?)
-    assert(row.errors.any? { |e| e.include?("index must be a non-negative Integer") })
+    assert(row.errors.map(&:to_s).any? { |e| e.include?("index must be a non-negative Integer") })
   end
 
   test "row with too large index is invalid" do
     row = Xlsxrb::Elements::Row.new(index: 1_048_576)
     refute(row.valid?)
-    assert(row.errors.any? { |e| e.include?("index must be < 1048576") && e.include?("max row is 1048575") })
+    assert(row.errors.map(&:to_s).any? { |e| e.include?("index must be < 1048576") && e.include?("max row is 1048575") })
   end
 
   test "row validate checks non-integer index and non-array cells" do
-    errs = Xlsxrb::Elements::Row.validate("invalid", "not-an-array")
+    errs = Xlsxrb::Elements::Row.validate("invalid", "not-an-array").map(&:to_s)
     assert_equal(["index must be a non-negative Integer (got \"invalid\")", "cells must be an Array (got String)"], errs)
-    assert_equal(["index must be a non-negative Integer (got nil)"], Xlsxrb::Elements::Row.validate(nil, []))
-    assert_equal(["index must be a non-negative Integer (got -1)"], Xlsxrb::Elements::Row.validate(-1, []))
-    assert_equal(["index must be < 1048576 (got 1048576, max row is 1048575)"], Xlsxrb::Elements::Row.validate(1_048_576, []))
+    assert_equal(["index must be a non-negative Integer (got nil)"], Xlsxrb::Elements::Row.validate(nil, []).map(&:to_s))
+    assert_equal(["index must be a non-negative Integer (got -1)"], Xlsxrb::Elements::Row.validate(-1, []).map(&:to_s))
+    assert_equal(["index must be < 1048576 (got 1048576, max row is 1048575)"], Xlsxrb::Elements::Row.validate(1_048_576, []).map(&:to_s))
+    assert_equal(["index must be < 1048576 (got 1048577, max row is 1048575)"], Xlsxrb::Elements::Row.validate(1_048_577, []).map(&:to_s))
+    assert_same(Xlsxrb::Elements::EMPTY_ERRORS, Xlsxrb::Elements::Row.validate(0, Class.new(Array).new))
     assert_equal([], Xlsxrb::Elements::Row.validate(0, []))
     assert_equal([], Xlsxrb::Elements::Row.validate(1_048_575, []))
   end
@@ -802,21 +804,21 @@ class ElementsTest < Test::Unit::TestCase
   test "column with negative index is invalid" do
     col = Xlsxrb::Elements::Column.new(index: -1)
     refute(col.valid?)
-    assert(col.errors.any? { |e| e.include?("index must be a non-negative Integer") && e.include?("-1") })
+    assert(col.errors.map(&:to_s).any? { |e| e.include?("index must be a non-negative Integer") && e.include?("-1") })
   end
 
   test "column with too large index is invalid" do
     col = Xlsxrb::Elements::Column.new(index: 16_384)
     refute(col.valid?)
-    assert(col.errors.any? { |e| e.include?("index must be < 16384") && e.include?("16384") })
+    assert(col.errors.map(&:to_s).any? { |e| e.include?("index must be < 16384") && e.include?("16384") })
   end
 
   test "column validate checks non-integer index" do
-    errs = Xlsxrb::Elements::Column.validate("bad_index")
+    errs = Xlsxrb::Elements::Column.validate("bad_index").map(&:to_s)
     assert_equal(["index must be a non-negative Integer (got \"bad_index\")"], errs)
-    assert_equal(["index must be a non-negative Integer (got nil)"], Xlsxrb::Elements::Column.validate(nil))
-    assert_equal(["index must be a non-negative Integer (got -1)"], Xlsxrb::Elements::Column.validate(-1))
-    assert_equal(["index must be < 16384 (got 16384, max column is XFD=16383)"], Xlsxrb::Elements::Column.validate(16_384))
+    assert_equal(["index must be a non-negative Integer (got nil)"], Xlsxrb::Elements::Column.validate(nil).map(&:to_s))
+    assert_equal(["index must be a non-negative Integer (got -1)"], Xlsxrb::Elements::Column.validate(-1).map(&:to_s))
+    assert_equal(["index must be < 16384 (got 16384, max column is XFD=16383)"], Xlsxrb::Elements::Column.validate(16_384).map(&:to_s))
     assert_equal([], Xlsxrb::Elements::Column.validate(0))
     assert_equal([], Xlsxrb::Elements::Column.validate(16_383))
   end
@@ -896,13 +898,13 @@ class ElementsTest < Test::Unit::TestCase
   test "worksheet with empty name is invalid" do
     ws = Xlsxrb::Elements::Worksheet.new(name: "")
     refute(ws.valid?)
-    assert(ws.errors.any? { |e| e.include?("worksheet name must be a non-empty String") })
+    assert(ws.errors.map(&:to_s).any? { |e| e.include?("worksheet name must be a non-empty String") })
   end
 
   test "worksheet validate checks name length and forbidden characters" do
     # Name longer than 31 characters
     long_name = "A" * 32
-    errs_long = Xlsxrb::Elements::Worksheet.validate(long_name, [])
+    errs_long = Xlsxrb::Elements::Worksheet.validate(long_name, []).map(&:to_s)
     assert(errs_long.any? { |e| e.include?("cannot exceed 31 characters") && e.include?("32") })
 
     # Exactly 31 characters is valid
@@ -910,24 +912,24 @@ class ElementsTest < Test::Unit::TestCase
 
     # Forbidden characters: \ / ? * [ ] :
     %w[\\ / ? * [ ] :].each do |char|
-      errs_char = Xlsxrb::Elements::Worksheet.validate("Sheet#{char}1", [])
+      errs_char = Xlsxrb::Elements::Worksheet.validate("Sheet#{char}1", []).map(&:to_s)
       assert(errs_char.any? { |e| e.include?("cannot contain \\, /, ?, *, [, ], or :") }, "Expected error for character: #{char}")
     end
 
     # Apostrophe at start or end
-    errs_start_quote = Xlsxrb::Elements::Worksheet.validate("'Sheet1", [])
+    errs_start_quote = Xlsxrb::Elements::Worksheet.validate("'Sheet1", []).map(&:to_s)
     assert(errs_start_quote.any? { |e| e.include?("cannot start or end with an apostrophe") })
-    errs_end_quote = Xlsxrb::Elements::Worksheet.validate("Sheet1'", [])
+    errs_end_quote = Xlsxrb::Elements::Worksheet.validate("Sheet1'", []).map(&:to_s)
     assert(errs_end_quote.any? { |e| e.include?("cannot start or end with an apostrophe") })
 
     # Reserved History name
-    errs_history = Xlsxrb::Elements::Worksheet.validate("History", [])
+    errs_history = Xlsxrb::Elements::Worksheet.validate("History", []).map(&:to_s)
     assert(errs_history.any? { |e| e.include?("'History' is reserved") })
-    errs_history_lower = Xlsxrb::Elements::Worksheet.validate("history", [])
+    errs_history_lower = Xlsxrb::Elements::Worksheet.validate("history", []).map(&:to_s)
     assert(errs_history_lower.any? { |e| e.include?("'History' is reserved") })
 
     # Non-array rows
-    errs_rows = Xlsxrb::Elements::Worksheet.validate("Sheet1", "invalid_rows")
+    errs_rows = Xlsxrb::Elements::Worksheet.validate("Sheet1", "invalid_rows").map(&:to_s)
     assert(errs_rows.any? { |e| e.include?("rows must be an Array") })
   end
 
@@ -937,7 +939,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(Xlsxrb::Elements::Worksheet.valid_name?("a#{emoji * 15}"))
     assert_false(Xlsxrb::Elements::Worksheet.valid_name?(emoji * 16))
     assert_true(Xlsxrb::Elements::Worksheet.valid_name?([0x3042].pack("U") * 31))
-    errs = Xlsxrb::Elements::Worksheet.validate(emoji * 16, [])
+    errs = Xlsxrb::Elements::Worksheet.validate(emoji * 16, []).map(&:to_s)
     assert_include(errs, "worksheet name cannot exceed 31 characters, counted in UTF-16 code units (got 32)")
     assert_equal([], Xlsxrb::Elements::Worksheet.validate(emoji * 15, []))
   end
@@ -965,7 +967,7 @@ class ElementsTest < Test::Unit::TestCase
     r1 = Xlsxrb::Elements::Row.new(index: 0)
     r2 = Xlsxrb::Elements::Row.new(index: 0)
     ws = Xlsxrb::Elements::Worksheet.new(name: "Sheet1", rows: [r1, r2])
-    assert(ws.errors.any? { |e| e.include?("duplicate row index") && e.include?("0") })
+    assert(ws.errors.map(&:to_s).any? { |e| e.include?("duplicate row index") && e.include?("0") })
   end
 
   test "worksheet row_at returns row by index" do
@@ -1366,7 +1368,7 @@ class ElementsTest < Test::Unit::TestCase
   test "workbook with no sheets is invalid" do
     wb = Xlsxrb::Elements::Workbook.new(sheets: [])
     refute(wb.valid?)
-    assert_include(wb.errors, "workbook must have at least one sheet")
+    assert_include(wb.errors.map(&:to_s), "workbook must have at least one sheet")
   end
 
   test "workbook with duplicate sheet names is invalid" do
@@ -1374,7 +1376,7 @@ class ElementsTest < Test::Unit::TestCase
     ws2 = Xlsxrb::Elements::Worksheet.new(name: "Sheet1")
     wb = Xlsxrb::Elements::Workbook.new(sheets: [ws1, ws2])
     refute(wb.valid?)
-    assert(wb.errors.any? { |e| e.include?("duplicate sheet name") && e.include?("Sheet1") })
+    assert(wb.errors.map(&:to_s).any? { |e| e.include?("duplicate sheet name") && e.include?("Sheet1") })
   end
 
   test "workbook sheet by index" do
@@ -1422,7 +1424,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "workbook validate checks non-array sheets" do
-    errs = Xlsxrb::Elements::Workbook.validate("invalid_sheets")
+    errs = Xlsxrb::Elements::Workbook.validate("invalid_sheets").map(&:to_s)
     assert(errs.any? { |e| e.include?("sheets must be an Array") })
   end
 
@@ -1783,7 +1785,7 @@ class ElementsTest < Test::Unit::TestCase
 
   test "cell error message includes actual value for unsupported type" do
     cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: [1, 2, 3])
-    err = cell.errors.find { |e| e.include?("unsupported value type") }
+    err = cell.errors.map(&:to_s).find { |e| e.include?("unsupported value type") }
     assert_not_nil(err, "Expected error about unsupported value type")
     assert_match(/Array/, err)
     assert_match(/supported types/, err)
@@ -1791,14 +1793,14 @@ class ElementsTest < Test::Unit::TestCase
 
   test "cell error message includes actual row_index value" do
     cell = Xlsxrb::Elements::Cell.new(row_index: "bad", column_index: 0)
-    err = cell.errors.find { |e| e.include?("row_index") }
+    err = cell.errors.map(&:to_s).find { |e| e.include?("row_index") }
     assert_not_nil(err)
     assert_match(/"bad"/, err)
   end
 
   test "cell error message includes actual column_index value for out of range" do
     cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 20_000)
-    err = cell.errors.find { |e| e.include?("column_index must be < 16384") }
+    err = cell.errors.map(&:to_s).find { |e| e.include?("column_index must be < 16384") }
     assert_not_nil(err)
     assert_match(/20000/, err)
     assert_match(/XFD/, err)
@@ -1806,21 +1808,21 @@ class ElementsTest < Test::Unit::TestCase
 
   test "row error message includes actual index value" do
     row = Xlsxrb::Elements::Row.new(index: -5)
-    err = row.errors.find { |e| e.include?("index must be a non-negative Integer") }
+    err = row.errors.map(&:to_s).find { |e| e.include?("index must be a non-negative Integer") }
     assert_not_nil(err)
     assert_match(/-5/, err)
   end
 
   test "column error message includes actual index for out of range" do
     col = Xlsxrb::Elements::Column.new(index: 99_999)
-    err = col.errors.find { |e| e.include?("index must be < 16384") }
+    err = col.errors.map(&:to_s).find { |e| e.include?("index must be < 16384") }
     assert_not_nil(err)
     assert_match(/99999/, err)
   end
 
   test "worksheet error message includes actual name value" do
     ws = Xlsxrb::Elements::Worksheet.new(name: nil)
-    err = ws.errors.find { |e| e.include?("worksheet name") }
+    err = ws.errors.map(&:to_s).find { |e| e.include?("worksheet name") }
     assert_not_nil(err)
     assert_match(/nil/, err)
   end
@@ -1829,7 +1831,7 @@ class ElementsTest < Test::Unit::TestCase
     r1 = Xlsxrb::Elements::Row.new(index: 3)
     r2 = Xlsxrb::Elements::Row.new(index: 3)
     ws = Xlsxrb::Elements::Worksheet.new(name: "S", rows: [r1, r2])
-    err = ws.errors.find { |e| e.include?("duplicate row index") }
+    err = ws.errors.map(&:to_s).find { |e| e.include?("duplicate row index") }
     assert_not_nil(err)
     assert_match(/3/, err)
     assert_match(/unique/, err)
@@ -1839,7 +1841,7 @@ class ElementsTest < Test::Unit::TestCase
     ws1 = Xlsxrb::Elements::Worksheet.new(name: "Sales")
     ws2 = Xlsxrb::Elements::Worksheet.new(name: "Sales")
     wb = Xlsxrb::Elements::Workbook.new(sheets: [ws1, ws2])
-    err = wb.errors.find { |e| e.include?("duplicate sheet name") }
+    err = wb.errors.map(&:to_s).find { |e| e.include?("duplicate sheet name") }
     assert_not_nil(err)
     assert_match(/Sales/, err)
     assert_match(/unique/, err)
@@ -1864,7 +1866,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(1, row.cells.size)
     cell = row.cells.first
     assert_false(cell.valid?)
-    assert_match(%r{at xl/worksheets/sheet1.xml row 1 cell A1}, cell.errors.first)
+    assert_match(%r{at xl/worksheets/sheet1.xml row 1 cell A1}, cell.errors.map(&:to_s).first)
   end
 
   test "inspect of a workbook, worksheet, row, and cell is a one-line summary" do
@@ -3792,7 +3794,7 @@ class ElementsTest < Test::Unit::TestCase
 
     over_ascii = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "a" * 32_768)
     assert_false(over_ascii.valid?)
-    assert_true(over_ascii.errors.any? { |e| e.include?("32,767") && e.include?("32768") })
+    assert_true(over_ascii.errors.map(&:to_s).any? { |e| e.include?("32,767") && e.include?("32768") })
 
     # 3-byte UTF-8 char (1 UTF-16 code unit each) above 32,767 bytes but <= 32,767 UTF-16 units is valid
     valid_utf8 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "あ" * 11_000)
@@ -3807,7 +3809,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(invalid_ws.valid?)
     wb = Xlsxrb::Elements::Workbook.new(sheets: [invalid_ws])
     assert_false(wb.valid?)
-    assert_true(wb.errors.any? { |e| e.include?("Sheet \"\" (index 0):") })
+    assert_true(wb.errors.map(&:to_s).any? { |e| e.include?("Sheet \"\" (index 0):") })
   end
 
   test "Cell#to_h returns all cell attributes and round-trips through Cell.new" do
@@ -4298,7 +4300,7 @@ class ElementsTest < Test::Unit::TestCase
     hidden_ws = Xlsxrb::Elements::Worksheet.new(name: "HiddenOnly", state: :hidden)
     wb_all_hidden = Xlsxrb::Elements::Workbook.new(sheets: [hidden_ws])
     assert_false(wb_all_hidden.valid?)
-    assert_include(wb_all_hidden.errors, "workbook must have at least one visible sheet")
+    assert_include(wb_all_hidden.errors.map(&:to_s), "workbook must have at least one visible sheet")
     assert_true(wb_all_hidden.errors.frozen?)
 
     # Case-insensitive duplicate sheet names
@@ -4306,38 +4308,38 @@ class ElementsTest < Test::Unit::TestCase
     ws_lower = Xlsxrb::Elements::Worksheet.new(name: "data")
     wb_dup_ci = Xlsxrb::Elements::Workbook.new(sheets: [ws_upper, ws_lower])
     assert_false(wb_dup_ci.valid?)
-    assert_true(wb_dup_ci.errors.any? { |e| e.include?("duplicate sheet name") && e.include?("Data") && e.include?("data") })
+    assert_true(wb_dup_ci.errors.map(&:to_s).any? { |e| e.include?("duplicate sheet name") && e.include?("Data") && e.include?("data") })
 
     # Active sheet and first sheet bounds and visibility
     vis_ws = Xlsxrb::Elements::Worksheet.new(name: "Visible")
     wb_neg_active = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws], workbook_view: { active_sheet_index: -1 })
     assert_false(wb_neg_active.valid?)
-    assert_true(wb_neg_active.errors.any? { |e| e.include?("active_sheet_index") && e.include?("out of bounds") })
+    assert_true(wb_neg_active.errors.map(&:to_s).any? { |e| e.include?("active_sheet_index") && e.include?("out of bounds") })
 
     wb_oob_active = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws], workbook_view: { active_sheet_index: 1 })
     assert_false(wb_oob_active.valid?)
-    assert_true(wb_oob_active.errors.any? { |e| e.include?("active_sheet_index") && e.include?("out of bounds") })
+    assert_true(wb_oob_active.errors.map(&:to_s).any? { |e| e.include?("active_sheet_index") && e.include?("out of bounds") })
 
     wb_hidden_active = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws, hidden_ws], workbook_view: { active_sheet_index: 1 })
     assert_false(wb_hidden_active.valid?)
-    assert_true(wb_hidden_active.errors.any? { |e| e.include?("must be visible") && e.include?("HiddenOnly") })
+    assert_true(wb_hidden_active.errors.map(&:to_s).any? { |e| e.include?("must be visible") && e.include?("HiddenOnly") })
 
     wb_neg_first = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws], workbook_view: { first_sheet_index: -1 })
     assert_false(wb_neg_first.valid?)
-    assert_true(wb_neg_first.errors.any? { |e| e.include?("first_sheet_index") && e.include?("out of bounds") })
+    assert_true(wb_neg_first.errors.map(&:to_s).any? { |e| e.include?("first_sheet_index") && e.include?("out of bounds") })
 
     wb_oob_first = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws], workbook_view: { first_sheet_index: 2 })
     assert_false(wb_oob_first.valid?)
-    assert_true(wb_oob_first.errors.any? { |e| e.include?("first_sheet_index") && e.include?("out of bounds") })
+    assert_true(wb_oob_first.errors.map(&:to_s).any? { |e| e.include?("first_sheet_index") && e.include?("out of bounds") })
 
     unless defined?(RBS::Test)
       wb_nonint_active = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws], workbook_view: { active_sheet_index: "Visible" })
       assert_false(wb_nonint_active.valid?)
-      assert_true(wb_nonint_active.errors.any? { |e| e.include?("active_sheet_index") && e.include?("out of bounds") })
+      assert_true(wb_nonint_active.errors.map(&:to_s).any? { |e| e.include?("active_sheet_index") && e.include?("out of bounds") })
 
       wb_nonint_first = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws], workbook_view: { first_sheet_index: "Visible" })
       assert_false(wb_nonint_first.valid?)
-      assert_true(wb_nonint_first.errors.any? { |e| e.include?("first_sheet_index") && e.include?("out of bounds") })
+      assert_true(wb_nonint_first.errors.map(&:to_s).any? { |e| e.include?("first_sheet_index") && e.include?("out of bounds") })
     end
 
     wb_valid_props = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws, hidden_ws], workbook_view: { active_sheet_index: 0, first_sheet_index: 0 })
@@ -4427,7 +4429,7 @@ class ElementsTest < Test::Unit::TestCase
       rows: [bad_row_neg_height, bad_row_over_height, bad_row_idx, ok_row]
     )
     wb_bad_sheet = Xlsxrb::Elements::Workbook.new(sheets: [vis_ws, bad_sheet])
-    errs = wb_bad_sheet.errors
+    errs = wb_bad_sheet.errors.map(&:to_s)
     assert_false(wb_bad_sheet.valid?)
     assert_true(errs.any? { |e| e.include?("invalid sheet state :bogus") })
     assert_true(errs.any? { |e| e.include?("invalid merge range format: \"not-a-range\"") })
@@ -4445,7 +4447,7 @@ class ElementsTest < Test::Unit::TestCase
       shared_wb = Ractor.make_shareable(wb_bad_sheet)
       assert_true(Ractor.shareable?(shared_wb))
       assert_false(shared_wb.valid?)
-      assert_equal(errs, shared_wb.errors)
+      assert_equal(errs, shared_wb.errors.map(&:to_s))
     end
 
     # to_h omits :errors, :shared_strings, and :unmapped_data; deconstruct_keys still computes :errors on demand
@@ -4453,8 +4455,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(hash_repr.key?(:errors))
     assert_false(hash_repr.key?(:shared_strings))
     assert_false(hash_repr.key?(:unmapped_data))
-    assert_equal({ errors: errs }, wb_bad_sheet.deconstruct_keys([:errors]))
-    assert_equal(errs, wb_bad_sheet.deconstruct_keys(nil)[:errors])
+    assert_equal({ errors: wb_bad_sheet.errors }, wb_bad_sheet.deconstruct_keys([:errors]))
+    assert_equal(errs, wb_bad_sheet.deconstruct_keys(nil)[:errors].map(&:to_s))
     assert_equal({ sheets: [vis_ws, bad_sheet] }, wb_bad_sheet.deconstruct_keys([:sheets]))
 
     # Workbook#with recomputes errors when sheets or workbook_view change
@@ -4466,8 +4468,8 @@ class ElementsTest < Test::Unit::TestCase
     # Explicit errors: passed to constructor remain fixed
     wb_explicit = Xlsxrb::Elements::Workbook.new(sheets: [], errors: ["custom error"])
     assert_false(wb_explicit.valid?)
-    assert_equal(["custom error"], wb_explicit.errors)
-    assert_equal({ errors: ["custom error"] }, wb_explicit.deconstruct_keys([:errors]))
+    assert_equal(["custom error"], wb_explicit.errors.map(&:to_s))
+    assert_equal({ errors: [Xlsxrb::Elements::ValidationError.new(message: "custom error")] }, wb_explicit.deconstruct_keys([:errors]))
   end
 
   test "Workbook.validate reports every invalid sheet reference with the sheet prefix and its context" do
@@ -4541,18 +4543,18 @@ class ElementsTest < Test::Unit::TestCase
         'Invalid cell_watch cell reference: "I0"',
         'Invalid sparkline_group range: "J0"'
       ].map { |msg| "#{prefix}#{msg}" },
-      Xlsxrb::Elements::Workbook.validate([invalid])
+      Xlsxrb::Elements::Workbook.validate([invalid]).map(&:to_s)
     )
 
     bad_table = Xlsxrb::Elements::Worksheet.new(name: "Table", tables: [{ name: "Sales", ref: "A0", columns: [] }])
-    assert_equal(['Sheet "Table" (index 0): Invalid table range: "A0"'], Xlsxrb::Elements::Workbook.validate([bad_table]))
+    assert_equal(['Sheet "Table" (index 0): Invalid table range: "A0"'], Xlsxrb::Elements::Workbook.validate([bad_table]).map(&:to_s))
     taken = Xlsxrb::Elements::Worksheet.new(name: "Table", tables: [{ name: "Sales", ref: "A1:A2", columns: ["a"] }])
     names = [Xlsxrb::Elements::DefinedName.new(name: "SALES", value: "1")]
-    assert_equal(Xlsxrb::DslHelpers.table_defined_name_collisions(taken.tables, names), Xlsxrb::Elements::Workbook.validate([taken], defined_names: names))
-    assert_equal(1, Xlsxrb::Elements::Workbook.validate([taken], defined_names: names).size)
+    assert_equal(Xlsxrb::DslHelpers.table_defined_name_collisions(taken.tables, names), Xlsxrb::Elements::Workbook.validate([taken], defined_names: names).map(&:to_s))
+    assert_equal(1, Xlsxrb::Elements::Workbook.validate([taken], defined_names: names).map(&:to_s).size)
 
     sort_conditions = Xlsxrb::Elements::Worksheet.new(name: "Sort", sort_state: { ref: "A1:B3", conditions: [{ ref: "K0" }] })
-    assert_equal(['Sheet "Sort" (index 0): Invalid sort_state condition range: "K0"'], Xlsxrb::Elements::Workbook.validate([sort_conditions]))
+    assert_equal(['Sheet "Sort" (index 0): Invalid sort_state condition range: "K0"'], Xlsxrb::Elements::Workbook.validate([sort_conditions]).map(&:to_s))
   end
 
   test "Workbook.validate reports invalid and case-insensitively duplicated table names and display names across sheets" do
@@ -4584,7 +4586,7 @@ class ElementsTest < Test::Unit::TestCase
         'duplicate table name: "sales" — table names must be unique',
         'duplicate table display name: "SALESVIEW" — table display names must be unique'
       ],
-      Xlsxrb::Elements::Workbook.validate([first, second])
+      Xlsxrb::Elements::Workbook.validate([first, second]).map(&:message)
     )
   end
 
@@ -4614,7 +4616,7 @@ class ElementsTest < Test::Unit::TestCase
         'duplicate defined name: "ghost" in scope "three"',
         'defined name "has space" must not contain whitespace'
       ],
-      Xlsxrb::Elements::Workbook.validate(sheets, defined_names: names)
+      Xlsxrb::Elements::Workbook.validate(sheets, defined_names: names).map(&:message)
     )
   end
 
@@ -4636,7 +4638,7 @@ class ElementsTest < Test::Unit::TestCase
         'defined name "Last" references out-of-bounds local_sheet_id -1',
         'defined name "Half" references out-of-bounds local_sheet_id 0.5'
       ],
-      Xlsxrb::Elements::Workbook.validate(sheets, defined_names: names)
+      Xlsxrb::Elements::Workbook.validate(sheets, defined_names: names).map(&:message)
     )
   end
 
@@ -4650,7 +4652,7 @@ class ElementsTest < Test::Unit::TestCase
         "duplicate table display name: #{"\uFF33TRASSE".inspect} — table display names must be unique",
         "duplicate defined name: #{"TAX\u3042".inspect}"
       ],
-      Xlsxrb::Elements::Workbook.validate([sheet], defined_names: names)
+      Xlsxrb::Elements::Workbook.validate([sheet], defined_names: names).map(&:message)
     )
   end
 
@@ -4669,7 +4671,7 @@ class ElementsTest < Test::Unit::TestCase
         "duplicate defined name: \"rate\" in scope #{"\uFF44ata".inspect}",
         "duplicate defined name: \"Kana\" in scope #{"\u30B7\u30FC\u30C8".inspect}"
       ],
-      Xlsxrb::Elements::Workbook.validate(sheets, defined_names: names)
+      Xlsxrb::Elements::Workbook.validate(sheets, defined_names: names).map(&:message)
     )
   end
 
@@ -4849,9 +4851,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(5, cell.call(style: 3, style_index: 5).style_index)
     assert_equal([{}, true], cell.call(unmapped_data: nil).unmapped_data.then { |u| [u, u.frozen?] })
     assert_equal({ source: 1 }, cell.call(unmapped_data: { source: 1 }).unmapped_data)
-    errors = ["e"]
+    errors = [Xlsxrb::Elements::ValidationError.new(message: "e")]
     assert_same(errors, cell.call(errors: errors).errors)
     assert_true(errors.frozen?)
+    strings = ["e"]
+    assert_equal([errors, false], [cell.call(errors: strings).errors, strings.frozen?])
 
     assert_nil(cell.call(hyperlink: "").hyperlink)
     assert_equal(Xlsxrb::Elements::Hyperlink.new(url: "http://a"), cell.call(hyperlink: "http://a").hyperlink)
@@ -4881,7 +4885,7 @@ class ElementsTest < Test::Unit::TestCase
     )
     kept = full.with
     assert_equal(full.to_h, kept.to_h)
-    assert_equal([{ u: 1 }, ["e"]], [kept.unmapped_data, kept.errors])
+    assert_equal([{ u: 1 }, ["e"]], [kept.unmapped_data, kept.errors.map(&:to_s)])
     changes = {
       row_index: 5, column_index: 6, value: 7, formula: Xlsxrb::Elements::Formula.new(expression: "B1"), style: :italic, style_index: 8,
       hyperlink: Xlsxrb::Elements::Hyperlink.new(url: "http://b"), comment: Xlsxrb::Elements::Comment.new(text: "d"), raw_value: "7", number_format: "0",
@@ -4891,7 +4895,7 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal(full.to_h.merge(key => value), full.with(key => value).to_h, key.inspect)
     end
     assert_equal({ v: 2 }, full.with(unmapped_data: { v: 2 }).unmapped_data)
-    assert_equal(["f"], full.with(errors: ["f"]).errors)
+    assert_equal(["f"], full.with(errors: ["f"]).errors.map(&:to_s))
     assert_false(Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0).with(value: 1).to_h[:date1904])
     assert_raise(ArgumentError.new("unknown keyword: :format_code for Xlsxrb::Elements::Cell#with; use :number_format")) { full.with(format_code: "0") }
   end
@@ -5436,7 +5440,7 @@ class ElementsTest < Test::Unit::TestCase
   test "Cell.validate explains each coordinate and value it rejects" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    validate = ->(row, column, value = nil) { Xlsxrb::Elements::Cell.validate(row, column, value) }
+    validate = ->(row, column, value = nil) { Xlsxrb::Elements::Cell.validate(row, column, value).map(&:to_s) }
     assert_equal([], validate.call(0, 0))
     assert_equal([], validate.call(1_048_575, 16_383, "a" * 32_767))
     [-1, "1", nil, 1.0].each do |bad|
@@ -5455,7 +5459,7 @@ class ElementsTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     elements = Xlsxrb::Elements
-    validate = ->(sheets, **opts) { elements::Workbook.validate(sheets, **opts) }
+    validate = ->(sheets, **opts) { elements::Workbook.validate(sheets, **opts).map(&:message) }
     sheets = Class.new(Array).new([elements::Worksheet.new(name: "One"), elements::Worksheet.new(name: "Two", state: :hidden)])
     assert_equal(["sheets must be an Array (got String)"], validate.call("x"))
     assert_equal(["workbook must have at least one sheet"], validate.call([]))
@@ -5490,7 +5494,7 @@ class ElementsTest < Test::Unit::TestCase
 
     elements = Xlsxrb::Elements
     errors = lambda do |**spec|
-      elements::Workbook.validate([elements::Worksheet.new(name: "S", errors: [], **spec)]).map do |error|
+      elements::Workbook.validate([elements::Worksheet.new(name: "S", errors: [], **spec)]).map(&:to_s).map do |error|
         assert_true(error.start_with?('Sheet "S" (index 0): '), error)
         error.delete_prefix('Sheet "S" (index 0): ')
       end
@@ -5512,6 +5516,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(["row 3: a", "row 3: b"], errors.call(rows: [elements::Row.new(index: 3, errors: %w[a b])]))
     assert_equal([], errors.call(rows: nil))
     assert_equal(["row 3: a"], errors.call(rows: Class.new(Array).new([elements::Row.new(index: 3, cells: nil, errors: ["a"])])))
+    # An index that is nil cannot be printed as a place, so the text leaves it out.
+    assert_equal(%w[a b], errors.call(rows: [elements::Row.new(index: nil, errors: ["a"])], columns: [elements::Column.new(index: nil, errors: ["b"])]).sort)
 
     cells = [
       elements::Cell.fast_create(3, 1, :bad), elements::Cell.new(row_index: 3, column_index: 2, errors: %w[a b]), elements::Cell.fast_create(3, 3, 1),
@@ -5527,6 +5533,105 @@ class ElementsTest < Test::Unit::TestCase
       ],
       errors.call(rows: [elements::Row.new(index: 3, cells: Class.new(Array).new(cells), errors: [])])
     )
+  end
+
+  test "Workbook.validate gives each error the sheet, row, and column it was found in" do
+    elements = Xlsxrb::Elements
+    cell = elements::Cell.fast_create(5, 2, :bad)
+    formula = elements::Cell.fast_create(5, 3, elements::Formula.new(expression: "A1", ref: "zz"))
+    sheet = elements::Worksheet.new(
+      name: "Bad/Name", merged_cells: ["bad"], page_setup: elements::PageSetup.new(scale: 1),
+      columns: [elements::Column.new(index: 4, width: 300, outline_level: 9), elements::Column.new(index: 16_384)],
+      rows: [elements::Row.new(index: 5, height: 500, outline_level: 9, cells: [cell, formula]), elements::Row.new(index: 1_048_576)]
+    )
+    workbook = elements::Workbook.new(sheets: [elements::Worksheet.new(name: "First"), sheet, elements::Worksheet.new(name: "first")])
+    found = workbook.errors.map { |error| [error.message.split(/[:(]| must| cannot/).first.strip, error.sheet_index, error.sheet_name, error.row_index, error.column_index] }
+    assert_equal(
+      [
+        ["duplicate sheet name", nil, nil, nil, nil],
+        ["worksheet name", 1, "Bad/Name", nil, nil],
+        ["invalid merge range format", 1, "Bad/Name", nil, nil],
+        ["page_setup", 1, "Bad/Name", nil, nil],
+        ["width 300", 1, "Bad/Name", nil, 4],
+        ["outline_level 9", 1, "Bad/Name", nil, 4],
+        ["index", 1, "Bad/Name", nil, 16_384],
+        ["height 500", 1, "Bad/Name", 5, nil],
+        ["outline_level 9", 1, "Bad/Name", 5, nil],
+        ["unsupported value type", 1, "Bad/Name", 5, 2],
+        ["Invalid formula ref range", 1, "Bad/Name", 5, 3],
+        ["index", 1, "Bad/Name", 1_048_576, nil]
+      ],
+      found
+    )
+    assert_true(workbook.errors[9].to_s.start_with?('Sheet "Bad/Name" (index 1): row 5, column 2: unsupported value type: Symbol (:bad)'))
+    assert_true(workbook.errors.all?(elements::ValidationError))
+    assert_true(workbook.errors.frozen?)
+
+    # A problem of the workbook as a whole has no place.
+    table = { name: "Rate", display_name: "Rate", ref: "A1:A2", columns: %w[a] }
+    whole = elements::Workbook.validate(
+      [elements::Worksheet.new(name: "S", tables: [table])],
+      defined_names: [elements::DefinedName.new(name: "Rate", value: "1")], workbook_view: elements::WorkbookView.new(tab_ratio: 1001)
+    )
+    assert_equal(
+      [
+        'table name "Rate" collides with defined name "Rate"', 'table display_name "Rate" collides with defined name "Rate"',
+        "workbook_view: Invalid tab_ratio: 1001 (expected an Integer in 0..1000)"
+      ],
+      whole.map(&:message)
+    )
+    assert_equal(whole.map(&:message), whole.map(&:to_s))
+
+    # An element that is asked directly does not locate itself.
+    asked = [cell.with(row_index: 5), sheet.rows[1], sheet.columns[1], sheet].flat_map(&:errors)
+    assert_equal(4, asked.size)
+    assert_equal([{ sheet_index: nil, sheet_name: nil, row_index: nil, column_index: nil }], asked.map { |error| error.to_h.except(:message) }.uniq)
+  end
+
+  test "ValidationError holds a message and the place it was found" do
+    error = Xlsxrb::Elements::ValidationError
+    plain = error.new(message: "m")
+    assert_equal({ message: "m", sheet_index: nil, sheet_name: nil, row_index: nil, column_index: nil }, plain.to_h)
+    assert_equal("m", plain.to_s)
+    assert_equal("row 3: m", error.new(message: "m", row_index: 3).to_s)
+    assert_equal("column 0: m", error.new(message: "m", column_index: 0).to_s)
+    assert_equal("row 0, column 2: m", error.new(message: "m", row_index: 0, column_index: 2).to_s)
+    assert_equal('Sheet "S" (index 0): m', error.new(message: "m", sheet_index: 0, sheet_name: "S").to_s)
+    assert_equal("Sheet nil (index 1): row 3, column 2: m", error.new(message: "m", sheet_index: 1, row_index: 3, column_index: 2).to_s)
+    assert_equal("m", error.new(message: "m", sheet_name: "S").to_s)
+    assert_equal(["<m>", "Sheet \"S\" (index 0): m\nm"], ["<#{plain}>", [plain.with(sheet_index: 0, sheet_name: "S"), plain].join("\n")])
+
+    text = +"m"
+    built = error.new(message: text)
+    assert_equal([true, true, false], [built.frozen?, built.message.frozen?, text.frozen?])
+    assert_equal([false, false, false], [plain == "m", "m" == plain, plain.respond_to?(:to_str)]) # rubocop:disable Style/YodaCondition
+    assert_equal([true, false, 1], [plain == error.new(message: "m"), plain == error.new(message: "m", row_index: 0), [plain, error.new(message: "m")].uniq.size])
+    assert_equal(error.new(message: "m", sheet_index: 2), plain.with(sheet_index: 2))
+    place = case error.new(message: "m", row_index: 4, column_index: 1)
+            in { row_index: Integer => row, column_index: Integer => column } then [row, column]
+            end
+    assert_equal([4, 1], place)
+  end
+
+  test "ValidationError.new raises for a message that is not a String" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    [nil, :m, 1].each do |message|
+      assert_raise(ArgumentError.new("message must be a String (got #{message.inspect})")) { Xlsxrb::Elements::ValidationError.new(message: message) }
+    end
+    assert_raise(ArgumentError) { Xlsxrb::Elements::ValidationError.new(message: "m", cell: "A1") }
+  end
+
+  test "ValidationError.list keeps errors and makes an error of each String" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    error = Xlsxrb::Elements::ValidationError
+    given = [error.new(message: "a", row_index: 1)]
+    empty = []
+    assert_same(given, error.list(given))
+    assert_same(empty, error.list(empty))
+    assert_equal([error.new(message: "a"), given.first, error.new(message: "b")], error.list(["a", given.first, Class.new(String).new("b")]))
+    assert_raise(ArgumentError.new("errors must hold Xlsxrb::Elements::ValidationError or String values (got :a)")) { error.list([given.first, :a]) }
   end
 
   test "Workbook#defined_name prefers the scope it is asked for" do
@@ -5652,7 +5757,7 @@ class ElementsTest < Test::Unit::TestCase
     sheet = Xlsxrb::Elements::Worksheet.new(name: "S", rows: [row], unmapped_data: { a: 1 }, errors: ["e"], sheet_properties: { code_name: "Code" })
     assert_nil(sheet.to_h[:dimension])
     keys = sheet.deconstruct_keys(nil)
-    assert_equal({ dimension: "A1", unmapped_data: { a: 1 }, errors: ["e"], code_name: "Code" }, keys.slice(:dimension, :unmapped_data, :errors, :code_name))
+    assert_equal({ dimension: "A1", unmapped_data: { a: 1 }, errors: [Xlsxrb::Elements::ValidationError.new(message: "e")], code_name: "Code" }, keys.slice(:dimension, :unmapped_data, :errors, :code_name))
     assert_equal(sheet.to_h, keys.except(:unmapped_data, :errors, :code_name))
   end
 
@@ -5735,7 +5840,7 @@ class ElementsTest < Test::Unit::TestCase
     formula = Xlsxrb::Elements::Formula.new(expression: "A1")
     cell = create.call(1, 2, "v", 5, formula, "raw", "0.00", true)
     assert_equal([1, 2, "v", 5, nil, formula, "raw", "0.00", true], [cell.row_index, cell.column_index, cell.value, cell.style_index, cell.style, cell.formula, cell.raw_value, cell.number_format, cell.date1904?])
-    assert_equal([{}, [], nil, nil, []], [cell.unmapped_data, cell.errors, cell.hyperlink, cell.comment, cell.threaded_comments])
+    assert_equal([{}, [], nil, nil, []], [cell.unmapped_data, cell.errors.map(&:to_s), cell.hyperlink, cell.comment, cell.threaded_comments])
     assert_true(cell.frozen?)
     plain = create.call(0, 0, nil)
     assert_equal([nil, nil, nil, nil, nil, false], [plain.style_index, plain.style, plain.formula, plain.raw_value, plain.number_format, plain.date1904?])
@@ -5777,9 +5882,10 @@ class ElementsTest < Test::Unit::TestCase
   test "Column keeps given flags and freezes the given errors" do
     column = Xlsxrb::Elements::Column.new(index: 0)
     assert_equal([false, false, false, false], [column.hidden?, column.custom_width?, column.best_fit?, column.collapsed?])
-    errors = ["e"]
+    errors = [Xlsxrb::Elements::ValidationError.new(message: "e")]
     assert_same(errors, Xlsxrb::Elements::Column.new(index: 0, errors: errors).errors)
     assert_true(errors.frozen?)
+    assert_equal(errors, Xlsxrb::Elements::Column.new(index: 0, errors: ["e"]).errors)
   end
 
   test "Elements::Chart normalizes each closed enum of its axes and options" do
@@ -5957,15 +6063,16 @@ class ElementsTest < Test::Unit::TestCase
 
   test "Row freezes its cells and errors and keeps the given metadata" do
     cells = [Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 1)]
-    errors = ["e"]
+    errors = [Xlsxrb::Elements::ValidationError.new(message: "e")]
     row = Xlsxrb::Elements::Row.new(index: 0, cells: cells, outline_level: 2, style_index: 3, unmapped_data: { a: 1 }, errors: errors)
     assert_same(cells, row.cells)
     assert_same(errors, row.errors)
+    assert_equal(errors, Xlsxrb::Elements::Row.new(index: 0, errors: ["e"]).errors)
     assert_equal([true, true], [cells.frozen?, errors.frozen?])
     assert_equal({ a: 1 }, row.unmapped_data)
     assert_equal([2, 3], row.to_h.values_at(:outline_level, :style_index))
     plain = Xlsxrb::Elements::Row.new(index: 0)
-    assert_equal([{}, [], true], [plain.unmapped_data, plain.errors, plain.errors.frozen?])
+    assert_equal([{}, [], true], [plain.unmapped_data, plain.errors.map(&:to_s), plain.errors.frozen?])
   end
 
   test "Image copies its option hashes and starts at the first row and column" do
@@ -6157,7 +6264,7 @@ class ElementsTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     elements = Xlsxrb::Elements
-    errors = ->(**spec) { elements::Workbook.validate([elements::Worksheet.new(name: "S", **spec)]) }
+    errors = ->(**spec) { elements::Workbook.validate([elements::Worksheet.new(name: "S", **spec)]).map(&:to_s) }
     assert_equal([], errors.call)
     assert_equal([], errors.call(page_margins: nil, page_setup: { scale: 400 }, sheet_view: { zoom_scale_normal: 0 }))
     assert_equal(
@@ -6177,7 +6284,7 @@ class ElementsTest < Test::Unit::TestCase
       )
     )
     sheets = [elements::Worksheet.new(name: "S")]
-    view = ->(**opts) { elements::Workbook.validate(sheets, workbook_view: elements::WorkbookView.new(**opts)) }
+    view = ->(**opts) { elements::Workbook.validate(sheets, workbook_view: elements::WorkbookView.new(**opts)).map(&:to_s) }
     assert_equal([], view.call(tab_ratio: 1000, show_sheet_tabs: false))
     assert_equal(
       ["workbook_view: Invalid show_sheet_tabs: 1 (expected true or false)", "workbook_view: Invalid tab_ratio: 1001 (expected an Integer in 0..1000)"],
@@ -6221,10 +6328,12 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([9], workbook.new(styles: { fonts: [{ size: 9 }] }).styles.fonts.map(&:size))
     sheets = []
     strings = ["a"]
-    errors = ["e"]
+    errors = [Xlsxrb::Elements::ValidationError.new(message: "e")]
     built = workbook.new(sheets: sheets, shared_strings: strings, errors: errors)
     assert_equal([true, true, true], [sheets, strings, errors].map(&:frozen?))
-    assert_equal([["a"], ["e"]], [built.shared_strings, built.errors])
+    assert_equal(["a"], built.shared_strings)
+    assert_same(errors, built.errors)
+    assert_equal([errors, true], workbook.new(sheets: sheets, errors: ["e"]).errors.then { |list| [list, list.frozen?] })
   end
 
   test "Workbook date1904: adds the flag to its properties and to the unmapped ones" do
@@ -6290,7 +6399,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ core_properties: { title: "T" }, sheets: 1 }, changed.unmapped_data)
     assert_equal({ calc_properties: { full_calc_on_load: true }, core_properties: { title: "T" }, sheets: 1 }, unmapped)
     assert_equal({ a: 1 }, workbook.with(calc_properties: { full_calc_on_load: false }, unmapped_data: { a: 1 }).unmapped_data)
-    assert_equal(["e"], workbook.with(errors: ["e"]).deconstruct_keys(%i[errors])[:errors])
+    assert_equal(["e"], workbook.with(errors: ["e"]).deconstruct_keys(%i[errors])[:errors].map(&:to_s))
   end
 
   test "Styles#fonts reads the size and vertical alignment aliases" do
@@ -6528,7 +6637,7 @@ class ElementsTest < Test::Unit::TestCase
       end
     end
     assert_false(wb_overlap.valid?)
-    assert_true(wb_overlap.errors.any? { |e| e.include?("overlapping merged cell ranges") })
+    assert_true(wb_overlap.errors.map(&:to_s).any? { |e| e.include?("overlapping merged cell ranges") })
 
     wb_inverted = Xlsxrb.build(strict_excel_mode: false) do |w|
       w.sheet("S") do |s|
@@ -6537,15 +6646,15 @@ class ElementsTest < Test::Unit::TestCase
       end
     end
     assert_false(wb_inverted.valid?)
-    assert_true(wb_inverted.errors.any? { |e| e.include?("invalid merge range bounds") })
+    assert_true(wb_inverted.errors.map(&:to_s).any? { |e| e.include?("invalid merge range bounds") })
 
     wb_tables = Xlsxrb.build(strict_excel_mode: false) do |w|
       w.sheet("S1") { |s| s.table("A1:B2", columns: %w[A B], name: "DupTbl", display_name: "Disp1") }
       w.sheet("S2") { |s| s.table("A1:B2", columns: %w[A B], name: "duptbl", display_name: "disp1") }
     end
     assert_false(wb_tables.valid?)
-    assert_true(wb_tables.errors.any? { |e| e.include?("duplicate table name") })
-    assert_true(wb_tables.errors.any? { |e| e.include?("duplicate table display name") })
+    assert_true(wb_tables.errors.map(&:to_s).any? { |e| e.include?("duplicate table name") })
+    assert_true(wb_tables.errors.map(&:to_s).any? { |e| e.include?("duplicate table display name") })
 
     wb_dn = Xlsxrb.build(strict_excel_mode: false) do |w|
       w.defined_name("Rate", "0.1")
@@ -6556,7 +6665,7 @@ class ElementsTest < Test::Unit::TestCase
       end
     end
     assert_false(wb_dn.valid?)
-    assert_equal(2, wb_dn.errors.count { |e| e.include?("duplicate defined name") })
+    assert_equal(2, wb_dn.errors.map(&:to_s).count { |e| e.include?("duplicate defined name") })
 
     wb_dn_ok = Xlsxrb.build do |w|
       w.defined_name("Rate", "0.1")
@@ -6873,8 +6982,9 @@ class ElementsTest < Test::Unit::TestCase
     flagged = Xlsxrb::Elements::Worksheet.new(name: "S", date1904: 1, trim_empty_rows: 1, pad_empty_rows: 1, pad_empty_cells: 1, state: "hidden")
     assert_equal([true, true, true, true, :hidden], [flagged.date1904?, flagged.trim_empty_rows?, flagged.pad_empty_rows?, flagged.pad_empty_cells?, flagged.state])
 
-    errors = ["given"]
-    assert_equal(["given"], Xlsxrb::Elements::Worksheet.new(name: "S", errors: errors).errors)
+    errors = [Xlsxrb::Elements::ValidationError.new(message: "given")]
+    assert_same(errors, Xlsxrb::Elements::Worksheet.new(name: "S", errors: errors).errors)
+    assert_equal(errors, Xlsxrb::Elements::Worksheet.new(name: "S", errors: ["given"]).errors)
     styles = Xlsxrb::Elements::Styles.new
     assert_same(styles, Xlsxrb::Elements::Worksheet.new(name: "S", styles: styles).styles)
     assert_true(errors.frozen?)
@@ -7025,7 +7135,7 @@ class ElementsTest < Test::Unit::TestCase
     keywords = Xlsxrb::Elements::Worksheet.instance_method(:initialize).parameters.map(&:last)
     assert_equal(keywords.sort, values.keys.sort)
 
-    read = ->(ws) { { **ws.to_h, unmapped_data: ws.unmapped_data, errors: ws.errors } }
+    read = ->(ws) { { **ws.to_h, unmapped_data: ws.unmapped_data, errors: ws.errors.map(&:to_s) } }
     full = Xlsxrb::Elements::Worksheet.new(**values)
     blank = Xlsxrb::Elements::Worksheet.new(name: "Blank", dimension: "Z9")
     assert_equal(values, read.call(full))
@@ -7072,21 +7182,21 @@ class ElementsTest < Test::Unit::TestCase
   test "Worksheet#with validates a new name and new rows" do
     ws = Xlsxrb::Elements::Worksheet.new(name: "S")
     bad = ws.with(name: "Bad/Name")
-    assert_equal(Xlsxrb::Elements::Worksheet.validate("Bad/Name", []), bad.errors)
+    assert_equal(Xlsxrb::Elements::Worksheet.validate("Bad/Name", []).map(&:to_s), bad.errors.map(&:to_s))
     assert_equal([true, false, true], [ws.valid?, bad.valid?, bad.with(name: "Good").valid?])
     assert_false(Xlsxrb::Elements::Workbook.new(sheets: [bad]).valid?)
 
     row = Xlsxrb::Elements::Row.new(index: 0)
     twice = ws.with(rows: [row, row])
-    assert_equal(Xlsxrb::Elements::Worksheet.validate("S", [row, row]), twice.errors)
+    assert_equal(Xlsxrb::Elements::Worksheet.validate("S", [row, row]).map(&:to_s), twice.errors.map(&:to_s))
     assert_equal([false, true], [twice.valid?, twice.with(rows: [row]).valid?])
     assert_true(twice.errors.frozen?)
   end
 
   test "Worksheet#with keeps the errors when neither the name nor the rows change" do
     given = Xlsxrb::Elements::Worksheet.new(name: "S", errors: ["given"])
-    assert_equal([["given"], [], []], [given.with(state: :hidden), given.with(name: "T"), given.with(rows: [])].map(&:errors))
-    assert_equal(["other"], given.with(name: "T", rows: [], errors: ["other"]).errors)
+    assert_equal([["given"], [], []], [given.with(state: :hidden), given.with(name: "T"), given.with(rows: [])].map { |sheet| sheet.errors.map(&:to_s) })
+    assert_equal(["other"], given.with(name: "T", rows: [], errors: ["other"]).errors.map(&:to_s))
   end
 
   test "Row#with validates a new index and new cells" do
@@ -7094,26 +7204,26 @@ class ElementsTest < Test::Unit::TestCase
 
     row = Xlsxrb::Elements::Row.new(index: 0)
     bad = row.with(index: -1)
-    assert_equal(Xlsxrb::Elements::Row.validate(-1, []), bad.errors)
+    assert_equal(Xlsxrb::Elements::Row.validate(-1, []).map(&:to_s), bad.errors.map(&:to_s))
     assert_equal([true, false, true], [row.valid?, bad.valid?, bad.with(index: 1).valid?])
-    assert_equal(Xlsxrb::Elements::Row.validate(0, {}), row.with(cells: {}).errors)
+    assert_equal(Xlsxrb::Elements::Row.validate(0, {}).map(&:to_s), row.with(cells: {}).errors.map(&:to_s))
     assert_false(row.with(cells: {}).valid?)
 
     given = Xlsxrb::Elements::Row.new(index: 0, errors: ["given"])
-    assert_equal([["given"], [], []], [given.with(height: 20), given.with(index: 1), given.with(cells: [])].map(&:errors))
-    assert_equal(["other"], given.with(index: 1, cells: [], errors: ["other"]).errors)
+    assert_equal([["given"], [], []], [given.with(height: 20), given.with(index: 1), given.with(cells: [])].map { |row| row.errors.map(&:to_s) })
+    assert_equal(["other"], given.with(index: 1, cells: [], errors: ["other"]).errors.map(&:to_s))
     assert_same(given, given.with)
   end
 
   test "Column#with validates a new index" do
     column = Xlsxrb::Elements::Column.new(index: 0)
     bad = column.with(index: 16_384)
-    assert_equal(Xlsxrb::Elements::Column.validate(16_384), bad.errors)
+    assert_equal(Xlsxrb::Elements::Column.validate(16_384).map(&:to_s), bad.errors.map(&:to_s))
     assert_equal([true, false, true], [column.valid?, bad.valid?, bad.with(index: 1).valid?])
 
     given = Xlsxrb::Elements::Column.new(index: 0, errors: ["given"])
-    assert_equal([["given"], []], [given.with(width: 20), given.with(index: 1)].map(&:errors))
-    assert_equal(["other"], given.with(index: 1, errors: ["other"]).errors)
+    assert_equal([["given"], []], [given.with(width: 20), given.with(index: 1)].map { |column| column.errors.map(&:to_s) })
+    assert_equal(["other"], given.with(index: 1, errors: ["other"]).errors.map(&:to_s))
     assert_same(given, given.with)
   end
 
@@ -7122,13 +7232,13 @@ class ElementsTest < Test::Unit::TestCase
     long = "a" * 32_768
     { row_index: -1, column_index: 16_384, value: long }.each do |key, invalid|
       bad = cell.with(key => invalid)
-      assert_equal(Xlsxrb::Elements::Cell.validate(bad.row_index, bad.column_index, bad.value), bad.errors, key)
+      assert_equal(Xlsxrb::Elements::Cell.validate(bad.row_index, bad.column_index, bad.value).map(&:to_s), bad.errors.map(&:to_s), key)
       assert_equal([false, true], [bad.valid?, bad.with(key => 1).valid?], key)
     end
 
     given = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, errors: ["given"])
-    assert_equal([["given"], [], [], []], [given.with(style: :bold), given.with(row_index: 1), given.with(column_index: 1), given.with(value: nil)].map(&:errors))
-    assert_equal(["other"], given.with(value: 1, errors: ["other"]).errors)
+    assert_equal([["given"], [], [], []], [given.with(style: :bold), given.with(row_index: 1), given.with(column_index: 1), given.with(value: nil)].map { |cell| cell.errors.map(&:to_s) })
+    assert_equal(["other"], given.with(value: 1, errors: ["other"]).errors.map(&:to_s))
   end
 
   test "Worksheet#with clears optional attributes given as nil" do
@@ -7171,7 +7281,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Worksheet.validate reports names that are not Strings, rows that are not Arrays, and each duplicate row index once" do
-    validate = Xlsxrb::Elements::Worksheet.method(:validate)
+    validate = ->(name, rows) { Xlsxrb::Elements::Worksheet.validate(name, rows).map(&:to_s) }
     [nil, "", 5, [], [1]].each do |name|
       assert_equal(["worksheet name must be a non-empty String (got #{name.inspect})"], validate.call(name, []))
     end
@@ -7186,7 +7296,7 @@ class ElementsTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     names = [nil, 5, "A", "A", Class.new(String).new("a"), "B"]
-    errors = Xlsxrb::Elements::Workbook.validate(names.map { |name| Xlsxrb::Elements::Worksheet.new(name: name) })
+    errors = Xlsxrb::Elements::Workbook.validate(names.map { |name| Xlsxrb::Elements::Worksheet.new(name: name) }).map(&:message)
     assert_equal(['duplicate sheet name: "A", "a" — sheet names must be unique'], errors.grep(/duplicate/))
   end
 
@@ -7199,7 +7309,7 @@ class ElementsTest < Test::Unit::TestCase
     ]
     assert_equal(
       ['duplicate defined name: "Rate" in scope "ONE"', 'defined name "Far" references out-of-bounds local_sheet_id 2'],
-      Xlsxrb::Elements::Workbook.validate([Xlsxrb::Elements::Worksheet.new(name: "One")], defined_names: names)
+      Xlsxrb::Elements::Workbook.validate([Xlsxrb::Elements::Worksheet.new(name: "One")], defined_names: names).map(&:message)
     )
   end
 
@@ -7226,7 +7336,7 @@ class ElementsTest < Test::Unit::TestCase
         "column 0: width 256 must be between 0 and 255 characters",
         "row 0: height 410 must be between 0 and 409 points"
       ].map { |message| "Sheet \"a/b\" (index 1): #{message}" },
-      Xlsxrb::Elements::Workbook.validate([Xlsxrb::Elements::Worksheet.new(name: "S"), sheet])
+      Xlsxrb::Elements::Workbook.validate([Xlsxrb::Elements::Worksheet.new(name: "S"), sheet]).map(&:to_s)
     )
   end
 
@@ -7240,7 +7350,7 @@ class ElementsTest < Test::Unit::TestCase
     }
     none = { from_column: nil, from_row: nil, to_column: nil, to_row: nil }
     errors = lambda do |spec|
-      Xlsxrb::Elements::Workbook.validate([Xlsxrb::Elements::Worksheet.new(name: "S", **spec)]).map { |e| e.delete_prefix('Sheet "S" (index 0): ') }
+      Xlsxrb::Elements::Workbook.validate([Xlsxrb::Elements::Worksheet.new(name: "S", **spec)]).map(&:to_s).map { |e| e.delete_prefix('Sheet "S" (index 0): ') }
     end
     kinds.each do |label, build|
       none.each_key do |key|
@@ -7268,9 +7378,10 @@ class ElementsTest < Test::Unit::TestCase
   test "Workbook.validate_optional_ref_into names the given context for every kind of reference" do
     %i[cell range sqref print_area].each do |kind|
       errors = []
-      Xlsxrb::Elements::Workbook.send(:validate_optional_ref_into, "?", kind, "some ref", "Prefix: ", errors)
+      Xlsxrb::Elements::Workbook.send(:validate_optional_ref_into, "?", kind, "some ref", { sheet_index: 1, sheet_name: "S", row_index: 3 }, errors)
       assert_equal(1, errors.size, kind)
-      assert_match(/\APrefix: Invalid some ref/, errors.first, kind)
+      assert_match(/\AInvalid some ref/, errors.first.message, kind)
+      assert_equal({ sheet_index: 1, sheet_name: "S", row_index: 3, column_index: nil }, errors.first.to_h.except(:message), kind)
     end
   end
 

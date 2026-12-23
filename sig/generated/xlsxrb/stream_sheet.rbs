@@ -632,12 +632,12 @@ module Xlsxrb
     # : () -> bool
     def valid?: () -> bool
 
-    # Returns validation error messages for this worksheet.
+    # Returns the validation errors of this worksheet.
     #
-    # @return [Array<String>]
+    # @return [Array<Elements::ValidationError>]
     # @api public
-    # : () -> Array[String]
-    def errors: () -> Array[String]
+    # : () -> Array[Elements::ValidationError]
+    def errors: () -> Array[Elements::ValidationError]
 
     # Returns unmapped metadata for this worksheet.
     #

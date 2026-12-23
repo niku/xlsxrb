@@ -506,6 +506,81 @@ module Xlsxrb
       GETTING_DATA = new(code: "#GETTING_DATA").freeze
     end
 
+    # Describes one rule that a workbook, worksheet, row, column, or cell breaks, and where it was
+    # found. The location is relative to the object whose +errors+ returned it: an error from
+    # {Workbook#errors} names its sheet, row, and column, and an error from {Cell#errors} has no
+    # location, because the cell is the place.
+    #
+    # @example
+    #   error = Xlsxrb::Elements::ValidationError.new(message: "height 500 must be between 0 and 409 points", sheet_index: 0, sheet_name: "Data", row_index: 4)
+    #   error.message   #=> "height 500 must be between 0 and 409 points"
+    #   error.row_index #=> 4
+    #   error.to_s      #=> "Sheet \"Data\" (index 0): row 4: height 500 must be between 0 and 409 points"
+    #
+    # @api public
+    class ValidationError
+      include ValueObject
+
+      value_attributes :message, :sheet_index, :sheet_name, :row_index, :column_index
+
+      # The rule that is broken, without the location.
+      attr_reader :message #: String
+      # 0-based index of the sheet the error was found in, or nil.
+      attr_reader :sheet_index #: Integer?
+      # Name of the sheet the error was found in, or nil.
+      attr_reader :sheet_name #: String?
+      # 0-based index of the row the error was found in, or nil.
+      attr_reader :row_index #: Integer?
+      # 0-based index of the column the error was found in, or nil.
+      attr_reader :column_index #: Integer?
+
+      # @param message [String] The rule that is broken, without the location.
+      # @param sheet_index [Integer, nil] 0-based index of the sheet.
+      # @param sheet_name [String, nil] Name of the sheet.
+      # @param row_index [Integer, nil] 0-based index of the row.
+      # @param column_index [Integer, nil] 0-based index of the column.
+      # @raise [ArgumentError] If +message+ is not a String.
+      #: (message: String, ?sheet_index: Integer?, ?sheet_name: String?, ?row_index: Integer?, ?column_index: Integer?) -> void
+      def initialize(message:, sheet_index: nil, sheet_name: nil, row_index: nil, column_index: nil)
+        raise ArgumentError, "message must be a String (got #{message.inspect})" unless message.is_a?(String)
+
+        @message = -message
+        @sheet_index = sheet_index
+        @sheet_name = sheet_name
+        @row_index = row_index
+        @column_index = column_index
+        freeze
+      end
+
+      # Returns the message preceded by its location, as text for people.
+      #
+      # @return [String]
+      # @api public
+      #: () -> String
+      def to_s
+        place = [("row #{row_index}" if row_index), ("column #{column_index}" if column_index)].compact
+        located = place.empty? ? message : "#{place.join(", ")}: #{message}"
+        sheet_index ? "Sheet #{sheet_name.inspect} (index #{sheet_index}): #{located}" : located
+      end
+
+      # Returns +errors+ as a list of errors, with each String in it as the message of an error
+      # without a location.
+      #
+      # @api private
+      #: (Array[untyped] errors) -> Array[Elements::ValidationError]
+      def self.list(errors)
+        return errors if errors.all?(ValidationError)
+
+        errors.map do |error|
+          case error
+          when ValidationError then error
+          when String then new(message: error)
+          else raise ArgumentError, "errors must hold Xlsxrb::Elements::ValidationError or String values (got #{error.inspect})"
+          end
+        end
+      end
+    end
+
     # Represents a formatted text run within a rich text string.
     #
     # @example

@@ -10,7 +10,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
   ADR_DIR = File.expand_path("../../docs/adr", __dir__)
 
   STRUCTURAL_ELEMENTS = %i[Cell Styles Worksheet].freeze
-  CORE_VALUE_ELEMENTS = %i[CellError Column Formula Hyperlink Image RichText RichTextRun Row Workbook].freeze
+  CORE_VALUE_ELEMENTS = %i[CellError Column Formula Hyperlink Image RichText RichTextRun Row ValidationError Workbook].freeze
   REMOVED_HASH_COMPAT_METHODS = %i[[] key? dig fetch merge].freeze
 
   def test_adr_0019_elements_are_frozen_non_data_classes
@@ -119,14 +119,14 @@ class AdrInvariantsTest < Test::Unit::TestCase
     bytes = Xlsxrb.write(wb)
     loaded = Xlsxrb.load(StringIO.new(bytes))
     assert_false(loaded.valid?)
-    assert_true(loaded.errors.any? { |e| e.include?("32,767") })
+    assert_true(loaded.errors.map(&:to_s).any? { |e| e.include?("32,767") })
 
     # Updating a valid workbook via #with recomputes validation on demand
     valid_wb = Xlsxrb.build { |b| b.sheet("S1") { |s| s.row(["ok"]) } }
     assert_true(valid_wb.valid?)
     invalid_wb = valid_wb.with(sheets: [])
     assert_false(invalid_wb.valid?)
-    assert_include(invalid_wb.errors, "workbook must have at least one sheet")
+    assert_include(invalid_wb.errors.map(&:to_s), "workbook must have at least one sheet")
   end
 
   def test_adr_0005_and_0010_dsl_commands_return_nil_in_both_modes

@@ -386,9 +386,9 @@ module Xlsxrb
 
     # Validation errors for compatibility with Elements::Row.
     #
-    # @return [Array<String>]
+    # @return [Array<Elements::ValidationError>]
     # @api public
-    #: () -> Array[String]
+    #: () -> Array[Elements::ValidationError]
     def errors
       Elements::EMPTY_ERRORS
     end

@@ -63,7 +63,7 @@ module Xlsxrb
       # @param shared_strings [Array<String, Elements::RichText>] Shared strings table.
       # @param styles [Elements::Styles, Hash, nil] Styles definition.
       # @param unmapped_data [Hash] Additional metadata for round-tripping.
-      # @param errors [Array<String>, nil] Validation errors.
+      # @param errors [Array<Elements::ValidationError, String>, nil] Validation errors; a String is the message of an error.
       # @param defined_names [Array<Hash>, nil] Defined names list.
       # @param workbook_properties [Elements::WorkbookProperties, Hash, nil] Workbook properties.
       # @param workbook_view [Elements::WorkbookView, Hash, nil] Workbook view settings.
@@ -73,8 +73,8 @@ module Xlsxrb
       # @param workbook_protection [Elements::WorkbookProtection, Hash, nil] Workbook protection.
       # @param custom_properties [Hash, Array, nil] Custom properties.
       # @param date1904 [Boolean] Whether the workbook uses the 1904 date system.
-      # : (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calc_properties: (Elements::CalcProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
-      def initialize: (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calc_properties: (Elements::CalcProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
+      # : (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calc_properties: (Elements::CalcProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
+      def initialize: (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calc_properties: (Elements::CalcProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
 
       # Iterate over worksheets.
       #
@@ -107,14 +107,20 @@ module Xlsxrb
       # : () -> bool
       def empty?: () -> bool
 
-      # Returns validation error messages for this workbook.
+      # Returns the validation errors of this workbook.
       # When +errors:+ was not explicitly provided at construction, validates the workbook
       # on demand against Excel specification limits across sheets, rows, columns, and cells.
+      # Each error names the sheet, row, and column it was found in; see {ValidationError}.
       #
-      # @return [Array<String>] Frozen array of validation error messages.
+      # @example Group the errors by sheet
+      #   workbook = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "A/B")])
+      #   workbook.errors.map(&:sheet_index) #=> [0]
+      #   workbook.errors.map(&:to_s)        #=> ["Sheet \"A/B\" (index 0): worksheet name cannot contain \\, /, ?, *, [, ], or :"]
+      #
+      # @return [Array<Elements::ValidationError>] Frozen array of validation errors.
       # @api public
-      # : () -> Array[String]
-      def errors: () -> Array[String]
+      # : () -> Array[Elements::ValidationError]
+      def errors: () -> Array[Elements::ValidationError]
 
       # Returns whether the workbook is valid according to ECMA-376 and Microsoft Excel limits.
       #
@@ -297,58 +303,62 @@ module Xlsxrb
       # @param sheets [Array<Elements::Worksheet>]
       # @param workbook_view [Elements::WorkbookView, nil]
       # @param defined_names [Array<Elements::DefinedName>, nil]
-      # @return [Array<String>] List of error messages.
+      # @return [Array<Elements::ValidationError>] List of errors.
       # @api private
-      # : (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?) -> Array[String]
-      def self.validate: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?) -> Array[String]
+      # : (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?) -> Array[Elements::ValidationError]
+      def self.validate: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?) -> Array[Elements::ValidationError]
 
-      # : (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
-      private def self.validate_duplicate_sheet_names_into: (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
+      # Returns an error with +message+ found at +at+, the location keywords of {ValidationError}.
+      # : (String message, **untyped at) -> Elements::ValidationError
+      private def self.error: (String message, **untyped at) -> Elements::ValidationError
 
-      # : (Array[Elements::Worksheet] sheets, Elements::WorkbookView view, Array[String] errs) -> void
-      private def self.validate_workbook_view_into: (Array[Elements::Worksheet] sheets, Elements::WorkbookView view, Array[String] errs) -> void
+      # : (Array[Elements::Worksheet] sheets, Array[Elements::ValidationError] errs) -> void
+      private def self.validate_duplicate_sheet_names_into: (Array[Elements::Worksheet] sheets, Array[Elements::ValidationError] errs) -> void
+
+      # : (Array[Elements::Worksheet] sheets, Elements::WorkbookView view, Array[Elements::ValidationError] errs) -> void
+      private def self.validate_workbook_view_into: (Array[Elements::Worksheet] sheets, Elements::WorkbookView view, Array[Elements::ValidationError] errs) -> void
 
       # Returns the sheet at +index+, or nil unless it is an Integer inside the sheet list.
       # : (Array[Elements::Worksheet] sheets, untyped index) -> Elements::Worksheet?
       private def self.sheet_at: (Array[Elements::Worksheet] sheets, untyped index) -> Elements::Worksheet?
 
-      # : (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
-      private def self.validate_duplicate_table_names_into: (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
+      # : (Array[Elements::Worksheet] sheets, Array[Elements::ValidationError] errs) -> void
+      private def self.validate_duplicate_table_names_into: (Array[Elements::Worksheet] sheets, Array[Elements::ValidationError] errs) -> void
 
-      # : (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Array[String] errs) -> void
-      private def self.validate_duplicate_defined_names_into: (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Array[String] errs) -> void
+      # : (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Array[Elements::ValidationError] errs) -> void
+      private def self.validate_duplicate_defined_names_into: (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Array[Elements::ValidationError] errs) -> void
 
-      # : (Elements::Worksheet sheet, Integer idx, Array[String] errs) -> void
-      private def self.validate_sheet_into: (Elements::Worksheet sheet, Integer idx, Array[String] errs) -> void
+      # : (Elements::Worksheet sheet, Integer idx, Array[Elements::ValidationError] errs) -> void
+      private def self.validate_sheet_into: (Elements::Worksheet sheet, Integer idx, Array[Elements::ValidationError] errs) -> void
 
       # Reports the sheet settings whose values do not match their declared types; see {AttributeTypes}.
-      # : (Elements::Worksheet sheet, String prefix, Array[String] errs) -> void
-      private def self.validate_sheet_settings_into: (Elements::Worksheet sheet, String prefix, Array[String] errs) -> void
+      # : (Elements::Worksheet sheet, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+      private def self.validate_sheet_settings_into: (Elements::Worksheet sheet, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
 
-      # : (Elements::WorkbookProtection protection, Array[String] errs) -> void
-      private def self.validate_workbook_protection_into: (Elements::WorkbookProtection protection, Array[String] errs) -> void
+      # : (Elements::WorkbookProtection protection, Array[Elements::ValidationError] errs) -> void
+      private def self.validate_workbook_protection_into: (Elements::WorkbookProtection protection, Array[Elements::ValidationError] errs) -> void
 
-      # : (Elements::Worksheet sheet, String prefix, Array[String] errs, merge_index: DslHelpers::MergeRangeIndex) -> void
-      private def self.validate_sheet_refs_into: (Elements::Worksheet sheet, String prefix, Array[String] errs, merge_index: DslHelpers::MergeRangeIndex) -> void
+      # : (Elements::Worksheet sheet, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, merge_index: DslHelpers::MergeRangeIndex) -> void
+      private def self.validate_sheet_refs_into: (Elements::Worksheet sheet, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, merge_index: DslHelpers::MergeRangeIndex) -> void
 
-      # : (untyped value, Symbol kind, String context, String prefix, Array[String] errs) -> void
-      private def self.validate_optional_ref_into: (untyped value, Symbol kind, String context, String prefix, Array[String] errs) -> void
+      # : (untyped value, Symbol kind, String context, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+      private def self.validate_optional_ref_into: (untyped value, Symbol kind, String context, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
 
-      # : (Elements::Worksheet sheet, String prefix, Array[String] errs) -> void
-      private def self.validate_sheet_drawing_anchors_into: (Elements::Worksheet sheet, String prefix, Array[String] errs) -> void
+      # : (Elements::Worksheet sheet, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+      private def self.validate_sheet_drawing_anchors_into: (Elements::Worksheet sheet, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
 
-      # : (Array[Elements::Column] columns, String prefix, Array[String] errs) -> void
-      private def self.validate_sheet_columns_into: (Array[Elements::Column] columns, String prefix, Array[String] errs) -> void
+      # : (Array[Elements::Column] columns, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+      private def self.validate_sheet_columns_into: (Array[Elements::Column] columns, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
 
       # Reports an outline level of a row or column that is not an Integer from 0 to 7.
-      # : (untyped level, String prefix, Array[String] errs) -> void
-      private def self.validate_outline_level_into: (untyped level, String prefix, Array[String] errs) -> void
+      # : (untyped level, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+      private def self.validate_outline_level_into: (untyped level, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
 
-      # : (untyped rows, String prefix, Array[String] errs) -> void
-      private def self.validate_sheet_rows_into: (untyped rows, String prefix, Array[String] errs) -> void
+      # : (untyped rows, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+      private def self.validate_sheet_rows_into: (untyped rows, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
 
-      # : (Elements::Cell cell, String prefix, Array[String] errs) -> void
-      private def self.validate_cell_into: (Elements::Cell cell, String prefix, Array[String] errs) -> void
+      # : (Elements::Cell cell, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+      private def self.validate_cell_into: (Elements::Cell cell, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
 
       private
 

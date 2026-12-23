@@ -59,7 +59,7 @@ module Xlsxrb
       # @param shared_strings [Array<String, Elements::RichText>] Shared strings table.
       # @param styles [Elements::Styles, Hash, nil] Styles definition.
       # @param unmapped_data [Hash] Additional metadata for round-tripping.
-      # @param errors [Array<String>, nil] Validation errors.
+      # @param errors [Array<Elements::ValidationError, String>, nil] Validation errors; a String is the message of an error.
       # @param defined_names [Array<Hash>, nil] Defined names list.
       # @param workbook_properties [Elements::WorkbookProperties, Hash, nil] Workbook properties.
       # @param workbook_view [Elements::WorkbookView, Hash, nil] Workbook view settings.
@@ -69,7 +69,7 @@ module Xlsxrb
       # @param workbook_protection [Elements::WorkbookProtection, Hash, nil] Workbook protection.
       # @param custom_properties [Hash, Array, nil] Custom properties.
       # @param date1904 [Boolean] Whether the workbook uses the 1904 date system.
-      #: (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calc_properties: (Elements::CalcProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
+      #: (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calc_properties: (Elements::CalcProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
       def initialize(sheets: [], shared_strings: [], styles: nil, unmapped_data: {}, errors: nil, defined_names: nil,
                      workbook_properties: nil, workbook_view: nil, calc_properties: nil,
                      core_properties: nil, app_properties: nil, workbook_protection: nil,
@@ -87,7 +87,7 @@ module Xlsxrb
                   else Styles.new(styles)
                   end
         @unmapped_data = unmapped_data
-        @errors = errors.freeze #: Array[String]?
+        @errors = (ValidationError.list(errors).freeze if errors) #: Array[Elements::ValidationError]?
         @defined_names = (defined_names || unmapped_data[:defined_names] || []).map { |name| record(DefinedName, name) }.freeze
         @workbook_properties = properties
         @workbook_view = record(WorkbookView, workbook_view || unmapped_data[:workbook_view])
@@ -135,13 +135,19 @@ module Xlsxrb
         sheets.empty?
       end
 
-      # Returns validation error messages for this workbook.
+      # Returns the validation errors of this workbook.
       # When +errors:+ was not explicitly provided at construction, validates the workbook
       # on demand against Excel specification limits across sheets, rows, columns, and cells.
+      # Each error names the sheet, row, and column it was found in; see {ValidationError}.
       #
-      # @return [Array<String>] Frozen array of validation error messages.
+      # @example Group the errors by sheet
+      #   workbook = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "A/B")])
+      #   workbook.errors.map(&:sheet_index) #=> [0]
+      #   workbook.errors.map(&:to_s)        #=> ["Sheet \"A/B\" (index 0): worksheet name cannot contain \\, /, ?, *, [, ], or :"]
+      #
+      # @return [Array<Elements::ValidationError>] Frozen array of validation errors.
       # @api public
-      #: () -> Array[String]
+      #: () -> Array[Elements::ValidationError]
       def errors
         explicit = @errors
         return explicit unless explicit.nil?
@@ -395,20 +401,20 @@ module Xlsxrb
       # @param sheets [Array<Elements::Worksheet>]
       # @param workbook_view [Elements::WorkbookView, nil]
       # @param defined_names [Array<Elements::DefinedName>, nil]
-      # @return [Array<String>] List of error messages.
+      # @return [Array<Elements::ValidationError>] List of errors.
       # @api private
-      #: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?) -> Array[String]
+      #: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?) -> Array[Elements::ValidationError]
       def self.validate(sheets, workbook_view: nil, defined_names: nil, workbook_protection: nil)
-        return ["sheets must be an Array (got #{sheets.class})"] unless sheets.is_a?(Array)
-        return ["workbook must have at least one sheet"] if sheets.empty?
+        return [error("sheets must be an Array (got #{sheets.class})")] unless sheets.is_a?(Array)
+        return [error("workbook must have at least one sheet")] if sheets.empty?
 
-        errs = [] #: Array[String]
-        errs << "workbook must have at least one visible sheet" if sheets.none? { |s| s.state == :visible }
+        errs = [] #: Array[Elements::ValidationError]
+        errs << error("workbook must have at least one visible sheet") if sheets.none? { |s| s.state == :visible }
         validate_duplicate_sheet_names_into(sheets, errs)
         validate_duplicate_table_names_into(sheets, errs)
         if defined_names
           validate_duplicate_defined_names_into(sheets, defined_names, errs)
-          errs.concat(DslHelpers.table_defined_name_collisions(sheets.flat_map(&:tables), defined_names))
+          DslHelpers.table_defined_name_collisions(sheets.flat_map(&:tables), defined_names).each { |message| errs << error(message) }
         end
         validate_workbook_view_into(sheets, workbook_view, errs) if workbook_view
         validate_workbook_protection_into(workbook_protection, errs) if workbook_protection
@@ -419,7 +425,13 @@ module Xlsxrb
       class << self
         private
 
-        #: (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
+        # Returns an error with +message+ found at +at+, the location keywords of {ValidationError}.
+        #: (String message, **untyped at) -> Elements::ValidationError
+        def error(message, **at)
+          ValidationError.new(message: message, **at)
+        end
+
+        #: (Array[Elements::Worksheet] sheets, Array[Elements::ValidationError] errs) -> void
         def validate_duplicate_sheet_names_into(sheets, errs)
           grouped = {} #: Hash[String, Array[String]]
           sheets.each do |s|
@@ -429,20 +441,20 @@ module Xlsxrb
             (grouped[DslHelpers.excel_name_key(name)] ||= []) << name
           end
           dups = grouped.values.select { |group| group.size > 1 }.flatten.uniq
-          errs << "duplicate sheet name: #{dups.map(&:inspect).join(", ")} — sheet names must be unique" unless dups.empty?
+          errs << error("duplicate sheet name: #{dups.map(&:inspect).join(", ")} — sheet names must be unique") unless dups.empty?
         end
 
-        #: (Array[Elements::Worksheet] sheets, Elements::WorkbookView view, Array[String] errs) -> void
+        #: (Array[Elements::Worksheet] sheets, Elements::WorkbookView view, Array[Elements::ValidationError] errs) -> void
         def validate_workbook_view_into(sheets, view, errs)
-          AttributeTypes.errors(WorkbookView, view.to_hash).each { |err| errs << "workbook_view: #{err}" }
+          AttributeTypes.errors(WorkbookView, view.to_hash).each { |err| errs << error("workbook_view: #{err}") }
           { active_sheet_index: view.active_sheet_index, first_sheet_index: view.first_sheet_index }.compact.each do |name, index|
-            errs << "#{name} #{index.inspect} is out of bounds (0..#{sheets.size - 1})" unless sheet_at(sheets, index)
+            errs << error("#{name} #{index.inspect} is out of bounds (0..#{sheets.size - 1})") unless sheet_at(sheets, index)
           end
 
           active = sheet_at(sheets, view.active_sheet_index)
           return if active.nil? || active.state == :visible
 
-          errs << "active_sheet #{active.name.inspect} (index #{view.active_sheet_index}) must be visible (got #{active.state.inspect})"
+          errs << error("active_sheet #{active.name.inspect} (index #{view.active_sheet_index}) must be visible (got #{active.state.inspect})")
         end
 
         # Returns the sheet at +index+, or nil unless it is an Integer inside the sheet list.
@@ -453,7 +465,7 @@ module Xlsxrb
           end
         end
 
-        #: (Array[Elements::Worksheet] sheets, Array[String] errs) -> void
+        #: (Array[Elements::Worksheet] sheets, Array[Elements::ValidationError] errs) -> void
         def validate_duplicate_table_names_into(sheets, errs)
           seen_names = Set.new #: Set[String]
           seen_display_names = Set.new #: Set[String]
@@ -464,9 +476,9 @@ module Xlsxrb
                 begin
                   DslHelpers.validate_table_name!(name)
                 rescue ArgumentError => e
-                  errs << e.message
+                  errs << error(e.message)
                 end
-                errs << "duplicate table name: #{name.inspect} — table names must be unique" unless seen_names.add?(DslHelpers.excel_name_key(name))
+                errs << error("duplicate table name: #{name.inspect} — table names must be unique") unless seen_names.add?(DslHelpers.excel_name_key(name))
               end
               dname = tbl.display_name
               next unless dname.is_a?(String)
@@ -474,14 +486,14 @@ module Xlsxrb
               begin
                 DslHelpers.validate_table_name!(dname, context: "table display_name")
               rescue ArgumentError => e
-                errs << e.message
+                errs << error(e.message)
               end
-              errs << "duplicate table display name: #{dname.inspect} — table display names must be unique" unless seen_display_names.add?(DslHelpers.excel_name_key(dname))
+              errs << error("duplicate table display name: #{dname.inspect} — table display names must be unique") unless seen_display_names.add?(DslHelpers.excel_name_key(dname))
             end
           end
         end
 
-        #: (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Array[String] errs) -> void
+        #: (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Array[Elements::ValidationError] errs) -> void
         def validate_duplicate_defined_names_into(sheets, defined_names, errs)
           seen = Set.new #: Set[[String, String | Integer | nil]]
           defined_names.each do |dn|
@@ -491,7 +503,7 @@ module Xlsxrb
             begin
               DslHelpers.validate_defined_name!(name)
             rescue ArgumentError => e
-              errs << e.message
+              errs << error(e.message)
             end
 
             sheet_id = dn.local_sheet_id
@@ -500,82 +512,82 @@ module Xlsxrb
             # fractional number) is reported and becomes its own scope rather than borrowing a sheet's.
             scope_sheet = sheet_at(sheets, sheet_id)
             if !sheet_id.nil? && scope_sheet.nil?
-              errs << "defined name #{name.inspect} references out-of-bounds local_sheet_id #{sheet_id.inspect}"
+              errs << error("defined name #{name.inspect} references out-of-bounds local_sheet_id #{sheet_id.inspect}")
             elsif sheet_id.nil? && !sheet_name.nil? && sheets.none? { |s| DslHelpers.excel_name_key(s.name) == DslHelpers.excel_name_key(sheet_name) }
-              errs << "defined name #{name.inspect} references unknown scope sheet #{sheet_name.inspect}"
+              errs << error("defined name #{name.inspect} references unknown scope sheet #{sheet_name.inspect}")
             end
             scope = scope_sheet ? scope_sheet.name : sheet_id || sheet_name
             scope_key = scope.is_a?(String) ? DslHelpers.excel_name_key(scope) : scope
             next if seen.add?([DslHelpers.excel_name_key(name), scope_key])
 
-            errs << "duplicate defined name: #{name.inspect}#{" in scope #{scope.inspect}" if scope}"
+            errs << error("duplicate defined name: #{name.inspect}#{" in scope #{scope.inspect}" if scope}")
           end
         end
 
-        #: (Elements::Worksheet sheet, Integer idx, Array[String] errs) -> void
+        #: (Elements::Worksheet sheet, Integer idx, Array[Elements::ValidationError] errs) -> void
         def validate_sheet_into(sheet, idx, errs)
-          prefix = "Sheet #{sheet.name.inspect} (index #{idx}): "
-          sheet.errors.each { |err| errs << "#{prefix}#{err}" }
-          errs << "#{prefix}invalid sheet state #{sheet.state.inspect} — allowed states are :visible, :hidden, :very_hidden" unless VALID_SHEET_STATES.include?(sheet.state)
+          at = { sheet_index: idx, sheet_name: sheet.name }
+          sheet.errors.each { |err| errs << err.with(**at) }
+          errs << error("invalid sheet state #{sheet.state.inspect} — allowed states are :visible, :hidden, :very_hidden", **at) unless VALID_SHEET_STATES.include?(sheet.state)
           merge_index = DslHelpers::MergeRangeIndex.new
           sheet.merged_cells.each do |range|
             unless range.is_a?(String) && range.match?(MERGE_RANGE_PATTERN)
-              errs << "#{prefix}invalid merge range format: #{range.inspect}"
+              errs << error("invalid merge range format: #{range.inspect}", **at)
               next
             end
             bounds = DslHelpers.parse_merge_bounds(range)
             if bounds.nil?
-              errs << "#{prefix}invalid merge range bounds: #{range.inspect}"
+              errs << error("invalid merge range bounds: #{range.inspect}", **at)
               next
             end
             if (prev_ref = merge_index.find_overlap(bounds))
-              errs << "#{prefix}overlapping merged cell ranges: #{prev_ref.inspect} and #{range.inspect}"
+              errs << error("overlapping merged cell ranges: #{prev_ref.inspect} and #{range.inspect}", **at)
             else
               merge_index.add(range, bounds)
             end
           end
-          validate_sheet_settings_into(sheet, prefix, errs)
-          validate_sheet_refs_into(sheet, prefix, errs, merge_index: merge_index)
-          validate_sheet_drawing_anchors_into(sheet, prefix, errs)
-          validate_sheet_columns_into(sheet.columns, prefix, errs)
-          validate_sheet_rows_into(sheet.rows, prefix, errs)
+          validate_sheet_settings_into(sheet, at, errs)
+          validate_sheet_refs_into(sheet, at, errs, merge_index: merge_index)
+          validate_sheet_drawing_anchors_into(sheet, at, errs)
+          validate_sheet_columns_into(sheet.columns, at, errs)
+          validate_sheet_rows_into(sheet.rows, at, errs)
         end
 
         # Reports the sheet settings whose values do not match their declared types; see {AttributeTypes}.
-        #: (Elements::Worksheet sheet, String prefix, Array[String] errs) -> void
-        def validate_sheet_settings_into(sheet, prefix, errs)
+        #: (Elements::Worksheet sheet, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+        def validate_sheet_settings_into(sheet, at, errs)
           SHEET_SETTINGS.each do |name|
             next unless (record = sheet.public_send(name))
 
-            AttributeTypes.errors(record.class, record.to_hash).each { |err| errs << "#{prefix}#{name}: #{err}" }
+            AttributeTypes.errors(record.class, record.to_hash).each { |err| errs << error("#{name}: #{err}", **at) }
           end
         end
 
-        #: (Elements::WorkbookProtection protection, Array[String] errs) -> void
+        #: (Elements::WorkbookProtection protection, Array[Elements::ValidationError] errs) -> void
         def validate_workbook_protection_into(protection, errs)
           %i[legacy_password_hash legacy_revisions_password_hash].each do |attr|
             case value = protection.public_send(attr)
             when nil, DslHelpers::LEGACY_PASSWORD_HASH_PATTERN then nil
-            else errs << "workbook_protection #{attr} must be a 4-character hexadecimal string (got #{value.inspect})"
+            else errs << error("workbook_protection #{attr} must be a 4-character hexadecimal string (got #{value.inspect})")
             end
           end
         end
 
-        #: (Elements::Worksheet sheet, String prefix, Array[String] errs, merge_index: DslHelpers::MergeRangeIndex) -> void
-        def validate_sheet_refs_into(sheet, prefix, errs, merge_index:)
+        #: (Elements::Worksheet sheet, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, merge_index: DslHelpers::MergeRangeIndex) -> void
+        def validate_sheet_refs_into(sheet, at, errs, merge_index:)
           if (sp_hash = sheet.sheet_protection&.legacy_password_hash) && !sp_hash.match?(DslHelpers::LEGACY_PASSWORD_HASH_PATTERN)
-            errs << "#{prefix}sheet_protection legacy_password_hash must be a 4-character hexadecimal string (got #{sp_hash.inspect})"
+            errs << error("sheet_protection legacy_password_hash must be a 4-character hexadecimal string (got #{sp_hash.inspect})", **at)
           end
           sheet.protected_ranges.each do |pr|
             pr_hash = pr.legacy_password_hash
             next if pr_hash.nil? || pr_hash.match?(DslHelpers::LEGACY_PASSWORD_HASH_PATTERN)
 
-            errs << "#{prefix}protected_range legacy_password_hash must be a 4-character hexadecimal string (got #{pr_hash.inspect})"
+            errs << error("protected_range legacy_password_hash must be a 4-character hexadecimal string (got #{pr_hash.inspect})", **at)
           end
           sheet.hyperlinks.each_key do |ref|
             DslHelpers.validate_cell_range!(ref, context: "hyperlink")
           rescue ArgumentError => e
-            errs << "#{prefix}#{e}"
+            errs << error(e.message, **at)
           end
           table_index = DslHelpers::MergeRangeIndex.new
           sheet.tables.each do |tbl|
@@ -586,16 +598,16 @@ module Xlsxrb
                 DslHelpers.validate_cell_range!(ref, context: "table")
                 DslHelpers.validate_table_column_count!(ref, cols) unless cols.empty?
               rescue ArgumentError => e
-                errs << "#{prefix}#{e}"
+                errs << error(e.message, **at)
               end
               if (bounds = DslHelpers.parse_merge_bounds(ref))
                 if (prev_tbl = table_index.find_overlap(bounds))
-                  errs << "#{prefix}overlapping table ranges: #{prev_tbl.inspect} and #{ref.inspect}"
+                  errs << error("overlapping table ranges: #{prev_tbl.inspect} and #{ref.inspect}", **at)
                 else
                   table_index.add(ref, bounds)
                 end
                 if (hit_merge = merge_index.find_overlap(bounds))
-                  errs << "#{prefix}table range #{ref.inspect} overlaps merged cell range #{hit_merge.inspect}"
+                  errs << error("table range #{ref.inspect} overlaps merged cell range #{hit_merge.inspect}", **at)
                 end
               end
             end
@@ -603,39 +615,39 @@ module Xlsxrb
             begin
               DslHelpers.validate_table_columns!(cols)
             rescue ArgumentError => e
-              errs << "#{prefix}#{e}"
+              errs << error(e.message, **at)
             end
           end
-          validate_optional_ref_into(sheet.auto_filter, :range, "auto_filter", prefix, errs)
-          validate_optional_ref_into(sheet.print_area, :print_area, "print_area", prefix, errs)
-          validate_optional_ref_into(sheet.freeze_pane&.top_left_cell, :cell, "freeze_pane top_left_cell", prefix, errs)
-          validate_optional_ref_into(sheet.split_pane&.top_left_cell, :cell, "split_pane top_left_cell", prefix, errs)
+          validate_optional_ref_into(sheet.auto_filter, :range, "auto_filter", at, errs)
+          validate_optional_ref_into(sheet.print_area, :print_area, "print_area", at, errs)
+          validate_optional_ref_into(sheet.freeze_pane&.top_left_cell, :cell, "freeze_pane top_left_cell", at, errs)
+          validate_optional_ref_into(sheet.split_pane&.top_left_cell, :cell, "split_pane top_left_cell", at, errs)
           Array(sheet.selection).each do |sel|
-            validate_optional_ref_into(sel.active_cell, :cell, "selection active_cell", prefix, errs)
-            validate_optional_ref_into(sel.sqref, :sqref, "selection sqref", prefix, errs)
+            validate_optional_ref_into(sel.active_cell, :cell, "selection active_cell", at, errs)
+            validate_optional_ref_into(sel.sqref, :sqref, "selection sqref", at, errs)
           end
-          sheet.comments.each { |cm| validate_optional_ref_into(cm.ref, :cell, "comment", prefix, errs) }
+          sheet.comments.each { |cm| validate_optional_ref_into(cm.ref, :cell, "comment", at, errs) }
           if sheet.sort_state
             begin
               DslHelpers.validate_sort_state_refs!(sheet.sort_state.ref, sheet.sort_state.conditions)
             rescue ArgumentError => e
-              errs << "#{prefix}#{e}"
+              errs << error(e.message, **at)
             end
           end
-          sheet.data_validations.each { |dv| validate_optional_ref_into(dv.sqref, :sqref, "data_validation", prefix, errs) }
-          sheet.conditional_formats.each { |cf| validate_optional_ref_into(cf.sqref, :sqref, "conditional_format", prefix, errs) }
-          sheet.protected_ranges.each { |pr| validate_optional_ref_into(pr.sqref, :sqref, "protected_range", prefix, errs) }
-          sheet.ignored_errors.each { |ie| validate_optional_ref_into(ie.sqref, :sqref, "ignored_error", prefix, errs) }
-          sheet.cell_watches.each { |cw| validate_optional_ref_into(cw, :cell, "cell_watch", prefix, errs) }
+          sheet.data_validations.each { |dv| validate_optional_ref_into(dv.sqref, :sqref, "data_validation", at, errs) }
+          sheet.conditional_formats.each { |cf| validate_optional_ref_into(cf.sqref, :sqref, "conditional_format", at, errs) }
+          sheet.protected_ranges.each { |pr| validate_optional_ref_into(pr.sqref, :sqref, "protected_range", at, errs) }
+          sheet.ignored_errors.each { |ie| validate_optional_ref_into(ie.sqref, :sqref, "ignored_error", at, errs) }
+          sheet.cell_watches.each { |cw| validate_optional_ref_into(cw, :cell, "cell_watch", at, errs) }
           sheet.sparkline_groups.each do |sg|
             DslHelpers.validate_sparkline_refs!(sg.sparklines)
           rescue ArgumentError => e
-            errs << "#{prefix}#{e}"
+            errs << error(e.message, **at)
           end
         end
 
-        #: (untyped value, Symbol kind, String context, String prefix, Array[String] errs) -> void
-        def validate_optional_ref_into(value, kind, context, prefix, errs)
+        #: (untyped value, Symbol kind, String context, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+        def validate_optional_ref_into(value, kind, context, at, errs)
           return if value.nil?
 
           case kind
@@ -645,11 +657,11 @@ module Xlsxrb
           when :print_area then DslHelpers.validate_print_area!(value, context: context)
           end
         rescue ArgumentError => e
-          errs << "#{prefix}#{e}"
+          errs << error(e.message, **at)
         end
 
-        #: (Elements::Worksheet sheet, String prefix, Array[String] errs) -> void
-        def validate_sheet_drawing_anchors_into(sheet, prefix, errs)
+        #: (Elements::Worksheet sheet, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+        def validate_sheet_drawing_anchors_into(sheet, at, errs)
           { "image" => sheet.images, "shape" => sheet.shapes, "chart" => sheet.charts, "comment" => sheet.comments }.each do |label, items|
             items.each do |item|
               next if item.from_column.nil? && item.from_row.nil? && item.to_column.nil? && item.to_row.nil?
@@ -663,57 +675,59 @@ module Xlsxrb
                   context: label
                 )
               rescue ArgumentError => e
-                errs << "#{prefix}#{e}"
+                errs << error(e.message, **at)
               end
             end
           end
         end
 
-        #: (Array[Elements::Column] columns, String prefix, Array[String] errs) -> void
-        def validate_sheet_columns_into(columns, prefix, errs)
+        #: (Array[Elements::Column] columns, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+        def validate_sheet_columns_into(columns, at, errs)
           columns.each do |col|
-            col.errors.each { |err| errs << "#{prefix}column #{col.index}: #{err}" }
+            at_column = at.merge(column_index: col.index)
+            col.errors.each { |err| errs << err.with(**at_column) }
             w = col.width
-            errs << "#{prefix}column #{col.index}: width #{w.inspect} must be between 0 and 255 characters" unless w.nil? || (0..255).cover?(w)
-            validate_outline_level_into(col.outline_level, "#{prefix}column #{col.index}: ", errs)
+            errs << error("width #{w.inspect} must be between 0 and 255 characters", **at_column) unless w.nil? || (0..255).cover?(w)
+            validate_outline_level_into(col.outline_level, at_column, errs)
           end
         end
 
         # Reports an outline level of a row or column that is not an Integer from 0 to 7.
-        #: (untyped level, String prefix, Array[String] errs) -> void
-        def validate_outline_level_into(level, prefix, errs)
+        #: (untyped level, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+        def validate_outline_level_into(level, at, errs)
           return if level.nil? || AttributeTypes.match?(AttributeTypes::OUTLINE_LEVEL, level)
 
-          errs << "#{prefix}outline_level #{level.inspect} must be an Integer between 0 and 7"
+          errs << error("outline_level #{level.inspect} must be an Integer between 0 and 7", **at)
         end
 
-        #: (untyped rows, String prefix, Array[String] errs) -> void
-        def validate_sheet_rows_into(rows, prefix, errs)
+        #: (untyped rows, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+        def validate_sheet_rows_into(rows, at, errs)
           case rows
           when Array
             rows.each do |row|
-              row.errors.each { |err| errs << "#{prefix}row #{row.index}: #{err}" }
+              at_row = at.merge(row_index: row.index)
+              row.errors.each { |err| errs << err.with(**at_row) }
               height = row.height
-              errs << "#{prefix}row #{row.index}: height #{height.inspect} must be between 0 and 409 points" unless height.nil? || (0..409).cover?(height)
-              validate_outline_level_into(row.outline_level, "#{prefix}row #{row.index}: ", errs)
+              errs << error("height #{height.inspect} must be between 0 and 409 points", **at_row) unless height.nil? || (0..409).cover?(height)
+              validate_outline_level_into(row.outline_level, at_row, errs)
               case cells = row.cells
-              when Array then cells.each { |cell| validate_cell_into(cell, "#{prefix}row #{row.index}, column #{cell.column_index}: ", errs) }
+              when Array then cells.each { |cell| validate_cell_into(cell, at_row.merge(column_index: cell.column_index), errs) }
               end
             end
           end
         end
 
-        #: (Elements::Cell cell, String prefix, Array[String] errs) -> void
-        def validate_cell_into(cell, prefix, errs)
+        #: (Elements::Cell cell, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+        def validate_cell_into(cell, at, errs)
           # Cells read from a file are created without validation.
           cell_errors = cell.errors.empty? ? Cell.validate(cell.row_index, cell.column_index, cell.value) : cell.errors
-          cell_errors.each { |err| errs << "#{prefix}#{err}" }
+          cell_errors.each { |err| errs << err.with(**at) }
           formula = cell.formula || cell.value
           case formula
           when Formula
-            validate_optional_ref_into(formula.ref, :range, "formula ref", prefix, errs)
-            validate_optional_ref_into(formula.data_table_ref1, :cell, "formula data_table_ref1", prefix, errs)
-            validate_optional_ref_into(formula.data_table_ref2, :cell, "formula data_table_ref2", prefix, errs)
+            validate_optional_ref_into(formula.ref, :range, "formula ref", at, errs)
+            validate_optional_ref_into(formula.data_table_ref1, :cell, "formula data_table_ref1", at, errs)
+            validate_optional_ref_into(formula.data_table_ref2, :cell, "formula data_table_ref2", at, errs)
           end
         end
       end

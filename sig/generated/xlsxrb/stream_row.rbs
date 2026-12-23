@@ -208,10 +208,10 @@ module Xlsxrb
 
     # Validation errors for compatibility with Elements::Row.
     #
-    # @return [Array<String>]
+    # @return [Array<Elements::ValidationError>]
     # @api public
-    # : () -> Array[String]
-    def errors: () -> Array[String]
+    # : () -> Array[Elements::ValidationError]
+    def errors: () -> Array[Elements::ValidationError]
 
     # Returns the number of raw cell elements present in this row's XML slice,
     # excluding synthetic placeholders added when pad_empty_cells is enabled.

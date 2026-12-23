@@ -349,6 +349,60 @@ module Xlsxrb
       GETTING_DATA: untyped
     end
 
+    # Describes one rule that a workbook, worksheet, row, column, or cell breaks, and where it was
+    # found. The location is relative to the object whose +errors+ returned it: an error from
+    # {Workbook#errors} names its sheet, row, and column, and an error from {Cell#errors} has no
+    # location, because the cell is the place.
+    #
+    # @example
+    #   error = Xlsxrb::Elements::ValidationError.new(message: "height 500 must be between 0 and 409 points", sheet_index: 0, sheet_name: "Data", row_index: 4)
+    #   error.message   #=> "height 500 must be between 0 and 409 points"
+    #   error.row_index #=> 4
+    #   error.to_s      #=> "Sheet \"Data\" (index 0): row 4: height 500 must be between 0 and 409 points"
+    #
+    # @api public
+    class ValidationError
+      include ValueObject
+
+      # The rule that is broken, without the location.
+      attr_reader message: String
+
+      # 0-based index of the sheet the error was found in, or nil.
+      attr_reader sheet_index: Integer?
+
+      # Name of the sheet the error was found in, or nil.
+      attr_reader sheet_name: String?
+
+      # 0-based index of the row the error was found in, or nil.
+      attr_reader row_index: Integer?
+
+      # 0-based index of the column the error was found in, or nil.
+      attr_reader column_index: Integer?
+
+      # @param message [String] The rule that is broken, without the location.
+      # @param sheet_index [Integer, nil] 0-based index of the sheet.
+      # @param sheet_name [String, nil] Name of the sheet.
+      # @param row_index [Integer, nil] 0-based index of the row.
+      # @param column_index [Integer, nil] 0-based index of the column.
+      # @raise [ArgumentError] If +message+ is not a String.
+      # : (message: String, ?sheet_index: Integer?, ?sheet_name: String?, ?row_index: Integer?, ?column_index: Integer?) -> void
+      def initialize: (message: String, ?sheet_index: Integer?, ?sheet_name: String?, ?row_index: Integer?, ?column_index: Integer?) -> void
+
+      # Returns the message preceded by its location, as text for people.
+      #
+      # @return [String]
+      # @api public
+      # : () -> String
+      def to_s: () -> String
+
+      # Returns +errors+ as a list of errors, with each String in it as the message of an error
+      # without a location.
+      #
+      # @api private
+      # : (Array[untyped] errors) -> Array[Elements::ValidationError]
+      def self.list: (Array[untyped] errors) -> Array[Elements::ValidationError]
+    end
+
     # Represents a formatted text run within a rich text string.
     #
     # @example

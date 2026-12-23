@@ -1189,11 +1189,11 @@ module Xlsxrb
       errors.empty?
     end
 
-    # Returns validation error messages for this worksheet.
+    # Returns the validation errors of this worksheet.
     #
-    # @return [Array<String>]
+    # @return [Array<Elements::ValidationError>]
     # @api public
-    #: () -> Array[String]
+    #: () -> Array[Elements::ValidationError]
     def errors
       []
     end

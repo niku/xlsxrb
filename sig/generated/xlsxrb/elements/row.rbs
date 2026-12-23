@@ -36,8 +36,8 @@ module Xlsxrb
       # Preserved OpenXML attributes or elements not mapped to first-class accessors.
       attr_reader unmapped_data: Hash[untyped, untyped]
 
-      # Validation error messages recorded for this row.
-      attr_reader errors: Array[String]
+      # Validation errors recorded for this row.
+      attr_reader errors: Array[Elements::ValidationError]
 
       # @param index [Integer] 0-based row index.
       # @param cells [Array<Elements::Cell>] Cells in this row.
@@ -48,9 +48,9 @@ module Xlsxrb
       # @param outline_level [Integer, nil] Grouping/outline level.
       # @param style_index [Integer, nil] Default row style index.
       # @param unmapped_data [Hash] Additional metadata.
-      # @param errors [Array<String>, nil] Validation errors.
-      # : (index: Integer, ?cells: Array[Elements::Cell], ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil, ?style_index: (Integer | Symbol | String | Hash[Symbol, untyped] | nil), ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?) -> void
-      def initialize: (index: Integer, ?cells: Array[Elements::Cell], ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil, ?style_index: Integer | Symbol | String | Hash[Symbol, untyped] | nil, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?) -> void
+      # @param errors [Array<Elements::ValidationError, String>, nil] Validation errors; a String is the message of an error.
+      # : (index: Integer, ?cells: Array[Elements::Cell], ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil, ?style_index: (Integer | Symbol | String | Hash[Symbol, untyped] | nil), ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?) -> void
+      def initialize: (index: Integer, ?cells: Array[Elements::Cell], ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil, ?style_index: Integer | Symbol | String | Hash[Symbol, untyped] | nil, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?) -> void
 
       # Returns a new Row with specified attributes replaced.
       # A new index or new cells are validated again unless +errors:+ is given.
@@ -238,10 +238,10 @@ module Xlsxrb
       #
       # @param index [Integer]
       # @param cells [Array<Elements::Cell>]
-      # @return [Array<String>] List of errors.
+      # @return [Array<Elements::ValidationError>] List of errors.
       # @api private
-      # : (untyped index, untyped cells) -> Array[String]
-      def self.validate: (untyped index, untyped cells) -> Array[String]
+      # : (untyped index, untyped cells) -> Array[Elements::ValidationError]
+      def self.validate: (untyped index, untyped cells) -> Array[Elements::ValidationError]
     end
   end
 end

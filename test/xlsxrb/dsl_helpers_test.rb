@@ -2833,7 +2833,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("zzzz", loaded.sheet("S").protected_ranges.first.legacy_password_hash)
 
     assert_false(loaded.valid?)
-    err_lines = loaded.errors.select { |e| e.include?("4-character hexadecimal string") }
+    err_lines = loaded.errors.map(&:to_s).select { |e| e.include?("4-character hexadecimal string") }
     assert_equal(4, err_lines.size)
 
     Xlsxrb.read(StringIO.new(patched_bytes)) do |ss|

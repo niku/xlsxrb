@@ -30,8 +30,8 @@ module Xlsxrb
       # Preserved OpenXML attributes or elements not mapped to first-class accessors.
       attr_reader unmapped_data: Hash[untyped, untyped]
 
-      # Validation error messages recorded for this column.
-      attr_reader errors: Array[String]
+      # Validation errors recorded for this column.
+      attr_reader errors: Array[Elements::ValidationError]
 
       # Optional 0-based inclusive ending column index for column ranges (`<col min max>`).
       attr_reader end_index: Integer?
@@ -43,12 +43,12 @@ module Xlsxrb
       # @param outline_level [Integer, nil] Grouping/outline level.
       # @param style_index [Integer, String, Symbol, Hash, nil] Optional style identifier or inline style.
       # @param unmapped_data [Hash] Additional metadata.
-      # @param errors [Array<String>, nil] Validation errors.
+      # @param errors [Array<Elements::ValidationError, String>, nil] Validation errors; a String is the message of an error.
       # @param best_fit [Boolean] Whether the column automatically fits content.
       # @param collapsed [Boolean] Whether the column is collapsed.
       # @param end_index [Integer, nil] Optional 0-based inclusive ending column index for column ranges (`<col min max>`).
-      # : (index: Integer, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?style_index: (Integer | String | Symbol | Hash[Symbol, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?best_fit: bool, ?collapsed: bool, ?end_index: Integer?) -> void
-      def initialize: (index: Integer, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?style_index: (Integer | String | Symbol | Hash[Symbol, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?, ?best_fit: bool, ?collapsed: bool, ?end_index: Integer?) -> void
+      # : (index: Integer, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?style_index: (Integer | String | Symbol | Hash[Symbol, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?, ?best_fit: bool, ?collapsed: bool, ?end_index: Integer?) -> void
+      def initialize: (index: Integer, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?style_index: (Integer | String | Symbol | Hash[Symbol, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?, ?best_fit: bool, ?collapsed: bool, ?end_index: Integer?) -> void
 
       # Returns a new Column with specified attributes replaced.
       # A new index is validated again unless +errors:+ is given.
@@ -132,10 +132,10 @@ module Xlsxrb
       # Validates column index against OOXML limits.
       #
       # @param index [Integer]
-      # @return [Array<String>] List of errors.
+      # @return [Array<Elements::ValidationError>] List of errors.
       # @api private
-      # : (untyped index) -> Array[String]
-      def self.validate: (untyped index) -> Array[String]
+      # : (untyped index) -> Array[Elements::ValidationError]
+      def self.validate: (untyped index) -> Array[Elements::ValidationError]
     end
   end
 end

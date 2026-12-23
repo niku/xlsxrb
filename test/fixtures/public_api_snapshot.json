@@ -276,6 +276,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::ValidationError": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::ValueObject": {
       "kind": "module",
       "deprecated": false
@@ -3279,7 +3283,7 @@
     "Xlsxrb::Elements::Cell#errors": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[String]"
+        "Array[Elements::ValidationError]"
       ],
       "deprecated": false
     },
@@ -3951,7 +3955,7 @@
     "Xlsxrb::Elements::Column#errors": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[String]"
+        "Array[Elements::ValidationError]"
       ],
       "deprecated": false
     },
@@ -6125,7 +6129,7 @@
     "Xlsxrb::Elements::Row#errors": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[String]"
+        "Array[Elements::ValidationError]"
       ],
       "deprecated": false
     },
@@ -7676,6 +7680,48 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::ValidationError#column_index": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ValidationError#message": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ValidationError#row_index": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ValidationError#sheet_index": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ValidationError#sheet_name": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ValidationError#to_s": {
+      "kind": "method",
+      "signatures": [
+        "() -> String"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::ValueObject#==": {
       "kind": "method",
       "signatures": [
@@ -7827,7 +7873,7 @@
     "Xlsxrb::Elements::Workbook#errors": {
       "kind": "method",
       "signatures": [
-        "() -> Array[String]"
+        "() -> Array[Elements::ValidationError]"
       ],
       "deprecated": false
     },
@@ -8321,7 +8367,7 @@
     "Xlsxrb::Elements::Worksheet#errors": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[String]"
+        "Array[Elements::ValidationError]"
       ],
       "deprecated": false
     },
@@ -9539,7 +9585,7 @@
     "Xlsxrb::StreamRow#errors": {
       "kind": "method",
       "signatures": [
-        "() -> Array[String]"
+        "() -> Array[Elements::ValidationError]"
       ],
       "deprecated": false
     },
@@ -9788,7 +9834,7 @@
     "Xlsxrb::StreamSheet#errors": {
       "kind": "method",
       "signatures": [
-        "() -> Array[String]"
+        "() -> Array[Elements::ValidationError]"
       ],
       "deprecated": false
     },

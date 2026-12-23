@@ -44,8 +44,8 @@ module Xlsxrb
       attr_reader :data_validations #: Array[Elements::DataValidation]
       # Preserved OpenXML worksheet attributes or parts not mapped to first-class accessors.
       attr_reader :unmapped_data #: Hash[untyped, untyped]
-      # Validation error messages recorded for this worksheet.
-      attr_reader :errors #: Array[String]
+      # Validation errors recorded for this worksheet.
+      attr_reader :errors #: Array[Elements::ValidationError]
       # Sheet visibility state (:visible, :hidden, or :very_hidden).
       attr_reader :state #: (Symbol | String)
       # Hyperlinks keyed by uppercase cell reference (e.g. "A1").
@@ -142,7 +142,7 @@ module Xlsxrb
       # @param conditional_formats [Array<Hash, Elements::ConditionalFormat>] Conditional formatting rules.
       # @param data_validations [Array<Hash>] Data validation rules.
       # @param unmapped_data [Hash] Additional metadata for round-tripping.
-      # @param errors [Array<String>, nil] Validation errors.
+      # @param errors [Array<Elements::ValidationError, String>, nil] Validation errors; a String is the message of an error.
       # @param state [Symbol] Sheet visibility state (:visible, :hidden, or :very_hidden).
       # @param hyperlinks [Hash{String => Hash}] Hyperlink mappings by cell reference.
       # @param comments [Array<Hash>] Comments and notes in the sheet.
@@ -178,7 +178,7 @@ module Xlsxrb
       # @param sheet_calc_properties [Hash, nil] Worksheet calculation properties.
       # @param background_image [Hash, nil] Worksheet background image specification.
       # @param threaded_comments [Array<Hash>] Threaded comments in the sheet.
-      #: (name: String?, ?rows: Array[Elements::Row]?, ?columns: Array[Elements::Column]?, ?charts: Array[untyped]?, ?data_validations: Array[untyped]?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[String]?, ?conditional_formats: Array[untyped]?, ?state: (Symbol | String)?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[untyped]?, ?images: Array[Elements::Image]?, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?print_area: String?, ?print_titles: untyped, ?sparkline_groups: Array[untyped]?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[untyped]?, ?shapes: Array[untyped]?, ?freeze_pane: untyped, ?page_setup: untyped?, ?page_margins: untyped, ?header_footer: untyped?, ?print_options: untyped?, ?sheet_protection: untyped, ?sheet_view: untyped?, ?sheet_properties: untyped?, ?sheet_format: untyped?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[untyped]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[untyped]?, ?phonetic_properties: untyped, ?selection: untyped, ?sheet_calc_properties: untyped, ?background_image: untyped, ?threaded_comments: Array[untyped]?, ?pivot_tables: Array[untyped]?, ?split_pane: untyped, ?filter_columns: Hash[Integer, untyped]?, ?sort_state: untyped, ?header_footer_images: Array[untyped]?) -> void
+      #: (name: String?, ?rows: Array[Elements::Row]?, ?columns: Array[Elements::Column]?, ?charts: Array[untyped]?, ?data_validations: Array[untyped]?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?conditional_formats: Array[untyped]?, ?state: (Symbol | String)?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[untyped]?, ?images: Array[Elements::Image]?, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?print_area: String?, ?print_titles: untyped, ?sparkline_groups: Array[untyped]?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[untyped]?, ?shapes: Array[untyped]?, ?freeze_pane: untyped, ?page_setup: untyped?, ?page_margins: untyped, ?header_footer: untyped?, ?print_options: untyped?, ?sheet_protection: untyped, ?sheet_view: untyped?, ?sheet_properties: untyped?, ?sheet_format: untyped?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[untyped]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[untyped]?, ?phonetic_properties: untyped, ?selection: untyped, ?sheet_calc_properties: untyped, ?background_image: untyped, ?threaded_comments: Array[untyped]?, ?pivot_tables: Array[untyped]?, ?split_pane: untyped, ?filter_columns: Hash[Integer, untyped]?, ?sort_state: untyped, ?header_footer_images: Array[untyped]?) -> void
       def initialize(name:, rows: nil, columns: nil, charts: nil, data_validations: nil, unmapped_data: nil, errors: nil, conditional_formats: nil, state: nil, hyperlinks: nil, comments: nil, images: nil, styles: nil, date1904: false, dimension: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, print_area: nil, print_titles: nil, sparkline_groups: nil, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selection: nil, sheet_calc_properties: nil, background_image: nil, threaded_comments: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil)
         @name = name
         @rows = (rows || []).freeze
@@ -192,7 +192,7 @@ module Xlsxrb
         end.freeze
         @data_validations = self.class.elements_of(DataValidation, data_validations)
         @unmapped_data = (unmapped_data || {}).freeze
-        computed_errors = errors || self.class.validate(@name, @rows)
+        computed_errors = errors ? ValidationError.list(errors) : self.class.validate(@name, @rows)
         @errors = computed_errors.freeze
         @state = Enums.from_xml(:sheet_state, state || :visible)
         @hyperlinks = hyperlinks.to_h do |ref, hl|
@@ -823,24 +823,24 @@ module Xlsxrb
       #
       # @param name [String]
       # @param rows [Array<Elements::Row>]
-      # @return [Array<String>] List of errors.
+      # @return [Array<Elements::ValidationError>] List of errors.
       # @api private
-      #: (untyped name, untyped rows) -> Array[String]
+      #: (untyped name, untyped rows) -> Array[Elements::ValidationError]
       def self.validate(name, rows)
         errs = []
         if !name.is_a?(String) || name.empty?
-          errs << "worksheet name must be a non-empty String (got #{name.inspect})"
+          errs << ValidationError.new(message: "worksheet name must be a non-empty String (got #{name.inspect})")
         else
-          errs << "worksheet name cannot exceed 31 characters, counted in UTF-16 code units (got #{Ooxml::Utils.utf16_length(name)})" if Ooxml::Utils.utf16_length(name) > 31
-          errs << "worksheet name cannot contain \\, /, ?, *, [, ], or :" if name.match?(FORBIDDEN_NAME_CHARS)
-          errs << "worksheet name cannot start or end with an apostrophe" if name.start_with?("'") || name.end_with?("'")
-          errs << "worksheet name 'History' is reserved by Excel" if name.casecmp?("History")
+          errs << ValidationError.new(message: "worksheet name cannot exceed 31 characters, counted in UTF-16 code units (got #{Ooxml::Utils.utf16_length(name)})") if Ooxml::Utils.utf16_length(name) > 31
+          errs << ValidationError.new(message: "worksheet name cannot contain \\, /, ?, *, [, ], or :") if name.match?(FORBIDDEN_NAME_CHARS)
+          errs << ValidationError.new(message: "worksheet name cannot start or end with an apostrophe") if name.start_with?("'") || name.end_with?("'")
+          errs << ValidationError.new(message: "worksheet name 'History' is reserved by Excel") if name.casecmp?("History")
         end
         if rows.is_a?(Array)
           dups = rows.map(&:index).tally.select { |_index, count| count > 1 }.keys
-          errs << "duplicate row index: #{dups.join(", ")} — row indices within a sheet must be unique" unless dups.empty?
+          errs << ValidationError.new(message: "duplicate row index: #{dups.join(", ")} — row indices within a sheet must be unique") unless dups.empty?
         else
-          errs << "rows must be an Array (got #{rows.class})"
+          errs << ValidationError.new(message: "rows must be an Array (got #{rows.class})")
         end
         errs
       end

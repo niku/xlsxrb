@@ -38,8 +38,8 @@ module Xlsxrb
       attr_reader :style_index #: (Integer | Symbol | String | Hash[Symbol, untyped])?
       # Preserved OpenXML attributes or elements not mapped to first-class accessors.
       attr_reader :unmapped_data #: Hash[untyped, untyped]
-      # Validation error messages recorded for this row.
-      attr_reader :errors #: Array[String]
+      # Validation errors recorded for this row.
+      attr_reader :errors #: Array[Elements::ValidationError]
 
       # @param index [Integer] 0-based row index.
       # @param cells [Array<Elements::Cell>] Cells in this row.
@@ -50,8 +50,8 @@ module Xlsxrb
       # @param outline_level [Integer, nil] Grouping/outline level.
       # @param style_index [Integer, nil] Default row style index.
       # @param unmapped_data [Hash] Additional metadata.
-      # @param errors [Array<String>, nil] Validation errors.
-      #: (index: Integer, ?cells: Array[Elements::Cell], ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil, ?style_index: (Integer | Symbol | String | Hash[Symbol, untyped] | nil), ?unmapped_data: Hash[untyped, untyped], ?errors: Array[String]?) -> void
+      # @param errors [Array<Elements::ValidationError, String>, nil] Validation errors; a String is the message of an error.
+      #: (index: Integer, ?cells: Array[Elements::Cell], ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil, ?style_index: (Integer | Symbol | String | Hash[Symbol, untyped] | nil), ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?) -> void
       def initialize(index:, cells: EMPTY_CELLS, height: nil, hidden: false, custom_height: false, collapsed: false,
                      outline_level: nil, style_index: nil, unmapped_data: EMPTY_HASH, errors: nil)
         @index = index
@@ -63,7 +63,7 @@ module Xlsxrb
         @outline_level = outline_level
         @style_index = style_index
         @unmapped_data = unmapped_data
-        @errors = (errors || self.class.validate(index, cells)).freeze
+        @errors = (errors ? ValidationError.list(errors) : self.class.validate(index, cells)).freeze
         freeze
       end
 
@@ -393,22 +393,22 @@ module Xlsxrb
       #
       # @param index [Integer]
       # @param cells [Array<Elements::Cell>]
-      # @return [Array<String>] List of errors.
+      # @return [Array<Elements::ValidationError>] List of errors.
       # @api private
-      #: (untyped index, untyped cells) -> Array[String]
+      #: (untyped index, untyped cells) -> Array[Elements::ValidationError]
       def self.validate(index, cells)
         errs = []
         case index
         when Integer
           if index.negative?
-            errs << "index must be a non-negative Integer (got #{index})"
+            errs << ValidationError.new(message: "index must be a non-negative Integer (got #{index})")
           elsif index >= 1_048_576
-            errs << "index must be < 1048576 (got #{index}, max row is 1048575)"
+            errs << ValidationError.new(message: "index must be < 1048576 (got #{index}, max row is 1048575)")
           end
         else
-          errs << "index must be a non-negative Integer (got #{index.inspect})"
+          errs << ValidationError.new(message: "index must be a non-negative Integer (got #{index.inspect})")
         end
-        errs << "cells must be an Array (got #{cells.class})" unless cells.is_a?(Array)
+        errs << ValidationError.new(message: "cells must be an Array (got #{cells.class})") unless cells.is_a?(Array)
         errs.empty? ? EMPTY_ERRORS : errs
       end
     end

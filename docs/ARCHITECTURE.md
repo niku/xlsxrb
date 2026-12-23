@@ -136,7 +136,7 @@ Core objects:
 
 Design principles:
 * Zero-based indexing: To maintain consistency with Ruby's core language (Arrays/Enumerable), all indices (rows, columns, and worksheets) are 0-based. For Excel-style coordination, use string references like `cell("A1")`.
-* Fail-safe design (lazy validation): Exceptions are not raised during XML parsing. The core structural classes (`Workbook`, `Worksheet`, `Row`, `Column`, `Cell`) each have an `errors` property (Array of String) and a `valid?` method that returns `errors.empty?`.
+* Fail-safe design (lazy validation): Exceptions are not raised during XML parsing. The core structural classes (`Workbook`, `Worksheet`, `Row`, `Column`, `Cell`) each have an `errors` property (Array of `Elements::ValidationError`) and a `valid?` method that returns `errors.empty?`.
 * Forward compatibility: All classes have an `unmapped_data` property (Hash) to ensure that any unknown XML attributes or elements are retained, preserving file integrity during round-trips.
 
 ### 3. The Facade / Entrypoint Layer
@@ -415,7 +415,7 @@ Note: `unmapped_data` is reserved for unknown XML preservation; internal `:facad
 
 ### Elements Layer (model-time)
 
-* Each frozen value object exposes `errors` (frozen Array of String) and `valid?` (`errors.empty?`).
+* Each frozen value object exposes `errors` (frozen Array of `Elements::ValidationError`) and `valid?` (`errors.empty?`). An error has the `message` and, from `Workbook#errors`, the `sheet_index`, `sheet_name`, `row_index`, and `column_index` it was found at; `to_s` gives both as text ([ADR 0034](adr/0034-validation-errors-carry-their-location.md)).
 * Structural validation rules:
   - `Cell`: value type check, column/row index range, UTF-16 text length limit (`<= 32,767`)
   - `Row`: index >= 0 and `< 1,048,576`, cells array consistency

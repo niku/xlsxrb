@@ -42,8 +42,8 @@ module Xlsxrb
       attr_reader :style_index #: Integer?
       # Preserved OpenXML attributes or elements not mapped to first-class accessors.
       attr_reader :unmapped_data #: Hash[untyped, untyped]
-      # Validation error messages recorded for this cell.
-      attr_reader :errors #: Array[String]
+      # Validation errors recorded for this cell.
+      attr_reader :errors #: Array[Elements::ValidationError]
       # Hyperlink metadata associated with the cell, or nil.
       attr_reader :hyperlink #: Elements::Hyperlink?
       # Legacy cell note comment associated with the cell, or nil.
@@ -63,14 +63,14 @@ module Xlsxrb
       # @param style [String, Symbol, Hash, nil] Style name or inline style properties.
       # @param style_index [Integer, nil] 0-based style index.
       # @param unmapped_data [Hash] Additional metadata.
-      # @param errors [Array<String>, nil] Validation errors.
+      # @param errors [Array<Elements::ValidationError, String>, nil] Validation errors; a String is the message of an error.
       # @param hyperlink [Elements::Hyperlink, Hash, String, nil] Optional hyperlink metadata or URL.
       # @param comment [Elements::Comment, Hash, String, nil] Optional cell comment or note.
       # @param raw_value [String, nil] Optional unparsed raw string value.
       # @param number_format [String, nil] Optional OpenXML number/date format code.
       # @param date1904 [Boolean] Whether the cell belongs to a 1904 date system workbook.
       # @param threaded_comments [Array<Elements::ThreadedComment, Hash>, nil] Optional threaded comments.
-      #: (row_index: untyped, column_index: untyped, ?value: untyped, ?formula: (Elements::Formula | String | Hash[Symbol, untyped])?, ?style: (String | Symbol | Hash[Symbol, untyped])?, ?style_index: Integer?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[String]?, ?hyperlink: (Elements::Hyperlink | Hash[Symbol, untyped] | String)?, ?comment: (Elements::Comment | Hash[Symbol, untyped] | String)?, ?raw_value: String?, ?number_format: String?, ?date1904: bool, ?threaded_comments: Array[Elements::ThreadedComment | Hash[Symbol, untyped]]?) -> void
+      #: (row_index: untyped, column_index: untyped, ?value: untyped, ?formula: (Elements::Formula | String | Hash[Symbol, untyped])?, ?style: (String | Symbol | Hash[Symbol, untyped])?, ?style_index: Integer?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?hyperlink: (Elements::Hyperlink | Hash[Symbol, untyped] | String)?, ?comment: (Elements::Comment | Hash[Symbol, untyped] | String)?, ?raw_value: String?, ?number_format: String?, ?date1904: bool, ?threaded_comments: Array[Elements::ThreadedComment | Hash[Symbol, untyped]]?) -> void
       def initialize(row_index:, column_index:, value: nil, formula: nil, style: nil, style_index: nil, unmapped_data: nil, errors: nil, hyperlink: nil, comment: nil, raw_value: nil, number_format: nil, date1904: false, threaded_comments: nil)
         @row_index = row_index
         @column_index = column_index
@@ -81,7 +81,7 @@ module Xlsxrb
                                       when Integer then style
                                       end
         @unmapped_data = unmapped_data || EMPTY_HASH
-        @errors = (errors || self.class.validate(row_index, column_index, value)).freeze
+        @errors = (errors ? ValidationError.list(errors) : self.class.validate(row_index, column_index, value)).freeze
         @hyperlink = case hyperlink
                      when Hash
                        Hyperlink.new(**hyperlink)
@@ -329,7 +329,7 @@ module Xlsxrb
         shown[:style_index] = style_index if style_index
         shown[:style] = style if style
         shown[:number_format] = number_format if number_format
-        shown[:errors] = errors unless errors.empty?
+        shown[:errors] = errors.map(&:to_s) unless errors.empty?
         "#<#{self.class} #{shown.map { |name, attribute| "#{name}=#{attribute.inspect}" }.join(", ")}>"
       end
 
@@ -860,9 +860,9 @@ module Xlsxrb
       # @param row_index [Integer]
       # @param column_index [Integer]
       # @param value [Object]
-      # @return [Array<String>] List of errors.
+      # @return [Array<Elements::ValidationError>] List of errors.
       # @api private
-      #: (untyped row_index, untyped column_index, untyped value) -> Array[String]
+      #: (untyped row_index, untyped column_index, untyped value) -> Array[Elements::ValidationError]
       def self.validate(row_index, column_index, value)
         valid_val = valid_value?(value)
         utf16_len = value.is_a?(String) && value.bytesize > 32_767 ? Ooxml::Utils.utf16_length(value) : nil
@@ -870,12 +870,12 @@ module Xlsxrb
         return EMPTY_ERRORS if valid_coordinates?(row_index, column_index) && valid_val && !too_long
 
         errs = []
-        errs << "row_index must be a non-negative Integer (got #{row_index.inspect})" if !row_index.is_a?(Integer) || row_index.negative?
-        errs << "column_index must be a non-negative Integer (got #{column_index.inspect})" if !column_index.is_a?(Integer) || column_index.negative?
-        errs << "row_index must be < 1048576 (got #{row_index}, max row is 1048575)" if row_index.is_a?(Integer) && row_index >= 1_048_576
-        errs << "column_index must be < 16384 (got #{column_index}, max column is XFD=16383)" if column_index.is_a?(Integer) && column_index >= 16_384
-        errs << "unsupported value type: #{value.class} (#{value.inspect}) — supported types: String, Integer, finite Float or BigDecimal, true/false, Date, Time, Formula, RichText, CellError, or nil" unless valid_val
-        errs << "cell text exceeds Excel limit of 32,767 characters (counted in UTF-16 code units, got #{utf16_len})" if too_long
+        errs << ValidationError.new(message: "row_index must be a non-negative Integer (got #{row_index.inspect})") if !row_index.is_a?(Integer) || row_index.negative?
+        errs << ValidationError.new(message: "column_index must be a non-negative Integer (got #{column_index.inspect})") if !column_index.is_a?(Integer) || column_index.negative?
+        errs << ValidationError.new(message: "row_index must be < 1048576 (got #{row_index}, max row is 1048575)") if row_index.is_a?(Integer) && row_index >= 1_048_576
+        errs << ValidationError.new(message: "column_index must be < 16384 (got #{column_index}, max column is XFD=16383)") if column_index.is_a?(Integer) && column_index >= 16_384
+        errs << ValidationError.new(message: "unsupported value type: #{value.class} (#{value.inspect}) — supported types: String, Integer, finite Float or BigDecimal, true/false, Date, Time, Formula, RichText, CellError, or nil") unless valid_val
+        errs << ValidationError.new(message: "cell text exceeds Excel limit of 32,767 characters (counted in UTF-16 code units, got #{utf16_len})") if too_long
         errs
       end
     end

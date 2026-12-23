@@ -2925,7 +2925,7 @@ module Xlsxrb
           cell_errors = Elements::Cell.validate(row_idx, col_idx, val)
           if !cell_errors.empty? && rc[:source]
             cell_errors = cell_errors.map do |err|
-              "#{err} (at #{rc[:source][:part]} row #{rc[:source][:row] + 1} cell #{rc[:ref] || "unknown"})"
+              err.with(message: "#{err.message} (at #{rc[:source][:part]} row #{rc[:source][:row] + 1} cell #{rc[:ref] || "unknown"})")
             end
           end
 
@@ -2957,7 +2957,7 @@ module Xlsxrb
         # simplecov:disable
         # Edge case / untested delegation block
         row_errors = row_errors.map do |err|
-          "#{err} (at #{row_source[:part]} row #{row_source[:row] + 1})"
+          err.with(message: "#{err.message} (at #{row_source[:part]} row #{row_source[:row] + 1})")
           # simplecov:enable
         end
       end

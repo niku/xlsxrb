@@ -354,6 +354,34 @@ class PublicApiTest < Test::Unit::TestCase
     assert_include(err_s.message, ":show_row_column_headers")
   end
 
+  test "errors are objects that name the sheet, row, and column of what they report" do
+    workbook = Xlsxrb.build do |w|
+      w.sheet("Data") { |s| s.row([1, 2]) }
+      w.sheet("More") { |s| s.row(["x"]) }
+    end
+    assert_equal([true, []], [workbook.valid?, workbook.errors])
+
+    more = workbook.sheets[1]
+    tall = workbook.with(sheets: [workbook.sheets[0], more.with(rows: [more.rows[0].with(height: 500.5)])])
+    assert_false(tall.valid?)
+    assert_equal(1, tall.errors.size)
+    error = tall.errors.first
+    assert_instance_of(Xlsxrb::Elements::ValidationError, error)
+    assert_equal(["height 500.5 must be between 0 and 409 points", 1, "More", 0, nil], [error.message, error.sheet_index, error.sheet_name, error.row_index, error.column_index])
+    text = 'Sheet "More" (index 1): row 0: height 500.5 must be between 0 and 409 points'
+    assert_equal([text, "<#{text}>", text], [error.to_s, "<#{error}>", tall.errors.join("\n")])
+    assert_equal({ 1 => [error] }, tall.errors.group_by(&:sheet_index))
+    assert_equal(500.5, tall.sheets[error.sheet_index].rows.find { |row| row.index == error.row_index }.height)
+
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(tall)))
+    assert_equal(tall.errors, loaded.errors)
+    assert_equal([[], []], [loaded.sheets[1].errors, loaded.sheets[1].rows[0].errors])
+    Xlsxrb.read(StringIO.new(Xlsxrb.write(tall))) do |sheet|
+      assert_equal([], sheet.errors)
+      sheet.each_row { |row| assert_equal([], row.errors) }
+    end
+  end
+
   test "formula helpers raise for an expression that is not a String or is empty" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
@@ -492,7 +520,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(
       ["Sheet \"S\" (index 0): row 0, column 0: unsupported value type: Rational ((1/3)) \u2014 supported types: String, Integer, " \
        "finite Float or BigDecimal, true/false, Date, Time, Formula, RichText, CellError, or nil"],
-      rational.errors
+      rational.errors.map(&:to_s)
     )
   end
 
