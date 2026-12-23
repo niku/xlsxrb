@@ -790,13 +790,13 @@ module Xlsxrb
             break
           end
         end
-        return nil if i.zero? || i == len
+        return nil if i.zero?
 
-        row_part = bytes.byteslice(i, len - i)
+        # Without a row, the rest is empty and does not match.
+        row_part = bytes.byteslice(i, len)
         return nil unless row_part.match?(/\A[1-9]\d*\z/)
 
-        row = row_part.to_i - 1
-        [row, col - 1]
+        [Integer(row_part) - 1, col - 1]
       end
 
       # Returns whether the coordinates are within OOXML limits (row: 0..1,048,575, col: 0..16,383).

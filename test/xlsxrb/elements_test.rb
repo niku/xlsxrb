@@ -5437,6 +5437,19 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([true, true], [Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, date1904: true).date1904?, Xlsxrb::Elements::Cell.fast_create(0, 0, 1, nil, nil, nil, nil, true).date1904?])
   end
 
+  test "Cell._parse_ref reads column letters in either case and a row without a leading zero" do
+    parse = Xlsxrb::Elements::Cell.method(:_parse_ref)
+    assert_equal([[0, 0], [0, 25], [0, 25], [9, 26], [11, 27], [1_048_575, 16_383]], %w[A1 Z1 z1 aA10 Ab12 XFD1048576].map(&parse))
+    # The bytes just outside A-Z and a-z are not letters.
+    ["", "A", "1", "A0", "A01", "A1B", "A-1", "A 1", "@1", "[1", "`1", "{1", "\u00C01", "A\uFF11"].each do |ref|
+      assert_nil(parse.call(ref), ref.inspect)
+    end
+    assert_nil(parse.call(nil))
+    # Text is read as bytes, whatever its encoding says.
+    assert_nil(parse.call("A1".encode(Encoding::UTF_16LE)))
+    assert_nil(parse.call((+"A1\xFF").force_encoding(Encoding::UTF_8)))
+  end
+
   test "Cell.validate explains each coordinate and value it rejects" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
