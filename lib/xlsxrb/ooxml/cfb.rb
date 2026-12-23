@@ -309,32 +309,29 @@ module Xlsxrb
 
           # Directory Entries array
           dir_entries = []
-          root_entry = DirEntry.new(name: "Root Entry", type: OBJ_ROOT, start_sector: ENDOFCHAIN, size: 0)
+          root_entry = DirEntry.new(name: "Root Entry", type: OBJ_ROOT)
           dir_entries << root_entry
 
-          stream_names = @streams.keys
-          stream_names.each_with_index do |name, idx|
+          @streams.each_with_index do |(name, content), idx|
             entry_id = idx + 1
-            data = @streams[name].b
+            data = content.b
             size = data.bytesize
 
             if size < MINI_STREAM_CUTOFF && size.positive?
               # Allocate in Mini Stream
               start_mini_sec = minifat.size
               num_mini_sec = (size + mini_sector_size - 1) / mini_sector_size
+              mini_stream_bytes << data.ljust(num_mini_sec * mini_sector_size, "\x00")
               num_mini_sec.times do |m_idx|
-                chunk = data[m_idx * mini_sector_size, mini_sector_size] || "".b
-                chunk = chunk.ljust(mini_sector_size, "\x00".b) if chunk.bytesize < mini_sector_size
-                mini_stream_bytes << chunk
                 minifat << (m_idx == num_mini_sec - 1 ? ENDOFCHAIN : (start_mini_sec + m_idx + 1))
               end
               entry = DirEntry.new(name: name, type: OBJ_STREAM, start_sector: start_mini_sec, size: size)
             elsif size >= MINI_STREAM_CUTOFF
               # Allocate in Regular Stream (start_sector will be assigned later)
-              entry = DirEntry.new(name: name, type: OBJ_STREAM, start_sector: ENDOFCHAIN, size: size)
+              entry = DirEntry.new(name: name, type: OBJ_STREAM, size: size)
               regular_stream_entries << [entry, data]
             else
-              entry = DirEntry.new(name: name, type: OBJ_STREAM, start_sector: ENDOFCHAIN, size: 0)
+              entry = DirEntry.new(name: name, type: OBJ_STREAM)
             end
 
             entry.entry_id = entry_id
@@ -342,16 +339,10 @@ module Xlsxrb
           end
 
           # Set up directory binary tree
-          root_entry.child_id = @streams.empty? ? NOSTREAM : 1
-          if dir_entries.size > 1
-            root_child = dir_entries[1]
-            (2...dir_entries.size).each do |i|
-              insert_entry_to_tree(dir_entries, root_child, dir_entries[i])
-            end
+          root_entry.child_id = 1 unless @streams.empty?
+          (2...dir_entries.size).each do |i|
+            insert_entry_to_tree(dir_entries, dir_entries.fetch(1), dir_entries.fetch(i))
           end
-
-          # Pad directory entries to multiple of 4 (128 bytes * 4 = 512 bytes = 1 sector)
-          dir_entries << DirEntry.new(type: OBJ_UNKNOWN) until (dir_entries.size % 4).zero?
 
           # Now allocate regular sectors:
           # 1. Regular stream data sectors
@@ -365,28 +356,20 @@ module Xlsxrb
           # 1. Regular streams
           regular_stream_entries.each do |entry, data|
             start_sec = allocated_sectors.size
-            num_sec = (data.bytesize + sector_size - 1) / sector_size
-            num_sec.times do |s_idx|
-              chunk = data[s_idx * sector_size, sector_size] || "".b
-              chunk = chunk.ljust(sector_size, "\x00".b) if chunk.bytesize < sector_size
-              allocated_sectors << chunk
-            end
+            sectors = split_into_sectors(data, "\x00")
+            allocated_sectors.concat(sectors)
             entry.start_sector = start_sec
-            sector_chains << [start_sec, num_sec]
+            sector_chains << [start_sec, sectors.size]
           end
 
           # 2. Mini Stream container (assigned to Root Entry)
           if mini_stream_bytes.bytesize.positive?
             start_sec = allocated_sectors.size
-            num_sec = (mini_stream_bytes.bytesize + sector_size - 1) / sector_size
-            num_sec.times do |s_idx|
-              chunk = mini_stream_bytes[s_idx * sector_size, sector_size] || "".b
-              chunk = chunk.ljust(sector_size, "\x00".b) if chunk.bytesize < sector_size
-              allocated_sectors << chunk
-            end
+            sectors = split_into_sectors(mini_stream_bytes, "\x00")
+            allocated_sectors.concat(sectors)
             root_entry.start_sector = start_sec
             root_entry.size = mini_stream_bytes.bytesize
-            sector_chains << [start_sec, num_sec]
+            sector_chains << [start_sec, sectors.size]
           end
 
           # 3. Mini FAT sectors
@@ -394,47 +377,37 @@ module Xlsxrb
           num_minifat_sec = 0
           if minifat.size.positive?
             first_minifat_sec = allocated_sectors.size
-            minifat_bytes = minifat.pack("V*")
-            num_minifat_sec = (minifat_bytes.bytesize + sector_size - 1) / sector_size
-            num_minifat_sec.times do |s_idx|
-              chunk = minifat_bytes[s_idx * sector_size, sector_size] || "".b
-              chunk = chunk.ljust(sector_size, 255.chr(Encoding::BINARY)) if chunk.bytesize < sector_size
-              allocated_sectors << chunk
-            end
+            # An unused entry is FREESECT, which is all bits set. The fill byte is 255.chr and not a "\xFF"
+            # literal, which the parser that mutation testing uses rejects in a UTF-8 source file.
+            sectors = split_into_sectors(minifat.pack("V*"), 255.chr)
+            num_minifat_sec = sectors.size
+            allocated_sectors.concat(sectors)
             sector_chains << [first_minifat_sec, num_minifat_sec]
           end
 
-          # 4. Directory sectors (4 entries * 128 bytes = 512 bytes per sector)
+          # 4. Directory sectors (4 entries * 128 bytes = 512 bytes per sector). An unused entry is all zero.
           dir_sector_id = allocated_sectors.size
-          num_dir_sec = dir_entries.size / 4
-          num_dir_sec.times do |d_idx|
-            chunk = +""
-            4.times do |e_idx|
-              chunk << serialize_dir_entry(dir_entries[(d_idx * 4) + e_idx])
-            end
-            allocated_sectors << chunk
-          end
-          sector_chains << [dir_sector_id, num_dir_sec]
+          dir_sectors = split_into_sectors(dir_entries.map { |entry| serialize_dir_entry(entry) }.join, "\x00")
+          allocated_sectors.concat(dir_sectors)
+          sector_chains << [dir_sector_id, dir_sectors.size]
 
           # 5. FAT and DIFAT sectors
+          # A FAT sector has 128 entries, and the FAT has one for every sector of the file: the ones
+          # allocated so far, the FAT sectors themselves, and the DIFAT sectors. The header lists 109 FAT
+          # sectors and each DIFAT sector lists 127 more, so f FAT sectors need (f + 17) / 127 DIFAT
+          # sectors, rounded down. The FAT is large enough when
+          #   128 * f >= base_sectors + f + (f + 17) / 127
+          # which holds exactly when 16128 * f > (127 * base_sectors) - 110.
           entries_per_fat_sec = sector_size / 4
           difat_entries_per_sec = entries_per_fat_sec - 1
           base_sectors = allocated_sectors.size
-          num_fat_sec = 1
-          num_difat_sec = 0
-          loop do
-            needed_difat = num_fat_sec > 109 ? ((num_fat_sec - 109 + difat_entries_per_sec - 1) / difat_entries_per_sec) : 0
-            total_sectors = base_sectors + num_fat_sec + needed_difat
-            needed_fat = (total_sectors + entries_per_fat_sec - 1) / entries_per_fat_sec
-            break if needed_fat == num_fat_sec && needed_difat == num_difat_sec
-
-            num_fat_sec = needed_fat
-            num_difat_sec = needed_difat
-          end
-
-          first_fat_sec_id = allocated_sectors.size
-          fat_sector_ids = Array.new(num_fat_sec) { |i| first_fat_sec_id + i }
-          first_difat_sec = num_difat_sec.positive? ? (first_fat_sec_id + num_fat_sec) : ENDOFCHAIN
+          num_fat_sec = (((127 * base_sectors) - 110) / 16_128) + 1
+          fat_sector_ids = Array.new(num_fat_sec) { |i| base_sectors + i }
+          # The header lists the first 109 FAT sectors, and DIFAT sectors list the rest.
+          difat_slices = fat_sector_ids.drop(109).each_slice(difat_entries_per_sec)
+          num_difat_sec = difat_slices.size
+          difat_sector_ids = Array.new(num_difat_sec) { |i| base_sectors + num_fat_sec + i }
+          first_difat_sec = difat_sector_ids.first || ENDOFCHAIN
 
           fat = Array.new(num_fat_sec * entries_per_fat_sec, FREESECT)
           sector_chains.each do |start_sec, num_sec|
@@ -443,32 +416,28 @@ module Xlsxrb
             end
           end
           fat_sector_ids.each { |sec_id| fat[sec_id] = FATSECT }
-          num_difat_sec.times { |d_idx| fat[first_difat_sec + d_idx] = DIFATSECT }
+          difat_sector_ids.each { |sec_id| fat[sec_id] = DIFATSECT }
 
           fat_bytes = fat.pack("V*")
           num_fat_sec.times do |f_idx|
             allocated_sectors << fat_bytes[f_idx * sector_size, sector_size]
           end
 
-          if num_difat_sec.positive?
-            overflow_fat_ids = fat_sector_ids[109..] || []
-            num_difat_sec.times do |d_idx|
-              slice = overflow_fat_ids[d_idx * difat_entries_per_sec, difat_entries_per_sec] || []
-              padded = slice + Array.new(difat_entries_per_sec - slice.size, FREESECT)
-              next_difat = d_idx == num_difat_sec - 1 ? ENDOFCHAIN : (first_difat_sec + d_idx + 1)
-              allocated_sectors << (padded + [next_difat]).pack("V128")
-            end
+          # Each DIFAT sector ends with the id of the next one.
+          difat_slices.each_with_index do |slice, d_idx|
+            padded = slice + Array.new(difat_entries_per_sec - slice.size, FREESECT)
+            allocated_sectors << (padded + [difat_sector_ids.at(d_idx + 1) || ENDOFCHAIN]).pack("V128")
           end
 
           # Build Header (512 bytes)
           header = +""
           header << MAGIC # 0x00 (8 bytes)
-          header << ("\x00".b * 16) # 0x08 CLSID
+          header << ("\x00" * 16) # 0x08 CLSID
           header << [0x003B, 0x0003].pack("v2") # 0x18 Minor version (0x3B), Major version (3)
           header << [0xFFFE].pack("v") # 0x1C Byte order (Little Endian)
           header << [9].pack("v") # 0x1E Sector shift (512 bytes)
           header << [6].pack("v") # 0x20 Mini sector shift (64 bytes)
-          header << ("\x00".b * 6) # 0x22 Reserved
+          header << ("\x00" * 6) # 0x22 Reserved
           header << [0].pack("V") # 0x28 Number of Directory sectors (0 for v3)
           header << [num_fat_sec].pack("V") # 0x2C Number of FAT sectors
           header << [dir_sector_id].pack("V") # 0x30 First Directory sector
@@ -480,11 +449,8 @@ module Xlsxrb
           header << [num_difat_sec].pack("V") # 0x48 Number of DIFAT sectors
 
           # DIFAT array (109 entries * 4 bytes = 436 bytes)
-          difat = Array.new(109, FREESECT)
-          [num_fat_sec, 109].min.times { |i| difat[i] = fat_sector_ids[i] }
-          header << difat.pack("V109")
-
-          raise Xlsxrb::Error, "Header size mismatch" unless header.bytesize == 512
+          listed_fat_ids = fat_sector_ids.first(109)
+          header << (listed_fat_ids + Array.new(109 - listed_fat_ids.size, FREESECT)).pack("V*")
 
           # Combine Header + All Sectors
           output = +""
@@ -495,51 +461,51 @@ module Xlsxrb
 
         private
 
-        def serialize_dir_entry(entry)
-          return "\x00".b * 128 if entry.type == OBJ_UNKNOWN
+        # Splits +bytes+ into sectors and fills the last one with +fill+.
+        def split_into_sectors(bytes, fill)
+          count = (bytes.bytesize + SECTOR_SIZE - 1) / SECTOR_SIZE
+          padded = bytes.ljust(count * SECTOR_SIZE, fill)
+          Array.new(count) { |index| padded[index * SECTOR_SIZE, SECTOR_SIZE] }
+        end
 
+        def serialize_dir_entry(entry)
           buf = +""
-          # Name in UTF-16LE with null terminator
+          # Name in UTF-16LE with null terminator, which a 64-byte field holds up to 32 code units of.
           name_utf16 = "#{entry.name}\u0000".encode("UTF-16LE")
-          name_bytes = name_utf16.b[0, 64].ljust(64, "\x00".b)
-          buf << name_bytes
+          raise Error, "CFB entry name is longer than 31 UTF-16 code units: #{entry.name.inspect}" if name_utf16.bytesize / 2 > 32
+
+          buf << name_utf16.b.ljust(64, "\x00")
           buf << [name_utf16.bytesize].pack("v") # 0x40 Name length
           buf << [entry.type].pack("C")          # 0x42 Object type
           buf << [entry.color].pack("C")         # 0x43 Color (0 = Red/Black)
           buf << [entry.left_sibling_id].pack("V")  # 0x44 Left sibling
           buf << [entry.right_sibling_id].pack("V") # 0x48 Right sibling
           buf << [entry.child_id].pack("V")         # 0x4C Child ID
-          buf << (entry.clsid || ("\x00".b * 16))   # 0x50 CLSID
+          buf << entry.clsid                        # 0x50 CLSID
           buf << [entry.state_flags].pack("V")      # 0x60 State flags
           buf << [entry.created_time].pack("Q<")    # 0x64 Created time
           buf << [entry.modified_time].pack("Q<")   # 0x6C Modified time
           buf << [entry.start_sector].pack("V")     # 0x74 Starting sector
           buf << [entry.size].pack("Q<")            # 0x78 Stream size (uint64)
-
-          buf.ljust(128, "\x00".b)
         end
 
         def insert_entry_to_tree(entries, root_node, new_node)
-          cmp = compare_entry_names(new_node.name, root_node.name)
-          if cmp.negative?
+          if entry_name_before?(new_node.name, root_node.name)
             if root_node.left_sibling_id == NOSTREAM
               root_node.left_sibling_id = new_node.entry_id
             else
-              insert_entry_to_tree(entries, entries[root_node.left_sibling_id], new_node)
+              insert_entry_to_tree(entries, entries.fetch(root_node.left_sibling_id), new_node)
             end
           elsif root_node.right_sibling_id == NOSTREAM
             root_node.right_sibling_id = new_node.entry_id
           else
-            insert_entry_to_tree(entries, entries[root_node.right_sibling_id], new_node)
+            insert_entry_to_tree(entries, entries.fetch(root_node.right_sibling_id), new_node)
           end
         end
 
-        def compare_entry_names(a_name, b_name)
-          # [MS-CFB] Section 2.6.1: Length comparison first, then uppercase UTF-16 code point comparison
-          return -1 if a_name.length < b_name.length
-          return 1 if a_name.length > b_name.length
-
-          a_name.upcase <=> b_name.upcase
+        # [MS-CFB] Section 2.6.1: a shorter name comes first, and names of one length are compared in uppercase.
+        def entry_name_before?(a_name, b_name)
+          ([a_name.length, a_name.upcase] <=> [b_name.length, b_name.upcase]).negative?
         end
       end
     end

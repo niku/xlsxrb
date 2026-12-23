@@ -112,11 +112,15 @@ module Xlsxrb
 
         private
 
+        # Splits +bytes+ into sectors and fills the last one with +fill+.
+        def split_into_sectors: (untyped bytes, untyped fill) -> untyped
+
         def serialize_dir_entry: (untyped entry) -> untyped
 
         def insert_entry_to_tree: (untyped entries, untyped root_node, untyped new_node) -> untyped
 
-        def compare_entry_names: (untyped a_name, untyped b_name) -> untyped
+        # [MS-CFB] Section 2.6.1: a shorter name comes first, and names of one length are compared in uppercase.
+        def entry_name_before?: (untyped a_name, untyped b_name) -> untyped
       end
     end
   end
