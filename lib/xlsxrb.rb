@@ -862,7 +862,7 @@ module Xlsxrb
   # @param max_uncompressed_size [Integer, nil] Maximum allowed uncompressed size in bytes per entry (ZIP bomb defense).
   # @param max_total_uncompressed_size [Integer, nil] Maximum cumulative uncompressed size in bytes across all archive entries.
   # @param max_cells [Integer, nil] Maximum total parsed cell count across all worksheets in the workbook.
-  # @param type_cast [Boolean] Whether to coerce formatted date/time serial numbers into Date/Time instances.
+  # @param type_cast [Boolean] Deprecated and removed in 0.4.0; call {Elements::Cell#typed_value}, or pass +type_cast: true+ to {StreamRow#values} or {StreamSheet#each_row_values}.
   # @yield [sheet]
   # @yieldparam sheet [StreamSheet] The streaming worksheet object.
   # @return [Enumerator<StreamSheet>, void]
@@ -873,7 +873,7 @@ module Xlsxrb
   # @api public
   #: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) { (StreamSheet) -> void } -> void
   #: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) -> Enumerator[StreamSheet, void]
-  def self.read(source, password: nil, trim_empty_rows: OMITTED_OPTION, pad_empty_rows: OMITTED_OPTION, pad_empty_cells: OMITTED_OPTION, max_uncompressed_size: nil, max_total_uncompressed_size: nil, max_cells: nil, type_cast: false, &)
+  def self.read(source, password: nil, trim_empty_rows: OMITTED_OPTION, pad_empty_rows: OMITTED_OPTION, pad_empty_cells: OMITTED_OPTION, max_uncompressed_size: nil, max_total_uncompressed_size: nil, max_cells: nil, type_cast: OMITTED_OPTION, &)
     validate_positive_limit!(max_total_uncompressed_size, "max_total_uncompressed_size")
     validate_positive_limit!(max_cells, "max_cells")
     # The prepared source is what the Enumerator reads, so that it is prepared once.
@@ -881,11 +881,13 @@ module Xlsxrb
     unless block_given?
       Deprecation.warn("Calling Xlsxrb.read without a block is deprecated and will raise ArgumentError in 0.3.0; pass a block or use Xlsxrb.load.")
       # The options that were given are passed on as they were given, so that reading warns for them once.
-      row_options = { trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells }.reject { |_name, option| option.equal?(OMITTED_OPTION) }
-      return to_enum(:read, source, password: password, **row_options, max_uncompressed_size: max_uncompressed_size, max_total_uncompressed_size: max_total_uncompressed_size, max_cells: max_cells, type_cast: type_cast) # rubocop:disable Lint/ToEnumArguments
+      given = { trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells, type_cast: type_cast }.reject { |_name, option| option.equal?(OMITTED_OPTION) }
+      return to_enum(:read, source, password: password, **given, max_uncompressed_size: max_uncompressed_size, max_total_uncompressed_size: max_total_uncompressed_size, max_cells: max_cells) # rubocop:disable Lint/ToEnumArguments
     end
 
     trim_empty_rows, pad_empty_rows, pad_empty_cells = row_iteration_options("Xlsxrb.read", trim_empty_rows, pad_empty_rows, pad_empty_cells)
+    warn_for_type_cast("Xlsxrb.read", type_cast)
+    type_cast = false if type_cast.equal?(OMITTED_OPTION)
     zip_options = {}
     zip_options[:max_uncompressed_size] = max_uncompressed_size if max_uncompressed_size
     zip_options[:max_total_uncompressed_size] = max_total_uncompressed_size if max_total_uncompressed_size
@@ -968,14 +970,16 @@ module Xlsxrb
   # @param max_uncompressed_size [Integer, nil] Maximum uncompressed file size threshold in bytes for zip bomb protection.
   # @param max_total_uncompressed_size [Integer, nil] Maximum cumulative uncompressed size in bytes across all archive entries.
   # @param max_cells [Integer, nil] Maximum total parsed cell count across all worksheets in the workbook.
-  # @param type_cast [Boolean] Whether to coerce formatted date/time serial numbers into Date/Time instances.
+  # @param type_cast [Boolean] Deprecated and removed in 0.4.0; call {Elements::Cell#typed_value}, or pass +type_cast: true+ to {Elements::Row#values} or {Elements::Worksheet#each_row_values}.
   # @return [Elements::Workbook] The fully loaded in-memory workbook.
   # @api public
   #: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) -> Elements::Workbook
-  def self.load(source, password: nil, trim_empty_rows: OMITTED_OPTION, pad_empty_rows: OMITTED_OPTION, pad_empty_cells: OMITTED_OPTION, max_uncompressed_size: nil, max_total_uncompressed_size: nil, max_cells: nil, type_cast: false)
+  def self.load(source, password: nil, trim_empty_rows: OMITTED_OPTION, pad_empty_rows: OMITTED_OPTION, pad_empty_cells: OMITTED_OPTION, max_uncompressed_size: nil, max_total_uncompressed_size: nil, max_cells: nil, type_cast: OMITTED_OPTION)
     validate_positive_limit!(max_total_uncompressed_size, "max_total_uncompressed_size")
     validate_positive_limit!(max_cells, "max_cells")
     trim_empty_rows, pad_empty_rows, pad_empty_cells = row_iteration_options("Xlsxrb.load", trim_empty_rows, pad_empty_rows, pad_empty_cells)
+    warn_for_type_cast("Xlsxrb.load", type_cast)
+    type_cast = false if type_cast.equal?(OMITTED_OPTION)
     prepared_source = prepare_source_io(source, password)
     zip_options = {}
     zip_options[:max_uncompressed_size] = max_uncompressed_size if max_uncompressed_size
@@ -1577,6 +1581,18 @@ module Xlsxrb
         )
       end
       options.map { |option| !option.equal?(OMITTED_OPTION) && option ? true : false }
+    end
+
+    # Warns when type_cast: was given to an entry point, where it is deprecated (ADR 0036).
+    #: (String entry_point, untyped option) -> void
+    def warn_for_type_cast(entry_point, option)
+      return if option.equal?(OMITTED_OPTION)
+
+      Deprecation.warn(
+        "Passing type_cast: to #{entry_point} is deprecated and will raise ArgumentError in 0.4.0; " \
+        "call typed_value on a cell, or pass type_cast: true to values or each_row_values.",
+        uplevel: nil
+      )
     end
 
     #: (untyped limit, String name) -> Integer?

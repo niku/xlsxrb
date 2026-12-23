@@ -2037,47 +2037,81 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "Xlsxrb.load and Xlsxrb.read support type_cast: true and blockless Xlsxrb.read emits deprecation warning" do
+  test "Xlsxrb.load and Xlsxrb.read warn once for type_cast:, which still coerces every date and time until 0.4.0" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
     bytes = Xlsxrb.write do |w|
       w.style(:d, number_format: "yyyy-mm-dd")
       w.style(:dt, number_format: "yyyy-mm-dd hh:mm:ss")
-      w.sheet("Dates") do |s|
-        s.row([Date.new(2026, 4, 1), Time.utc(2026, 4, 1, 9, 30, 0), 123], cell_styles: [:d, :dt, nil])
+      %w[One Two].each do |name|
+        w.sheet(name) do |s|
+          s.row([Date.new(2026, 4, 1), Time.utc(2026, 4, 1, 9, 30, 0), 123], cell_styles: [:d, :dt, nil])
+        end
       end
     end
-
-    # Default type_cast: false
-    wb_raw = Xlsxrb.load(StringIO.new(bytes))
-    assert_kind_of(Numeric, wb_raw.sheet(0)["A1"].value)
-    assert_equal(Date.new(2026, 4, 1), wb_raw.sheet(0)["A1"].typed_value)
-    assert_equal(Date.new(2026, 4, 1), wb_raw.sheet(0).row_at(0).values(type_cast: true)[0])
-
-    # Opt-in type_cast: true on load
-    wb_typed = Xlsxrb.load(StringIO.new(bytes), type_cast: true)
-    assert_equal(Date.new(2026, 4, 1), wb_typed.sheet(0)["A1"].value)
-    assert_equal(Time.utc(2026, 4, 1, 9, 30, 0), wb_typed.sheet(0)["B1"].value)
-    assert_equal(123, wb_typed.sheet(0)["C1"].value)
-
-    # Opt-in type_cast: true on read
-    Xlsxrb.read(StringIO.new(bytes), type_cast: true) do |ss|
-      assert_true(ss.type_cast?)
-      ss.each_row_values do |vals|
-        assert_equal([Date.new(2026, 4, 1), Time.utc(2026, 4, 1, 9, 30, 0), 123], vals)
-      end
-      ss.each_row do |row|
-        assert_equal([Date.new(2026, 4, 1), Time.utc(2026, 4, 1, 9, 30, 0), 123], row.values)
-        assert_equal(Date.new(2026, 4, 1), row[0].value)
-      end
-      loaded_ws = ss.load
-      assert_equal(Date.new(2026, 4, 1), loaded_ws["A1"].value)
+    message = lambda do |entry_point, line|
+      "#{__FILE__}:#{line}: warning: [Xlsxrb DEPRECATION] Passing type_cast: to #{entry_point} is deprecated and will raise ArgumentError in 0.4.0; " \
+        "call typed_value on a cell, or pass type_cast: true to values or each_row_values.\n"
     end
+    serials = [46_113, 46_113.395833333336, 123]
+    typed = [Date.new(2026, 4, 1), Time.utc(2026, 4, 1, 9, 30, 0), 123]
+    cell_values = ->(sheet) { sheet.each_row.flat_map { |row| row.cells.map(&:value) } }
 
-    # Blockless Xlsxrb.read deprecation warning
-    blockless_err = capture_warnings do
-      enum = Xlsxrb.read(StringIO.new(bytes), type_cast: true)
-      assert_kind_of(Enumerator, enum)
-      assert_equal(1, enum.to_a.size)
+    loaded = nil
+    assert_equal("", capture_warnings { loaded = Xlsxrb.load(StringIO.new(bytes)) })
+    assert_equal([serials, serials], loaded.sheets.map { |sheet| cell_values.call(sheet) })
+
+    line = __LINE__ + 1
+    warnings = capture_warnings { loaded = Xlsxrb.load(StringIO.new(bytes), type_cast: true) }
+    assert_equal(message.call("Xlsxrb.load", line), warnings)
+    assert_equal([typed, typed], loaded.sheets.map { |sheet| cell_values.call(sheet) })
+    assert_equal([typed], loaded.sheet(0).each_row_values.to_a)
+    # The keyword is what goes away, so false warns too.
+    assert_equal(message.call("Xlsxrb.load", __LINE__), capture_warnings { loaded = Xlsxrb.load(StringIO.new(bytes), type_cast: false) })
+    assert_equal([serials, serials], loaded.sheets.map { |sheet| cell_values.call(sheet) })
+
+    streamed = []
+    assert_equal("", capture_warnings { Xlsxrb.read(StringIO.new(bytes)) { |sheet| streamed << [cell_values.call(sheet), sheet.each_row_values.to_a, cell_values.call(sheet.load)] } })
+    assert_equal([[serials, [serials], serials]] * 2, streamed)
+
+    streamed = []
+    line = __LINE__ + 2
+    warnings = capture_warnings do
+      Xlsxrb.read(StringIO.new(bytes), type_cast: true) do |sheet|
+        streamed << [cell_values.call(sheet), sheet.each_row_values.to_a, sheet.each_row.map(&:values), cell_values.call(sheet.load)]
+      end
     end
-    assert_include(blockless_err, "Calling Xlsxrb.read without a block is deprecated")
+    assert_equal(message.call("Xlsxrb.read", line), warnings)
+    assert_equal([[typed, [typed], [typed], typed]] * 2, streamed)
+    streamed = []
+    assert_equal(message.call("Xlsxrb.read", __LINE__), capture_warnings { Xlsxrb.read(StringIO.new(bytes), type_cast: false) { |sheet| streamed << cell_values.call(sheet) } })
+    assert_equal([serials, serials], streamed)
+
+    # A read without a block passes the option on as it got it.
+    assert_not_match(/type_cast/, capture_warnings { Xlsxrb.read(StringIO.new(bytes)).each { |sheet| streamed << cell_values.call(sheet) } })
+    assert_equal(serials, streamed.last)
+    line = __LINE__ + 2
+    warnings = capture_warnings do
+      enumerator = Xlsxrb.read(StringIO.new(bytes), type_cast: true)
+      enumerator.each { |sheet| streamed << cell_values.call(sheet) }
+    end
+    assert_equal(["Calling Xlsxrb.read without a block is deprecated", message.call("Xlsxrb.read", line + 1)], [warnings[/Calling.*?deprecated/], warnings.lines.last])
+    assert_equal(2, warnings.lines.size)
+    assert_equal(typed, streamed.last)
+  end
+
+  test "StreamSheet#type_cast? warns and reports the type_cast: that Xlsxrb.read was given" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.row([1]) } }
+    message = "#{__FILE__}:%d: warning: [Xlsxrb DEPRECATION] StreamSheet#type_cast? is deprecated and will be removed in 0.4.0; " \
+              "call typed_value on a cell, or pass type_cast: true to values or each_row_values.\n"
+    reported = []
+    Xlsxrb.read(StringIO.new(bytes)) { |sheet| assert_equal(format(message, __LINE__), capture_warnings { reported << sheet.type_cast? }) }
+    capture_warnings do
+      Xlsxrb.read(StringIO.new(bytes), type_cast: true) { |sheet| reported << sheet.type_cast? }
+      Xlsxrb.read(StringIO.new(bytes), type_cast: false) { |sheet| reported << sheet.type_cast? }
+    end
+    assert_equal([false, true, false], reported)
   end
 end

@@ -548,7 +548,7 @@ module Xlsxrb
   # @param max_uncompressed_size [Integer, nil] Maximum allowed uncompressed size in bytes per entry (ZIP bomb defense).
   # @param max_total_uncompressed_size [Integer, nil] Maximum cumulative uncompressed size in bytes across all archive entries.
   # @param max_cells [Integer, nil] Maximum total parsed cell count across all worksheets in the workbook.
-  # @param type_cast [Boolean] Whether to coerce formatted date/time serial numbers into Date/Time instances.
+  # @param type_cast [Boolean] Deprecated and removed in 0.4.0; call {Elements::Cell#typed_value}, or pass +type_cast: true+ to {StreamRow#values} or {StreamSheet#each_row_values}.
   # @yield [sheet]
   # @yieldparam sheet [StreamSheet] The streaming worksheet object.
   # @return [Enumerator<StreamSheet>, void]
@@ -578,7 +578,7 @@ module Xlsxrb
   # @param max_uncompressed_size [Integer, nil] Maximum uncompressed file size threshold in bytes for zip bomb protection.
   # @param max_total_uncompressed_size [Integer, nil] Maximum cumulative uncompressed size in bytes across all archive entries.
   # @param max_cells [Integer, nil] Maximum total parsed cell count across all worksheets in the workbook.
-  # @param type_cast [Boolean] Whether to coerce formatted date/time serial numbers into Date/Time instances.
+  # @param type_cast [Boolean] Deprecated and removed in 0.4.0; call {Elements::Cell#typed_value}, or pass +type_cast: true+ to {Elements::Row#values} or {Elements::Worksheet#each_row_values}.
   # @return [Elements::Workbook] The fully loaded in-memory workbook.
   # @api public
   # : (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) -> Elements::Workbook
@@ -695,6 +695,10 @@ module Xlsxrb
   # and returns the three options as true or false.
   # : (String entry_point, *untyped options) -> Array[bool]
   private def self.row_iteration_options: (String entry_point, *untyped options) -> Array[bool]
+
+  # Warns when type_cast: was given to an entry point, where it is deprecated (ADR 0036).
+  # : (String entry_point, untyped option) -> void
+  private def self.warn_for_type_cast: (String entry_point, untyped option) -> void
 
   # : (untyped limit, String name) -> Integer?
   private def self.validate_positive_limit!: (untyped limit, String name) -> Integer?

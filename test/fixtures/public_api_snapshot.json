@@ -10180,7 +10180,7 @@
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::StreamSheet#unmapped_data": {
       "kind": "method",

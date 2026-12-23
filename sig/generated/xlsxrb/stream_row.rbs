@@ -159,7 +159,8 @@ module Xlsxrb
 
     # Returns cell values as an Array (sparse columns get nil).
     #
-    # @param type_cast [Boolean, nil] Whether to coerce date/time serial numbers into Date/Time instances (defaults to reader setting).
+    # @param type_cast [Boolean, nil] Whether to coerce date/time serial numbers into Date/Time instances.
+    #   Until 0.4.0, a row of a sheet read with the deprecated +type_cast: true+ coerces them when this is omitted.
     # @return [Array<Object>]
     # @api public
     # : (?type_cast: bool?) -> Array[untyped]

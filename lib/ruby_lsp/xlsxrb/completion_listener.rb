@@ -314,11 +314,6 @@ module RubyLsp
           label: "name",
           detail: "() -> String",
           documentation: "Returns the worksheet name."
-        },
-        {
-          label: "type_cast?",
-          detail: "() -> bool",
-          documentation: "Returns whether formatted date/time serials are automatically coerced."
         }
       ].freeze
 

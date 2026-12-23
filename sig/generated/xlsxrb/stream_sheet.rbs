@@ -72,6 +72,7 @@ module Xlsxrb
     # Returns whether formatted date/time serials are automatically coerced to Date/Time values.
     #
     # @return [Boolean]
+    # @deprecated Removed in 0.4.0. Call {Elements::Cell#typed_value}, or pass +type_cast: true+ to {StreamRow#values} or {#each_row_values}.
     # @api public
     # : () -> bool
     def type_cast?: () -> bool

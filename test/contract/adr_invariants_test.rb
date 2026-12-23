@@ -580,6 +580,39 @@ class AdrInvariantsTest < Test::Unit::TestCase
     end
   end
 
+  def test_adr_0036_date_and_time_conversion_is_chosen_where_a_value_is_read
+    dsl = lambda do |w|
+      w.style(:date, number_format: "yyyy-mm-dd")
+      w.style(:time, number_format: "yyyy-mm-dd hh:mm:ss")
+      w.sheet("S") { |s| s.row([Date.new(2026, 4, 1), Time.utc(2026, 4, 1, 12, 0, 0), 1.5, "text"], cell_styles: [:date, :time, nil, nil]) }
+    end
+    serials = [46_113, 46_113.5, 1.5, "text"]
+    typed = [Date.new(2026, 4, 1), Time.utc(2026, 4, 1, 12, 0, 0), 1.5, "text"]
+    built = Xlsxrb.build(&dsl).sheet(0)
+    bytes = Xlsxrb.write(&dsl)
+    loaded = Xlsxrb.load(StringIO.new(bytes)).sheet(0)
+
+    # Each call returns the same from a loaded and a streamed sheet, whichever of them is made first.
+    read = lambda do |sheet|
+      [sheet.each_row.flat_map { |row| row.cells.map(&:value) }, sheet.each_row.flat_map(&:values), sheet.each_row_values.to_a.flatten,
+       sheet.each_row.flat_map { |row| row.cells.map(&:typed_value) }, sheet.each_row.flat_map { |row| row.values(type_cast: true) }, sheet.each_row_values(type_cast: true).to_a.flatten,
+       sheet.each_row.flat_map { |row| [row.values(type_cast: true), row.cells.map(&:value), row.values(type_cast: false)] }]
+    end
+    expected = [serials, serials, serials, typed, typed, typed, [typed, serials, serials]]
+    assert_equal(expected, read.call(loaded))
+    Xlsxrb.read(StringIO.new(bytes)) { |streamed| assert_equal(expected, read.call(streamed)) }
+    assert_equal(loaded, Xlsxrb.load(StringIO.new(bytes)).sheet(0))
+    # A built cell converts as a loaded one does.
+    assert_equal(typed, built.rows.first.cells.map(&:typed_value))
+    assert_equal(typed, built.rows.first.values(type_cast: true))
+
+    # Until 0.4.0 removes it, type_cast: given to an entry point warns, and so does the predicate that reports it.
+    [-> { Xlsxrb.load(StringIO.new(bytes), type_cast: true) }, -> { Xlsxrb.read(StringIO.new(bytes), type_cast: true) { |streamed| streamed } },
+     -> { Xlsxrb.read(StringIO.new(bytes), &:type_cast?) }].each do |call|
+      assert_match(/\[Xlsxrb DEPRECATION\].*type_cast.*0\.4\.0/, capture_warnings(&call))
+    end
+  end
+
   def test_adr_documents_have_valid_status_headers
     adr_files = Dir.glob(File.join(ADR_DIR, "[0-9][0-9][0-9][0-9]-*.md"))
     refute_empty(adr_files)

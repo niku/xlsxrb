@@ -1,6 +1,6 @@
 # ADR 0017: Raw Serial Cell Values with Explicit Temporal Typing
 
-- Status: Accepted
+- Status: Superseded by [ADR 0036](0036-date-and-time-conversion-is-chosen-where-a-value-is-read.md)
 - Date: 2026-12-13
 
 ## Context
