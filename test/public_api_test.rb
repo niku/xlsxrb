@@ -593,13 +593,13 @@ class PublicApiTest < Test::Unit::TestCase
     end
 
     settings = lambda do |s|
-      s.column(0, width: 20, hidden: true, outline_level: 7, best_fit: true)
-      s.row([0], height: 30.5, hidden: true, custom_height: true, collapsed: true, outline_level: 7)
-      s.group_rows(level: 1, hidden: true) { s.row([0]) }
       s.page_setup(paper_size: 9, scale: 400, fit_to_width: 0)
       s.page_margins(left: 0.0, top: 1.5)
       s.sheet_view(zoom_scale: 10, zoom_scale_normal: 100, show_grid_lines: false)
       s.sheet_format(outline_level_row: 7, default_row_height: 20.5)
+      s.column(0, width: 20, hidden: true, outline_level: 7, best_fit: true)
+      s.row([0], height: 30.5, hidden: true, custom_height: true, collapsed: true, outline_level: 7)
+      s.group_rows(level: 1, hidden: true) { s.row([0]) }
       s.row([1])
     end
     built = Xlsxrb.build { |w| w.sheet("S", &settings) }
