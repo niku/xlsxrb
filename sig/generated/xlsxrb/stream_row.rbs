@@ -105,6 +105,7 @@ module Xlsxrb
     # Returns whether missing cells in this row are padded.
     #
     # @return [Boolean]
+    # @deprecated Removed in 0.4.0. The row is padded when +pad_empty_cells: true+ was passed to the method that yielded it.
     # @api public
     # : () -> bool
     def pad_empty_cells?: () -> bool

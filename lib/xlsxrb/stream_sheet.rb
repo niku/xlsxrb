@@ -113,27 +113,33 @@ module Xlsxrb
     # Returns whether trailing empty rows are omitted during iteration.
     #
     # @return [Boolean]
+    # @deprecated Removed in 0.4.0. Pass +trim_empty_rows:+ to {#each_row}, {#each_cell}, or {#each_row_values}.
     # @api public
     #: () -> bool
     def trim_empty_rows?
+      Deprecation.warn("StreamSheet#trim_empty_rows? is deprecated and will be removed in 0.4.0; pass trim_empty_rows: to each, each_row, each_cell, or each_row_values.")
       @trim_empty_rows ? true : false
     end
 
     # Returns whether skipped rows are padded during iteration.
     #
     # @return [Boolean]
+    # @deprecated Removed in 0.4.0. Pass +pad_empty_rows:+ to {#each_row}, {#each_cell}, or {#each_row_values}.
     # @api public
     #: () -> bool
     def pad_empty_rows?
+      Deprecation.warn("StreamSheet#pad_empty_rows? is deprecated and will be removed in 0.4.0; pass pad_empty_rows: to each, each_row, each_cell, or each_row_values.")
       @pad_empty_rows ? true : false
     end
 
     # Returns whether missing cells within rows are padded during iteration.
     #
     # @return [Boolean]
+    # @deprecated Removed in 0.4.0. Pass +pad_empty_cells:+ to {#each_row}, {#each_cell}, or {#each_row_values}.
     # @api public
     #: () -> bool
     def pad_empty_cells?
+      Deprecation.warn("StreamSheet#pad_empty_cells? is deprecated and will be removed in 0.4.0; pass pad_empty_cells: to each, each_row, each_cell, or each_row_values.")
       @pad_empty_cells ? true : false
     end
 

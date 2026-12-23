@@ -181,9 +181,11 @@ module Xlsxrb
     # Returns whether missing cells in this row are padded.
     #
     # @return [Boolean]
+    # @deprecated Removed in 0.4.0. The row is padded when +pad_empty_cells: true+ was passed to the method that yielded it.
     # @api public
     #: () -> bool
     def pad_empty_cells?
+      Deprecation.warn("StreamRow#pad_empty_cells? is deprecated and will be removed in 0.4.0; pass pad_empty_cells: to each, each_row, each_cell, or each_row_values of the sheet.")
       @pad_empty_cells ? true : false
     end
 

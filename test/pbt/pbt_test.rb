@@ -2358,8 +2358,8 @@ class PbtTest < Test::Unit::TestCase
           assert_equal 1, stream_count
 
           padded_indices = []
-          Xlsxrb.read(StringIO.new(bytes), pad_empty_rows: true) do |stream_sheet|
-            padded_indices = stream_sheet.each_row.map(&:index)
+          Xlsxrb.read(StringIO.new(bytes)) do |stream_sheet|
+            padded_indices = stream_sheet.each_row(pad_empty_rows: true).map(&:index)
           end
           assert_equal((0..state.rows.last[:row_index]).to_a, padded_indices)
         end

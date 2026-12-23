@@ -142,28 +142,29 @@ class DosProtectionTest < Test::Unit::TestCase
       end
     end
 
-    wb = Xlsxrb.load(StringIO.new(bytes), pad_empty_cells: true, max_cells: 2)
-    assert_equal([[nil, nil, "X"], [nil, "Y"]], wb.sheet(0).each_row_values.to_a)
+    wb = Xlsxrb.load(StringIO.new(bytes), max_cells: 2)
+    assert_equal([[nil, nil, "X"], [nil, "Y"]], wb.sheet(0).each_row_values(pad_empty_cells: true).to_a)
+    assert_equal([3, 2], wb.sheet(0).each_row(pad_empty_cells: true).map { |r| r.cells.size })
 
     stream_rows = nil
     stream_values = nil
     stream_cells = nil
-    Xlsxrb.read(StringIO.new(bytes), pad_empty_cells: true, max_cells: 2) do |ss|
-      stream_rows = ss.each_row.map { |r| r.cells.size }
+    Xlsxrb.read(StringIO.new(bytes), max_cells: 2) do |ss|
+      stream_rows = ss.each_row(pad_empty_cells: true).map { |r| r.cells.size }
     end
-    Xlsxrb.read(StringIO.new(bytes), pad_empty_cells: true, max_cells: 2) do |ss|
-      stream_values = ss.each_row_values.to_a
+    Xlsxrb.read(StringIO.new(bytes), max_cells: 2) do |ss|
+      stream_values = ss.each_row_values(pad_empty_cells: true).to_a
     end
-    Xlsxrb.read(StringIO.new(bytes), pad_empty_cells: true, max_cells: 2) do |ss|
-      stream_cells = ss.each_cell.map { |c| [c.row_index, c.column_index, c.value] }
+    Xlsxrb.read(StringIO.new(bytes), max_cells: 2) do |ss|
+      stream_cells = ss.each_cell(pad_empty_cells: true).map { |c| [c.row_index, c.column_index, c.value] }
     end
     assert_equal([3, 2], stream_rows)
     assert_equal([[nil, nil, "X"], [nil, "Y"]], stream_values)
     assert_equal([[0, 0, nil], [0, 1, nil], [0, 2, "X"], [1, 0, nil], [1, 1, "Y"]], stream_cells)
 
-    assert_raise(Xlsxrb::ResourceLimitError) { Xlsxrb.load(StringIO.new(bytes), pad_empty_cells: true, max_cells: 1) }
+    assert_raise(Xlsxrb::ResourceLimitError) { Xlsxrb.load(StringIO.new(bytes), max_cells: 1) }
     assert_raise(Xlsxrb::ResourceLimitError) do
-      Xlsxrb.read(StringIO.new(bytes), pad_empty_cells: true, max_cells: 1) { |ss| ss.each_row(&:values) }
+      Xlsxrb.read(StringIO.new(bytes), max_cells: 1) { |ss| ss.each_row(pad_empty_cells: true, &:values) }
     end
   end
 
@@ -173,7 +174,7 @@ class DosProtectionTest < Test::Unit::TestCase
 
       within(5, "load #{number.size}") { assert_raise(Xlsxrb::ParseError) { Xlsxrb.load(StringIO.new(bytes)) } }
       within(5, "read #{number.size}") do
-        assert_raise(Xlsxrb::ParseError) { Xlsxrb.read(StringIO.new(bytes), pad_empty_rows: true) { |sheet| sheet.each_row(&:values) } }
+        assert_raise(Xlsxrb::ParseError) { Xlsxrb.read(StringIO.new(bytes)) { |sheet| sheet.each_row(pad_empty_rows: true, &:values) } }
       end
     end
 

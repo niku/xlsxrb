@@ -152,4 +152,10 @@ The calls in this table start to warn in 0.3.0 and change in 0.4.0. No 0.2.x rel
 
 | Deprecated in 0.3.0 | Replacement | In 0.4.0 | Reference |
 | :--- | :--- | :--- | :--- |
+| `trim_empty_rows:`, `pad_empty_rows:`, or `pad_empty_cells:` passed to `Xlsxrb.load`, `Xlsxrb.read`, `Elements::Worksheet.new`, or `Elements::Worksheet#with` | Pass them where the rows are read: `sheet.each_row(pad_empty_cells: true)`, and likewise `each`, `each_cell`, and `each_row_values`. For an `Enumerable` method, call it on the `Enumerator`: `sheet.each_row(pad_empty_rows: true).map { ... }` | Raises `ArgumentError`. Iteration without options yields the rows and cells the sheet holds | [ADR 0035](adr/0035-row-iteration-options-belong-to-the-iteration.md) |
+| `trim_empty_rows?`, `pad_empty_rows?`, and `pad_empty_cells?` on `Elements::Worksheet` and `StreamSheet`, and `StreamRow#pad_empty_cells?` | None is needed: the options are no longer stored, so the caller that iterates is the one that knows them | Removed | [ADR 0035](adr/0035-row-iteration-options-belong-to-the-iteration.md) |
 | `Xlsxrb.valid_excel_date?(serial)` | Use `Xlsxrb.valid_serial?(serial)`, named for the serial number it takes | Removed | [ADR 0002](adr/0002-single-canonical-api-and-facade-consolidation.md) |
+
+One part of the change in 0.4.0 cannot warn:
+
+- Row iteration options in `to_h` ([ADR 0035](adr/0035-row-iteration-options-belong-to-the-iteration.md)): `Elements::Worksheet#to_h` and pattern matching on a worksheet no longer have the keys `:trim_empty_rows`, `:pad_empty_rows`, and `:pad_empty_cells`, and a worksheet returned by `StreamSheet#load` no longer iterates with the options the read was started with.

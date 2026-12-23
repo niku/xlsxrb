@@ -1669,7 +1669,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal([1, 2, 3, 4], cells)
   end
 
-  test "Xlsxrb.read with trim_empty_rows: true omits trailing empty rows" do
+  test "StreamSheet#each_row_values with trim_empty_rows: true omits trailing empty rows" do
     wb = Xlsxrb.build do |b|
       b.sheet("Trimming") do |s|
         s.row(["Header", 100])
@@ -1688,9 +1688,8 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal([["Header", 100], [], ["Data", 200], [], []], all_rows)
 
     trimmed_rows = []
-    Xlsxrb.read(StringIO.new(binary), trim_empty_rows: true) do |sheet|
-      assert_true(sheet.trim_empty_rows?)
-      sheet.each_row_values { |v| trimmed_rows << v }
+    Xlsxrb.read(StringIO.new(binary)) do |sheet|
+      sheet.each_row_values(trim_empty_rows: true) { |v| trimmed_rows << v }
     end
     assert_equal([["Header", 100], [], ["Data", 200]], trimmed_rows)
   end
@@ -6963,23 +6962,25 @@ class PublicApiTest < Test::Unit::TestCase
 
     [false, true].product([false, true], [false, true]).each do |trim, pad_rows, pad_cells|
       label = "trim=#{trim}, pad_rows=#{pad_rows}, pad_cells=#{pad_cells}"
-      wb = Xlsxrb.load(StringIO.new(bytes), trim_empty_rows: trim, pad_empty_rows: pad_rows, pad_empty_cells: pad_cells)
-      ws = wb.sheet(0)
+      options = { trim_empty_rows: trim, pad_empty_rows: pad_rows, pad_empty_cells: pad_cells }
+      ws = Xlsxrb.load(StringIO.new(bytes)).sheet(0)
 
       # ws.rows always preserves raw sparse XML rows regardless of options.
       assert_equal([1, 3, 4], ws.rows.map(&:index), label)
 
-      load_rows = ws.each_row.map { |r| [r.index, r.cells.map { |c| [c.column_index, c.value] }] }
-      load_vals = ws.each_row_values.to_a
-      load_cells = ws.each_cell.map { |c| [c.row_index, c.column_index, c.value] }
+      load_rows = ws.each_row(**options).map { |r| [r.index, r.cells.map { |c| [c.column_index, c.value] }] }
+      load_vals = ws.each_row_values(**options).to_a
+      load_cells = ws.each_cell(**options).map { |c| [c.row_index, c.column_index, c.value] }
+      assert_equal(load_rows, ws.each(**options).map { |r| [r.index, r.cells.map { |c| [c.column_index, c.value] }] }, label)
 
       stream_rows = nil
       stream_vals = nil
       stream_cells = nil
-      Xlsxrb.read(StringIO.new(bytes), trim_empty_rows: trim, pad_empty_rows: pad_rows, pad_empty_cells: pad_cells) do |ss|
-        stream_rows = ss.each_row.map { |r| [r.index, r.cells.map { |c| [c.column_index, c.value] }] }
-        stream_vals = ss.each_row_values.to_a
-        stream_cells = ss.each_cell.map { |c| [c.row_index, c.column_index, c.value] }
+      Xlsxrb.read(StringIO.new(bytes)) do |ss|
+        stream_rows = ss.each_row(**options).map { |r| [r.index, r.cells.map { |c| [c.column_index, c.value] }] }
+        stream_vals = ss.each_row_values(**options).to_a
+        stream_cells = ss.each_cell(**options).map { |c| [c.row_index, c.column_index, c.value] }
+        assert_equal(stream_rows, ss.each(**options).map { |r| [r.index, r.cells.map { |c| [c.column_index, c.value] }] }, label)
       end
 
       assert_equal(stream_rows, load_rows, "each_row mismatch (#{label})")
@@ -6987,15 +6988,79 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal(stream_cells, load_cells, "each_cell mismatch (#{label})")
     end
 
-    # Per-call overrides on each_cell work identically on Worksheet and StreamSheet.
     ws_default = Xlsxrb.load(StringIO.new(bytes)).sheet(0)
     load_override = ws_default.each_cell(trim_empty_rows: true, pad_empty_rows: true, pad_empty_cells: true).map { |c| [c.row_index, c.column_index, c.value] }
-    stream_override = nil
-    Xlsxrb.read(StringIO.new(bytes)) do |ss|
-      stream_override = ss.each_cell(trim_empty_rows: true, pad_empty_rows: true, pad_empty_cells: true).map { |c| [c.row_index, c.column_index, c.value] }
-    end
-    assert_equal(stream_override, load_override)
     assert_equal([[1, 0, nil], [1, 1, "A"], [3, 0, nil], [3, 1, nil], [3, 2, "B"]], load_override)
+  end
+
+  test "Deprecation.warn with uplevel: nil names the caller of library code that was evaluated from a String" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    evaluated = Module.new
+    library_path = File.expand_path("../lib/xlsxrb/evaluated.rb", __dir__)
+    # The code is given a path inside the library on purpose.
+    evaluated.module_eval("def self.call = Xlsxrb::Deprecation.warn('evaluated', uplevel: nil)", library_path, 1) # rubocop:disable Style/EvalWithLocation
+    line = __LINE__ + 1
+    warnings = capture_warnings { evaluated.call }
+    assert_equal("#{__FILE__}:#{line}: warning: [Xlsxrb DEPRECATION] evaluated\n", warnings)
+  end
+
+  test "Xlsxrb.load and Xlsxrb.read warn once for row iteration options, which still set the default of every sheet" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    bytes = Xlsxrb.write do |w|
+      %w[One Two].each do |name|
+        w.sheet(name) do |s|
+          s.skip_rows(1)
+          s.row([nil, name])
+          s.row([nil, ""])
+        end
+      end
+    end
+    message = lambda do |entry_point, line|
+      "#{__FILE__}:#{line}: warning: [Xlsxrb DEPRECATION] Passing trim_empty_rows:, pad_empty_rows:, or pad_empty_cells: to #{entry_point} is deprecated " \
+        "and will raise ArgumentError in 0.4.0; pass them to each, each_row, each_cell, or each_row_values of a sheet.\n"
+    end
+    cells = ->(sheet, **options) { sheet.each_row(**options).map { |row| [row.index, row.cells.map(&:value)] } }
+    kept = ->(worksheet) { worksheet.to_h.values_at(:trim_empty_rows, :pad_empty_rows, :pad_empty_cells) }
+
+    loaded = nil
+    assert_equal("", capture_warnings { loaded = Xlsxrb.load(StringIO.new(bytes)) })
+    assert_equal([[[1, ["One"]], [2, [""]]], [[1, ["Two"]], [2, [""]]]], loaded.sheets.map { |sheet| cells.call(sheet) })
+    assert_equal([[false, false, false]] * 2, loaded.sheets.map { |sheet| kept.call(sheet) })
+
+    { trim_empty_rows: [[1, ["One"]]], pad_empty_rows: [[0, []], [1, ["One"]], [2, [""]]], pad_empty_cells: [[1, [nil, "One"]], [2, [nil, ""]]] }.each_with_index do |(name, expected), position|
+      flags = Array.new(3) { |index| index == position }
+      line = __LINE__ + 1
+      warnings = capture_warnings { loaded = Xlsxrb.load(StringIO.new(bytes), name => true) }
+      assert_equal(message.call("Xlsxrb.load", line), warnings, name.inspect)
+      assert_equal(expected, cells.call(loaded.sheet(0)), name.inspect)
+      assert_equal(expected, cells.call(Xlsxrb.load(StringIO.new(bytes)).sheet(0), name => true), name.inspect)
+      assert_equal([flags, flags], loaded.sheets.map { |sheet| kept.call(sheet) })
+      # The keyword is what goes away, so false warns too.
+      assert_equal(message.call("Xlsxrb.load", __LINE__), capture_warnings { loaded = Xlsxrb.load(StringIO.new(bytes), name => false) })
+      assert_equal([[false, false, false]] * 2, loaded.sheets.map { |sheet| kept.call(sheet) })
+
+      streamed = []
+      materialized = []
+      line = __LINE__ + 2
+      warnings = capture_warnings do
+        Xlsxrb.read(StringIO.new(bytes), name => true) do |sheet|
+          streamed << cells.call(sheet)
+          materialized << kept.call(sheet.load)
+        end
+      end
+      assert_equal(message.call("Xlsxrb.read", line), warnings, name.inspect)
+      assert_equal(expected, streamed.first, name.inspect)
+      assert_equal([flags, flags], materialized)
+      assert_equal(message.call("Xlsxrb.read", __LINE__), capture_warnings { Xlsxrb.read(StringIO.new(bytes), name => false) { |sheet| streamed << cells.call(sheet) } })
+      assert_equal(cells.call(loaded.sheet(1)), streamed.last)
+    end
+
+    assert_equal("", capture_warnings { Xlsxrb.read(StringIO.new(bytes)) { |sheet| assert_equal([false, false, false], kept.call(sheet.load)) } })
+    # A read without a block passes the options on as it got them.
+    assert_not_match(/pad_empty_cells/, capture_warnings { Xlsxrb.read(StringIO.new(bytes)).each { |sheet| sheet.each_row.to_a } })
+    assert_match(/to Xlsxrb\.read is deprecated/, capture_warnings { Xlsxrb.read(StringIO.new(bytes), pad_empty_cells: true).each { |sheet| sheet.each_row.to_a } })
   end
 
   test "cell reference and range arguments and hyperlink targets are validated at build and stream time" do

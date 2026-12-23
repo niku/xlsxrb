@@ -455,12 +455,10 @@ class StreamSheetTest < Test::Unit::TestCase
     XML
 
     sheet_default = Xlsxrb::StreamSheet.new("Data", xml.b, [])
-    assert_false(sheet_default.trim_empty_rows?)
     assert_equal(5, sheet_default.each_row.to_a.size)
     assert_equal([["Row1"], [nil], ["Row3"], [nil], []], sheet_default.each_row_values.to_a)
 
     sheet_trimmed = Xlsxrb::StreamSheet.new("Data", xml.b, [], trim_empty_rows: true)
-    assert_true(sheet_trimmed.trim_empty_rows?)
     rows_trimmed = sheet_trimmed.each_row.to_a
     assert_equal(3, rows_trimmed.size)
     assert_equal(0, rows_trimmed[0].index)
@@ -573,8 +571,6 @@ class StreamSheetTest < Test::Unit::TestCase
 
     # 1. Default (sparse)
     sheet = Xlsxrb::StreamSheet.new("Sparse", xml.b, ["Hello"])
-    assert_false(sheet.pad_empty_rows?)
-    assert_false(sheet.pad_empty_cells?)
 
     rows = sheet.each_row.to_a
     assert_equal(2, rows.size)
@@ -595,7 +591,6 @@ class StreamSheetTest < Test::Unit::TestCase
 
     # 3. Padded cells only
     sheet_padded_cells = Xlsxrb::StreamSheet.new("PaddedCells", xml.b, ["Hello"], pad_empty_cells: true)
-    assert_true(sheet_padded_cells.pad_empty_cells?)
     p_rows = sheet_padded_cells.each_row.to_a
     assert_equal(2, p_rows.size)
     assert_equal(3, p_rows[0].cells.size) # A1, B1 (nil), C1
@@ -615,8 +610,7 @@ class StreamSheetTest < Test::Unit::TestCase
 
     # 5. elements Worksheet load inherits and respects padding
     ws = sheet_padded_cells.load
-    assert_true(ws.pad_empty_cells?)
-    assert_false(ws.pad_empty_rows?)
+    assert_equal([true, false], ws.to_h.values_at(:pad_empty_cells, :pad_empty_rows))
 
     ws_both = ws.each_row(pad_empty_rows: true, pad_empty_cells: true).to_a
     assert_equal(3, ws_both.size)
@@ -635,6 +629,22 @@ class StreamSheetTest < Test::Unit::TestCase
     assert_equal([10, nil, 30], vals[0])
     assert_equal([], vals[1])
     assert_equal([nil, "Hello"], vals[2])
+  end
+
+  test "StreamSheet reports the row iteration options until 0.4.0 and warns when asked" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    xml = %(<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="B1"><v>1</v></c></row></sheetData></worksheet>)
+    plain = Xlsxrb::StreamSheet.new("S", xml.b, [])
+    %i[trim_empty_rows pad_empty_rows pad_empty_cells].each do |name|
+      sheet = Xlsxrb::StreamSheet.new("S", xml.b, [], name => true)
+      asked = nil
+      line = __LINE__ + 1
+      warnings = capture_warnings { asked = [sheet.public_send(:"#{name}?"), plain.public_send(:"#{name}?")] }
+      message = "[Xlsxrb DEPRECATION] StreamSheet##{name}? is deprecated and will be removed in 0.4.0; pass #{name}: to each, each_row, each_cell, or each_row_values.\n"
+      assert_equal("#{__FILE__}:#{line}: warning: #{message}" * 2, warnings)
+      assert_equal([true, false], asked)
+    end
   end
 
   test "stream_sheet keeps the cell that follows a self-closing empty cell" do

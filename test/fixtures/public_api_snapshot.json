@@ -8502,14 +8502,14 @@
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Worksheet#pad_empty_rows?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Worksheet#page_margins": {
       "kind": "attr_reader",
@@ -8720,7 +8720,7 @@
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Worksheet#unmapped_data": {
       "kind": "attr_reader",
@@ -9643,7 +9643,7 @@
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::StreamRow#raw_values": {
       "kind": "method",
@@ -9955,14 +9955,14 @@
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::StreamSheet#pad_empty_rows?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::StreamSheet#page_margins": {
       "kind": "method",
@@ -10173,7 +10173,7 @@
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::StreamSheet#type_cast?": {
       "kind": "method",

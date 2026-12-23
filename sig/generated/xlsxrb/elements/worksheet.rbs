@@ -182,9 +182,9 @@ module Xlsxrb
       # @param images [Array<Elements::Image>] Embedded images in the sheet.
       # @param styles [Hash, nil] Optional parsed styles hash.
       # @param dimension [String, nil] Sheet dimension reference string (e.g. "A1:Z50000").
-      # @param trim_empty_rows [Boolean] Whether to omit trailing empty rows during iteration.
-      # @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
-      # @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
+      # @param trim_empty_rows [Boolean] Deprecated and removed in 0.4.0; pass it to {#each_row}, {#each_cell}, or {#each_row_values}.
+      # @param pad_empty_rows [Boolean] Deprecated and removed in 0.4.0; pass it to the same methods.
+      # @param pad_empty_cells [Boolean] Deprecated and removed in 0.4.0; pass it to the same methods.
       # @param print_area [String, nil] Sheet print area range (e.g. "A1:H50").
       # @param print_titles [Hash, nil] Repeating print title rows/cols (e.g. { rows: "1:2", cols: "A:B" }).
       # @param sparkline_groups [Array<Hash>] Sparkline groups in the sheet.
@@ -217,6 +217,7 @@ module Xlsxrb
       # Returns whether trailing empty rows are omitted during iteration.
       #
       # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Pass +trim_empty_rows:+ to {#each_row}, {#each_cell}, or {#each_row_values}.
       # @api public
       # : () -> bool
       def trim_empty_rows?: () -> bool
@@ -224,6 +225,7 @@ module Xlsxrb
       # Returns whether empty rows are yielded for skipped row numbers during iteration.
       #
       # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Pass +pad_empty_rows:+ to {#each_row}, {#each_cell}, or {#each_row_values}.
       # @api public
       # : () -> bool
       def pad_empty_rows?: () -> bool
@@ -231,6 +233,7 @@ module Xlsxrb
       # Returns whether missing cells within rows are padded during iteration.
       #
       # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Pass +pad_empty_cells:+ to {#each_row}, {#each_cell}, or {#each_row_values}.
       # @api public
       # : () -> bool
       def pad_empty_cells?: () -> bool
@@ -512,6 +515,10 @@ module Xlsxrb
       # Support pattern matching.
       # : (Array[Symbol]?) -> Hash[Symbol, untyped]
       def deconstruct_keys: (Array[Symbol]?) -> Hash[Symbol, untyped]
+
+      ROW_ITERATION_OPTIONS: untyped
+
+      ROW_ITERATION_ATTRIBUTES_MESSAGE: ::String
 
       EQUALITY_ATTRIBUTES: untyped
 

@@ -149,9 +149,9 @@ module Xlsxrb
       # @param images [Array<Elements::Image>] Embedded images in the sheet.
       # @param styles [Hash, nil] Optional parsed styles hash.
       # @param dimension [String, nil] Sheet dimension reference string (e.g. "A1:Z50000").
-      # @param trim_empty_rows [Boolean] Whether to omit trailing empty rows during iteration.
-      # @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
-      # @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
+      # @param trim_empty_rows [Boolean] Deprecated and removed in 0.4.0; pass it to {#each_row}, {#each_cell}, or {#each_row_values}.
+      # @param pad_empty_rows [Boolean] Deprecated and removed in 0.4.0; pass it to the same methods.
+      # @param pad_empty_cells [Boolean] Deprecated and removed in 0.4.0; pass it to the same methods.
       # @param print_area [String, nil] Sheet print area range (e.g. "A1:H50").
       # @param print_titles [Hash, nil] Repeating print title rows/cols (e.g. { rows: "1:2", cols: "A:B" }).
       # @param sparkline_groups [Array<Hash>] Sparkline groups in the sheet.
@@ -236,6 +236,8 @@ module Xlsxrb
         @trim_empty_rows = trim_empty_rows ? true : false
         @pad_empty_rows = pad_empty_rows ? true : false
         @pad_empty_cells = pad_empty_cells ? true : false
+        # A worksheet stops keeping these in 0.4.0 (ADR 0035). The entry points warn for the ones they pass on.
+        Deprecation.warn(ROW_ITERATION_ATTRIBUTES_MESSAGE) if (@trim_empty_rows || @pad_empty_rows || @pad_empty_cells) && !Deprecation.called_from_library?
         @threaded_comments = self.class.elements_of(ThreadedComment, threaded_comments)
         @merged_cells = (merged_cells || []).freeze
         @auto_filter = auto_filter
@@ -312,27 +314,33 @@ module Xlsxrb
       # Returns whether trailing empty rows are omitted during iteration.
       #
       # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Pass +trim_empty_rows:+ to {#each_row}, {#each_cell}, or {#each_row_values}.
       # @api public
       #: () -> bool
       def trim_empty_rows?
+        Deprecation.warn("Elements::Worksheet#trim_empty_rows? is deprecated and will be removed in 0.4.0; pass trim_empty_rows: to each, each_row, each_cell, or each_row_values.", uplevel: nil)
         @trim_empty_rows
       end
 
       # Returns whether empty rows are yielded for skipped row numbers during iteration.
       #
       # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Pass +pad_empty_rows:+ to {#each_row}, {#each_cell}, or {#each_row_values}.
       # @api public
       #: () -> bool
       def pad_empty_rows?
+        Deprecation.warn("Elements::Worksheet#pad_empty_rows? is deprecated and will be removed in 0.4.0; pass pad_empty_rows: to each, each_row, each_cell, or each_row_values.", uplevel: nil)
         @pad_empty_rows
       end
 
       # Returns whether missing cells within rows are padded during iteration.
       #
       # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Pass +pad_empty_cells:+ to {#each_row}, {#each_cell}, or {#each_row_values}.
       # @api public
       #: () -> bool
       def pad_empty_cells?
+        Deprecation.warn("Elements::Worksheet#pad_empty_cells? is deprecated and will be removed in 0.4.0; pass pad_empty_cells: to each, each_row, each_cell, or each_row_values.", uplevel: nil)
         @pad_empty_cells
       end
 
@@ -718,6 +726,7 @@ module Xlsxrb
       # @api public
       #: (**untyped) -> Elements::Worksheet
       def with(**changes)
+        Deprecation.warn(ROW_ITERATION_ATTRIBUTES_MESSAGE) if ROW_ITERATION_OPTIONS.any? { |name| changes.key?(name) }
         current = { **to_h, unmapped_data: unmapped_data, errors: errors }
         # New rows can cover another range, so the dimension is computed again unless it is given.
         current[:dimension] = nil if changes.key?(:rows)
@@ -731,6 +740,14 @@ module Xlsxrb
       def deconstruct_keys(_keys)
         { **to_h, unmapped_data: unmapped_data, errors: errors, dimension: dimension, code_name: code_name }
       end
+
+      ROW_ITERATION_OPTIONS = %i[trim_empty_rows pad_empty_rows pad_empty_cells].freeze
+      private_constant :ROW_ITERATION_OPTIONS
+
+      ROW_ITERATION_ATTRIBUTES_MESSAGE =
+        "Elements::Worksheet stops keeping trim_empty_rows, pad_empty_rows, and pad_empty_cells in 0.4.0, where passing them to new or with raises ArgumentError; " \
+        "pass them to each, each_row, each_cell, or each_row_values."
+      private_constant :ROW_ITERATION_ATTRIBUTES_MESSAGE
 
       EQUALITY_ATTRIBUTES = %i[
         name rows columns charts conditional_formats data_validations

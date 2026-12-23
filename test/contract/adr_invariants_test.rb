@@ -544,6 +544,42 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_empty(missing, "@api public declarations missing YARD prose description: #{missing.inspect}")
   end
 
+  def test_adr_0035_row_iteration_options_are_arguments_of_the_iteration
+    omit "Reads method parameters, which RBS runtime checks wrap" if defined?(RBS::Test)
+
+    options = %i[trim_empty_rows pad_empty_rows pad_empty_cells]
+    keywords = ->(klass, name) { klass.instance_method(name).parameters.filter_map { |type, keyword| keyword if type == :key } }
+    [Xlsxrb::Elements::Worksheet, Xlsxrb::StreamSheet].each do |klass|
+      %i[each each_row each_cell].each { |name| assert_equal(options, keywords.call(klass, name), "#{klass}##{name}") }
+      assert_equal([:type_cast, *options], keywords.call(klass, :each_row_values), klass.name)
+    end
+
+    bytes = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.skip_rows(1)
+        s.row([nil, "a"])
+        s.row([nil, ""])
+      end
+    end
+    sheet = Xlsxrb.load(StringIO.new(bytes)).sheet(0)
+    # Without options a worksheet yields the rows it holds.
+    assert_equal([sheet.rows, sheet.rows], [sheet.to_a, sheet.each_row.to_a])
+    assert_equal(sheet.rows.flat_map(&:cells), sheet.each_cell.to_a)
+
+    read = ->(target, **given) { target.each_row(**given).map { |row| [row.index, row.cells.map(&:value)] } }
+    given = { trim_empty_rows: true, pad_empty_rows: true, pad_empty_cells: true }
+    assert_equal([[0, []], [1, [nil, "a"]]], read.call(sheet, **given))
+    Xlsxrb.read(StringIO.new(bytes)) { |streamed| assert_equal(read.call(sheet, **given), read.call(streamed, **given)) }
+
+    # Until 0.4.0 removes them, the same options given anywhere else warn.
+    options.each do |name|
+      [-> { Xlsxrb.load(StringIO.new(bytes), name => true) }, -> { Xlsxrb.read(StringIO.new(bytes), name => true) { |streamed| streamed } },
+       -> { Xlsxrb::Elements::Worksheet.new(name: "S", name => true) }, -> { sheet.with(name => true) }, -> { sheet.public_send(:"#{name}?") }].each do |call|
+        assert_match(/\[Xlsxrb DEPRECATION\].*0\.4\.0/, capture_warnings(&call), name.inspect)
+      end
+    end
+  end
+
   def test_adr_documents_have_valid_status_headers
     adr_files = Dir.glob(File.join(ADR_DIR, "[0-9][0-9][0-9][0-9]-*.md"))
     refute_empty(adr_files)

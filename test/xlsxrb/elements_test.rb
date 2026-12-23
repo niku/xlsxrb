@@ -2014,28 +2014,67 @@ class ElementsTest < Test::Unit::TestCase
     r5 = empty_row3
 
     ws = Xlsxrb::Elements::Worksheet.new(name: "Test", rows: [r1, r2, r3, r4, r5])
-    assert_false(ws.trim_empty_rows?)
-    assert_false(ws.pad_empty_rows?)
-    assert_false(ws.pad_empty_cells?)
     assert_equal(5, ws.each_row.to_a.size)
     assert_equal(3, ws.each_row(trim_empty_rows: true).to_a.size)
     assert_equal([["R1"], [], ["R3"]], ws.each_row_values(trim_empty_rows: true).to_a)
+  end
 
-    ws_trimmed = ws.with(trim_empty_rows: true)
-    assert_true(ws_trimmed.trim_empty_rows?)
-    assert_equal(3, ws_trimmed.each_row.to_a.size)
-    assert_equal(5, ws_trimmed.each_row(trim_empty_rows: false).to_a.size)
+  test "Worksheet keeps the row iteration options until 0.4.0 and warns where they are given or asked for" do
+    omit "Passes values the signatures do not allow, and compares the line a warning names, which RBS runtime checks change" if defined?(RBS::Test)
 
-    ws_padded_rows = ws.with(pad_empty_rows: true)
-    assert_true(ws_padded_rows.pad_empty_rows?)
+    worksheet = Xlsxrb::Elements::Worksheet
+    options = %i[trim_empty_rows pad_empty_rows pad_empty_cells]
+    attributes = "[Xlsxrb DEPRECATION] Elements::Worksheet stops keeping trim_empty_rows, pad_empty_rows, and pad_empty_cells in 0.4.0, " \
+                 "where passing them to new or with raises ArgumentError; pass them to each, each_row, each_cell, or each_row_values.\n"
+    here = "#{__FILE__}:"
+    kept = ->(sheet) { sheet.to_h.values_at(*options) }
 
-    ws_padded_cells = ws.with(pad_empty_cells: true)
-    assert_true(ws_padded_cells.pad_empty_cells?)
+    plain = nil
+    assert_equal("", capture_warnings { plain = worksheet.new(name: "S", trim_empty_rows: false, pad_empty_rows: nil) })
+    assert_equal([false, false, false], kept.call(plain))
 
-    ws_all = Xlsxrb::Elements::Worksheet.new(name: "TestAll", rows: [], trim_empty_rows: true, pad_empty_rows: true, pad_empty_cells: true)
-    assert_true(ws_all.trim_empty_rows?)
-    assert_true(ws_all.pad_empty_rows?)
-    assert_true(ws_all.pad_empty_cells?)
+    options.each_with_index do |name, position|
+      expected = Array.new(3) { |index| index == position }
+      [true, 1].each do |value|
+        sheet = nil
+        line = __LINE__ + 1
+        warnings = capture_warnings { sheet = worksheet.new(name: "S", name => value) }
+        assert_equal("#{here}#{line}: warning: #{attributes}", warnings, name.inspect)
+        assert_equal(expected, kept.call(sheet))
+      end
+
+      sheet = nil
+      line = __LINE__ + 1
+      warnings = capture_warnings { sheet = plain.with(name => true) }
+      assert_equal("#{here}#{line}: warning: #{attributes}", warnings, name.inspect)
+      assert_equal(expected, kept.call(sheet))
+      # A copy that changes something else keeps the options and says nothing.
+      renamed = nil
+      assert_equal("", capture_warnings { renamed = sheet.with(name: "T") })
+      assert_equal(["T", *expected], [renamed.name, *kept.call(renamed)])
+      # The key is what goes away, so a false value warns too.
+      assert_equal("#{here}#{__LINE__}: warning: #{attributes}", capture_warnings { renamed = sheet.with(name => false) })
+      assert_equal([false, false, false], kept.call(renamed))
+
+      asked = nil
+      line = __LINE__ + 1
+      warnings = capture_warnings { asked = [sheet.public_send(:"#{name}?"), plain.public_send(:"#{name}?")] }
+      message = "[Xlsxrb DEPRECATION] Elements::Worksheet##{name}? is deprecated and will be removed in 0.4.0; pass #{name}: to each, each_row, each_cell, or each_row_values.\n"
+      assert_equal("#{here}#{line}: warning: #{message}" * 2, warnings)
+      assert_equal([true, false], asked)
+    end
+
+    # Asked through the sheet that WorkbookBuilder#sheet returns, the warning still names the caller.
+    deferred = nil
+    capture_warnings do
+      Xlsxrb.build { |w| deferred = w.sheet("S") { |s| s.row([1]) } }
+      deferred.name
+    end
+    options.each do |name|
+      line = __LINE__ + 1
+      warnings = capture_warnings { assert_equal(false, deferred.public_send(:"#{name}?")) }
+      assert_equal("#{here}#{line}: warning: [Xlsxrb DEPRECATION] Elements::Worksheet##{name}? is deprecated and will be removed in 0.4.0; pass #{name}: to each, each_row, each_cell, or each_row_values.\n", warnings)
+    end
   end
 
   test "image element properties and methods" do
@@ -5721,7 +5760,8 @@ class ElementsTest < Test::Unit::TestCase
       opposite = given.transform_values(&:!)
       # The options come from the sheet, from the call, or from the call against the sheet.
       [[given, {}], [{}, given], [opposite, given]].each do |sheet_options, call_options|
-        sheet = elements::Worksheet.new(name: "S", rows: rows, **sheet_options)
+        sheet = nil
+        capture_warnings { sheet = elements::Worksheet.new(name: "S", rows: rows, **sheet_options) }
         listed = []
         sheet.each_row(**call_options) { |r| listed << r }
         [listed, sheet.each_row(**call_options).to_a].each do |result|
@@ -5735,8 +5775,8 @@ class ElementsTest < Test::Unit::TestCase
       end
     end
 
-    blank = elements::Worksheet.new(name: "S", rows: [row.call(0), row.call(1, [0, nil])], trim_empty_rows: true)
-    assert_equal([], blank.each_row.to_a)
+    blank = elements::Worksheet.new(name: "S", rows: [row.call(0), row.call(1, [0, nil])])
+    assert_equal([], blank.each_row(trim_empty_rows: true).to_a)
   end
 
   test "Worksheet#each_cell passes its options to #each_row with and without a block" do
@@ -5789,8 +5829,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_nil(dimension.call([0], [3]))
     assert_equal("C3", dimension.call([2, 2]))
     assert_equal("B3:E8", dimension.call([0], [4, 3, 4], [2, 2], [7, 1, 2], [9]))
-    # Cells without a value count, also in rows that reading the sheet leaves out.
-    assert_equal("B3:C4", dimension.call([2, 2], [3, 1], value: nil, trim_empty_rows: true))
+    # Cells without a value count, also in rows that iterating with trim_empty_rows: true leaves out.
+    assert_equal("B3:C4", dimension.call([2, 2], [3, 1], value: nil))
   end
 
   test "Worksheet finds images and threaded comments by reference or by row and column" do
@@ -7032,11 +7072,11 @@ class ElementsTest < Test::Unit::TestCase
     ws = Xlsxrb::Elements::Worksheet.new(name: "S")
     assert_equal([[], [], [], [], [], [], {}, {}, :visible], [ws.rows, ws.columns, ws.images, ws.merged_cells, ws.cell_watches, ws.conditional_formats, ws.hyperlinks, ws.unmapped_data, ws.state])
     assert_true([ws.rows, ws.columns, ws.images, ws.merged_cells, ws.cell_watches, ws.conditional_formats, ws.hyperlinks, ws.errors].all?(&:frozen?))
-    assert_equal([false, false, false, false], [ws.date1904?, ws.trim_empty_rows?, ws.pad_empty_rows?, ws.pad_empty_cells?])
+    assert_equal([false, false, false, false], [ws.date1904?, *ws.to_h.values_at(:trim_empty_rows, :pad_empty_rows, :pad_empty_cells)])
     assert_equal([Xlsxrb::Elements::SheetProperties.new, Xlsxrb::Elements::PageSetup.new], [ws.sheet_properties, ws.page_setup])
 
-    flagged = Xlsxrb::Elements::Worksheet.new(name: "S", date1904: 1, trim_empty_rows: 1, pad_empty_rows: 1, pad_empty_cells: 1, state: "hidden")
-    assert_equal([true, true, true, true, :hidden], [flagged.date1904?, flagged.trim_empty_rows?, flagged.pad_empty_rows?, flagged.pad_empty_cells?, flagged.state])
+    flagged = Xlsxrb::Elements::Worksheet.new(name: "S", date1904: 1, state: "hidden")
+    assert_equal([true, :hidden], [flagged.date1904?, flagged.state])
 
     errors = [Xlsxrb::Elements::ValidationError.new(message: "given")]
     assert_same(errors, Xlsxrb::Elements::Worksheet.new(name: "S", errors: errors).errors)
@@ -7192,17 +7232,23 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(keywords.sort, values.keys.sort)
 
     read = ->(ws) { { **ws.to_h, unmapped_data: ws.unmapped_data, errors: ws.errors.map(&:to_s) } }
-    full = Xlsxrb::Elements::Worksheet.new(**values)
+    # The row iteration options among the keywords warn until they are removed in 0.4.0.
+    quietly = lambda do |&block|
+      result = nil
+      capture_warnings { result = block.call }
+      result
+    end
+    full = quietly.call { Xlsxrb::Elements::Worksheet.new(**values) }
     blank = Xlsxrb::Elements::Worksheet.new(name: "Blank", dimension: "Z9")
     assert_equal(values, read.call(full))
     assert_equal(values, read.call(full.with))
-    assert_equal(values, read.call(blank.with(**values)))
+    assert_equal(values, read.call(quietly.call { blank.with(**values) }))
 
     values.each do |key, value|
       expected = read.call(blank).merge(key => value)
       expected[:dimension] = nil if key == :rows
       assert_not_equal(read.call(blank)[key], value, key)
-      assert_equal(expected, read.call(blank.with(key => value)), key)
+      assert_equal(expected, read.call(quietly.call { blank.with(key => value) }), key)
     end
   end
 
@@ -7325,7 +7371,9 @@ class ElementsTest < Test::Unit::TestCase
     singles = WORKSHEET_DEFAULTED_ELEMENTS.merge(WORKSHEET_OPTIONAL_ELEMENTS).transform_values { |klass, spec| klass.new(**spec) }
     blank = Xlsxrb::Elements::Worksheet.new(name: "Blank")
     changed = WORKSHEET_PLAIN_VALUES.merge(lists, singles)
-    unequal = changed.reject { |key, value| blank == blank.with(key => value) }
+    unequal = nil
+    # The row iteration options among the keywords warn until they are removed in 0.4.0.
+    capture_warnings { unequal = changed.reject { |key, value| blank == blank.with(key => value) } }
     assert_operator(unequal.size, :>, 30)
     unequal.each { |key, value| assert_not_equal(blank.hash, blank.with(key => value).hash, key) }
     assert_equal(blank.hash, Xlsxrb::Elements::Worksheet.new(name: "Blank").hash)

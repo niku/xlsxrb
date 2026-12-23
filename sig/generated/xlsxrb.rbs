@@ -69,6 +69,15 @@ module Xlsxrb
     # are reached both directly and through another xlsxrb method.
     # : (String message, ?uplevel: Integer?) -> nil
     def self.warn: (String message, ?uplevel: Integer?) -> nil
+
+    # Tells whether the method that asks was called from this library, for a public method
+    # that warns only when it is called from outside.
+    # : () -> bool
+    def self.called_from_library?: () -> bool
+
+    # Code evaluated from a String has no absolute path, so its path is the one it was evaluated with.
+    # : (Thread::Backtrace::Location location) -> bool
+    def self.library_location?: (Thread::Backtrace::Location location) -> bool
   end
 
   # Raised when parsing malformed or invalid XML structures.
@@ -533,9 +542,9 @@ module Xlsxrb
   #
   # @param source [String, Pathname, IO, StringIO, Enumerable<String>] Path to the .xlsx file, readable IO-like stream, or chunk-yielding enumerable.
   # @param password [String, nil] Password for decrypting password-protected (ECMA-376 Standard/Agile) workbooks.
-  # @param trim_empty_rows [Boolean] Whether to omit trailing empty rows during iteration.
-  # @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
-  # @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
+  # @param trim_empty_rows [Boolean] Deprecated and removed in 0.4.0; pass it to {StreamSheet#each_row}, {StreamSheet#each_cell}, or {StreamSheet#each_row_values}.
+  # @param pad_empty_rows [Boolean] Deprecated and removed in 0.4.0; pass it to the same methods.
+  # @param pad_empty_cells [Boolean] Deprecated and removed in 0.4.0; pass it to the same methods.
   # @param max_uncompressed_size [Integer, nil] Maximum allowed uncompressed size in bytes per entry (ZIP bomb defense).
   # @param max_total_uncompressed_size [Integer, nil] Maximum cumulative uncompressed size in bytes across all archive entries.
   # @param max_cells [Integer, nil] Maximum total parsed cell count across all worksheets in the workbook.
@@ -563,9 +572,9 @@ module Xlsxrb
   #
   # @param source [String, Pathname, IO, StringIO, Enumerable<String>] Path to the .xlsx file, readable IO-like stream, or chunk-yielding enumerable.
   # @param password [String, nil] Password for decrypting password-protected (ECMA-376 Standard/Agile) workbooks.
-  # @param trim_empty_rows [Boolean] Whether to omit trailing empty rows from worksheet data.
-  # @param pad_empty_rows [Boolean] Whether to pad missing rows with empty row objects.
-  # @param pad_empty_cells [Boolean] Whether to pad missing cells within rows with nil cells.
+  # @param trim_empty_rows [Boolean] Deprecated and removed in 0.4.0; pass it to {Elements::Worksheet#each_row}, {Elements::Worksheet#each_cell}, or {Elements::Worksheet#each_row_values}.
+  # @param pad_empty_rows [Boolean] Deprecated and removed in 0.4.0; pass it to the same methods.
+  # @param pad_empty_cells [Boolean] Deprecated and removed in 0.4.0; pass it to the same methods.
   # @param max_uncompressed_size [Integer, nil] Maximum uncompressed file size threshold in bytes for zip bomb protection.
   # @param max_total_uncompressed_size [Integer, nil] Maximum cumulative uncompressed size in bytes across all archive entries.
   # @param max_cells [Integer, nil] Maximum total parsed cell count across all worksheets in the workbook.
@@ -681,6 +690,11 @@ module Xlsxrb
   # empty one is allowed there.
   # : (untyped expression, String context, allow_empty: bool) -> void
   private def self.check_formula_expression!: (untyped expression, String context, allow_empty: bool) -> void
+
+  # Warns when a row iteration option was given to an entry point, where it is deprecated (ADR 0035),
+  # and returns the three options as true or false.
+  # : (String entry_point, *untyped options) -> Array[bool]
+  private def self.row_iteration_options: (String entry_point, *untyped options) -> Array[bool]
 
   # : (untyped limit, String name) -> Integer?
   private def self.validate_positive_limit!: (untyped limit, String name) -> Integer?
