@@ -187,6 +187,8 @@ class DslHelpersTest < Test::Unit::TestCase
 
   test "normalize_page_margins rejects margins that are not non-negative finite numbers" do
     assert_equal({ left: 0, footer: 1.5 }, Xlsxrb::DslHelpers.normalize_page_margins(left: 0, footer: 1.5))
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     { left: "2cm", right: -0.1, top: Float::NAN, bottom: Float::INFINITY, header: :a, footer: 1r }.each do |side, value|
       assert_raise(ArgumentError.new("Invalid #{side}: #{value.inspect} (expected a number of at least 0.0)")) do
         Xlsxrb::DslHelpers.normalize_page_margins(side => value)
@@ -370,6 +372,8 @@ class DslHelpersTest < Test::Unit::TestCase
       Xlsxrb::DslHelpers.normalize_sheet_properties_options(fit_to_page: "yes", tab_color: "not a color")
     end
     assert_raise(ArgumentError.new("Invalid code_name: :a (expected a String)")) { Xlsxrb::DslHelpers.normalize_sheet_properties_options(code_name: :a) }
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     assert_raise_message(/unknown keyword: "fit_to_page"/) { Xlsxrb::DslHelpers.normalize_sheet_properties_options("fit_to_page" => true) }
   end
 

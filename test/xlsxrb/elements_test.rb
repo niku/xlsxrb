@@ -7151,6 +7151,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Worksheet#with and Cell#with raise for a key that is not an attribute" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 1)
     sheet = Xlsxrb::Elements::Worksheet.new(name: "S", rows: [Xlsxrb::Elements::Row.new(index: 0, cells: [cell])])
 
