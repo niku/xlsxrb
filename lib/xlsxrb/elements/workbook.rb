@@ -667,7 +667,16 @@ module Xlsxrb
             col.errors.each { |err| errs << "#{prefix}column #{col.index}: #{err}" }
             w = col.width
             errs << "#{prefix}column #{col.index}: width #{w.inspect} must be between 0 and 255 characters" unless w.nil? || (0..255).cover?(w)
+            validate_outline_level_into(col.outline_level, "#{prefix}column #{col.index}: ", errs)
           end
+        end
+
+        # Reports an outline level of a row or column that is not an Integer from 0 to 7.
+        #: (untyped level, String prefix, Array[String] errs) -> void
+        def validate_outline_level_into(level, prefix, errs)
+          return if level.nil? || AttributeTypes.match?(AttributeTypes::OUTLINE_LEVEL, level)
+
+          errs << "#{prefix}outline_level #{level.inspect} must be an Integer between 0 and 7"
         end
 
         #: (untyped rows, String prefix, Array[String] errs) -> void
@@ -678,6 +687,7 @@ module Xlsxrb
               row.errors.each { |err| errs << "#{prefix}row #{row.index}: #{err}" }
               height = row.height
               errs << "#{prefix}row #{row.index}: height #{height.inspect} must be between 0 and 409 points" unless height.nil? || (0..409).cover?(height)
+              validate_outline_level_into(row.outline_level, "#{prefix}row #{row.index}: ", errs)
               case cells = row.cells
               when Array then cells.each { |cell| validate_cell_into(cell, "#{prefix}row #{row.index}, column #{cell.column_index}: ", errs) }
               end

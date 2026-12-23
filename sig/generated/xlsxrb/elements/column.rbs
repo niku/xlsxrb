@@ -12,6 +12,9 @@ module Xlsxrb
     class Column
       include ValueObject
 
+      # The types that builders check for the options of a column; see {AttributeTypes}.
+      ATTRIBUTE_TYPES: untyped
+
       # 0-based column index.
       attr_reader index: Integer
 

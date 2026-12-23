@@ -334,6 +334,10 @@ module Xlsxrb
       # : (Array[Elements::Column] columns, String prefix, Array[String] errs) -> void
       private def self.validate_sheet_columns_into: (Array[Elements::Column] columns, String prefix, Array[String] errs) -> void
 
+      # Reports an outline level of a row or column that is not an Integer from 0 to 7.
+      # : (untyped level, String prefix, Array[String] errs) -> void
+      private def self.validate_outline_level_into: (untyped level, String prefix, Array[String] errs) -> void
+
       # : (untyped rows, String prefix, Array[String] errs) -> void
       private def self.validate_sheet_rows_into: (untyped rows, String prefix, Array[String] errs) -> void
 

@@ -5453,6 +5453,13 @@ class ElementsTest < Test::Unit::TestCase
     [-1, 255.5, "9"].each { |width| assert_equal(["column 2: width #{width.inspect} must be between 0 and 255 characters"], column.call(width)) }
     [nil, 0, 0.5, 409].each { |height| assert_equal([], row.call(height)) }
     [-1, 409.5, "9"].each { |height| assert_equal(["row 3: height #{height.inspect} must be between 0 and 409 points"], row.call(height)) }
+    column_level = ->(level) { errors.call(columns: [elements::Column.new(index: 2, outline_level: level, errors: [])]) }
+    row_level = ->(level) { errors.call(rows: [elements::Row.new(index: 3, outline_level: level, errors: [])]) }
+    [nil, 0, 7].each { |level| assert_equal([[], []], [column_level.call(level), row_level.call(level)]) }
+    [-1, 8, 1.0, "1"].each do |level|
+      assert_equal(["column 2: outline_level #{level.inspect} must be an Integer between 0 and 7"], column_level.call(level))
+      assert_equal(["row 3: outline_level #{level.inspect} must be an Integer between 0 and 7"], row_level.call(level))
+    end
     assert_equal(["column 2: a", "column 2: b"], errors.call(columns: [elements::Column.new(index: 2, errors: %w[a b])]))
     assert_equal(["row 3: a", "row 3: b"], errors.call(rows: [elements::Row.new(index: 3, errors: %w[a b])]))
     assert_equal([], errors.call(rows: nil))
@@ -6074,6 +6081,14 @@ class ElementsTest < Test::Unit::TestCase
       elements::WorkbookProperties => [
         { date1904: true, code_name: "ThisWorkbook", filter_privacy: false, default_theme_version: 166_925, refresh_all_connections: true, update_links: :bogus },
         { date1904: 1, code_name: 1, filter_privacy: 0, default_theme_version: "1", refresh_all_connections: "a" }
+      ],
+      elements::Row => [
+        { height: -1.5, hidden: true, custom_height: false, collapsed: true, outline_level: 7, index: "a" },
+        { height: "30", hidden: "no", custom_height: 1, collapsed: 0, outline_level: 8 }
+      ],
+      elements::Column => [
+        { width: 300, hidden: false, custom_width: true, collapsed: false, best_fit: true, outline_level: 0, index: "a" },
+        { width: "20", hidden: 0, custom_width: "a", collapsed: :a, best_fit: 1, outline_level: -1 }
       ],
       elements::CalcProperties => [{ full_calc_on_load: true }, { full_calc_on_load: 1 }],
       elements::SheetCalcProperties => [{ full_calc_on_load: false }, { full_calc_on_load: "a" }]

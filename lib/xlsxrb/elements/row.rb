@@ -21,6 +21,11 @@ module Xlsxrb
 
       value_attributes :index, :cells, :height, :hidden, :custom_height, :collapsed, :outline_level, :style_index, :unmapped_data, :errors
 
+      # The types that builders check for the options of a row; see {AttributeTypes}.
+      ATTRIBUTE_TYPES = {
+        height: :number, hidden: :boolean, custom_height: :boolean, collapsed: :boolean, outline_level: AttributeTypes::OUTLINE_LEVEL
+      }.freeze # :nodoc:
+
       # 0-based row index.
       attr_reader :index #: Integer
       # Cells in this row.

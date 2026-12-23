@@ -253,16 +253,25 @@ class SecurityResilienceTest < Test::Unit::TestCase
     assert_empty REXML::XPath.match(doc, "//*[local-name()='injected'] | //@injected")
   end
 
-  def test_row_outline_level_is_escaped
+  # Builders accept only an Integer outline level. A workbook assembled from Elements objects
+  # can still carry any value to the writer, which escapes it.
+  def test_row_outline_level_is_rejected_by_builders_and_escaped_from_elements
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    write_both_modes { |sheet| sheet.row([1], outline_level: ATTRIBUTE_BREAKOUT) }.each do |bytes|
-      doc = REXML::Document.new(read_part(bytes, "xl/worksheets/sheet1.xml"))
-      row = REXML::XPath.first(doc, "//*[local-name()='row']")
+    message = "Invalid outline_level: #{ATTRIBUTE_BREAKOUT.inspect} (expected an Integer in 0..7)"
+    assert_raise(ArgumentError.new(message)) { Xlsxrb.build { |b| b.sheet("S") { |s| s.row([1], outline_level: ATTRIBUTE_BREAKOUT) } } }
+    assert_raise(ArgumentError.new(message)) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.row([1], outline_level: ATTRIBUTE_BREAKOUT) } } }
 
-      assert_equal ATTRIBUTE_BREAKOUT, row.attributes["outlineLevel"]
-      assert_nil row.attributes["injected"]
-    end
+    workbook = Xlsxrb.build { |b| b.sheet("S") { |s| s.row([1]) } }
+    sheet = workbook.sheets.first
+    assembled = workbook.with(sheets: [sheet.with(rows: [sheet.rows.first.with(outline_level: ATTRIBUTE_BREAKOUT)])])
+    io = StringIO.new
+    Xlsxrb.write(io, assembled)
+    doc = REXML::Document.new(read_part(io.string, "xl/worksheets/sheet1.xml"))
+    row = REXML::XPath.first(doc, "//*[local-name()='row']")
+
+    assert_equal ATTRIBUTE_BREAKOUT, row.attributes["outlineLevel"]
+    assert_nil row.attributes["injected"]
   end
 
   def test_threaded_comment_attributes_are_escaped

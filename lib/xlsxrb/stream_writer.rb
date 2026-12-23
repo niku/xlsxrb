@@ -3045,6 +3045,9 @@ module Xlsxrb
     def _sheet_row(values, cell_styles = nil, row_style = nil, height = nil, hidden = false, custom_height = false, collapsed = false, outline_level = nil)
       sheet if @current_sheet.nil?
 
+      # Most rows give none of these options, so the check is skipped for them.
+      options_given = height || hidden || custom_height || collapsed || outline_level
+      Elements::AttributeTypes.check!(Elements::Row, { height: height, hidden: hidden, custom_height: custom_height, collapsed: collapsed, outline_level: outline_level }) if options_given
       row_index = @current_row_index
       DslHelpers.validate_row_bounds!(row_index, height, strict_excel_mode: @strict_excel_mode)
       @current_row_index += 1
@@ -3118,6 +3121,7 @@ module Xlsxrb
     end
 
     def _sheet_column(index, width: nil, hidden: false, custom_width: false, outline_level: nil, collapsed: false, style: nil, best_fit: false)
+      Elements::AttributeTypes.check!(Elements::Column, { width: width, hidden: hidden, custom_width: custom_width, outline_level: outline_level, collapsed: collapsed, best_fit: best_fit })
       raise ArgumentError, "Column width #{width} must be between 0 and 255 characters (Excel limitation)" if @strict_excel_mode && width && (width.negative? || width > 255)
 
       sheet if @current_sheet.nil?
@@ -3202,6 +3206,7 @@ module Xlsxrb
     #: (?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) ?{ (StreamWriter) -> void } -> nil
     def _sheet_group_rows(rows = nil, level: 1, collapsed: false, hidden: false)
       _ = rows
+      Elements::AttributeTypes.check!(Elements::Row, { outline_level: level, collapsed: collapsed, hidden: hidden })
       unless block_given?
         Deprecation.warn("Calling StreamWriter#group_rows without a block is a no-op and will raise ArgumentError in 0.3.0; pass a block to group rows in streaming mode.", uplevel: nil)
         return

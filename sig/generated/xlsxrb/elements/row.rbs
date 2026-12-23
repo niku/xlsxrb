@@ -15,6 +15,9 @@ module Xlsxrb
     class Row
       include ValueObject
 
+      # The types that builders check for the options of a row; see {AttributeTypes}.
+      ATTRIBUTE_TYPES: untyped
+
       # 0-based row index.
       attr_reader index: Integer
 

@@ -354,7 +354,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_include(err_s.message, ":show_row_column_headers")
   end
 
-  test "sheet and workbook settings reject values of the wrong type or outside their range when built and when streamed" do
+  test "settings, rows, and columns reject options of the wrong type or outside their range when built and when streamed" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     modes = { build: ->(&block) { Xlsxrb.build(&block) }, stream: ->(&block) { Xlsxrb.write(&block) } }
@@ -387,7 +387,35 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
 
+    row_and_column_options = {
+      [:row, [[1]], { height: "30" }] => 'Invalid height: "30" (expected a finite number)',
+      [:row, [[1]], { hidden: "no" }] => 'Invalid hidden: "no" (expected true or false)',
+      [:row, [[1]], { custom_height: 1 }] => "Invalid custom_height: 1 (expected true or false)",
+      [:row, [[1]], { collapsed: 0 }] => "Invalid collapsed: 0 (expected true or false)",
+      [:row, [[1]], { outline_level: 8 }] => "Invalid outline_level: 8 (expected an Integer in 0..7)",
+      [:column, [0], { width: "20" }] => 'Invalid width: "20" (expected a finite number)',
+      [:column, [0], { hidden: 0 }] => "Invalid hidden: 0 (expected true or false)",
+      [:column, [0], { custom_width: "a" }] => 'Invalid custom_width: "a" (expected true or false)',
+      [:column, [0], { best_fit: 1 }] => "Invalid best_fit: 1 (expected true or false)",
+      [:column, [0], { collapsed: :a }] => "Invalid collapsed: :a (expected true or false)",
+      [:column, [0], { outline_level: -1 }] => "Invalid outline_level: -1 (expected an Integer in 0..7)",
+      [:group_columns, [0..1], { level: 8 }] => "Invalid outline_level: 8 (expected an Integer in 0..7)",
+      [:group_columns, [0..1], { hidden: "no" }] => 'Invalid hidden: "no" (expected true or false)'
+    }
+    modes.each do |mode, run|
+      row_and_column_options.each do |(name, args, opts), message|
+        assert_raise(ArgumentError.new(message), "#{mode} #{name}") { run.call { |w| w.sheet("S") { |s| s.public_send(name, *args, **opts) } } }
+      end
+      { { level: 8 } => "Invalid outline_level: 8 (expected an Integer in 0..7)", { collapsed: 1 } => "Invalid collapsed: 1 (expected true or false)",
+        { hidden: "no" } => 'Invalid hidden: "no" (expected true or false)' }.each do |opts, message|
+        assert_raise(ArgumentError.new(message), "#{mode} group_rows") { run.call { |w| w.sheet("S") { |s| s.group_rows(**opts) { s.row([1]) } } } }
+      end
+    end
+
     settings = lambda do |s|
+      s.column(0, width: 20, hidden: true, outline_level: 7, best_fit: true)
+      s.row([0], height: 30.5, hidden: true, custom_height: true, collapsed: true, outline_level: 7)
+      s.group_rows(level: 1, hidden: true) { s.row([0]) }
       s.page_setup(paper_size: 9, scale: 400, fit_to_width: 0)
       s.page_margins(left: 0.0, top: 1.5)
       s.sheet_view(zoom_scale: 10, zoom_scale_normal: 100, show_grid_lines: false)
@@ -402,6 +430,11 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal([0.0, 1.5], [sheet.page_margins.left, sheet.page_margins.top])
       assert_equal([10, 100, false], [sheet.sheet_view.zoom_scale, sheet.sheet_view.zoom_scale_normal, sheet.sheet_view.show_grid_lines?])
       assert_equal([7, 20.5], [sheet.sheet_format.outline_level_row, sheet.sheet_format.default_row_height])
+      column = sheet.columns.first
+      assert_equal([20.0, true, 7, true], [column.width, column.hidden?, column.outline_level, column.best_fit?])
+      first, second = sheet.rows.first(2)
+      assert_equal([30.5, true, true, true, 7], [first.height, first.hidden?, first.custom_height?, first.collapsed?, first.outline_level])
+      assert_equal([true, 1], [second.hidden?, second.outline_level])
       assert_equal([], workbook.errors)
     end
   end

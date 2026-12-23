@@ -16,6 +16,12 @@ module Xlsxrb
 
       value_attributes :index, :width, :hidden, :custom_width, :outline_level, :style_index, :unmapped_data, :errors, :best_fit, :collapsed, :end_index
 
+      # The types that builders check for the options of a column; see {AttributeTypes}.
+      ATTRIBUTE_TYPES = {
+        width: :number, hidden: :boolean, custom_width: :boolean, collapsed: :boolean, best_fit: :boolean,
+        outline_level: AttributeTypes::OUTLINE_LEVEL
+      }.freeze # :nodoc:
+
       # 0-based column index.
       attr_reader :index #: Integer
       # Column width in characters, or nil.
