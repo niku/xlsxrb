@@ -171,6 +171,7 @@ module Xlsxrb
   # @param ref [String, nil] Target cell or range reference (e.g. "A1:C1").
   # @param shared_index [Integer, nil] Shared formula group index (0-based).
   # @return [Elements::Formula]
+  # @raise [ArgumentError] If +expression+ is not a String, or is empty in a formula that is not shared.
   # @api public
   # : (String expression, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
   def self.formula: (String expression, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
@@ -674,6 +675,12 @@ module Xlsxrb
   # @api public
   # : (?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?) ?{ (WorkbookBuilder) -> void } -> Elements::Workbook
   def self.build: (?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?) ?{ (WorkbookBuilder) -> void } -> Elements::Workbook
+
+  # Raises ArgumentError unless +expression+ is a String with something after an optional
+  # leading "=". A cell that follows a shared formula has no expression of its own, so an
+  # empty one is allowed there.
+  # : (untyped expression, String context, allow_empty: bool) -> void
+  private def self.check_formula_expression!: (untyped expression, String context, allow_empty: bool) -> void
 
   # : (untyped limit, String name) -> Integer?
   private def self.validate_positive_limit!: (untyped limit, String name) -> Integer?

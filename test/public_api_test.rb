@@ -354,6 +354,26 @@ class PublicApiTest < Test::Unit::TestCase
     assert_include(err_s.message, ":show_row_column_headers")
   end
 
+  test "formula helpers raise for an expression that is not a String or is empty" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    [nil, 1, :a].each do |expression|
+      assert_raise(ArgumentError.new("formula expression must be a String (got #{expression.inspect})")) { Xlsxrb.formula(expression) }
+      assert_raise(ArgumentError.new("array_formula expression must be a String (got #{expression.inspect})")) { Xlsxrb.array_formula(expression, ref: "A1:A2") }
+    end
+    assert_raise(ArgumentError.new("shared_formula expression must be a String (got 1)")) { Xlsxrb.shared_formula(1, shared_index: 0) }
+    ["", "=", " ", "= "].each do |expression|
+      assert_raise(ArgumentError.new("formula expression must not be empty (got #{expression.inspect})")) { Xlsxrb.formula(expression) }
+      assert_raise(ArgumentError.new("formula expression must not be empty (got #{expression.inspect})")) { Xlsxrb.formula(expression, type: :array) }
+      assert_raise(ArgumentError.new("array_formula expression must not be empty (got #{expression.inspect})")) { Xlsxrb.array_formula(expression) }
+    end
+
+    assert_equal(["A1+1", "=A1+1", "=="], [Xlsxrb.formula("A1+1").expression, Xlsxrb.formula("=A1+1").expression, Xlsxrb.formula("==").expression])
+    assert_equal(["", :shared], [Xlsxrb.formula("", shared_index: 0).expression, Xlsxrb.formula("", type: :shared).type])
+    assert_equal(["", "", "A1*2"], [Xlsxrb.shared_formula(shared_index: 0).expression, Xlsxrb.shared_formula("", shared_index: 0).expression, Xlsxrb.shared_formula("A1*2", shared_index: 0, ref: "B1:B2").expression])
+    assert_equal("SUM(A1:A2)", Xlsxrb.array_formula("SUM(A1:A2)", ref: "B1:B2").expression)
+  end
+
   test "raw_value is the stored text of a value in built, loaded, and streamed cells" do
     values = ["text", 1, 1.5, true, false, BigDecimal("2.5"), Xlsxrb.rich_text("rich"), nil, "text", Xlsxrb::Elements::CellError.new(code: "#N/A")]
     expected = ["text", "1", "1.5", "1", "0", "2.5", "rich", nil, "text", "#N/A"]

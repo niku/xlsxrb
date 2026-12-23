@@ -282,10 +282,12 @@ module Xlsxrb
   # @param ref [String, nil] Target cell or range reference (e.g. "A1:C1").
   # @param shared_index [Integer, nil] Shared formula group index (0-based).
   # @return [Elements::Formula]
+  # @raise [ArgumentError] If +expression+ is not a String, or is empty in a formula that is not shared.
   # @api public
   #: (String expression, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
   def self.formula(expression, cached_value: nil, type: nil, ref: nil, shared_index: nil)
     normalized_type = Elements::Enums.normalize_input!(:formula_type, type, name: :type) || (shared_index ? :shared : nil)
+    check_formula_expression!(expression, "formula", allow_empty: normalized_type == :shared)
     Elements::Formula.new(
       expression: expression,
       cached_value: cached_value,
@@ -314,6 +316,7 @@ module Xlsxrb
   def self.shared_formula(expression = nil, shared_index: nil, ref: nil, cached_value: nil)
     raise ArgumentError, "shared_index is required for shared formula" if shared_index.nil?
 
+    check_formula_expression!(expression, "shared_formula", allow_empty: true) unless expression.nil?
     DslHelpers.validate_cell_range!(ref, context: "shared_formula") unless ref.nil?
     Elements::Formula.new(
       expression: expression || "",
@@ -340,6 +343,7 @@ module Xlsxrb
   # @api public
   #: (String expression, ?ref: String?, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), **untyped attrs) -> Elements::Formula
   def self.array_formula(expression, ref: nil, cached_value: nil, **attrs)
+    check_formula_expression!(expression, "array_formula", allow_empty: false)
     DslHelpers.validate_cell_range!(ref, context: "array_formula") unless ref.nil?
     Elements::Formula.new(
       expression: expression,
@@ -1530,6 +1534,17 @@ module Xlsxrb
 
   class << self
     private
+
+    # Raises ArgumentError unless +expression+ is a String with something after an optional
+    # leading "=". A cell that follows a shared formula has no expression of its own, so an
+    # empty one is allowed there.
+    #: (untyped expression, String context, allow_empty: bool) -> void
+    def check_formula_expression!(expression, context, allow_empty:)
+      raise ArgumentError, "#{context} expression must be a String (got #{expression.inspect})" unless expression.is_a?(String)
+      return if allow_empty || !expression.delete_prefix("=").strip.empty?
+
+      raise ArgumentError, "#{context} expression must not be empty (got #{expression.inspect})"
+    end
 
     #: (untyped limit, String name) -> Integer?
     def validate_positive_limit!(limit, name)

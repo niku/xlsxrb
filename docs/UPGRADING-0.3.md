@@ -142,6 +142,7 @@ These changes cannot be detected reliably at call time in 0.2.x and therefore do
 - `Elements::Worksheet#with` and `Elements::Cell#with` raise `ArgumentError` for an unknown key instead of ignoring it.
 - Finished workbooks: `sheet`, `style`, and `cell_style` raise `Xlsxrb::Error` on a `StreamWriter` that is closed and on a `WorkbookBuilder` whose `Xlsxrb.build` block has ended. A second `StreamWriter#close` does nothing instead of raising `RuntimeError`.
 - `raw_value` of string cells: `Elements::Cell#raw_value` and `raw_values` on rows give the text of a shared string cell instead of its index into the shared strings. In built workbooks the raw value of `true` / `false` is `"1"` / `"0"`, as it is after loading.
+- Formula expressions: `Xlsxrb.formula` and `Xlsxrb.array_formula` raise `ArgumentError` for an expression that is not a `String` or is empty. Pass `shared_index:` (or use `Xlsxrb.shared_formula`) for a cell that follows a shared formula and has no expression of its own.
 - Known remaining build-vs-load difference: chart build-vs-load parity (13 keys such as `series`, `category_axis`, `value_axis`, `grouping`, and axis orientation/position) is tracked separately and not yet aligned in `0.3.0`.
 
 ## Deprecations that start in 0.3.0
