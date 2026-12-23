@@ -5466,6 +5466,36 @@ class ElementsTest < Test::Unit::TestCase
     message = "cell text exceeds Excel limit of 32,767 characters (counted in UTF-16 code units, got 32768)"
     assert_equal([message], validate.call(0, 0, "a" * 32_768))
     assert_equal([message], validate.call(0, 0, Class.new(String).new("a" * 32_768)))
+
+    # A coordinate at its limit is reported only when it is past the limit.
+    assert_equal(["row_index must be < 1048576 (got 1048577, max row is 1048575)"], validate.call(1_048_577, 0))
+    assert_equal(["column_index must be < 16384 (got 16385, max column is XFD=16383)"], validate.call(0, 16_385))
+    assert_equal(["column_index must be a non-negative Integer (got -1)"], validate.call(1_048_575, -1))
+    assert_equal(["row_index must be a non-negative Integer (got -1)"], validate.call(-1, 16_383))
+  end
+
+  test "Cell.validate returns the shared empty list for a valid cell and counts text in UTF-16 code units" do
+    cell = Xlsxrb::Elements::Cell
+    empty = Xlsxrb::Elements::EMPTY_ERRORS
+    assert_same(empty, cell.validate(0, 0, "text"))
+    assert_same(empty, cell.validate(1_048_575, 16_383, nil))
+    # 32,767 two-byte characters are 65,534 bytes and 32,767 code units.
+    assert_same(empty, cell.validate(0, 0, "\u00E9" * 32_767))
+    assert_equal(["cell text exceeds Excel limit of 32,767 characters (counted in UTF-16 code units, got 32768)"], cell.validate(0, 0, "\u00E9" * 32_768).map(&:message))
+
+    # Text is measured only when its size in bytes is over the limit, so text that reports a smaller size is not.
+    sized = Class.new(String) do
+      attr_accessor :reported
+
+      def bytesize = reported
+    end
+    text = sized.new("a" * 32_768)
+    [0, 2, 32_767].each do |size|
+      text.reported = size
+      assert_same(empty, cell.validate(0, 0, text), size.to_s)
+    end
+    text.reported = 32_768
+    assert_equal(1, cell.validate(0, 0, text).size)
   end
 
   test "Workbook.validate reports sheet lists, views, and protection it cannot use" do

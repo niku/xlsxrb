@@ -865,15 +865,16 @@ module Xlsxrb
       #: (untyped row_index, untyped column_index, untyped value) -> Array[Elements::ValidationError]
       def self.validate(row_index, column_index, value)
         valid_val = valid_value?(value)
-        utf16_len = value.is_a?(String) && value.bytesize > 32_767 ? Ooxml::Utils.utf16_length(value) : nil
+        # Text is no longer in UTF-16 code units than in bytes, so only text over the limit in bytes is measured.
+        utf16_len = Ooxml::Utils.utf16_length(value) if value.is_a?(String) && value.bytesize > 32_767
         too_long = !utf16_len.nil? && utf16_len > 32_767
         return EMPTY_ERRORS if valid_coordinates?(row_index, column_index) && valid_val && !too_long
 
         errs = []
-        errs << ValidationError.new(message: "row_index must be a non-negative Integer (got #{row_index.inspect})") if !row_index.is_a?(Integer) || row_index.negative?
-        errs << ValidationError.new(message: "column_index must be a non-negative Integer (got #{column_index.inspect})") if !column_index.is_a?(Integer) || column_index.negative?
-        errs << ValidationError.new(message: "row_index must be < 1048576 (got #{row_index}, max row is 1048575)") if row_index.is_a?(Integer) && row_index >= 1_048_576
-        errs << ValidationError.new(message: "column_index must be < 16384 (got #{column_index}, max column is XFD=16383)") if column_index.is_a?(Integer) && column_index >= 16_384
+        errs << ValidationError.new(message: "row_index must be a non-negative Integer (got #{row_index.inspect})") if !row_index.instance_of?(Integer) || row_index.negative?
+        errs << ValidationError.new(message: "column_index must be a non-negative Integer (got #{column_index.inspect})") if !column_index.instance_of?(Integer) || column_index.negative?
+        errs << ValidationError.new(message: "row_index must be < 1048576 (got #{row_index}, max row is 1048575)") if row_index.instance_of?(Integer) && row_index >= 1_048_576
+        errs << ValidationError.new(message: "column_index must be < 16384 (got #{column_index}, max column is XFD=16383)") if column_index.instance_of?(Integer) && column_index >= 16_384
         errs << ValidationError.new(message: "unsupported value type: #{value.class} (#{value.inspect}) — supported types: String, Integer, finite Float or BigDecimal, true/false, Date, Time, Formula, RichText, CellError, or nil") unless valid_val
         errs << ValidationError.new(message: "cell text exceeds Excel limit of 32,767 characters (counted in UTF-16 code units, got #{utf16_len})") if too_long
         errs
