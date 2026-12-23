@@ -1998,11 +1998,11 @@ class PbtTest < Test::Unit::TestCase
           c.run do |sut|
             sut.write_data_without_entry("x")
             nil
-          rescue RuntimeError => e
+          rescue Xlsxrb::Error => e
             e
           end
           c.verify do |ctx|
-            assert_instance_of RuntimeError, ctx.result
+            assert_instance_of Xlsxrb::Error, ctx.result
             assert_match(/No entry started/, ctx.result.message)
           end
         end

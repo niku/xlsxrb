@@ -354,6 +354,62 @@ class PublicApiTest < Test::Unit::TestCase
     assert_include(err_s.message, ":show_row_column_headers")
   end
 
+  test "a workbook that is closed or built raises for new sheets and styles, and closing twice does nothing" do
+    writer = nil
+    io = StringIO.new
+    Xlsxrb.write(io) do |w|
+      writer = w
+      w.sheet("S") { |s| s.row([1]) }
+    end
+    written = io.string.dup
+    closed = Xlsxrb::Error.new("The workbook is closed: define its sheets and styles inside the block given to Xlsxrb.write")
+    assert_raise(closed) { writer.sheet("T") }
+    assert_raise(closed) { writer.style("bold", bold: true) }
+    assert_raise(closed) { writer.cell_style("Heading 1", builtin_id: 16) }
+    assert_nil(writer.close)
+    assert_nil(writer.close)
+    assert_equal(written, io.string)
+    assert_equal(["S"], Xlsxrb.load(StringIO.new(written)).sheet_names)
+
+    empty = Xlsxrb::StreamWriter.new(StringIO.new)
+    assert_raise(ArgumentError.new("Workbook must contain at least one sheet (Excel limitation)")) { empty.close }
+    assert_nil(empty.close)
+    assert_raise(closed) { empty.sheet("S") }
+
+    builder = nil
+    workbook = Xlsxrb.build do |w|
+      builder = w
+      w.sheet("S") { |s| s.row([1]) }
+    end
+    built = Xlsxrb::Error.new("The workbook is built: define its sheets and styles inside the block given to Xlsxrb.build")
+    assert_raise(built) { builder.sheet("T") }
+    assert_raise(built) { builder.style("bold", bold: true) }
+    assert_raise(built) { builder.cell_style("Heading 1", builtin_id: 16) }
+    assert_equal(["S"], workbook.sheet_names)
+  end
+
+  test "the ZIP writer raises Xlsxrb::Error when it is closed or has no entry open" do
+    zip = Xlsxrb::Ooxml::ZipWriter.new(StringIO.new)
+    no_entry = Xlsxrb::Error.new("No entry started")
+    assert_raise(no_entry) { zip.write_data("x") }
+    assert_raise(no_entry) { zip.finish_entry }
+    zip.add_entry("a.txt", "a")
+    zip.close
+    closed = Xlsxrb::Error.new("ZipWriter is closed")
+    assert_raise(closed) { zip.add_entry("b.txt", "b") }
+    assert_raise(closed) { zip.add_binary_entry("b.bin", "b") }
+    assert_raise(closed) { zip.start_entry("b.txt") }
+    assert_raise(closed) { zip.copy_raw_entry("b.txt", StringIO.new, data_offset: 0, compressed_size: 0, uncompressed_size: 0, crc32: 0) }
+
+    root = File.expand_path("..", __dir__)
+    untyped = Dir[File.join(root, "lib/**/*.rb")].flat_map do |path|
+      File.foreach(path, encoding: Encoding::UTF_8).with_index(1).filter_map do |line, number|
+        "#{path.delete_prefix("#{root}/")}:#{number}" if line.match?(/\braise\s+["'%]/)
+      end
+    end
+    assert_equal([], untyped, "raise with only a message raises RuntimeError; name Xlsxrb::Error or one of its subclasses")
+  end
+
   test "cell values that a cell cannot hold are rejected when built and when streamed" do
     modes = { build: ->(&block) { Xlsxrb.build(&block) }, write: ->(&block) { Xlsxrb.write(StringIO.new, &block) } }
     cell = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }.sheets.first.rows.first.cells.first

@@ -362,6 +362,14 @@ module Xlsxrb
 
     private
 
+    # Builds the workbook for {Xlsxrb.build} and closes the builder, so that a sheet or style
+    # defined afterwards raises instead of being left out of the workbook without notice.
+    # : () -> Elements::Workbook
+    def finish: () -> Elements::Workbook
+
+    # : () -> void
+    def check_open!: () -> void
+
     # : () -> Elements::Workbook
     def build_workbook: () -> Elements::Workbook
 

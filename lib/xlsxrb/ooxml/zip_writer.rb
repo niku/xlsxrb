@@ -59,7 +59,7 @@ module Xlsxrb
 
       # Add a file entry with string content.
       def add_entry(path, content)
-        raise "ZipWriter is closed" if @closed
+        raise Xlsxrb::Error, "ZipWriter is closed" if @closed
 
         content_bytes = content.encode("UTF-8").b
         write_raw_entry(path, content_bytes)
@@ -67,7 +67,7 @@ module Xlsxrb
 
       # Add a file entry with binary content (no encoding conversion).
       def add_binary_entry(path, content)
-        raise "ZipWriter is closed" if @closed
+        raise Xlsxrb::Error, "ZipWriter is closed" if @closed
 
         content_bytes = content.b
         write_raw_entry(path, content_bytes)
@@ -76,7 +76,7 @@ module Xlsxrb
       # Write a string directly into the current ZIP entry stream.
       # Use start_entry / write_data / finish_entry for true streaming.
       def start_entry(path)
-        raise "ZipWriter is closed" if @closed
+        raise Xlsxrb::Error, "ZipWriter is closed" if @closed
 
         validate_entry_name!(path)
         @entry_path = path
@@ -97,7 +97,7 @@ module Xlsxrb
       end
 
       def write_data(str)
-        raise "No entry started" unless @has_current_entry
+        raise Xlsxrb::Error, "No entry started" unless @has_current_entry
         return if str.empty?
 
         @entry_crc = Zlib.crc32(str, @entry_crc)
@@ -108,7 +108,7 @@ module Xlsxrb
       end
 
       def finish_entry
-        raise "No entry started" unless @has_current_entry
+        raise Xlsxrb::Error, "No entry started" unless @has_current_entry
 
         @has_current_entry = false
 
@@ -150,7 +150,7 @@ module Xlsxrb
       # Copies an entry from an existing archive IO without decompressing or recompressing.
       #: (String path, untyped source_io, data_offset: Integer, compressed_size: Integer, uncompressed_size: Integer, crc32: Integer, ?method: Integer) -> void
       def copy_raw_entry(path, source_io, data_offset:, compressed_size:, uncompressed_size:, crc32:, method: 8)
-        raise "ZipWriter is closed" if @closed
+        raise Xlsxrb::Error, "ZipWriter is closed" if @closed
 
         validate_entry_name!(path)
         gp_flag = entry_gp_flag(path)

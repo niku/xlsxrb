@@ -30,6 +30,7 @@ module Xlsxrb
       @sheets = [] # Each sheet without its rows, for its name and state
       @sheet_snapshots = [] # Each sheet as its block left it, rows still pending
       @sheet_builders = [] # Keep track of sheet builders for style processing
+      @closed = false
       @style_log = StyleLog.new # When each style is defined, for the rows that use it
       @defined_names = []
       @seen_table_names = {}
@@ -93,6 +94,7 @@ module Xlsxrb
     # @api public
     #: (String | Symbol name, **untyped opts) ?{ (StyleBuilder) -> void } -> StyleBuilder
     def style(name, **opts)
+      check_open!
       style_name = name.to_s
       style_builder = StyleBuilder.new(style_name)
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
@@ -121,6 +123,7 @@ module Xlsxrb
     # @api public
     #: (String | Symbol name, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void
     def cell_style(name, builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil, **opts)
+      check_open!
       style_name = name.to_s
       style_builder = StyleBuilder.new(style_name)
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
@@ -368,6 +371,7 @@ module Xlsxrb
     # @api public
     #: (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetBuilder) -> void } -> DeferredWorksheet
     def sheet(name = nil, state: nil, tab_color: nil, code_name: nil, **opts)
+      check_open!
       sheet_count = [@sheets.size, @sheet_builders.size].max
       name ||= "Sheet#{sheet_count + 1}"
       raise ArgumentError, "Sheet name '#{name}' must be <= 31 characters, counted in UTF-16 code units as Excel does (Excel limitation)" if @strict_excel_mode && Ooxml::Utils.utf16_length(name) > 31
@@ -617,6 +621,20 @@ module Xlsxrb
     end
 
     private
+
+    # Builds the workbook for {Xlsxrb.build} and closes the builder, so that a sheet or style
+    # defined afterwards raises instead of being left out of the workbook without notice.
+    #: () -> Elements::Workbook
+    def finish
+      workbook = build_workbook
+      @closed = true
+      workbook
+    end
+
+    #: () -> void
+    def check_open!
+      raise Error, "The workbook is built: define its sheets and styles inside the block given to Xlsxrb.build" if @closed
+    end
 
     #: () -> Elements::Workbook
     def build_workbook

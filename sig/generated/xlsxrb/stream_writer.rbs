@@ -1999,6 +1999,7 @@ module Xlsxrb
     def custom_properties: () -> Hash[String, Elements::CustomProperty]
 
     # Finalizes and writes all streaming sheet contents to the destination target.
+    # Closing a writer that is already closed does nothing.
     #
     # @return [void]
     # @api public
@@ -2013,6 +2014,9 @@ module Xlsxrb
     def cleanup!: () -> void
 
     private
+
+    # : () -> void
+    def check_open!: () -> void
 
     # : (Symbol method_name) -> void
     def warn_deprecated_sheet_method: (Symbol method_name) -> void

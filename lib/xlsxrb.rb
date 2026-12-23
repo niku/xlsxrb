@@ -1511,7 +1511,7 @@ module Xlsxrb
 
     builder = WorkbookBuilder.new(strict_excel_mode: strict_excel_mode, default_font: default_font)
     yield builder
-    builder.__send__(:build_workbook)
+    builder.__send__(:finish)
   end
 
   class << self

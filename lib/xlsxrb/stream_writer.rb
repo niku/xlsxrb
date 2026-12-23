@@ -69,6 +69,7 @@ module Xlsxrb
       @io = target.is_a?(String) ? File.open(target, "wb") : target
       @owns_io = target.is_a?(String)
       @zip = Ooxml::ZipWriter.new(@io, compression_level: @compression_level)
+      @closed = false
       if @shared_strings
         @sst = []
         @sst_index = {}
@@ -348,6 +349,7 @@ module Xlsxrb
     #   will return nil. Configure the style with options or in the block.
     #: (String | Symbol name, **untyped opts) ?{ (StyleBuilder) -> void } -> StyleBuilder
     def style(name, **opts)
+      check_open!
       style_name = name.to_s
       style_builder = StyleBuilder.new(style_name)
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
@@ -382,6 +384,7 @@ module Xlsxrb
     # @api public
     #: (String | Symbol name, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void
     def cell_style(name, builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil, **opts)
+      check_open!
       style_name = name.to_s
       style_builder = StyleBuilder.new(style_name)
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
@@ -1627,6 +1630,7 @@ module Xlsxrb
     # @api public
     #: (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetProxy) -> void } -> String
     def sheet(name = nil, state: nil, tab_color: nil, code_name: nil, **opts)
+      check_open!
       sheet_count = @sheets.size + (@current_sheet ? 1 : 0)
       name ||= "Sheet#{sheet_count + 1}"
       raise ArgumentError, "Sheet name '#{name}' must be <= 31 characters, counted in UTF-16 code units as Excel does (Excel limitation)" if @strict_excel_mode && Ooxml::Utils.utf16_length(name) > 31
@@ -2952,11 +2956,14 @@ module Xlsxrb
     end
 
     # Finalizes and writes all streaming sheet contents to the destination target.
+    # Closing a writer that is already closed does nothing.
     #
     # @return [void]
     # @api public
     #: () -> untyped
     def close
+      return if @closed
+
       raise ArgumentError, "Workbook must contain at least one sheet (Excel limitation)" if @strict_excel_mode && @sheets.empty? && @current_sheet.nil?
 
       flush_current_sheet
@@ -3005,6 +3012,7 @@ module Xlsxrb
       @zip.close
       @io.close if @owns_io && !@io.closed?
     ensure
+      @closed = true
       cleanup!
     end
 
@@ -3031,6 +3039,11 @@ module Xlsxrb
     end
 
     private
+
+    #: () -> void
+    def check_open!
+      raise Error, "The workbook is closed: define its sheets and styles inside the block given to Xlsxrb.write" if @closed
+    end
 
     #: (Symbol method_name) -> void
     def warn_deprecated_sheet_method(method_name)

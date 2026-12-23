@@ -484,7 +484,7 @@ module Xlsxrb
           [num_fat_sec, 109].min.times { |i| difat[i] = fat_sector_ids[i] }
           header << difat.pack("V109")
 
-          raise "Header size mismatch" unless header.bytesize == 512
+          raise Xlsxrb::Error, "Header size mismatch" unless header.bytesize == 512
 
           # Combine Header + All Sectors
           output = +""
