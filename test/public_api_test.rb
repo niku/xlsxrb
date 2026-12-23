@@ -6691,8 +6691,8 @@ class PublicApiTest < Test::Unit::TestCase
           bdr = wb.styles.border(xf.border_id)
           assert_not_nil(bdr.start)
           assert_not_nil(bdr.end)
-          assert_equal(:dashed, bdr.vertical[:style])
-          assert_equal(:dotted, bdr.horizontal[:style])
+          assert_equal(:dashed, bdr.vertical.style)
+          assert_equal(:dotted, bdr.horizontal.style)
           assert_false(bdr.outline?)
         end
 
@@ -6704,10 +6704,10 @@ class PublicApiTest < Test::Unit::TestCase
         assert_false(nested_font.extend?)
 
         nested_bdr = wb.styles.border(nested_xf.border_id)
-        assert_equal(:double, nested_bdr.start[:style])
-        assert_equal(:thick, nested_bdr.end[:style])
-        assert_equal(:hair, nested_bdr.vertical[:style])
-        assert_equal(:thin, nested_bdr.horizontal[:style])
+        assert_equal(:double, nested_bdr.start.style)
+        assert_equal(:thick, nested_bdr.end.style)
+        assert_equal(:hair, nested_bdr.vertical.style)
+        assert_equal(:thin, nested_bdr.horizontal.style)
         assert_true(nested_bdr.outline?)
       end
     end
@@ -7272,7 +7272,7 @@ class PublicApiTest < Test::Unit::TestCase
       styled_xf = wb.styles.cell_xf(ws["A1"].style_index)
       assert_equal(c_red, wb.styles.font(styled_xf.font_id).color)
       assert_equal(c_theme, wb.styles.fill(styled_xf.fill_id).fg_color)
-      assert_equal(c_idx, wb.styles.border(styled_xf.border_id).left[:color])
+      assert_equal(c_idx, wb.styles.border(styled_xf.border_id).left.color)
       grad_xf = wb.styles.cell_xf(ws["B1"].style_index)
       stops = wb.styles.fill(grad_xf.fill_id).gradient[:stops]
       assert_equal([c_blue, c_auto], stops.map { |st| st[:color] })

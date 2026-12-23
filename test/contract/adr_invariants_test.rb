@@ -229,9 +229,9 @@ class AdrInvariantsTest < Test::Unit::TestCase
     patched_io = StringIO.new
     Xlsxrb::Ooxml::ZipWriter.open(patched_io) { |zw| entries.each { |n, d| zw.add_binary_entry(n, d) } }
     reloaded = Xlsxrb.load(StringIO.new(patched_io.string))
-    custom_border = reloaded.styles.borders.find { |b| b.left&.dig(:style) == unknown_border }
+    custom_border = reloaded.styles.borders.find { |b| b.left&.style == unknown_border }
     assert_not_nil(custom_border)
-    assert_instance_of(String, custom_border.left[:style])
+    assert_instance_of(String, custom_border.left.style)
     refute_includes(Symbol.all_symbols.map(&:to_s), unknown_border)
 
     # Strict canonical input on builders
@@ -611,6 +611,30 @@ class AdrInvariantsTest < Test::Unit::TestCase
      -> { Xlsxrb.read(StringIO.new(bytes), &:type_cast?) }].each do |call|
       assert_match(/\[Xlsxrb DEPRECATION\].*type_cast.*0\.4\.0/, capture_warnings(&call))
     end
+  end
+
+  def test_adr_0037_structured_attributes_of_elements_are_value_objects
+    sides = %i[left right top bottom diagonal start end vertical horizontal]
+    dsl = lambda do |w|
+      w.style(:boxed, border: sides.to_h { |side| [side, { style: :medium_dashed, color: "FF0000" }] })
+      w.sheet("S") { |s| s.row(["x"], cell_styles: [:boxed]) }
+    end
+    side = Xlsxrb::Elements::BorderSide.new(style: :medium_dashed, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000"))
+    built = Xlsxrb.build(&dsl).styles.borders.last
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(&dsl))).styles.borders.last
+    [built, loaded].each do |border|
+      assert_equal([side] * sides.size, sides.map { |name| border.public_send(name) })
+      assert_true(border.left.frozen?)
+      # A side is given as a Hash by to_h, in the form the constructor takes.
+      assert_equal({ style: :medium_dashed, color: { rgb: "FFFF0000" } }, border.to_h.fetch(:left))
+      assert_equal(border, Xlsxrb::Elements::Border.new(**border.to_h))
+    end
+    assert_equal(built, loaded)
+    assert_equal(side, side.with(style: :medium_dashed))
+    assert_equal({ style: :medium_dashed }, side.deconstruct_keys([:style]))
+
+    assert_raise(ArgumentError) { Xlsxrb::Elements::Border.new(left: { style: :thin, width: 1 }) }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::BorderSide.new(width: 1) }
   end
 
   def test_adr_documents_have_valid_status_headers

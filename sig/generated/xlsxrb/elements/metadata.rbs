@@ -2345,40 +2345,78 @@ module Xlsxrb
       def normalize_stop: (untyped stop) -> untyped
     end
 
+    # One side of a border in the stylesheet (<left>, <right>, <top>, <bottom>, <diagonal>,
+    # <start>, <end>, <vertical>, or <horizontal>): a line style and a color.
+    #
+    # @example
+    #   side = Elements::BorderSide.new(style: :thin, color: "FF0000")
+    #   side.style #=> :thin
+    #   side.color #=> #<Xlsxrb::Elements::Color rgb="FFFF0000" ...>
+    #
+    # @api public
+    class BorderSide
+      include MetadataRecord
+
+      # Line style (`:thin`, `:medium`, `:dashed`, `:double`, etc.), or nil.
+      attr_reader style: (Symbol | String)?
+
+      # Line color, or nil.
+      attr_reader color: Elements::Color?
+
+      # Returns +side+ as a BorderSide: nil and a BorderSide as they are, and a Hash of the
+      # keywords of {#initialize} as a new BorderSide.
+      #
+      # @api private
+      # @param name [Symbol] The attribute that holds the side, for the error message.
+      # @param side [Elements::BorderSide, Hash, nil]
+      # @return [Elements::BorderSide, nil]
+      # @raise [ArgumentError] If +side+ is none of these, or the Hash has an unknown key.
+      # : (Symbol name, untyped side) -> Elements::BorderSide?
+      def self.normalize: (Symbol name, untyped side) -> Elements::BorderSide?
+
+      # @param style [Symbol, String, nil] Line style; an OOXML name such as "mediumDashed" becomes its Symbol.
+      # @param color [Elements::Color, String, Symbol, Hash, nil] Line color in any form {Elements::Color.normalize} takes.
+      # : (?style: (Symbol | String)?, ?color: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?) -> void
+      def initialize: (?style: (Symbol | String)?, ?color: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?) -> void
+    end
+
     # Border style definition in stylesheet (<border>).
     # @api public
     class Border
       include MetadataRecord
 
-      # Left border edge specification hash.
-      attr_reader left: Hash[Symbol, untyped]?
+      # Left side.
+      attr_reader left: Elements::BorderSide?
 
-      # Right border edge specification hash.
-      attr_reader right: Hash[Symbol, untyped]?
+      # Right side.
+      attr_reader right: Elements::BorderSide?
 
-      # Top border edge specification hash.
-      attr_reader top: Hash[Symbol, untyped]?
+      # Top side.
+      attr_reader top: Elements::BorderSide?
 
-      # Bottom border edge specification hash.
-      attr_reader bottom: Hash[Symbol, untyped]?
+      # Bottom side.
+      attr_reader bottom: Elements::BorderSide?
 
-      # Diagonal border edge specification hash.
-      attr_reader diagonal: Hash[Symbol, untyped]?
+      # Diagonal line.
+      attr_reader diagonal: Elements::BorderSide?
 
-      # Leading logical border edge specification hash.
-      attr_reader start: Hash[Symbol, untyped]?
+      # Leading side in the reading direction.
+      attr_reader start: Elements::BorderSide?
 
-      # Trailing logical border edge specification hash.
-      attr_reader end: Hash[Symbol, untyped]?
+      # Trailing side in the reading direction.
+      attr_reader end: Elements::BorderSide?
 
-      # Inner vertical border edge specification hash.
-      attr_reader vertical: Hash[Symbol, untyped]?
+      # Inner vertical line of a range.
+      attr_reader vertical: Elements::BorderSide?
 
-      # Inner horizontal border edge specification hash.
-      attr_reader horizontal: Hash[Symbol, untyped]?
+      # Inner horizontal line of a range.
+      attr_reader horizontal: Elements::BorderSide?
 
-      # : (?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?diagonal_up: bool?, ?diagonal_down: bool?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void
-      def initialize: (?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?diagonal_up: bool?, ?diagonal_down: bool?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void
+      # Each side is an {Elements::BorderSide}, a Hash of its keywords (+{ style: :thin, color: "FF0000" }+), or nil.
+      #
+      # @raise [ArgumentError] If a side is something else, or its Hash has an unknown key.
+      # : (?left: (Elements::BorderSide | Hash[Symbol, untyped])?, ?right: (Elements::BorderSide | Hash[Symbol, untyped])?, ?top: (Elements::BorderSide | Hash[Symbol, untyped])?, ?bottom: (Elements::BorderSide | Hash[Symbol, untyped])?, ?diagonal: (Elements::BorderSide | Hash[Symbol, untyped])?, ?diagonal_up: bool?, ?diagonal_down: bool?, ?start: (Elements::BorderSide | Hash[Symbol, untyped])?, ?end: (Elements::BorderSide | Hash[Symbol, untyped])?, ?vertical: (Elements::BorderSide | Hash[Symbol, untyped])?, ?horizontal: (Elements::BorderSide | Hash[Symbol, untyped])?, ?outline: bool?) -> void
+      def initialize: (?left: (Elements::BorderSide | Hash[Symbol, untyped])?, ?right: (Elements::BorderSide | Hash[Symbol, untyped])?, ?top: (Elements::BorderSide | Hash[Symbol, untyped])?, ?bottom: (Elements::BorderSide | Hash[Symbol, untyped])?, ?diagonal: (Elements::BorderSide | Hash[Symbol, untyped])?, ?diagonal_up: bool?, ?diagonal_down: bool?, ?start: (Elements::BorderSide | Hash[Symbol, untyped])?, ?end: (Elements::BorderSide | Hash[Symbol, untyped])?, ?vertical: (Elements::BorderSide | Hash[Symbol, untyped])?, ?horizontal: (Elements::BorderSide | Hash[Symbol, untyped])?, ?outline: bool?) -> void
 
       # Returns whether diagonal up border is enabled.
       # @return [Boolean]
@@ -2397,11 +2435,6 @@ module Xlsxrb
       # @api public
       # : () -> bool
       def outline?: () -> bool
-
-      private
-
-      # : (Hash[Symbol, untyped]? side) -> Hash[Symbol, untyped]?
-      def normalize_border_side: (Hash[Symbol, untyped]? side) -> Hash[Symbol, untyped]?
     end
 
     # Alignment style definition in stylesheet (<alignment>).

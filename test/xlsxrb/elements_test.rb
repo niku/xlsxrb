@@ -28,6 +28,7 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::AttributeTypes
   cover Xlsxrb::Elements::BackgroundImage
   cover Xlsxrb::Elements::Border
+  cover Xlsxrb::Elements::BorderSide
   cover Xlsxrb::Elements::CalcProperties
   cover Xlsxrb::Elements::CellProtection
   cover Xlsxrb::Elements::CellStyle
@@ -3610,10 +3611,7 @@ class ElementsTest < Test::Unit::TestCase
       horizontal: { style: "dashed" },
       outline: false
     )
-    assert_equal({ style: :thin }, b_ext.start)
-    assert_equal({ style: :medium }, b_ext.end)
-    assert_equal({ style: :dotted }, b_ext.vertical)
-    assert_equal({ style: :dashed }, b_ext.horizontal)
+    assert_equal(%i[thin medium dotted dashed], [b_ext.start, b_ext.end, b_ext.vertical, b_ext.horizontal].map(&:style))
     assert_false(b_ext.outline?)
 
     # TableStyleInfo predicates
@@ -4068,7 +4066,7 @@ class ElementsTest < Test::Unit::TestCase
       return Xlsxrb::Elements::Border.new(left: { style: :thin }) if attr == :border
       return Xlsxrb::Elements::Alignment.new(horizontal: :center) if attr == :alignment && [Xlsxrb::Elements::Dxf, Xlsxrb::Elements::CellXf].include?(klass)
       return Xlsxrb::Elements::CellProtection.new(locked: true) if attr == :protection
-      return { style: seed.even? ? :medium : :thin } if %i[left right top bottom diagonal start end vertical horizontal].include?(attr) && klass == Xlsxrb::Elements::Border
+      return Xlsxrb::Elements::BorderSide.new(style: seed.even? ? :medium : :thin) if %i[left right top bottom diagonal start end vertical horizontal].include?(attr) && klass == Xlsxrb::Elements::Border
       return seed.to_f if %i[left right top bottom].include?(attr) && [Xlsxrb::Elements::PageMargins, Xlsxrb::Elements::Shape].include?(klass)
       return :frozen if attr == :state && klass == Xlsxrb::Elements::FreezePane
       return :string if attr == :type && klass == Xlsxrb::Elements::CustomProperty
@@ -4091,7 +4089,7 @@ class ElementsTest < Test::Unit::TestCase
       val if val.is_a?(Class) && val.include?(Xlsxrb::Elements::MetadataRecord)
     end.uniq
 
-    assert_equal(52, metadata_classes.size)
+    assert_equal(53, metadata_classes.size)
 
     empty_defaults = {
       [Xlsxrb::Elements::FreezePane, :state] => :frozen,
@@ -5006,16 +5004,43 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([], capture_warnings { assert_equal([], Xlsxrb::Elements::Row.new(index: 0, cells: [])[1..]) }.lines)
   end
 
-  test "Border normalizes the style and color of each side into a frozen hash and keeps other values as given" do
+  test "Border holds each side as a BorderSide, made from a Hash of its keywords, and rejects anything else" do
+    side = Xlsxrb::Elements::BorderSide.new(style: :double)
+    border = Xlsxrb::Elements::Border.new(left: { style: "thin", color: "FF0000" }, right: { color: nil }, top: side, bottom: {})
+    assert_equal(Xlsxrb::Elements::BorderSide.new(style: :thin, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000")), border.left)
+    assert_equal([nil, nil], [border.right.style, border.right.color])
+    assert_same(side, border.top)
+    assert_equal(Xlsxrb::Elements::BorderSide.new, border.bottom)
+    assert_nil(border.diagonal)
+    assert_true(border.left.frozen?)
+
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    border = Xlsxrb::Elements::Border.new(left: { style: "thin", color: "FF0000" }, right: { color: nil }, top: "raw", bottom: { width: 1 })
-    assert_equal({ style: :thin, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000") }, border.left)
-    assert_equal({ color: nil }, border.right)
-    assert_equal("raw", border.top)
-    assert_equal({ width: 1 }, border.bottom)
-    assert_true(border.left.frozen?)
-    assert_true(border.right.frozen?)
+    sides = %i[left right top bottom diagonal start end vertical horizontal]
+    sides.each do |name|
+      error = assert_raise(ArgumentError) { Xlsxrb::Elements::Border.new(name => "thin") }
+      assert_equal(%(#{name} must be an Elements::BorderSide, a Hash, or nil (got "thin")), error.message)
+      error = assert_raise(ArgumentError) { Xlsxrb::Elements::Border.new(name => { width: 1 }) }
+      assert_equal("unknown keyword: :width for Xlsxrb::Elements::BorderSide", error.message)
+    end
+    assert_raise(ArgumentError) { Xlsxrb::Elements::BorderSide.new(color: "not a color") }
+  end
+
+  test "BorderSide is a value with a style and a color, and to_h gives the keywords it was made from" do
+    side = Xlsxrb::Elements::BorderSide.new(style: "mediumDashed", color: { theme: 1, tint: 0.5 })
+    assert_equal([:medium_dashed, Xlsxrb::Elements::Color.new(theme: 1, tint: 0.5)], [side.style, side.color])
+    assert_equal({ style: :medium_dashed, color: { theme: 1, tint: 0.5 } }, side.to_h)
+    assert_equal(side, Xlsxrb::Elements::BorderSide.new(**side.to_h))
+    assert_equal(side, side.with(style: :medium_dashed))
+    assert_not_equal(side, side.with(style: :thin))
+    assert_not_equal(side, side.with(color: nil))
+    assert_equal({ style: :medium_dashed, color: side.color }, side.deconstruct_keys(nil))
+    assert_true(side.frozen?)
+    assert_true(Xlsxrb::Elements::BorderSide.new.empty?)
+    # A style that is not one of the schema's names is kept, so that a file that has it still loads.
+    assert_equal("wavy", Xlsxrb::Elements::BorderSide.new(style: "wavy").style)
+    # A Border gives its sides as Hashes from to_h, as it gives every nested record.
+    assert_equal({ left: side.to_h, outline: false }, Xlsxrb::Elements::Border.new(left: side, outline: false).to_h)
   end
 
   test "MetadataRecord#to_h converts nested records and structs to hashes, keeps rich text, and folds options under the attributes" do
@@ -6045,7 +6070,7 @@ class ElementsTest < Test::Unit::TestCase
   test "Border normalizes the style and color of every side" do
     sides = %i[left right top bottom diagonal start end vertical horizontal]
     border = Xlsxrb::Elements::Border.new(**sides.to_h { |side| [side, { style: "mediumDashed", color: "#ff0000" }] })
-    expected = { style: :medium_dashed, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000") }
+    expected = Xlsxrb::Elements::BorderSide.new(style: :medium_dashed, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000"))
     sides.each { |side| assert_equal(expected, border.public_send(side), side) }
   end
 
@@ -6951,7 +6976,7 @@ class ElementsTest < Test::Unit::TestCase
     loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(wb)))
     built_border = wb.styles.borders.last
     loaded_border = loaded.styles.borders.last
-    assert_equal({ style: :thin, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000") }, loaded_border.left.to_h)
+    assert_equal(Xlsxrb::Elements::BorderSide.new(style: :thin, color: "FF0000"), loaded_border.left)
     assert_nil(loaded_border.right)
     assert_nil(loaded_border.top)
     assert_nil(loaded_border.bottom)

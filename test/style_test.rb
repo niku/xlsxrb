@@ -153,7 +153,7 @@ class StyleTest < Test::Unit::TestCase
 
       parsed = Xlsxrb.load(filepath)
       border = parsed.styles.borders.first
-      assert_equal("FFFF0000", border.left[:color].rgb)
+      assert_equal("FFFF0000", border.left.color.rgb)
       assert_true(border&.diagonal_up?)
       assert_true(border&.diagonal_down?)
 
@@ -267,8 +267,8 @@ class StyleTest < Test::Unit::TestCase
       assert_equal("FFFF0000", dxf.fill.fg_color.rgb)
       assert_equal(:center, dxf.alignment.horizontal)
       assert_true(dxf.alignment.wrap_text?)
-      assert_equal(:thin, dxf.border.bottom[:style])
-      assert_equal("FF0000FF", dxf.border.bottom[:color].rgb)
+      assert_equal(:thin, dxf.border.bottom.style)
+      assert_equal("FF0000FF", dxf.border.bottom.color.rgb)
       assert_true(dxf.protection.locked?)
     end
   end
@@ -314,7 +314,7 @@ class StyleTest < Test::Unit::TestCase
 
     border_id = styles.add_border(bottom: { style: "thin" })
     assert_equal(0, border_id)
-    assert_equal(:thin, styles.border(0)&.bottom&.[](:style))
+    assert_equal(:thin, styles.border(0)&.bottom&.style)
 
     fmt_id = styles.add_number_format(165, "$#,##0.00")
     assert_equal(165, fmt_id)

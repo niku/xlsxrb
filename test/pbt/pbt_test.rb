@@ -4541,8 +4541,9 @@ class PbtTest < Test::Unit::TestCase
 
             if exp[:border_style]
               border = styles.border(xf.border_id)
-              assert_equal({ style: exp[:border_style], color: Xlsxrb::Elements::Color.normalize(exp[:border_color]) }, border.left)
-              assert_equal({ style: exp[:border_style], color: Xlsxrb::Elements::Color.normalize(exp[:border_color]) }, border.bottom)
+              side = Xlsxrb::Elements::BorderSide.new(style: exp[:border_style], color: exp[:border_color])
+              assert_equal(side, border.left)
+              assert_equal(side, border.bottom)
             end
 
             next unless exp[:align_h]

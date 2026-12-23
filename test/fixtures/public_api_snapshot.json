@@ -48,6 +48,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::BorderSide": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::CalcProperties": {
       "kind": "class",
       "deprecated": false
@@ -3108,14 +3112,14 @@
     "Xlsxrb::Elements::Border#bottom": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::BorderSide?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::Border#diagonal": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::BorderSide?"
       ],
       "deprecated": false
     },
@@ -3136,21 +3140,21 @@
     "Xlsxrb::Elements::Border#end": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::BorderSide?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::Border#horizontal": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::BorderSide?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::Border#left": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::BorderSide?"
       ],
       "deprecated": false
     },
@@ -3164,28 +3168,42 @@
     "Xlsxrb::Elements::Border#right": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::BorderSide?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::Border#start": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::BorderSide?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::Border#top": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::BorderSide?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::Border#vertical": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::BorderSide?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::BorderSide#color": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::Color?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::BorderSide#style": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
       ],
       "deprecated": false
     },

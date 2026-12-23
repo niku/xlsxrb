@@ -3530,6 +3530,52 @@ module Xlsxrb
       end
     end
 
+    # One side of a border in the stylesheet (<left>, <right>, <top>, <bottom>, <diagonal>,
+    # <start>, <end>, <vertical>, or <horizontal>): a line style and a color.
+    #
+    # @example
+    #   side = Elements::BorderSide.new(style: :thin, color: "FF0000")
+    #   side.style #=> :thin
+    #   side.color #=> #<Xlsxrb::Elements::Color rgb="FFFF0000" ...>
+    #
+    # @api public
+    class BorderSide
+      include MetadataRecord
+
+      value_attributes :style, :color
+
+      # Line style (`:thin`, `:medium`, `:dashed`, `:double`, etc.), or nil.
+      attr_reader :style #: (Symbol | String)?
+      # Line color, or nil.
+      attr_reader :color #: Elements::Color?
+
+      # Returns +side+ as a BorderSide: nil and a BorderSide as they are, and a Hash of the
+      # keywords of {#initialize} as a new BorderSide.
+      #
+      # @api private
+      # @param name [Symbol] The attribute that holds the side, for the error message.
+      # @param side [Elements::BorderSide, Hash, nil]
+      # @return [Elements::BorderSide, nil]
+      # @raise [ArgumentError] If +side+ is none of these, or the Hash has an unknown key.
+      #: (Symbol name, untyped side) -> Elements::BorderSide?
+      def self.normalize(name, side)
+        case side
+        when nil, BorderSide then side
+        when Hash then new(**side)
+        else raise ArgumentError, "#{name} must be an Elements::BorderSide, a Hash, or nil (got #{side.inspect})"
+        end
+      end
+
+      # @param style [Symbol, String, nil] Line style; an OOXML name such as "mediumDashed" becomes its Symbol.
+      # @param color [Elements::Color, String, Symbol, Hash, nil] Line color in any form {Elements::Color.normalize} takes.
+      #: (?style: (Symbol | String)?, ?color: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?) -> void
+      def initialize(style: nil, color: nil)
+        @style = Enums.from_xml(:border_style, style)
+        @color = Color.normalize(color)
+        freeze
+      end
+    end
+
     # Border style definition in stylesheet (<border>).
     # @api public
     class Border
@@ -3537,38 +3583,41 @@ module Xlsxrb
 
       value_attributes :left, :right, :top, :bottom, :diagonal, :diagonal_up, :diagonal_down, :start, :end, :vertical, :horizontal, :outline
 
-      # Left border edge specification hash.
-      attr_reader :left #: Hash[Symbol, untyped]?
-      # Right border edge specification hash.
-      attr_reader :right #: Hash[Symbol, untyped]?
-      # Top border edge specification hash.
-      attr_reader :top #: Hash[Symbol, untyped]?
-      # Bottom border edge specification hash.
-      attr_reader :bottom #: Hash[Symbol, untyped]?
-      # Diagonal border edge specification hash.
-      attr_reader :diagonal #: Hash[Symbol, untyped]?
-      # Leading logical border edge specification hash.
-      attr_reader :start #: Hash[Symbol, untyped]?
-      # Trailing logical border edge specification hash.
-      attr_reader :end #: Hash[Symbol, untyped]?
-      # Inner vertical border edge specification hash.
-      attr_reader :vertical #: Hash[Symbol, untyped]?
-      # Inner horizontal border edge specification hash.
-      attr_reader :horizontal #: Hash[Symbol, untyped]?
+      # Left side.
+      attr_reader :left #: Elements::BorderSide?
+      # Right side.
+      attr_reader :right #: Elements::BorderSide?
+      # Top side.
+      attr_reader :top #: Elements::BorderSide?
+      # Bottom side.
+      attr_reader :bottom #: Elements::BorderSide?
+      # Diagonal line.
+      attr_reader :diagonal #: Elements::BorderSide?
+      # Leading side in the reading direction.
+      attr_reader :start #: Elements::BorderSide?
+      # Trailing side in the reading direction.
+      attr_reader :end #: Elements::BorderSide?
+      # Inner vertical line of a range.
+      attr_reader :vertical #: Elements::BorderSide?
+      # Inner horizontal line of a range.
+      attr_reader :horizontal #: Elements::BorderSide?
 
-      #: (?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?diagonal_up: bool?, ?diagonal_down: bool?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void
+      # Each side is an {Elements::BorderSide}, a Hash of its keywords (+{ style: :thin, color: "FF0000" }+), or nil.
+      #
+      # @raise [ArgumentError] If a side is something else, or its Hash has an unknown key.
+      #: (?left: (Elements::BorderSide | Hash[Symbol, untyped])?, ?right: (Elements::BorderSide | Hash[Symbol, untyped])?, ?top: (Elements::BorderSide | Hash[Symbol, untyped])?, ?bottom: (Elements::BorderSide | Hash[Symbol, untyped])?, ?diagonal: (Elements::BorderSide | Hash[Symbol, untyped])?, ?diagonal_up: bool?, ?diagonal_down: bool?, ?start: (Elements::BorderSide | Hash[Symbol, untyped])?, ?end: (Elements::BorderSide | Hash[Symbol, untyped])?, ?vertical: (Elements::BorderSide | Hash[Symbol, untyped])?, ?horizontal: (Elements::BorderSide | Hash[Symbol, untyped])?, ?outline: bool?) -> void
       def initialize(left: nil, right: nil, top: nil, bottom: nil, diagonal: nil, diagonal_up: nil, diagonal_down: nil, start: nil, end: nil, vertical: nil, horizontal: nil, outline: nil)
-        @left = normalize_border_side(left)
-        @right = normalize_border_side(right)
-        @top = normalize_border_side(top)
-        @bottom = normalize_border_side(bottom)
-        @diagonal = normalize_border_side(diagonal)
+        @left = BorderSide.normalize(:left, left)
+        @right = BorderSide.normalize(:right, right)
+        @top = BorderSide.normalize(:top, top)
+        @bottom = BorderSide.normalize(:bottom, bottom)
+        @diagonal = BorderSide.normalize(:diagonal, diagonal)
         @diagonal_up = diagonal_up
         @diagonal_down = diagonal_down
-        @start = normalize_border_side(start)
-        @end = normalize_border_side(binding.local_variable_get(:end))
-        @vertical = normalize_border_side(vertical)
-        @horizontal = normalize_border_side(horizontal)
+        @start = BorderSide.normalize(:start, start)
+        @end = BorderSide.normalize(:end, binding.local_variable_get(:end))
+        @vertical = BorderSide.normalize(:vertical, vertical)
+        @horizontal = BorderSide.normalize(:horizontal, horizontal)
         @outline = outline
         freeze
       end
@@ -3595,24 +3644,6 @@ module Xlsxrb
       #: () -> bool
       def outline?
         @outline.nil? || @outline ? true : false
-      end
-
-      private
-
-      #: (Hash[Symbol, untyped]? side) -> Hash[Symbol, untyped]?
-      def normalize_border_side(side)
-        case side
-        when Hash
-          side.to_h do |key, value|
-            case key
-            when :style then [key, Enums.from_xml(:border_style, value)]
-            when :color then [key, Color.normalize(value)]
-            else [key, value]
-            end
-          end.freeze
-        else
-          side
-        end
       end
     end
 
