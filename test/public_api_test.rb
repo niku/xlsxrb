@@ -354,6 +354,58 @@ class PublicApiTest < Test::Unit::TestCase
     assert_include(err_s.message, ":show_row_column_headers")
   end
 
+  test "sheet and workbook settings reject values of the wrong type or outside their range when built and when streamed" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    modes = { build: ->(&block) { Xlsxrb.build(&block) }, stream: ->(&block) { Xlsxrb.write(&block) } }
+    sheet_settings = {
+      [:page_setup, { paper_size: :a4 }] => "Invalid paper_size: :a4 (expected an Integer in 0..4294967295)",
+      [:page_setup, { scale: 1000 }] => "Invalid scale: 1000 (expected an Integer in 10..400)",
+      [:page_setup, { copies: "x" }] => 'Invalid copies: "x" (expected an Integer in 0..4294967295)',
+      [:page_margins, { left: "2cm" }] => 'Invalid left: "2cm" (expected a number of at least 0.0)',
+      [:header_footer, { odd_header: { left: "L" } }] => "Invalid odd_header: #{{ left: "L" }.inspect} (expected a String)",
+      [:print_options, { grid_lines: "false" }] => 'Invalid grid_lines: "false" (expected true or false)',
+      [:sheet_view, { zoom_scale: 5000 }] => "Invalid zoom_scale: 5000 (expected an Integer in 10..400)",
+      [:sheet_view, { show_grid_lines: "false" }] => 'Invalid show_grid_lines: "false" (expected true or false)',
+      [:sheet_format, { outline_level_row: 8 }] => "Invalid outline_level_row: 8 (expected an Integer in 0..7)",
+      [:sheet_properties, { published: 1 }] => "Invalid published: 1 (expected true or false)",
+      [:sheet_calc_properties, { full_calc_on_load: 1 }] => "Invalid full_calc_on_load: 1 (expected true or false)"
+    }
+    workbook_settings = {
+      [:workbook_view, { tab_ratio: 1001 }] => "Invalid tab_ratio: 1001 (expected an Integer in 0..1000)",
+      [:workbook_properties, { date1904: "yes" }] => 'Invalid date1904: "yes" (expected true or false)',
+      [:calc_properties, { full_calc_on_load: 0 }] => "Invalid full_calc_on_load: 0 (expected true or false)"
+    }
+    modes.each do |mode, run|
+      sheet_settings.each do |(name, opts), message|
+        assert_raise(ArgumentError.new(message), "#{mode} #{name}") { run.call { |w| w.sheet("S") { |s| s.public_send(name, **opts) } } }
+        assert_raise(ArgumentError.new(message), "#{mode} #{name}=") { run.call { |w| w.sheet("S") { |s| s.public_send(:"#{name}=", opts) } } }
+      end
+      workbook_settings.each do |(name, opts), message|
+        assert_raise(ArgumentError.new(message), "#{mode} #{name}") { run.call { |w| w.public_send(name, **opts) } }
+        assert_raise(ArgumentError.new(message), "#{mode} #{name}=") { run.call { |w| w.public_send(:"#{name}=", opts) } }
+      end
+    end
+
+    settings = lambda do |s|
+      s.page_setup(paper_size: 9, scale: 400, fit_to_width: 0)
+      s.page_margins(left: 0.0, top: 1.5)
+      s.sheet_view(zoom_scale: 10, zoom_scale_normal: 100, show_grid_lines: false)
+      s.sheet_format(outline_level_row: 7, default_row_height: 20.5)
+      s.row([1])
+    end
+    built = Xlsxrb.build { |w| w.sheet("S", &settings) }
+    streamed = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S", &settings) }))
+    [built, Xlsxrb.load(StringIO.new(Xlsxrb.write(built))), streamed].each do |workbook|
+      sheet = workbook.sheet(0)
+      assert_equal([9, 400, 0], [sheet.page_setup.paper_size, sheet.page_setup.scale, sheet.page_setup.fit_to_width])
+      assert_equal([0.0, 1.5], [sheet.page_margins.left, sheet.page_margins.top])
+      assert_equal([10, 100, false], [sheet.sheet_view.zoom_scale, sheet.sheet_view.zoom_scale_normal, sheet.sheet_view.show_grid_lines?])
+      assert_equal([7, 20.5], [sheet.sheet_format.outline_level_row, sheet.sheet_format.default_row_height])
+      assert_equal([], workbook.errors)
+    end
+  end
+
   test "Xlsxrb.write preserves existing path target when streaming or encrypted write fails" do
     Dir.mktmpdir do |dir|
       path = File.join(dir, "existing.xlsx")

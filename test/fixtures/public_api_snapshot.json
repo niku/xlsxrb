@@ -5547,42 +5547,42 @@
     "Xlsxrb::Elements::PageMargins#bottom": {
       "kind": "attr_reader",
       "signatures": [
-        "Float?"
+        "(Float | Integer)?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::PageMargins#footer": {
       "kind": "attr_reader",
       "signatures": [
-        "Float?"
+        "(Float | Integer)?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::PageMargins#header": {
       "kind": "attr_reader",
       "signatures": [
-        "Float?"
+        "(Float | Integer)?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::PageMargins#left": {
       "kind": "attr_reader",
       "signatures": [
-        "Float?"
+        "(Float | Integer)?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::PageMargins#right": {
       "kind": "attr_reader",
       "signatures": [
-        "Float?"
+        "(Float | Integer)?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::PageMargins#top": {
       "kind": "attr_reader",
       "signatures": [
-        "Float?"
+        "(Float | Integer)?"
       ],
       "deprecated": false
     },
@@ -5666,7 +5666,7 @@
     "Xlsxrb::Elements::PageSetup#paper_size": {
       "kind": "attr_reader",
       "signatures": [
-        "(Integer | String)?"
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -10489,7 +10489,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::PageMargins?",
-        "(?left: Float?, ?right: Float?, ?top: Float?, ?bottom: Float?, ?header: Float?, ?footer: Float?) -> void"
+        "(?left: (Float | Integer)?, ?right: (Float | Integer)?, ?top: (Float | Integer)?, ?bottom: (Float | Integer)?, ?header: (Float | Integer)?, ?footer: (Float | Integer)?) -> void"
       ],
       "deprecated": true
     },
@@ -12737,7 +12737,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::PageMargins?",
-        "(?left: Float?, ?right: Float?, ?top: Float?, ?bottom: Float?, ?header: Float?, ?footer: Float?) -> void"
+        "(?left: (Float | Integer)?, ?right: (Float | Integer)?, ?top: (Float | Integer)?, ?bottom: (Float | Integer)?, ?header: (Float | Integer)?, ?footer: (Float | Integer)?) -> void"
       ],
       "deprecated": false
     },

@@ -453,17 +453,18 @@ module Xlsxrb
     # : (untyped index) -> Array[Integer]
     def self.normalize_column_indices: (untyped index) -> Array[Integer]
 
-    # Normalizes page margins into a compact hash.
+    # Normalizes page margins, given in inches, into a compact hash.
     #
-    # @param left [Float, nil]
-    # @param right [Float, nil]
-    # @param top [Float, nil]
-    # @param bottom [Float, nil]
-    # @param header [Float, nil]
-    # @param footer [Float, nil]
-    # @return [Hash{Symbol => Float}]
-    # : (?left: Float?, ?right: Float?, ?top: Float?, ?bottom: Float?, ?header: Float?, ?footer: Float?) -> Hash[Symbol, Float]
-    def self.normalize_page_margins: (?left: Float?, ?right: Float?, ?top: Float?, ?bottom: Float?, ?header: Float?, ?footer: Float?) -> Hash[Symbol, Float]
+    # @param left [Float, Integer, nil]
+    # @param right [Float, Integer, nil]
+    # @param top [Float, Integer, nil]
+    # @param bottom [Float, Integer, nil]
+    # @param header [Float, Integer, nil]
+    # @param footer [Float, Integer, nil]
+    # @return [Hash{Symbol => Float, Integer}]
+    # @raise [ArgumentError] If a margin is not a finite number of at least 0.
+    # : (?left: (Float | Integer)?, ?right: (Float | Integer)?, ?top: (Float | Integer)?, ?bottom: (Float | Integer)?, ?header: (Float | Integer)?, ?footer: (Float | Integer)?) -> Hash[Symbol, Float | Integer]
+    def self.normalize_page_margins: (?left: (Float | Integer)?, ?right: (Float | Integer)?, ?top: (Float | Integer)?, ?bottom: (Float | Integer)?, ?header: (Float | Integer)?, ?footer: (Float | Integer)?) -> Hash[Symbol, Float | Integer]
 
     # Normalizes table options hash.
     #
@@ -988,7 +989,8 @@ module Xlsxrb
     #
     # @param opts [Hash] Raw keyword options from +sheet_properties+ or +sheet_properties=+.
     # @return [Hash{Symbol => Object}] Validated property hash.
-    # @raise [ArgumentError] If any unknown keyword is provided.
+    # @raise [ArgumentError] If any unknown keyword is provided, or a value does not match the type
+    #   that {Elements::SheetProperties} declares for it.
     # : (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.normalize_sheet_properties_options: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
 
@@ -1098,7 +1100,8 @@ module Xlsxrb
     # @param klass [Class] Target Elements metadata class.
     # @param opts [Hash] Raw keyword options.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If any unknown keyword is provided.
+    # @raise [ArgumentError] If any unknown keyword is provided, or a value does not match the type
+    #   that +klass+ declares for it in ATTRIBUTE_TYPES.
     # : (Class klass, Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.validate_strict_keywords: (Class klass, Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
 

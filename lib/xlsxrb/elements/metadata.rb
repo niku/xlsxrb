@@ -234,6 +234,11 @@ module Xlsxrb
         :update_links
       )
 
+      ATTRIBUTE_TYPES = {
+        date1904: :boolean, code_name: :string, filter_privacy: :boolean,
+        default_theme_version: AttributeTypes::UNSIGNED_INT, refresh_all_connections: :boolean
+      }.freeze # :nodoc:
+
       # VBA or application code name.
       attr_reader :code_name #: String?
       # Default theme version identifier.
@@ -284,6 +289,9 @@ module Xlsxrb
 
       value_attributes :active_sheet_index, :first_sheet_index, :show_sheet_tabs, :tab_ratio
 
+      # The sheet indices are checked against the sheets of the workbook, not here.
+      ATTRIBUTE_TYPES = { show_sheet_tabs: :boolean, tab_ratio: (0..1000) }.freeze # :nodoc:
+
       # 0-based active worksheet index.
       attr_reader :active_sheet_index #: Integer?
       # 0-based index of the first sheet tab visible in the tab scroll area.
@@ -315,6 +323,8 @@ module Xlsxrb
       include MetadataRecord
 
       value_attributes :full_calc_on_load
+
+      ATTRIBUTE_TYPES = { full_calc_on_load: :boolean }.freeze # :nodoc:
 
       #: (?full_calc_on_load: bool?) -> void
       def initialize(full_calc_on_load: nil)
@@ -427,8 +437,17 @@ module Xlsxrb
         :page_order, :horizontal_dpi, :vertical_dpi
       )
 
+      ATTRIBUTE_TYPES = {
+        paper_size: AttributeTypes::UNSIGNED_INT, scale: (10..400),
+        fit_to_width: AttributeTypes::UNSIGNED_INT, fit_to_height: AttributeTypes::UNSIGNED_INT,
+        first_page_number: AttributeTypes::UNSIGNED_INT, use_first_page_number: :boolean,
+        black_and_white: :boolean, draft: :boolean, use_printer_defaults: :boolean,
+        copies: AttributeTypes::UNSIGNED_INT, id: :string,
+        horizontal_dpi: AttributeTypes::UNSIGNED_INT, vertical_dpi: AttributeTypes::UNSIGNED_INT
+      }.freeze # :nodoc:
+
       # Paper size code (e.g. 9 for A4, 1 for Letter).
-      attr_reader :paper_size #: (Integer | String)?
+      attr_reader :paper_size #: Integer?
       # Page orientation (:default, :portrait, :landscape).
       attr_reader :orientation #: (Symbol | String)?
       # Print scaling percentage (10..400).
@@ -452,7 +471,7 @@ module Xlsxrb
       # Vertical print resolution in DPI.
       attr_reader :vertical_dpi #: Integer?
 
-      #: (?paper_size: (Integer | String)?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
+      #: (?paper_size: Integer?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
       def initialize(paper_size: nil, orientation: nil, scale: nil, fit_to_width: nil, fit_to_height: nil, first_page_number: nil, use_first_page_number: nil, black_and_white: nil, draft: nil, cell_comments: nil, use_printer_defaults: nil, copies: nil, id: nil, page_order: nil, horizontal_dpi: nil, vertical_dpi: nil)
         @paper_size = paper_size
         @orientation = Enums.from_xml(:orientation, orientation)
@@ -513,20 +532,26 @@ module Xlsxrb
 
       value_attributes :left, :right, :top, :bottom, :header, :footer
 
-      # Left margin in inches.
-      attr_reader :left #: Float?
-      # Right margin in inches.
-      attr_reader :right #: Float?
-      # Top margin in inches.
-      attr_reader :top #: Float?
-      # Bottom margin in inches.
-      attr_reader :bottom #: Float?
-      # Header margin in inches.
-      attr_reader :header #: Float?
-      # Footer margin in inches.
-      attr_reader :footer #: Float?
+      ATTRIBUTE_TYPES = {
+        left: AttributeTypes::NON_NEGATIVE, right: AttributeTypes::NON_NEGATIVE,
+        top: AttributeTypes::NON_NEGATIVE, bottom: AttributeTypes::NON_NEGATIVE,
+        header: AttributeTypes::NON_NEGATIVE, footer: AttributeTypes::NON_NEGATIVE
+      }.freeze # :nodoc:
 
-      #: (?left: Float?, ?right: Float?, ?top: Float?, ?bottom: Float?, ?header: Float?, ?footer: Float?) -> void
+      # Left margin in inches.
+      attr_reader :left #: (Float | Integer)?
+      # Right margin in inches.
+      attr_reader :right #: (Float | Integer)?
+      # Top margin in inches.
+      attr_reader :top #: (Float | Integer)?
+      # Bottom margin in inches.
+      attr_reader :bottom #: (Float | Integer)?
+      # Header margin in inches.
+      attr_reader :header #: (Float | Integer)?
+      # Footer margin in inches.
+      attr_reader :footer #: (Float | Integer)?
+
+      #: (?left: (Float | Integer)?, ?right: (Float | Integer)?, ?top: (Float | Integer)?, ?bottom: (Float | Integer)?, ?header: (Float | Integer)?, ?footer: (Float | Integer)?) -> void
       def initialize(left: nil, right: nil, top: nil, bottom: nil, header: nil, footer: nil)
         @left = left
         @right = right
@@ -548,6 +573,12 @@ module Xlsxrb
         :first_header, :first_footer, :different_odd_even, :different_first,
         :scale_with_doc, :align_with_margins
       )
+
+      ATTRIBUTE_TYPES = {
+        odd_header: :string, odd_footer: :string, even_header: :string, even_footer: :string,
+        first_header: :string, first_footer: :string, different_odd_even: :boolean,
+        different_first: :boolean, scale_with_doc: :boolean, align_with_margins: :boolean
+      }.freeze # :nodoc:
 
       # Header text for odd pages.
       attr_reader :odd_header #: String?
@@ -616,6 +647,11 @@ module Xlsxrb
       include MetadataRecord
 
       value_attributes :grid_lines, :grid_lines_set, :headings, :horizontal_centered, :vertical_centered
+
+      ATTRIBUTE_TYPES = {
+        grid_lines: :boolean, grid_lines_set: :boolean, headings: :boolean,
+        horizontal_centered: :boolean, vertical_centered: :boolean
+      }.freeze # :nodoc:
 
       #: (?grid_lines: bool?, ?grid_lines_set: bool?, ?headings: bool?, ?horizontal_centered: bool?, ?vertical_centered: bool?) -> void
       def initialize(grid_lines: nil, grid_lines_set: nil, headings: nil, horizontal_centered: nil, vertical_centered: nil)
@@ -971,6 +1007,13 @@ module Xlsxrb
         :apply_styles, :summary_below, :summary_right, :show_outline_symbols
       )
 
+      ATTRIBUTE_TYPES = {
+        filter_mode: :boolean, enable_format_conditions_calculation: :boolean, code_name: :string,
+        fit_to_page: :boolean, auto_page_breaks: :boolean, sync_horizontal: :boolean, sync_vertical: :boolean,
+        sync_ref: :string, transition_evaluation: :boolean, transition_entry: :boolean, published: :boolean,
+        apply_styles: :boolean, summary_below: :boolean, summary_right: :boolean, show_outline_symbols: :boolean
+      }.freeze # :nodoc:
+
       # Worksheet tab color.
       attr_reader :tab_color #: Elements::Color?
       # Page setup sub-element properties hash.
@@ -1122,6 +1165,13 @@ module Xlsxrb
         :thick_top, :thick_bottom, :outline_level_row, :outline_level_column, :base_column_width
       )
 
+      ATTRIBUTE_TYPES = {
+        default_row_height: AttributeTypes::NON_NEGATIVE, default_column_width: AttributeTypes::NON_NEGATIVE,
+        custom_height: :boolean, zero_height: :boolean, thick_top: :boolean, thick_bottom: :boolean,
+        outline_level_row: AttributeTypes::OUTLINE_LEVEL, outline_level_column: AttributeTypes::OUTLINE_LEVEL,
+        base_column_width: AttributeTypes::UNSIGNED_INT
+      }.freeze # :nodoc:
+
       # Default row height in points.
       attr_reader :default_row_height #: (Float | Integer)?
       # Default column width in characters.
@@ -1194,6 +1244,17 @@ module Xlsxrb
         :window_protection, :show_formulas, :show_outline_symbols, :default_grid_color, :show_white_space,
         :top_left_cell, :color_id
       )
+
+      # Zoom percentages are 10..400. The three per-view percentages also allow 0, which some
+      # generators write to mean that the view has no zoom of its own.
+      ATTRIBUTE_TYPES = {
+        workbook_view_id: AttributeTypes::UNSIGNED_INT, show_grid_lines: :boolean, show_row_column_headers: :boolean,
+        show_ruler: :boolean, show_zeros: :boolean, right_to_left: :boolean, tab_selected: :boolean,
+        zoom_scale: (10..400), zoom_scale_normal: (0..400), zoom_scale_page_layout_view: (0..400),
+        zoom_scale_sheet_layout_view: (0..400), window_protection: :boolean, show_formulas: :boolean,
+        show_outline_symbols: :boolean, default_grid_color: :boolean, show_white_space: :boolean,
+        top_left_cell: :string, color_id: AttributeTypes::UNSIGNED_INT
+      }.freeze # :nodoc:
 
       # Index of the workbookView that this sheetView belongs to.
       attr_reader :workbook_view_id #: Integer?
@@ -1360,6 +1421,8 @@ module Xlsxrb
       include MetadataRecord
 
       value_attributes :full_calc_on_load
+
+      ATTRIBUTE_TYPES = { full_calc_on_load: :boolean }.freeze # :nodoc:
 
       #: (?full_calc_on_load: bool?) -> void
       def initialize(full_calc_on_load: nil)

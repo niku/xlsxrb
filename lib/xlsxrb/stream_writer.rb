@@ -2285,16 +2285,16 @@ module Xlsxrb
     # Configures or queries page margins in inches for printing (<pageMargins>).
     #
     # @deprecated Call {#page_margins} on the {WorksheetProxy} yielded by {#sheet} instead. Removed in 0.3.0.
-    # @param left [Float, nil] Left margin.
-    # @param right [Float, nil] Right margin.
-    # @param top [Float, nil] Top margin.
-    # @param bottom [Float, nil] Bottom margin.
-    # @param header [Float, nil] Header margin.
-    # @param footer [Float, nil] Footer margin.
+    # @param left [Float, Integer, nil] Left margin in inches (0 or more).
+    # @param right [Float, Integer, nil] Right margin in inches (0 or more).
+    # @param top [Float, Integer, nil] Top margin in inches (0 or more).
+    # @param bottom [Float, Integer, nil] Bottom margin in inches (0 or more).
+    # @param header [Float, Integer, nil] Header margin in inches (0 or more).
+    # @param footer [Float, Integer, nil] Footer margin in inches (0 or more).
     # @return [Elements::PageMargins, nil, void]
     # @api public
     #: () -> Elements::PageMargins?
-    #: (?left: Float?, ?right: Float?, ?top: Float?, ?bottom: Float?, ?header: Float?, ?footer: Float?) -> void
+    #: (?left: (Float | Integer)?, ?right: (Float | Integer)?, ?top: (Float | Integer)?, ?bottom: (Float | Integer)?, ?header: (Float | Integer)?, ?footer: (Float | Integer)?) -> void
     def page_margins(left: nil, right: nil, top: nil, bottom: nil, header: nil, footer: nil)
       warn_deprecated_sheet_method(:page_margins)
       _sheet_page_margins(left: left, right: right, top: top, bottom: bottom, header: header, footer: footer)

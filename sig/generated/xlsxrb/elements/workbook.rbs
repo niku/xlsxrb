@@ -56,6 +56,9 @@ module Xlsxrb
 
       MERGE_RANGE_PATTERN: ::Regexp
 
+      # The worksheet readers that return a value object with declared attribute types.
+      SHEET_SETTINGS: untyped
+
       # @param sheets [Array<Elements::Worksheet>] Worksheets in the workbook.
       # @param shared_strings [Array<String, Elements::RichText>] Shared strings table.
       # @param styles [Elements::Styles, Hash, nil] Styles definition.
@@ -311,6 +314,10 @@ module Xlsxrb
 
       # : (Elements::Worksheet sheet, Integer idx, Array[String] errs) -> void
       private def self.validate_sheet_into: (Elements::Worksheet sheet, Integer idx, Array[String] errs) -> void
+
+      # Reports the sheet settings whose values do not match their declared types; see {AttributeTypes}.
+      # : (Elements::Worksheet sheet, String prefix, Array[String] errs) -> void
+      private def self.validate_sheet_settings_into: (Elements::Worksheet sheet, String prefix, Array[String] errs) -> void
 
       # : (Elements::WorkbookProtection protection, Array[String] errs) -> void
       private def self.validate_workbook_protection_into: (Elements::WorkbookProtection protection, Array[String] errs) -> void

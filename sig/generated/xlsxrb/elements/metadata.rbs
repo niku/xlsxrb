@@ -148,6 +148,8 @@ module Xlsxrb
     class WorkbookProperties
       include MetadataRecord
 
+      ATTRIBUTE_TYPES: untyped
+
       # VBA or application code name.
       attr_reader code_name: String?
 
@@ -184,6 +186,9 @@ module Xlsxrb
     class WorkbookView
       include MetadataRecord
 
+      # The sheet indices are checked against the sheets of the workbook, not here.
+      ATTRIBUTE_TYPES: untyped
+
       # 0-based active worksheet index.
       attr_reader active_sheet_index: Integer?
 
@@ -207,6 +212,8 @@ module Xlsxrb
     # @api public
     class CalcProperties
       include MetadataRecord
+
+      ATTRIBUTE_TYPES: untyped
 
       # : (?full_calc_on_load: bool?) -> void
       def initialize: (?full_calc_on_load: bool?) -> void
@@ -286,8 +293,10 @@ module Xlsxrb
     class PageSetup
       include MetadataRecord
 
+      ATTRIBUTE_TYPES: untyped
+
       # Paper size code (e.g. 9 for A4, 1 for Letter).
-      attr_reader paper_size: (Integer | String)?
+      attr_reader paper_size: Integer?
 
       # Page orientation (:default, :portrait, :landscape).
       attr_reader orientation: (Symbol | String)?
@@ -322,8 +331,8 @@ module Xlsxrb
       # Vertical print resolution in DPI.
       attr_reader vertical_dpi: Integer?
 
-      # : (?paper_size: (Integer | String)?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
-      def initialize: (?paper_size: (Integer | String)?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
+      # : (?paper_size: Integer?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
+      def initialize: (?paper_size: Integer?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
 
       # Returns whether black and white print mode is enabled.
       # @return [Boolean]
@@ -355,32 +364,36 @@ module Xlsxrb
     class PageMargins
       include MetadataRecord
 
+      ATTRIBUTE_TYPES: untyped
+
       # Left margin in inches.
-      attr_reader left: Float?
+      attr_reader left: (Float | Integer)?
 
       # Right margin in inches.
-      attr_reader right: Float?
+      attr_reader right: (Float | Integer)?
 
       # Top margin in inches.
-      attr_reader top: Float?
+      attr_reader top: (Float | Integer)?
 
       # Bottom margin in inches.
-      attr_reader bottom: Float?
+      attr_reader bottom: (Float | Integer)?
 
       # Header margin in inches.
-      attr_reader header: Float?
+      attr_reader header: (Float | Integer)?
 
       # Footer margin in inches.
-      attr_reader footer: Float?
+      attr_reader footer: (Float | Integer)?
 
-      # : (?left: Float?, ?right: Float?, ?top: Float?, ?bottom: Float?, ?header: Float?, ?footer: Float?) -> void
-      def initialize: (?left: Float?, ?right: Float?, ?top: Float?, ?bottom: Float?, ?header: Float?, ?footer: Float?) -> void
+      # : (?left: (Float | Integer)?, ?right: (Float | Integer)?, ?top: (Float | Integer)?, ?bottom: (Float | Integer)?, ?header: (Float | Integer)?, ?footer: (Float | Integer)?) -> void
+      def initialize: (?left: (Float | Integer)?, ?right: (Float | Integer)?, ?top: (Float | Integer)?, ?bottom: (Float | Integer)?, ?header: (Float | Integer)?, ?footer: (Float | Integer)?) -> void
     end
 
     # Worksheet header and footer (<headerFooter>).
     # @api public
     class HeaderFooter
       include MetadataRecord
+
+      ATTRIBUTE_TYPES: untyped
 
       # Header text for odd pages.
       attr_reader odd_header: String?
@@ -432,6 +445,8 @@ module Xlsxrb
     # @api public
     class PrintOptions
       include MetadataRecord
+
+      ATTRIBUTE_TYPES: untyped
 
       # : (?grid_lines: bool?, ?grid_lines_set: bool?, ?headings: bool?, ?horizontal_centered: bool?, ?vertical_centered: bool?) -> void
       def initialize: (?grid_lines: bool?, ?grid_lines_set: bool?, ?headings: bool?, ?horizontal_centered: bool?, ?vertical_centered: bool?) -> void
@@ -681,6 +696,8 @@ module Xlsxrb
     class SheetProperties
       include MetadataRecord
 
+      ATTRIBUTE_TYPES: untyped
+
       # Worksheet tab color.
       attr_reader tab_color: Elements::Color?
 
@@ -783,6 +800,8 @@ module Xlsxrb
     class SheetFormat
       include MetadataRecord
 
+      ATTRIBUTE_TYPES: untyped
+
       # Default row height in points.
       attr_reader default_row_height: (Float | Integer)?
 
@@ -832,6 +851,10 @@ module Xlsxrb
       include MetadataRecord
 
       KEY_ALIASES: untyped
+
+      # Zoom percentages are 10..400. The three per-view percentages also allow 0, which some
+      # generators write to mean that the view has no zoom of its own.
+      ATTRIBUTE_TYPES: untyped
 
       # Index of the workbookView that this sheetView belongs to.
       attr_reader workbook_view_id: Integer?
@@ -949,6 +972,8 @@ module Xlsxrb
     # @api public
     class SheetCalcProperties
       include MetadataRecord
+
+      ATTRIBUTE_TYPES: untyped
 
       # : (?full_calc_on_load: bool?) -> void
       def initialize: (?full_calc_on_load: bool?) -> void

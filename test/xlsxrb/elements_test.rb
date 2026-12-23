@@ -25,6 +25,7 @@ class ElementsTest < Test::Unit::TestCase
   # elsewhere for one class would also run for all of these.
   cover Xlsxrb::Elements::Alignment
   cover Xlsxrb::Elements::AppProperties
+  cover Xlsxrb::Elements::AttributeTypes
   cover Xlsxrb::Elements::BackgroundImage
   cover Xlsxrb::Elements::Border
   cover Xlsxrb::Elements::CalcProperties
@@ -5979,6 +5980,142 @@ class ElementsTest < Test::Unit::TestCase
       elements::StrictKeywords.normalize(elements::FreezePane, { **given, zzz: 1 })
     end
     assert_equal({ column: 2, col: 3 }, given)
+  end
+
+  test "AttributeTypes matches booleans, strings, finite numbers, and Integer and Float ranges" do
+    types = Xlsxrb::Elements::AttributeTypes
+    string_subclass = Class.new(String)
+    {
+      boolean: [[true, false], [nil, 0, 1, "true", :true]], # rubocop:disable Lint/BooleanSymbol
+      string: [["", "a", string_subclass.new("a")], [nil, :a, 1]],
+      number: [[0, -1, 2**70, 0.5, -0.5], [nil, "1", Float::NAN, Float::INFINITY, -Float::INFINITY, 1r, Complex(1, 0)]],
+      (10..400) => [[10, 400], [9, 401, 10.0, "10", nil]],
+      (0.5..2.5) => [[1, 0.5, 2.5, 2], [0, 3, 0.4, 2.6, "1", nil, Float::NAN, 1r]],
+      (0.0..) => [[0, 0.0, 1e300, 2**70], [-1, -0.1, Float::INFINITY, Float::NAN, "0"]]
+    }.each do |type, (matching, others)|
+      matching.each { |value| assert_true(types.match?(type, value), "#{type.inspect} #{value.inspect}") }
+      others.each { |value| assert_false(types.match?(type, value), "#{type.inspect} #{value.inspect}") }
+    end
+    assert_equal([0..4_294_967_295, 0..7, 0.0..], [types::UNSIGNED_INT, types::OUTLINE_LEVEL, types::NON_NEGATIVE])
+  end
+
+  test "AttributeTypes reports each value that does not match the type declared for its name" do
+    types = Xlsxrb::Elements::AttributeTypes
+    klass = Class.new do
+      const_set(:ATTRIBUTE_TYPES, { flag: :boolean, text: :string, size: :number, level: (0..7), width: (0.5..2.5), margin: (0.0..) }.freeze)
+    end
+    valid = { flag: false, text: "", size: 1.5, level: 7, width: 1, margin: 0, other: Object }
+    assert_equal([], types.errors(klass, valid))
+    assert_equal([], types.errors(klass, valid.transform_values { nil }))
+    assert_same(valid, types.check!(klass, valid))
+    assert_equal(
+      [
+        "Invalid flag: \"no\" (expected true or false)", "Invalid text: :a (expected a String)",
+        "Invalid size: \"1\" (expected a finite number)", "Invalid level: 8 (expected an Integer in 0..7)",
+        "Invalid width: 3 (expected a number in 0.5..2.5)", "Invalid margin: -1 (expected a number of at least 0.0)"
+      ],
+      types.errors(klass, { flag: "no", text: :a, size: "1", level: 8, width: 3, margin: -1, other: 1 })
+    )
+    assert_raise(ArgumentError.new("Invalid level: 8 (expected an Integer in 0..7)")) { types.check!(klass, { text: "a", level: 8, flag: 1 }) }
+    assert_equal([], types.errors(Xlsxrb::Elements::Hyperlink, { url: 1 }))
+  end
+
+  test "sheet and workbook settings declare the types of their scalar attributes" do
+    elements = Xlsxrb::Elements
+    count = ->(klass, **attributes) { elements::AttributeTypes.errors(klass, attributes).size }
+    {
+      elements::PageSetup => [
+        { paper_size: 9, scale: 10, fit_to_width: 0, fit_to_height: 1, first_page_number: 1, use_first_page_number: true, black_and_white: false,
+          draft: false, use_printer_defaults: true, copies: 1, id: "rId1", horizontal_dpi: 600, vertical_dpi: 600, orientation: :bogus },
+        { paper_size: :a4, scale: 401, fit_to_width: -1, fit_to_height: 1.5, first_page_number: "1", use_first_page_number: 1, black_and_white: "no",
+          draft: 0, use_printer_defaults: :yes, copies: "x", id: 1, horizontal_dpi: 0.5, vertical_dpi: -600 }
+      ],
+      elements::PageMargins => [
+        { left: 0, right: 0.7, top: 0.75, bottom: 1, header: 0.3, footer: 0.0 },
+        { left: "2cm", right: -0.1, top: Float::NAN, bottom: Float::INFINITY, header: :a, footer: 1r }
+      ],
+      elements::HeaderFooter => [
+        { odd_header: "&L", odd_footer: "", even_header: "a", even_footer: "b", first_header: "c", first_footer: "d", different_odd_even: true,
+          different_first: false, scale_with_doc: true, align_with_margins: false },
+        { odd_header: { left: "L" }, odd_footer: 1, even_header: :a, even_footer: [], first_header: true, first_footer: 1.5, different_odd_even: 1,
+          different_first: "no", scale_with_doc: 0, align_with_margins: :a }
+      ],
+      elements::PrintOptions => [
+        { grid_lines: true, grid_lines_set: false, headings: true, horizontal_centered: false, vertical_centered: true },
+        { grid_lines: 1, grid_lines_set: "a", headings: 0, horizontal_centered: :a, vertical_centered: [] }
+      ],
+      elements::SheetProperties => [
+        { filter_mode: true, enable_format_conditions_calculation: false, code_name: "Sheet1", fit_to_page: true, auto_page_breaks: false,
+          sync_horizontal: true, sync_vertical: false, sync_ref: "A1", transition_evaluation: true, transition_entry: false, published: true,
+          apply_styles: false, summary_below: true, summary_right: false, show_outline_symbols: true, tab_color: 1, outline_properties: 1 },
+        { filter_mode: 1, enable_format_conditions_calculation: 0, code_name: :a, fit_to_page: "yes", auto_page_breaks: "no", sync_horizontal: 1,
+          sync_vertical: 0, sync_ref: 1, transition_evaluation: 1, transition_entry: 0, published: 1, apply_styles: 0, summary_below: 1,
+          summary_right: 0, show_outline_symbols: 1 }
+      ],
+      elements::SheetFormat => [
+        { default_row_height: 15, default_column_width: 8.43, custom_height: true, zero_height: false, thick_top: true, thick_bottom: false,
+          outline_level_row: 0, outline_level_column: 7, base_column_width: 8 },
+        { default_row_height: -1, default_column_width: "8", custom_height: 1, zero_height: 0, thick_top: "a", thick_bottom: :a,
+          outline_level_row: -1, outline_level_column: 8, base_column_width: 8.5 }
+      ],
+      elements::SheetView => [
+        { workbook_view_id: 0, show_grid_lines: true, show_row_column_headers: false, show_ruler: true, show_zeros: false, right_to_left: true,
+          tab_selected: false, zoom_scale: 400, zoom_scale_normal: 0, zoom_scale_page_layout_view: 400, zoom_scale_sheet_layout_view: 10,
+          window_protection: true, show_formulas: false, show_outline_symbols: true, default_grid_color: false, show_white_space: true,
+          top_left_cell: "A1", color_id: 64, view: :bogus },
+        { workbook_view_id: -1, show_grid_lines: 1, show_row_column_headers: 0, show_ruler: "a", show_zeros: :a, right_to_left: 1,
+          tab_selected: 0, zoom_scale: 9, zoom_scale_normal: -1, zoom_scale_page_layout_view: 401, zoom_scale_sheet_layout_view: 1.5,
+          window_protection: 1, show_formulas: 0, show_outline_symbols: 1, default_grid_color: 0, show_white_space: 1, top_left_cell: 1, color_id: "a" }
+      ],
+      elements::WorkbookView => [
+        { show_sheet_tabs: true, tab_ratio: 1000, active_sheet_index: -1, first_sheet_index: "a" },
+        { show_sheet_tabs: 1, tab_ratio: 1001 }
+      ],
+      elements::WorkbookProperties => [
+        { date1904: true, code_name: "ThisWorkbook", filter_privacy: false, default_theme_version: 166_925, refresh_all_connections: true, update_links: :bogus },
+        { date1904: 1, code_name: 1, filter_privacy: 0, default_theme_version: "1", refresh_all_connections: "a" }
+      ],
+      elements::CalcProperties => [{ full_calc_on_load: true }, { full_calc_on_load: 1 }],
+      elements::SheetCalcProperties => [{ full_calc_on_load: false }, { full_calc_on_load: "a" }]
+    }.each do |klass, (valid, invalid)|
+      assert_equal(0, count.call(klass, **valid), klass.name)
+      assert_equal(invalid.size, count.call(klass, **invalid), klass.name)
+      assert_equal(klass.const_get(:ATTRIBUTE_TYPES).keys.sort, invalid.keys.sort, klass.name)
+      assert_true(klass.const_get(:ATTRIBUTE_TYPES).frozen?, klass.name)
+    end
+    assert_equal(1, count.call(elements::SheetView, zoom_scale: 0))
+  end
+
+  test "Workbook.validate reports sheet and workbook settings that do not match their declared types" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    elements = Xlsxrb::Elements
+    errors = ->(**spec) { elements::Workbook.validate([elements::Worksheet.new(name: "S", **spec)]) }
+    assert_equal([], errors.call)
+    assert_equal([], errors.call(page_margins: nil, page_setup: { scale: 400 }, sheet_view: { zoom_scale_normal: 0 }))
+    assert_equal(
+      ['Sheet "S" (index 0): sheet_properties: Invalid published: 1 (expected true or false)'],
+      errors.call(page_margins: nil, sheet_properties: { published: 1 })
+    )
+    assert_equal(
+      [
+        "page_setup: Invalid scale: 401 (expected an Integer in 10..400)", "page_setup: Invalid copies: \"x\" (expected an Integer in 0..4294967295)",
+        "page_margins: Invalid left: \"2cm\" (expected a number of at least 0.0)", "header_footer: Invalid odd_header: 1 (expected a String)",
+        "print_options: Invalid headings: 1 (expected true or false)", "sheet_view: Invalid zoom_scale: 5000 (expected an Integer in 10..400)",
+        "sheet_format: Invalid outline_level_row: 8 (expected an Integer in 0..7)", "sheet_properties: Invalid published: \"no\" (expected true or false)"
+      ].map { |message| "Sheet \"S\" (index 0): #{message}" },
+      errors.call(
+        page_setup: { scale: 401, copies: "x" }, page_margins: { left: "2cm" }, header_footer: { odd_header: 1 }, print_options: { headings: 1 },
+        sheet_view: { zoom_scale: 5000 }, sheet_format: { outline_level_row: 8 }, sheet_properties: { published: "no" }
+      )
+    )
+    sheets = [elements::Worksheet.new(name: "S")]
+    view = ->(**opts) { elements::Workbook.validate(sheets, workbook_view: elements::WorkbookView.new(**opts)) }
+    assert_equal([], view.call(tab_ratio: 1000, show_sheet_tabs: false))
+    assert_equal(
+      ["workbook_view: Invalid show_sheet_tabs: 1 (expected true or false)", "workbook_view: Invalid tab_ratio: 1001 (expected an Integer in 0..1000)"],
+      view.call(tab_ratio: 1001, show_sheet_tabs: 1)
+    )
   end
 
   test "Workbook builds its records from value objects, hashes, or unmapped data" do

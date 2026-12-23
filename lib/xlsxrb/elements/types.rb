@@ -59,6 +59,89 @@ module Xlsxrb
       end
     end
 
+    # Checks attribute values against the types that a value object declares in ATTRIBUTE_TYPES.
+    #
+    # A type is +:boolean+ (true or false), +:string+, +:number+ (a finite Integer or Float),
+    # a Range of Integers (an Integer inside it), or a Range of Floats (a finite Integer or Float
+    # inside it). nil matches every type, because every attribute can be left out.
+    #
+    # Builders raise the first message as ArgumentError. Value objects themselves accept any value,
+    # so a file that breaks these rules can still be loaded, and {Workbook#errors} reports it.
+    #
+    # @api private
+    module AttributeTypes # :nodoc: all
+      # The values of xsd:unsignedInt.
+      UNSIGNED_INT = (0..4_294_967_295) #: Range[Integer]
+      # Outline levels that Excel accepts for rows and columns.
+      OUTLINE_LEVEL = (0..7) #: Range[Integer]
+      # Margins, widths, and heights have no upper limit in the schema.
+      NON_NEGATIVE = (0.0..) #: Range[Float]
+
+      NAMES = { boolean: "true or false", string: "a String", number: "a finite number" }.freeze #: Hash[Symbol, String]
+
+      # Returns one message for each value in +attributes+ that does not match the type declared for its name.
+      #
+      # @param klass [Class] The value object class that declares ATTRIBUTE_TYPES.
+      # @param attributes [Hash{Symbol => Object}] Attribute values by name.
+      # @return [Array<String>]
+      #: (Class klass, Hash[Symbol, untyped] attributes) -> Array[String]
+      def self.errors(klass, attributes)
+        types = klass::ATTRIBUTE_TYPES
+        attributes.filter_map do |name, value|
+          type = types[name]
+          next if type.nil? || value.nil? || match?(type, value)
+
+          "Invalid #{name}: #{value.inspect} (expected #{describe(type)})"
+        end
+      end
+
+      # Raises ArgumentError with the first message of {errors}, and returns +attributes+ when there is none.
+      #
+      # @param klass [Class] The value object class that declares ATTRIBUTE_TYPES.
+      # @param attributes [Hash{Symbol => Object}] Attribute values by name.
+      # @return [Hash{Symbol => Object}]
+      # @raise [ArgumentError] If a value does not match its declared type.
+      #: (Class klass, Hash[Symbol, untyped] attributes) -> Hash[Symbol, untyped]
+      def self.check!(klass, attributes)
+        message = errors(klass, attributes).first
+        raise ArgumentError, message if message
+
+        attributes
+      end
+
+      # Returns whether +value+ matches +type+.
+      #: (Symbol | Range[Integer] | Range[Float] type, untyped value) -> bool
+      def self.match?(type, value)
+        case type
+        when :boolean then [true, false].include?(value)
+        when :string then value.is_a?(String)
+        when :number then number?(value)
+        else (type.begin.instance_of?(Integer) ? value.instance_of?(Integer) : number?(value)) && type.cover?(value)
+        end
+      end
+
+      # Returns whether +value+ is an Integer or a Float other than NaN and the infinities.
+      #: (untyped value) -> bool
+      def self.number?(value)
+        case value
+        when Integer then true
+        when Float then value.finite?
+        else false
+        end
+      end
+
+      # Describes +type+ for an error message.
+      #: (Symbol | Range[Integer] | Range[Float] type) -> String
+      def self.describe(type)
+        case type
+        when Symbol then NAMES.fetch(type)
+        else
+          kind = type.begin.instance_of?(Integer) ? "an Integer" : "a number"
+          type.end ? "#{kind} in #{type}" : "#{kind} of at least #{type.begin}"
+        end
+      end
+    end
+
     # Shared value-object behavior for immutable, frozen {Xlsxrb::Elements} classes.
     #
     # Classes that include this module declare their value attributes via
@@ -69,6 +152,8 @@ module Xlsxrb
       # Defaults for classes that have not renamed or removed keywords; see {StrictKeywords}.
       KEY_ALIASES = EMPTY_HASH # :nodoc:
       REMOVED_KEYWORDS = EMPTY_HASH # :nodoc:
+      # Default for classes that declare no attribute types; see {AttributeTypes}.
+      ATTRIBUTE_TYPES = EMPTY_HASH # :nodoc:
 
       # Class-level helper defining the immutable attribute layout of a value object.
       #

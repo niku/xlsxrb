@@ -812,18 +812,20 @@ module Xlsxrb
       end
     end
 
-    # Normalizes page margins into a compact hash.
+    # Normalizes page margins, given in inches, into a compact hash.
     #
-    # @param left [Float, nil]
-    # @param right [Float, nil]
-    # @param top [Float, nil]
-    # @param bottom [Float, nil]
-    # @param header [Float, nil]
-    # @param footer [Float, nil]
-    # @return [Hash{Symbol => Float}]
-    #: (?left: Float?, ?right: Float?, ?top: Float?, ?bottom: Float?, ?header: Float?, ?footer: Float?) -> Hash[Symbol, Float]
+    # @param left [Float, Integer, nil]
+    # @param right [Float, Integer, nil]
+    # @param top [Float, Integer, nil]
+    # @param bottom [Float, Integer, nil]
+    # @param header [Float, Integer, nil]
+    # @param footer [Float, Integer, nil]
+    # @return [Hash{Symbol => Float, Integer}]
+    # @raise [ArgumentError] If a margin is not a finite number of at least 0.
+    #: (?left: (Float | Integer)?, ?right: (Float | Integer)?, ?top: (Float | Integer)?, ?bottom: (Float | Integer)?, ?header: (Float | Integer)?, ?footer: (Float | Integer)?) -> Hash[Symbol, Float | Integer]
     def self.normalize_page_margins(left: nil, right: nil, top: nil, bottom: nil, header: nil, footer: nil)
-      { left: left, right: right, top: top, bottom: bottom, header: header, footer: footer }.compact
+      margins = { left: left, right: right, top: top, bottom: bottom, header: header, footer: footer }.compact
+      Elements::AttributeTypes.check!(Elements::PageMargins, margins)
     end
 
     # Normalizes table options hash.
@@ -1999,10 +2001,12 @@ module Xlsxrb
     #
     # @param opts [Hash] Raw keyword options from +sheet_properties+ or +sheet_properties=+.
     # @return [Hash{Symbol => Object}] Validated property hash.
-    # @raise [ArgumentError] If any unknown keyword is provided.
+    # @raise [ArgumentError] If any unknown keyword is provided, or a value does not match the type
+    #   that {Elements::SheetProperties} declares for it.
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.normalize_sheet_properties_options(opts)
-      normalize_colors(Elements::StrictKeywords.normalize(Elements::SheetProperties, opts), %i[tab_color])
+      validated = Elements::AttributeTypes.check!(Elements::SheetProperties, Elements::StrictKeywords.normalize(Elements::SheetProperties, opts))
+      normalize_colors(validated, %i[tab_color])
     end
 
     OUTLINE_PROPERTY_KEYS = %i[summary_below summary_right show_outline_symbols apply_styles].freeze
@@ -2256,10 +2260,11 @@ module Xlsxrb
     # @param klass [Class] Target Elements metadata class.
     # @param opts [Hash] Raw keyword options.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If any unknown keyword is provided.
+    # @raise [ArgumentError] If any unknown keyword is provided, or a value does not match the type
+    #   that +klass+ declares for it in ATTRIBUTE_TYPES.
     #: (Class klass, Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.validate_strict_keywords(klass, opts)
-      Elements::StrictKeywords.normalize(klass, opts.transform_keys(&:to_sym))
+      Elements::AttributeTypes.check!(klass, Elements::StrictKeywords.normalize(klass, opts.transform_keys(&:to_sym)))
     end
 
     # Symbolizes keys and validates that every key in +opts+ belongs to +allowed+.

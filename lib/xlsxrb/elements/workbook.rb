@@ -50,6 +50,9 @@ module Xlsxrb
       ].freeze
       VALID_SHEET_STATES = %i[visible hidden very_hidden].freeze
       MERGE_RANGE_PATTERN = /\A[A-Za-z]{1,3}\d+(:[A-Za-z]{1,3}\d+)?\z/
+      # The worksheet readers that return a value object with declared attribute types.
+      SHEET_SETTINGS = %i[page_setup page_margins header_footer print_options sheet_view sheet_format sheet_properties].freeze
+      private_constant :SHEET_SETTINGS
       private_constant :STALE_UNMAPPED_KEYS, :VALID_SHEET_STATES, :MERGE_RANGE_PATTERN
 
       # @param sheets [Array<Elements::Worksheet>] Worksheets in the workbook.
@@ -423,6 +426,7 @@ module Xlsxrb
 
         #: (Array[Elements::Worksheet] sheets, Elements::WorkbookView view, Array[String] errs) -> void
         def validate_workbook_view_into(sheets, view, errs)
+          AttributeTypes.errors(WorkbookView, view.to_hash).each { |err| errs << "workbook_view: #{err}" }
           { active_sheet_index: view.active_sheet_index, first_sheet_index: view.first_sheet_index }.compact.each do |name, index|
             errs << "#{name} #{index.inspect} is out of bounds (0..#{sheets.size - 1})" unless sheet_at(sheets, index)
           end
@@ -522,10 +526,21 @@ module Xlsxrb
               merge_index.add(range, bounds)
             end
           end
+          validate_sheet_settings_into(sheet, prefix, errs)
           validate_sheet_refs_into(sheet, prefix, errs, merge_index: merge_index)
           validate_sheet_drawing_anchors_into(sheet, prefix, errs)
           validate_sheet_columns_into(sheet.columns, prefix, errs)
           validate_sheet_rows_into(sheet.rows, prefix, errs)
+        end
+
+        # Reports the sheet settings whose values do not match their declared types; see {AttributeTypes}.
+        #: (Elements::Worksheet sheet, String prefix, Array[String] errs) -> void
+        def validate_sheet_settings_into(sheet, prefix, errs)
+          SHEET_SETTINGS.each do |name|
+            next unless (record = sheet.public_send(name))
+
+            AttributeTypes.errors(record.class, record.to_hash).each { |err| errs << "#{prefix}#{name}: #{err}" }
+          end
         end
 
         #: (Elements::WorkbookProtection protection, Array[String] errs) -> void

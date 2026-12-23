@@ -185,6 +185,15 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(6, all_margins.size)
   end
 
+  test "normalize_page_margins rejects margins that are not non-negative finite numbers" do
+    assert_equal({ left: 0, footer: 1.5 }, Xlsxrb::DslHelpers.normalize_page_margins(left: 0, footer: 1.5))
+    { left: "2cm", right: -0.1, top: Float::NAN, bottom: Float::INFINITY, header: :a, footer: 1r }.each do |side, value|
+      assert_raise(ArgumentError.new("Invalid #{side}: #{value.inspect} (expected a number of at least 0.0)")) do
+        Xlsxrb::DslHelpers.normalize_page_margins(side => value)
+      end
+    end
+  end
+
   # --- normalize_table_options ---
 
   test "normalize_table_options builds canonical hash" do
@@ -354,6 +363,14 @@ class DslHelpersTest < Test::Unit::TestCase
   test "normalize_sheet_properties_options adds tab_color only when it is given" do
     assert_equal({ fit_to_page: true }, Xlsxrb::DslHelpers.normalize_sheet_properties_options(fit_to_page: true))
     assert_equal({ tab_color: Xlsxrb::Elements::Color.new(rgb: "FF112233") }, Xlsxrb::DslHelpers.normalize_sheet_properties_options(tab_color: "112233"))
+  end
+
+  test "normalize_sheet_properties_options rejects values that do not match the declared types before it reads colors" do
+    assert_raise(ArgumentError.new('Invalid fit_to_page: "yes" (expected true or false)')) do
+      Xlsxrb::DslHelpers.normalize_sheet_properties_options(fit_to_page: "yes", tab_color: "not a color")
+    end
+    assert_raise(ArgumentError.new("Invalid code_name: :a (expected a String)")) { Xlsxrb::DslHelpers.normalize_sheet_properties_options(code_name: :a) }
+    assert_raise_message(/unknown keyword: "fit_to_page"/) { Xlsxrb::DslHelpers.normalize_sheet_properties_options("fit_to_page" => true) }
   end
 
   test "validate_print_area! accepts comma-separated ranges with spaces and dollar signs and names the context in errors" do
@@ -1939,6 +1956,18 @@ class DslHelpersTest < Test::Unit::TestCase
       Xlsxrb::DslHelpers.validate_strict_keywords(Xlsxrb::Elements::CoreProperties, { creatror: "Alice" })
     end
     assert_match(/unknown keyword: :creatror for Xlsxrb::Elements::CoreProperties; did you mean :creator\?/, err.message)
+  end
+
+  test "validate_strict_keywords rejects values that do not match the types the class declares" do
+    helpers = Xlsxrb::DslHelpers
+    assert_equal({ zoom_scale: 400, tab_selected: false }, helpers.validate_strict_keywords(Xlsxrb::Elements::SheetView, { "zoom_scale" => 400, tab_selected: false }))
+    assert_raise(ArgumentError.new("Invalid zoom_scale: 401 (expected an Integer in 10..400)")) do
+      helpers.validate_strict_keywords(Xlsxrb::Elements::SheetView, { "zoom_scale" => 401 })
+    end
+    assert_raise(ArgumentError.new("unknown keyword: :zoom for Xlsxrb::Elements::SheetView")) do
+      helpers.validate_strict_keywords(Xlsxrb::Elements::SheetView, { zoom: 401, zoom_scale: 401 })
+    end
+    assert_equal({ creator: 1 }, helpers.validate_strict_keywords(Xlsxrb::Elements::CoreProperties, { creator: 1 }))
   end
 
   test "validate_allowed_keywords symbolizes keys and suggests closest keyword" do
