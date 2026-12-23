@@ -1321,8 +1321,12 @@ module Xlsxrb
 
           val = resolve_cell_value(t, v, is, shared_strings)
 
+          # A shared string cell stores an index into the shared strings, which says nothing
+          # to a caller, so its raw value is the text, as it is for an inline string.
           raw_val = if is
                       extract_inline_text(is, 0, is.bytesize)
+                    elsif t == "s" && val
+                      val.to_s
                     elsif v
                       normalize_text(v)
                     end
@@ -1354,8 +1358,12 @@ module Xlsxrb
 
           val = resolve_cell_value(t, v, is, shared_strings)
 
+          # A shared string cell stores an index into the shared strings, which says nothing
+          # to a caller, so its raw value is the text, as it is for an inline string.
           raw_val = if is
                       extract_inline_text(is, 0, is.bytesize)
+                    elsif t == "s" && val
+                      val.to_s
                     elsif v
                       normalize_text(v)
                     end

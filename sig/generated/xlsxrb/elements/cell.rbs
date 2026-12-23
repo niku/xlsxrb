@@ -52,7 +52,10 @@ module Xlsxrb
       # Legacy cell note comment associated with the cell, or nil.
       attr_reader comment: Elements::Comment?
 
-      # Unparsed raw string representation of the cell value, or nil.
+      # The text a file stores for the cell value, or nil: the digits of a number or of a date
+      # serial, "1" or "0" for a boolean, and the text of a string, whether the file keeps it
+      # inline or in the shared strings. Until 0.3.0, a cell that was built from a Date or a Time
+      # has the text of that Ruby value here, where a file stores the digits of its serial.
       attr_reader raw_value: String?
 
       # Threaded comments attached to this cell.
@@ -383,6 +386,13 @@ module Xlsxrb
       # @return [Boolean]
       # : (untyped row_index, untyped column_index) -> bool
       def self.valid_coordinates?: (untyped row_index, untyped column_index) -> bool
+
+      # Returns the text that a file stores for +value+, which a loaded cell has as its raw value:
+      # "1" or "0" for a boolean, and a BigDecimal without an exponent.
+      #
+      # @api private
+      # : (untyped value) -> String?
+      def self._raw_value_for: (untyped value) -> String?
 
       # Returns whether the value is a number that a cell can hold: an Integer, or a Float or
       # BigDecimal other than NaN and the infinities. A Rational or Complex is not, because

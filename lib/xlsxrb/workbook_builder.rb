@@ -1060,7 +1060,7 @@ module Xlsxrb
 
             cells << if valid && !value.is_a?(Elements::Formula) && !(unchanged && style.is_a?(Integer))
                        # A valid cell has no errors, so it skips the checks of Cell.new.
-                       Elements::Cell.fast_create(row_index, col_index, value, resolved_cell_style, nil, value&.to_s, target_fmt)
+                       Elements::Cell.fast_create(row_index, col_index, value, resolved_cell_style, nil, Elements::Cell._raw_value_for(value), target_fmt)
                      elsif unchanged
                        WorksheetBuilder::PendingRow.cell(row_index, col_index, value, style, format_code, valid)
                      else
@@ -1130,7 +1130,7 @@ module Xlsxrb
         value = formula.cached_value
         valid_coordinates &&= Elements::Cell.valid_value?(value)
       end
-      raw_value = value&.to_s
+      raw_value = Elements::Cell._raw_value_for(value)
       return Elements::Cell.fast_create(row_index, column_index, value, style, formula, raw_value, format_code) if valid_coordinates
 
       Elements::Cell.new(

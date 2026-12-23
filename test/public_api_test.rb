@@ -354,6 +354,24 @@ class PublicApiTest < Test::Unit::TestCase
     assert_include(err_s.message, ":show_row_column_headers")
   end
 
+  test "raw_value is the stored text of a value in built, loaded, and streamed cells" do
+    values = ["text", 1, 1.5, true, false, BigDecimal("2.5"), Xlsxrb.rich_text("rich"), nil, "text", Xlsxrb::Elements::CellError.new(code: "#N/A")]
+    expected = ["text", "1", "1.5", "1", "0", "2.5", "rich", nil, "text", "#N/A"]
+    fill = ->(w) { w.sheet("S") { |s| s.row(values) } }
+    built = Xlsxrb.build(&fill)
+    assert_equal(expected, built.sheets.first.rows.first.raw_values)
+
+    files = [Xlsxrb.write(built), Xlsxrb.write(&fill), Xlsxrb.write(shared_strings: false, &fill)]
+    files.each_with_index do |bytes, index|
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      assert_equal(expected, loaded.sheets.first.rows.first.raw_values, "file #{index}")
+      assert_equal(expected.compact, loaded.sheets.first.rows.first.cells.map(&:raw_value), "file #{index}")
+      streamed = []
+      Xlsxrb.read(StringIO.new(bytes)) { |sheet| sheet.each_row { |row| streamed << row.raw_values } }
+      assert_equal([expected], streamed, "file #{index}")
+    end
+  end
+
   test "a workbook that is closed or built raises for new sheets and styles, and closing twice does nothing" do
     writer = nil
     io = StringIO.new

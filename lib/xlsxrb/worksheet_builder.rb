@@ -2042,7 +2042,7 @@ module Xlsxrb
           value = formula.cached_value
           valid_coordinates &&= Elements::Cell.valid_value?(value)
         end
-        raw_value = value&.to_s
+        raw_value = Elements::Cell._raw_value_for(value)
         if valid_coordinates && !style.is_a?(Integer)
           Elements::Cell.fast_create(row_index, column_index, value, style, formula, raw_value, format_code)
         else

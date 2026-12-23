@@ -1867,6 +1867,16 @@ class ElementsTest < Test::Unit::TestCase
     assert_match(%r{at xl/worksheets/sheet1.xml row 1 cell A1}, cell.errors.first)
   end
 
+  test "Cell._raw_value_for gives the text a file stores for a value" do
+    raw = Xlsxrb::Elements::Cell.method(:_raw_value_for)
+    assert_equal(["1", "0", nil], [raw.call(true), raw.call(false), raw.call(nil)])
+    assert_equal(["2.5", "100000000000000000000.0", "-0.25"], [raw.call(BigDecimal("2.5")), raw.call(BigDecimal("1e20")), raw.call(BigDecimal("-0.25"))])
+    assert_equal(["1", "1.5", "1.0e+20", "text", "#N/A"], [raw.call(1), raw.call(1.5), raw.call(1.0e20), raw.call("text"), raw.call(Xlsxrb::Elements::CellError.new(code: "#N/A"))])
+    assert_equal("rich", raw.call(Xlsxrb.rich_text("rich")))
+    text = "same"
+    assert_same(text, raw.call(text))
+  end
+
   test "cell raw_value, number_format, and formatted_value" do
     c_empty = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: nil)
     assert_nil(c_empty.formatted_value)
