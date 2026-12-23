@@ -41,8 +41,9 @@ module Xlsxrb
     # Checks attribute values against the types that a value object declares in ATTRIBUTE_TYPES.
     #
     # A type is +:boolean+ (true or false), +:string+, +:number+ (a finite Integer or Float),
-    # a Range of Integers (an Integer inside it), or a Range of Floats (a finite Integer or Float
-    # inside it). nil matches every type, because every attribute can be left out.
+    # a Range of Integers (an Integer inside it), a Range of Floats (a finite Integer or Float
+    # inside it), or an Array of types (a value that matches any of them). nil matches every type,
+    # because every attribute can be left out.
     #
     # Builders raise the first message as ArgumentError. Value objects themselves accept any value,
     # so a file that breaks these rules can still be loaded, and {Workbook#errors} reports it.
@@ -78,16 +79,16 @@ module Xlsxrb
       def self.check!: (Class klass, Hash[Symbol, untyped] attributes) -> Hash[Symbol, untyped]
 
       # Returns whether +value+ matches +type+.
-      # : (Symbol | Range[Integer] | Range[Float] type, untyped value) -> bool
-      def self.match?: (Symbol | Range[Integer] | Range[Float] type, untyped value) -> bool
+      # : (untyped type, untyped value) -> bool
+      def self.match?: (untyped type, untyped value) -> bool
 
       # Returns whether +value+ is an Integer or a Float other than NaN and the infinities.
       # : (untyped value) -> bool
       def self.number?: (untyped value) -> bool
 
       # Describes +type+ for an error message.
-      # : (Symbol | Range[Integer] | Range[Float] type) -> String
-      def self.describe: (Symbol | Range[Integer] | Range[Float] type) -> String
+      # : (untyped type) -> String
+      def self.describe: (untyped type) -> String
     end
 
     # Shared value-object behavior for immutable, frozen {Xlsxrb::Elements} classes.

@@ -309,6 +309,41 @@ class StyleBuilderTest < Test::Unit::TestCase
 
   # --- Alignment properties ---
 
+  test "setters reject values that do not match the type of the option" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    boolean = "(expected true or false)"
+    {
+      bold: ["false", boolean], italic: [1, boolean], strike: [0, boolean], outline: [:a, boolean], shadow: ["", boolean],
+      condense: [1, boolean], extend: [1, boolean], superscript: ["x", boolean], subscript: ["x", boolean],
+      wrap_text: ["yes", boolean], shrink_to_fit: [1, boolean], locked: [0, boolean], hidden: ["x", boolean], border_outline: [1, boolean],
+      font_name: [:Arial, "(expected a String)"], font_size: [0.5, "(expected a number in 1.0..409.0)"],
+      indent: [251, "(expected an Integer in 0..250)"], text_rotation: [181, "(expected an Integer in 0..180 or an Integer in 255..255)"],
+      number_format: [:date, "(expected an Integer in 0..4294967295 or a String)"]
+    }.each do |name, (value, expected)|
+      builder = Xlsxrb::StyleBuilder.new
+      assert_raise(ArgumentError.new("Invalid #{name}: #{value.inspect} #{expected}"), name.to_s) { builder.public_send(:"#{name}=", value) }
+      assert_equal([{}, {}, {}, nil], [builder.font_props, builder.alignment, builder.protection, builder.number_format], name.to_s)
+    end
+    [["12", 409.5, -1], [2.0, "2", -1], [90.0, 254, 256], [1.5, -1]].zip(%i[font_size indent text_rotation number_format]) do |values, name|
+      values.each { |value| assert_raise(ArgumentError, "#{name} #{value.inspect}") { Xlsxrb::StyleBuilder.new.public_send(:"#{name}=", value) } }
+    end
+
+    builder = Xlsxrb::StyleBuilder.new
+    builder.font_size = 1
+    builder.indent = 250
+    builder.text_rotation = 255
+    builder.number_format = 14
+    builder.bold = nil
+    builder.font_name = "Arial"
+    assert_equal([{ size: 1, bold: false, name: "Arial" }, { indent: 250, text_rotation: 255 }, 14], [builder.font_props, builder.alignment, builder.number_format])
+    builder.font_size = 409
+    builder.text_rotation = 0
+    builder.indent = 0
+    builder.number_format = "0.00"
+    assert_equal([409, { indent: 0, text_rotation: 0 }, "0.00"], [builder.font_size, builder.alignment, builder.number_format])
+  end
+
   test "alignment property setters and 0-argument getters" do
     b = Xlsxrb::StyleBuilder.new
     assert_equal({}, b.alignment)
@@ -327,7 +362,7 @@ class StyleBuilderTest < Test::Unit::TestCase
     b.wrap_text = true
     b.shrink_to_fit = false
     b.text_rotation = 45
-    b.indent = 2.5
+    b.indent = 2
 
     assert_equal(:center, b.alignment[:horizontal])
     assert_equal(:center, b.align_horizontal)

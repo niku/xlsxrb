@@ -5998,7 +5998,10 @@ class ElementsTest < Test::Unit::TestCase
       number: [[0, -1, 2**70, 0.5, -0.5], [nil, "1", Float::NAN, Float::INFINITY, -Float::INFINITY, 1r, Complex(1, 0)]],
       (10..400) => [[10, 400], [9, 401, 10.0, "10", nil]],
       (0.5..2.5) => [[1, 0.5, 2.5, 2], [0, 3, 0.4, 2.6, "1", nil, Float::NAN, 1r]],
-      (0.0..) => [[0, 0.0, 1e300, 2**70], [-1, -0.1, Float::INFINITY, Float::NAN, "0"]]
+      (0.0..) => [[0, 0.0, 1e300, 2**70], [-1, -0.1, Float::INFINITY, Float::NAN, "0"]],
+      [(0..180), (255..255)] => [[0, 180, 255], [181, 254, 256, -1, 90.0, nil]],
+      [(0..9), :string] => [[0, 9, "a"], [10, :a, 1.5, nil]],
+      [] => [[], [nil, 0, "a"]]
     }.each do |type, (matching, others)|
       matching.each { |value| assert_true(types.match?(type, value), "#{type.inspect} #{value.inspect}") }
       others.each { |value| assert_false(types.match?(type, value), "#{type.inspect} #{value.inspect}") }
@@ -6009,9 +6012,9 @@ class ElementsTest < Test::Unit::TestCase
   test "AttributeTypes reports each value that does not match the type declared for its name" do
     types = Xlsxrb::Elements::AttributeTypes
     klass = Class.new do
-      const_set(:ATTRIBUTE_TYPES, { flag: :boolean, text: :string, size: :number, level: (0..7), width: (0.5..2.5), margin: (0.0..) }.freeze)
+      const_set(:ATTRIBUTE_TYPES, { flag: :boolean, text: :string, size: :number, level: (0..7), width: (0.5..2.5), margin: (0.0..), format: [(0..9), :string] }.freeze)
     end
-    valid = { flag: false, text: "", size: 1.5, level: 7, width: 1, margin: 0, other: Object }
+    valid = { flag: false, text: "", size: 1.5, level: 7, width: 1, margin: 0, format: "0.00", other: Object }
     assert_equal([], types.errors(klass, valid))
     assert_equal([], types.errors(klass, valid.transform_values { nil }))
     assert_same(valid, types.check!(klass, valid))
@@ -6019,9 +6022,10 @@ class ElementsTest < Test::Unit::TestCase
       [
         "Invalid flag: \"no\" (expected true or false)", "Invalid text: :a (expected a String)",
         "Invalid size: \"1\" (expected a finite number)", "Invalid level: 8 (expected an Integer in 0..7)",
-        "Invalid width: 3 (expected a number in 0.5..2.5)", "Invalid margin: -1 (expected a number of at least 0.0)"
+        "Invalid width: 3 (expected a number in 0.5..2.5)", "Invalid margin: -1 (expected a number of at least 0.0)",
+        "Invalid format: :a (expected an Integer in 0..9 or a String)"
       ],
-      types.errors(klass, { flag: "no", text: :a, size: "1", level: 8, width: 3, margin: -1, other: 1 })
+      types.errors(klass, { flag: "no", text: :a, size: "1", level: 8, width: 3, margin: -1, format: :a, other: 1 })
     )
     assert_raise(ArgumentError.new("Invalid level: 8 (expected an Integer in 0..7)")) { types.check!(klass, { text: "a", level: 8, flag: 1 }) }
     assert_equal([], types.errors(Xlsxrb::Elements::Hyperlink, { url: 1 }))

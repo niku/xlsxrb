@@ -82,6 +82,9 @@ module Xlsxrb
     # @api private
     attr_reader border_props: Hash[Symbol, untyped]
 
+    # The types of the options that take a plain value; see {Elements::AttributeTypes}.
+    ATTRIBUTE_TYPES: untyped
+
     BORDER_SIDE_KEYS: untyped
 
     BORDER_DIAGONAL_KEYS: untyped
@@ -797,6 +800,10 @@ module Xlsxrb
     def format_signature: () -> Array[untyped]
 
     private
+
+    # Returns +value+ after checking it against the type declared for the option +name+.
+    # : (Symbol name, untyped value) -> untyped
+    def typed: (Symbol name, untyped value) -> untyped
 
     # Raises ArgumentError for option keys #apply_options! does not know, and for a nested
     # group (font:, fill:, ...) given together with its flat keys, which would be ignored.

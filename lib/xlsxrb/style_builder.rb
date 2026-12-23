@@ -339,6 +339,15 @@ module Xlsxrb
     # @api private
     attr_reader :border_props #: Hash[Symbol, untyped]
 
+    # The types of the options that take a plain value; see {Elements::AttributeTypes}.
+    ATTRIBUTE_TYPES = {
+      bold: :boolean, italic: :boolean, strike: :boolean, outline: :boolean, shadow: :boolean, condense: :boolean, extend: :boolean,
+      superscript: :boolean, subscript: :boolean, font_name: :string, font_size: (1.0..409.0),
+      wrap_text: :boolean, shrink_to_fit: :boolean, indent: (0..250), text_rotation: [(0..180), (255..255)].freeze,
+      locked: :boolean, hidden: :boolean, border_outline: :boolean,
+      number_format: [Elements::AttributeTypes::UNSIGNED_INT, :string].freeze
+    }.freeze # :nodoc:
+
     BORDER_SIDE_KEYS = %i[style color].freeze
     BORDER_DIAGONAL_KEYS = %i[style color up down].freeze
     private_constant :BORDER_SIDE_KEYS, :BORDER_DIAGONAL_KEYS
@@ -579,7 +588,7 @@ module Xlsxrb
     # @api public
     #: (bool value) -> bool
     def bold=(value)
-      @font_props[:bold] = value ? true : false
+      @font_props[:bold] = typed(:bold, value) ? true : false
     end
 
     # Returns whether bold is enabled.
@@ -596,7 +605,7 @@ module Xlsxrb
     # @api public
     #: (bool value) -> bool
     def italic=(value)
-      @font_props[:italic] = value ? true : false
+      @font_props[:italic] = typed(:italic, value) ? true : false
     end
 
     # Returns whether italic is enabled.
@@ -613,7 +622,7 @@ module Xlsxrb
     # @api public
     #: (bool value) -> bool
     def outline=(value)
-      @font_props[:outline] = value ? true : false
+      @font_props[:outline] = typed(:outline, value) ? true : false
     end
 
     # Returns whether font outline is enabled.
@@ -630,7 +639,7 @@ module Xlsxrb
     # @api public
     #: (bool value) -> bool
     def shadow=(value)
-      @font_props[:shadow] = value ? true : false
+      @font_props[:shadow] = typed(:shadow, value) ? true : false
     end
 
     # Returns whether font shadow is enabled.
@@ -647,7 +656,7 @@ module Xlsxrb
     # @api public
     #: (bool value) -> bool
     def condense=(value)
-      @font_props[:condense] = value ? true : false
+      @font_props[:condense] = typed(:condense, value) ? true : false
     end
 
     # Returns whether font condense is enabled.
@@ -664,7 +673,7 @@ module Xlsxrb
     # @api public
     #: (bool value) -> bool
     def extend=(value)
-      @font_props[:extend] = value ? true : false
+      @font_props[:extend] = typed(:extend, value) ? true : false
     end
 
     # Returns whether font extend is enabled.
@@ -689,6 +698,7 @@ module Xlsxrb
     # @api public
     #: (Numeric size_value) -> Numeric
     def font_size=(size_value)
+      typed(:font_size, size_value)
       val = size_value.is_a?(Float) && (size_value % 1).zero? ? size_value.to_i : size_value
       @font_props[:size] = val
       size_value
@@ -708,7 +718,7 @@ module Xlsxrb
     # @api public
     #: (String name) -> String
     def font_name=(name)
-      @font_props[:name] = name
+      @font_props[:name] = typed(:font_name, name)
     end
 
     # Gets the font color.
@@ -767,7 +777,7 @@ module Xlsxrb
     # @api public
     #: (bool value) -> bool
     def strike=(value)
-      @font_props[:strike] = value ? true : false
+      @font_props[:strike] = typed(:strike, value) ? true : false
     end
 
     # Returns whether strikethrough is enabled.
@@ -807,6 +817,7 @@ module Xlsxrb
     # @api public
     #: (bool val) -> bool
     def superscript=(val)
+      typed(:superscript, val)
       if val
         @font_props[:vert_align] = :superscript
       elsif @font_props[:vert_align] == :superscript
@@ -829,6 +840,7 @@ module Xlsxrb
     # @api public
     #: (bool val) -> bool
     def subscript=(val)
+      typed(:subscript, val)
       if val
         @font_props[:vert_align] = :subscript
       elsif @font_props[:vert_align] == :subscript
@@ -1281,7 +1293,7 @@ module Xlsxrb
     # @api public
     #: (bool value) -> bool
     def border_outline=(value)
-      @border_props[:outline] = value ? true : false
+      @border_props[:outline] = typed(:border_outline, value) ? true : false
     end
 
     # Sets whether border applies to the outer outline (`outline` attribute on `<border>`).
@@ -1383,7 +1395,7 @@ module Xlsxrb
     # @api public
     #: (bool value) -> bool
     def wrap_text=(value)
-      @alignment[:wrap_text] = value ? true : false
+      @alignment[:wrap_text] = typed(:wrap_text, value) ? true : false
     end
 
     # Returns whether text wrapping is enabled.
@@ -1400,7 +1412,7 @@ module Xlsxrb
     # @api public
     #: (bool value) -> bool
     def shrink_to_fit=(value)
-      @alignment[:shrink_to_fit] = value ? true : false
+      @alignment[:shrink_to_fit] = typed(:shrink_to_fit, value) ? true : false
     end
 
     # Returns whether shrink to fit is enabled.
@@ -1425,7 +1437,7 @@ module Xlsxrb
     # @api public
     #: (Numeric value) -> Numeric
     def text_rotation=(value)
-      @alignment[:text_rotation] = value
+      @alignment[:text_rotation] = typed(:text_rotation, value)
     end
 
     # Gets text indent.
@@ -1442,7 +1454,7 @@ module Xlsxrb
     # @api public
     #: (Numeric value) -> Numeric
     def indent=(value)
-      @alignment[:indent] = value.to_i
+      @alignment[:indent] = typed(:indent, value)
     end
 
     # --- Protection Properties ---
@@ -1483,7 +1495,7 @@ module Xlsxrb
     # @api public
     #: (bool value) -> bool
     def locked=(value)
-      @protection[:locked] = value ? true : false
+      @protection[:locked] = typed(:locked, value) ? true : false
     end
 
     # Returns whether the cell is locked.
@@ -1501,7 +1513,7 @@ module Xlsxrb
     # @api public
     #: (bool value) -> bool
     def hidden=(value)
-      @protection[:hidden] = value ? true : false
+      @protection[:hidden] = typed(:hidden, value) ? true : false
     end
 
     # Returns whether the cell formula is hidden.
@@ -1528,7 +1540,7 @@ module Xlsxrb
     # @api public
     #: (String | Integer num_fmt_id) -> (String | Integer)
     def number_format=(num_fmt_id)
-      @num_fmt_id = num_fmt_id
+      @num_fmt_id = typed(:number_format, num_fmt_id)
     end
 
     # Register this style with the given Writer, returning the style_id.
@@ -1573,6 +1585,13 @@ module Xlsxrb
     end
 
     private
+
+    # Returns +value+ after checking it against the type declared for the option +name+.
+    #: (Symbol name, untyped value) -> untyped
+    def typed(name, value)
+      Elements::AttributeTypes.check!(StyleBuilder, { name => value })
+      value
+    end
 
     # Raises ArgumentError for option keys #apply_options! does not know, and for a nested
     # group (font:, fill:, ...) given together with its flat keys, which would be ignored.

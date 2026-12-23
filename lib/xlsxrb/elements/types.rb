@@ -62,8 +62,9 @@ module Xlsxrb
     # Checks attribute values against the types that a value object declares in ATTRIBUTE_TYPES.
     #
     # A type is +:boolean+ (true or false), +:string+, +:number+ (a finite Integer or Float),
-    # a Range of Integers (an Integer inside it), or a Range of Floats (a finite Integer or Float
-    # inside it). nil matches every type, because every attribute can be left out.
+    # a Range of Integers (an Integer inside it), a Range of Floats (a finite Integer or Float
+    # inside it), or an Array of types (a value that matches any of them). nil matches every type,
+    # because every attribute can be left out.
     #
     # Builders raise the first message as ArgumentError. Value objects themselves accept any value,
     # so a file that breaks these rules can still be loaded, and {Workbook#errors} reports it.
@@ -110,9 +111,10 @@ module Xlsxrb
       end
 
       # Returns whether +value+ matches +type+.
-      #: (Symbol | Range[Integer] | Range[Float] type, untyped value) -> bool
+      #: (untyped type, untyped value) -> bool
       def self.match?(type, value)
         case type
+        when Array then type.any? { |alternative| match?(alternative, value) }
         when :boolean then [true, false].include?(value)
         when :string then value.is_a?(String)
         when :number then number?(value)
@@ -131,9 +133,10 @@ module Xlsxrb
       end
 
       # Describes +type+ for an error message.
-      #: (Symbol | Range[Integer] | Range[Float] type) -> String
+      #: (untyped type) -> String
       def self.describe(type)
         case type
+        when Array then type.map { |alternative| describe(alternative) }.join(" or ")
         when Symbol then NAMES.fetch(type)
         else
           kind = type.begin.instance_of?(Integer) ? "an Integer" : "a number"

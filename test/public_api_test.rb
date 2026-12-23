@@ -354,6 +354,44 @@ class PublicApiTest < Test::Unit::TestCase
     assert_include(err_s.message, ":show_row_column_headers")
   end
 
+  test "style options reject values of the wrong type or outside their range when built and when streamed" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    modes = { build: ->(&block) { Xlsxrb.build(&block) }, write: ->(&block) { Xlsxrb.write(StringIO.new, &block) } }
+    {
+      { bold: "false" } => 'Invalid bold: "false" (expected true or false)',
+      { font: { italic: 1 } } => "Invalid italic: 1 (expected true or false)",
+      { font_size: -1 } => "Invalid font_size: -1 (expected a number in 1.0..409.0)",
+      { font: { size: "12" } } => 'Invalid font_size: "12" (expected a number in 1.0..409.0)',
+      { font_name: :Arial } => "Invalid font_name: :Arial (expected a String)",
+      { text_rotation: 999 } => "Invalid text_rotation: 999 (expected an Integer in 0..180 or an Integer in 255..255)",
+      { alignment: { indent: "2" } } => 'Invalid indent: "2" (expected an Integer in 0..250)',
+      { wrap_text: "yes" } => 'Invalid wrap_text: "yes" (expected true or false)',
+      { protection: { locked: 0 } } => "Invalid locked: 0 (expected true or false)",
+      { number_format: :date } => "Invalid number_format: :date (expected an Integer in 0..4294967295 or a String)"
+    }.each do |opts, message|
+      modes.each do |mode, run|
+        assert_raise(ArgumentError.new(message), "#{mode} #{opts}") { run.call { |w| w.style("s", **opts) } }
+        assert_raise(ArgumentError.new(message), "#{mode} inline #{opts}") { run.call { |w| w.sheet("S") { |s| s.row([1], cell_styles: [opts]) } } }
+      end
+    end
+
+    define = lambda do |w|
+      w.style("s", bold: true, font_size: 11.5, font_name: "Arial", text_rotation: 255, indent: 250, wrap_text: false, number_format: "0.00")
+      w.sheet("S") { |s| s.row([1], cell_styles: "s") }
+    end
+    io = StringIO.new
+    Xlsxrb.write(io, &define)
+    [Xlsxrb.build(&define), Xlsxrb.load(StringIO.new(io.string))].each do |workbook|
+      assert_equal([], workbook.errors)
+      xf = workbook.styles.cell_xf(workbook.sheets.first.rows.first.cells.first.style_index)
+      font = workbook.styles.font(xf.font_id)
+      assert_equal([true, 11.5, "Arial"], [font.bold?, font.size, font.name])
+      assert_equal([255, 250, false], [xf.alignment.text_rotation, xf.alignment.indent, xf.alignment.wrap_text?])
+      assert_equal("0.00", workbook.styles.number_format_code(xf.num_fmt_id))
+    end
+  end
+
   test "settings, rows, and columns reject options of the wrong type or outside their range when built and when streamed" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
