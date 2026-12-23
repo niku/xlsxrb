@@ -2238,7 +2238,7 @@ module Xlsxrb
       def initialize: (?position: (Symbol | String)?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
     end
 
-    # Font style definition in stylesheet (<font>).
+    # Font definition: a font of the stylesheet (<font>), or the font of a rich text run (<rPr>).
     # @api public
     class Font
       include MetadataRecord

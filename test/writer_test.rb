@@ -1952,7 +1952,7 @@ class WriterTest < Test::Unit::TestCase
   test "add_comment stores rich text comment" do
     writer = Xlsxrb::Ooxml::Writer.new
     rt = Xlsxrb.rich_text(
-      { text: "Bold", font: { bold: true, sz: 9, name: "Calibri" } },
+      { text: "Bold", font: { bold: true, size: 9, name: "Calibri" } },
       { text: " normal" }
     )
     writer.add_comment("A1", rt, author: "Tester")
@@ -2596,10 +2596,10 @@ class WriterTest < Test::Unit::TestCase
 
     writer = Xlsxrb::Ooxml::Writer.new
     rt = Xlsxrb.rich_text(
-      { text: "Strike", font: { strike: true, name: "Arial", sz: 11 } },
-      { text: "Double", font: { underline: :double, name: "Arial", sz: 11 } },
-      { text: "Super", font: { vert_align: :superscript, name: "Arial", sz: 11 } },
-      { text: "Theme", font: { theme: 1, tint: 0.5, name: "Calibri", sz: 11, family: 2, scheme: :minor } }
+      { text: "Strike", font: { strike: true, name: "Arial", size: 11 } },
+      { text: "Double", font: { underline: :double, name: "Arial", size: 11 } },
+      { text: "Super", font: { vertical_align: :superscript, name: "Arial", size: 11 } },
+      { text: "Theme", font: { color: { theme: 1, tint: 0.5 }, name: "Calibri", size: 11, family: 2, scheme: :minor } }
     )
     writer.set_cell("A1", rt)
     writer.write(xlsx_path)
@@ -2629,7 +2629,7 @@ class WriterTest < Test::Unit::TestCase
       assert_include(read_xml_from_xlsx(file.path, "xl/sharedStrings.xml"), expected)
 
       runs = Xlsxrb::Ooxml::Reader.new(file.path).cells.fetch("A1").runs
-      assert_equal(font, runs[0].font)
+      assert_equal(Xlsxrb::Elements::Font.new(**font), runs[0].font)
     end
 
     populate = ->(w) { w.sheet("S") { |s| s.row([rt]) } }
@@ -2639,7 +2639,20 @@ class WriterTest < Test::Unit::TestCase
     assert_include(Xlsxrb::Ooxml::ZipReader.open(StringIO.new(inline)) { |zip| zip.read_entry("xl/worksheets/sheet1.xml") }, expected)
     [shared, inline, Xlsxrb.write(shared_strings: true, &populate)].each do |bytes|
       assert_empty(ExcelRules.check(bytes).map(&:to_s))
-      assert_equal(font, Xlsxrb.load(StringIO.new(bytes)).sheet(0)["A1"].value.runs[0].font)
+      assert_equal(Xlsxrb::Elements::Font.new(**font), Xlsxrb.load(StringIO.new(bytes)).sheet(0)["A1"].value.runs[0].font)
+    end
+  end
+
+  test "Ooxml::Reader reads the fonts of inline rich text runs as the fonts that were written" do
+    fonts = [
+      { bold: true, underline: :double, vertical_align: :subscript, size: 9.5, color: { theme: 3, tint: -0.25 }, name: "Arial", family: 2, scheme: :minor },
+      { color: { theme: 1 } }, { color: { indexed: 10 } }, { color: "00FF00" }, { underline: :single }
+    ]
+    rt = Xlsxrb.rich_text(*fonts.map { |font| ["t", font] })
+    Tempfile.create(["xlsxrb-test", ".xlsx"]) do |file|
+      Xlsxrb.write(file.path, shared_strings: false) { |w| w.sheet("S") { |s| s.row([rt]) } }
+      runs = Xlsxrb::Ooxml::Reader.new(file.path).cells.fetch("A1").runs
+      assert_equal(fonts.map { |font| Xlsxrb::Elements::Font.new(**font) }, runs.map(&:font))
     end
   end
 
@@ -9360,14 +9373,14 @@ class WriterTest < Test::Unit::TestCase
     assert_instance_of(Xlsxrb::Elements::RichText, read_rt1)
     assert_equal(2, read_rt1.runs.size)
     assert_equal("Bold", read_rt1.runs[0].text)
-    assert_equal(true, read_rt1.runs[0].font[:bold])
+    assert_true(read_rt1.runs[0].font.bold?)
     assert_equal(" Normal", read_rt1.runs[1].text)
 
     read_rt2 = reader.cells["A2"]
     assert_instance_of(Xlsxrb::Elements::RichText, read_rt2)
     assert_equal(2, read_rt2.runs.size)
     assert_equal("Italic", read_rt2.runs[0].text)
-    assert_equal(true, read_rt2.runs[0].font[:italic])
+    assert_true(read_rt2.runs[0].font.italic?)
 
     # Read back with streaming reader returns concatenated text
     wb = Xlsxrb.load(StringIO.new(buf.string))
@@ -9529,15 +9542,15 @@ class WriterTest < Test::Unit::TestCase
     runs = rt.runs
     assert_equal(3, runs.size)
 
-    assert_equal("Noto Sans", runs[0].font[:name])
-    assert_equal(11, runs[0].font[:size])
-    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF000000"), runs[0].font[:color])
+    assert_equal("Noto Sans", runs[0].font.name)
+    assert_equal(11, runs[0].font.size)
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF000000"), runs[0].font.color)
 
-    assert_equal(true, runs[1].font[:bold])
-    assert_equal("Noto Sans", runs[1].font[:name])
+    assert_true(runs[1].font.bold?)
+    assert_equal("Noto Sans", runs[1].font.name)
 
-    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), runs[2].font[:color])
-    assert_equal("Noto Sans", runs[2].font[:name])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), runs[2].font.color)
+    assert_equal("Noto Sans", runs[2].font.name)
   end
 
   test "rich text size: keyword produces sz val in sharedStrings XML" do

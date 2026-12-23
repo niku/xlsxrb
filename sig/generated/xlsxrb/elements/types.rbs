@@ -406,7 +406,9 @@ module Xlsxrb
     # Represents a formatted text run within a rich text string.
     #
     # @example
-    #   run = Elements::RichTextRun.new(text: "Hello", font: { bold: true })
+    #   run = Elements::RichTextRun.new(text: "Hello", font: { bold: true, size: 12 })
+    #   run.font.bold? #=> true
+    #   run.font.size  #=> 12
     #
     # @api public
     class RichTextRun
@@ -415,13 +417,15 @@ module Xlsxrb
       # Plain text for this run.
       attr_reader text: String
 
-      # Optional font styling properties hash.
-      attr_reader font: Hash[Symbol, untyped]?
+      # Font of this run, or nil when the run sets none.
+      attr_reader font: Elements::Font?
 
       # @param text [String] Plain text for this run.
-      # @param font [Hash, nil] Optional font styling properties.
-      # : (?text: String, ?font: Hash[Symbol, untyped]?) -> void
-      def initialize: (?text: String, ?font: Hash[Symbol, untyped]?) -> void
+      # @param font [Elements::Font, Hash, nil] Font of this run: an {Elements::Font}, or a Hash of its
+      #   keywords (+{ bold: true, size: 12 }+). A font with no attribute set becomes nil.
+      # @raise [ArgumentError] If +font+ is none of these, or the Hash has an unknown key.
+      # : (?text: String, ?font: (Elements::Font | Hash[Symbol, untyped])?) -> void
+      def initialize: (?text: String, ?font: (Elements::Font | Hash[Symbol, untyped])?) -> void
 
       # Returns the font size in points, if specified.
       #
@@ -429,6 +433,13 @@ module Xlsxrb
       # @api public
       # : () -> Numeric?
       def font_size: () -> Numeric?
+
+      # Returns the text and the font, the font as a Hash of the attributes it sets.
+      #
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      # : () -> Hash[Symbol, untyped]
+      def to_h: () -> Hash[Symbol, untyped]
 
       # Returns the plain text of this run.
       #
@@ -439,12 +450,8 @@ module Xlsxrb
 
       private
 
-      # Returns raw_font itself when no value changes, so canonical fonts are not copied.
-      # : (Hash[Symbol, untyped]? raw_font) -> Hash[Symbol, untyped]?
-      def normalize_run_font: (Hash[Symbol, untyped]? raw_font) -> Hash[Symbol, untyped]?
-
-      # : (Symbol key, untyped value) -> untyped
-      def normalize_run_font_value: (Symbol key, untyped value) -> untyped
+      # : (untyped font) -> Elements::Font?
+      def normalize_run_font: (untyped font) -> Elements::Font?
     end
 
     # Represents a rich text string with multiple formatting runs.

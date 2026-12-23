@@ -584,7 +584,9 @@ module Xlsxrb
     # Represents a formatted text run within a rich text string.
     #
     # @example
-    #   run = Elements::RichTextRun.new(text: "Hello", font: { bold: true })
+    #   run = Elements::RichTextRun.new(text: "Hello", font: { bold: true, size: 12 })
+    #   run.font.bold? #=> true
+    #   run.font.size  #=> 12
     #
     # @api public
     class RichTextRun
@@ -594,12 +596,14 @@ module Xlsxrb
 
       # Plain text for this run.
       attr_reader :text #: String
-      # Optional font styling properties hash.
-      attr_reader :font #: Hash[Symbol, untyped]?
+      # Font of this run, or nil when the run sets none.
+      attr_reader :font #: Elements::Font?
 
       # @param text [String] Plain text for this run.
-      # @param font [Hash, nil] Optional font styling properties.
-      #: (?text: String, ?font: Hash[Symbol, untyped]?) -> void
+      # @param font [Elements::Font, Hash, nil] Font of this run: an {Elements::Font}, or a Hash of its
+      #   keywords (+{ bold: true, size: 12 }+). A font with no attribute set becomes nil.
+      # @raise [ArgumentError] If +font+ is none of these, or the Hash has an unknown key.
+      #: (?text: String, ?font: (Elements::Font | Hash[Symbol, untyped])?) -> void
       def initialize(text: "", font: nil)
         @text = text
         @font = normalize_run_font(font)
@@ -612,10 +616,17 @@ module Xlsxrb
       # @api public
       #: () -> Numeric?
       def font_size
-        return nil unless font
+        size = font&.size
+        size if size.is_a?(Numeric)
+      end
 
-        sz = font[:size]
-        sz.is_a?(Numeric) ? sz : nil
+      # Returns the text and the font, the font as a Hash of the attributes it sets.
+      #
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      #: () -> Hash[Symbol, untyped]
+      def to_h
+        { text: text, font: font&.to_hash }
       end
 
       # Returns the plain text of this run.
@@ -629,28 +640,14 @@ module Xlsxrb
 
       private
 
-      # Returns raw_font itself when no value changes, so canonical fonts are not copied.
-      #: (Hash[Symbol, untyped]? raw_font) -> Hash[Symbol, untyped]?
-      def normalize_run_font(raw_font)
-        return raw_font unless raw_font.is_a?(Hash)
-
-        changes = nil #: Hash[Symbol, untyped]?
-        raw_font.each do |key, value|
-          normalized = normalize_run_font_value(key, value)
-          (changes ||= {})[key] = normalized unless normalized == value
-        end
-        changes ? raw_font.merge(changes).freeze : raw_font
-      end
-
-      #: (Symbol key, untyped value) -> untyped
-      def normalize_run_font_value(key, value)
-        case key
-        when :underline then value == true ? :single : (Enums.from_xml(:underline, value) unless value == false)
-        when :vert_align, :vertical_align then Enums.from_xml(:vertical_align_run, value)
-        when :scheme then Enums.from_xml(:font_scheme, value)
-        when :color then Color.normalize(value)
-        else value
-        end
+      #: (untyped font) -> Elements::Font?
+      def normalize_run_font(font)
+        record = case font
+                 when Font, nil then font
+                 when Hash then Font.new(**font)
+                 else raise ArgumentError, "font must be an Elements::Font, a Hash, or nil (got #{font.inspect})"
+                 end
+        record unless NO_FONT.eql?(record)
       end
     end
 

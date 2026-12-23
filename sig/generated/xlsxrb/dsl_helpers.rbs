@@ -864,6 +864,15 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] hash) -> Hash[Symbol, untyped]
     def self.validate_font_fill_enums!: (Hash[Symbol, untyped] hash) -> Hash[Symbol, untyped]
 
+    # Returns the font options of a rich text run as the keywords of {Elements::Font}:
+    # +superscript: true+ and +subscript: true+ set +vertical_align+ unless it is given.
+    #
+    # @param options [Hash] Font options given to Xlsxrb.rich_text.
+    # @return [Hash]
+    # @api private
+    # : (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    def self.run_font_options: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+
     DXF_FONT_KEYS: untyped
 
     # Extracts a differential format (dxf) hash from a conditional formatting rule hash.

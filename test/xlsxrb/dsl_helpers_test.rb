@@ -3072,6 +3072,23 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(200, loaded.sheet(0).images.first.height_emu)
   end
 
+  test "run_font_options turns superscript: and subscript: into vertical_align: and leaves other options as given" do
+    helpers = Xlsxrb::DslHelpers
+    plain = { bold: true, vertical_align: :baseline }
+    assert_same(plain, helpers.run_font_options(plain))
+    assert_equal({ bold: true, vertical_align: :superscript }, helpers.run_font_options({ bold: true, superscript: true }))
+    assert_equal({ vertical_align: :subscript }, helpers.run_font_options({ subscript: true }))
+    # false and nil set nothing, and the keys are still taken out.
+    assert_equal({ bold: true }, helpers.run_font_options({ bold: true, superscript: false }))
+    assert_equal({}, helpers.run_font_options({ subscript: nil }))
+    # superscript wins over subscript, and vertical_align over both.
+    assert_equal({ vertical_align: :superscript }, helpers.run_font_options({ subscript: true, superscript: true }))
+    assert_equal({ vertical_align: :baseline }, helpers.run_font_options({ vertical_align: :baseline, superscript: true, subscript: true }))
+    given = { superscript: true }
+    helpers.run_font_options(given)
+    assert_equal({ superscript: true }, given)
+  end
+
   test "B7 rejects nil custom_property values in build and streaming modes" do
     unless defined?(RBS::Test)
       assert_raise(ArgumentError) do

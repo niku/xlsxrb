@@ -213,11 +213,16 @@ module Xlsxrb
   # @example Create simple styled text
   #   rt = Xlsxrb.rich_text(text: "Important Notice", bold: true, color: "FF0000")
   #
+  # A font is given as a Hash of the keywords of {Elements::Font} (+bold+, +italic+, +strike+, +underline+,
+  # +size+, +name+, +color+, +family+, +scheme+, +vertical_align+, +outline+, +shadow+, +condense+, +extend+).
+  # +superscript: true+ and +subscript: true+ are also taken, as +style+ takes them, and set +vertical_align+.
+  #
   # @param runs [Array<Hash, String, Array, Elements::RichTextRun, Object>] Optional array of rich text run items.
   # @param text [String, nil] Plain text string (convenience parameter).
   # @param base_font [Hash, Object, nil] Base font properties to merge into all runs.
   # @param font_props [Hash] Inline font styling options (e.g. bold: true, color: "FF0000").
   # @return [Elements::RichText] The compiled rich text element.
+  # @raise [ArgumentError] If a font has a key that is not one of these.
   # @api public
   #: (*(Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped) runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText
   def self.rich_text(*runs, text: nil, base_font: nil, **font_props)
@@ -232,10 +237,10 @@ module Xlsxrb
     if text
       f = font_props.empty? ? nil : font_props
       f = base.merge(f || {}) if base.is_a?(Hash)
-      runs = [Elements::RichTextRun.new(text: text, font: f)]
+      runs = [rich_text_run(text, f)]
     elsif runs.size == 1 && runs.first.is_a?(String) && !font_props.empty?
       f = base.is_a?(Hash) ? base.merge(font_props) : font_props
-      runs = [Elements::RichTextRun.new(text: runs.first, font: f)]
+      runs = [rich_text_run(runs.first, f)]
     else
       normalized_runs = []
       pending_font = nil
@@ -255,7 +260,7 @@ module Xlsxrb
           elsif f.is_a?(Hash)
             DslHelpers.validate_font_fill_enums!(f)
           end
-          normalized_runs << Elements::RichTextRun.new(text: item[:text].to_s, font: f)
+          normalized_runs << rich_text_run(item[:text].to_s, f)
           pending_font = nil
         elsif item.is_a?(Array)
           t = item[0].to_s
@@ -263,10 +268,10 @@ module Xlsxrb
           f = f.to_font_hash if f.respond_to?(:to_font_hash)
           f = f.to_h if f.respond_to?(:to_h) && !f.is_a?(Hash)
           DslHelpers.validate_font_fill_enums!(f) if f.is_a?(Hash)
-          normalized_runs << Elements::RichTextRun.new(text: t, font: f.is_a?(Hash) ? f : nil)
+          normalized_runs << rich_text_run(t, f.is_a?(Hash) ? f : nil)
           pending_font = nil
         elsif pending_font
-          normalized_runs << Elements::RichTextRun.new(text: item.to_s, font: pending_font)
+          normalized_runs << rich_text_run(item.to_s, pending_font)
           pending_font = nil
         else
           normalized_runs << Elements::RichTextRun.new(text: item.to_s)
@@ -274,8 +279,7 @@ module Xlsxrb
       end
       if base.is_a?(Hash) && !base.empty?
         normalized_runs = normalized_runs.map do |run|
-          merged_font = run.font ? base.merge(run.font) : base.dup
-          Elements::RichTextRun.new(text: run.text, font: merged_font)
+          rich_text_run(run.text, run.font ? base.merge(run.font.to_h) : base)
         end
       end
       runs = normalized_runs
@@ -1581,6 +1585,12 @@ module Xlsxrb
         )
       end
       options.map { |option| !option.equal?(OMITTED_OPTION) && option ? true : false }
+    end
+
+    # Makes a run of Xlsxrb.rich_text, whose font options are those of DslHelpers.run_font_options.
+    #: (String text, untyped font) -> Elements::RichTextRun
+    def rich_text_run(text, font)
+      Elements::RichTextRun.new(text: text, font: font.is_a?(Hash) ? DslHelpers.run_font_options(font) : font)
     end
 
     # Warns when type_cast: was given to an entry point, where it is deprecated (ADR 0036).

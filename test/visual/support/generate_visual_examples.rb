@@ -73,8 +73,8 @@ module Xlsxrb
           Xlsxrb.write(output_path) do |w|
             rt = Xlsxrb.rich_text(
               { text: "Normal " },
-              { text: "BOLD RED ", font: { bold: true, color: "FFC00000", sz: 16 } },
-              { text: "ITALIC BLUE", font: { italic: true, color: "FF0000FF", sz: 20 } }
+              { text: "BOLD RED ", font: { bold: true, color: "FFC00000", size: 16 } },
+              { text: "ITALIC BLUE", font: { italic: true, color: "FF0000FF", size: 20 } }
             )
             w.sheet("Rich Text") do |s|
               s.row(["Format", "Value"])

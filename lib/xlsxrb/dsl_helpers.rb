@@ -1736,6 +1736,22 @@ module Xlsxrb
       validate_enum_fields!(hash, FONT_FILL_STYLE_ENUMS)
     end
 
+    # Returns the font options of a rich text run as the keywords of {Elements::Font}:
+    # +superscript: true+ and +subscript: true+ set +vertical_align+ unless it is given.
+    #
+    # @param options [Hash] Font options given to Xlsxrb.rich_text.
+    # @return [Hash]
+    # @api private
+    #: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    def self.run_font_options(options)
+      return options unless options.key?(:superscript) || options.key?(:subscript)
+
+      font = options.except(:superscript, :subscript)
+      font[:vertical_align] ||= :superscript if options[:superscript]
+      font[:vertical_align] ||= :subscript if options[:subscript]
+      font
+    end
+
     DXF_FONT_KEYS = { font_color: :color, bold: :bold, italic: :italic, underline: :underline, font_size: :size, font_name: :name }.freeze
     private_constant :DXF_FONT_KEYS
 

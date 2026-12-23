@@ -695,9 +695,9 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     runs = c[:text].runs
     assert_equal(2, runs.size)
     assert_equal("Important", runs[0].text)
-    assert_equal(true, runs[0].font[:bold])
-    assert_equal(11.0, runs[0].font[:sz])
-    assert_equal("Calibri", runs[0].font[:name])
+    assert_true(runs[0].font.bold?)
+    assert_equal(11.0, runs[0].font.size)
+    assert_equal("Calibri", runs[0].font.name)
     assert_equal(" note text", runs[1].text)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -851,7 +851,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_instance_of(Xlsxrb::Elements::RichText, result)
     assert_equal(2, result.runs.size)
     assert_equal("Hello", result.runs[0].text)
-    assert_equal(true, result.runs[0].font[:bold])
+    assert_true(result.runs[0].font.bold?)
     assert_equal(" World", result.runs[1].text)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -1740,22 +1740,22 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_equal(5, runs.size)
 
     # strike
-    assert_equal(true, runs[0].font[:strike])
+    assert_true(runs[0].font.strike?)
 
     # double underline
-    assert_equal(:double, runs[1].font[:underline])
+    assert_equal(:double, runs[1].font.underline)
 
     # superscript
-    assert_equal(:superscript, runs[2].font[:vert_align])
+    assert_equal(:superscript, runs[2].font.vertical_align)
 
     # theme color + family + scheme
-    assert_equal(1, runs[3].font[:theme])
-    assert_in_delta(0.5, runs[3].font[:tint], 0.001)
-    assert_equal(2, runs[3].font[:family])
-    assert_equal(:minor, runs[3].font[:scheme])
+    assert_equal(1, runs[3].font.color.theme)
+    assert_in_delta(0.5, runs[3].font.color.tint, 0.001)
+    assert_equal(2, runs[3].font.family)
+    assert_equal(:minor, runs[3].font.scheme)
 
     # indexed color
-    assert_equal(10, runs[4].font[:indexed])
+    assert_equal(10, runs[4].font.color.indexed)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

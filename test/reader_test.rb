@@ -2941,7 +2941,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "data")
     rt = Xlsxrb.rich_text(
-      { text: "Bold", font: { bold: true, sz: 9, name: "Calibri" } },
+      { text: "Bold", font: { bold: true, size: 9, name: "Calibri" } },
       { text: " normal" }
     )
     writer.add_comment("A1", rt, author: "Tester")
@@ -2958,9 +2958,9 @@ class ReaderTest < Test::Unit::TestCase
     runs = c[:text].runs
     assert_equal(2, runs.size)
     assert_equal("Bold", runs[0].text)
-    assert_equal(true, runs[0].font[:bold])
-    assert_equal(9.0, runs[0].font[:sz])
-    assert_equal("Calibri", runs[0].font[:name])
+    assert_true(runs[0].font.bold?)
+    assert_equal(9.0, runs[0].font.size)
+    assert_equal("Calibri", runs[0].font.name)
     assert_equal(" normal", runs[1].text)
     assert_nil(runs[1].font)
   ensure
@@ -3173,7 +3173,7 @@ class ReaderTest < Test::Unit::TestCase
   test "round-trips rich text inline through writer and reader" do
     writer = Xlsxrb::Ooxml::Writer.new
     rt = Xlsxrb.rich_text(
-      { text: "Bold", font: { bold: true, sz: 14.0, color: "FFFF0000" } },
+      { text: "Bold", font: { bold: true, size: 14.0, color: "FFFF0000" } },
       { text: " Normal" }
     )
     writer.set_cell("A1", rt)
@@ -3189,8 +3189,8 @@ class ReaderTest < Test::Unit::TestCase
     assert_instance_of(Xlsxrb::Elements::RichText, result)
     assert_equal(2, result.runs.size)
     assert_equal("Bold", result.runs[0].text)
-    assert_equal(true, result.runs[0].font[:bold])
-    assert_equal(14.0, result.runs[0].font[:sz])
+    assert_true(result.runs[0].font.bold?)
+    assert_equal(14.0, result.runs[0].font.size)
     assert_equal(" Normal", result.runs[1].text)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -3216,7 +3216,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_instance_of(Xlsxrb::Elements::RichText, result)
     assert_equal(2, result.runs.size)
     assert_equal("Italic", result.runs[0].text)
-    assert_equal(true, result.runs[0].font[:italic])
+    assert_true(result.runs[0].font.italic?)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3752,11 +3752,11 @@ class ReaderTest < Test::Unit::TestCase
 
     writer = Xlsxrb::Ooxml::Writer.new
     rt = Xlsxrb.rich_text(
-      { text: "Strike", font: { strike: true, name: "Arial", sz: 11 } },
-      { text: "DblUnder", font: { underline: :double, name: "Arial", sz: 11 } },
-      { text: "Super", font: { vert_align: :superscript, name: "Arial", sz: 11 } },
-      { text: "Theme", font: { theme: 1, tint: 0.5, name: "Calibri", sz: 11, family: 2, scheme: :minor } },
-      { text: "Indexed", font: { indexed: 10, name: "Calibri", sz: 11 } }
+      { text: "Strike", font: { strike: true, name: "Arial", size: 11 } },
+      { text: "DblUnder", font: { underline: :double, name: "Arial", size: 11 } },
+      { text: "Super", font: { vertical_align: :superscript, name: "Arial", size: 11 } },
+      { text: "Theme", font: { color: { theme: 1, tint: 0.5 }, name: "Calibri", size: 11, family: 2, scheme: :minor } },
+      { text: "Indexed", font: { color: { indexed: 10 }, name: "Calibri", size: 11 } }
     )
     writer.set_cell("A1", rt)
     writer.write(xlsx_path)
@@ -3770,26 +3770,26 @@ class ReaderTest < Test::Unit::TestCase
 
     # Run 0: strike
     assert_equal("Strike", runs[0].text)
-    assert_equal(true, runs[0].font[:strike])
+    assert_true(runs[0].font.strike?)
 
     # Run 1: double underline
     assert_equal("DblUnder", runs[1].text)
-    assert_equal(:double, runs[1].font[:underline])
+    assert_equal(:double, runs[1].font.underline)
 
     # Run 2: superscript
     assert_equal("Super", runs[2].text)
-    assert_equal(:superscript, runs[2].font[:vert_align])
+    assert_equal(:superscript, runs[2].font.vertical_align)
 
     # Run 3: theme color, family, scheme
     assert_equal("Theme", runs[3].text)
-    assert_equal(1, runs[3].font[:theme])
-    assert_in_delta(0.5, runs[3].font[:tint], 0.001)
-    assert_equal(2, runs[3].font[:family])
-    assert_equal(:minor, runs[3].font[:scheme])
+    assert_equal(1, runs[3].font.color.theme)
+    assert_in_delta(0.5, runs[3].font.color.tint, 0.001)
+    assert_equal(2, runs[3].font.family)
+    assert_equal(:minor, runs[3].font.scheme)
 
     # Run 4: indexed color
     assert_equal("Indexed", runs[4].text)
-    assert_equal(10, runs[4].font[:indexed])
+    assert_equal(10, runs[4].font.color.indexed)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

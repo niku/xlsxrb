@@ -721,7 +721,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "data")
     rt = Xlsxrb.rich_text(
-      { text: "Bold", font: { bold: true, sz: 9, name: "Calibri" } },
+      { text: "Bold", font: { bold: true, size: 9, name: "Calibri" } },
       { text: " normal" }
     )
     writer.add_comment("A1", rt, author: "Tester")
@@ -1303,10 +1303,10 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
   test "writer generates valid rich text with extended font attributes" do
     writer = Xlsxrb::Ooxml::Writer.new
     rt = Xlsxrb.rich_text(
-      { text: "Strike", font: { strike: true, name: "Arial", sz: 11 } },
-      { text: "Double", font: { underline: :double, name: "Arial", sz: 11 } },
-      { text: "Super", font: { vertical_align: :superscript, name: "Arial", sz: 11 } },
-      { text: "Theme", font: { theme: 1, tint: 0.5, name: "Calibri", sz: 11, family: 2, scheme: :minor } }
+      { text: "Strike", font: { strike: true, name: "Arial", size: 11 } },
+      { text: "Double", font: { underline: :double, name: "Arial", size: 11 } },
+      { text: "Super", font: { vertical_align: :superscript, name: "Arial", size: 11 } },
+      { text: "Theme", font: { color: { theme: 1, tint: 0.5 }, name: "Calibri", size: 11, family: 2, scheme: :minor } }
     )
     writer.set_cell("A1", rt)
 

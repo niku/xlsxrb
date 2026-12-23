@@ -637,6 +637,35 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb::Elements::BorderSide.new(width: 1) }
   end
 
+  def test_adr_0037_the_font_of_a_rich_text_run_is_a_font_element
+    options = {
+      bold: true, italic: false, strike: true, outline: false, shadow: true, condense: false, extend: true,
+      underline: :double, vertical_align: :superscript, size: 12.5, color: "FF0000", name: "Arial", family: 2, scheme: :minor
+    }
+    font = Xlsxrb::Elements::Font.new(**options)
+    colors = [{ theme: 4, tint: 0.5 }, { theme: 1 }, { indexed: 10 }, { auto: true }]
+    text = Xlsxrb.rich_text(["styled", options], "plain", ["empty", {}], *colors.map { |color| ["colored", { color: color }] })
+    dsl = ->(w) { w.sheet("S") { |s| s.row([text]) } }
+    expected = [font, nil, nil, *colors.map { |color| Xlsxrb::Elements::Font.new(color: Xlsxrb::Elements::Color.new(**color)) }]
+
+    built = Xlsxrb.build(&dsl).sheet(0)["A1"].value
+    assert_equal(expected, built.runs.map(&:font))
+    assert_true(built.runs[0].font.frozen?)
+    files = { build: Xlsxrb.write(Xlsxrb.build(&dsl)), stream: Xlsxrb.write(&dsl), inline: Xlsxrb.write(shared_strings: false, &dsl) }
+    files.each do |label, bytes|
+      loaded = Xlsxrb.load(StringIO.new(bytes)).sheet(0)["A1"].value
+      assert_equal(built, loaded, label)
+      assert_equal(expected, loaded.runs.map(&:font), label)
+      Xlsxrb.read(StringIO.new(bytes)) { |sheet| sheet.each_row { |row| assert_equal(built, row.cells[0].value, label) } }
+    end
+
+    # A font is given as a Hash by to_h, in the form the constructor takes.
+    run = built.runs[0]
+    assert_equal({ rgb: "FFFF0000" }, run.to_h.fetch(:font).fetch(:color))
+    assert_equal(run, Xlsxrb::Elements::RichTextRun.new(**run.to_h))
+    assert_raise(ArgumentError) { Xlsxrb::Elements::RichTextRun.new(text: "x", font: { bogus: 1 }) }
+  end
+
   def test_adr_documents_have_valid_status_headers
     adr_files = Dir.glob(File.join(ADR_DIR, "[0-9][0-9][0-9][0-9]-*.md"))
     refute_empty(adr_files)

@@ -371,40 +371,29 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped rich_text) -> void
         def write_rich_text_xml(xml, rich_text)
           rich_text.runs.each do |run|
-            font = run.respond_to?(:font) ? run.font : run[:font]
-            text = run.respond_to?(:text) ? run.text : run[:text]
+            # Every attribute of the font, nil where the font does not set it.
+            font = run.font&.deconstruct_keys(nil)
             xml.tag("r") do
-              if font && !font.empty?
+              if font
                 xml.tag("rPr") do
                   RUN_FONT_FLAG_TAGS.each do |key, tag|
                     flag = font[key]
                     xml.empty_tag(tag, flag ? XmlBuilder::EMPTY_HASH : { val: 0 }) unless flag.nil?
                   end
-                  if font[:underline]
-                    u_val = font[:underline]
-                    if [true, :single, "single"].include?(u_val)
-                      xml.empty_tag("u")
-                    else
-                      mapped_u = Elements::Enums.to_xml(:underline, u_val)
-                      xml.empty_tag("u", { val: mapped_u })
-                    end
+                  if (underline = font[:underline])
+                    xml.empty_tag("u", underline == :single ? XmlBuilder::EMPTY_HASH : { val: Elements::Enums.to_xml(:underline, underline) })
                   end
-                  va_val = font[:vert_align] || font[:vertical_align]
-                  va_val ||= :superscript if font[:superscript]
-                  va_val ||= :subscript if font[:subscript]
-                  if va_val
-                    mapped_va = Elements::Enums.to_xml(:vertical_align_run, va_val)
-                    xml.empty_tag("vertAlign", { val: mapped_va })
+                  if (vertical_align = font[:vertical_align])
+                    xml.empty_tag("vertAlign", { val: Elements::Enums.to_xml(:vertical_align_run, vertical_align) })
                   end
-                  font_sz = font[:size] || font[:sz]
-                  xml.empty_tag("sz", { val: font_sz }) if font_sz
-                  write_color_xml(xml, font)
+                  xml.empty_tag("sz", { val: font[:size] }) if font[:size]
+                  write_color_xml(xml, font[:color])
                   xml.empty_tag("rFont", { val: font[:name] }) if font[:name]
                   xml.empty_tag("family", { val: font[:family] }) if font[:family]
                   xml.empty_tag("scheme", { val: Elements::Enums.to_xml(:font_scheme, font[:scheme]) }) if font[:scheme]
                 end
               end
-              xml.tag("t") { xml.xstring_text(text) }
+              xml.tag("t") { xml.xstring_text(run.text) }
             end
           end
         end

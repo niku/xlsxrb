@@ -293,7 +293,9 @@ class SecurityResilienceTest < Test::Unit::TestCase
 
   def test_option_values_cannot_add_attributes_or_elements
     attack = ATTRIBUTE_BREAKOUT
-    font = { size: attack, underline: attack, vert_align: attack, family: attack, scheme: attack }
+    font = { size: attack, underline: attack, vertical_align: attack, scheme: attack }
+    # The signature of Elements::Font takes an Integer for family, which RBS runtime checks enforce.
+    font[:family] = attack unless defined?(RBS::Test)
     writers = {
       "streamed" => ->(io, &block) { Xlsxrb.write(io, &block) },
       "built" => ->(io, &block) { Xlsxrb.write(io, Xlsxrb.build(&block)) }
@@ -452,21 +454,12 @@ class SecurityResilienceTest < Test::Unit::TestCase
   def test_hot_path_attribute_and_shared_strings_breakout
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    rt_run = Xlsxrb::Elements::RichTextRun.allocate
-    rt_run.instance_variable_set(:@text, ATTRIBUTE_BREAKOUT)
-    rt_run.instance_variable_set(
-      :@font,
-      {
-        underline: ATTRIBUTE_BREAKOUT,
-        vert_align: ATTRIBUTE_BREAKOUT,
-        size: ATTRIBUTE_BREAKOUT,
-        color: ATTRIBUTE_BREAKOUT,
-        name: ATTRIBUTE_BREAKOUT,
-        family: ATTRIBUTE_BREAKOUT,
-        scheme: ATTRIBUTE_BREAKOUT
-      }
-    )
-    rt_run.freeze
+    # The color of a font is an Elements::Color, which holds only checked values.
+    font = {
+      underline: ATTRIBUTE_BREAKOUT, vertical_align: ATTRIBUTE_BREAKOUT, size: ATTRIBUTE_BREAKOUT,
+      name: ATTRIBUTE_BREAKOUT, family: ATTRIBUTE_BREAKOUT, scheme: ATTRIBUTE_BREAKOUT
+    }
+    rt_run = Xlsxrb::Elements::RichTextRun.new(text: ATTRIBUTE_BREAKOUT, font: font)
     rt = Xlsxrb::Elements::RichText.new(runs: [rt_run])
     assert_raises(ArgumentError) do
       Xlsxrb.shared_formula("1", shared_index: 0, ref: ATTRIBUTE_BREAKOUT)

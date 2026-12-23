@@ -1669,25 +1669,17 @@ class OoxmlTest < Test::Unit::TestCase
     rt, plain = Xlsxrb::Ooxml::SharedStringsParser.parse(xml)
     assert_instance_of(Xlsxrb::Elements::RichText, rt)
     assert_equal("One TwoThree", rt.to_s)
-    f0 = rt.runs[0].font
-    assert_equal(true, f0[:bold])
-    assert_equal(true, f0[:italic])
-    assert_equal(false, f0[:strike])
-    assert_equal(true, f0[:outline])
-    assert_equal(true, f0[:shadow])
-    assert_equal(true, f0[:condense])
-    assert_equal(true, f0[:extend])
-    assert_equal(:double, f0[:underline])
-    assert_equal(:superscript, f0[:vertical_align])
-    assert_equal(12.5, f0[:size])
-    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), f0[:color])
-    assert_equal("Arial & Co", f0[:name])
-    assert_equal(2, f0[:family])
-    assert_equal(:minor, f0[:scheme])
+    expected = Xlsxrb::Elements::Font.new(
+      bold: true, italic: true, strike: false, outline: true, shadow: true, condense: true, extend: true,
+      underline: :double, vertical_align: :superscript, size: 12.5, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000"),
+      name: "Arial & Co", family: 2, scheme: :minor
+    )
+    assert_equal(expected, rt.runs[0].font)
+    assert_equal({ strike: false }, rt.runs[0].font.to_h.slice(:strike))
 
-    assert_equal(:single, rt.runs[1].font[:underline])
-    assert_equal(Xlsxrb::Elements::Color.new(theme: 4, tint: 0.5), rt.runs[1].font[:color])
-    assert_equal(Xlsxrb::Elements::Color.new(indexed: 64), rt.runs[2].font[:color])
+    assert_equal(:single, rt.runs[1].font.underline)
+    assert_equal(Xlsxrb::Elements::Color.new(theme: 4, tint: 0.5), rt.runs[1].font.color)
+    assert_equal(Xlsxrb::Elements::Color.new(indexed: 64), rt.runs[2].font.color)
 
     assert_instance_of(String, plain)
     assert_equal("Plain", plain)

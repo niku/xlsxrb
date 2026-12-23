@@ -1765,70 +1765,36 @@ module Xlsxrb
       def write_inline_rich_text(buf, rich_text)
         buf << "><is>"
         rich_text.runs.each do |run|
-          font = run.respond_to?(:font) ? run.font : run[:font]
-          text = run.respond_to?(:text) ? run.text : run[:text]
-          if font && !font.empty?
+          # Every attribute of the font, nil where the font does not set it.
+          font = run.font&.deconstruct_keys(nil)
+          if font
             buf << "<r><rPr>"
             RUN_FONT_FLAGS.each do |key, on, off|
               flag = font[key]
               buf << (flag ? on : off) unless flag.nil?
             end
-            if font[:underline]
-              u_val = font[:underline]
-              if [true, :single, "single"].include?(u_val)
+            if (underline = font[:underline])
+              if underline == :single
                 buf << "<u/>"
               else
-                mapped_u = Elements::Enums.to_xml(:underline, u_val)
-                buf << '<u val="' << escape_xml(mapped_u) << '"/>'
+                buf << '<u val="' << escape_xml(Elements::Enums.to_xml(:underline, underline)) << '"/>'
               end
             end
-            va_val = font[:vert_align] || font[:vertical_align]
-            va_val ||= :superscript if font[:superscript]
-            va_val ||= :subscript if font[:subscript]
-            if va_val
-              mapped_va = Elements::Enums.to_xml(:vertical_align_run, va_val)
-              buf << '<vertAlign val="' << escape_xml(mapped_va) << '"/>'
+            if (vertical_align = font[:vertical_align])
+              buf << '<vertAlign val="' << escape_xml(Elements::Enums.to_xml(:vertical_align_run, vertical_align)) << '"/>'
             end
-            font_sz = font[:sz] || font[:size]
-            buf << '<sz val="' << escape_xml(font_sz) << '"/>' if font_sz
-            if font[:color]
-              if font[:color].is_a?(Elements::Color)
-                color_obj = font[:color]
-                if color_obj.rgb
-                  buf << '<color rgb="' << escape_xml(color_obj.rgb) << '"/>'
-                elsif color_obj.theme
-                  tint_attr = color_obj.tint ? %( tint="#{escape_xml(color_obj.tint)}") : ""
-                  buf << '<color theme="' << escape_xml(color_obj.theme) << '"' << tint_attr << "/>"
-                elsif color_obj.indexed
-                  buf << '<color indexed="' << escape_xml(color_obj.indexed) << '"/>'
-                elsif color_obj.auto?
-                  buf << '<color auto="1"/>'
-                end
-              elsif font[:color].is_a?(Hash)
-                c_hash = font[:color]
-                if c_hash[:rgb]
-                  norm = StyleBuilder.normalize_color(c_hash[:rgb], alpha: true) || c_hash[:rgb].to_s
-                  buf << '<color rgb="' << escape_xml(norm) << '"/>'
-                elsif c_hash[:theme]
-                  tint_attr = c_hash[:tint] ? %( tint="#{escape_xml(c_hash[:tint])}") : ""
-                  buf << '<color theme="' << escape_xml(c_hash[:theme]) << '"' << tint_attr << "/>"
-                elsif c_hash[:indexed]
-                  buf << '<color indexed="' << escape_xml(c_hash[:indexed]) << '"/>'
-                elsif c_hash[:auto]
-                  buf << '<color auto="1"/>'
-                end
-              else
-                raw_color = font[:color]
-                norm_color = StyleBuilder.normalize_color(raw_color, alpha: true) || raw_color.to_s
-                buf << '<color rgb="' << escape_xml(norm_color) << '"/>'
+            buf << '<sz val="' << escape_xml(font[:size]) << '"/>' if font[:size]
+            if (color = font[:color])
+              if color.rgb
+                buf << '<color rgb="' << escape_xml(color.rgb) << '"/>'
+              elsif color.theme
+                tint_attr = color.tint ? %( tint="#{escape_xml(color.tint)}") : ""
+                buf << '<color theme="' << escape_xml(color.theme) << '"' << tint_attr << "/>"
+              elsif color.indexed
+                buf << '<color indexed="' << escape_xml(color.indexed) << '"/>'
+              elsif color.auto?
+                buf << '<color auto="1"/>'
               end
-            elsif font[:theme]
-              tint_attr = font[:tint] ? %( tint="#{escape_xml(font[:tint])}") : ""
-              buf << '<color theme="' << escape_xml(font[:theme]) << '"' << tint_attr << "/>"
-            elsif font[:indexed]
-              buf << '<color indexed="' << escape_xml(font[:indexed]) << '"/>'
-            elsif font[:auto]
-              buf << '<color auto="1"/>'
             end
             buf << '<rFont val="' << escape_xml(font[:name]) << '"/>' if font[:name]
             buf << '<family val="' << escape_xml(font[:family]) << '"/>' if font[:family]
@@ -1837,7 +1803,7 @@ module Xlsxrb
           else
             buf << "<r><t>"
           end
-          buf << escape_text(text.to_s) << "</t></r>"
+          buf << escape_text(run.text.to_s) << "</t></r>"
         end
         buf << "</is></c>"
       end

@@ -132,7 +132,7 @@ class PbtTest < Test::Unit::TestCase
     when 11 # Elements::RichText
       runs = [
         { text: str_val.empty? ? "Run1" : str_val, font: { bold: bool_val, color: "FF0000" } },
-        { text: " Run2_#{sub_choice}", font: { italic: !bool_val, sz: 12 } }
+        { text: " Run2_#{sub_choice}", font: { italic: !bool_val, size: 12 } }
       ]
       Xlsxrb::Elements::RichText.new(runs: runs)
     when 12 # BigDecimal
@@ -2529,7 +2529,7 @@ class PbtTest < Test::Unit::TestCase
           assert_equal exp.runs.size, got.runs.size
           exp.runs.zip(got.runs).each do |er, gr|
             assert_equal er.text, gr.text
-            assert_equal er.font&.dig(:bold), gr.font&.dig(:bold)
+            assert_equal er.font&.bold?, gr.font&.bold?
           end
         end
       end

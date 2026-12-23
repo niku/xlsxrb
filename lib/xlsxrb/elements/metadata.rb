@@ -3358,7 +3358,7 @@ module Xlsxrb
       end
     end
 
-    # Font style definition in stylesheet (<font>).
+    # Font definition: a font of the stylesheet (<font>), or the font of a rich text run (<rPr>).
     # @api public
     class Font
       include MetadataRecord
@@ -4088,6 +4088,9 @@ module Xlsxrb
     AppProperties::KEY_ALIASES = { application: :app_name }.freeze
     TableColumn::KEY_ALIASES = { data_formula: :calculated_column_formula }.freeze
     Font::KEY_ALIASES = { sz: :size, vert_align: :vertical_align }.freeze
+    # The font with no attribute set, which a rich text run holds as no font.
+    RichTextRun::NO_FONT = Font.new
+    RichTextRun.private_constant :NO_FONT
     Fill::KEY_ALIASES = { pattern: :pattern_type }.freeze
     BackgroundImage::KEY_ALIASES = { ext: :extension, filename: :path, file_data: :data }.freeze
     SheetProtection::KEY_ALIASES = { password: :legacy_password_hash }.freeze

@@ -1719,7 +1719,8 @@ class ElementsTest < Test::Unit::TestCase
   test "rich_text_run initialization, attributes, and to_s" do
     run = Xlsxrb::Elements::RichTextRun.new(text: "Hello", font: { bold: true })
     assert_equal("Hello", run.text)
-    assert_equal({ bold: true }, run.font)
+    assert_equal(Xlsxrb::Elements::Font.new(bold: true), run.font)
+    assert_true(run.font.bold?)
     assert_equal("Hello", run.to_s)
 
     # empty run
@@ -4848,35 +4849,45 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ show_value: false }, partial.icon_set)
   end
 
-  test "RichTextRun normalizes run font enums and colors into a frozen copy and returns canonical fonts unchanged" do
+  test "RichTextRun holds its font as an Elements::Font, made from a Hash of its keywords, and rejects anything else" do
+    font = Xlsxrb::Elements::Font.new(bold: true, underline: :single, vertical_align: :superscript, scheme: :minor, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000"))
+    run_font = ->(given) { Xlsxrb::Elements::RichTextRun.new(text: "a", font: given).font }
+    assert_nil(run_font.call(nil))
+    assert_same(font, run_font.call(font))
+    given = { bold: true, underline: true, vertical_align: "superscript", scheme: "minor", color: "FF0000" }
+    assert_equal(font, run_font.call(given))
+    assert_equal({ bold: true, underline: true, vertical_align: "superscript", scheme: "minor", color: "FF0000" }, given)
+    assert_true(run_font.call(given).frozen?)
+    # A font that sets a property to false is kept, because a file can hold it.
+    assert_equal({ bold: false }, run_font.call({ bold: false }).to_h)
+
+    # A font with no attribute set is no font, as a run read from a file has none.
+    assert_nil(run_font.call({}))
+    assert_nil(run_font.call({ bold: nil, underline: false }))
+    assert_nil(run_font.call(Xlsxrb::Elements::Font.new))
+    assert_equal({ name: "" }, run_font.call({ name: "" }).to_h)
+
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    run_font = ->(font) { Xlsxrb::Elements::RichTextRun.new(text: "a", font: font).font }
-    assert_nil(run_font.call(nil))
-    assert_equal("x", run_font.call("x"))
-    red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
-    canonical = { underline: :single, vert_align: :superscript, vertical_align: :subscript, scheme: :minor, color: red, bold: true }
-    assert_same(canonical, run_font.call(canonical))
-    blank = { underline: nil, vert_align: nil, vertical_align: nil, scheme: nil, color: nil }
-    assert_same(blank, run_font.call(blank))
+    error = assert_raise(ArgumentError) { run_font.call("bold") }
+    assert_equal('font must be an Elements::Font, a Hash, or nil (got "bold")', error.message)
+    error = assert_raise(ArgumentError) { run_font.call({ sz: 12 }) }
+    assert_equal("unknown keyword: :sz for Xlsxrb::Elements::Font; use :size", error.message)
+    assert_raise(ArgumentError) { run_font.call({ charset: 128 }) }
+    assert_raise(ArgumentError) { run_font.call([[:bold, true]]) }
+  end
 
-    given = Class.new(Hash)[underline: true, vert_align: "superscript", vertical_align: "subscript", scheme: "minor", color: "FF0000", bold: true]
-    normalized = run_font.call(given)
-    assert_equal(canonical, normalized)
-    assert_true(normalized.frozen?)
-    assert_equal({ underline: true, vert_align: "superscript", vertical_align: "subscript", scheme: "minor", color: "FF0000", bold: true }, given.to_h)
-    {
-      { underline: true } => { underline: :single }, { underline: false } => { underline: nil }, { underline: "double" } => { underline: :double },
-      { vert_align: "baseline" } => { vert_align: :baseline }, { vertical_align: "superscript" } => { vertical_align: :superscript },
-      { scheme: "major" } => { scheme: :major }, { color: "00FF00" } => { color: Xlsxrb::Elements::Color.new(rgb: "FF00FF00") }
-    }.each do |font, expected|
-      given = font.dup
-      result = run_font.call(given)
-      assert_equal(expected, result, font.inspect)
-      assert_true(result.frozen?, font.inspect)
-      assert_equal(font, given, font.inspect)
-      assert_false(given.frozen?, font.inspect)
-    end
+  test "RichTextRun#to_h gives the font as a Hash, and a run made from it is equal" do
+    run = Xlsxrb::Elements::RichTextRun.new(text: "a", font: { bold: true, size: 12, color: { theme: 1, tint: 0.5 } })
+    assert_equal({ text: "a", font: { size: 12, bold: true, color: { theme: 1, tint: 0.5 } } }, run.to_h)
+    assert_equal(run, Xlsxrb::Elements::RichTextRun.new(**run.to_h))
+    assert_equal({ text: "b", font: nil }, Xlsxrb::Elements::RichTextRun.new(text: "b").to_h)
+    assert_equal(run, run.with(text: "a"))
+    assert_not_equal(run, run.with(font: { bold: true }))
+    assert_equal(12, run.font_size)
+    assert_nil(Xlsxrb::Elements::RichTextRun.new(text: "b").font_size)
+    assert_nil(Xlsxrb::Elements::RichTextRun.new(text: "b", font: { bold: true }).font_size)
+    assert_nil(run.with(font: { size: "12" }).font_size)
   end
 
   test "Cell.new converts hyperlink, comment, and threaded comment inputs and derives style_index from an Integer style" do
@@ -6952,7 +6963,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(5, rt.runs.size)
     rt.runs.each { |r| assert_instance_of(Xlsxrb::Elements::RichTextRun, r) }
     assert_equal("x", rt.runs[0].text)
-    assert_equal({ bold: true }, rt.runs[0].font)
+    assert_equal(Xlsxrb::Elements::Font.new(bold: true), rt.runs[0].font)
     assert_equal("123", rt.runs[1].text)
     assert_nil(rt.runs[1].font)
     assert_equal("", rt.runs[2].text)

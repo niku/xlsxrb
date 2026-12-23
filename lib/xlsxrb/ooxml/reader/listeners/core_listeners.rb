@@ -59,22 +59,17 @@ module Xlsxrb
               @current_font[:underline] = val || true
             end
           when "vertAlign"
-            @current_font[:vert_align] = attributes["val"] if @inside_rpr && attributes["val"]
+            @current_font[:vertical_align] = attributes["val"] if @inside_rpr && attributes["val"]
           when "sz"
-            if @inside_rpr
-              sz_val = attributes["val"]&.to_f
-              @current_font[:sz] = sz_val
-              @current_font[:size] = sz_val
-            end
+            @current_font[:size] = attributes["val"]&.to_f if @inside_rpr
           when "color"
             if @inside_rpr
               if attributes["rgb"]
                 @current_font[:color] = attributes["rgb"]
               elsif attributes["theme"]
-                @current_font[:theme] = attributes["theme"].to_i
-                @current_font[:tint] = attributes["tint"].to_f if attributes["tint"]
+                @current_font[:color] = { theme: attributes["theme"].to_i, tint: attributes["tint"]&.to_f }
               elsif attributes["indexed"]
-                @current_font[:indexed] = attributes["indexed"].to_i
+                @current_font[:color] = { indexed: attributes["indexed"].to_i }
               end
             end
           when "rFont"
@@ -236,22 +231,17 @@ module Xlsxrb
               @is_current_font[:underline] = val || true
             end
           when "vertAlign"
-            @is_current_font[:vert_align] = attributes["val"] if @inside_is_rpr && attributes["val"]
+            @is_current_font[:vertical_align] = attributes["val"] if @inside_is_rpr && attributes["val"]
           when "sz"
-            if @inside_is_rpr
-              sz_val = attributes["val"]&.to_f
-              @is_current_font[:sz] = sz_val
-              @is_current_font[:size] = sz_val
-            end
+            @is_current_font[:size] = attributes["val"]&.to_f if @inside_is_rpr
           when "color"
             if @inside_is_rpr
               if attributes["rgb"]
                 @is_current_font[:color] = attributes["rgb"]
               elsif attributes["theme"]
-                @is_current_font[:theme] = attributes["theme"].to_i
-                @is_current_font[:tint] = attributes["tint"].to_f if attributes["tint"]
+                @is_current_font[:color] = { theme: attributes["theme"].to_i, tint: attributes["tint"]&.to_f }
               elsif attributes["indexed"]
-                @is_current_font[:indexed] = attributes["indexed"].to_i
+                @is_current_font[:color] = { indexed: attributes["indexed"].to_i }
               end
             end
           when "rFont"

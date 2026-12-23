@@ -157,11 +157,16 @@ module Xlsxrb
   # @example Create simple styled text
   #   rt = Xlsxrb.rich_text(text: "Important Notice", bold: true, color: "FF0000")
   #
+  # A font is given as a Hash of the keywords of {Elements::Font} (+bold+, +italic+, +strike+, +underline+,
+  # +size+, +name+, +color+, +family+, +scheme+, +vertical_align+, +outline+, +shadow+, +condense+, +extend+).
+  # +superscript: true+ and +subscript: true+ are also taken, as +style+ takes them, and set +vertical_align+.
+  #
   # @param runs [Array<Hash, String, Array, Elements::RichTextRun, Object>] Optional array of rich text run items.
   # @param text [String, nil] Plain text string (convenience parameter).
   # @param base_font [Hash, Object, nil] Base font properties to merge into all runs.
   # @param font_props [Hash] Inline font styling options (e.g. bold: true, color: "FF0000").
   # @return [Elements::RichText] The compiled rich text element.
+  # @raise [ArgumentError] If a font has a key that is not one of these.
   # @api public
   # : (*(Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped) runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText
   def self.rich_text: (*Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText
@@ -695,6 +700,10 @@ module Xlsxrb
   # and returns the three options as true or false.
   # : (String entry_point, *untyped options) -> Array[bool]
   private def self.row_iteration_options: (String entry_point, *untyped options) -> Array[bool]
+
+  # Makes a run of Xlsxrb.rich_text, whose font options are those of DslHelpers.run_font_options.
+  # : (String text, untyped font) -> Elements::RichTextRun
+  private def self.rich_text_run: (String text, untyped font) -> Elements::RichTextRun
 
   # Warns when type_cast: was given to an entry point, where it is deprecated (ADR 0036).
   # : (String entry_point, untyped option) -> void

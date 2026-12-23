@@ -730,9 +730,9 @@ class XsdValidationTest < Test::Unit::TestCase
 
           rt = Xlsxrb.rich_text(
             { text: "E = mc", font: { bold: true } },
-            { text: "2", font: { vert_align: :superscript, bold: true } },
+            { text: "2", font: { vertical_align: :superscript, bold: true } },
             { text: " and H", font: { italic: true } },
-            { text: "2", font: { vert_align: :subscript } },
+            { text: "2", font: { vertical_align: :subscript } },
             { text: "O with ", font: { underline: :double } },
             { text: "Accounting", font: { underline: :single_accounting } }
           )

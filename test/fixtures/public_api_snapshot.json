@@ -6039,7 +6039,7 @@
     "Xlsxrb::Elements::RichTextRun#font": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::Font?"
       ],
       "deprecated": false
     },
@@ -6054,6 +6054,13 @@
       "kind": "attr_reader",
       "signatures": [
         "String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::RichTextRun#to_h": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]"
       ],
       "deprecated": false
     },

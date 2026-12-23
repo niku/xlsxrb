@@ -946,7 +946,7 @@ class PublicApiTest < Test::Unit::TestCase
     again = Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded.with(sheets: [loaded.sheets.first.with(unmapped_data: {})]))))
     written = again.sheets.first.comments.first
     assert_equal(["A1", "TestAuthor", "Important note text"], [written.ref, written.author, written.text.map(&:text).join])
-    assert_equal(true, written.text.first.font[:bold])
+    assert_true(written.text.first.font.bold?)
     assert_equal(comment.text.to_a, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded))).sheets.first.comments.first.text.to_a)
   end
 
@@ -2187,7 +2187,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_instance_of(Xlsxrb::Elements::RichText, rt)
     assert_equal(1, rt.runs.size)
     assert_equal("Hello", rt.runs[0].text)
-    assert_equal({ bold: true }, rt.runs[0].font)
+    assert_equal(Xlsxrb::Elements::Font.new(bold: true), rt.runs[0].font)
   end
 
   test "Xlsxrb.rich_text supports multiple runs" do
@@ -2195,9 +2195,9 @@ class PublicApiTest < Test::Unit::TestCase
     assert_instance_of(Xlsxrb::Elements::RichText, rt)
     assert_equal(2, rt.runs.size)
     assert_equal("A", rt.runs[0].text)
-    assert_equal({ bold: true }, rt.runs[0].font)
+    assert_equal(Xlsxrb::Elements::Font.new(bold: true), rt.runs[0].font)
     assert_equal("B", rt.runs[1].text)
-    assert_equal({ italic: true }, rt.runs[1].font)
+    assert_equal(Xlsxrb::Elements::Font.new(italic: true), rt.runs[1].font)
   end
 
   test "Xlsxrb.rich_text supports text and font pair arrays" do
@@ -2207,9 +2207,9 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal("Normal, ", rt.runs[0].text)
     assert_nil(rt.runs[0].font)
     assert_equal("bold text, ", rt.runs[1].text)
-    assert_equal({ bold: true }, rt.runs[1].font)
+    assert_equal(Xlsxrb::Elements::Font.new(bold: true), rt.runs[1].font)
     assert_equal("red text", rt.runs[2].text)
-    assert_equal({ color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000") }, rt.runs[2].font)
+    assert_equal(Xlsxrb::Elements::Font.new(color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000")), rt.runs[2].font)
   end
 
   test "Xlsxrb.rich_text supports alternating format hashes and format objects with to_font_hash" do
@@ -2222,9 +2222,29 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal("Normal, bold text, italic blue, normal end", rt.to_s)
     assert_equal(4, rt.runs.size)
     assert_nil(rt.runs[0].font)
-    assert_equal({ bold: true }, rt.runs[1].font)
-    assert_equal({ italic: true, color: Xlsxrb::Elements::Color.new(rgb: "FF0000FF") }, rt.runs[2].font)
+    assert_equal(Xlsxrb::Elements::Font.new(bold: true), rt.runs[1].font)
+    assert_equal(Xlsxrb::Elements::Font.new(italic: true, color: Xlsxrb::Elements::Color.new(rgb: "FF0000FF")), rt.runs[2].font)
     assert_nil(rt.runs[3].font)
+  end
+
+  test "Xlsxrb.rich_text takes the font options of Elements::Font, and superscript: and subscript: as style does" do
+    font = Xlsxrb::Elements::Font
+    rt = Xlsxrb.rich_text(["x", { bold: true }], ["2", { superscript: true }], { text: "i", font: { subscript: true, italic: true } }, base_font: { size: 11 })
+    assert_equal(
+      [font.new(bold: true, size: 11), font.new(vertical_align: :superscript, size: 11), font.new(vertical_align: :subscript, italic: true, size: 11)],
+      rt.runs.map(&:font)
+    )
+    assert_equal(font.new(vertical_align: :superscript), Xlsxrb.rich_text("2", superscript: true).runs[0].font)
+    assert_equal(font.new(vertical_align: :subscript, bold: true), Xlsxrb.rich_text(text: "2", subscript: true, bold: true).runs[0].font)
+    # A run that is given as an element keeps its font, under the base font.
+    run = Xlsxrb::Elements::RichTextRun.new(text: "r", font: { color: "FF0000", size: 9 })
+    assert_equal([font.new(color: "FF0000", size: 9, bold: true)], Xlsxrb.rich_text(run, base_font: { bold: true, size: 11 }).runs.map(&:font))
+    assert_same(run, Xlsxrb.rich_text(run).runs[0])
+
+    error = assert_raise(ArgumentError) { Xlsxrb.rich_text("x", sz: 12) }
+    assert_equal("unknown keyword: :sz for Xlsxrb::Elements::Font; use :size", error.message)
+    assert_raise(ArgumentError) { Xlsxrb.rich_text(["x", { charset: 128 }]) }
+    assert_raise(ArgumentError) { Xlsxrb.rich_text({ text: "x", font: { theme: 1 } }) }
   end
 
   test "WorkbookBuilder#workbook_properties configures correctly" do
@@ -2955,7 +2975,7 @@ class PublicApiTest < Test::Unit::TestCase
     rt = Xlsxrb.rich_text("bold part", bold: true)
     assert_equal "Xlsxrb::Elements::RichText", rt.class.name
     assert_equal 1, rt.runs.size
-    assert_equal true, rt.runs[0].font[:bold]
+    assert_true(rt.runs[0].font.bold?)
   end
 
   test "WorkbookBuilder#sheet captures multiple sheets" do
@@ -3461,7 +3481,7 @@ class PublicApiTest < Test::Unit::TestCase
     val = wb.sheet(0).rows[0].cells[0].value
     assert_kind_of Xlsxrb::Elements::RichText, val
     assert_equal "Hello", val.runs[0].text
-    assert_equal true, val.runs[0].font[:bold]
+    assert_true(val.runs[0].font.bold?)
     assert_equal " World", val.runs[1].text
 
     Xlsxrb.write do |w|
@@ -7267,7 +7287,7 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal(c_red, ws.tab_color)
       assert_equal(c_blue, ws.sparkline_groups.first.color_series)
       assert_equal(c_theme, ws.sparkline_groups.first.color_high)
-      assert_equal(c_blue, ws["C1"].value.runs.first.font[:color])
+      assert_equal(c_blue, ws["C1"].value.runs.first.font.color)
       assert_equal([c_red, c_blue], ws.conditional_formats.first.color_scale[:colors].map { |c| Xlsxrb::Elements::Color.normalize(c) })
       styled_xf = wb.styles.cell_xf(ws["A1"].style_index)
       assert_equal(c_red, wb.styles.font(styled_xf.font_id).color)

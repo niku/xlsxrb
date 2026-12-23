@@ -1441,32 +1441,26 @@ module Xlsxrb
           if str.is_a?(Xlsxrb::Elements::RichText)
             buf << "<si>"
             str.runs.each do |run|
-              font = run.respond_to?(:font) ? run.font : run[:font]
-              text = run.respond_to?(:text) ? run.text : run[:text]
-              if font && !font.empty?
+              # Every attribute of the font, nil where the font does not set it.
+              font = run.font&.deconstruct_keys(nil)
+              if font
                 buf << "<r><rPr>"
                 WorksheetWriter::RUN_FONT_FLAGS.each do |key, on, off|
                   flag = font[key]
                   buf << (flag ? on : off) unless flag.nil?
                 end
-                if font[:underline]
-                  if [true, :single, "single"].include?(font[:underline])
+                if (underline = font[:underline])
+                  if underline == :single
                     buf << "<u/>"
                   else
-                    mapped_u = Elements::Enums.to_xml(:underline, font[:underline])
-                    buf << '<u val="' << escape_xml(mapped_u) << '"/>'
+                    buf << '<u val="' << escape_xml(Elements::Enums.to_xml(:underline, underline)) << '"/>'
                   end
                 end
-                va_val = font[:vert_align] || font[:vertical_align]
-                va_val ||= :superscript if font[:superscript]
-                va_val ||= :subscript if font[:subscript]
-                if va_val
-                  mapped_va = Elements::Enums.to_xml(:vertical_align_run, va_val)
-                  buf << '<vertAlign val="' << escape_xml(mapped_va) << '"/>'
+                if (vertical_align = font[:vertical_align])
+                  buf << '<vertAlign val="' << escape_xml(Elements::Enums.to_xml(:vertical_align_run, vertical_align)) << '"/>'
                 end
-                font_sz = font[:sz] || font[:size]
-                buf << '<sz val="' << escape_xml(font_sz) << '"/>' if font_sz
-                color_attrs = color_tag_attrs(font[:color] || font)
+                buf << '<sz val="' << escape_xml(font[:size]) << '"/>' if font[:size]
+                color_attrs = color_tag_attrs(font[:color])
                 if color_attrs
                   attrs_str = color_attrs.map { |k, v| %(#{k}="#{escape_xml(v)}") }.join(" ")
                   buf << "<color #{attrs_str}/>"
@@ -1478,7 +1472,7 @@ module Xlsxrb
               else
                 buf << "<r><t>"
               end
-              buf << escape_text(text.to_s) << "</t></r>"
+              buf << escape_text(run.text.to_s) << "</t></r>"
             end
             buf << "</si>"
           else
