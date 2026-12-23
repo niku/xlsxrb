@@ -13,6 +13,10 @@ module Xlsxrb
 
       INTEGER_STRINGS: untyped
 
+      # The on/off properties of a rich text run (CT_RPrElt): the key of the font, and the element
+      # written when it is true and when it is false. A key that is nil writes nothing.
+      RUN_FONT_FLAGS: untyped
+
       # Matches a value that claims to be a Time through is_a? without being one, such as
       # ActiveSupport::TimeWithZone, which `when Time` does not match. The writers try it
       # after their Time and Date branches, so other values never reach it. Such a value

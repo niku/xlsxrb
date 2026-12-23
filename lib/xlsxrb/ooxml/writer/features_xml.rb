@@ -364,6 +364,10 @@ module Xlsxrb
                         })
         end
 
+        # The on/off properties of a rich text run (CT_RPrElt) and their elements. A key that is nil
+        # writes nothing, and one that is false writes the element with val="0".
+        RUN_FONT_FLAG_TAGS = { bold: "b", italic: "i", strike: "strike", outline: "outline", shadow: "shadow", condense: "condense", extend: "extend" }.freeze
+
         # : (XmlBuilder xml, untyped rich_text) -> void
         def write_rich_text_xml(xml, rich_text)
           rich_text.runs.each do |run|
@@ -372,9 +376,10 @@ module Xlsxrb
             xml.tag("r") do
               if font && !font.empty?
                 xml.tag("rPr") do
-                  xml.empty_tag("b") if font[:bold]
-                  xml.empty_tag("i") if font[:italic]
-                  xml.empty_tag("strike") if font[:strike]
+                  RUN_FONT_FLAG_TAGS.each do |key, tag|
+                    flag = font[key]
+                    xml.empty_tag(tag, flag ? XmlBuilder::EMPTY_HASH : { val: 0 }) unless flag.nil?
+                  end
                   if font[:underline]
                     u_val = font[:underline]
                     if [true, :single, "single"].include?(u_val)

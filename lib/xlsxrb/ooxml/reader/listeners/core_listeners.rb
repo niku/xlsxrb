@@ -8,6 +8,13 @@ require "rexml/sax2listener"
 module Xlsxrb
   module Ooxml
     class Reader
+      # The on/off properties of a rich text run (CT_RPrElt): the element and the key of the font.
+      RUN_FONT_FLAGS = {
+        "b" => :bold, "i" => :italic, "strike" => :strike, "outline" => :outline,
+        "shadow" => :shadow, "condense" => :condense, "extend" => :extend
+      }.freeze
+      private_constant :RUN_FONT_FLAGS
+
       # SAX2 listener for parsing shared string table (xl/sharedStrings.xml).
       class SharedStringsListener
         include REXML::SAX2Listener
@@ -44,12 +51,8 @@ module Xlsxrb
             @current_font = {}
           when "rPr"
             @inside_rpr = true if @inside_r
-          when "b"
-            @current_font[:bold] = true if @inside_rpr
-          when "i"
-            @current_font[:italic] = true if @inside_rpr
-          when "strike"
-            @current_font[:strike] = true if @inside_rpr
+          when "b", "i", "strike", "outline", "shadow", "condense", "extend"
+            @current_font[RUN_FONT_FLAGS.fetch(name)] = !%w[0 false].include?(attributes["val"]) if @inside_rpr
           when "u"
             if @inside_rpr
               val = attributes["val"]
@@ -225,12 +228,8 @@ module Xlsxrb
             end
           when "rPr"
             @inside_is_rpr = true if @inside_is_r
-          when "b"
-            @is_current_font[:bold] = true if @inside_is_rpr
-          when "i"
-            @is_current_font[:italic] = true if @inside_is_rpr
-          when "strike"
-            @is_current_font[:strike] = true if @inside_is_rpr
+          when "b", "i", "strike", "outline", "shadow", "condense", "extend"
+            @is_current_font[RUN_FONT_FLAGS.fetch(name)] = !%w[0 false].include?(attributes["val"]) if @inside_is_rpr
           when "u"
             if @inside_is_rpr
               val = attributes["val"]

@@ -26,6 +26,18 @@ module Xlsxrb
 
       INTEGER_STRINGS = (0..65_535).map { |n| -n.to_s }.freeze
 
+      # The on/off properties of a rich text run (CT_RPrElt): the key of the font, and the element
+      # written when it is true and when it is false. A key that is nil writes nothing.
+      RUN_FONT_FLAGS = [
+        [:bold, "<b/>", '<b val="0"/>'],
+        [:italic, "<i/>", '<i val="0"/>'],
+        [:strike, "<strike/>", '<strike val="0"/>'],
+        [:outline, "<outline/>", '<outline val="0"/>'],
+        [:shadow, "<shadow/>", '<shadow val="0"/>'],
+        [:condense, "<condense/>", '<condense val="0"/>'],
+        [:extend, "<extend/>", '<extend val="0"/>']
+      ].each(&:freeze).freeze
+
       # Matches a value that claims to be a Time through is_a? without being one, such as
       # ActiveSupport::TimeWithZone, which `when Time` does not match. The writers try it
       # after their Time and Date branches, so other values never reach it. Such a value
@@ -1757,9 +1769,10 @@ module Xlsxrb
           text = run.respond_to?(:text) ? run.text : run[:text]
           if font && !font.empty?
             buf << "<r><rPr>"
-            buf << "<b/>" if font[:bold]
-            buf << "<i/>" if font[:italic]
-            buf << "<strike/>" if font[:strike]
+            RUN_FONT_FLAGS.each do |key, on, off|
+              flag = font[key]
+              buf << (flag ? on : off) unless flag.nil?
+            end
             if font[:underline]
               u_val = font[:underline]
               if [true, :single, "single"].include?(u_val)

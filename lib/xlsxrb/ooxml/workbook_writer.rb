@@ -1445,9 +1445,10 @@ module Xlsxrb
               text = run.respond_to?(:text) ? run.text : run[:text]
               if font && !font.empty?
                 buf << "<r><rPr>"
-                buf << "<b/>" if font[:bold]
-                buf << "<i/>" if font[:italic]
-                buf << "<strike/>" if font[:strike]
+                WorksheetWriter::RUN_FONT_FLAGS.each do |key, on, off|
+                  flag = font[key]
+                  buf << (flag ? on : off) unless flag.nil?
+                end
                 if font[:underline]
                   if [true, :single, "single"].include?(font[:underline])
                     buf << "<u/>"

@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "tempfile"
+require_relative "support/excel_rules"
 
 class WriterTest < Test::Unit::TestCase
   XSTRING_TEXTS = ["_x0041_", "a\u0001b\uFFFEc", "x_x005f_y", "plain_text", "_x004_", "_X0041_", "tab\there"].freeze
@@ -2613,6 +2614,33 @@ class WriterTest < Test::Unit::TestCase
     assert_match(%r{<scheme val="minor"/>}, xml)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
+  end
+
+  test "rich text writes each on/off property of a run, with val 0 when it is false" do
+    font = { bold: false, italic: true, strike: false, outline: true, shadow: false, condense: true, extend: false }
+    rt = Xlsxrb.rich_text({ text: "flags", font: font }, { text: "plain", font: { bold: nil, size: 11 } })
+    expected = '<r><rPr><b val="0"/><i/><strike val="0"/><outline/><shadow val="0"/><condense/><extend val="0"/></rPr><t>flags</t></r>' \
+               '<r><rPr><sz val="11"/></rPr><t>plain</t></r>'
+
+    Tempfile.create(["xlsxrb-test", ".xlsx"]) do |file|
+      writer = Xlsxrb::Ooxml::Writer.new
+      writer.set_cell("A1", rt)
+      writer.write(file.path)
+      assert_include(read_xml_from_xlsx(file.path, "xl/sharedStrings.xml"), expected)
+
+      runs = Xlsxrb::Ooxml::Reader.new(file.path).cells.fetch("A1").runs
+      assert_equal(font, runs[0].font)
+    end
+
+    populate = ->(w) { w.sheet("S") { |s| s.row([rt]) } }
+    shared = Xlsxrb.write(Xlsxrb.build(&populate))
+    assert_include(Xlsxrb::Ooxml::ZipReader.open(StringIO.new(shared)) { |zip| zip.read_entry("xl/sharedStrings.xml") }, expected)
+    inline = Xlsxrb.write(shared_strings: false, &populate)
+    assert_include(Xlsxrb::Ooxml::ZipReader.open(StringIO.new(inline)) { |zip| zip.read_entry("xl/worksheets/sheet1.xml") }, expected)
+    [shared, inline, Xlsxrb.write(shared_strings: true, &populate)].each do |bytes|
+      assert_empty(ExcelRules.check(bytes).map(&:to_s))
+      assert_equal(font, Xlsxrb.load(StringIO.new(bytes)).sheet(0)["A1"].value.runs[0].font)
+    end
   end
 
   test "CF colorScale and dataBar emit theme/indexed colors" do

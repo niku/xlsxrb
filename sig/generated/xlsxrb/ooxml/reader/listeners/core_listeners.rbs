@@ -3,6 +3,9 @@
 module Xlsxrb
   module Ooxml
     class Reader
+      # The on/off properties of a rich text run (CT_RPrElt): the element and the key of the font.
+      RUN_FONT_FLAGS: untyped
+
       # SAX2 listener for parsing shared string table (xl/sharedStrings.xml).
       class SharedStringsListener
         include REXML::SAX2Listener

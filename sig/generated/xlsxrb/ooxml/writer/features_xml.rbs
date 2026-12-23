@@ -36,6 +36,10 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped element, untyped opts) -> void
         def write_line_end_xml: (untyped xml, untyped element, untyped opts) -> untyped
 
+        # The on/off properties of a rich text run (CT_RPrElt) and their elements. A key that is nil
+        # writes nothing, and one that is false writes the element with val="0".
+        RUN_FONT_FLAG_TAGS: untyped
+
         # : (XmlBuilder xml, untyped rich_text) -> void
         def write_rich_text_xml: (untyped xml, untyped rich_text) -> untyped
 
