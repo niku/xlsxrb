@@ -443,19 +443,33 @@ module Xlsxrb
     Ooxml::Utils.date_to_serial(date, date1904: date1904)
   end
 
-  # Checks whether a serial number is a valid Excel date within the supported range.
+  # Checks whether a number is a date serial within the range Excel supports.
+  # A Date or Time is not a serial; convert it with {date_to_serial} or {time_to_serial} first.
   #
   # @example
-  #   Xlsxrb.valid_excel_date?(46023) #=> true
-  #   Xlsxrb.valid_excel_date?(-1)    #=> false
+  #   Xlsxrb.valid_serial?(46023) #=> true
+  #   Xlsxrb.valid_serial?(-1)    #=> false
   #
   # @param serial [Object] Serial number candidate.
   # @param date1904 [Boolean] Whether to use the 1904 date system.
   # @return [Boolean]
   # @api public
   #: (untyped serial, ?date1904: bool) -> bool
-  def self.valid_excel_date?(serial, date1904: false)
+  def self.valid_serial?(serial, date1904: false)
     Ooxml::Utils.valid_excel_date?(serial, date1904: date1904)
+  end
+
+  # Checks whether a number is a date serial within the range Excel supports.
+  #
+  # @deprecated Use {Xlsxrb.valid_serial?} instead. Removed in 0.4.0.
+  # @param serial [Object] Serial number candidate.
+  # @param date1904 [Boolean] Whether to use the 1904 date system.
+  # @return [Boolean]
+  # @api public
+  #: (untyped serial, ?date1904: bool) -> bool
+  def self.valid_excel_date?(serial, date1904: false)
+    Deprecation.warn("Xlsxrb.valid_excel_date? is deprecated and will be removed in 0.4.0; use Xlsxrb.valid_serial? instead.")
+    valid_serial?(serial, date1904: date1904)
   end
 
   # Converts an Excel serial number to a Date.

@@ -1,6 +1,6 @@
 # Preparing for 0.3.0 (0.2.x Deprecations)
 
-This guide lists every deprecation warning currently emitted in the 0.2.x series and every behavior change scheduled for 0.3.0. In 0.2.x, deprecated calls emit a `[Xlsxrb DEPRECATION]` message via `Kernel.warn` (from `Xlsxrb::Deprecation.warn`). Resolving all `[Xlsxrb DEPRECATION]` warnings in 0.2.x and reviewing the silent behavior changes below prepares code for 0.3.0.
+This guide lists every deprecation warning currently emitted in the 0.2.x series and every behavior change scheduled for 0.3.0. In 0.2.x, deprecated calls emit a `[Xlsxrb DEPRECATION]` message via `Kernel.warn` (from `Xlsxrb::Deprecation.warn`). Resolving all `[Xlsxrb DEPRECATION]` warnings in 0.2.x and reviewing the silent behavior changes below prepares code for 0.3.0. The last section lists the deprecations that start in 0.3.0 and change in 0.4.0.
 
 ## Reading
 
@@ -143,3 +143,11 @@ These changes cannot be detected reliably at call time in 0.2.x and therefore do
 - Finished workbooks: `sheet`, `style`, and `cell_style` raise `Xlsxrb::Error` on a `StreamWriter` that is closed and on a `WorkbookBuilder` whose `Xlsxrb.build` block has ended. A second `StreamWriter#close` does nothing instead of raising `RuntimeError`.
 - `raw_value` of string cells: `Elements::Cell#raw_value` and `raw_values` on rows give the text of a shared string cell instead of its index into the shared strings. In built workbooks the raw value of `true` / `false` is `"1"` / `"0"`, as it is after loading.
 - Known remaining build-vs-load difference: chart build-vs-load parity (13 keys such as `series`, `category_axis`, `value_axis`, `grouping`, and axis orientation/position) is tracked separately and not yet aligned in `0.3.0`.
+
+## Deprecations that start in 0.3.0
+
+The calls in this table start to warn in 0.3.0 and change in 0.4.0. No 0.2.x release warns for them.
+
+| Deprecated in 0.3.0 | Replacement | In 0.4.0 | Reference |
+| :--- | :--- | :--- | :--- |
+| `Xlsxrb.valid_excel_date?(serial)` | Use `Xlsxrb.valid_serial?(serial)`, named for the serial number it takes | Removed | [ADR 0002](adr/0002-single-canonical-api-and-facade-consolidation.md) |

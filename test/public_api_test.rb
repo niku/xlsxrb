@@ -3756,11 +3756,22 @@ class PublicApiTest < Test::Unit::TestCase
     assert_in_delta(44_561.5, st04, 1e-6)
     assert_equal(t, Xlsxrb.serial_to_time(st04, date1904: true))
 
-    # valid_excel_date? validation
-    assert_true(Xlsxrb.valid_excel_date?(s))
-    assert_false(Xlsxrb.valid_excel_date?(-1))
-    assert_true(Xlsxrb.valid_excel_date?(s04, date1904: true))
-    assert_false(Xlsxrb.valid_excel_date?(3_000_000, date1904: true))
+    # valid_serial? validation
+    assert_true(Xlsxrb.valid_serial?(s))
+    assert_false(Xlsxrb.valid_serial?(-1))
+    assert_false(Xlsxrb.valid_serial?(d))
+    assert_true(Xlsxrb.valid_serial?(s04, date1904: true))
+    assert_false(Xlsxrb.valid_serial?(3_000_000, date1904: true))
+    assert_true(Xlsxrb.valid_serial?(2_958_465))
+    assert_false(Xlsxrb.valid_serial?(2_958_465, date1904: true))
+
+    warnings = capture_warnings do
+      assert_true(Xlsxrb.valid_excel_date?(s))
+      assert_false(Xlsxrb.valid_excel_date?(-1))
+      assert_true(Xlsxrb.valid_excel_date?(s04, date1904: true))
+      assert_false(Xlsxrb.valid_excel_date?(2_958_465, date1904: true))
+    end
+    assert_equal(4, warnings.scan("Xlsxrb.valid_excel_date? is deprecated and will be removed in 0.4.0; use Xlsxrb.valid_serial? instead.").size)
 
     # Strict type separation (Date vs Time/DateTime)
     assert_instance_of(Integer, s)

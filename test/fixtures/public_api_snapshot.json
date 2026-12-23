@@ -569,6 +569,13 @@
       "signatures": [
         "(untyped serial, ?date1904: bool) -> bool"
       ],
+      "deprecated": true
+    },
+    "Xlsxrb.valid_serial?": {
+      "kind": "method",
+      "signatures": [
+        "(untyped serial, ?date1904: bool) -> bool"
+      ],
       "deprecated": false
     },
     "Xlsxrb.write": {
