@@ -2352,6 +2352,23 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(Xlsxrb::Elements::Font.new(bold: true), rt.runs[0].font)
   end
 
+  test "Xlsxrb.rich_text raises for a run with an unknown key, for String keys, and for font options that no run takes" do
+    unknown = "in a rich text run; a run takes :text and :font, and the options of a font go in font:"
+    {
+      -> { Xlsxrb.rich_text({ text: "x", bold: true }) } => "unknown key :bold #{unknown}",
+      -> { Xlsxrb.rich_text("a", { text: "x", "font" => { bold: true } }) } => %(unknown key "font" #{unknown}),
+      -> { Xlsxrb.rich_text({ "text" => "x" }) } => 'rich text keys must be Symbols (got "text"); a run is { text: ..., font: { ... } }',
+      -> { Xlsxrb.rich_text({ bold: true, "size" => 11 }, "x") } => 'rich text keys must be Symbols (got "size"); a run is { text: ..., font: { ... } }',
+      -> { Xlsxrb.rich_text(runs: nil) } => "font options :runs need text: or a single String; give each run its font, or the font of every run as base_font:",
+      -> { Xlsxrb.rich_text("a", "b", bold: true, size: 11) } => "font options :bold, :size need text: or a single String; give each run its font, or the font of every run as base_font:"
+    }.each do |call, message|
+      assert_equal(message, assert_raise(ArgumentError, &call).message)
+    end
+    # A Hash without :text is still the font of the run after it.
+    assert_equal([{ text: "x", font: { bold: true } }], Xlsxrb.rich_text({ bold: true }, "x").runs.map(&:to_h))
+    assert_equal([{ text: "a", font: { bold: true } }], Xlsxrb.rich_text("a", bold: true).runs.map(&:to_h))
+  end
+
   test "Xlsxrb.rich_text supports multiple runs" do
     rt = Xlsxrb.rich_text({ text: "A", font: { bold: true } }, { text: "B", font: { italic: true } })
     assert_instance_of(Xlsxrb::Elements::RichText, rt)

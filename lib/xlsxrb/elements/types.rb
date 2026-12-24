@@ -602,6 +602,22 @@ module Xlsxrb
       # Font of this run, or nil when the run sets none.
       attr_reader :font #: Elements::Font?
 
+      HASH_KEYS = %i[text font].freeze
+      private_constant :HASH_KEYS
+
+      # Raises ArgumentError when +run+, a Hash that describes a run, has a key other than
+      # +:text+ and +:font+. A String key is one of those: the Hash would describe no run.
+      #
+      # @api private
+      #: (Hash[untyped, untyped] run) -> void
+      def self.check_keys!(run)
+        unknown = run.keys - HASH_KEYS
+        return if unknown.empty?
+
+        raise ArgumentError, "unknown key#{"s" if unknown.size > 1} #{unknown.map(&:inspect).join(", ")} in a rich text run; " \
+                             "a run takes :text and :font, and the options of a font go in font:"
+      end
+
       # @param text [String] Plain text for this run.
       # @param font [Elements::Font, Hash, nil] Font of this run: an {Elements::Font}, or a Hash of its
       #   keywords (+{ bold: true, size: 12 }+). A font with no attribute set becomes nil.
@@ -670,10 +686,23 @@ module Xlsxrb
       # Formatting runs in this rich text string.
       attr_reader :runs #: Array[Elements::RichTextRun]
 
-      # @param runs [Array<Elements::RichTextRun, Hash>] Text runs in this rich text string.
+      # @param runs [Array<Elements::RichTextRun, Hash>] Text runs in this rich text string. A Hash has
+      #   the keys +:text+ and +:font+, as the keywords of {Elements::RichTextRun}.
+      # @raise [ArgumentError] If +runs+ is not an Array, a run is neither of these, or a Hash has
+      #   another key (a String key is one).
       #: (runs: Array[Elements::RichTextRun | Hash[Symbol, untyped]]) -> void
       def initialize(runs:)
-        @runs = runs.map { |r| r.is_a?(Hash) ? RichTextRun.new(text: r[:text].to_s, font: r[:font]) : r }.freeze
+        raise ArgumentError, "runs must be an Array of Elements::RichTextRun or Hash (got #{runs.inspect})" unless runs.is_a?(Array)
+
+        @runs = runs.map do |run|
+          case run
+          when RichTextRun then run
+          when Hash
+            RichTextRun.check_keys!(run)
+            RichTextRun.new(text: run[:text].to_s, font: run[:font])
+          else raise ArgumentError, "a run must be an Elements::RichTextRun or a Hash (got #{run.inspect})"
+          end
+        end.freeze
         freeze
       end
 

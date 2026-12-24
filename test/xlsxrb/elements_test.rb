@@ -1601,6 +1601,34 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("", empty_rt.to_s)
   end
 
+  test "RichText takes an Array of runs and of Hashes with the keys :text and :font" do
+    rich_text = Xlsxrb::Elements::RichText
+    run = Xlsxrb::Elements::RichTextRun.new(text: "a")
+    made = rich_text.new(runs: [run, { text: "b", font: { bold: true } }, { text: 1 }, {}, Class.new(Hash)[text: "c"]])
+    assert_same(run, made.runs[0])
+    assert_equal([{ text: "a", font: nil }, { text: "b", font: { bold: true } }, { text: "1", font: nil }, { text: "", font: nil }, { text: "c", font: nil }], made.runs.map(&:to_h))
+    assert_true(made.runs.frozen?)
+    subclassed = Class.new(Xlsxrb::Elements::RichTextRun).new(text: "a")
+    assert_same(subclassed, rich_text.new(runs: [subclassed]).runs[0])
+    assert_equal([run], rich_text.new(runs: Class.new(Array).new([run])).runs)
+
+    unknown = "in a rich text run; a run takes :text and :font, and the options of a font go in font:"
+    {
+      nil => "runs must be an Array of Elements::RichTextRun or Hash (got nil)",
+      "a" => 'runs must be an Array of Elements::RichTextRun or Hash (got "a")',
+      { text: "a" } => "runs must be an Array of Elements::RichTextRun or Hash (got #{{ text: "a" }.inspect})",
+      ["a"] => 'a run must be an Elements::RichTextRun or a Hash (got "a")',
+      [nil] => "a run must be an Elements::RichTextRun or a Hash (got nil)",
+      [{ text: "a", bold: true }] => "unknown key :bold #{unknown}",
+      [{ text: "a", bold: true, "size" => 1, font: {} }] => %(unknown keys :bold, "size" #{unknown}),
+      [{ "text" => "a" }] => %(unknown key "text" #{unknown})
+    }.each do |runs, message|
+      assert_equal(message, assert_raise(ArgumentError) { rich_text.new(runs: runs) }.message)
+    end
+    assert_nil(Xlsxrb::Elements::RichTextRun.check_keys!({ text: "a", font: nil }))
+    assert_nil(Xlsxrb::Elements::RichTextRun.check_keys!({}))
+  end
+
   test "rich_text_run initialization, attributes, and to_s" do
     run = Xlsxrb::Elements::RichTextRun.new(text: "Hello", font: { bold: true })
     assert_equal("Hello", run.text)
@@ -6815,7 +6843,7 @@ class ElementsTest < Test::Unit::TestCase
 
     empty_rt = Xlsxrb::Elements::RichText.new(runs: [])
     assert_equal(0, empty_rt.length)
-    rt = Xlsxrb.rich_text("hello", { text: "world", bold: true })
+    rt = Xlsxrb.rich_text("hello", { text: "world", font: { bold: true } })
     assert_equal(rt.size, rt.length)
     assert_equal(2, rt.length)
   end

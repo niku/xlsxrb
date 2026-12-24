@@ -216,7 +216,9 @@ module Xlsxrb
   # @param base_font [Hash, Object, nil] Base font properties to merge into all runs.
   # @param font_props [Hash] Inline font styling options (e.g. bold: true, color: "FF0000").
   # @return [Elements::RichText] The compiled rich text element.
-  # @raise [ArgumentError] If a font has a key that is not one of these.
+  # @raise [ArgumentError] If a font has a key that is not one of these, a run given as a Hash has a
+  #   key other than +:text+ and +:font+ or a String key, or font options are given without +text:+
+  #   or a single String.
   # @api public
   #: (*(Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped) runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText
   def self.rich_text(*runs, text: nil, base_font: nil, **font_props)
@@ -236,6 +238,11 @@ module Xlsxrb
       f = base.is_a?(Hash) ? base.merge(font_props) : font_props
       runs = [rich_text_run(runs.first, f)]
     else
+      unless font_props.empty?
+        raise ArgumentError, "font options #{font_props.keys.map(&:inspect).join(", ")} need text: or a single String; " \
+                             "give each run its font, or the font of every run as base_font:"
+      end
+
       normalized_runs = []
       pending_font = nil
 
@@ -243,11 +250,16 @@ module Xlsxrb
         if item.respond_to?(:to_font_hash)
           pending_font = item.to_font_hash
         elsif item.is_a?(Hash) && !item.key?(:text)
+          # The font of the next run. With String keys it is a run that was written wrongly.
+          other = item.keys.find { |key| !key.is_a?(Symbol) }
+          raise ArgumentError, "rich text keys must be Symbols (got #{other.inspect}); a run is { text: ..., font: { ... } }" unless other.nil?
+
           pending_font = DslHelpers.validate_font_fill_enums!(item)
         elsif item.is_a?(Elements::RichTextRun)
           normalized_runs << item
           pending_font = nil
         elsif item.is_a?(Hash)
+          Elements::RichTextRun.check_keys!(item)
           f = item[:font] || pending_font
           if f.respond_to?(:to_font_hash)
             f = f.to_font_hash

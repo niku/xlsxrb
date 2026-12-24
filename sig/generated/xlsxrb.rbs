@@ -159,7 +159,9 @@ module Xlsxrb
   # @param base_font [Hash, Object, nil] Base font properties to merge into all runs.
   # @param font_props [Hash] Inline font styling options (e.g. bold: true, color: "FF0000").
   # @return [Elements::RichText] The compiled rich text element.
-  # @raise [ArgumentError] If a font has a key that is not one of these.
+  # @raise [ArgumentError] If a font has a key that is not one of these, a run given as a Hash has a
+  #   key other than +:text+ and +:font+ or a String key, or font options are given without +text:+
+  #   or a single String.
   # @api public
   # : (*(Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped) runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText
   def self.rich_text: (*Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText
