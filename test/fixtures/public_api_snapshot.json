@@ -9213,7 +9213,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#group_rows": {
       "kind": "method",
       "signatures": [
-        "(?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) ?{ (self) -> void } -> void"
+        "(?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) { (self) -> void } -> void"
       ],
       "deprecated": false
     },

@@ -239,13 +239,18 @@ module Xlsxrb
           s.row(%w[ID Region Quarter Date Amount Note ExtraKey ExtraVal], cell_styles: hdr_style)
 
           base_date = Date.new(2026, 1, 10)
-          [
+          records = [
             [1, "East", "Q1", base_date, 1_000, "link", "K1", 10],
             [2, "West", "Q2", base_date + 1, 2_000, "note", "K2", 20],
             [3, "East", "Q2", base_date + 2, 3_000, "ok", "K3", 30],
             [4, "North", "Q1", base_date + 3, 4_000, "ok", "K4", 40]
-          ].each do |rec|
-            s.row(rec, cell_styles: [nil, nil, nil, nil, amt_style, nil, nil, nil])
+          ]
+          record_row = ->(rec) { s.row(rec, cell_styles: [nil, nil, nil, nil, amt_style, nil, nil, nil]) }
+          if feature_set[:outline_and_breaks]
+            s.group_rows(level: 1) { records.first(2).each(&record_row) }
+            records.drop(2).each(&record_row)
+          else
+            records.each(&record_row)
           end
 
           if feature_set[:formulas]
@@ -315,7 +320,6 @@ module Xlsxrb
         sheet.image(KitchenSinkWorkbook::MINIMAL_PNG, extension: "png", from_column: 9, from_row: 15, to_column: 11, to_row: 17) if feature_set[:images]
 
         if feature_set[:outline_and_breaks]
-          sheet.group_rows(1..2, level: 1)
           sheet.row_break(3)
           sheet.column_break(4)
         end

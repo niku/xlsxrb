@@ -266,7 +266,6 @@ class ApiSymmetryTest < Test::Unit::TestCase
       results[mode] = {
         row: s.row([1]),
         skip_rows: s.skip_rows,
-        group_rows_indexes: s.group_rows(0..0),
         group_rows_block: s.group_rows { s.row([2]) },
         append: (s << [3]).equal?(s)
       }
@@ -274,8 +273,31 @@ class ApiSymmetryTest < Test::Unit::TestCase
     Xlsxrb.build { |w| w.sheet("S") { |s| collect.call(:build, s) } }
     Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| collect.call(:stream, s) } }
 
-    expected = { row: nil, skip_rows: nil, group_rows_indexes: nil, group_rows_block: nil, append: true }
+    expected = { row: nil, skip_rows: nil, group_rows_block: nil, append: true }
     assert_equal({ build: expected, stream: expected }, results)
+  end
+
+  # ADR 0010: a write the stream cannot make in order is an error. Rows that are written cannot be grouped.
+  def test_group_rows_by_index_groups_built_rows_and_raises_in_a_stream
+    built = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        assert_nil(s.group_rows(0..0))
+      end
+    end
+    assert_equal(1, built.sheet(0).rows[0].outline_level)
+
+    io = StringIO.new
+    Xlsxrb.write(io) do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        error = assert_raises(ArgumentError) { s.group_rows(0..0) }
+        assert_match(/\Agroup_rows needs a block on a stream writer/, error.message)
+        assert_raises(ArgumentError) { s.group_rows(level: 1) }
+        s.group_rows(level: 1) { s.row([2]) }
+      end
+    end
+    assert_equal([nil, 1], Xlsxrb.load(StringIO.new(io.string)).sheet(0).rows.map(&:outline_level))
   end
 
   def test_sheet_properties_unknown_keywords_raise_in_both_modes

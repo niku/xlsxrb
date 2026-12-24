@@ -595,16 +595,26 @@ module Xlsxrb
         @writer.__send__(:_sheet_group_columns, ...)
       end
 
-      # Groups multiple rows with outline hierarchy with a block.
+      # Groups the rows written inside the block under an outline level.
+      #
+      # A stream writer groups rows as it writes them, so the block is required:
+      # rows that are already written cannot be grouped.
+      #
+      # @example Group two rows
+      #   s.group_rows(level: 1, collapsed: true) do
+      #     s.row(["Detail 1"])
+      #     s.row(["Detail 2"])
+      #   end
       #
       # @param rows [Range, Array, Integer, nil] Unused in streaming write.
       # @param level [Integer] Grouping outline level (1 to 7).
       # @param collapsed [Boolean] Whether the group is collapsed.
       # @param hidden [Boolean] Whether the rows are hidden.
-      # @yield Optional block executed with active group outline settings.
+      # @yield The block that writes the rows of the group.
       # @return [void]
+      # @raise [ArgumentError] If no block is given.
       # @api public
-      #: (?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) ?{ (self) -> void } -> void
+      #: (?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) { (self) -> void } -> void
       def group_rows(rows = nil, level: 1, collapsed: false, hidden: false)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -3230,8 +3240,8 @@ module Xlsxrb
       _ = rows
       Elements::AttributeTypes.check!(Elements::Row, { outline_level: level, collapsed: collapsed, hidden: hidden })
       unless block_given?
-        Deprecation.warn("Calling StreamWriter#group_rows without a block is a no-op and will raise ArgumentError in 0.3.0; pass a block to group rows in streaming mode.", uplevel: nil)
-        return
+        raise ArgumentError, "group_rows needs a block on a stream writer: rows are grouped as they are written. " \
+                             "Write the rows of the group inside the block."
       end
 
       prev_level = @current_row_outline_level

@@ -6983,25 +6983,25 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
-  test "StreamWriter#group_rows without block and late workbook_properties date1904 changes emit deprecation warnings" do
-    blockless_err = capture_stderr do
-      Xlsxrb.write(StringIO.new) do |w|
+  test "group_rows without a block raises ArgumentError on a stream writer and leaves the sheet writable" do
+    io = StringIO.new
+    err = capture_stderr do
+      Xlsxrb.write(io) do |w|
         w.sheet("S1") do |s|
-          s.group_rows(0..1, level: 1)
+          error = assert_raise(ArgumentError) { s.group_rows(0..1, level: 1) }
+          assert_equal("group_rows needs a block on a stream writer: rows are grouped as they are written. " \
+                       "Write the rows of the group inside the block.", error.message)
+          assert_raise(ArgumentError) { s.group_rows(level: 8) { s.row([0]) } }
+          s.row([1])
+          s.group_rows(level: 1) { |sub| sub.row([2]) }
         end
       end
     end
-    assert_include(blockless_err, "[Xlsxrb DEPRECATION] Calling StreamWriter#group_rows without a block")
+    assert_equal("", err)
+    assert_equal([[[1], nil], [[2], 1]], Xlsxrb.load(StringIO.new(io.string)).sheet(0).rows.map { |r| [r.values, r.outline_level] })
+  end
 
-    block_err = capture_stderr do
-      Xlsxrb.write(StringIO.new) do |w|
-        w.sheet("S1") do |s|
-          s.group_rows(level: 1) { |sub| sub.row([1]) }
-        end
-      end
-    end
-    assert_equal("", block_err)
-
+  test "late workbook_properties date1904 changes emit deprecation warnings on a stream writer" do
     early_err = capture_stderr do
       Xlsxrb.write(StringIO.new) do |w|
         w.workbook_properties(date1904: true)
