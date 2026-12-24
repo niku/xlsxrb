@@ -754,8 +754,10 @@ module Xlsxrb
   #   Xlsxrb.sanitize_sheet_name("'Report'")    #=> "_Report_"
   #
   # @param name [Object] Desired worksheet name.
-  # @param replace_char [String] Replacement character for invalid characters.
+  # @param replace_char [String] Replacement for invalid characters: one character (one UTF-16 code unit)
+  #   that is not forbidden in a sheet name, not an apostrophe, and not whitespace; or "" to drop them.
   # @return [String] Excel-compliant worksheet name.
+  # @raise [ArgumentError] if replace_char is anything else.
   # @api public
   #: (untyped name, ?replace_char: String) -> String
   def self.sanitize_sheet_name(name, replace_char: "_")

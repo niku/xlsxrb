@@ -1996,8 +1996,10 @@ module Xlsxrb
     # replaces leading/trailing apostrophes, and replaces reserved 'History' with 'History_'.
     #
     # @param name [Object] Desired worksheet name.
-    # @param replace_char [String] Replacement character for invalid characters.
+    # @param replace_char [String] Replacement for invalid characters: one character (one UTF-16 code unit)
+    #   that is not forbidden in a sheet name, not an apostrophe, and not whitespace; or "" to drop them.
     # @return [String] Excel-compliant worksheet name.
+    # @raise [ArgumentError] if replace_char is anything else.
     #: (untyped name, ?replace_char: String) -> String
     def self.sanitize_sheet_name(name, replace_char: "_")
       valid_replace = replace_char.instance_of?(String) &&
@@ -2005,12 +2007,7 @@ module Xlsxrb
                       !replace_char.include?("'") &&
                       !replace_char.match?(/\s/) &&
                       Ooxml::Utils.utf16_length(replace_char) <= 1
-      unless valid_replace
-        Deprecation.warn(
-          "Invalid replace_char #{replace_char.inspect} in Xlsxrb.sanitize_sheet_name is deprecated and will raise ArgumentError in 0.3.0; pass a single valid character or \"\".",
-          uplevel: nil
-        )
-      end
+      raise ArgumentError, "Invalid replace_char #{replace_char.inspect} in Xlsxrb.sanitize_sheet_name; pass a single character that a sheet name can hold, or \"\"" unless valid_replace
 
       raw = name.to_s.strip
       str = raw.gsub(FORBIDDEN_SHEET_CHARS, replace_char)
