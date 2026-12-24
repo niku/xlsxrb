@@ -467,6 +467,35 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
   end
 
+  def test_sheet_properties_attributes_are_written_in_build_and_stream_and_load_back
+    {
+      { sync_horizontal: true, sync_vertical: true, sync_ref: "B2", transition_evaluation: true, transition_entry: true, published: false,
+        code_name: "Data", filter_mode: true, enable_format_conditions_calculation: false } =>
+        '<sheetPr syncHorizontal="1" syncVertical="1" syncRef="B2" transitionEvaluation="1" transitionEntry="1" published="0" ' \
+        'codeName="Data" filterMode="1" enableFormatConditionsCalculation="0"/>',
+      { sync_horizontal: false, sync_vertical: false, transition_evaluation: false, transition_entry: false, published: true,
+        filter_mode: false, enable_format_conditions_calculation: true } =>
+        '<sheetPr syncHorizontal="0" syncVertical="0" transitionEvaluation="0" transitionEntry="0" published="1" ' \
+        'filterMode="0" enableFormatConditionsCalculation="1"/>',
+      { sync_vertical: true, tab_color: "FFFF0000" } => '<sheetPr syncVertical="1">',
+      { filter_mode: true } => '<sheetPr filterMode="1"/>',
+      { sync_ref: "C3" } => '<sheetPr syncRef="C3"/>'
+    }.each do |options, expected|
+      definition = lambda do |w|
+        w.sheet("S") do |s|
+          s.sheet_properties(**options)
+          s.row([1])
+        end
+      end
+      built = Xlsxrb.build(&definition)
+      written = Xlsxrb.write(built)
+      [written, Xlsxrb.write(&definition), Xlsxrb.write(Xlsxrb.load(StringIO.new(written)))].each do |bytes|
+        assert_equal([expected], sheet_xml(bytes).scan(/<sheetPr[^>]*>/), options.inspect)
+        assert_equal(built.sheet(0).sheet_properties, Xlsxrb.load(StringIO.new(bytes)).sheet(0).sheet_properties, options.inspect)
+      end
+    end
+  end
+
   private
 
   def assert_filter_shorthand_written_alike(shorthand, expected)

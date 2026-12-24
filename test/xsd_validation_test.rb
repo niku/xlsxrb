@@ -1101,4 +1101,25 @@ class XsdValidationTest < Test::Unit::TestCase
       end
     end
   end
+
+  def test_sheet_properties_with_every_attribute_xsd_validation
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.sheet_properties(sync_horizontal: true, sync_vertical: false, sync_ref: "B2", transition_evaluation: true, transition_entry: false,
+                           published: false, code_name: "Data", filter_mode: true, enable_format_conditions_calculation: false,
+                           tab_color: "FFFF0000", summary_below: false, fit_to_page: true)
+        s.row([1])
+      end
+    end
+
+    [->(path) { Xlsxrb.write(path, &definition) }, ->(path) { Xlsxrb.write(path, Xlsxrb.build(&definition)) }].each do |write|
+      tmp = Tempfile.new(["xsd_sheet_pr", ".xlsx"])
+      begin
+        write.call(tmp.path)
+        validate_xlsx_file(tmp.path)
+      ensure
+        tmp.close!
+      end
+    end
+  end
 end

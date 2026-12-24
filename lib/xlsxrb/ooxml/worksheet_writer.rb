@@ -838,7 +838,15 @@ module Xlsxrb
       def write_sheet_properties(props)
         props = props.to_h if props.is_a?(Elements::MetadataRecord)
         attrs = {}
+        attrs[:syncHorizontal] = props[:sync_horizontal] ? "1" : "0" unless props[:sync_horizontal].nil?
+        attrs[:syncVertical] = props[:sync_vertical] ? "1" : "0" unless props[:sync_vertical].nil?
+        attrs[:syncRef] = props[:sync_ref].to_s if props[:sync_ref]
+        attrs[:transitionEvaluation] = props[:transition_evaluation] ? "1" : "0" unless props[:transition_evaluation].nil?
+        attrs[:transitionEntry] = props[:transition_entry] ? "1" : "0" unless props[:transition_entry].nil?
+        attrs[:published] = props[:published] ? "1" : "0" unless props[:published].nil?
         attrs[:codeName] = props[:code_name].to_s if props[:code_name]
+        attrs[:filterMode] = props[:filter_mode] ? "1" : "0" unless props[:filter_mode].nil?
+        attrs[:enableFormatConditionsCalculation] = props[:enable_format_conditions_calculation] ? "1" : "0" unless props[:enable_format_conditions_calculation].nil?
         tc_attrs = build_tab_color_attrs(props)
 
         outline_props = props[:outline_properties] || props[:outline_pr] || props
