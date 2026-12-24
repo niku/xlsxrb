@@ -346,9 +346,9 @@ module Xlsxrb
                   end
                 end
                 xml.tag("a:prstGeom", { prst: "rect" }) { xml.empty_tag("a:avLst") }
-                if img[:line_color]
+                if img[:line_color] || img[:line_width]
                   xml.tag("a:ln", { w: img[:line_width]&.to_i }) do
-                    xml.tag("a:solidFill") { write_drawing_color_xml(xml, img[:line_color]) }
+                    xml.tag("a:solidFill") { write_drawing_color_xml(xml, img[:line_color]) } if img[:line_color]
                   end
                 end
               end
@@ -497,7 +497,7 @@ module Xlsxrb
         def write_shape_line_xml(xml, shape)
           if shape[:no_line]
             xml.tag("a:ln") { xml.empty_tag("a:noFill") }
-          elsif shape[:line_color] || shape[:line_dash] || shape[:line_custom_dash] || shape[:head_end] || shape[:tail_end] || shape[:line_cap] || shape[:line_align] || shape[:line_compound] || shape[:line_join]
+          elsif shape[:line_color] || shape[:line_width] || shape[:line_dash] || shape[:line_custom_dash] || shape[:head_end] || shape[:tail_end] || shape[:line_cap] || shape[:line_align] || shape[:line_compound] || shape[:line_join]
             xml.tag(
               "a:ln",
               {

@@ -2167,6 +2167,27 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  DRAWING_TEST_PNG = ["89504E470D0A1A0A0000000D49484452000000010000000108060000001F15C4890000000D49444154789C6300010000000500010D0A2DB40000000049454E44AE426082"].pack("H*").freeze
+
+  test "line_width without line_color is written for a shape and an image in build and stream" do
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        s.shape(preset: :rect, text: "hi", line_width: 12_700)
+        s.image(DRAWING_TEST_PNG, from_column: 1, from_row: 8, to_column: 3, line_width: 25_400)
+      end
+    end
+
+    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+      drawing = zip_entry(bytes, "xl/drawings/drawing1.xml")
+      assert_equal(['<a:ln w="12700">', '<a:ln w="25400">'], drawing.scan(/<a:ln[^>]*>/).sort)
+      sheet = Xlsxrb.load(StringIO.new(bytes)).sheet(0)
+      assert_equal(12_700, sheet.shapes.first.to_h[:line_width])
+      assert_equal(25_400, sheet.images.first.line_width)
+      assert_nil(sheet.images.first.line_color)
+    end
+  end
+
   private
 
   def zip_entry(bytes, name)
