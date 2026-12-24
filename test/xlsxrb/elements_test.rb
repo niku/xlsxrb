@@ -3084,17 +3084,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(dv0.show_error_message?)
     assert_false(dv0.hide_drop_down?)
 
-    dv_kw_err = capture_warnings do
-      dv_legacy = Xlsxrb::Elements::DataValidation.new(sqref: "A1", show_drop_down: true)
-      assert_true(dv_legacy.hide_drop_down?)
-    end
-    assert_include(dv_kw_err, "[Xlsxrb DEPRECATION] Elements::DataValidation keyword :show_drop_down")
-
-    dv_pred_err = capture_warnings do
-      assert_true(dv1.show_drop_down?)
-      assert_false(dv0.show_drop_down?)
-    end
-    assert_include(dv_pred_err, "[Xlsxrb DEPRECATION] Elements::DataValidation#show_drop_down?")
+    refute_respond_to(dv1, :show_drop_down?)
+    error = assert_raise(ArgumentError) { Xlsxrb::Elements::DataValidation.new(sqref: "A1", show_drop_down: true) }
+    assert_equal("unknown keyword: :show_drop_down for Xlsxrb::Elements::DataValidation", error.message)
 
     # Table
     tbl1 = Xlsxrb::Elements::Table.new(id: 1, name: "SalesTable", display_name: "SalesTable", ref: "A1:B2", totals_row_shown: true, header_row_shown: true)
@@ -3931,7 +3923,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "all MetadataRecord classes are frozen non-Data value objects supporting ValueObject and to_h contracts" do
-    bool_attrs = %i[blank custom_filters_and show_drop_down totals_row_shown pt].freeze
+    bool_attrs = %i[blank custom_filters_and hide_drop_down totals_row_shown pt].freeze
     float_attrs = %i[header footer tab_color_tint tint manual_max manual_min line_weight x_split y_split default_row_height default_column_width base_column_width width height].freeze
     int_attrs = %i[
       doc_security active_sheet_index first_sheet_index tab_ratio spin_count revisions_spin_count
@@ -4027,8 +4019,7 @@ class ElementsTest < Test::Unit::TestCase
 
       kwargs = {}
       attrs.each_with_index do |attr, idx|
-        key = klass == Xlsxrb::Elements::DataValidation && attr == :show_drop_down ? :hide_drop_down : attr
-        kwargs[key] = sample_value_for.call(klass, attr, idx + 1)
+        kwargs[attr] = sample_value_for.call(klass, attr, idx + 1)
       end
 
       obj = klass.new(**kwargs)
@@ -4048,8 +4039,6 @@ class ElementsTest < Test::Unit::TestCase
                          Xlsxrb::Elements::TableStyleInfo.new(**kwargs[:style_info])
                        elsif klass == Xlsxrb::Elements::SparklineGroup && attr == :sparklines
                          kwargs[:sparklines].map { |s| Xlsxrb::Elements::Sparkline.new(**s) }
-                       elsif klass == Xlsxrb::Elements::DataValidation && attr == :show_drop_down
-                         kwargs[:hide_drop_down]
                        else
                          kwargs[attr]
                        end
@@ -4060,9 +4049,8 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal({ first_attr => deconstructed[first_attr] }, obj.deconstruct_keys([first_attr, :missing_attr]))
       assert_equal({}, obj.deconstruct_keys([]))
 
-      updated_key = klass == Xlsxrb::Elements::DataValidation && first_attr == :show_drop_down ? :hide_drop_down : first_attr
       updated_val = sample_value_for.call(klass, first_attr, 98)
-      updated = obj.with(updated_key => updated_val)
+      updated = obj.with(first_attr => updated_val)
       assert_equal(updated_val, updated.deconstruct_keys([first_attr])[first_attr]) unless klass == Xlsxrb::Elements::FreezePane && updated_val == :frozen
       refute_equal(obj, updated)
 
@@ -4153,7 +4141,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(12, font_with_alias.size)
   end
 
-  test "DataValidation#with avoids show_drop_down deprecation warnings and preserves options on extensible elements" do
+  test "DataValidation#with keeps hide_drop_down without warnings and preserves options on extensible elements" do
     dv = Xlsxrb::Elements::DataValidation.new(sqref: "A1:A5", type: "list", formula1: '"A,B"', hide_drop_down: true)
     copied = nil
     warn_output = capture_stderr_elements do
@@ -4175,7 +4163,7 @@ class ElementsTest < Test::Unit::TestCase
       explicit_false = dv.with(hide_drop_down: false).with(prompt: "Pick one")
     end
     assert_equal("", false_warn)
-    assert_equal({ sqref: "A1:A5", type: :list, prompt: "Pick one", formula1: '"A,B"', show_drop_down: false }, explicit_false.to_h)
+    assert_equal({ sqref: "A1:A5", type: :list, prompt: "Pick one", formula1: '"A,B"', hide_drop_down: false }, explicit_false.to_h)
 
     [
       Xlsxrb::Elements::Chart.new(type: "bar", custom_x: 1),
@@ -5002,7 +4990,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_same(hidden, hidden.with)
     assert_true(hidden.with(prompt: "p").hide_drop_down?)
     assert_false(hidden.with(hide_drop_down: false).hide_drop_down?)
-    capture_warnings { assert_false(hidden.with(show_drop_down: false).hide_drop_down?) }
+    assert_raise(ArgumentError) { hidden.with(show_drop_down: false) }
     assert_equal({ sqref: "A1", prompt: "x" }, Xlsxrb::Elements::DataValidation.new(sqref: "A1").with(prompt: "x").to_h)
   end
 
@@ -6020,12 +6008,11 @@ class ElementsTest < Test::Unit::TestCase
     )
   end
 
-  test "DataValidation warns about show_drop_down unless hide_drop_down is given as well" do
+  test "DataValidation holds the drop-down flag as hide_drop_down and rejects show_drop_down" do
     validation = Xlsxrb::Elements::DataValidation
-    assert_equal("", capture_warnings { validation.new(sqref: "A1") })
-    assert_equal("", capture_warnings { assert_false(validation.new(sqref: "A1", show_drop_down: true, hide_drop_down: false).hide_drop_down?) })
-    warning = capture_warnings { assert_true(validation.new(sqref: "A1", show_drop_down: true).hide_drop_down?) }
-    assert_match(/\A\S+:\d+: warning: \[Xlsxrb DEPRECATION\] Elements::DataValidation keyword :show_drop_down is deprecated/, warning)
+    assert_equal("", capture_warnings { assert_false(validation.new(sqref: "A1").hide_drop_down?) })
+    assert_equal({ sqref: "A1", hide_drop_down: true }, validation.new(sqref: "A1", hide_drop_down: true).to_h)
+    assert_raise(ArgumentError) { validation.new(sqref: "A1", show_drop_down: true, hide_drop_down: false) }
   end
 
   test "Column keeps given flags and freezes the given errors" do
@@ -7597,8 +7584,7 @@ class ElementsWarningLocationTest < Test::Unit::TestCase
     file, line = Xlsxrb::Elements::StrictKeywords.instance_method(:new).source_location
     wrapper = (line..(line + 3)).map { |number| "#{File.basename(file)}:#{number}:" }
     [
-      capture_warnings { Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: :sym) },
-      capture_warnings { Xlsxrb::Elements::DataValidation.new(sqref: "A1", show_drop_down: true) }
+      capture_warnings { Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: :sym) }
     ].each do |warning|
       assert_include(warning, "[Xlsxrb DEPRECATION]")
       wrapper.each { |location| assert_not_include(warning, location) }

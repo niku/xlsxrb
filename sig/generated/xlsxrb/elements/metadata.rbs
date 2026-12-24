@@ -1450,16 +1450,8 @@ module Xlsxrb
       # IME composition mode (:no_control, :off, :on, :disabled, :hiragana, etc.).
       attr_reader ime_mode: (String | Symbol)?
 
-      # : (?sqref: String?, ?type: (String | Symbol)?, ?error_style: (String | Symbol)?, ?operator: (String | Symbol)?, ?allow_blank: bool?, ?show_input_message: bool?, ?show_error_message: bool?, ?prompt_title: String?, ?prompt: String?, ?error_title: String?, ?error: String?, ?formula1: String?, ?formula2: String?, ?ime_mode: (String | Symbol)?, ?show_drop_down: bool?, ?hide_drop_down: bool?) -> void
-      def initialize: (?sqref: String?, ?type: (String | Symbol)?, ?error_style: (String | Symbol)?, ?operator: (String | Symbol)?, ?allow_blank: bool?, ?show_input_message: bool?, ?show_error_message: bool?, ?prompt_title: String?, ?prompt: String?, ?error_title: String?, ?error: String?, ?formula1: String?, ?formula2: String?, ?ime_mode: (String | Symbol)?, ?show_drop_down: bool?, ?hide_drop_down: bool?) -> void
-
-      # Returns a new DataValidation with specified keyword attributes replaced.
-      #
-      # @param changes [Hash{Symbol => Object}] Attribute overrides.
-      # @return [Elements::DataValidation]
-      # @api public
-      # : (**untyped changes) -> Elements::DataValidation
-      def with: (**untyped changes) -> Elements::DataValidation
+      # : (?sqref: String?, ?type: (String | Symbol)?, ?error_style: (String | Symbol)?, ?operator: (String | Symbol)?, ?allow_blank: bool?, ?show_input_message: bool?, ?show_error_message: bool?, ?prompt_title: String?, ?prompt: String?, ?error_title: String?, ?error: String?, ?formula1: String?, ?formula2: String?, ?ime_mode: (String | Symbol)?, ?hide_drop_down: bool?) -> void
+      def initialize: (?sqref: String?, ?type: (String | Symbol)?, ?error_style: (String | Symbol)?, ?operator: (String | Symbol)?, ?allow_blank: bool?, ?show_input_message: bool?, ?show_error_message: bool?, ?prompt_title: String?, ?prompt: String?, ?error_title: String?, ?error: String?, ?formula1: String?, ?formula2: String?, ?ime_mode: (String | Symbol)?, ?hide_drop_down: bool?) -> void
 
       # Returns whether blank cells are allowed in validation.
       # @return [Boolean]
@@ -1484,13 +1476,6 @@ module Xlsxrb
       # @api public
       # : () -> bool
       def hide_drop_down?: () -> bool
-
-      # Returns whether the in-cell dropdown is suppressed (`showDropDown="1"` in OOXML).
-      # @deprecated Use {#hide_drop_down?} instead. Removed in 0.3.0.
-      # @return [Boolean]
-      # @api public
-      # : () -> bool
-      def show_drop_down?: () -> bool
     end
 
     # Conditional format definition (<conditionalFormatting> and <cfRule>).

@@ -4196,7 +4196,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", "test")
     writer.add_data_validation("A1:A10", type: "list",
                                          formula1: '"Yes,No"',
-                                         show_drop_down: true,
+                                         hide_drop_down: true,
                                          ime_mode: "hiragana")
     writer.write(xlsx_path)
 
@@ -4205,7 +4205,7 @@ class ReaderTest < Test::Unit::TestCase
 
     assert_equal(1, dvs.size)
     dv = dvs.first
-    assert_equal(true, dv[:show_drop_down])
+    assert_equal(true, dv[:hide_drop_down])
     assert_equal("hiragana", dv[:ime_mode])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)

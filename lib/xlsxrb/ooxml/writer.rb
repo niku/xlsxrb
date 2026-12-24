@@ -3420,7 +3420,7 @@ module Xlsxrb
               error: dv[:error],
               promptTitle: dv[:prompt_title],
               prompt: dv[:prompt],
-              showDropDown: (1 if dv[:hide_drop_down] || dv[:show_drop_down]),
+              showDropDown: (1 if dv[:hide_drop_down]),
               imeMode: Elements::Enums.to_xml(:data_validation_ime_mode, dv[:ime_mode])
             }
             if dv[:formula1] || dv[:formula2]

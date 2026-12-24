@@ -2006,7 +2006,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
 
     assert_equal(1, dvs.size)
     dv = dvs.first
-    assert_equal(true, dv[:show_drop_down])
+    assert_equal(true, dv[:hide_drop_down])
     assert_equal("hiragana", dv[:ime_mode])
     assert_equal("list", dv[:type])
   ensure

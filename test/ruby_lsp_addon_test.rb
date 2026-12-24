@@ -316,7 +316,8 @@ class RubyLspAddonTest < Test::Unit::TestCase
     results = request_completions(source, line: 3, character: 9)
     labels = results.map(&:label)
 
-    assert_includes(labels, "show_drop_down=")
+    assert_includes(labels, "hide_drop_down=")
+    assert_not_includes(labels, "show_drop_down=")
     assert_includes(labels, "ime_mode=")
   end
 

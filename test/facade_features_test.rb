@@ -189,8 +189,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         w.sheet("DV") do |s|
           s.row(["Value"])
           s.data_validation("A2:A5", list: %w[A B]) do |dv|
-            dv.show_drop_down = true
-            assert_true(dv.show_drop_down?)
             dv.error_message = "Bad"
             assert_equal("Bad", dv.error_message)
             dv.prompt_message = "Choose"
@@ -199,8 +197,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         end
       end
     end
-    assert_include(dep_err, "DataValidationBuilder#show_drop_down=")
-    assert_include(dep_err, "DataValidationBuilder#show_drop_down?")
     assert_include(dep_err, "DataValidationBuilder#error_message=")
     assert_include(dep_err, "DataValidationBuilder#error_message")
     assert_include(dep_err, "DataValidationBuilder#prompt_message=")

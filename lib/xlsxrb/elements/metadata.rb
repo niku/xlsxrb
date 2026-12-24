@@ -2098,8 +2098,7 @@ module Xlsxrb
       value_attributes(
         :sqref, :type, :error_style, :operator, :allow_blank, :show_input_message,
         :show_error_message, :prompt_title, :prompt, :error_title, :error,
-        :formula1, :formula2, :ime_mode, :show_drop_down,
-        extra_keywords: [:hide_drop_down]
+        :formula1, :formula2, :ime_mode, :hide_drop_down
       )
 
       # Target cell or range sequence reference.
@@ -2125,14 +2124,8 @@ module Xlsxrb
       # IME composition mode (:no_control, :off, :on, :disabled, :hiragana, etc.).
       attr_reader :ime_mode #: (String | Symbol)?
 
-      #: (?sqref: String?, ?type: (String | Symbol)?, ?error_style: (String | Symbol)?, ?operator: (String | Symbol)?, ?allow_blank: bool?, ?show_input_message: bool?, ?show_error_message: bool?, ?prompt_title: String?, ?prompt: String?, ?error_title: String?, ?error: String?, ?formula1: String?, ?formula2: String?, ?ime_mode: (String | Symbol)?, ?show_drop_down: bool?, ?hide_drop_down: bool?) -> void
-      def initialize(sqref: nil, type: nil, error_style: nil, operator: nil, allow_blank: nil, show_input_message: nil, show_error_message: nil, prompt_title: nil, prompt: nil, error_title: nil, error: nil, formula1: nil, formula2: nil, ime_mode: nil, show_drop_down: nil, hide_drop_down: nil)
-        if hide_drop_down.nil? && !show_drop_down.nil?
-          Deprecation.warn(
-            'Elements::DataValidation keyword :show_drop_down is deprecated and will be removed in 0.3.0; use :hide_drop_down instead (OOXML showDropDown="1" hides the dropdown arrow).',
-            uplevel: nil
-          )
-        end
+      #: (?sqref: String?, ?type: (String | Symbol)?, ?error_style: (String | Symbol)?, ?operator: (String | Symbol)?, ?allow_blank: bool?, ?show_input_message: bool?, ?show_error_message: bool?, ?prompt_title: String?, ?prompt: String?, ?error_title: String?, ?error: String?, ?formula1: String?, ?formula2: String?, ?ime_mode: (String | Symbol)?, ?hide_drop_down: bool?) -> void
+      def initialize(sqref: nil, type: nil, error_style: nil, operator: nil, allow_blank: nil, show_input_message: nil, show_error_message: nil, prompt_title: nil, prompt: nil, error_title: nil, error: nil, formula1: nil, formula2: nil, ime_mode: nil, hide_drop_down: nil)
         @sqref = sqref
         @type = Enums.from_xml(:data_validation_type, type)
         @error_style = Enums.from_xml(:data_validation_error_style, error_style)
@@ -2147,25 +2140,8 @@ module Xlsxrb
         @formula1 = formula1
         @formula2 = formula2
         @ime_mode = Enums.from_xml(:data_validation_ime_mode, ime_mode)
-        @show_drop_down = hide_drop_down.nil? ? show_drop_down : hide_drop_down
+        @hide_drop_down = hide_drop_down
         freeze
-      end
-
-      # Returns a new DataValidation with specified keyword attributes replaced.
-      #
-      # @param changes [Hash{Symbol => Object}] Attribute overrides.
-      # @return [Elements::DataValidation]
-      # @api public
-      #: (**untyped changes) -> Elements::DataValidation
-      def with(**changes)
-        return self if changes.empty?
-
-        ivars = self.class.const_get(:VALUE_IVARS)
-        current = ivars.transform_values { |ivar| instance_variable_get(ivar) }
-        hide = current.delete(:show_drop_down)
-        # Passing hide_drop_down: together with the deprecated show_drop_down: would let the current value win.
-        current[:hide_drop_down] = hide unless changes.key?(:show_drop_down)
-        self.class.new(**current, **changes)
       end
 
       # Returns whether blank cells are allowed in validation.
@@ -2197,19 +2173,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def hide_drop_down?
-        @show_drop_down ? true : false
-      end
-
-      # Returns whether the in-cell dropdown is suppressed (`showDropDown="1"` in OOXML).
-      # @deprecated Use {#hide_drop_down?} instead. Removed in 0.3.0.
-      # @return [Boolean]
-      # @api public
-      #: () -> bool
-      def show_drop_down?
-        Deprecation.warn(
-          "Elements::DataValidation#show_drop_down? is deprecated and will be removed in 0.3.0; use #hide_drop_down? instead."
-        )
-        @show_drop_down ? true : false
+        @hide_drop_down ? true : false
       end
     end
 

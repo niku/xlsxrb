@@ -1460,23 +1460,6 @@ module Xlsxrb
     # : (bool val) -> bool
     def hide_drop_down=: (bool val) -> bool
 
-    # Returns whether in-cell list dropdown arrows are suppressed (`showDropDown`).
-    #
-    # @deprecated Use {#hide_drop_down?} instead. Removed in 0.3.0.
-    # @return [Boolean]
-    # @api public
-    # : () -> bool
-    def show_drop_down?: () -> bool
-
-    # Sets whether in-cell list dropdown arrows are suppressed (`showDropDown`).
-    #
-    # @deprecated Use {#hide_drop_down=} instead. Removed in 0.3.0.
-    # @param val [Boolean]
-    # @return [Boolean]
-    # @api public
-    # : (bool val) -> bool
-    def show_drop_down=: (bool val) -> bool
-
     # Returns the IME input mode (e.g. :hiragana, :off).
     #
     # @return [Symbol, nil]

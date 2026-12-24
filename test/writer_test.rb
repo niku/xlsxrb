@@ -3032,7 +3032,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", "test")
     writer.add_data_validation("A1:A10", type: "list",
                                          formula1: '"Yes,No"',
-                                         show_drop_down: true,
+                                         hide_drop_down: true,
                                          ime_mode: "hiragana")
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-dv", ".xlsx"])
@@ -8361,7 +8361,7 @@ class WriterTest < Test::Unit::TestCase
     buf = StringIO.new
     ws_writer = Xlsxrb::Ooxml::WorksheetWriter.new(buf)
     rules = [
-      { sqref: "A1:A10", type: "custom", formula1: "LEN(A1)<=10", show_drop_down: true, ime_mode: "hiragana" }
+      { sqref: "A1:A10", type: "custom", formula1: "LEN(A1)<=10", hide_drop_down: true, ime_mode: "hiragana" }
     ]
     ws_writer.send(:write_data_validations, rules)
     xml = buf.string
@@ -8373,13 +8373,13 @@ class WriterTest < Test::Unit::TestCase
       Xlsxrb.write(path) do |w|
         w.sheet("S") do |s|
           s.row(["Hello"])
-          s.data_validation("A1:A10", type: :custom, formula1: "LEN(A1)<=10", show_drop_down: true, ime_mode: :off)
+          s.data_validation("A1:A10", type: :custom, formula1: "LEN(A1)<=10", hide_drop_down: true, ime_mode: :off)
         end
       end
 
       wb = Xlsxrb.load(path)
       dv = wb.sheet(0).data_validations.first
-      assert_true(dv.show_drop_down?)
+      assert_true(dv.hide_drop_down?)
       assert_equal(:off, dv.ime_mode)
     end
   end

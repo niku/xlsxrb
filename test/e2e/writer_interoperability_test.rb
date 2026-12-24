@@ -1584,7 +1584,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", "test")
     writer.add_data_validation("A1:A10", type: "list",
                                          formula1: '"Yes,No"',
-                                         show_drop_down: true,
+                                         hide_drop_down: true,
                                          ime_mode: "hiragana")
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-writer-e2e", ".xlsx"])

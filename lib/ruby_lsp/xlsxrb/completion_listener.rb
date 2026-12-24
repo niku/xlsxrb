@@ -1188,8 +1188,6 @@ module RubyLsp
         { label: "allow_blank=", detail: "(bool val) -> bool", documentation: "Sets whether empty cells are permitted." },
         { label: "hide_drop_down?", detail: "() -> bool", documentation: "Returns whether in-cell list dropdown arrows are suppressed (OOXML showDropDown=\"1\")." },
         { label: "hide_drop_down=", detail: "(bool val) -> bool", documentation: "Sets whether in-cell list dropdown arrows are suppressed (OOXML showDropDown=\"1\")." },
-        { label: "show_drop_down?", detail: "() -> bool", documentation: "Deprecated: use hide_drop_down? instead." },
-        { label: "show_drop_down=", detail: "(bool val) -> bool", documentation: "Deprecated: use hide_drop_down= instead." },
         { label: "ime_mode", detail: "() -> String | Symbol | nil", documentation: "Returns the IME input mode." },
         { label: "ime_mode=", detail: "(val) -> String | Symbol | nil", documentation: "Sets the IME input mode." },
         { label: "show_input_message?", detail: "() -> bool", documentation: "Returns whether the input prompt tooltip is shown." },

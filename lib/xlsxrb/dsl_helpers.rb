@@ -1396,7 +1396,6 @@ module Xlsxrb
     #: (Hash[untyped, untyped] opts) -> void
     def self.normalize_deprecated_dv_options!(opts)
       {
-        show_drop_down: :hide_drop_down,
         error_message: :error,
         prompt_message: :prompt
       }.each do |old_key, new_key|

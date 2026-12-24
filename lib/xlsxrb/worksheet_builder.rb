@@ -2517,7 +2517,7 @@ module Xlsxrb
   class DataValidationBuilder
     ALLOWED_KEYS = %i[
       sqref columns rows except_rows list type operator formula1 formula2
-      allow_blank hide_drop_down show_drop_down ime_mode show_input_message
+      allow_blank hide_drop_down ime_mode show_input_message
       show_error_message error_style error_title error error_message
       prompt_title prompt prompt_message
     ].freeze
@@ -2736,7 +2736,7 @@ module Xlsxrb
     # @api public
     #: () -> bool
     def hide_drop_down?
-      @options[:hide_drop_down] || @options[:show_drop_down] ? true : false
+      @options[:hide_drop_down] ? true : false
     end
 
     # Sets whether in-cell list dropdown arrows are suppressed (`showDropDown="1"` in OOXML).
@@ -2746,37 +2746,7 @@ module Xlsxrb
     # @api public
     #: (bool val) -> bool
     def hide_drop_down=(val)
-      @options.delete(:show_drop_down)
       @options[:hide_drop_down] = val ? true : false
-    end
-
-    # Returns whether in-cell list dropdown arrows are suppressed (`showDropDown`).
-    #
-    # @deprecated Use {#hide_drop_down?} instead. Removed in 0.3.0.
-    # @return [Boolean]
-    # @api public
-    #: () -> bool
-    def show_drop_down?
-      Xlsxrb::Deprecation.warn(
-        "DataValidationBuilder#show_drop_down? is deprecated and will be removed in 0.3.0; use #hide_drop_down? instead.",
-        uplevel: 1
-      )
-      hide_drop_down?
-    end
-
-    # Sets whether in-cell list dropdown arrows are suppressed (`showDropDown`).
-    #
-    # @deprecated Use {#hide_drop_down=} instead. Removed in 0.3.0.
-    # @param val [Boolean]
-    # @return [Boolean]
-    # @api public
-    #: (bool val) -> bool
-    def show_drop_down=(val)
-      Xlsxrb::Deprecation.warn(
-        "DataValidationBuilder#show_drop_down= is deprecated and will be removed in 0.3.0; use #hide_drop_down= instead.",
-        uplevel: 1
-      )
-      self.hide_drop_down = val
     end
 
     # Returns the IME input mode (e.g. :hiragana, :off).

@@ -1089,10 +1089,7 @@ module Xlsxrb
             @current_dv[:error] = attributes["error"] if attributes["error"]
             @current_dv[:prompt_title] = attributes["promptTitle"] if attributes["promptTitle"]
             @current_dv[:prompt] = attributes["prompt"] if attributes["prompt"]
-            if attributes["showDropDown"] == "1"
-              @current_dv[:hide_drop_down] = true
-              @current_dv[:show_drop_down] = true
-            end
+            @current_dv[:hide_drop_down] = true if attributes["showDropDown"] == "1"
             @current_dv[:ime_mode] = attributes["imeMode"] if attributes["imeMode"]
           when "formula1"
             @inside_formula1 = true

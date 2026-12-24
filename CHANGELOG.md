@@ -145,6 +145,7 @@
 - Remove `DeferredWorksheet`, which `WorkbookBuilder#sheet` and `WorkbookBuilder#[]` returned and which warned on first use. Read a built sheet from the workbook that `Xlsxrb.build` returns.
 - Remove `ReturnedStyleBuilder`, which `style` returned.
 - Remove `StyleBuilder#apply_options!`, `StyleBuilder#border_outline(value)`, `ChartBuilder#first_slice_ang`, and `ChartBuilder#first_slice_ang=`, which warned. Pass options to `style(name, **opts)` or set them in the `style` block, and use `StyleBuilder#border_outline=`, `ChartBuilder#first_slice_angle`, and `ChartBuilder#first_slice_angle=`. `StyleBuilder#border_outline?` still reads the outline flag.
+- Remove `show_drop_down`, which warned: `Elements::DataValidation#show_drop_down?`, the `show_drop_down:` keyword of `Elements::DataValidation.new` and `#with`, the `show_drop_down:` option of `data_validation`, and `DataValidationBuilder#show_drop_down?` / `#show_drop_down=`. Use `hide_drop_down`, which says what the OOXML attribute `showDropDown="1"` does: it hides the arrow of an in-cell list. `Elements::DataValidation#to_h` and pattern matching name the attribute `:hide_drop_down`, and `show_drop_down:` raises `ArgumentError` as any unknown keyword does.
 
 ## [0.2.6] - 2026-12-13
 

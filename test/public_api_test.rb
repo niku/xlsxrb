@@ -6893,11 +6893,13 @@ class PublicApiTest < Test::Unit::TestCase
         s.data_validation("C2:C3") do |dv|
           dv.type = :list
           dv.formula1 = '"Open,Done"'
-          assert_false(dv.show_drop_down?)
-          dv.show_drop_down = true
-          assert_true(dv.show_drop_down?)
-          dv.show_drop_down = false
-          assert_false(dv.show_drop_down?)
+          assert_false(dv.hide_drop_down?)
+          dv.hide_drop_down = true
+          assert_true(dv.hide_drop_down?)
+          dv.hide_drop_down = false
+          assert_false(dv.hide_drop_down?)
+          refute_respond_to(dv, :show_drop_down?)
+          refute_respond_to(dv, :show_drop_down=)
           assert_nil(dv.ime_mode)
           dv.ime_mode = :hiragana
           assert_equal(:hiragana, dv.ime_mode)

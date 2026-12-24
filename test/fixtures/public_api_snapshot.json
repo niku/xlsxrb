@@ -1770,20 +1770,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::DataValidationBuilder#show_drop_down=": {
-      "kind": "method",
-      "signatures": [
-        "(bool val) -> bool"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::DataValidationBuilder#show_drop_down?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::DataValidationBuilder#show_error_message=": {
       "kind": "method",
       "signatures": [
@@ -3457,13 +3443,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DataValidation#show_drop_down?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::DataValidation#show_error_message?": {
       "kind": "method",
       "signatures": [
@@ -3489,13 +3468,6 @@
       "kind": "attr_reader",
       "signatures": [
         "(String | Symbol)?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::DataValidation#with": {
-      "kind": "method",
-      "signatures": [
-        "(**untyped changes) -> Elements::DataValidation"
       ],
       "deprecated": false
     },
