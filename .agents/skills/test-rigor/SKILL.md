@@ -48,6 +48,6 @@ bundle exec rake mutant:pure
 1. When adding a new pure helper method (e.g., in `Xlsxrb::DslHelpers` or `Xlsxrb::Elements`), add its method signature to `default_subjects` under `namespace :mutant` -> `task :pure` in `Rakefile`.
 2. Execute `MUTANT_SUBJECTS="<subject>" bundle exec rake mutant:pure`.
 3. Inspect the surviving mutation diff (`- original`, `+ mutant`).
-4. Add targeted test assertions to the corresponding test file in `test/` (or simplify redundant branches in `lib/`).
+4. Add targeted test assertions to the test class that names the subject with `cover "<subject>"`, creating that class in the corresponding test file in `test/` if the subject has none (or simplify redundant branches in `lib/`). A mutation runs only the tests of that class; see "Which Tests a Mutation Runs" in `docs/MUTATION_TESTING.md`.
 5. Run `bundle exec rake test:unit` to verify tests pass.
 6. Re-run `bundle exec rake mutant:pure` to confirm 100% kill rate across all subjects.

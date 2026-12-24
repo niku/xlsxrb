@@ -934,36 +934,6 @@ class ElementsTest < Test::Unit::TestCase
     assert(errs_rows.any? { |e| e.include?("rows must be an Array") })
   end
 
-  test "worksheet name length is counted in UTF-16 code units, as Excel counts it" do
-    emoji = [0x1F600].pack("U")
-    assert_true(Xlsxrb::Elements::Worksheet.valid_name?(emoji * 15))
-    assert_true(Xlsxrb::Elements::Worksheet.valid_name?("a#{emoji * 15}"))
-    assert_false(Xlsxrb::Elements::Worksheet.valid_name?(emoji * 16))
-    assert_true(Xlsxrb::Elements::Worksheet.valid_name?([0x3042].pack("U") * 31))
-    errs = Xlsxrb::Elements::Worksheet.validate(emoji * 16, []).map(&:to_s)
-    assert_include(errs, "worksheet name cannot exceed 31 characters, counted in UTF-16 code units (got 32)")
-    assert_equal([], Xlsxrb::Elements::Worksheet.validate(emoji * 15, []))
-  end
-
-  test "worksheet valid_name? checks length, forbidden chars, and non-strings" do
-    assert_true(Xlsxrb::Elements::Worksheet.valid_name?("Sheet1"))
-    assert_true(Xlsxrb::Elements::Worksheet.valid_name?("A" * 31))
-    assert_false(Xlsxrb::Elements::Worksheet.valid_name?("A" * 32))
-    assert_false(Xlsxrb::Elements::Worksheet.valid_name?(""))
-    assert_false(Xlsxrb::Elements::Worksheet.valid_name?(nil))
-    assert_false(Xlsxrb::Elements::Worksheet.valid_name?(123))
-    assert_false(Xlsxrb::Elements::Worksheet.valid_name?(:Sheet1))
-    %w[\\ / ? * [ ] :].each do |char|
-      assert_false(Xlsxrb::Elements::Worksheet.valid_name?("Sheet#{char}1"))
-    end
-    assert_false(Xlsxrb::Elements::Worksheet.valid_name?("'Sheet1"))
-    assert_false(Xlsxrb::Elements::Worksheet.valid_name?("Sheet1'"))
-    assert_false(Xlsxrb::Elements::Worksheet.valid_name?("History"))
-    assert_false(Xlsxrb::Elements::Worksheet.valid_name?("history"))
-    assert_false(Xlsxrb::Elements::Worksheet.valid_name?("Sheet\x001"))
-    assert_true(Xlsxrb::Elements::Worksheet.valid_name?("John's Sheet"))
-  end
-
   test "worksheet with duplicate row indices is invalid" do
     r1 = Xlsxrb::Elements::Row.new(index: 0)
     r2 = Xlsxrb::Elements::Row.new(index: 0)
@@ -7540,6 +7510,41 @@ class ElementsTest < Test::Unit::TestCase
 
   def capture_stderr_elements(&)
     capture_warnings(&)
+  end
+end
+
+# Names the method it covers, so a mutation of that method runs only this class.
+class ElementsWorksheetValidNameTest < Test::Unit::TestCase
+  cover "Xlsxrb::Elements::Worksheet.valid_name?"
+
+  test "worksheet name length is counted in UTF-16 code units, as Excel counts it" do
+    emoji = [0x1F600].pack("U")
+    assert_true(Xlsxrb::Elements::Worksheet.valid_name?(emoji * 15))
+    assert_true(Xlsxrb::Elements::Worksheet.valid_name?("a#{emoji * 15}"))
+    assert_false(Xlsxrb::Elements::Worksheet.valid_name?(emoji * 16))
+    assert_true(Xlsxrb::Elements::Worksheet.valid_name?([0x3042].pack("U") * 31))
+    errs = Xlsxrb::Elements::Worksheet.validate(emoji * 16, []).map(&:to_s)
+    assert_include(errs, "worksheet name cannot exceed 31 characters, counted in UTF-16 code units (got 32)")
+    assert_equal([], Xlsxrb::Elements::Worksheet.validate(emoji * 15, []))
+  end
+
+  test "worksheet valid_name? checks length, forbidden chars, and non-strings" do
+    assert_true(Xlsxrb::Elements::Worksheet.valid_name?("Sheet1"))
+    assert_true(Xlsxrb::Elements::Worksheet.valid_name?("A" * 31))
+    assert_false(Xlsxrb::Elements::Worksheet.valid_name?("A" * 32))
+    assert_false(Xlsxrb::Elements::Worksheet.valid_name?(""))
+    assert_false(Xlsxrb::Elements::Worksheet.valid_name?(nil))
+    assert_false(Xlsxrb::Elements::Worksheet.valid_name?(123))
+    assert_false(Xlsxrb::Elements::Worksheet.valid_name?(:Sheet1))
+    %w[\\ / ? * [ ] :].each do |char|
+      assert_false(Xlsxrb::Elements::Worksheet.valid_name?("Sheet#{char}1"))
+    end
+    assert_false(Xlsxrb::Elements::Worksheet.valid_name?("'Sheet1"))
+    assert_false(Xlsxrb::Elements::Worksheet.valid_name?("Sheet1'"))
+    assert_false(Xlsxrb::Elements::Worksheet.valid_name?("History"))
+    assert_false(Xlsxrb::Elements::Worksheet.valid_name?("history"))
+    assert_false(Xlsxrb::Elements::Worksheet.valid_name?("Sheet\x001"))
+    assert_true(Xlsxrb::Elements::Worksheet.valid_name?("John's Sheet"))
   end
 end
 

@@ -57,3 +57,9 @@ bundle exec rake mutant:pure
 # Or run mutant against a specific class or method using .mutant.yml configuration
 bundle exec mutant run -- 'Xlsxrb::Elements::Cell.valid_value?'
 ```
+
+## Which Tests a Mutation Runs
+
+For each mutation, mutant runs the tests of the test classes that cover the mutated method, one after another, until a test fails. A test class that names the method (`cover "Xlsxrb::DslHelpers.area_ref"`) is chosen before a class that covers the whole module (`cover Xlsxrb::DslHelpers`), and then only the tests of that class run.
+
+Keep the tests of a gated method in a test class of their own that names the method. A mutation then runs those few tests instead of every test of the module, which includes tests that build whole workbooks. Measured on one machine, the 1,478 mutations of the 18 `DslHelpers` subjects spent 1,082 seconds in tests while one class covered the module, and 10 seconds after each method had its class. A method that is tested only through another one is named by the class of that other method, as `check_column_style!` is by the tests of `normalize_row_styles`.

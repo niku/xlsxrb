@@ -157,22 +157,6 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("unknown keyword: :zzz for Xlsxrb::Elements::WorkbookProtection")) { helpers.normalize_workbook_protection({ zzz: 1 }) }
   end
 
-  # --- normalize_column_indices ---
-
-  test "normalize_column_indices handles single, array, and range arguments" do
-    # Single value
-    assert_equal([0], Xlsxrb::DslHelpers.normalize_column_indices(0))
-    assert_equal([0], Xlsxrb::DslHelpers.normalize_column_indices("A"))
-    assert_equal([1], Xlsxrb::DslHelpers.normalize_column_indices(:B))
-
-    # Range
-    assert_equal([1, 2, 3], Xlsxrb::DslHelpers.normalize_column_indices(1..3))
-    assert_equal([0, 1, 2], Xlsxrb::DslHelpers.normalize_column_indices("A".."C"))
-
-    # Array
-    assert_equal([0, 2, 4], Xlsxrb::DslHelpers.normalize_column_indices([0, "C", :E]))
-  end
-
   # --- normalize_page_margins ---
 
   test "normalize_page_margins compacts nil values" do
@@ -406,287 +390,6 @@ class DslHelpersTest < Test::Unit::TestCase
     end
   end
 
-  # --- absolute_range ---
-
-  test "absolute_range converts range and single cell to absolute references" do
-    assert_equal("$A$1:$B$2", Xlsxrb::DslHelpers.absolute_range("A1:B2"))
-    assert_equal("$A$1", Xlsxrb::DslHelpers.absolute_range("A1"))
-    assert_equal("$AA$10:$ZZ$99", Xlsxrb::DslHelpers.absolute_range("AA10:ZZ99"))
-
-    # Idempotent on already absolute references
-    assert_equal("$A$1:$B$2", Xlsxrb::DslHelpers.absolute_range("$A$1:$B$2"))
-    assert_equal("$A$1", Xlsxrb::DslHelpers.absolute_range("$A$1"))
-    assert_equal("$A$1", Xlsxrb::DslHelpers.absolute_range("$A1"))
-    assert_equal("$A$1", Xlsxrb::DslHelpers.absolute_range("A$1"))
-  end
-
-  # --- normalize_row_values ---
-
-  test "normalize_row_values returns array as-is without allocations" do
-    arr = [1, "two", 3.0]
-    assert_same(arr, Xlsxrb::DslHelpers.normalize_row_values(arr))
-    assert_nil(Xlsxrb::DslHelpers.normalize_row_values(nil))
-  end
-
-  test "normalize_row_values converts column-keyed hash to sparse array" do
-    assert_equal([], Xlsxrb::DslHelpers.normalize_row_values({}))
-    assert_equal([10, nil, 30], Xlsxrb::DslHelpers.normalize_row_values({ "A" => 10, "C" => 30 }))
-    assert_equal(["x", nil, "y"], Xlsxrb::DslHelpers.normalize_row_values({ 0 => "x", 2 => "y" }))
-    assert_equal([42], Xlsxrb::DslHelpers.normalize_row_values({ A: 42 }))
-
-    # Hash subclass support
-    subclass_hash = Class.new(Hash).new
-    subclass_hash["B"] = 99
-    assert_equal([nil, 99], Xlsxrb::DslHelpers.normalize_row_values(subclass_hash))
-  end
-
-  # --- normalize_row_styles ---
-
-  test "normalize_row_styles returns non-hash values as-is without allocations" do
-    arr = %i[s1 s2]
-    assert_same(arr, Xlsxrb::DslHelpers.normalize_row_styles(arr))
-    assert_nil(Xlsxrb::DslHelpers.normalize_row_styles(nil))
-    assert_equal(:bold, Xlsxrb::DslHelpers.normalize_row_styles(:bold))
-  end
-
-  test "normalize_row_styles accepts each kind of style in a hash" do
-    assert_equal([nil, :x], Xlsxrb::DslHelpers.normalize_row_styles({ b: :x }))
-    assert_equal([nil], Xlsxrb::DslHelpers.normalize_row_styles({ "A" => nil }))
-    assert_equal(["s"], Xlsxrb::DslHelpers.normalize_row_styles({ "A" => "s" }))
-    assert_equal([:s], Xlsxrb::DslHelpers.normalize_row_styles({ "A" => :s }))
-    assert_equal([1], Xlsxrb::DslHelpers.normalize_row_styles({ "A" => 1 }))
-    assert_equal([{ bold: true }], Xlsxrb::DslHelpers.normalize_row_styles({ "A" => { bold: true } }))
-
-    # String and Hash subclass support
-    name = Class.new(String).new("s")
-    inline = Class.new(Hash).new.merge!(bold: true)
-    assert_equal([name, inline], Xlsxrb::DslHelpers.normalize_row_styles({ "A" => name, "B" => inline }))
-  end
-
-  test "normalize_row_styles rejects a hash that reads like an inline style" do
-    hint = "a Hash given to cell_styles maps columns to styles; " \
-           "pass inline styles in an Array, as in cell_styles: [{ bold: true }], " \
-           "or style the whole row with row_style: { bold: true }"
-
-    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_row_styles({ bold: true }) }
-    assert_equal(":bold is a style option, but #{hint}", error.message)
-    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_row_styles({ "A" => :s, font_size: 12 }) }
-    assert_equal(":font_size is a style option, but #{hint}", error.message)
-
-    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_row_styles({ b: true }) }
-    assert_equal("true for column :b is not a style; #{hint}", error.message)
-    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_row_styles({ "B" => false }) }
-    assert_equal("false for column \"B\" is not a style; #{hint}", error.message)
-    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_row_styles({ (0..1) => 1.5 }) }
-    assert_equal("1.5 for column 0..1 is not a style; #{hint}", error.message)
-    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_row_styles({ "A" => 1/3r }) }
-    assert_equal("(1/3) for column \"A\" is not a style; #{hint}", error.message)
-  end
-
-  test "normalize_row_styles converts hash with ranges and arrays to sparse array" do
-    assert_equal([], Xlsxrb::DslHelpers.normalize_row_styles({}))
-    assert_equal([:header], Xlsxrb::DslHelpers.normalize_row_styles({ "A" => :header }))
-    assert_equal([:s1, :s1, :s1, nil, :s2], Xlsxrb::DslHelpers.normalize_row_styles({ 0..2 => :s1, 4 => :s2 }))
-    assert_equal([nil, :s3, nil, :s3], Xlsxrb::DslHelpers.normalize_row_styles({ [1, 3] => :s3 }))
-
-    # Column letter array / range requiring column_index conversion
-    assert_equal([nil, :s_b, nil, :s_b], Xlsxrb::DslHelpers.normalize_row_styles({ %w[B D] => :s_b }))
-    assert_equal(%i[s_ab s_ab], Xlsxrb::DslHelpers.normalize_row_styles({ ("A".."B") => :s_ab }))
-
-    # Hash, Range, and Array subclass support
-    subclass_hash = Class.new(Hash).new
-    subclass_hash["A"] = :h1
-    assert_equal([:h1], Xlsxrb::DslHelpers.normalize_row_styles(subclass_hash))
-
-    subclass_range = Class.new(Range).new(0, 1)
-    assert_equal(%i[r1 r1], Xlsxrb::DslHelpers.normalize_row_styles({ subclass_range => :r1 }))
-
-    subclass_array = Class.new(Array).new
-    subclass_array << 0
-    assert_equal([:a1], Xlsxrb::DslHelpers.normalize_row_styles({ subclass_array => :a1 }))
-  end
-
-  # --- validate_row_bounds! ---
-
-  test "validate_row_bounds! validates limits under strict mode" do
-    # Valid boundaries
-    assert_nil(Xlsxrb::DslHelpers.validate_row_bounds!(0, 20.0))
-    assert_nil(Xlsxrb::DslHelpers.validate_row_bounds!(0, 20.0, strict_excel_mode: true))
-    assert_nil(Xlsxrb::DslHelpers.validate_row_bounds!(1_048_575, 409, strict_excel_mode: true))
-    assert_nil(Xlsxrb::DslHelpers.validate_row_bounds!(1_048_575, 0, strict_excel_mode: true))
-    assert_nil(Xlsxrb::DslHelpers.validate_row_bounds!(0, nil, strict_excel_mode: true))
-
-    # Row index exceeds Excel limit (boundary and strictly greater, with and without default param)
-    err = assert_raises(ArgumentError) do
-      Xlsxrb::DslHelpers.validate_row_bounds!(1_048_576, 20.0)
-    end
-    assert_equal("Row index 1048576 exceeds Excel limit of 1,048,576 rows", err.message)
-
-    err = assert_raises(ArgumentError) do
-      Xlsxrb::DslHelpers.validate_row_bounds!(1_048_577, 20.0, strict_excel_mode: true)
-    end
-    assert_equal("Row index 1048577 exceeds Excel limit of 1,048,576 rows", err.message)
-
-    # Row height negative
-    err = assert_raises(ArgumentError) do
-      Xlsxrb::DslHelpers.validate_row_bounds!(0, -0.1, strict_excel_mode: true)
-    end
-    assert_equal("Row height -0.1 must be between 0 and 409 points (Excel limitation)", err.message)
-
-    # Row height exceeds 409
-    err = assert_raises(ArgumentError) do
-      Xlsxrb::DslHelpers.validate_row_bounds!(0, 409.1, strict_excel_mode: true)
-    end
-    assert_equal("Row height 409.1 must be between 0 and 409 points (Excel limitation)", err.message)
-
-    # Lenient mode bypasses all checks
-    assert_nil(Xlsxrb::DslHelpers.validate_row_bounds!(2_000_000, 1000, strict_excel_mode: false))
-    assert_nil(Xlsxrb::DslHelpers.validate_row_bounds!(2_000_000, -10, strict_excel_mode: false))
-  end
-
-  # --- compress_runs & complement_runs ---
-
-  test "compress_runs compresses integers and ranges into minimal disjoint runs" do
-    assert_equal([], Xlsxrb::DslHelpers.compress_runs(nil))
-    assert_equal([], Xlsxrb::DslHelpers.compress_runs([]))
-    assert_equal([[5, 5]], Xlsxrb::DslHelpers.compress_runs(5))
-    assert_equal([[2, 10]], Xlsxrb::DslHelpers.compress_runs(2..10))
-    assert_equal([[2, 9]], Xlsxrb::DslHelpers.compress_runs(2...10))
-    assert_equal([], Xlsxrb::DslHelpers.compress_runs(10..2))
-    assert_equal([[3, 3]], Xlsxrb::DslHelpers.compress_runs(3..3))
-
-    assert_equal([[1, 3], [5, 6], [8, 8]], Xlsxrb::DslHelpers.compress_runs([1, 2, 3, 5, 6, 8]))
-    assert_equal([[1, 5], [8, 10]], Xlsxrb::DslHelpers.compress_runs([8..10, 1..3, 3..5]))
-    # Contained interval (e <= merged.last[1]) and non-integer element
-    assert_equal([[1, 10]], Xlsxrb::DslHelpers.compress_runs([1..10, 3..5, 2...4, "ignored"]))
-
-    # Subclass support for Array and Range
-    subclass_range = Class.new(Range).new(1, 3)
-    subclass_array = Class.new(Array).new([1, 2, 5])
-    assert_equal([[1, 3]], Xlsxrb::DslHelpers.compress_runs(subclass_range))
-    assert_equal([[1, 3]], Xlsxrb::DslHelpers.compress_runs([subclass_range]))
-    assert_equal([[1, 2], [5, 5]], Xlsxrb::DslHelpers.compress_runs(subclass_array))
-  end
-
-  test "complement_runs computes intervals not in excluded" do
-    assert_equal([[4, 4], [7, 8], [10, 10]], Xlsxrb::DslHelpers.complement_runs([2, 3, 5, 6, 9, 11], 2, 11))
-    assert_equal([[3, 5]], Xlsxrb::DslHelpers.complement_runs([2], 2, 5))
-    assert_equal([[1, 4]], Xlsxrb::DslHelpers.complement_runs([5], 1, 5))
-    assert_equal([[5, 5]], Xlsxrb::DslHelpers.complement_runs([1..4], 1, 5))
-    assert_equal([[6, 10]], Xlsxrb::DslHelpers.complement_runs([1..5], 5, 10))
-    assert_equal([[1, 4]], Xlsxrb::DslHelpers.complement_runs([5..10], 1, 5))
-    assert_equal([[1, 5]], Xlsxrb::DslHelpers.complement_runs([6, 8], 1, 5))
-    assert_equal([[5, 10]], Xlsxrb::DslHelpers.complement_runs([1, 2], 5, 10))
-    assert_equal([[1, 10]], Xlsxrb::DslHelpers.complement_runs([], 1, 10))
-    assert_equal([[1, 10]], Xlsxrb::DslHelpers.complement_runs(nil, 1, 10))
-    assert_equal([], Xlsxrb::DslHelpers.complement_runs(1..10, 1, 10))
-    assert_equal([[1, 2], [5, 6]], Xlsxrb::DslHelpers.complement_runs([3..4], 1, 6))
-    assert_equal([[1, 10]], Xlsxrb::DslHelpers.complement_runs([15..20, -5..0], 1, 10))
-  end
-
-  # --- area_ref & chunked_sqrefs ---
-
-  test "area_ref formats single cell and rectangular range" do
-    assert_equal("A1", Xlsxrb::DslHelpers.area_ref([0, 0], [0, 0]))
-    assert_equal("A1:A5", Xlsxrb::DslHelpers.area_ref([0, 0], [0, 4]))
-    assert_equal("A1:C1", Xlsxrb::DslHelpers.area_ref([0, 2], [0, 0]))
-    assert_equal("B2:C5", Xlsxrb::DslHelpers.area_ref([1, 2], [1, 4]))
-  end
-
-  test "chunked_sqrefs chunks references by limit" do
-    assert_equal([], Xlsxrb::DslHelpers.chunked_sqrefs([], []))
-    col_runs = [[0, 0], [2, 2]]
-    row_runs = [[1, 2], [4, 5]]
-    # 2 cols * 2 rows = 4 areas: A2:A3, A5:A6, C2:C3, C5:C6
-    assert_equal(["A2:A3 A5:A6 C2:C3 C5:C6"], Xlsxrb::DslHelpers.chunked_sqrefs(col_runs, row_runs))
-    assert_equal(["A2:A3 A5:A6", "C2:C3 C5:C6"], Xlsxrb::DslHelpers.chunked_sqrefs(col_runs, row_runs, 2))
-  end
-
-  test "date_style_variant gives styled Date and Time values a style with the default format" do
-    plain = Xlsxrb::StyleBuilder.new("hl")
-    formatted = Xlsxrb::StyleBuilder.new("money")
-    formatted.number_format = "#,##0"
-
-    assert_equal(%w[hl__xlsxrb_date yyyy-mm-dd], Xlsxrb::DslHelpers.date_style_variant(Date.new(2026, 1, 2), "hl", plain))
-    assert_equal(["hl__xlsxrb_time", "yyyy-mm-dd hh:mm:ss"], Xlsxrb::DslHelpers.date_style_variant(DateTime.new(2026, 1, 2), "hl", plain))
-    assert_equal(["hl__xlsxrb_time", "yyyy-mm-dd hh:mm:ss"], Xlsxrb::DslHelpers.date_style_variant(Time.utc(2026, 1, 2), "hl", plain))
-    assert_nil(Xlsxrb::DslHelpers.date_style_variant(Date.new(2026, 1, 2), "money", formatted))
-    assert_nil(Xlsxrb::DslHelpers.date_style_variant(Date.new(2026, 1, 2), "missing", nil))
-    assert_nil(Xlsxrb::DslHelpers.date_style_variant(46_024, "hl", plain))
-    assert_nil(Xlsxrb::DslHelpers.date_style_variant("2026-01-02", "hl", plain))
-  end
-
-  test "chunked_sqrefs accepts the first and last Excel row and column" do
-    last_row = Xlsxrb::MAX_ROW - 1
-    last_col = Xlsxrb::MAX_COLUMN - 1
-    assert_equal(["A1:XFD1048576"], Xlsxrb::DslHelpers.chunked_sqrefs([[0, last_col]], [[0, last_row]]))
-  end
-
-  test "chunked_sqrefs rejects rows and columns outside the Excel grid" do
-    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.chunked_sqrefs([[0, 0]], [[2, Xlsxrb::MAX_ROW]]) }
-    assert_equal("Row index 1048576 is out of range: rows are 0-based and must be between 0 and 1048575", error.message)
-
-    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.chunked_sqrefs([[0, 0]], [[-1, 3]]) }
-    assert_equal("Row index -1 is out of range: rows are 0-based and must be between 0 and 1048575", error.message)
-
-    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.chunked_sqrefs([[0, Xlsxrb::MAX_COLUMN]], [[0, 0]]) }
-    assert_equal("Column index 16384 is out of range: columns are 0-based and must be between 0 and 16383", error.message)
-
-    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.chunked_sqrefs([[0, 0], [5, 5]], [[0, 0], [3, Xlsxrb::MAX_ROW]]) }
-    assert_match(/\ARow index 1048576 /, error.message)
-  end
-
-  # --- quote_sheet_name, format_absolute_reference & normalize_defined_name_value ---
-
-  test "quote_sheet_name wraps and escapes single quotes" do
-    assert_equal("'Sheet1'", Xlsxrb::DslHelpers.quote_sheet_name("Sheet1"))
-    assert_equal("'Sheet1'", Xlsxrb::DslHelpers.quote_sheet_name(:Sheet1))
-    assert_equal("'O''Connor'", Xlsxrb::DslHelpers.quote_sheet_name("O'Connor"))
-    assert_equal("'O''Connor''s Pub'", Xlsxrb::DslHelpers.quote_sheet_name("O'Connor's Pub"))
-  end
-
-  test "format_absolute_reference converts valid coordinates and rejects non-coordinates" do
-    assert_equal("$A$1", Xlsxrb::DslHelpers.format_absolute_reference("a1"))
-    assert_equal("$A$1:$B$2", Xlsxrb::DslHelpers.format_absolute_reference("a1:b2"))
-    assert_equal("$XFD$1:$XFD$1048576", Xlsxrb::DslHelpers.format_absolute_reference("xfd1:xfd1048576"))
-    assert_equal("$XFD$1048576", Xlsxrb::DslHelpers.format_absolute_reference("$xfd$1048576"))
-    assert_equal("$A:$B", Xlsxrb::DslHelpers.format_absolute_reference("a:b"))
-    assert_equal("$XFD:$XFD", Xlsxrb::DslHelpers.format_absolute_reference("$xfd:$xfd"))
-    assert_equal("$1:$10", Xlsxrb::DslHelpers.format_absolute_reference("1:10"))
-    assert_equal("$10:$20", Xlsxrb::DslHelpers.format_absolute_reference("$10:$20"))
-
-    assert_nil(Xlsxrb::DslHelpers.format_absolute_reference("ABCD1"))
-    assert_nil(Xlsxrb::DslHelpers.format_absolute_reference("A1:ABCD2"))
-    assert_nil(Xlsxrb::DslHelpers.format_absolute_reference("ABCD:B"))
-    assert_nil(Xlsxrb::DslHelpers.format_absolute_reference("A:ABCD"))
-    assert_nil(Xlsxrb::DslHelpers.format_absolute_reference("A1\nB2"))
-    assert_nil(Xlsxrb::DslHelpers.format_absolute_reference("A:B\nC:D"))
-    assert_nil(Xlsxrb::DslHelpers.format_absolute_reference("1:10\n2:20"))
-    assert_nil(Xlsxrb::DslHelpers.format_absolute_reference("0.05"))
-  end
-
-  test "normalize_defined_name_value auto-formats bare references and coordinates" do
-    assert_equal("", Xlsxrb::DslHelpers.normalize_defined_name_value)
-    assert_equal("$A$1:$A$10", Xlsxrb::DslHelpers.normalize_defined_name_value("A1:A10"))
-    assert_equal("'Data'!$A$1:$A$10", Xlsxrb::DslHelpers.normalize_defined_name_value("A1:A10", sheet: "Data"))
-    assert_equal("'Data'!$A$1", Xlsxrb::DslHelpers.normalize_defined_name_value("A1", sheet: "Data"))
-    assert_equal("'O''Connor'!$A$1:$A$10", Xlsxrb::DslHelpers.normalize_defined_name_value(range: :"A1:A10", sheet: "O'Connor"))
-    assert_equal("'Sheet1'!$A$2:$A$10", Xlsxrb::DslHelpers.normalize_defined_name_value(columns: 0, rows: 1..9, sheet: "Sheet1"))
-    assert_equal("'Sheet1'!$C$2:$C$9", Xlsxrb::DslHelpers.normalize_defined_name_value(columns: "C", rows: 1...9, sheet: "Sheet1"))
-    assert_equal("'Sheet1'!$A$2:$A$5", Xlsxrb::DslHelpers.normalize_defined_name_value(rows: Class.new(Range).new(1, 4), sheet: "Sheet1"))
-    assert_equal("'Sheet1'!$C$5", Xlsxrb::DslHelpers.normalize_defined_name_value(columns: "C", rows: 4, sheet: "Sheet1"))
-    assert_equal("'Sheet1'!$A$5", Xlsxrb::DslHelpers.normalize_defined_name_value(rows: 4, sheet: "Sheet1"))
-    assert_equal("'Sheet1'!$C:$C", Xlsxrb::DslHelpers.normalize_defined_name_value(columns: "C", sheet: "Sheet1"))
-    assert_equal("'Sheet1'!$A:$B", Xlsxrb::DslHelpers.normalize_defined_name_value("A:B", sheet: "Sheet1"))
-    assert_equal("'Sheet1'!$1:$10", Xlsxrb::DslHelpers.normalize_defined_name_value("1:10", sheet: "Sheet1"))
-
-    # Leaves formulas, constants, and already-qualified references untouched
-    assert_equal("0.10", Xlsxrb::DslHelpers.normalize_defined_name_value("0.10", sheet: "Data"))
-    assert_equal("=SUM($A$1:$A$10)", Xlsxrb::DslHelpers.normalize_defined_name_value("=SUM($A$1:$A$10)", sheet: "Data"))
-    assert_equal("Sheet1!$A$1:$B$2", Xlsxrb::DslHelpers.normalize_defined_name_value("Sheet1!$A$1:$B$2"))
-    assert_equal("'Other'!$A$1:$B$2", Xlsxrb::DslHelpers.normalize_defined_name_value("'Other'!$A$1:$B$2", sheet: "Data"))
-  end
-
   # --- normalize_data_validation ---
 
   test "normalize_data_validation handles list array and message newlines" do
@@ -777,144 +480,6 @@ class DslHelpersTest < Test::Unit::TestCase
       assert_equal(false, dvs.first.key?(:prompt_message))
     end
     assert_equal("", out_both_err)
-  end
-
-  # --- sheet_name ---
-
-  test "check_cell_text_length! counts UTF-16 code units against 32,767" do
-    emoji = [0x1F600].pack("U")
-    [
-      "x" * 32_767,
-      [0x3042].pack("U") * 20_000, # 60,000 bytes
-      emoji * 16_383, # 32,766 code units
-      "a#{emoji * 16_383}" # 32,767 code units
-    ].each { |text| assert_nil(Xlsxrb::DslHelpers.check_cell_text_length!(text)) }
-
-    { "x" * 32_768 => 32_768, emoji * 16_384 => 32_768, "ab#{emoji * 16_383}" => 32_768, emoji * 20_000 => 40_000 }.each do |text, length|
-      error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.check_cell_text_length!(text) }
-      assert_equal("Cell text length #{length} exceeds Excel limit of 32,767 characters, counted in UTF-16 code units as Excel does", error.message)
-    end
-  end
-
-  test "truncate_cell_text keeps the whole characters that fit in 32,767 UTF-16 code units" do
-    truncate = Xlsxrb::DslHelpers.method(:truncate_cell_text)
-    emoji = [0x1F600].pack("U")
-    hiragana = [0x3042].pack("U")
-
-    ["", "x", hiragana * 10_922, "x" * 32_767].each { |within_bytes| assert_same(within_bytes, truncate.call(within_bytes)) }
-
-    fits = hiragana * 20_000 # 60,000 bytes
-    assert_equal(fits, truncate.call(fits))
-    assert_not_same(fits, truncate.call(fits))
-
-    assert_equal("x" * 32_767, truncate.call("x" * 32_768))
-    assert_equal(hiragana * 32_767, truncate.call(hiragana * 40_000))
-    assert_equal(emoji * 16_383, truncate.call(emoji * 16_384)) # the cut falls inside an emoji
-    assert_equal("a#{emoji * 16_383}", truncate.call("a#{emoji * 16_384}"))
-
-    sjis = truncate.call((hiragana * 40_000).encode(Encoding::Windows_31J))
-    assert_equal([Encoding::UTF_8, hiragana * 32_767], [sjis.encoding, sjis])
-  end
-
-  test "sanitize_sheet_name keeps a name within 31 UTF-16 code units without splitting a character" do
-    emoji = [0x1F600].pack("U")
-    assert_equal(emoji * 15, Xlsxrb::DslHelpers.sanitize_sheet_name(emoji * 16))
-    assert_equal(emoji * 15, Xlsxrb::DslHelpers.sanitize_sheet_name(emoji * 40))
-    assert_equal("a#{emoji * 15}", Xlsxrb::DslHelpers.sanitize_sheet_name("a#{emoji * 15}"))
-    assert_equal("a#{emoji * 15}", Xlsxrb::DslHelpers.sanitize_sheet_name("a#{emoji * 16}"))
-    assert_equal([0x3042].pack("U") * 31, Xlsxrb::DslHelpers.sanitize_sheet_name([0x3042].pack("U") * 40))
-    # An apostrophe left at the end by the cut is replaced, as for other names.
-    assert_equal("#{"x" * 28}__", Xlsxrb::DslHelpers.sanitize_sheet_name("#{"x" * 28}''#{emoji}"))
-  end
-
-  test "sanitize_sheet_name with nil, empty string, or whitespace defaults to 'Sheet'" do
-    assert_equal("Sheet", Xlsxrb::DslHelpers.sanitize_sheet_name(nil))
-    assert_equal("Sheet", Xlsxrb::DslHelpers.sanitize_sheet_name(""))
-    assert_equal("Sheet", Xlsxrb::DslHelpers.sanitize_sheet_name("   "))
-    assert_equal("Sales", Xlsxrb::DslHelpers.sanitize_sheet_name("  Sales  "))
-  end
-
-  test "sanitize_sheet_name replaces forbidden characters and control characters" do
-    assert_equal("Data_1__2026_10_24__", Xlsxrb::DslHelpers.sanitize_sheet_name("Data[1]:2026/10/24*?"))
-    assert_equal("Back_slash", Xlsxrb::DslHelpers.sanitize_sheet_name('Back\slash'))
-    assert_equal("Ctrl_char", Xlsxrb::DslHelpers.sanitize_sheet_name("Ctrl\x00char"))
-    assert_equal("Ctrl_char", Xlsxrb::DslHelpers.sanitize_sheet_name("Ctrl\x08char"))
-    assert_equal("Ctrl_char", Xlsxrb::DslHelpers.sanitize_sheet_name("Ctrl\x1Fchar"))
-  end
-
-  test "sanitize_sheet_name replaces leading and trailing apostrophes but keeps inner apostrophes" do
-    assert_equal("_Sales_", Xlsxrb::DslHelpers.sanitize_sheet_name("'Sales'"))
-    assert_equal("__Sales__", Xlsxrb::DslHelpers.sanitize_sheet_name("''Sales''"))
-    assert_equal("John's Sales", Xlsxrb::DslHelpers.sanitize_sheet_name("John's Sales"))
-    assert_equal("_", Xlsxrb::DslHelpers.sanitize_sheet_name("'"))
-    assert_equal("__", Xlsxrb::DslHelpers.sanitize_sheet_name("''"))
-  end
-
-  test "sanitize_sheet_name truncates to 31 chars without premature truncation" do
-    long_name = "A" * 50
-    assert_equal("A" * 31, Xlsxrb::DslHelpers.sanitize_sheet_name(long_name))
-
-    # Replaces trailing apostrophe if 31-char truncation leaves one at the end
-    trunc_apostrophe = "#{"A" * 30}'DEF"
-    assert_equal("#{"A" * 30}_", Xlsxrb::DslHelpers.sanitize_sheet_name(trunc_apostrophe))
-    trunc_multi_apostrophe = "#{"A" * 29}''DEF"
-    assert_equal("#{"A" * 29}__", Xlsxrb::DslHelpers.sanitize_sheet_name(trunc_multi_apostrophe))
-  end
-
-  test "sanitize_sheet_name avoids reserved name History by appending replace_char" do
-    assert_equal("History_", Xlsxrb::DslHelpers.sanitize_sheet_name("History"))
-    assert_equal("history_", Xlsxrb::DslHelpers.sanitize_sheet_name("history"))
-    assert_equal("HISTORY_", Xlsxrb::DslHelpers.sanitize_sheet_name("HISTORY"))
-    assert_equal("History-", Xlsxrb::DslHelpers.sanitize_sheet_name("History", replace_char: "-"))
-  end
-
-  test "sanitize_sheet_name supports custom replace_char" do
-    assert_equal("Sales-2026", Xlsxrb::DslHelpers.sanitize_sheet_name("Sales:2026", replace_char: "-"))
-    assert_equal("-Sales", Xlsxrb::DslHelpers.sanitize_sheet_name("'Sales", replace_char: "-"))
-    assert_equal("--Sales", Xlsxrb::DslHelpers.sanitize_sheet_name("''Sales", replace_char: "-"))
-  end
-
-  test "sanitize_sheet_name strips trailing whitespace exposed after UTF-16 truncation and preserves idempotence" do
-    assert_equal("A" * 30, Xlsxrb::DslHelpers.sanitize_sheet_name("#{"A" * 30} B"))
-    assert_equal("#{"A" * 29}_", Xlsxrb::DslHelpers.sanitize_sheet_name("#{"A" * 29}' B"))
-    assert_equal("History_", Xlsxrb::DslHelpers.sanitize_sheet_name("History#{" " * 25}X"))
-    assert_equal("Sales", Xlsxrb::DslHelpers.sanitize_sheet_name("Sales\v"))
-
-    pbt_counterexample = "!\u00A0\u00A0\u{10000}\uE000\u00A0 \u00A0 \u00A0\u{10000}\u00A0 \u00A0\u{10000}\u{10000}\u00A0 \uE000\u{10000}\u{10000}\u00A0\uE000  \u00A0"
-    sanitized = Xlsxrb::DslHelpers.sanitize_sheet_name(pbt_counterexample)
-    assert_equal(sanitized, Xlsxrb::DslHelpers.sanitize_sheet_name(sanitized))
-    assert_equal(sanitized.rstrip, sanitized)
-  end
-
-  test "sanitize_sheet_name handles empty replace_char and warns on invalid replace_char" do
-    clean_err = capture_warnings do
-      assert_equal("History_", Xlsxrb::DslHelpers.sanitize_sheet_name("History", replace_char: ""))
-      assert_equal("Sheet", Xlsxrb::DslHelpers.sanitize_sheet_name("???", replace_char: ""))
-      assert_equal("Sheet", Xlsxrb::DslHelpers.sanitize_sheet_name("'''", replace_char: ""))
-      assert_equal("Sheet", Xlsxrb::DslHelpers.sanitize_sheet_name("'#{" " * 35}A", replace_char: ""))
-      assert_equal("Sales2026", Xlsxrb::DslHelpers.sanitize_sheet_name("Sales:2026", replace_char: ""))
-      assert_equal("Sales_2026", Xlsxrb::DslHelpers.sanitize_sheet_name("Sales:2026", replace_char: "_"))
-    end
-    assert_equal("", clean_err)
-
-    facade_err = capture_warnings { assert_equal("Sales:2026", Xlsxrb.sanitize_sheet_name("Sales:2026", replace_char: ":")) }
-    assert_include(
-      facade_err,
-      'warning: [Xlsxrb DEPRECATION] Invalid replace_char ":" in Xlsxrb.sanitize_sheet_name is deprecated and will raise ArgumentError in 0.3.0; pass a single valid character or "".'
-    )
-    assert_not_include(facade_err, "lib/xlsxrb.rb:")
-
-    [":", "'", " ", "__", "\u{1F600}"].each do |bad_char|
-      warn_err = capture_warnings { Xlsxrb::DslHelpers.sanitize_sheet_name("Sales:2026", replace_char: bad_char) }
-      assert_include(warn_err, "[Xlsxrb DEPRECATION] Invalid replace_char #{bad_char.inspect} in Xlsxrb.sanitize_sheet_name")
-    end
-
-    unless defined?(RBS::Test)
-      non_str_err = capture_warnings do
-        assert_raise(TypeError) { Xlsxrb::DslHelpers.sanitize_sheet_name("Sales:2026", replace_char: 123) }
-      end
-      assert_include(non_str_err, "[Xlsxrb DEPRECATION] Invalid replace_char 123 in Xlsxrb.sanitize_sheet_name")
-    end
   end
 
   # --- extract_dxf_from_rule! ---
@@ -1706,15 +1271,6 @@ class DslHelpersTest < Test::Unit::TestCase
     ["", :other, 1].each do |scope|
       assert_raise(ArgumentError.new("Invalid defined_name scope: #{scope.inspect} (expected :workbook, :sheet, or a sheet name String)")) { helpers.resolve_defined_name_scope(scope) }
     end
-  end
-
-  test "normalize_defined_name_value reads ranges of letters and indexes, with or without their end" do
-    value = ->(**opts) { Xlsxrb::DslHelpers.normalize_defined_name_value(**opts) }
-    {
-      { columns: "B".."D" } => "$B:$D", { columns: "B"..."D" } => "$B:$C", { columns: :B...:D } => "$B:$C", { columns: 2 } => "$C:$C",
-      { columns: "B".."C", rows: 3 } => "$B$4:$C$4", { columns: 1...3, rows: 2...4 } => "$B$3:$C$4", { rows: 1..1 } => "$A$2",
-      { columns: "B", rows: 1..2, range: "D4" } => "$D$4"
-    }.each { |given, expected| assert_equal(expected, value.call(**given), given.inspect) }
   end
 
   test "pivot options validate their references and resolve every field" do
@@ -3254,6 +2810,500 @@ class DslHelpersTest < Test::Unit::TestCase
     end
     assert_raise(ArgumentError) do
       Xlsxrb.build { |w| w.sheet("S") { |s| s.conditional_format("A1:A2", type: :icon_set, icon_set: { unknown: true }) } }
+    end
+  end
+end
+
+# Each class below names the methods it covers, so a mutation of one of them runs only that class.
+
+class DslHelpersNormalizeColumnIndicesTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.normalize_column_indices"
+
+  test "normalize_column_indices handles single, array, and range arguments" do
+    # Single value
+    assert_equal([0], Xlsxrb::DslHelpers.normalize_column_indices(0))
+    assert_equal([0], Xlsxrb::DslHelpers.normalize_column_indices("A"))
+    assert_equal([1], Xlsxrb::DslHelpers.normalize_column_indices(:B))
+
+    # Range
+    assert_equal([1, 2, 3], Xlsxrb::DslHelpers.normalize_column_indices(1..3))
+    assert_equal([0, 1, 2], Xlsxrb::DslHelpers.normalize_column_indices("A".."C"))
+
+    # Array
+    assert_equal([0, 2, 4], Xlsxrb::DslHelpers.normalize_column_indices([0, "C", :E]))
+  end
+end
+
+class DslHelpersAbsoluteRangeTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.absolute_range"
+
+  test "absolute_range converts range and single cell to absolute references" do
+    assert_equal("$A$1:$B$2", Xlsxrb::DslHelpers.absolute_range("A1:B2"))
+    assert_equal("$A$1", Xlsxrb::DslHelpers.absolute_range("A1"))
+    assert_equal("$AA$10:$ZZ$99", Xlsxrb::DslHelpers.absolute_range("AA10:ZZ99"))
+
+    # Idempotent on already absolute references
+    assert_equal("$A$1:$B$2", Xlsxrb::DslHelpers.absolute_range("$A$1:$B$2"))
+    assert_equal("$A$1", Xlsxrb::DslHelpers.absolute_range("$A$1"))
+    assert_equal("$A$1", Xlsxrb::DslHelpers.absolute_range("$A1"))
+    assert_equal("$A$1", Xlsxrb::DslHelpers.absolute_range("A$1"))
+  end
+end
+
+class DslHelpersNormalizeRowValuesTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.normalize_row_values"
+
+  test "normalize_row_values returns array as-is without allocations" do
+    arr = [1, "two", 3.0]
+    assert_same(arr, Xlsxrb::DslHelpers.normalize_row_values(arr))
+    assert_nil(Xlsxrb::DslHelpers.normalize_row_values(nil))
+  end
+
+  test "normalize_row_values converts column-keyed hash to sparse array" do
+    assert_equal([], Xlsxrb::DslHelpers.normalize_row_values({}))
+    assert_equal([10, nil, 30], Xlsxrb::DslHelpers.normalize_row_values({ "A" => 10, "C" => 30 }))
+    assert_equal(["x", nil, "y"], Xlsxrb::DslHelpers.normalize_row_values({ 0 => "x", 2 => "y" }))
+    assert_equal([42], Xlsxrb::DslHelpers.normalize_row_values({ A: 42 }))
+
+    # Hash subclass support
+    subclass_hash = Class.new(Hash).new
+    subclass_hash["B"] = 99
+    assert_equal([nil, 99], Xlsxrb::DslHelpers.normalize_row_values(subclass_hash))
+  end
+end
+
+class DslHelpersNormalizeRowStylesTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.normalize_row_styles"
+  cover "Xlsxrb::DslHelpers.check_column_style!"
+
+  test "normalize_row_styles returns non-hash values as-is without allocations" do
+    arr = %i[s1 s2]
+    assert_same(arr, Xlsxrb::DslHelpers.normalize_row_styles(arr))
+    assert_nil(Xlsxrb::DslHelpers.normalize_row_styles(nil))
+    assert_equal(:bold, Xlsxrb::DslHelpers.normalize_row_styles(:bold))
+  end
+
+  test "normalize_row_styles accepts each kind of style in a hash" do
+    assert_equal([nil, :x], Xlsxrb::DslHelpers.normalize_row_styles({ b: :x }))
+    assert_equal([nil], Xlsxrb::DslHelpers.normalize_row_styles({ "A" => nil }))
+    assert_equal(["s"], Xlsxrb::DslHelpers.normalize_row_styles({ "A" => "s" }))
+    assert_equal([:s], Xlsxrb::DslHelpers.normalize_row_styles({ "A" => :s }))
+    assert_equal([1], Xlsxrb::DslHelpers.normalize_row_styles({ "A" => 1 }))
+    assert_equal([{ bold: true }], Xlsxrb::DslHelpers.normalize_row_styles({ "A" => { bold: true } }))
+
+    # String and Hash subclass support
+    name = Class.new(String).new("s")
+    inline = Class.new(Hash).new.merge!(bold: true)
+    assert_equal([name, inline], Xlsxrb::DslHelpers.normalize_row_styles({ "A" => name, "B" => inline }))
+  end
+
+  test "normalize_row_styles rejects a hash that reads like an inline style" do
+    hint = "a Hash given to cell_styles maps columns to styles; " \
+           "pass inline styles in an Array, as in cell_styles: [{ bold: true }], " \
+           "or style the whole row with row_style: { bold: true }"
+
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_row_styles({ bold: true }) }
+    assert_equal(":bold is a style option, but #{hint}", error.message)
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_row_styles({ "A" => :s, font_size: 12 }) }
+    assert_equal(":font_size is a style option, but #{hint}", error.message)
+
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_row_styles({ b: true }) }
+    assert_equal("true for column :b is not a style; #{hint}", error.message)
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_row_styles({ "B" => false }) }
+    assert_equal("false for column \"B\" is not a style; #{hint}", error.message)
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_row_styles({ (0..1) => 1.5 }) }
+    assert_equal("1.5 for column 0..1 is not a style; #{hint}", error.message)
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_row_styles({ "A" => 1/3r }) }
+    assert_equal("(1/3) for column \"A\" is not a style; #{hint}", error.message)
+  end
+
+  test "normalize_row_styles converts hash with ranges and arrays to sparse array" do
+    assert_equal([], Xlsxrb::DslHelpers.normalize_row_styles({}))
+    assert_equal([:header], Xlsxrb::DslHelpers.normalize_row_styles({ "A" => :header }))
+    assert_equal([:s1, :s1, :s1, nil, :s2], Xlsxrb::DslHelpers.normalize_row_styles({ 0..2 => :s1, 4 => :s2 }))
+    assert_equal([nil, :s3, nil, :s3], Xlsxrb::DslHelpers.normalize_row_styles({ [1, 3] => :s3 }))
+
+    # Column letter array / range requiring column_index conversion
+    assert_equal([nil, :s_b, nil, :s_b], Xlsxrb::DslHelpers.normalize_row_styles({ %w[B D] => :s_b }))
+    assert_equal(%i[s_ab s_ab], Xlsxrb::DslHelpers.normalize_row_styles({ ("A".."B") => :s_ab }))
+
+    # Hash, Range, and Array subclass support
+    subclass_hash = Class.new(Hash).new
+    subclass_hash["A"] = :h1
+    assert_equal([:h1], Xlsxrb::DslHelpers.normalize_row_styles(subclass_hash))
+
+    subclass_range = Class.new(Range).new(0, 1)
+    assert_equal(%i[r1 r1], Xlsxrb::DslHelpers.normalize_row_styles({ subclass_range => :r1 }))
+
+    subclass_array = Class.new(Array).new
+    subclass_array << 0
+    assert_equal([:a1], Xlsxrb::DslHelpers.normalize_row_styles({ subclass_array => :a1 }))
+  end
+end
+
+class DslHelpersValidateRowBoundsTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.validate_row_bounds!"
+
+  test "validate_row_bounds! validates limits under strict mode" do
+    # Valid boundaries
+    assert_nil(Xlsxrb::DslHelpers.validate_row_bounds!(0, 20.0))
+    assert_nil(Xlsxrb::DslHelpers.validate_row_bounds!(0, 20.0, strict_excel_mode: true))
+    assert_nil(Xlsxrb::DslHelpers.validate_row_bounds!(1_048_575, 409, strict_excel_mode: true))
+    assert_nil(Xlsxrb::DslHelpers.validate_row_bounds!(1_048_575, 0, strict_excel_mode: true))
+    assert_nil(Xlsxrb::DslHelpers.validate_row_bounds!(0, nil, strict_excel_mode: true))
+
+    # Row index exceeds Excel limit (boundary and strictly greater, with and without default param)
+    err = assert_raises(ArgumentError) do
+      Xlsxrb::DslHelpers.validate_row_bounds!(1_048_576, 20.0)
+    end
+    assert_equal("Row index 1048576 exceeds Excel limit of 1,048,576 rows", err.message)
+
+    err = assert_raises(ArgumentError) do
+      Xlsxrb::DslHelpers.validate_row_bounds!(1_048_577, 20.0, strict_excel_mode: true)
+    end
+    assert_equal("Row index 1048577 exceeds Excel limit of 1,048,576 rows", err.message)
+
+    # Row height negative
+    err = assert_raises(ArgumentError) do
+      Xlsxrb::DslHelpers.validate_row_bounds!(0, -0.1, strict_excel_mode: true)
+    end
+    assert_equal("Row height -0.1 must be between 0 and 409 points (Excel limitation)", err.message)
+
+    # Row height exceeds 409
+    err = assert_raises(ArgumentError) do
+      Xlsxrb::DslHelpers.validate_row_bounds!(0, 409.1, strict_excel_mode: true)
+    end
+    assert_equal("Row height 409.1 must be between 0 and 409 points (Excel limitation)", err.message)
+
+    # Lenient mode bypasses all checks
+    assert_nil(Xlsxrb::DslHelpers.validate_row_bounds!(2_000_000, 1000, strict_excel_mode: false))
+    assert_nil(Xlsxrb::DslHelpers.validate_row_bounds!(2_000_000, -10, strict_excel_mode: false))
+  end
+end
+
+class DslHelpersCompressRunsTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.compress_runs"
+
+  test "compress_runs compresses integers and ranges into minimal disjoint runs" do
+    assert_equal([], Xlsxrb::DslHelpers.compress_runs(nil))
+    assert_equal([], Xlsxrb::DslHelpers.compress_runs([]))
+    assert_equal([[5, 5]], Xlsxrb::DslHelpers.compress_runs(5))
+    assert_equal([[2, 10]], Xlsxrb::DslHelpers.compress_runs(2..10))
+    assert_equal([[2, 9]], Xlsxrb::DslHelpers.compress_runs(2...10))
+    assert_equal([], Xlsxrb::DslHelpers.compress_runs(10..2))
+    assert_equal([[3, 3]], Xlsxrb::DslHelpers.compress_runs(3..3))
+
+    assert_equal([[1, 3], [5, 6], [8, 8]], Xlsxrb::DslHelpers.compress_runs([1, 2, 3, 5, 6, 8]))
+    assert_equal([[1, 5], [8, 10]], Xlsxrb::DslHelpers.compress_runs([8..10, 1..3, 3..5]))
+    # Contained interval (e <= merged.last[1]) and non-integer element
+    assert_equal([[1, 10]], Xlsxrb::DslHelpers.compress_runs([1..10, 3..5, 2...4, "ignored"]))
+
+    # Subclass support for Array and Range
+    subclass_range = Class.new(Range).new(1, 3)
+    subclass_array = Class.new(Array).new([1, 2, 5])
+    assert_equal([[1, 3]], Xlsxrb::DslHelpers.compress_runs(subclass_range))
+    assert_equal([[1, 3]], Xlsxrb::DslHelpers.compress_runs([subclass_range]))
+    assert_equal([[1, 2], [5, 5]], Xlsxrb::DslHelpers.compress_runs(subclass_array))
+  end
+end
+
+class DslHelpersComplementRunsTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.complement_runs"
+
+  test "complement_runs computes intervals not in excluded" do
+    assert_equal([[4, 4], [7, 8], [10, 10]], Xlsxrb::DslHelpers.complement_runs([2, 3, 5, 6, 9, 11], 2, 11))
+    assert_equal([[3, 5]], Xlsxrb::DslHelpers.complement_runs([2], 2, 5))
+    assert_equal([[1, 4]], Xlsxrb::DslHelpers.complement_runs([5], 1, 5))
+    assert_equal([[5, 5]], Xlsxrb::DslHelpers.complement_runs([1..4], 1, 5))
+    assert_equal([[6, 10]], Xlsxrb::DslHelpers.complement_runs([1..5], 5, 10))
+    assert_equal([[1, 4]], Xlsxrb::DslHelpers.complement_runs([5..10], 1, 5))
+    assert_equal([[1, 5]], Xlsxrb::DslHelpers.complement_runs([6, 8], 1, 5))
+    assert_equal([[5, 10]], Xlsxrb::DslHelpers.complement_runs([1, 2], 5, 10))
+    assert_equal([[1, 10]], Xlsxrb::DslHelpers.complement_runs([], 1, 10))
+    assert_equal([[1, 10]], Xlsxrb::DslHelpers.complement_runs(nil, 1, 10))
+    assert_equal([], Xlsxrb::DslHelpers.complement_runs(1..10, 1, 10))
+    assert_equal([[1, 2], [5, 6]], Xlsxrb::DslHelpers.complement_runs([3..4], 1, 6))
+    assert_equal([[1, 10]], Xlsxrb::DslHelpers.complement_runs([15..20, -5..0], 1, 10))
+  end
+end
+
+class DslHelpersAreaRefTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.area_ref"
+
+  test "area_ref formats single cell and rectangular range" do
+    assert_equal("A1", Xlsxrb::DslHelpers.area_ref([0, 0], [0, 0]))
+    assert_equal("A1:A5", Xlsxrb::DslHelpers.area_ref([0, 0], [0, 4]))
+    assert_equal("A1:C1", Xlsxrb::DslHelpers.area_ref([0, 2], [0, 0]))
+    assert_equal("B2:C5", Xlsxrb::DslHelpers.area_ref([1, 2], [1, 4]))
+  end
+end
+
+class DslHelpersChunkedSqrefsTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.chunked_sqrefs"
+  cover "Xlsxrb::DslHelpers.validate_runs!"
+
+  test "chunked_sqrefs chunks references by limit" do
+    assert_equal([], Xlsxrb::DslHelpers.chunked_sqrefs([], []))
+    col_runs = [[0, 0], [2, 2]]
+    row_runs = [[1, 2], [4, 5]]
+    # 2 cols * 2 rows = 4 areas: A2:A3, A5:A6, C2:C3, C5:C6
+    assert_equal(["A2:A3 A5:A6 C2:C3 C5:C6"], Xlsxrb::DslHelpers.chunked_sqrefs(col_runs, row_runs))
+    assert_equal(["A2:A3 A5:A6", "C2:C3 C5:C6"], Xlsxrb::DslHelpers.chunked_sqrefs(col_runs, row_runs, 2))
+  end
+
+  test "chunked_sqrefs accepts the first and last Excel row and column" do
+    last_row = Xlsxrb::MAX_ROW - 1
+    last_col = Xlsxrb::MAX_COLUMN - 1
+    assert_equal(["A1:XFD1048576"], Xlsxrb::DslHelpers.chunked_sqrefs([[0, last_col]], [[0, last_row]]))
+  end
+
+  test "chunked_sqrefs rejects rows and columns outside the Excel grid" do
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.chunked_sqrefs([[0, 0]], [[2, Xlsxrb::MAX_ROW]]) }
+    assert_equal("Row index 1048576 is out of range: rows are 0-based and must be between 0 and 1048575", error.message)
+
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.chunked_sqrefs([[0, 0]], [[-1, 3]]) }
+    assert_equal("Row index -1 is out of range: rows are 0-based and must be between 0 and 1048575", error.message)
+
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.chunked_sqrefs([[0, Xlsxrb::MAX_COLUMN]], [[0, 0]]) }
+    assert_equal("Column index 16384 is out of range: columns are 0-based and must be between 0 and 16383", error.message)
+
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.chunked_sqrefs([[0, 0], [5, 5]], [[0, 0], [3, Xlsxrb::MAX_ROW]]) }
+    assert_match(/\ARow index 1048576 /, error.message)
+  end
+end
+
+class DslHelpersDateStyleVariantTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.date_style_variant"
+
+  test "date_style_variant gives styled Date and Time values a style with the default format" do
+    plain = Xlsxrb::StyleBuilder.new("hl")
+    formatted = Xlsxrb::StyleBuilder.new("money")
+    formatted.number_format = "#,##0"
+
+    assert_equal(%w[hl__xlsxrb_date yyyy-mm-dd], Xlsxrb::DslHelpers.date_style_variant(Date.new(2026, 1, 2), "hl", plain))
+    assert_equal(["hl__xlsxrb_time", "yyyy-mm-dd hh:mm:ss"], Xlsxrb::DslHelpers.date_style_variant(DateTime.new(2026, 1, 2), "hl", plain))
+    assert_equal(["hl__xlsxrb_time", "yyyy-mm-dd hh:mm:ss"], Xlsxrb::DslHelpers.date_style_variant(Time.utc(2026, 1, 2), "hl", plain))
+    assert_nil(Xlsxrb::DslHelpers.date_style_variant(Date.new(2026, 1, 2), "money", formatted))
+    assert_nil(Xlsxrb::DslHelpers.date_style_variant(Date.new(2026, 1, 2), "missing", nil))
+    assert_nil(Xlsxrb::DslHelpers.date_style_variant(46_024, "hl", plain))
+    assert_nil(Xlsxrb::DslHelpers.date_style_variant("2026-01-02", "hl", plain))
+  end
+end
+
+class DslHelpersQuoteSheetNameTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.quote_sheet_name"
+
+  test "quote_sheet_name wraps and escapes single quotes" do
+    assert_equal("'Sheet1'", Xlsxrb::DslHelpers.quote_sheet_name("Sheet1"))
+    assert_equal("'Sheet1'", Xlsxrb::DslHelpers.quote_sheet_name(:Sheet1))
+    assert_equal("'O''Connor'", Xlsxrb::DslHelpers.quote_sheet_name("O'Connor"))
+    assert_equal("'O''Connor''s Pub'", Xlsxrb::DslHelpers.quote_sheet_name("O'Connor's Pub"))
+  end
+end
+
+class DslHelpersFormatAbsoluteReferenceTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.format_absolute_reference"
+
+  test "format_absolute_reference converts valid coordinates and rejects non-coordinates" do
+    assert_equal("$A$1", Xlsxrb::DslHelpers.format_absolute_reference("a1"))
+    assert_equal("$A$1:$B$2", Xlsxrb::DslHelpers.format_absolute_reference("a1:b2"))
+    assert_equal("$XFD$1:$XFD$1048576", Xlsxrb::DslHelpers.format_absolute_reference("xfd1:xfd1048576"))
+    assert_equal("$XFD$1048576", Xlsxrb::DslHelpers.format_absolute_reference("$xfd$1048576"))
+    assert_equal("$A:$B", Xlsxrb::DslHelpers.format_absolute_reference("a:b"))
+    assert_equal("$XFD:$XFD", Xlsxrb::DslHelpers.format_absolute_reference("$xfd:$xfd"))
+    assert_equal("$1:$10", Xlsxrb::DslHelpers.format_absolute_reference("1:10"))
+    assert_equal("$10:$20", Xlsxrb::DslHelpers.format_absolute_reference("$10:$20"))
+
+    assert_nil(Xlsxrb::DslHelpers.format_absolute_reference("ABCD1"))
+    assert_nil(Xlsxrb::DslHelpers.format_absolute_reference("A1:ABCD2"))
+    assert_nil(Xlsxrb::DslHelpers.format_absolute_reference("ABCD:B"))
+    assert_nil(Xlsxrb::DslHelpers.format_absolute_reference("A:ABCD"))
+    assert_nil(Xlsxrb::DslHelpers.format_absolute_reference("A1\nB2"))
+    assert_nil(Xlsxrb::DslHelpers.format_absolute_reference("A:B\nC:D"))
+    assert_nil(Xlsxrb::DslHelpers.format_absolute_reference("1:10\n2:20"))
+    assert_nil(Xlsxrb::DslHelpers.format_absolute_reference("0.05"))
+  end
+end
+
+class DslHelpersNormalizeDefinedNameValueTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.normalize_defined_name_value"
+
+  test "normalize_defined_name_value auto-formats bare references and coordinates" do
+    assert_equal("", Xlsxrb::DslHelpers.normalize_defined_name_value)
+    assert_equal("$A$1:$A$10", Xlsxrb::DslHelpers.normalize_defined_name_value("A1:A10"))
+    assert_equal("'Data'!$A$1:$A$10", Xlsxrb::DslHelpers.normalize_defined_name_value("A1:A10", sheet: "Data"))
+    assert_equal("'Data'!$A$1", Xlsxrb::DslHelpers.normalize_defined_name_value("A1", sheet: "Data"))
+    assert_equal("'O''Connor'!$A$1:$A$10", Xlsxrb::DslHelpers.normalize_defined_name_value(range: :"A1:A10", sheet: "O'Connor"))
+    assert_equal("'Sheet1'!$A$2:$A$10", Xlsxrb::DslHelpers.normalize_defined_name_value(columns: 0, rows: 1..9, sheet: "Sheet1"))
+    assert_equal("'Sheet1'!$C$2:$C$9", Xlsxrb::DslHelpers.normalize_defined_name_value(columns: "C", rows: 1...9, sheet: "Sheet1"))
+    assert_equal("'Sheet1'!$A$2:$A$5", Xlsxrb::DslHelpers.normalize_defined_name_value(rows: Class.new(Range).new(1, 4), sheet: "Sheet1"))
+    assert_equal("'Sheet1'!$C$5", Xlsxrb::DslHelpers.normalize_defined_name_value(columns: "C", rows: 4, sheet: "Sheet1"))
+    assert_equal("'Sheet1'!$A$5", Xlsxrb::DslHelpers.normalize_defined_name_value(rows: 4, sheet: "Sheet1"))
+    assert_equal("'Sheet1'!$C:$C", Xlsxrb::DslHelpers.normalize_defined_name_value(columns: "C", sheet: "Sheet1"))
+    assert_equal("'Sheet1'!$A:$B", Xlsxrb::DslHelpers.normalize_defined_name_value("A:B", sheet: "Sheet1"))
+    assert_equal("'Sheet1'!$1:$10", Xlsxrb::DslHelpers.normalize_defined_name_value("1:10", sheet: "Sheet1"))
+
+    # Leaves formulas, constants, and already-qualified references untouched
+    assert_equal("0.10", Xlsxrb::DslHelpers.normalize_defined_name_value("0.10", sheet: "Data"))
+    assert_equal("=SUM($A$1:$A$10)", Xlsxrb::DslHelpers.normalize_defined_name_value("=SUM($A$1:$A$10)", sheet: "Data"))
+    assert_equal("Sheet1!$A$1:$B$2", Xlsxrb::DslHelpers.normalize_defined_name_value("Sheet1!$A$1:$B$2"))
+    assert_equal("'Other'!$A$1:$B$2", Xlsxrb::DslHelpers.normalize_defined_name_value("'Other'!$A$1:$B$2", sheet: "Data"))
+  end
+
+  test "normalize_defined_name_value reads ranges of letters and indexes, with or without their end" do
+    value = ->(**opts) { Xlsxrb::DslHelpers.normalize_defined_name_value(**opts) }
+    {
+      { columns: "B".."D" } => "$B:$D", { columns: "B"..."D" } => "$B:$C", { columns: :B...:D } => "$B:$C", { columns: 2 } => "$C:$C",
+      { columns: "B".."C", rows: 3 } => "$B$4:$C$4", { columns: 1...3, rows: 2...4 } => "$B$3:$C$4", { rows: 1..1 } => "$A$2",
+      { columns: "B", rows: 1..2, range: "D4" } => "$D$4"
+    }.each { |given, expected| assert_equal(expected, value.call(**given), given.inspect) }
+  end
+end
+
+class DslHelpersCheckCellTextLengthTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.check_cell_text_length!"
+
+  test "check_cell_text_length! counts UTF-16 code units against 32,767" do
+    emoji = [0x1F600].pack("U")
+    [
+      "x" * 32_767,
+      [0x3042].pack("U") * 20_000, # 60,000 bytes
+      emoji * 16_383, # 32,766 code units
+      "a#{emoji * 16_383}" # 32,767 code units
+    ].each { |text| assert_nil(Xlsxrb::DslHelpers.check_cell_text_length!(text)) }
+
+    { "x" * 32_768 => 32_768, emoji * 16_384 => 32_768, "ab#{emoji * 16_383}" => 32_768, emoji * 20_000 => 40_000 }.each do |text, length|
+      error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.check_cell_text_length!(text) }
+      assert_equal("Cell text length #{length} exceeds Excel limit of 32,767 characters, counted in UTF-16 code units as Excel does", error.message)
+    end
+  end
+end
+
+class DslHelpersTruncateCellTextTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.truncate_cell_text"
+
+  test "truncate_cell_text keeps the whole characters that fit in 32,767 UTF-16 code units" do
+    truncate = Xlsxrb::DslHelpers.method(:truncate_cell_text)
+    emoji = [0x1F600].pack("U")
+    hiragana = [0x3042].pack("U")
+
+    ["", "x", hiragana * 10_922, "x" * 32_767].each { |within_bytes| assert_same(within_bytes, truncate.call(within_bytes)) }
+
+    fits = hiragana * 20_000 # 60,000 bytes
+    assert_equal(fits, truncate.call(fits))
+    assert_not_same(fits, truncate.call(fits))
+
+    assert_equal("x" * 32_767, truncate.call("x" * 32_768))
+    assert_equal(hiragana * 32_767, truncate.call(hiragana * 40_000))
+    assert_equal(emoji * 16_383, truncate.call(emoji * 16_384)) # the cut falls inside an emoji
+    assert_equal("a#{emoji * 16_383}", truncate.call("a#{emoji * 16_384}"))
+
+    sjis = truncate.call((hiragana * 40_000).encode(Encoding::Windows_31J))
+    assert_equal([Encoding::UTF_8, hiragana * 32_767], [sjis.encoding, sjis])
+  end
+end
+
+class DslHelpersSanitizeSheetNameTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.sanitize_sheet_name"
+
+  test "sanitize_sheet_name keeps a name within 31 UTF-16 code units without splitting a character" do
+    emoji = [0x1F600].pack("U")
+    assert_equal(emoji * 15, Xlsxrb::DslHelpers.sanitize_sheet_name(emoji * 16))
+    assert_equal(emoji * 15, Xlsxrb::DslHelpers.sanitize_sheet_name(emoji * 40))
+    assert_equal("a#{emoji * 15}", Xlsxrb::DslHelpers.sanitize_sheet_name("a#{emoji * 15}"))
+    assert_equal("a#{emoji * 15}", Xlsxrb::DslHelpers.sanitize_sheet_name("a#{emoji * 16}"))
+    assert_equal([0x3042].pack("U") * 31, Xlsxrb::DslHelpers.sanitize_sheet_name([0x3042].pack("U") * 40))
+    # An apostrophe left at the end by the cut is replaced, as for other names.
+    assert_equal("#{"x" * 28}__", Xlsxrb::DslHelpers.sanitize_sheet_name("#{"x" * 28}''#{emoji}"))
+  end
+
+  test "sanitize_sheet_name with nil, empty string, or whitespace defaults to 'Sheet'" do
+    assert_equal("Sheet", Xlsxrb::DslHelpers.sanitize_sheet_name(nil))
+    assert_equal("Sheet", Xlsxrb::DslHelpers.sanitize_sheet_name(""))
+    assert_equal("Sheet", Xlsxrb::DslHelpers.sanitize_sheet_name("   "))
+    assert_equal("Sales", Xlsxrb::DslHelpers.sanitize_sheet_name("  Sales  "))
+  end
+
+  test "sanitize_sheet_name replaces forbidden characters and control characters" do
+    assert_equal("Data_1__2026_10_24__", Xlsxrb::DslHelpers.sanitize_sheet_name("Data[1]:2026/10/24*?"))
+    assert_equal("Back_slash", Xlsxrb::DslHelpers.sanitize_sheet_name('Back\slash'))
+    assert_equal("Ctrl_char", Xlsxrb::DslHelpers.sanitize_sheet_name("Ctrl\x00char"))
+    assert_equal("Ctrl_char", Xlsxrb::DslHelpers.sanitize_sheet_name("Ctrl\x08char"))
+    assert_equal("Ctrl_char", Xlsxrb::DslHelpers.sanitize_sheet_name("Ctrl\x1Fchar"))
+  end
+
+  test "sanitize_sheet_name replaces leading and trailing apostrophes but keeps inner apostrophes" do
+    assert_equal("_Sales_", Xlsxrb::DslHelpers.sanitize_sheet_name("'Sales'"))
+    assert_equal("__Sales__", Xlsxrb::DslHelpers.sanitize_sheet_name("''Sales''"))
+    assert_equal("John's Sales", Xlsxrb::DslHelpers.sanitize_sheet_name("John's Sales"))
+    assert_equal("_", Xlsxrb::DslHelpers.sanitize_sheet_name("'"))
+    assert_equal("__", Xlsxrb::DslHelpers.sanitize_sheet_name("''"))
+  end
+
+  test "sanitize_sheet_name truncates to 31 chars without premature truncation" do
+    long_name = "A" * 50
+    assert_equal("A" * 31, Xlsxrb::DslHelpers.sanitize_sheet_name(long_name))
+
+    # Replaces trailing apostrophe if 31-char truncation leaves one at the end
+    trunc_apostrophe = "#{"A" * 30}'DEF"
+    assert_equal("#{"A" * 30}_", Xlsxrb::DslHelpers.sanitize_sheet_name(trunc_apostrophe))
+    trunc_multi_apostrophe = "#{"A" * 29}''DEF"
+    assert_equal("#{"A" * 29}__", Xlsxrb::DslHelpers.sanitize_sheet_name(trunc_multi_apostrophe))
+  end
+
+  test "sanitize_sheet_name avoids reserved name History by appending replace_char" do
+    assert_equal("History_", Xlsxrb::DslHelpers.sanitize_sheet_name("History"))
+    assert_equal("history_", Xlsxrb::DslHelpers.sanitize_sheet_name("history"))
+    assert_equal("HISTORY_", Xlsxrb::DslHelpers.sanitize_sheet_name("HISTORY"))
+    assert_equal("History-", Xlsxrb::DslHelpers.sanitize_sheet_name("History", replace_char: "-"))
+  end
+
+  test "sanitize_sheet_name supports custom replace_char" do
+    assert_equal("Sales-2026", Xlsxrb::DslHelpers.sanitize_sheet_name("Sales:2026", replace_char: "-"))
+    assert_equal("-Sales", Xlsxrb::DslHelpers.sanitize_sheet_name("'Sales", replace_char: "-"))
+    assert_equal("--Sales", Xlsxrb::DslHelpers.sanitize_sheet_name("''Sales", replace_char: "-"))
+  end
+
+  test "sanitize_sheet_name strips trailing whitespace exposed after UTF-16 truncation and preserves idempotence" do
+    assert_equal("A" * 30, Xlsxrb::DslHelpers.sanitize_sheet_name("#{"A" * 30} B"))
+    assert_equal("#{"A" * 29}_", Xlsxrb::DslHelpers.sanitize_sheet_name("#{"A" * 29}' B"))
+    assert_equal("History_", Xlsxrb::DslHelpers.sanitize_sheet_name("History#{" " * 25}X"))
+    assert_equal("Sales", Xlsxrb::DslHelpers.sanitize_sheet_name("Sales\v"))
+
+    pbt_counterexample = "!\u00A0\u00A0\u{10000}\uE000\u00A0 \u00A0 \u00A0\u{10000}\u00A0 \u00A0\u{10000}\u{10000}\u00A0 \uE000\u{10000}\u{10000}\u00A0\uE000  \u00A0"
+    sanitized = Xlsxrb::DslHelpers.sanitize_sheet_name(pbt_counterexample)
+    assert_equal(sanitized, Xlsxrb::DslHelpers.sanitize_sheet_name(sanitized))
+    assert_equal(sanitized.rstrip, sanitized)
+  end
+
+  test "sanitize_sheet_name handles empty replace_char and warns on invalid replace_char" do
+    clean_err = capture_warnings do
+      assert_equal("History_", Xlsxrb::DslHelpers.sanitize_sheet_name("History", replace_char: ""))
+      assert_equal("Sheet", Xlsxrb::DslHelpers.sanitize_sheet_name("???", replace_char: ""))
+      assert_equal("Sheet", Xlsxrb::DslHelpers.sanitize_sheet_name("'''", replace_char: ""))
+      assert_equal("Sheet", Xlsxrb::DslHelpers.sanitize_sheet_name("'#{" " * 35}A", replace_char: ""))
+      assert_equal("Sales2026", Xlsxrb::DslHelpers.sanitize_sheet_name("Sales:2026", replace_char: ""))
+      assert_equal("Sales_2026", Xlsxrb::DslHelpers.sanitize_sheet_name("Sales:2026", replace_char: "_"))
+    end
+    assert_equal("", clean_err)
+
+    facade_err = capture_warnings { assert_equal("Sales:2026", Xlsxrb.sanitize_sheet_name("Sales:2026", replace_char: ":")) }
+    assert_include(
+      facade_err,
+      'warning: [Xlsxrb DEPRECATION] Invalid replace_char ":" in Xlsxrb.sanitize_sheet_name is deprecated and will raise ArgumentError in 0.3.0; pass a single valid character or "".'
+    )
+    assert_not_include(facade_err, "lib/xlsxrb.rb:")
+
+    [":", "'", " ", "__", "\u{1F600}"].each do |bad_char|
+      warn_err = capture_warnings { Xlsxrb::DslHelpers.sanitize_sheet_name("Sales:2026", replace_char: bad_char) }
+      assert_include(warn_err, "[Xlsxrb DEPRECATION] Invalid replace_char #{bad_char.inspect} in Xlsxrb.sanitize_sheet_name")
+    end
+
+    unless defined?(RBS::Test)
+      non_str_err = capture_warnings do
+        assert_raise(TypeError) { Xlsxrb::DslHelpers.sanitize_sheet_name("Sales:2026", replace_char: 123) }
+      end
+      assert_include(non_str_err, "[Xlsxrb DEPRECATION] Invalid replace_char 123 in Xlsxrb.sanitize_sheet_name")
     end
   end
 end
