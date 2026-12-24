@@ -7758,7 +7758,7 @@
     "Xlsxrb::Elements::Worksheet#outline_properties": {
       "kind": "method",
       "signatures": [
-        "() -> Hash[Symbol, untyped]"
+        "() -> Elements::OutlineProperties"
       ],
       "deprecated": false
     },
@@ -8522,7 +8522,7 @@
     "Xlsxrb::StreamSheet#outline_properties": {
       "kind": "method",
       "signatures": [
-        "() -> Hash[Symbol, untyped]"
+        "() -> Elements::OutlineProperties"
       ],
       "deprecated": false
     },

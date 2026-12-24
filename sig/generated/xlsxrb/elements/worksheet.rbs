@@ -283,12 +283,19 @@ module Xlsxrb
       # : () -> bool
       def full_calc_on_load?: () -> bool
 
-      # Returns the outline and grouping properties of the worksheet, or an empty hash if none configured.
+      # Returns the outline settings of the worksheet: where the summary rows and columns of grouped
+      # rows and columns sit, and whether outline symbols and outline styles are used.
       #
-      # @return [Hash]
+      # The object equals the one that +outline_properties+ of the sheet returns while the workbook
+      # is built or streamed. A sheet without outline settings gives one whose attributes are all nil.
+      #
+      # @example
+      #   sheet.outline_properties.summary_below? #=> false
+      #
+      # @return [Elements::OutlineProperties]
       # @api public
-      # : () -> Hash[Symbol, untyped]
-      def outline_properties: () -> Hash[Symbol, untyped]
+      # : () -> Elements::OutlineProperties
+      def outline_properties: () -> Elements::OutlineProperties
 
       # Iterate over rows in the worksheet.
       # When combined, +pad_empty_rows+ fills skipped row indices before +trim_empty_rows+ omits trailing empty rows,

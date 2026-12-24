@@ -488,12 +488,16 @@ module Xlsxrb
     def tab_color: () -> (String | Hash[Symbol, untyped])?
                  | () -> Elements::Color?
 
-    # Returns the outline and grouping properties of the worksheet, or an empty hash if none configured.
+    # Returns the outline settings of the worksheet: where the summary rows and columns of grouped
+    # rows and columns sit, and whether outline symbols and outline styles are used.
     #
-    # @return [Hash]
+    # The object equals the one that {Elements::Worksheet#outline_properties} returns for the same
+    # sheet. A sheet without outline settings gives one whose attributes are all nil.
+    #
+    # @return [Elements::OutlineProperties]
     # @api public
-    # : () -> Hash[Symbol, untyped]
-    def outline_properties: () -> Hash[Symbol, untyped]
+    # : () -> Elements::OutlineProperties
+    def outline_properties: () -> Elements::OutlineProperties
 
     # Returns sheet format properties (defaultRowHeight, defaultColWidth, baseColWidth) for this worksheet.
     #

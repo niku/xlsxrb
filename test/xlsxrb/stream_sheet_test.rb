@@ -781,7 +781,7 @@ class StreamSheetTest < Test::Unit::TestCase
       assert_equal([[], {}], [sheet.errors, sheet.unmapped_data])
       next unless sheet.name == "Data"
 
-      assert_equal([["A1"], ["C1:D1"], "A1:B2", { summary_below: false }, ["A1"], "A1:B2"],
+      assert_equal([["A1"], ["C1:D1"], "A1:B2", Xlsxrb::Elements::OutlineProperties.new(summary_below: false), ["A1"], "A1:B2"],
                    [sheet.hyperlinks.keys, sheet.merged_cells, sheet.auto_filter, sheet.outline_properties, sheet.cell_watches, sheet.print_area])
       assert_equal([[0], 1, 1, ["one"], ["B2"], []],
                    [sheet.columns.map(&:index), sheet.images.size, sheet.images_at("G1").size, sheet.threaded_comments_at("B2").map(&:text), sheet.threaded_comments_by_ref.keys, sheet.threaded_comments_at("Z9")])

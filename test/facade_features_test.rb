@@ -1886,7 +1886,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     # Streaming read
     Xlsxrb.read(tmp.path) do |sheet|
-      assert_equal(outline_pr, sheet.outline_properties)
+      assert_equal(Xlsxrb::Elements::OutlineProperties.new(**outline_pr), sheet.outline_properties)
     end
   ensure
     tmp&.close!
@@ -1921,9 +1921,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     # DOM inspection
     ws = wb.sheets.first
-    assert_equal(false, ws.outline_properties[:summary_below])
-    assert_equal(true, ws.outline_properties[:summary_right])
-    assert_equal(false, ws.outline_properties[:show_outline_symbols])
+    assert_equal(Xlsxrb::Elements::OutlineProperties.new(summary_below: false, summary_right: true, show_outline_symbols: false), ws.outline_properties)
+    assert_equal(ws.outline_properties, Xlsxrb.load(tmp.path).sheet(0).outline_properties)
 
     reloaded_rows = Xlsxrb.load(tmp.path).sheet(0).rows
     assert_equal([false, true, true, false], reloaded_rows.map(&:collapsed?))

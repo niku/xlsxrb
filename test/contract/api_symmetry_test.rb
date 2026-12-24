@@ -434,7 +434,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
       [:page_setup=, { orientation: :landscape }, ->(s) { s.page_setup.orientation }, :landscape],
       [:header_footer=, { odd_header: "&CTitle" }, ->(s) { s.header_footer.odd_header }, "&CTitle"],
       [:print_options=, { grid_lines: true }, ->(s) { s.print_options.grid_lines? }, true],
-      [:outline_properties=, { summary_below: false }, ->(s) { s.outline_properties[:summary_below] }, false],
+      [:outline_properties=, { summary_below: false }, ->(s) { s.outline_properties.summary_below? }, false],
       [:sort_state=, { ref: "A1:B2", conditions: [] }, ->(s) { s.sort_state.ref }, "A1:B2"]
     ]
     sheet_setter_checks.each do |setter, valid_opts, reader_fn, expected|

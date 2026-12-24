@@ -5425,6 +5425,42 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  test "outline_properties is the same Elements::OutlineProperties while a sheet is written and after it is read, in every mode" do
+    [
+      {},
+      { summary_below: false },
+      { apply_styles: true },
+      { summary_below: true, summary_right: true, show_outline_symbols: true, apply_styles: false },
+      { summary_below: false, summary_right: false, show_outline_symbols: false, apply_styles: true }
+    ].each do |settings|
+      expected = Xlsxrb::Elements::OutlineProperties.new(**settings)
+      define = lambda do |seen|
+        lambda do |w|
+          w.sheet("S") do |s|
+            s.outline_properties(**settings) unless settings.empty?
+            seen << s.outline_properties
+            s.row([1])
+          end
+        end
+      end
+
+      seen = []
+      built = Xlsxrb.build(&define.call(seen))
+      built_io = StringIO.new
+      Xlsxrb.write(built_io, built)
+      streamed_io = StringIO.new
+      Xlsxrb.write(streamed_io, &define.call(seen))
+      seen << built.sheet(0).outline_properties
+      [built_io, streamed_io].each do |io|
+        seen << Xlsxrb.load(StringIO.new(io.string)).sheet(0).outline_properties
+        Xlsxrb.read(StringIO.new(io.string)) { |sheet| seen << sheet.outline_properties }
+      end
+
+      assert_equal([expected] * 7, seen, settings.inspect)
+      assert_true(seen.all?(&:frozen?), settings.inspect)
+    end
+  end
+
   test "StreamWriter raises for sheet settings that come after rows of the sheet" do
     settings = {
       "column" => ->(s) { s.column(0, width: 10) },

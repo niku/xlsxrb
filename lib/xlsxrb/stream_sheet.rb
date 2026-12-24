@@ -888,22 +888,17 @@ module Xlsxrb
       sheet_properties.tab_color
     end
 
-    # Returns the outline and grouping properties of the worksheet, or an empty hash if none configured.
+    # Returns the outline settings of the worksheet: where the summary rows and columns of grouped
+    # rows and columns sit, and whether outline symbols and outline styles are used.
     #
-    # @return [Hash]
+    # The object equals the one that {Elements::Worksheet#outline_properties} returns for the same
+    # sheet. A sheet without outline settings gives one whose attributes are all nil.
+    #
+    # @return [Elements::OutlineProperties]
     # @api public
-    #: () -> Hash[Symbol, untyped]
+    #: () -> Elements::OutlineProperties
     def outline_properties
-      props = sheet_properties
-      props = props.to_h if props.is_a?(Elements::MetadataRecord)
-      return props[:outline_properties] if props[:outline_properties]
-
-      res = {}
-      res[:summary_below] = props[:summary_below] unless props[:summary_below].nil?
-      res[:summary_right] = props[:summary_right] unless props[:summary_right].nil?
-      res[:show_outline_symbols] = props[:show_outline_symbols] unless props[:show_outline_symbols].nil?
-      res[:apply_styles] = props[:apply_styles] unless props[:apply_styles].nil?
-      res.freeze
+      Elements::OutlineProperties.new(**sheet_properties.to_hash.slice(*DslHelpers::OUTLINE_PROPERTY_KEYS))
     end
 
     # Returns sheet format properties (defaultRowHeight, defaultColWidth, baseColWidth) for this worksheet.

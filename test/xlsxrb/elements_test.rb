@@ -8286,7 +8286,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(["A1:C3", true, false], types::Worksheet.new(name: "S", dimension: given).dimension.then { |dimension| [dimension, dimension.frozen?, given.frozen?] })
     assert_nil(types::Worksheet.new(name: "S").dimension)
     [sheet.to_h, sheet.deconstruct_keys(nil), sheet.deconstruct, sheet.cells, sheet.outline_properties].each { |value| assert_true(value.frozen?, value.inspect) }
-    assert_equal([{ summary_below: false }, true], types::Worksheet.new(name: "S", sheet_properties: { summary_below: false }).outline_properties.then { |outline| [outline, outline.frozen?] })
+    assert_equal([types::OutlineProperties.new(summary_below: false), true], types::Worksheet.new(name: "S", sheet_properties: { summary_below: false }).outline_properties.then { |outline| [outline, outline.frozen?] })
   end
 
   test "Workbook holds frozen copies and returns frozen collections" do
@@ -8410,17 +8410,22 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([[0, 3], "C3"], [padded.map { |row| row.cells.size }, padded.dimension])
   end
 
-  test "Worksheet#outline_properties gives the nested Hash when there is one, and otherwise the outline attributes in the order of the element" do
+  test "Worksheet#outline_properties gives the outline attributes of the sheet properties as an OutlineProperties, without a warning" do
     types = Xlsxrb::Elements
-    outline = ->(**properties) { types::Worksheet.new(name: "S", sheet_properties: types::SheetProperties.new(**properties)).outline_properties }
-    assert_equal(
-      [[%i[summary_below summary_right show_outline_symbols apply_styles], [false, true, false, true]], true],
-      outline.call(apply_styles: true, show_outline_symbols: false, summary_right: true, summary_below: false, code_name: "Sheet").then { |read| [[read.keys, read.values], read.frozen?] }
-    )
-    assert_equal([{}, true], outline.call(code_name: "Sheet").then { |read| [read, read.frozen?] })
+    sheet = ->(**properties) { types::Worksheet.new(name: "S", sheet_properties: types::SheetProperties.new(**properties)) }
+    read = sheet.call(apply_styles: true, show_outline_symbols: false, summary_right: true, summary_below: false, code_name: "Sheet").outline_properties
+    assert_equal([types::OutlineProperties.new(apply_styles: true, show_outline_symbols: false, summary_right: true, summary_below: false), true], [read, read.frozen?])
+    assert_equal([false, true, false, true], [read.summary_below?, read.summary_right?, read.show_outline_symbols?, read.apply_styles?])
+    assert_equal(types::OutlineProperties.new, sheet.call(code_name: "Sheet").outline_properties)
+    assert_equal(types::OutlineProperties.new, types::Worksheet.new(name: "S").outline_properties)
+
+    # An attribute given on its own takes precedence over the same key of the nested Hash, as in the predicates of SheetProperties.
     nested = nil
-    capture_warnings { nested = outline.call(outline_properties: { summary_below: true }, summary_below: false, summary_right: true) }
-    assert_equal([{ summary_below: true }, true], [nested, nested.frozen?])
+    capture_warnings { nested = sheet.call(outline_properties: { summary_below: true, apply_styles: true }, summary_below: false, summary_right: true) }
+    read = nil
+    assert_equal("", capture_warnings { read = nested.outline_properties })
+    assert_equal(types::OutlineProperties.new(summary_below: false, summary_right: true, apply_styles: true), read)
+    assert_equal([nested.sheet_properties.summary_below?, nested.sheet_properties.apply_styles?], [read.summary_below?, read.apply_styles?])
   end
 
   test "Styles builds each collection from elements or from the keywords for them" do

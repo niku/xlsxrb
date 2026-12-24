@@ -797,7 +797,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
     {
       row_outlines: row_outlines,
       col_outlines: worksheet.columns.map { |c| [c.index, c.outline_level, c.hidden?, c.collapsed?] },
-      outline_props: worksheet.outline_properties.transform_keys(&:to_sym),
+      outline_props: worksheet.outline_properties.to_h,
       split_pane: worksheet.split_pane&.to_h&.slice(:x_split, :y_split, :top_left_cell, :active_pane),
       selection: worksheet.selection&.to_h&.slice(:active_cell, :sqref, :pane),
       header_footer: worksheet.header_footer.to_h,
