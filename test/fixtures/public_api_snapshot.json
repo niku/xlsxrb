@@ -1567,20 +1567,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::DataValidationBuilder#error_message": {
-      "kind": "method",
-      "signatures": [
-        "() -> String?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::DataValidationBuilder#error_message=": {
-      "kind": "method",
-      "signatures": [
-        "(String val) -> String"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::DataValidationBuilder#error_style": {
       "kind": "method",
       "signatures": [
@@ -1727,20 +1713,6 @@
         "(String val) -> String"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::DataValidationBuilder#prompt_message": {
-      "kind": "method",
-      "signatures": [
-        "() -> String?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::DataValidationBuilder#prompt_message=": {
-      "kind": "method",
-      "signatures": [
-        "(String val) -> String"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::DataValidationBuilder#prompt_title": {
       "kind": "method",

@@ -152,7 +152,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     tmp&.close!
   end
 
-  test "data_validation hide_drop_down round-trips without warning and deprecated aliases warn" do
+  test "data_validation hide_drop_down round-trips without warning and the removed aliases are rejected" do
     assert_raise(ArgumentError) { Xlsxrb::DataValidationBuilder.new("A1", unknown_dv_opt: true) }
 
     warn_err = capture_warnings do
@@ -184,23 +184,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     assert_equal("", warn_err)
 
-    dep_err = capture_warnings do
-      Xlsxrb.build do |w|
-        w.sheet("DV") do |s|
-          s.row(["Value"])
-          s.data_validation("A2:A5", list: %w[A B]) do |dv|
-            dv.error_message = "Bad"
-            assert_equal("Bad", dv.error_message)
-            dv.prompt_message = "Choose"
-            assert_equal("Choose", dv.prompt_message)
-          end
-        end
+    builder = Xlsxrb::DataValidationBuilder.new("A1")
+    %i[show_drop_down? show_drop_down= error_message error_message= prompt_message prompt_message=].each do |name|
+      refute_respond_to(builder, name)
+    end
+    { show_drop_down: true, error_message: "Bad", prompt_message: "Choose" }.each do |key, value|
+      assert_raise(ArgumentError) { Xlsxrb::DataValidationBuilder.new("A1", key => value) }
+      error = assert_raise(ArgumentError) do
+        Xlsxrb.build { |w| w.sheet("DV") { |s| s.data_validation("A2:A5", list: %w[A B], key => value) } }
+      end
+      assert_include(error.message, "unknown keyword: :#{key} for Xlsxrb::Elements::DataValidation")
+      assert_raise(ArgumentError) do
+        Xlsxrb.write(StringIO.new) { |w| w.sheet("DV") { |s| s.data_validation("A2:A5", list: %w[A B], key => value) } }
       end
     end
-    assert_include(dep_err, "DataValidationBuilder#error_message=")
-    assert_include(dep_err, "DataValidationBuilder#error_message")
-    assert_include(dep_err, "DataValidationBuilder#prompt_message=")
-    assert_include(dep_err, "DataValidationBuilder#prompt_message")
   end
 
   # =====================================================

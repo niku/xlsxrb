@@ -747,10 +747,6 @@ module Xlsxrb
     # : (String? sqref, Hash[Symbol, untyped] opts, String context) -> Array[String]
     def self.target_sqrefs: (String? sqref, Hash[Symbol, untyped] opts, String context) -> Array[String]
 
-    # Normalizes deprecated data validation option aliases with deprecation warnings.
-    # : (Hash[untyped, untyped] opts) -> void
-    def self.normalize_deprecated_dv_options!: (Hash[untyped, untyped] opts) -> void
-
     DATA_VALIDATION_ENUMS: untyped
 
     CONDITIONAL_FORMAT_ENUMS: untyped

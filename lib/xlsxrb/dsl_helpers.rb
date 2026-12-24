@@ -1347,7 +1347,6 @@ module Xlsxrb
       end
       sqrefs = target_sqrefs(sqref, opts, "data validation")
       opts = opts.except(*TARGET_KEYS)
-      normalize_deprecated_dv_options!(opts)
 
       case list = opts.delete(:list)
       when Array
@@ -1391,26 +1390,6 @@ module Xlsxrb
 
       sqrefs
     end
-
-    # Normalizes deprecated data validation option aliases with deprecation warnings.
-    #: (Hash[untyped, untyped] opts) -> void
-    def self.normalize_deprecated_dv_options!(opts)
-      {
-        error_message: :error,
-        prompt_message: :prompt
-      }.each do |old_key, new_key|
-        next unless opts.key?(old_key)
-
-        legacy = opts.delete(old_key)
-        next if opts.key?(new_key)
-
-        Deprecation.warn(
-          "data_validation option :#{old_key} is deprecated and will be removed in 0.3.0; use :#{new_key} instead."
-        )
-        opts[new_key] = legacy
-      end
-    end
-    private_class_method :normalize_deprecated_dv_options!
 
     DATA_VALIDATION_ENUMS = {
       type: :data_validation_type,

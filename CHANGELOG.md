@@ -146,6 +146,7 @@
 - Remove `ReturnedStyleBuilder`, which `style` returned.
 - Remove `StyleBuilder#apply_options!`, `StyleBuilder#border_outline(value)`, `ChartBuilder#first_slice_ang`, and `ChartBuilder#first_slice_ang=`, which warned. Pass options to `style(name, **opts)` or set them in the `style` block, and use `StyleBuilder#border_outline=`, `ChartBuilder#first_slice_angle`, and `ChartBuilder#first_slice_angle=`. `StyleBuilder#border_outline?` still reads the outline flag.
 - Remove `show_drop_down`, which warned: `Elements::DataValidation#show_drop_down?`, the `show_drop_down:` keyword of `Elements::DataValidation.new` and `#with`, the `show_drop_down:` option of `data_validation`, and `DataValidationBuilder#show_drop_down?` / `#show_drop_down=`. Use `hide_drop_down`, which says what the OOXML attribute `showDropDown="1"` does: it hides the arrow of an in-cell list. `Elements::DataValidation#to_h` and pattern matching name the attribute `:hide_drop_down`, and `show_drop_down:` raises `ArgumentError` as any unknown keyword does.
+- Remove `DataValidationBuilder#error_message` / `#error_message=` and `#prompt_message` / `#prompt_message=`, and the `error_message:` and `prompt_message:` options of `data_validation`, which warned. Use `error` and `prompt`, the names `Elements::DataValidation` has. The removed options raise `ArgumentError` as any unknown option does.
 
 ## [0.2.6] - 2026-12-13
 

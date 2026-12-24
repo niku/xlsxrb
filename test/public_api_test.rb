@@ -4056,7 +4056,7 @@ class PublicApiTest < Test::Unit::TestCase
           dv.formula1 = '"Alice,Bob,Charlie"'
           dv.allow_blank = true
           dv.error_title = "Invalid Name"
-          dv.error_message = "Select a valid student name"
+          dv.error = "Select a valid student name"
         end
 
         s.row(%w[ID Name Score])

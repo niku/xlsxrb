@@ -1198,14 +1198,10 @@ module RubyLsp
         { label: "error_title=", detail: "(String val) -> String", documentation: "Sets the error alert dialog title." },
         { label: "error", detail: "() -> String?", documentation: "Returns the error alert dialog message body." },
         { label: "error=", detail: "(String val) -> String", documentation: "Sets the error alert dialog message body." },
-        { label: "error_message", detail: "() -> String?", documentation: "Returns the error alert dialog message body." },
-        { label: "error_message=", detail: "(String val) -> String", documentation: "Sets the error alert dialog message body." },
         { label: "prompt_title", detail: "() -> String?", documentation: "Returns the input prompt tooltip title." },
         { label: "prompt_title=", detail: "(String val) -> String", documentation: "Sets the input prompt tooltip title." },
         { label: "prompt", detail: "() -> String?", documentation: "Returns the input prompt tooltip body text." },
         { label: "prompt=", detail: "(String val) -> String", documentation: "Sets the input prompt tooltip body text." },
-        { label: "prompt_message", detail: "() -> String?", documentation: "Returns the input prompt tooltip body text." },
-        { label: "prompt_message=", detail: "(String val) -> String", documentation: "Sets the input prompt tooltip body text." },
         { label: "error_style", detail: "() -> Symbol | String | nil", documentation: "Returns the error alert icon style." },
         { label: "error_style=", detail: "(val) -> Symbol | String | nil", documentation: "Sets the error alert icon style." }
       ].freeze

@@ -9452,7 +9452,7 @@ class WriterTest < Test::Unit::TestCase
           dv.rows = 1..4
           dv.except_rows = 2
           dv.list = %w[High Medium Low]
-          dv.prompt_message = "Select priority"
+          dv.prompt = "Select priority"
         end
       end
     end

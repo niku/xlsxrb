@@ -2518,8 +2518,8 @@ module Xlsxrb
     ALLOWED_KEYS = %i[
       sqref columns rows except_rows list type operator formula1 formula2
       allow_blank hide_drop_down ime_mode show_input_message
-      show_error_message error_style error_title error error_message
-      prompt_title prompt prompt_message
+      show_error_message error_style error_title error
+      prompt_title prompt
     ].freeze
     private_constant :ALLOWED_KEYS
 
@@ -2531,7 +2531,6 @@ module Xlsxrb
     #: (?String? sqref, **untyped opts) -> void
     def initialize(sqref = nil, **opts)
       validated = DslHelpers.validate_allowed_keywords(opts, allowed: ALLOWED_KEYS, context: "DataValidationBuilder#initialize")
-      DslHelpers.send(:normalize_deprecated_dv_options!, validated)
       DslHelpers.validate_enum_fields!(validated, DslHelpers.const_get(:DATA_VALIDATION_ENUMS, false))
       @options = validated
       @options[:sqref] = sqref if sqref
@@ -2844,35 +2843,6 @@ module Xlsxrb
       @options[:error] = val.to_s
     end
 
-    # Returns the error alert dialog message body.
-    #
-    # @deprecated Use {#error} instead. Removed in 0.3.0.
-    # @return [String, nil]
-    # @api public
-    #: () -> String?
-    def error_message
-      Xlsxrb::Deprecation.warn(
-        "DataValidationBuilder#error_message is deprecated and will be removed in 0.3.0; use #error instead.",
-        uplevel: 1
-      )
-      @options[:error]
-    end
-
-    # Sets the error alert dialog message body.
-    #
-    # @deprecated Use {#error=} instead. Removed in 0.3.0.
-    # @param val [String] Error dialog message body.
-    # @return [String]
-    # @api public
-    #: (String val) -> String
-    def error_message=(val)
-      Xlsxrb::Deprecation.warn(
-        "DataValidationBuilder#error_message= is deprecated and will be removed in 0.3.0; use #error= instead.",
-        uplevel: 1
-      )
-      @options[:error] = val.to_s
-    end
-
     # Returns the input prompt tooltip title.
     #
     # @return [String, nil]
@@ -2908,35 +2878,6 @@ module Xlsxrb
     # @api public
     #: (String val) -> String
     def prompt=(val)
-      @options[:prompt] = val.to_s
-    end
-
-    # Returns the input prompt tooltip body text.
-    #
-    # @deprecated Use {#prompt} instead. Removed in 0.3.0.
-    # @return [String, nil]
-    # @api public
-    #: () -> String?
-    def prompt_message
-      Xlsxrb::Deprecation.warn(
-        "DataValidationBuilder#prompt_message is deprecated and will be removed in 0.3.0; use #prompt instead.",
-        uplevel: 1
-      )
-      @options[:prompt]
-    end
-
-    # Sets the input prompt tooltip body text.
-    #
-    # @deprecated Use {#prompt=} instead. Removed in 0.3.0.
-    # @param val [String] Prompt tooltip body text.
-    # @return [String]
-    # @api public
-    #: (String val) -> String
-    def prompt_message=(val)
-      Xlsxrb::Deprecation.warn(
-        "DataValidationBuilder#prompt_message= is deprecated and will be removed in 0.3.0; use #prompt= instead.",
-        uplevel: 1
-      )
       @options[:prompt] = val.to_s
     end
 

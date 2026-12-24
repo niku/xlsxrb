@@ -429,7 +429,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("A2:A1048576", res.first[:sqref])
   end
 
-  test "normalize_data_validation supports hide_drop_down and warns on deprecated aliases" do
+  test "normalize_data_validation passes hide_drop_down, error, and prompt through without warnings" do
     out_empty_err = capture_warnings do
       dvs = Xlsxrb::DslHelpers.normalize_data_validation("A1:A5", list: %w[A B])
       assert_equal(false, dvs.first.key?(:hide_drop_down))
@@ -445,36 +445,6 @@ class DslHelpersTest < Test::Unit::TestCase
       assert_equal("Pick", dvs.first[:prompt])
     end
     assert_equal("", out_clean_err)
-
-    out_dep_err = capture_warnings do
-      dvs = Xlsxrb::DslHelpers.normalize_data_validation("A1:A5", list: %w[A B], error_message: "ErrMsg", prompt_message: "PromptMsg")
-      assert_equal("ErrMsg", dvs.first[:error])
-      assert_equal(false, dvs.first.key?(:error_message))
-      assert_equal("PromptMsg", dvs.first[:prompt])
-      assert_equal(false, dvs.first.key?(:prompt_message))
-    end
-    assert_include(out_dep_err, "[Xlsxrb DEPRECATION] data_validation option :error_message is deprecated and will be removed in 0.3.0; use :error instead.")
-    assert_include(out_dep_err, "[Xlsxrb DEPRECATION] data_validation option :prompt_message is deprecated and will be removed in 0.3.0; use :prompt instead.")
-
-    out_single_err = capture_warnings do
-      dvs_err = Xlsxrb::DslHelpers.normalize_data_validation("A1:A5", list: %w[A B], error_message: "OnlyErr")
-      assert_equal("OnlyErr", dvs_err.first[:error])
-      dvs_mix = Xlsxrb::DslHelpers.normalize_data_validation("A1:A5", list: %w[A B], hide_drop_down: false, prompt_message: "OnlyPrompt")
-      assert_equal(false, dvs_mix.first[:hide_drop_down])
-      assert_equal("OnlyPrompt", dvs_mix.first[:prompt])
-    end
-    assert_include(out_single_err, ":error_message is deprecated")
-    assert_include(out_single_err, ":prompt_message is deprecated")
-
-    out_both_err = capture_warnings do
-      dvs = Xlsxrb::DslHelpers.normalize_data_validation("A1:A5", list: %w[A B], hide_drop_down: false, error: "CanonErr", error_message: "OldErr", prompt: "CanonPr", prompt_message: "OldPr")
-      assert_equal(false, dvs.first[:hide_drop_down])
-      assert_equal("CanonErr", dvs.first[:error])
-      assert_equal(false, dvs.first.key?(:error_message))
-      assert_equal("CanonPr", dvs.first[:prompt])
-      assert_equal(false, dvs.first.key?(:prompt_message))
-    end
-    assert_equal("", out_both_err)
   end
 
   # --- extract_dxf_from_rule! ---
