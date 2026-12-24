@@ -51,7 +51,7 @@ Running mutation testing across the entire codebase (which includes heavy file I
 ## Running Mutation Testing
 
 ```bash
-# Run the full mutation testing suite (73 subjects)
+# Run the full mutation testing suite (69 subjects)
 bundle exec rake mutant:pure
 
 # Run one of the shards that CI runs as parallel jobs

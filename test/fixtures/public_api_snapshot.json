@@ -7572,26 +7572,12 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::NumberFormatter.date_format_for?": {
-      "kind": "method",
-      "signatures": [
-        "(Integer? style_index, untyped styles) -> bool"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::NumberFormatter.date_only_format?": {
       "kind": "method",
       "signatures": [
         "(String? format_code, ?Integer? num_fmt_id) -> bool"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::NumberFormatter.date_only_format_for?": {
-      "kind": "method",
-      "signatures": [
-        "(Integer? style_index, untyped styles) -> bool"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::NumberFormatter.datetime_format?": {
       "kind": "method",
@@ -7600,26 +7586,12 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::NumberFormatter.datetime_format_for?": {
-      "kind": "method",
-      "signatures": [
-        "(Integer? style_index, untyped styles) -> bool"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::NumberFormatter.format": {
       "kind": "method",
       "signatures": [
         "(untyped value, ?String? format_code, ?date1904: bool) -> String"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::NumberFormatter.format_code_for": {
-      "kind": "method",
-      "signatures": [
-        "(Integer? style_index, untyped styles) -> String?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::NumberFormatter.format_type": {
       "kind": "method",
@@ -7628,26 +7600,12 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::NumberFormatter.format_type_for": {
-      "kind": "method",
-      "signatures": [
-        "(Integer? style_index, untyped styles) -> Symbol?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::NumberFormatter.time_format?": {
       "kind": "method",
       "signatures": [
         "(String? format_code, ?Integer? num_fmt_id) -> bool"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::NumberFormatter.time_format_for?": {
-      "kind": "method",
-      "signatures": [
-        "(Integer? style_index, untyped styles) -> bool"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::StreamRow#[]": {
       "kind": "method",

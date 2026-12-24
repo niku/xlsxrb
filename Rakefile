@@ -1323,11 +1323,7 @@ namespace :mutant do
         tests: ["./test/xlsxrb/number_formatter_test.rb"],
         shard: 2,
         subjects: [
-          "Xlsxrb::NumberFormatter.format_type_for",
-          "Xlsxrb::NumberFormatter.date_format_for?",
-          "Xlsxrb::NumberFormatter.datetime_format_for?",
-          "Xlsxrb::NumberFormatter.time_format_for?",
-          "Xlsxrb::NumberFormatter.date_only_format_for?",
+          "Xlsxrb::NumberFormatter._format_type_for",
           "Xlsxrb::NumberFormatter.split_sections",
           "Xlsxrb::NumberFormatter.elapsed_time_format?"
         ]

@@ -126,7 +126,7 @@ class NumberFormatterTest < Test::Unit::TestCase
     assert_equal("1:48:09", Xlsxrb::NumberFormatter.format(0.0751, "[h]:mm:ss"))
   end
 
-  test "format_code_for resolution" do
+  test "the format code of a style index is resolved from a parsed styles Hash" do
     styles = {
       cell_xfs: [
         { num_fmt_id: 0 },
@@ -142,13 +142,13 @@ class NumberFormatterTest < Test::Unit::TestCase
       }
     }
 
-    assert_equal("General", Xlsxrb::NumberFormatter.format_code_for(0, styles))
-    assert_equal("mm-dd-yy", Xlsxrb::NumberFormatter.format_code_for(1, styles))
-    assert_equal("$#,##0.00", Xlsxrb::NumberFormatter.format_code_for(2, styles))
-    assert_equal("0%", Xlsxrb::NumberFormatter.format_code_for(3, styles))
-    assert_nil(Xlsxrb::NumberFormatter.format_code_for(nil, styles))
-    assert_nil(Xlsxrb::NumberFormatter.format_code_for(10, styles))
-    assert_nil(Xlsxrb::NumberFormatter.format_code_for(0, nil))
+    assert_equal("General", Xlsxrb::NumberFormatter._format_code_for(0, styles))
+    assert_equal("mm-dd-yy", Xlsxrb::NumberFormatter._format_code_for(1, styles))
+    assert_equal("$#,##0.00", Xlsxrb::NumberFormatter._format_code_for(2, styles))
+    assert_equal("0%", Xlsxrb::NumberFormatter._format_code_for(3, styles))
+    assert_nil(Xlsxrb::NumberFormatter._format_code_for(nil, styles))
+    assert_nil(Xlsxrb::NumberFormatter._format_code_for(10, styles))
+    assert_nil(Xlsxrb::NumberFormatter._format_code_for(0, nil))
   end
 
   test "format_type classification and boolean predicates" do
@@ -275,16 +275,9 @@ class NumberFormatterTest < Test::Unit::TestCase
     assert_nil(styles.number_format(-1))
     assert_false(styles.date_format?(-1))
 
-    # NumberFormatter delegates to Elements::Styles methods
-    assert_equal("mm-dd-yy", Xlsxrb::NumberFormatter.format_code_for(1, styles))
-    assert_equal(:date, Xlsxrb::NumberFormatter.format_type_for(1, styles))
-    assert_true(Xlsxrb::NumberFormatter.date_format_for?(1, styles))
-    assert_true(Xlsxrb::NumberFormatter.date_only_format_for?(1, styles))
-    assert_false(Xlsxrb::NumberFormatter.datetime_format_for?(1, styles))
-    assert_false(Xlsxrb::NumberFormatter.time_format_for?(1, styles))
-
-    assert_true(Xlsxrb::NumberFormatter.datetime_format_for?(3, styles))
-    assert_true(Xlsxrb::NumberFormatter.time_format_for?(2, styles))
+    # The lookups the readers use ask an Elements::Styles for the answer.
+    assert_equal("mm-dd-yy", Xlsxrb::NumberFormatter._format_code_for(1, styles))
+    assert_equal(:date, Xlsxrb::NumberFormatter._format_type_for(1, styles))
   end
 
   test "Ooxml::StylesParser.parse returns Elements::Styles with precomputed classifications" do
@@ -388,7 +381,7 @@ class NumberFormatterTest < Test::Unit::TestCase
     assert_equal("-1", Xlsxrb::NumberFormatter.format(-1, "[h]:mm:ss"))
   end
 
-  test "format_type_for and *_format_for? resolve duck-typed styles and hash styles" do
+  test "the format category of a style index is resolved from a parsed styles Hash or from an object that answers format_type" do
     styles = {
       cell_xfs: [
         { num_fmt_id: 14 },
@@ -400,49 +393,20 @@ class NumberFormatterTest < Test::Unit::TestCase
       num_fmts: { 164 => "yyyy-mm-dd" }
     }
 
-    assert_equal(:date, Xlsxrb::NumberFormatter.format_type_for(0, styles))
-    assert_equal(:datetime, Xlsxrb::NumberFormatter.format_type_for(1, styles))
-    assert_equal(:time, Xlsxrb::NumberFormatter.format_type_for(2, styles))
-    assert_equal(:date, Xlsxrb::NumberFormatter.format_type_for(3, styles))
-    assert_equal(:number, Xlsxrb::NumberFormatter.format_type_for(4, styles))
-    assert_nil(Xlsxrb::NumberFormatter.format_type_for(nil, styles))
-    assert_nil(Xlsxrb::NumberFormatter.format_type_for(0, nil))
+    assert_equal(:date, Xlsxrb::NumberFormatter._format_type_for(0, styles))
+    assert_equal(:datetime, Xlsxrb::NumberFormatter._format_type_for(1, styles))
+    assert_equal(:time, Xlsxrb::NumberFormatter._format_type_for(2, styles))
+    assert_equal(:date, Xlsxrb::NumberFormatter._format_type_for(3, styles))
+    assert_equal(:number, Xlsxrb::NumberFormatter._format_type_for(4, styles))
+    assert_nil(Xlsxrb::NumberFormatter._format_type_for(nil, styles))
+    assert_nil(Xlsxrb::NumberFormatter._format_type_for(0, nil))
 
-    assert_true(Xlsxrb::NumberFormatter.date_format_for?(0, styles))
-    assert_true(Xlsxrb::NumberFormatter.date_format_for?(1, styles))
-    assert_true(Xlsxrb::NumberFormatter.date_format_for?(2, styles))
-    assert_false(Xlsxrb::NumberFormatter.date_format_for?(4, styles))
-
-    assert_true(Xlsxrb::NumberFormatter.datetime_format_for?(1, styles))
-    assert_false(Xlsxrb::NumberFormatter.datetime_format_for?(0, styles))
-    assert_false(Xlsxrb::NumberFormatter.datetime_format_for?(4, styles))
-
-    assert_true(Xlsxrb::NumberFormatter.time_format_for?(2, styles))
-    assert_false(Xlsxrb::NumberFormatter.time_format_for?(1, styles))
-    assert_false(Xlsxrb::NumberFormatter.time_format_for?(4, styles))
-
-    assert_true(Xlsxrb::NumberFormatter.date_only_format_for?(0, styles))
-    assert_false(Xlsxrb::NumberFormatter.date_only_format_for?(1, styles))
-    assert_false(Xlsxrb::NumberFormatter.date_only_format_for?(4, styles))
-
-    duck = Struct.new(:type_map, :date_map, :dt_map, :time_map, :date_only_map) do
+    duck = Struct.new(:type_map) do
       def format_type(idx) = type_map[idx]
-      def date_format?(idx) = date_map[idx]
-      def datetime_format?(idx) = dt_map[idx]
-      def time_format?(idx) = time_map[idx]
-      def date_only_format?(idx) = date_only_map[idx]
-    end.new({ 0 => :date, 1 => :number }, { 0 => true, 1 => false }, { 0 => true, 1 => false }, { 0 => true, 1 => false }, { 0 => true, 1 => false })
+    end.new({ 0 => :date, 1 => :number })
 
-    assert_equal(:date, Xlsxrb::NumberFormatter.format_type_for(0, duck))
-    assert_equal(:number, Xlsxrb::NumberFormatter.format_type_for(1, duck))
-    assert_true(Xlsxrb::NumberFormatter.date_format_for?(0, duck))
-    assert_false(Xlsxrb::NumberFormatter.date_format_for?(1, duck))
-    assert_true(Xlsxrb::NumberFormatter.datetime_format_for?(0, duck))
-    assert_false(Xlsxrb::NumberFormatter.datetime_format_for?(1, duck))
-    assert_true(Xlsxrb::NumberFormatter.time_format_for?(0, duck))
-    assert_false(Xlsxrb::NumberFormatter.time_format_for?(1, duck))
-    assert_true(Xlsxrb::NumberFormatter.date_only_format_for?(0, duck))
-    assert_false(Xlsxrb::NumberFormatter.date_only_format_for?(1, duck))
+    assert_equal(:date, Xlsxrb::NumberFormatter._format_type_for(0, duck))
+    assert_equal(:number, Xlsxrb::NumberFormatter._format_type_for(1, duck))
   end
 
   test "split_sections handles quoted semicolons, empty sections, and encodings" do
@@ -472,27 +436,13 @@ class NumberFormatterTest < Test::Unit::TestCase
     assert_false(Xlsxrb::NumberFormatter.send(:elapsed_time_format?, "0;[h]:mm:ss"))
   end
 
-  test "NumberFormatter index-lookup helpers emit deprecation warnings" do
-    require "stringio"
-    styles = Xlsxrb::Elements::Styles.new({
-                                            cell_xfs: [{ num_fmt_id: 14 }, { num_fmt_id: 22 }, { num_fmt_id: 20 }]
-                                          })
-    raw_styles = {
-      cell_xfs: [{ num_fmt_id: 14 }, { num_fmt_id: 22 }, { num_fmt_id: 20 }],
-      num_fmts: {}
-    }
-
-    captured = capture_warnings do
-      assert_equal("mm-dd-yy", Xlsxrb::NumberFormatter.format_code_for(0, styles))
-      assert_equal(:date, Xlsxrb::NumberFormatter.format_type_for(0, raw_styles))
-      assert_true(Xlsxrb::NumberFormatter.date_format_for?(0, raw_styles))
-      assert_true(Xlsxrb::NumberFormatter.datetime_format_for?(1, raw_styles))
-      assert_true(Xlsxrb::NumberFormatter.time_format_for?(2, raw_styles))
-      assert_true(Xlsxrb::NumberFormatter.date_only_format_for?(0, raw_styles))
+  test "the style-index helpers of NumberFormatter are removed, and Elements::Styles answers for a style index" do
+    %i[format_code_for format_type_for date_format_for? datetime_format_for? time_format_for? date_only_format_for?].each do |name|
+      assert_not_respond_to(Xlsxrb::NumberFormatter, name)
     end
 
-    %w[format_code_for format_type_for date_format_for? datetime_format_for? time_format_for? date_only_format_for?].each do |m|
-      assert_include(captured, "[Xlsxrb DEPRECATION] Xlsxrb::NumberFormatter.#{m} is deprecated")
-    end
+    styles = Xlsxrb::Elements::Styles.new({ cell_xfs: [{ num_fmt_id: 14 }, { num_fmt_id: 22 }, { num_fmt_id: 20 }] })
+    assert_equal(["mm-dd-yy", :date, true, true], [styles.number_format(0), styles.format_type(0), styles.date_format?(0), styles.date_only_format?(0)])
+    assert_equal([true, true], [styles.datetime_format?(1), styles.time_format?(2)])
   end
 end

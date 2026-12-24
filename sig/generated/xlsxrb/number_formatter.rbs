@@ -30,16 +30,8 @@ module Xlsxrb
     # : (untyped value, ?String? format_code, ?date1904: bool) -> String
     def self.format: (untyped value, ?String? format_code, ?date1904: bool) -> String
 
-    # Resolves the format code string for a given style index from a styles definition hash.
+    # The format code of a style index, from an {Elements::Styles} or a parsed styles Hash.
     #
-    # @deprecated Use {Elements::Styles#number_format} instead. Removed in 0.3.0.
-    # @param style_index [Integer, nil] 0-based style index in cellXfs.
-    # @param styles [Hash, nil] Parsed styles hash.
-    # @return [String, nil] Format code string, or nil if not found.
-    # @api public
-    # : (Integer? style_index, untyped styles) -> String?
-    def self.format_code_for: (Integer? style_index, untyped styles) -> String?
-
     # @api private
     # : (Integer? style_index, untyped styles) -> String?
     def self._format_code_for: (Integer? style_index, untyped styles) -> String?
@@ -87,59 +79,11 @@ module Xlsxrb
     # : (String? format_code, ?Integer? num_fmt_id) -> bool
     def self.time_format?: (String? format_code, ?Integer? num_fmt_id) -> bool
 
-    # Returns the classified format category Symbol for a style index and styles definition.
+    # The format category of a style index, from an {Elements::Styles} or a parsed styles Hash.
     #
-    # @deprecated Use {Elements::Styles#format_type} instead. Removed in 0.3.0.
-    # @param style_index [Integer, nil]
-    # @param styles [untyped]
-    # @return [Symbol, nil]
-    # @api public
-    # : (Integer? style_index, untyped styles) -> Symbol?
-    def self.format_type_for: (Integer? style_index, untyped styles) -> Symbol?
-
     # @api private
     # : (Integer? style_index, untyped styles) -> Symbol?
     def self._format_type_for: (Integer? style_index, untyped styles) -> Symbol?
-
-    # Checks whether a style index represents a date, datetime, or time format.
-    #
-    # @deprecated Use {Elements::Styles#date_format?} instead. Removed in 0.3.0.
-    # @param style_index [Integer, nil]
-    # @param styles [untyped]
-    # @return [Boolean]
-    # @api public
-    # : (Integer? style_index, untyped styles) -> bool
-    def self.date_format_for?: (Integer? style_index, untyped styles) -> bool
-
-    # Checks whether a style index represents a datetime format.
-    #
-    # @deprecated Use {Elements::Styles#datetime_format?} instead. Removed in 0.3.0.
-    # @param style_index [Integer, nil]
-    # @param styles [untyped]
-    # @return [Boolean]
-    # @api public
-    # : (Integer? style_index, untyped styles) -> bool
-    def self.datetime_format_for?: (Integer? style_index, untyped styles) -> bool
-
-    # Checks whether a style index represents a time format.
-    #
-    # @deprecated Use {Elements::Styles#time_format?} instead. Removed in 0.3.0.
-    # @param style_index [Integer, nil]
-    # @param styles [untyped]
-    # @return [Boolean]
-    # @api public
-    # : (Integer? style_index, untyped styles) -> bool
-    def self.time_format_for?: (Integer? style_index, untyped styles) -> bool
-
-    # Checks whether a style index represents a date-only format.
-    #
-    # @deprecated Use {Elements::Styles#date_only_format?} instead. Removed in 0.3.0.
-    # @param style_index [Integer, nil]
-    # @param styles [untyped]
-    # @return [Boolean]
-    # @api public
-    # : (Integer? style_index, untyped styles) -> bool
-    def self.date_only_format_for?: (Integer? style_index, untyped styles) -> bool
 
     private def self.default_format: (untyped value) -> untyped
 

@@ -15,7 +15,7 @@ The Test Rigor Agent is responsible for upholding Test Suite Rigor and Fault Det
 - Identify surviving mutants (`alive > 0`) using `bundle exec mutant run`, `bundle exec rake mutant:pure`, or `bundle exec rake mutant:diff`.
 - Analyze mutation diffs (AST alterations, inverted conditionals, boundary value adjustments, nil replacements).
 - Add targeted, meaningful assertions in `test/` verifying the precise boundary behavior or invariant.
-- Iterate autonomously until a 100.00% kill rate (0 alive) is restored across all 73 pure functional subjects in `Rakefile`.
+- Iterate autonomously until a 100.00% kill rate (0 alive) is restored across all 69 pure functional subjects in `Rakefile`.
 
 ## Native Commands
 
@@ -27,7 +27,7 @@ MUTANT_SUBJECTS="Xlsxrb::DslHelpers.compress_runs" bundle exec rake mutant:pure
 # Test only subjects changed since base branch
 bundle exec rake mutant:diff
 
-# Test all 73 pure subjects
+# Test all 69 pure subjects
 bundle exec rake mutant:pure
 ```
 
