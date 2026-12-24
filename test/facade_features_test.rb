@@ -2176,6 +2176,26 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "transforms of an image's scheme line color are kept on load and written back" do
+    line_color = { scheme: "accent1", transforms: [{ type: "lumMod", val: 75_000 }, { type: "lumOff", val: 25_000 }] }
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        s.image(DRAWING_TEST_PNG, from_column: 1, from_row: 1, to_column: 3, line_color: line_color)
+        s.image(DRAWING_TEST_PNG, from_column: 5, from_row: 1, to_column: 7, line_color: { scheme: "accent2" })
+        s.image(DRAWING_TEST_PNG, from_column: 9, from_row: 1, to_column: 11, line_color: "FF0000")
+      end
+    end
+    expected_xml = '<a:schemeClr val="accent1"><a:lumMod val="75000"/><a:lumOff val="25000"/></a:schemeClr>'
+
+    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+      assert_include(zip_entry(bytes, "xl/drawings/drawing1.xml"), expected_xml)
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      assert_equal([line_color, { scheme: "accent2" }, "FF0000"], loaded.sheet(0).images.map(&:line_color))
+      assert_include(zip_entry(Xlsxrb.write(loaded), "xl/drawings/drawing1.xml"), expected_xml)
+    end
+  end
+
   private
 
   def zip_entry(bytes, name)

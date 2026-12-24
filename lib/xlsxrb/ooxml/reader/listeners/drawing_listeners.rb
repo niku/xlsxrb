@@ -80,6 +80,10 @@ module Xlsxrb
             @current_image[:line_color] = attributes["val"] if @inside_pic && @current_image && @inside_solid_fill && @inside_ln && attributes["val"]
           when "schemeClr"
             @current_image[:line_color] = { scheme: attributes["val"] } if @inside_pic && @current_image && @inside_solid_fill && @inside_ln && attributes["val"]
+          when "tint", "shade", "lumMod", "lumOff", "satMod", "satOff", "hueMod", "hueOff"
+            # The transforms of a scheme color are part of the color, as the image builder takes them.
+            line_color = @current_image[:line_color] if @inside_pic && @current_image && @inside_solid_fill && @inside_ln
+            (line_color[:transforms] ||= []) << { type: name, val: attributes["val"].to_i } if line_color.is_a?(Hash) && attributes["val"]
           when "xfrm"
             @current_image[:rotation] = attributes["rot"].to_i if @inside_pic && @current_image && attributes["rot"]
           when "from"
