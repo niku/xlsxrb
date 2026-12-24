@@ -260,6 +260,26 @@ class ExcelRulesTest < Test::Unit::TestCase
     assert_include(rules(colliding), :defined_name_integrity)
   end
 
+  test "table names and defined names that Excel does not accept are reported" do
+    table = ->(name) { rules(patched("xl/tables/table1.xml" => ->(xml) { xml.sub(' name="Sales"', " name=\"#{name}\"") })) }
+    defined = lambda do |name|
+      rules(patched("xl/workbook.xml" => ->(xml) { xml.sub("</sheets>", "</sheets><definedNames><definedName name=\"#{name}\">1</definedName></definedNames>") }))
+    end
+    ["", "1st", "a b", "a-b", "a:b", "?a", ".a", "true", "FALSE", "R", "c", "rC", "R2D2", "r1c1", "C1x", "RC1x", "R1048576x", "c16384x", "R1_", "R12?x", "R1C1.x", "n" * 256, "\u{1F600}" * 128].each do |name|
+      assert_equal([:table_integrity], table.call(name), name)
+      assert_equal([:defined_name_integrity], defined.call(name), name)
+    end
+    ["a.b", "a?", "\\x", "_", "\u58F2\u4E0A", "Rate", "Cost", "RCx", "R0C", "RC0x", "R1048577x", "C16385x", "R1.", "R12.x", "C1.x", "RC1.x", "n" * 255, "#{"\u{1F600}" * 127}n"].each do |name|
+      assert_equal([], table.call(name), name)
+      assert_equal([], defined.call(name), name)
+    end
+    # Excel opens a workbook whose defined name is an A1 cell reference, and not one whose table name is.
+    %w[A1 R1 C16384 RC1].each do |name|
+      assert_equal([:table_integrity], table.call(name), name)
+      assert_equal([], defined.call(name), name)
+    end
+  end
+
   test "overlapping merged cells are reported" do
     data = Xlsxrb.write(strict_excel_mode: false) do |w|
       w.sheet("S") do |s|

@@ -218,7 +218,26 @@ module ExcelRules
   CELL_TEXT_LIMIT = 32_767
   SHEET_NAME_LIMIT = 31
   FORBIDDEN_SHEET_CHARS = %r{[\\/?*\[\]:]}
-  TABLE_NAME_PATTERN = /\A[\p{L}_\\][^\s]*\z/
+  # A table name or a defined name starts with a letter, "_" or "\", and its ASCII characters are
+  # letters, digits, "_", ".", "\" and "?".
+  NAME_PATTERN = /\A(?:[A-Za-z_\\]|[^\x00-\x7F])(?:[A-Za-z0-9_.\\?]|[^\x00-\x7F])*\z/
+  # Names Excel reads as a logical value or as the row, the column, or the cell of an R1C1 reference.
+  RESERVED_NAME = /\A(?:true|false|r|c|rc)\z/i
+
+  # Returns why Excel does not accept +name+ as a table name or a defined name, or nil if it does.
+  # Excel opens a workbook whose defined name is an A1 cell reference; +cell_reference+ says whether that holds for this kind of name.
+  def name_problem(name, cell_reference:)
+    coords = Xlsxrb::Elements::Cell._parse_ref(name)
+    a1 = !coords.nil? && Xlsxrb::Elements::Cell.valid_coordinates?(coords[0], coords[1])
+    # A number that a "." follows is not a row or a column to Excel.
+    row = name[/\AR(\d+)(?![\d.])/i, 1].to_i
+    column = name[/\AR?C(\d+)(?![\d.])/i, 1].to_i
+    r1c1 = row.between?(1, 1_048_576) || column.between?(1, 16_384)
+    if !name.match?(NAME_PATTERN) || name.encode("UTF-16LE").bytesize > 510 || name.match?(RESERVED_NAME) then "is not a name Excel accepts"
+    elsif a1 then ("must not resemble a cell reference" unless cell_reference)
+    elsif r1c1 then "starts as an R1C1 reference does"
+    end
+  end
 
   # Comment authorId indexes must fall within <authors> in the same comments part.
   def comment_authors(parts, docs)
@@ -343,11 +362,8 @@ module ExcelRules
       end
 
       [[:name, name, seen_names], [:displayName, display_name, seen_display_names]].each do |label, val, seen|
-        coords = Xlsxrb::Elements::Cell._parse_ref(val)
-        if val.empty? || !val.match?(TABLE_NAME_PATTERN)
-          violations << Violation.new(:table_integrity, part, "invalid table #{label} #{val.inspect}")
-        elsif coords && Xlsxrb::Elements::Cell.valid_coordinates?(coords[0], coords[1])
-          violations << Violation.new(:table_integrity, part, "table #{label} #{val.inspect} must not resemble a cell reference")
+        if (problem = name_problem(val, cell_reference: false))
+          violations << Violation.new(:table_integrity, part, "table #{label} #{val.inspect} #{problem}")
         elsif seen.key?(Xlsxrb::DslHelpers.excel_name_key(val))
           violations << Violation.new(:table_integrity, part, "duplicate table #{label} #{val.inspect}")
         else
@@ -423,7 +439,7 @@ module ExcelRules
     violations
   end
 
-  # Defined names must not be empty, start with a digit, contain whitespace, or collide with table names.
+  # Defined names must be names Excel accepts and must not collide with table names.
   def defined_name_integrity(parts, docs)
     return [] unless parts.key?("xl/workbook.xml")
 
@@ -439,8 +455,8 @@ module ExcelRules
     violations = []
     elements(docs.fetch("xl/workbook.xml"), "definedName").each do |dn|
       name = dn.attributes["name"].to_s
-      if name.empty? || name.match?(/\A\d/) || name.match?(/\s/)
-        violations << Violation.new(:defined_name_integrity, "xl/workbook.xml", "invalid definedName #{name.inspect}")
+      if (problem = name_problem(name, cell_reference: true))
+        violations << Violation.new(:defined_name_integrity, "xl/workbook.xml", "definedName #{name.inspect} #{problem}")
       elsif table_names.key?(Xlsxrb::DslHelpers.excel_name_key(name))
         violations << Violation.new(:defined_name_integrity, "xl/workbook.xml", "definedName #{name.inspect} collides with table name #{table_names[Xlsxrb::DslHelpers.excel_name_key(name)].inspect}")
       end

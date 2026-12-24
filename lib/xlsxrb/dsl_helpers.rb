@@ -429,8 +429,20 @@ module Xlsxrb
       range
     end
 
-    # Validates that a table name or display name does not start with a digit,
-    # contain whitespace, or resemble an in-bounds A1 cell reference.
+    # The most UTF-16 code units Excel accepts in a table name or a defined name.
+    MAX_NAME_LENGTH = 255
+    # The ASCII characters Excel accepts in a table name or a defined name are letters, digits,
+    # "_", ".", "\" and "?". It accepts the characters outside ASCII.
+    NAME_FORBIDDEN_CHARACTER = /[\x00-\x7F&&[^A-Za-z0-9_.\\?]]/
+    # Excel reads these as the logical values and as the row, the column, and the cell of an R1C1 reference.
+    RESERVED_NAMES = %w[true false r c rc].freeze
+    # "R", "C" or "RC" followed by a number starts an R1C1 reference when the number is a row (after "R")
+    # or a column (after "C") of a sheet. Excel does not read a number that a "." follows as one.
+    R1C1_REFERENCE_START = /\A(?:(?<row>R)|R?C)(?<number>\d+)(?![\d.])/i
+    private_constant :MAX_NAME_LENGTH, :NAME_FORBIDDEN_CHARACTER, :RESERVED_NAMES, :R1C1_REFERENCE_START
+
+    # Validates a table name or display name as Excel does when it opens a workbook: the checks of
+    # {validate_defined_name!}, and the name must not be an A1 cell reference inside a sheet.
     #
     # @param name [Object]
     # @param context [String]
@@ -439,17 +451,19 @@ module Xlsxrb
     # @api private
     #: (untyped name, ?context: String) -> String
     def self.validate_table_name!(name, context: "table name")
-      raise ArgumentError, "#{context} must be a non-empty String (got #{name.inspect})" unless name.is_a?(String) && !name.empty?
-      raise ArgumentError, "#{context} #{name.inspect} must not start with a digit" if name.match?(/\A\d/)
-      raise ArgumentError, "#{context} #{name.inspect} must not contain whitespace" if name.match?(/\s/)
-
+      validate_name_syntax!(name, context)
       raise ArgumentError, "#{context} #{name.inspect} must not resemble a cell reference" if cell_coordinates(name)
 
       name
     end
 
-    # Validates that a defined name is a non-empty String that does not start with a digit
-    # or contain whitespace (cell-reference-shaped defined names such as "A1" are allowed).
+    # Validates a defined name as Excel does when it opens a workbook. The name is a non-empty
+    # String of at most 255 UTF-16 code units. It starts with a letter, "_" or "\", and holds no
+    # whitespace and no ASCII character other than letters, digits, "_", ".", "\" and "?". It is
+    # not "true", "false", "R", "C" or "RC" in any letter case, and does not start with "R" and the
+    # number of a row, or "C" or "RC" and the number of a column, as "R2D2" does, unless a "." follows
+    # the number. Excel opens a workbook whose defined name is an A1 cell reference such as "A1" or
+    # "R1", so those are allowed.
     #
     # @param name [Object]
     # @return [String]
@@ -457,12 +471,44 @@ module Xlsxrb
     # @api private
     #: (untyped name) -> String
     def self.validate_defined_name!(name)
-      raise ArgumentError, "defined name must be a non-empty String (got #{name.inspect})" unless name.is_a?(String) && !name.empty?
-      raise ArgumentError, "defined name #{name.inspect} must not start with a digit" if name.match?(/\A\d/)
-      raise ArgumentError, "defined name #{name.inspect} must not contain whitespace" if name.match?(/\s/)
+      validate_name_syntax!(name, "defined name")
+    end
+
+    # Raises ArgumentError unless +name+ follows the rules that table names and defined names share.
+    #
+    # @api private
+    #: (untyped name, String context) -> String
+    def self.validate_name_syntax!(name, context)
+      raise ArgumentError, "#{context} must be a non-empty String (got #{name.inspect})" unless name.is_a?(String) && !name.empty?
+      raise ArgumentError, "#{context} #{name.inspect} must not start with a digit" if name.match?(/\A\d/)
+      raise ArgumentError, "#{context} #{name.inspect} must not contain whitespace" if name.match?(/\s/)
+      raise ArgumentError, "#{context} #{name.inspect} must not start with #{name[0].inspect}" if name.start_with?(".", "?")
+
+      forbidden = name[NAME_FORBIDDEN_CHARACTER]
+      raise ArgumentError, "#{context} #{name.inspect} must not contain #{forbidden.inspect}" if forbidden
+
+      length = Ooxml::Utils.utf16_length(name)
+      raise ArgumentError, "#{context} must be at most #{MAX_NAME_LENGTH} characters, counted in UTF-16 code units (got #{length})" if length > MAX_NAME_LENGTH
+      raise ArgumentError, "#{context} #{name.inspect} is reserved by Excel" if RESERVED_NAMES.include?(name.downcase)
+
+      reference = r1c1_reference_start(name)
+      raise ArgumentError, "#{context} #{name.inspect} must not start with #{reference.inspect}, which Excel reads as a row or a column" if reference && !cell_coordinates(name)
 
       name
     end
+    private_class_method :validate_name_syntax!
+
+    # Returns the start of +name+ that Excel reads as the row or the column of an R1C1 reference:
+    # "R" and a row number, or "C" or "RC" and a column number, inside the bounds of a sheet and
+    # with no "." after it.
+    #
+    # @api private
+    #: (String name) -> String?
+    def self.r1c1_reference_start(name)
+      match = R1C1_REFERENCE_START.match(name) or return nil
+      match.to_s if match[:number].to_i.between?(1, match[:row] ? MAX_ROW : MAX_COLUMN)
+    end
+    private_class_method :r1c1_reference_start
 
     # Validates that the number of table columns matches the column width of +ref+.
     #

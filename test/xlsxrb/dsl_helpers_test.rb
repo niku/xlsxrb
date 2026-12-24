@@ -1175,6 +1175,51 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_nil(Xlsxrb::DslHelpers.check_table_defined_name_collisions!(tables, []))
   end
 
+  test "names that Excel does not accept are rejected when built and when streamed" do
+    table = lambda do |name|
+      lambda do |w|
+        w.sheet("A") do |s|
+          s.row(%w[k v])
+          s.table("A1:B2", name: name, columns: %w[k v])
+        end
+      end
+    end
+    defined = lambda do |name|
+      lambda do |w|
+        w.defined_name(name, "A!$A$1")
+        w.sheet("A") { |s| s.row([1]) }
+      end
+    end
+    scoped = ->(name) { ->(w) { w.sheet("A") { |s| s.defined_name(name, "A!$A$1", scope: :sheet) } } }
+    {
+      "a-b" => 'must not contain "-"', "?a" => 'must not start with "?"', "true" => "is reserved by Excel", "RC" => "is reserved by Excel",
+      "R2D2" => 'must not start with "R2", which Excel reads as a row or a column', "n" * 256 => nil
+    }.each do |name, reason|
+      { "table name" => table, "defined name" => defined }.each do |context, add|
+        message = reason ? "#{context} #{name.inspect} #{reason}" : "#{context} must be at most 255 characters, counted in UTF-16 code units (got 256)"
+        assert_raise(ArgumentError.new(message)) { Xlsxrb.build(&add.call(name)) }
+        assert_raise(ArgumentError.new(message)) { Xlsxrb.write(StringIO.new, &add.call(name)) }
+
+        relaxed = Xlsxrb.build(strict_excel_mode: false, &add.call(name))
+        assert_include(relaxed.errors.map(&:message), message)
+        relaxed_stream = StringIO.new
+        Xlsxrb.write(relaxed_stream, strict_excel_mode: false, &add.call(name))
+        assert_true(relaxed_stream.string.start_with?("PK"))
+      end
+      assert_raise(ArgumentError) { Xlsxrb.build(&scoped.call(name)) }
+      assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new, &scoped.call(name)) }
+    end
+    accepted = Xlsxrb.build do |w|
+      w.defined_name("a?.b", "A!$A$1")
+      w.defined_name("R1", "A!$A$1")
+      w.sheet("A") do |s|
+        s.row(%w[k v])
+        s.table("A1:B2", name: "Rate\\2024", columns: %w[k v])
+      end
+    end
+    assert_equal([], accepted.errors)
+  end
+
   test "detect_image_format reads only the bytes that identify a format" do
     detect = ->(data) { Xlsxrb::DslHelpers.detect_image_format(data) }
     assert_equal([nil, "bmp", "bmp"], [11, 12, 13].map { |padding| detect.call("BM#{"\x00" * padding}".b) })
@@ -1566,14 +1611,48 @@ class DslHelpersTest < Test::Unit::TestCase
     {
       nil => "must be a non-empty String (got nil)", "" => 'must be a non-empty String (got "")', :Sales => "must be a non-empty String (got :Sales)",
       "1st" => '"1st" must not start with a digit', "a b" => '"a b" must not contain whitespace', "a\n1" => '"a\n1" must not contain whitespace',
-      "XFD1048576" => '"XFD1048576" must not resemble a cell reference', "a1" => '"a1" must not resemble a cell reference'
+      "XFD1048576" => '"XFD1048576" must not resemble a cell reference', "a1" => '"a1" must not resemble a cell reference',
+      "R1" => '"R1" must not resemble a cell reference', "C16384" => '"C16384" must not resemble a cell reference'
     }.each { |name, reason| assert_raise(ArgumentError.new("display name #{reason}")) { helpers.validate_table_name!(name, context: "display name") } }
     assert_raise(ArgumentError.new('table name "1st" must not start with a digit')) { helpers.validate_table_name!("1st") }
-    ["Rate", "A1", "x\u3042", Class.new(String).new("Rate")].each { |name| assert_same(name, helpers.validate_defined_name!(name)) }
+    # Excel opens a workbook whose defined name is an A1 cell reference, also one that starts as an R1C1 reference does.
+    ["Rate", "A1", "x\u3042", "R1", "c16384", "RC1", "R1048576", Class.new(String).new("Rate")].each { |name| assert_same(name, helpers.validate_defined_name!(name)) }
     {
       nil => "must be a non-empty String (got nil)", "" => 'must be a non-empty String (got "")', :Rate => "must be a non-empty String (got :Rate)",
       "1st" => '"1st" must not start with a digit', "a b" => '"a b" must not contain whitespace'
     }.each { |name, reason| assert_raise(ArgumentError.new("defined name #{reason}")) { helpers.validate_defined_name!(name) } }
+  end
+
+  test "table and defined names follow the rules Excel applies when it opens a workbook" do
+    helpers = Xlsxrb::DslHelpers
+    validators = { "table name" => helpers.method(:validate_table_name!), "defined name" => helpers.method(:validate_defined_name!) }
+    emoji = "\u{1F600}" # two UTF-16 code units
+    accepted = [
+      "a.b", "_x", "\\x", "\\", "_", "a?", "a.", "a\\b", "a?b", "\u58F2\u4E0A", "a\u00E9", "a\u0080b", "truex", "xtrue", "Rx", "RCx", "RC_", "RR", "CC", "CR", "R_", "C.x", "Rate", "Cost",
+      "xR1C1", "R0C", "R0C1", "C0x", "RC0", "RC0x", "RC16385x", "R1048577C", "C16385x", "R1.", "R12.x", "C1.x", "RC1.x", "R1.5", "n" * 255, "#{emoji * 127}n"
+    ]
+    rejected = {
+      "?a" => 'must not start with "?"', ".a" => 'must not start with "."', "a-b+c" => 'must not contain "-"', "a\u0001b" => 'must not contain "\u0001"',
+      "a\u007Fb" => 'must not contain "\u007F"', "true" => "is reserved by Excel", "TRUE" => "is reserved by Excel", "False" => "is reserved by Excel",
+      "R" => "is reserved by Excel", "c" => "is reserved by Excel", "rC" => "is reserved by Excel",
+      "R1C1" => 'must not start with "R1", which Excel reads as a row or a column', "r1c1" => 'must not start with "r1", which Excel reads as a row or a column',
+      "R2D2" => 'must not start with "R2", which Excel reads as a row or a column', "C1x" => 'must not start with "C1", which Excel reads as a row or a column',
+      "R01C01" => 'must not start with "R01", which Excel reads as a row or a column', "R1048576C" => 'must not start with "R1048576", which Excel reads as a row or a column',
+      "c16384x" => 'must not start with "c16384", which Excel reads as a row or a column', "R16385x" => 'must not start with "R16385", which Excel reads as a row or a column',
+      "R1C16385" => 'must not start with "R1", which Excel reads as a row or a column', "C1R1" => 'must not start with "C1", which Excel reads as a row or a column',
+      "RC1x" => 'must not start with "RC1", which Excel reads as a row or a column', "R1_" => 'must not start with "R1", which Excel reads as a row or a column',
+      "R12?x" => 'must not start with "R12", which Excel reads as a row or a column', "R1\u00E9" => 'must not start with "R1", which Excel reads as a row or a column',
+      "R1C1.x" => 'must not start with "R1", which Excel reads as a row or a column', "rc16384_" => 'must not start with "rc16384", which Excel reads as a row or a column'
+    }
+    "-!+,/():@\#$%&*=<>[]{}'\";~^|`".each_char { |char| rejected["a#{char}b"] = "must not contain #{char.inspect}" }
+    validators.each do |context, validator|
+      accepted.each { |name| assert_same(name, validator.call(name)) }
+      rejected.each { |name, reason| assert_raise(ArgumentError.new("#{context} #{name.inspect} #{reason}")) { validator.call(name) } }
+      ["n" * 256, emoji * 128].each do |name|
+        assert_raise(ArgumentError.new("#{context} must be at most 255 characters, counted in UTF-16 code units (got 256)")) { validator.call(name) }
+      end
+    end
+    assert_raise(ArgumentError.new('display name "R2D2" must not start with "R2", which Excel reads as a row or a column')) { helpers.validate_table_name!("R2D2", context: "display name") }
   end
 
   test "resolve_defined_name_scope explains the scopes it rejects" do
