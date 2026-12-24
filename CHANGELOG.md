@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+Upgrading from 0.2.x: see [docs/UPGRADING-0.3.md](docs/UPGRADING-0.3.md). This release makes the breaking changes that 0.2.x warned about or announced, and others that no 0.2.x release announced. The latter are a one-time exception to the deprecation policy, which is unchanged; the guide lists them under "Behavior changes without warnings".
+
 ### Added
 - Add `Xlsxrb.valid_serial?(serial, date1904: false)`, which tells whether a number is a date serial within the range Excel supports.
 - Accept `width_emu:` and `height_emu:` on `image` in `WorksheetBuilder` and `StreamWriter` (requiring both together and validating non-negative `Integer` values), emit `<a:xfrm><a:off/><a:ext cx cy/></a:xfrm>` in `Ooxml::Writer::DrawingXml`, and round-trip them through `Xlsxrb.load`.

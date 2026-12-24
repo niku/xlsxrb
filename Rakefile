@@ -590,10 +590,10 @@ task doc: %i[wasm fetch_assets] do
           },
           {
             "name" => "Upgrading to 0.3.0",
-            "full_name" => "Preparing for 0.3.0 (0.2.x Deprecations)",
+            "full_name" => "Upgrading from 0.2.x to 0.3.0",
             "type" => "page",
             "path" => "docs/UPGRADING-0_3_md.html",
-            "snippet" => "<p>Inventory of 0.2.x deprecation warnings and scheduled 0.3.0 behavior changes.</p>"
+            "snippet" => "<p>Calls removed or changed in 0.3.0, their replacements, and the changes without warnings.</p>"
           },
           {
             "name" => "Changelog",

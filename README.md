@@ -50,7 +50,7 @@ bundle add xlsxrb
 ```
 
 Upgrading from 0.1.x: see [docs/UPGRADING-0.2.md](docs/UPGRADING-0.2.md) for removed APIs, their replacements, and changed defaults.
-Preparing for 0.3.0: see [docs/UPGRADING-0.3.md](docs/UPGRADING-0.3.md) for all 0.2.x deprecations and scheduled 0.3.0 changes.
+Upgrading from 0.2.x: see [docs/UPGRADING-0.3.md](docs/UPGRADING-0.3.md) for the calls that 0.3.0 removes or changes, their replacements, and the changes that 0.2.x could not warn about.
 
 ## Interactive Playground (WebAssembly)
 
@@ -229,7 +229,7 @@ Xlsxrb.read("confidential.xlsx", password: "SecretPassword123") do |sheet|
 end
 ```
 
-`encryption_mode: :agile` writes AES-256 with a check that the file is unchanged, which Excel 2010 and later open. Without it, 0.2 writes Standard encryption (AES-128, no such check); from 0.3.0 a password always writes Agile encryption, and `encryption_mode: :standard` warns in 0.2 and is an error from 0.3.0 ([ADR 0013](docs/adr/0013-write-agile-encryption-read-both.md)). Files with either scheme are read.
+A password always writes Agile encryption: AES-256 with a check that the file is unchanged, which Excel 2010 and later open. `encryption_mode: :agile` names that scheme and can be left out; `encryption_mode: :standard` (AES-128, no such check) raises `ArgumentError` ([ADR 0013](docs/adr/0013-write-agile-encryption-read-both.md)). Files with either scheme are read.
 
 ### Date and Time Handling
 
