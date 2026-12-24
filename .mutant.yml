@@ -6,3 +6,9 @@ includes:
   - lib
   - test
 integration: test-unit
+# A mutation can make the code request more memory than the machine has. Where the allocation is
+# refused, the process running the mutation ends without a result; where it is granted, the run
+# reaches the time limit. A timeout counts as a kill by default and an aborted process does not,
+# so the result depended on the machine. Counting both makes it the same everywhere.
+coverage_criteria:
+  process_abort: true
