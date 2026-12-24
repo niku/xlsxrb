@@ -3305,13 +3305,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Cell#format_code": {
-      "kind": "method",
-      "signatures": [
-        "() -> String?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::Cell#format_type": {
       "kind": "method",
       "signatures": [

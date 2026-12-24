@@ -246,13 +246,6 @@ module Xlsxrb
       # : () -> String?
       def number_format: () -> String?
 
-      # Returns the raw number format code string.
-      #
-      # @deprecated Use {#number_format} instead. Removed in 0.3.0.
-      # @return [String, nil]
-      # : () -> String?
-      def format_code: () -> String?
-
       # Returns whether the cell has a date, datetime, or time format.
       #
       # @return [Boolean]

@@ -1797,12 +1797,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("1,042.00", c_num.formatted_value)
     assert_equal("$1,042.00", c_num.formatted_value("\"$\"#,##0.00"))
 
-    deprecated_val = nil
-    err = capture_stderr { deprecated_val = c_num.format_code }
-    assert_match(/\[Xlsxrb DEPRECATION\] Elements::Cell#format_code is deprecated/, err)
-    assert_equal("#,##0.00", deprecated_val)
-    assert_equal("", capture_stderr { c_num.number_format })
-    assert_equal("", capture_stderr { c_num == c_num.with(value: 1042) })
+    assert_false(c_num.respond_to?(:format_code))
 
     c_date = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: Date.new(2014, 6, 1), number_format: "yyyy-mm-dd")
     assert_equal("2014-06-01", c_date.formatted_value)

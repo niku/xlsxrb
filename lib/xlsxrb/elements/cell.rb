@@ -492,16 +492,6 @@ module Xlsxrb
         @format_code
       end
 
-      # Returns the raw number format code string.
-      #
-      # @deprecated Use {#number_format} instead. Removed in 0.3.0.
-      # @return [String, nil]
-      #: () -> String?
-      def format_code
-        Xlsxrb::Deprecation.warn("Elements::Cell#format_code is deprecated and will be removed in 0.3.0; use Elements::Cell#number_format instead.")
-        @format_code
-      end
-
       # Returns whether the cell has a date, datetime, or time format.
       #
       # @return [Boolean]
