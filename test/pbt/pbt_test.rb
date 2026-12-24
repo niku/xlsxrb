@@ -842,13 +842,13 @@ class PbtTest < Test::Unit::TestCase
 
           # 4. Invariant: Reading without password MUST raise EncryptedFileError
           assert_raise(Xlsxrb::EncryptedFileError) do
-            Xlsxrb.read(xlsx_path)
+            Xlsxrb.read(xlsx_path) { |sheet| sheet.each_row.to_a }
           end
 
           # 5. Invariant: Reading with wrong password MUST raise InvalidPasswordError
           wrong_password = "#{password}_wrong"
           assert_raise(Xlsxrb::InvalidPasswordError) do
-            Xlsxrb.read(xlsx_path, password: wrong_password)
+            Xlsxrb.read(xlsx_path, password: wrong_password) { |sheet| sheet.each_row.to_a }
           end
         end
       end

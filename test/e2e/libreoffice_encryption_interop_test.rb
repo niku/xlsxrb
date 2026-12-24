@@ -100,12 +100,12 @@ module Xlsxrb
 
           # Verify xlsxrb fails without password
           assert_raise(Xlsxrb::EncryptedFileError) do
-            Xlsxrb.read(lo_xlsx_path)
+            Xlsxrb.read(lo_xlsx_path) { |sheet| sheet.each_row.to_a }
           end
 
           # Verify xlsxrb fails with wrong password
           assert_raise(Xlsxrb::InvalidPasswordError) do
-            Xlsxrb.read(lo_xlsx_path, password: "BadPassword")
+            Xlsxrb.read(lo_xlsx_path, password: "BadPassword") { |sheet| sheet.each_row.to_a }
           end
 
           # Verify xlsxrb successfully reads with correct password
