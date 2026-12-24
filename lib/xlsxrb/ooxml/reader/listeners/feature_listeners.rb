@@ -68,8 +68,10 @@ module Xlsxrb
           when "top10"
             t10 = {
               type: :top10,
-              top: attributes["top"] == "1",
-              percent: attributes["percent"] == "1",
+              # ECMA-376 gives top the default true: without the attribute the filter
+              # takes the top values, not the bottom ones.
+              top: !%w[0 false].include?(attributes["top"]),
+              percent: %w[1 true].include?(attributes["percent"]),
               val: attributes["val"]&.to_f&.to_i
             }
             t10[:filter_val] = attributes["filterVal"].to_f if attributes["filterVal"]

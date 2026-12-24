@@ -574,8 +574,10 @@ module Xlsxrb
                             maxValIso: filter[:max_val_iso]
                           })
           when :top10
+            # top defaults to true in the schema, so false is written.
+            top = (filter[:top] ? 1 : 0) unless filter[:top].nil?
             xml.empty_tag("top10", {
-                            top: filter[:top] ? 1 : nil,
+                            top: top,
                             percent: filter[:percent] ? 1 : nil,
                             val: filter[:val] || "",
                             filterVal: filter[:filter_val]

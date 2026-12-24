@@ -214,4 +214,50 @@ class RoundTripFidelityTest < Test::Unit::TestCase
       tmp.close!
     end
   end
+
+  def test_filter_top10_without_top_attribute_stays_a_top_filter
+    source = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.row(%w[a b c])
+        s.auto_filter = "A1:C2"
+        s.filter_column(0, { type: :top10, val: 3 })
+        s.filter_column(1, { type: :top10, val: 3, top: false, percent: true })
+      end
+    end
+    # ECMA-376 gives top the default true and percent the default false.
+    assert_equal(['<top10 val="3"/>', '<top10 top="0" percent="1" val="3"/>'], sheet_xml(source).scan(/<top10[^>]*>/))
+
+    loaded = Xlsxrb.load(StringIO.new(source))
+    filters = loaded.sheet(0).filter_columns
+    assert_equal([true, false], [filters[0].top10[:top], filters[0].top10[:percent]])
+    assert_equal([false, true], [filters[1].top10[:top], filters[1].top10[:percent]])
+
+    written = sheet_xml(Xlsxrb.write(loaded)).scan(/<top10[^>]*>/)
+    assert_no_match(/top="0"/, written[0])
+    assert_match(/top="0"/, written[1])
+
+    spelled_out = with_sheet_xml(source) { |xml| xml.sub('<top10 val="3"/>', '<top10 top="true" percent="true" val="3"/>').sub('top="0" percent="1"', 'top="false" percent="false"') }
+    filters = Xlsxrb.load(StringIO.new(spelled_out)).sheet(0).filter_columns
+    assert_equal([[true, true], [false, false]], [0, 1].map { |i| [filters[i].top10[:top], filters[i].top10[:percent]] })
+  end
+
+  private
+
+  def sheet_xml(bytes, entry = "xl/worksheets/sheet1.xml")
+    Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry(entry).force_encoding(Encoding::UTF_8) }
+  end
+
+  # The bytes of the workbook with the XML of one entry replaced by what the block returns.
+  def with_sheet_xml(bytes, entry = "xl/worksheets/sheet1.xml")
+    reader = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes))
+    patched = StringIO.new
+    Xlsxrb::Ooxml::ZipWriter.open(patched) do |zip|
+      reader.entry_names.each do |name|
+        content = reader.read_entry(name)
+        content = yield(content.force_encoding(Encoding::UTF_8)) if name == entry
+        zip.add_binary_entry(name, content.b)
+      end
+    end
+    patched.string
+  end
 end

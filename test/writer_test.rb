@@ -4187,6 +4187,21 @@ class WriterTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
+  test "writes top=\"0\" for a top10 filter that takes the bottom values" do
+    writer = Xlsxrb::Ooxml::Writer.new
+    writer.set_cell("A1", "Name")
+    writer.set_auto_filter("A1:B10")
+    writer.add_filter_column(0, { type: :top10, top: false, val: 5 })
+    writer.add_filter_column(1, { type: :top10, val: 5 })
+    xlsx_path = File.join(Dir.tmpdir, "af_top10_#{Process.pid}.xlsx")
+    writer.write(xlsx_path)
+    xml = read_xml_from_xlsx(xlsx_path, "xl/worksheets/sheet1.xml")
+    # top defaults to true in the schema, so leaving it out would make it a top filter.
+    assert_equal(['<top10 top="0" val="5"/>', '<top10 val="5"/>'], xml.scan(/<top10[^>]*>/))
+  ensure
+    File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
+  end
+
   test "emits selection pane and activeCellId attributes" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "test")
