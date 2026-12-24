@@ -5078,7 +5078,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb::TableBuilder.new("A1:B3", columns: %w[A B], totals_row: true) }
   end
 
-  test "StreamWriter direct sheet-level methods emit deprecation warnings once without affecting WorksheetProxy" do
+  test "sheet-level methods are on the sheet that StreamWriter#sheet returns and not on the StreamWriter" do
     png = [
       0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
       0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
@@ -5091,7 +5091,7 @@ class PublicApiTest < Test::Unit::TestCase
       0x44, 0xAE, 0x42, 0x60, 0x82
     ].pack("C*").freeze
 
-    direct_calls = [
+    sheet_calls = [
       [:state, :state.to_proc],
       [:state=, ->(w) { w.state = :visible }],
       [:tab_color, :tab_color.to_proc],
@@ -5161,24 +5161,21 @@ class PublicApiTest < Test::Unit::TestCase
       [:sheet_calc_properties=, ->(w) { w.sheet_calc_properties = { full_calc_on_load: true } }]
     ]
 
-    direct_calls.each do |name, fn|
-      io = StringIO.new
+    assert_equal(67, sheet_calls.size)
+    sheet_calls.each do |name, fn|
       err = capture_stderr do
-        Xlsxrb.write(io) do |w|
-          w.sheet("Data")
-          fn.call(w)
+        Xlsxrb.write(StringIO.new) do |w|
+          sheet = w.sheet("Data")
+          refute_respond_to(w, name, "StreamWriter##{name} is removed")
+          assert_raise(NoMethodError) { fn.call(w) }
+          assert_respond_to(sheet, name)
+          fn.call(sheet)
         end
       end
-      assert_equal(
-        1,
-        err.scan("[Xlsxrb DEPRECATION] StreamWriter##{name} is deprecated").size,
-        "Expected exactly 1 deprecation warning for StreamWriter##{name}, got: #{err.inspect}"
-      )
-      assert_include(err, "#{__FILE__}:") unless defined?(RBS::Test)
+      assert_equal("", err, "Expected no warning from #{name} on the sheet")
     end
 
-    # Calling through WorksheetProxy (including inside s.group_rows) emits no sheet-method warnings,
-    # while a direct call on StreamWriter inside the yielded block still warns.
+    # A sheet that is looked up takes the same calls, and so does the sheet a group_rows block yields.
     clean_err = capture_stderr do
       Xlsxrb.write(StringIO.new) do |w|
         w.sheet("Clean") do |s|
@@ -5205,21 +5202,10 @@ class PublicApiTest < Test::Unit::TestCase
     end
     assert_equal("", clean_err)
 
-    nested_direct_err = capture_stderr do
-      Xlsxrb.write(StringIO.new) do |w|
-        w.sheet("Nested") do |s|
-          s.group_rows(level: 1) { |_sub| w.row([1]) }
-        end
-      end
-    end
-    assert_equal(1, nested_direct_err.scan("[Xlsxrb DEPRECATION] StreamWriter#row is deprecated").size)
-
-    capture_stderr do
-      Xlsxrb.write(StringIO.new) do |w|
-        w.sheet("TabColorReturn")
-        assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), w.send(:tab_color=, "FF0000"))
-        assert_nil(w.send(:tab_color=, nil))
-      end
+    Xlsxrb.write(StringIO.new) do |w|
+      sheet = w.sheet("TabColorReturn")
+      assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), sheet.send(:tab_color=, "FF0000"))
+      assert_nil(sheet.send(:tab_color=, nil))
     end
   end
 

@@ -92,8 +92,8 @@ class ApiSymmetryTest < Test::Unit::TestCase
 
   def test_workbook_builder_and_stream_writer_symmetry
     wb_lifecycle_methods = %i[sheets]
-    sw_lifecycle_methods = %i[
-      <<
+    # StreamWriter has no sheet-level methods of its own: a sheet is written through its WorksheetProxy.
+    sw_exempt = %i[
       cleanup!
       close
       compression_level
@@ -102,12 +102,6 @@ class ApiSymmetryTest < Test::Unit::TestCase
       shared_strings?
       start_sheet_entry
     ]
-    # Worksheet-delegated methods on StreamWriter (authoring operations that operate on active sheet)
-    ws_delegated_methods = Xlsxrb::WorksheetBuilder.public_instance_methods(false).reject { |m| m.to_s.include?("__RBS_TEST_") } - %i[
-      name
-      styles
-    ]
-    sw_exempt = sw_lifecycle_methods + ws_delegated_methods
 
     wb_methods = Xlsxrb::WorkbookBuilder.public_instance_methods(false).reject { |m| m.to_s.include?("__RBS_TEST_") } - wb_lifecycle_methods
     sw_methods = Xlsxrb::StreamWriter.public_instance_methods(false).reject { |m| m.to_s.include?("__RBS_TEST_") }
