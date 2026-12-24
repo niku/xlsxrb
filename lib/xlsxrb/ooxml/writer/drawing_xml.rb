@@ -1556,6 +1556,7 @@ module Xlsxrb
                     end
                   end
                   if (lnf = lbl[:num_fmt])
+                    lnf = { format_code: lnf } unless lnf.is_a?(Hash)
                     xml.empty_tag("c:numFmt", { formatCode: lnf[:format_code] || "", sourceLinked: (1 if lnf[:source_linked]) })
                   end
                   write_simple_sp_pr_from_hash(xml, lbl)
@@ -1565,6 +1566,7 @@ module Xlsxrb
               end
             end
             if (nf = data_labels[:num_fmt])
+              nf = { format_code: nf } unless nf.is_a?(Hash)
               xml.empty_tag("c:numFmt", { formatCode: nf[:format_code] || "", sourceLinked: (1 if nf[:source_linked]) })
             end
             write_simple_sp_pr_from_hash(xml, data_labels)
@@ -1709,6 +1711,8 @@ module Xlsxrb
               write_chart_title_xml(xml, cat_title_spec)
             end
             if (cnf = chart[:cat_axis_num_fmt])
+              # A String is the format code, as for the value axis.
+              cnf = { format_code: cnf } unless cnf.is_a?(Hash)
               xml.empty_tag("c:numFmt", { formatCode: cnf[:format_code] || "", sourceLinked: cnf[:source_linked] ? 1 : 0 })
             end
             xml.empty_tag("c:majorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[:cat_axis_major_tick_mark]) }) if chart[:cat_axis_major_tick_mark]

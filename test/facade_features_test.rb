@@ -2144,6 +2144,29 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "chart number format given as a String is written for the category axis and the data labels" do
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(%w[k a])
+        s.row(["x", 1])
+        s.chart(:bar, from_column: 4, from_row: 0, to_column: 10, to_row: 12) do |c|
+          c.series(name: "A", categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2")
+          c.category_axis(num_fmt: "General")
+          c.value_axis(num_fmt: "0.0")
+          c.data_labels(num_fmt: '0.0"<kg>"', show_val: true, labels: [{ idx: 0, num_fmt: "0.00", show_val: true }])
+        end
+      end
+    end
+
+    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+      chart = zip_entry(bytes, "xl/charts/chart1.xml")
+      assert_equal(['formatCode="0.00"', 'formatCode="0.0&quot;&lt;kg&gt;&quot;"', 'formatCode="General"', 'formatCode="0.0"'],
+                   chart.scan(/<c:numFmt [^>]*>/).map { |tag| tag[/formatCode="[^"]*"/] })
+      loaded = Xlsxrb.load(StringIO.new(bytes)).sheet(0).charts.first
+      assert_equal("General", loaded.category_axis[:num_fmt][:format_code])
+    end
+  end
+
   private
 
   def zip_entry(bytes, name)
