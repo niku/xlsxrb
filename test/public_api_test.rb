@@ -563,7 +563,9 @@ class PublicApiTest < Test::Unit::TestCase
       Xlsxrb::StreamWriter => workbook_calls.keys + workbook_readers,
       Xlsxrb::WorksheetBuilder => sheet_calls.keys + sheet_readers,
       Xlsxrb::StreamWriter::WorksheetProxy => sheet_calls.keys + sheet_readers }.each do |klass, names|
-      assert_equal((names + internal.fetch(klass, [])).sort, klass.public_instance_methods(false).sort, klass.name)
+      # RBS runtime checks add a public alias for each method they wrap.
+      public_methods = klass.public_instance_methods(false).reject { |name| name.to_s.include?("__RBS_TEST_") }
+      assert_equal((names + internal.fetch(klass, [])).sort, public_methods.sort, klass.name)
     end
 
     builder = nil
@@ -7145,6 +7147,8 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   test "group_rows without a block raises ArgumentError on a stream writer and leaves the sheet writable" do
+    omit "Calls group_rows without the block its signature requires, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     io = StringIO.new
     err = capture_stderr do
       Xlsxrb.write(io) do |w|

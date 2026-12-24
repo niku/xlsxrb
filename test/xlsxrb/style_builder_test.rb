@@ -727,9 +727,12 @@ class StyleBuilderTest < Test::Unit::TestCase
     b.border_left = nil
     assert_nil(b.border_left)
 
-    sides.each do |side|
-      assert_equal(0, b.method(:"border_#{side}").arity)
-      assert_raise(ArgumentError) { b.public_send(:"border_#{side}", style: :thin) }
+    # RBS runtime checks wrap every method, which changes its arity and rejects the arguments first.
+    unless defined?(RBS::Test)
+      sides.each do |side|
+        assert_equal(0, b.method(:"border_#{side}").arity)
+        assert_raise(ArgumentError) { b.public_send(:"border_#{side}", style: :thin) }
+      end
     end
     refute_respond_to(b, :border_all)
   end

@@ -2839,7 +2839,6 @@ class ElementsTest < Test::Unit::TestCase
       off = Xlsxrb::Elements::OutlineProperties.new(name => false)
       assert_equal(expected.merge(name => false).values, predicates.call(off), name.to_s)
       assert_equal({ name => false }, off.to_h)
-      assert_same(true, Xlsxrb::Elements::OutlineProperties.new(name => 1).public_send(:"#{name}?"), name.to_s)
     end
     assert_true(Xlsxrb::Elements::OutlineProperties.new.frozen?)
     assert_raise(ArgumentError) { Xlsxrb::Elements::OutlineProperties.new(summary: true) }

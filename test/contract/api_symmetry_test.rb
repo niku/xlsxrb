@@ -285,9 +285,12 @@ class ApiSymmetryTest < Test::Unit::TestCase
     Xlsxrb.write(io) do |w|
       w.sheet("S") do |s|
         s.row([1])
-        error = assert_raises(ArgumentError) { s.group_rows(0..0) }
-        assert_match(/\Agroup_rows needs a block on a stream writer/, error.message)
-        assert_raises(ArgumentError) { s.group_rows(level: 1) }
+        # The signature of group_rows on a stream sheet requires the block, so RBS runtime checks reject these calls first.
+        unless defined?(RBS::Test)
+          error = assert_raises(ArgumentError) { s.group_rows(0..0) }
+          assert_match(/\Agroup_rows needs a block on a stream writer/, error.message)
+          assert_raises(ArgumentError) { s.group_rows(level: 1) }
+        end
         s.group_rows(level: 1) { s.row([2]) }
       end
     end
