@@ -170,7 +170,7 @@ module Xlsxrb
     #: ((String | Symbol | Integer)? value) -> (String | Symbol | Integer | nil)
     def active_sheet=(value)
       check_open!
-      @active_sheet = value
+      @active_sheet = Elements.frozen_value(value)
       if value.is_a?(Integer)
         @workbook_view[:active_sheet_index] = value
       else
@@ -193,7 +193,7 @@ module Xlsxrb
     #: ((String | Symbol | Integer)? value) -> (String | Symbol | Integer | nil)
     def first_sheet=(value)
       check_open!
-      @first_sheet = value
+      @first_sheet = Elements.frozen_value(value)
       if value.is_a?(Integer)
         @workbook_view[:first_sheet_index] = value
       else
@@ -457,7 +457,7 @@ module Xlsxrb
       # @param sheet_name [String]
       def initialize(writer, sheet_name)
         @writer = writer
-        @sheet_name = sheet_name
+        @sheet_name = Elements.frozen_value(sheet_name)
       end
 
       # Returns the worksheet name.
@@ -1650,7 +1650,7 @@ module Xlsxrb
     def sheet_names
       names = @sheets.map { |s| s.respond_to?(:name) ? s.name : s[:name].to_s }
       names << @current_sheet if @current_sheet
-      names
+      Elements.frozen_value(names)
     end
 
     # Adds a new sheet to the workbook, makes it the current sheet, and starts streaming
@@ -1690,7 +1690,7 @@ module Xlsxrb
 
       internal_sheet_setup(name, state: state)
       if active
-        @active_sheet = name
+        @active_sheet = Elements.frozen_value(name)
         @workbook_view.delete(:active_sheet_index)
         @current_sheet_view[:tab_selected] = true
       end
@@ -1853,11 +1853,7 @@ module Xlsxrb
     # @api public
     #: () -> String?
     def code_name
-      if @current_sheet.nil?
-        @workbook_properties[:code_name]
-      else
-        @current_sheet_properties[:code_name]
-      end
+      Elements.frozen_value(@current_sheet.nil? ? @workbook_properties[:code_name] : @current_sheet_properties[:code_name])
     end
 
     # Sets the internal code name of the current worksheet (or workbook if no sheet is open).
@@ -1913,7 +1909,7 @@ module Xlsxrb
     # @api public
     #: () -> Array[Elements::DefinedName]
     def defined_names
-      @defined_names.map { |dn| dn.is_a?(Elements::DefinedName) ? dn : Elements::DefinedName.new(**dn) }
+      @defined_names.map { |dn| dn.is_a?(Elements::DefinedName) ? dn : Elements::DefinedName.new(**dn) }.freeze
     end
 
     # Sets or returns workbook protection settings.
@@ -2308,7 +2304,7 @@ module Xlsxrb
             unmapped_data: unmapped
           )
         end
-      end
+      end.freeze
     end
 
     def _sheet_group_columns(index, level: 1, collapsed: false, hidden: false, width: nil, style: nil)
@@ -2425,7 +2421,7 @@ module Xlsxrb
 
     def _sheet_auto_filter=(range)
       ensure_sheet_started!
-      @current_auto_filter = range.nil? ? nil : DslHelpers.validate_cell_range!(range, context: "auto_filter")
+      @current_auto_filter = range.nil? ? nil : Elements.frozen_value(DslHelpers.validate_cell_range!(range, context: "auto_filter"))
     end
 
     def _sheet_filter_column(col_id, filter)
@@ -3257,7 +3253,7 @@ module Xlsxrb
     def set_print_area(range, sheet: nil)
       DslHelpers.validate_print_area!(range) unless range.nil?
       sheet_name = sheet || @current_sheet || "Sheet1"
-      @current_print_area = range&.to_s if sheet_name == @current_sheet
+      @current_print_area = Elements.frozen_value(range&.to_s) if sheet_name == @current_sheet
       @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Area" && dn[:local_sheet_name] == sheet_name }
       if range
         value = "#{DslHelpers.quote_sheet_name(sheet_name)}!#{absolute_range(range)}"
@@ -3272,7 +3268,7 @@ module Xlsxrb
         @current_print_area
       else
         dn = @defined_names.find { |d| d[:name] == "_xlnm.Print_Area" && d[:local_sheet_name] == sheet }
-        dn ? dn[:value].split("!", 2).last.tr("$", "") : nil
+        dn ? dn[:value].split("!", 2).last.tr("$", "").freeze : nil
       end
     end
 

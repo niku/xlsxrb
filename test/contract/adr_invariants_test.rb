@@ -1031,7 +1031,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
 
       no_argument = entry["kind"] == "attr_reader" || entry.fetch("signatures", []).any? do |signature|
         parameters = signature[/\A\(([^()]*)\) -> /, 1]
-        parameters&.split(", ")&.all? { |parameter| parameter.start_with?("?") }
+        parameters&.split(", ")&.all? { |parameter| parameter.start_with?("?", "*") }
       end
       readers[owner] << name.to_sym if no_argument
     end
@@ -1085,6 +1085,134 @@ class AdrInvariantsTest < Test::Unit::TestCase
       sheet.each_cell.first(2).each { |cell| assert_true(Ractor.shareable?(cell), cell.inspect) }
     end
     assert_operator(sheets, :>, 1)
+  end
+
+  def test_adr_0015_builders_stay_mutable_and_their_getters_return_frozen_values
+    handles = [Xlsxrb::StyleBuilder, Xlsxrb::ChartBuilder, Xlsxrb::ChartBuilder::SeriesBuilder, Xlsxrb::TableBuilder, Xlsxrb::ConditionalFormatBuilder, Xlsxrb::DataValidationBuilder]
+    { Xlsxrb::WorkbookBuilder => Xlsxrb::WorksheetBuilder, Xlsxrb::StreamWriter => Xlsxrb::StreamWriter::WorksheetProxy }.each do |workbook_handle, sheet_handle|
+      checked = []
+      unfrozen = []
+      check = lambda do |handle|
+        assert_false(handle.frozen?, handle.class.name)
+        # sheet and [] return the handle of a worksheet, which stays mutable.
+        names = handle.class.ancestors.flat_map { |ancestor| ADR_0015_READERS.fetch(ancestor.name.to_s, []) }.uniq - %i[sheet []]
+        names.each do |name|
+          result = nil
+          capture_warnings { result = handle.public_send(name) }
+          unfrozen << "#{handle.class}##{name}" unless Ractor.shareable?(result)
+        end
+        checked << handle.class
+      end
+      # Every String, Array, and Hash given here is one the caller could still change.
+      dsl = lambda do |w|
+        w.core_properties(title: +"Title", creator: +"Author")
+        w.app_properties(application: +"App", company: +"Company")
+        w.custom_property(+"Key", +"Value")
+        w.workbook_properties(code_name: +"Book")
+        w.style(+"money") do |style|
+          style.font(bold: true, name: +"Arial", size: 11, color: +"FF0000")
+          style.number_format = +"0.00"
+          style.fill_color = +"FFFF00"
+          style.border(left: { style: :thin, color: +"000000" })
+          check.call(style)
+        end
+        w.sheet(+"Data") do |s|
+          s.column(0, width: 10)
+          s.print_area = +"A1:C2"
+          s.print_titles(rows: +"1:1")
+          s.auto_filter = +"A1:C2"
+          s.tab_color = +"00FF00"
+          s.code_name = +"DataSheet"
+          s.header_footer(odd_header: +"&CHeader")
+          s.sheet_view(top_left_cell: +"A1")
+          s.selection(+"B2", sqref: +"B2")
+          s.row([1, +"a", 3])
+          s.row([2, +"b", 4])
+          s.chart do |chart|
+            chart.type = :bar
+            chart.title = +"Sales"
+            chart.style = 2
+            chart.legend(position: :bottom, font: { name: +"Arial" })
+            chart.plot_area(fill_color: +"FFFFFF")
+            chart.chart_space(fill_color: +"FFFFFF")
+            chart.data_table(font: { name: +"Arial" })
+            chart.category_axis(title: +"Category")
+            chart.value_axis(title: +"Value", num_fmt: +"0.0")
+            chart.data_labels(show_val: true, num_fmt: +"0")
+            chart.series(name: +"Plain", categories: +"Data!$A$1:$A$2", values: +"Data!$B$1:$B$2")
+            chart.series do |series|
+              series.name = +"Series"
+              series.categories = +"Data!$A$1:$A$2"
+              series.values = +"Data!$C$1:$C$2"
+              series.fill(color: +"FF0000")
+              series.line(color: +"00FF00")
+              series.marker(symbol: :circle, fill_color: +"0000FF")
+              series.data_labels(show_val: true, num_fmt: +"0")
+              series.trendline(name: +"Trend", type: :linear)
+              check.call(series)
+            end
+            unfrozen << "Xlsxrb::ChartBuilder#series" unless Ractor.shareable?(chart.series)
+            check.call(chart)
+          end
+          s.table(+"A1:C2") do |table|
+            table.name = +"Table1"
+            table.display_name = +"Table1"
+            table.style = +"TableStyleMedium2"
+            table.columns = [+"a", +"b", +"c"]
+            check.call(table)
+          end
+          s.conditional_format(+"A1:A2") do |format|
+            format.type = :cell_is
+            format.operator = :greater_than
+            format.formula = [+"1"]
+            format.fill_color = +"FF0000"
+            format.font_color = +"00FF00"
+            format.font_name = +"Arial"
+            check.call(format)
+          end
+          s.conditional_format(+"B1:B2") do |format|
+            format.type = :color_scale
+            format.colors = [+"FF0000", +"00FF00"]
+            check.call(format)
+          end
+          s.conditional_format(+"C1:C2") do |format|
+            format.type = :data_bar
+            format.color = +"FF0000"
+            check.call(format)
+          end
+          s.conditional_format(+"A1:A2") do |format|
+            format.type = :contains_text
+            format.text = +"a"
+            format.font = { bold: true, name: +"Arial" }
+            format.fill = { pattern_type: :solid, fg_color: +"FF0000" }
+            check.call(format)
+          end
+          s.data_validation(+"B1:B2") do |validation|
+            validation.type = :list
+            validation.list = [+"a", +"b"]
+            validation.prompt = +"Prompt"
+            validation.prompt_title = +"Prompt title"
+            validation.error = +"Error"
+            validation.error_title = +"Error title"
+            check.call(validation)
+          end
+          s.data_validation(+"C1:C2") do |validation|
+            validation.type = :whole
+            validation.operator = :between
+            validation.formula1 = +"1"
+            validation.formula2 = +"2"
+            check.call(validation)
+          end
+          check.call(s)
+        end
+        w.defined_name(+"Total", +"Data!$A$1")
+        w.active_sheet = +"Data"
+        w.first_sheet = +"Data"
+        check.call(w)
+      end
+      workbook_handle == Xlsxrb::WorkbookBuilder ? Xlsxrb.build(&dsl) : Xlsxrb.write(StringIO.new, &dsl)
+      assert_equal([[], [*handles, sheet_handle, workbook_handle].sort_by(&:name)], [unfrozen, checked.uniq.sort_by(&:name)])
+    end
   end
 
   private

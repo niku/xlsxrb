@@ -156,7 +156,7 @@ module Xlsxrb
     #: ((String | Symbol | Integer)? value) -> (String | Symbol | Integer | nil)
     def active_sheet=(value)
       check_open!
-      @active_sheet = value
+      @active_sheet = Elements.frozen_value(value)
       if value.is_a?(Integer)
         @workbook_view[:active_sheet_index] = value
       else
@@ -179,7 +179,7 @@ module Xlsxrb
     #: ((String | Symbol | Integer)? value) -> (String | Symbol | Integer | nil)
     def first_sheet=(value)
       check_open!
-      @first_sheet = value
+      @first_sheet = Elements.frozen_value(value)
       if value.is_a?(Integer)
         @workbook_view[:first_sheet_index] = value
       else
@@ -236,7 +236,7 @@ module Xlsxrb
     # @api public
     #: () -> String?
     def code_name
-      @workbook_properties[:code_name]
+      Elements.frozen_value(@workbook_properties[:code_name])
     end
 
     # Sets the internal code name of the workbook.
@@ -365,7 +365,7 @@ module Xlsxrb
     # @api public
     #: () -> Array[String]
     def sheet_names
-      @sheet_builders.map(&:name)
+      @sheet_builders.map(&:name).freeze
     end
 
     # Adds a new worksheet to the workbook and makes it the current sheet.
@@ -412,7 +412,7 @@ module Xlsxrb
       state = Elements::Enums.normalize_input!(:sheet_state, state, name: :state) || :visible
 
       if active
-        @active_sheet = name
+        @active_sheet = Elements.frozen_value(name)
         @workbook_view.delete(:active_sheet_index)
       end
 
@@ -499,7 +499,7 @@ module Xlsxrb
     # @api public
     #: () -> Array[Elements::DefinedName]
     def defined_names
-      @defined_names.map { |dn| dn.is_a?(Elements::DefinedName) ? dn : Elements::DefinedName.new(**dn) }
+      @defined_names.map { |dn| dn.is_a?(Elements::DefinedName) ? dn : Elements::DefinedName.new(**dn) }.freeze
     end
 
     # Sets or returns workbook structure and window protection.

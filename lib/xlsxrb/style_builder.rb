@@ -318,7 +318,7 @@ module Xlsxrb
     # @param name [String, nil] Optional style name.
     #: (?String? name) -> void
     def initialize(name = nil)
-      @name = name
+      @name = Elements.frozen_value(name)
       @font_props = {}
       @fill_props = {}
       @border_props = {}
@@ -697,7 +697,7 @@ module Xlsxrb
     # @api public
     #: () -> String?
     def font_name
-      @font_props[:name]
+      Elements.frozen_value(@font_props[:name])
     end
 
     # Sets the font name.
@@ -1451,7 +1451,7 @@ module Xlsxrb
     # @api public
     #: () -> (String | Integer | nil)
     def number_format
-      @num_fmt_id
+      Elements.frozen_value(@num_fmt_id)
     end
 
     # Sets the number format.

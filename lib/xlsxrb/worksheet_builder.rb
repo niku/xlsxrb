@@ -21,7 +21,7 @@ module Xlsxrb
     #   the sheet adds its own to (internal).
     #: (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog, ?seen_table_names: Hash[String, bool], ?seen_table_display_names: Hash[String, bool], ?existing_defined_names: Array[untyped]) -> void
     def initialize(name, strict_excel_mode: true, state: :visible, style_log: StyleLog.new, seen_table_names: {}, seen_table_display_names: {}, existing_defined_names: [])
-      @name = name
+      @name = Elements.frozen_value(name)
       @style_log = style_log
       @seen_table_names = seen_table_names
       @seen_table_display_names = seen_table_display_names
@@ -348,7 +348,7 @@ module Xlsxrb
     # @api public
     #: () -> Array[Elements::Column]
     def columns
-      @columns.map { |c| c.is_a?(Elements::Column) ? c : Elements::Column.new(**c) }
+      @columns.map { |c| c.is_a?(Elements::Column) ? c : Elements::Column.new(**c) }.freeze
     end
 
     # Groups multiple columns together with outline hierarchy.
@@ -561,7 +561,7 @@ module Xlsxrb
     #: (String? range) -> String?
     def auto_filter=(range)
       check_open!
-      @auto_filter = range.nil? ? nil : DslHelpers.validate_cell_range!(range, context: "auto_filter")
+      @auto_filter = range.nil? ? nil : Elements.frozen_value(DslHelpers.validate_cell_range!(range, context: "auto_filter"))
     end
 
     # Configures filtering rules on a specific column of an auto-filter.
@@ -1267,7 +1267,7 @@ module Xlsxrb
     def print_area=(range)
       check_open!
       DslHelpers.validate_print_area!(range) unless range.nil?
-      @print_area = range&.to_s
+      @print_area = Elements.frozen_value(range&.to_s)
     end
 
     # Sets or gets repeating print titles (rows and/or columns) for pagination.
@@ -1790,7 +1790,7 @@ module Xlsxrb
     # @api public
     #: () -> String?
     def code_name
-      @sheet_properties[:code_name]
+      Elements.frozen_value(@sheet_properties[:code_name])
     end
 
     # Sets the internal code name of the worksheet.
@@ -2239,7 +2239,7 @@ module Xlsxrb
     # @api public
     #: () -> String?
     def ref
-      @options[:ref]
+      Elements.frozen_value(@options[:ref])
     end
 
     # Sets the cell range reference for the table.
@@ -2266,7 +2266,7 @@ module Xlsxrb
         else
           Elements::TableColumn.new(id: idx + 1, name: c.to_s)
         end
-      end
+      end.freeze
     end
 
     # Sets the column definitions for the table.
@@ -2319,7 +2319,7 @@ module Xlsxrb
     # @api public
     #: () -> String?
     def name
-      @options[:name]
+      Elements.frozen_value(@options[:name])
     end
 
     # Sets the internal name identifier of the table.
@@ -2338,7 +2338,7 @@ module Xlsxrb
     # @api public
     #: () -> String?
     def display_name
-      @options[:display_name]
+      Elements.frozen_value(@options[:display_name])
     end
 
     # Sets the table display name used in structured formulas.
@@ -2357,7 +2357,7 @@ module Xlsxrb
     # @api public
     #: () -> String?
     def style
-      @options[:style]
+      Elements.frozen_value(@options[:style])
     end
 
     # Sets the built-in Excel table style name.
@@ -2598,7 +2598,7 @@ module Xlsxrb
     # @api public
     #: () -> String?
     def sqref
-      @options[:sqref]
+      Elements.frozen_value(@options[:sqref])
     end
 
     # Sets the target cell or range reference.
@@ -2617,7 +2617,7 @@ module Xlsxrb
     # @api public
     #: () -> (Integer | String | Symbol | Range[untyped] | Array[untyped] | nil)
     def columns
-      @options[:columns]
+      Elements.frozen_value(@options[:columns])
     end
 
     # Sets the target column selector for this rule.
@@ -2636,7 +2636,7 @@ module Xlsxrb
     # @api public
     #: () -> (Integer | Range[Integer] | Array[Integer] | nil)
     def rows
-      @options[:rows]
+      Elements.frozen_value(@options[:rows])
     end
 
     # Sets the target row selector for this rule.
@@ -2655,7 +2655,7 @@ module Xlsxrb
     # @api public
     #: () -> (Integer | Range[Integer] | Array[Integer] | nil)
     def except_rows
-      @options[:except_rows]
+      Elements.frozen_value(@options[:except_rows])
     end
 
     # Sets row indices excluded from this rule.
@@ -2677,7 +2677,7 @@ module Xlsxrb
     # @api public
     #: () -> Array[untyped]?
     def list
-      @options[:list]
+      Elements.frozen_value(@options[:list])
     end
 
     # Sets the list validation choices.
@@ -2734,7 +2734,7 @@ module Xlsxrb
     # @api public
     #: () -> (String | Numeric | nil)
     def formula1
-      @options[:formula1]
+      Elements.frozen_value(@options[:formula1])
     end
 
     # Sets the primary formula or lower bound expression.
@@ -2753,7 +2753,7 @@ module Xlsxrb
     # @api public
     #: () -> (String | Numeric | nil)
     def formula2
-      @options[:formula2]
+      Elements.frozen_value(@options[:formula2])
     end
 
     # Sets the secondary formula or upper bound expression.
@@ -2867,7 +2867,7 @@ module Xlsxrb
     # @api public
     #: () -> String?
     def error_title
-      @options[:error_title]
+      Elements.frozen_value(@options[:error_title])
     end
 
     # Sets the error alert dialog title.
@@ -2886,7 +2886,7 @@ module Xlsxrb
     # @api public
     #: () -> String?
     def error
-      @options[:error]
+      Elements.frozen_value(@options[:error])
     end
 
     # Sets the error alert dialog message body.
@@ -2905,7 +2905,7 @@ module Xlsxrb
     # @api public
     #: () -> String?
     def prompt_title
-      @options[:prompt_title]
+      Elements.frozen_value(@options[:prompt_title])
     end
 
     # Sets the input prompt tooltip title.
@@ -2924,7 +2924,7 @@ module Xlsxrb
     # @api public
     #: () -> String?
     def prompt
-      @options[:prompt]
+      Elements.frozen_value(@options[:prompt])
     end
 
     # Sets the input prompt tooltip body text.
@@ -2992,7 +2992,7 @@ module Xlsxrb
     # @api public
     #: () -> String?
     def sqref
-      @options[:sqref]
+      Elements.frozen_value(@options[:sqref])
     end
 
     # Sets the target cell or range reference.
@@ -3011,7 +3011,7 @@ module Xlsxrb
     # @api public
     #: () -> (Integer | String | Symbol | Range[untyped] | Array[untyped] | nil)
     def columns
-      @options[:columns]
+      Elements.frozen_value(@options[:columns])
     end
 
     # Sets the target column selector for this rule.
@@ -3030,7 +3030,7 @@ module Xlsxrb
     # @api public
     #: () -> (Integer | Range[Integer] | Array[Integer] | nil)
     def rows
-      @options[:rows]
+      Elements.frozen_value(@options[:rows])
     end
 
     # Sets the target row selector for this rule.
@@ -3049,7 +3049,7 @@ module Xlsxrb
     # @api public
     #: () -> (Integer | Range[Integer] | Array[Integer] | nil)
     def except_rows
-      @options[:except_rows]
+      Elements.frozen_value(@options[:except_rows])
     end
 
     # Sets row indices excluded from this rule.
@@ -3106,7 +3106,7 @@ module Xlsxrb
     # @api public
     #: () -> (String | Numeric | Array[String | Numeric] | nil)
     def formula
-      @options[:formula]
+      Elements.frozen_value(@options[:formula])
     end
 
     # Sets the formula or operand expression(s) for the rule.
@@ -3125,7 +3125,7 @@ module Xlsxrb
     # @api public
     #: () -> Hash[Symbol, untyped]?
     def font
-      @options[:font]
+      Elements.frozen_value(@options[:font])
     end
 
     # Sets the font styling options Hash for matching cells.
@@ -3144,7 +3144,7 @@ module Xlsxrb
     # @api public
     #: () -> Hash[Symbol, untyped]?
     def fill
-      @options[:fill]
+      Elements.frozen_value(@options[:fill])
     end
 
     # Sets the fill styling options Hash for matching cells.
@@ -3163,7 +3163,7 @@ module Xlsxrb
     # @api public
     #: () -> (String | Symbol | nil)
     def fill_color
-      @options[:fill_color]
+      Elements.frozen_value(@options[:fill_color])
     end
 
     # Sets the background fill color for matching cells.
@@ -3182,7 +3182,7 @@ module Xlsxrb
     # @api public
     #: () -> (String | Symbol | nil)
     def font_color
-      @options[:font_color]
+      Elements.frozen_value(@options[:font_color])
     end
 
     # Sets the font color for matching cells.
@@ -3262,7 +3262,7 @@ module Xlsxrb
     # @api public
     #: () -> String?
     def font_name
-      @options[:font_name]
+      Elements.frozen_value(@options[:font_name])
     end
 
     # Sets the font family name for matching cells.
@@ -3473,7 +3473,7 @@ module Xlsxrb
     # @api public
     #: () -> String?
     def text
-      @options[:text]
+      Elements.frozen_value(@options[:text])
     end
 
     # Sets the target text pattern for text-matching rules.
@@ -3511,7 +3511,7 @@ module Xlsxrb
     # @api public
     #: () -> Hash[Symbol, untyped]?
     def color_scale
-      @options[:color_scale]
+      Elements.frozen_value(@options[:color_scale])
     end
 
     # Sets the color scale configuration Hash.
@@ -3530,7 +3530,7 @@ module Xlsxrb
     # @api public
     #: () -> Array[String | Hash[Symbol, untyped]]?
     def colors
-      @options[:colors]
+      Elements.frozen_value(@options[:colors])
     end
 
     # Sets the color scale color stops array shorthand (`colors:`).
@@ -3549,7 +3549,7 @@ module Xlsxrb
     # @api public
     #: () -> Hash[Symbol, untyped]?
     def data_bar
-      @options[:data_bar]
+      Elements.frozen_value(@options[:data_bar])
     end
 
     # Sets the data bar configuration Hash.
@@ -3568,7 +3568,7 @@ module Xlsxrb
     # @api public
     #: () -> (String | Hash[Symbol, untyped] | nil)
     def color
-      @options[:color]
+      Elements.frozen_value(@options[:color])
     end
 
     # Sets the data bar fill color shorthand (`color:`).
@@ -3587,7 +3587,7 @@ module Xlsxrb
     # @api public
     #: () -> Hash[Symbol, untyped]?
     def icon_set
-      @options[:icon_set]
+      Elements.frozen_value(@options[:icon_set])
     end
 
     # Sets the icon set configuration Hash.
@@ -3625,7 +3625,7 @@ module Xlsxrb
     # @api public
     #: () -> Hash[Symbol, untyped]?
     def dxf
-      @options[:dxf]
+      Elements.frozen_value(@options[:dxf])
     end
 
     # Sets the differential formatting options Hash (`dxf`).
