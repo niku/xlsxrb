@@ -416,9 +416,10 @@ module Xlsxrb
     # : (untyped value, String style_key, Integer clock, Hash[String, Array[[Integer, String]]] versions, Hash[String, untyped] all_style_builders, Hash[String, StyleBuilder] version_builders, Hash[untyped, untyped] date_variants, Hash[String, untyped] variant_builders) -> void
     def add_date_variant: (untyped value, String style_key, Integer clock, Hash[String, Array[[ Integer, String ]]] versions, Hash[String, untyped] all_style_builders, Hash[String, StyleBuilder] version_builders, Hash[untyped, untyped] date_variants, Hash[String, untyped] variant_builders) -> void
 
-    # Creates a cell whose style was resolved to +style+ (an index, or a name with no index).
-    # : (Integer row_index, Integer column_index, untyped value, untyped style, String? format_code, bool valid_coordinates) -> Elements::Cell
-    def resolved_cell: (Integer row_index, Integer column_index, untyped value, untyped style, String? format_code, bool valid_coordinates) -> Elements::Cell
+    # Returns the number format of each cell format of +styles+, by style index. A
+    # workbook without styles is written with the default cell format alone.
+    # : (Elements::Styles styles) -> Array[String?]
+    def style_number_formats: (Elements::Styles styles) -> Array[String?]
 
     # : (untyped writer) -> Hash[Symbol, untyped]
     def extract_styles_from_writer: (untyped writer) -> Hash[Symbol, untyped]

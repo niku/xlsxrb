@@ -676,6 +676,54 @@ class AdrInvariantsTest < Test::Unit::TestCase
     end
   end
 
+  def test_adr_0010_built_cells_report_the_style_metadata_of_loaded_cells
+    metadata = ->(workbook) { workbook.sheet(0).rows.map { |row| row.cells.map { |cell| [cell.style, cell.style_index, cell.number_format] } } }
+
+    built = Xlsxrb.build do |w|
+      w.style(:money, number_format: "#,##0.00")
+      w.style(:bold, bold: true)
+      w.sheet("S") do |s|
+        s.style(:percent, number_format: 10)
+        s.column(1, style: :money)
+        s.column(2, style: :default)
+        s.row([1, 2, 3, 4, 5, 6, 7, nil], cell_styles: [:money, :bold, :default, :none, "none", 1, { number_format: "0.0" }, :percent])
+        s.row([1, 2, 3], cell_styles: :bold)
+        s.row([1, 2, 3])
+        s.row([1, nil, 3], row_style: :money)
+        s.row([1, 2], cell_styles: 2)
+        s.row([Xlsxrb.formula("1+1", cached_value: 2), Xlsxrb.formula("A1", cached_value: 1)], cell_styles: [:money, 1])
+        s.row([1], cell_styles: [99])
+      end
+    end
+    expected = [
+      [[nil, 1, "#,##0.00"], [nil, 2, "General"], [nil, 0, "General"], [nil, 0, "General"], [nil, 0, "General"],
+       [nil, 1, "#,##0.00"], [nil, 4, "0.0"], [nil, 3, "0.00%"]],
+      [[nil, 2, "General"], [nil, 2, "General"], [nil, 2, "General"]],
+      [[nil, nil, nil], [nil, 1, "#,##0.00"], [nil, 0, "General"]],
+      [[nil, 1, "#,##0.00"], [nil, 1, "#,##0.00"]],
+      [[nil, 2, "General"], [nil, 2, "General"]],
+      [[nil, 1, "#,##0.00"], [nil, 1, "#,##0.00"]],
+      [[nil, 99, nil]]
+    ]
+    assert_equal(expected, metadata.call(built))
+    assert_equal(expected, metadata.call(Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))))
+
+    # A workbook without styles is written with the default cell format alone.
+    plain = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1, 2, 3, 4], cell_styles: [:default, nil, 0, 5]) } }
+    expected = [[[nil, 0, "General"], [nil, nil, nil], [nil, 0, "General"], [nil, 5, nil]]]
+    assert_equal(expected, metadata.call(plain))
+    assert_equal(expected, metadata.call(Xlsxrb.load(StringIO.new(Xlsxrb.write(plain)))))
+
+    # A cell with an error is made by Cell.new, and holds an index in the same way.
+    invalid = Xlsxrb.build do |w|
+      w.style(:bold, bold: true)
+      w.sheet("S") { |s| s.row([Xlsxrb.formula("0/0", cached_value: Float::NAN)] * 2, cell_styles: [1, :default]) }
+    end
+    cells = invalid.sheet(0).rows.first.cells
+    assert_equal([false, false], cells.map(&:valid?))
+    assert_equal([[nil, 1, "General"], [nil, 0, "General"]], cells.map { |cell| [cell.style, cell.style_index, cell.number_format] })
+  end
+
   def test_adr_0010_built_workbook_matches_loaded_workbook
     built = Xlsxrb.build(&KitchenSinkWorkbook.build_dsl(large_rows: 12))
     loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))

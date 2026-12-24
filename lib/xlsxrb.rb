@@ -1479,6 +1479,10 @@ module Xlsxrb
 
   # Builds an in-memory {Elements::Workbook} using a declarative DSL.
   #
+  # Cell#number_format of the built cells is the number format of each cell's resolved
+  # style, as in a loaded workbook. A cell styled :default or :none has style index 0,
+  # and a style index given in cell_styles is kept only in Cell#style_index.
+  #
   # @example Build an in-memory workbook
   #   workbook = Xlsxrb.build do |builder|
   #     builder.sheet("Overview") do |sheet|
@@ -1487,10 +1491,6 @@ module Xlsxrb
   #     end
   #   end
   #
-  # @note Planned for version 0.3.0: Cell#number_format of the built cells will be the
-  #   number format of each cell's resolved style, as in a loaded workbook; cells styled
-  #   :default or :none will have style index 0; and a style index given in cell_styles
-  #   will be kept only in Cell#style_index.
   # @param strict_excel_mode [Boolean] Whether to enforce Microsoft Excel specification limits.
   # @param default_font [Hash, nil] Optional default font options.
   # @yield [builder]

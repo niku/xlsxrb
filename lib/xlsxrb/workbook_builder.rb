@@ -943,7 +943,8 @@ module Xlsxrb
                        {}
                      end
         styles_obj = Elements::Styles.new(styles_def)
-        named_sheets = sheets.map { |s| s.worksheet(nil, nil, styles: styles_obj, date1904: is_date1904) }
+        number_formats = style_number_formats(styles_obj)
+        named_sheets = sheets.map { |s| s.worksheet(nil, nil, styles: styles_obj, date1904: is_date1904, number_formats: number_formats) }
         return [named_sheets, styles_def]
       end
 
@@ -973,33 +974,25 @@ module Xlsxrb
       # Capture the style definitions from the temporary writer
       styles_definition = extract_styles_from_writer(temp_writer)
       styles_obj = Elements::Styles.new(styles_definition)
+      number_formats = style_number_formats(styles_obj)
 
       # Build all sheets with resolved style IDs and style inheritance
       updated_sheets = sheets.map do |sheet|
         col_style_map = {}
-        col_fmt_map = {}
 
         new_columns = sheet.frame.columns.map do |col|
           raw_col_style = col.style_index
           resolved_col_style = if raw_col_style.is_a?(Hash)
                                  inline_name = "__inline_col_#{raw_col_style.hash}"
-                                 sb = all_style_builders[inline_name]
-                                 if sb&.number_format
-                                   col_fmt_map[col.index] = sb.number_format.is_a?(String) ? sb.number_format : Ooxml::Utils::BUILTIN_NUM_FMT_CODES[sb.number_format]
-                                 end
                                  style_name_to_id[inline_name]
                                elsif (raw_col_style.is_a?(String) || raw_col_style.is_a?(Symbol)) && style_name_to_id.key?(raw_col_style.to_s)
                                  col_key = style_version(raw_col_style.to_s, sheet.column_style_clocks[col.index], versions)
-                                 sb = all_style_builders[col_key]
-                                 if sb&.number_format
-                                   col_fmt_map[col.index] = sb.number_format.is_a?(String) ? sb.number_format : Ooxml::Utils::BUILTIN_NUM_FMT_CODES[sb.number_format]
-                                 end
                                  style_name_to_id[col_key]
                                else
                                  raw_col_style
                                end
 
-          col_style_map[col.index] = resolved_col_style if resolved_col_style
+          col_style_map[col.index] = WorksheetBuilder::PendingRow.style_index_of(resolved_col_style) if resolved_col_style
           if resolved_col_style == col.style_index
             col
           else
@@ -1037,9 +1030,7 @@ module Xlsxrb
           row_index = row.index
           values = row.values
           styles = row.styles
-          codes = row.format_codes
           style_lookup = styles.is_a?(Array)
-          code_lookup = codes.is_a?(Array)
           all_valid = row.within_limits?
           width = row.width
           cells = [] #: Array[Elements::Cell]
@@ -1052,14 +1043,12 @@ module Xlsxrb
               next
             end
 
-            format_code = code_lookup ? codes[col_index] : codes
             raw_cell_style = style
-            date_format = nil
             unless date_variants.empty?
               cell_value = value.is_a?(Elements::Formula) ? value.cached_value : value
               if (cell_value.is_a?(Date) || cell_value.is_a?(Time)) && (style.is_a?(String) || style.is_a?(Symbol))
                 date_variant = date_variants[[style_version(style.to_s, row_clock, versions), cell_value.is_a?(Time) || cell_value.is_a?(DateTime)]]
-                raw_cell_style, date_format = date_variant if date_variant
+                raw_cell_style = date_variant.first if date_variant
               end
             end
 
@@ -1073,20 +1062,17 @@ module Xlsxrb
                                     # Symbol#name looks a Symbol up without allocating a String.
                                     style_key = raw_cell_style.is_a?(Symbol) ? raw_cell_style.name : raw_cell_style
                                     style_key = style_version(style_key, row_clock, versions) if style_key.is_a?(String) && !versions.empty?
-                                    last_resolved_style = (style_key.is_a?(String) && style_name_to_id[style_key]) || raw_cell_style
+                                    last_resolved_style = (style_key.is_a?(String) && style_name_to_id[style_key]) || WorksheetBuilder::PendingRow.style_index_of(raw_cell_style)
                                   end
 
-            target_fmt = format_code || date_format || col_fmt_map[col_index]
-            unchanged = resolved_cell_style == style && target_fmt == format_code
+            number_format = WorksheetBuilder::PendingRow.number_format_of(resolved_cell_style, number_formats)
             valid = all_valid || Elements::Cell.valid_coordinates?(row_index, col_index)
 
-            cells << if valid && !value.is_a?(Elements::Formula) && !(unchanged && style.is_a?(Integer))
+            cells << if valid && !value.is_a?(Elements::Formula)
                        # A valid cell has no errors, so it skips the checks of Cell.new.
-                       Elements::Cell.fast_create(row_index, col_index, value, resolved_cell_style, nil, Elements::Cell._raw_value_for(value), target_fmt)
-                     elsif unchanged
-                       WorksheetBuilder::PendingRow.cell(row_index, col_index, value, style, format_code, valid)
+                       Elements::Cell.fast_create(row_index, col_index, value, resolved_cell_style, nil, Elements::Cell._raw_value_for(value), number_format)
                      else
-                       resolved_cell(row_index, col_index, value, resolved_cell_style, target_fmt, valid)
+                       WorksheetBuilder::PendingRow.cell(row_index, col_index, value, resolved_cell_style, number_format, valid)
                      end
             col_index += 1
           end
@@ -1143,28 +1129,14 @@ module Xlsxrb
       variant_builders[variant_name] ||= style_builder.with_number_format(variant_name, number_format)
     end
 
-    # Creates a cell whose style was resolved to +style+ (an index, or a name with no index).
-    #: (Integer row_index, Integer column_index, untyped value, untyped style, String? format_code, bool valid_coordinates) -> Elements::Cell
-    def resolved_cell(row_index, column_index, value, style, format_code, valid_coordinates)
-      formula = nil
-      if value.is_a?(Elements::Formula)
-        formula = value
-        value = formula.cached_value
-        valid_coordinates &&= Elements::Cell.valid_value?(value)
-      end
-      raw_value = Elements::Cell._raw_value_for(value)
-      return Elements::Cell.fast_create(row_index, column_index, value, style, formula, raw_value, format_code) if valid_coordinates
+    # Returns the number format of each cell format of +styles+, by style index. A
+    # workbook without styles is written with the default cell format alone.
+    #: (Elements::Styles styles) -> Array[String?]
+    def style_number_formats(styles)
+      count = styles.cell_xfs.size
+      return [Ooxml::Utils::BUILTIN_NUM_FMT_CODES[0]].freeze if count.zero?
 
-      Elements::Cell.new(
-        row_index: row_index,
-        column_index: column_index,
-        value: value,
-        formula: formula,
-        style: (style unless style.is_a?(Integer)),
-        style_index: (style if style.is_a?(Integer)),
-        raw_value: raw_value,
-        number_format: format_code
-      )
+      Array.new(count) { |index| styles.number_format(index) }.freeze
     end
 
     #: (untyped writer) -> Hash[Symbol, untyped]

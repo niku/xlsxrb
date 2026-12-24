@@ -919,10 +919,6 @@ module Xlsxrb
     # does. Returns nil for a style index or for no style.
     # : (untyped row_style, Integer column_index) -> (String | Symbol | Hash[Symbol, untyped])?
     def inherited_date_style: (untyped row_style, Integer column_index) -> (String | Symbol | Hash[Symbol, untyped])?
-
-    # Returns the number format code of the sheet style named +style_name+, if it has one.
-    # : (untyped style_name) -> String?
-    def format_code_of: (untyped style_name) -> String?
   end
 
   class WorksheetBuilder
@@ -939,9 +935,6 @@ module Xlsxrb
 
       # Style of each cell: a name, an index, or nil; or one of these for every cell.
       attr_reader styles: untyped
-
-      # Number format codes of the cells' sheet styles: an Array, one code, or nil.
-      attr_reader format_codes: untyped
 
       # Number of columns the row spans, including styled cells past the last value.
       attr_reader width: Integer
@@ -962,8 +955,8 @@ module Xlsxrb
       # The style log clock when the row was added: its styles are the definitions made before.
       attr_reader clock: Integer
 
-      # : (Integer index, Array[untyped] values, untyped styles, untyped format_codes, Integer width, (Float | Integer)? height, untyped hidden, bool custom_height, untyped collapsed, Integer? outline_level, untyped style, Integer clock) -> void
-      def initialize: (Integer index, Array[untyped] values, untyped styles, untyped format_codes, Integer width, (Float | Integer)? height, untyped hidden, bool custom_height, untyped collapsed, Integer? outline_level, untyped style, Integer clock) -> void
+      # : (Integer index, Array[untyped] values, untyped styles, Integer width, (Float | Integer)? height, untyped hidden, bool custom_height, untyped collapsed, Integer? outline_level, untyped style, Integer clock) -> void
+      def initialize: (Integer index, Array[untyped] values, untyped styles, Integer width, (Float | Integer)? height, untyped hidden, bool custom_height, untyped collapsed, Integer? outline_level, untyped style, Integer clock) -> void
 
       # : (hidden: untyped, collapsed: untyped, outline_level: Integer?) -> PendingRow
       def with_outline: (hidden: untyped, collapsed: untyped, outline_level: Integer?) -> PendingRow
@@ -972,14 +965,25 @@ module Xlsxrb
       # : () -> bool
       def within_limits?: () -> bool
 
-      # Returns the row's cells with their style names.
-      # : () -> Array[Elements::Cell]
-      def named_cells: () -> Array[Elements::Cell]
+      # Returns the row's cells with their style names. +number_formats+ holds the number
+      # format of each style index, for the cells whose style is one.
+      # : (?Array[String?] number_formats) -> Array[Elements::Cell]
+      def named_cells: (?Array[String?] number_formats) -> Array[Elements::Cell]
 
       # : (Array[Elements::Cell] cells, untyped style_index) -> Elements::Row
       def to_row: (Array[Elements::Cell] cells, untyped style_index) -> Elements::Row
 
-      # Creates a cell for +value+ with +style+ (a name, an index, or nil).
+      # Returns index 0 for a style name that selects the default cell format, and
+      # +style+ itself otherwise.
+      # : (untyped style) -> untyped
+      def self.style_index_of: (untyped style) -> untyped
+
+      # Returns the number format of +style+ when it is an index into +number_formats+.
+      # : (untyped style, Array[String?] number_formats) -> String?
+      def self.number_format_of: (untyped style, Array[String?] number_formats) -> String?
+
+      # Creates a cell for +value+ with +style+ (a name, an index, or nil). An index is
+      # kept as the cell's style index alone, as on a cell that was read from a file.
       # +valid_coordinates+ tells whether the cell is within Excel's limits; a valid cell
       # has no errors, so it skips the checks of Cell.new.
       # : (Integer row_index, Integer column_index, untyped value, untyped style, String? format_code, bool valid_coordinates) -> Elements::Cell
@@ -1003,8 +1007,9 @@ module Xlsxrb
       def initialize: (Elements::Worksheet frame, Array[PendingRow] rows, Hash[String, untyped] hyperlinks, Hash[String, untyped] comments, Hash[String, Array[untyped]] threaded_comments, Hash[Integer, Integer] column_style_clocks) -> void
 
       # Returns the worksheet with +rows+, or with the rows' named cells by default.
-      # : (?Array[Elements::Row]? rows, ?Array[Elements::Column]? columns, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?images: Array[Elements::Image]?) -> Elements::Worksheet
-      def worksheet: (?Array[Elements::Row]? rows, ?Array[Elements::Column]? columns, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?images: Array[Elements::Image]?) -> Elements::Worksheet
+      # +number_formats+ holds the number format of each style index, for those cells.
+      # : (?Array[Elements::Row]? rows, ?Array[Elements::Column]? columns, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?images: Array[Elements::Image]?, ?number_formats: Array[String?]) -> Elements::Worksheet
+      def worksheet: (?Array[Elements::Row]? rows, ?Array[Elements::Column]? columns, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?images: Array[Elements::Image]?, ?number_formats: Array[String?]) -> Elements::Worksheet
 
       # Attaches the sheet's hyperlinks and comments to the cells they refer to.
       # : (Array[Elements::Cell] cells) -> Array[Elements::Cell]

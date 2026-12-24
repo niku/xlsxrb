@@ -202,8 +202,6 @@ module Xlsxrb
       raise ArgumentError, "Row contains #{max_len} columns, exceeding Excel limit of 16_384 columns" if @strict_excel_mode && max_len > 16_384
 
       style_lookup = cell_styles.is_a?(Array)
-      # Number format codes of the cells' sheet styles, as of this call.
-      format_codes = style_lookup ? nil : format_code_of(cell_styles)
 
       col_index = 0
       while col_index < max_len
@@ -230,17 +228,15 @@ module Xlsxrb
               cell_styles = cell_styles.dup
               styles_copied = true
             end
-            cell_styles[col_index] = style_name = inline_name
+            cell_styles[col_index] = inline_name
           end
-          format_code = style_name.nil? ? nil : format_code_of(style_name)
-          (format_codes ||= [])[col_index] = format_code if format_code
         end
         col_index += 1
       end
 
       values = values.dup unless values_copied || values.frozen?
       cell_styles = cell_styles.dup if style_lookup && !styles_copied && !cell_styles.frozen?
-      @rows << PendingRow.new(row_index, values, cell_styles, format_codes, max_len, height, hidden,
+      @rows << PendingRow.new(row_index, values, cell_styles, max_len, height, hidden,
                               custom_height || !height.nil?, collapsed, outline_level, row_style, @style_log.clock)
       nil
     end
@@ -1998,15 +1994,6 @@ module Xlsxrb
               end
       style if style.is_a?(String) || style.is_a?(Symbol) || style.is_a?(Hash)
     end
-
-    # Returns the number format code of the sheet style named +style_name+, if it has one.
-    #: (untyped style_name) -> String?
-    def format_code_of(style_name)
-      number_format = @styles[style_name]&.number_format
-      return nil unless number_format
-
-      number_format.is_a?(String) ? number_format : Ooxml::Utils::BUILTIN_NUM_FMT_CODES[number_format]
-    end
   end
 
   class WorksheetBuilder
@@ -2020,8 +2007,6 @@ module Xlsxrb
       attr_reader :values #: Array[untyped]
       # Style of each cell: a name, an index, or nil; or one of these for every cell.
       attr_reader :styles #: untyped
-      # Number format codes of the cells' sheet styles: an Array, one code, or nil.
-      attr_reader :format_codes #: untyped
       # Number of columns the row spans, including styled cells past the last value.
       attr_reader :width #: Integer
       attr_reader :height #: (Float | Integer)?
@@ -2034,12 +2019,11 @@ module Xlsxrb
       # The style log clock when the row was added: its styles are the definitions made before.
       attr_reader :clock #: Integer
 
-      #: (Integer index, Array[untyped] values, untyped styles, untyped format_codes, Integer width, (Float | Integer)? height, untyped hidden, bool custom_height, untyped collapsed, Integer? outline_level, untyped style, Integer clock) -> void
-      def initialize(index, values, styles, format_codes, width, height, hidden, custom_height, collapsed, outline_level, style, clock)
+      #: (Integer index, Array[untyped] values, untyped styles, Integer width, (Float | Integer)? height, untyped hidden, bool custom_height, untyped collapsed, Integer? outline_level, untyped style, Integer clock) -> void
+      def initialize(index, values, styles, width, height, hidden, custom_height, collapsed, outline_level, style, clock)
         @index = index
         @values = values
         @styles = styles
-        @format_codes = format_codes
         @width = width
         @height = height
         @hidden = hidden
@@ -2052,7 +2036,7 @@ module Xlsxrb
 
       #: (hidden: untyped, collapsed: untyped, outline_level: Integer?) -> PendingRow
       def with_outline(hidden:, collapsed:, outline_level:)
-        PendingRow.new(@index, @values, @styles, @format_codes, @width, @height, hidden, @custom_height, collapsed, outline_level, @style, @clock)
+        PendingRow.new(@index, @values, @styles, @width, @height, hidden, @custom_height, collapsed, outline_level, @style, @clock)
       end
 
       # Returns whether every cell of the row is within Excel's row and column limits.
@@ -2061,14 +2045,13 @@ module Xlsxrb
         Elements::Cell.valid_coordinates?(@index, 0) && @width <= 16_384
       end
 
-      # Returns the row's cells with their style names.
-      #: () -> Array[Elements::Cell]
-      def named_cells
+      # Returns the row's cells with their style names. +number_formats+ holds the number
+      # format of each style index, for the cells whose style is one.
+      #: (?Array[String?] number_formats) -> Array[Elements::Cell]
+      def named_cells(number_formats = Elements::EMPTY_ARRAY)
         values = @values
         styles = @styles
-        codes = @format_codes
         style_lookup = styles.is_a?(Array)
-        code_lookup = codes.is_a?(Array)
         all_valid = within_limits?
         cells = [] #: Array[Elements::Cell]
         col_index = 0
@@ -2076,8 +2059,9 @@ module Xlsxrb
           value = col_index < values.size ? values[col_index] : nil
           style = style_lookup ? styles[col_index] : styles
           unless value.nil? && style.nil?
-            code = code_lookup ? codes[col_index] : codes
-            cells << PendingRow.cell(@index, col_index, value, style, code, all_valid || Elements::Cell.valid_coordinates?(@index, col_index))
+            style = PendingRow.style_index_of(style)
+            cells << PendingRow.cell(@index, col_index, value, style, PendingRow.number_format_of(style, number_formats),
+                                     all_valid || Elements::Cell.valid_coordinates?(@index, col_index))
           end
           col_index += 1
         end
@@ -2099,7 +2083,21 @@ module Xlsxrb
         )
       end
 
-      # Creates a cell for +value+ with +style+ (a name, an index, or nil).
+      # Returns index 0 for a style name that selects the default cell format, and
+      # +style+ itself otherwise.
+      #: (untyped style) -> untyped
+      def self.style_index_of(style)
+        DslHelpers::DEFAULT_STYLE_NAMES.include?(style) ? 0 : style
+      end
+
+      # Returns the number format of +style+ when it is an index into +number_formats+.
+      #: (untyped style, Array[String?] number_formats) -> String?
+      def self.number_format_of(style, number_formats)
+        number_formats[style] if style.is_a?(Integer) && style >= 0
+      end
+
+      # Creates a cell for +value+ with +style+ (a name, an index, or nil). An index is
+      # kept as the cell's style index alone, as on a cell that was read from a file.
       # +valid_coordinates+ tells whether the cell is within Excel's limits; a valid cell
       # has no errors, so it skips the checks of Cell.new.
       #: (Integer row_index, Integer column_index, untyped value, untyped style, String? format_code, bool valid_coordinates) -> Elements::Cell
@@ -2111,12 +2109,14 @@ module Xlsxrb
           valid_coordinates &&= Elements::Cell.valid_value?(value)
         end
         raw_value = Elements::Cell._raw_value_for(value)
-        if valid_coordinates && !style.is_a?(Integer)
-          Elements::Cell.fast_create(row_index, column_index, value, style, formula, raw_value, format_code)
-        else
-          Elements::Cell.new(row_index: row_index, column_index: column_index, value: value, formula: formula,
-                             style: style, raw_value: raw_value, number_format: format_code)
+        return Elements::Cell.fast_create(row_index, column_index, value, style, formula, raw_value, format_code) if valid_coordinates
+
+        if style.is_a?(Integer)
+          style_index = style
+          style = nil
         end
+        Elements::Cell.new(row_index: row_index, column_index: column_index, value: value, formula: formula,
+                           style: style, style_index: style_index, raw_value: raw_value, number_format: format_code)
       end
     end
 
@@ -2143,9 +2143,10 @@ module Xlsxrb
       end
 
       # Returns the worksheet with +rows+, or with the rows' named cells by default.
-      #: (?Array[Elements::Row]? rows, ?Array[Elements::Column]? columns, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?images: Array[Elements::Image]?) -> Elements::Worksheet
-      def worksheet(rows = nil, columns = nil, styles: nil, date1904: false, images: nil)
-        rows ||= @rows.map { |row| row.to_row(attach_links(row.named_cells), row.style) }
+      # +number_formats+ holds the number format of each style index, for those cells.
+      #: (?Array[Elements::Row]? rows, ?Array[Elements::Column]? columns, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?images: Array[Elements::Image]?, ?number_formats: Array[String?]) -> Elements::Worksheet
+      def worksheet(rows = nil, columns = nil, styles: nil, date1904: false, images: nil, number_formats: Elements::EMPTY_ARRAY)
+        rows ||= @rows.map { |row| row.to_row(attach_links(row.named_cells(number_formats)), row.style) }
         changes = { rows: rows, columns: columns || @frame.columns, errors: nil, date1904: date1904 }
         changes[:styles] = styles if styles
         changes[:images] = images if images
