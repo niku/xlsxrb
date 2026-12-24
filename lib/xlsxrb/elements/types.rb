@@ -328,7 +328,8 @@ module Xlsxrb
       attr_reader :data_table_ref2 #: String?
 
       # @param expression [String] Excel formula expression without leading '=' (e.g. "SUM(A1:A10)").
-      # @param cached_value [Object, nil] Optional precomputed value.
+      # @param cached_value [String, Numeric, Boolean, Date, Time, Elements::CellError, nil] Optional precomputed value.
+      #   A value that answers true to +is_a?(Time)+ counts as a Time.
       # @param type [Symbol, String, nil] Formula type (:shared, :array, etc.).
       # @param ref [String, nil] Target cell or range reference.
       # @param shared_index [Integer, nil] Shared formula index.
@@ -339,16 +340,18 @@ module Xlsxrb
       # @param data_table_row [Boolean, nil] 1D data table row reference flag (`dtr`).
       # @param data_table_ref1 [String, nil] First data table input cell reference (`r1`).
       # @param data_table_ref2 [String, nil] Second data table input cell reference (`r2`).
+      # @raise [ArgumentError] if +cached_value+ is of another type.
       #: (expression: String, ?cached_value: untyped, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?always_calculate_array: bool?, ?assign_to_name: bool?, ?data_table_2d: bool?, ?data_table_row: bool?, ?data_table_ref1: String?, ?data_table_ref2: String?) -> void
       def initialize(expression:, cached_value: nil, type: nil, ref: nil, shared_index: nil, calculate_always: nil, always_calculate_array: nil, assign_to_name: nil, data_table_2d: nil, data_table_row: nil, data_table_ref1: nil, data_table_ref2: nil)
         case cached_value
-        when nil, String, Numeric, true, false, Date, Time, CellError
+        when nil, String, Numeric, true, false, Date, CellError
           nil
         else
-          Deprecation.warn(
-            "Unsupported cached_value type #{cached_value.class} in Elements::Formula is deprecated and will raise ArgumentError in 0.3.0.",
-            uplevel: nil
-          )
+          # is_a? also takes a value that claims to be a Time without being one, such as ActiveSupport::TimeWithZone.
+          unless cached_value.is_a?(Time)
+            raise ArgumentError, "unsupported cached_value type #{cached_value.class} for Xlsxrb::Elements::Formula; " \
+                                 "pass a String, a number, true, false, a Date, a Time, an Xlsxrb::Elements::CellError, or nil"
+          end
         end
         @expression = expression
         @cached_value = cached_value

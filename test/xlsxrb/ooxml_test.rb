@@ -1332,6 +1332,36 @@ class OoxmlTest < Test::Unit::TestCase
     assert_equal(true, rows[1].cells[0].value)
   end
 
+  test "worksheet_parser gives a formula the text of a cached result that is stored as rich text" do
+    rich = Xlsxrb::Elements::RichText.new(runs: [{ text: "4 May " }, { text: "2026", font: { bold: true } }])
+    inline = "<is><r><t>4 May </t></r><r><rPr><b/></rPr><t>2026</t></r></is>"
+    with_refs = <<~XML
+      <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+        <sheetData>
+          <row r="1">
+            <c r="A1" t="s"><f>B1</f><v>0</v></c>
+            <c r="B1" t="s"><f t="array" ref="B1">C1</f><v>0</v></c>
+            <c r="C1" t="inlineStr"><f>D1</f>#{inline}</c>
+            <c r="D1" t="str"><f>E1</f><v>plain</v></c>
+            <c r="E1" t="s"><v>0</v></c>
+          </row>
+        </sheetData>
+      </worksheet>
+    XML
+    without_refs = with_refs.gsub(/ r="[A-E]1"/, "")
+
+    [with_refs, without_refs].each do |xml|
+      warning = capture_warnings do
+        cells = Xlsxrb::Ooxml::WorksheetParser.parse(xml, shared_strings: [rich]).first.cells
+        assert_equal(["4 May 2026", "4 May 2026", "4 May 2026", "plain", nil], cells.map { |cell| cell.formula&.cached_value })
+        assert_equal([String, String, String, String, NilClass], cells.map { |cell| cell.formula&.cached_value.class })
+        assert_equal(["B1", "C1", "D1", "E1", nil], cells.map { |cell| cell.formula&.expression })
+        assert_equal([rich, rich, rich, "plain", rich], cells.map(&:value))
+      end
+      assert_equal("", warning)
+    end
+  end
+
   test "worksheet_parser streaming each_row yields rows" do
     xml = <<~XML
       <?xml version="1.0" encoding="UTF-8"?>

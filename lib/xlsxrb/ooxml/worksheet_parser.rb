@@ -1247,6 +1247,14 @@ module Xlsxrb
 
       private_class_method :build_formula_from_attrs
 
+      # The cached result of a formula. A file can store it as a rich string, which a
+      # formula does not take as its cached value, so the text of the string is kept.
+      #: (untyped value) -> untyped
+      def self.cached_formula_value(value)
+        value.is_a?(Elements::RichText) ? value.to_s : value
+      end
+      private_class_method :cached_formula_value
+
       # Records shared formula masters from a row slice before yielding StreamRow
       # so forward-iterated or skipped rows still populate shared masters for later slaves.
       #: (String xml, Integer from, Integer to, Hash[Integer, Hash[Symbol, untyped]] shared_formulas, Integer row_idx) -> void
@@ -1333,10 +1341,10 @@ module Xlsxrb
 
           formula_val = if f_attrs
                           cell_ref = ref || "#{COL_LETTERS[c_idx]}#{row_idx + 1}"
-                          build_formula_from_attrs(f_attrs, f, cell_ref, shared_formulas, cached_value: val)
+                          build_formula_from_attrs(f_attrs, f, cell_ref, shared_formulas, cached_value: cached_formula_value(val))
                         elsif f
                           expr = normalize_text(f)
-                          expr.empty? ? nil : Elements::Formula.new(expression: expr, cached_value: val)
+                          expr.empty? ? nil : Elements::Formula.new(expression: expr, cached_value: cached_formula_value(val))
                         end
           fmt_code = NumberFormatter._format_code_for(style_idx, styles) if styles && style_idx
           cell = Elements::Cell.fast_create(row_idx, c_idx, val, style_idx, formula_val, raw_val, fmt_code, date1904)
@@ -1371,10 +1379,10 @@ module Xlsxrb
           style_idx = s&.to_i
           formula_val = if f_attrs
                           cell_ref = r || "#{COL_LETTERS[c_idx]}#{row_idx + 1}"
-                          build_formula_from_attrs(f_attrs, f, cell_ref, shared_formulas, cached_value: val)
+                          build_formula_from_attrs(f_attrs, f, cell_ref, shared_formulas, cached_value: cached_formula_value(val))
                         elsif f
                           expr = normalize_text(f)
-                          expr.empty? ? nil : Elements::Formula.new(expression: expr, cached_value: val)
+                          expr.empty? ? nil : Elements::Formula.new(expression: expr, cached_value: cached_formula_value(val))
                         end
           fmt_code = NumberFormatter._format_code_for(style_idx, styles) if styles && style_idx
           cell = Elements::Cell.fast_create(row_idx, c_idx, val, style_idx, formula_val, raw_val, fmt_code, date1904)

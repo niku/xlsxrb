@@ -418,7 +418,11 @@ class SecurityResilienceTest < Test::Unit::TestCase
 
   def test_element_content_values_are_escaped
     payload = "1</v><injected/>"
-    sym_payload = :"1</v><injected/>"
+    # The constructor of a formula rejects a Symbol. The writer still escapes a cached value
+    # of a kind it does not know, so the formula is made without the constructor.
+    unchecked = Xlsxrb::Elements::Formula.allocate
+    unchecked.instance_variable_set(:@expression, "1")
+    unchecked.instance_variable_set(:@cached_value, :"1</v><injected/>")
 
     files = write_both_modes do |sheet|
       sheet.style(:styled, bold: true)
@@ -437,8 +441,8 @@ class SecurityResilienceTest < Test::Unit::TestCase
                    { ref: "A1", value: payload, type: "str" },
                    { ref: "B1", value: payload, type: "e" }
                  ])
-    ws.write_row_values(1, [Xlsxrb::Elements::Formula.new(expression: "1", cached_value: sym_payload)])
-    ws.write_row_values(2, [Xlsxrb::Elements::Formula.new(expression: "1", cached_value: sym_payload)], styles: 0)
+    ws.write_row_values(1, [unchecked])
+    ws.write_row_values(2, [unchecked], styles: 0)
     ws.finish
     ws_doc = REXML::Document.new(io.string)
     assert_empty REXML::XPath.match(ws_doc, "//*[local-name()='injected']")

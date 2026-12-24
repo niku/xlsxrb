@@ -3843,10 +3843,7 @@ class ElementsTest < Test::Unit::TestCase
     end
     assert_equal("", quiet_formula_err)
 
-    formula_err = capture_stderr_elements do
-      Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: Object.new)
-    end
-    assert_include(formula_err, "[Xlsxrb DEPRECATION] Unsupported cached_value type Object in Elements::Formula")
+    assert_raise(ArgumentError) { Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: Object.new) }
 
     time_like = Data.define(:year, :month, :day, :hour, :min_val, :sec, :utc_offset) do
       def min = min_val
@@ -5429,7 +5426,8 @@ class ElementsTest < Test::Unit::TestCase
       46_146 => [day, Time.utc(2026, 5, 4)], "4 May 2026" => [day, Time.parse("4 May 2026")], rich => [day, Time.parse("4 May 2026")],
       "no date" => [nil, nil], nil => [nil, nil], true => [nil, nil], -1.0e12 => [nil, nil], Float::NAN => [nil, nil]
     }.each do |value, (date, time)|
-      [value, cached.call(value)].each do |given|
+      # A formula does not take rich text as its cached value.
+      (value.equal?(rich) ? [value] : [value, cached.call(value)]).each do |given|
         converted = [cell.call(given).to_date, cell.call(given).to_time]
         assert_equal([date, time], converted, given.inspect)
       end
@@ -5995,15 +5993,30 @@ class ElementsTest < Test::Unit::TestCase
     [5, "S!$A$1"].each { |series| assert_raise(NoMethodError) { build.call(series) } }
   end
 
-  test "Formula warns only about cached values that a cell cannot hold" do
-    [nil, "s", 1, 1.5, true, false, Date.new(2026, 1, 2), Time.utc(2026, 1, 2), Xlsxrb::Elements::CellError.new(code: "#N/A")].each do |value|
-      assert_equal("", capture_warnings { Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: value) }, value.inspect)
+  test "Formula accepts only cached values that a cell can hold" do
+    time_like = Class.new do
+      def is_a?(klass) = klass == Time || super
+    end.new
+    accepted = [
+      nil, "s", 1, 1.5, 2r, BigDecimal("1.5"), true, false, Date.new(2026, 1, 2), DateTime.new(2026, 1, 2), Time.utc(2026, 1, 2),
+      time_like, Xlsxrb::Elements::CellError.new(code: "#N/A")
+    ]
+    accepted.each do |value|
+      warning = capture_warnings { assert_same(value, Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: value).cached_value) }
+      assert_equal("", warning, value.inspect)
     end
-    warning = capture_warnings { Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: :sym) }
-    assert_match(
-      /\A\S+:\d+: warning: \[Xlsxrb DEPRECATION\] Unsupported cached_value type Symbol in Elements::Formula is deprecated and will raise ArgumentError in 0\.3\.0\.\n\z/,
-      warning
-    )
+
+    { :sym => "Symbol", [1] => "Array", { value: 1 } => "Hash", Xlsxrb::Elements::Formula.new(expression: "B1") => "Xlsxrb::Elements::Formula" }.each do |value, name|
+      error = assert_raise(ArgumentError) { Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: value) }
+      assert_equal(
+        "unsupported cached_value type #{name} for Xlsxrb::Elements::Formula; " \
+        "pass a String, a number, true, false, a Date, a Time, an Xlsxrb::Elements::CellError, or nil",
+        error.message
+      )
+    end
+    formula = Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: 1)
+    assert_raise(ArgumentError) { formula.with(cached_value: :sym) }
+    assert_raise(ArgumentError) { Xlsxrb.formula("A1", cached_value: :sym) }
   end
 
   test "DataValidation holds the drop-down flag as hide_drop_down and rejects show_drop_down" do
@@ -7600,25 +7613,6 @@ class ElementsWorksheetValidNameTest < Test::Unit::TestCase
     assert_false(Xlsxrb::Elements::Worksheet.valid_name?("history"))
     assert_false(Xlsxrb::Elements::Worksheet.valid_name?("Sheet\x001"))
     assert_true(Xlsxrb::Elements::Worksheet.valid_name?("John's Sheet"))
-  end
-end
-
-# Checks that a deprecation warning does not name StrictKeywords#new, through which every element
-# is built. It is kept out of ElementsTest, which covers StrictKeywords: mutant evaluates the
-# method it mutates outside its file, so the warning would name that method instead.
-class ElementsWarningLocationTest < Test::Unit::TestCase
-  cover Xlsxrb::Elements::DataValidation
-  cover Xlsxrb::Elements::Formula
-
-  test "deprecation warnings of elements name the caller instead of the constructor's wrapper" do
-    file, line = Xlsxrb::Elements::StrictKeywords.instance_method(:new).source_location
-    wrapper = (line..(line + 3)).map { |number| "#{File.basename(file)}:#{number}:" }
-    [
-      capture_warnings { Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: :sym) }
-    ].each do |warning|
-      assert_include(warning, "[Xlsxrb DEPRECATION]")
-      wrapper.each { |location| assert_not_include(warning, location) }
-    end
   end
 end
 

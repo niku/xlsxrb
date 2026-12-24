@@ -214,7 +214,8 @@ module Xlsxrb
       attr_reader data_table_ref2: String?
 
       # @param expression [String] Excel formula expression without leading '=' (e.g. "SUM(A1:A10)").
-      # @param cached_value [Object, nil] Optional precomputed value.
+      # @param cached_value [String, Numeric, Boolean, Date, Time, Elements::CellError, nil] Optional precomputed value.
+      #   A value that answers true to +is_a?(Time)+ counts as a Time.
       # @param type [Symbol, String, nil] Formula type (:shared, :array, etc.).
       # @param ref [String, nil] Target cell or range reference.
       # @param shared_index [Integer, nil] Shared formula index.
@@ -225,6 +226,7 @@ module Xlsxrb
       # @param data_table_row [Boolean, nil] 1D data table row reference flag (`dtr`).
       # @param data_table_ref1 [String, nil] First data table input cell reference (`r1`).
       # @param data_table_ref2 [String, nil] Second data table input cell reference (`r2`).
+      # @raise [ArgumentError] if +cached_value+ is of another type.
       # : (expression: String, ?cached_value: untyped, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?always_calculate_array: bool?, ?assign_to_name: bool?, ?data_table_2d: bool?, ?data_table_row: bool?, ?data_table_ref1: String?, ?data_table_ref2: String?) -> void
       def initialize: (expression: String, ?cached_value: untyped, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?always_calculate_array: bool?, ?assign_to_name: bool?, ?data_table_2d: bool?, ?data_table_row: bool?, ?data_table_ref1: String?, ?data_table_ref2: String?) -> void
 
