@@ -584,7 +584,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
 
   def normalize_charts(worksheet)
     worksheet.charts.map do |ch|
-      [ch.type, ch.title, ch.series&.size, ch.legend&.[](:position), ch.from_column, ch.from_row, ch.to_column, ch.to_row]
+      [ch.type, ch.title, ch.series&.size, ch.legend&.position, ch.from_column, ch.from_row, ch.to_column, ch.to_row]
     end
   end
 

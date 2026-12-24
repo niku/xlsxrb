@@ -1032,7 +1032,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
       assert_equal(exp_ss[:case_sensitive] == true, act_ss.case_sensitive?, "[#{label}] sort_state.case_sensitive?")
       assert_equal(exp_ss[:sort_method], act_ss.sort_method, "[#{label}] sort_state.sort_method")
       exp_conds = exp_ss[:sort_conditions].map { |sc| [sc[:ref], sc[:descending] ? true : false] }
-      act_conds = (act_ss.conditions || []).map { |sc| [sc[:ref], sc[:descending] ? true : false] }
+      act_conds = (act_ss.conditions || []).map { |sc| [sc.ref, sc.descending?] }
       assert_equal(exp_conds, act_conds, "[#{label}] sort_state.conditions")
     end
   end
