@@ -3252,7 +3252,10 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def column_grand_totals?
-        @column_grand_totals.nil? || @column_grand_totals ? true : false
+        shown = @column_grand_totals
+        # A builder keeps the option under the name the pivot_table call takes.
+        shown = (@options || {})[:col_grand_totals] if shown.nil?
+        shown.nil? || shown ? true : false
       end
 
       # Returns whether row grand totals are displayed (ECMA-376 default: true).
@@ -3268,7 +3271,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_row_headers?
-        @show_row_headers ? true : false
+        style_flag?(@show_row_headers, :show_row_headers)
       end
 
       # Returns whether column headers formatting is shown.
@@ -3276,7 +3279,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_column_headers?
-        @show_column_headers ? true : false
+        style_flag?(@show_column_headers, :show_col_headers)
       end
 
       # Returns whether row stripe banding is shown.
@@ -3284,7 +3287,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_row_stripes?
-        @show_row_stripes ? true : false
+        style_flag?(@show_row_stripes, :show_row_stripes)
       end
 
       # Returns whether column stripe banding is shown.
@@ -3292,8 +3295,19 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def show_column_stripes?
-        @show_column_stripes ? true : false
+        style_flag?(@show_column_stripes, :show_col_stripes)
       end
+
+      # The attribute when it was given, otherwise the flag of the `pivot_table_style:` option,
+      # where a builder and the reader keep what `<pivotTableStyleInfo>` holds.
+      #: (bool? attribute, Symbol key) -> bool
+      def style_flag?(attribute, key)
+        return attribute ? true : false unless attribute.nil?
+
+        style = (@options || {})[:pivot_table_style]
+        style.is_a?(Hash) && style[key] ? true : false
+      end
+      private :style_flag?
     end
 
     # Header or footer embedded image.

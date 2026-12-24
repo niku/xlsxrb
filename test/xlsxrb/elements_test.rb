@@ -6127,6 +6127,38 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), Xlsxrb::Elements::SheetProperties.new(tab_color: :red).tab_color)
   end
 
+  test "PivotTable predicates read the options a builder and the reader keep" do
+    style = { show_row_headers: true, show_col_headers: true, show_row_stripes: true, show_col_stripes: true }
+    predicates = %i[show_row_headers? show_column_headers? show_row_stripes? show_column_stripes?]
+    read = ->(pivot_table) { predicates.map { |predicate| pivot_table.public_send(predicate) } }
+
+    assert_equal([true, true, true, true], read.call(Xlsxrb::Elements::PivotTable.new(pivot_table_style: style)))
+    style.each_key do |key|
+      expected = style.keys.map { |other| other != key }
+      assert_equal(expected, read.call(Xlsxrb::Elements::PivotTable.new(pivot_table_style: style.merge(key => false))), key.inspect)
+      assert_equal(expected, read.call(Xlsxrb::Elements::PivotTable.new(pivot_table_style: style.except(key))), key.inspect)
+    end
+    # An attribute given by keyword wins over the style kept in the options.
+    assert_equal([false, false, false, false],
+                 read.call(Xlsxrb::Elements::PivotTable.new(show_row_headers: false, show_column_headers: false, show_row_stripes: false,
+                                                            show_column_stripes: false, pivot_table_style: style)))
+    all_off = style.transform_values { false }
+    assert_equal([true, true, true, true],
+                 read.call(Xlsxrb::Elements::PivotTable.new(show_row_headers: true, show_column_headers: true, show_row_stripes: true,
+                                                            show_column_stripes: true, pivot_table_style: all_off)))
+    # Options without a style, and a style that is not a Hash, leave the predicates false.
+    assert_equal([false, false, false, false], read.call(Xlsxrb::Elements::PivotTable.new(tag: "t")))
+    assert_equal([false, false, false, false], read.call(Xlsxrb::Elements::PivotTable.new(pivot_table_style: "PivotStyleLight16")))
+    assert_equal([true, true, true, true], read.call(Xlsxrb::Elements::PivotTable.new(pivot_table_style: Class.new(Hash)[style])))
+
+    assert_false(Xlsxrb::Elements::PivotTable.new(col_grand_totals: false).column_grand_totals?)
+    assert_true(Xlsxrb::Elements::PivotTable.new(col_grand_totals: true).column_grand_totals?)
+    assert_true(Xlsxrb::Elements::PivotTable.new(col_grand_totals: nil).column_grand_totals?)
+    assert_true(Xlsxrb::Elements::PivotTable.new(tag: "t").column_grand_totals?)
+    assert_true(Xlsxrb::Elements::PivotTable.new(column_grand_totals: true, col_grand_totals: false).column_grand_totals?)
+    assert_false(Xlsxrb::Elements::PivotTable.new(column_grand_totals: false, col_grand_totals: true).column_grand_totals?)
+  end
+
   test "PivotTable normalizes the subtotal of its data fields and keeps extra options" do
     fields = [{ field: "Sales", subtotal: "countNums" }, { field: "Cost" }, "Plain"]
     pivot = Xlsxrb::Elements::PivotTable.new(data_fields: fields, options: { a: 1 }, b: 2)

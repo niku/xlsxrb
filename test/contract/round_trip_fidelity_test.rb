@@ -419,6 +419,31 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     assert_equal(['<iconSet iconSet="3Arrows">'], sheet_xml(Xlsxrb.write(loaded)).scan(/<iconSet[^>]*>/))
   end
 
+  def test_pivot_table_predicates_agree_between_built_and_loaded
+    predicates = %i[column_grand_totals? row_grand_totals? show_row_headers? show_column_headers? show_row_stripes? show_column_stripes?]
+    {
+      { col_grand_totals: false, pivot_table_style: { name: "PivotStyleLight16", show_row_headers: true, show_col_headers: true, show_row_stripes: true, show_col_stripes: true } } =>
+        [false, true, true, true, true, true],
+      { row_grand_totals: false, pivot_table_style: { name: "PivotStyleLight16", show_row_headers: true, show_col_headers: false, show_row_stripes: false, show_col_stripes: true } } =>
+        [true, false, true, false, false, true],
+      { col_grand_totals: true } => [true, true, false, false, false, false]
+    }.each do |options, expected|
+      definition = lambda do |w|
+        w.sheet("S") do |s|
+          s.row(%w[k v])
+          s.row(["a", 1])
+          s.pivot_table("A1:B2", row_fields: [0], data_fields: [{ field: 1, subtotal: :sum }], **options)
+        end
+      end
+      built = Xlsxrb.build(&definition)
+      workbooks = [built, Xlsxrb.load(StringIO.new(Xlsxrb.write(built))), Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition)))]
+      workbooks.each_with_index do |workbook, index|
+        pivot_table = workbook.sheet(0).pivot_tables.first
+        assert_equal(expected, predicates.map { |predicate| pivot_table.public_send(predicate) }, "#{options.inspect} (workbook #{index})")
+      end
+    end
+  end
+
   private
 
   def sheet_xml(bytes, entry = "xl/worksheets/sheet1.xml")

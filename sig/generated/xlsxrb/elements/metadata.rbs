@@ -2199,6 +2199,11 @@ module Xlsxrb
       # @api public
       # : () -> bool
       def show_column_stripes?: () -> bool
+
+      # The attribute when it was given, otherwise the flag of the `pivot_table_style:` option,
+      # where a builder and the reader keep what `<pivotTableStyleInfo>` holds.
+      # : (bool? attribute, Symbol key) -> bool
+      def style_flag?: (bool? attribute, Symbol key) -> bool
     end
 
     # Header or footer embedded image.
