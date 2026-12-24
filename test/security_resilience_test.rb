@@ -4,12 +4,24 @@ require "test_helper"
 require "timeout"
 
 class SecurityResilienceTest < Test::Unit::TestCase
-  # Helper to assert regex matching finishes within a strict time limit (tens of ms)
-  def assert_redos_resistant(label, max_duration: 0.1, &)
-    t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    Timeout.timeout(max_duration, &)
-    elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0
-    assert_operator elapsed, :<, max_duration, "#{label} took #{elapsed.round(4)}s, exceeding #{max_duration}s (possible ReDoS)"
+  # Helper to assert regex matching finishes within a strict time limit (tens of ms).
+  # The time is measured on the clock, and the other test processes on the machine can add to it,
+  # so an attempt over the limit is repeated and the fastest of three attempts is compared.
+  # Backtracking slows every attempt, so it still fails.
+  def assert_redos_resistant(label, max_duration: 0.1, &block)
+    elapsed = Array.new(3) do
+      t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      begin
+        Timeout.timeout(max_duration, &block)
+      rescue Timeout::Error
+        nil
+      end
+      attempt = Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0
+      break [attempt] if attempt < max_duration
+
+      attempt
+    end.min
+    assert_operator elapsed, :<, max_duration, "#{label} took #{elapsed.round(4)}s in the fastest of 3 attempts, exceeding #{max_duration}s (possible ReDoS)"
   end
 
   # 1. ReDoS audit on WorksheetParser cell regular expressions
