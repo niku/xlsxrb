@@ -111,7 +111,7 @@ require "stringio"
 workbook = Xlsxrb.load(StringIO.new(params[:file].read))
 ```
 
-A String is a file path. Passing xlsx data as a String still works in 0.2 and warns: xlsxrb tells the two apart by the content of the String, so data that someone else supplied can be made to name a file on the machine instead ([ADR 0012](docs/adr/0012-the-argument-fixes-what-a-string-means.md)). From 0.3.0 a String is always a path. A path that comes from someone you do not trust opens whatever it names; check it before passing it, as with `File.open`.
+A String is always a file path ([ADR 0012](docs/adr/0012-the-argument-fixes-what-a-string-means.md)). xlsx data passed as a String raises `ArgumentError`; if xlsxrb told the two apart by the content of the String, data that someone else supplied could be made to name a file on the machine instead. A path that comes from someone you do not trust opens whatever it names; check it before passing it, as with `File.open`.
 
 ### Streaming Write (Low Memory)
 

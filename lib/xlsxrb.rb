@@ -844,7 +844,8 @@ module Xlsxrb
     DslHelpers.truncate_cell_text(text)
   end
 
-  # Reads an XLSX file (streaming and lazy-loaded by default) from a file path, IO stream, or binary String.
+  # Reads an XLSX file (streaming and lazy-loaded by default) from a file path or an IO stream.
+  # A String is always a file path; xlsx data held in memory is passed as a stream, as in +StringIO.new(data)+.
   #
   # Sheets and rows are streamed lazily with O(1) constant memory. If a block is given,
   # yields each {StreamSheet} sequentially. Call {StreamSheet#load} to convert a sheet to
@@ -870,6 +871,7 @@ module Xlsxrb
   # @yield [sheet]
   # @yieldparam sheet [StreamSheet] The streaming worksheet object.
   # @return [Enumerator<StreamSheet>, void]
+  # @raise [ArgumentError] If a String source holds xlsx data instead of a file path.
   # @raise [ZipBombError] If an uncompressed entry exceeds max_uncompressed_size.
   # @raise [EncryptedFileError] If the file is encrypted and no password was supplied.
   # @raise [InvalidPasswordError] If the supplied password is incorrect.
@@ -961,6 +963,7 @@ module Xlsxrb
   # Loads all sheets into memory, returning an {Elements::Workbook} where every
   # worksheet is a fully-parsed {Elements::Worksheet} supporting coordinate random access.
   # The underlying zip resources are closed immediately.
+  # A String is always a file path; xlsx data held in memory is passed as a stream, as in +StringIO.new(data)+.
   #
   # @example
   #   wb = Xlsxrb.load("report.xlsx")
@@ -976,6 +979,7 @@ module Xlsxrb
   # @param max_cells [Integer, nil] Maximum total parsed cell count across all worksheets in the workbook.
   # @param type_cast [Boolean] Deprecated and removed in 0.4.0; call {Elements::Cell#typed_value}, or pass +type_cast: true+ to {Elements::Row#values} or {Elements::Worksheet#each_row_values}.
   # @return [Elements::Workbook] The fully loaded in-memory workbook.
+  # @raise [ArgumentError] If a String source holds xlsx data instead of a file path.
   # @api public
   #: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) -> Elements::Workbook
   def self.load(source, password: nil, trim_empty_rows: OMITTED_OPTION, pad_empty_rows: OMITTED_OPTION, pad_empty_cells: OMITTED_OPTION, max_uncompressed_size: nil, max_total_uncompressed_size: nil, max_cells: nil, type_cast: OMITTED_OPTION)
@@ -3042,25 +3046,20 @@ module Xlsxrb
       :agile
     end
 
-    STRING_SOURCE_AS_DATA_MESSAGE = "Passing xlsx data as a String to Xlsxrb.load and Xlsxrb.read is deprecated; " \
-                                    "pass a stream, as in StringIO.new(data). In version 0.3.0 a String is always a file path."
+    STRING_SOURCE_AS_DATA_MESSAGE = "A String given to Xlsxrb.load and Xlsxrb.read is a file path, and this one holds xlsx data; " \
+                                    "pass the data as a stream, as in StringIO.new(data)."
     private_constant :STRING_SOURCE_AS_DATA_MESSAGE
 
     #: (untyped source, String? password) -> untyped
     def prepare_source_io(source, password)
       source = source.to_s if defined?(Pathname) && source.is_a?(Pathname)
       if source.is_a?(String)
+        # A String is a path (ADR 0012). Its content only chooses the error for a String that
+        # names no file: a path cannot hold a NUL byte, and xlsx data always does.
         bin_source = source.encoding == Encoding::BINARY ? source : source.b
-        is_cfb = Ooxml::Cfb::Reader.cfb?(bin_source)
-        if is_cfb || bin_source.start_with?("PK\x03\x04".b) || bin_source.include?("\x00".b)
-          Deprecation.warn(STRING_SOURCE_AS_DATA_MESSAGE, uplevel: nil)
-          if is_cfb
-            decrypted_zip = Ooxml::Crypto.decrypt(bin_source, password)
-            StringIO.new(decrypted_zip)
-          else
-            StringIO.new(bin_source)
-          end
-        elsif File.file?(source)
+        raise ArgumentError, STRING_SOURCE_AS_DATA_MESSAGE if bin_source.include?("\x00".b)
+
+        if File.file?(source)
           first_bytes = begin
             File.binread(source, 8)
           rescue StandardError
@@ -3074,8 +3073,7 @@ module Xlsxrb
             source
           end
         else
-          # Not XLSX or encrypted bytes and not an existing file: report the path rather than
-          # parsing the path string itself as ZIP content.
+          # Not an existing file: report the path, as File.open does.
           raise Errno::EISDIR, source if File.directory?(source)
 
           shown = source.length > 200 || source.include?("\n") ? "#{source[0, 60].inspect}... (#{source.bytesize} bytes)" : source

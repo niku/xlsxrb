@@ -4800,40 +4800,42 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
-  test "xlsx data passed as a String to load and read warns, and a stream or a path does not" do
+  test "a String given to load and read is a file path, and xlsx data in it is rejected" do
     io = StringIO.new
     Xlsxrb.write(io) { |w| w.sheet("S") { |s| s.row([1]) } }
     data = io.string
-    message = /\[Xlsxrb DEPRECATION\] Passing xlsx data as a String to Xlsxrb\.load and Xlsxrb\.read is deprecated; pass a stream, as in StringIO\.new\(data\)\. In version 0\.3\.0 a String is always a file path\./
+    encrypted_io = StringIO.new
+    Xlsxrb.write(encrypted_io, password: "secret") { |w| w.sheet("S") { |s| s.row([1]) } }
+    message = "A String given to Xlsxrb.load and Xlsxrb.read is a file path, and this one holds xlsx data; pass the data as a stream, as in StringIO.new(data)."
 
     readers = {
-      "load" => ->(source) { Xlsxrb.load(source).sheets.map(&:name) },
-      "read with a block" => ->(source) { Xlsxrb.read(source) { |sheet| sheet.each_row.to_a } },
-      "read without a block" => ->(source) { Xlsxrb.read(source).map(&:name) }
+      "load" => ->(source, **options) { Xlsxrb.load(source, **options).sheets.map(&:name) },
+      "read" => lambda do |source, **options|
+        names = []
+        Xlsxrb.read(source, **options) { |sheet| names << sheet.name }
+        names
+      end
     }
     readers.each do |label, reader|
-      err = capture_stderr { reader.call(data) }
-      assert_match(message, err, label)
-      assert_equal(1, err.scan(message).size, label)
-      expected_warnings = label == "read without a block" ? 2 : 1
-      assert_equal(expected_warnings, err.scan("[Xlsxrb DEPRECATION]").size, label)
-      # RBS runtime checks wrap each method, so the first caller outside the library is the wrapper.
-      assert_match(/#{Regexp.escape(File.basename(__FILE__))}:\d+: warning:/, err, label) unless defined?(RBS::Test)
+      err = capture_stderr do
+        error = assert_raise(ArgumentError, label) { reader.call(data) }
+        assert_equal(message, error.message, label)
+        error = assert_raise(ArgumentError, "#{label}: encrypted") { reader.call(encrypted_io.string, password: "secret") }
+        assert_equal(message, error.message, label)
+        # Text that names no file is a missing file, whatever it starts with.
+        assert_raise(Errno::ENOENT, label) { reader.call("PK\x03\x04 is not a file") }
 
-      stream_err = capture_stderr { reader.call(StringIO.new(data)) }
-      path_err = Tempfile.create(["book", ".xlsx"]) do |file|
-        file.binmode
-        file.write(data)
-        file.close
-        capture_stderr { reader.call(file.path) }
+        assert_equal(["S"], reader.call(StringIO.new(data)), label)
+        assert_equal(["S"], reader.call(StringIO.new(encrypted_io.string), password: "secret"), label)
+        Tempfile.create(["book", ".xlsx"]) do |file|
+          file.binmode
+          file.write(data)
+          file.close
+          assert_equal(["S"], reader.call(file.path), label)
+          assert_equal(["S"], reader.call(Pathname.new(file.path)), label)
+        end
       end
-      if label == "read without a block"
-        assert_include(stream_err, "Calling Xlsxrb.read without a block is deprecated")
-        assert_include(path_err, "Calling Xlsxrb.read without a block is deprecated")
-      else
-        assert_equal("", stream_err, label)
-        assert_equal("", path_err, label)
-      end
+      assert_equal("", err, label)
     end
   end
 
