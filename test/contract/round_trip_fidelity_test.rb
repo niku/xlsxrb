@@ -444,6 +444,33 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
   end
 
+  def test_page_setup_writes_every_attribute_it_takes_in_build_and_stream
+    {
+      { cell_comments: :at_end } => 'cellComments="atEnd"',
+      { cell_comments: :as_displayed } => 'cellComments="asDisplayed"',
+      { use_first_page_number: true, first_page_number: 3 } => 'firstPageNumber="3" useFirstPageNumber="1"',
+      { use_first_page_number: false } => nil,
+      { copies: 2 } => 'copies="2"',
+      { use_printer_defaults: false } => 'usePrinterDefaults="0"',
+      { use_printer_defaults: true } => nil
+    }.each do |options, expected|
+      definition = lambda do |w|
+        w.sheet("S") do |s|
+          s.page_setup(**options)
+          s.row([1])
+        end
+      end
+      built = Xlsxrb.write(Xlsxrb.build(&definition))
+      [built, Xlsxrb.write(&definition), Xlsxrb.write(Xlsxrb.load(StringIO.new(built)))].each do |bytes|
+        assert_equal(expected ? ["<pageSetup #{expected}/>"] : [], sheet_xml(bytes).scan(/<pageSetup[^>]*>/), options.inspect)
+        page_setup = Xlsxrb.load(StringIO.new(bytes)).sheet(0).page_setup
+        expected_attributes = Xlsxrb::Elements::PageSetup.new(**options)
+        assert_equal(%i[cell_comments use_first_page_number? first_page_number copies use_printer_defaults?].map { |name| expected_attributes.public_send(name) },
+                     %i[cell_comments use_first_page_number? first_page_number copies use_printer_defaults?].map { |name| page_setup.public_send(name) }, options.inspect)
+      end
+    end
+  end
+
   private
 
   def sheet_xml(bytes, entry = "xl/worksheets/sheet1.xml")

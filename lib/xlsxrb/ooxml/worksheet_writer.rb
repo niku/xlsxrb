@@ -1452,11 +1452,15 @@ module Xlsxrb
         attrs[:fitToWidth] = opts[:fit_to_width].to_s if opts[:fit_to_width]
         attrs[:fitToHeight] = opts[:fit_to_height].to_s if opts[:fit_to_height]
         attrs[:firstPageNumber] = opts[:first_page_number].to_s if opts[:first_page_number] && opts[:first_page_number].to_i >= 0
+        attrs[:useFirstPageNumber] = "1" if opts[:use_first_page_number]
         attrs[:pageOrder] = Elements::Enums.to_xml(:page_order, opts[:page_order]) if opts[:page_order]
         attrs[:blackAndWhite] = "1" if opts[:black_and_white]
         attrs[:draft] = "1" if opts[:draft]
+        attrs[:cellComments] = Elements::Enums.to_xml(:cell_comments, opts[:cell_comments]) if opts[:cell_comments]
         attrs[:horizontalDpi] = opts[:horizontal_dpi].to_s if opts[:horizontal_dpi].to_i.positive?
         attrs[:verticalDpi] = opts[:vertical_dpi].to_s if opts[:vertical_dpi].to_i.positive?
+        attrs[:copies] = opts[:copies].to_s if opts[:copies]
+        attrs[:usePrinterDefaults] = "0" if opts[:use_printer_defaults] == false
         @builder.empty_tag("pageSetup", attrs) unless attrs.empty?
       end
 

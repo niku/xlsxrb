@@ -1080,4 +1080,25 @@ class XsdValidationTest < Test::Unit::TestCase
       end
     end
   end
+
+  def test_page_setup_with_every_attribute_xsd_validation
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.page_setup(paper_size: 9, orientation: :landscape, scale: 80, fit_to_width: 1, fit_to_height: 2, first_page_number: 3,
+                     use_first_page_number: true, black_and_white: true, draft: true, cell_comments: :at_end, use_printer_defaults: false,
+                     copies: 2, page_order: :over_then_down, horizontal_dpi: 300, vertical_dpi: 600)
+        s.row([1])
+      end
+    end
+
+    [->(path) { Xlsxrb.write(path, &definition) }, ->(path) { Xlsxrb.write(path, Xlsxrb.build(&definition)) }].each do |write|
+      tmp = Tempfile.new(["xsd_page_setup", ".xlsx"])
+      begin
+        write.call(tmp.path)
+        validate_xlsx_file(tmp.path)
+      ensure
+        tmp.close!
+      end
+    end
+  end
 end
