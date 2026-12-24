@@ -140,7 +140,7 @@ module Xlsxrb
 
   OMITTED_TARGET = Object.new.freeze
   OMITTED_OPTION = Object.new.freeze
-  DEFAULT_MAX_CELLS = 10_000_000 # Scheduled 0.3.0 default for Xlsxrb.load per ADR 0018
+  DEFAULT_MAX_CELLS = 10_000_000 # The default of max_cells: in Xlsxrb.load (ADR 0018)
   VALID_SHEET_STATES = %i[visible hidden very_hidden].freeze
   OFFICE_DOC_REL_TYPES = [
     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument",
@@ -809,20 +809,23 @@ module Xlsxrb
   # @param pad_empty_rows [Boolean] Deprecated and removed in 0.4.0; pass it to the same methods.
   # @param pad_empty_cells [Boolean] Deprecated and removed in 0.4.0; pass it to the same methods.
   # @param max_uncompressed_size [Integer, nil] Maximum allowed uncompressed size in bytes per entry (ZIP bomb defense).
-  # @param max_total_uncompressed_size [Integer, nil] Maximum cumulative uncompressed size in bytes across all archive entries.
+  # @param max_total_uncompressed_size [Integer, nil] Maximum cumulative uncompressed size in bytes across the archive entries
+  #   that are read, counting an entry again each time it is read. Defaults to 1 GiB; +nil+ turns the limit off.
   # @param max_cells [Integer, nil] Maximum total parsed cell count across all worksheets in the workbook.
+  #   Defaults to +nil+, no limit, because rows are not kept while they are iterated.
   # @param type_cast [Boolean] Deprecated and removed in 0.4.0; call {Elements::Cell#typed_value}, or pass +type_cast: true+ to {StreamRow#values} or {StreamSheet#each_row_values}.
   # @yield [sheet]
   # @yieldparam sheet [StreamSheet] The streaming worksheet object.
   # @return [void]
   # @raise [ArgumentError] If no block is given, or if a String source holds xlsx data instead of a file path.
-  # @raise [ZipBombError] If an uncompressed entry exceeds max_uncompressed_size.
+  # @raise [ZipBombError] If an uncompressed entry exceeds max_uncompressed_size, or the entries read exceed max_total_uncompressed_size.
+  # @raise [ResourceLimitError] If max_cells is given and the cells read exceed it.
   # @raise [EncryptedFileError] If the file is encrypted and no password was supplied.
   # @raise [InvalidPasswordError] If the supplied password is incorrect.
   # @raise [ParseError] If the spreadsheet XML structure is invalid.
   # @api public
   #: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) { (StreamSheet) -> void } -> void
-  def self.read(source, password: nil, trim_empty_rows: OMITTED_OPTION, pad_empty_rows: OMITTED_OPTION, pad_empty_cells: OMITTED_OPTION, max_uncompressed_size: nil, max_total_uncompressed_size: nil, max_cells: nil, type_cast: OMITTED_OPTION, &)
+  def self.read(source, password: nil, trim_empty_rows: OMITTED_OPTION, pad_empty_rows: OMITTED_OPTION, pad_empty_cells: OMITTED_OPTION, max_uncompressed_size: nil, max_total_uncompressed_size: Ooxml::ZipReader::DEFAULT_MAX_TOTAL_UNCOMPRESSED_SIZE, max_cells: nil, type_cast: OMITTED_OPTION, &)
     # The archive is open only while the block runs (ADR 0016), so there is nothing to return without one.
     raise ArgumentError, "Xlsxrb.read requires a block; pass a block, or use Xlsxrb.load to get the whole workbook" unless block_given?
 
@@ -832,9 +835,8 @@ module Xlsxrb
     trim_empty_rows, pad_empty_rows, pad_empty_cells = row_iteration_options("Xlsxrb.read", trim_empty_rows, pad_empty_rows, pad_empty_cells)
     warn_for_type_cast("Xlsxrb.read", type_cast)
     type_cast = false if type_cast.equal?(OMITTED_OPTION)
-    zip_options = {}
+    zip_options = { max_total_uncompressed_size: max_total_uncompressed_size } #: Hash[Symbol, Integer?]
     zip_options[:max_uncompressed_size] = max_uncompressed_size if max_uncompressed_size
-    zip_options[:max_total_uncompressed_size] = max_total_uncompressed_size if max_total_uncompressed_size
     zip_reader = Ooxml::ZipReader.open(source, **zip_options)
     cell_counter = max_cells ? [0] : nil
 
@@ -914,22 +916,25 @@ module Xlsxrb
   # @param pad_empty_cells [Boolean] Deprecated and removed in 0.4.0; pass it to the same methods.
   # @param max_uncompressed_size [Integer, nil] Maximum uncompressed file size threshold in bytes for zip bomb protection.
   # @param max_total_uncompressed_size [Integer, nil] Maximum cumulative uncompressed size in bytes across all archive entries.
+  #   Defaults to 1 GiB; +nil+ turns the limit off.
   # @param max_cells [Integer, nil] Maximum total parsed cell count across all worksheets in the workbook.
+  #   Defaults to {DEFAULT_MAX_CELLS} (10,000,000); +nil+ turns the limit off.
   # @param type_cast [Boolean] Deprecated and removed in 0.4.0; call {Elements::Cell#typed_value}, or pass +type_cast: true+ to {Elements::Row#values} or {Elements::Worksheet#each_row_values}.
   # @return [Elements::Workbook] The fully loaded in-memory workbook.
   # @raise [ArgumentError] If a String source holds xlsx data instead of a file path.
+  # @raise [ZipBombError] If an uncompressed entry exceeds max_uncompressed_size, or the entries together exceed max_total_uncompressed_size.
+  # @raise [ResourceLimitError] If the workbook holds more cells than max_cells.
   # @api public
   #: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) -> Elements::Workbook
-  def self.load(source, password: nil, trim_empty_rows: OMITTED_OPTION, pad_empty_rows: OMITTED_OPTION, pad_empty_cells: OMITTED_OPTION, max_uncompressed_size: nil, max_total_uncompressed_size: nil, max_cells: nil, type_cast: OMITTED_OPTION)
+  def self.load(source, password: nil, trim_empty_rows: OMITTED_OPTION, pad_empty_rows: OMITTED_OPTION, pad_empty_cells: OMITTED_OPTION, max_uncompressed_size: nil, max_total_uncompressed_size: Ooxml::ZipReader::DEFAULT_MAX_TOTAL_UNCOMPRESSED_SIZE, max_cells: DEFAULT_MAX_CELLS, type_cast: OMITTED_OPTION)
     validate_positive_limit!(max_total_uncompressed_size, "max_total_uncompressed_size")
     validate_positive_limit!(max_cells, "max_cells")
     trim_empty_rows, pad_empty_rows, pad_empty_cells = row_iteration_options("Xlsxrb.load", trim_empty_rows, pad_empty_rows, pad_empty_cells)
     warn_for_type_cast("Xlsxrb.load", type_cast)
     type_cast = false if type_cast.equal?(OMITTED_OPTION)
     prepared_source = prepare_source_io(source, password)
-    zip_options = {}
+    zip_options = { max_total_uncompressed_size: max_total_uncompressed_size } #: Hash[Symbol, Integer?]
     zip_options[:max_uncompressed_size] = max_uncompressed_size if max_uncompressed_size
-    zip_options[:max_total_uncompressed_size] = max_total_uncompressed_size if max_total_uncompressed_size
     zip_reader = Ooxml::ZipReader.open(prepared_source, **zip_options)
     cell_counter = max_cells ? [0] : nil
 

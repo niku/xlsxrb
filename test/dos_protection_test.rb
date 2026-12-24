@@ -95,7 +95,64 @@ class DosProtectionTest < Test::Unit::TestCase
     assert_not_include error.message, "\n"
   end
 
-  test "Xlsxrb.load and Xlsxrb.read enforce opt-in max_cells limit across sheets" do
+  test "the default limits are 1 GiB of decompressed bytes for an archive and 10,000,000 cells for Xlsxrb.load" do
+    assert_equal(10_000_000, Xlsxrb::DEFAULT_MAX_CELLS)
+    assert_equal(1024 * 1024 * 1024, Xlsxrb::Ooxml::ZipReader::DEFAULT_MAX_TOTAL_UNCOMPRESSED_SIZE)
+
+    bytes = Xlsxrb.write { |w| w.sheet("S1") { |s| s.row([1]) } }
+    Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| assert_equal(1024 * 1024 * 1024, zip.max_total_uncompressed_size) }
+    Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), max_total_uncompressed_size: nil) { |zip| assert_nil(zip.max_total_uncompressed_size) }
+    assert_equal(1024 * 1024 * 1024, Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes)).max_total_uncompressed_size)
+    assert_nil(Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes), max_total_uncompressed_size: nil).max_total_uncompressed_size)
+  end
+
+  test "Xlsxrb.load and Xlsxrb.read apply the default limits, and nil turns a limit off" do
+    # The defaults are too large to reach in a test, so a child process lowers the constants they come from.
+    script = <<~'RUBY'
+      require "xlsxrb"
+      require "stringio"
+
+      bytes = Xlsxrb.write do |w|
+        w.sheet("S1") { |s| s.row(["X" * 800, 2, 3]) }
+        w.sheet("S2") { |s| s.row(["Y" * 800, 5, 6, 7]) }
+      end
+      outcome = lambda do |&call|
+        call.call
+        "ok"
+      rescue Xlsxrb::ResourceLimitError => e
+        "#{e.class}: #{e.message}"
+      end
+      lower = lambda do |owner, name, value|
+        owner.send(:remove_const, name)
+        owner.const_set(name, value)
+      end
+      iterate = ->(sheet) { sheet.each_row(&:values) }
+
+      lower.call(Xlsxrb, :DEFAULT_MAX_CELLS, 6)
+      puts outcome.call { Xlsxrb.load(StringIO.new(bytes)) }
+      puts outcome.call { Xlsxrb.load(StringIO.new(bytes), max_cells: nil) }
+      puts outcome.call { Xlsxrb.load(StringIO.new(bytes), max_cells: 7) }
+      puts outcome.call { Xlsxrb.read(StringIO.new(bytes), &iterate) }
+      puts outcome.call { Xlsxrb.read(StringIO.new(bytes), max_cells: 6, &iterate) }
+
+      lower.call(Xlsxrb, :DEFAULT_MAX_CELLS, 10_000_000)
+      lower.call(Xlsxrb::Ooxml::ZipReader, :DEFAULT_MAX_TOTAL_UNCOMPRESSED_SIZE, 1200)
+      puts outcome.call { Xlsxrb.load(StringIO.new(bytes)) }
+      puts outcome.call { Xlsxrb.load(StringIO.new(bytes), max_total_uncompressed_size: nil) }
+      puts outcome.call { Xlsxrb.read(StringIO.new(bytes), &iterate) }
+      puts outcome.call { Xlsxrb.read(StringIO.new(bytes), max_total_uncompressed_size: nil, &iterate) }
+      puts outcome.call { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), &:read_all) }
+      puts outcome.call { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), max_total_uncompressed_size: nil, &:read_all) }
+    RUBY
+    stdout, stderr, status = Open3.capture3(RbConfig.ruby, "-I", File.expand_path("../lib", __dir__), "-e", script)
+
+    assert_true(status.success?, stderr)
+    cells = "Xlsxrb::ResourceLimitError: Resource limit exceeded: cell count exceeds max_cells (6)"
+    bytes = "Xlsxrb::ZipBombError: ZIP bomb detected: Total uncompressed size exceeds 1200 bytes"
+    assert_equal([cells, "ok", "ok", "ok", cells, bytes, "ok", bytes, "ok", bytes, "ok"], stdout.lines(chomp: true))
+  end
+
+  test "Xlsxrb.load and Xlsxrb.read enforce the max_cells limit across sheets" do
     bytes = Xlsxrb.write do |w|
       w.sheet("S1") do |s|
         s.row([1, 2, 3])

@@ -76,6 +76,7 @@ module Xlsxrb
       end
 
       # Opens a ZIP from a file path or IO and yields the reader.
+      # A max_total_uncompressed_size of nil turns the limit across entries off.
       # : (untyped source, ?max_uncompressed_size: Integer, ?max_total_uncompressed_size: Integer?) ?{ (ZipReader) -> untyped } -> (ZipReader | untyped)
       def self.open: (untyped source, ?max_uncompressed_size: Integer, ?max_total_uncompressed_size: Integer?) ?{ (ZipReader) -> untyped } -> (ZipReader | untyped)
 

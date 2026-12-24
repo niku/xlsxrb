@@ -13,7 +13,7 @@ module Xlsxrb
     class ZipReader
       LOCAL_HEADER_SIG = "PK\x03\x04".b.freeze
       MAX_UNCOMPRESSED_SIZE = 500 * 1024 * 1024 # 500MB per file limit
-      DEFAULT_MAX_TOTAL_UNCOMPRESSED_SIZE = 1024 * 1024 * 1024 # 1GiB scheduled 0.3.0 default per ADR 0018
+      DEFAULT_MAX_TOTAL_UNCOMPRESSED_SIZE = 1024 * 1024 * 1024 # 1 GiB across the entries read on one reader (ADR 0018)
       attr_accessor :max_uncompressed_size, :max_total_uncompressed_size #: Integer?
 
       # Metadata record for a single archive entry.
@@ -254,8 +254,9 @@ module Xlsxrb
       end
 
       # Opens a ZIP from a file path or IO and yields the reader.
+      # A max_total_uncompressed_size of nil turns the limit across entries off.
       #: (untyped source, ?max_uncompressed_size: Integer, ?max_total_uncompressed_size: Integer?) ?{ (ZipReader) -> untyped } -> (ZipReader | untyped)
-      def self.open(source, max_uncompressed_size: MAX_UNCOMPRESSED_SIZE, max_total_uncompressed_size: nil)
+      def self.open(source, max_uncompressed_size: MAX_UNCOMPRESSED_SIZE, max_total_uncompressed_size: DEFAULT_MAX_TOTAL_UNCOMPRESSED_SIZE)
         validate_positive_limit!(max_total_uncompressed_size, "max_total_uncompressed_size")
         is_binary = source.is_a?(String) && (source.start_with?(LOCAL_HEADER_SIG) || source.include?("\x00"))
         should_close = source.is_a?(String) && !is_binary && File.file?(source)
@@ -293,7 +294,7 @@ module Xlsxrb
       end
 
       #: (untyped io, ?max_uncompressed_size: Integer, ?max_total_uncompressed_size: Integer?, ?should_close_io: bool, ?filepath: String?) -> void
-      def initialize(io, max_uncompressed_size: MAX_UNCOMPRESSED_SIZE, max_total_uncompressed_size: nil, should_close_io: false, filepath: nil)
+      def initialize(io, max_uncompressed_size: MAX_UNCOMPRESSED_SIZE, max_total_uncompressed_size: DEFAULT_MAX_TOTAL_UNCOMPRESSED_SIZE, should_close_io: false, filepath: nil)
         @raw_io = io
         @max_uncompressed_size = max_uncompressed_size
         @max_total_uncompressed_size = self.class.validate_positive_limit!(max_total_uncompressed_size, "max_total_uncompressed_size")
