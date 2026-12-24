@@ -41,6 +41,7 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::CustomProperty
   cover Xlsxrb::Elements::DataValidation
   cover Xlsxrb::Elements::DefinedName
+  cover Xlsxrb::Elements::DimensionBounds
   cover Xlsxrb::Elements::Dxf
   cover Xlsxrb::Elements::Enums
   cover Xlsxrb::Elements::Fill
@@ -1009,7 +1010,8 @@ class ElementsTest < Test::Unit::TestCase
     # row_range and column_range
     assert_equal(1..3, ws.row_range)
     assert_equal(0..2, ws.column_range)
-    assert_equal({ min_row: 1, max_row: 3, min_column: 0, max_column: 2 }, ws.dimension_bounds)
+    assert_equal(Xlsxrb::Elements::DimensionBounds.new(min_row: 1, max_row: 3, min_column: 0, max_column: 2), ws.dimension_bounds)
+    assert_equal({ min_row: 1, max_row: 3, min_column: 0, max_column: 2 }, ws.dimension_bounds.to_h)
     assert_true(ws.dimension_bounds.frozen?)
 
     # cell_value edge cases
@@ -1048,9 +1050,9 @@ class ElementsTest < Test::Unit::TestCase
     single_row = Xlsxrb::Elements::Row.new(index: 2, cells: [single_cell])
     single_ws = Xlsxrb::Elements::Worksheet.new(name: "Single", rows: [single_row])
     assert_equal("C3", single_ws.dimension)
-    assert_equal({ min_row: 0, max_row: 99, min_column: 0, max_column: 25 }, ws.dimension_bounds)
-    assert_equal({ min_row: 1, max_row: 9, min_column: 1, max_column: 3 }, ws2.dimension_bounds)
-    assert_equal({ min_row: 2, max_row: 2, min_column: 2, max_column: 2 }, single_ws.dimension_bounds)
+    assert_equal(Xlsxrb::Elements::DimensionBounds.new(min_row: 0, max_row: 99, min_column: 0, max_column: 25), ws.dimension_bounds)
+    assert_equal(Xlsxrb::Elements::DimensionBounds.new(min_row: 1, max_row: 9, min_column: 1, max_column: 3), ws2.dimension_bounds)
+    assert_equal(Xlsxrb::Elements::DimensionBounds.new(min_row: 2, max_row: 2, min_column: 2, max_column: 2), single_ws.dimension_bounds)
     empty_ws = Xlsxrb::Elements::Worksheet.new(name: "Empty")
     assert_nil(empty_ws.dimension_bounds)
 
@@ -1098,7 +1100,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(1..3, host.row_range)
     assert_equal(0..2, host.column_range)
     assert_equal(0..2, custom_class.new([r1, r2], "A2:C4").column_range)
-    assert_equal({ min_row: 1, max_row: 3, min_column: 0, max_column: 2 }, host.dimension_bounds)
+    assert_equal(Xlsxrb::Elements::DimensionBounds.new(min_row: 1, max_row: 3, min_column: 0, max_column: 2), host.dimension_bounds)
 
     # cell_value deprecated method
     assert_equal(1, host["A2"]&.value)
@@ -3931,6 +3933,7 @@ class ElementsTest < Test::Unit::TestCase
       builtin_id i_level indexed theme
       from_column from_row to_column to_row
       from_column_offset from_row_offset to_column_offset to_row_offset
+      min_row max_row min_column max_column
     ].freeze
     hash_attrs = %i[
       page_setup_properties outline_properties dynamic_filter top10 color_filter icon_filter
@@ -3978,7 +3981,7 @@ class ElementsTest < Test::Unit::TestCase
       val if val.is_a?(Class) && val.include?(Xlsxrb::Elements::MetadataRecord)
     end.uniq
 
-    assert_equal(53, metadata_classes.size)
+    assert_equal(54, metadata_classes.size)
 
     empty_defaults = {
       [Xlsxrb::Elements::FreezePane, :state] => :frozen,
@@ -3989,7 +3992,11 @@ class ElementsTest < Test::Unit::TestCase
       [Xlsxrb::Elements::Table, :columns] => [],
       [Xlsxrb::Elements::SparklineGroup, :sparklines] => [],
       [Xlsxrb::Elements::PivotTable, :column_fields] => [],
-      [Xlsxrb::Elements::CustomProperty, :type] => :string
+      [Xlsxrb::Elements::CustomProperty, :type] => :string,
+      [Xlsxrb::Elements::DimensionBounds, :min_row] => 0,
+      [Xlsxrb::Elements::DimensionBounds, :max_row] => 0,
+      [Xlsxrb::Elements::DimensionBounds, :min_column] => 0,
+      [Xlsxrb::Elements::DimensionBounds, :max_column] => 0
     }.freeze
 
     metadata_classes.each do |klass|

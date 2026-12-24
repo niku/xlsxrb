@@ -584,15 +584,15 @@ module Xlsxrb
     # : () -> void
     def close: () -> void
 
-    # Returns 0-based bounds { min_row: r1, max_row: r2, min_column: c1, max_column: c2 } from dimension ref.
+    # Returns the 0-based bounds of the dimension ref, or nil when there is no ref or it is not a cell range.
     #
     # @example
-    #   sheet.dimension_bounds #=> { min_row: 0, max_row: 4, min_column: 0, max_column: 2 }
+    #   sheet.dimension_bounds.to_h #=> { min_row: 0, max_row: 4, min_column: 0, max_column: 2 }
     #
-    # @return [Hash{Symbol => Integer}, nil]
+    # @return [Elements::DimensionBounds, nil]
     # @api public
-    # : () -> Hash[Symbol, Integer]?
-    def dimension_bounds: () -> Hash[Symbol, Integer]?
+    # : () -> Elements::DimensionBounds?
+    def dimension_bounds: () -> Elements::DimensionBounds?
 
     # Returns column definitions for this worksheet.
     #

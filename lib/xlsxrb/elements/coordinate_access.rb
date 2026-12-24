@@ -4,6 +4,39 @@
 
 module Xlsxrb
   module Elements
+    # The 0-based bounds of the cell range in a worksheet's dimension (<dimension ref="A1:C5"/>).
+    #
+    # @example
+    #   bounds = sheet.dimension_bounds
+    #   bounds.min_row    #=> 0
+    #   bounds.max_column #=> 2
+    #   bounds.to_h       #=> { min_row: 0, max_row: 4, min_column: 0, max_column: 2 }
+    #
+    # @api public
+    class DimensionBounds
+      include MetadataRecord
+
+      value_attributes :min_row, :max_row, :min_column, :max_column
+
+      # 0-based index of the first row.
+      attr_reader :min_row #: Integer
+      # 0-based index of the last row.
+      attr_reader :max_row #: Integer
+      # 0-based index of the first column.
+      attr_reader :min_column #: Integer
+      # 0-based index of the last column.
+      attr_reader :max_column #: Integer
+
+      #: (?min_row: Integer, ?max_row: Integer, ?min_column: Integer, ?max_column: Integer) -> void
+      def initialize(min_row: 0, max_row: 0, min_column: 0, max_column: 0)
+        @min_row = min_row
+        @max_row = max_row
+        @min_column = min_column
+        @max_column = max_column
+        freeze
+      end
+    end
+
     # Mixin providing coordinate-based and random-access cell/row lookups
     # for in-memory worksheet structures.
     #
@@ -79,14 +112,14 @@ module Xlsxrb
         rows.max_by(&:index)
       end
 
-      # Returns 0-based bounds { min_row: r1, max_row: r2, min_column: c1, max_column: c2 } from dimension ref.
+      # Returns the 0-based bounds of the dimension ref, or nil when there is no ref or it is not a cell range.
       #
       # @example
-      #   sheet.dimension_bounds #=> { min_row: 0, max_row: 4, min_column: 0, max_column: 2 }
+      #   sheet.dimension_bounds.to_h #=> { min_row: 0, max_row: 4, min_column: 0, max_column: 2 }
       #
-      # @return [Hash{Symbol => Integer}, nil]
+      # @return [Elements::DimensionBounds, nil]
       # @api public
-      #: () -> Hash[Symbol, Integer]?
+      #: () -> Elements::DimensionBounds?
       def dimension_bounds
         return nil unless respond_to?(:dimension)
 
@@ -106,12 +139,7 @@ module Xlsxrb
         min_r, min_c = first_coords
         max_r, max_c = last_coords
 
-        {
-          min_row: min_r,
-          max_row: max_r,
-          min_column: min_c,
-          max_column: max_c
-        }.freeze
+        DimensionBounds.new(min_row: min_r, max_row: max_r, min_column: min_c, max_column: max_c)
       end
 
       # Returns the 0-based range of rows containing data, or nil.

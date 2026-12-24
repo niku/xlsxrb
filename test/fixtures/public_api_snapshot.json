@@ -116,6 +116,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::DimensionBounds": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Dxf": {
       "kind": "class",
       "deprecated": false
@@ -3176,7 +3180,7 @@
     "Xlsxrb::Elements::CoordinateAccess#dimension_bounds": {
       "kind": "method",
       "signatures": [
-        "() -> Hash[Symbol, Integer]?"
+        "() -> Elements::DimensionBounds?"
       ],
       "deprecated": false
     },
@@ -3485,6 +3489,34 @@
       "kind": "attr_reader",
       "signatures": [
         "String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DimensionBounds#max_column": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DimensionBounds#max_row": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DimensionBounds#min_column": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DimensionBounds#min_row": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer"
       ],
       "deprecated": false
     },
@@ -7907,7 +7939,7 @@
     "Xlsxrb::StreamSheet#dimension_bounds": {
       "kind": "method",
       "signatures": [
-        "() -> Hash[Symbol, Integer]?"
+        "() -> Elements::DimensionBounds?"
       ],
       "deprecated": false
     },

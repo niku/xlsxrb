@@ -327,7 +327,8 @@ class StreamSheetTest < Test::Unit::TestCase
     XML
     sheet_range = Xlsxrb::StreamSheet.new("RangeSheet", xml_range.b, [])
     assert_equal("B2:D10", sheet_range.dimension)
-    assert_equal({ min_row: 1, max_row: 9, min_column: 1, max_column: 3 }, sheet_range.dimension_bounds)
+    assert_equal(Xlsxrb::Elements::DimensionBounds.new(min_row: 1, max_row: 9, min_column: 1, max_column: 3), sheet_range.dimension_bounds)
+    assert_same(sheet_range.dimension_bounds, sheet_range.dimension_bounds)
     assert_equal(1..9, sheet_range.row_range)
     assert_equal(1..3, sheet_range.column_range)
 
@@ -339,9 +340,23 @@ class StreamSheetTest < Test::Unit::TestCase
     XML
     sheet_single = Xlsxrb::StreamSheet.new("SingleSheet", xml_single.b, [])
     assert_equal("C5", sheet_single.dimension)
-    assert_equal({ min_row: 4, max_row: 4, min_column: 2, max_column: 2 }, sheet_single.dimension_bounds)
+    assert_equal(Xlsxrb::Elements::DimensionBounds.new(min_row: 4, max_row: 4, min_column: 2, max_column: 2), sheet_single.dimension_bounds)
     assert_equal(4..4, sheet_single.row_range)
     assert_equal(2..2, sheet_single.column_range)
+  end
+
+  test "stream_sheet dimension bounds are nil when the dimension is not a cell range" do
+    ["INVALID", "INVALID:B2", "A1:INVALID", "A1:B2:C3", "A1:"].each do |ref|
+      xml = %(<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="#{ref}"/><sheetData/></worksheet>)
+      sheet = Xlsxrb::StreamSheet.new("Sheet", xml.b, [])
+      assert_equal(ref, sheet.dimension)
+      assert_nil(sheet.dimension_bounds, ref)
+      assert_nil(sheet.row_range, ref)
+      assert_nil(sheet.column_range, ref)
+    end
+
+    no_dimension = Xlsxrb::StreamSheet.new("Sheet", %(<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData/></worksheet>).b, [])
+    assert_nil(no_dimension.dimension_bounds)
   end
 
   test "stream_sheet dimension handles missing and malformed tags" do

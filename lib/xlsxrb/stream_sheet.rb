@@ -169,7 +169,7 @@ module Xlsxrb
       bounds = dimension_bounds
       return nil unless bounds
 
-      (bounds[:min_row]..bounds[:max_row])
+      (bounds.min_row..bounds.max_row)
     end
 
     # Returns the 0-based range of columns defined in the sheet dimension, or nil.
@@ -184,7 +184,7 @@ module Xlsxrb
       bounds = dimension_bounds
       return nil unless bounds
 
-      (bounds[:min_column]..bounds[:max_column])
+      (bounds.min_column..bounds.max_column)
     end
 
     # Returns whether the sheet uses the 1904 date system.
@@ -1083,33 +1083,30 @@ module Xlsxrb
       nil
     end
 
-    # Returns 0-based bounds { min_row: r1, max_row: r2, min_column: c1, max_column: c2 } from dimension ref.
+    # Returns the 0-based bounds of the dimension ref, or nil when there is no ref or it is not a cell range.
     #
     # @example
-    #   sheet.dimension_bounds #=> { min_row: 0, max_row: 4, min_column: 0, max_column: 2 }
+    #   sheet.dimension_bounds.to_h #=> { min_row: 0, max_row: 4, min_column: 0, max_column: 2 }
     #
-    # @return [Hash{Symbol => Integer}, nil]
+    # @return [Elements::DimensionBounds, nil]
     # @api public
-    #: () -> Hash[Symbol, Integer]?
+    #: () -> Elements::DimensionBounds?
     def dimension_bounds
       return @dimension_bounds if defined?(@dimension_bounds)
 
       ref = dimension
       return @dimension_bounds = nil unless ref
 
-      parts = ref.split(":", 2)
-      first_coords = Elements::Cell._parse_ref(parts[0])
+      first_ref, last_ref = ref.split(":", 2)
+      first_coords = Elements::Cell._parse_ref(first_ref)
       return @dimension_bounds = nil unless first_coords
 
-      last_coords = parts[1] ? Elements::Cell._parse_ref(parts[1]) : first_coords
+      last_coords = last_ref ? Elements::Cell._parse_ref(last_ref) : first_coords
       return @dimension_bounds = nil unless last_coords
 
-      @dimension_bounds = {
-        min_row: first_coords[0],
-        max_row: last_coords[0],
-        min_column: first_coords[1],
-        max_column: last_coords[1]
-      }.freeze
+      min_row, min_column = first_coords
+      max_row, max_column = last_coords
+      @dimension_bounds = Elements::DimensionBounds.new(min_row: min_row, max_row: max_row, min_column: min_column, max_column: max_column)
     end
 
     # Returns column definitions for this worksheet.
