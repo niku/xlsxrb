@@ -3967,7 +3967,7 @@ class ElementsTest < Test::Unit::TestCase
       return seed + 0.5 if float_attrs.include?(attr)
       return seed if int_attrs.include?(attr)
       return { k: seed } if hash_attrs.include?(attr)
-      return [{ k: seed }] if %i[conditions styles mru].include?(attr)
+      return [{ k: seed }] if %i[conditions styles mru date_group_items].include?(attr)
       return ["i#{seed}"] if array_attrs.include?(attr)
 
       "v#{seed}"
