@@ -473,13 +473,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb.palette_color": {
-      "kind": "method",
-      "signatures": [
-        "(untyped index, ?alpha: bool) -> String?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb.parse_range": {
       "kind": "method",
       "signatures": [
@@ -543,26 +536,12 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb.split_coordinate": {
-      "kind": "method",
-      "signatures": [
-        "(String? cell_ref) -> [ String, Integer ]?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb.time_to_serial": {
       "kind": "method",
       "signatures": [
         "(Time | Ooxml::Utils::_DateTime time, ?date1904: bool) -> Float"
       ],
       "deprecated": false
-    },
-    "Xlsxrb.to_hex_color": {
-      "kind": "method",
-      "signatures": [
-        "(Integer | String | Symbol | nil color, ?alpha: bool) -> String?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb.truncate_cell_text": {
       "kind": "method",

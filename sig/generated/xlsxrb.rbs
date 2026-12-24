@@ -431,19 +431,6 @@ module Xlsxrb
   # : (Integer | [[Integer, Integer], [Integer, Integer]] top_row_or_bounds, ?Integer? left_column, ?Integer? bottom_row, ?Integer? right_column) -> String
   def self.range_to_ref: (Integer | [ [ Integer, Integer ], [ Integer, Integer ] ] top_row_or_bounds, ?Integer? left_column, ?Integer? bottom_row, ?Integer? right_column) -> String
 
-  # Splits an A1-style cell reference into its column name and 1-based row number.
-  #
-  # @deprecated Use {Xlsxrb.parse_ref} and {Xlsxrb.column_letter} instead. Removed in 0.3.0.
-  # @example
-  #   Xlsxrb.split_coordinate("A1")    #=> ["A", 1]
-  #   Xlsxrb.split_coordinate("BC100") #=> ["BC", 100]
-  #
-  # @param cell_ref [String, nil] Excel cell reference string.
-  # @return [Array(String, Integer), nil] [col_name, row_number] tuple (1-based row), or nil if invalid.
-  # @api public
-  # : (String? cell_ref) -> [String, Integer]?
-  def self.split_coordinate: (String? cell_ref) -> [ String, Integer ]?
-
   FORMULA_TOKEN_RE: ::Regexp
 
   # Expands a formula by shifting relative cell references from a master cell to a target cell or by offset amounts.
@@ -465,36 +452,6 @@ module Xlsxrb
   # @api public
   # : (String formula, ?from_ref: String?, ?to_ref: String?, ?row_delta: Integer?, ?column_delta: Integer?) -> String
   def self.expand_formula: (String formula, ?from_ref: String?, ?to_ref: String?, ?row_delta: Integer?, ?column_delta: Integer?) -> String
-
-  # Resolves an ECMA-376 indexed color palette index (0..63) to an RRGGBB hex string (or AARRGGBB if alpha: true).
-  #
-  # @deprecated Use {Xlsxrb::Colors.palette_color} instead. Removed in 0.3.0.
-  # @example
-  #   Xlsxrb::Colors.palette_color(12)               #=> "0000FF"
-  #   Xlsxrb::Colors.palette_color(12, alpha: true)  #=> "FF0000FF"
-  #
-  # @param index [Object, nil] Palette index (0..63).
-  # @param alpha [Boolean] Whether to prefix "FF" alpha channel.
-  # @return [String, nil]
-  # @api public
-  # : (untyped index, ?alpha: bool) -> String?
-  def self.palette_color: (untyped index, ?alpha: bool) -> String?
-
-  # Converts any supported color representation (palette index 0..63, CSS name, #RGB, #RRGGBB, #AARRGGBB, integer RGB)
-  # to a normalized hex string.
-  #
-  # @deprecated Use {Xlsxrb::Colors.to_hex} instead. Removed in 0.3.0.
-  # @example
-  #   Xlsxrb::Colors.to_hex(12)                      #=> "0000FF"
-  #   Xlsxrb::Colors.to_hex(:navy)                   #=> "000080"
-  #   Xlsxrb::Colors.to_hex("#FF0000")               #=> "FF0000"
-  #
-  # @param color [Integer, String, Symbol, nil]
-  # @param alpha [Boolean] Whether to include the alpha channel (default false -> "RRGGBB").
-  # @return [String, nil]
-  # @api public
-  # : (Integer | String | Symbol | nil color, ?alpha: bool) -> String?
-  def self.to_hex_color: (Integer | String | Symbol | nil color, ?alpha: bool) -> String?
 
   # Sanitizes a worksheet name to ensure it conforms to Excel constraints within 31 characters.
   # Replaces forbidden characters (\ / ? * [ ] : and control characters),

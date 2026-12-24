@@ -769,7 +769,7 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
 
   # --- PBT 5: Public Pure Utilities Algebraic Properties ---
 
-  test "property: public pure utilities (sanitize_sheet_name, parse_range/range_to_ref, split_coordinate, palette_color, to_hex_color)" do
+  test "property: public pure utilities (sanitize_sheet_name, parse_range/range_to_ref, parse_ref, Colors.palette_color, Colors.to_hex)" do
     raw_sheet_name_arb = Pbt.one_of(
       Pbt.constant(""),
       Pbt.constant("   "),
@@ -819,7 +819,7 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
         assert_true(Xlsxrb::Elements::Worksheet.valid_name?(sanitized), "Sanitized name invalid: #{sanitized.inspect}")
         assert_equal(sanitized, Xlsxrb.sanitize_sheet_name(sanitized, replace_char: rep_char), "sanitize_sheet_name must be idempotent")
 
-        # 2. parse_range / range_to_ref / split_coordinate
+        # 2. parse_range / range_to_ref / parse_ref
         top_r, bot_r = [r1, r2].minmax
         left_c, right_c = [c1, c2].minmax
         canonical = [[top_r, left_c], [bot_r, right_c]]
@@ -833,14 +833,13 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
         single_ref = Xlsxrb.range_to_ref(top_r, left_c, top_r, left_c)
         assert_not_include(single_ref, ":")
         assert_equal([[top_r, left_c], [top_r, left_c]], Xlsxrb.parse_range(single_ref))
-        assert_equal([Xlsxrb.column_letter(left_c), top_r + 1], Xlsxrb.split_coordinate(single_ref))
+        assert_equal([top_r, left_c], Xlsxrb.parse_ref(single_ref))
 
         assert_raise(ArgumentError) { Xlsxrb.parse_range(nil) } unless defined?(RBS::Test)
         assert_raise(ArgumentError) { Xlsxrb.parse_range("") }
         assert_raise(ArgumentError) { Xlsxrb.parse_range("INVALID!") }
         assert_raise(ArgumentError) { Xlsxrb.parse_range("A1:INVALID") }
-        assert_nil(Xlsxrb.split_coordinate(nil))
-        assert_nil(Xlsxrb.split_coordinate("123"))
+        assert_raise(ArgumentError) { Xlsxrb.parse_ref("123") }
 
         # 3. Colors.palette_color / Colors.to_hex
         pal_idx = r1 % 64

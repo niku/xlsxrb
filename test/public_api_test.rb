@@ -5000,23 +5000,13 @@ class PublicApiTest < Test::Unit::TestCase
                   "Sheet 'A' is no longer active. In streaming mode, you cannot write to a previous sheet."], messages)
   end
 
-  test "StyleBuilder#apply_options! and Xlsxrb color helpers emit deprecation warnings" do
+  test "StyleBuilder#apply_options! emits a deprecation warning" do
     err_style = capture_stderr do
       sb = Xlsxrb::StyleBuilder.new("h")
       sb.apply_options!(bold: true)
       assert_true(sb.bold?)
     end
     assert_match(/\[Xlsxrb DEPRECATION\] StyleBuilder#apply_options! is deprecated/, err_style)
-
-    err_colors = capture_stderr do
-      assert_equal("0000FF", Xlsxrb.palette_color(12))
-      assert_equal("FF0000FF", Xlsxrb.palette_color(12, alpha: true))
-      assert_equal("0000FF", Xlsxrb.to_hex_color(12))
-      assert_equal("000080", Xlsxrb.to_hex_color(:navy))
-      assert_equal("FF0000", Xlsxrb.to_hex_color("#FF0000"))
-    end
-    assert_equal(2, err_colors.scan("[Xlsxrb DEPRECATION] Xlsxrb.palette_color is deprecated").size)
-    assert_equal(3, err_colors.scan("[Xlsxrb DEPRECATION] Xlsxrb.to_hex_color is deprecated").size)
 
     clean = capture_stderr do
       Xlsxrb.build do |b|
@@ -5733,12 +5723,15 @@ class PublicApiTest < Test::Unit::TestCase
     assert_true(data.start_with?("PK\x03\x04".b))
   end
 
-  test "Xlsxrb.split_coordinate splits cell reference into column name and 1-based row number" do
-    assert_equal(["A", 1], Xlsxrb.split_coordinate("A1"))
-    assert_equal(["BC", 100], Xlsxrb.split_coordinate("BC100"))
-    assert_equal(["Z", 5], Xlsxrb.split_coordinate("Z5"))
-    assert_nil(Xlsxrb.split_coordinate(nil))
-    assert_nil(Xlsxrb.split_coordinate("invalid"))
+  test "the facade helpers that Colors, parse_ref, and column_letter replace are removed" do
+    %i[palette_color to_hex_color split_coordinate].each do |name|
+      assert_not_respond_to(Xlsxrb, name)
+    end
+
+    assert_equal("0000FF", Xlsxrb::Colors.palette_color(12))
+    assert_equal("000080", Xlsxrb::Colors.to_hex(:navy))
+    row_index, column_index = Xlsxrb.parse_ref("BC100")
+    assert_equal(["BC", 100], [Xlsxrb.column_letter(column_index), row_index + 1])
   end
 
   test "Xlsxrb.expand_formula shifts relative cell references by coordinates or delta" do

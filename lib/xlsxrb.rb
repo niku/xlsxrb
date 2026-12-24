@@ -676,28 +676,6 @@ module Xlsxrb
     end
   end
 
-  # Splits an A1-style cell reference into its column name and 1-based row number.
-  #
-  # @deprecated Use {Xlsxrb.parse_ref} and {Xlsxrb.column_letter} instead. Removed in 0.3.0.
-  # @example
-  #   Xlsxrb.split_coordinate("A1")    #=> ["A", 1]
-  #   Xlsxrb.split_coordinate("BC100") #=> ["BC", 100]
-  #
-  # @param cell_ref [String, nil] Excel cell reference string.
-  # @return [Array(String, Integer), nil] [col_name, row_number] tuple (1-based row), or nil if invalid.
-  # @api public
-  #: (String? cell_ref) -> [String, Integer]?
-  def self.split_coordinate(cell_ref)
-    Deprecation.warn("Xlsxrb.split_coordinate is deprecated and will be removed in 0.3.0; use parse_ref and column_letter instead.")
-    return nil unless cell_ref
-
-    coords = Elements::Cell._parse_ref(cell_ref)
-    return nil unless coords
-
-    row_idx, col_idx = coords
-    [Elements::Cell._column_letter(col_idx), row_idx + 1]
-  end
-
   FORMULA_TOKEN_RE = %r{(?<str>"(?:[^"]|"")*"|'(?:[^']|'')*')|(?<ref>(?<=\b|\A|[$!:,()+\-*/^<>=& \r\n])(?<col_abs>\$?)(?<col>[A-Za-z]{1,3})(?<row_abs>\$?)(?<row>\d+)(?!\w|\(|!))}
   private_constant :FORMULA_TOKEN_RE
 
@@ -767,42 +745,6 @@ module Xlsxrb
         "#{m[:col_abs]}#{new_col}#{m[:row_abs]}#{new_row}"
       end
     end
-  end
-
-  # Resolves an ECMA-376 indexed color palette index (0..63) to an RRGGBB hex string (or AARRGGBB if alpha: true).
-  #
-  # @deprecated Use {Xlsxrb::Colors.palette_color} instead. Removed in 0.3.0.
-  # @example
-  #   Xlsxrb::Colors.palette_color(12)               #=> "0000FF"
-  #   Xlsxrb::Colors.palette_color(12, alpha: true)  #=> "FF0000FF"
-  #
-  # @param index [Object, nil] Palette index (0..63).
-  # @param alpha [Boolean] Whether to prefix "FF" alpha channel.
-  # @return [String, nil]
-  # @api public
-  #: (untyped index, ?alpha: bool) -> String?
-  def self.palette_color(index, alpha: false)
-    Deprecation.warn("Xlsxrb.palette_color is deprecated and will be removed in 0.3.0; use Xlsxrb::Colors.palette_color instead.")
-    Colors.palette_color(index, alpha: alpha)
-  end
-
-  # Converts any supported color representation (palette index 0..63, CSS name, #RGB, #RRGGBB, #AARRGGBB, integer RGB)
-  # to a normalized hex string.
-  #
-  # @deprecated Use {Xlsxrb::Colors.to_hex} instead. Removed in 0.3.0.
-  # @example
-  #   Xlsxrb::Colors.to_hex(12)                      #=> "0000FF"
-  #   Xlsxrb::Colors.to_hex(:navy)                   #=> "000080"
-  #   Xlsxrb::Colors.to_hex("#FF0000")               #=> "FF0000"
-  #
-  # @param color [Integer, String, Symbol, nil]
-  # @param alpha [Boolean] Whether to include the alpha channel (default false -> "RRGGBB").
-  # @return [String, nil]
-  # @api public
-  #: (Integer | String | Symbol | nil color, ?alpha: bool) -> String?
-  def self.to_hex_color(color, alpha: false)
-    Deprecation.warn("Xlsxrb.to_hex_color is deprecated and will be removed in 0.3.0; use Xlsxrb::Colors.to_hex instead.")
-    Colors.to_hex(color, alpha: alpha)
   end
 
   # Sanitizes a worksheet name to ensure it conforms to Excel constraints within 31 characters.

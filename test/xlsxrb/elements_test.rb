@@ -3662,11 +3662,9 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal(0, Xlsxrb.column_index("0"))
       assert_equal(16_384, Xlsxrb.column_index("XFE"))
       assert_equal(16_384, Xlsxrb.column_index(16_384))
-      assert_equal(["A", 1], Xlsxrb.split_coordinate("A1"))
     end
     assert_include(coord_warn, "Passing numeric string \"0\" to Xlsxrb.column_index is deprecated")
     assert_include(coord_warn, "Column index 16384 (>= 16384, beyond XFD) in Xlsxrb.column_index will raise ArgumentError in 0.3.0")
-    assert_include(coord_warn, "Xlsxrb.split_coordinate is deprecated")
 
     assert_raise(ArgumentError) { Xlsxrb.parse_ref("not_a_ref") }
     assert_raise(ArgumentError) { Xlsxrb.parse_ref(nil) } unless defined?(RBS::Test)
