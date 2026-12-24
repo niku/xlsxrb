@@ -241,6 +241,42 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     assert_equal([[true, true], [false, false]], [0, 1].map { |i| [filters[i].top10[:top], filters[i].top10[:percent]] })
   end
 
+  X14_DATA_BAR_ID = "{A1B2C3D4-0000-4000-8000-000000000001}"
+  # What Excel 2010 and later add for a data bar: an id inside the rule, and the rule
+  # again, in another namespace, inside the extLst of the worksheet.
+  X14_DATA_BAR_RULE_EXT = <<~XML.delete("\n")
+    <extLst><ext xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main" uri="{B025F937-C7B1-47D3-B67F-A62EFF666E3E}">
+    <x14:id>#{X14_DATA_BAR_ID}</x14:id></ext></extLst>
+  XML
+  X14_DATA_BAR_SHEET_EXT = <<~XML.delete("\n")
+    <extLst><ext xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main" uri="{78C0D931-6437-407d-A8EE-F0AAD7539E65}">
+    <x14:conditionalFormattings><x14:conditionalFormatting xmlns:xm="http://schemas.microsoft.com/office/excel/2006/main">
+    <x14:cfRule type="dataBar" id="#{X14_DATA_BAR_ID}"><x14:dataBar minLength="0" maxLength="100" border="1">
+    <x14:cfvo type="autoMin"/><x14:cfvo type="autoMax"/><x14:borderColor rgb="FF638EC6"/><x14:negativeFillColor rgb="FFFF0000"/>
+    </x14:dataBar></x14:cfRule><xm:sqref>A1:A9</xm:sqref></x14:conditionalFormatting></x14:conditionalFormattings></ext></extLst>
+  XML
+
+  def test_x14_data_bar_in_ext_lst_is_not_loaded_as_a_second_conditional_format
+    plain = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        s.conditional_format("A1:A9", type: :data_bar, color: "FF638EC6")
+        s.conditional_format("B1:B9", type: :cell_is, operator: :greater_than, formula: "1")
+      end
+    end
+    with_ext = with_sheet_xml(plain) do |xml|
+      xml.sub("</dataBar>", "</dataBar>#{X14_DATA_BAR_RULE_EXT}").sub("</worksheet>", "#{X14_DATA_BAR_SHEET_EXT}</worksheet>")
+    end
+    assert_equal(2, sheet_xml(with_ext).scan("x14:cfRule").size)
+
+    expected = Xlsxrb.load(StringIO.new(plain)).sheet(0).conditional_formats
+    assert_equal(%w[A1:A9 B1:B9], expected.map(&:sqref))
+    loaded = Xlsxrb.load(StringIO.new(with_ext))
+    assert_equal(expected, loaded.sheet(0).conditional_formats)
+    Xlsxrb.read(StringIO.new(with_ext)) { |stream_sheet| assert_equal(expected, stream_sheet.conditional_formats) }
+    assert_equal(sheet_xml(plain).scan(%r{<conditionalFormatting.*?</conditionalFormatting>}), sheet_xml(Xlsxrb.write(loaded)).scan(%r{<conditionalFormatting.*?</conditionalFormatting>}))
+  end
+
   private
 
   def sheet_xml(bytes, entry = "xl/worksheets/sheet1.xml")

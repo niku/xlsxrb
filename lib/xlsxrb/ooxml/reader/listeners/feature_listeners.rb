@@ -1154,10 +1154,17 @@ module Xlsxrb
           @text_buffer = +""
           @cfvo_target = nil
           @color_target = nil
+          @ext_lst_depth = 0
         end
 
         def start_element(_uri, local_name, qname, attributes)
           name = element_name(local_name, qname)
+          # An extLst holds elements of other namespaces whose names are the same without
+          # the prefix, such as x14:conditionalFormatting and x14:cfRule for a data bar.
+          # They are not rules of their own, so nothing inside an extLst is read.
+          @ext_lst_depth += 1 if name == "extLst"
+          return if @ext_lst_depth.positive?
+
           case name
           when "conditionalFormatting"
             @current_sqref = attributes["sqref"]
@@ -1235,6 +1242,11 @@ module Xlsxrb
 
         def end_element(_uri, local_name, qname)
           name = element_name(local_name, qname)
+          if @ext_lst_depth.positive?
+            @ext_lst_depth -= 1 if name == "extLst"
+            return
+          end
+
           case name
           when "formula"
             if @current_rule
