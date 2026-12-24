@@ -1520,11 +1520,10 @@ module Xlsxrb
       end
     end
 
-    # Colors palette configuration in stylesheet (<colors>).
+    # Color palette of a stylesheet (<colors>).
     #
-    # @deprecated Use {Xlsxrb::Elements::ColorPalette} instead. Renamed in 0.3.0 to avoid colliding with {Xlsxrb::Colors}.
     # @api public
-    class Colors
+    class ColorPalette
       include MetadataRecord
 
       value_attributes :indexed, :mru
@@ -1541,11 +1540,6 @@ module Xlsxrb
         freeze
       end
     end
-
-    # Colors palette configuration in stylesheet (<colors>).
-    #
-    # @api public
-    ColorPalette = Colors
 
     # User-defined custom document property (<property>).
     # @api public

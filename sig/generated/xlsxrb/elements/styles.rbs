@@ -94,12 +94,12 @@ module Xlsxrb
       # : () -> Array[Elements::Color]
       def mru_colors: () -> Array[Elements::Color]
 
-      # Returns colors dictionary or palette.
+      # Returns the color palette of the stylesheet.
       #
-      # @return [Elements::Colors]
+      # @return [Elements::ColorPalette]
       # @api public
-      # : () -> Elements::Colors
-      def colors: () -> Elements::Colors
+      # : () -> Elements::ColorPalette
+      def colors: () -> Elements::ColorPalette
 
       # Looks up a font entry by 0-based index.
       #

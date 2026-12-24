@@ -35,7 +35,7 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::CellXf
   cover Xlsxrb::Elements::Chart
   cover Xlsxrb::Elements::Color
-  cover Xlsxrb::Elements::Colors
+  cover Xlsxrb::Elements::ColorPalette
   cover Xlsxrb::Elements::ConditionalFormat
   cover Xlsxrb::Elements::CoreProperties
   cover Xlsxrb::Elements::CustomProperty
@@ -3935,7 +3935,7 @@ class ElementsTest < Test::Unit::TestCase
       return Time.utc(2026, 1, (seed % 28) + 1) if %i[created modified].include?(attr) && klass == Xlsxrb::Elements::CoreProperties
       return "id#{seed}" if attr == :id && [Xlsxrb::Elements::PageSetup, Xlsxrb::Elements::ThreadedComment].include?(klass)
       return "author#{seed}" if attr == :author_id && klass == Xlsxrb::Elements::ThreadedComment
-      return ["i#{seed}"] if attr == :indexed && klass == Xlsxrb::Elements::Colors
+      return ["i#{seed}"] if attr == :indexed && klass == Xlsxrb::Elements::ColorPalette
       return seed.even? if bool_attrs.include?(attr) || klass.method_defined?(:"#{attr}?")
       return seed + 0.5 if float_attrs.include?(attr)
       return seed if int_attrs.include?(attr)
@@ -4572,6 +4572,22 @@ class ElementsTest < Test::Unit::TestCase
       ],
       Xlsxrb::Elements::Workbook.validate(sheets, defined_names: names).map(&:message)
     )
+  end
+
+  test "Styles#colors is an Elements::ColorPalette, and Elements::Colors is not defined" do
+    assert_false(Xlsxrb::Elements.const_defined?(:Colors, false))
+    assert_equal("Xlsxrb::Elements::ColorPalette", Xlsxrb::Elements::ColorPalette.name)
+    palette = Xlsxrb::Elements::ColorPalette.new(indexed: ["FF000000"], mru: [{ rgb: "FFFF0000" }])
+    assert_equal(["FF000000"], palette.indexed)
+    assert_equal([{ rgb: "FFFF0000" }], palette.mru)
+    given = Xlsxrb::Elements::Styles.new({ colors: palette })
+    assert_same(palette, given.colors)
+    from_hash = Xlsxrb::Elements::Styles.new({ colors: { indexed: ["FF000000"], mru: [{ rgb: "FFFF0000" }] } })
+    assert_equal(palette, from_hash.colors)
+    assert_same(from_hash.colors, from_hash.colors)
+    assert_equal(Xlsxrb::Elements::ColorPalette.new, Xlsxrb::Elements::Styles.new.colors)
+    subclassed = Class.new(Xlsxrb::Elements::ColorPalette).new(indexed: ["FF000000"])
+    assert_same(subclassed, Xlsxrb::Elements::Styles.new({ colors: subclassed }).colors)
   end
 
   test "Styles#fonts maps the sz and vert_align aliases without changing the given hashes and keeps Font objects" do

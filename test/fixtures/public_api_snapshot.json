@@ -84,9 +84,9 @@
       "kind": "class",
       "deprecated": false
     },
-    "Xlsxrb::Elements::Colors": {
+    "Xlsxrb::Elements::ColorPalette": {
       "kind": "class",
-      "deprecated": true
+      "deprecated": false
     },
     "Xlsxrb::Elements::Column": {
       "kind": "class",
@@ -3907,14 +3907,14 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Colors#indexed": {
+    "Xlsxrb::Elements::ColorPalette#indexed": {
       "kind": "attr_reader",
       "signatures": [
         "Array[String]?"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Colors#mru": {
+    "Xlsxrb::Elements::ColorPalette#mru": {
       "kind": "attr_reader",
       "signatures": [
         "Array[Hash[Symbol, untyped]]?"
@@ -7239,7 +7239,7 @@
     "Xlsxrb::Elements::Styles#colors": {
       "kind": "method",
       "signatures": [
-        "() -> Elements::Colors"
+        "() -> Elements::ColorPalette"
       ],
       "deprecated": false
     },

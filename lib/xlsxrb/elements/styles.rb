@@ -145,15 +145,15 @@ module Xlsxrb
         @mru_colors ||= (@data[:mru_colors] || EMPTY_ARRAY).map { |c| c.is_a?(Elements::Color) ? c : Elements::Color.new(**c) }.freeze
       end
 
-      # Returns colors dictionary or palette.
+      # Returns the color palette of the stylesheet.
       #
-      # @return [Elements::Colors]
+      # @return [Elements::ColorPalette]
       # @api public
-      #: () -> Elements::Colors
+      #: () -> Elements::ColorPalette
       def colors
         @colors ||= begin
-          raw = @data[:colors] || EMPTY_HASH
-          raw.is_a?(Elements::Colors) ? raw : Elements::Colors.new(**raw)
+          raw = @data[:colors]
+          raw.is_a?(ColorPalette) ? raw : ColorPalette.new(**raw)
         end
       end
 

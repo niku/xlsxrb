@@ -288,7 +288,7 @@ class StyleTest < Test::Unit::TestCase
     assert_equal(Xlsxrb::Elements::TableStyles.new, styles.table_styles)
     assert_equal([], styles.indexed_colors)
     assert_equal([], styles.mru_colors)
-    assert_equal(Xlsxrb::Elements::Colors.new, styles.colors)
+    assert_equal(Xlsxrb::Elements::ColorPalette.new, styles.colors)
     assert_true(styles.empty?)
 
     # Out-of-bounds lookups
@@ -589,11 +589,7 @@ class StyleTest < Test::Unit::TestCase
     )
   end
 
-  test "Elements::Styles mutators emit deprecation warnings and Elements::ColorPalette aliases Elements::Colors" do
-    assert_same(Xlsxrb::Elements::Colors, Xlsxrb::Elements::ColorPalette)
-    palette = Xlsxrb::Elements::ColorPalette.new(indexed: ["FF000000"])
-    assert_equal(["FF000000"], palette.indexed)
-
+  test "Elements::Styles mutators emit deprecation warnings" do
     styles = Xlsxrb::Elements::Styles.new({})
     captured = capture_warnings do
       styles.add_font(name: "Arial", sz: 11)
