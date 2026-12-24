@@ -2188,6 +2188,25 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "every valued transform of an image's scheme line color is kept on load and written back" do
+    types = %w[tint shade alpha alphaOff alphaMod hue hueOff hueMod sat satOff satMod lum lumOff lumMod red redOff redMod green greenOff greenMod blue blueOff blueMod]
+    line_color = { scheme: "accent1", transforms: types.each_with_index.map { |type, index| { type: type, val: (index + 1) * 1000 } } }
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        s.image(DRAWING_TEST_PNG, from_column: 1, from_row: 1, to_column: 3, line_color: line_color)
+      end
+    end
+    expected_xml = "<a:schemeClr val=\"accent1\">#{types.each_with_index.map { |type, index| "<a:#{type} val=\"#{(index + 1) * 1000}\"/>" }.join}</a:schemeClr>"
+
+    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+      assert_include(zip_entry(bytes, "xl/drawings/drawing1.xml"), expected_xml)
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      assert_equal([line_color], loaded.sheet(0).images.map(&:line_color))
+      assert_include(zip_entry(Xlsxrb.write(loaded), "xl/drawings/drawing1.xml"), expected_xml)
+    end
+  end
+
   private
 
   def zip_entry(bytes, name)

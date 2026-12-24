@@ -7,6 +7,9 @@ module Xlsxrb
       class DrawingImagesListener
         include REXML::SAX2Listener
 
+        # The color transforms that carry a value. The writer writes each of them back with its value.
+        VALUED_COLOR_TRANSFORMS: untyped
+
         attr_reader images: untyped
 
         def initialize: () -> untyped
