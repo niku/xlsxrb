@@ -1934,18 +1934,6 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal("#{here}#{line}: warning: #{message}" * 2, warnings)
       assert_equal([true, false], asked)
     end
-
-    # Asked through the sheet that WorkbookBuilder#sheet returns, the warning still names the caller.
-    deferred = nil
-    capture_warnings do
-      Xlsxrb.build { |w| deferred = w.sheet("S") { |s| s.row([1]) } }
-      deferred.name
-    end
-    options.each do |name|
-      line = __LINE__ + 1
-      warnings = capture_warnings { assert_equal(false, deferred.public_send(:"#{name}?")) }
-      assert_equal("#{here}#{line}: warning: [Xlsxrb DEPRECATION] Elements::Worksheet##{name}? is deprecated and will be removed in 0.4.0; pass #{name}: to each, each_row, each_cell, or each_row_values.\n", warnings)
-    end
   end
 
   test "image element properties and methods" do

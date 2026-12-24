@@ -218,7 +218,17 @@ module Xlsxrb
     # : () -> Array[String]
     def sheet_names: () -> Array[String]
 
-    # Adds a new worksheet to the workbook.
+    # Adds a new worksheet to the workbook and makes it the current sheet.
+    #
+    # The sheet can be written through the yielded or returned {WorksheetBuilder}, or
+    # through the one that {#[]} returns, until the block given to {Xlsxrb.build} ends.
+    #
+    # @example Add a sheet and write to it later
+    #   Xlsxrb.build do |workbook|
+    #     summary = workbook.sheet("Summary")
+    #     workbook.sheet("Data") { |sheet| sheet.row([1, 2]) }
+    #     summary.row(["Rows", 1])
+    #   end
     #
     # @param name [String, nil] Sheet name (max 31 chars, no forbidden chars `[ ] * ? / \ :`).
     # @param state [Symbol, nil] Sheet visibility state (:visible, :hidden, :very_hidden).
@@ -227,30 +237,32 @@ module Xlsxrb
     # @param opts [Hash] Additional sheet properties.
     # @yield [sheet_builder]
     # @yieldparam sheet_builder [Xlsxrb::WorksheetBuilder]
-    # @return [DeferredWorksheet] The sheet as {WorksheetBuilder#build} returns it, with
-    #   style names in its cells. It is built when first used.
+    # @return [WorksheetBuilder] The builder of the new sheet, the same object that {#[]}
+    #   returns for it.
     # @raise [ArgumentError] If sheet name violates Excel limits in strict mode.
     # @api public
-    # : (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetBuilder) -> void } -> DeferredWorksheet
-    def sheet: (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetBuilder) -> void } -> DeferredWorksheet
+    # : (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetBuilder) -> void } -> WorksheetBuilder
+    def sheet: (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetBuilder) -> void } -> WorksheetBuilder
 
-    # Adds a worksheet, as {#sheet} does.
+    # Returns the {WorksheetBuilder} of a sheet of this workbook. Without an argument, it
+    # returns the builder of the current sheet (the sheet added last), and adds a sheet
+    # when the workbook has none.
     #
-    # @deprecated Use {#sheet} to add a sheet. In version 0.3.0, this method will return the
-    #   {WorksheetBuilder} of an existing sheet, or of the current sheet without an argument,
-    #   and raise for a sheet that does not exist. Calling it with an argument, or without
-    #   one after a sheet was added, warns.
+    # @example Write to a sheet that was added earlier
+    #   Xlsxrb.build do |workbook|
+    #     workbook.sheet("Summary")
+    #     workbook.sheet("Data") { |sheet| sheet.row([1, 2]) }
+    #     workbook["Summary"].row(["Rows", 1])
+    #   end
     #
-    # @param name_or_index [String, Symbol, Integer, nil]
+    # @param name_or_index [String, Symbol, Integer, nil] Sheet name or 0-based sheet index.
     # @yield [sheet_builder]
-    # @return [DeferredWorksheet]
+    # @yieldparam sheet_builder [Xlsxrb::WorksheetBuilder]
+    # @return [WorksheetBuilder]
+    # @raise [ArgumentError] If the workbook has no sheet with that name or at that index.
     # @api public
-    # : (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetBuilder) -> void } -> DeferredWorksheet
-    def []: (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetBuilder) -> void } -> DeferredWorksheet
-
-    INDEX_CREATES_SHEET_MESSAGE: ::String
-
-    INDEX_ADDS_SHEET_MESSAGE: ::String
+    # : (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetBuilder) -> void } -> WorksheetBuilder
+    def []: (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetBuilder) -> void } -> WorksheetBuilder
 
     # Adds a defined name (named range or formula) to the workbook.
     # Bare cell references and coordinate keywords are automatically formatted with sheet quotes and absolute $ references.

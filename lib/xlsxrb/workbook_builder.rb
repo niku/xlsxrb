@@ -27,9 +27,7 @@ module Xlsxrb
     def initialize(strict_excel_mode: true, default_font: nil)
       @strict_excel_mode = strict_excel_mode
       @default_font = default_font.is_a?(Elements::Font) ? default_font.to_h.compact : default_font
-      @sheets = [] # Each sheet without its rows, for its name and state
-      @sheet_snapshots = [] # Each sheet as its block left it, rows still pending
-      @sheet_builders = [] # Keep track of sheet builders for style processing
+      @sheet_builders = [] # The builder of each sheet, in sheet order
       @closed = false
       @style_log = StyleLog.new # When each style is defined, for the rows that use it
       @defined_names = []
@@ -353,10 +351,20 @@ module Xlsxrb
     # @api public
     #: () -> Array[String]
     def sheet_names
-      (@sheets.map { |s| s.respond_to?(:name) ? s.name : s.to_s } + @sheet_builders.map(&:name)).uniq
+      @sheet_builders.map(&:name)
     end
 
-    # Adds a new worksheet to the workbook.
+    # Adds a new worksheet to the workbook and makes it the current sheet.
+    #
+    # The sheet can be written through the yielded or returned {WorksheetBuilder}, or
+    # through the one that {#[]} returns, until the block given to {Xlsxrb.build} ends.
+    #
+    # @example Add a sheet and write to it later
+    #   Xlsxrb.build do |workbook|
+    #     summary = workbook.sheet("Summary")
+    #     workbook.sheet("Data") { |sheet| sheet.row([1, 2]) }
+    #     summary.row(["Rows", 1])
+    #   end
     #
     # @param name [String, nil] Sheet name (max 31 chars, no forbidden chars `[ ] * ? / \ :`).
     # @param state [Symbol, nil] Sheet visibility state (:visible, :hidden, :very_hidden).
@@ -365,21 +373,20 @@ module Xlsxrb
     # @param opts [Hash] Additional sheet properties.
     # @yield [sheet_builder]
     # @yieldparam sheet_builder [Xlsxrb::WorksheetBuilder]
-    # @return [DeferredWorksheet] The sheet as {WorksheetBuilder#build} returns it, with
-    #   style names in its cells. It is built when first used.
+    # @return [WorksheetBuilder] The builder of the new sheet, the same object that {#[]}
+    #   returns for it.
     # @raise [ArgumentError] If sheet name violates Excel limits in strict mode.
     # @api public
-    #: (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetBuilder) -> void } -> DeferredWorksheet
+    #: (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetBuilder) -> void } -> WorksheetBuilder
     def sheet(name = nil, state: nil, tab_color: nil, code_name: nil, **opts)
       check_open!
-      sheet_count = [@sheets.size, @sheet_builders.size].max
-      name ||= "Sheet#{sheet_count + 1}"
+      name ||= "Sheet#{@sheet_builders.size + 1}"
       raise ArgumentError, "Sheet name '#{name}' must be <= 31 characters, counted in UTF-16 code units as Excel does (Excel limitation)" if @strict_excel_mode && Ooxml::Utils.utf16_length(name) > 31
       raise ArgumentError, "Sheet name '#{name}' contains invalid characters (Excel limitation)" if name.match?(Elements::Worksheet.forbidden_name_chars)
       raise ArgumentError, "Sheet name '#{name}' cannot start or end with an apostrophe (Excel limitation)" if @strict_excel_mode && (name.start_with?("'") || name.end_with?("'"))
       raise ArgumentError, "Sheet name '#{name}' is reserved by Excel (Excel limitation)" if @strict_excel_mode && name.casecmp?("History")
 
-      existing_names = @sheets.map { |s| DslHelpers.excel_name_key(s.respond_to?(:name) ? s.name : s.to_s) } + @sheet_builders.map { |sb| DslHelpers.excel_name_key(sb.name) }
+      existing_names = @sheet_builders.map { |sb| DslHelpers.excel_name_key(sb.name) }
       raise ArgumentError, "Sheet name '#{name}' is already used. Excel requires unique sheet names." if @strict_excel_mode && existing_names.include?(DslHelpers.excel_name_key(name))
 
       active = opts.delete(:active)
@@ -409,40 +416,39 @@ module Xlsxrb
       sheet_builder.sheet_properties(**opts) unless opts.empty?
       @sheet_builders << sheet_builder
       yield sheet_builder if block_given?
-      @defined_names.concat(sheet_builder.defined_names)
-      sheet_builder.defined_names.clear
-      snapshot = sheet_builder.close
-      @sheet_snapshots << snapshot
-      @sheets << snapshot.frame
-      DeferredWorksheet.new(snapshot)
+      sheet_builder
     end
 
-    # Adds a worksheet, as {#sheet} does.
+    # Returns the {WorksheetBuilder} of a sheet of this workbook. Without an argument, it
+    # returns the builder of the current sheet (the sheet added last), and adds a sheet
+    # when the workbook has none.
     #
-    # @deprecated Use {#sheet} to add a sheet. In version 0.3.0, this method will return the
-    #   {WorksheetBuilder} of an existing sheet, or of the current sheet without an argument,
-    #   and raise for a sheet that does not exist. Calling it with an argument, or without
-    #   one after a sheet was added, warns.
+    # @example Write to a sheet that was added earlier
+    #   Xlsxrb.build do |workbook|
+    #     workbook.sheet("Summary")
+    #     workbook.sheet("Data") { |sheet| sheet.row([1, 2]) }
+    #     workbook["Summary"].row(["Rows", 1])
+    #   end
     #
-    # @param name_or_index [String, Symbol, Integer, nil]
+    # @param name_or_index [String, Symbol, Integer, nil] Sheet name or 0-based sheet index.
     # @yield [sheet_builder]
-    # @return [DeferredWorksheet]
+    # @yieldparam sheet_builder [Xlsxrb::WorksheetBuilder]
+    # @return [WorksheetBuilder]
+    # @raise [ArgumentError] If the workbook has no sheet with that name or at that index.
     # @api public
-    #: (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetBuilder) -> void } -> DeferredWorksheet
-    def [](name_or_index = nil, &)
-      if !name_or_index.nil?
-        Deprecation.warn(INDEX_CREATES_SHEET_MESSAGE)
-      elsif !@sheet_builders.empty?
-        Deprecation.warn(INDEX_ADDS_SHEET_MESSAGE)
-      end
-      sheet(name_or_index&.to_s, &)
+    #: (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetBuilder) -> void } -> WorksheetBuilder
+    def [](name_or_index = nil)
+      sheet_builder = if name_or_index.nil?
+                        @sheet_builders.last || sheet
+                      elsif name_or_index.is_a?(Integer)
+                        @sheet_builders[name_or_index] || raise(ArgumentError, "Sheet index #{name_or_index} out of bounds")
+                      else
+                        name = name_or_index.to_s
+                        @sheet_builders.find { |sb| sb.name == name } || raise(ArgumentError, "Sheet '#{name}' does not exist. Create it with sheet.")
+                      end
+      yield sheet_builder if block_given?
+      sheet_builder
     end
-
-    INDEX_CREATES_SHEET_MESSAGE = "Creating a sheet with WorkbookBuilder#[] is deprecated; use sheet. In version 0.3.0, " \
-                                  "#[] will return the WorksheetBuilder of an existing sheet and raise for a sheet that does not exist."
-    INDEX_ADDS_SHEET_MESSAGE = "WorkbookBuilder#[] without an argument adds a sheet; in version 0.3.0 it will return " \
-                               "the current sheet instead. Use sheet to add a sheet."
-    private_constant :INDEX_CREATES_SHEET_MESSAGE, :INDEX_ADDS_SHEET_MESSAGE
 
     # --- Workbook-Level Methods ---
 
@@ -620,6 +626,7 @@ module Xlsxrb
     def finish
       workbook = build
       @closed = true
+      @sheet_builders.each(&:close)
       workbook
     end
 
@@ -635,20 +642,17 @@ module Xlsxrb
     #: () -> Elements::Workbook
     def build
       if @strict_excel_mode
-        raise ArgumentError, "Workbook must contain at least one sheet (Excel limitation)" if @sheets.empty?
-        raise ArgumentError, "Workbook must contain at least one visible sheet (Excel limitation)" if @sheets.none? { |s| s.state == :visible }
+        raise ArgumentError, "Workbook must contain at least one sheet (Excel limitation)" if @sheet_builders.empty?
+        raise ArgumentError, "Workbook must contain at least one visible sheet (Excel limitation)" if @sheet_builders.none? { |sb| sb.state == :visible }
       end
 
       # Process styles from all sheets and collect style definitions
-      processed_sheets, styles_definition = process_styles(@sheet_snapshots)
+      processed_sheets, styles_definition = process_styles(@sheet_builders.map(&:snapshot))
 
       # Auto-register print_area and print_titles defined names from sheet builders if not explicitly defined
       @sheet_builders.each do |sb|
         set_print_area(sb.print_area, sheet: sb.name) if sb.print_area && @defined_names.none? { |dn| dn[:name] == "_xlnm.Print_Area" && dn[:local_sheet_name] == sb.name }
         register_print_titles(rows: sb.print_titles.rows, columns: sb.print_titles.columns, sheet: sb.name) if sb.print_titles && @defined_names.none? { |dn| dn[:name] == "_xlnm.Print_Titles" && dn[:local_sheet_name] == sb.name }
-        sb.defined_names&.each do |dn|
-          @defined_names << dn
-        end
       end
 
       active_tab_idx = if @active_sheet.is_a?(Integer)
@@ -753,7 +757,7 @@ module Xlsxrb
 
     #: (String? range, ?sheet: String?) -> String?
     def set_print_area(range, sheet: nil)
-      sheet_name = sheet || @sheets.last&.name || "Sheet1"
+      sheet_name = sheet || @sheet_builders.last&.name || "Sheet1"
       @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Area" && dn[:local_sheet_name] == sheet_name }
       if range
         value = "#{DslHelpers.quote_sheet_name(sheet_name)}!#{absolute_range(range)}"

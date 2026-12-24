@@ -121,6 +121,9 @@
 - `WorkbookBuilder#build` and `WorksheetBuilder#build` are private. Both warned since 0.2.x. Take the workbook that `Xlsxrb.build` returns, and read a sheet from it with `workbook.sheet(name)`.
 - Remove the constant `Elements::Colors`. `Elements::ColorPalette`, which was another name for the same class since 0.2.6, is now the class of `Elements::Styles#colors`, and its `indexed` and `mru` attributes are unchanged. `Xlsxrb::Colors`, the module of color helpers, is not affected.
 - `Xlsxrb.read` without a block raises `ArgumentError` ([ADR 0016](docs/adr/0016-streaming-read-requires-a-block.md)). It returned an `Enumerator` of sheets, with a deprecation warning, and a sheet taken from it was read after its archive was closed. Pass a block, or use `Xlsxrb.load` for the whole workbook.
+- `WorkbookBuilder#sheet` returns the sheet's `WorksheetBuilder`, and `StreamWriter#sheet` returns the sheet's `WorksheetProxy` instead of the sheet name ([ADR 0010](docs/adr/0010-one-dsl-for-built-and-streamed-workbooks.md)). Both are the object that the block receives and that `#[]` returns for the sheet. Code that looked the sheet up by the returned name, as in `w[w.sheet("Data")]`, uses the returned writer.
+- `WorkbookBuilder#[]` looks a sheet up by name or 0-based index and returns its `WorksheetBuilder`, as `StreamWriter#[]` returns the `WorksheetProxy` ([ADR 0010](docs/adr/0010-one-dsl-for-built-and-streamed-workbooks.md)). It raises `ArgumentError` for a sheet that does not exist, where it added a sheet with that name and warned. Without an argument it returns the current sheet (the one added last) and adds a sheet only when the workbook has none. Add sheets with `sheet`.
+- A sheet of `Xlsxrb.build` can be written until the block given to `Xlsxrb.build` ends: `row`, `<<`, `skip_rows`, and `group_rows` on a `WorksheetBuilder` no longer raise `Xlsxrb::Error` once the block given to `sheet` has ended, so sheets can be filled in any order through what `sheet` and `#[]` return. After the build they raise as before. A defined name added through a sheet takes its place among the workbook's defined names when it is added, as in `StreamWriter`, instead of when the block of the sheet ends.
 
 ### Deprecated
 - Deprecate `trim_empty_rows:`, `pad_empty_rows:`, and `pad_empty_cells:` everywhere except on the methods that iterate ([ADR 0035](docs/adr/0035-row-iteration-options-belong-to-the-iteration.md)). Pass them to `each`, `each_row`, `each_cell`, or `each_row_values` of an `Elements::Worksheet` or a `StreamSheet`. The keywords on `Xlsxrb.load`, `Xlsxrb.read`, `Elements::Worksheet.new`, and `Elements::Worksheet#with` warn and raise `ArgumentError` in 0.4.0, and the predicates `trim_empty_rows?`, `pad_empty_rows?`, and `pad_empty_cells?` on `Elements::Worksheet` and `StreamSheet`, and `StreamRow#pad_empty_cells?`, warn and are removed in 0.4.0. A worksheet kept the options it was loaded with as the default of its iteration, so `sheet.count` and `sheet.rows.size` could differ, and two worksheets that were `==` could yield different rows.
@@ -129,6 +132,9 @@
 
 ### Removed
 - Remove `Xlsxrb.palette_color`, `Xlsxrb.to_hex_color`, and `Xlsxrb.split_coordinate`, deprecated in 0.2.5 and 0.2.6. Call `Xlsxrb::Colors.palette_color` and `Xlsxrb::Colors.to_hex` for the first two. For the third, `Xlsxrb.parse_ref("BC100")` gives the 0-based row and column indices, and `Xlsxrb.column_letter` gives the letters of a column index.
+
+### Removed
+- Remove `DeferredWorksheet`, which `WorkbookBuilder#sheet` and `WorkbookBuilder#[]` returned and which warned on first use. Read a built sheet from the workbook that `Xlsxrb.build` returns.
 
 ## [0.2.6] - 2026-12-13
 

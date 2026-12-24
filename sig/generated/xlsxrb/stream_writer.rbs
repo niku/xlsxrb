@@ -1095,7 +1095,8 @@ module Xlsxrb
     # : () -> Array[String]
     def sheet_names: () -> Array[String]
 
-    # Adds a new sheet to the workbook and starts streaming rows into it.
+    # Adds a new sheet to the workbook, makes it the current sheet, and starts streaming
+    # rows into it. Rows can be written to it until the next sheet is added.
     #
     # @param name [String, nil] Sheet name (max 31 characters).
     # @param state [Symbol, String, nil] Sheet visibility state (:visible, :hidden, :very_hidden).
@@ -1104,10 +1105,11 @@ module Xlsxrb
     # @param opts [Hash] Sheet-level configuration.
     # @yield [sheet_proxy]
     # @yieldparam sheet_proxy [WorksheetProxy] The streaming sheet proxy.
-    # @return [String] The sheet name.
+    # @return [WorksheetProxy] The writer of the new sheet, the same object that {#[]}
+    #   returns for it.
     # @api public
-    # : (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetProxy) -> void } -> String
-    def sheet: (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetProxy) -> void } -> String
+    # : (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetProxy) -> void } -> WorksheetProxy
+    def sheet: (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetProxy) -> void } -> WorksheetProxy
 
     UNKNOWN_SHEET_MESSAGE: ::String
 

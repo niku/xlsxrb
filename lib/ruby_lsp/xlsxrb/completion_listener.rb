@@ -13,8 +13,8 @@ module RubyLsp
       STREAM_WRITER_ITEMS = [
         {
           label: "sheet",
-          detail: "(name = nil, state: nil, tab_color: nil, code_name: nil, **opts) { |sheet| ... } -> String",
-          documentation: "Adds a new worksheet to the streaming XLSX writer and yields a `WorksheetProxy`.\n\n```ruby\nwb.sheet(\"Sales\") do |s|\n  s.row([\"Product\", \"Price\"], cell_styles: :bold)\nend\n```"
+          detail: "(name = nil, state: nil, tab_color: nil, code_name: nil, **opts) { |sheet| ... } -> WorksheetProxy",
+          documentation: "Adds a new worksheet to the streaming XLSX writer, yields its `WorksheetProxy`, and returns it.\n\n```ruby\nwb.sheet(\"Sales\") do |s|\n  s.row([\"Product\", \"Price\"], cell_styles: :bold)\nend\n```"
         },
         {
           label: "style",
@@ -76,8 +76,8 @@ module RubyLsp
       WORKBOOK_BUILDER_ITEMS = [
         {
           label: "sheet",
-          detail: "(name = nil, state: nil, tab_color: nil, code_name: nil, **opts) { |sheet_builder| ... } -> Elements::Worksheet",
-          documentation: "Adds a new worksheet to the workbook builder and yields a `WorksheetBuilder`.\n\n```ruby\nwb.sheet(\"Summary\") do |s|\n  s.row([\"Item\", \"Total\"])\nend\n```"
+          detail: "(name = nil, state: nil, tab_color: nil, code_name: nil, **opts) { |sheet_builder| ... } -> WorksheetBuilder",
+          documentation: "Adds a new worksheet to the workbook builder, yields its `WorksheetBuilder`, and returns it.\n\n```ruby\nwb.sheet(\"Summary\") do |s|\n  s.row([\"Item\", \"Total\"])\nend\n```"
         },
         {
           label: "style",

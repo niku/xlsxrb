@@ -78,6 +78,7 @@ module Xlsxrb
         @sst_index = nil
       end
       @sheets = []
+      @sheet_proxies = {} # sheet name => the WorksheetProxy that sheet and [] return
       @current_sheet = nil
       @current_sheet_index = 0
       @current_row_index = 0
@@ -1617,7 +1618,8 @@ module Xlsxrb
       names
     end
 
-    # Adds a new sheet to the workbook and starts streaming rows into it.
+    # Adds a new sheet to the workbook, makes it the current sheet, and starts streaming
+    # rows into it. Rows can be written to it until the next sheet is added.
     #
     # @param name [String, nil] Sheet name (max 31 characters).
     # @param state [Symbol, String, nil] Sheet visibility state (:visible, :hidden, :very_hidden).
@@ -1626,9 +1628,10 @@ module Xlsxrb
     # @param opts [Hash] Sheet-level configuration.
     # @yield [sheet_proxy]
     # @yieldparam sheet_proxy [WorksheetProxy] The streaming sheet proxy.
-    # @return [String] The sheet name.
+    # @return [WorksheetProxy] The writer of the new sheet, the same object that {#[]}
+    #   returns for it.
     # @api public
-    #: (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetProxy) -> void } -> String
+    #: (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetProxy) -> void } -> WorksheetProxy
     def sheet(name = nil, state: nil, tab_color: nil, code_name: nil, **opts)
       check_open!
       sheet_count = @sheets.size + (@current_sheet ? 1 : 0)
@@ -1660,8 +1663,9 @@ module Xlsxrb
       self.code_name = code_name if code_name
       _sheet_sheet_properties(**opts) unless opts.empty?
 
-      yield WorksheetProxy.new(self, @current_sheet) if block_given?
-      @current_sheet || name
+      proxy = @sheet_proxies[name] = WorksheetProxy.new(self, name)
+      yield proxy if block_given?
+      proxy
     end
 
     UNKNOWN_SHEET_MESSAGE = "Looking up a sheet that does not exist with StreamWriter#[] is deprecated; " \
@@ -1681,7 +1685,7 @@ module Xlsxrb
     #: (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetProxy) -> void } -> WorksheetProxy
     def [](name_or_index = nil)
       target_name = if name_or_index.nil?
-                      @current_sheet || sheet
+                      @current_sheet || sheet.name
                     elsif name_or_index.is_a?(Integer)
                       all_names = sheet_names
                       all_names[name_or_index] || raise(ArgumentError, "Sheet index #{name_or_index} out of bounds")
@@ -1689,7 +1693,7 @@ module Xlsxrb
                       name_or_index.to_s
                     end
       Deprecation.warn(UNKNOWN_SHEET_MESSAGE) unless sheet_names.include?(target_name)
-      proxy = WorksheetProxy.new(self, target_name)
+      proxy = @sheet_proxies[target_name] || WorksheetProxy.new(self, target_name)
       yield proxy if block_given?
       proxy
     end

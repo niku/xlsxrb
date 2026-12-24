@@ -9,6 +9,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
   BUILDER_ONLY_METHODS = %i[
     close
     defined_names
+    snapshot
     styles
   ].freeze
 

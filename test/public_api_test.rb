@@ -4878,54 +4878,97 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal("", capture_stderr { assert_equal(1, Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }.sheets.size) })
   end
 
-  test "WorkbookBuilder#sheet returns a stand-in that answers as the sheet's worksheet" do
-    sheet = nil
-    sheet_builder = nil
+  test "sheet returns the writer of the new sheet, the one that [] returns, in both modes" do
     Xlsxrb.build do |w|
-      w.style(:b, bold: true)
-      sheet = w.sheet("S") do |s|
-        sheet_builder = s
-        s.row([1, "x"], cell_styles: :b, height: 20)
-      end
+      yielded = nil
+      returned = w.sheet("S") { |s| yielded = s }
+      assert_instance_of(Xlsxrb::WorksheetBuilder, returned)
+      assert_same(yielded, returned)
+      assert_same(returned, w["S"])
+      assert_same(returned, w[0])
+      assert_same(returned, w[])
+      assert_same(w.sheet("T"), w[])
+      assert_same(returned, w[:S])
     end
 
-    assert_kind_of(Xlsxrb::DeferredWorksheet, sheet)
-    assert_respond_to(sheet, :rows)
-    # The first use warns once; later uses do not.
-    err = capture_stderr { assert_equal("S", sheet.name) }
-    assert_match(/\[Xlsxrb DEPRECATION\] Using the sheet that WorkbookBuilder#sheet and #\[\] return is deprecated/, err)
-    assert_match(/In version 0\.3\.0, sheet will return the sheet's WorksheetBuilder/, err)
-    assert_equal("", capture_stderr { sheet.rows })
-    assert_equal([[1, "x"]], sheet.rows.map { |row| row.cells.map(&:value) })
-    assert_equal(:b, sheet.rows[0].cells[0].style)
-    assert_equal(20, sheet.rows[0].height)
-    assert_equal(sheet_builder.__send__(:snapshot, sheet_builder.instance_variable_get(:@rows)).worksheet.rows, sheet.rows)
-    assert_equal(sheet.worksheet.inspect, sheet.inspect)
+    Xlsxrb.write(StringIO.new) do |w|
+      yielded = nil
+      returned = w.sheet("S") { |s| yielded = s }
+      assert_instance_of(Xlsxrb::StreamWriter::WorksheetProxy, returned)
+      assert_same(yielded, returned)
+      assert_same(returned, w["S"])
+      assert_same(returned, w[0])
+      assert_same(returned, w[])
+      assert_equal("S", returned.name)
+      assert_same(w.sheet("T"), w[])
+      assert_same(returned, w[:S])
+    end
   end
 
-  test "WorkbookBuilder#[] warns when it creates a sheet that 0.3.0 would look up" do
-    wb = nil
-    err = capture_stderr do
-      wb = Xlsxrb.build do |w|
-        w[] { |s| s.row([1]) }
-      end
+  test "a sheet is written through what sheet and [] return, in both modes" do
+    author = lambda do |w|
+      first = w.sheet("First")
+      first.row(["a"])
+      w["First"].row(["b"])
+      w[0] << ["c"]
+      w[] { |s| s.row(["d"]) }
+      w.sheet("Second") { |s| s.row([1]) }
+      w[].row([2])
     end
-    assert_equal("", err, "the first sheet added by w[] is the current sheet in 0.3.0 too")
-    assert_equal(["Sheet1"], wb.sheets.map(&:name))
+    expected = { "First" => [["a"], ["b"], ["c"], ["d"]], "Second" => [[1], [2]] }
 
-    err = capture_stderr do
-      wb = Xlsxrb.build do |w|
-        w["A"] { |s| s.row([1]) }
-        w[0] { |s| s.row([2]) }
-        w[] { |s| s.row([3]) }
+    built = Xlsxrb.build(&author)
+    assert_equal(expected, built.sheets.to_h { |sheet| [sheet.name, sheet.rows.map(&:values)] })
+
+    io = StringIO.new
+    assert_equal("", capture_stderr { Xlsxrb.write(io, &author) })
+    streamed = Xlsxrb.load(StringIO.new(io.string))
+    assert_equal(expected, streamed.sheets.to_h { |sheet| [sheet.name, sheet.rows.map(&:values)] })
+  end
+
+  test "WorkbookBuilder writes any sheet in any order until the build ends" do
+    workbook = Xlsxrb.build do |w|
+      summary = w.sheet("Summary") { |s| s.row(%w[Sheet Rows]) }
+      w.style(:total, bold: true)
+      w.sheet("Data") do |s|
+        s.row([1])
+        s.row([2])
       end
+      summary.row(["Data", 2], cell_styles: :total)
+      w["Summary"].defined_name("SummaryTotal", range: "B2")
+      w[0].freeze_pane(row: 1)
+      w["Data"].tab_color = "FF0000"
     end
-    assert_match(/\[Xlsxrb DEPRECATION\] Creating a sheet with WorkbookBuilder#\[\] is deprecated; use sheet\./, err)
-    assert_match(/\[Xlsxrb DEPRECATION\] WorkbookBuilder#\[\] without an argument adds a sheet/, err)
-    assert_equal(3, err.scan("[Xlsxrb DEPRECATION]").size)
-    # RBS::Test runtime hooks add frames, so the warning points into the hook there.
-    assert_include(err, "#{__FILE__}:") unless defined?(RBS::Test)
-    assert_equal(%w[A 0 Sheet3], wb.sheets.map(&:name))
+
+    summary = workbook.sheet("Summary")
+    assert_equal([%w[Sheet Rows], ["Data", 2]], summary.rows.map(&:values))
+    assert_true(workbook.styles.fonts[workbook.styles.cell_xf(summary["B2"].style_index).font_id].bold?)
+    assert_equal(1, summary.freeze_pane.row)
+    assert_equal(["SummaryTotal"], workbook.defined_names.map(&:name))
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), workbook.sheet("Data").tab_color)
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook)))
+    assert_equal([%w[Sheet Rows], ["Data", 2]], loaded.sheet("Summary").rows.map(&:values))
+    assert_equal([[1], [2]], loaded.sheet("Data").rows.map(&:values))
+  end
+
+  test "WorkbookBuilder#[] looks a sheet up and never adds one after the first" do
+    workbook = Xlsxrb.build do |w|
+      assert_equal([], w.sheet_names)
+      w[] { |s| s.row([1]) }
+      assert_equal(["Sheet1"], w.sheet_names)
+      w[] { |s| s.row([2]) }
+      assert_equal(["Sheet1"], w.sheet_names)
+
+      assert_equal("Sheet 'A' does not exist. Create it with sheet.", assert_raise(ArgumentError) { w["A"] }.message)
+      assert_equal("Sheet 'sheet1' does not exist. Create it with sheet.", assert_raise(ArgumentError) { w["sheet1"] }.message)
+      assert_equal("Sheet index 1 out of bounds", assert_raise(ArgumentError) { w[1] }.message)
+      assert_raise(ArgumentError) { w["A"] { |s| s.row([3]) } }
+      assert_equal(["Sheet1"], w.sheet_names)
+    end
+
+    assert_equal(["Sheet1"], workbook.sheets.map(&:name))
+    assert_equal([[1], [2]], workbook.sheets[0].rows.map(&:values))
+    assert_false(Xlsxrb.const_defined?(:DeferredWorksheet))
   end
 
   test "using the value that style returns warns once and still changes the style" do
@@ -5199,13 +5242,6 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
-  test "DeferredWorksheet defines every public method of Elements::Worksheet" do
-    omit "RBS::Test runtime hooks add aliased methods to the classes" if defined?(RBS::Test)
-    missing = Xlsxrb::Elements::Worksheet.public_instance_methods - Xlsxrb::DeferredWorksheet.public_instance_methods
-    assert_equal([], missing)
-    assert_false(Xlsxrb::DeferredWorksheet.private_method_defined?(:method_missing, false))
-  end
-
   test "StreamWriter warns for sheet settings that come after rows of the sheet" do
     settings = {
       "column" => ->(s) { s.column(0, width: 10) },
@@ -5275,32 +5311,26 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal("", capture_stderr { Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } } })
   end
 
-  test "a sheet stand-in builds its worksheet when made shareable" do
-    sheet = nil
-    Xlsxrb.build do |w|
-      w.style(:b, bold: true)
-      sheet = w.sheet("S") { |s| s.row([1, "x"], cell_styles: :b) }
-    end
-
-    assert_match(/\[Xlsxrb DEPRECATION\]/, capture_stderr { Ractor.make_shareable(sheet) })
-    assert(Ractor.shareable?(sheet))
-    assert_equal(["x"], sheet.rows[0].cells.drop(1).map(&:value))
-  end
-
-  test "a sheet builder rejects rows after its sheet block ends" do
+  test "a sheet builder accepts rows after its sheet block and rejects them after the build" do
     leaked = nil
     workbook = Xlsxrb.build do |w|
       w.sheet("S") do |s|
         leaked = s
         s.row([1])
       end
+      leaked.row([2])
+      leaked << [3]
+      leaked.skip_rows
+      leaked.group_rows(0..0)
     end
 
-    assert_raise(Xlsxrb::Error) { leaked.row([2]) }
-    assert_raise(Xlsxrb::Error) { leaked << [2] }
+    message = "The workbook is built: add the rows of sheet 'S' inside the block given to Xlsxrb.build"
+    assert_equal(message, assert_raise(Xlsxrb::Error) { leaked.row([4]) }.message)
+    assert_raise(Xlsxrb::Error) { leaked << [4] }
     assert_raise(Xlsxrb::Error) { leaked.skip_rows }
     assert_raise(Xlsxrb::Error) { leaked.group_rows(0..0) }
-    assert_equal(1, workbook.sheets[0].rows.size)
+    assert_equal([[1], [2], [3]], workbook.sheets[0].rows.map(&:values))
+    assert_equal(1, workbook.sheets[0].rows[0].outline_level)
   end
 
   test "cell_styles and row_style in StreamWriter#row and WorksheetProxy#row" do

@@ -39,7 +39,7 @@ module Xlsxrb
       # DSL methods intentionally outside feature fragments (core structural scaffolding,
       # duplicate setters/`=` aliases, getters/predicates, or single-slot pane variant `split_pane`).
       NON_FEATURE_DSL_METHODS = %i[
-        [] << row sheet name build close skip_rows split_pane
+        [] << row sheet name close snapshot skip_rows split_pane
         active_sheet= app_properties= auto_filter= background_image= calc_properties= code_name=
         core_properties= first_sheet= fit_to_page? freeze_pane= header_footer=
         outline_properties= page_margins= page_setup= phonetic_properties=

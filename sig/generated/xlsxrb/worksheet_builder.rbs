@@ -9,6 +9,8 @@ module Xlsxrb
     # @param strict_excel_mode [Boolean] Whether to enforce Microsoft Excel limits.
     # @param state [Symbol] Sheet visibility state (:visible, :hidden, or :very_hidden).
     # @param style_log [StyleLog] When the workbook's styles are defined (internal).
+    # @param existing_defined_names [Array<Hash>] The defined names of the workbook, which
+    #   the sheet adds its own to (internal).
     # : (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog, ?seen_table_names: Hash[String, bool], ?seen_table_display_names: Hash[String, bool], ?existing_defined_names: Array[untyped]) -> void
     def initialize: (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog, ?seen_table_names: Hash[String, bool], ?seen_table_display_names: Hash[String, bool], ?existing_defined_names: Array[untyped]) -> void
 
@@ -18,7 +20,7 @@ module Xlsxrb
     # @api public
     attr_reader name: String
 
-    # Defined names scoped to this worksheet.
+    # The defined names of the workbook, which include those added through this sheet.
     # @api private
     attr_reader defined_names: Array[Hash[Symbol, untyped]]
 
@@ -877,13 +879,19 @@ module Xlsxrb
     # : ((Hash[Symbol, untyped] | Elements::SheetCalcProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalcProperties | nil)
     def sheet_calc_properties=: ((Hash[Symbol, untyped] | Elements::SheetCalcProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalcProperties | nil)
 
-    # Ends the sheet block: rows can no longer be added, and the sheet's state is taken
-    # as it is now.
+    # Ends the building of the workbook: rows can no longer be added to the sheet.
+    #
+    # @return [void]
+    # @api private
+    # : () -> void
+    def close: () -> void
+
+    # Returns the state of the sheet as it is now, for the workbook to build its rows from.
     #
     # @return [Snapshot]
     # @api private
     # : () -> Snapshot
-    def close: () -> Snapshot
+    def snapshot: () -> Snapshot
 
     # Internal: returns styles for later processing by WorkbookBuilder
     # @return [Hash{String => StyleBuilder}]
@@ -913,9 +921,6 @@ module Xlsxrb
     # Returns the number format code of the sheet style named +style_name+, if it has one.
     # : (untyped style_name) -> String?
     def format_code_of: (untyped style_name) -> String?
-
-    # : (Array[PendingRow] rows) -> Snapshot
-    def snapshot: (Array[PendingRow] rows) -> Snapshot
   end
 
   class WorksheetBuilder
@@ -965,7 +970,7 @@ module Xlsxrb
       # : () -> bool
       def within_limits?: () -> bool
 
-      # Returns the row's cells with their style names, as {WorksheetBuilder#build} gives them.
+      # Returns the row's cells with their style names.
       # : () -> Array[Elements::Cell]
       def named_cells: () -> Array[Elements::Cell]
 
@@ -979,8 +984,8 @@ module Xlsxrb
       def self.cell: (Integer row_index, Integer column_index, untyped value, untyped style, String? format_code, bool valid_coordinates) -> Elements::Cell
     end
 
-    # The state of a sheet when its block ended: the worksheet without its rows, the
-    # pending rows, and the hyperlinks and comments to attach to their cells.
+    # The state of a sheet when its workbook is built: the worksheet without its rows,
+    # the pending rows, and the hyperlinks and comments to attach to their cells.
     #
     # @api private
     class Snapshot
@@ -1003,485 +1008,6 @@ module Xlsxrb
       # : (Array[Elements::Cell] cells) -> Array[Elements::Cell]
       def attach_links: (Array[Elements::Cell] cells) -> Array[Elements::Cell]
     end
-  end
-
-  # Stands in for the {Elements::Worksheet} of a sheet defined in {Xlsxrb.build}, as
-  # returned by {WorkbookBuilder#sheet}. It answers the same methods with the same
-  # results. The worksheet is built the first time one of them is called, or when the
-  # object is frozen (as Ractor.make_shareable does), so a sheet whose return value is
-  # never used costs nothing.
-  #
-  # @deprecated Read the sheet from the workbook that {Xlsxrb.build} returns. In version
-  #   0.3.0, {WorkbookBuilder#sheet} will return the sheet's {WorksheetBuilder}, and
-  #   {WorkbookBuilder#[]} will return the {WorksheetBuilder} of an existing sheet.
-  # @api public
-  class DeferredWorksheet
-    DEPRECATION_MESSAGE: ::String
-
-    # : (WorksheetBuilder::Snapshot snapshot) -> void
-    def initialize: (WorksheetBuilder::Snapshot snapshot) -> void
-
-    # Returns the worksheet, building it on first use.
-    #
-    # @return [Elements::Worksheet]
-    # @api public
-    # : () -> Elements::Worksheet
-    def worksheet: () -> Elements::Worksheet
-
-    # :stopdoc:
-    # : (untyped other) -> bool
-    def ==: (untyped other) -> bool
-
-    # : (untyped other) -> bool
-    def eql?: (untyped other) -> bool
-
-    # : () -> Integer
-    def hash: () -> Integer
-
-    # : () -> String
-    def inspect: () -> String
-
-    # : () -> String
-    def to_s: () -> String
-
-    # : (untyped printer) -> untyped
-    def pretty_print: (untyped printer) -> untyped
-
-    # Builds the worksheet before freezing, so that a frozen stand-in still answers.
-    # : () -> self
-    def freeze: () -> self
-
-    # : (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::Cell?
-    def []: (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::Cell?
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def all?: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def any?: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def auto_filter: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def background_image: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def cell_watches: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def cells: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def chain: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def charts: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def chunk: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def chunk_while: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def code_name: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def collect: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def collect_concat: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def column_breaks: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def column_range: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def columns: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def comment: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def comments: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def comments_by_ref: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def compact: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def conditional_formats: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def count: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def cycle: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def data_validations: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def date1904?: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def deconstruct: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def deconstruct_keys: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def detect: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def dimension: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def dimension_bounds: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def drop: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def drop_while: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def each: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def each_cell: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def each_cons: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def each_entry: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def each_row: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def each_row_values: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def each_slice: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def each_with_index: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def each_with_object: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def entries: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def errors: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def filter: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def filter_columns: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def filter_map: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def find: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def find_all: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def find_index: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def first: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def first_row: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def fit_to_page?: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def flat_map: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def formatted_value: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def freeze_pane: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def full_calc_on_load?: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def grep: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def grep_v: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def group_by: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def header_footer: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def header_footer_images: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def hidden?: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def hyperlink: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def hyperlinks: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def ignored_errors: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def images: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def images_at: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def include?: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def inject: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def last_row: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def lazy: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def map: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def max: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def max_by: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def member?: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def merged_cells: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def min: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def min_by: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def minmax: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def minmax_by: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def name: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def none?: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def one?: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def outline_properties: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def pad_empty_cells?: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def pad_empty_rows?: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def page_margins: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def page_setup: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def partition: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def phonetic_properties: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def pivot_tables: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def print_area: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def print_options: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def print_titles: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def protected_ranges: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def reduce: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def reject: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def reverse_each: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def row_at: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def row_breaks: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def row_range: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def rows: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def select: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def selection: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def shapes: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def sheet_calc_properties: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def sheet_format: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def sheet_properties: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def sheet_protection: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def sheet_view: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def slice_after: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def slice_before: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def slice_when: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def sort: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def sort_by: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def sort_state: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def sparkline_groups: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def split_pane: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def state: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def styles: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def sum: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def tab_color: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def tables: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def take: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def take_while: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def tally: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def threaded_comment: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def threaded_comments: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def threaded_comments_at: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def threaded_comments_by_ref: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def to_a: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def to_h: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def to_set: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def trim_empty_rows?: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def uniq: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def unmapped_data: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def valid?: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def very_hidden?: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def visible?: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def with: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # : (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-    def zip: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
-
-    # Returns the worksheet, building it on first use with a deprecation warning that
-    # points at the caller of the public method.
-    # @api private
-    # : () -> Elements::Worksheet
-    def built_worksheet: () -> Elements::Worksheet
   end
 
   # Builder context for configuring an Excel Table (ListObject) in block form.
