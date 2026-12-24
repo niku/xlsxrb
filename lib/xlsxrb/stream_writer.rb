@@ -3335,6 +3335,9 @@ module Xlsxrb
     def _sheet_filter_column(col_id, filter)
       sheet if @current_sheet.nil?
       col_id = Elements::Cell._column_index(col_id) if col_id.is_a?(String) || col_id.is_a?(Symbol)
+      # An Array of values, or one value, is the shorthand for a discrete filter. It takes the
+      # way of a built worksheet, so that both write the same.
+      filter = Elements::FilterColumn.new(column_id: col_id, filters: filter.is_a?(Array) ? filter : [filter.to_s]).to_spec unless filter.is_a?(Hash)
       @current_filter_columns[col_id] = filter
       nil
     end

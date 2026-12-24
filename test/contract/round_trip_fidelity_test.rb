@@ -296,6 +296,24 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     Xlsxrb.read(StringIO.new(streamed)) { |stream_sheet| assert_equal(loaded.sheet(0).filter_columns, stream_sheet.filter_columns) }
   end
 
+  def test_filter_column_shorthand_values_are_written_alike_in_build_and_stream
+    { %w[p q] => '<filters><filter val="p"/><filter val="q"/></filters>', [1, 2] => '<filters><filter val="1"/><filter val="2"/></filters>',
+      "solo" => '<filters><filter val="solo"/></filters>', 5 => '<filters><filter val="5"/></filters>', [] => "" }.each do |shorthand, expected|
+      definition = lambda do |w|
+        w.sheet("S") do |s|
+          s.row(%w[a b c])
+          s.auto_filter = "A1:C2"
+          s.filter_column(1, shorthand)
+          s.filter_column("C", { type: :filters, values: ["z"] })
+        end
+      end
+      expected_columns = ["<filterColumn colId=\"1\">#{expected}</filterColumn>", '<filterColumn colId="2"><filters><filter val="z"/></filters></filterColumn>']
+      [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+        assert_equal(expected_columns, sheet_xml(bytes).scan(%r{<filterColumn.*?</filterColumn>}), shorthand.inspect)
+      end
+    end
+  end
+
   X14_DATA_BAR_ID = "{A1B2C3D4-0000-4000-8000-000000000001}"
   # What Excel 2010 and later add for a data bar: an id inside the rule, and the rule
   # again, in another namespace, inside the extLst of the worksheet.
