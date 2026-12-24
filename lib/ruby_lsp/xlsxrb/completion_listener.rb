@@ -339,11 +339,6 @@ module RubyLsp
           documentation: "Yields each `Elements::Worksheet` in the workbook.\n\n```ruby\nworkbook.each do |sheet|\n  puts sheet.name\nend\n```"
         },
         {
-          label: "save",
-          detail: "(target_path_or_io) -> void",
-          documentation: "Writes the workbook DOM to a target XLSX file or IO stream."
-        },
-        {
           label: "valid?",
           detail: "() -> Boolean",
           documentation: "Returns true if all workbook elements and sheets are valid."

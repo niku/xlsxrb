@@ -260,35 +260,6 @@ module Xlsxrb
       # : () -> Array[String?]
       def sheet_names: () -> Array[String?]
 
-      # Save the workbook to an XLSX file.
-      #
-      # @deprecated Use {Xlsxrb.write} instead. Removed in 0.3.0.
-      # @example
-      #   Xlsxrb.write("output.xlsx", wb)
-      #
-      # @param filepath [String, IO, StringIO] Destination file path or IO stream.
-      # @param shared_strings [Boolean] Whether to intern strings into a shared strings table.
-      # @param compression_level [Integer, nil] ZIP deflate compression level (0..9).
-      # @param options [Hash] Optional write options forwarded to {Xlsxrb.write} (e.g. `password:`, `encryption_mode:`).
-      # @return [void]
-      # @api public
-      # : (String | IO | StringIO filepath, ?shared_strings: bool, ?compression_level: Integer?, **untyped options) -> void
-      def save: (String | IO | StringIO filepath, ?shared_strings: bool, ?compression_level: Integer?, **untyped options) -> void
-
-      # Serializes the workbook to a binary XLSX data string in memory.
-      #
-      # @deprecated Use {Xlsxrb.write} instead. Removed in 0.3.0.
-      # @example Export workbook bytes
-      #   data = Xlsxrb.write(wb)
-      #
-      # @param shared_strings [Boolean] Whether to intern strings into a shared strings table.
-      # @param compression_level [Integer, nil] ZIP deflate compression level (0..9).
-      # @param options [Hash] Additional write options forwarded to {Xlsxrb.write} (e.g. `password:`, `encryption_mode:`).
-      # @return [String] Binary XLSX data.
-      # @api public
-      # : (?shared_strings: bool, ?compression_level: Integer?, **untyped options) -> String
-      def to_data: (?shared_strings: bool, ?compression_level: Integer?, **untyped options) -> String
-
       # Returns a new Workbook with attributes replaced, clearing stale unmapped/facade metadata
       # and keeping sheet-scoped print defined names synchronized when sheets change.
       #

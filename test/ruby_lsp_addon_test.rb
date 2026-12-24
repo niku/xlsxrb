@@ -103,7 +103,8 @@ class RubyLspAddonTest < Test::Unit::TestCase
 
     assert_includes(labels, "sheet")
     assert_includes(labels, "sheet_names")
-    assert_includes(labels, "save")
+    assert_includes(labels, "valid?")
+    assert_not_includes(labels, "save")
 
     sheet_item = results.find { |i| i.label == "sheet" }
     assert_includes(sheet_item.detail, "Xlsxrb::Elements::Workbook")

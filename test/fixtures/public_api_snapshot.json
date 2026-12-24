@@ -7944,13 +7944,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Workbook#save": {
-      "kind": "method",
-      "signatures": [
-        "(String | IO | StringIO filepath, ?shared_strings: bool, ?compression_level: Integer?, **untyped options) -> void"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::Workbook#sheet": {
       "kind": "method",
       "signatures": [
@@ -7999,13 +7992,6 @@
         "() -> Integer?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::Workbook#to_data": {
-      "kind": "method",
-      "signatures": [
-        "(?shared_strings: bool, ?compression_level: Integer?, **untyped options) -> String"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::Workbook#to_h": {
       "kind": "method",
