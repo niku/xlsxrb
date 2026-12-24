@@ -602,7 +602,7 @@ module Xlsxrb
         write_sheet_calc_pr(sheet_calc_pr) if sheet_calc_pr
         write_sheet_protection(sheet_protection) if sheet_protection
         write_protected_ranges(protected_ranges) if protected_ranges && !protected_ranges.empty?
-        write_auto_filter(auto_filter, filter_columns, sort_state) if auto_filter
+        write_auto_filter(auto_filter, filter_columns, sort_state) if auto_filter || sort_state
         write_merge_cells(merge_cells) if merge_cells && !merge_cells.empty?
         write_phonetic_pr(phonetic_pr) if phonetic_pr
         write_conditional_formatting(conditional_formats) if conditional_formats && !conditional_formats.empty?
@@ -1066,9 +1066,13 @@ module Xlsxrb
         @builder.close_tag("protectedRanges")
       end
 
+      # Writes autoFilter with its filter columns and sort state. Without a range there is
+      # no autoFilter, and the sort state is written as a child of the worksheet, where the
+      # schema has it after autoFilter.
       def write_auto_filter(range, filter_columns, sort_state)
+        filter_columns = nil unless range
         if (filter_columns && !filter_columns.empty?) || sort_state
-          @builder.open_tag("autoFilter", { ref: range })
+          @builder.open_tag("autoFilter", { ref: range }) if range
           filter_columns&.each do |col_id, filter|
             write_filter_column(col_id, filter)
           end
@@ -1090,7 +1094,7 @@ module Xlsxrb
             end
             @builder.close_tag("sortState")
           end
-          @builder.close_tag("autoFilter")
+          @builder.close_tag("autoFilter") if range
         else
           @builder.empty_tag("autoFilter", { ref: range })
         end

@@ -314,6 +314,38 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
   end
 
+  def test_sort_state_is_written_without_an_auto_filter
+    without_filter = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(%w[a b c])
+        s.row([1, 2, 3])
+        s.merge("E1:F1")
+        s.sort_state("A1:C2", [{ ref: "A1:A2", descending: true }], case_sensitive: true)
+      end
+    end
+    with_filter = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(%w[a b c])
+        s.auto_filter = "A1:C2"
+        s.sort_state("A1:C2", [{ ref: "A1:A2", descending: true }], case_sensitive: true)
+      end
+    end
+    sort_state_xml = '<sortState ref="A1:C2" caseSensitive="1"><sortCondition ref="A1:A2" descending="1"/></sortState>'
+
+    built = Xlsxrb.write(Xlsxrb.build(&without_filter))
+    [built, Xlsxrb.write(&without_filter), Xlsxrb.write(Xlsxrb.load(StringIO.new(built)))].each do |bytes|
+      xml = sheet_xml(bytes)
+      # ECMA-376 places sortState after autoFilter and before mergeCells in a worksheet.
+      assert_include(xml, "</sheetData>#{sort_state_xml}<mergeCells")
+      assert_not_include(xml, "<autoFilter")
+      sort_state = Xlsxrb.load(StringIO.new(bytes)).sheet(0).sort_state
+      assert_equal(["A1:C2", true], [sort_state.ref, sort_state.case_sensitive?])
+    end
+    [Xlsxrb.write(Xlsxrb.build(&with_filter)), Xlsxrb.write(&with_filter)].each do |bytes|
+      assert_include(sheet_xml(bytes), "<autoFilter ref=\"A1:C2\">#{sort_state_xml}</autoFilter>")
+    end
+  end
+
   X14_DATA_BAR_ID = "{A1B2C3D4-0000-4000-8000-000000000001}"
   # What Excel 2010 and later add for a data bar: an id inside the rule, and the rule
   # again, in another namespace, inside the extLst of the worksheet.

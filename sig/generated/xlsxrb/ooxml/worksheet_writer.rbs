@@ -108,6 +108,9 @@ module Xlsxrb
 
       def write_protected_ranges: (untyped ranges) -> untyped
 
+      # Writes autoFilter with its filter columns and sort state. Without a range there is
+      # no autoFilter, and the sort state is written as a child of the worksheet, where the
+      # schema has it after autoFilter.
       def write_auto_filter: (untyped range, untyped filter_columns, untyped sort_state) -> untyped
 
       def write_filter_column: (untyped col_id, untyped filter) -> untyped

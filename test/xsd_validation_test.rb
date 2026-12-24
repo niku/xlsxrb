@@ -1057,4 +1057,27 @@ class XsdValidationTest < Test::Unit::TestCase
       tmp.close!
     end
   end
+
+  # A sort state without an auto filter is a child of the worksheet, between autoFilter and mergeCells.
+  def test_sort_state_without_auto_filter_xsd_validation
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(%w[a b c])
+        s.row([1, 2, 3])
+        s.sheet_protection(sheet: true)
+        s.merge("E1:F1")
+        s.sort_state("A1:C2", [{ ref: "A1:A2", descending: true }], case_sensitive: true)
+      end
+    end
+
+    [->(path) { Xlsxrb.write(path, &definition) }, ->(path) { Xlsxrb.write(path, Xlsxrb.build(&definition)) }].each do |write|
+      tmp = Tempfile.new(["xsd_sort_state", ".xlsx"])
+      begin
+        write.call(tmp.path)
+        validate_xlsx_file(tmp.path)
+      ensure
+        tmp.close!
+      end
+    end
+  end
 end
