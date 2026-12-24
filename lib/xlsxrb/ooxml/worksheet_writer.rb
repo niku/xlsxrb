@@ -689,7 +689,9 @@ module Xlsxrb
             if style_id.nil?
               time_style_id = style_map && style_map["__xlsxrb_time"]
             elsif @time_like_style_resolver
-              time_style_id = @time_like_style_resolver.call(style_id)
+              # col_index is already the next column. A style that comes from the column
+              # is passed with its column, see StreamWriter#time_like_style_id.
+              time_style_id = @time_like_style_resolver.call(style_id, cell_style_id || row_style_id ? nil : col_index - 1)
             end
             s_attr = style_attrs[time_style_id] ||= -%(" s="#{time_style_id}) if time_style_id.is_a?(Integer)
             buf << '<c r="' << col_ref << row_num_str << s_attr << '"><v>' << Xlsxrb::Ooxml::Utils.datetime_to_serial(TimeLike.to_time(value), date1904: @date1904).to_s << "</v></c>"

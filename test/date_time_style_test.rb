@@ -321,6 +321,37 @@ class DateTimeStyleTest < Test::Unit::TestCase
     end
   end
 
+  test "Time-like value in a column whose style was defined again gets the style a Time gets in build and stream" do
+    time_like = TimeLikeValue.new(Time.utc(2026, 4, 1, 0, 30, 0))
+    time = Time.new(2026, 4, 1, 9, 30, 0, "+09:00")
+    # Two names with the same definition share a style id, so the id of the column style
+    # does not tell which name the column was given.
+    { { number_format: "#,##0.00" } => ["#,##0.00", "yyyy-mm-dd hh:mm:ss"], { italic: true } => ["yyyy-mm-dd hh:mm:ss"] * 2 }.each do |redefinition, expected|
+      block = lambda do |w|
+        w.style(:other, bold: true)
+        w.style(:col_fmt, bold: true)
+        w.sheet("S") do |s|
+          s.column(0, style: :col_fmt)
+          s.column(1, style: :other)
+          w.style(:col_fmt, **redefinition)
+          s.row([time_like, time_like])
+          s.row([time, time])
+        end
+      end
+
+      [Xlsxrb.write(Xlsxrb.build(&block)), Xlsxrb.write(&block)].each do |bytes|
+        wb = Xlsxrb.load(StringIO.new(bytes))
+        formats, bold = wb.sheet(0).rows.map do |row|
+          xfs = row.cells.map { |cell| wb.styles.cell_xf(cell.style_index) }
+          [xfs.map { |xf| wb.styles.number_format_code(xf.num_fmt_id.to_i) }, xfs.map { |xf| wb.styles.fonts[xf.font_id.to_i].bold? }]
+        end.transpose
+        assert_equal([expected, expected], formats)
+        assert_equal(bold[1], bold[0])
+        assert_equal(wb.sheet(0).rows[1].cells.map(&:value), wb.sheet(0).rows[0].cells.map(&:value))
+      end
+    end
+  end
+
   test "Cell#formatted_value, Row#formatted_values, and StreamRow#formatted_values honor date1904 flag" do
     target_date = Date.new(2026, 4, 1)
     target_time = Time.utc(2026, 4, 1, 9, 30, 0)

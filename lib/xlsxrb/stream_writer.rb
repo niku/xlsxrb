@@ -135,7 +135,7 @@ module Xlsxrb
       @style_writer = Ooxml::Writer.new(default_font: normalized_font)
       @style_name_to_id = {}
       @has_named_cell_styles = false
-      @time_like_style_ids = {} # cell style id => style id for Time-like values, see time_like_style_id
+      @time_like_style_ids = {} # cell style id or column style name => style id for Time-like values, see time_like_style_id
       style("__xlsxrb_date", number_format: DslHelpers::DATE_NUMBER_FORMAT)
       style("__xlsxrb_time", number_format: DslHelpers::TIME_NUMBER_FORMAT)
       # Workbook-level settings
@@ -4080,23 +4080,31 @@ module Xlsxrb
     # whose style id is style_id: the date-time variant of that style when the style has no
     # number format, as a Time in the same cell gets from with_date_style_variants, and
     # style_id otherwise. Called by the worksheet writer only for such values.
-    #: (Integer style_id) -> Integer
-    def time_like_style_id(style_id)
-      @time_like_style_ids[style_id] ||= begin
-        style_name = @style_name_to_id.key(style_id)
-        style_builder = style_name && @styles[style_name]
-        if style_builder.nil? || style_builder.number_format
-          style_id
-        else
-          variant_name = "#{style_name}__xlsxrb_time"
-          unless @style_name_to_id.key?(variant_name)
-            variant_builder = style_builder.with_number_format(variant_name, DslHelpers::TIME_NUMBER_FORMAT)
-            @styles[variant_name] = variant_builder
-            @style_name_to_id[variant_name] = variant_builder.register_with(@style_writer)
-          end
-          @style_name_to_id.fetch(variant_name)
-        end
+    #
+    # column_index is given when the style comes from the column. The column keeps the id
+    # its style name had when the column was styled, while with_date_style_variants uses
+    # the current definition of that name, so the name is looked up by column and not by id.
+    #: (Integer style_id, ?Integer? column_index) -> Integer
+    def time_like_style_id(style_id, column_index = nil)
+      column_style_name = column_index && @current_column_style_names[column_index]
+      return @time_like_style_ids[column_style_name] ||= time_like_variant_id(column_style_name, style_id) if column_style_name
+
+      @time_like_style_ids[style_id] ||= time_like_variant_id(@style_name_to_id.key(style_id), style_id)
+    end
+
+    #: (String? style_name, Integer style_id) -> Integer
+    def time_like_variant_id(style_name, style_id)
+      style_builder = style_name && @styles[style_name]
+      return style_id if style_builder.nil?
+      return @style_name_to_id.fetch(style_name, style_id) if style_builder.number_format
+
+      variant_name = "#{style_name}__xlsxrb_time"
+      unless @style_name_to_id.key?(variant_name)
+        variant_builder = style_builder.with_number_format(variant_name, DslHelpers::TIME_NUMBER_FORMAT)
+        @styles[variant_name] = variant_builder
+        @style_name_to_id[variant_name] = variant_builder.register_with(@style_writer)
       end
+      @style_name_to_id.fetch(variant_name)
     end
 
     # Gives Date and Time values whose named style has no number format a variant of that
