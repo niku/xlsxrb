@@ -1175,6 +1175,17 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_nil(Xlsxrb::DslHelpers.check_table_defined_name_collisions!(tables, []))
   end
 
+  test "custom property names that differ only by letter case clash" do
+    helpers = Xlsxrb::DslHelpers
+    # Excel ignores letter case in Latin, accented, and Cyrillic letters, and keeps width, sharp s, kana type, and accents apart.
+    names = %W[k m K k \u00E9 \u00C9 \u0436 \u0416 a \uFF41 \u00DF SS \u3042 \u30A2 e]
+    assert_equal([%w[k K], %W[\u00E9 \u00C9], %W[\u0436 \u0416]], helpers.custom_property_name_clashes(names))
+    assert_equal([], helpers.custom_property_name_clashes(%w[k k m]))
+    assert_nil(helpers.check_custom_property_name!("k", %w[m k]))
+    assert_raise(ArgumentError.new('custom property name "K" differs from "k" only by letter case')) { helpers.check_custom_property_name!("K", %w[m k]) }
+    assert_raise(ArgumentError.new('custom property name "k" differs from "K" only by letter case')) { helpers.check_custom_property_name!("k", %w[K]) }
+  end
+
   test "names that Excel does not accept are rejected when built and when streamed" do
     table = lambda do |name|
       lambda do |w|
@@ -1218,6 +1229,35 @@ class DslHelpersTest < Test::Unit::TestCase
       end
     end
     assert_equal([], accepted.errors)
+  end
+
+  test "custom properties whose names differ only by letter case are rejected when built and when streamed" do
+    clashing = lambda do |w|
+      w.custom_property("Owner", "a")
+      w.custom_property("OWNER", "b")
+      w.sheet("A") { |s| s.row([1]) }
+    end
+    message = 'custom property name "OWNER" differs from "Owner" only by letter case'
+    assert_raise(ArgumentError.new(message)) { Xlsxrb.build(&clashing) }
+    assert_raise(ArgumentError.new(message)) { Xlsxrb.write(StringIO.new, &clashing) }
+
+    # A name given again replaces the property, as before.
+    repeated = lambda do |w|
+      w.custom_property("Owner", "a")
+      w.custom_property("Owner", "b")
+      w.sheet("A") { |s| s.row([1]) }
+    end
+    assert_equal({ "Owner" => "b" }, Xlsxrb.build(&repeated).custom_properties.transform_values(&:value))
+    streamed = StringIO.new
+    Xlsxrb.write(streamed, &repeated)
+    assert_equal({ "Owner" => "b" }, Xlsxrb.load(StringIO.new(streamed.string)).custom_properties.transform_values(&:value))
+
+    relaxed = Xlsxrb.build(strict_excel_mode: false, &clashing)
+    assert_false(relaxed.valid?)
+    assert_equal(['custom property names differ only by letter case: "Owner", "OWNER"'], relaxed.errors.map(&:message))
+    relaxed_stream = StringIO.new
+    Xlsxrb.write(relaxed_stream, strict_excel_mode: false, &clashing)
+    assert_equal(%w[Owner OWNER], Xlsxrb.load(StringIO.new(relaxed_stream.string)).custom_properties.keys)
   end
 
   test "detect_image_format reads only the bytes that identify a format" do

@@ -280,6 +280,18 @@ class ExcelRulesTest < Test::Unit::TestCase
     end
   end
 
+  test "custom properties whose names differ only by letter case are reported" do
+    properties = lambda do |second|
+      Xlsxrb.write(Xlsxrb.build(strict_excel_mode: false) do |b|
+        b.custom_property("Owner", "a")
+        b.custom_property(second, "b")
+        b.sheet("Data") { |s| s.row([1]) }
+      end)
+    end
+    assert_equal(['custom_property_names docProps/custom.xml: names that Excel takes for one: "Owner", "OWNER"'], ExcelRules.check(properties.call("OWNER")).map(&:to_s))
+    assert_equal([], ExcelRules.check(properties.call("Owners")))
+  end
+
   test "overlapping merged cells are reported" do
     data = Xlsxrb.write(strict_excel_mode: false) do |w|
       w.sheet("S") do |s|

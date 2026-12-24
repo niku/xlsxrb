@@ -5713,6 +5713,15 @@ class ElementsTest < Test::Unit::TestCase
     )
     assert_equal(whole.map(&:message), whole.map(&:to_s))
 
+    # Custom property names that differ only by letter case are one name to Excel.
+    property = ->(name) { elements::CustomProperty.new(name: name, value: 1) }
+    properties = %w[Owner Team OWNER team Unit].to_h { |name| [name, property.call(name)] }
+    assert_equal(
+      ['custom property names differ only by letter case: "Owner", "OWNER"', 'custom property names differ only by letter case: "Team", "team"'],
+      elements::Workbook.validate([elements::Worksheet.new(name: "S")], custom_properties: properties).map(&:to_s)
+    )
+    assert_equal([], elements::Workbook.validate([elements::Worksheet.new(name: "S")], custom_properties: {}))
+
     # An element that is asked directly does not locate itself.
     asked = [cell.with(row_index: 5), sheet.rows[1], sheet.columns[1], sheet].flat_map(&:errors)
     assert_equal(4, asked.size)

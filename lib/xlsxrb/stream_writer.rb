@@ -2921,10 +2921,14 @@ module Xlsxrb
     # @param type [Symbol, nil] Value type (:string, :integer, :float, :boolean, :date); inferred from +value+ when omitted.
     # @param link_target [String, nil] Optional bookmark or named-range link target.
     # @return [void]
+    # @raise [ArgumentError] In +strict_excel_mode+, if +name+ differs only by letter case from the
+    #   name of a property given earlier. Excel takes the two for one name and does not open the file.
     # @api public
     #: (String name, String | Integer | Float | bool | Time | Date value, ?type: ::Symbol?, ?link_target: String?) -> void
     def custom_property(name, value, type: nil, link_target: nil)
       raise ArgumentError, "custom property value must not be nil" if value.nil?
+
+      DslHelpers.check_custom_property_name!(name.to_s, @custom_properties.map(&:name)) if @strict_excel_mode
 
       # simplecov:disable
       # Edge case / untested delegation block

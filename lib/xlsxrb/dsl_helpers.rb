@@ -775,6 +775,31 @@ module Xlsxrb
       raise ArgumentError, collisions.first unless collisions.empty?
     end
 
+    # Returns the groups of custom property names that Excel takes for one name. Excel compares
+    # them without regard to letter case, and keeps width, kana type, accents, and ß against SS
+    # distinct. It does not open a workbook in which two properties have names it takes for one.
+    #
+    # @param names [Array<String>]
+    # @return [Array<Array<String>>] The distinct names of each group, in the order given.
+    # @api private
+    #: (Array[String] names) -> Array[Array[String]]
+    def self.custom_property_name_clashes(names)
+      names.uniq.group_by(&:downcase).values.select { |group| group.size > 1 }
+    end
+
+    # Raises ArgumentError if +name+ differs only by letter case from one of +names+.
+    #
+    # @param name [String]
+    # @param names [Array<String>] Names of the custom properties given so far.
+    # @return [void]
+    # @raise [ArgumentError]
+    # @api private
+    #: (String name, Array[String] names) -> void
+    def self.check_custom_property_name!(name, names)
+      other = names.find { |given| given != name && given.downcase == name.downcase }
+      raise ArgumentError, "custom property name #{name.inspect} differs from #{other.inspect} only by letter case" if other
+    end
+
     # Normalizes merge cell range string into a canonical range reference (e.g. "A1:C3").
     #
     # @param range [String]

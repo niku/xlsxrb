@@ -303,10 +303,11 @@ module Xlsxrb
       # @param sheets [Array<Elements::Worksheet>]
       # @param workbook_view [Elements::WorkbookView, nil]
       # @param defined_names [Array<Elements::DefinedName>, nil]
+      # @param custom_properties [Hash<String, Elements::CustomProperty>, nil]
       # @return [Array<Elements::ValidationError>] List of errors.
       # @api private
-      # : (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?) -> Array[Elements::ValidationError]
-      def self.validate: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?) -> Array[Elements::ValidationError]
+      # : (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?) -> Array[Elements::ValidationError]
+      def self.validate: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?) -> Array[Elements::ValidationError]
 
       # Returns an error with +message+ found at +at+, the location keywords of {ValidationError}.
       # : (String message, **untyped at) -> Elements::ValidationError
@@ -327,6 +328,9 @@ module Xlsxrb
 
       # : (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Array[Elements::ValidationError] errs) -> void
       private def self.validate_duplicate_defined_names_into: (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Array[Elements::ValidationError] errs) -> void
+
+      # : (Hash[String, Elements::CustomProperty] custom_properties, Array[Elements::ValidationError] errs) -> void
+      private def self.validate_custom_property_names_into: (Hash[String, Elements::CustomProperty] custom_properties, Array[Elements::ValidationError] errs) -> void
 
       # : (Elements::Worksheet sheet, Integer idx, Array[Elements::ValidationError] errs) -> void
       private def self.validate_sheet_into: (Elements::Worksheet sheet, Integer idx, Array[Elements::ValidationError] errs) -> void

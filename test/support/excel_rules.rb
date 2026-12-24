@@ -48,6 +48,7 @@ module ExcelRules
       table_integrity(parts, docs),
       table_geometry_integrity(parts, docs),
       defined_name_integrity(parts, docs),
+      custom_property_names(parts, docs),
       merged_cells(parts, docs),
       drawing_anchors(parts, docs),
       text_lengths(parts, docs)
@@ -462,6 +463,17 @@ module ExcelRules
       end
     end
     violations
+  end
+
+  # Custom property names are unique without regard to letter case: Excel takes names that differ
+  # only by case for one name and does not open a workbook that holds both.
+  def custom_property_names(parts, docs)
+    return [] unless parts.key?("docProps/custom.xml")
+
+    names = elements(docs["docProps/custom.xml"], "property").map { |property| property.attributes["name"].to_s }
+    names.group_by(&:downcase).values.select { |group| group.size > 1 }.map do |group|
+      Violation.new(:custom_property_names, "docProps/custom.xml", "names that Excel takes for one: #{group.map(&:inspect).join(", ")}")
+    end
   end
 
   # Merged cell ranges on each worksheet must have valid bounds and must not overlap each other.

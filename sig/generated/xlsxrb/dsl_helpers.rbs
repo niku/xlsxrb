@@ -437,6 +437,26 @@ module Xlsxrb
     # : (Array[untyped] tables, Array[untyped] defined_names) -> void
     def self.check_table_defined_name_collisions!: (Array[untyped] tables, Array[untyped] defined_names) -> void
 
+    # Returns the groups of custom property names that Excel takes for one name. Excel compares
+    # them without regard to letter case, and keeps width, kana type, accents, and ß against SS
+    # distinct. It does not open a workbook in which two properties have names it takes for one.
+    #
+    # @param names [Array<String>]
+    # @return [Array<Array<String>>] The distinct names of each group, in the order given.
+    # @api private
+    # : (Array[String] names) -> Array[Array[String]]
+    def self.custom_property_name_clashes: (Array[String] names) -> Array[Array[String]]
+
+    # Raises ArgumentError if +name+ differs only by letter case from one of +names+.
+    #
+    # @param name [String]
+    # @param names [Array<String>] Names of the custom properties given so far.
+    # @return [void]
+    # @raise [ArgumentError]
+    # @api private
+    # : (String name, Array[String] names) -> void
+    def self.check_custom_property_name!: (String name, Array[String] names) -> void
+
     # Normalizes merge cell range string into a canonical range reference (e.g. "A1:C3").
     #
     # @param range [String]

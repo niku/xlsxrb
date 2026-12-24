@@ -152,7 +152,8 @@ module Xlsxrb
         explicit = @errors
         return explicit unless explicit.nil?
 
-        self.class.validate(@sheets, workbook_view: @workbook_view, defined_names: @defined_names, workbook_protection: @workbook_protection).freeze
+        self.class.validate(@sheets, workbook_view: @workbook_view, defined_names: @defined_names, workbook_protection: @workbook_protection,
+                                     custom_properties: @custom_properties).freeze
       end
 
       # Returns whether the workbook is valid according to ECMA-376 and Microsoft Excel limits.
@@ -401,10 +402,11 @@ module Xlsxrb
       # @param sheets [Array<Elements::Worksheet>]
       # @param workbook_view [Elements::WorkbookView, nil]
       # @param defined_names [Array<Elements::DefinedName>, nil]
+      # @param custom_properties [Hash<String, Elements::CustomProperty>, nil]
       # @return [Array<Elements::ValidationError>] List of errors.
       # @api private
-      #: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?) -> Array[Elements::ValidationError]
-      def self.validate(sheets, workbook_view: nil, defined_names: nil, workbook_protection: nil)
+      #: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?) -> Array[Elements::ValidationError]
+      def self.validate(sheets, workbook_view: nil, defined_names: nil, workbook_protection: nil, custom_properties: nil)
         return [error("sheets must be an Array (got #{sheets.class})")] unless sheets.is_a?(Array)
         return [error("workbook must have at least one sheet")] if sheets.empty?
 
@@ -418,6 +420,7 @@ module Xlsxrb
         end
         validate_workbook_view_into(sheets, workbook_view, errs) if workbook_view
         validate_workbook_protection_into(workbook_protection, errs) if workbook_protection
+        validate_custom_property_names_into(custom_properties, errs) if custom_properties
         sheets.each_with_index { |sheet, idx| validate_sheet_into(sheet, idx, errs) }
         errs
       end
@@ -521,6 +524,13 @@ module Xlsxrb
             next if seen.add?([DslHelpers.excel_name_key(name), scope_key])
 
             errs << error("duplicate defined name: #{name.inspect}#{" in scope #{scope.inspect}" if scope}")
+          end
+        end
+
+        #: (Hash[String, Elements::CustomProperty] custom_properties, Array[Elements::ValidationError] errs) -> void
+        def validate_custom_property_names_into(custom_properties, errs)
+          DslHelpers.custom_property_name_clashes(custom_properties.keys).each do |names|
+            errs << error("custom property names differ only by letter case: #{names.map(&:inspect).join(", ")}")
           end
         end
 
