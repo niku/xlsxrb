@@ -262,6 +262,40 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
   end
 
+  def test_filter_calendar_type_and_date_group_items_survive_build_load_and_write
+    date_group_items = [{ date_time_grouping: "month", year: 2024, month: 3 }, { date_time_grouping: "second", year: 2024, month: 3, day: 9, hour: 8, minute: 7, second: 6 }]
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(%w[a b c])
+        s.auto_filter = "A1:C2"
+        s.filter_column(0, { type: :filters, values: ["x"], calendar_type: "gregorian", date_group_items: date_group_items })
+        s.filter_column(1, { type: :filters, date_group_items: [{ date_time_grouping: "year", year: 2023 }] })
+        s.filter_column(2, { type: :filters, values: ["y"], calendar_type: "japan" })
+      end
+    end
+    expected = [
+      '<filterColumn colId="0"><filters calendarType="gregorian"><filter val="x"/>' \
+      '<dateGroupItem dateTimeGrouping="month" year="2024" month="3"/>' \
+      '<dateGroupItem dateTimeGrouping="second" year="2024" month="3" day="9" hour="8" minute="7" second="6"/></filters></filterColumn>',
+      '<filterColumn colId="1"><filters><dateGroupItem dateTimeGrouping="year" year="2023"/></filters></filterColumn>',
+      '<filterColumn colId="2"><filters calendarType="japan"><filter val="y"/></filters></filterColumn>'
+    ]
+
+    built = Xlsxrb.build(&definition)
+    streamed = Xlsxrb.write(&definition)
+    loaded = Xlsxrb.load(StringIO.new(streamed))
+    [Xlsxrb.write(built), streamed, Xlsxrb.write(loaded)].each do |bytes|
+      assert_equal(expected, sheet_xml(bytes).scan(%r{<filterColumn.*?</filterColumn>}))
+    end
+    [built, loaded].each do |workbook|
+      filters = workbook.sheet(0).filter_columns
+      assert_equal(["gregorian", nil, "japan"], filters.values.map(&:calendar_type))
+      assert_equal([date_group_items, [{ date_time_grouping: "year", year: 2023 }], nil], filters.values.map(&:date_group_items))
+      assert_equal([["x"], [], ["y"]], filters.values.map(&:filters))
+    end
+    Xlsxrb.read(StringIO.new(streamed)) { |stream_sheet| assert_equal(loaded.sheet(0).filter_columns, stream_sheet.filter_columns) }
+  end
+
   X14_DATA_BAR_ID = "{A1B2C3D4-0000-4000-8000-000000000001}"
   # What Excel 2010 and later add for a data bar: an id inside the rule, and the rule
   # again, in another namespace, inside the extLst of the worksheet.

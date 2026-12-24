@@ -2510,6 +2510,59 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(fc_show_button.show_button?)
   end
 
+  test "filter_column from_spec and to_spec carry every kind of filter" do
+    fc = Xlsxrb::Elements::FilterColumn
+    date_groups = [{ date_time_grouping: "month", year: 2024, month: 3 }]
+
+    filters = fc.from_spec(1, { type: :filters, values: %w[A B], blank: true, calendar_type: "gregorian", date_group_items: date_groups, show_button: false })
+    assert_equal([1, %w[A B], true, "gregorian", date_groups], [filters.column_id, filters.filters, filters.blank, filters.calendar_type, filters.date_group_items])
+    assert_equal([false, false], [filters.hidden_button?, filters.show_button?])
+    assert_equal({ type: :filters, values: %w[A B], blank: true, calendar_type: "gregorian", date_group_items: date_groups, show_button: false }, filters.to_spec)
+    assert_equal(filters, fc.from_spec(1, filters.to_spec))
+    assert_equal(["A"], fc.from_spec(0, { type: "filters", values: "A" }).filters)
+    assert_equal([], fc.from_spec(0, { type: :filters }).filters)
+
+    assert_equal({ type: :filters, values: [], blank: true }, fc.new(column_id: 0, blank: true).to_spec)
+    assert_equal({ type: :filters, values: [], blank: true }, fc.new(column_id: 0, filters: [], blank: true).to_spec)
+    assert_equal({ type: :filters, values: [], calendar_type: "japan" }, fc.new(column_id: 0, calendar_type: "japan").to_spec)
+    assert_equal({ type: :filters, values: [], date_group_items: date_groups }, fc.new(column_id: 0, filters: [], date_group_items: date_groups).to_spec)
+    assert_equal({ type: :filters, values: ["A"], date_group_items: [] }, fc.new(column_id: 0, filters: ["A"], date_group_items: []).to_spec)
+    assert_equal({}, fc.new(column_id: 0).to_spec)
+    assert_equal({}, fc.new(column_id: 0, filters: [], custom_filters: [], date_group_items: []).to_spec)
+    assert_equal({ hidden_button: true }, fc.new(column_id: 0, hidden_button: true).to_spec)
+    # An empty list of values or date groups does not hide the filter that follows it.
+    assert_equal({ type: :top10, val: 3 }, fc.new(column_id: 0, filters: [], date_group_items: [], top10: { val: 3 }).to_spec)
+
+    single = fc.from_spec(2, { type: :custom, operator: "greaterThan", val: "3", hidden_button: true })
+    assert_equal([[{ operator: "greaterThan", val: "3" }], nil, true], [single.custom_filters, single.custom_filters_and, single.hidden_button?])
+    assert_equal({ type: :custom, operator: "greaterThan", val: "3", hidden_button: true }, single.to_spec)
+    pair = [{ operator: "greaterThan", val: "3" }, { operator: "lessThan", val: "9" }]
+    both = fc.from_spec(2, { type: :custom, filters: pair, and: true })
+    assert_equal([pair, true], [both.custom_filters, both.custom_filters_and])
+    assert_equal({ type: :custom, filters: pair, and: true }, both.to_spec)
+    assert_equal({ type: :custom, filters: pair }, fc.new(column_id: 2, custom_filters: pair).to_spec)
+
+    {
+      dynamic: [:dynamic_filter, { dynamic_type: "today", val: 1.0 }],
+      top10: [:top10, { top: false, percent: true, val: 5 }],
+      color_filter: [:color_filter, { dxf_id: 2, cell_color: false }],
+      icon_filter: [:icon_filter, { icon_set: "3Arrows", icon_id: 1 }]
+    }.each do |type, (reader, detail)|
+      column = fc.from_spec(3, { type: type, hidden_button: true, show_button: false, **detail })
+      assert_equal(detail, column.public_send(reader))
+      assert_equal([3, true, false], [column.column_id, column.hidden_button?, column.show_button?])
+      assert_equal({ type: type, **detail, hidden_button: true, show_button: false }, column.to_spec)
+      assert_equal({ type: type, **detail }, fc.new(column_id: 3, reader => detail).to_spec)
+    end
+
+    # A Hash without :type holds the attributes themselves; its column_id gives way to the argument.
+    plain = fc.from_spec(4, { column_id: 9, filters: ["A"], hidden_button: true })
+    assert_equal([4, ["A"], true], [plain.column_id, plain.filters, plain.hidden_button?])
+
+    error = assert_raises(ArgumentError) { fc.from_spec(0, { type: :bogus }) }
+    assert_equal("unknown filter type: :bogus", error.message)
+  end
+
   # --- Worksheet print_titles ---
 
   test "worksheet builder print_titles accepts 0-based rows and columns without deprecation warnings" do

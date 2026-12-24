@@ -1688,7 +1688,7 @@ module Xlsxrb
     class FilterColumn
       include MetadataRecord
 
-      value_attributes :column_id, :filters, :custom_filters, :dynamic_filter, :top10, :color_filter, :icon_filter, :hidden_button, :show_button, :blank, :custom_filters_and
+      value_attributes :column_id, :filters, :custom_filters, :dynamic_filter, :top10, :color_filter, :icon_filter, :hidden_button, :show_button, :blank, :custom_filters_and, :calendar_type, :date_group_items
 
       # 0-based column index within the autoFilter range.
       attr_reader :column_id #: Integer?
@@ -1708,9 +1708,14 @@ module Xlsxrb
       attr_reader :blank #: bool?
       # Whether custom filter conditions are joined with AND.
       attr_reader :custom_filters_and #: bool?
+      # Calendar of the discrete filter values and date groups (calendarType of <filters>), such as "gregorian".
+      attr_reader :calendar_type #: (String | Symbol)?
+      # Date groups of a discrete filter (<dateGroupItem>): Hashes with :date_time_grouping and,
+      # down to that grouping, :year, :month, :day, :hour, :minute, and :second.
+      attr_reader :date_group_items #: Array[Hash[Symbol, untyped]]?
 
-      #: (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[untyped]?, ?dynamic_filter: Hash[Symbol, untyped]?, ?top10: Hash[Symbol, untyped]?, ?color_filter: Hash[Symbol, untyped]?, ?icon_filter: Hash[Symbol, untyped]?, ?hidden_button: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?) -> void
-      def initialize(column_id: nil, filters: nil, custom_filters: nil, dynamic_filter: nil, top10: nil, color_filter: nil, icon_filter: nil, hidden_button: false, show_button: true, blank: nil, custom_filters_and: nil)
+      #: (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[untyped]?, ?dynamic_filter: Hash[Symbol, untyped]?, ?top10: Hash[Symbol, untyped]?, ?color_filter: Hash[Symbol, untyped]?, ?icon_filter: Hash[Symbol, untyped]?, ?hidden_button: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?, ?calendar_type: (String | Symbol)?, ?date_group_items: Array[Hash[Symbol, untyped]]?) -> void
+      def initialize(column_id: nil, filters: nil, custom_filters: nil, dynamic_filter: nil, top10: nil, color_filter: nil, icon_filter: nil, hidden_button: false, show_button: true, blank: nil, custom_filters_and: nil, calendar_type: nil, date_group_items: nil)
         @column_id = column_id
         @filters = filters
         @custom_filters = custom_filters
@@ -1722,6 +1727,8 @@ module Xlsxrb
         @show_button = show_button.nil? || show_button ? true : false
         @blank = blank
         @custom_filters_and = custom_filters_and
+        @calendar_type = calendar_type
+        @date_group_items = date_group_items
         freeze
       end
 
@@ -1742,7 +1749,8 @@ module Xlsxrb
       end
 
       # Builds a FilterColumn from the filter Hash that the reader and Worksheet#filter_column
-      # use: { type: :filters, values: [...] }, { type: :custom, operator:, val: } or
+      # use: { type: :filters, values: [...], calendar_type:, date_group_items: [...] },
+      # { type: :custom, operator:, val: } or
       # { type: :custom, filters: [...] }, { type: :dynamic, ... }, { type: :top10, ... },
       # { type: :color_filter, ... }, or { type: :icon_filter, ... }. A Hash with member
       # keys and no :type is passed to new as is.
@@ -1760,7 +1768,7 @@ module Xlsxrb
         base = { column_id: column_id, hidden_button: spec[:hidden_button], show_button: spec[:show_button] }
         detail = spec.except(:type, :hidden_button, :show_button)
         case type.to_sym
-        when :filters then new(**base, filters: Array(detail[:values]), blank: detail[:blank])
+        when :filters then new(**base, filters: Array(detail[:values]), blank: detail[:blank], calendar_type: detail[:calendar_type], date_group_items: detail[:date_group_items])
         when :custom then new(**base, custom_filters: detail[:filters] || [{ operator: detail[:operator], val: detail[:val] }], custom_filters_and: detail[:and])
         when :dynamic then new(**base, dynamic_filter: detail)
         when :top10 then new(**base, top10: detail)
@@ -1776,7 +1784,8 @@ module Xlsxrb
       # @api private
       #: () -> Hash[Symbol, untyped]
       def to_spec
-        spec = if (filters && !filters.empty?) || blank then { type: :filters, values: filters || [], blank: blank }.compact
+        spec = if (filters && !filters.empty?) || blank || calendar_type || (date_group_items && !date_group_items.empty?)
+                 { type: :filters, values: filters || [], blank: blank, calendar_type: calendar_type, date_group_items: date_group_items }.compact
                elsif custom_filters && custom_filters.size == 1 then { type: :custom, operator: custom_filters.first[:operator], val: custom_filters.first[:val] }
                elsif custom_filters && !custom_filters.empty? then { type: :custom, filters: custom_filters, and: custom_filters_and }.compact
                elsif dynamic_filter then { type: :dynamic, **dynamic_filter }

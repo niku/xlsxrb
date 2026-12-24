@@ -3639,6 +3639,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::FilterColumn#calendar_type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(String | Symbol)?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::FilterColumn#color_filter": {
       "kind": "attr_reader",
       "signatures": [
@@ -3664,6 +3671,13 @@
       "kind": "attr_reader",
       "signatures": [
         "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::FilterColumn#date_group_items": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[Hash[Symbol, untyped]]?"
       ],
       "deprecated": false
     },

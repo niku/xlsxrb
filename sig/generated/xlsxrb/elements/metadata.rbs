@@ -1158,8 +1158,15 @@ module Xlsxrb
       # Whether custom filter conditions are joined with AND.
       attr_reader custom_filters_and: bool?
 
-      # : (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[untyped]?, ?dynamic_filter: Hash[Symbol, untyped]?, ?top10: Hash[Symbol, untyped]?, ?color_filter: Hash[Symbol, untyped]?, ?icon_filter: Hash[Symbol, untyped]?, ?hidden_button: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?) -> void
-      def initialize: (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[untyped]?, ?dynamic_filter: Hash[Symbol, untyped]?, ?top10: Hash[Symbol, untyped]?, ?color_filter: Hash[Symbol, untyped]?, ?icon_filter: Hash[Symbol, untyped]?, ?hidden_button: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?) -> void
+      # Calendar of the discrete filter values and date groups (calendarType of <filters>), such as "gregorian".
+      attr_reader calendar_type: (String | Symbol)?
+
+      # Date groups of a discrete filter (<dateGroupItem>): Hashes with :date_time_grouping and,
+      # down to that grouping, :year, :month, :day, :hour, :minute, and :second.
+      attr_reader date_group_items: Array[Hash[Symbol, untyped]]?
+
+      # : (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[untyped]?, ?dynamic_filter: Hash[Symbol, untyped]?, ?top10: Hash[Symbol, untyped]?, ?color_filter: Hash[Symbol, untyped]?, ?icon_filter: Hash[Symbol, untyped]?, ?hidden_button: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?, ?calendar_type: (String | Symbol)?, ?date_group_items: Array[Hash[Symbol, untyped]]?) -> void
+      def initialize: (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[untyped]?, ?dynamic_filter: Hash[Symbol, untyped]?, ?top10: Hash[Symbol, untyped]?, ?color_filter: Hash[Symbol, untyped]?, ?icon_filter: Hash[Symbol, untyped]?, ?hidden_button: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?, ?calendar_type: (String | Symbol)?, ?date_group_items: Array[Hash[Symbol, untyped]]?) -> void
 
       # Returns whether the AutoFilter button for this column is hidden.
       # @return [Boolean]
@@ -1174,7 +1181,8 @@ module Xlsxrb
       def show_button?: () -> bool
 
       # Builds a FilterColumn from the filter Hash that the reader and Worksheet#filter_column
-      # use: { type: :filters, values: [...] }, { type: :custom, operator:, val: } or
+      # use: { type: :filters, values: [...], calendar_type:, date_group_items: [...] },
+      # { type: :custom, operator:, val: } or
       # { type: :custom, filters: [...] }, { type: :dynamic, ... }, { type: :top10, ... },
       # { type: :color_filter, ... }, or { type: :icon_filter, ... }. A Hash with member
       # keys and no :type is passed to new as is.
