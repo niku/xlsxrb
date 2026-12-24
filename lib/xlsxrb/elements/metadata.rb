@@ -3702,7 +3702,7 @@ module Xlsxrb
         return attribute ? true : false unless attribute.nil?
 
         style = (@options || {})[:pivot_table_style]
-        style.is_a?(Hash) && style[key] ? true : false
+        style.instance_of?(Hash) && style[key] ? true : false
       end
       private :style_flag?
     end

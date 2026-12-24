@@ -1102,7 +1102,8 @@ class ElementsTest < Test::Unit::TestCase
     c_b = Xlsxrb::Elements::Cell.new(row_index: 3, column_index: 2, value: 2)
     r1 = Xlsxrb::Elements::Row.new(index: 1, cells: [c_a])
     r2 = Xlsxrb::Elements::Row.new(index: 3, cells: [c_b])
-    host = custom_class.new([r2, r1], "A2:C4")
+    r_mid = Xlsxrb::Elements::Row.new(index: 2, cells: [])
+    host = custom_class.new([r_mid, r2, r1], "A2:C4")
 
     assert_equal(r1, host.row_at(1))
     assert_nil(host.row_at(99))

@@ -1637,6 +1637,18 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("A:C", Xlsxrb::DslHelpers.normalize_print_titles_columns(0..2))
   end
 
+  test "normalize_print_titles_columns reads nil, one column, and column range text" do
+    assert_nil(Xlsxrb::DslHelpers.normalize_print_titles_columns(nil))
+    assert_equal("B:B", Xlsxrb::DslHelpers.normalize_print_titles_columns(1))
+    assert_equal("B:B", Xlsxrb::DslHelpers.normalize_print_titles_columns("B"))
+    assert_equal("$A:$C", Xlsxrb::DslHelpers.normalize_print_titles_columns("$A:$C"))
+
+    named = Class.new do
+      def to_s = "D"
+    end.new
+    assert_equal("D:D", Xlsxrb::DslHelpers.normalize_print_titles_columns(named))
+  end
+
   test "validate_strict_keywords symbolizes keys and rejects unknown keywords" do
     validated = Xlsxrb::DslHelpers.validate_strict_keywords(
       Xlsxrb::Elements::CoreProperties,
