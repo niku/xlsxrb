@@ -3510,6 +3510,53 @@ module Xlsxrb
       end
     end
 
+    # Data field of a PivotTable (<dataField>): a field of the source and how it is summarized.
+    #
+    # @example
+    #   field = Elements::PivotDataField.new(name: "Sum of Sales", field: 2, subtotal: :sum)
+    #   field.subtotal #=> :sum
+    #
+    # @api public
+    class PivotDataField
+      include MetadataRecord
+
+      value_attributes :name, :field, :subtotal, :show_data_as, :base_field, :base_item, :num_fmt_id
+
+      # Name shown for the data field, or nil.
+      attr_reader :name #: String?
+      # 0-based index of the field of the source (`fld`).
+      attr_reader :field #: Integer?
+      # How the field is summarized (`:sum`, `:count`, `:average`, etc.), or nil.
+      attr_reader :subtotal #: (Symbol | String)?
+      # How the value is shown (`showDataAs`), or nil.
+      attr_reader :show_data_as #: (String | Symbol)?
+      # 0-based index of the base field of a calculation (`baseField`), or nil.
+      attr_reader :base_field #: Integer?
+      # Index of the base item of a calculation (`baseItem`), or nil.
+      attr_reader :base_item #: Integer?
+      # Number format id of the values (`numFmtId`), or nil.
+      attr_reader :num_fmt_id #: Integer?
+
+      # @param name [String, nil] Name shown for the data field.
+      # @param field [Integer, nil] 0-based index of the field of the source.
+      # @param subtotal [Symbol, String, nil] How the field is summarized; an OOXML name such as "countNums" becomes its Symbol.
+      # @param show_data_as [String, Symbol, nil] How the value is shown.
+      # @param base_field [Integer, nil] 0-based index of the base field of a calculation.
+      # @param base_item [Integer, nil] Index of the base item of a calculation.
+      # @param num_fmt_id [Integer, nil] Number format id of the values.
+      #: (?name: String?, ?field: Integer?, ?subtotal: (Symbol | String)?, ?show_data_as: (String | Symbol)?, ?base_field: Integer?, ?base_item: Integer?, ?num_fmt_id: Integer?) -> void
+      def initialize(name: nil, field: nil, subtotal: nil, show_data_as: nil, base_field: nil, base_item: nil, num_fmt_id: nil)
+        @name = name
+        @field = field
+        @subtotal = Enums.from_xml(:data_consolidate_function, subtotal)
+        @show_data_as = show_data_as
+        @base_field = base_field
+        @base_item = base_item
+        @num_fmt_id = num_fmt_id
+        freeze
+      end
+    end
+
     # Pivot table entry (<pivotTableDefinition>).
     # @api public
     class PivotTable
@@ -3530,12 +3577,12 @@ module Xlsxrb
       attr_reader :ref #: String?
       # Source worksheet range supplying PivotCache data.
       attr_reader :source_ref #: String?
-      # Row field indices or names.
-      attr_reader :row_fields #: Array[untyped]?
-      # Column field indices or names.
-      attr_reader :column_fields #: Array[untyped]
-      # Data aggregation field specifications.
-      attr_reader :data_fields #: Array[untyped]?
+      # 0-based indexes of the fields on the row axis.
+      attr_reader :row_fields #: Array[Integer]?
+      # 0-based indexes of the fields on the column axis.
+      attr_reader :column_fields #: Array[Integer]
+      # Data fields: the fields that are summarized.
+      attr_reader :data_fields #: Array[Elements::PivotDataField]?
       # Report filter page field specifications.
       attr_reader :page_fields #: Array[untyped]?
       # Label displayed for the data values header.
@@ -3547,7 +3594,7 @@ module Xlsxrb
       # Additional PivotTable layout and style attributes.
       attr_reader :options #: Hash[Symbol, untyped]?
 
-      #: (?name: String?, ?ref: String?, ?source_ref: String?, ?row_fields: Array[untyped]?, ?column_fields: Array[untyped]?, ?data_fields: Array[untyped]?, ?page_fields: Array[untyped]?, ?data_caption: String?, ?page_wrap: Integer?, ?column_grand_totals: bool?, ?row_grand_totals: bool?, ?show_row_headers: bool?, ?show_column_headers: bool?, ?show_row_stripes: bool?, ?show_column_stripes: bool?, ?cache: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      #: (?name: String?, ?ref: String?, ?source_ref: String?, ?row_fields: Array[Integer]?, ?column_fields: Array[Integer]?, ?data_fields: Array[Elements::PivotDataField | Hash[Symbol, untyped]]?, ?page_fields: Array[untyped]?, ?data_caption: String?, ?page_wrap: Integer?, ?column_grand_totals: bool?, ?row_grand_totals: bool?, ?show_row_headers: bool?, ?show_column_headers: bool?, ?show_row_stripes: bool?, ?show_column_stripes: bool?, ?cache: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize(
         name: nil, ref: nil, source_ref: nil,
         row_fields: nil, column_fields: nil, data_fields: nil, page_fields: nil,
@@ -3561,7 +3608,7 @@ module Xlsxrb
         @source_ref = source_ref
         @row_fields = row_fields
         @column_fields = column_fields || []
-        @data_fields = data_fields&.map { |field| normalize_data_field(field) }
+        @data_fields = MetadataRecord.parts(PivotDataField, :data_fields, data_fields)
         @page_fields = page_fields
         @data_caption = data_caption
         @page_wrap = page_wrap
@@ -3575,22 +3622,6 @@ module Xlsxrb
         @options = (merged_opts unless merged_opts.empty?)
         freeze
       end
-
-      #: (untyped field) -> untyped
-      def normalize_data_field(field)
-        case field
-        when Hash
-          field.to_h do |key, value|
-            case key
-            when :subtotal then [key, Enums.from_xml(:data_consolidate_function, value)]
-            else [key, value]
-            end
-          end
-        else
-          field
-        end
-      end
-      private :normalize_data_field
 
       # Returns whether column grand totals are displayed (ECMA-376 default: true).
       # @return [Boolean]

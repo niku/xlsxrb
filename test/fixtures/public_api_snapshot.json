@@ -204,6 +204,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::PivotDataField": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::PivotTable": {
       "kind": "class",
       "deprecated": false
@@ -4871,6 +4875,55 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::PivotDataField#base_field": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotDataField#base_item": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotDataField#field": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotDataField#name": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotDataField#num_fmt_id": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotDataField#show_data_as": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(String | Symbol)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotDataField#subtotal": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::PivotTable#cache": {
       "kind": "attr_reader",
       "signatures": [
@@ -4881,7 +4934,7 @@
     "Xlsxrb::Elements::PivotTable#column_fields": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[untyped]"
+        "Array[Integer]"
       ],
       "deprecated": false
     },
@@ -4902,7 +4955,7 @@
     "Xlsxrb::Elements::PivotTable#data_fields": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[untyped]?"
+        "Array[Elements::PivotDataField]?"
       ],
       "deprecated": false
     },
@@ -4944,7 +4997,7 @@
     "Xlsxrb::Elements::PivotTable#row_fields": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[untyped]?"
+        "Array[Integer]?"
       ],
       "deprecated": false
     },

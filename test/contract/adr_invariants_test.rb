@@ -747,6 +747,32 @@ class AdrInvariantsTest < Test::Unit::TestCase
     end
   end
 
+  def test_adr_0037_the_data_fields_of_a_pivot_table_are_value_objects
+    dsl = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(%w[Region Year Sales])
+        s.row(["N", 2024, 10])
+        s.row(["S", 2025, 20])
+        s.pivot_table("S!A1:C3", row_fields: ["Region"], column_fields: [1], field_names: %w[Region Year Sales], ref: "F1",
+                                 data_fields: [{ field: "Sales", subtotal: :average, num_fmt_id: 2 }, "Sales",
+                                               { field: 2, name: "Share", show_data_as: "percentOfTotal", base_field: 0, base_item: 0 }])
+      end
+    end
+    field = Xlsxrb::Elements::PivotDataField
+    expected = [field.new(name: "Average of Sales", field: 2, subtotal: :average, num_fmt_id: 2), field.new(name: "Sum of Sales", field: 2, subtotal: :sum),
+                field.new(name: "Share", field: 2, subtotal: :sum, show_data_as: "percentOfTotal", base_field: 0, base_item: 0)]
+    holder = ->(workbook) { workbook.sheet(0).pivot_tables.first }
+    assert_adr_0037_part(expected, :data_fields, dsl, holder: holder, read: lambda(&:data_fields))
+    # The fields on the row and column axes are 0-based indexes on a built pivot table as on a loaded one.
+    tables = [Xlsxrb.build(&dsl), Xlsxrb.load(StringIO.new(Xlsxrb.write(&dsl))), Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build(&dsl))))].map(&holder)
+    assert_equal([[[0], [1], expected]] * 3, tables.map { |table| [table.row_fields, table.column_fields, table.data_fields] })
+
+    # A data field with an unknown key raises where it is given, in both modes.
+    [Xlsxrb.method(:build), Xlsxrb.method(:write)].each do |entry|
+      assert_raise(ArgumentError) { entry.call { |w| w.sheet("S") { |s| s.pivot_table("S!A1:C3", row_fields: [0], data_fields: [{ field: 2, bogus: 1 }]) } } }
+    end
+  end
+
   def test_adr_0037_the_legend_of_a_chart_is_a_value_object
     dsl = lambda do |legend|
       lambda do |w|

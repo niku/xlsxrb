@@ -71,6 +71,7 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::ChartLayout
   cover Xlsxrb::Elements::ChartLegend
   cover Xlsxrb::Elements::ChartLegendEntry
+  cover Xlsxrb::Elements::PivotDataField
   cover Xlsxrb::Elements::SortCondition
   cover Xlsxrb::Elements::SourceRect
   cover Xlsxrb::Elements::SortState
@@ -2374,8 +2375,8 @@ class ElementsTest < Test::Unit::TestCase
       name: "Pivot2",
       ref: "B2:E20",
       source_ref: "Source!A1:Z100",
-      row_fields: ["Region"],
-      column_fields: ["Year"],
+      row_fields: [0],
+      column_fields: [1],
       data_fields: [{ name: "Sales", field: 2, subtotal: :sum }],
       page_fields: ["Department"],
       data_caption: "Data",
@@ -2393,9 +2394,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("Pivot2", pt2.name)
     assert_equal("B2:E20", pt2.ref)
     assert_equal("Source!A1:Z100", pt2.source_ref)
-    assert_equal(["Region"], pt2.row_fields)
-    assert_equal(["Year"], pt2.column_fields)
-    assert_equal([{ name: "Sales", field: 2, subtotal: :sum }], pt2.data_fields)
+    assert_equal([0], pt2.row_fields)
+    assert_equal([1], pt2.column_fields)
+    assert_equal([Xlsxrb::Elements::PivotDataField.new(name: "Sales", field: 2, subtotal: :sum)], pt2.data_fields)
     assert_equal(["Department"], pt2.page_fields)
     assert_equal("Data", pt2.data_caption)
     assert_equal(2, pt2.page_wrap)
@@ -4016,6 +4017,9 @@ class ElementsTest < Test::Unit::TestCase
       return Xlsxrb::Elements::ChartLegend.new(line_width: seed) if attr == :legend
       return [Xlsxrb::Elements::ChartLegendEntry.new(idx: seed)] if attr == :entries
       return seed if attr == :idx || klass == Xlsxrb::Elements::SourceRect
+      return [Xlsxrb::Elements::PivotDataField.new(field: seed)] if attr == :data_fields
+      return [seed] if %i[row_fields column_fields].include?(attr)
+      return seed if %i[field base_field base_item].include?(attr) && klass == Xlsxrb::Elements::PivotDataField
       return "set#{seed}" if attr == :icon_set && klass == Xlsxrb::Elements::SortCondition
       return seed if %i[dxf_id icon_id].include?(attr) && klass == Xlsxrb::Elements::SortCondition
       return seed + 0.5 if %i[x y w h line_width].include?(attr) && [Xlsxrb::Elements::ChartLayout, Xlsxrb::Elements::ChartLegend].include?(klass)
@@ -4043,7 +4047,7 @@ class ElementsTest < Test::Unit::TestCase
       val if val.is_a?(Class) && val.include?(Xlsxrb::Elements::MetadataRecord)
     end.uniq
 
-    assert_equal(61, metadata_classes.size)
+    assert_equal(62, metadata_classes.size)
 
     empty_defaults = {
       [Xlsxrb::Elements::FreezePane, :state] => :frozen,
@@ -6375,10 +6379,27 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(Xlsxrb::Elements::PivotTable.new(column_grand_totals: false, col_grand_totals: true).column_grand_totals?)
   end
 
-  test "PivotTable normalizes the subtotal of its data fields and keeps extra options" do
-    fields = [{ field: "Sales", subtotal: "countNums" }, { field: "Cost" }, "Plain"]
+  test "PivotTable holds its data fields as PivotDataFields and keeps extra options" do
+    field = Xlsxrb::Elements::PivotDataField.new(field: 1)
+    fields = [{ field: 0, subtotal: "countNums" }, field]
     pivot = Xlsxrb::Elements::PivotTable.new(data_fields: fields, options: { a: 1 }, b: 2)
-    assert_equal([{ field: "Sales", subtotal: :count_nums }, { field: "Cost" }, "Plain"], pivot.data_fields)
+    assert_equal([Xlsxrb::Elements::PivotDataField.new(field: 0, subtotal: :count_nums), field], pivot.data_fields)
+    assert_same(field, pivot.data_fields[1])
+    assert_true(pivot.data_fields.frozen?)
+    assert_equal([{ field: 0, subtotal: "countNums" }, field], fields)
+    # to_h gives the data fields as the Hashes the constructor takes.
+    assert_equal([{ field: 0, subtotal: :count_nums }, { field: 1 }], pivot.to_h[:data_fields])
+    assert_equal(pivot, Xlsxrb::Elements::PivotTable.new(**pivot.to_h))
+    assert_not_equal(pivot, pivot.with(data_fields: [{ field: 0 }, field]))
+    assert_equal([], Xlsxrb::Elements::PivotTable.new(data_fields: []).data_fields)
+    unless defined?(RBS::Test)
+      error = assert_raise(ArgumentError) { Xlsxrb::Elements::PivotTable.new(data_fields: ["Plain"]) }
+      assert_equal('data_fields must hold Elements::PivotDataField or Hash values (got "Plain")', error.message)
+      error = assert_raise(ArgumentError) { Xlsxrb::Elements::PivotTable.new(data_fields: { field: 0 }) }
+      assert_equal("data_fields must be an Array or nil (got #{{ field: 0 }.inspect})", error.message)
+    end
+    error = assert_raise(ArgumentError) { Xlsxrb::Elements::PivotTable.new(data_fields: [{ fld: 0 }]) }
+    assert_equal("unknown keyword: :fld for Xlsxrb::Elements::PivotDataField", error.message)
     assert_equal({ a: 1, b: 2 }, pivot.options)
     assert_nil(Xlsxrb::Elements::PivotTable.new.options)
     assert_nil(Xlsxrb::Elements::PivotTable.new.data_fields)
@@ -6610,6 +6631,22 @@ class ElementsTest < Test::Unit::TestCase
     assert_nil(float.call(nil))
     assert_equal("1", float.call("1"))
     assert_equal(:auto, float.call(:auto))
+  end
+
+  test "PivotDataField is a value with a field, a name, and how the field is summarized" do
+    field = Xlsxrb::Elements::PivotDataField.new(name: "Share", field: 2, subtotal: "countNums", show_data_as: "percentOfTotal", base_field: 0, base_item: 1, num_fmt_id: 10)
+    assert_equal(["Share", 2, :count_nums, "percentOfTotal", 0, 1, 10], [field.name, field.field, field.subtotal, field.show_data_as, field.base_field, field.base_item, field.num_fmt_id])
+    assert_equal({ name: "Share", field: 2, subtotal: :count_nums, show_data_as: "percentOfTotal", base_field: 0, base_item: 1, num_fmt_id: 10 }, field.to_h)
+    assert_equal(field, Xlsxrb::Elements::PivotDataField.new(**field.to_h))
+    assert_equal(field, field.with(subtotal: :count_nums))
+    %i[name field subtotal show_data_as base_field base_item num_fmt_id].each { |name| assert_not_equal(field, field.with(name => nil), name.to_s) }
+    assert_true(field.frozen?)
+    plain = Xlsxrb::Elements::PivotDataField.new
+    assert_true(plain.empty?)
+    assert_equal([nil] * 7, [plain.name, plain.field, plain.subtotal, plain.show_data_as, plain.base_field, plain.base_item, plain.num_fmt_id])
+    # A function that is not one of the schema's names is kept, so that a file that has it still loads.
+    assert_equal("vendorAgg", Xlsxrb::Elements::PivotDataField.new(subtotal: "vendorAgg").subtotal)
+    assert_raise(ArgumentError) { Xlsxrb::Elements::PivotDataField.new(fld: 0) }
   end
 
   test "SourceRect is a value with four sides, and to_h leaves out the sides it does not have" do
@@ -8097,7 +8134,7 @@ class ElementsEnumsXsdTest < Test::Unit::TestCase
       name: "P",
       data_fields: [{ name: "Custom", field: 0, subtotal: "vendorAgg" }]
     )
-    assert_equal("vendorAgg", pt_unknown.data_fields.first[:subtotal])
+    assert_equal("vendorAgg", pt_unknown.data_fields.first.subtotal)
 
     # Chart type alias :column maps to "barChart", while "barChart" parses back to :bar
     assert_equal("barChart", Xlsxrb::Elements::Enums.to_xml(:chart_type, :column))

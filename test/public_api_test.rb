@@ -1168,7 +1168,7 @@ class PublicApiTest < Test::Unit::TestCase
     end
     pt = wb.sheet(0).pivot_tables.first
     assert_equal([0], pt.row_fields)
-    assert_equal([{ field: 1, name: "Sum of Sales", subtotal: :sum }], pt.data_fields)
+    assert_equal([Xlsxrb::Elements::PivotDataField.new(field: 1, name: "Sum of Sales", subtotal: :sum)], pt.data_fields)
   end
 
   test "workbooks loaded with pivot tables are written back" do
