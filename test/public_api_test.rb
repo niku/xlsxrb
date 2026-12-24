@@ -5724,7 +5724,7 @@ class PublicApiTest < Test::Unit::TestCase
         assert_equal "A1:C10", s.auto_filter
         ret_fc = s.filter_column("A", ["Val"])
         assert_nil ret_fc
-        ret_sort = s.sort_state("A1:C10", [{ col_id: 0 }])
+        ret_sort = s.sort_state("A1:C10", [{ ref: "A1:A10" }])
         assert_nil ret_sort
         ret_outline = s.outline_properties(summary_below: true)
         assert_nil ret_outline
@@ -6255,7 +6255,7 @@ class PublicApiTest < Test::Unit::TestCase
 
         # sort_state
         assert_nil s.sort_state
-        ret = s.sort_state("A1:C10", [{ col_id: 0, descending: true }])
+        ret = s.sort_state("A1:C10", [{ ref: "A1:A10", descending: true }])
         assert_nil ret
         assert_instance_of Xlsxrb::Elements::SortState, s.sort_state
         s.sort_state = nil
@@ -6681,13 +6681,13 @@ class PublicApiTest < Test::Unit::TestCase
         assert_equal("A2:F2", ws.sort_state.ref)
         assert_equal(true, ws.sort_state.case_sensitive?)
         assert_equal(:pin_yin, ws.sort_state.sort_method)
-        assert_equal([{ ref: "B2:B2", descending: true }, { ref: "C2:C2" }], ws.sort_state.conditions)
+        assert_equal([{ ref: "B2:B2", descending: true }, { ref: "C2:C2" }], ws.sort_state.conditions.map(&:to_h))
       end
 
       Xlsxrb.read(StringIO.new(bytes)) do |ss|
         assert_equal(filter_specs, ss.filter_columns.transform_values(&:to_spec))
         assert_equal(:pin_yin, ss.sort_state.sort_method)
-        assert_equal([{ ref: "B2:B2", descending: true }, { ref: "C2:C2" }], ss.sort_state.conditions)
+        assert_equal([{ ref: "B2:B2", descending: true }, { ref: "C2:C2" }], ss.sort_state.conditions.map(&:to_h))
       end
     end
   end

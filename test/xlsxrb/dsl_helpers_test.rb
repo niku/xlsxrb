@@ -1097,6 +1097,29 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_match(/\AInvalid totals_row_function: "sum" /, error.message)
   end
 
+  test "sort_state_options gives the options as a file holds them" do
+    helpers = Xlsxrb::DslHelpers
+    given = { ref: "A1:B9", column_sort: false, case_sensitive: nil, sort_method: :stroke,
+              sort_conditions: [{ ref: "A1:A9", descending: false }, { ref: "B1:B9", descending: true, icon_set: "3Arrows" }, { ref: "A1:A9", descending: nil }] }
+    copy = Marshal.load(Marshal.dump(given))
+    assert_equal({ ref: "A1:B9", sort_method: :stroke, sort_conditions: [{ ref: "A1:A9" }, { ref: "B1:B9", descending: true, icon_set: :three_arrows }, { ref: "A1:A9" }] },
+                 helpers.sort_state_options(given))
+    assert_equal(copy, given)
+    assert_equal({ column_sort: true, case_sensitive: 1, conditions: [{ ref: "A1", descending: 1 }] },
+                 helpers.sort_state_options({ column_sort: true, case_sensitive: 1, conditions: [Xlsxrb::Elements::SortCondition.new(ref: "A1", descending: 1)] }))
+    # A key that is not a flag keeps a value that is off, and a state without conditions gets none.
+    assert_equal({ ref: nil, sort_method: false }, helpers.sort_state_options({ ref: nil, sort_method: false }))
+    assert_equal({ sort_conditions: [], conditions: [] }, helpers.sort_state_options({ sort_conditions: [], conditions: [] }))
+    assert_equal({ sort_conditions: nil, conditions: [{ ref: "A1" }] }, helpers.sort_state_options({ sort_conditions: nil, conditions: [{ ref: "A1" }] }))
+
+    error = assert_raise(ArgumentError) { helpers.sort_state_options({ sort_conditions: [{ col_id: 0 }] }) }
+    assert_equal("unknown keyword: :col_id for Xlsxrb::Elements::SortCondition; did you mean :icon_id?", error.message)
+    error = assert_raise(ArgumentError) { helpers.sort_state_options({ sort_conditions: "A1" }) }
+    assert_equal('sort_conditions must be an Array or nil (got "A1")', error.message)
+    error = assert_raise(ArgumentError) { helpers.sort_state_options({ conditions: ["A1"] }) }
+    assert_equal('conditions must hold Elements::SortCondition or Hash values (got "A1")', error.message)
+  end
+
   test "reference validators name their context and skip missing references" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 

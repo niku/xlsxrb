@@ -158,6 +158,27 @@ module Xlsxrb
       raise ArgumentError, "Invalid #{context} #{name}: #{value.inspect} (expected non-negative Integer)" unless valid
     end
 
+    SORT_STATE_FLAGS = %i[column_sort case_sensitive].freeze
+    private_constant :SORT_STATE_FLAGS
+
+    # Returns the options of a sort state as a file holds them: without a flag that is
+    # off, and with each condition as the keywords of {Elements::SortCondition}, without
+    # +descending:+ when it is off.
+    #
+    # @param options [Hash] Options of sort_state, already checked against SORT_STATE_KEYS.
+    # @return [Hash]
+    # @raise [ArgumentError] If the conditions are not an Array of Hashes, or one has an unknown key.
+    #: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    def self.sort_state_options(options)
+      options = options.reject { |key, value| SORT_STATE_FLAGS.include?(key) && !value }
+      %i[sort_conditions conditions].each do |key|
+        conditions = Elements::MetadataRecord.parts(Elements::SortCondition, key, options[key])
+        # to_hash leaves out what is nil, so the only value this drops is a flag that is off.
+        options[key] = conditions.map { |condition| condition.to_hash.select { |_name, value| value } } if conditions
+      end
+      options
+    end
+
     # Validates sort_state range and condition references.
     #
     # @api private

@@ -68,6 +68,7 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::SheetProperties
   cover Xlsxrb::Elements::SheetProtection
   cover Xlsxrb::Elements::SheetView
+  cover Xlsxrb::Elements::SortCondition
   cover Xlsxrb::Elements::SortState
   cover Xlsxrb::Elements::Sparkline
   cover Xlsxrb::Elements::SparklineGroup
@@ -4004,6 +4005,7 @@ class ElementsTest < Test::Unit::TestCase
       return Xlsxrb::Elements::Alignment.new(horizontal: :center) if attr == :alignment && [Xlsxrb::Elements::Dxf, Xlsxrb::Elements::CellXf].include?(klass)
       return Xlsxrb::Elements::CellProtection.new(locked: true) if attr == :protection
       return Xlsxrb::Elements::NumberFormat.new(num_fmt_id: seed) if attr == :number_format
+      return [Xlsxrb::Elements::SortCondition.new(ref: "A#{seed}")] if attr == :conditions && klass == Xlsxrb::Elements::SortState
       return Xlsxrb::Elements::BorderSide.new(style: seed.even? ? :medium : :thin) if %i[left right top bottom diagonal start end vertical horizontal].include?(attr) && klass == Xlsxrb::Elements::Border
       return seed.to_f if %i[left right top bottom].include?(attr) && [Xlsxrb::Elements::PageMargins, Xlsxrb::Elements::Shape].include?(klass)
       return :frozen if attr == :state && klass == Xlsxrb::Elements::FreezePane
@@ -4027,7 +4029,7 @@ class ElementsTest < Test::Unit::TestCase
       val if val.is_a?(Class) && val.include?(Xlsxrb::Elements::MetadataRecord)
     end.uniq
 
-    assert_equal(56, metadata_classes.size)
+    assert_equal(57, metadata_classes.size)
 
     empty_defaults = {
       [Xlsxrb::Elements::FreezePane, :state] => :frozen,
@@ -4780,8 +4782,90 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "SortState accepts sort_conditions as an alias for conditions" do
-    assert_equal([{ ref: "A1:A2" }], Xlsxrb::Elements::SortState.new(ref: "A1:B2", sort_conditions: [{ ref: "A1:A2" }]).conditions)
-    assert_equal([{ ref: "B1:B2" }], Xlsxrb::Elements::SortState.new(ref: "A1:B2", conditions: [{ ref: "B1:B2" }], sort_conditions: [{ ref: "A1:A2" }]).conditions)
+    condition = Xlsxrb::Elements::SortCondition
+    assert_equal([condition.new(ref: "A1:A2")], Xlsxrb::Elements::SortState.new(ref: "A1:B2", sort_conditions: [{ ref: "A1:A2" }]).conditions)
+    assert_equal([condition.new(ref: "B1:B2")], Xlsxrb::Elements::SortState.new(ref: "A1:B2", conditions: [{ ref: "B1:B2" }], sort_conditions: [{ ref: "A1:A2" }]).conditions)
+  end
+
+  test "SortState holds its conditions as SortConditions and whether it sorts columns" do
+    condition = Xlsxrb::Elements::SortCondition.new(ref: "B1:B2", descending: true)
+    state = Xlsxrb::Elements::SortState.new(ref: "A1:B2", column_sort: true, conditions: [{ ref: "A1:A2", icon_set: "3Arrows" }, condition])
+    assert_equal(Xlsxrb::Elements::SortCondition.new(ref: "A1:A2", icon_set: :three_arrows), state.conditions[0])
+    assert_same(condition, state.conditions[1])
+    assert_true(state.conditions.frozen?)
+    assert_true(state.column_sort?)
+    assert_equal({ ref: "A1:B2", column_sort: true, conditions: [{ ref: "A1:A2", icon_set: :three_arrows }, { ref: "B1:B2", descending: true }] }, state.to_h)
+    assert_equal(state, Xlsxrb::Elements::SortState.new(**state.to_h))
+    assert_not_equal(state, state.with(column_sort: false))
+    assert_equal(true, state.deconstruct_keys([:column_sort])[:column_sort])
+
+    plain = Xlsxrb::Elements::SortState.new(ref: "A1:B2")
+    assert_nil(plain.conditions)
+    assert_false(plain.column_sort?)
+    assert_false(Xlsxrb::Elements::SortState.new(column_sort: false).column_sort?)
+    assert_true(Xlsxrb::Elements::SortState.new(column_sort: 1).column_sort?)
+    assert_equal([], Xlsxrb::Elements::SortState.new(conditions: []).conditions)
+
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    error = assert_raise(ArgumentError) { Xlsxrb::Elements::SortState.new(conditions: [{ col_id: 0 }]) }
+    assert_equal("unknown keyword: :col_id for Xlsxrb::Elements::SortCondition; did you mean :icon_id?", error.message)
+    error = assert_raise(ArgumentError) { Xlsxrb::Elements::SortState.new(conditions: { ref: "A1" }) }
+    assert_equal("conditions must be an Array or nil (got #{{ ref: "A1" }.inspect})", error.message)
+    error = assert_raise(ArgumentError) { Xlsxrb::Elements::SortState.new(sort_conditions: ["A1"]) }
+    assert_equal('conditions must hold Elements::SortCondition or Hash values (got "A1")', error.message)
+  end
+
+  test "SortCondition is a value with a range and an order, and to_h gives the keywords it was made from" do
+    condition = Xlsxrb::Elements::SortCondition.new(ref: "A1:A9", descending: true, sort_by: "icon", custom_list: "a,b", dxf_id: 2, icon_set: "3Arrows", icon_id: 1)
+    assert_equal(["A1:A9", "icon", "a,b", 2, :three_arrows, 1], [condition.ref, condition.sort_by, condition.custom_list, condition.dxf_id, condition.icon_set, condition.icon_id])
+    assert_true(condition.descending?)
+    assert_equal({ ref: "A1:A9", descending: true, sort_by: "icon", custom_list: "a,b", dxf_id: 2, icon_set: :three_arrows, icon_id: 1 }, condition.to_h)
+    assert_equal(condition, Xlsxrb::Elements::SortCondition.new(**condition.to_h))
+    assert_equal(condition, condition.with(icon_set: :three_arrows))
+    %i[ref descending sort_by custom_list dxf_id icon_set icon_id].each { |name| assert_not_equal(condition, condition.with(name => nil), name.to_s) }
+    assert_true(condition.frozen?)
+
+    plain = Xlsxrb::Elements::SortCondition.new
+    assert_true(plain.empty?)
+    assert_false(plain.descending?)
+    assert_false(Xlsxrb::Elements::SortCondition.new(descending: false).descending?)
+    assert_true(Xlsxrb::Elements::SortCondition.new(descending: 1).descending?)
+    assert_equal([nil] * 6, [plain.ref, plain.sort_by, plain.custom_list, plain.dxf_id, plain.icon_set, plain.icon_id])
+    assert_equal({ descending: false }, Xlsxrb::Elements::SortCondition.new(descending: false).to_h)
+    # An icon set that is not one of the schema's names is kept, so that a file that has it still loads.
+    assert_equal("9Stars", Xlsxrb::Elements::SortCondition.new(icon_set: "9Stars").icon_set)
+    assert_raise(ArgumentError) { Xlsxrb::Elements::SortCondition.new(col_id: 0) }
+  end
+
+  test "MetadataRecord.parts gives the parts of an element as its class, made from Hashes of its keywords, and rejects anything else" do
+    parts = ->(values) { Xlsxrb::Elements::MetadataRecord.parts(Xlsxrb::Elements::SortCondition, :conditions, values) }
+    condition = Xlsxrb::Elements::SortCondition.new(ref: "A1")
+    subclassed = Class.new(Xlsxrb::Elements::SortCondition).new
+    made = parts.call(Class.new(Array).new([condition, { ref: "B1" }, subclassed, Class.new(Hash)[ref: "C1"], {}]))
+    assert_same(condition, made[0])
+    assert_same(subclassed, made[2])
+    assert_equal([{ ref: "A1" }, { ref: "B1" }, {}, { ref: "C1" }, {}], made.map(&:to_h))
+    assert_true(made.frozen?)
+    assert_instance_of(Array, made)
+    assert_nil(parts.call(nil))
+    assert_equal([], parts.call([]))
+    assert_true(parts.call([]).frozen?)
+    assert_equal([Xlsxrb::Elements::NumberFormat.new(num_fmt_id: 1)], Xlsxrb::Elements::MetadataRecord.parts(Xlsxrb::Elements::NumberFormat, :formats, [{ num_fmt_id: 1 }]))
+
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    {
+      "A1" => 'conditions must be an Array or nil (got "A1")',
+      false => "conditions must be an Array or nil (got false)",
+      [nil] => "conditions must hold Elements::SortCondition or Hash values (got nil)",
+      [condition, "A1"] => 'conditions must hold Elements::SortCondition or Hash values (got "A1")',
+      [{ col: 1 }] => "unknown keyword: :col for Xlsxrb::Elements::SortCondition"
+    }.each do |values, message|
+      assert_equal(message, assert_raise(ArgumentError) { parts.call(values) }.message)
+    end
+    error = assert_raise(ArgumentError) { Xlsxrb::Elements::MetadataRecord.parts(Xlsxrb::Elements::NumberFormat, :formats, [1]) }
+    assert_equal("formats must hold Elements::NumberFormat or Hash values (got 1)", error.message)
   end
 
   test "Elements::Chart normalizes closed DrawingML enums and preserves unknown XML strings" do

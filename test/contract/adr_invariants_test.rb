@@ -719,6 +719,34 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_equal(built.hash, loaded.hash)
   end
 
+  def test_adr_0037_the_conditions_of_a_sort_state_are_value_objects
+    dsl = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(%w[a b c])
+        s.row([1, 2, 3])
+        s.auto_filter = "A1:C2"
+        s.sort_state("A1:C2", [{ ref: "A1:A2", descending: true }, { ref: "B1:B2", descending: false, sort_by: "icon", icon_set: :three_arrows, icon_id: 1 },
+                               { ref: "C1:C2", sort_by: "cellColor", dxf_id: 0, custom_list: "x,y" }], column_sort: true, case_sensitive: false)
+      end
+    end
+    condition = Xlsxrb::Elements::SortCondition
+    conditions = [condition.new(ref: "A1:A2", descending: true), condition.new(ref: "B1:B2", sort_by: "icon", icon_set: :three_arrows, icon_id: 1),
+                  condition.new(ref: "C1:C2", sort_by: "cellColor", dxf_id: 0, custom_list: "x,y")]
+    holder = ->(workbook) { workbook.sheet(0).sort_state }
+    assert_adr_0037_part(conditions, :conditions, dsl, holder: holder, read: lambda(&:conditions))
+    # Whether the sort orders columns is kept by a built sheet, a loaded one, and a streamed one.
+    states = [Xlsxrb.build(&dsl), Xlsxrb.load(StringIO.new(Xlsxrb.write(&dsl)))].map(&holder)
+    Xlsxrb.read(StringIO.new(Xlsxrb.write(&dsl))) { |sheet| states << sheet.sort_state }
+    assert_equal([[true, false]] * 3, states.map { |state| [state.column_sort?, state.case_sensitive?] })
+    assert_equal(1, states.uniq.size)
+
+    # A condition with an unknown key raises where it is given, in both modes.
+    [Xlsxrb.method(:build), Xlsxrb.method(:write)].each do |entry|
+      assert_raise(ArgumentError) { entry.call { |w| w.sheet("S") { |s| s.sort_state("A1:B2", [{ col_id: 0 }]) } } }
+      assert_raise(ArgumentError) { entry.call { |w| w.sheet("S") { |s| s.sort_state = { ref: "A1:B2", sort_conditions: [{ col_id: 0 }] } } } }
+    end
+  end
+
   def test_adr_0037_the_number_format_of_a_differential_format_is_a_value_object
     dsl = lambda do |w|
       w.sheet("S") do |s|

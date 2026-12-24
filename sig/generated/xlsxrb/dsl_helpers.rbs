@@ -82,6 +82,18 @@ module Xlsxrb
     # : (Symbol name, untyped value, String context) -> void
     def self.validate_anchor_number!: (Symbol name, untyped value, String context) -> void
 
+    SORT_STATE_FLAGS: untyped
+
+    # Returns the options of a sort state as a file holds them: without a flag that is
+    # off, and with each condition as the keywords of {Elements::SortCondition}, without
+    # +descending:+ when it is off.
+    #
+    # @param options [Hash] Options of sort_state, already checked against SORT_STATE_KEYS.
+    # @return [Hash]
+    # @raise [ArgumentError] If the conditions are not an Array of Hashes, or one has an unknown key.
+    # : (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    def self.sort_state_options: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+
     # Validates sort_state range and condition references.
     #
     # @api private

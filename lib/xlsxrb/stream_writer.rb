@@ -2451,9 +2451,7 @@ module Xlsxrb
       entry[:case_sensitive] = true if case_sensitive
       entry[:sort_method] = Elements::Enums.normalize_input!(:sort_method, sort_method, name: :sort_method) if sort_method
       DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
-      merged = entry.merge(validated)
-      merged.delete(:case_sensitive) unless merged[:case_sensitive]
-      @current_sort_state = merged
+      @current_sort_state = DslHelpers.sort_state_options(entry.merge(validated))
       nil
     end
 
@@ -2466,8 +2464,7 @@ module Xlsxrb
         validated = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
         DslHelpers.validate_sort_state_refs!(validated[:ref], validated[:sort_conditions] || validated[:conditions])
         DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
-        validated.delete(:case_sensitive) unless validated[:case_sensitive]
-        @current_sort_state = validated
+        @current_sort_state = DslHelpers.sort_state_options(validated)
       end
       nil
     end

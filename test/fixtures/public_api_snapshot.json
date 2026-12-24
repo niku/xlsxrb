@@ -248,6 +248,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::SortCondition": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::SortState": {
       "kind": "class",
       "deprecated": false
@@ -5835,7 +5839,63 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::SortCondition#custom_list": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SortCondition#descending?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SortCondition#dxf_id": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SortCondition#icon_id": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SortCondition#icon_set": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SortCondition#ref": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SortCondition#sort_by": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(String | Symbol)?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::SortState#case_sensitive?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SortState#column_sort?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
@@ -5845,7 +5905,7 @@
     "Xlsxrb::Elements::SortState#conditions": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Hash[Symbol, untyped]]?"
+        "Array[Elements::SortCondition]?"
       ],
       "deprecated": false
     },

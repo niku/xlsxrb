@@ -50,6 +50,31 @@ module Xlsxrb
         end
       end
 
+      # Returns +values+ as the parts of an element that +klass+ models: a frozen Array with
+      # each instance of +klass+ as it is and each Hash of the keywords of its constructor as
+      # a new instance, or nil for nil.
+      #
+      # @api private
+      # @param klass [Class] The class of a part.
+      # @param name [Symbol] The attribute that holds the parts, for the error message.
+      # @param values [Array<Object, Hash>, nil]
+      # @return [Array<Object>, nil]
+      # @raise [ArgumentError] If +values+ is not an Array or nil, a value is neither an instance
+      #   nor a Hash, or a Hash has an unknown key.
+      #: (untyped klass, Symbol name, untyped values) -> Array[untyped]?
+      def self.parts(klass, name, values)
+        return nil if values.nil?
+        raise ArgumentError, "#{name} must be an Array or nil (got #{values.inspect})" unless values.is_a?(Array)
+
+        values.map do |value|
+          case value
+          when klass then value
+          when Hash then klass.new(**value)
+          else raise ArgumentError, "#{name} must hold #{klass.name.delete_prefix("Xlsxrb::")} or Hash values (got #{value.inspect})"
+          end
+        end.freeze
+      end
+
       # Returns whether all attributes are nil or empty.
       #
       # @return [Boolean]
@@ -1513,27 +1538,97 @@ module Xlsxrb
       end
     end
 
+    # One condition of a sort state (<sortCondition>): a range and the way to order it.
+    #
+    # @example
+    #   condition = Elements::SortCondition.new(ref: "B2:B10", descending: true)
+    #   condition.descending? #=> true
+    #
+    # @api public
+    class SortCondition
+      include MetadataRecord
+
+      value_attributes :ref, :descending, :sort_by, :custom_list, :dxf_id, :icon_set, :icon_id
+
+      # Range that the condition orders.
+      attr_reader :ref #: String?
+      # What the condition orders by (`sortBy`: "value", "cellColor", "fontColor", or "icon"), or nil.
+      attr_reader :sort_by #: (String | Symbol)?
+      # Custom list that gives the order (`customList`), or nil.
+      attr_reader :custom_list #: String?
+      # Index of the differential format to order by (`dxfId`), or nil.
+      attr_reader :dxf_id #: Integer?
+      # Icon set to order by (`:three_arrows`, etc.), or nil.
+      attr_reader :icon_set #: (Symbol | String)?
+      # Index of the icon in the icon set (`iconId`), or nil.
+      attr_reader :icon_id #: Integer?
+
+      # @param ref [String, nil] Range that the condition orders.
+      # @param descending [Boolean, nil] Whether the order is descending.
+      # @param sort_by [String, Symbol, nil] What the condition orders by.
+      # @param custom_list [String, nil] Custom list that gives the order.
+      # @param dxf_id [Integer, nil] Index of the differential format to order by.
+      # @param icon_set [Symbol, String, nil] Icon set to order by; an OOXML name such as "3Arrows" becomes its Symbol.
+      # @param icon_id [Integer, nil] Index of the icon in the icon set.
+      #: (?ref: String?, ?descending: bool?, ?sort_by: (String | Symbol)?, ?custom_list: String?, ?dxf_id: Integer?, ?icon_set: (Symbol | String)?, ?icon_id: Integer?) -> void
+      def initialize(ref: nil, descending: nil, sort_by: nil, custom_list: nil, dxf_id: nil, icon_set: nil, icon_id: nil)
+        @ref = ref
+        @descending = descending
+        @sort_by = sort_by
+        @custom_list = custom_list
+        @dxf_id = dxf_id
+        @icon_set = Enums.from_xml(:cf_icon_set, icon_set)
+        @icon_id = icon_id
+        freeze
+      end
+
+      # Returns whether the order is descending.
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def descending?
+        @descending ? true : false
+      end
+    end
+
     # Sort state configuration (<sortState>).
     # @api public
     class SortState
       include MetadataRecord
 
-      value_attributes :ref, :case_sensitive, :sort_method, :conditions, open_keywords: true
+      value_attributes :ref, :column_sort, :case_sensitive, :sort_method, :conditions, open_keywords: true
 
       # Sorted range reference.
       attr_reader :ref #: String?
       # Sort method (:pin_yin, :stroke, or :none).
       attr_reader :sort_method #: (Symbol | String)?
-      # Sort condition entries.
-      attr_reader :conditions #: Array[Hash[Symbol, untyped]]?
+      # Sort conditions, in the order they apply.
+      attr_reader :conditions #: Array[Elements::SortCondition]?
 
-      #: (?ref: String?, ?case_sensitive: bool?, ?sort_method: (Symbol | String)?, ?conditions: Array[Hash[Symbol, untyped]]?, **untyped) -> void
-      def initialize(ref: nil, case_sensitive: nil, sort_method: nil, conditions: nil, **extra)
+      # @param ref [String, nil] Sorted range reference.
+      # @param column_sort [Boolean, nil] Whether the sort orders columns, not rows.
+      # @param case_sensitive [Boolean, nil] Whether sorting is case sensitive.
+      # @param sort_method [Symbol, String, nil] Sort method.
+      # @param conditions [Array<Elements::SortCondition, Hash>, nil] Sort conditions: each an
+      #   {Elements::SortCondition}, or a Hash of its keywords (+{ ref: "B2:B10", descending: true }+).
+      #   +sort_conditions:+ is taken in its place.
+      # @raise [ArgumentError] If +conditions+ is not an Array of these, or a Hash has an unknown key.
+      #: (?ref: String?, ?column_sort: bool?, ?case_sensitive: bool?, ?sort_method: (Symbol | String)?, ?conditions: Array[Elements::SortCondition | Hash[Symbol, untyped]]?, **untyped) -> void
+      def initialize(ref: nil, column_sort: nil, case_sensitive: nil, sort_method: nil, conditions: nil, **extra)
         @ref = ref
+        @column_sort = column_sort
         @case_sensitive = case_sensitive
         @sort_method = Enums.from_xml(:sort_method, sort_method)
-        @conditions = conditions || extra[:sort_conditions]
+        @conditions = MetadataRecord.parts(SortCondition, :conditions, conditions || extra[:sort_conditions])
         freeze
+      end
+
+      # Returns whether the sort orders columns, not rows.
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def column_sort?
+        @column_sort ? true : false
       end
 
       # Returns whether sorting is case sensitive.
