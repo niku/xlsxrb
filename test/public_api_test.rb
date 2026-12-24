@@ -5788,6 +5788,15 @@ class PublicApiTest < Test::Unit::TestCase
     assert_true(data.start_with?("PK\x03\x04".b))
   end
 
+  test "the exception class Xlsxrb::ValidationError is removed, and the value object of that name stays" do
+    assert_false(Xlsxrb.const_defined?(:ValidationError, false))
+    assert_raise(NameError) { Xlsxrb::ValidationError }
+
+    error = Xlsxrb::Elements::ValidationError.new(message: "Name is empty")
+    assert_equal("Name is empty", error.to_s)
+    assert_not_kind_of(Exception, error)
+  end
+
   test "the facade helpers that Colors, parse_ref, and column_letter replace are removed" do
     %i[palette_color to_hex_color split_coordinate].each do |name|
       assert_not_respond_to(Xlsxrb, name)

@@ -163,12 +163,6 @@ module Xlsxrb
   ].freeze
   private_constant :OMITTED_TARGET, :OMITTED_OPTION, :VALID_SHEET_STATES, :OFFICE_DOC_REL_TYPES, :NON_WORKSHEET_REL_SUFFIXES, :NON_WORKSHEET_TARGET_PREFIXES
 
-  # Raised when cell, row, or workbook parameters fail specification validation.
-  #
-  # @deprecated Unused exception class; removed in 0.3.0.
-  # @api public
-  class ValidationError < Error; end
-
   # Raised when ZIP decompression or entry resolution fails.
   #
   # @api public

@@ -352,10 +352,6 @@
       "kind": "class",
       "deprecated": false
     },
-    "Xlsxrb::ValidationError": {
-      "kind": "class",
-      "deprecated": true
-    },
     "Xlsxrb::WorkbookBuilder": {
       "kind": "class",
       "deprecated": false
