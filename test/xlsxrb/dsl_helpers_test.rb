@@ -1097,6 +1097,21 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_match(/\AInvalid totals_row_function: "sum" /, error.message)
   end
 
+  test "image_source_rect gives a rectangle that has a side, and nil otherwise" do
+    helpers = Xlsxrb::DslHelpers
+    rect = Xlsxrb::Elements::SourceRect.new(top: 0)
+    assert_same(rect, helpers.image_source_rect(rect))
+    assert_equal(Xlsxrb::Elements::SourceRect.new(left: 5, right: 0), helpers.image_source_rect({ left: 5, right: 0 }))
+    assert_nil(helpers.image_source_rect(nil))
+    assert_nil(helpers.image_source_rect({}))
+    assert_nil(helpers.image_source_rect({ top: nil }))
+    assert_nil(helpers.image_source_rect(Xlsxrb::Elements::SourceRect.new))
+    error = assert_raise(ArgumentError) { helpers.image_source_rect({ l: 1 }) }
+    assert_equal("unknown keyword: :l for Xlsxrb::Elements::SourceRect", error.message)
+    error = assert_raise(ArgumentError) { helpers.image_source_rect([1]) }
+    assert_equal("src_rect must be an Elements::SourceRect, a Hash, or nil (got [1])", error.message)
+  end
+
   test "sort_state_options gives the options as a file holds them" do
     helpers = Xlsxrb::DslHelpers
     given = { ref: "A1:B9", column_sort: false, case_sensitive: nil, sort_method: :stroke,

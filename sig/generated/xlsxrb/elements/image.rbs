@@ -82,7 +82,7 @@ module Xlsxrb
       attr_reader rotation: Integer?
 
       # Source crop rectangle (`{ top:, bottom:, left:, right: }`), or nil.
-      attr_reader src_rect: Hash[Symbol, Integer]?
+      attr_reader src_rect: Elements::SourceRect?
 
       # Fixed alpha opacity modifier in 1,000ths of a percent, or nil.
       attr_reader alpha_mod_fix: Integer?
@@ -117,14 +117,15 @@ module Xlsxrb
       # @param line_color [String, Hash, nil] Border line RGB hex string or `{ scheme: }` hash.
       # @param line_width [Integer, nil] Border line width in EMUs.
       # @param rotation [Integer, nil] Rotation angle in 60,000ths of a degree.
-      # @param src_rect [Hash, nil] Source crop rectangle (`{ top:, bottom:, left:, right: }`).
+      # @param src_rect [Elements::SourceRect, Hash, nil] Source crop rectangle: an {Elements::SourceRect},
+      #   or a Hash of its keywords (`{ top:, bottom:, left:, right: }`).
       # @param alpha_mod_fix [Integer, nil] Fixed alpha opacity modifier in 1,000ths of a percent.
       # @param edit_as [Symbol, String, nil] Anchor resize behavior (:two_cell, :one_cell, :absolute).
       # @param locks_with_sheet [Boolean, nil] Whether object locks with worksheet protection (`fLocksWithSheet`).
       # @param prints_with_sheet [Boolean, nil] Whether object is printed with worksheet (`fPrintsWithSheet`).
       # @param published [Boolean, nil] Whether object is published (`fPublished`).
-      # : (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line_color: (String | Hash[Symbol, untyped])?, ?line_width: Integer?, ?rotation: Integer?, ?src_rect: Hash[Symbol, Integer]?, ?alpha_mod_fix: Integer?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
-      def initialize: (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line_color: (String | Hash[Symbol, untyped])?, ?line_width: Integer?, ?rotation: Integer?, ?src_rect: Hash[Symbol, Integer]?, ?alpha_mod_fix: Integer?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
+      # : (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line_color: (String | Hash[Symbol, untyped])?, ?line_width: Integer?, ?rotation: Integer?, ?src_rect: (Elements::SourceRect | Hash[Symbol, untyped])?, ?alpha_mod_fix: Integer?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
+      def initialize: (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line_color: (String | Hash[Symbol, untyped])?, ?line_width: Integer?, ?rotation: Integer?, ?src_rect: (Elements::SourceRect | Hash[Symbol, untyped])?, ?alpha_mod_fix: Integer?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
 
       # Returns whether the image is hidden.
       #

@@ -2698,6 +2698,37 @@ module Xlsxrb
       def apply_protection?: () -> bool
     end
 
+    # Part of an image that is shown (<a:srcRect>): how much of each side is cropped, in
+    # thousandths of a percent of the width or height of the image.
+    #
+    # @example
+    #   rect = Elements::SourceRect.new(top: 10_000, left: 5_000)
+    #   rect.top #=> 10000
+    #
+    # @api public
+    class SourceRect
+      include MetadataRecord
+
+      # Crop from the top edge (`t`), or nil.
+      attr_reader top: Integer?
+
+      # Crop from the bottom edge (`b`), or nil.
+      attr_reader bottom: Integer?
+
+      # Crop from the left edge (`l`), or nil.
+      attr_reader left: Integer?
+
+      # Crop from the right edge (`r`), or nil.
+      attr_reader right: Integer?
+
+      # @param top [Integer, nil] Crop from the top edge; 10_000 is 10% of the height.
+      # @param bottom [Integer, nil] Crop from the bottom edge.
+      # @param left [Integer, nil] Crop from the left edge; 10_000 is 10% of the width.
+      # @param right [Integer, nil] Crop from the right edge.
+      # : (?top: Integer?, ?bottom: Integer?, ?left: Integer?, ?right: Integer?) -> void
+      def initialize: (?top: Integer?, ?bottom: Integer?, ?left: Integer?, ?right: Integer?) -> void
+    end
+
     # Number format of a differential format (<numFmt> in <dxf>): an id and a format code.
     #
     # @example

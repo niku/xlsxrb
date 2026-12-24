@@ -2847,6 +2847,7 @@ module Xlsxrb
       final_ext, _mime = DslHelpers.normalize_image_format(bytes, extension: extension, context: "image")
       opts = opts.empty? ? {} : DslHelpers.validate_enum_fields!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::IMAGE_KEYS, context: "image", aliases: { ext: :extension }), { edit_as: :edit_as })
       opts[:line_color] = DslHelpers.normalize_drawing_color!(opts[:line_color], context: "image line_color") if opts.key?(:line_color)
+      opts[:src_rect] = DslHelpers.image_source_rect(opts[:src_rect])&.to_h if opts.key?(:src_rect)
       fc = from_column || 0
       tc = to_column || 5
       sheet if @current_sheet.nil?

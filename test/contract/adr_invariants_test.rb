@@ -747,6 +747,26 @@ class AdrInvariantsTest < Test::Unit::TestCase
     end
   end
 
+  def test_adr_0037_the_source_rectangle_of_an_image_is_a_value_object
+    png = "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde".b
+    dsl = ->(rect) { ->(w) { w.sheet("S") { |s| s.image(png, src_rect: rect) } } }
+    holder = ->(workbook) { workbook.sheet(0).images.first }
+    rect = Xlsxrb::Elements::SourceRect.new(top: 10_000, left: 0)
+    assert_adr_0037_part(rect, :src_rect, dsl.call({ top: 10_000, left: 0 }), holder: holder, read: lambda(&:src_rect))
+    assert_adr_0037_part(rect, :src_rect, dsl.call(rect), holder: holder, read: lambda(&:src_rect))
+    # A rectangle without a side is read back as no rectangle, so a built image has none either.
+    empty = dsl.call({})
+    [Xlsxrb.build(&empty), Xlsxrb.load(StringIO.new(Xlsxrb.write(&empty))), Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build(&empty))))].each do |workbook|
+      assert_nil(holder.call(workbook).src_rect)
+    end
+
+    # A rectangle with an unknown key, or of another kind, raises where it is given, in both modes.
+    [Xlsxrb.method(:build), Xlsxrb.method(:write)].each do |entry|
+      assert_raise(ArgumentError) { entry.call(&dsl.call({ l: 1 })) }
+      assert_raise(ArgumentError) { entry.call(&dsl.call("A1")) }
+    end
+  end
+
   def test_adr_0037_the_number_format_of_a_differential_format_is_a_value_object
     dsl = lambda do |w|
       w.sheet("S") do |s|

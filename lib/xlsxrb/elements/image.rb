@@ -73,7 +73,7 @@ module Xlsxrb
       # Rotation angle in 60,000ths of a degree, or nil.
       attr_reader :rotation #: Integer?
       # Source crop rectangle (`{ top:, bottom:, left:, right: }`), or nil.
-      attr_reader :src_rect #: Hash[Symbol, Integer]?
+      attr_reader :src_rect #: Elements::SourceRect?
       # Fixed alpha opacity modifier in 1,000ths of a percent, or nil.
       attr_reader :alpha_mod_fix #: Integer?
       # Anchor resize behavior (:two_cell, :one_cell, :absolute), or nil.
@@ -118,13 +118,14 @@ module Xlsxrb
       # @param line_color [String, Hash, nil] Border line RGB hex string or `{ scheme: }` hash.
       # @param line_width [Integer, nil] Border line width in EMUs.
       # @param rotation [Integer, nil] Rotation angle in 60,000ths of a degree.
-      # @param src_rect [Hash, nil] Source crop rectangle (`{ top:, bottom:, left:, right: }`).
+      # @param src_rect [Elements::SourceRect, Hash, nil] Source crop rectangle: an {Elements::SourceRect},
+      #   or a Hash of its keywords (`{ top:, bottom:, left:, right: }`).
       # @param alpha_mod_fix [Integer, nil] Fixed alpha opacity modifier in 1,000ths of a percent.
       # @param edit_as [Symbol, String, nil] Anchor resize behavior (:two_cell, :one_cell, :absolute).
       # @param locks_with_sheet [Boolean, nil] Whether object locks with worksheet protection (`fLocksWithSheet`).
       # @param prints_with_sheet [Boolean, nil] Whether object is printed with worksheet (`fPrintsWithSheet`).
       # @param published [Boolean, nil] Whether object is published (`fPublished`).
-      #: (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line_color: (String | Hash[Symbol, untyped])?, ?line_width: Integer?, ?rotation: Integer?, ?src_rect: Hash[Symbol, Integer]?, ?alpha_mod_fix: Integer?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
+      #: (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line_color: (String | Hash[Symbol, untyped])?, ?line_width: Integer?, ?rotation: Integer?, ?src_rect: (Elements::SourceRect | Hash[Symbol, untyped])?, ?alpha_mod_fix: Integer?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
       def initialize(filename:, name: nil, content_type: nil, data: nil, from_column: nil, from_row: 0,
                      to_column: nil, to_row: nil, width_emu: nil, height_emu: nil, unmapped_data: EMPTY_HASH,
                      from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil,
@@ -156,7 +157,7 @@ module Xlsxrb
         @line_color = line_color.dup.freeze
         @line_width = line_width
         @rotation = rotation
-        @src_rect = src_rect.dup.freeze
+        @src_rect = MetadataRecord.part(SourceRect, :src_rect, src_rect)
         @alpha_mod_fix = alpha_mod_fix
         @edit_as = Enums.from_xml(:edit_as, edit_as)
         @locks_with_sheet = locks_with_sheet
@@ -263,7 +264,9 @@ module Xlsxrb
       # @api public
       #: () -> Hash[Symbol, untyped]
       def to_h
-        super.except(:unmapped_data)
+        attributes = super.except(:unmapped_data)
+        attributes[:src_rect] = src_rect.to_hash if src_rect
+        attributes
       end
 
       # Returns the size of the binary image data in bytes.

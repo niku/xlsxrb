@@ -256,6 +256,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::SourceRect": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Sparkline": {
       "kind": "class",
       "deprecated": false
@@ -4347,7 +4351,7 @@
     "Xlsxrb::Elements::Image#src_rect": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, Integer]?"
+        "Elements::SourceRect?"
       ],
       "deprecated": false
     },
@@ -5920,6 +5924,34 @@
       "kind": "attr_reader",
       "signatures": [
         "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SourceRect#bottom": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SourceRect#left": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SourceRect#right": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SourceRect#top": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
       ],
       "deprecated": false
     },

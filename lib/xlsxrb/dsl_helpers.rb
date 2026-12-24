@@ -179,6 +179,18 @@ module Xlsxrb
       options
     end
 
+    # Returns the +src_rect:+ of an image as a file holds it: an {Elements::SourceRect}, or
+    # nil for a rectangle without a side, which is read back as no rectangle.
+    #
+    # @param value [Elements::SourceRect, Hash, nil]
+    # @return [Elements::SourceRect, nil]
+    # @raise [ArgumentError] If +value+ is of another kind, or a Hash has an unknown key.
+    #: (untyped value) -> Elements::SourceRect?
+    def self.image_source_rect(value)
+      rect = Elements::MetadataRecord.part(Elements::SourceRect, :src_rect, value)
+      rect unless rect.nil? || rect.empty?
+    end
+
     # Validates sort_state range and condition references.
     #
     # @api private

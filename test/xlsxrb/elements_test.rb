@@ -69,6 +69,7 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::SheetProtection
   cover Xlsxrb::Elements::SheetView
   cover Xlsxrb::Elements::SortCondition
+  cover Xlsxrb::Elements::SourceRect
   cover Xlsxrb::Elements::SortState
   cover Xlsxrb::Elements::Sparkline
   cover Xlsxrb::Elements::SparklineGroup
@@ -2142,8 +2143,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(direct.line_color.frozen?)
     assert_equal(25_400, direct.line_width)
     assert_equal(5_400_000, direct.rotation)
-    assert_equal({ top: 10_000, bottom: 20_000, left: 5_000, right: 15_000 }, direct.src_rect)
-    assert_true(direct.src_rect.frozen?)
+    assert_equal(Xlsxrb::Elements::SourceRect.new(top: 10_000, bottom: 20_000, left: 5_000, right: 15_000), direct.src_rect)
     assert_equal(75_000, direct.alpha_mod_fix)
     assert_equal(:two_cell, direct.edit_as)
     assert_false(direct.locks_with_sheet?)
@@ -2206,7 +2206,7 @@ class ElementsTest < Test::Unit::TestCase
         assert_equal("FF3366", loaded.line_color)
         assert_equal(25_400, loaded.line_width)
         assert_equal(5_400_000, loaded.rotation)
-        assert_equal({ top: 10_000, bottom: 20_000, left: 5_000, right: 15_000 }, loaded.src_rect)
+        assert_equal(Xlsxrb::Elements::SourceRect.new(top: 10_000, bottom: 20_000, left: 5_000, right: 15_000), loaded.src_rect)
         assert_equal(75_000, loaded.alpha_mod_fix)
         assert_equal(:two_cell, loaded.edit_as)
         assert_false(loaded.locks_with_sheet?)
@@ -4029,7 +4029,7 @@ class ElementsTest < Test::Unit::TestCase
       val if val.is_a?(Class) && val.include?(Xlsxrb::Elements::MetadataRecord)
     end.uniq
 
-    assert_equal(57, metadata_classes.size)
+    assert_equal(58, metadata_classes.size)
 
     empty_defaults = {
       [Xlsxrb::Elements::FreezePane, :state] => :frozen,
@@ -5080,15 +5080,12 @@ class ElementsTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     line_color = { rgb: "x" }
-    src_rect = { l: 1 }
-    image = Xlsxrb::Elements::Image.new(filename: "a.PNG", line_color: line_color, src_rect: src_rect)
+    image = Xlsxrb::Elements::Image.new(filename: "a.PNG", line_color: line_color)
     assert_equal(["image/png", 0], [image.content_type, image.from_column])
-    assert_equal([line_color, src_rect], [image.line_color, image.src_rect])
+    assert_equal(line_color, image.line_color)
     assert_true(image.line_color.frozen?)
-    assert_true(image.src_rect.frozen?)
     assert_false(line_color.frozen?)
-    assert_false(src_rect.frozen?)
-    assert_equal(%w[x y], Xlsxrb::Elements::Image.new(filename: "a.png", line_color: "x", src_rect: "y").then { |i| [i.line_color, i.src_rect] })
+    assert_equal("x", Xlsxrb::Elements::Image.new(filename: "a.png", line_color: "x").line_color)
     assert_equal("application/octet-stream", Xlsxrb::Elements::Image.new(filename: "a.xyz").content_type)
     assert_equal("application/octet-stream", Xlsxrb::Elements::Image.new(filename: "noext").content_type)
     assert_equal("x/y", Xlsxrb::Elements::Image.new(filename: "a.png", content_type: "x/y").content_type)
@@ -6444,14 +6441,56 @@ class ElementsTest < Test::Unit::TestCase
 
   test "Image copies its option hashes and starts at the first row and column" do
     line = { rgb: "FF0000" }
-    crop = { top: 1 }
-    image = Xlsxrb::Elements::Image.new(filename: "a.png", line_color: line, src_rect: crop)
-    assert_equal([line, crop], [image.line_color, image.src_rect])
-    assert_equal([true, true, false, false], [image.line_color.frozen?, image.src_rect.frozen?, line.frozen?, crop.frozen?])
+    image = Xlsxrb::Elements::Image.new(filename: "a.png", line_color: line)
+    assert_equal(line, image.line_color)
+    assert_equal([true, false], [image.line_color.frozen?, line.frozen?])
     assert_equal([0, 0], [image.from_row, image.from_column])
     plain = Xlsxrb::Elements::Image.new(filename: "a.png", line_color: "FF0000")
     assert_equal("FF0000", plain.line_color)
     assert_nil(plain.src_rect)
+  end
+
+  test "Image holds its source rectangle as a SourceRect, made from a Hash of its sides" do
+    rect = Xlsxrb::Elements::SourceRect.new(top: 1, right: 4)
+    crop = { top: 1, right: 4 }
+    image = Xlsxrb::Elements::Image.new(filename: "a.png", src_rect: crop)
+    assert_equal(rect, image.src_rect)
+    assert_instance_of(Xlsxrb::Elements::SourceRect, image.src_rect)
+    assert_false(crop.frozen?)
+    assert_same(rect, Xlsxrb::Elements::Image.new(filename: "a.png", src_rect: rect).src_rect)
+    # to_h gives the rectangle as the Hash the constructor takes, and leaves it out when there is none.
+    assert_equal({ top: 1, right: 4 }, image.to_h[:src_rect])
+    assert_equal(image, Xlsxrb::Elements::Image.new(**image.to_h))
+    assert_equal(image, image.with(src_rect: rect))
+    assert_not_equal(image, image.with(src_rect: { top: 2, right: 4 }))
+    assert_equal({}, Xlsxrb::Elements::Image.new(filename: "a.png", src_rect: {}).to_h[:src_rect])
+    plain = Xlsxrb::Elements::Image.new(filename: "a.png", unmapped_data: { x: 1 })
+    assert_true(plain.to_h.key?(:src_rect))
+    assert_nil(plain.to_h[:src_rect])
+    assert_false(plain.to_h.key?(:unmapped_data))
+    assert_equal("a.png", plain.to_h[:filename])
+
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    error = assert_raise(ArgumentError) { Xlsxrb::Elements::Image.new(filename: "a.png", src_rect: { l: 1 }) }
+    assert_equal("unknown keyword: :l for Xlsxrb::Elements::SourceRect", error.message)
+    error = assert_raise(ArgumentError) { Xlsxrb::Elements::Image.new(filename: "a.png", src_rect: "y") }
+    assert_equal('src_rect must be an Elements::SourceRect, a Hash, or nil (got "y")', error.message)
+  end
+
+  test "SourceRect is a value with four sides, and to_h leaves out the sides it does not have" do
+    rect = Xlsxrb::Elements::SourceRect.new(top: 1, bottom: 2, left: 3, right: 4)
+    assert_equal([1, 2, 3, 4], [rect.top, rect.bottom, rect.left, rect.right])
+    assert_equal({ top: 1, bottom: 2, left: 3, right: 4 }, rect.to_h)
+    assert_equal(rect, Xlsxrb::Elements::SourceRect.new(**rect.to_h))
+    %i[top bottom left right].each { |side| assert_not_equal(rect, rect.with(side => nil), side.to_s) }
+    assert_true(rect.frozen?)
+    plain = Xlsxrb::Elements::SourceRect.new
+    assert_equal([nil, nil, nil, nil], [plain.top, plain.bottom, plain.left, plain.right])
+    assert_true(plain.empty?)
+    assert_false(Xlsxrb::Elements::SourceRect.new(left: 0).empty?)
+    assert_equal({ left: 0 }, Xlsxrb::Elements::SourceRect.new(left: 0).to_h)
+    assert_raise(ArgumentError) { Xlsxrb::Elements::SourceRect.new(l: 1) }
   end
 
   test "MetadataRecord classes list their attributes, reject other keywords, and know when they are empty" do
