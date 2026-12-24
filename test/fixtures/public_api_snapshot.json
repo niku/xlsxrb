@@ -168,6 +168,10 @@
       "kind": "module",
       "deprecated": false
     },
+    "Xlsxrb::Elements::NumberFormat": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::OutlineProperties": {
       "kind": "class",
       "deprecated": false
@@ -3555,7 +3559,7 @@
     "Xlsxrb::Elements::Dxf#number_format": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::NumberFormat?"
       ],
       "deprecated": false
     },
@@ -4438,6 +4442,20 @@
       "kind": "alias",
       "signatures": [
         "to_h"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::NumberFormat#format_code": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::NumberFormat#num_fmt_id": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
       ],
       "deprecated": false
     },

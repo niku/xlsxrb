@@ -52,6 +52,7 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::Hyperlink
   cover Xlsxrb::Elements::IgnoredError
   cover Xlsxrb::Elements::MetadataRecord
+  cover Xlsxrb::Elements::NumberFormat
   cover Xlsxrb::Elements::PageBreak
   cover Xlsxrb::Elements::PageMargins
   cover Xlsxrb::Elements::PageSetup
@@ -3982,7 +3983,7 @@ class ElementsTest < Test::Unit::TestCase
     hash_attrs = %i[
       page_setup_properties outline_properties dynamic_filter top10 color_filter icon_filter
       color_scale data_bar icon_set auto_filter options cache color fg_color bg_color gradient
-      number_format protection
+      protection
     ].freeze
     array_attrs = %i[
       heading_pairs titles_of_parts conditions styles indexed mru filters custom_filters
@@ -4002,6 +4003,7 @@ class ElementsTest < Test::Unit::TestCase
       return Xlsxrb::Elements::Border.new(left: { style: :thin }) if attr == :border
       return Xlsxrb::Elements::Alignment.new(horizontal: :center) if attr == :alignment && [Xlsxrb::Elements::Dxf, Xlsxrb::Elements::CellXf].include?(klass)
       return Xlsxrb::Elements::CellProtection.new(locked: true) if attr == :protection
+      return Xlsxrb::Elements::NumberFormat.new(num_fmt_id: seed) if attr == :number_format
       return Xlsxrb::Elements::BorderSide.new(style: seed.even? ? :medium : :thin) if %i[left right top bottom diagonal start end vertical horizontal].include?(attr) && klass == Xlsxrb::Elements::Border
       return seed.to_f if %i[left right top bottom].include?(attr) && [Xlsxrb::Elements::PageMargins, Xlsxrb::Elements::Shape].include?(klass)
       return :frozen if attr == :state && klass == Xlsxrb::Elements::FreezePane
@@ -4025,7 +4027,7 @@ class ElementsTest < Test::Unit::TestCase
       val if val.is_a?(Class) && val.include?(Xlsxrb::Elements::MetadataRecord)
     end.uniq
 
-    assert_equal(55, metadata_classes.size)
+    assert_equal(56, metadata_classes.size)
 
     empty_defaults = {
       [Xlsxrb::Elements::FreezePane, :state] => :frozen,
@@ -5093,6 +5095,54 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal("unknown keyword: :width for Xlsxrb::Elements::BorderSide", error.message)
     end
     assert_raise(ArgumentError) { Xlsxrb::Elements::BorderSide.new(color: "not a color") }
+  end
+
+  test "MetadataRecord.part gives a part of an element as its class, made from a Hash of its keywords, and rejects anything else" do
+    part = ->(value) { Xlsxrb::Elements::MetadataRecord.part(Xlsxrb::Elements::NumberFormat, :number_format, value) }
+    format = Xlsxrb::Elements::NumberFormat.new(num_fmt_id: 164, format_code: "0.00")
+    assert_same(format, part.call(format))
+    subclassed = Class.new(Xlsxrb::Elements::NumberFormat).new
+    assert_same(subclassed, part.call(subclassed))
+    assert_nil(part.call(nil))
+    assert_equal(format, part.call({ num_fmt_id: 164, format_code: "0.00" }))
+    assert_equal(format, part.call(Class.new(Hash)[num_fmt_id: 164, format_code: "0.00"]))
+    assert_equal(Xlsxrb::Elements::NumberFormat.new, part.call({}))
+    assert_equal(Xlsxrb::Elements::BorderSide.new(style: :thin), Xlsxrb::Elements::MetadataRecord.part(Xlsxrb::Elements::BorderSide, :left, { style: :thin }))
+
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    error = assert_raise(ArgumentError) { part.call("0.00") }
+    assert_equal('number_format must be an Elements::NumberFormat, a Hash, or nil (got "0.00")', error.message)
+    error = assert_raise(ArgumentError) { Xlsxrb::Elements::MetadataRecord.part(Xlsxrb::Elements::BorderSide, :left, [1]) }
+    assert_equal("left must be an Elements::BorderSide, a Hash, or nil (got [1])", error.message)
+    error = assert_raise(ArgumentError) { part.call({ code: "0.00" }) }
+    assert_equal("unknown keyword: :code for Xlsxrb::Elements::NumberFormat", error.message)
+  end
+
+  test "Dxf holds its number format as a NumberFormat, and to_h gives the keywords it was made from" do
+    format = Xlsxrb::Elements::NumberFormat.new(num_fmt_id: 164, format_code: "0.00")
+    assert_equal([164, "0.00"], [format.num_fmt_id, format.format_code])
+    assert_equal({ num_fmt_id: 164, format_code: "0.00" }, format.to_h)
+    assert_equal(format, Xlsxrb::Elements::NumberFormat.new(**format.to_h))
+    assert_not_equal(format, format.with(num_fmt_id: 165))
+    assert_not_equal(format, format.with(format_code: "0.0"))
+    assert_equal({ num_fmt_id: 164, format_code: "0.00" }, format.deconstruct_keys(nil))
+    assert_true(format.frozen?)
+    assert_true(Xlsxrb::Elements::NumberFormat.new.empty?)
+    assert_equal([nil, nil], [Xlsxrb::Elements::NumberFormat.new.num_fmt_id, Xlsxrb::Elements::NumberFormat.new.format_code])
+
+    dxf = Xlsxrb::Elements::Dxf.new(number_format: { num_fmt_id: 164, format_code: "0.00" })
+    assert_equal(format, dxf.number_format)
+    assert_same(format, Xlsxrb::Elements::Dxf.new(number_format: format).number_format)
+    assert_nil(Xlsxrb::Elements::Dxf.new.number_format)
+    assert_equal({ number_format: { num_fmt_id: 164, format_code: "0.00" } }, dxf.to_h)
+    assert_equal(dxf, Xlsxrb::Elements::Dxf.new(**dxf.to_h))
+
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    error = assert_raise(ArgumentError) { Xlsxrb::Elements::Dxf.new(number_format: "0.00") }
+    assert_equal('number_format must be an Elements::NumberFormat, a Hash, or nil (got "0.00")', error.message)
+    assert_raise(ArgumentError) { Xlsxrb::Elements::Dxf.new(number_format: { code: "0.00" }) }
   end
 
   test "BorderSide is a value with a style and a color, and to_h gives the keywords it was made from" do
@@ -6663,11 +6713,11 @@ class ElementsTest < Test::Unit::TestCase
 
     font = { bold: true, vert_align: :superscript }
     fill = { pattern: :solid, fg_color: "FF0000" }
-    dxf = Xlsxrb::Elements::Dxf.new(font: font, fill: fill, border: { left: { style: :thin } }, number_format: "0.0", alignment: { horizontal: :center }, protection: { locked: false })
+    dxf = Xlsxrb::Elements::Dxf.new(font: font, fill: fill, border: { left: { style: :thin } }, number_format: { format_code: "0.0" }, alignment: { horizontal: :center }, protection: { locked: false })
     assert_equal(Xlsxrb::Elements::Font.new(bold: true, vertical_align: :superscript), dxf.font)
     assert_equal(Xlsxrb::Elements::Fill.new(pattern_type: :solid, fg_color: "FF0000"), dxf.fill)
     assert_equal(Xlsxrb::Elements::Border.new(left: { style: :thin }), dxf.border)
-    assert_equal("0.0", dxf.number_format)
+    assert_equal(Xlsxrb::Elements::NumberFormat.new(format_code: "0.0"), dxf.number_format)
     assert_equal(Xlsxrb::Elements::Alignment.new(horizontal: :center), dxf.alignment)
     assert_equal(Xlsxrb::Elements::CellProtection.new(locked: false), dxf.protection)
     assert_equal([{ bold: true, vert_align: :superscript }, { pattern: :solid, fg_color: "FF0000" }], [font, fill])

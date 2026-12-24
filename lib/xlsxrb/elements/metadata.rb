@@ -32,6 +32,24 @@ module Xlsxrb
         raise ArgumentError, "#{name} must be a non-empty String" unless valid
       end
 
+      # Returns +value+ as the part of an element that +klass+ models: nil and an instance of
+      # +klass+ as they are, and a Hash of the keywords of its constructor as a new instance.
+      #
+      # @api private
+      # @param klass [Class] The class of the part.
+      # @param name [Symbol] The attribute that holds the part, for the error message.
+      # @param value [Object, Hash, nil]
+      # @return [Object, nil]
+      # @raise [ArgumentError] If +value+ is none of these, or the Hash has an unknown key.
+      #: (untyped klass, Symbol name, untyped value) -> untyped
+      def self.part(klass, name, value)
+        case value
+        when nil, klass then value
+        when Hash then klass.new(**value)
+        else raise ArgumentError, "#{name} must be an #{klass.name.delete_prefix("Xlsxrb::")}, a Hash, or nil (got #{value.inspect})"
+        end
+      end
+
       # Returns whether all attributes are nil or empty.
       #
       # @return [Boolean]
@@ -3900,6 +3918,33 @@ module Xlsxrb
       end
     end
 
+    # Number format of a differential format (<numFmt> in <dxf>): an id and a format code.
+    #
+    # @example
+    #   format = Elements::NumberFormat.new(num_fmt_id: 164, format_code: "0.00")
+    #   format.format_code #=> "0.00"
+    #
+    # @api public
+    class NumberFormat
+      include MetadataRecord
+
+      value_attributes :num_fmt_id, :format_code
+
+      # Number format id (`numFmtId`), or nil.
+      attr_reader :num_fmt_id #: Integer?
+      # Number format code (`formatCode`), or nil.
+      attr_reader :format_code #: String?
+
+      # @param num_fmt_id [Integer, nil] Number format id; 164 and above for a custom format.
+      # @param format_code [String, nil] Number format code, such as "0.00".
+      #: (?num_fmt_id: Integer?, ?format_code: String?) -> void
+      def initialize(num_fmt_id: nil, format_code: nil)
+        @num_fmt_id = num_fmt_id
+        @format_code = format_code
+        freeze
+      end
+    end
+
     # Differential format in stylesheet (<dxf> in <dxfs>).
     # @api public
     class Dxf
@@ -3913,14 +3958,22 @@ module Xlsxrb
       attr_reader :fill #: Elements::Fill?
       # Differential border override, or nil.
       attr_reader :border #: Elements::Border?
-      # Differential number format hash, or nil.
-      attr_reader :number_format #: Hash[Symbol, untyped]?
+      # Differential number format, or nil.
+      attr_reader :number_format #: Elements::NumberFormat?
       # Differential alignment override, or nil.
       attr_reader :alignment #: Elements::Alignment?
       # Differential protection override, or nil.
       attr_reader :protection #: Elements::CellProtection?
 
-      #: (?font: (Elements::Font | Hash[Symbol, untyped])?, ?fill: (Elements::Fill | Hash[Symbol, untyped])?, ?border: (Elements::Border | Hash[Symbol, untyped])?, ?number_format: Hash[Symbol, untyped]?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::CellProtection | Hash[Symbol, untyped])?) -> void
+      # @param font [Elements::Font, Hash, nil] Differential font.
+      # @param fill [Elements::Fill, Hash, nil] Differential fill.
+      # @param border [Elements::Border, Hash, nil] Differential border.
+      # @param number_format [Elements::NumberFormat, Hash, nil] Differential number format: an
+      #   {Elements::NumberFormat}, or a Hash of its keywords (+{ num_fmt_id: 164, format_code: "0.00" }+).
+      # @param alignment [Elements::Alignment, Hash, nil] Differential alignment.
+      # @param protection [Elements::CellProtection, Hash, nil] Differential protection.
+      # @raise [ArgumentError] If +number_format+ is none of these, or the Hash has an unknown key.
+      #: (?font: (Elements::Font | Hash[Symbol, untyped])?, ?fill: (Elements::Fill | Hash[Symbol, untyped])?, ?border: (Elements::Border | Hash[Symbol, untyped])?, ?number_format: (Elements::NumberFormat | Hash[Symbol, untyped])?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::CellProtection | Hash[Symbol, untyped])?) -> void
       def initialize(font: nil, fill: nil, border: nil, number_format: nil, alignment: nil, protection: nil)
         # Differential styles from the styles reader name these members :vert_align and :pattern.
         @font = case font
@@ -3935,7 +3988,7 @@ module Xlsxrb
                   when Hash then Border.new(**border)
                   else border
                   end
-        @number_format = number_format
+        @number_format = MetadataRecord.part(NumberFormat, :number_format, number_format)
         @alignment = case alignment
                      when Hash then Alignment.new(**alignment)
                      else alignment

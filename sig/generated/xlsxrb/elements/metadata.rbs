@@ -18,6 +18,18 @@ module Xlsxrb
       # : (Symbol name, untyped value) -> void
       def self.check_password_hash!: (Symbol name, untyped value) -> void
 
+      # Returns +value+ as the part of an element that +klass+ models: nil and an instance of
+      # +klass+ as they are, and a Hash of the keywords of its constructor as a new instance.
+      #
+      # @api private
+      # @param klass [Class] The class of the part.
+      # @param name [Symbol] The attribute that holds the part, for the error message.
+      # @param value [Object, Hash, nil]
+      # @return [Object, nil]
+      # @raise [ArgumentError] If +value+ is none of these, or the Hash has an unknown key.
+      # : (untyped klass, Symbol name, untyped value) -> untyped
+      def self.part: (untyped klass, Symbol name, untyped value) -> untyped
+
       # Returns whether all attributes are nil or empty.
       #
       # @return [Boolean]
@@ -2613,6 +2625,28 @@ module Xlsxrb
       def apply_protection?: () -> bool
     end
 
+    # Number format of a differential format (<numFmt> in <dxf>): an id and a format code.
+    #
+    # @example
+    #   format = Elements::NumberFormat.new(num_fmt_id: 164, format_code: "0.00")
+    #   format.format_code #=> "0.00"
+    #
+    # @api public
+    class NumberFormat
+      include MetadataRecord
+
+      # Number format id (`numFmtId`), or nil.
+      attr_reader num_fmt_id: Integer?
+
+      # Number format code (`formatCode`), or nil.
+      attr_reader format_code: String?
+
+      # @param num_fmt_id [Integer, nil] Number format id; 164 and above for a custom format.
+      # @param format_code [String, nil] Number format code, such as "0.00".
+      # : (?num_fmt_id: Integer?, ?format_code: String?) -> void
+      def initialize: (?num_fmt_id: Integer?, ?format_code: String?) -> void
+    end
+
     # Differential format in stylesheet (<dxf> in <dxfs>).
     # @api public
     class Dxf
@@ -2627,8 +2661,8 @@ module Xlsxrb
       # Differential border override, or nil.
       attr_reader border: Elements::Border?
 
-      # Differential number format hash, or nil.
-      attr_reader number_format: Hash[Symbol, untyped]?
+      # Differential number format, or nil.
+      attr_reader number_format: Elements::NumberFormat?
 
       # Differential alignment override, or nil.
       attr_reader alignment: Elements::Alignment?
@@ -2636,8 +2670,16 @@ module Xlsxrb
       # Differential protection override, or nil.
       attr_reader protection: Elements::CellProtection?
 
-      # : (?font: (Elements::Font | Hash[Symbol, untyped])?, ?fill: (Elements::Fill | Hash[Symbol, untyped])?, ?border: (Elements::Border | Hash[Symbol, untyped])?, ?number_format: Hash[Symbol, untyped]?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::CellProtection | Hash[Symbol, untyped])?) -> void
-      def initialize: (?font: (Elements::Font | Hash[Symbol, untyped])?, ?fill: (Elements::Fill | Hash[Symbol, untyped])?, ?border: (Elements::Border | Hash[Symbol, untyped])?, ?number_format: Hash[Symbol, untyped]?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::CellProtection | Hash[Symbol, untyped])?) -> void
+      # @param font [Elements::Font, Hash, nil] Differential font.
+      # @param fill [Elements::Fill, Hash, nil] Differential fill.
+      # @param border [Elements::Border, Hash, nil] Differential border.
+      # @param number_format [Elements::NumberFormat, Hash, nil] Differential number format: an
+      #   {Elements::NumberFormat}, or a Hash of its keywords (+{ num_fmt_id: 164, format_code: "0.00" }+).
+      # @param alignment [Elements::Alignment, Hash, nil] Differential alignment.
+      # @param protection [Elements::CellProtection, Hash, nil] Differential protection.
+      # @raise [ArgumentError] If +number_format+ is none of these, or the Hash has an unknown key.
+      # : (?font: (Elements::Font | Hash[Symbol, untyped])?, ?fill: (Elements::Fill | Hash[Symbol, untyped])?, ?border: (Elements::Border | Hash[Symbol, untyped])?, ?number_format: (Elements::NumberFormat | Hash[Symbol, untyped])?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::CellProtection | Hash[Symbol, untyped])?) -> void
+      def initialize: (?font: (Elements::Font | Hash[Symbol, untyped])?, ?fill: (Elements::Fill | Hash[Symbol, untyped])?, ?border: (Elements::Border | Hash[Symbol, untyped])?, ?number_format: (Elements::NumberFormat | Hash[Symbol, untyped])?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::CellProtection | Hash[Symbol, untyped])?) -> void
     end
 
     # Named cell style in stylesheet (<cellStyle> in <cellStyles>).

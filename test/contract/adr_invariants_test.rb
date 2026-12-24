@@ -700,6 +700,40 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb::Elements::BorderSide.new(width: 1) }
   end
 
+  # Builds and loads the workbook of +dsl+, and checks that +read+ gives +expected+ from both,
+  # that to_h of +holder+ gives the part under +key+ as a Hash, and that the holder made from
+  # its to_h is equal (rules 1, 4, and 5).
+  def assert_adr_0037_part(expected, key, dsl, holder:, read:)
+    built, loaded = [Xlsxrb.build(&dsl), Xlsxrb.load(StringIO.new(Xlsxrb.write(&dsl)))].map do |workbook|
+      element = holder.call(workbook)
+      part = read.call(element)
+      assert_equal(expected, part)
+      assert_true(part.frozen?)
+      as_hash = element.to_h.fetch(key)
+      assert_true(as_hash.is_a?(Array) ? as_hash.all?(Hash) : as_hash.is_a?(Hash), "to_h gives #{as_hash.inspect}")
+      assert_equal(element, element.class.new(**element.to_h))
+      part
+    end
+    assert_equal(built, loaded)
+    assert_true(built.eql?(loaded))
+    assert_equal(built.hash, loaded.hash)
+  end
+
+  def test_adr_0037_the_number_format_of_a_differential_format_is_a_value_object
+    dsl = lambda do |w|
+      w.sheet("S") do |s|
+        s.row([1, 2])
+        s.conditional_format("A1:B1", type: :cell_is, operator: :greater_than, formula: "1", dxf: { number_format: { num_fmt_id: 164, format_code: "0.00" } })
+      end
+    end
+    format = Xlsxrb::Elements::NumberFormat.new(num_fmt_id: 164, format_code: "0.00")
+    assert_adr_0037_part(format, :number_format, dsl, holder: ->(workbook) { workbook.styles.dxfs.last }, read: lambda(&:number_format))
+    assert_equal({ num_fmt_id: 164, format_code: "0.00" }, format.to_h)
+
+    assert_raise(ArgumentError) { Xlsxrb::Elements::Dxf.new(number_format: { num_fmt_id: 164, code: "0.00" }) }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::Dxf.new(number_format: "0.00") }
+  end
+
   def test_adr_0037_the_font_of_a_rich_text_run_is_a_font_element
     options = {
       bold: true, italic: false, strike: true, outline: false, shadow: true, condense: false, extend: true,
