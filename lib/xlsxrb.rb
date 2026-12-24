@@ -847,9 +847,11 @@ module Xlsxrb
   # Reads an XLSX file (streaming and lazy-loaded by default) from a file path or an IO stream.
   # A String is always a file path; xlsx data held in memory is passed as a stream, as in +StringIO.new(data)+.
   #
-  # Sheets and rows are streamed lazily with O(1) constant memory. If a block is given,
-  # yields each {StreamSheet} sequentially. Call {StreamSheet#load} to convert a sheet to
-  # an in-memory representation for coordinate random access (`sheet["A1"]`).
+  # Sheets and rows are streamed lazily with O(1) constant memory. Yields each {StreamSheet}
+  # sequentially to the block, which is required: the archive is open only while the block runs,
+  # and a sheet is not to be used after it. Call {StreamSheet#load} to convert a sheet to
+  # an in-memory representation for coordinate random access (`sheet["A1"]`), or use {Xlsxrb.load}
+  # for the whole workbook.
   #
   # @example Streaming read across sheets and rows (O(1) constant memory)
   #   Xlsxrb.read("large.xlsx") do |sheet|
@@ -870,27 +872,21 @@ module Xlsxrb
   # @param type_cast [Boolean] Deprecated and removed in 0.4.0; call {Elements::Cell#typed_value}, or pass +type_cast: true+ to {StreamRow#values} or {StreamSheet#each_row_values}.
   # @yield [sheet]
   # @yieldparam sheet [StreamSheet] The streaming worksheet object.
-  # @return [Enumerator<StreamSheet>, void]
-  # @raise [ArgumentError] If a String source holds xlsx data instead of a file path.
+  # @return [void]
+  # @raise [ArgumentError] If no block is given, or if a String source holds xlsx data instead of a file path.
   # @raise [ZipBombError] If an uncompressed entry exceeds max_uncompressed_size.
   # @raise [EncryptedFileError] If the file is encrypted and no password was supplied.
   # @raise [InvalidPasswordError] If the supplied password is incorrect.
   # @raise [ParseError] If the spreadsheet XML structure is invalid.
   # @api public
   #: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) { (StreamSheet) -> void } -> void
-  #: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) -> Enumerator[StreamSheet, void]
   def self.read(source, password: nil, trim_empty_rows: OMITTED_OPTION, pad_empty_rows: OMITTED_OPTION, pad_empty_cells: OMITTED_OPTION, max_uncompressed_size: nil, max_total_uncompressed_size: nil, max_cells: nil, type_cast: OMITTED_OPTION, &)
+    # The archive is open only while the block runs (ADR 0016), so there is nothing to return without one.
+    raise ArgumentError, "Xlsxrb.read requires a block; pass a block, or use Xlsxrb.load to get the whole workbook" unless block_given?
+
     validate_positive_limit!(max_total_uncompressed_size, "max_total_uncompressed_size")
     validate_positive_limit!(max_cells, "max_cells")
-    # The prepared source is what the Enumerator reads, so that it is prepared once.
     source = prepare_source_io(source, password)
-    unless block_given?
-      Deprecation.warn("Calling Xlsxrb.read without a block is deprecated and will raise ArgumentError in 0.3.0; pass a block or use Xlsxrb.load.")
-      # The options that were given are passed on as they were given, so that reading warns for them once.
-      given = { trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells, type_cast: type_cast }.reject { |_name, option| option.equal?(OMITTED_OPTION) }
-      return to_enum(:read, source, password: password, **given, max_uncompressed_size: max_uncompressed_size, max_total_uncompressed_size: max_total_uncompressed_size, max_cells: max_cells) # rubocop:disable Lint/ToEnumArguments
-    end
-
     trim_empty_rows, pad_empty_rows, pad_empty_cells = row_iteration_options("Xlsxrb.read", trim_empty_rows, pad_empty_rows, pad_empty_cells)
     warn_for_type_cast("Xlsxrb.read", type_cast)
     type_cast = false if type_cast.equal?(OMITTED_OPTION)

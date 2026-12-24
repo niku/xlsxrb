@@ -24,12 +24,12 @@ class EncryptionRoundtripTest < Test::Unit::TestCase
 
       # 2. Reading without password must raise EncryptedFileError
       assert_raise(Xlsxrb::EncryptedFileError) do
-        Xlsxrb.read(file_path)
+        Xlsxrb.read(file_path) { |sheet| sheet.each_row.to_a }
       end
 
       # 3. Reading with wrong password must raise InvalidPasswordError
       assert_raise(Xlsxrb::InvalidPasswordError) do
-        Xlsxrb.read(file_path, password: "WrongPassword")
+        Xlsxrb.read(file_path, password: "WrongPassword") { |sheet| sheet.each_row.to_a }
       end
 
       # 4. Streaming Read with correct password

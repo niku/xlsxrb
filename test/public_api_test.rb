@@ -1724,7 +1724,7 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
-  test "Xlsxrb.read without block returns lazy StreamSheets requiring load for random access" do
+  test "Xlsxrb.read yields lazy StreamSheets requiring load for random access" do
     wb_data = Xlsxrb.build do |b|
       b.sheet("LazySheet") do |s|
         s.row(%w[Header1 Header2])
@@ -1733,29 +1733,28 @@ class PublicApiTest < Test::Unit::TestCase
     end
     binary = Xlsxrb.write(wb_data)
 
-    sheets = Xlsxrb.read(StringIO.new(binary)).to_a
-    sheet = sheets.first
+    Xlsxrb.read(StringIO.new(binary)) do |sheet|
+      # 1. Sheet is a StreamSheet (O(1) memory)
+      assert_kind_of(Xlsxrb::StreamSheet, sheet)
 
-    # 1. Sheet is a StreamSheet (O(1) memory)
-    assert_kind_of(Xlsxrb::StreamSheet, sheet)
+      # 2. Streaming iteration works on StreamSheet without parsing all rows up-front
+      streamed_values = []
+      sheet.each_row do |row|
+        assert_kind_of(Xlsxrb::StreamRow, row)
+        streamed_values << row.values
+      end
+      assert_equal([%w[Header1 Header2], [100, 200]], streamed_values)
 
-    # 2. Streaming iteration works on StreamSheet without parsing all rows up-front
-    streamed_values = []
-    sheet.each_row do |row|
-      assert_kind_of(Xlsxrb::StreamRow, row)
-      streamed_values << row.values
+      # 3. StreamSheet does not have coordinate random access ([])
+      assert_not_respond_to(sheet, :[])
+
+      # 4. Explicit loading into Elements::Worksheet enables random access
+      doc_sheet = sheet.load
+      assert_kind_of(Xlsxrb::Elements::Worksheet, doc_sheet)
+      assert_equal("Header1", doc_sheet["A1"].value)
+      assert_equal(200, doc_sheet["B2"].value)
+      assert_equal(2, doc_sheet.rows.size)
     end
-    assert_equal([%w[Header1 Header2], [100, 200]], streamed_values)
-
-    # 3. StreamSheet does not have coordinate random access ([])
-    assert_not_respond_to(sheet, :[])
-
-    # 4. Explicit loading into Elements::Worksheet enables random access
-    doc_sheet = sheet.load
-    assert_kind_of(Xlsxrb::Elements::Worksheet, doc_sheet)
-    assert_equal("Header1", doc_sheet["A1"].value)
-    assert_equal(200, doc_sheet["B2"].value)
-    assert_equal(2, doc_sheet.rows.size)
 
     # 5. Xlsxrb.load loads all sheets into memory
     loaded_wb = Xlsxrb.load(StringIO.new(binary))
@@ -3914,15 +3913,16 @@ class PublicApiTest < Test::Unit::TestCase
 
     # Write and read back
     data = Xlsxrb.write(wb_built)
-    stream_sheet = Xlsxrb.read(StringIO.new(data)).first
-    assert_equal(24.5, stream_sheet.sheet_format.default_row_height)
-    assert_equal(18.0, stream_sheet.sheet_format.default_column_width)
-    assert_equal(2, stream_sheet.sheet_format.outline_level_row)
+    Xlsxrb.read(StringIO.new(data)) do |stream_sheet|
+      assert_equal(24.5, stream_sheet.sheet_format.default_row_height)
+      assert_equal(18.0, stream_sheet.sheet_format.default_column_width)
+      assert_equal(2, stream_sheet.sheet_format.outline_level_row)
 
-    loaded_sheet = stream_sheet.load
-    assert_equal(24.5, loaded_sheet.sheet_format.default_row_height)
-    assert_equal(18.0, loaded_sheet.sheet_format.default_column_width)
-    assert_equal(2, loaded_sheet.sheet_format.outline_level_row)
+      loaded_sheet = stream_sheet.load
+      assert_equal(24.5, loaded_sheet.sheet_format.default_row_height)
+      assert_equal(18.0, loaded_sheet.sheet_format.default_column_width)
+      assert_equal(2, loaded_sheet.sheet_format.outline_level_row)
+    end
 
     # 2. Via streaming Xlsxrb.write
     stream_data = Xlsxrb.write do |w|
@@ -3932,11 +3932,12 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
 
-    stream_sheet2 = Xlsxrb.read(StringIO.new(stream_data)).first
-    assert_equal(30.0, stream_sheet2.sheet_format.default_row_height)
-    assert_equal(12.5, stream_sheet2.sheet_format.default_column_width)
-    assert_equal(30.0, stream_sheet2.load.sheet_format.default_row_height)
-    assert_equal(12.5, stream_sheet2.load.sheet_format.default_column_width)
+    Xlsxrb.read(StringIO.new(stream_data)) do |stream_sheet2|
+      assert_equal(30.0, stream_sheet2.sheet_format.default_row_height)
+      assert_equal(12.5, stream_sheet2.sheet_format.default_column_width)
+      assert_equal(30.0, stream_sheet2.load.sheet_format.default_row_height)
+      assert_equal(12.5, stream_sheet2.load.sheet_format.default_column_width)
+    end
   end
 
   test "protected_range and cell_watch configured via build and streaming write round-trips correctly" do
@@ -3966,25 +3967,25 @@ class PublicApiTest < Test::Unit::TestCase
 
     # Write and read back
     data = Xlsxrb.write(wb_built)
-    stream_sheet = Xlsxrb.read(StringIO.new(data)).first
+    Xlsxrb.read(StringIO.new(data)) do |stream_sheet|
+      assert_equal(2, stream_sheet.protected_ranges.size)
+      assert_equal("Range1", stream_sheet.protected_ranges[0].name)
+      assert_equal("A1:B10", stream_sheet.protected_ranges[0].sqref)
+      assert_equal("CCEE", stream_sheet.protected_ranges[0].legacy_password_hash)
+      assert_equal("O:BAG:BAD:", stream_sheet.protected_ranges[0].security_descriptor)
+      assert_equal("Range2", stream_sheet.protected_ranges[1].name)
+      assert_equal("C1:D5", stream_sheet.protected_ranges[1].sqref)
+      assert_equal("SHA-512", stream_sheet.protected_ranges[1].algorithm_name)
+      assert_equal(%w[A1 B10], stream_sheet.cell_watches)
 
-    assert_equal(2, stream_sheet.protected_ranges.size)
-    assert_equal("Range1", stream_sheet.protected_ranges[0].name)
-    assert_equal("A1:B10", stream_sheet.protected_ranges[0].sqref)
-    assert_equal("CCEE", stream_sheet.protected_ranges[0].legacy_password_hash)
-    assert_equal("O:BAG:BAD:", stream_sheet.protected_ranges[0].security_descriptor)
-    assert_equal("Range2", stream_sheet.protected_ranges[1].name)
-    assert_equal("C1:D5", stream_sheet.protected_ranges[1].sqref)
-    assert_equal("SHA-512", stream_sheet.protected_ranges[1].algorithm_name)
-    assert_equal(%w[A1 B10], stream_sheet.cell_watches)
-
-    loaded_sheet = stream_sheet.load
-    assert_equal(2, loaded_sheet.protected_ranges.size)
-    assert_equal("Range1", loaded_sheet.protected_ranges[0].name)
-    assert_equal("A1:B10", loaded_sheet.protected_ranges[0].sqref)
-    assert_equal("CCEE", loaded_sheet.protected_ranges[0].legacy_password_hash)
-    assert_equal("O:BAG:BAD:", loaded_sheet.protected_ranges[0].security_descriptor)
-    assert_equal(%w[A1 B10], loaded_sheet.cell_watches)
+      loaded_sheet = stream_sheet.load
+      assert_equal(2, loaded_sheet.protected_ranges.size)
+      assert_equal("Range1", loaded_sheet.protected_ranges[0].name)
+      assert_equal("A1:B10", loaded_sheet.protected_ranges[0].sqref)
+      assert_equal("CCEE", loaded_sheet.protected_ranges[0].legacy_password_hash)
+      assert_equal("O:BAG:BAD:", loaded_sheet.protected_ranges[0].security_descriptor)
+      assert_equal(%w[A1 B10], loaded_sheet.cell_watches)
+    end
 
     # Re-write loaded workbook and verify attributes remain in XML and on reload
     rewritten = Xlsxrb.write(Xlsxrb.load(StringIO.new(data)))
@@ -4001,16 +4002,17 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
 
-    ss = Xlsxrb.read(StringIO.new(stream_data)).first
-    assert_equal(1, ss.protected_ranges.size)
-    assert_equal("StreamRange", ss.protected_ranges[0].name)
-    assert_equal("B2:F20", ss.protected_ranges[0].sqref)
-    assert_equal(["C3"], ss.cell_watches)
+    Xlsxrb.read(StringIO.new(stream_data)) do |ss|
+      assert_equal(1, ss.protected_ranges.size)
+      assert_equal("StreamRange", ss.protected_ranges[0].name)
+      assert_equal("B2:F20", ss.protected_ranges[0].sqref)
+      assert_equal(["C3"], ss.cell_watches)
 
-    ls = ss.load
-    assert_equal(1, ls.protected_ranges.size)
-    assert_equal("StreamRange", ls.protected_ranges[0].name)
-    assert_equal(["C3"], ls.cell_watches)
+      ls = ss.load
+      assert_equal(1, ls.protected_ranges.size)
+      assert_equal("StreamRange", ls.protected_ranges[0].name)
+      assert_equal(["C3"], ls.cell_watches)
+    end
   end
 
   test "table and data_validation block forms configure options and round-trip correctly" do
@@ -4060,15 +4062,15 @@ class PublicApiTest < Test::Unit::TestCase
 
     # Write and read back
     data = Xlsxrb.write(wb_built)
-    stream_sheet = Xlsxrb.read(StringIO.new(data)).first
+    Xlsxrb.read(StringIO.new(data)) do |stream_sheet|
+      assert_equal(1, stream_sheet.tables.size)
+      assert_equal("ScoreTable", stream_sheet.tables.first.name)
+      assert_equal("A1:C5", stream_sheet.tables.first.ref)
 
-    assert_equal(1, stream_sheet.tables.size)
-    assert_equal("ScoreTable", stream_sheet.tables.first.name)
-    assert_equal("A1:C5", stream_sheet.tables.first.ref)
-
-    assert_equal(1, stream_sheet.data_validations.size)
-    assert_equal("B2:B5", stream_sheet.data_validations.first.sqref)
-    assert_equal(:list, stream_sheet.data_validations.first.type)
+      assert_equal(1, stream_sheet.data_validations.size)
+      assert_equal("B2:B5", stream_sheet.data_validations.first.sqref)
+      assert_equal(:list, stream_sheet.data_validations.first.type)
+    end
 
     # 2. Via streaming Xlsxrb.write
     stream_data = Xlsxrb.write do |w|
@@ -4087,11 +4089,12 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
 
-    wb_stream_sheet = Xlsxrb.read(StringIO.new(stream_data)).first
-    assert_equal(1, wb_stream_sheet.tables.size)
-    assert_equal("A1:B3", wb_stream_sheet.tables.first.ref)
-    assert_equal(1, wb_stream_sheet.data_validations.size)
-    assert_equal("B2:B3", wb_stream_sheet.data_validations.first.sqref)
+    Xlsxrb.read(StringIO.new(stream_data)) do |wb_stream_sheet|
+      assert_equal(1, wb_stream_sheet.tables.size)
+      assert_equal("A1:B3", wb_stream_sheet.tables.first.ref)
+      assert_equal(1, wb_stream_sheet.data_validations.size)
+      assert_equal("B2:B3", wb_stream_sheet.data_validations.first.sqref)
+    end
 
     # 3. Validation errors
     assert_raise(ArgumentError) do
@@ -7093,9 +7096,6 @@ class PublicApiTest < Test::Unit::TestCase
     end
 
     assert_equal("", capture_warnings { Xlsxrb.read(StringIO.new(bytes)) { |sheet| assert_equal([false, false, false], kept.call(sheet.load)) } })
-    # A read without a block passes the options on as it got them.
-    assert_not_match(/pad_empty_cells/, capture_warnings { Xlsxrb.read(StringIO.new(bytes)).each { |sheet| sheet.each_row.to_a } })
-    assert_match(/to Xlsxrb\.read is deprecated/, capture_warnings { Xlsxrb.read(StringIO.new(bytes), pad_empty_cells: true).each { |sheet| sheet.each_row.to_a } })
   end
 
   test "cell reference and range arguments and hyperlink targets are validated at build and stream time" do

@@ -2086,18 +2086,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     streamed = []
     assert_equal(message.call("Xlsxrb.read", __LINE__), capture_warnings { Xlsxrb.read(StringIO.new(bytes), type_cast: false) { |sheet| streamed << cell_values.call(sheet) } })
     assert_equal([serials, serials], streamed)
-
-    # A read without a block passes the option on as it got it.
-    assert_not_match(/type_cast/, capture_warnings { Xlsxrb.read(StringIO.new(bytes)).each { |sheet| streamed << cell_values.call(sheet) } })
-    assert_equal(serials, streamed.last)
-    line = __LINE__ + 2
-    warnings = capture_warnings do
-      enumerator = Xlsxrb.read(StringIO.new(bytes), type_cast: true)
-      enumerator.each { |sheet| streamed << cell_values.call(sheet) }
-    end
-    assert_equal(["Calling Xlsxrb.read without a block is deprecated", message.call("Xlsxrb.read", line + 1)], [warnings[/Calling.*?deprecated/], warnings.lines.last])
-    assert_equal(2, warnings.lines.size)
-    assert_equal(typed, streamed.last)
   end
 
   test "StreamSheet#type_cast? warns and reports the type_cast: that Xlsxrb.read was given" do

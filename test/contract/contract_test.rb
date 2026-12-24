@@ -1453,24 +1453,12 @@ class ContractTest < Test::Unit::TestCase
     tmp&.close!
   end
 
-  test "foreach: without block returns Enumerator" do
+  test "foreach: without block raises ArgumentError" do
     tmp = Tempfile.new(["contract_foreach_enum", ".xlsx"])
-    Xlsxrb.write(tmp.path) do |w|
-      w.sheet("E") do |s|
-        s.row(["alpha"])
-        s.row(["beta"])
-      end
-    end
+    Xlsxrb.write(tmp.path) { |w| w.sheet("E") { |s| s.row(["alpha"]) } }
 
-    enum = Xlsxrb.read(tmp.path)
-    assert_respond_to(enum, :each,
-                      "foreach without block should return an Enumerator-like object")
-    values = []
-    enum.each do |sheet|
-      sheet.each { |row| values << row.cells[0]&.value }
-    end
-    assert_equal(%w[alpha beta], values,
-                 "Enumerator should yield correct values [foreach enumerator]")
+    error = assert_raise(ArgumentError) { Xlsxrb.read(tmp.path) }
+    assert_equal("Xlsxrb.read requires a block; pass a block, or use Xlsxrb.load to get the whole workbook", error.message)
   ensure
     tmp&.close!
   end
@@ -1483,12 +1471,12 @@ class ContractTest < Test::Unit::TestCase
     end
 
     collected = []
-    Xlsxrb.read(tmp.path).each do |s|
+    Xlsxrb.read(tmp.path) do |s|
       s.each { |row| collected << row.cells[0]&.value } if s.name == "Second"
     end
     assert_equal(["from_second"], collected,
-                 "foreach with find should read the named sheet [foreach sheet]. " \
-                 "Check Xlsxrb.read streaming integration with Enumerable.")
+                 "foreach should read the named sheet [foreach sheet]. " \
+                 "Check the sheets that Xlsxrb.read yields.")
   ensure
     tmp&.close!
   end

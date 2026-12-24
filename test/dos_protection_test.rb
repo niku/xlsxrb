@@ -195,7 +195,7 @@ class DosProtectionTest < Test::Unit::TestCase
     ].join
     bytes = workbook_bytes(sheet: sheet_xml(%(<row r="1">#{cells}</row>)))
 
-    values = within(5, "read") { Xlsxrb.read(StringIO.new(bytes)).first.each_row.first.values }
+    values = within(5, "read") { first_stream_sheet(bytes) { |sheet| sheet.each_row.first.values } }
     # Integers keep every digit, as before; only text too long to be a number is left as text.
     assert_equal [1_234_567_890_123_456_789, 12_345_678_901_234_567_890_123, -12_345_678_901_234_567_890_123, digits, "", "", "a"], values
     assert_equal values, within(5, "load") { Xlsxrb.load(StringIO.new(bytes)).sheets.first.rows.first.cells.map(&:value) }
@@ -220,7 +220,7 @@ class DosProtectionTest < Test::Unit::TestCase
 
     cells = %(<c r="A1" t="inlineStr"><is><t>hi</t></is></c><c r="B1" s="0"/><x:c r="C1"><x:v>2</x:v></x:c> <c r="D1"/> )
     bytes = workbook_bytes(sheet: sheet_xml(%(<row r="1">#{cells}</row><row r="2"><c r="A2"/><c r="B2"/></row>)))
-    assert_equal [["hi", nil, 2, nil], [nil, nil]], Xlsxrb.read(StringIO.new(bytes)).first.each_row.map(&:values)
+    assert_equal([["hi", nil, 2, nil], [nil, nil]], first_stream_sheet(bytes) { |sheet| sheet.each_row.map(&:values) })
     assert_equal([["hi", nil, 2, nil], [nil, nil]], Xlsxrb.load(StringIO.new(bytes)).sheets.first.rows.map { |row| row.cells.map(&:value) })
   end
 
@@ -249,7 +249,7 @@ class DosProtectionTest < Test::Unit::TestCase
       "a comment before the rows" => "<!--#{"x" * (16 * megabyte)}-->"
     }.each do |label, markup|
       bytes = workbook_bytes(sheet: sheet_xml(%(#{markup}<row r="5"><c r="A5"><v>1</v></c></row>)))
-      rows = within(15, label) { Xlsxrb.read(StringIO.new(bytes)).first.each_row.map(&:values) }
+      rows = within(15, label) { first_stream_sheet(bytes) { |sheet| sheet.each_row.map(&:values) } }
 
       assert_equal(label == "a row without an end tag" ? 1 : [[1]], label == "a row without an end tag" ? rows.size : rows, label)
     end
@@ -267,10 +267,10 @@ class DosProtectionTest < Test::Unit::TestCase
 
     filler = %(<worksheet #{SML_NS}>#{"<a/>" * (16 * 1024 * 1024 / 4)}</worksheet>)
     filler_bytes = workbook_bytes(sheet: filler)
-    assert_nil(within(10, "dimension") { Xlsxrb.read(StringIO.new(filler_bytes)).first.dimension })
+    assert_nil(within(10, "dimension") { first_stream_sheet(filler_bytes, &:dimension) })
 
     with_dimension = sheet_xml(%(<row r="1"><c r="A1"><v>1</v></c></row>), before: %(<dimension ref="A1:C3"/>))
-    assert_equal "A1:C3", Xlsxrb.read(StringIO.new(workbook_bytes(sheet: with_dimension))).first.dimension
+    assert_equal "A1:C3", first_stream_sheet(workbook_bytes(sheet: with_dimension), &:dimension)
   end
 
   test "a percent sign in a date format code is literal text, not a strftime directive" do
@@ -313,7 +313,7 @@ class DosProtectionTest < Test::Unit::TestCase
 
     # The first style takes its format from its parent; the others name no style or no parent.
     expected = ["1.50", "1.5", "1.5", "1.5", "1.5"]
-    assert_equal expected, Xlsxrb.read(StringIO.new(bytes)).first.each_row.first.formatted_values
+    assert_equal(expected, first_stream_sheet(bytes) { |sheet| sheet.each_row.first.formatted_values })
     assert_equal expected, Xlsxrb.load(StringIO.new(bytes)).sheets.first.rows.first.cells.map(&:formatted_value)
   end
 
@@ -325,9 +325,7 @@ class DosProtectionTest < Test::Unit::TestCase
     )
     expected = ["a�b", "�", "�"]
 
-    streamed = Xlsxrb.read(StringIO.new(bytes)).first
-    assert_equal "A1:C1", streamed.dimension
-    assert_equal expected, streamed.each_row.first.values
+    assert_equal(["A1:C1", expected], first_stream_sheet(bytes) { |sheet| [sheet.dimension, sheet.each_row.first.values] })
     loaded = Xlsxrb.load(StringIO.new(bytes)).sheets.first.rows.first.cells
     assert_equal expected, loaded.map(&:value)
     assert_equal "\"�\"", loaded[1].formula.to_s
@@ -386,6 +384,13 @@ class DosProtectionTest < Test::Unit::TestCase
 
   def within(seconds, label, &)
     Timeout.timeout(seconds, Timeout::Error, "#{label} took more than #{seconds} s", &)
+  end
+
+  # The result of the block for the first sheet of a streaming read. A sheet is read inside the block of Xlsxrb.read.
+  def first_stream_sheet(bytes)
+    results = []
+    Xlsxrb.read(StringIO.new(bytes)) { |sheet| results << yield(sheet) if results.empty? }
+    results.first
   end
 
   def sheet_xml(rows, before: "", after: "")
