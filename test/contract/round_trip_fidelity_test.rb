@@ -399,6 +399,26 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
   end
 
+  def test_icon_set_without_the_icon_set_attribute_stays_the_schema_default
+    source = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.row([1, 2, 3])
+        s.conditional_format("A1:C1", type: :icon_set, icon_style: :three_arrows)
+      end
+    end
+    # ECMA-376 gives the iconSet attribute the default 3TrafficLights1.
+    without_attribute = with_sheet_xml(source) { |xml| xml.sub('<iconSet iconSet="3Arrows">', "<iconSet>") }
+    assert_equal(["<iconSet>"], sheet_xml(without_attribute).scan(/<iconSet[^>]*>/))
+
+    loaded = Xlsxrb.load(StringIO.new(without_attribute))
+    assert_equal(:three_traffic_lights1, loaded.sheet(0).conditional_formats.first.icon_set[:icon_set])
+    assert_equal(['<iconSet iconSet="3TrafficLights1">'], sheet_xml(Xlsxrb.write(loaded)).scan(/<iconSet[^>]*>/))
+
+    loaded = Xlsxrb.load(StringIO.new(source))
+    assert_equal(:three_arrows, loaded.sheet(0).conditional_formats.first.icon_set[:icon_set])
+    assert_equal(['<iconSet iconSet="3Arrows">'], sheet_xml(Xlsxrb.write(loaded)).scan(/<iconSet[^>]*>/))
+  end
+
   private
 
   def sheet_xml(bytes, entry = "xl/worksheets/sheet1.xml")

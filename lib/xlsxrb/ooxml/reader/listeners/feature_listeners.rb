@@ -1202,8 +1202,8 @@ module Xlsxrb
             @color_target = :data_bar
           when "iconSet"
             if @current_rule
-              is = { cfvo: [] }
-              is[:icon_set] = attributes["iconSet"] if attributes["iconSet"]
+              # ECMA-376 gives the iconSet attribute the default 3TrafficLights1.
+              is = { cfvo: [], icon_set: attributes["iconSet"] || "3TrafficLights1" }
               rv = attributes["reverse"]
               is[:reverse] = %w[1 true].include?(rv) unless rv.nil?
               pct = attributes["percent"]
