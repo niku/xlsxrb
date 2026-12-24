@@ -53,6 +53,7 @@ module Xlsxrb
         @shared_strings = shared_strings || []
         @shared_strings_index = shared_strings_index
         @styles = styles || {}
+        @added_dxfs = [] #: Array[Elements::Dxf]
         @defined_names = defined_names || []
         @core_properties = core_properties.is_a?(Elements::MetadataRecord) ? core_properties.to_h : (core_properties || {})
         @app_properties = app_properties.is_a?(Elements::MetadataRecord) ? app_properties.to_h : (app_properties || {})
@@ -1102,7 +1103,7 @@ module Xlsxrb
 
         # Differential formats (for conditional formatting)
         dxfs = if @styles.respond_to?(:dxfs)
-                 @styles.dxfs
+                 @styles.dxfs + @added_dxfs
                else
                  @styles&.dig(:dxfs) || []
                end
@@ -1142,15 +1143,14 @@ module Xlsxrb
             dxf = normalized.delete(:dxf) || extract_dxf_from_rule!(normalized)
             next normalized if dxf.nil? || dxf.empty?
 
-            if @styles.respond_to?(:frozen?) && @styles.frozen?
-              existing_idx = @styles.dxfs.index(dxf.is_a?(Elements::Dxf) ? dxf : Elements::Dxf.new(**dxf))
-              normalized[:dxf_id] = existing_idx if existing_idx
-              next normalized
-            end
-
-            dxf_id = if @styles.respond_to?(:_add_dxf)
+            dxf_id = if @styles.respond_to?(:dxfs)
+                       # The stylesheet of the workbook is not changed: a format it lacks is kept here and written after its own.
                        target = dxf.is_a?(Elements::Dxf) ? dxf : Elements::Dxf.new(**dxf)
-                       @styles.dxfs.index(target) || @styles._add_dxf(dxf)
+                       known = @styles.dxfs + @added_dxfs
+                       known.index(target) || begin
+                         @added_dxfs << target
+                         known.size
+                       end
                      else
                        @styles[:dxfs] ||= []
                        @styles[:dxfs].index(dxf) || begin

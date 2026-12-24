@@ -3748,6 +3748,29 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  test "Xlsxrb.write writes the format a conditional format carries without changing the stylesheet of the workbook" do
+    elements = Xlsxrb::Elements
+    bold = elements::ConditionalFormat.new(sqref: "A1:A3", type: :cell_is, operator: :greater_than, formulas: ["1"], priority: 1, font: { bold: true })
+    red = elements::ConditionalFormat.new(sqref: "B1:B3", type: :cell_is, operator: :greater_than, formulas: ["1"], priority: 2, fill: { pattern_type: :solid, bg_color: "FFFF0000" })
+    italic = elements::ConditionalFormat.new(sqref: "C1:C3", type: :cell_is, operator: :greater_than, formulas: ["1"], priority: 3, font: { italic: true })
+    again = bold.with(sqref: "D1:D3", priority: 4)
+    row = elements::Row.new(index: 0, cells: [elements::Cell.new(row_index: 0, column_index: 0, value: 5)])
+    sheet = elements::Worksheet.new(name: "S", rows: [row], conditional_formats: [bold, red, italic, again])
+    styles = elements::Styles.new(dxfs: [{ font: { italic: true } }])
+    workbook = elements::Workbook.new(sheets: [sheet], styles: styles)
+
+    2.times do
+      loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook)))
+      assert_equal(
+        [{ font: { italic: true } }, { font: { bold: true } }, { fill: { pattern_type: :solid, bg_color: { rgb: "FFFF0000" } } }],
+        loaded.styles.dxfs.map(&:to_h)
+      )
+      assert_equal({ "A1:A3" => 1, "B1:B3" => 2, "C1:C3" => 0, "D1:D3" => 1 }, loaded.sheet(0).conditional_formats.to_h { |cf| [cf.sqref, cf.dxf_id] })
+      assert_equal([{ font: { italic: true } }], workbook.styles.dxfs.map(&:to_h))
+      assert_same(styles, workbook.styles)
+    end
+  end
+
   test "first-class conditional_formatting and data_validations in Worksheet roundtrip" do
     wb = Xlsxrb.build do |w|
       w.sheet("Sheet1") do |s|
