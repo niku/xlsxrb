@@ -1776,19 +1776,6 @@ module Xlsxrb
       spec
     end
 
-    # Builds and returns the in-memory {Elements::Worksheet}. Cells carry their style
-    # names; {WorkbookBuilder#build} resolves them to style indexes.
-    #
-    # @deprecated Read the sheet from the workbook that {Xlsxrb.build} returns. This
-    #   method will be private in version 0.3.0.
-    # @return [Elements::Worksheet]
-    # @api public
-    #: () -> Elements::Worksheet
-    def build
-      Deprecation.warn("WorksheetBuilder#build is deprecated; read the sheet from the workbook that Xlsxrb.build returns. It will be private in version 0.3.0.")
-      snapshot(@rows.dup.freeze).worksheet
-    end
-
     # Ends the sheet block: rows can no longer be added, and the sheet's state is taken
     # as it is now.
     #
@@ -1810,6 +1797,15 @@ module Xlsxrb
     #: () -> void
     def check_open!
       raise Error, "Sheet '#{@name}' is closed: add its rows inside its sheet block" if @closed
+    end
+
+    # Returns the worksheet as defined so far. Its cells carry their style names, which
+    # the workbook resolves to style indexes when it is built.
+    #
+    # @return [Elements::Worksheet]
+    #: () -> Elements::Worksheet
+    def build
+      snapshot(@rows.dup.freeze).worksheet
     end
 
     # The style that a Date or Time cell without a cell style inherits, to give the cell

@@ -90,11 +90,6 @@ module RubyLsp
           documentation: "Defines a workbook-level named cell style (`<cellStyle>` / `<cellStyleXfs>`) visible in Excel's Cell Styles gallery."
         },
         {
-          label: "build",
-          detail: "() -> Elements::Workbook",
-          documentation: "Builds and returns the immutable `Elements::Workbook` DOM hierarchy."
-        },
-        {
           label: "workbook_properties",
           detail: "(**opts) -> Elements::WorkbookProperties | void",
           documentation: "Configures or queries workbook properties."

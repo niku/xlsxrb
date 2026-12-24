@@ -612,25 +612,13 @@ module Xlsxrb
       end.freeze
     end
 
-    # Builds and returns the compiled {Elements::Workbook}.
-    #
-    # @deprecated Use {Xlsxrb.build} instead. Becomes private in 0.3.0.
-    # @return [Elements::Workbook]
-    # @raise [ArgumentError] If workbook contains zero sheets in strict mode.
-    # @api public
-    #: () -> Elements::Workbook
-    def build
-      Deprecation.warn("WorkbookBuilder#build is deprecated and will become private in 0.3.0; use Xlsxrb.build instead.")
-      build_workbook
-    end
-
     private
 
     # Builds the workbook for {Xlsxrb.build} and closes the builder, so that a sheet or style
     # defined afterwards raises instead of being left out of the workbook without notice.
     #: () -> Elements::Workbook
     def finish
-      workbook = build_workbook
+      workbook = build
       @closed = true
       workbook
     end
@@ -640,8 +628,12 @@ module Xlsxrb
       raise Error, "The workbook is built: define its sheets and styles inside the block given to Xlsxrb.build" if @closed
     end
 
+    # Returns the workbook as defined so far.
+    #
+    # @return [Elements::Workbook]
+    # @raise [ArgumentError] If workbook contains zero sheets in strict mode.
     #: () -> Elements::Workbook
-    def build_workbook
+    def build
       if @strict_excel_mode
         raise ArgumentError, "Workbook must contain at least one sheet (Excel limitation)" if @sheets.empty?
         raise ArgumentError, "Workbook must contain at least one visible sheet (Excel limitation)" if @sheets.none? { |s| s.state == :visible }

@@ -12377,13 +12377,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::WorkbookBuilder#build": {
-      "kind": "method",
-      "signatures": [
-        "() -> Elements::Workbook"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::WorkbookBuilder#calc_properties": {
       "kind": "method",
       "signatures": [
@@ -12611,13 +12604,6 @@
         "(untyped val) -> untyped"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::WorksheetBuilder#build": {
-      "kind": "method",
-      "signatures": [
-        "() -> Elements::Worksheet"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::WorksheetBuilder#cell_watch": {
       "kind": "method",

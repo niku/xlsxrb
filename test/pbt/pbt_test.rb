@@ -1196,7 +1196,7 @@ class PbtTest < Test::Unit::TestCase
 
         snap_fiber.resume if snap_fiber&.alive?
         snap_stream.close
-        [Xlsxrb.write(snap_builder.build), snap_io.string.b]
+        [Xlsxrb.write(snap_builder.__send__(:finish)), snap_io.string.b]
       ensure
         if snap_fiber&.alive?
           begin
@@ -1706,7 +1706,7 @@ class PbtTest < Test::Unit::TestCase
           end
         end
       end
-      Xlsxrb.write(wb.build)
+      Xlsxrb.write(wb.__send__(:finish))
     end
 
     def cleanup!
@@ -2885,7 +2885,7 @@ class PbtTest < Test::Unit::TestCase
 
         snap_fiber.resume if snap_fiber&.alive?
         snap_stream.close
-        mem_bytes = Xlsxrb.write(snap_builder.build, shared_strings: @shared_strings)
+        mem_bytes = Xlsxrb.write(snap_builder.__send__(:finish), shared_strings: @shared_strings)
         [mem_bytes, snap_io.string.b]
       ensure
         if snap_fiber&.alive?
@@ -3601,7 +3601,7 @@ class PbtTest < Test::Unit::TestCase
 
         snap_fiber.resume if snap_fiber.alive?
         snap_stream.close
-        [Xlsxrb.write(snap_builder.build, shared_strings: @shared_strings), snap_io.string.b]
+        [Xlsxrb.write(snap_builder.__send__(:finish), shared_strings: @shared_strings), snap_io.string.b]
       ensure
         if snap_fiber&.alive?
           begin

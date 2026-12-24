@@ -63,12 +63,12 @@ class RubyLspAddonTest < Test::Unit::TestCase
     labels = results.map(&:label)
 
     assert_includes(labels, "sheet")
-    assert_includes(labels, "build")
     assert_includes(labels, "style")
+    assert_not_includes(labels, "build")
 
-    build_item = results.find { |i| i.label == "build" }
-    assert_not_nil(build_item)
-    assert_includes(build_item.detail, "Xlsxrb::WorkbookBuilder")
+    sheet_item = results.find { |i| i.label == "sheet" }
+    assert_not_nil(sheet_item)
+    assert_includes(sheet_item.detail, "Xlsxrb::WorkbookBuilder")
   end
 
   # 3. Xlsxrb.read -> StreamSheet

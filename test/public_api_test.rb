@@ -3612,7 +3612,7 @@ class PublicApiTest < Test::Unit::TestCase
       sheet.row(["Data"])
     end
 
-    workbook = wb.build
+    workbook = wb.__send__(:finish)
     assert_instance_of Xlsxrb::Elements::Workbook, workbook
     assert_equal :always, workbook.workbook_properties.update_links
     assert_equal "Test Title", workbook.core_properties.title
@@ -3668,7 +3668,7 @@ class PublicApiTest < Test::Unit::TestCase
       sheet.row(["Styled"], cell_styles: ["mystyle"])
     end
 
-    assert_instance_of Xlsxrb::Elements::Workbook, wb.build
+    assert_instance_of Xlsxrb::Elements::Workbook, wb.__send__(:finish)
   end
 
   def test_stream_writer_public_methods
@@ -4848,18 +4848,31 @@ class PublicApiTest < Test::Unit::TestCase
     assert_raise(Xlsxrb::InvalidPasswordError) { Xlsxrb.read(StringIO.new(io.string), password: "wrong") { |sheet| sheet.each_row.to_a } }
   end
 
-  test "cell_styles and row_style in WorksheetBuilder#row with deprecation warnings" do
+  test "cell_styles and row_style in WorksheetBuilder#row" do
     builder = Xlsxrb::WorksheetBuilder.new("Sheet1")
     builder.style(:b, bold: true)
     builder.style(:r, font_color: "FF0000")
 
     # Canonical cell_styles and row_style
     builder.row([1, 2], cell_styles: [:b, nil], row_style: :r)
-    row = nil
-    err = capture_stderr { row = builder.build.rows.last }
-    assert_match(/\[Xlsxrb DEPRECATION\] WorksheetBuilder#build is deprecated/, err)
+    row = builder.__send__(:build).rows.last
     assert_equal(:r, row.style_index)
     assert_equal(:b, row.cells[0].style)
+  end
+
+  test "build is private on WorkbookBuilder and WorksheetBuilder" do
+    workbook_builder = Xlsxrb::WorkbookBuilder.new
+    sheet_builder = nil
+    workbook_builder.sheet("S") do |s|
+      sheet_builder = s
+      s.row([1])
+    end
+
+    assert_raise(NoMethodError) { workbook_builder.build }
+    assert_raise(NoMethodError) { sheet_builder.build }
+    assert_false(workbook_builder.respond_to?(:build))
+    assert_false(sheet_builder.respond_to?(:build))
+    assert_equal("", capture_stderr { assert_equal(1, Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }.sheets.size) })
   end
 
   test "WorkbookBuilder#sheet returns a stand-in that answers as the sheet's worksheet" do

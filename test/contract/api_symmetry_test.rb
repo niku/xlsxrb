@@ -7,7 +7,6 @@ require "ruby_lsp/xlsxrb/completion_listener"
 class ApiSymmetryTest < Test::Unit::TestCase
   # Non-authoring or builder-lifecycle methods that are intentionally specific to WorksheetBuilder
   BUILDER_ONLY_METHODS = %i[
-    build
     close
     defined_names
     styles
@@ -91,7 +90,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
   end
 
   def test_workbook_builder_and_stream_writer_symmetry
-    wb_lifecycle_methods = %i[build sheets]
+    wb_lifecycle_methods = %i[sheets]
     sw_lifecycle_methods = %i[
       <<
       cleanup!
@@ -104,7 +103,6 @@ class ApiSymmetryTest < Test::Unit::TestCase
     ]
     # Worksheet-delegated methods on StreamWriter (authoring operations that operate on active sheet)
     ws_delegated_methods = Xlsxrb::WorksheetBuilder.public_instance_methods(false).reject { |m| m.to_s.include?("__RBS_TEST_") } - %i[
-      build
       name
       styles
     ]

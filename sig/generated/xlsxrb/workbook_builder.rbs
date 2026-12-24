@@ -353,15 +353,6 @@ module Xlsxrb
     # : () -> Hash[String, Elements::CustomProperty]
     def custom_properties: () -> Hash[String, Elements::CustomProperty]
 
-    # Builds and returns the compiled {Elements::Workbook}.
-    #
-    # @deprecated Use {Xlsxrb.build} instead. Becomes private in 0.3.0.
-    # @return [Elements::Workbook]
-    # @raise [ArgumentError] If workbook contains zero sheets in strict mode.
-    # @api public
-    # : () -> Elements::Workbook
-    def build: () -> Elements::Workbook
-
     private
 
     # Builds the workbook for {Xlsxrb.build} and closes the builder, so that a sheet or style
@@ -372,8 +363,12 @@ module Xlsxrb
     # : () -> void
     def check_open!: () -> void
 
+    # Returns the workbook as defined so far.
+    #
+    # @return [Elements::Workbook]
+    # @raise [ArgumentError] If workbook contains zero sheets in strict mode.
     # : () -> Elements::Workbook
-    def build_workbook: () -> Elements::Workbook
+    def build: () -> Elements::Workbook
 
     # : (String? range, ?sheet: String?) -> String?
     def set_print_area: (String? range, ?sheet: String?) -> String?

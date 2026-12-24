@@ -877,16 +877,6 @@ module Xlsxrb
     # : ((Hash[Symbol, untyped] | Elements::SheetCalcProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalcProperties | nil)
     def sheet_calc_properties=: ((Hash[Symbol, untyped] | Elements::SheetCalcProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalcProperties | nil)
 
-    # Builds and returns the in-memory {Elements::Worksheet}. Cells carry their style
-    # names; {WorkbookBuilder#build} resolves them to style indexes.
-    #
-    # @deprecated Read the sheet from the workbook that {Xlsxrb.build} returns. This
-    #   method will be private in version 0.3.0.
-    # @return [Elements::Worksheet]
-    # @api public
-    # : () -> Elements::Worksheet
-    def build: () -> Elements::Worksheet
-
     # Ends the sheet block: rows can no longer be added, and the sheet's state is taken
     # as it is now.
     #
@@ -904,6 +894,13 @@ module Xlsxrb
 
     # : () -> void
     def check_open!: () -> void
+
+    # Returns the worksheet as defined so far. Its cells carry their style names, which
+    # the workbook resolves to style indexes when it is built.
+    #
+    # @return [Elements::Worksheet]
+    # : () -> Elements::Worksheet
+    def build: () -> Elements::Worksheet
 
     # The style that a Date or Time cell without a cell style inherits, to give the cell
     # in its place: the row style, or the sheet's column style in a row without one. The
