@@ -275,7 +275,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_includes(chart_xml, '<c:builtInUnit val="thousands"/>')
     loaded_chart = Xlsxrb.load(StringIO.new(chart_bytes)).sheet("C").charts.first
     assert_equal(:column, loaded_chart.options[:bar_dir])
-    assert_equal(:right, loaded_chart.legend[:position])
+    assert_equal(:right, loaded_chart.legend.position)
     assert_equal(:zero, loaded_chart.options[:disp_blanks_as])
     assert_equal(:bottom, loaded_chart.category_axis[:position])
     assert_equal(:min_max, loaded_chart.options[:cat_axis_orientation])
@@ -744,6 +744,40 @@ class AdrInvariantsTest < Test::Unit::TestCase
     [Xlsxrb.method(:build), Xlsxrb.method(:write)].each do |entry|
       assert_raise(ArgumentError) { entry.call { |w| w.sheet("S") { |s| s.sort_state("A1:B2", [{ col_id: 0 }]) } } }
       assert_raise(ArgumentError) { entry.call { |w| w.sheet("S") { |s| s.sort_state = { ref: "A1:B2", sort_conditions: [{ col_id: 0 }] } } } }
+    end
+  end
+
+  def test_adr_0037_the_legend_of_a_chart_is_a_value_object
+    dsl = lambda do |legend|
+      lambda do |w|
+        w.sheet("S") do |s|
+          s.row(%w[a b])
+          s.row([1, 2])
+          s.chart(:bar, series: [{ categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2" }], to_column: 8, to_row: 15, legend: legend)
+        end
+      end
+    end
+    given = { position: :top_right, overlay: true, entries: [{ idx: 0, delete: true }, { idx: 1, font: { bold: true } }],
+              layout: { target: :inner, x_mode: :edge, y_mode: :factor, x: 1, y: 0.25, w: 0.5, h: 0.5 },
+              fill_color: "00FF00", line_color: "0000FF", line_width: 2, line_dash: "dash", font: { italic: true } }
+    entry = Xlsxrb::Elements::ChartLegendEntry
+    expected = Xlsxrb::Elements::ChartLegend.new(
+      position: :top_right, overlay: true, entries: [entry.new(idx: 0, delete: true), entry.new(idx: 1, font: { bold: true })],
+      layout: Xlsxrb::Elements::ChartLayout.new(target: :inner, x_mode: :edge, y_mode: :factor, x: 1.0, y: 0.25, w: 0.5, h: 0.5),
+      fill_color: "00FF00", line_color: "0000FF", line_width: 2.0, line_dash: "dash", font: { italic: true }
+    )
+    holder = ->(workbook) { workbook.sheet(0).charts.first }
+    assert_adr_0037_part(expected, :legend, dsl.call(given), holder: holder, read: lambda(&:legend))
+    assert_adr_0037_part(expected, :legend, dsl.call(expected), holder: holder, read: lambda(&:legend))
+    assert_equal(expected, holder.call(Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build(&dsl.call(given)))))).legend)
+
+    # A legend, an entry, or a layout with an unknown key raises where it is given, in both modes.
+    [Xlsxrb.method(:build), Xlsxrb.method(:write)].each do |entry_point|
+      [{ pos: :top }, { layout: { left: 1 } }, { entries: [{ index: 0 }] }, "bottom"].each do |bad|
+        assert_raise(ArgumentError, bad.inspect) { entry_point.call(&dsl.call(bad)) }
+        assert_raise(ArgumentError, bad.inspect) { entry_point.call { |w| w.sheet("S") { |s| s.chart(:bar) { |c| c.legend = bad } } } }
+      end
+      assert_raise(ArgumentError) { entry_point.call { |w| w.sheet("S") { |s| s.chart(:bar) { |c| c.legend(layout: { left: 1 }) } } } }
     end
   end
 

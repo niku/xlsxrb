@@ -1723,12 +1723,17 @@ module Xlsxrb
       normalize_drawing_colors(series, CHART_SERIES_COLORS)
     end
 
-    # Validates nested chart legend enums.
+    # Validates the enums of a chart legend and that it is what {Elements::ChartLegend} takes:
+    # a Hash of its keywords with entries and a layout of theirs, the value object, or nil.
     #
     # @api private
+    # @raise [ArgumentError] If an enum is not a canonical Symbol, the legend is of another kind,
+    #   or it, an entry, or the layout has an unknown key.
     #: (untyped legend) -> untyped
     def self.validate_chart_legend!(legend)
       validate_nested_enums!(legend, CHART_LEGEND_ENUMS)
+      Elements::MetadataRecord.part(Elements::ChartLegend, :legend, legend)
+      legend
     end
 
     # Validates nested chart data label enums.
@@ -1777,6 +1782,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def self.validate_chart_options!(opts)
       validate_nested_enums!(opts, CHART_OPTION_ENUMS)
+      validate_chart_legend!(opts[:legend])
       opts.to_h do |key, value|
         [key, case key
               when *CHART_COLOR_KEYS then normalize_drawing_color!(value, context: "chart #{key}")

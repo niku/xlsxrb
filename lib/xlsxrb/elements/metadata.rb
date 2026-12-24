@@ -75,6 +75,16 @@ module Xlsxrb
         end.freeze
       end
 
+      # Returns a number as the Float that a file gives for it, and any other value as it is.
+      #
+      # @api private
+      # @param value [Object]
+      # @return [Object]
+      #: (untyped value) -> untyped
+      def self.float(value)
+        value.is_a?(Numeric) ? value.to_f : value
+      end
+
       # Returns whether all attributes are nil or empty.
       #
       # @return [Boolean]
@@ -3043,6 +3053,173 @@ module Xlsxrb
       end
     end
 
+    # Manual layout of a part of a chart (<c:manualLayout> in <c:layout>): where the part is
+    # and how large, as fractions of the chart.
+    #
+    # @example
+    #   layout = Elements::ChartLayout.new(x_mode: :edge, y_mode: :edge, x: 0.7, y: 0.1)
+    #   layout.x #=> 0.7
+    #
+    # @api public
+    class ChartLayout
+      include MetadataRecord
+
+      value_attributes :target, :x_mode, :y_mode, :w_mode, :h_mode, :x, :y, :w, :h
+
+      # What the layout places (`:inner` or `:outer`), or nil.
+      attr_reader :target #: (Symbol | String)?
+      # How +x+ is read (`:edge` or `:factor`), or nil.
+      attr_reader :x_mode #: (Symbol | String)?
+      # How +y+ is read (`:edge` or `:factor`), or nil.
+      attr_reader :y_mode #: (Symbol | String)?
+      # How +w+ is read (`:edge` or `:factor`), or nil.
+      attr_reader :w_mode #: (Symbol | String)?
+      # How +h+ is read (`:edge` or `:factor`), or nil.
+      attr_reader :h_mode #: (Symbol | String)?
+      # Horizontal position as a fraction of the chart width, or nil.
+      attr_reader :x #: Float?
+      # Vertical position as a fraction of the chart height, or nil.
+      attr_reader :y #: Float?
+      # Width as a fraction of the chart width, or nil.
+      attr_reader :w #: Float?
+      # Height as a fraction of the chart height, or nil.
+      attr_reader :h #: Float?
+
+      # @param target [Symbol, String, nil] What the layout places; an OOXML name such as "inner" becomes its Symbol.
+      # @param x_mode [Symbol, String, nil] How +x+ is read.
+      # @param y_mode [Symbol, String, nil] How +y+ is read.
+      # @param w_mode [Symbol, String, nil] How +w+ is read.
+      # @param h_mode [Symbol, String, nil] How +h+ is read.
+      # @param x [Numeric, nil] Horizontal position; kept as a Float.
+      # @param y [Numeric, nil] Vertical position; kept as a Float.
+      # @param w [Numeric, nil] Width; kept as a Float.
+      # @param h [Numeric, nil] Height; kept as a Float.
+      #: (?target: (Symbol | String)?, ?x_mode: (Symbol | String)?, ?y_mode: (Symbol | String)?, ?w_mode: (Symbol | String)?, ?h_mode: (Symbol | String)?, ?x: Numeric?, ?y: Numeric?, ?w: Numeric?, ?h: Numeric?) -> void
+      def initialize(target: nil, x_mode: nil, y_mode: nil, w_mode: nil, h_mode: nil, x: nil, y: nil, w: nil, h: nil) # rubocop:disable Naming/MethodParameterName
+        @target = Enums.from_xml(:chart_layout_target, target)
+        @x_mode = Enums.from_xml(:chart_layout_mode, x_mode)
+        @y_mode = Enums.from_xml(:chart_layout_mode, y_mode)
+        @w_mode = Enums.from_xml(:chart_layout_mode, w_mode)
+        @h_mode = Enums.from_xml(:chart_layout_mode, h_mode)
+        @x = MetadataRecord.float(x)
+        @y = MetadataRecord.float(y)
+        @w = MetadataRecord.float(w)
+        @h = MetadataRecord.float(h)
+        freeze
+      end
+    end
+
+    # Entry of a chart legend that is formatted or removed (<c:legendEntry>).
+    #
+    # @example
+    #   entry = Elements::ChartLegendEntry.new(idx: 1, delete: true)
+    #   entry.delete? #=> true
+    #
+    # @api public
+    class ChartLegendEntry
+      include MetadataRecord
+
+      value_attributes :idx, :delete, :font
+
+      # 0-based index of the entry in the legend.
+      attr_reader :idx #: Integer?
+      # Font options of the entry, or nil.
+      attr_reader :font #: Hash[Symbol, untyped]?
+
+      # @param idx [Integer, nil] 0-based index of the entry in the legend.
+      # @param delete [Boolean, nil] Whether the entry is removed from the legend.
+      # @param font [Hash, nil] Font options of the entry; a file holds them only for an entry that is not removed.
+      #: (?idx: Integer?, ?delete: bool?, ?font: Hash[Symbol, untyped]?) -> void
+      def initialize(idx: nil, delete: nil, font: nil)
+        @idx = idx
+        @delete = delete
+        @font = font
+        freeze
+      end
+
+      # Returns whether the entry is removed from the legend.
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def delete?
+        @delete ? true : false
+      end
+    end
+
+    # Legend of a chart (<c:legend>).
+    #
+    # @example
+    #   legend = Elements::ChartLegend.new(position: :bottom, entries: [{ idx: 0, delete: true }])
+    #   legend.position        #=> :bottom
+    #   legend.entries.first   #=> #<Xlsxrb::Elements::ChartLegendEntry idx=0, delete=true, font=nil>
+    #
+    # @api public
+    class ChartLegend
+      include MetadataRecord
+
+      value_attributes :position, :overlay, :entries, :layout, :fill_color, :no_fill, :line_color, :line_width, :line_dash, :font
+
+      # Where the legend is (`:right`, `:left`, `:top`, `:bottom`, or `:top_right`), or nil.
+      attr_reader :position #: (Symbol | String)?
+      # Entries that are formatted or removed, or nil.
+      attr_reader :entries #: Array[Elements::ChartLegendEntry]?
+      # Manual layout of the legend, or nil.
+      attr_reader :layout #: Elements::ChartLayout?
+      # Fill color, or nil.
+      attr_reader :fill_color #: untyped
+      # Border line color, or nil.
+      attr_reader :line_color #: untyped
+      # Border line width in points, or nil.
+      attr_reader :line_width #: Float?
+      # Border line dash style, or nil.
+      attr_reader :line_dash #: (Symbol | String)?
+      # Font options of the legend text, or nil.
+      attr_reader :font #: Hash[Symbol, untyped]?
+
+      # @param position [Symbol, String, nil] Where the legend is; an OOXML name such as "tr" becomes its Symbol.
+      # @param overlay [Boolean, nil] Whether the legend overlaps the plot area.
+      # @param entries [Array<Elements::ChartLegendEntry, Hash>, nil] Entries that are formatted or removed: each an
+      #   {Elements::ChartLegendEntry}, or a Hash of its keywords.
+      # @param layout [Elements::ChartLayout, Hash, nil] Manual layout: an {Elements::ChartLayout}, or a Hash of its keywords.
+      # @param fill_color [Object, nil] Fill color.
+      # @param no_fill [Boolean, nil] Whether the legend has no fill.
+      # @param line_color [Object, nil] Border line color.
+      # @param line_width [Numeric, nil] Border line width in points; kept as a Float.
+      # @param line_dash [Symbol, String, nil] Border line dash style.
+      # @param font [Hash, nil] Font options of the legend text.
+      # @raise [ArgumentError] If +entries+ or +layout+ is of another kind, or a Hash has an unknown key.
+      #: (?position: (Symbol | String)?, ?overlay: bool?, ?entries: Array[Elements::ChartLegendEntry | Hash[Symbol, untyped]]?, ?layout: (Elements::ChartLayout | Hash[Symbol, untyped])?, ?fill_color: untyped, ?no_fill: bool?, ?line_color: untyped, ?line_width: Numeric?, ?line_dash: (Symbol | String)?, ?font: Hash[Symbol, untyped]?) -> void
+      def initialize(position: nil, overlay: nil, entries: nil, layout: nil, fill_color: nil, no_fill: nil, line_color: nil, line_width: nil, line_dash: nil, font: nil)
+        @position = Enums.from_xml(:chart_legend_position, position)
+        @overlay = overlay
+        @entries = MetadataRecord.parts(ChartLegendEntry, :entries, entries)
+        @layout = MetadataRecord.part(ChartLayout, :layout, layout)
+        @fill_color = fill_color
+        @no_fill = no_fill
+        @line_color = line_color
+        @line_width = MetadataRecord.float(line_width)
+        @line_dash = line_dash
+        @font = font
+        freeze
+      end
+
+      # Returns whether the legend overlaps the plot area.
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def overlay?
+        @overlay ? true : false
+      end
+
+      # Returns whether the legend has no fill.
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def no_fill?
+        @no_fill ? true : false
+      end
+    end
+
     # Drawing chart entry (<c:chart>).
     # @api public
     class Chart
@@ -3073,8 +3250,8 @@ module Xlsxrb
       attr_reader :type #: (String | Symbol)?
       # Chart data series specifications.
       attr_reader :series #: Array[untyped]?
-      # Legend configuration.
-      attr_reader :legend #: untyped
+      # Legend, or nil.
+      attr_reader :legend #: Elements::ChartLegend?
       # Primary category axis configuration.
       attr_reader :category_axis #: untyped
       # Primary value axis configuration.
@@ -3108,14 +3285,14 @@ module Xlsxrb
       # Additional chart styling or layout options.
       attr_reader :options #: Hash[Symbol, untyped]?
 
-      #: (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: untyped, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      #: (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped])?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize(name: nil, title: nil, type: nil, series: nil, legend: nil, category_axis: nil, value_axis: nil, secondary_value_axis: nil, grouping: nil, gap_width: nil, overlap: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, data_labels: nil, options: nil, **extra)
         opts = (options || {}).merge(extra)
         @name = name
         @title = title
         @type = Enums.from_xml(:chart_type, type)
         @series = series&.map { |entry| normalize_enums(entry, SERIES_ENUMS) }
-        @legend = normalize_enums(legend, LEGEND_ENUMS)
+        @legend = MetadataRecord.part(ChartLegend, :legend, legend)
         @category_axis = normalize_enums(category_axis, AXIS_ENUMS)
         @value_axis = normalize_enums(value_axis, AXIS_ENUMS)
         @secondary_value_axis = normalize_enums(secondary_value_axis, AXIS_ENUMS)
@@ -3145,7 +3322,6 @@ module Xlsxrb
         w_mode: :chart_layout_mode,
         h_mode: :chart_layout_mode
       }.freeze
-      LEGEND_ENUMS = { position: :chart_legend_position, layout: LAYOUT_ENUMS }.freeze
       DATA_LABELS_ENUMS = {
         position: :chart_data_label_position,
         labels: { position: :chart_data_label_position, layout: LAYOUT_ENUMS }.freeze
@@ -3230,7 +3406,7 @@ module Xlsxrb
         print_settings: { page_setup: { orientation: :orientation }.freeze }.freeze,
         pivot_fmts: { marker: { symbol: :chart_marker_style }.freeze }.freeze
       }.freeze
-      private_constant :LAYOUT_ENUMS, :LEGEND_ENUMS, :DATA_LABELS_ENUMS, :DISP_UNITS_ENUMS, :AXIS_ENUMS,
+      private_constant :LAYOUT_ENUMS, :DATA_LABELS_ENUMS, :DISP_UNITS_ENUMS, :AXIS_ENUMS,
                        :TRENDLINE_ENUMS, :ERROR_BARS_ENUMS, :SERIES_ENUMS, :OPTION_ENUMS
 
       private

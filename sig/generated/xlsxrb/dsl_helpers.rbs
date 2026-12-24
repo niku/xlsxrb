@@ -874,9 +874,12 @@ module Xlsxrb
     # : (untyped series) -> untyped
     def self.normalize_chart_series_colors!: (untyped series) -> untyped
 
-    # Validates nested chart legend enums.
+    # Validates the enums of a chart legend and that it is what {Elements::ChartLegend} takes:
+    # a Hash of its keywords with entries and a layout of theirs, the value object, or nil.
     #
     # @api private
+    # @raise [ArgumentError] If an enum is not a canonical Symbol, the legend is of another kind,
+    #   or it, an entry, or the layout has an unknown key.
     # : (untyped legend) -> untyped
     def self.validate_chart_legend!: (untyped legend) -> untyped
 

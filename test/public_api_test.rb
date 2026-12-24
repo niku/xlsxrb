@@ -3081,7 +3081,7 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
     chart = wb.sheet(0).charts.first
-    assert_equal({ position: :bottom }, chart.legend)
+    assert_equal(Xlsxrb::Elements::ChartLegend.new(position: :bottom), chart.legend)
   end
 
   test "ChartBuilder#category_axis works via method_missing" do

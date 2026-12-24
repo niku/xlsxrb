@@ -68,6 +68,9 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::SheetProperties
   cover Xlsxrb::Elements::SheetProtection
   cover Xlsxrb::Elements::SheetView
+  cover Xlsxrb::Elements::ChartLayout
+  cover Xlsxrb::Elements::ChartLegend
+  cover Xlsxrb::Elements::ChartLegendEntry
   cover Xlsxrb::Elements::SortCondition
   cover Xlsxrb::Elements::SourceRect
   cover Xlsxrb::Elements::SortState
@@ -4006,6 +4009,9 @@ class ElementsTest < Test::Unit::TestCase
       return Xlsxrb::Elements::CellProtection.new(locked: true) if attr == :protection
       return Xlsxrb::Elements::NumberFormat.new(num_fmt_id: seed) if attr == :number_format
       return [Xlsxrb::Elements::SortCondition.new(ref: "A#{seed}")] if attr == :conditions && klass == Xlsxrb::Elements::SortState
+      return Xlsxrb::Elements::ChartLegend.new(line_width: seed) if attr == :legend
+      return [Xlsxrb::Elements::ChartLegendEntry.new(idx: seed)] if attr == :entries
+      return Xlsxrb::Elements::ChartLayout.new(x: seed) if attr == :layout
       return Xlsxrb::Elements::BorderSide.new(style: seed.even? ? :medium : :thin) if %i[left right top bottom diagonal start end vertical horizontal].include?(attr) && klass == Xlsxrb::Elements::Border
       return seed.to_f if %i[left right top bottom].include?(attr) && [Xlsxrb::Elements::PageMargins, Xlsxrb::Elements::Shape].include?(klass)
       return :frozen if attr == :state && klass == Xlsxrb::Elements::FreezePane
@@ -4029,7 +4035,7 @@ class ElementsTest < Test::Unit::TestCase
       val if val.is_a?(Class) && val.include?(Xlsxrb::Elements::MetadataRecord)
     end.uniq
 
-    assert_equal(58, metadata_classes.size)
+    assert_equal(61, metadata_classes.size)
 
     empty_defaults = {
       [Xlsxrb::Elements::FreezePane, :state] => :frozen,
@@ -4898,8 +4904,8 @@ class ElementsTest < Test::Unit::TestCase
       pivot_fmts: [{ idx: 0, marker: { symbol: "triangle" } }]
     )
 
-    assert_equal(:top_right, chart.legend[:position])
-    assert_equal({ target: :inner, x_mode: :edge }, chart.legend[:layout])
+    assert_equal(:top_right, chart.legend.position)
+    assert_equal(Xlsxrb::Elements::ChartLayout.new(target: :inner, x_mode: :edge), chart.legend.layout)
     assert_equal(:out_end, chart.data_labels[:position])
     assert_equal(:in_base, chart.data_labels[:labels][0][:position])
     assert_equal({ w_mode: :factor }, chart.data_labels[:labels][0][:layout])
@@ -4935,8 +4941,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(:triangle, chart.options[:pivot_fmts][0][:marker][:symbol])
 
     unknown = Xlsxrb::Elements::Chart.new(type: "barChart", legend: { position: "extPos" }, bar_dir: "extDir")
-    assert_equal("extPos", unknown.legend[:position])
-    assert_instance_of(String, unknown.legend[:position])
+    assert_equal("extPos", unknown.legend.position)
+    assert_instance_of(String, unknown.legend.position)
     assert_equal("extDir", unknown.options[:bar_dir])
     assert_instance_of(String, unknown.options[:bar_dir])
   end
@@ -6478,6 +6484,120 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal('src_rect must be an Elements::SourceRect, a Hash, or nil (got "y")', error.message)
   end
 
+  test "Chart holds its legend as a ChartLegend, with entries and a layout as value objects" do
+    entry = Xlsxrb::Elements::ChartLegendEntry.new(idx: 1, font: { bold: true })
+    layout = Xlsxrb::Elements::ChartLayout.new(target: :inner, x: 0.5)
+    given = { position: "tr", overlay: false, entries: [{ idx: 0, delete: true }, entry], layout: { target: "inner", x: 0.5 }, line_width: 2 }
+    chart = Xlsxrb::Elements::Chart.new(type: :bar, legend: given)
+    legend = chart.legend
+    assert_instance_of(Xlsxrb::Elements::ChartLegend, legend)
+    assert_equal(:top_right, legend.position)
+    assert_equal([Xlsxrb::Elements::ChartLegendEntry.new(idx: 0, delete: true), entry], legend.entries)
+    assert_same(entry, legend.entries[1])
+    assert_true(legend.entries.frozen?)
+    assert_equal(layout, legend.layout)
+    assert_same(layout, Xlsxrb::Elements::ChartLegend.new(layout: layout).layout)
+    assert_same(legend, Xlsxrb::Elements::Chart.new(type: :bar, legend: legend).legend)
+    assert_nil(Xlsxrb::Elements::Chart.new(type: :bar).legend)
+    # to_h gives the legend, its entries, and its layout as the Hashes the constructors take.
+    as_hash = { position: :top_right, overlay: false, entries: [{ idx: 0, delete: true }, { idx: 1, font: { bold: true } }], layout: { target: :inner, x: 0.5 }, line_width: 2.0 }
+    assert_equal(as_hash, legend.to_h)
+    assert_equal(as_hash, chart.to_h[:legend])
+    assert_equal(chart, Xlsxrb::Elements::Chart.new(**chart.to_h))
+    assert_not_equal(chart, chart.with(legend: { position: :top }))
+
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    {
+      { legend: "bottom" } => 'legend must be an Elements::ChartLegend, a Hash, or nil (got "bottom")',
+      { legend: { pos: :top } } => "unknown keyword: :pos for Xlsxrb::Elements::ChartLegend",
+      { legend: { layout: "keep" } } => 'layout must be an Elements::ChartLayout, a Hash, or nil (got "keep")',
+      { legend: { layout: { left: 1 } } } => "unknown keyword: :left for Xlsxrb::Elements::ChartLayout",
+      { legend: { entries: { idx: 0 } } } => "entries must be an Array or nil (got #{{ idx: 0 }.inspect})",
+      { legend: { entries: [{ index: 0 }] } } => "unknown keyword: :index for Xlsxrb::Elements::ChartLegendEntry"
+    }.each do |options, message|
+      assert_equal(message, assert_raise(ArgumentError) { Xlsxrb::Elements::Chart.new(type: :bar, **options) }.message)
+    end
+  end
+
+  test "ChartLegend is a value with a position, a box, and a font, and keeps its line width as a Float" do
+    font = { bold: true }
+    legend = Xlsxrb::Elements::ChartLegend.new(position: "b", overlay: true, fill_color: "FF0000", no_fill: true, line_color: "00FF00", line_width: 2, line_dash: "dash", font: font)
+    assert_equal([:bottom, "FF0000", "00FF00", "dash"], [legend.position, legend.fill_color, legend.line_color, legend.line_dash])
+    assert_same(font, legend.font)
+    assert_equal([Float, 2.0], [legend.line_width.class, legend.line_width])
+    assert_equal([true, true], [legend.overlay?, legend.no_fill?])
+    assert_equal({ position: :bottom, overlay: true, fill_color: "FF0000", no_fill: true, line_color: "00FF00", line_width: 2.0, line_dash: "dash", font: { bold: true } }, legend.to_h)
+    assert_equal(legend, Xlsxrb::Elements::ChartLegend.new(**legend.to_h))
+    assert_equal(legend, legend.with(position: :bottom))
+    %i[position overlay fill_color no_fill line_color line_width line_dash font].each { |name| assert_not_equal(legend, legend.with(name => nil), name.to_s) }
+    assert_not_equal(legend, legend.with(entries: []))
+    assert_not_equal(legend, legend.with(layout: {}))
+    assert_true(legend.frozen?)
+
+    plain = Xlsxrb::Elements::ChartLegend.new
+    assert_true(plain.empty?)
+    assert_equal([nil] * 8, [plain.position, plain.entries, plain.layout, plain.fill_color, plain.line_color, plain.line_width, plain.line_dash, plain.font])
+    assert_equal([false, false], [plain.overlay?, plain.no_fill?])
+    off = Xlsxrb::Elements::ChartLegend.new(overlay: false, no_fill: false)
+    assert_equal([false, false], [off.overlay?, off.no_fill?])
+    assert_equal({ overlay: false, no_fill: false }, off.to_h)
+    on = Xlsxrb::Elements::ChartLegend.new(overlay: 1, no_fill: 1)
+    assert_equal([true, true], [on.overlay?, on.no_fill?])
+    # A position that is not one of the schema's names is kept, so that a file that has it still loads.
+    assert_equal("extPos", Xlsxrb::Elements::ChartLegend.new(position: "extPos").position)
+    assert_raise(ArgumentError) { Xlsxrb::Elements::ChartLegend.new(pos: :top) }
+  end
+
+  test "ChartLegendEntry is a value with an index, whether it is removed, and a font" do
+    font = { size: 9 }
+    entry = Xlsxrb::Elements::ChartLegendEntry.new(idx: 2, delete: true, font: font)
+    assert_equal(2, entry.idx)
+    assert_same(font, entry.font)
+    assert_true(entry.delete?)
+    assert_equal({ idx: 2, delete: true, font: { size: 9 } }, entry.to_h)
+    assert_equal(entry, Xlsxrb::Elements::ChartLegendEntry.new(**entry.to_h))
+    %i[idx delete font].each { |name| assert_not_equal(entry, entry.with(name => nil), name.to_s) }
+    assert_true(entry.frozen?)
+    plain = Xlsxrb::Elements::ChartLegendEntry.new
+    assert_equal([nil, nil, false], [plain.idx, plain.font, plain.delete?])
+    assert_false(Xlsxrb::Elements::ChartLegendEntry.new(delete: false).delete?)
+    assert_true(Xlsxrb::Elements::ChartLegendEntry.new(delete: 1).delete?)
+    assert_equal({ delete: false }, Xlsxrb::Elements::ChartLegendEntry.new(delete: false).to_h)
+    assert_raise(ArgumentError) { Xlsxrb::Elements::ChartLegendEntry.new(index: 0) }
+  end
+
+  test "ChartLayout is a value with a target, modes, and a position and size kept as Floats" do
+    layout = Xlsxrb::Elements::ChartLayout.new(target: "inner", x_mode: "edge", y_mode: "factor", w_mode: "edge", h_mode: "factor", x: 1, y: 2, w: 3, h: 4)
+    assert_equal(%i[inner edge factor edge factor], [layout.target, layout.x_mode, layout.y_mode, layout.w_mode, layout.h_mode])
+    assert_equal([[Float, 1.0], [Float, 2.0], [Float, 3.0], [Float, 4.0]], [layout.x, layout.y, layout.w, layout.h].map { |value| [value.class, value] })
+    assert_equal({ target: :inner, x_mode: :edge, y_mode: :factor, w_mode: :edge, h_mode: :factor, x: 1.0, y: 2.0, w: 3.0, h: 4.0 }, layout.to_h)
+    assert_equal(layout, Xlsxrb::Elements::ChartLayout.new(**layout.to_h))
+    assert_true(layout.eql?(Xlsxrb::Elements::ChartLayout.new(**layout.to_h)))
+    assert_equal(layout.hash, Xlsxrb::Elements::ChartLayout.new(**layout.to_h).hash)
+    %i[target x_mode y_mode w_mode h_mode x y w h].each { |name| assert_not_equal(layout, layout.with(name => nil), name.to_s) }
+    assert_true(layout.frozen?)
+    plain = Xlsxrb::Elements::ChartLayout.new
+    assert_true(plain.empty?)
+    assert_equal([nil] * 9, [plain.target, plain.x_mode, plain.y_mode, plain.w_mode, plain.h_mode, plain.x, plain.y, plain.w, plain.h])
+    # Names that are not the schema's are kept, each read as the enum of its own attribute.
+    assert_equal(%w[outer2 edge2], [Xlsxrb::Elements::ChartLayout.new(target: "outer2").target, Xlsxrb::Elements::ChartLayout.new(w_mode: "edge2").w_mode])
+    assert_equal(:outer, Xlsxrb::Elements::ChartLayout.new(target: "outer").target)
+    assert_equal("outer", Xlsxrb::Elements::ChartLayout.new(x_mode: "outer").x_mode)
+    assert_equal("factor", Xlsxrb::Elements::ChartLayout.new(target: "factor").target)
+    assert_raise(ArgumentError) { Xlsxrb::Elements::ChartLayout.new(left: 1) }
+  end
+
+  test "MetadataRecord.float gives a number as a Float and leaves other values alone" do
+    float = Xlsxrb::Elements::MetadataRecord.method(:float)
+    assert_equal([Float, 2.0], [float.call(2).class, float.call(2)])
+    assert_equal([Float, 0.5], [float.call(Rational(1, 2)).class, float.call(Rational(1, 2))])
+    assert_equal([Float, 0.25], [float.call(0.25).class, float.call(0.25)])
+    assert_nil(float.call(nil))
+    assert_equal("1", float.call("1"))
+    assert_equal(:auto, float.call(:auto))
+  end
+
   test "SourceRect is a value with four sides, and to_h leaves out the sides it does not have" do
     rect = Xlsxrb::Elements::SourceRect.new(top: 1, bottom: 2, left: 3, right: 4)
     assert_equal([1, 2, 3, 4], [rect.top, rect.bottom, rect.left, rect.right])
@@ -6919,10 +7039,9 @@ class ElementsTest < Test::Unit::TestCase
       chart.series
     )
     assert_equal(build_series.call, series)
-    assert_equal({ layout: { y_mode: :factor } }, chart.legend)
+    assert_equal({ layout: { y_mode: :factor } }, chart.legend.to_h)
     assert_equal({ layout: { y_mode: "factor" } }, legend)
 
-    assert_equal({ position: :bottom, layout: "keep" }, Xlsxrb::Elements::Chart.new(type: "barChart", legend: { position: "b", layout: "keep" }).legend)
     assert_equal({ labels: "keep" }, Xlsxrb::Elements::Chart.new(type: "barChart", data_labels: { labels: "keep" }).data_labels)
     assert_equal(
       { labels: [{ layout: { h_mode: :edge } }, "raw", { position: :top, layout: "keep" }] },

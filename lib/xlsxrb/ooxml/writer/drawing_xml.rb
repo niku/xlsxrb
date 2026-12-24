@@ -1782,6 +1782,7 @@ module Xlsxrb
 
         # : (XmlBuilder xml, untyped legend) -> void
         def write_chart_legend_xml(xml, legend)
+          legend = legend.to_h if legend.is_a?(Elements::MetadataRecord)
           legend_pos = Elements::Enums.to_xml(:chart_legend_position, legend&.[](:position)) || "r"
           legend_overlay = legend&.[](:overlay)
           xml.tag("c:legend") do

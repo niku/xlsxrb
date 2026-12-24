@@ -871,7 +871,9 @@ class DslHelpersTest < Test::Unit::TestCase
       validate_chart_marker!: { symbol: "dot" }, validate_chart_series!: { shape: "cone" }, validate_chart_trendline!: { type: "linear" }
     }.each do |name, bad|
       assert_raise(ArgumentError, name.inspect) { helpers.public_send(name, bad) }
-      [nil, true, "text", { other: 1 }].each { |given| assert_same(given, helpers.public_send(name, given)) }
+      # A legend is also checked against the keywords of Elements::ChartLegend.
+      passed = name == :validate_chart_legend! ? [nil, { overlay: 1 }] : [nil, true, "text", { other: 1 }]
+      passed.each { |given| assert_same(given, helpers.public_send(name, given)) }
     end
   end
 
@@ -885,7 +887,7 @@ class DslHelpersTest < Test::Unit::TestCase
     paths = flat.to_h { |key| ["chart #{key}", ->(color) { { key => color } }] }
     boxes.each do |key|
       paths["chart #{key} fill_color"] = ->(color) { { key => { fill_color: color } } }
-      paths["chart #{key} line_color"] = ->(color) { { key => { line_color: color, other: 1 } } }
+      paths["chart #{key} line_color"] = ->(color) { { key => key == :legend ? { line_color: color, line_width: 1 } : { line_color: color, other: 1 } } }
       paths["chart #{key} font color"] = ->(color) { { key => { font: { color: color, size: 9 } } } }
     end
     paths["chart title_font color"] = ->(color) { { title_font: { color: color, size: 9 } } }
@@ -897,8 +899,35 @@ class DslHelpersTest < Test::Unit::TestCase
       assert_equal(build.call(:red), given)
       assert_raise(ArgumentError.new("Invalid #{context} color: :nope")) { helpers.validate_chart_options!(build.call(:nope)) }
     end
-    plain = { title: "Sales", legend: true, title_font: nil, series: nil }
+    plain = { title: "Sales", legend: nil, plot_area: true, title_font: nil, series: nil }
     assert_equal(plain, helpers.validate_chart_options!(plain))
+  end
+
+  test "chart validators take the legend that ChartLegend takes and return what they were given" do
+    helpers = Xlsxrb::DslHelpers
+    legend = { position: :bottom, entries: [{ idx: 0, delete: true }], layout: { x_mode: :edge, x: 1 } }
+    copy = Marshal.load(Marshal.dump(legend))
+    assert_same(legend, helpers.validate_chart_legend!(legend))
+    assert_equal(copy, legend)
+    assert_equal({ legend: legend }, helpers.validate_chart_options!({ legend: legend }))
+    value = Xlsxrb::Elements::ChartLegend.new(position: :top)
+    assert_same(value, helpers.validate_chart_legend!(value))
+    assert_same(value, helpers.validate_chart_options!({ legend: value })[:legend])
+    assert_nil(helpers.validate_chart_legend!(nil))
+    assert_equal({ type: :bar }, helpers.validate_chart_options!({ type: :bar }))
+
+    {
+      true => "legend must be an Elements::ChartLegend, a Hash, or nil (got true)",
+      { bogus: 1 } => "unknown keyword: :bogus for Xlsxrb::Elements::ChartLegend",
+      { layout: { left: 1 } } => "unknown keyword: :left for Xlsxrb::Elements::ChartLayout",
+      { entries: [{ index: 0 }] } => "unknown keyword: :index for Xlsxrb::Elements::ChartLegendEntry",
+      { position: "r" } => nil
+    }.each do |bad, message|
+      [-> { helpers.validate_chart_legend!(bad) }, -> { helpers.validate_chart_options!({ legend: bad }) }].each do |call|
+        error = assert_raise(ArgumentError, &call)
+        assert_equal(message, error.message) if message
+      end
+    end
   end
 
   test "normalize_shape_colors! normalizes every nested shape color" do
