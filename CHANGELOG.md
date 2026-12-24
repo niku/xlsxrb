@@ -134,8 +134,6 @@
 
 ### Removed
 - Remove `Xlsxrb.palette_color`, `Xlsxrb.to_hex_color`, and `Xlsxrb.split_coordinate`, deprecated in 0.2.5 and 0.2.6. Call `Xlsxrb::Colors.palette_color` and `Xlsxrb::Colors.to_hex` for the first two. For the third, `Xlsxrb.parse_ref("BC100")` gives the 0-based row and column indices, and `Xlsxrb.column_letter` gives the letters of a column index.
-
-### Removed
 - Remove `DeferredWorksheet`, which `WorkbookBuilder#sheet` and `WorkbookBuilder#[]` returned and which warned on first use. Read a built sheet from the workbook that `Xlsxrb.build` returns.
 - Remove `ReturnedStyleBuilder`, which `style` returned.
 
