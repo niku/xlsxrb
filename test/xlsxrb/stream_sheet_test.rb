@@ -194,7 +194,17 @@ class StreamSheetTest < Test::Unit::TestCase
     assert_equal({ location: "Sheet1!C3" }, sheet.hyperlink("B2").to_h)
     assert_nil(sheet.hyperlink("C3"))
 
+    # A column is read as Elements::Worksheet reads it, without a warning.
     ws = sheet.load
+    warnings = capture_warnings do
+      [sheet, ws].each do |source|
+        assert_equal({ location: "Sheet1!C3" }, source.hyperlink(1, "B").to_h)
+        assert_equal({ location: "Sheet1!C3" }, source.hyperlink(1, "1").to_h)
+        assert_nil(source.hyperlink(0, 16_384))
+      end
+    end
+    assert_equal("", warnings)
+
     assert_equal(2, ws.hyperlinks.size)
     assert_equal({ location: "Sheet2!A1", display: "Go to Sheet2", tooltip: "Click" }, ws.hyperlink("A1").to_h)
     assert_true(ws["A1"].hyperlink?)

@@ -584,17 +584,21 @@ module Xlsxrb
   # Converts a column letter (e.g. "A", :AA) to a 0-based column index.
   #
   # @example
-  #   Xlsxrb.column_index("A")  #=> 0
-  #   Xlsxrb.column_index(:AA)  #=> 26
+  #   Xlsxrb.column_index("A")   #=> 0
+  #   Xlsxrb.column_index(:AA)   #=> 26
+  #   Xlsxrb.column_index("XFD") #=> 16383
   #
-  # @param col [String, Symbol, Integer] Column letter or integer index.
+  # @param col [String, Symbol, Integer] Column letters "A".."XFD", or an index in 0..16383, which is returned as given.
   # @return [Integer] 0-based column index.
+  # @raise [ArgumentError] If +col+ is not column letters or an Integer, is a String of digits, or names a column beyond XFD.
   # @api public
   #: (String | Symbol | Integer col) -> Integer
   def self.column_index(col)
+    raise ArgumentError, "Invalid column letter: #{col.inspect}; pass an Integer for a column index" if col.is_a?(String) && col.match?(/\A\d+\z/)
+
     idx = Elements::Cell._column_index(col)
-    Deprecation.warn("Passing numeric string #{col.inspect} to Xlsxrb.column_index is deprecated and will raise ArgumentError in 0.3.0; pass an Integer or column letter.") if col.is_a?(String) && col.match?(/\A\d+\z/)
-    Deprecation.warn("Column index #{idx} (>= 16384, beyond XFD) in Xlsxrb.column_index will raise ArgumentError in 0.3.0.") if idx >= 16_384
+    raise ArgumentError, "Column #{col.inspect} is beyond the last column, XFD (index 16383)" if idx >= 16_384
+
     idx
   end
 

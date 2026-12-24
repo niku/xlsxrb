@@ -557,9 +557,18 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("Column index must be a non-negative Integer, got 1.5", err_flt.message)
   end
 
-  test "cell column_index converts string digits correctly" do
-    assert_equal(0, Xlsxrb.column_index("0"))
-    assert_equal(25, Xlsxrb.column_index("25"))
+  test "column_index rejects a String of digits and a column beyond XFD" do
+    %w[0 25 16384].each do |digits|
+      error = assert_raises(ArgumentError) { Xlsxrb.column_index(digits) }
+      assert_equal("Invalid column letter: #{digits.inspect}; pass an Integer for a column index", error.message)
+    end
+
+    assert_equal(16_383, Xlsxrb.column_index(16_383))
+    assert_equal(16_383, Xlsxrb.column_index(:XFD))
+    { 16_384 => "16384", "XFE" => '"XFE"', :xfe => ":xfe", "AAAA" => '"AAAA"' }.each do |column, shown|
+      error = assert_raises(ArgumentError) { Xlsxrb.column_index(column) }
+      assert_equal("Column #{shown} is beyond the last column, XFD (index 16383)", error.message)
+    end
   end
 
   test "cell column_index converts letters, symbols, and integers correctly" do
@@ -3698,14 +3707,6 @@ class ElementsTest < Test::Unit::TestCase
 
     neg_warn = capture_stderr_elements { assert_nil(sparse_row[-1]) }
     assert_include(neg_warn, "Negative column index -1 in Row#[]")
-
-    coord_warn = capture_stderr_elements do
-      assert_equal(0, Xlsxrb.column_index("0"))
-      assert_equal(16_384, Xlsxrb.column_index("XFE"))
-      assert_equal(16_384, Xlsxrb.column_index(16_384))
-    end
-    assert_include(coord_warn, "Passing numeric string \"0\" to Xlsxrb.column_index is deprecated")
-    assert_include(coord_warn, "Column index 16384 (>= 16384, beyond XFD) in Xlsxrb.column_index will raise ArgumentError in 0.3.0")
 
     assert_raise(ArgumentError) { Xlsxrb.parse_ref("not_a_ref") }
     assert_raise(ArgumentError) { Xlsxrb.parse_ref(nil) } unless defined?(RBS::Test)

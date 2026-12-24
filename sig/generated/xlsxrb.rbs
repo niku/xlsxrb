@@ -379,11 +379,13 @@ module Xlsxrb
   # Converts a column letter (e.g. "A", :AA) to a 0-based column index.
   #
   # @example
-  #   Xlsxrb.column_index("A")  #=> 0
-  #   Xlsxrb.column_index(:AA)  #=> 26
+  #   Xlsxrb.column_index("A")   #=> 0
+  #   Xlsxrb.column_index(:AA)   #=> 26
+  #   Xlsxrb.column_index("XFD") #=> 16383
   #
-  # @param col [String, Symbol, Integer] Column letter or integer index.
+  # @param col [String, Symbol, Integer] Column letters "A".."XFD", or an index in 0..16383, which is returned as given.
   # @return [Integer] 0-based column index.
+  # @raise [ArgumentError] If +col+ is not column letters or an Integer, is a String of digits, or names a column beyond XFD.
   # @api public
   # : (String | Symbol | Integer col) -> Integer
   def self.column_index: (String | Symbol | Integer col) -> Integer

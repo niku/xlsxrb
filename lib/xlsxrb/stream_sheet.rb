@@ -445,7 +445,7 @@ module Xlsxrb
     #: (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::Hyperlink?
     def hyperlink(ref_or_row, col = nil)
       ref = if col
-              c_idx = Xlsxrb.column_index(col)
+              c_idx = Elements::Cell._column_index(col)
               "#{Xlsxrb.column_letter(c_idx)}#{ref_or_row.to_i + 1}"
             else
               ref_or_row.to_s.upcase
@@ -493,7 +493,7 @@ module Xlsxrb
     #: (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::Comment?
     def comment(ref_or_row, col = nil)
       ref = if col
-              c_idx = Xlsxrb.column_index(col)
+              c_idx = Elements::Cell._column_index(col)
               "#{Xlsxrb.column_letter(c_idx)}#{ref_or_row.to_i + 1}"
             else
               ref_or_row.to_s.upcase
@@ -550,7 +550,7 @@ module Xlsxrb
     #: (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::ThreadedComment?
     def threaded_comment(ref_or_row, col = nil)
       ref = if col
-              c_idx = Xlsxrb.column_index(col)
+              c_idx = Elements::Cell._column_index(col)
               "#{Xlsxrb.column_letter(c_idx)}#{ref_or_row.to_i + 1}"
             else
               ref_or_row.to_s.upcase
@@ -567,7 +567,7 @@ module Xlsxrb
     #: (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Array[Elements::ThreadedComment]
     def threaded_comments_at(ref_or_row, col = nil)
       ref = if col
-              c_idx = Xlsxrb.column_index(col)
+              c_idx = Elements::Cell._column_index(col)
               "#{Xlsxrb.column_letter(c_idx)}#{ref_or_row.to_i + 1}"
             else
               ref_or_row.to_s.upcase
@@ -605,7 +605,7 @@ module Xlsxrb
     #: (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Array[Elements::Image]
     def images_at(ref_or_row, col = nil)
       ref = if col
-              c_idx = Xlsxrb.column_index(col)
+              c_idx = Elements::Cell._column_index(col)
               "#{Xlsxrb.column_letter(c_idx)}#{ref_or_row.to_i + 1}"
             else
               ref_or_row.to_s.upcase
