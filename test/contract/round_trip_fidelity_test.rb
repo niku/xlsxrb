@@ -382,6 +382,23 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     assert_equal(sheet_xml(plain).scan(%r{<conditionalFormatting.*?</conditionalFormatting>}), sheet_xml(Xlsxrb.write(loaded)).scan(%r{<conditionalFormatting.*?</conditionalFormatting>}))
   end
 
+  def test_conditional_format_priorities_count_across_the_sheet_in_build_and_stream
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row([1, 2, 3])
+        s.conditional_format("A1:A9", type: :cell_is, operator: :greater_than, formula: "1", fill_color: "FFFF0000")
+        s.conditional_format("B1:B9", type: :cell_is, operator: :less_than, formula: "2", fill_color: "FF00FF00")
+        s.conditional_format("A1:A9", type: :cell_is, operator: :equal, formula: "3", fill_color: "FF0000FF")
+        s.conditional_format("C1:C9", type: :cell_is, operator: :equal, formula: "4", fill_color: "FF0000FF", priority: 9)
+        s.conditional_format("C1:C9", type: :cell_is, operator: :equal, formula: "5", fill_color: "FF0000FF")
+      end
+    end
+    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+      assert_equal([1, 3, 2, 9, 5], sheet_xml(bytes).scan(/<cfRule[^>]*priority="(\d+)"/).flatten.map(&:to_i))
+      assert_equal([1, 2, 3, 9, 5], Xlsxrb.load(StringIO.new(bytes)).sheet(0).conditional_formats.sort_by { |cf| cf.formulas.first.to_i }.map(&:priority))
+    end
+  end
+
   private
 
   def sheet_xml(bytes, entry = "xl/worksheets/sheet1.xml")

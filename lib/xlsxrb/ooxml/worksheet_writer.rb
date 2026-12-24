@@ -1180,6 +1180,8 @@ module Xlsxrb
 
       def write_conditional_formatting(rules)
         rules = rules.map { |r| r.is_a?(Elements::MetadataRecord) ? r.to_h : r }
+        # A rule without a priority takes its position among the sheet's rules, as WorkbookBuilder numbers them.
+        rules = rules.each_with_index.map { |r, i| r[:priority] ? r : r.merge(priority: i + 1) }
         # Group rules by sqref
         grouped = {}
         rules.each do |rule|
@@ -1191,11 +1193,11 @@ module Xlsxrb
           cf_attrs = { sqref: sqref }
           cf_attrs[:pivot] = "1" if sqref_rules.any? { |r| r[:pivot] }
           @builder.open_tag("conditionalFormatting", cf_attrs)
-          sqref_rules.each_with_index do |rule, idx|
+          sqref_rules.each do |rule|
             type = Elements::Enums.from_xml(:cf_type, rule[:type])
             cf_type = Elements::Enums.to_xml(:cf_type, type)
 
-            r_attrs = { type: cf_type, priority: (rule[:priority] || (idx + 1)).to_s }
+            r_attrs = { type: cf_type, priority: rule[:priority].to_s }
             r_attrs[:operator] = Elements::Enums.to_xml(:cf_operator, rule[:operator]) if rule[:operator]
             did = rule[:dxf_id] || rule[:format_id]
             r_attrs[:dxfId] = did.to_s if did
