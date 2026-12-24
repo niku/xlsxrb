@@ -813,7 +813,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_equal({ num_fmt_id: 164, format_code: "0.00" }, format.to_h)
 
     assert_raise(ArgumentError) { Xlsxrb::Elements::Dxf.new(number_format: { num_fmt_id: 164, code: "0.00" }) }
-    assert_raise(ArgumentError) { Xlsxrb::Elements::Dxf.new(number_format: "0.00") }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::Dxf.new(number_format: "0.00") } unless defined?(RBS::Test)
   end
 
   def test_adr_0037_the_font_of_a_rich_text_run_is_a_font_element

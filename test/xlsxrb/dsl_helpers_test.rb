@@ -1149,8 +1149,8 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal({ ref: "A1:B9", sort_method: :stroke, sort_conditions: [{ ref: "A1:A9" }, { ref: "B1:B9", descending: true, icon_set: :three_arrows }, { ref: "A1:A9" }] },
                  helpers.sort_state_options(given))
     assert_equal(copy, given)
-    assert_equal({ column_sort: true, case_sensitive: 1, conditions: [{ ref: "A1", descending: 1 }] },
-                 helpers.sort_state_options({ column_sort: true, case_sensitive: 1, conditions: [Xlsxrb::Elements::SortCondition.new(ref: "A1", descending: 1)] }))
+    assert_equal({ column_sort: true, case_sensitive: true, conditions: [{ ref: "A1", descending: true }] },
+                 helpers.sort_state_options({ column_sort: true, case_sensitive: true, conditions: [Xlsxrb::Elements::SortCondition.new(ref: "A1", descending: true)] }))
     # A key that is not a flag keeps a value that is off, and a state without conditions gets none.
     assert_equal({ ref: nil, sort_method: false }, helpers.sort_state_options({ ref: nil, sort_method: false }))
     assert_equal({ sort_conditions: [], conditions: [] }, helpers.sort_state_options({ sort_conditions: [], conditions: [] }))

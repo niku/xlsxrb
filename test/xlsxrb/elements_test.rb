@@ -1619,20 +1619,23 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([run], rich_text.new(runs: Class.new(Array).new([run])).runs)
 
     unknown = "in a rich text run; a run takes :text and :font, and the options of a font go in font:"
+    assert_equal("unknown key :bold #{unknown}", assert_raise(ArgumentError) { rich_text.new(runs: [{ text: "a", bold: true }]) }.message)
+    assert_nil(Xlsxrb::Elements::RichTextRun.check_keys!({ text: "a", font: nil }))
+    assert_nil(Xlsxrb::Elements::RichTextRun.check_keys!({}))
+
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     {
       nil => "runs must be an Array of Elements::RichTextRun or Hash (got nil)",
       "a" => 'runs must be an Array of Elements::RichTextRun or Hash (got "a")',
       { text: "a" } => "runs must be an Array of Elements::RichTextRun or Hash (got #{{ text: "a" }.inspect})",
       ["a"] => 'a run must be an Elements::RichTextRun or a Hash (got "a")',
       [nil] => "a run must be an Elements::RichTextRun or a Hash (got nil)",
-      [{ text: "a", bold: true }] => "unknown key :bold #{unknown}",
       [{ text: "a", bold: true, "size" => 1, font: {} }] => %(unknown keys :bold, "size" #{unknown}),
       [{ "text" => "a" }] => %(unknown key "text" #{unknown})
     }.each do |runs, message|
       assert_equal(message, assert_raise(ArgumentError) { rich_text.new(runs: runs) }.message)
     end
-    assert_nil(Xlsxrb::Elements::RichTextRun.check_keys!({ text: "a", font: nil }))
-    assert_nil(Xlsxrb::Elements::RichTextRun.check_keys!({}))
   end
 
   test "rich_text_run initialization, attributes, and to_s" do
@@ -4002,6 +4005,7 @@ class ElementsTest < Test::Unit::TestCase
       return format("%04X", seed) if %i[legacy_password_hash legacy_revisions_password_hash].include?(attr)
       return ((seed % 10) - 5) / 10.0 if attr == :tint && klass == Xlsxrb::Elements::Color
       return Xlsxrb::Elements::Color.new(rgb: format("FF%06X", seed)) if %i[color fg_color bg_color tab_color color_series color_negative color_axis color_markers color_first color_last color_high color_low].include?(attr)
+      return { size: seed } if attr == :font && [Xlsxrb::Elements::ChartLegend, Xlsxrb::Elements::ChartLegendEntry].include?(klass)
       return Xlsxrb::Elements::Font.new(name: "Font#{seed}", bold: seed.odd?) if attr == :font
       return Xlsxrb::Elements::Fill.new(pattern_type: :solid) if attr == :fill
       return Xlsxrb::Elements::Border.new(left: { style: :thin }) if attr == :border
@@ -4011,6 +4015,10 @@ class ElementsTest < Test::Unit::TestCase
       return [Xlsxrb::Elements::SortCondition.new(ref: "A#{seed}")] if attr == :conditions && klass == Xlsxrb::Elements::SortState
       return Xlsxrb::Elements::ChartLegend.new(line_width: seed) if attr == :legend
       return [Xlsxrb::Elements::ChartLegendEntry.new(idx: seed)] if attr == :entries
+      return seed if attr == :idx || klass == Xlsxrb::Elements::SourceRect
+      return "set#{seed}" if attr == :icon_set && klass == Xlsxrb::Elements::SortCondition
+      return seed if %i[dxf_id icon_id].include?(attr) && klass == Xlsxrb::Elements::SortCondition
+      return seed + 0.5 if %i[x y w h line_width].include?(attr) && [Xlsxrb::Elements::ChartLayout, Xlsxrb::Elements::ChartLegend].include?(klass)
       return Xlsxrb::Elements::ChartLayout.new(x: seed) if attr == :layout
       return Xlsxrb::Elements::BorderSide.new(style: seed.even? ? :medium : :thin) if %i[left right top bottom diagonal start end vertical horizontal].include?(attr) && klass == Xlsxrb::Elements::Border
       return seed.to_f if %i[left right top bottom].include?(attr) && [Xlsxrb::Elements::PageMargins, Xlsxrb::Elements::Shape].include?(klass)
@@ -4688,7 +4696,8 @@ class ElementsTest < Test::Unit::TestCase
 
     assert_true(Xlsxrb::Elements::Styles.new.empty?)
     assert_equal({}, Xlsxrb::Elements::Styles.new(nil).to_h)
-    assert_equal({}, Xlsxrb::Elements::Styles.new([[:fonts, []]]).to_h)
+    # Not a Hash: outside the signature, which RBS runtime checks reject first.
+    assert_equal({}, Xlsxrb::Elements::Styles.new([[:fonts, []]]).to_h) unless defined?(RBS::Test)
     assert_equal({ fonts: [] }, Xlsxrb::Elements::Styles.new(Class.new(Hash)[fonts: []]).to_h)
 
     same = Xlsxrb::Elements::Styles.new(fonts: [{ name: "Arial" }])
@@ -4747,7 +4756,9 @@ class ElementsTest < Test::Unit::TestCase
     end
     assert_equal(expected, actual)
 
-    [nil, -1, 10, 2**70, "1", 1.0].each do |index|
+    # A String and a Float are outside the signatures, which RBS runtime checks reject first.
+    indexes = defined?(RBS::Test) ? [nil, -1, 10, 2**70] : [nil, -1, 10, 2**70, "1", 1.0]
+    indexes.each do |index|
       assert_nil(styles.number_format(index), index.inspect)
       assert_nil(styles.format_type(index), index.inspect)
       assert_false(styles.date_format?(index), index.inspect)
@@ -4809,7 +4820,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_nil(plain.conditions)
     assert_false(plain.column_sort?)
     assert_false(Xlsxrb::Elements::SortState.new(column_sort: false).column_sort?)
-    assert_true(Xlsxrb::Elements::SortState.new(column_sort: 1).column_sort?)
+    assert_true(Xlsxrb::Elements::SortState.new(column_sort: 1).column_sort?) unless defined?(RBS::Test)
     assert_equal([], Xlsxrb::Elements::SortState.new(conditions: []).conditions)
 
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
@@ -4836,7 +4847,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(plain.empty?)
     assert_false(plain.descending?)
     assert_false(Xlsxrb::Elements::SortCondition.new(descending: false).descending?)
-    assert_true(Xlsxrb::Elements::SortCondition.new(descending: 1).descending?)
+    assert_true(Xlsxrb::Elements::SortCondition.new(descending: 1).descending?) unless defined?(RBS::Test)
     assert_equal([nil] * 6, [plain.ref, plain.sort_by, plain.custom_list, plain.dxf_id, plain.icon_set, plain.icon_id])
     assert_equal({ descending: false }, Xlsxrb::Elements::SortCondition.new(descending: false).to_h)
     # An icon set that is not one of the schema's names is kept, so that a file that has it still loads.
@@ -6207,7 +6218,8 @@ class ElementsTest < Test::Unit::TestCase
     end
     formula = Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: 1)
     assert_raise(ArgumentError) { formula.with(cached_value: :sym) }
-    assert_raise(ArgumentError) { Xlsxrb.formula("A1", cached_value: :sym) }
+    # The signature of Xlsxrb.formula names the kinds of cached value, so RBS runtime checks reject a Symbol first.
+    assert_raise(ArgumentError) { Xlsxrb.formula("A1", cached_value: :sym) } unless defined?(RBS::Test)
   end
 
   test "DataValidation holds the drop-down flag as hide_drop_down and rejects show_drop_down" do
@@ -6542,8 +6554,10 @@ class ElementsTest < Test::Unit::TestCase
     off = Xlsxrb::Elements::ChartLegend.new(overlay: false, no_fill: false)
     assert_equal([false, false], [off.overlay?, off.no_fill?])
     assert_equal({ overlay: false, no_fill: false }, off.to_h)
-    on = Xlsxrb::Elements::ChartLegend.new(overlay: 1, no_fill: 1)
-    assert_equal([true, true], [on.overlay?, on.no_fill?])
+    unless defined?(RBS::Test)
+      on = Xlsxrb::Elements::ChartLegend.new(overlay: 1, no_fill: 1)
+      assert_equal([true, true], [on.overlay?, on.no_fill?])
+    end
     # A position that is not one of the schema's names is kept, so that a file that has it still loads.
     assert_equal("extPos", Xlsxrb::Elements::ChartLegend.new(position: "extPos").position)
     assert_raise(ArgumentError) { Xlsxrb::Elements::ChartLegend.new(pos: :top) }
@@ -6562,7 +6576,7 @@ class ElementsTest < Test::Unit::TestCase
     plain = Xlsxrb::Elements::ChartLegendEntry.new
     assert_equal([nil, nil, false], [plain.idx, plain.font, plain.delete?])
     assert_false(Xlsxrb::Elements::ChartLegendEntry.new(delete: false).delete?)
-    assert_true(Xlsxrb::Elements::ChartLegendEntry.new(delete: 1).delete?)
+    assert_true(Xlsxrb::Elements::ChartLegendEntry.new(delete: 1).delete?) unless defined?(RBS::Test)
     assert_equal({ delete: false }, Xlsxrb::Elements::ChartLegendEntry.new(delete: false).to_h)
     assert_raise(ArgumentError) { Xlsxrb::Elements::ChartLegendEntry.new(index: 0) }
   end
