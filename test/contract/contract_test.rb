@@ -1454,6 +1454,8 @@ class ContractTest < Test::Unit::TestCase
   end
 
   test "foreach: without block raises ArgumentError" do
+    omit "Calls without the block the signature requires, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     tmp = Tempfile.new(["contract_foreach_enum", ".xlsx"])
     Xlsxrb.write(tmp.path) { |w| w.sheet("E") { |s| s.row(["alpha"]) } }
 
