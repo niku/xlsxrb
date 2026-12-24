@@ -24,14 +24,16 @@ class Ecma376BoundaryTest < Test::Unit::TestCase
       assert_equal 0, val1
       assert_equal 1, val2
 
-      # Pre-1904 dates raise ArgumentError upon writing
-      invalid_wb = Xlsxrb.build do |w|
-        w.workbook_properties(date1904: true)
-        w.sheet "Sheet1" do |s|
-          s.row [Date.new(1899, 12, 31)]
+      # A date before 1904 has no serial number in this date system, so the build raises.
+      error = assert_raise(ArgumentError) do
+        Xlsxrb.build do |w|
+          w.workbook_properties(date1904: true)
+          w.sheet "Sheet1" do |s|
+            s.row [Date.new(1899, 12, 31)]
+          end
         end
       end
-      assert_raise(ArgumentError) { Xlsxrb.write(tmp.path, invalid_wb) }
+      assert_equal("Date is before the 1904 date system epoch (1904-01-01)", error.message)
     ensure
       tmp.close
       tmp.unlink

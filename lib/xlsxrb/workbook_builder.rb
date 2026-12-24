@@ -1070,9 +1070,10 @@ module Xlsxrb
 
             cells << if valid && !value.is_a?(Elements::Formula)
                        # A valid cell has no errors, so it skips the checks of Cell.new.
-                       Elements::Cell.fast_create(row_index, col_index, value, resolved_cell_style, nil, Elements::Cell._raw_value_for(value), number_format)
+                       value = WorksheetBuilder::PendingRow.stored_value(value, is_date1904)
+                       Elements::Cell.fast_create(row_index, col_index, value, resolved_cell_style, nil, Elements::Cell._raw_value_for(value), number_format, is_date1904)
                      else
-                       WorksheetBuilder::PendingRow.cell(row_index, col_index, value, resolved_cell_style, number_format, valid)
+                       WorksheetBuilder::PendingRow.cell(row_index, col_index, value, resolved_cell_style, number_format, valid, is_date1904)
                      end
             col_index += 1
           end

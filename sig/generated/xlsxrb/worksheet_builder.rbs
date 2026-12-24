@@ -966,9 +966,10 @@ module Xlsxrb
       def within_limits?: () -> bool
 
       # Returns the row's cells with their style names. +number_formats+ holds the number
-      # format of each style index, for the cells whose style is one.
-      # : (?Array[String?] number_formats) -> Array[Elements::Cell]
-      def named_cells: (?Array[String?] number_formats) -> Array[Elements::Cell]
+      # format of each style index, for the cells whose style is one, and +date1904+ selects
+      # the date system of their serial numbers.
+      # : (?Array[String?] number_formats, ?bool date1904) -> Array[Elements::Cell]
+      def named_cells: (?Array[String?] number_formats, ?bool date1904) -> Array[Elements::Cell]
 
       # : (Array[Elements::Cell] cells, untyped style_index) -> Elements::Row
       def to_row: (Array[Elements::Cell] cells, untyped style_index) -> Elements::Row
@@ -982,12 +983,23 @@ module Xlsxrb
       # : (untyped style, Array[String?] number_formats) -> String?
       def self.number_format_of: (untyped style, Array[String?] number_formats) -> String?
 
-      # Creates a cell for +value+ with +style+ (a name, an index, or nil). An index is
-      # kept as the cell's style index alone, as on a cell that was read from a file.
+      # Returns the serial number that a file stores for a Date or a Time, in the date
+      # system that +date1904+ selects, and +value+ itself for anything else.
+      # : (untyped value, bool date1904) -> untyped
+      def self.stored_value: (untyped value, bool date1904) -> untyped
+
+      # Returns +formula+ with the cached value that a file stores for it: the serial
+      # number of a Date or a Time, and 0 when the formula has no cached value.
+      # : (Elements::Formula formula, bool date1904) -> Elements::Formula
+      def self.stored_formula: (Elements::Formula formula, bool date1904) -> Elements::Formula
+
+      # Creates a cell for +value+ with +style+ (a name, an index, or nil), holding what a
+      # cell read from the written file holds: an index is the cell's style index alone,
+      # and a Date or a Time is its serial number in the date system that +date1904+ selects.
       # +valid_coordinates+ tells whether the cell is within Excel's limits; a valid cell
       # has no errors, so it skips the checks of Cell.new.
-      # : (Integer row_index, Integer column_index, untyped value, untyped style, String? format_code, bool valid_coordinates) -> Elements::Cell
-      def self.cell: (Integer row_index, Integer column_index, untyped value, untyped style, String? format_code, bool valid_coordinates) -> Elements::Cell
+      # : (Integer row_index, Integer column_index, untyped value, untyped style, String? format_code, bool valid_coordinates, ?bool date1904) -> Elements::Cell
+      def self.cell: (Integer row_index, Integer column_index, untyped value, untyped style, String? format_code, bool valid_coordinates, ?bool date1904) -> Elements::Cell
     end
 
     # The state of a sheet when its workbook is built: the worksheet without its rows,
@@ -1007,7 +1019,8 @@ module Xlsxrb
       def initialize: (Elements::Worksheet frame, Array[PendingRow] rows, Hash[String, untyped] hyperlinks, Hash[String, untyped] comments, Hash[String, Array[untyped]] threaded_comments, Hash[Integer, Integer] column_style_clocks) -> void
 
       # Returns the worksheet with +rows+, or with the rows' named cells by default.
-      # +number_formats+ holds the number format of each style index, for those cells.
+      # +number_formats+ holds the number format of each style index, for those cells,
+      # and +date1904+ selects the date system of their serial numbers.
       # : (?Array[Elements::Row]? rows, ?Array[Elements::Column]? columns, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?images: Array[Elements::Image]?, ?number_formats: Array[String?]) -> Elements::Worksheet
       def worksheet: (?Array[Elements::Row]? rows, ?Array[Elements::Column]? columns, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?images: Array[Elements::Image]?, ?number_formats: Array[String?]) -> Elements::Worksheet
 

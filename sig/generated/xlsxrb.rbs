@@ -634,9 +634,12 @@ module Xlsxrb
 
   # Builds an in-memory {Elements::Workbook} using a declarative DSL.
   #
-  # Cell#number_format of the built cells is the number format of each cell's resolved
-  # style, as in a loaded workbook. A cell styled :default or :none has style index 0,
-  # and a style index given in cell_styles is kept only in Cell#style_index.
+  # The built cells hold what cells loaded from the written file hold. A Date or a Time
+  # is its serial number in the date system of the workbook, also as the cached value of
+  # a formula, and a formula without a cached value has 0; Cell#typed_value and
+  # values(type_cast: true) return the Date or the Time. Cell#number_format is the number
+  # format of the cell's resolved style. A cell styled :default or :none has style index
+  # 0, and a style index given in cell_styles is kept only in Cell#style_index.
   #
   # @example Build an in-memory workbook
   #   workbook = Xlsxrb.build do |builder|
@@ -651,6 +654,8 @@ module Xlsxrb
   # @yield [builder]
   # @yieldparam builder [Xlsxrb::WorkbookBuilder]
   # @return [Elements::Workbook] The compiled in-memory workbook.
+  # @raise [ArgumentError] If a Date or a Time has no serial number in the date system
+  #   of the workbook.
   # @api public
   # : (?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?) ?{ (WorkbookBuilder) -> void } -> Elements::Workbook
   def self.build: (?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?) ?{ (WorkbookBuilder) -> void } -> Elements::Workbook

@@ -2046,9 +2046,10 @@ module Xlsxrb
       end
 
       # Returns the row's cells with their style names. +number_formats+ holds the number
-      # format of each style index, for the cells whose style is one.
-      #: (?Array[String?] number_formats) -> Array[Elements::Cell]
-      def named_cells(number_formats = Elements::EMPTY_ARRAY)
+      # format of each style index, for the cells whose style is one, and +date1904+ selects
+      # the date system of their serial numbers.
+      #: (?Array[String?] number_formats, ?bool date1904) -> Array[Elements::Cell]
+      def named_cells(number_formats = Elements::EMPTY_ARRAY, date1904 = false) # rubocop:disable Style/OptionalBooleanParameter
         values = @values
         styles = @styles
         style_lookup = styles.is_a?(Array)
@@ -2061,7 +2062,7 @@ module Xlsxrb
           unless value.nil? && style.nil?
             style = PendingRow.style_index_of(style)
             cells << PendingRow.cell(@index, col_index, value, style, PendingRow.number_format_of(style, number_formats),
-                                     all_valid || Elements::Cell.valid_coordinates?(@index, col_index))
+                                     all_valid || Elements::Cell.valid_coordinates?(@index, col_index), date1904)
           end
           col_index += 1
         end
@@ -2096,27 +2097,57 @@ module Xlsxrb
         number_formats[style] if style.is_a?(Integer) && style >= 0
       end
 
-      # Creates a cell for +value+ with +style+ (a name, an index, or nil). An index is
-      # kept as the cell's style index alone, as on a cell that was read from a file.
+      # Returns the serial number that a file stores for a Date or a Time, in the date
+      # system that +date1904+ selects, and +value+ itself for anything else.
+      #: (untyped value, bool date1904) -> untyped
+      def self.stored_value(value, date1904)
+        case value
+        when Time, DateTime then Ooxml::Utils.datetime_to_serial(value, date1904: date1904)
+        when Date then Ooxml::Utils.date_to_serial(value, date1904: date1904)
+        else value
+        end
+      end
+
+      # Returns +formula+ with the cached value that a file stores for it: the serial
+      # number of a Date or a Time, and 0 when the formula has no cached value.
+      #: (Elements::Formula formula, bool date1904) -> Elements::Formula
+      def self.stored_formula(formula, date1904)
+        cached = formula.cached_value
+        stored = if cached.nil?
+                   0
+                 elsif cached.is_a?(Time)
+                   # A Time, or a value that claims to be one, such as ActiveSupport::TimeWithZone.
+                   stored_value(Ooxml::WorksheetWriter::TimeLike.to_time(cached), date1904)
+                 else
+                   stored_value(cached, date1904)
+                 end
+        stored.equal?(cached) ? formula : formula.with(cached_value: stored)
+      end
+
+      # Creates a cell for +value+ with +style+ (a name, an index, or nil), holding what a
+      # cell read from the written file holds: an index is the cell's style index alone,
+      # and a Date or a Time is its serial number in the date system that +date1904+ selects.
       # +valid_coordinates+ tells whether the cell is within Excel's limits; a valid cell
       # has no errors, so it skips the checks of Cell.new.
-      #: (Integer row_index, Integer column_index, untyped value, untyped style, String? format_code, bool valid_coordinates) -> Elements::Cell
-      def self.cell(row_index, column_index, value, style, format_code, valid_coordinates)
+      #: (Integer row_index, Integer column_index, untyped value, untyped style, String? format_code, bool valid_coordinates, ?bool date1904) -> Elements::Cell
+      def self.cell(row_index, column_index, value, style, format_code, valid_coordinates, date1904 = false) # rubocop:disable Style/OptionalBooleanParameter
         formula = nil
         if value.is_a?(Elements::Formula)
-          formula = value
+          formula = stored_formula(value, date1904)
           value = formula.cached_value
           valid_coordinates &&= Elements::Cell.valid_value?(value)
+        else
+          value = stored_value(value, date1904)
         end
         raw_value = Elements::Cell._raw_value_for(value)
-        return Elements::Cell.fast_create(row_index, column_index, value, style, formula, raw_value, format_code) if valid_coordinates
+        return Elements::Cell.fast_create(row_index, column_index, value, style, formula, raw_value, format_code, date1904) if valid_coordinates
 
         if style.is_a?(Integer)
           style_index = style
           style = nil
         end
         Elements::Cell.new(row_index: row_index, column_index: column_index, value: value, formula: formula,
-                           style: style, style_index: style_index, raw_value: raw_value, number_format: format_code)
+                           style: style, style_index: style_index, raw_value: raw_value, number_format: format_code, date1904: date1904)
       end
     end
 
@@ -2143,10 +2174,11 @@ module Xlsxrb
       end
 
       # Returns the worksheet with +rows+, or with the rows' named cells by default.
-      # +number_formats+ holds the number format of each style index, for those cells.
+      # +number_formats+ holds the number format of each style index, for those cells,
+      # and +date1904+ selects the date system of their serial numbers.
       #: (?Array[Elements::Row]? rows, ?Array[Elements::Column]? columns, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?images: Array[Elements::Image]?, ?number_formats: Array[String?]) -> Elements::Worksheet
       def worksheet(rows = nil, columns = nil, styles: nil, date1904: false, images: nil, number_formats: Elements::EMPTY_ARRAY)
-        rows ||= @rows.map { |row| row.to_row(attach_links(row.named_cells(number_formats)), row.style) }
+        rows ||= @rows.map { |row| row.to_row(attach_links(row.named_cells(number_formats, date1904)), row.style) }
         changes = { rows: rows, columns: columns || @frame.columns, errors: nil, date1904: date1904 }
         changes[:styles] = styles if styles
         changes[:images] = images if images

@@ -602,15 +602,78 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_equal(expected, read.call(loaded))
     Xlsxrb.read(StringIO.new(bytes)) { |streamed| assert_equal(expected, read.call(streamed)) }
     assert_equal(loaded, Xlsxrb.load(StringIO.new(bytes)).sheet(0))
-    # A built cell converts as a loaded one does.
-    assert_equal(typed, built.rows.first.cells.map(&:typed_value))
-    assert_equal(typed, built.rows.first.values(type_cast: true))
+    # A built sheet returns what a loaded one does (rule 1).
+    assert_equal(expected, read.call(built))
 
     # Until 0.4.0 removes it, type_cast: given to an entry point warns, and so does the predicate that reports it.
     [-> { Xlsxrb.load(StringIO.new(bytes), type_cast: true) }, -> { Xlsxrb.read(StringIO.new(bytes), type_cast: true) { |streamed| streamed } },
      -> { Xlsxrb.read(StringIO.new(bytes), &:type_cast?) }].each do |call|
       assert_match(/\[Xlsxrb DEPRECATION\].*type_cast.*0\.4\.0/, capture_warnings(&call))
     end
+  end
+
+  def test_adr_0036_built_cells_hold_the_serial_numbers_of_loaded_cells
+    time_like = Class.new do
+      def is_a?(klass) = klass == Time || super
+      { year: 2026, month: 4, day: 1, hour: 6, min: 0, sec: 0, utc_offset: 0 }.each { |name, value| define_method(name) { value } }
+    end.new
+    describe = lambda do |workbook|
+      workbook.sheet(0).rows.map do |row|
+        row.cells.map { |cell| [cell.value, cell.raw_value, cell.typed_value, cell.date1904?, cell.formula&.cached_value] }
+      end
+    end
+
+    [[false, 46_113], [true, 44_651]].each do |date1904, day|
+      rows = lambda do |s|
+        s.row([Date.new(2026, 4, 1), Time.utc(2026, 4, 1, 12), DateTime.new(2026, 4, 1, 18), Time.utc(2026, 4, 1), 1.5, "text"])
+        s.row([Xlsxrb.formula("TODAY()", cached_value: Date.new(2026, 4, 1)), Xlsxrb.formula("NOW()", cached_value: Time.utc(2026, 4, 1, 12)),
+               Xlsxrb.formula("NOW()", cached_value: DateTime.new(2026, 4, 1, 18)), Xlsxrb.formula("NOW()", cached_value: time_like),
+               Xlsxrb.formula("1+1"), Xlsxrb.formula("1+2", cached_value: 3), Xlsxrb.formula('"a"', cached_value: "a")])
+        # Without a style of the workbook, the cells are made on another path.
+        s.row([Date.new(2026, 4, 1), Xlsxrb.formula("1+1")], cell_styles: [0, 0])
+      end
+      expected = [
+        [[day, day.to_s, Date.new(2026, 4, 1), date1904, nil], [day + 0.5, "#{day}.5", Time.utc(2026, 4, 1, 12), date1904, nil],
+         [day + 0.75, "#{day}.75", Time.utc(2026, 4, 1, 18), date1904, nil], [day.to_f, "#{day}.0", Time.utc(2026, 4, 1), date1904, nil],
+         [1.5, "1.5", 1.5, date1904, nil], ["text", "text", "text", date1904, nil]],
+        [[day, day.to_s, day, date1904, day], [day + 0.5, "#{day}.5", day + 0.5, date1904, day + 0.5], [day + 0.75, "#{day}.75", day + 0.75, date1904, day + 0.75],
+         [day + 0.25, "#{day}.25", day + 0.25, date1904, day + 0.25], [0, "0", 0, date1904, 0], [3, "3", 3, date1904, 3], ["a", "a", "a", date1904, "a"]],
+        [[day, day.to_s, day, date1904, nil], [0, "0", 0, date1904, 0]]
+      ]
+
+      # The date system converts the rows whether it is set before or after them.
+      before = Xlsxrb.build do |w|
+        w.workbook_properties(date1904: date1904)
+        w.sheet("S", &rows)
+      end
+      after = Xlsxrb.build do |w|
+        w.sheet("S", &rows)
+        w.workbook_properties(date1904: date1904)
+      end
+      [before, after].each do |built|
+        loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
+        assert_equal(expected, describe.call(built), "built, date1904: #{date1904}")
+        assert_equal(expected, describe.call(loaded), "loaded, date1904: #{date1904}")
+        assert_equal(loaded.sheet(0).rows.map(&:cells), built.sheet(0).rows.map(&:cells))
+        # A serial number is a Float where the file holds a fraction, on both sides.
+        assert_equal(describe.call(loaded).flatten.map(&:class), describe.call(built).flatten.map(&:class))
+      end
+
+      plain = Xlsxrb.build do |w|
+        w.workbook_properties(date1904: date1904)
+        w.sheet("S") { |s| s.row([Date.new(2026, 4, 1), Xlsxrb.formula("1+1"), Xlsxrb.formula("0/0", cached_value: Float::NAN)], cell_styles: [0, nil, nil]) }
+      end
+      assert_equal([[day, day.to_s, day, date1904, nil], [0, "0", 0, date1904, 0]], describe.call(plain).first.first(2))
+      assert_equal([false, date1904], [plain.sheet(0)[0, 2].valid?, plain.sheet(0)[0, 2].date1904?])
+    end
+
+    # A formula keeps its object when the file stores its cached value as it is.
+    formula = Xlsxrb.formula("1+2", cached_value: 3)
+    assert_same(formula, Xlsxrb.build { |w| w.sheet("S") { |s| s.row([formula]) } }.sheet(0)[0, 0].formula)
+
+    # A date without a serial number in the date system of the workbook stops the build.
+    error = assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.row([Date.new(1899, 12, 30)]) } } }
+    assert_equal("Date is before the 1900 date system epoch (1899-12-31)", error.message)
   end
 
   def test_adr_0037_structured_attributes_of_elements_are_value_objects

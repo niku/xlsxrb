@@ -233,7 +233,7 @@ end
 
 ### Date and Time Handling
 
-Excel stores dates and times as serial numbers (days since 1900, with the time of day as the fraction) and marks them as dates only through the cell's number format. `cell.value` returns that serial number as an Integer or Float. To get dates back:
+Excel stores dates and times as serial numbers (days since 1900, with the time of day as the fraction) and marks them as dates only through the cell's number format. `cell.value` returns that serial number as an Integer or Float, in a workbook from `Xlsxrb.build` as in one that was read. To get dates back:
 
 ```ruby
 Xlsxrb.read("input.xlsx") do |sheet|

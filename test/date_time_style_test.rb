@@ -161,7 +161,8 @@ class DateTimeStyleTest < Test::Unit::TestCase
 
     files = { stream: StringIO.new.tap { |io| Xlsxrb.write(io) { |w| block.call(w) } } }
     built = Xlsxrb.build { |w| block.call(w) }
-    assert_equal([Time.new(2026, 4, 1, 9, 30, 0, "+09:00")] * 3, built.sheets.first.rows.map { |row| row.cells.first.value })
+    assert_equal([expected_serial] * 3, built.sheets.first.rows.map { |row| row.cells.first.value })
+    assert_equal([Time.utc(2026, 4, 1, 9, 30, 0)] * 3, built.sheets.first.rows.map { |row| row.cells.first.typed_value })
     files[:build] = StringIO.new.tap { |io| Xlsxrb.write(io, built) }
 
     files.each do |mode, io|
