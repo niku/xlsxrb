@@ -1534,24 +1534,16 @@ class PbtTest < Test::Unit::TestCase
         m.command :write_inactive_sheet, weight: 2 do |c|
           c.guard { |s| !s.inactive_sheet_refs.empty? }
           c.arguments { |s| Pbt.constant_from(*s.inactive_sheet_refs) }
+          # The builder accepts a row for an earlier sheet until the build ends (ADR 0010),
+          # so only the stream writer is asked: a row it rejects must not reach either side.
           c.run do |_sut, inactive_pair|
-            b_err = begin
-              inactive_pair.builder_sheet.row([1])
-              nil
-            rescue Xlsxrb::Error => e
-              e
-            end
-            s_err = begin
-              inactive_pair.stream_proxy.row([1])
-              nil
-            rescue Xlsxrb::Error => e
-              e
-            end
-            [b_err, s_err]
+            inactive_pair.stream_proxy.row([1])
+            nil
+          rescue Xlsxrb::Error => e
+            e
           end
           c.verify do |ctx|
-            assert_instance_of Xlsxrb::Error, ctx.result[0]
-            assert_instance_of Xlsxrb::Error, ctx.result[1]
+            assert_instance_of Xlsxrb::Error, ctx.result
           end
         end
 
