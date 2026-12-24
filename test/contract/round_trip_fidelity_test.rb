@@ -241,6 +241,27 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     assert_equal([[true, true], [false, false]], [0, 1].map { |i| [filters[i].top10[:top], filters[i].top10[:percent]] })
   end
 
+  def test_auto_page_breaks_is_written_in_build_and_stream
+    {
+      { fit_to_page: true, auto_page_breaks: false } => '<pageSetUpPr autoPageBreaks="0" fitToPage="1"/>',
+      { auto_page_breaks: false } => '<pageSetUpPr autoPageBreaks="0"/>',
+      { auto_page_breaks: true } => '<pageSetUpPr autoPageBreaks="1"/>',
+      { fit_to_page: true } => '<pageSetUpPr fitToPage="1"/>'
+    }.each do |options, expected|
+      definition = lambda do |w|
+        w.sheet("S") do |s|
+          s.sheet_properties(**options)
+          s.row([1])
+        end
+      end
+      built = Xlsxrb.write(Xlsxrb.build(&definition))
+      [built, Xlsxrb.write(&definition), Xlsxrb.write(Xlsxrb.load(StringIO.new(built)))].each do |bytes|
+        assert_equal([expected], sheet_xml(bytes).scan(%r{<pageSetUpPr[^>]*/>}), options.inspect)
+        assert_equal(options.fetch(:auto_page_breaks, true), Xlsxrb.load(StringIO.new(bytes)).sheet(0).sheet_properties.auto_page_breaks?)
+      end
+    end
+  end
+
   X14_DATA_BAR_ID = "{A1B2C3D4-0000-4000-8000-000000000001}"
   # What Excel 2010 and later add for a data bar: an id inside the rule, and the rule
   # again, in another namespace, inside the extLst of the worksheet.

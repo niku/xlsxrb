@@ -848,7 +848,13 @@ module Xlsxrb
         show_outline_symbols = props.fetch(:show_outline_symbols, outline_props[:show_outline_symbols])
         has_outline = !apply_styles.nil? || !summary_below.nil? || !summary_right.nil? || !show_outline_symbols.nil?
 
-        has_children = tc_attrs || !props[:fit_to_page].nil? || has_outline
+        psp = props[:page_setup_properties] || props[:page_setup_pr]
+        fit_to_page = props[:fit_to_page]
+        fit_to_page = psp[:fit_to_page] if fit_to_page.nil? && psp.is_a?(Hash)
+        auto_page_breaks = props[:auto_page_breaks]
+        auto_page_breaks = psp[:auto_page_breaks] if auto_page_breaks.nil? && psp.is_a?(Hash)
+
+        has_children = tc_attrs || !fit_to_page.nil? || !auto_page_breaks.nil? || has_outline
         if has_children
           @builder.open_tag("sheetPr", attrs)
           @builder.empty_tag("tabColor", tc_attrs) if tc_attrs
@@ -862,12 +868,10 @@ module Xlsxrb
             @builder.empty_tag("outlinePr", outline_attrs) unless outline_attrs.empty?
           end
 
-          psp = props[:page_setup_properties] || props[:page_setup_pr]
-          fit_to_page = props[:fit_to_page]
-          fit_to_page = psp[:fit_to_page] if fit_to_page.nil? && psp.is_a?(Hash)
-          unless fit_to_page.nil?
-            @builder.empty_tag("pageSetUpPr", { fitToPage: fit_to_page ? "1" : "0" })
-          end
+          psp_attrs = {}
+          psp_attrs[:autoPageBreaks] = auto_page_breaks ? "1" : "0" unless auto_page_breaks.nil?
+          psp_attrs[:fitToPage] = fit_to_page ? "1" : "0" unless fit_to_page.nil?
+          @builder.empty_tag("pageSetUpPr", psp_attrs) unless psp_attrs.empty?
 
           @builder.close_tag("sheetPr")
         else
