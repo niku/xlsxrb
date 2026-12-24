@@ -5770,18 +5770,18 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::SheetProperties#outline_properties": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "() -> Hash[Symbol, untyped]?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::SheetProperties#page_setup_properties": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "() -> Hash[Symbol, untyped]?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::SheetProperties#published?": {
       "kind": "method",

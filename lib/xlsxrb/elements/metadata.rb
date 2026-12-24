@@ -1069,12 +1069,8 @@ module Xlsxrb
 
       # Worksheet tab color.
       attr_reader :tab_color #: Elements::Color?
-      # Page setup sub-element properties hash.
-      attr_reader :page_setup_properties #: Hash[Symbol, untyped]?
       # Worksheet VBA or application code name.
       attr_reader :code_name #: String?
-      # Outline sub-element properties hash.
-      attr_reader :outline_properties #: Hash[Symbol, untyped]?
       # Anchor cell reference for horizontal/vertical scroll synchronization.
       attr_reader :sync_ref #: String?
 
@@ -1101,6 +1097,30 @@ module Xlsxrb
         @summary_right = summary_right.nil? ? outline[:summary_right] : summary_right
         @show_outline_symbols = show_outline_symbols.nil? ? outline[:show_outline_symbols] : show_outline_symbols
         freeze
+      end
+
+      # Returns the Hash of page setup properties the sheet properties were made with, or nil.
+      #
+      # @return [Hash{Symbol => Object}, nil]
+      # @deprecated Removed in 0.4.0. Read {#fit_to_page?} and {#auto_page_breaks?}, which hold the same values.
+      # @api public
+      #: () -> Hash[Symbol, untyped]?
+      def page_setup_properties
+        Deprecation.warn("Elements::SheetProperties#page_setup_properties is deprecated and will be removed in 0.4.0; read fit_to_page? and auto_page_breaks? instead.")
+        @page_setup_properties
+      end
+
+      # Returns the Hash of outline properties the sheet properties were made with, or nil.
+      #
+      # @return [Hash{Symbol => Object}, nil]
+      # @deprecated Removed in 0.4.0. Read {#apply_styles?}, {#summary_below?}, {#summary_right?}, and
+      #   {#show_outline_symbols?}, which hold the same values.
+      # @api public
+      #: () -> Hash[Symbol, untyped]?
+      def outline_properties
+        Deprecation.warn("Elements::SheetProperties#outline_properties is deprecated and will be removed in 0.4.0; " \
+                         "read apply_styles?, summary_below?, summary_right?, and show_outline_symbols? instead.")
+        @outline_properties
       end
 
       # Returns whether filter mode is enabled.

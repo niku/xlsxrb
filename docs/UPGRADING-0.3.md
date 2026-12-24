@@ -169,6 +169,7 @@ The calls in this table start to warn in 0.3.0 and change in 0.4.0. No 0.2.x rel
 | `type_cast:` passed to `Xlsxrb.load` or `Xlsxrb.read` | Read without it and choose where the value is read: `cell.typed_value` in place of `cell.value`, `row.values(type_cast: true)`, and `sheet.each_row_values(type_cast: true)` | Raises `ArgumentError` | [ADR 0036](adr/0036-date-and-time-conversion-is-chosen-where-a-value-is-read.md) |
 | `StreamSheet#type_cast?` | None is needed: a sheet no longer stores the choice, so the caller that reads the value is the one that knows it | Removed | [ADR 0036](adr/0036-date-and-time-conversion-is-chosen-where-a-value-is-read.md) |
 | `Xlsxrb.valid_excel_date?(serial)` | Use `Xlsxrb.valid_serial?(serial)`, named for the serial number it takes | Removed | [ADR 0002](adr/0002-single-canonical-api-and-facade-consolidation.md) |
+| `Elements::SheetProperties#page_setup_properties` and `#outline_properties` | Read the attributes of the sheet properties that hold the same values: `fit_to_page?` and `auto_page_breaks?` in place of the first, and `apply_styles?`, `summary_below?`, `summary_right?`, and `show_outline_symbols?` in place of the second; `to_h` has the values as they were given | Removed | [ADR 0002](adr/0002-single-canonical-api-and-facade-consolidation.md) |
 
 One part of the change in 0.4.0 cannot warn:
 

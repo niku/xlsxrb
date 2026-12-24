@@ -4117,7 +4117,8 @@ class ElementsTest < Test::Unit::TestCase
                          kwargs[attr]
                        end
         assert_equal(expected_val, deconstructed[attr], "#{klass}##{attr} deconstruct_keys value mismatch")
-        assert_equal(deconstructed[attr], obj.public_send(attr), "#{klass}##{attr} reader mismatch") if klass.public_method_defined?(attr, false)
+        # Some readers are deprecated and warn; what they return is still checked.
+        capture_warnings { assert_equal(deconstructed[attr], obj.public_send(attr), "#{klass}##{attr} reader mismatch") } if klass.public_method_defined?(attr, false)
       end
       first_attr = attrs.first
       assert_equal({ first_attr => deconstructed[first_attr] }, obj.deconstruct_keys([first_attr, :missing_attr]))
@@ -6407,12 +6408,43 @@ class ElementsTest < Test::Unit::TestCase
         [true, false].each do |value|
           properties = klass.new(group => { flag => value })
           assert_equal(value, properties.to_h[flag], flag)
-          assert_equal({ flag => value }, properties.public_send(group))
+          assert_equal({ flag => value }, properties.to_h[group])
           assert_equal(value, klass.new(group => { flag => !value }, flag => value).to_h[flag], flag)
         end
       end
     end
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), Xlsxrb::Elements::SheetProperties.new(tab_color: :red).tab_color)
+  end
+
+  test "SheetProperties warns for the nested property hashes, which leave in 0.4.0, at the line that reads them" do
+    page = { fit_to_page: true }
+    outline = { summary_below: false }
+    properties = Xlsxrb::Elements::SheetProperties.new(page_setup_properties: page, outline_properties: outline)
+    # Under RBS runtime checks the caller of a method is the wrapper, so the line is compared without them.
+    place = ->(warnings) { defined?(RBS::Test) ? nil : warnings[/\A(.*?): warning: /, 1] }
+    read = nil
+    line = __LINE__ + 1
+    warnings = capture_warnings { read = properties.page_setup_properties }
+    assert_same(page, read)
+    assert_equal("[Xlsxrb DEPRECATION] Elements::SheetProperties#page_setup_properties is deprecated and will be removed in 0.4.0; " \
+                 "read fit_to_page? and auto_page_breaks? instead.\n", warnings.sub(/\A.*?: warning: /, ""))
+    assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
+    line = __LINE__ + 1
+    warnings = capture_warnings { read = properties.outline_properties }
+    assert_same(outline, read)
+    assert_equal("[Xlsxrb DEPRECATION] Elements::SheetProperties#outline_properties is deprecated and will be removed in 0.4.0; " \
+                 "read apply_styles?, summary_below?, summary_right?, and show_outline_symbols? instead.\n", warnings.sub(/\A.*?: warning: /, ""))
+    assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
+    # The flat attributes hold the same values and do not warn, and neither do to_h, ==, and inspect.
+    quiet = capture_warnings do
+      assert_equal([true, false], [properties.fit_to_page?, properties.summary_below?])
+      assert_equal({ page_setup_properties: page, fit_to_page: true, outline_properties: outline, summary_below: false }, properties.to_h)
+      assert_equal(properties, Xlsxrb::Elements::SheetProperties.new(**properties.to_h))
+      properties.inspect
+      properties.hash
+    end
+    assert_equal("", quiet)
+    assert_equal([nil, nil], capture_warnings { read = Xlsxrb::Elements::SheetProperties.new.then { |empty| [empty.page_setup_properties, empty.outline_properties] } }.then { read })
   end
 
   test "PivotTable predicates read the options a builder and the reader keep" do
