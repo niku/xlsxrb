@@ -687,23 +687,6 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { b.border_left = { style: :thin, unknown_key: true } }
     assert_raise(ArgumentError) { b.border_all = { style: :thin, unknown_key: true } }
     assert_raise(ArgumentError) { b.border_diagonal = { style: :thin, unknown_key: true } }
-
-    # ReturnedStyleBuilder delegates all border_*= setters
-    rs = Xlsxrb::ReturnedStyleBuilder.new(b)
-    capture_stderr_for_style do
-      rs.border_all = :thin
-      rs.border_left = :medium
-      rs.border_right = :thick
-      rs.border_top = :dashed
-      rs.border_bottom = :dotted
-      rs.border_diagonal = { style: :thin, up: true }
-      rs.border_start = :thin
-      rs.border_end = :thin
-      rs.border_vertical = :thin
-      rs.border_horizontal = :thin
-    end
-    assert_equal({ style: :medium }, b.border_props[:left])
-    assert_equal({ style: :thin }, b.border_props[:horizontal])
   end
 
   test "command-style border_* setters emit deprecation warnings" do

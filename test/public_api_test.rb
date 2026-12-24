@@ -4971,47 +4971,33 @@ class PublicApiTest < Test::Unit::TestCase
     assert_false(Xlsxrb.const_defined?(:DeferredWorksheet))
   end
 
-  test "using the value that style returns warns once and still changes the style" do
-    builders = {}
+  test "style returns nil on builders, stream writers, and their sheets" do
+    returned = {}
     err = capture_stderr do
       Xlsxrb.write(StringIO.new) do |w|
-        builders[:stream] = w.style("s", bold: true)
-        w.sheet("S") { |s| builders[:stream_sheet] = s.style("t", italic: true) }
+        returned[:stream] = w.style("s", bold: true)
+        returned[:stream_block] = w.style("u") { |b| b.italic = true }
+        w.sheet("S") { |s| returned[:stream_sheet] = s.style("t", italic: true) }
       end
       Xlsxrb.build do |w|
-        builders[:build] = w.style("b", bold: true)
-        w.sheet("S") { |s| builders[:build_sheet] = s.style("c", italic: true) }
+        returned[:build] = w.style("b", bold: true)
+        returned[:build_block] = w.style("u") { |b| b.italic = true }
+        w.sheet("S") { |s| returned[:build_sheet] = s.style("c", italic: true) }
       end
     end
-    assert_equal("", err, "defining a style does not warn")
-    builders.each_value { |builder| assert_kind_of(Xlsxrb::ReturnedStyleBuilder, builder) }
+    assert_equal("", err)
+    assert_equal(%i[stream stream_block stream_sheet build build_block build_sheet], returned.keys)
+    returned.each { |label, value| assert_nil(value, label.to_s) }
+    assert_false(Xlsxrb.const_defined?(:ReturnedStyleBuilder))
 
-    wb = nil
-    err = capture_stderr do
-      wb = Xlsxrb.build do |w|
-        b = w.style("b", bold: true)
-        b.italic = true
-        assert_true(b.italic?)
-        w.sheet("S") { |s| s.row([1], cell_styles: "b") }
-      end
+    # A style is configured with options or in the block.
+    wb = Xlsxrb.build do |w|
+      w.style("b", bold: true) { |b| b.italic = true }
+      w.sheet("S") { |s| s.row([1], cell_styles: "b") }
     end
-    assert_match(/warning: \[Xlsxrb DEPRECATION\] Using the value that style returns is deprecated/, err)
-    # RBS::Test runtime hooks add frames, so the warning points into the hook there.
-    assert_match(/\A#{Regexp.escape(__FILE__)}:\d+: /, err) unless defined?(RBS::Test)
-    assert_equal(1, err.scan("[Xlsxrb DEPRECATION]").size)
-    io = StringIO.new
-    Xlsxrb.write(io, wb)
-    loaded = Xlsxrb.load(StringIO.new(io.string))
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(wb)))
     font = loaded.styles.fonts[loaded.styles.cell_xf(loaded.sheets.first.rows.first.cells.first.style_index).font_id]
     assert_true(font.bold? && font.italic?)
-
-    err = capture_stderr do
-      Xlsxrb.build do |w|
-        w.style("b", bold: true) { |b| b.italic = true }
-        w.sheet("S")
-      end
-    end
-    assert_equal("", err, "configuring in the block does not warn")
   end
 
   test "StreamWriter#[] warns for a sheet that does not exist and says so when written to" do
@@ -5299,12 +5285,6 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
     assert_equal("", quiet, "reading settings, page setup without fitting, and a new sheet do not warn")
-  end
-
-  test "ReturnedStyleBuilder forwards every public method of StyleBuilder" do
-    omit "RBS::Test runtime hooks add aliased methods to the classes" if defined?(RBS::Test)
-    missing = Xlsxrb::StyleBuilder.public_instance_methods(false) - Xlsxrb::ReturnedStyleBuilder.public_instance_methods(false)
-    assert_equal([], missing)
   end
 
   test "using a sheet only through the workbook does not warn" do

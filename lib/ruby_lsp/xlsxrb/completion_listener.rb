@@ -18,7 +18,7 @@ module RubyLsp
         },
         {
           label: "style",
-          detail: "(name, **opts) { |style_builder| ... } -> StyleBuilder",
+          detail: "(name, **opts) { |style_builder| ... } -> nil",
           documentation: "Registers a reusable named cell style (font, fill, border, alignment, number_format).\n\n```ruby\nwb.style(:bold_blue, font: { bold: true, color: \"0000FF\" })\n```"
         },
         {
@@ -81,7 +81,7 @@ module RubyLsp
         },
         {
           label: "style",
-          detail: "(name, **opts) { |style_builder| ... } -> StyleBuilder",
+          detail: "(name, **opts) { |style_builder| ... } -> nil",
           documentation: "Defines a named style in the workbook builder."
         },
         {

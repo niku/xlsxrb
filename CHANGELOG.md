@@ -124,6 +124,7 @@
 - `WorkbookBuilder#sheet` returns the sheet's `WorksheetBuilder`, and `StreamWriter#sheet` returns the sheet's `WorksheetProxy` instead of the sheet name ([ADR 0010](docs/adr/0010-one-dsl-for-built-and-streamed-workbooks.md)). Both are the object that the block receives and that `#[]` returns for the sheet. Code that looked the sheet up by the returned name, as in `w[w.sheet("Data")]`, uses the returned writer.
 - `WorkbookBuilder#[]` looks a sheet up by name or 0-based index and returns its `WorksheetBuilder`, as `StreamWriter#[]` returns the `WorksheetProxy` ([ADR 0010](docs/adr/0010-one-dsl-for-built-and-streamed-workbooks.md)). It raises `ArgumentError` for a sheet that does not exist, where it added a sheet with that name and warned. Without an argument it returns the current sheet (the one added last) and adds a sheet only when the workbook has none. Add sheets with `sheet`.
 - A sheet of `Xlsxrb.build` can be written until the block given to `Xlsxrb.build` ends: `row`, `<<`, `skip_rows`, and `group_rows` on a `WorksheetBuilder` no longer raise `Xlsxrb::Error` once the block given to `sheet` has ended, so sheets can be filled in any order through what `sheet` and `#[]` return. After the build they raise as before. A defined name added through a sheet takes its place among the workbook's defined names when it is added, as in `StreamWriter`, instead of when the block of the sheet ends.
+- `style` returns `nil` on `WorkbookBuilder`, `WorksheetBuilder`, `StreamWriter`, and `WorksheetProxy` ([ADR 0010](docs/adr/0010-one-dsl-for-built-and-streamed-workbooks.md)). It returned a `ReturnedStyleBuilder` that warned on first use. Configure a style with options or in the block given to `style`.
 
 ### Deprecated
 - Deprecate `trim_empty_rows:`, `pad_empty_rows:`, and `pad_empty_cells:` everywhere except on the methods that iterate ([ADR 0035](docs/adr/0035-row-iteration-options-belong-to-the-iteration.md)). Pass them to `each`, `each_row`, `each_cell`, or `each_row_values` of an `Elements::Worksheet` or a `StreamSheet`. The keywords on `Xlsxrb.load`, `Xlsxrb.read`, `Elements::Worksheet.new`, and `Elements::Worksheet#with` warn and raise `ArgumentError` in 0.4.0, and the predicates `trim_empty_rows?`, `pad_empty_rows?`, and `pad_empty_cells?` on `Elements::Worksheet` and `StreamSheet`, and `StreamRow#pad_empty_cells?`, warn and are removed in 0.4.0. A worksheet kept the options it was loaded with as the default of its iteration, so `sheet.count` and `sheet.rows.size` could differ, and two worksheets that were `==` could yield different rows.
@@ -135,6 +136,7 @@
 
 ### Removed
 - Remove `DeferredWorksheet`, which `WorkbookBuilder#sheet` and `WorkbookBuilder#[]` returned and which warned on first use. Read a built sheet from the workbook that `Xlsxrb.build` returns.
+- Remove `ReturnedStyleBuilder`, which `style` returned.
 
 ## [0.2.6] - 2026-12-13
 

@@ -86,11 +86,9 @@ module Xlsxrb
     # @param opts [Hash] Style options (e.g. bold: true, fill_color: "FF0000").
     # @yield [style_builder]
     # @yieldparam style_builder [Xlsxrb::StyleBuilder]
-    # @return [StyleBuilder]
-    #   Using the returned value is deprecated and warns; in version 0.3.0, this method
-    #   will return nil. Configure the style with options or in the block.
+    # @return [nil] Configure the style with options or in the block.
     # @api public
-    #: (String | Symbol name, **untyped opts) ?{ (StyleBuilder) -> void } -> StyleBuilder
+    #: (String | Symbol name, **untyped opts) ?{ (StyleBuilder) -> void } -> nil
     def style(name, **opts)
       check_open!
       style_name = name.to_s
@@ -99,7 +97,7 @@ module Xlsxrb
       yield style_builder if block_given?
       @styles[style_name] = style_builder
       @style_log.record(style_name, style_builder)
-      ReturnedStyleBuilder.new(style_builder)
+      nil
     end
 
     # Defines a workbook-level named cell style (<cellStyle> / <cellStyleXfs>) visible in

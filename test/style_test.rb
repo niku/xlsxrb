@@ -539,7 +539,7 @@ class StyleTest < Test::Unit::TestCase
     built = StringIO.new
     workbook = Xlsxrb.build do |w|
       w.sheet("A") { |s| s.row(["a"], cell_styles: :b) }
-      assert_kind_of(Xlsxrb::StyleBuilder, w.style(:b, bold: true))
+      w.style(:b, bold: true)
       w.style(:b, italic: true)
     end
     Xlsxrb.write(built, workbook)

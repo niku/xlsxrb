@@ -345,10 +345,8 @@ module Xlsxrb
     # @param opts [Hash] Style options (e.g. bold: true, fill_color: "FF0000").
     # @yield [style_builder]
     # @yieldparam style_builder [Xlsxrb::StyleBuilder]
-    # @return [StyleBuilder]
-    #   Using the returned value is deprecated and warns; in version 0.3.0, this method
-    #   will return nil. Configure the style with options or in the block.
-    #: (String | Symbol name, **untyped opts) ?{ (StyleBuilder) -> void } -> StyleBuilder
+    # @return [nil] Configure the style with options or in the block.
+    #: (String | Symbol name, **untyped opts) ?{ (StyleBuilder) -> void } -> nil
     def style(name, **opts)
       check_open!
       style_name = name.to_s
@@ -365,8 +363,7 @@ module Xlsxrb
       # Column styles of the current sheet that use this name resolve to the new id.
       @current_row_writer&.forget_column_style_ids
       @time_like_style_ids.clear
-
-      ReturnedStyleBuilder.new(style_builder)
+      nil
     end
 
     # Defines a workbook-level named cell style (<cellStyle> / <cellStyleXfs>) visible in
@@ -454,9 +451,9 @@ module Xlsxrb
       # @param opts [Hash] Style options (e.g. bold: true, fill_color: "FF0000").
       # @yield [style_builder]
       # @yieldparam style_builder [Xlsxrb::StyleBuilder]
-      # @return [Xlsxrb::StyleBuilder]
+      # @return [nil] Configure the style with options or in the block.
       # @api public
-      #: (String | Symbol name, **untyped opts) ?{ (Xlsxrb::StyleBuilder) -> void } -> Xlsxrb::StyleBuilder
+      #: (String | Symbol name, **untyped opts) ?{ (Xlsxrb::StyleBuilder) -> void } -> nil
       def style(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
