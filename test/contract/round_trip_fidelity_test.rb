@@ -525,6 +525,40 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
   end
 
+  def test_pivot_table_style_is_written_from_a_name_or_a_hash_in_build_and_stream
+    {
+      "PivotStyleLight16" => '<pivotTableStyleInfo name="PivotStyleLight16"/>',
+      { name: "PivotStyleMedium9", show_row_headers: true, show_col_headers: true, show_row_stripes: false, show_col_stripes: true, show_last_column: true } =>
+        '<pivotTableStyleInfo name="PivotStyleMedium9" showRowHeaders="1" showColHeaders="1" showRowStripes="0" showColStripes="1" showLastColumn="1"/>'
+    }.each do |style, expected|
+      definition = pivot_table_with_style(style)
+      built = Xlsxrb.build(&definition)
+      written = Xlsxrb.write(built)
+      [written, Xlsxrb.write(&definition), Xlsxrb.write(Xlsxrb.load(StringIO.new(written)))].each do |bytes|
+        assert_equal([expected], sheet_xml(bytes, "xl/pivotTables/pivotTable1.xml").scan(/<pivotTableStyleInfo[^>]*>/), style.inspect)
+      end
+      flags = %i[show_row_headers? show_column_headers? show_row_stripes? show_column_stripes?]
+      loaded = Xlsxrb.load(StringIO.new(written)).sheet(0).pivot_tables.first
+      assert_equal(flags.map { |flag| built.sheet(0).pivot_tables.first.public_send(flag) }, flags.map { |flag| loaded.public_send(flag) }, style.inspect)
+    end
+  end
+
+  def test_pivot_table_style_that_cannot_be_written_is_rejected_in_build_and_stream
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    {
+      { name: "PivotStyleLight16", show_column_headers: true } => "unknown keyword: :show_column_headers for pivot_table pivot_table_style; use :show_col_headers",
+      { show_column_stripes: true } => "unknown keyword: :show_column_stripes for pivot_table pivot_table_style; use :show_col_stripes",
+      { show_first_column: true } => "unknown keyword: :show_first_column for pivot_table pivot_table_style; did you mean :show_last_column?",
+      :PivotStyleLight16 => "Invalid pivot_table_style: :PivotStyleLight16 (expected a style name String or a Hash)",
+      16 => "Invalid pivot_table_style: 16 (expected a style name String or a Hash)"
+    }.each do |style, message|
+      definition = pivot_table_with_style(style)
+      assert_raise(ArgumentError.new(message)) { Xlsxrb.build(&definition) }
+      assert_raise(ArgumentError.new(message)) { Xlsxrb.write(&definition) }
+    end
+  end
+
   private
 
   def assert_filter_shorthand_written_alike(shorthand, expected)
@@ -539,6 +573,16 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     expected_columns = ["<filterColumn colId=\"1\">#{expected}</filterColumn>", '<filterColumn colId="2"><filters><filter val="z"/></filters></filterColumn>']
     [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
       assert_equal(expected_columns, sheet_xml(bytes).scan(%r{<filterColumn.*?</filterColumn>}), shorthand.inspect)
+    end
+  end
+
+  def pivot_table_with_style(style)
+    lambda do |w|
+      w.sheet("S") do |s|
+        s.row(%w[k v])
+        s.row(["a", 1])
+        s.pivot_table("A1:B2", row_fields: [0], data_fields: [{ field: 1, subtotal: :sum }], pivot_table_style: style)
+      end
     end
   end
 

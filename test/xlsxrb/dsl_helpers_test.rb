@@ -1318,6 +1318,31 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("unknown keyword: :fld for pivot_table data_fields; use :field")) { data.call({ fld: 1 }) }
   end
 
+  test "normalize_pivot_table_style takes a name or the keys that are written" do
+    helpers = Xlsxrb::DslHelpers
+    assert_nil(helpers.normalize_pivot_table_style(nil))
+    assert_equal({ name: "PivotStyleLight16" }, helpers.normalize_pivot_table_style("PivotStyleLight16"))
+    full = { name: "S", show_row_headers: true, show_col_headers: false, show_row_stripes: true, show_col_stripes: false, show_last_column: true }
+    assert_equal(full, helpers.normalize_pivot_table_style(full))
+    assert_equal({ name: "S", show_last_column: false }, helpers.normalize_pivot_table_style({ "name" => "S", "show_last_column" => false }))
+    assert_equal({}, helpers.normalize_pivot_table_style({}))
+    {
+      { show_column_headers: true } => "unknown keyword: :show_column_headers for pivot_table pivot_table_style; use :show_col_headers",
+      { show_column_stripes: true } => "unknown keyword: :show_column_stripes for pivot_table pivot_table_style; use :show_col_stripes",
+      { show_first_column: true } => "unknown keyword: :show_first_column for pivot_table pivot_table_style; did you mean :show_last_column?",
+      :PivotStyleLight16 => "Invalid pivot_table_style: :PivotStyleLight16 (expected a style name String or a Hash)",
+      16 => "Invalid pivot_table_style: 16 (expected a style name String or a Hash)"
+    }.each do |style, message|
+      assert_raise(ArgumentError.new(message)) { helpers.normalize_pivot_table_style(style) }
+    end
+
+    pivot = ->(**opts) { helpers.normalize_pivot_table_options("A1:B2", row_fields: [0], data_fields: [1], **opts) }
+    assert_false(pivot.call.key?(:pivot_table_style))
+    assert_equal({ name: "PivotStyleLight16" }, pivot.call(pivot_table_style: "PivotStyleLight16")[:pivot_table_style])
+    assert_equal({ pivot_table_style: nil }, pivot.call(pivot_table_style: nil).slice(:pivot_table_style))
+    assert_raise(ArgumentError.new("Invalid pivot_table_style: 16 (expected a style name String or a Hash)")) { pivot.call(pivot_table_style: 16) }
+  end
+
   test "validate_allowed_keywords symbolizes keys and explains the ones it rejects" do
     check = ->(opts, **rest) { Xlsxrb::DslHelpers.validate_allowed_keywords(opts, allowed: %i[color size], context: "font", **rest) }
     given = { "color" => 1, size: 2 }

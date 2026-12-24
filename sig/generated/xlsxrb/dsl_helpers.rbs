@@ -1228,6 +1228,19 @@ module Xlsxrb
     # : (untyped data_field, untyped field_names) -> Hash[Symbol, untyped]
     def self.resolve_pivot_data_field: (untyped data_field, untyped field_names) -> Hash[Symbol, untyped]
 
+    PIVOT_TABLE_STYLE_KEYS: untyped
+
+    PIVOT_TABLE_STYLE_ALIASES: untyped
+
+    # Normalizes the +pivot_table_style:+ option of a pivot table to the Hash the writer reads.
+    #
+    # @param style [String, Hash, nil] Style name, or a Hash of the name and the flags of +<pivotTableStyleInfo>+.
+    # @return [Hash{Symbol => Object}, nil]
+    # @raise [ArgumentError] If +style+ is neither, or the Hash has a key that is not written.
+    # @api private
+    # : (untyped style) -> Hash[Symbol, untyped]?
+    def self.normalize_pivot_table_style: (untyped style) -> Hash[Symbol, untyped]?
+
     # Normalizes and validates pivot table options, resolving field names to 0-based indices.
     #
     # @param source_ref [String, nil] Source data range.

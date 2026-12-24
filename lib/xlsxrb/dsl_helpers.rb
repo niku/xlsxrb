@@ -2439,6 +2439,26 @@ module Xlsxrb
       { name: "#{function} of #{field_names ? field_names.at(index) : "Field#{index + 1}"}", **data_field.compact, field: index, subtotal: subtotal }
     end
 
+    PIVOT_TABLE_STYLE_KEYS = %i[name show_row_headers show_col_headers show_row_stripes show_col_stripes show_last_column].freeze
+    PIVOT_TABLE_STYLE_ALIASES = { show_column_headers: :show_col_headers, show_column_stripes: :show_col_stripes }.freeze
+    private_constant :PIVOT_TABLE_STYLE_KEYS, :PIVOT_TABLE_STYLE_ALIASES
+
+    # Normalizes the +pivot_table_style:+ option of a pivot table to the Hash the writer reads.
+    #
+    # @param style [String, Hash, nil] Style name, or a Hash of the name and the flags of +<pivotTableStyleInfo>+.
+    # @return [Hash{Symbol => Object}, nil]
+    # @raise [ArgumentError] If +style+ is neither, or the Hash has a key that is not written.
+    # @api private
+    #: (untyped style) -> Hash[Symbol, untyped]?
+    def self.normalize_pivot_table_style(style)
+      case style
+      when nil then nil
+      when String then { name: style }
+      when Hash then validate_allowed_keywords(style, allowed: PIVOT_TABLE_STYLE_KEYS, context: "pivot_table pivot_table_style", aliases: PIVOT_TABLE_STYLE_ALIASES)
+      else raise ArgumentError, "Invalid pivot_table_style: #{style.inspect} (expected a style name String or a Hash)"
+      end
+    end
+
     # Normalizes and validates pivot table options, resolving field names to 0-based indices.
     #
     # @param source_ref [String, nil] Source data range.
@@ -2454,6 +2474,7 @@ module Xlsxrb
     #: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) -> Hash[Symbol, untyped]
     def self.normalize_pivot_table_options(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts)
       opts = validate_allowed_keywords(opts, allowed: PIVOT_TABLE_KEYS, context: "pivot_table")
+      opts[:pivot_table_style] = normalize_pivot_table_style(opts.fetch(:pivot_table_style)) if opts.key?(:pivot_table_style)
       validate_pivot_source_ref!(source_ref)
       { ref: ref, **opts.slice(:dest_ref, :destination) }.compact.each { |key, range| validate_cell_range!(range, context: "pivot_table #{key}") }
       target_ref = ref || "E1"
