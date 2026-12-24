@@ -26,8 +26,10 @@ module Xlsxrb
       #   sheet[0, "A"] #=> #<Elements::Cell value="Hello">
       #
       # @param ref_or_row [String, Symbol, Integer] Cell reference (e.g. "A1" or :A1) or 0-based row index.
-      # @param col [Integer, String, Symbol, nil] Optional 0-based column index or column letter.
-      # @return [Elements::Cell, nil]
+      # @param col [Integer, String, Symbol, nil] 0-based column index or column letter, given with a row index.
+      # @return [Elements::Cell, nil] The cell, or nil if the sheet holds no cell there.
+      # @raise [ArgumentError] If a row index is given without a column (use {#row_at} for a row),
+      #   if a row or column index is negative, or if the reference is not a cell reference.
       # @api public
       # : (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::Cell?
       def []: (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::Cell?

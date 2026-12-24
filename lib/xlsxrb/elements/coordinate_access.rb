@@ -30,26 +30,24 @@ module Xlsxrb
       #   sheet[0, "A"] #=> #<Elements::Cell value="Hello">
       #
       # @param ref_or_row [String, Symbol, Integer] Cell reference (e.g. "A1" or :A1) or 0-based row index.
-      # @param col [Integer, String, Symbol, nil] Optional 0-based column index or column letter.
-      # @return [Elements::Cell, nil]
+      # @param col [Integer, String, Symbol, nil] 0-based column index or column letter, given with a row index.
+      # @return [Elements::Cell, nil] The cell, or nil if the sheet holds no cell there.
+      # @raise [ArgumentError] If a row index is given without a column (use {#row_at} for a row),
+      #   if a row or column index is negative, or if the reference is not a cell reference.
       # @api public
       #: (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::Cell?
       def [](ref_or_row, col = nil)
         if col
-          if (ref_or_row.instance_of?(Integer) && ref_or_row.negative?) || (col.instance_of?(Integer) && col.negative?)
-            Deprecation.warn("Negative row or column index in Worksheet#[] will raise ArgumentError in 0.3.0.")
-          else
-            row_at(ref_or_row)&.cell_at(col)
-          end
+          raise ArgumentError, "Negative row or column index in Worksheet#[]: [#{ref_or_row.inspect}, #{col.inspect}]" if (ref_or_row.instance_of?(Integer) && ref_or_row.negative?) || (col.instance_of?(Integer) && col.negative?)
+
+          row_at(ref_or_row)&.cell_at(col)
         elsif ref_or_row.instance_of?(Integer)
-          Deprecation.warn("Worksheet#[row] with a single Integer is deprecated and will raise ArgumentError in 0.3.0; use row_at(#{ref_or_row}) or sheet[row, col].")
+          raise ArgumentError, "Worksheet#[] takes a cell reference or a row and a column; use row_at(#{ref_or_row}) for a row"
         else
           key = ref_or_row.to_s.upcase
-          if Cell._parse_ref(key)
-            _cells_hash[key]
-          else
-            Deprecation.warn("Invalid cell reference #{ref_or_row.inspect} in Worksheet#[] will raise ArgumentError in 0.3.0.")
-          end
+          raise ArgumentError, "Invalid cell reference #{ref_or_row.inspect} in Worksheet#[]" unless Cell._parse_ref(key)
+
+          _cells_hash[key]
         end
       end
 

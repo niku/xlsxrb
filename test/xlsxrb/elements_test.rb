@@ -1017,7 +1017,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("A2", ws["a2"]&.value)
     assert_nil(ws["A4"]&.value)
     assert_nil(ws["B2"]&.value)
-    assert_nil(ws["invalid_ref"]&.value)
+    assert_raises(ArgumentError) { ws["invalid_ref"] }
 
     # Empty worksheet
     empty_ws = Xlsxrb::Elements::Worksheet.new(name: "Empty", rows: [])
@@ -1102,7 +1102,7 @@ class ElementsTest < Test::Unit::TestCase
 
     # cell_value deprecated method
     assert_equal(1, host["A2"]&.value)
-    assert_nil(host["invalid"]&.value)
+    assert_raises(ArgumentError) { host["invalid"] }
     assert_nil(host["Z99"]&.value)
     assert_nil(host["B2"]&.value)
 
@@ -3635,7 +3635,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("S!$D$1", wb_arr_link.custom_properties["LinkedArrStr"].link_target)
   end
 
-  test "CoordinateAccess#[] handles lowercase/symbol refs, [non_int_row, col], and warns on invalid/negative/single-integer args" do
+  test "CoordinateAccess#[] handles lowercase/symbol refs and [non_int_row, col], and rejects invalid, negative, and single-integer args" do
     c0 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "A1")
     c1 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: "B1")
     ws = Xlsxrb::Elements::Worksheet.new(name: "Coords", rows: [Xlsxrb::Elements::Row.new(index: 0, cells: [c0, c1])])
@@ -3648,32 +3648,30 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal(c1, ws[0, "B"])
       assert_nil(ws["0", 0]) unless defined?(RBS::Test)
       assert_nil(ws["Z99"])
+      assert_nil(ws[1, 0])
+
+      rejected = {
+        [0] => "Worksheet#[] takes a cell reference or a row and a column; use row_at(0) for a row",
+        [7] => "Worksheet#[] takes a cell reference or a row and a column; use row_at(7) for a row",
+        [0, nil] => "Worksheet#[] takes a cell reference or a row and a column; use row_at(0) for a row",
+        ["invalid"] => 'Invalid cell reference "invalid" in Worksheet#[]',
+        [:a] => "Invalid cell reference :a in Worksheet#[]",
+        [""] => 'Invalid cell reference "" in Worksheet#[]',
+        [-1, 0] => "Negative row or column index in Worksheet#[]: [-1, 0]",
+        [0, -1] => "Negative row or column index in Worksheet#[]: [0, -1]",
+        [-2, "A"] => 'Negative row or column index in Worksheet#[]: [-2, "A"]',
+        [-1, -1] => "Negative row or column index in Worksheet#[]: [-1, -1]",
+        ["0", -1] => 'Negative row or column index in Worksheet#[]: ["0", -1]'
+      }
+      rejected.delete([0, nil]) if defined?(RBS::Test)
+      rejected.each do |args, message|
+        error = assert_raises(ArgumentError, args.inspect) { ws[*args] }
+        assert_equal(message, error.message)
+      end
+      # A column that is not an Integer is the column's to reject, as in Row#cell_at.
+      assert_equal("Column index must be >= 0, got -1", assert_raises(ArgumentError) { ws[0, "-1"] }.message)
     end
     assert_equal("", quiet)
-
-    w_single = capture_stderr_elements { assert_nil(ws[0]) }
-    assert_equal(
-      "[Xlsxrb DEPRECATION] Worksheet#[row] with a single Integer is deprecated and will raise ArgumentError in 0.3.0; use row_at(0) or sheet[row, col].",
-      w_single.sub(/\A.*?: warning: /, "").strip
-    )
-
-    w_invalid = capture_stderr_elements { assert_nil(ws["invalid"]) }
-    assert_equal(
-      '[Xlsxrb DEPRECATION] Invalid cell reference "invalid" in Worksheet#[] will raise ArgumentError in 0.3.0.',
-      w_invalid.sub(/\A.*?: warning: /, "").strip
-    )
-
-    w_neg_row = capture_stderr_elements { assert_nil(ws[-1, 0]) }
-    assert_equal(
-      "[Xlsxrb DEPRECATION] Negative row or column index in Worksheet#[] will raise ArgumentError in 0.3.0.",
-      w_neg_row.sub(/\A.*?: warning: /, "").strip
-    )
-
-    w_neg_col = capture_stderr_elements { assert_nil(ws[0, -1]) }
-    assert_equal(
-      "[Xlsxrb DEPRECATION] Negative row or column index in Worksheet#[] will raise ArgumentError in 0.3.0.",
-      w_neg_col.sub(/\A.*?: warning: /, "").strip
-    )
   end
 
   test "Row#[] supports letter/symbol ranges, warns on sparse slices and negative index, and coordinate helpers warn on invalid inputs" do
