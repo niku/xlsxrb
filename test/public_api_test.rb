@@ -5000,33 +5000,40 @@ class PublicApiTest < Test::Unit::TestCase
     assert_true(font.bold? && font.italic?)
   end
 
-  test "StreamWriter#[] warns for a sheet that does not exist and says so when written to" do
+  test "StreamWriter#[] raises for a sheet that does not exist, as WorkbookBuilder#[] does" do
     messages = []
+    names = nil
     err = capture_stderr do
       Xlsxrb.write(StringIO.new) do |w|
         w.sheet("A") { |s| s.row([1]) }
         w["A"]
         w[0]
         w[]
-        begin
-          w["B"].row([1])
-        rescue Xlsxrb::Error => e
-          messages << e.message
-        end
+        messages << assert_raise(ArgumentError) { w["B"] }.message
+        messages << assert_raise(ArgumentError) { w["a"] }.message
+        messages << assert_raise(ArgumentError) { w[1] }.message
+        assert_raise(ArgumentError) { w["B"] { |s| s.row([1]) } }
         w.sheet("C")
-        begin
-          w["A"].row([2])
-        rescue Xlsxrb::Error => e
-          messages << e.message
-        end
+        messages << assert_raise(Xlsxrb::Error) { w["A"].row([2]) }.message
+        names = w.sheet_names
       end
     end
 
-    assert_equal(1, err.scan("[Xlsxrb DEPRECATION] Looking up a sheet that does not exist with StreamWriter#[] is deprecated").size)
-    # RBS::Test runtime hooks add frames, so the warning points into the hook there.
-    assert_include(err, "#{__FILE__}:") unless defined?(RBS::Test)
-    assert_equal(["Sheet 'B' does not exist. Create it with sheet before writing to it.",
+    assert_equal("", err)
+    assert_equal(%w[A C], names)
+    assert_equal(["Sheet 'B' does not exist. Create it with sheet.",
+                  "Sheet 'a' does not exist. Create it with sheet.",
+                  "Sheet index 1 out of bounds",
                   "Sheet 'A' is no longer active. In streaming mode, you cannot write to a previous sheet."], messages)
+
+    build_messages = []
+    Xlsxrb.build do |w|
+      w.sheet("A")
+      build_messages << assert_raise(ArgumentError) { w["B"] }.message
+      build_messages << assert_raise(ArgumentError) { w["a"] }.message
+      build_messages << assert_raise(ArgumentError) { w[1] }.message
+    end
+    assert_equal(messages.first(3), build_messages)
   end
 
   test "StyleBuilder#apply_options! emits a deprecation warning" do

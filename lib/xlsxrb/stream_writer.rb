@@ -1665,19 +1665,16 @@ module Xlsxrb
       proxy
     end
 
-    UNKNOWN_SHEET_MESSAGE = "Looking up a sheet that does not exist with StreamWriter#[] is deprecated; " \
-                            "create it with sheet. In version 0.3.0, this will raise ArgumentError."
-    private_constant :UNKNOWN_SHEET_MESSAGE
-
-    # Returns a WorksheetProxy for the current or named sheet.
-    #
-    # Looking up a sheet that does not exist is deprecated and warns; in version 0.3.0 it
-    # will raise ArgumentError.
+    # Returns the {WorksheetProxy} of a sheet of this workbook. Without an argument, it
+    # returns the writer of the current sheet, and adds a sheet when the workbook has none.
+    # Only the current sheet can be written; the writer of an earlier sheet raises
+    # {Xlsxrb::Error} when rows or settings are given to it.
     #
     # @param name_or_index [String, Symbol, Integer, nil] Sheet name or 0-based sheet index.
     # @yield [proxy]
     # @yieldparam proxy [WorksheetProxy]
     # @return [WorksheetProxy]
+    # @raise [ArgumentError] If the workbook has no sheet with that name or at that index.
     # @api public
     #: (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetProxy) -> void } -> WorksheetProxy
     def [](name_or_index = nil)
@@ -1689,7 +1686,8 @@ module Xlsxrb
                     else
                       name_or_index.to_s
                     end
-      Deprecation.warn(UNKNOWN_SHEET_MESSAGE) unless sheet_names.include?(target_name)
+      raise ArgumentError, "Sheet '#{target_name}' does not exist. Create it with sheet." unless sheet_names.include?(target_name)
+
       proxy = @sheet_proxies[target_name] || WorksheetProxy.new(self, target_name)
       yield proxy if block_given?
       proxy

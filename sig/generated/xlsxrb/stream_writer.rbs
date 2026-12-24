@@ -1109,17 +1109,16 @@ module Xlsxrb
     # : (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetProxy) -> void } -> WorksheetProxy
     def sheet: (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetProxy) -> void } -> WorksheetProxy
 
-    UNKNOWN_SHEET_MESSAGE: ::String
-
-    # Returns a WorksheetProxy for the current or named sheet.
-    #
-    # Looking up a sheet that does not exist is deprecated and warns; in version 0.3.0 it
-    # will raise ArgumentError.
+    # Returns the {WorksheetProxy} of a sheet of this workbook. Without an argument, it
+    # returns the writer of the current sheet, and adds a sheet when the workbook has none.
+    # Only the current sheet can be written; the writer of an earlier sheet raises
+    # {Xlsxrb::Error} when rows or settings are given to it.
     #
     # @param name_or_index [String, Symbol, Integer, nil] Sheet name or 0-based sheet index.
     # @yield [proxy]
     # @yieldparam proxy [WorksheetProxy]
     # @return [WorksheetProxy]
+    # @raise [ArgumentError] If the workbook has no sheet with that name or at that index.
     # @api public
     # : (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetProxy) -> void } -> WorksheetProxy
     def []: (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetProxy) -> void } -> WorksheetProxy
