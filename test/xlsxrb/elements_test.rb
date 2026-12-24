@@ -3674,7 +3674,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("", quiet)
   end
 
-  test "Row#[] supports letter/symbol ranges, warns on sparse slices and negative index, and coordinate helpers warn on invalid inputs" do
+  test "Row#[] supports letter/symbol ranges, warns on sparse slices, and rejects a negative index" do
     c0 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "A")
     c1 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: "B")
     c2 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 2, value: "C")
@@ -3695,8 +3695,11 @@ class ElementsTest < Test::Unit::TestCase
     end
     assert_include(sparse_warn, "Slicing a sparse row with Row#[Range] is deprecated")
 
-    neg_warn = capture_stderr_elements { assert_nil(sparse_row[-1]) }
-    assert_include(neg_warn, "Negative column index -1 in Row#[]")
+    assert_equal(c0, sparse_row[0])
+    assert_nil(sparse_row[1])
+    { -1 => "Negative column index -1 in Row#[]", -16_384 => "Negative column index -16384 in Row#[]" }.each do |index, message|
+      assert_equal(message, assert_raises(ArgumentError) { sparse_row[index] }.message)
+    end
 
     assert_raise(ArgumentError) { Xlsxrb.parse_ref("not_a_ref") }
     assert_raise(ArgumentError) { Xlsxrb.parse_ref(nil) } unless defined?(RBS::Test)
@@ -4989,13 +4992,12 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ sqref: "A1", prompt: "x" }, Xlsxrb::Elements::DataValidation.new(sqref: "A1").with(prompt: "x").to_h)
   end
 
-  test "Row#[] with a Range selects cells by column and warns about negative indexes and sparse rows" do
+  test "Row#[] with a Range selects cells by column, warns about sparse rows, and rejects negative indexes" do
     row = Xlsxrb::Elements::Row.new(index: 0, cells: [0, 2, 3].map { |c| Xlsxrb::Elements::Cell.new(row_index: 0, column_index: c, value: c) })
-    negative = "[Xlsxrb DEPRECATION] Negative column index in Row#[] range will raise ArgumentError in 0.3.0."
     sparse = "[Xlsxrb DEPRECATION] Slicing a sparse row with Row#[Range] is deprecated; in 0.3.0 it will return a position-preserving Array with nil for empty columns."
     {
       (0..3) => [[0, 2, 3], [sparse]], (0...3) => [[0, 2], [sparse]], (2..) => [[2, 3], []], (..2) => [[0, 2], [sparse]], ("A".."C") => [[0, 2], [sparse]],
-      ("C"..) => [[2, 3], []], (-1..2) => [[0, 2], [negative, sparse]], (0..-1) => [[], [negative]], (5..6) => [[], [sparse]], (2..3) => [[2, 3], []], (2...4) => [[2, 3], []]
+      ("C"..) => [[2, 3], []], (5..6) => [[], [sparse]], (2..3) => [[2, 3], []], (2...4) => [[2, 3], []]
     }.each do |range, (values, warnings)|
       selected = nil
       output = capture_warnings { selected = row[range] }
@@ -5004,6 +5006,11 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal(warnings.size, output.scan("[Xlsxrb DEPRECATION]").size, range.inspect)
     end
     assert_equal([], capture_warnings { assert_equal([], Xlsxrb::Elements::Row.new(index: 0, cells: [])[1..]) }.lines)
+
+    { (-1..2) => "-1..2", (0..-1) => "0..-1", (-1..) => "-1..", (..-1) => "..-1", (-2...-1) => "-2...-1" }.each do |range, shown|
+      error = assert_raises(ArgumentError, shown) { row[range] }
+      assert_equal("Negative column index in Row#[] range: #{shown}", error.message)
+    end
   end
 
   test "Border holds each side as a BorderSide, made from a Hash of its keywords, and rejects anything else" do

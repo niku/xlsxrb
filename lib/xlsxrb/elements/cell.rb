@@ -728,7 +728,8 @@ module Xlsxrb
       def self._slice_row_cells(cells, range)
         b_idx = _slice_endpoint(range.begin)
         e_idx = _slice_endpoint(range.end)
-        Deprecation.warn("Negative column index in Row#[] range will raise ArgumentError in 0.3.0.") if b_idx&.negative? || e_idx&.negative?
+        raise ArgumentError, "Negative column index in Row#[] range: #{range}" if b_idx&.negative? || e_idx&.negative?
+
         col_range = Range.new(b_idx, e_idx, range.exclude_end?)
         matched = cells.select { |c| col_range.cover?(c.column_index) }
         expected_count = _expected_range_count(b_idx, e_idx, col_range.exclude_end?, cells)

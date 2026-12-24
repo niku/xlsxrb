@@ -412,7 +412,7 @@ class StreamRowTest < Test::Unit::TestCase
     end
   end
 
-  test "stream_row [] supports column letter/symbol ranges and warns on sparse slices and negative indices" do
+  test "stream_row [] supports column letter/symbol ranges, warns on sparse slices, and rejects negative indices" do
     dense_xml = %(<c r="A1"><v>1</v></c><c r="B1"><v>2</v></c><c r="C1"><v>3</v></c>).b
     dense_row = Xlsxrb::StreamRow.new(index: 0, xml_bytes: dense_xml, from: 0, to: dense_xml.bytesize, shared_strings: [])
     no_warn = capture_warnings do
@@ -427,8 +427,14 @@ class StreamRowTest < Test::Unit::TestCase
     sparse_warn = capture_warnings { assert_equal([1, 4], sparse_row["A".."D"].map(&:value)) }
     assert_include(sparse_warn, "Slicing a sparse row with Row#[Range] is deprecated")
 
-    neg_warn = capture_warnings { assert_nil(sparse_row[-1]) }
-    assert_include(neg_warn, "Negative column index -1 in StreamRow#[]")
+    assert_equal(1, sparse_row[0].value)
+    assert_nil(sparse_row[1])
+    { -1 => "Negative column index -1 in StreamRow#[]", -16_384 => "Negative column index -16384 in StreamRow#[]" }.each do |index, message|
+      assert_equal(message, assert_raises(ArgumentError) { sparse_row[index] }.message)
+    end
+    { (-1..2) => "-1..2", (0..-1) => "0..-1" }.each do |range, shown|
+      assert_equal("Negative column index in Row#[] range: #{shown}", assert_raises(ArgumentError) { sparse_row[range] }.message)
+    end
   end
 
   test "stream_row type_cast: true coerces row values, cells, each_cell, and allows explicit type_cast: false override" do
