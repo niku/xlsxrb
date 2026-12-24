@@ -72,7 +72,7 @@ class StreamRowTest < Test::Unit::TestCase
     assert_equal(42, row["A"].value)
     assert_equal(42, row[:A].value)
     assert_equal("world", row["D"].value)
-    assert_equal([42, "world"], row[0..3].map(&:value))
+    assert_equal([42, nil, nil, "world"], row[0..3].map { |cell| cell&.value })
 
     # cell_at 0-based col index
     assert_equal(42, row.cell_at(0).value)
@@ -412,7 +412,7 @@ class StreamRowTest < Test::Unit::TestCase
     end
   end
 
-  test "stream_row [] supports column letter/symbol ranges, warns on sparse slices, and rejects negative indices" do
+  test "stream_row [] supports column letter/symbol ranges, keeps the positions of a sparse row, and rejects negative indices" do
     dense_xml = %(<c r="A1"><v>1</v></c><c r="B1"><v>2</v></c><c r="C1"><v>3</v></c>).b
     dense_row = Xlsxrb::StreamRow.new(index: 0, xml_bytes: dense_xml, from: 0, to: dense_xml.bytesize, shared_strings: [])
     no_warn = capture_warnings do
@@ -424,8 +424,13 @@ class StreamRowTest < Test::Unit::TestCase
 
     sparse_xml = %(<c r="A1"><v>1</v></c><c r="D1"><v>4</v></c>).b
     sparse_row = Xlsxrb::StreamRow.new(index: 0, xml_bytes: sparse_xml, from: 0, to: sparse_xml.bytesize, shared_strings: [])
-    sparse_warn = capture_warnings { assert_equal([1, 4], sparse_row["A".."D"].map(&:value)) }
-    assert_include(sparse_warn, "Slicing a sparse row with Row#[Range] is deprecated")
+    sparse_warn = capture_warnings do
+      assert_equal([1, nil, nil, 4], sparse_row["A".."D"].map { |cell| cell&.value })
+      assert_equal([nil, nil, 4], sparse_row[1..].map { |cell| cell&.value })
+      assert_equal([1, nil], sparse_row[..1].map { |cell| cell&.value })
+      assert_true(sparse_row[0..1].frozen?)
+    end
+    assert_equal("", sparse_warn)
 
     assert_equal(1, sparse_row[0].value)
     assert_nil(sparse_row[1])

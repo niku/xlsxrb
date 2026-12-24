@@ -3674,7 +3674,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("", quiet)
   end
 
-  test "Row#[] supports letter/symbol ranges, warns on sparse slices, and rejects a negative index" do
+  test "Row#[] supports letter/symbol ranges, keeps the positions of a sparse row, and rejects a negative index" do
     c0 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "A")
     c1 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: "B")
     c2 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 2, value: "C")
@@ -3690,10 +3690,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("", quiet)
 
     sparse_row = Xlsxrb::Elements::Row.new(index: 0, cells: [c0, Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 3, value: "D")])
-    sparse_warn = capture_stderr_elements do
-      assert_equal(%w[A D], sparse_row["A".."D"].map(&:value))
-    end
-    assert_include(sparse_warn, "Slicing a sparse row with Row#[Range] is deprecated")
+    assert_equal("", capture_stderr_elements { assert_equal([c0, nil, nil, sparse_row["D"]], sparse_row["A".."D"]) })
 
     assert_equal(c0, sparse_row[0])
     assert_nil(sparse_row[1])
@@ -4992,20 +4989,32 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ sqref: "A1", prompt: "x" }, Xlsxrb::Elements::DataValidation.new(sqref: "A1").with(prompt: "x").to_h)
   end
 
-  test "Row#[] with a Range selects cells by column, warns about sparse rows, and rejects negative indexes" do
-    row = Xlsxrb::Elements::Row.new(index: 0, cells: [0, 2, 3].map { |c| Xlsxrb::Elements::Cell.new(row_index: 0, column_index: c, value: c) })
-    sparse = "[Xlsxrb DEPRECATION] Slicing a sparse row with Row#[Range] is deprecated; in 0.3.0 it will return a position-preserving Array with nil for empty columns."
-    {
-      (0..3) => [[0, 2, 3], [sparse]], (0...3) => [[0, 2], [sparse]], (2..) => [[2, 3], []], (..2) => [[0, 2], [sparse]], ("A".."C") => [[0, 2], [sparse]],
-      ("C"..) => [[2, 3], []], (5..6) => [[], [sparse]], (2..3) => [[2, 3], []], (2...4) => [[2, 3], []]
-    }.each do |range, (values, warnings)|
-      selected = nil
-      output = capture_warnings { selected = row[range] }
-      assert_equal(values, selected.map(&:value), range.inspect)
-      assert_equal(warnings, warnings.select { |warning| output.include?(warning) }, range.inspect)
-      assert_equal(warnings.size, output.scan("[Xlsxrb DEPRECATION]").size, range.inspect)
+  test "Row#[] with a Range gives one entry for each column it covers, nil where the row has no cell, and rejects negative indexes" do
+    row = Xlsxrb::Elements::Row.new(index: 0, cells: [3, 0, 2].map { |c| Xlsxrb::Elements::Cell.new(row_index: 0, column_index: c, value: c) })
+    warnings = capture_warnings do
+      {
+        (0..3) => [0, nil, 2, 3], (0...3) => [0, nil, 2], (1..1) => [nil], (2..2) => [2], (2...2) => [], (3..1) => [], (2..3) => [2, 3], (2...4) => [2, 3],
+        # A column past the last cell is covered as any other column is.
+        (2..5) => [2, 3, nil, nil], (5..6) => [nil, nil],
+        # A range without a beginning starts at the first column, and one without an end stops at the last cell.
+        (..2) => [0, nil, 2], (...2) => [0, nil], (2..) => [2, 3], (1...) => [nil, 2, 3], (4..) => [], (nil..nil) => [0, nil, 2, 3],
+        ("A".."C") => [0, nil, 2], ("a"..."c") => [0, nil], (:B..:D) => [nil, 2, 3], ("C"..) => [2, 3], (.."B") => [0, nil]
+      }.each do |range, values|
+        selected = row[range]
+        assert_equal(values, selected.map { |cell| cell&.value }, range.inspect)
+        assert_equal(values.map { |value| value && row.cell_at(value) }, selected, range.inspect)
+        assert_true(selected.frozen?, range.inspect)
+      end
+
+      empty = Xlsxrb::Elements::Row.new(index: 0, cells: [])
+      assert_equal([[], [], [nil, nil]], [empty[0..], empty[nil..], empty[0..1]])
+      # Where a row holds two cells for a column, the first one is the cell of that column, as for cell_at.
+      first, second = [1, 2].map { |value| Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: value) }
+      doubled = Xlsxrb::Elements::Row.new(index: 0, cells: [first, second])
+      assert_same(first, doubled.cell_at(1))
+      assert_same(first, doubled[0..1].last)
     end
-    assert_equal([], capture_warnings { assert_equal([], Xlsxrb::Elements::Row.new(index: 0, cells: [])[1..]) }.lines)
+    assert_equal("", warnings)
 
     { (-1..2) => "-1..2", (0..-1) => "0..-1", (-1..) => "-1..", (..-1) => "..-1", (-2...-1) => "-2...-1" }.each do |range, shown|
       error = assert_raises(ArgumentError, shown) { row[range] }
@@ -5509,19 +5518,6 @@ class ElementsTest < Test::Unit::TestCase
         assert_equal(format && Xlsxrb::NumberFormatter.format_type(format), cell.format_type)
       end
     assert_equal([true, true], [Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, date1904: true).date1904?, Xlsxrb::Elements::Cell.fast_create(0, 0, 1, nil, nil, nil, nil, true).date1904?])
-  end
-
-  test "Cell._expected_range_count counts the columns a range of a row covers" do
-    count = lambda do |first, last, exclude_end, columns|
-      cells = columns.map { |column| Xlsxrb::Elements::Cell.new(row_index: 0, column_index: column) }
-      Xlsxrb::Elements::Cell.send(:_expected_range_count, first, last, exclude_end, cells)
-    end
-    assert_equal([2, 1, 3, 2], [count.call(2, 3, false, []), count.call(2, 3, true, []), count.call(nil, 2, false, []), count.call(nil, 2, true, [])])
-    # A range that starts before the first column covers it from the first column.
-    assert_equal(4, count.call(-2, 3, false, []))
-    assert_equal([1, 0, 0], [count.call(2, 2, false, []), count.call(2, 2, true, []), count.call(3, 1, false, [])])
-    # An endless range ends at the last column that has a cell, wherever that cell is in the list.
-    assert_equal([4, 2, 0, 0], [count.call(nil, nil, false, [1, 3, 0]), count.call(2, nil, false, [1, 3, 0]), count.call(4, nil, false, [1, 3, 0]), count.call(nil, nil, false, [])])
   end
 
   test "Cell._parse_ref reads column letters in either case and a row without a leading zero" do

@@ -1185,7 +1185,7 @@ namespace :mutant do
           "Xlsxrb::Elements::Cell.valid_value?",
           "Xlsxrb::Elements::Cell.validate",
           "Xlsxrb::Elements::Cell._parse_ref",
-          "Xlsxrb::Elements::Cell._expected_range_count"
+          "Xlsxrb::Elements::Cell._slice_row_cells"
         ]
       },
       {

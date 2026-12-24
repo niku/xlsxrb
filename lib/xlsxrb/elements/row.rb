@@ -86,16 +86,19 @@ module Xlsxrb
       #   row[0]          #=> Cell at column 0 (or nil if sparse)
       #   row["A"]        #=> Cell at column "A"
       #   row[:A]         #=> Cell at column "A"
-      #   row[0..2]       #=> [Cell, Cell, ...]
-      #   row["A".."C"]   #=> [Cell, Cell, ...]
-      #   row[:A..:C]     #=> [Cell, Cell, ...]
+      #   row[0..2]       #=> [Cell, nil, Cell] (one entry for each column; nil if sparse)
+      #   row["A".."C"]   #=> [Cell, nil, Cell]
+      #   row[:A..:C]     #=> [Cell, nil, Cell]
+      #   row["B"..]      #=> [nil, Cell] (up to the last cell of the row)
       #
       # @param col_index_or_range [Integer, String, Symbol, Range<Integer>, Range<String>, Range<Symbol>] Column index, column letter/Symbol, or column range.
-      # @return [Elements::Cell, Array<Elements::Cell>, nil]
+      # @return [Elements::Cell, Array<Elements::Cell, nil>, nil] The cell of a column, or nil if the row has none there.
+      #   For a range, a frozen Array with one entry for each column of the range, in column order, with nil for
+      #   a column without a cell. A range without an end stops at the last column that has a cell.
       # @raise [ArgumentError] If a column index, or an end of a range, is negative.
       # @api public
       #: (Integer | String | Symbol col_index_or_range) -> Elements::Cell?
-      #: (Range[Integer?] | Range[String?] | Range[Symbol?] col_index_or_range) -> Array[Elements::Cell]
+      #: (Range[Integer?] | Range[String?] | Range[Symbol?] col_index_or_range) -> Array[Elements::Cell?]
       def [](col_index_or_range)
         case col_index_or_range
         when Range

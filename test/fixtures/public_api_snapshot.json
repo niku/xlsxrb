@@ -4932,7 +4932,7 @@
       "kind": "method",
       "signatures": [
         "(Integer | String | Symbol col_index_or_range) -> Elements::Cell?",
-        "(Range[Integer?] | Range[String?] | Range[Symbol?] col_index_or_range) -> Array[Elements::Cell]"
+        "(Range[Integer?] | Range[String?] | Range[Symbol?] col_index_or_range) -> Array[Elements::Cell?]"
       ],
       "deprecated": false
     },
@@ -7657,7 +7657,7 @@
       "kind": "method",
       "signatures": [
         "(Integer | String | Symbol col_index_or_range) -> Elements::Cell?",
-        "(Range[Integer?] | Range[String?] | Range[Symbol?] col_index_or_range) -> Array[Elements::Cell]"
+        "(Range[Integer?] | Range[String?] | Range[Symbol?] col_index_or_range) -> Array[Elements::Cell?]"
       ],
       "deprecated": false
     },

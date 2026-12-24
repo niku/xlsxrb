@@ -364,17 +364,16 @@ module Xlsxrb
       # @api private
       def self._column_index: (untyped letter) -> untyped
 
-      # Slices +cells+ by column range (Integer, String letter, or Symbol endpoints) and warns when sparse columns are skipped.
+      # Returns the cells of the columns that +range+ covers (Integer, String letter, or Symbol endpoints),
+      # one entry for each column in column order, with nil for a column that has no cell.
+      # A range without an end stops at the last column that has a cell.
       #
       # @api private
-      # : (Array[Elements::Cell] cells, (Range[Integer?] | Range[String?] | Range[Symbol?]) range) -> Array[Elements::Cell]
-      def self._slice_row_cells: (Array[Elements::Cell] cells, Range[Integer?] | Range[String?] | Range[Symbol?] range) -> Array[Elements::Cell]
+      # : (Array[Elements::Cell] cells, (Range[Integer?] | Range[String?] | Range[Symbol?]) range) -> Array[Elements::Cell?]
+      def self._slice_row_cells: (Array[Elements::Cell] cells, Range[Integer?] | Range[String?] | Range[Symbol?] range) -> Array[Elements::Cell?]
 
       # : ((Integer | String | Symbol)? endpoint) -> Integer?
       def self._slice_endpoint: ((Integer | String | Symbol)? endpoint) -> Integer?
-
-      # : (Integer? b_idx, Integer? e_idx, bool exclude_end, Array[Elements::Cell] cells) -> Integer
-      def self._expected_range_count: (Integer? b_idx, Integer? e_idx, bool exclude_end, Array[Elements::Cell] cells) -> Integer
 
       # @api private
       def self._parse_ref: (untyped ref) -> untyped
