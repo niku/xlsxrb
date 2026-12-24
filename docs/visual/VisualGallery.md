@@ -3277,7 +3277,7 @@ Xlsxrb.write("table_styles.xlsx") do |wb|
     sheet.row([103, "Carol White", "Sales", 110_000])
     sheet.row([104, "David Brown", "Engineering", 130_000])
 
-    sheet.table("A1:D5", columns: %w[ID Name Department Salary], name: "EmployeeTable", style: "TableStyleMedium9", totals_row: false)
+    sheet.table("A1:D5", columns: %w[ID Name Department Salary], name: "EmployeeTable", style: "TableStyleMedium9", totals_row_count: 0)
   end
 end
 ```
@@ -3319,7 +3319,7 @@ Xlsxrb.write("table_header_and_totals.xlsx") do |wb|
       t.column("Product", totals_row_label: "Total")
       t.column("Units", totals_row_function: :sum)
       t.column("Revenue", totals_row_function: :sum)
-      t.totals_row = true
+      t.totals_row_count = 1
       t.totals_row_shown = true
     end
 

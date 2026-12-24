@@ -912,11 +912,6 @@ module Xlsxrb
     def self.normalize_table_options(ref, columns:, name: nil, display_name: nil, style: nil, **opts)
       validate_cell_range!(ref, context: "table")
       opts = validate_allowed_keywords(opts, allowed: TABLE_KEYS, context: "table")
-      if opts.key?(:totals_row)
-        Deprecation.warn("Table option totals_row: is deprecated and will be removed in 0.3.0; use totals_row_count: instead.", uplevel: nil)
-        shown = opts.delete(:totals_row)
-        opts = { totals_row_count: { true => 1, false => nil }.fetch(shown, shown), **opts } # nil counts as 0 below
-      end
 
       columns = case columns when Array then columns else [columns] end
       {
@@ -2083,7 +2078,7 @@ module Xlsxrb
     ].freeze
     DEFAULT_FONT_KEYS = %i[name size sz family charset scheme color bold italic strike underline].freeze
     TABLE_KEYS = %i[
-      id ref columns name display_name style style_info totals_row totals_row_count totals_row_shown
+      id ref columns name display_name style style_info totals_row_count totals_row_shown
       header_row_count published comment insert_row insert_row_shift
       header_row_dxf_id data_dxf_id totals_row_dxf_id
       header_row_border_dxf_id table_border_dxf_id totals_row_border_dxf_id

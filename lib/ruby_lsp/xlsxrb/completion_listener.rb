@@ -1153,8 +1153,6 @@ module RubyLsp
         { label: "show_last_column=", detail: "(bool val) -> bool", documentation: "Sets whether special formatting is applied to the last column." },
         { label: "totals_row_count", detail: "() -> Integer?", documentation: "Returns the number of totals rows." },
         { label: "totals_row_count=", detail: "(Integer val) -> Integer", documentation: "Sets the number of totals rows." },
-        { label: "totals_row?", detail: "() -> bool", documentation: "Returns whether the table has a totals row." },
-        { label: "totals_row=", detail: "(bool val) -> bool", documentation: "Enables or disables the table totals row." },
         { label: "header_row_count", detail: "() -> Integer?", documentation: "Returns the number of header rows." },
         { label: "header_row_count=", detail: "(Integer? count) -> Integer?", documentation: "Sets the number of header rows (e.g. 0 for headerless)." },
         { label: "header_row_shown?", detail: "() -> bool", documentation: "Returns whether the table header row is shown." },

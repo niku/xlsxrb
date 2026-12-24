@@ -350,7 +350,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
           t.column(:qty, totals_row_function: :sum)
           t.column(:price, totals_row_function: :average)
           t.style = "TableStyleLight1"
-          t.totals_row = true
+          t.totals_row_count = 1
           t.auto_filter = false
           t.show_column_stripes = true
         end
@@ -402,7 +402,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
             t.column(:qty, totals_row_function: :sum)
             t.column(:price, totals_row_function: :average)
             t.calculated_column(:total, "[@Qty]*[@Price]", totals_row_formula: "SUBTOTAL(109,[Total])")
-            t.totals_row = true
+            t.totals_row_count = 1
           end
         end
       end

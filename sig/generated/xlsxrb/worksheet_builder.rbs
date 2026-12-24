@@ -1193,23 +1193,6 @@ module Xlsxrb
     # : (Integer val) -> Integer
     def totals_row_count=: (Integer val) -> Integer
 
-    # Returns whether the table has a totals row.
-    #
-    # @deprecated Use {#totals_row_count} or {#totals_row_shown?} instead. Removed in 0.3.0.
-    # @return [Boolean]
-    # @api public
-    # : () -> bool
-    def totals_row?: () -> bool
-
-    # Enables or disables the table totals row (sets totals_row_count to 1 or 0).
-    #
-    # @deprecated Use {#totals_row_count=} instead. Removed in 0.3.0.
-    # @param val [Boolean]
-    # @return [Boolean]
-    # @api public
-    # : (bool val) -> bool
-    def totals_row=: (bool val) -> bool
-
     # Returns the number of header rows in the table (`headerRowCount`), or nil for the default of 1.
     #
     # @return [Integer, nil]

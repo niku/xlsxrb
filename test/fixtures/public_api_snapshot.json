@@ -10393,20 +10393,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::TableBuilder#totals_row=": {
-      "kind": "method",
-      "signatures": [
-        "(bool val) -> bool"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::TableBuilder#totals_row?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::TableBuilder#totals_row_count": {
       "kind": "method",
       "signatures": [

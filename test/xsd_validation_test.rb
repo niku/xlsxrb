@@ -162,7 +162,7 @@ class XsdValidationTest < Test::Unit::TestCase
           s.row([2, "Bob", "Design", 80_000])
           s.row([3, "Charlie", "Marketing", 75_000])
 
-          s.table("A1:D4", columns: %w[ID Name Department Salary], name: "EmployeesTable", style: "TableStyleMedium9", totals_row: false)
+          s.table("A1:D4", columns: %w[ID Name Department Salary], name: "EmployeesTable", style: "TableStyleMedium9", totals_row_count: 0)
         end
       end
 
@@ -188,7 +188,7 @@ class XsdValidationTest < Test::Unit::TestCase
             t.column(:qty, totals_row_function: :sum)
             t.column(:price, totals_row_function: :average)
             t.calculated_column(:total, "[@Qty]*[@Price]", totals_row_formula: "SUBTOTAL(109,[Total])")
-            t.totals_row = true
+            t.totals_row_count = 1
           end
         end
       end

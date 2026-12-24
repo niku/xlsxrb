@@ -24,7 +24,7 @@ Xlsxrb.write(output_path) do |wb|
       t.column("Product", totals_row_label: "Total")
       t.column("Units", totals_row_function: :sum)
       t.column("Revenue", totals_row_function: :sum)
-      t.totals_row = true
+      t.totals_row_count = 1
       t.totals_row_shown = true
     end
 

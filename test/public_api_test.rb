@@ -4456,20 +4456,19 @@ class PublicApiTest < Test::Unit::TestCase
         assert_raises(ArgumentError) { s.state = "visible" } unless defined?(RBS::Test)
         assert_raises(ArgumentError) { s.state = :invalid_state }
 
-        # TableBuilder totals_row / totals_row_count
+        # TableBuilder totals_row_count
         s.row([1, 2])
         s.table("A1:B1", columns: %w[A B]) do |t|
           assert_nil t.totals_row_count
-          assert_equal false, t.totals_row?
-          assert_equal true, (t.totals_row = true)
-          assert_equal true, t.totals_row?
-          assert_equal false, (t.totals_row = false)
-          assert_equal false, t.totals_row?
-          assert_equal true, t.send(:totals_row=, true)
-          assert_equal false, t.send(:totals_row=, false)
+          assert_equal false, t.totals_row_shown?
+          refute_respond_to(t, :totals_row?)
+          refute_respond_to(t, :totals_row=)
 
+          assert_equal 0, (t.totals_row_count = 0)
           assert_equal 0, t.totals_row_count
+          assert_equal false, t.totals_row_shown?
           assert_equal 1, (t.totals_row_count = 1)
+          assert_equal true, t.totals_row_shown?
           assert_equal 1, t.totals_row_count
           assert_equal 1, t.send(:totals_row_count=, 1)
 
@@ -5071,17 +5070,12 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal("", clean)
   end
 
-  test "the totals_row: deprecation warning points at the caller outside the library" do
-    line = nil
-    err = capture_stderr do
-      Xlsxrb.build do |w|
-        w.sheet("S") do |s|
-          line = __LINE__ + 1
-          s.table("A1:B3", columns: %w[A B], totals_row: true)
-        end
-      end
-    end
-    assert_equal("#{__FILE__}:#{line}: warning: [Xlsxrb DEPRECATION] Table option totals_row: is deprecated and will be removed in 0.3.0; use totals_row_count: instead.\n", err) unless defined?(RBS::Test)
+  test "the totals_row: option of table is rejected in both modes" do
+    table = ->(s) { s.table("A1:B3", columns: %w[A B], totals_row: true) }
+    error = assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S", &table) } }
+    assert_include(error.message, "unknown keyword: :totals_row for table")
+    assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S", &table) } }
+    assert_raise(ArgumentError) { Xlsxrb::TableBuilder.new("A1:B3", columns: %w[A B], totals_row: true) }
   end
 
   test "StreamWriter direct sheet-level methods emit deprecation warnings once without affecting WorksheetProxy" do
@@ -6126,11 +6120,13 @@ class PublicApiTest < Test::Unit::TestCase
     tb.show_last_column = true
     assert_equal true, tb.show_last_column?
 
-    assert_equal false, tb.totals_row?
-    tb.totals_row = true
-    assert_equal true, tb.totals_row?
-    tb.totals_row = false
-    assert_equal false, tb.totals_row?
+    assert_equal false, tb.totals_row_shown?
+    tb.totals_row_count = 1
+    assert_equal true, tb.totals_row_shown?
+    tb.totals_row_count = 0
+    assert_equal false, tb.totals_row_shown?
+    assert_false tb.respond_to?(:totals_row?)
+    assert_false tb.respond_to?(:totals_row=)
 
     assert_equal true, tb.auto_filter?
     tb.auto_filter = false
@@ -6544,7 +6540,7 @@ class PublicApiTest < Test::Unit::TestCase
           assert_nil(t.header_row_count)
           t.header_row_count = 0
           assert_equal(0, t.header_row_count)
-          t.totals_row = true
+          t.totals_row_count = 1
           t.totals_row_shown = false
           assert_false(t.totals_row_shown?)
         end

@@ -206,11 +206,11 @@ class DslHelpersTest < Test::Unit::TestCase
     refute(min_tbl.key?(:display_name))
     refute(min_tbl.key?(:style))
 
-    # Symbol columns and totals_row normalization
+    # Symbol columns and totals_row_count
     sym_tbl = Xlsxrb::DslHelpers.normalize_table_options(
       "A1:C10",
       columns: [:id, { name: :total, totals_row_function: :sum }, "status"],
-      totals_row: true,
+      totals_row_count: 1,
       auto_filter: false
     )
     assert_equal("A1:C10", sym_tbl[:ref])
@@ -220,13 +220,8 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(1, sym_tbl[:totals_row_count])
     assert_equal(false, sym_tbl[:auto_filter])
 
-    # totals_row: false sets totals_row_count: 0
-    tr_false = Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: %w[A B], totals_row: false)
-    assert_equal(0, tr_false[:totals_row_count])
-
-    # totals_row: true / false
-    trs_true = Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: %w[A B], totals_row: true)
-    assert_equal(1, trs_true[:totals_row_count])
+    # The removed totals_row: option is an unknown keyword
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: %w[A B], totals_row: false) }
 
     # totals_row_count integer
     tr_cnt = Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: %w[A B], totals_row_count: 2)
@@ -312,17 +307,6 @@ class DslHelpersTest < Test::Unit::TestCase
     { nil => 0, "3" => 3 }.each do |given, count|
       assert_equal({ ref: "A1:B2", columns: %w[a b], totals_row_count: count }, Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: %w[a b], totals_row_count: given))
     end
-    capture_warnings do
-      { nil => 0, 2 => 2 }.each do |given, count|
-        assert_equal({ ref: "A1:B2", columns: %w[a b], totals_row_count: count }, Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: %w[a b], totals_row: given))
-      end
-    end
-
-    # The exact location is tested in public_api_test.rb, since a method that mutant inserts belongs to no file.
-    warning = capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.table("A1:B2", columns: %w[a b], totals_row: true) } } }
-    assert_not_match(/worksheet_builder/, warning)
-    assert_match(/\A\S+:\d+: warning: \[Xlsxrb DEPRECATION\] Table option totals_row: is deprecated and will be removed in 0\.3\.0; use totals_row_count: instead\.\n\z/, warning)
-
     {
       -> { Xlsxrb::DslHelpers.normalize_table_options("A0", columns: %w[a]) } => 'Invalid table range: "A0"',
       -> { Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: %w[a], bogus: 1) } => "unknown keyword: :bogus for table",
@@ -1101,13 +1085,10 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal([{ totals_row_formula: nil, id: 1 }], column.call({ totals_row_formula: nil, id: 1 }))
 
     assert_equal(2, helpers.normalize_table_options("A1", columns: "a", totals_row_count: "2")[:totals_row_count])
-    { true => 1, false => 0, nil => 0, 3 => 3, "2" => 2 }.each do |value, count|
-      table = nil
-      warning = capture_warnings { table = helpers.normalize_table_options("A1", columns: "a", totals_row: value) }
-      assert_equal({ ref: "A1", columns: ["a"], totals_row_count: count }, table)
-      assert_match(/warning: \[Xlsxrb DEPRECATION\] Table option totals_row: is deprecated and will be removed in 0.3.0; use totals_row_count: instead\.\n\z/, warning)
+    { nil => 0, 3 => 3, "2" => 2 }.each do |value, count|
+      assert_equal({ ref: "A1", columns: ["a"], totals_row_count: count }, helpers.normalize_table_options("A1", columns: "a", totals_row_count: value))
     end
-    capture_warnings { assert_equal(5, helpers.normalize_table_options("A1", columns: "a", totals_row: true, totals_row_count: 5)[:totals_row_count]) }
+    assert_raise(ArgumentError.new("unknown keyword: :totals_row for table; did you mean :totals_row_shown?")) { helpers.normalize_table_options("A1", columns: "a", totals_row: true) }
 
     assert_raise(ArgumentError.new("unknown keyword: :zzzzzz for table")) { helpers.normalize_table_options("A1", columns: "a", zzzzzz: 1) }
     assert_raise(ArgumentError.new("unknown keyword: :zzzzzz for table column")) { column.call({ zzzzzz: 1 }) }
@@ -1887,30 +1868,16 @@ class DslHelpersTest < Test::Unit::TestCase
     )
   end
 
-  test "TableBuilder#totals_row?, #totals_row=, and totals_row: option emit deprecation warnings" do
+  test "TableBuilder reads the totals row from totals_row_count, and the totals_row names are removed" do
     tb = Xlsxrb::TableBuilder.new("A1:B3", columns: %w[A B], totals_row_count: 1)
-    no_warn = capture_warnings { assert_equal(true, tb.totals_row_shown?) }
-    assert_equal("", no_warn)
+    assert_equal("", capture_warnings { assert_equal(true, tb.totals_row_shown?) })
+    tb.totals_row_count = 0
+    assert_equal(false, tb.totals_row_shown?)
+    assert_equal(false, Xlsxrb::TableBuilder.new("A1:B3", columns: %w[A B]).totals_row_shown?)
 
-    tb_warn = capture_warnings do
-      assert_equal(true, tb.totals_row?)
-      assert_equal(false, (tb.totals_row = false))
-      assert_equal(0, tb.totals_row_count)
-    end
-    assert_include(tb_warn, "TableBuilder#totals_row? is deprecated")
-    assert_include(tb_warn, "TableBuilder#totals_row= is deprecated")
-
-    opt_warn = capture_warnings do
-      norm = Xlsxrb::DslHelpers.normalize_table_options("A1:B3", columns: %w[A B], totals_row: true)
-      assert_equal(1, norm[:totals_row_count])
-    end
-    assert_include(opt_warn, "Table option totals_row: is deprecated")
-
-    builder_opt_warn = capture_warnings do
-      tb2 = Xlsxrb::TableBuilder.new("A1:B3", columns: %w[A B], totals_row: true)
-      assert_equal(1, tb2.totals_row_count)
-    end
-    assert_include(builder_opt_warn, "Table option totals_row: is deprecated")
+    refute_respond_to(tb, :totals_row?)
+    refute_respond_to(tb, :totals_row=)
+    assert_raise(ArgumentError) { Xlsxrb::TableBuilder.new("A1:B3", columns: %w[A B], totals_row: true) }
   end
 
   test "validate_enum_fields!, validate_font_fill_enums!, and normalize_sheet_properties_options enforce canonical Symbols" do
