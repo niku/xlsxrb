@@ -1139,7 +1139,7 @@ module Xlsxrb
           sheet[:conditional_formats] = rules.map do |rule|
             next rule if rule.respond_to?(:dxf_id) ? rule.dxf_id : (rule.is_a?(Hash) && (rule[:dxf_id] || rule[:format_id]))
 
-            normalized = rule.is_a?(Hash) ? rule.dup : rule.to_h
+            normalized = rule.is_a?(Hash) ? rule.dup : rule.to_h.dup
             dxf = normalized.delete(:dxf) || extract_dxf_from_rule!(normalized)
             next normalized if dxf.nil? || dxf.empty?
 

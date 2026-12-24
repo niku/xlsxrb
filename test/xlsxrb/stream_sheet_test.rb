@@ -748,4 +748,47 @@ class StreamSheetTest < Test::Unit::TestCase
     assert_equal(%w[部門1 東京], sheet.each_row.first.values)
     assert_equal(%w[部門1 東京], sheet.each_row.first.cells.map(&:value))
   end
+
+  test "StreamSheet returns frozen values and stays unfrozen itself" do
+    png = "\x89PNG\r\n\x1A\n".b + ("\x00".b * 8)
+    buffer = StringIO.new
+    Xlsxrb.write(buffer) do |wb|
+      wb.sheet("Data") do |s|
+        s.column(0, width: 12)
+        s.outline_properties = { summary_below: false }
+        s.print_area = "A1:B2"
+        s.row(["a", 1])
+        s.row(["b", 2])
+        s.merge("C1:D1")
+        s.auto_filter = "A1:B2"
+        s.cell_watch("A1")
+        s.image(png, extension: "png", from_column: 6, from_row: 0, to_column: 8, to_row: 4)
+        s.threaded_comment("B2", "one", author: "Reviewer")
+        s.hyperlink("A1", "https://example.com")
+      end
+      wb.sheet("Plain") { |s| s.row([1]) }
+    end
+
+    seen = []
+    Xlsxrb.read(StringIO.new(buffer.string)) do |sheet|
+      seen << sheet.name
+      assert_false(sheet.frozen?)
+      %i[name dimension hyperlinks images merged_cells auto_filter outline_properties cell_watches columns print_area errors unmapped_data
+         comments threaded_comments threaded_comments_by_ref].each do |reader|
+        assert_true(Ractor.shareable?(sheet.public_send(reader)), "#{sheet.name} #{reader}")
+      end
+      [sheet.images_at("G1"), sheet.images_at("Z9"), sheet.threaded_comments_at("B2"), sheet.threaded_comments_at("Z9")].each { |value| assert_true(Ractor.shareable?(value), value.inspect) }
+      assert_equal([[], {}], [sheet.errors, sheet.unmapped_data])
+      next unless sheet.name == "Data"
+
+      assert_equal([["A1"], ["C1:D1"], "A1:B2", { summary_below: false }, ["A1"], "A1:B2"],
+                   [sheet.hyperlinks.keys, sheet.merged_cells, sheet.auto_filter, sheet.outline_properties, sheet.cell_watches, sheet.print_area])
+      assert_equal([[0], 1, 1, ["one"], ["B2"], []],
+                   [sheet.columns.map(&:index), sheet.images.size, sheet.images_at("G1").size, sheet.threaded_comments_at("B2").map(&:text), sheet.threaded_comments_by_ref.keys, sheet.threaded_comments_at("Z9")])
+    end
+    assert_equal(%w[Data Plain], seen)
+
+    dimension = Xlsxrb::StreamSheet.new("S", %(<worksheet><dimension ref="A1:B2"/><sheetData/></worksheet>).b, []).dimension
+    assert_equal(["A1:B2", true], [dimension, dimension.frozen?])
+  end
 end

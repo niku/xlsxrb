@@ -887,7 +887,7 @@ module Xlsxrb
         chunk_supplier = ->(&blk) { zip_reader.each_entry_chunk(sheet_path, &blk) }
 
         stream_sheet = StreamSheet.new(
-          sheet_info[:name],
+          sheet_info[:name].freeze,
           chunk_supplier,
           shared_strings,
           styles,
@@ -1301,7 +1301,7 @@ module Xlsxrb
                               entry = if link.is_a?(Hash)
                                         link.dup
                                       else
-                                        (link.respond_to?(:to_h) ? link.to_h : { url: link })
+                                        (link.respond_to?(:to_h) ? link.to_h.dup : { url: link })
                                       end
                               entry[:ref] ||= cell_ref
                               entry

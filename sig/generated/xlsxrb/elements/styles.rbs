@@ -275,6 +275,35 @@ module Xlsxrb
 
       # : () -> Array[Symbol?]
       def format_types: () -> Array[Symbol?]
+
+      # What a collection of the styles is when building it raised: the class and the message of
+      # the error. The reader of the collection raises the error, as it did when the collection was
+      # built on first use.
+      class Unbuilt
+        # :nodoc:
+        attr_reader error: [ singleton(StandardError), String ]
+
+        # : (StandardError error) -> void
+        def initialize: (StandardError error) -> void
+      end
+
+      # : () { () -> untyped } -> untyped
+      def build: () { () -> untyped } -> untyped
+
+      # : (untyped collection) -> untyped
+      def built: (untyped collection) -> untyped
+
+      # : () -> Array[Elements::Font]
+      def build_fonts: () -> Array[Elements::Font]
+
+      # : () -> Array[Elements::Fill]
+      def build_fills: () -> Array[Elements::Fill]
+
+      # : () -> Elements::ColorPalette
+      def build_colors: () -> Elements::ColorPalette
+
+      # : () -> Array[String?]
+      def build_format_codes: () -> Array[String?]
     end
   end
 end

@@ -148,7 +148,7 @@ module Xlsxrb
         collapsed: @collapsed,
         outline_level: @outline_level,
         style_index: @style_index
-      }
+      }.freeze
     end
 
     # Returns a frozen Hash of row attributes.
@@ -303,58 +303,46 @@ module Xlsxrb
     def values(type_cast: nil)
       cast = type_cast.nil? ? @type_cast : type_cast
       if @cells
-        values_from_cells(cast)
+        values_from_cells(cast).freeze
       else
         Ooxml::WorksheetParser.fast_scan_row_values(@xml, @from, @to, @shared_strings, @styles, @date1904, type_cast: cast)
       end
     end
 
     # Convert row cells to an Array of raw string values (sparse columns get nil).
+    # The row keeps the cells it reads for this, as {#cells} does.
     #
     # @return [Array<String, nil>]
     # @api public
     #: () -> Array[String?]
     def raw_values
-      return [] if cells.empty?
-
-      max_col = cells.map(&:column_index).max || 0
-      arr = Array.new(max_col + 1)
-      cells.each do |cell|
-        arr[cell.column_index] = cell.raw_value
-      end
-      arr
+      arr = []
+      cells.each { |cell| arr[cell.column_index] = cell.raw_value }
+      arr.freeze
     end
 
     # Convert row cells to an Array of formatted string representations (sparse columns get nil).
+    # The row keeps the cells it reads for this, as {#cells} does.
     #
     # @return [Array<String, nil>]
     # @api public
     #: () -> Array[String?]
     def formatted_values
-      return [] if cells.empty?
-
-      max_col = cells.map(&:column_index).max || 0
-      arr = Array.new(max_col + 1)
-      cells.each do |cell|
-        arr[cell.column_index] = cell.formatted_value
-      end
-      arr
+      arr = []
+      cells.each { |cell| arr[cell.column_index] = cell.formatted_value }
+      arr.freeze
     end
 
     # Convert row cells to an Array of formula expressions without leading '=' (sparse columns get nil).
+    # The row keeps the cells it reads for this, as {#cells} does.
     #
     # @return [Array<String, nil>]
     # @api public
     #: () -> Array[String?]
     def formula_expressions
-      return [] if cells.empty?
-
-      max_col = cells.map(&:column_index).max || 0
-      arr = Array.new(max_col + 1)
-      cells.each do |cell|
-        arr[cell.column_index] = cell.formula_expression
-      end
-      arr
+      arr = []
+      cells.each { |cell| arr[cell.column_index] = cell.formula_expression }
+      arr.freeze
     end
 
     # Returns whether the row is valid according to OOXML specifications.
@@ -421,7 +409,7 @@ module Xlsxrb
         collapsed: collapsed?,
         outline_level: @outline_level,
         style_index: @style_index
-      }
+      }.freeze
     end
 
     # Human-readable representation.

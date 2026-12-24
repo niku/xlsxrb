@@ -13,6 +13,7 @@ module Xlsxrb
     # @api public
     module MetadataRecord
       include ValueObject
+      include DeepFreeze
 
       #: (Module base) -> void
       def self.included(base) # :nodoc:
@@ -111,7 +112,7 @@ module Xlsxrb
                       when Array
                         # Nested Arrays, such as the [name, count] pairs of AppProperties#heading_pairs,
                         # respond to to_h but are not key-value pairs, so they stay as they are.
-                        val.map { |v| v.respond_to?(:to_h) && !v.is_a?(Array) ? v.to_h : v }
+                        val.map { |v| v.respond_to?(:to_h) && !v.is_a?(Array) ? v.to_h : v }.freeze
                       when RichText
                         # RichText is Enumerable over its runs, so Enumerable#to_h would treat each run as a
                         # key-value pair. It stays a value object, which the writers accept as cell and comment text.
@@ -122,7 +123,7 @@ module Xlsxrb
         end
         # Options are folded in under the attributes, which take precedence over them.
         res.delete(:options)&.each { |ok, ov| res[ok] ||= ov }
-        res
+        res.freeze
       end
 
       alias to_hash to_h
@@ -3622,7 +3623,7 @@ module Xlsxrb
         show_row_headers: nil, show_column_headers: nil, show_row_stripes: nil, show_column_stripes: nil,
         cache: nil, options: nil, **extra
       )
-        merged_opts = (options || {}).merge(extra).freeze
+        merged_opts = (options || {}).merge(extra)
         @name = name
         @ref = ref
         @source_ref = source_ref

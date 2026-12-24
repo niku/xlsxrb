@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "json"
 require "rbs"
 require "stringio"
 require_relative "../support/kitchen_sink_workbook"
@@ -1018,7 +1019,97 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_equal(eb[1, 2].value, el[1, 2].value)
   end
 
+  # The public methods of the library that can be called without an argument, by the class or
+  # module that defines them, from the snapshot of the public API. inspect and to_s follow Ruby
+  # in returning a new String, and hash is a number.
+  ADR_0015_READERS = begin
+    members = JSON.parse(File.read(File.expand_path("../fixtures/public_api_snapshot.json", __dir__)))["members"]
+    readers = Hash.new { |hash, owner| hash[owner] = [] }
+    members.each do |member, entry|
+      owner, name = member.split("#", 2)
+      next if name.nil? || name.end_with?("=", "!") || %w[inspect to_s hash initialize close load each].include?(name) || name.start_with?("each_")
+
+      no_argument = entry["kind"] == "attr_reader" || entry.fetch("signatures", []).any? do |signature|
+        parameters = signature[/\A\(([^()]*)\) -> /, 1]
+        parameters&.split(", ")&.all? { |parameter| parameter.start_with?("?") }
+      end
+      readers[owner] << name.to_sym if no_argument
+    end
+    readers.freeze
+  end
+
+  def test_adr_0015_a_loaded_and_a_built_workbook_are_deeply_frozen
+    built = Xlsxrb.build(&KitchenSinkWorkbook.build_dsl(large_rows: 12))
+    bytes = Xlsxrb.write(built)
+    assert_false(bytes.frozen?, "the bytes Xlsxrb.write returns are the caller's buffer")
+    loaded = Xlsxrb.load(StringIO.new(bytes))
+
+    { "built" => built, "loaded" => loaded }.each do |label, book|
+      assert_true(Ractor.shareable?(book), label)
+      assert_public_readers_return_frozen_values(book, label)
+      sheet = book.sheets.first
+      row = sheet.rows.first
+      [book.sheet_names, book.to_h, sheet.cells, sheet.to_h, row.values, row.values(type_cast: true), row.to_h, sheet.each_row_values.first].each do |value|
+        assert_true(Ractor.shareable?(value), "#{label}: #{value.inspect[0, 80]}")
+      end
+      assert_raise(FrozenError, label) { book.sheet_names << "Extra" }
+      assert_raise(FrozenError, label) { row.values << 1 }
+      assert_raise(FrozenError, label) { sheet.name << "!" }
+      assert_raise(FrozenError, label) { sheet.to_h[:name] = "Other" }
+    end
+  end
+
+  def test_adr_0015_a_cell_value_the_caller_gave_stays_the_callers
+    text = +"caller"
+    book = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([text, 1]) } }
+    assert_false(text.frozen?)
+    assert_equal("caller", book.sheet(0)["A1"].value)
+    # Everything but that String is frozen: the values of the row are an Array made here.
+    assert_true(book.sheet(0).rows.first.values.frozen?)
+    assert_true(Ractor.shareable?(Xlsxrb.build { |w| w.sheet("S") { |s| s.row(["literal", 1, Date.new(2026, 1, 2)]) } }))
+  end
+
+  def test_adr_0015_streaming_handles_stay_mutable_and_return_frozen_values
+    bytes = Xlsxrb.write(&KitchenSinkWorkbook.build_dsl(large_rows: 12))
+    sheets = 0
+    Xlsxrb.read(StringIO.new(bytes)) do |sheet|
+      sheets += 1
+      assert_false(sheet.frozen?)
+      assert_public_readers_return_frozen_values(sheet, "streamed #{sheet.name}", except: %i[to_h])
+      sheet.each_row.first(2).each do |row|
+        assert_false(row.frozen?)
+        assert_public_readers_return_frozen_values(row, "streamed row of #{sheet.name}")
+        assert_raise(FrozenError) { row.values << 1 }
+      end
+      sheet.each_row_values(type_cast: true).first(2).each { |values| assert_true(Ractor.shareable?(values), values.inspect) }
+      sheet.each_cell.first(2).each { |cell| assert_true(Ractor.shareable?(cell), cell.inspect) }
+    end
+    assert_operator(sheets, :>, 1)
+  end
+
   private
+
+  # Calls every public reader of +object+ and of the library's objects those readers return (up
+  # to three objects of a class), and fails for a result that is not deeply frozen.
+  def assert_public_readers_return_frozen_values(object, label, seen = Hash.new(0), except: [])
+    return unless object.class.name.to_s.start_with?("Xlsxrb::")
+    return if (seen[object.class] += 1) > 3
+
+    names = object.class.ancestors.flat_map { |ancestor| ADR_0015_READERS.fetch(ancestor.name.to_s, []) }.uniq - except
+    names.each do |name|
+      result = nil
+      capture_warnings { result = object.public_send(name) }
+      next if result.is_a?(Enumerator)
+
+      assert_true(Ractor.shareable?(result), "#{label}: #{object.class}##{name} returned a value that is not deeply frozen: #{result.inspect[0, 120]}")
+      members = case result
+                when Array then result
+                when Hash then result.values
+                else [result]
+                end
+      members.each { |member| assert_public_readers_return_frozen_values(member, label, seen) }
+    end
+  end
 
   def walk_rbs_decls(decls, namespace, &block)
     decls.each do |decl|

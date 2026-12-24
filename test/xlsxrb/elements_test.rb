@@ -85,6 +85,8 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::TableStyleInfo
   cover Xlsxrb::Elements::TableStyles
   cover Xlsxrb::Elements::ValueObject
+  cover Xlsxrb::Elements::DeepFreeze
+  cover "Xlsxrb::Elements.frozen_value"
   cover Xlsxrb::Elements::ValueObject::ClassMethods
   cover Xlsxrb::Elements::WorkbookProperties
   cover Xlsxrb::Elements::WorkbookProtection
@@ -4701,9 +4703,12 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(styles.to_h, styles.to_hash)
     assert_false(styles.empty?)
 
-    copy = styles.to_h
-    copy[:borders] = []
-    assert_equal({ fonts: [{ name: "Arial" }] }, styles.to_h)
+    assert_false(data.frozen?)
+    assert_false(data[:fonts].frozen?)
+    assert_true(Ractor.shareable?(styles.to_h))
+    assert_same(styles.to_h, styles.to_h)
+    shareable = Ractor.make_shareable({ fonts: [{ name: "Arial" }] })
+    assert_same(shareable, Xlsxrb::Elements::Styles.new(shareable).to_h)
 
     assert_true(Xlsxrb::Elements::Styles.new.empty?)
     assert_equal({}, Xlsxrb::Elements::Styles.new(nil).to_h)
@@ -5284,7 +5289,7 @@ class ElementsTest < Test::Unit::TestCase
     pairs = Class.new(Array)
     assert_equal(
       { heading_pairs: [["Worksheets", 2], { a: 1 }] },
-      Xlsxrb::Elements::AppProperties.new(heading_pairs: pairs[pairs["Worksheets", 2], point.new(1)]).to_h
+      Xlsxrb::Elements::AppProperties.new(heading_pairs: pairs[pairs["Worksheets", 2].freeze, point.new(1)]).to_h
     )
     assert_equal({ name: "n", k: 1 }, Xlsxrb::Elements::Shape.new(name: "n", options: Class.new(Hash)[k: 1]).to_h)
     rich = Xlsxrb::Elements::RichText.new(runs: [Xlsxrb::Elements::RichTextRun.new(text: "x")])
@@ -6166,7 +6171,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_nil(sheet.to_h[:dimension])
     keys = sheet.deconstruct_keys(nil)
     assert_equal({ dimension: "A1", unmapped_data: { a: 1 }, errors: [Xlsxrb::Elements::ValidationError.new(message: "e")], code_name: "Code" }, keys.slice(:dimension, :unmapped_data, :errors, :code_name))
-    assert_equal(sheet.to_h, keys.except(:unmapped_data, :errors, :code_name))
+    # The dimension of to_h is the one the worksheet was made with; reading it does not change to_h.
+    assert_equal(sheet.to_h, keys.except(:unmapped_data, :errors, :code_name).merge(dimension: nil))
+    assert_nil(sheet.to_h[:dimension])
+    assert_true(keys.frozen?)
+    assert_true(keys[:dimension].frozen?)
   end
 
   test "Worksheet counts a very hidden sheet as hidden" do
@@ -6277,8 +6286,12 @@ class ElementsTest < Test::Unit::TestCase
       time_like, Xlsxrb::Elements::CellError.new(code: "#N/A")
     ]
     accepted.each do |value|
-      warning = capture_warnings { assert_same(value, Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: value).cached_value) }
+      held = nil
+      warning = capture_warnings { held = Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: value).cached_value }
       assert_equal("", warning, value.inspect)
+      # A value that is frozen is kept; one that is not is kept as a frozen copy.
+      assert_equal([value, value.frozen? || value.equal?(time_like)], [held, held.equal?(value)], value.inspect)
+      assert_true(held.frozen?, value.inspect) unless value.equal?(time_like)
     end
 
     { :sym => "Symbol", [1] => "Array", { value: 1 } => "Hash", Xlsxrb::Elements::Formula.new(expression: "B1") => "Xlsxrb::Elements::Formula" }.each do |value, name|
@@ -6425,13 +6438,13 @@ class ElementsTest < Test::Unit::TestCase
     read = nil
     line = __LINE__ + 1
     warnings = capture_warnings { read = properties.page_setup_properties }
-    assert_same(page, read)
+    assert_equal([page, true, false], [read, read.frozen?, page.frozen?])
     assert_equal("[Xlsxrb DEPRECATION] Elements::SheetProperties#page_setup_properties is deprecated and will be removed in 0.4.0; " \
                  "read fit_to_page? and auto_page_breaks? instead.\n", warnings.sub(/\A.*?: warning: /, ""))
     assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
     line = __LINE__ + 1
     warnings = capture_warnings { read = properties.outline_properties }
-    assert_same(outline, read)
+    assert_equal([outline, true, false], [read, read.frozen?, outline.frozen?])
     assert_equal("[Xlsxrb DEPRECATION] Elements::SheetProperties#outline_properties is deprecated and will be removed in 0.4.0; " \
                  "read apply_styles?, summary_below?, summary_right?, and show_outline_symbols? instead.\n", warnings.sub(/\A.*?: warning: /, ""))
     assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
@@ -6657,7 +6670,7 @@ class ElementsTest < Test::Unit::TestCase
     font = { bold: true }
     legend = Xlsxrb::Elements::ChartLegend.new(position: "b", overlay: true, fill_color: "FF0000", no_fill: true, line_color: "00FF00", line_width: 2, line_dash: "dash", font: font)
     assert_equal([:bottom, "FF0000", "00FF00", "dash"], [legend.position, legend.fill_color, legend.line_color, legend.line_dash])
-    assert_same(font, legend.font)
+    assert_equal([font, true, false], [legend.font, legend.font.frozen?, font.frozen?])
     assert_equal([Float, 2.0], [legend.line_width.class, legend.line_width])
     assert_equal([true, true], [legend.overlay?, legend.no_fill?])
     assert_equal({ position: :bottom, overlay: true, fill_color: "FF0000", no_fill: true, line_color: "00FF00", line_width: 2.0, line_dash: "dash", font: { bold: true } }, legend.to_h)
@@ -6688,7 +6701,7 @@ class ElementsTest < Test::Unit::TestCase
     font = { size: 9 }
     entry = Xlsxrb::Elements::ChartLegendEntry.new(idx: 2, delete: true, font: font)
     assert_equal(2, entry.idx)
-    assert_same(font, entry.font)
+    assert_equal([font, true, false], [entry.font, entry.font.frozen?, font.frozen?])
     assert_true(entry.delete?)
     assert_equal({ idx: 2, delete: true, font: { size: 9 } }, entry.to_h)
     assert_equal(entry, Xlsxrb::Elements::ChartLegendEntry.new(**entry.to_h))
@@ -8075,6 +8088,384 @@ class ElementsTest < Test::Unit::TestCase
 
   def capture_stderr_elements(&)
     capture_warnings(&)
+  end
+
+  test "frozen_value gives a frozen value and leaves the object it was given as it was" do
+    frozen_value = Xlsxrb::Elements.method(:frozen_value)
+    [+"s", Time.utc(2026, 1, 2), Date.new(2026, 1, 2), DateTime.new(2026, 1, 2)].each do |value|
+      copy = frozen_value.call(value)
+      assert_equal([value, true, false, false], [copy, copy.frozen?, copy.equal?(value), value.frozen?], value.inspect)
+      assert_same(copy, frozen_value.call(copy))
+    end
+    object = Object.new
+    [nil, 1, 1.5, :a, true, object].each { |value| assert_same(value, frozen_value.call(value)) }
+    assert_false(object.frozen?)
+
+    list = [+"a", [+"b"], { key: +"v" }]
+    copy = frozen_value.call(list)
+    assert_equal(list, copy)
+    assert_true(Ractor.shareable?(copy))
+    assert_equal([false, false, false, false, false], [list.frozen?, list[0].frozen?, list[1].frozen?, list[1][0].frozen?, list[2].frozen?])
+    assert_same(copy, frozen_value.call(copy))
+    # An Array that is frozen but holds a String that is not.
+    held = [+"a"].freeze
+    assert_equal([held, true, false, false], frozen_value.call(held).then { |made| [made, made[0].frozen?, made.equal?(held), held[0].frozen?] })
+
+    hash = { [+"k"] => [+"v"], name: +"n" }
+    copy = frozen_value.call(hash)
+    assert_equal(hash, copy)
+    assert_true(Ractor.shareable?(copy))
+    assert_equal([false, false, false, false], [hash.frozen?, hash.keys[0].frozen?, hash.values[0].frozen?, hash[:name].frozen?])
+    assert_same(copy, frozen_value.call(copy))
+    held = { name: +"n" }.freeze
+    assert_equal([held, true, false, false], frozen_value.call(held).then { |made| [made, made[:name].frozen?, made.equal?(held), held[:name].frozen?] })
+  end
+
+  test "DeepFreeze freezes a value object and holds frozen copies of what its attributes hold" do
+    klass = Class.new do
+      include Xlsxrb::Elements::DeepFreeze
+
+      attr_reader :list, :text
+
+      def initialize(list, text)
+        @list = list
+        @text = text
+        freeze
+      end
+    end
+    list = [+"a"]
+    text = +"t"
+    object = klass.new(list, text)
+    assert_equal([list, text, true, true], [object.list, object.text, object.frozen?, Ractor.shareable?(object)])
+    assert_equal([false, false, false], [list.frozen?, list[0].frozen?, text.frozen?])
+    # Freezing it again changes nothing and does not raise.
+    assert_same(object, object.freeze)
+    assert_same(object.list, object.freeze.list)
+  end
+
+  test "the core value types hold frozen copies and return frozen hashes" do
+    types = Xlsxrb::Elements
+    text = +"text"
+    font = { name: +"Arial" }
+    run = types::RichTextRun.new(text: text, font: font)
+    rich = types::RichText.new(runs: [run])
+    link = types::Hyperlink.new(url: +"https://example.com", display: +"d", tooltip: +"t", location: +"Sheet1!A1")
+    formula = types::Formula.new(expression: +"A1", cached_value: +"cached")
+    error = types::ValidationError.new(message: +"m")
+    code = types::CellError.new(code: +"#N/A")
+    [run, rich, link, formula, error, code].each { |value| assert_true(Ractor.shareable?(value), value.inspect) }
+    assert_equal([false, false], [text.frozen?, font[:name].frozen?])
+    [run.to_h, link.to_h, formula.to_h, error.to_h, code.to_h].each { |hash| assert_true(Ractor.shareable?(hash), hash.inspect) }
+    assert_equal({ url: "https://example.com", display: "d", tooltip: "t", location: "Sheet1!A1" }, link.to_h)
+    assert_equal({ text: "text", font: { name: "Arial" } }, run.to_h)
+    assert_true(run.to_h.frozen?)
+    assert_true(types::RichTextRun.new(text: "plain").to_h.frozen?)
+    assert_true(formula.deconstruct_keys(nil).frozen?)
+    assert_equal([{ expression: "A1" }, true], formula.deconstruct_keys([:expression]).then { |keys| [keys, keys.frozen?] })
+  end
+
+  test "a metadata record holds frozen copies of its attributes and returns a frozen Hash" do
+    types = Xlsxrb::Elements
+    columns = [{ name: +"a" }]
+    table = types::Table.new(ref: +"A1:B2", name: +"T", columns: columns)
+    assert_true(Ractor.shareable?(table))
+    assert_equal([false, false], [columns.frozen?, columns[0][:name].frozen?])
+    assert_true(Ractor.shareable?(table.to_h), table.to_h.inspect)
+    assert_true(table.to_h[:columns].frozen?)
+    sort = types::SortState.new(ref: "A1:B2", conditions: [{ ref: "A1:A2" }])
+    assert_equal([[{ ref: "A1:A2" }], true, true], sort.to_h.then { |hash| [hash[:conditions], hash.frozen?, hash[:conditions].frozen?] })
+  end
+
+  test "Cell holds frozen copies of its style, unmapped data, raw value, and number format" do
+    style = { font: { name: +"Arial" } }
+    unmapped = { key: [+"v"] }
+    raw = +"1.50"
+    format = +"0.00"
+    cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: 1.5, style: style, unmapped_data: unmapped, raw_value: raw, number_format: format)
+    assert_equal([style, unmapped, raw, format], [cell.style, cell.unmapped_data, cell.raw_value, cell.number_format])
+    assert_true(Ractor.shareable?(cell))
+    assert_equal([false, false, false, false, false, false], [style.frozen?, style[:font][:name].frozen?, unmapped.frozen?, unmapped[:key][0].frozen?, raw.frozen?, format.frozen?])
+    assert_equal([{}, true], Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0).unmapped_data.then { |hash| [hash, hash.frozen?] })
+
+    assert_equal(["B1", "1.50", "1.5"], [cell.ref, cell.formatted_value, cell.formatted_value("0.0")])
+    [cell.ref, cell.formatted_value, cell.formatted_value("0.0"), cell.deconstruct, cell.deconstruct_keys(nil), cell.to_h].each { |value| assert_true(Ractor.shareable?(value), value.inspect) }
+    assert_nil(Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0).formatted_value)
+  end
+
+  test "Cell leaves a value the caller gave as it was" do
+    text = +"text"
+    cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: text)
+    assert_same(text, cell.value)
+    assert_same(text, cell.formatted_value)
+    assert_false(text.frozen?)
+    assert_equal(["texttext", true], cell.formatted_value("@@").then { |formatted| [formatted, formatted.frozen?] })
+
+    raw = Xlsxrb::Elements::Cell.method(:_raw_value_for)
+    assert_same(text, raw.call(text))
+    assert_false(text.frozen?)
+    assert_nil(raw.call(nil))
+    assert_equal([["1", true], ["0", true], ["1.5", true], ["12", true], ["a", true]], [true, false, BigDecimal("1.5"), 12, :a].map { |value| raw.call(value).then { |made| [made, made.frozen?] } })
+  end
+
+  test "Cell converts its value to a frozen Date or Time, and returns a Date or Time the caller gave as it is" do
+    cell = ->(value) { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: value) }
+    date = Date.new(2026, 1, 2)
+    time = Time.utc(2026, 1, 2, 3, 4, 5)
+    assert_same(date, cell.call(date).to_date)
+    assert_same(time, cell.call(time).to_time)
+    assert_equal([false, false], [date.frozen?, time.frozen?])
+    [time, 46_024, "2026-01-02"].each do |value|
+      made = cell.call(value).to_date
+      assert_equal([date, true], [made, made.frozen?], value.inspect)
+    end
+    [[date, Time.utc(2026, 1, 2)], [DateTime.new(2026, 1, 2, 3, 4, 5), time], [46_024.5, Time.utc(2026, 1, 2, 12)], ["2026-01-02 03:04:05 UTC", time]].each do |value, expected|
+      made = cell.call(value).to_time
+      assert_equal([expected, true], [made, made.frozen?], value.inspect)
+    end
+    assert_equal([nil, nil], [cell.call("no date").to_date, cell.call("no time").to_time])
+    typed = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 46_024, number_format: "yyyy-mm-dd").typed_value
+    assert_equal([date, true], [typed, typed.frozen?])
+  end
+
+  test "Row holds a frozen copy of its unmapped data and returns frozen collections" do
+    unmapped = { key: +"v" }
+    cells = [Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: 1.5, raw_value: "1.5", number_format: "0.00", formula: "A1")]
+    row = Xlsxrb::Elements::Row.new(index: 0, cells: cells, unmapped_data: unmapped)
+    assert_equal([unmapped, true, false, false], [row.unmapped_data, Ractor.shareable?(row), unmapped.frozen?, unmapped[:key].frozen?])
+    assert_equal([[nil, 1.5], [nil, 1.5], [nil, "1.5"], [nil, "1.50"], [nil, "A1"]], [row.values, row.values(type_cast: true), row.raw_values, row.formatted_values, row.formula_expressions])
+    [row.values, row.values(type_cast: true), row.raw_values, row.formatted_values, row.formula_expressions, row.to_h, row.deconstruct_keys(nil)].each do |value|
+      assert_true(Ractor.shareable?(value), value.inspect)
+    end
+    empty = Xlsxrb::Elements::Row.new(index: 0)
+    [empty.values, empty.raw_values, empty.formatted_values, empty.formula_expressions].each { |value| assert_equal([[], true], [value, value.frozen?]) }
+  end
+
+  test "Column and Image hold frozen copies and return frozen values" do
+    unmapped = { key: +"v" }
+    column = Xlsxrb::Elements::Column.new(index: 0, width: 10, unmapped_data: unmapped)
+    assert_equal([unmapped, true, false], [column.unmapped_data, Ractor.shareable?(column), unmapped[:key].frozen?])
+    assert_true(column.to_h.frozen?)
+
+    data = +"bytes"
+    image = Xlsxrb::Elements::Image.new(filename: +"a.png", data: data, from_column: 1, from_row: 2, to_column: 3, to_row: 4, src_rect: { left: 1 })
+    assert_equal([data, true, false], [image.data, Ractor.shareable?(image), data.frozen?])
+    assert_equal(["B3", true, "D5", true], [image.ref, image.ref.frozen?, image.to_cell_ref, image.to_cell_ref.frozen?])
+    assert_true(Ractor.shareable?(image.to_h), image.to_h.inspect)
+    assert_true(Xlsxrb::Elements::Image.new(filename: "a.png").to_h.frozen?)
+  end
+
+  test "Worksheet is frozen with frozen copies of its attributes, and its rows are the ones it was given" do
+    types = Xlsxrb::Elements
+    text = +"caller"
+    rows = [types::Row.new(index: 0, cells: [types::Cell.new(row_index: 0, column_index: 0, value: text)])]
+    name = +"S"
+    merged = [+"A1:B1"]
+    unmapped = { key: +"v" }
+    area = +"A1:B2"
+    sheet = types::Worksheet.new(name: name, rows: rows, merged_cells: merged, unmapped_data: unmapped, print_area: area,
+                                 comments: [{ ref: "a1", text: +"note" }], threaded_comments: [{ ref: "b2", text: "one" }, { ref: "B2", text: "two" }])
+    assert_true(sheet.frozen?)
+    assert_equal([name, merged, unmapped, area], [sheet.name, sheet.merged_cells, sheet.unmapped_data, sheet.print_area])
+    assert_equal([false, false, false, false], [name.frozen?, merged[0].frozen?, unmapped[:key].frozen?, area.frozen?])
+    # The rows are kept as they are: a value the caller gave in a cell stays the caller's.
+    assert_same(rows, sheet.rows)
+    assert_same(text, sheet["A1"].value)
+    assert_false(text.frozen?)
+    assert_false(Ractor.shareable?(sheet))
+    (sheet.instance_variables - [:@rows]).each { |ivar| assert_true(Ractor.shareable?(sheet.instance_variable_get(ivar)), ivar.to_s) }
+
+    assert_equal(["note", %w[one two], [], true], [sheet.comment("A1").text, sheet.threaded_comments_at("B2").map(&:text), sheet.threaded_comments_at("Z9"), sheet.threaded_comments_at("Z9").frozen?])
+    assert_equal("one", sheet.threaded_comment("B2").text)
+    assert_equal([["A1"], true, ["B2"], true, true], [sheet.comments_by_ref.keys, sheet.comments_by_ref.frozen?, sheet.threaded_comments_by_ref.keys, sheet.threaded_comments_by_ref.frozen?, sheet.threaded_comments_by_ref["B2"].frozen?])
+    assert_same(sheet.comments_by_ref, sheet.comments_by_ref)
+    assert_same(sheet.threaded_comments_by_ref, sheet.threaded_comments_by_ref)
+
+    assert_equal(["A1", true], [sheet.dimension, sheet.dimension.frozen?])
+    given = +"A1:C3"
+    assert_equal(["A1:C3", true, false], types::Worksheet.new(name: "S", dimension: given).dimension.then { |dimension| [dimension, dimension.frozen?, given.frozen?] })
+    assert_nil(types::Worksheet.new(name: "S").dimension)
+    [sheet.to_h, sheet.deconstruct_keys(nil), sheet.deconstruct, sheet.cells, sheet.outline_properties].each { |value| assert_true(value.frozen?, value.inspect) }
+    assert_equal([{ summary_below: false }, true], types::Worksheet.new(name: "S", sheet_properties: { summary_below: false }).outline_properties.then { |outline| [outline, outline.frozen?] })
+  end
+
+  test "Workbook holds frozen copies and returns frozen collections" do
+    types = Xlsxrb::Elements
+    name = +"S"
+    image = types::Image.new(filename: "a.png")
+    sheets = [types::Worksheet.new(name: name, images: [image])]
+    unmapped = { key: +"v" }
+    strings = [+"shared"]
+    book = types::Workbook.new(sheets: sheets, unmapped_data: unmapped, shared_strings: strings)
+    assert_true(Ractor.shareable?(book))
+    assert_equal([unmapped, ["shared"], false, false, false], [book.unmapped_data, book.shared_strings, unmapped.frozen?, unmapped[:key].frozen?, strings[0].frozen?])
+    assert_equal([["S"], true, true, [image], true], [book.sheet_names, book.sheet_names.frozen?, book.sheet_names[0].frozen?, book.images, book.images.frozen?])
+    assert_true(book.to_h.frozen?)
+    assert_equal([true, true, true], [book.deconstruct_keys(nil), book.deconstruct_keys([:errors]), book.deconstruct_keys([:sheets])].map(&:frozen?))
+    assert_equal({ errors: [] }, book.deconstruct_keys([:errors]))
+    assert_equal({ sheets: sheets }, book.deconstruct_keys([:sheets]))
+  end
+
+  test "Styles is frozen, and a collection that cannot be built raises when it is read" do
+    types = Xlsxrb::Elements
+    data = { fonts: [{ name: +"Arial", sz: 11 }], num_fmts: [{ num_fmt_id: 164, format_code: +"0.000" }], cell_xfs: [{ num_fmt_id: 164 }], indexed_colors: [+"FF0000"] }
+    styles = types::Styles.new(data)
+    assert_true(Ractor.shareable?(styles))
+    assert_equal([false, false], [data.frozen?, data[:fonts][0][:name].frozen?])
+    assert_equal([{ 164 => "0.000" }, true, "0.000", :number, ["FF0000"], true], [styles.number_formats, styles.number_formats.frozen?, styles.number_format(0), styles.format_type(0), styles.indexed_colors, styles.indexed_colors.frozen?])
+    assert_true(Ractor.shareable?(types::Styles.new))
+    assert_equal([{}, true], types::Styles.new.to_h.then { |hash| [hash, hash.frozen?] })
+
+    { fonts: [{ bogus: 1 }], fills: [{ bogus: 1 }], borders: [{ bogus: 1 }], cell_xfs: [{ bogus: 1 }], dxfs: [{ bogus: 1 }], cell_style_xfs: [{ bogus: 1 }],
+      cell_styles: [{ bogus: 1 }], table_styles: { bogus: 1 }, mru_colors: [{ bogus: 1 }], colors: { bogus: 1 } }.each do |key, value|
+      broken = types::Styles.new(key => value)
+      assert_true(Ractor.shareable?(broken), key.to_s)
+      messages = Array.new(2) { assert_raise(ArgumentError) { broken.public_send(key) }.message }
+      assert_match(/\Aunknown keyword: :bogus for Xlsxrb::Elements::/, messages[0], key.to_s)
+      assert_equal(messages[0], messages[1])
+      other = key == :fonts ? :fills : :fonts
+      assert_equal([], broken.public_send(other))
+    end
+    broken = types::Styles.new(cell_xfs: [{ bogus: 1 }])
+    assert_raise(ArgumentError) { broken.number_format(0) }
+    assert_raise(ArgumentError) { broken.format_type(0) }
+  end
+
+  test "Cell#deconstruct lists every attribute, with the style where there is no style index" do
+    types = Xlsxrb::Elements
+    styled = types::Cell.new(row_index: 1, column_index: 2, value: "v", formula: "A1", style: { bold: true }, hyperlink: "http://example.com", comment: "note",
+                             raw_value: "raw", number_format: "0.0", threaded_comments: [{ text: "thread" }])
+    assert_equal(
+      [1, 2, "v", types::Formula.new(expression: "A1"), { bold: true }, {}, [], types::Hyperlink.new(url: "http://example.com"), styled.comment, "raw", "0.0", styled.threaded_comments],
+      styled.deconstruct
+    )
+    assert_equal(["note", ["thread"]], [styled.comment.text, styled.threaded_comments.map(&:text)])
+    assert_equal(3, types::Cell.new(row_index: 0, column_index: 0, style_index: 3, style: { bold: true }).deconstruct[4])
+  end
+
+  test "Row gives its style index to pattern matching and an empty Array for a row without cells" do
+    types = Xlsxrb::Elements
+    row = types::Row.new(index: 0, cells: [types::Cell.new(row_index: 0, column_index: 2, value: 1, raw_value: "1", formula: "A1")], style_index: 4)
+    assert_equal(4, row.deconstruct_keys(nil)[:style_index])
+    assert_equal([[nil, nil, 1], [nil, nil, "1"], [nil, nil, "1"], [nil, nil, "A1"]], [row.values, row.raw_values, row.formatted_values, row.formula_expressions])
+    empty = types::Row.new(index: 0, cells: [])
+    assert_equal([[], [], [], []], [empty.values, empty.raw_values, empty.formatted_values, empty.formula_expressions])
+  end
+
+  test "Image#to_cell_ref needs both the column and the row of the far corner" do
+    image = ->(**anchor) { Xlsxrb::Elements::Image.new(filename: "a.png", **anchor) }
+    assert_equal(["B3", nil, nil, nil], [image.call(to_column: 1, to_row: 2), image.call(to_column: 1), image.call(to_row: 2), image.call].map(&:to_cell_ref))
+  end
+
+  test "Worksheet keeps frozen copies of the collections it is given and leaves the caller's as they were" do
+    types = Xlsxrb::Elements
+    column = types::Column.new(index: 0)
+    image = types::Image.new(filename: "a.png")
+    given = {
+      columns: [column], images: [image], merged_cells: [+"A1:B1"], cell_watches: [+"A1"], unmapped_data: { key: +"v" },
+      conditional_formats: [{ sqref: "A1", type: :expression, formulas: ["1"] }], hyperlinks: { "A1" => "http://example.com" },
+      sparkline_groups: [{ sparklines: [{ sqref: "A1", formula: "B1:C1" }] }], tables: [{ name: "T", ref: "A1:A2", columns: ["a"] }],
+      row_breaks: [3], column_breaks: ["B"], filter_columns: { 0 => ["x"] }
+    }
+    sheet = types::Worksheet.new(name: "S", **given)
+    read = given.keys.to_h { |key| [key, sheet.public_send(key)] }
+    assert_equal(given.keys.to_h { |key| [key, true] }, read.transform_values { |value| Ractor.shareable?(value) })
+    assert_equal(given.keys.to_h { |key| [key, false] }, given.transform_values(&:frozen?))
+    assert_equal(given.slice(:columns, :images, :merged_cells, :cell_watches, :unmapped_data), read.slice(:columns, :images, :merged_cells, :cell_watches, :unmapped_data))
+    assert_equal(
+      [types::ConditionalFormat, types::Hyperlink, types::SparklineGroup, types::Table, types::PageBreak, types::PageBreak, types::FilterColumn],
+      [read[:conditional_formats][0], read[:hyperlinks]["A1"], read[:sparkline_groups][0], read[:tables][0], read[:row_breaks][0], read[:column_breaks][0], read[:filter_columns][0]].map(&:class)
+    )
+    assert_equal(["S", [], [column]], types::Worksheet.new(name: "S", columns: [column]).deconstruct)
+    row = types::Row.new(index: 0, cells: [])
+    assert_equal(["S", [row], []], types::Worksheet.new(name: "S", rows: [row]).deconstruct)
+  end
+
+  test "Worksheet looks its comments up by the upper-case reference and leaves out a comment without one" do
+    types = Xlsxrb::Elements
+    first = types::Comment.new(ref: "a1", text: "one")
+    last = types::Comment.new(ref: "A1", text: "two")
+    other = types::Comment.new(ref: "b2", text: "three")
+    threads = [{ ref: "c3", text: "one" }, { ref: "C3", text: "two" }, { text: "nowhere" }, { ref: "d4", text: "three" }].map { |thread| types::ThreadedComment.new(**thread) }
+    sheet = types::Worksheet.new(name: "S", comments: [first, types::Comment.new(text: "nowhere"), last, other], threaded_comments: threads)
+    assert_equal({ "A1" => last, "B2" => other }, sheet.comments_by_ref)
+    assert_equal({ "C3" => threads.values_at(0, 1), "D4" => [threads[3]] }, sheet.threaded_comments_by_ref)
+  end
+
+  test "Worksheet looks a comment up by the text of a reference that is not a String" do
+    omit "Gives a comment a Symbol reference, which its signature forbids" if defined?(RBS::Test)
+
+    types = Xlsxrb::Elements
+    comment = types::Comment.new(ref: :b2, text: "one")
+    thread = types::ThreadedComment.new(ref: :c3, text: "two")
+    sheet = types::Worksheet.new(name: "S", comments: [comment], threaded_comments: [thread])
+    assert_equal([{ "B2" => comment }, { "C3" => [thread] }], [sheet.comments_by_ref, sheet.threaded_comments_by_ref])
+  end
+
+  test "Worksheet works its dimension out from the cells it holds, whatever its iteration pads" do
+    types = Xlsxrb::Elements
+    rows = [types::Row.new(index: 0, cells: []), types::Row.new(index: 2, cells: [types::Cell.new(row_index: 2, column_index: 2, value: 1)])]
+    padded = nil
+    capture_warnings { padded = types::Worksheet.new(name: "S", rows: rows, pad_empty_cells: true) }
+    assert_equal([[0, 3], "C3"], [padded.map { |row| row.cells.size }, padded.dimension])
+  end
+
+  test "Worksheet#outline_properties gives the nested Hash when there is one, and otherwise the outline attributes in the order of the element" do
+    types = Xlsxrb::Elements
+    outline = ->(**properties) { types::Worksheet.new(name: "S", sheet_properties: types::SheetProperties.new(**properties)).outline_properties }
+    assert_equal(
+      [[%i[summary_below summary_right show_outline_symbols apply_styles], [false, true, false, true]], true],
+      outline.call(apply_styles: true, show_outline_symbols: false, summary_right: true, summary_below: false, code_name: "Sheet").then { |read| [[read.keys, read.values], read.frozen?] }
+    )
+    assert_equal([{}, true], outline.call(code_name: "Sheet").then { |read| [read, read.frozen?] })
+    nested = nil
+    capture_warnings { nested = outline.call(outline_properties: { summary_below: true }, summary_below: false, summary_right: true) }
+    assert_equal([{ summary_below: true }, true], [nested, nested.frozen?])
+  end
+
+  test "Styles builds each collection from elements or from the keywords for them" do
+    types = Xlsxrb::Elements
+    empty = types::Styles.new
+    assert_equal([[], [], [], [], [], [], []], [empty.fills, empty.borders, empty.cell_xfs, empty.dxfs, empty.cell_style_xfs, empty.cell_styles, empty.mru_colors])
+    assert_equal([types::TableStyles.new, {}], [empty.table_styles, empty.number_formats])
+
+    elements = {
+      borders: types::Border.new(left: { style: :thin }), cell_xfs: types::CellXf.new(num_fmt_id: 14), dxfs: types::Dxf.new(fill: { pattern_type: :solid }),
+      cell_style_xfs: types::CellXf.new(num_fmt_id: 2), cell_styles: types::CellStyle.new(name: "Normal"), mru_colors: types::Color.new(rgb: "FF0000")
+    }
+    keywords = {
+      borders: { left: { style: :thin } }, cell_xfs: { num_fmt_id: 14 }, dxfs: { fill: { pattern_type: :solid } },
+      cell_style_xfs: { num_fmt_id: 2 }, cell_styles: { name: "Normal" }, mru_colors: { rgb: "FF0000" }
+    }
+    table_styles = types::TableStyles.new(default_table_style: "T")
+    given = types::Styles.new(**elements.transform_values { |element| [element] }, table_styles: table_styles)
+    made = types::Styles.new(**keywords.transform_values { |keyword| [keyword] }, table_styles: { default_table_style: "T" })
+    elements.each do |name, element|
+      assert_equal([[true], [element], true], [given.public_send(name).map { |read| read.equal?(element) }, made.public_send(name), made.public_send(name).frozen?], name.to_s)
+    end
+    assert_same(table_styles, given.table_styles)
+    assert_equal(table_styles, made.table_styles)
+  end
+
+  test "Styles builds a fill from its keywords, reading pattern where pattern_type is not given" do
+    types = Xlsxrb::Elements
+    fill = types::Fill.new(pattern_type: :solid)
+    fills = types::Styles.new(fills: [{ pattern: :solid }, { pattern: :solid, pattern_type: :gray125 }, { pattern_type: :dark_gray }, { fg_color: "FF0000" }, fill]).fills
+    assert_equal([:solid, :gray125, :dark_gray, nil, :solid], fills.map(&:pattern_type))
+    assert_equal("FFFF0000", fills[3].fg_color.rgb)
+    assert_same(fill, fills[4])
+  end
+
+  test "Styles#number_formats reads a list of formats with Symbol or String keys, or the Hash it was given" do
+    types = Xlsxrb::Elements
+    listed = types::Styles.new(num_fmts: [{ "num_fmt_id" => 164, "format_code" => "0.0" }, { num_fmt_id: 165, format_code: "0.00" }]).number_formats
+    assert_equal([{ 164 => "0.0", 165 => "0.00" }, true], [listed, listed.frozen?])
+    assert_equal({ 164 => "0.0" }, types::Styles.new(num_fmts: { 164 => "0.0" }).number_formats)
+  end
+
+  test "Styles#number_formats reads nil for the id or the code that a listed format lacks" do
+    omit "Lists formats without an id or a code, which the signature of number_formats forbids" if defined?(RBS::Test)
+
+    assert_equal({ 166 => nil, nil => "0%" }, Xlsxrb::Elements::Styles.new(num_fmts: [{ num_fmt_id: 166 }, { format_code: "0%" }]).number_formats)
   end
 end
 

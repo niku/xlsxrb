@@ -13,6 +13,7 @@ module Xlsxrb
     # @api public
     class Column
       include ValueObject
+      include DeepFreeze
 
       value_attributes :index, :width, :hidden, :custom_width, :outline_level, :style_index, :unmapped_data, :errors, :best_fit, :collapsed, :end_index
 
@@ -166,7 +167,7 @@ module Xlsxrb
       # @api public
       #: () -> Hash[Symbol, untyped]
       def to_h
-        super.except(:errors, :unmapped_data)
+        super.except(:errors, :unmapped_data).freeze
       end
 
       # Returns whether the column index is within valid OOXML range (0..16383).

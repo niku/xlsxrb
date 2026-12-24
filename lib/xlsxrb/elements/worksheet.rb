@@ -123,7 +123,7 @@ module Xlsxrb
       # @api public
       #: () -> Array[untyped]
       def deconstruct
-        [name, rows, columns]
+        [name, rows, columns].freeze
       end
 
       # Returns worksheet calculation properties (<sheetCalcPr>), or nil if none configured.
@@ -182,16 +182,16 @@ module Xlsxrb
       def initialize(name:, rows: nil, columns: nil, charts: nil, data_validations: nil, unmapped_data: nil, errors: nil, conditional_formats: nil, state: nil, hyperlinks: nil, comments: nil, images: nil, styles: nil, date1904: false, dimension: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, print_area: nil, print_titles: nil, sparkline_groups: nil, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selection: nil, sheet_calc_properties: nil, background_image: nil, threaded_comments: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil)
         @name = name
         @rows = (rows || []).freeze
-        @columns = (columns || []).freeze
+        @columns = columns || []
         @charts = self.class.elements_of(Chart, charts)
         @conditional_formats = (conditional_formats || []).map do |c|
           case c
           when Hash then ConditionalFormat.new(**c)
           else c
           end
-        end.freeze
+        end
         @data_validations = self.class.elements_of(DataValidation, data_validations)
-        @unmapped_data = (unmapped_data || {}).freeze
+        @unmapped_data = unmapped_data || {}
         computed_errors = errors ? ValidationError.list(errors) : self.class.validate(@name, @rows)
         @errors = computed_errors.freeze
         @state = Enums.from_xml(:sheet_state, state || :visible)
@@ -205,9 +205,9 @@ module Xlsxrb
                      hl
                    end
           [ref.to_s, hl_obj]
-        end.freeze
+        end
         @comments = self.class.elements_of(Comment, comments)
-        @images = (images || []).freeze
+        @images = images || []
         @styles = styles
         @date1904 = date1904 ? true : false
         @dimension = dimension
@@ -232,14 +232,14 @@ module Xlsxrb
             SparklineGroup.new(**sg, sparklines: sls)
           else sg
           end
-        end.freeze
+        end
         @trim_empty_rows = trim_empty_rows ? true : false
         @pad_empty_rows = pad_empty_rows ? true : false
         @pad_empty_cells = pad_empty_cells ? true : false
         # A worksheet stops keeping these in 0.4.0 (ADR 0035). The entry points warn for the ones they pass on.
         Deprecation.warn(ROW_ITERATION_ATTRIBUTES_MESSAGE) if (@trim_empty_rows || @pad_empty_rows || @pad_empty_cells) && !Deprecation.called_from_library?
         @threaded_comments = self.class.elements_of(ThreadedComment, threaded_comments)
-        @merged_cells = (merged_cells || []).freeze
+        @merged_cells = merged_cells || []
         @auto_filter = auto_filter
         @tables = (tables || []).map do |tb|
           case tb
@@ -254,7 +254,7 @@ module Xlsxrb
             Table.new(**tb, columns: cols, style_info: tb[:style_info] || Table.style_info_from(tb))
           else tb
           end
-        end.freeze
+        end
         @shapes = self.class.elements_of(Shape, shapes)
         @freeze_pane = self.class.optional_element(FreezePane, freeze_pane)
         @page_setup = self.class.element(PageSetup, page_setup)
@@ -273,15 +273,15 @@ module Xlsxrb
           when Hash, PageBreak then self.class.element(PageBreak, brk)
           else PageBreak.new(id: brk.to_i, max: 16_383, manual: true)
           end
-        end.freeze
+        end
         @column_breaks = (column_breaks || []).map do |brk|
           case brk
           when Hash, PageBreak then self.class.element(PageBreak, brk)
           else PageBreak.new(id: Cell._column_index(brk), max: 1_048_575, manual: true)
           end
-        end.freeze
+        end
         @protected_ranges = self.class.elements_of(ProtectedRange, protected_ranges || @unmapped_data[:protected_ranges])
-        @cell_watches = (cell_watches || @unmapped_data[:cell_watches] || []).freeze
+        @cell_watches = cell_watches || @unmapped_data[:cell_watches] || []
         @ignored_errors = self.class.elements_of(IgnoredError, ignored_errors || @unmapped_data[:ignored_errors])
         @phonetic_properties = self.class.optional_element(PhoneticProperties, phonetic_properties || @unmapped_data[:phonetic_properties])
         @selection = case selection
@@ -306,9 +306,16 @@ module Xlsxrb
                   FilterColumn.new(column_id: column_id, filters: [v.to_s])
                 end
           [column_id, val]
-        end.freeze
+        end
         @sort_state = self.class.optional_element(SortState, sort_state || @unmapped_data[:sort_state])
         @header_footer_images = self.class.elements_of(HeaderFooterImage, header_footer_images || @unmapped_data[:header_footer_images])
+        # A frozen worksheet cannot work these out when they are first asked for.
+        @comments_by_ref = comments_by_cell
+        @threaded_comments_by_ref = threaded_comments_by_cell
+        # The rows are frozen by Row. Every other attribute is frozen here with what it holds, as a copy when
+        # the caller gave an object that is not frozen (ADR 0015).
+        (instance_variables - ROW_ATTRIBUTES).each { |name| instance_variable_set(name, Elements.frozen_value(instance_variable_get(name))) }
+        freeze
       end
 
       # Returns whether trailing empty rows are omitted during iteration.
@@ -360,7 +367,7 @@ module Xlsxrb
       # @api public
       #: () -> String?
       def dimension
-        @dimension ||= compute_dimension
+        @dimension || compute_dimension
       end
 
       # Returns the worksheet tab color specification, or nil if not set.
@@ -406,16 +413,8 @@ module Xlsxrb
       # @api public
       #: () -> Hash[Symbol, untyped]
       def outline_properties
-        props = sheet_properties
-        props = props.to_h if props.is_a?(Elements::MetadataRecord)
-        return props[:outline_properties] if props[:outline_properties]
-
-        res = {}
-        res[:summary_below] = props[:summary_below] unless props[:summary_below].nil?
-        res[:summary_right] = props[:summary_right] unless props[:summary_right].nil?
-        res[:show_outline_symbols] = props[:show_outline_symbols] unless props[:show_outline_symbols].nil?
-        res[:apply_styles] = props[:apply_styles] unless props[:apply_styles].nil?
-        res
+        props = sheet_properties.to_hash
+        props[:outline_properties] || props.slice(*DslHelpers::OUTLINE_PROPERTY_KEYS).freeze
       end
 
       # Iterate over rows in the worksheet.
@@ -646,13 +645,7 @@ module Xlsxrb
       #
       # @return [Hash<String, Elements::Comment>]
       # @api public
-      #: () -> Hash[String, Elements::Comment]
-      def comments_by_ref
-        @comments_by_ref ||= @comments.each_with_object({}) do |c, acc|
-          r = c.respond_to?(:ref) ? c.ref : (c[:ref] || c[:cell])
-          acc[r.to_s.upcase] = c if r
-        end
-      end
+      attr_reader :comments_by_ref #: Hash[String, Elements::Comment]
 
       # Returns the root threaded comment for the given cell reference, or nil.
       #
@@ -685,20 +678,14 @@ module Xlsxrb
               else
                 ref_or_row.to_s.upcase
               end
-        threaded_comments_by_ref[ref] || []
+        threaded_comments_by_ref[ref] || EMPTY_ARRAY
       end
 
       # Returns threaded comments indexed by cell reference.
       #
       # @return [Hash<String, Array<Elements::ThreadedComment>>]
       # @api public
-      #: () -> Hash[String, Array[Elements::ThreadedComment]]
-      def threaded_comments_by_ref
-        @threaded_comments_by_ref ||= @threaded_comments.each_with_object({}) do |c, acc|
-          r = c.respond_to?(:ref) ? c.ref : (c[:ref] || c[:cell])
-          (acc[r.to_s.upcase] ||= []) << c if r
-        end
-      end
+      attr_reader :threaded_comments_by_ref #: Hash[String, Array[Elements::ThreadedComment]]
 
       # Access a cell by reference or 0-based coordinates.
       #
@@ -738,11 +725,13 @@ module Xlsxrb
       # Support pattern matching.
       #: (Array[Symbol]?) -> Hash[Symbol, untyped]
       def deconstruct_keys(_keys)
-        { **to_h, unmapped_data: unmapped_data, errors: errors, dimension: dimension, code_name: code_name }
+        { **to_h, unmapped_data: unmapped_data, errors: errors, dimension: dimension, code_name: code_name }.freeze
       end
 
       ROW_ITERATION_OPTIONS = %i[trim_empty_rows pad_empty_rows pad_empty_cells].freeze
       private_constant :ROW_ITERATION_OPTIONS
+      ROW_ATTRIBUTES = %i[@rows].freeze
+      private_constant :ROW_ATTRIBUTES
 
       ROW_ITERATION_ATTRIBUTES_MESSAGE =
         "Elements::Worksheet stops keeping trim_empty_rows, pad_empty_rows, and pad_empty_cells in 0.4.0, where passing them to new or with raises ArgumentError; " \
@@ -892,10 +881,24 @@ module Xlsxrb
           pivot_tables: @pivot_tables, split_pane: @split_pane,
           filter_columns: @filter_columns, sort_state: @sort_state,
           header_footer_images: @header_footer_images
-        }
+        }.freeze
       end
 
       private
+
+      #: () -> Hash[String, untyped]
+      def comments_by_cell
+        @comments.each_with_object({}) do |comment, lookup|
+          lookup[comment.ref.to_s.upcase] = comment if comment.ref
+        end
+      end
+
+      #: () -> Hash[String, Array[untyped]]
+      def threaded_comments_by_cell
+        @threaded_comments.each_with_object({}) do |comment, lookup|
+          (lookup[comment.ref.to_s.upcase] ||= []) << comment if comment.ref
+        end
+      end
 
       #: () -> String?
       def compute_dimension
@@ -903,7 +906,7 @@ module Xlsxrb
         return if filled.empty?
 
         columns = filled.flat_map { |row| row.map(&:column_index) }
-        DslHelpers.area_ref(columns.minmax, filled.map(&:index).minmax)
+        DslHelpers.area_ref(columns.minmax, filled.map(&:index).minmax).freeze
       end
     end
   end

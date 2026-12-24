@@ -459,8 +459,7 @@ module Xlsxrb
       #
       # @return [Hash<String, Elements::Comment>]
       # @api public
-      # : () -> Hash[String, Elements::Comment]
-      def comments_by_ref: () -> Hash[String, Elements::Comment]
+      attr_reader comments_by_ref: Hash[String, Elements::Comment]
 
       # Returns the root threaded comment for the given cell reference, or nil.
       #
@@ -484,8 +483,7 @@ module Xlsxrb
       #
       # @return [Hash<String, Array<Elements::ThreadedComment>>]
       # @api public
-      # : () -> Hash[String, Array[Elements::ThreadedComment]]
-      def threaded_comments_by_ref: () -> Hash[String, Array[Elements::ThreadedComment]]
+      attr_reader threaded_comments_by_ref: Hash[String, Array[Elements::ThreadedComment]]
 
       # Access a cell by reference or 0-based coordinates.
       #
@@ -517,6 +515,8 @@ module Xlsxrb
       def deconstruct_keys: (Array[Symbol]?) -> Hash[Symbol, untyped]
 
       ROW_ITERATION_OPTIONS: untyped
+
+      ROW_ATTRIBUTES: untyped
 
       ROW_ITERATION_ATTRIBUTES_MESSAGE: ::String
 
@@ -593,6 +593,12 @@ module Xlsxrb
       def to_h: () -> Hash[Symbol, untyped]
 
       private
+
+      # : () -> Hash[String, untyped]
+      def comments_by_cell: () -> Hash[String, untyped]
+
+      # : () -> Hash[String, Array[untyped]]
+      def threaded_comments_by_cell: () -> Hash[String, Array[untyped]]
 
       # : () -> String?
       def compute_dimension: () -> String?

@@ -126,13 +126,9 @@ module Xlsxrb
           raise ArgumentError, "Excel serial date exceeds maximum supported date (9999-12-31)" if serial >= max_serial + 1
 
           days = serial.div(1)
-          if date1904
-            EPOCH_1904 + days
-          else
-            # Adjust for Lotus 1-2-3 bug.
-            days -= 1 if days > 60
-            EPOCH_1900 + days
-          end
+          # Adjust for Lotus 1-2-3 bug.
+          days -= 1 if !date1904 && days > 60
+          ((date1904 ? EPOCH_1904 : EPOCH_1900) + days).freeze
         end
 
         # Converts a Time or DateTime to a fractional Excel serial number (1900 or 1904 system).
@@ -156,7 +152,7 @@ module Xlsxrb
           total_seconds = (frac * 86_400).round
           hours, remaining = total_seconds.divmod(3600)
           minutes, seconds = remaining.divmod(60)
-          Time.utc(date.year, date.month, date.day, hours, minutes, seconds)
+          Time.utc(date.year, date.month, date.day, hours, minutes, seconds).freeze
         end
 
         # Hashes a plain-text password for use with sheet/workbook protection.

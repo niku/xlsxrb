@@ -170,6 +170,7 @@ module Xlsxrb
     def values: (?type_cast: bool?) -> Array[untyped]
 
     # Convert row cells to an Array of raw string values (sparse columns get nil).
+    # The row keeps the cells it reads for this, as {#cells} does.
     #
     # @return [Array<String, nil>]
     # @api public
@@ -177,6 +178,7 @@ module Xlsxrb
     def raw_values: () -> Array[String?]
 
     # Convert row cells to an Array of formatted string representations (sparse columns get nil).
+    # The row keeps the cells it reads for this, as {#cells} does.
     #
     # @return [Array<String, nil>]
     # @api public
@@ -184,6 +186,7 @@ module Xlsxrb
     def formatted_values: () -> Array[String?]
 
     # Convert row cells to an Array of formula expressions without leading '=' (sparse columns get nil).
+    # The row keeps the cells it reads for this, as {#cells} does.
     #
     # @return [Array<String, nil>]
     # @api public

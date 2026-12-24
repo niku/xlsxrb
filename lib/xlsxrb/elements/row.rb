@@ -62,7 +62,7 @@ module Xlsxrb
         @collapsed = collapsed ? true : false
         @outline_level = outline_level
         @style_index = style_index
-        @unmapped_data = unmapped_data
+        @unmapped_data = Elements.frozen_value(unmapped_data)
         @errors = (errors ? ValidationError.list(errors) : self.class.validate(index, cells)).freeze
         freeze
       end
@@ -198,7 +198,7 @@ module Xlsxrb
           collapsed: collapsed?,
           outline_level: outline_level,
           style_index: style_index
-        }
+        }.freeze
       end
 
       # Returns a frozen Hash of row attributes.
@@ -305,14 +305,9 @@ module Xlsxrb
       # @api public
       #: (?type_cast: bool) -> Array[untyped]
       def values(type_cast: false)
-        return [] if cells.empty?
-
-        max_col = cells.max_by(&:column_index)&.column_index || 0
-        result = Array.new(max_col + 1)
-        cells.each do |c|
-          result[c.column_index] = type_cast ? c.typed_value : c.value
-        end
-        result
+        result = []
+        each { |c| result[c.column_index] = type_cast ? c.typed_value : c.value }
+        result.freeze
       end
 
       # Returns unparsed raw cell values as an Array (sparse columns get nil).
@@ -321,12 +316,9 @@ module Xlsxrb
       # @api public
       #: () -> Array[String?]
       def raw_values
-        return [] if cells.empty?
-
-        max_col = cells.max_by(&:column_index).column_index
-        result = Array.new(max_col + 1)
-        cells.each { |c| result[c.column_index] = c.raw_value }
-        result
+        result = []
+        each { |c| result[c.column_index] = c.raw_value }
+        result.freeze
       end
 
       # Returns formatted string representations of cell values as an Array (sparse columns get nil).
@@ -335,12 +327,9 @@ module Xlsxrb
       # @api public
       #: () -> Array[String?]
       def formatted_values
-        return [] if cells.empty?
-
-        max_col = cells.max_by(&:column_index).column_index
-        result = Array.new(max_col + 1)
-        cells.each { |c| result[c.column_index] = c.formatted_value }
-        result
+        result = []
+        each { |c| result[c.column_index] = c.formatted_value }
+        result.freeze
       end
 
       # Returns formula expressions without leading '=' as an Array (sparse columns get nil).
@@ -349,12 +338,9 @@ module Xlsxrb
       # @api public
       #: () -> Array[String?]
       def formula_expressions
-        return [] if cells.empty?
-
-        max_col = cells.max_by(&:column_index).column_index
-        result = Array.new(max_col + 1)
-        cells.each { |c| result[c.column_index] = c.formula_expression }
-        result
+        result = []
+        each { |c| result[c.column_index] = c.formula_expression }
+        result.freeze
       end
 
       # Returns a Hash mapping row attributes to their values (excluding internal `:errors` and `:unmapped_data`).
@@ -373,7 +359,7 @@ module Xlsxrb
           collapsed: @collapsed,
           outline_level: @outline_level,
           style_index: @style_index
-        }
+        }.freeze
       end
 
       # Returns whether the row index is within valid OOXML range (0..1048575).

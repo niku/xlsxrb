@@ -81,12 +81,12 @@ module Xlsxrb
         end
 
         @sheets = sheets.freeze
-        @shared_strings = shared_strings.freeze
+        @shared_strings = Elements.frozen_value(shared_strings.freeze)
         @styles = case styles
                   when Styles then styles
                   else Styles.new(styles)
                   end
-        @unmapped_data = unmapped_data
+        @unmapped_data = Elements.frozen_value(unmapped_data)
         @errors = (ValidationError.list(errors).freeze if errors) #: Array[Elements::ValidationError]?
         @defined_names = (defined_names || unmapped_data[:defined_names] || []).map { |name| record(DefinedName, name) }.freeze
         @workbook_properties = properties
@@ -179,7 +179,7 @@ module Xlsxrb
       # @api public
       #: () -> Hash[Symbol, untyped]
       def to_h
-        super.except(:shared_strings, :errors, :unmapped_data)
+        super.except(:shared_strings, :errors, :unmapped_data).freeze
       end
 
       # Returns a Hash of attribute values for keyword pattern matching,
@@ -191,8 +191,7 @@ module Xlsxrb
       #: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
       def deconstruct_keys(keys)
         result = super
-        result[:errors] = errors if result.key?(:errors)
-        result
+        result.key?(:errors) ? result.merge(errors: errors).freeze : result
       end
 
       # Returns whether the workbook uses the 1904 date system.
@@ -327,7 +326,7 @@ module Xlsxrb
       # @api public
       #: () -> Array[Elements::Image]
       def images
-        flat_map(&:images)
+        flat_map(&:images).freeze
       end
 
       # Loads all sheets into memory, returning an Elements::Workbook where every
@@ -339,7 +338,7 @@ module Xlsxrb
       # @api public
       #: () -> Array[String?]
       def sheet_names
-        sheets.map(&:name)
+        map(&:name).freeze
       end
 
       # Returns a new Workbook with attributes replaced, clearing stale unmapped/facade metadata

@@ -22,7 +22,21 @@ module Xlsxrb
       # @param initial_hash [Hash, nil] Initial styles dictionary.
       #: (?Hash[untyped, untyped]? initial_hash) -> void
       def initialize(initial_hash = nil)
-        @data = initial_hash.is_a?(Hash) ? initial_hash.dup : {}
+        @data = initial_hash.is_a?(Hash) ? Elements.frozen_value(initial_hash) : EMPTY_HASH
+        # Frozen styles cannot build a collection when it is first read, so each is built here.
+        @fonts = build { build_fonts }
+        @fills = build { build_fills }
+        @borders = build { Worksheet.elements_of(Border, @data[:borders]) }
+        @cell_xfs = build { Worksheet.elements_of(CellXf, @data[:cell_xfs]) }
+        @dxfs = build { Worksheet.elements_of(Dxf, @data[:dxfs]) }
+        @cell_style_xfs = build { Worksheet.elements_of(CellXf, @data[:cell_style_xfs]) }
+        @cell_styles = build { Worksheet.elements_of(CellStyle, @data[:cell_styles]) }
+        @table_styles = build { Worksheet.optional_element(TableStyles, @data[:table_styles]) || TableStyles.new }
+        @mru_colors = build { Worksheet.elements_of(Color, @data[:mru_colors]) }
+        @colors = build { build_colors }
+        @format_codes = build { build_format_codes }
+        @format_types = build { format_codes.map { |code| NumberFormatter.format_type(code) }.freeze }
+        freeze
       end
 
       # Returns array of font entries from the styles.
@@ -31,12 +45,7 @@ module Xlsxrb
       # @api public
       #: () -> Array[Elements::Font]
       def fonts
-        @fonts ||= (@data[:fonts] || EMPTY_ARRAY).map do |font|
-          case font
-          when Font then font
-          else Font.new(size: font[:sz], vertical_align: font[:vert_align], **font.except(:sz, :vert_align))
-          end
-        end.freeze
+        built(@fonts)
       end
 
       # Returns array of fill entries from the styles.
@@ -45,15 +54,7 @@ module Xlsxrb
       # @api public
       #: () -> Array[Elements::Fill]
       def fills
-        @fills ||= (@data[:fills] || EMPTY_ARRAY).map do |f|
-          if f.is_a?(Elements::Fill)
-            f
-          else
-            f = f.dup
-            f[:pattern_type] ||= f[:pattern] if f.key?(:pattern)
-            Elements::Fill.new(**f)
-          end
-        end.freeze
+        built(@fills)
       end
 
       # Returns array of border entries from the styles.
@@ -62,7 +63,7 @@ module Xlsxrb
       # @api public
       #: () -> Array[Elements::Border]
       def borders
-        @borders ||= (@data[:borders] || EMPTY_ARRAY).map { |b| b.is_a?(Elements::Border) ? b : Elements::Border.new(**b) }.freeze
+        built(@borders)
       end
 
       # Returns array of cell format (cellXfs) entries from the styles.
@@ -71,7 +72,7 @@ module Xlsxrb
       # @api public
       #: () -> Array[Elements::CellXf]
       def cell_xfs
-        @cell_xfs ||= (@data[:cell_xfs] || EMPTY_ARRAY).map { |x| x.is_a?(Elements::CellXf) ? x : Elements::CellXf.new(**x) }.freeze
+        built(@cell_xfs)
       end
 
       # Returns custom number formats as { numFmtId => formatCode }.
@@ -80,11 +81,9 @@ module Xlsxrb
       # @api public
       #: () -> Hash[Integer, String]
       def number_formats
-        raw = @data[:num_fmts]
-        if raw.is_a?(Array)
-          raw.to_h { |nf| [nf[:num_fmt_id] || nf["num_fmt_id"], nf[:format_code] || nf["format_code"]] }
-        else
-          raw || EMPTY_HASH
+        case (raw = @data[:num_fmts])
+        when Array then raw.to_h { |nf| [nf[:num_fmt_id] || nf["num_fmt_id"], nf[:format_code] || nf["format_code"]] }.freeze
+        else raw || EMPTY_HASH
         end
       end
 
@@ -94,7 +93,7 @@ module Xlsxrb
       # @api public
       #: () -> Array[Elements::Dxf]
       def dxfs
-        @dxfs ||= (@data[:dxfs] || EMPTY_ARRAY).map { |d| d.is_a?(Elements::Dxf) ? d : Elements::Dxf.new(**d) }.freeze
+        built(@dxfs)
       end
 
       # Returns array of cell style format (cellStyleXfs) entries from the styles.
@@ -103,7 +102,7 @@ module Xlsxrb
       # @api public
       #: () -> Array[Elements::CellXf]
       def cell_style_xfs
-        @cell_style_xfs ||= (@data[:cell_style_xfs] || EMPTY_ARRAY).map { |x| x.is_a?(Elements::CellXf) ? x : Elements::CellXf.new(**x) }.freeze
+        built(@cell_style_xfs)
       end
 
       # Returns array of named cell styles from the styles.
@@ -112,7 +111,7 @@ module Xlsxrb
       # @api public
       #: () -> Array[Elements::CellStyle]
       def cell_styles
-        @cell_styles ||= (@data[:cell_styles] || EMPTY_ARRAY).map { |s| s.is_a?(Elements::CellStyle) ? s : Elements::CellStyle.new(**s) }.freeze
+        built(@cell_styles)
       end
 
       # Returns table styles configuration dictionary from the styles.
@@ -121,10 +120,7 @@ module Xlsxrb
       # @api public
       #: () -> Elements::TableStyles
       def table_styles
-        @table_styles ||= begin
-          raw = @data[:table_styles] || EMPTY_HASH
-          raw.is_a?(Elements::TableStyles) ? raw : Elements::TableStyles.new(**raw)
-        end
+        built(@table_styles)
       end
 
       # Returns array of indexed color strings (ARGB hex).
@@ -142,7 +138,7 @@ module Xlsxrb
       # @api public
       #: () -> Array[Elements::Color]
       def mru_colors
-        @mru_colors ||= (@data[:mru_colors] || EMPTY_ARRAY).map { |c| c.is_a?(Elements::Color) ? c : Elements::Color.new(**c) }.freeze
+        built(@mru_colors)
       end
 
       # Returns the color palette of the stylesheet.
@@ -151,10 +147,7 @@ module Xlsxrb
       # @api public
       #: () -> Elements::ColorPalette
       def colors
-        @colors ||= begin
-          raw = @data[:colors]
-          raw.is_a?(ColorPalette) ? raw : ColorPalette.new(**raw)
-        end
+        built(@colors)
       end
 
       # Looks up a font entry by 0-based index.
@@ -282,7 +275,7 @@ module Xlsxrb
       # @api public
       #: () -> Hash[Symbol, untyped]
       def to_h
-        @data.dup
+        @data
       end
       alias to_hash to_h
 
@@ -386,21 +379,78 @@ module Xlsxrb
       # (none, or General) takes the one of the cellStyleXfs entry that its xfId names.
       #: () -> Array[String?]
       def format_codes
-        @format_codes ||= begin
-          parents = cell_style_xfs
-          custom = number_formats
-          cell_xfs.map do |xf|
-            id = xf.num_fmt_id
-            parent = parents.at(xf.xf_id) if (id.nil? || id.zero?) && style_index?(xf.xf_id)
-            id = parent.num_fmt_id if parent
-            custom[id] || Ooxml::Utils::BUILTIN_NUM_FMT_CODES[id]
-          end
-        end
+        built(@format_codes)
       end
 
       #: () -> Array[Symbol?]
       def format_types
-        @format_types ||= format_codes.map { |code| NumberFormatter.format_type(code) }
+        built(@format_types)
+      end
+
+      # What a collection of the styles is when building it raised: the class and the message of
+      # the error. The reader of the collection raises the error, as it did when the collection was
+      # built on first use.
+      class Unbuilt # :nodoc:
+        attr_reader :error #: [singleton(StandardError), String]
+
+        #: (StandardError error) -> void
+        def initialize(error)
+          @error = [error.class, error.message.freeze].freeze
+          freeze
+        end
+      end
+      private_constant :Unbuilt
+
+      #: () { () -> untyped } -> untyped
+      def build
+        yield
+      rescue StandardError => e
+        Unbuilt.new(e)
+      end
+
+      #: (untyped collection) -> untyped
+      def built(collection)
+        raise(*collection.error) if collection.instance_of?(Unbuilt)
+
+        collection
+      end
+
+      #: () -> Array[Elements::Font]
+      def build_fonts
+        (@data[:fonts] || EMPTY_ARRAY).map do |font|
+          case font
+          when Font then font
+          else Font.new(size: font[:sz], vertical_align: font[:vert_align], **font.except(:sz, :vert_align))
+          end
+        end.freeze
+      end
+
+      #: () -> Array[Elements::Fill]
+      def build_fills
+        (@data[:fills] || EMPTY_ARRAY).map do |fill|
+          case fill
+          when Fill then fill
+          else Fill.new(**fill, pattern_type: fill[:pattern_type] || fill[:pattern])
+          end
+        end.freeze
+      end
+
+      #: () -> Elements::ColorPalette
+      def build_colors
+        raw = @data[:colors]
+        raw.is_a?(ColorPalette) ? raw : ColorPalette.new(**raw)
+      end
+
+      #: () -> Array[String?]
+      def build_format_codes
+        parents = cell_style_xfs
+        custom = number_formats
+        cell_xfs.map do |xf|
+          id = xf.num_fmt_id
+          parent = parents.at(xf.xf_id) if (id.nil? || id.zero?) && style_index?(xf.xf_id)
+          id = parent.num_fmt_id if parent
+          custom[id] || Ooxml::Utils::BUILTIN_NUM_FMT_CODES[id]
+        end.freeze
       end
     end
   end

@@ -471,4 +471,38 @@ class StreamRowTest < Test::Unit::TestCase
     assert_equal(Date.new(2023, 1, 1), row[0].value)
     assert_equal([Date.new(2023, 1, 1), Time.utc(2023, 1, 1, 12, 0, 0), 99], row.values)
   end
+
+  test "stream_row returns frozen collections of frozen values and stays unfrozen itself" do
+    xml = %(<c r="B1" s="1"><f>A1</f><v>46024</v></c><c r="C1" t="inlineStr"><is><t>text</t></is></c>).b
+    styles = Xlsxrb::Elements::Styles.new(cell_xfs: [{}, { num_fmt_id: 14 }])
+    build = -> { Xlsxrb::StreamRow.new(index: 0, xml_bytes: xml, from: 0, to: xml.bytesize, shared_strings: [], styles: styles) }
+    scanned = build.call
+    assert_equal([[nil, 46_024, "text"], [nil, Date.new(2026, 1, 2), "text"]], [scanned.values, scanned.values(type_cast: true)])
+    [scanned.values, scanned.values(type_cast: true), scanned.deconstruct].each { |value| assert_true(Ractor.shareable?(value), value.inspect) }
+
+    row = build.call
+    assert_true(Ractor.shareable?(row.cells))
+    assert_equal(
+      [[nil, 46_024, "text"], [nil, Date.new(2026, 1, 2), "text"], [nil, "46024", "text"], [nil, "01-02-26", "text"], [nil, "A1", nil]],
+      [row.values, row.values(type_cast: true), row.raw_values, row.formatted_values, row.formula_expressions]
+    )
+    [row.values, row.values(type_cast: true), row.raw_values, row.formatted_values, row.formula_expressions, row.to_h, row.deconstruct_keys(nil)].each do |value|
+      assert_true(Ractor.shareable?(value), value.inspect)
+    end
+    assert_false(row.frozen?)
+
+    empty = -> { Xlsxrb::StreamRow.new(index: 0, xml_bytes: "".b, from: 0, to: 0, shared_strings: []) }
+    cached = empty.call.tap(&:cells)
+    [empty.call.values, cached.values, cached.raw_values, cached.formatted_values, cached.formula_expressions].each { |value| assert_equal([[], true], [value, value.frozen?]) }
+  end
+
+  test "stream_row keeps the cells it reads for its raw values, formatted values, and formula expressions" do
+    xml = %(<c r="B1"><f>A1</f><v>1</v></c>).b
+    %i[raw_values formatted_values formula_expressions].each do |reader|
+      row = Xlsxrb::StreamRow.new(index: 0, xml_bytes: xml, from: 0, to: xml.bytesize, shared_strings: [])
+      row.public_send(reader)
+      yielded = row.each_cell.to_a
+      assert_equal([true], yielded.zip(row.cells).map { |from_each, kept| from_each.equal?(kept) }, reader.to_s)
+    end
+  end
 end

@@ -75,11 +75,11 @@ module Xlsxrb
         @column_index = column_index
         @value = value
         @formula = self.class.normalize_formula(formula)
-        @style = style
+        @style = Elements.frozen_value(style)
         @style_index = style_index || case style
                                       when Integer then style
                                       end
-        @unmapped_data = unmapped_data || EMPTY_HASH
+        @unmapped_data = Elements.frozen_value(unmapped_data || EMPTY_HASH)
         @errors = (errors ? ValidationError.list(errors) : self.class.validate(row_index, column_index, value)).freeze
         @hyperlink = case hyperlink
                      when Hash
@@ -99,8 +99,8 @@ module Xlsxrb
                    else
                      Comment.new(text: comment.to_s)
                    end
-        @raw_value = raw_value
-        @format_code = number_format
+        @raw_value = Elements.frozen_value(raw_value)
+        @format_code = Elements.frozen_value(number_format)
         @date1904 = date1904 ? true : false
         @threaded_comments = if threaded_comments
                                threaded_comments.map do |tc|
@@ -226,7 +226,7 @@ module Xlsxrb
       #
       # @return [Array<Object>]
       def deconstruct
-        [row_index, column_index, value, formula, style_index || style, unmapped_data, errors, hyperlink, comment, raw_value, @format_code, threaded_comments]
+        [row_index, column_index, value, formula, style_index || style, unmapped_data, errors, hyperlink, comment, raw_value, @format_code, threaded_comments].freeze
       end
 
       # Deconstructs cell attributes for pattern matching.
@@ -247,7 +247,7 @@ module Xlsxrb
           hyperlink: @hyperlink,
           comment: @comment,
           threaded_comments: @threaded_comments
-        }
+        }.freeze
       end
 
       # Returns a Hash mapping cell attributes to their values (excluding internal `:errors` and `:unmapped_data`).
@@ -269,7 +269,7 @@ module Xlsxrb
           number_format: @format_code,
           date1904: @date1904,
           threaded_comments: @threaded_comments
-        }
+        }.freeze
       end
 
       # The keywords that {#with} accepts.
@@ -338,7 +338,7 @@ module Xlsxrb
       # @api public
       #: () -> String
       def ref
-        "#{self.class._column_letter(column_index)}#{row_index + 1}"
+        "#{self.class._column_letter(column_index)}#{row_index + 1}".freeze
       end
 
       # Returns whether the cell contains a formula.
@@ -470,7 +470,9 @@ module Xlsxrb
       def formatted_value(custom_format_code = nil)
         return nil if value.nil?
 
-        NumberFormatter.format(value, custom_format_code || @format_code, date1904: date1904?)
+        formatted = NumberFormatter.format(value, custom_format_code || @format_code, date1904: date1904?)
+        # A String the caller gave as the value stays the caller's; a String made here is frozen.
+        formatted.equal?(value) ? formatted : formatted.freeze
       end
 
       # Returns the classified format category for this cell (:date, :datetime, :time, :number, :text, :general, or nil).
@@ -622,7 +624,7 @@ module Xlsxrb
         val = computed_value
         case val
         when Date then val
-        when Time then val.to_date
+        when Time then val.to_date.freeze
         when Numeric
           begin
             Ooxml::Utils.serial_to_date(val, date1904: date1904?)
@@ -631,7 +633,7 @@ module Xlsxrb
           end
         when String, RichText
           begin
-            Date.parse(val.to_s)
+            Date.parse(val.to_s).freeze
           rescue StandardError
             nil
           end
@@ -650,7 +652,7 @@ module Xlsxrb
         case val
         when Time then val
         when Date
-          val.instance_of?(Date) ? Time.utc(val.year, val.month, val.day) : val.to_time
+          (val.instance_of?(Date) ? Time.utc(val.year, val.month, val.day) : val.to_time).freeze
         when Numeric
           begin
             Ooxml::Utils.serial_to_datetime(val, date1904: date1904?)
@@ -659,7 +661,7 @@ module Xlsxrb
           end
         when String, RichText
           begin
-            Time.parse(val.to_s)
+            Time.parse(val.to_s).freeze
           rescue StandardError
             nil
           end
@@ -799,8 +801,9 @@ module Xlsxrb
         case value
         when true then "1"
         when false then "0"
-        when BigDecimal then value.to_s("F")
-        else value&.to_s
+        when BigDecimal then value.to_s("F").freeze
+        when String, nil then value
+        else value.to_s.freeze
         end
       end
 

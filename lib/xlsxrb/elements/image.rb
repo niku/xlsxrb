@@ -17,6 +17,7 @@ module Xlsxrb
     # @api public
     class Image
       include ValueObject
+      include DeepFreeze
       singleton_class.prepend(StrictKeywords)
 
       KEY_ALIASES = { cx: :width_emu, cy: :height_emu }.freeze
@@ -154,7 +155,7 @@ module Xlsxrb
         @macro = macro
         @no_change_aspect = no_change_aspect
         @no_crop = no_crop
-        @line_color = line_color.dup.freeze
+        @line_color = line_color
         @line_width = line_width
         @rotation = rotation
         @src_rect = MetadataRecord.part(SourceRect, :src_rect, src_rect)
@@ -226,7 +227,7 @@ module Xlsxrb
       # @api public
       #: () -> String
       def ref
-        "#{Cell._column_letter(from_column)}#{from_row + 1}"
+        "#{Cell._column_letter(from_column)}#{from_row + 1}".freeze
       end
 
       # Returns the bottom-right cell coordinate reference string (e.g. "B5"), or nil for 1-cell anchors.
@@ -237,7 +238,7 @@ module Xlsxrb
       def to_cell_ref
         return nil if to_column.nil? || to_row.nil?
 
-        "#{Cell._column_letter(to_column)}#{to_row + 1}"
+        "#{Cell._column_letter(to_column)}#{to_row + 1}".freeze
       end
 
       # Returns whether this image uses a one-cell anchor.
@@ -266,7 +267,7 @@ module Xlsxrb
       def to_h
         attributes = super.except(:unmapped_data)
         attributes[:src_rect] = src_rect.to_hash if src_rect
-        attributes
+        attributes.freeze
       end
 
       # Returns the size of the binary image data in bytes.

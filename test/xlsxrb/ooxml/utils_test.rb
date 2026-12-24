@@ -354,4 +354,12 @@ class UtilsTest < Test::Unit::TestCase
     assert_equal(400, Xlsxrb::Ooxml::Utils.valid_zoom_scale(400))
     assert_nil(Xlsxrb::Ooxml::Utils.valid_zoom_scale(401))
   end
+
+  test "serial_to_date and serial_to_datetime return frozen values" do
+    utils = Xlsxrb::Ooxml::Utils
+    [utils.serial_to_date(1), utils.serial_to_date(46_024), utils.serial_to_date(46_024, date1904: true), utils.serial_to_datetime(46_024.5), utils.serial_to_datetime(1.25, date1904: true)].each do |value|
+      assert_true(value.frozen?, value.inspect)
+    end
+    assert_equal([Date.new(2026, 1, 2), Date.new(2030, 1, 3), Time.utc(2026, 1, 2, 12)], [utils.serial_to_date(46_024), utils.serial_to_date(46_024, date1904: true), utils.serial_to_datetime(46_024.5)])
+  end
 end

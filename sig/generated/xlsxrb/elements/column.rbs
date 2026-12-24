@@ -12,6 +12,8 @@ module Xlsxrb
     class Column
       include ValueObject
 
+      include DeepFreeze
+
       # The types that builders check for the options of a column; see {AttributeTypes}.
       ATTRIBUTE_TYPES: untyped
 

@@ -50,7 +50,7 @@ module Xlsxrb
       # @api public
       #: () -> Array[Elements::Cell]
       def cells
-        _cells_hash.values.sort_by { |c| [c.row_index, c.column_index] }
+        _cells_hash.values.sort_by { |c| [c.row_index, c.column_index] }.freeze
       end
 
       # Access a cell by Excel-style reference (e.g. "A1") or 0-based coordinate indices (row, col).

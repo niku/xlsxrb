@@ -3,11 +3,52 @@
 # rbs_inline: enabled
 
 module Xlsxrb
+  # Immutable value objects that describe workbook content and metadata.
   module Elements
     EMPTY_ERRORS = [].freeze # :nodoc:
     EMPTY_HASH = {}.freeze # :nodoc:
     EMPTY_CELLS = [].freeze # :nodoc:
     EMPTY_ARRAY = [].freeze # :nodoc:
+
+    # Returns +value+ as a value that cannot be changed in place (ADR 0015): +value+ itself when
+    # it and everything it holds are frozen, and otherwise a frozen copy, so that the object the
+    # caller gave is left as it was. A String, a Time, or a Date is copied; an Array or a Hash
+    # is copied with each of its members treated the same way. An object of another kind is
+    # returned as it is.
+    #
+    # @api private
+    # @param value [Object]
+    # @return [Object]
+    #: (untyped value) -> untyped
+    def self.frozen_value(value)
+      case value
+      when String, Time, Date
+        value.frozen? ? value : value.dup.freeze
+      when Array
+        Ractor.shareable?(value) ? value : value.map { |member| frozen_value(member) }.freeze
+      when Hash
+        Ractor.shareable?(value) ? value : value.to_h { |key, member| [frozen_value(key), frozen_value(member)] }.freeze
+      else
+        value
+      end
+    end
+
+    # Makes +freeze+, which ends the constructor of a value object, also freeze what the
+    # attributes hold (ADR 0015): an attribute that is not deeply frozen is replaced by the
+    # copy {Elements.frozen_value} gives, so the object the caller gave is left as it was.
+    #
+    # @api private
+    module DeepFreeze
+      # Freezes the value object and what its attributes hold.
+      #
+      # @return [self]
+      # @api private
+      #: () -> self
+      def freeze
+        instance_variables.each { |name| instance_variable_set(name, Elements.frozen_value(instance_variable_get(name))) } unless frozen?
+        super
+      end
+    end
 
     # Rejects keyword arguments that a value object does not have.
     #
@@ -241,14 +282,14 @@ module Xlsxrb
       #: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
       def deconstruct_keys(keys)
         ivars = self.class.const_get(:VALUE_IVARS)
-        return ivars.transform_values { |ivar| instance_variable_get(ivar) } if keys.nil?
+        return ivars.transform_values { |ivar| instance_variable_get(ivar) }.freeze if keys.nil?
 
         result = {} #: Hash[Symbol, untyped]
         keys.each do |key|
           ivar = ivars[key]
           result[key] = instance_variable_get(ivar) if ivar
         end
-        result
+        result.freeze
       end
 
       # Returns a new instance with specified keyword attributes replaced.
@@ -271,7 +312,7 @@ module Xlsxrb
       # @api public
       #: () -> Hash[Symbol, untyped]
       def to_h
-        self.class.const_get(:VALUE_IVARS).transform_values { |ivar| instance_variable_get(ivar) }
+        self.class.const_get(:VALUE_IVARS).transform_values { |ivar| instance_variable_get(ivar) }.freeze
       end
 
       # Returns a human-readable string representation showing class name and attributes.
@@ -295,6 +336,7 @@ module Xlsxrb
     # @api public
     class Formula
       include ValueObject
+      include DeepFreeze
       singleton_class.prepend(StrictKeywords)
 
       KEY_ALIASES = {
@@ -459,6 +501,7 @@ module Xlsxrb
     # @api public
     class CellError
       include ValueObject
+      include DeepFreeze
 
       value_attributes :code
 
@@ -523,6 +566,7 @@ module Xlsxrb
     # @api public
     class ValidationError
       include ValueObject
+      include DeepFreeze
 
       value_attributes :message, :sheet_index, :sheet_name, :row_index, :column_index
 
@@ -594,6 +638,7 @@ module Xlsxrb
     # @api public
     class RichTextRun
       include ValueObject
+      include DeepFreeze
 
       value_attributes :text, :font
 
@@ -645,7 +690,7 @@ module Xlsxrb
       # @api public
       #: () -> Hash[Symbol, untyped]
       def to_h
-        { text: text, font: font&.to_hash }
+        { text: text, font: font&.to_hash }.freeze
       end
 
       # Returns the plain text of this run.
@@ -678,6 +723,7 @@ module Xlsxrb
     # @api public
     class RichText
       include ValueObject
+      include DeepFreeze
 
       [Enumerable].each { |m| include m }
 
@@ -702,7 +748,7 @@ module Xlsxrb
             RichTextRun.new(text: run[:text].to_s, font: run[:font])
           else raise ArgumentError, "a run must be an Elements::RichTextRun or a Hash (got #{run.inspect})"
           end
-        end.freeze
+        end
         freeze
       end
 
@@ -767,6 +813,7 @@ module Xlsxrb
     # @api public
     class Hyperlink
       include ValueObject
+      include DeepFreeze
       singleton_class.prepend(StrictKeywords)
 
       value_attributes :url, :display, :tooltip, :location
@@ -813,7 +860,7 @@ module Xlsxrb
         h[:display] = display if display
         h[:tooltip] = tooltip if tooltip
         h[:location] = location if location
-        h
+        h.freeze
       end
 
       alias to_hash to_h

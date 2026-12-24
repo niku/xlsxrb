@@ -7542,9 +7542,9 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Worksheet#comments_by_ref": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Hash[String, Elements::Comment]"
+        "Hash[String, Elements::Comment]"
       ],
       "deprecated": false
     },
@@ -7967,9 +7967,9 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Worksheet#threaded_comments_by_ref": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Hash[String, Array[Elements::ThreadedComment]]"
+        "Hash[String, Array[Elements::ThreadedComment]]"
       ],
       "deprecated": false
     },

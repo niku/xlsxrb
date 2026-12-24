@@ -9,6 +9,8 @@ module Xlsxrb
     module MetadataRecord
       include ValueObject
 
+      include DeepFreeze
+
       # : (Module base) -> void
       def self.included: (Module base) -> void
 

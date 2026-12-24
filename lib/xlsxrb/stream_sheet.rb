@@ -154,7 +154,7 @@ module Xlsxrb
       return @dimension if @dimension_checked
 
       @dimension_checked = true
-      @dimension = extract_dimension
+      @dimension = extract_dimension.freeze
     end
 
     # Returns the 0-based range of rows defined in the sheet dimension, or nil.
@@ -433,7 +433,7 @@ module Xlsxrb
     # @api public
     #: () -> Hash[String, Elements::Hyperlink]
     def hyperlinks
-      @hyperlinks ||= Xlsxrb.send(:resolve_hyperlinks, raw_sheet_xml, zip_reader: @zip_reader, entry_name: @entry_name)
+      @hyperlinks ||= Xlsxrb.send(:resolve_hyperlinks, raw_sheet_xml, zip_reader: @zip_reader, entry_name: @entry_name).freeze
     end
 
     # Returns hyperlink metadata for a specific cell reference, or nil.
@@ -572,7 +572,7 @@ module Xlsxrb
             else
               ref_or_row.to_s.upcase
             end
-      threaded_comments_by_ref[ref] || []
+      threaded_comments_by_ref[ref] || Elements::EMPTY_ARRAY
     end
 
     # Returns threaded comments indexed by cell reference.
@@ -584,7 +584,7 @@ module Xlsxrb
       @threaded_comments_by_ref ||= threaded_comments.each_with_object({}) do |c, acc|
         r = c.ref
         (acc[r.to_s.upcase] ||= []) << c if r
-      end.freeze
+      end.each_value(&:freeze).freeze
     end
 
     # Returns all embedded images in this worksheet.
@@ -593,7 +593,7 @@ module Xlsxrb
     # @api public
     #: () -> Array[Elements::Image]
     def images
-      @images ||= Xlsxrb.send(:resolve_images, zip_reader: @zip_reader, entry_name: @entry_name)
+      @images ||= Xlsxrb.send(:resolve_images, zip_reader: @zip_reader, entry_name: @entry_name).freeze
     end
 
     # Returns all images anchored at a specific cell reference or 0-based coordinate.
@@ -610,7 +610,7 @@ module Xlsxrb
             else
               ref_or_row.to_s.upcase
             end
-      images.select { |img| img.ref == ref }
+      images.select { |img| img.ref == ref }.freeze
     end
 
     # Returns merged cell ranges (e.g. ["A1:B2"]) for this worksheet.
@@ -622,9 +622,9 @@ module Xlsxrb
       @merged_cells ||= if raw_sheet_xml.include?("<mergeCell") || raw_sheet_xml.include?(":mergeCell")
                           listener = Ooxml::Reader::MergeCellsListener.new
                           Ooxml::XmlParser.parse(raw_sheet_xml, listener)
-                          listener.ranges
+                          listener.ranges.each(&:freeze).freeze
                         else
-                          [].freeze
+                          Elements::EMPTY_ARRAY
                         end
     end
 
@@ -634,7 +634,7 @@ module Xlsxrb
     # @api public
     #: () -> String?
     def auto_filter
-      @auto_filter ||= auto_filter_data[:ref]
+      @auto_filter ||= auto_filter_data[:ref].freeze
     end
 
     # Returns column filter rules defined for this worksheet.
@@ -903,7 +903,7 @@ module Xlsxrb
       res[:summary_right] = props[:summary_right] unless props[:summary_right].nil?
       res[:show_outline_symbols] = props[:show_outline_symbols] unless props[:show_outline_symbols].nil?
       res[:apply_styles] = props[:apply_styles] unless props[:apply_styles].nil?
-      res
+      res.freeze
     end
 
     # Returns sheet format properties (defaultRowHeight, defaultColWidth, baseColWidth) for this worksheet.
@@ -1022,9 +1022,9 @@ module Xlsxrb
       @cell_watches ||= if raw_sheet_xml.include?("<cellWatches")
                           listener = Ooxml::Reader::CellWatchesListener.new
                           Ooxml::XmlParser.parse(raw_sheet_xml, listener)
-                          listener.watches
+                          listener.watches.each(&:freeze).freeze
                         else
-                          []
+                          Elements::EMPTY_ARRAY
                         end
     end
 
@@ -1132,7 +1132,7 @@ module Xlsxrb
             end_index: (end_idx && end_idx != start_idx ? end_idx : nil),
             unmapped_data: Elements::EMPTY_HASH
           )
-        end
+        end.freeze
       end
     end
 
@@ -1170,7 +1170,7 @@ module Xlsxrb
       return @print_area if defined?(@print_area_resolved) && @print_area_resolved
 
       @print_area_resolved = true
-      @print_area ||= Xlsxrb.send(:extract_sheet_print_area, @defined_names, @name, @sheet_index)
+      @print_area ||= Xlsxrb.send(:extract_sheet_print_area, @defined_names, @name, @sheet_index).freeze
     end
 
     # Returns print titles configuration for this worksheet, or nil if unset.
@@ -1200,7 +1200,7 @@ module Xlsxrb
     # @api public
     #: () -> Array[Elements::ValidationError]
     def errors
-      []
+      Elements::EMPTY_ERRORS
     end
 
     # Returns unmapped metadata for this worksheet.
@@ -1209,7 +1209,7 @@ module Xlsxrb
     # @api public
     #: () -> Hash[Symbol, untyped]
     def unmapped_data
-      {}
+      Elements::EMPTY_HASH
     end
 
     # Returns header/footer images configured for this worksheet.

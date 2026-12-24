@@ -1327,7 +1327,7 @@ module Xlsxrb
           v = utf8!(strip_ws(v)) if v
           f = utf8!(strip_ws(f)) if f
 
-          val = resolve_cell_value(t, v, is, shared_strings)
+          val = resolve_cell_value(t, v, is, shared_strings).freeze
 
           # A shared string cell stores an index into the shared strings, which says nothing
           # to a caller, so its raw value is the text, as it is for an inline string.
@@ -1337,7 +1337,7 @@ module Xlsxrb
                       val.to_s
                     elsif v
                       normalize_text(v)
-                    end
+                    end.freeze
 
           formula_val = if f_attrs
                           cell_ref = ref || "#{COL_LETTERS[c_idx]}#{row_idx + 1}"
@@ -1364,7 +1364,7 @@ module Xlsxrb
           v = utf8!(strip_ws(v)) if v
           f = utf8!(strip_ws(f)) if f
 
-          val = resolve_cell_value(t, v, is, shared_strings)
+          val = resolve_cell_value(t, v, is, shared_strings).freeze
 
           # A shared string cell stores an index into the shared strings, which says nothing
           # to a caller, so its raw value is the text, as it is for an inline string.
@@ -1374,7 +1374,7 @@ module Xlsxrb
                       val.to_s
                     elsif v
                       normalize_text(v)
-                    end
+                    end.freeze
 
           style_idx = s&.to_i
           formula_val = if f_attrs
@@ -1395,7 +1395,7 @@ module Xlsxrb
       def self.fast_scan_row_values(xml, from, to, shared_strings, styles = nil, date1904 = false, type_cast: false)
         # rubocop:enable Style/OptionalBooleanParameter
         chunk = xml.byteslice(from, to - from)
-        return [] if chunk.nil? || chunk.empty?
+        return Elements::EMPTY_ARRAY if chunk.nil? || chunk.empty?
 
         chunk = scrub_row(chunk)
         verify_cells_closed!(chunk)
@@ -1432,10 +1432,10 @@ module Xlsxrb
             end
           end
 
-          row_values[c_idx] = val
+          row_values[c_idx] = val.freeze
         end
 
-        return row_values if matched_any || (!chunk.include?("<c") && !chunk.include?(":c"))
+        return row_values.freeze if matched_any || (!chunk.include?("<c") && !chunk.include?(":c"))
 
         # Fallback for non-standard attribute ordering
         chunk.scan(CELL_GENERIC_RE) do |attrs, _f_attrs, _f, v, is|
@@ -1463,10 +1463,10 @@ module Xlsxrb
             end
           end
 
-          row_values[c_idx] = val
+          row_values[c_idx] = val.freeze
         end
 
-        row_values
+        row_values.freeze
       end
 
       # Counts raw XML cell elements within a row slice without allocating Cell objects or padded placeholders.

@@ -1,6 +1,7 @@
 # Generated from lib/xlsxrb/elements/types.rb with RBS::Inline
 
 module Xlsxrb
+  # Immutable value objects that describe workbook content and metadata.
   module Elements
     EMPTY_ERRORS: untyped
 
@@ -9,6 +10,32 @@ module Xlsxrb
     EMPTY_CELLS: untyped
 
     EMPTY_ARRAY: untyped
+
+    # Returns +value+ as a value that cannot be changed in place (ADR 0015): +value+ itself when
+    # it and everything it holds are frozen, and otherwise a frozen copy, so that the object the
+    # caller gave is left as it was. A String, a Time, or a Date is copied; an Array or a Hash
+    # is copied with each of its members treated the same way. An object of another kind is
+    # returned as it is.
+    #
+    # @api private
+    # @param value [Object]
+    # @return [Object]
+    # : (untyped value) -> untyped
+    def self.frozen_value: (untyped value) -> untyped
+
+    # Makes +freeze+, which ends the constructor of a value object, also freeze what the
+    # attributes hold (ADR 0015): an attribute that is not deeply frozen is replaced by the
+    # copy {Elements.frozen_value} gives, so the object the caller gave is left as it was.
+    #
+    # @api private
+    module DeepFreeze
+      # Freezes the value object and what its attributes hold.
+      #
+      # @return [self]
+      # @api private
+      # : () -> self
+      def freeze: () -> self
+    end
 
     # Rejects keyword arguments that a value object does not have.
     #
@@ -190,6 +217,8 @@ module Xlsxrb
     class Formula
       include ValueObject
 
+      include DeepFreeze
+
       KEY_ALIASES: untyped
 
       # Excel formula expression without leading '=' (e.g. "SUM(A1:A10)").
@@ -304,6 +333,8 @@ module Xlsxrb
     class CellError
       include ValueObject
 
+      include DeepFreeze
+
       # Valid Excel error code string (e.g. "#N/A", "#REF!").
       attr_reader code: String
 
@@ -366,6 +397,8 @@ module Xlsxrb
     class ValidationError
       include ValueObject
 
+      include DeepFreeze
+
       # The rule that is broken, without the location.
       attr_reader message: String
 
@@ -415,6 +448,8 @@ module Xlsxrb
     # @api public
     class RichTextRun
       include ValueObject
+
+      include DeepFreeze
 
       # Plain text for this run.
       attr_reader text: String
@@ -473,6 +508,8 @@ module Xlsxrb
     # @api public
     class RichText
       include ValueObject
+
+      include DeepFreeze
 
       # Formatting runs in this rich text string.
       attr_reader runs: Array[Elements::RichTextRun]
@@ -535,6 +572,8 @@ module Xlsxrb
     # @api public
     class Hyperlink
       include ValueObject
+
+      include DeepFreeze
 
       # Target external URL or URI, or nil.
       attr_reader url: String?

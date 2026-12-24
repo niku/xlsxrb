@@ -16,6 +16,8 @@ module Xlsxrb
     class Image
       include ValueObject
 
+      include DeepFreeze
+
       KEY_ALIASES: untyped
 
       # Image or shape name, or nil.

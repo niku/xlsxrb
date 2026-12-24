@@ -144,7 +144,7 @@ class ConcurrentTest < Test::Unit::TestCase
           Xlsxrb.read(StringIO.new(xlsx_bin)) do |sheet|
             w.sheet(sheet.name) do |ws|
               sheet.each_row do |row|
-                vals = row.values
+                vals = row.values.dup
                 vals[1] = "Success-#{i}" if sheet.name == "Info" && vals[0] == "Metadata"
                 ws.row(vals)
               end
