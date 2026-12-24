@@ -120,6 +120,17 @@ module Xlsxrb
         totals_row_function: enum_map(%w[none sum min max average count countNums stdDev var custom]),
         data_consolidate_function: enum_map(%w[average count countNums max min product stdDev stdDevp sum var varp]),
         sort_method: enum_map(%w[stroke pinYin none]),
+        filter_operator: enum_map(%w[equal lessThan lessThanOrEqual notEqual greaterThanOrEqual greaterThan]),
+        dynamic_filter_type: enum_map(%w[
+                                        null aboveAverage belowAverage tomorrow today yesterday nextWeek thisWeek lastWeek
+                                        nextMonth thisMonth lastMonth nextQuarter thisQuarter lastQuarter nextYear thisYear lastYear
+                                        yearToDate Q1 Q2 Q3 Q4 M1 M2 M3 M4 M5 M6 M7 M8 M9 M10 M11 M12
+                                      ]),
+        calendar_type: enum_map(%w[
+                                  gregorian gregorianUs gregorianMeFrench gregorianArabic hijri hebrew taiwan japan thai korea saka
+                                  gregorianXlitEnglish gregorianXlitFrench none
+                                ]),
+        date_time_grouping: enum_map(%w[year month day hour minute second]),
         phonetic_type: enum_map(%w[halfwidthKatakana fullwidthKatakana Hiragana noConversion]),
         phonetic_alignment: enum_map(%w[noControl left center distributed]),
         edit_as: enum_map(%w[twoCell oneCell absolute]),

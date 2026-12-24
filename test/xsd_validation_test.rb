@@ -1122,4 +1122,27 @@ class XsdValidationTest < Test::Unit::TestCase
       end
     end
   end
+
+  def test_filter_enums_given_as_symbols_xsd_validation
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(%w[a b c d])
+        s.auto_filter = "A1:D2"
+        s.filter_column(0, { type: :dynamic, dynamic_type: :above_average })
+        s.filter_column(1, { type: :custom, and: true, filters: [{ operator: :greater_than_or_equal, val: 1 }, { operator: :not_equal, val: 5 }] })
+        s.filter_column(2, { type: :filters, calendar_type: :gregorian_us, date_group_items: [{ date_time_grouping: :month, year: 2024, month: 3 }] })
+        s.filter_column(3, { type: :dynamic, dynamic_type: :q1 })
+      end
+    end
+
+    [->(path) { Xlsxrb.write(path, &definition) }, ->(path) { Xlsxrb.write(path, Xlsxrb.build(&definition)) }].each do |write|
+      tmp = Tempfile.new(["xsd_filter_enums", ".xlsx"])
+      begin
+        write.call(tmp.path)
+        validate_xlsx_file(tmp.path)
+      ensure
+        tmp.close!
+      end
+    end
+  end
 end

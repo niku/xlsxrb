@@ -1117,14 +1117,14 @@ module Xlsxrb
         when :filters
           f_attrs = {}
           f_attrs[:blank] = "1" if filter[:blank]
-          f_attrs[:calendarType] = filter[:calendar_type].to_s if filter[:calendar_type]
+          f_attrs[:calendarType] = Elements::Enums.to_xml(:calendar_type, filter[:calendar_type]) if filter[:calendar_type]
           values = filter[:values] || []
           date_items = filter[:date_group_items] || []
           if values.any? || date_items.any?
             @builder.open_tag("filters", f_attrs)
             values.each { |val| @builder.empty_tag("filter", { val: val.to_s }) }
             date_items.each do |dg|
-              dg_attrs = { dateTimeGrouping: dg[:date_time_grouping].to_s }
+              dg_attrs = { dateTimeGrouping: Elements::Enums.to_xml(:date_time_grouping, dg[:date_time_grouping]).to_s }
               dg_attrs[:year] = dg[:year].to_s if dg[:year]
               dg_attrs[:month] = dg[:month].to_s if dg[:month]
               dg_attrs[:day] = dg[:day].to_s if dg[:day]
@@ -1143,15 +1143,15 @@ module Xlsxrb
             c_attrs[:and] = "1" if filter[:and]
             @builder.open_tag("customFilters", c_attrs)
             filter[:filters].each do |cf|
-              @builder.empty_tag("customFilter", { operator: cf[:operator], val: cf[:val].to_s })
+              @builder.empty_tag("customFilter", { operator: Elements::Enums.to_xml(:filter_operator, cf[:operator]), val: cf[:val].to_s })
             end
           else
             @builder.open_tag("customFilters")
-            @builder.empty_tag("customFilter", { operator: filter[:operator], val: filter[:val].to_s })
+            @builder.empty_tag("customFilter", { operator: Elements::Enums.to_xml(:filter_operator, filter[:operator]), val: filter[:val].to_s })
           end
           @builder.close_tag("customFilters")
         when :dynamic
-          d_attrs = { type: filter[:dynamic_type].to_s }
+          d_attrs = { type: Elements::Enums.to_xml(:dynamic_filter_type, filter[:dynamic_type]).to_s }
           d_attrs[:val] = filter[:val].to_s unless filter[:val].nil?
           d_attrs[:valIso] = filter[:val_iso].to_s if filter[:val_iso]
           d_attrs[:maxVal] = filter[:max_val].to_s unless filter[:max_val].nil?
