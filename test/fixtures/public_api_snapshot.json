@@ -636,20 +636,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::ChartBuilder#first_slice_ang": {
-      "kind": "method",
-      "signatures": [
-        "() -> Integer?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::ChartBuilder#first_slice_ang=": {
-      "kind": "method",
-      "signatures": [
-        "(Integer? value) -> Integer?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::ChartBuilder#first_slice_angle": {
       "kind": "method",
       "signatures": [
@@ -9761,13 +9747,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::StyleBuilder#apply_options!": {
-      "kind": "method",
-      "signatures": [
-        "(**untyped) -> self"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::StyleBuilder#bold=": {
       "kind": "method",
       "signatures": [
@@ -9880,13 +9859,6 @@
         "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::StyleBuilder#border_outline": {
-      "kind": "method",
-      "signatures": [
-        "(?bool value) -> void"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::StyleBuilder#border_outline=": {
       "kind": "method",

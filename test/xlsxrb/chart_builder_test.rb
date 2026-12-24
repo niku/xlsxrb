@@ -210,19 +210,15 @@ class ChartBuilderTest < Test::Unit::TestCase
     end
   end
 
-  test "first_slice_angle and deprecated first_slice_ang" do
+  test "first_slice_angle sets the first_slice_ang option, and the first_slice_ang methods are removed" do
     builder = Xlsxrb::ChartBuilder.new
     assert_nil(builder.first_slice_angle)
     builder.first_slice_angle = 90
     assert_equal(90, builder.first_slice_angle)
     assert_equal(90, builder.options[:first_slice_ang])
 
-    captured = capture_warnings do
-      builder.first_slice_ang = 45
-      assert_equal(45, builder.first_slice_ang)
-    end
-    assert_include(captured, "ChartBuilder#first_slice_ang= is deprecated")
-    assert_include(captured, "ChartBuilder#first_slice_ang is deprecated")
+    refute_respond_to(builder, :first_slice_ang)
+    refute_respond_to(builder, :first_slice_ang=)
   end
 
   test "chart_builder series preserves keyword arguments when block is also given" do

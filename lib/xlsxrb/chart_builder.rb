@@ -591,29 +591,6 @@ module Xlsxrb
       @options[:first_slice_ang] = value
     end
 
-    # Returns the angle of the first pie/doughnut slice in degrees (`<c:firstSliceAng>`), or nil.
-    #
-    # @deprecated Use {#first_slice_angle} instead. Removed in 0.3.0.
-    # @return [Integer, nil]
-    # @api public
-    #: () -> Integer?
-    def first_slice_ang
-      Deprecation.warn("ChartBuilder#first_slice_ang is deprecated and will be removed in 0.3.0; use first_slice_angle instead.", uplevel: 1)
-      first_slice_angle
-    end
-
-    # Sets the angle of the first pie/doughnut slice in degrees (`<c:firstSliceAng>`, 0..360).
-    #
-    # @deprecated Use {#first_slice_angle=} instead. Removed in 0.3.0.
-    # @param value [Integer, nil]
-    # @return [Integer, nil]
-    # @api public
-    #: (Integer? value) -> Integer?
-    def first_slice_ang=(value)
-      Deprecation.warn("ChartBuilder#first_slice_ang= is deprecated and will be removed in 0.3.0; use first_slice_angle= instead.", uplevel: 1)
-      self.first_slice_angle = value
-    end
-
     # Returns whether to show the legend key in data labels.
     #
     # @return [Boolean]

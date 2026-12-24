@@ -734,16 +734,6 @@ module RubyLsp
           label: "first_slice_angle=",
           detail: "(value) -> Integer?",
           documentation: "Sets the first pie/doughnut slice angle in degrees (`<c:firstSliceAng>`, 0..360)."
-        },
-        {
-          label: "first_slice_ang",
-          detail: "() -> Integer?",
-          documentation: "Deprecated alias for `first_slice_angle`."
-        },
-        {
-          label: "first_slice_ang=",
-          detail: "(value) -> Integer?",
-          documentation: "Deprecated alias for `first_slice_angle=`."
         }
       ].freeze
 
@@ -1112,11 +1102,6 @@ module RubyLsp
           label: "border_outline=",
           detail: "(bool) -> bool",
           documentation: "Sets whether border outline attribute is enabled."
-        },
-        {
-          label: "border_outline",
-          detail: "(value = true) -> void",
-          documentation: "Deprecated; use `border_outline=` instead."
         },
         {
           label: "font",

@@ -481,7 +481,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
     assert_empty chart_actual - chart_listed, "ChartBuilder methods missing from Ruby LSP completions: #{(chart_actual - chart_listed).inspect}"
 
     style_internal = %w[
-      alignment= apply_options! border= border_props fill= fill_pattern= fill_props
+      alignment= border= border_props fill= fill_pattern= fill_props
       font= font_props name protection= register_with same_format? with_number_format
     ]
     style_actual = Xlsxrb::StyleBuilder.public_instance_methods(false).map(&:to_s)

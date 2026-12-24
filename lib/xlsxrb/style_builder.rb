@@ -352,7 +352,7 @@ module Xlsxrb
     BORDER_DIAGONAL_KEYS = %i[style color up down].freeze
     private_constant :BORDER_SIDE_KEYS, :BORDER_DIAGONAL_KEYS
 
-    # Top-level keys accepted by #apply_options!.
+    # Top-level keys accepted by style(name, **opts).
     OPTION_KEYS = %i[
       font bold italic font_size font_name font_color underline strike outline shadow condense extend font_vertical_align superscript subscript
       fill fill_color fill_pattern fill_gradient
@@ -406,20 +406,8 @@ module Xlsxrb
       copy
     end
 
-    # Applies option-style definitions so callers can use add_style(name, **opts)
-    # as an alternative to block-based fluent chaining.
-    # Applies option-style definitions so callers can configure a style via Hash options.
+    # Applies the options given to style(name, **opts).
     #
-    # @deprecated Pass options to {WorkbookBuilder#style} / {StreamWriter#style} or configure via the block instead. Removed in 0.3.0.
-    # @param opts [Hash] The styling options.
-    # @return [self]
-    # @api public
-    #: (**untyped) -> self
-    def apply_options!(**opts)
-      Xlsxrb::Deprecation.warn("StyleBuilder#apply_options! is deprecated and will be removed in 0.3.0; pass options to style(...) or use the style block instead.")
-      apply_options_internal!(**opts)
-    end
-
     # @api private
     #: (**untyped) -> self
     def apply_options_internal!(**opts)
@@ -1296,20 +1284,6 @@ module Xlsxrb
       @border_props[:outline] = typed(:border_outline, value) ? true : false
     end
 
-    # Sets whether border applies to the outer outline (`outline` attribute on `<border>`).
-    # @deprecated Use {#border_outline=} instead. Removed in 0.3.0.
-    # @param value [Boolean] Whether outline border behavior is enabled.
-    # @return [void]
-    # @api public
-    #: (?bool value) -> void
-    # rubocop:disable Style/OptionalBooleanParameter
-    def border_outline(value = true)
-      Deprecation.warn("StyleBuilder#border_outline is deprecated and will be removed in 0.3.0; use border_outline= instead.", uplevel: 1)
-      self.border_outline = value
-      nil
-    end
-    # rubocop:enable Style/OptionalBooleanParameter
-
     # --- Alignment Properties ---
 
     # Configures or returns alignment properties.
@@ -1593,7 +1567,7 @@ module Xlsxrb
       value
     end
 
-    # Raises ArgumentError for option keys #apply_options! does not know, and for a nested
+    # Raises ArgumentError for option keys style(name, **opts) does not know, and for a nested
     # group (font:, fill:, ...) given together with its flat keys, which would be ignored.
     #: (Hash[Symbol, untyped] opts) -> void
     def check_options!(opts)

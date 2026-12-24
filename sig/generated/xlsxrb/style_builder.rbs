@@ -89,7 +89,7 @@ module Xlsxrb
 
     BORDER_DIAGONAL_KEYS: untyped
 
-    # Top-level keys accepted by #apply_options!.
+    # Top-level keys accepted by style(name, **opts).
     OPTION_KEYS: untyped
 
     # Keys accepted inside the nested option hashes.
@@ -111,17 +111,8 @@ module Xlsxrb
     # : (String name, String | Integer number_format) -> StyleBuilder
     def with_number_format: (String name, String | Integer number_format) -> StyleBuilder
 
-    # Applies option-style definitions so callers can use add_style(name, **opts)
-    # as an alternative to block-based fluent chaining.
-    # Applies option-style definitions so callers can configure a style via Hash options.
+    # Applies the options given to style(name, **opts).
     #
-    # @deprecated Pass options to {WorkbookBuilder#style} / {StreamWriter#style} or configure via the block instead. Removed in 0.3.0.
-    # @param opts [Hash] The styling options.
-    # @return [self]
-    # @api public
-    # : (**untyped) -> self
-    def apply_options!: (**untyped) -> self
-
     # @api private
     # : (**untyped) -> self
     def apply_options_internal!: (**untyped) -> self
@@ -594,15 +585,6 @@ module Xlsxrb
     # : (bool value) -> bool
     def border_outline=: (bool value) -> bool
 
-    # Sets whether border applies to the outer outline (`outline` attribute on `<border>`).
-    # @deprecated Use {#border_outline=} instead. Removed in 0.3.0.
-    # @param value [Boolean] Whether outline border behavior is enabled.
-    # @return [void]
-    # @api public
-    # : (?bool value) -> void
-    # rubocop:disable Style/OptionalBooleanParameter
-    def border_outline: (?bool value) -> void
-
     # Configures or returns alignment properties.
     # When called with 0 arguments/keywords, returns the current alignment Hash.
     # When called with keyword arguments, merges the properties and returns nil.
@@ -805,7 +787,7 @@ module Xlsxrb
     # : (Symbol name, untyped value) -> untyped
     def typed: (Symbol name, untyped value) -> untyped
 
-    # Raises ArgumentError for option keys #apply_options! does not know, and for a nested
+    # Raises ArgumentError for option keys style(name, **opts) does not know, and for a nested
     # group (font:, fill:, ...) given together with its flat keys, which would be ignored.
     # : (Hash[Symbol, untyped] opts) -> void
     def check_options!: (Hash[Symbol, untyped] opts) -> void

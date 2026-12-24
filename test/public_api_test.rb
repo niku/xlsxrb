@@ -5059,14 +5059,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(messages.first(3), build_messages)
   end
 
-  test "StyleBuilder#apply_options! emits a deprecation warning" do
-    err_style = capture_stderr do
-      sb = Xlsxrb::StyleBuilder.new("h")
-      sb.apply_options!(bold: true)
-      assert_true(sb.bold?)
-    end
-    assert_match(/\[Xlsxrb DEPRECATION\] StyleBuilder#apply_options! is deprecated/, err_style)
-
+  test "style options and the Xlsxrb::Colors helpers emit no deprecation warning" do
     clean = capture_stderr do
       Xlsxrb.build do |b|
         b.style("h", bold: true)

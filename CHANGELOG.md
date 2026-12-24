@@ -144,6 +144,7 @@
 - Remove `Xlsxrb.palette_color`, `Xlsxrb.to_hex_color`, and `Xlsxrb.split_coordinate`, deprecated in 0.2.5 and 0.2.6. Call `Xlsxrb::Colors.palette_color` and `Xlsxrb::Colors.to_hex` for the first two. For the third, `Xlsxrb.parse_ref("BC100")` gives the 0-based row and column indices, and `Xlsxrb.column_letter` gives the letters of a column index.
 - Remove `DeferredWorksheet`, which `WorkbookBuilder#sheet` and `WorkbookBuilder#[]` returned and which warned on first use. Read a built sheet from the workbook that `Xlsxrb.build` returns.
 - Remove `ReturnedStyleBuilder`, which `style` returned.
+- Remove `StyleBuilder#apply_options!`, `StyleBuilder#border_outline(value)`, `ChartBuilder#first_slice_ang`, and `ChartBuilder#first_slice_ang=`, which warned. Pass options to `style(name, **opts)` or set them in the `style` block, and use `StyleBuilder#border_outline=`, `ChartBuilder#first_slice_angle`, and `ChartBuilder#first_slice_angle=`. `StyleBuilder#border_outline?` still reads the outline flag.
 
 ## [0.2.6] - 2026-12-13
 

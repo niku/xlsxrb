@@ -402,23 +402,6 @@ module Xlsxrb
     # : (Integer? value) -> Integer?
     def first_slice_angle=: (Integer? value) -> Integer?
 
-    # Returns the angle of the first pie/doughnut slice in degrees (`<c:firstSliceAng>`), or nil.
-    #
-    # @deprecated Use {#first_slice_angle} instead. Removed in 0.3.0.
-    # @return [Integer, nil]
-    # @api public
-    # : () -> Integer?
-    def first_slice_ang: () -> Integer?
-
-    # Sets the angle of the first pie/doughnut slice in degrees (`<c:firstSliceAng>`, 0..360).
-    #
-    # @deprecated Use {#first_slice_angle=} instead. Removed in 0.3.0.
-    # @param value [Integer, nil]
-    # @return [Integer, nil]
-    # @api public
-    # : (Integer? value) -> Integer?
-    def first_slice_ang=: (Integer? value) -> Integer?
-
     # Returns whether to show the legend key in data labels.
     #
     # @return [Boolean]

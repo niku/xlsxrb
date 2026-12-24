@@ -400,9 +400,9 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal({ locked: true, hidden: false }, b2.protection)
   end
 
-  # --- Number format & apply_options! ---
+  # --- Number format & style options ---
 
-  test "number format and apply_options! option hash" do
+  test "number format and style option hash" do
     b = Xlsxrb::StyleBuilder.new
     assert_nil(b.number_format)
     b.number_format = "$#,##0.00"
@@ -629,14 +629,11 @@ class StyleBuilderTest < Test::Unit::TestCase
     b.border_outline = false
     assert_equal(false, b.border_outline?)
 
-    # Removed vert_align methods stay absent; border_outline deprecation remains
+    # The removed vert_align methods, border_outline(value), and apply_options! stay absent
     refute_respond_to(b, :vert_align)
     refute_respond_to(b, :vert_align=)
-    captured = capture_stderr_for_style do
-      assert_nil(b.border_outline(true))
-    end
-    assert_include(captured, "StyleBuilder#border_outline is deprecated")
-    assert_equal(true, b.border_outline?)
+    refute_respond_to(b, :border_outline)
+    refute_respond_to(b, :apply_options!)
   end
 
   test "border directional setters accept scalars, hashes, and nil without deprecation warnings" do
