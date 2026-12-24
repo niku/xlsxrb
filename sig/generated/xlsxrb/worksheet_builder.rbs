@@ -3,6 +3,10 @@
 module Xlsxrb
   # DSL context for building a single in-memory worksheet in {Xlsxrb.build}.
   #
+  # The sheet can be configured and given rows until the block given to {Xlsxrb.build} has ended,
+  # also after its own sheet block. Once the workbook is built, every method that configures the
+  # sheet or adds to it raises {Xlsxrb::Error}; the methods that only report its state still work.
+  #
   # @api public
   class WorksheetBuilder
     # @param name [String] The worksheet name.

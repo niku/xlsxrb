@@ -22,6 +22,10 @@ module Xlsxrb
   #     end
   #   end
   #
+  # Once the writer is closed, which {Xlsxrb.write} does when its block has ended, every method
+  # that configures the workbook or writes to it raises {Xlsxrb::Error}; the methods that only
+  # report its state, such as {#sheet_names} and the getters called without arguments, still work.
+  #
   # @api public
   class StreamWriter
     OMITTED = Object.new.freeze
@@ -165,6 +169,7 @@ module Xlsxrb
     # @api public
     #: ((String | Symbol | Integer)? value) -> (String | Symbol | Integer | nil)
     def active_sheet=(value)
+      check_open!
       @active_sheet = value
       if value.is_a?(Integer)
         @workbook_view[:active_sheet_index] = value
@@ -187,6 +192,7 @@ module Xlsxrb
     # @api public
     #: ((String | Symbol | Integer)? value) -> (String | Symbol | Integer | nil)
     def first_sheet=(value)
+      check_open!
       @first_sheet = value
       if value.is_a?(Integer)
         @workbook_view[:first_sheet_index] = value
@@ -203,6 +209,7 @@ module Xlsxrb
     # @api public
     #: (bool? visible) -> bool?
     def show_sheet_tabs=(visible)
+      check_open!
       @workbook_view[:show_sheet_tabs] = visible
       visible
     end
@@ -232,6 +239,7 @@ module Xlsxrb
     # @api public
     #: (Integer? ratio) -> Integer?
     def tab_ratio=(ratio)
+      check_open!
       @workbook_view[:tab_ratio] = ratio
       ratio
     end
@@ -253,6 +261,7 @@ module Xlsxrb
     def workbook_properties(**opts)
       return Elements::WorkbookProperties.new(**@workbook_properties) if opts.empty?
 
+      check_open!
       validated = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, opts)
       Elements::Enums.normalize_input!(:update_links, validated[:update_links], name: :update_links) if validated.key?(:update_links)
       check_date1904_before_sheets!(validated.fetch(:date1904, @workbook_properties[:date1904]))
@@ -268,6 +277,7 @@ module Xlsxrb
     # @api public
     #: (untyped props) -> void
     def workbook_properties=(props)
+      check_open!
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
       validated = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, h)
       Elements::Enums.normalize_input!(:update_links, validated[:update_links], name: :update_links) if validated.key?(:update_links)
@@ -289,6 +299,7 @@ module Xlsxrb
     def workbook_view(**opts)
       return Elements::WorkbookView.new(**@workbook_view) if opts.empty?
 
+      check_open!
       validated = DslHelpers.validate_strict_keywords(Elements::WorkbookView, opts)
       @workbook_view.merge!(validated)
       @active_sheet = validated[:active_sheet_index] if validated.key?(:active_sheet_index)
@@ -303,6 +314,7 @@ module Xlsxrb
     # @api public
     #: (untyped view) -> void
     def workbook_view=(view)
+      check_open!
       h = view.respond_to?(:to_h) ? view.to_h : (view || {})
       validated = DslHelpers.validate_strict_keywords(Elements::WorkbookView, h)
       @workbook_view = validated
@@ -324,6 +336,7 @@ module Xlsxrb
     def calc_properties(**opts)
       return Elements::CalcProperties.new(**@calc_properties) if opts.empty?
 
+      check_open!
       validated = DslHelpers.validate_strict_keywords(Elements::CalcProperties, opts)
       @calc_properties.merge!(validated)
       nil
@@ -336,6 +349,7 @@ module Xlsxrb
     # @api public
     #: (untyped props) -> void
     def calc_properties=(props)
+      check_open!
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
       validated = DslHelpers.validate_strict_keywords(Elements::CalcProperties, h)
       @calc_properties = validated
@@ -417,6 +431,7 @@ module Xlsxrb
     # @api public
     #: (?String | Hash[Symbol, untyped]? name, ?Float | Integer | nil size, **untyped opts) -> void
     def default_font(name = nil, size = nil, **opts)
+      check_open!
       font_opts = name.is_a?(Hash) ? name.merge(opts) : opts
       unless font_opts.empty?
         validated = DslHelpers.validate_allowed_keywords(font_opts, allowed: DslHelpers::DEFAULT_FONT_KEYS, context: "default_font")
@@ -432,6 +447,9 @@ module Xlsxrb
     # `sheet_format`, `sheet_properties`, `outline_properties`, `tab_color=`, `code_name=`,
     # `fit_to_page=`, and `page_setup` with `fit_to_width` or `fit_to_height`. After a row
     # is written or skipped they raise {Xlsxrb::Error}.
+    #
+    # A sheet is written to until the next sheet is started or the writer is closed. After that,
+    # every method that configures the sheet or writes to it raises {Xlsxrb::Error}.
     #
     # @api public
     class WorksheetProxy
@@ -1617,6 +1635,7 @@ module Xlsxrb
       # earlier sheet, or a sheet that was never created.
       #: () -> Error
       def inactive_sheet_error
+        return Error.new("The workbook is closed: configure sheet '#{@sheet_name}' and write its rows inside the block given to Xlsxrb.write") if @writer.__send__(:closed?)
         return Error.new("Sheet '#{@sheet_name}' does not exist. Create it with sheet before writing to it.") unless @writer.sheet_names.include?(@sheet_name)
 
         Error.new("Sheet '#{@sheet_name}' is no longer active. In streaming mode, you cannot write to a previous sheet.")
@@ -1848,6 +1867,7 @@ module Xlsxrb
     # @api public
     #: (String | Symbol | nil val) -> String?
     def code_name=(val)
+      check_open!
       if @current_sheet.nil?
         @workbook_properties[:code_name] = val&.to_s
       else
@@ -1872,6 +1892,7 @@ module Xlsxrb
     # @api public
     #: (String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped) -> void
     def defined_name(name, value = nil, sheet: nil, scope: nil, hidden: false, columns: nil, rows: nil, range: nil)
+      check_open!
       local_sheet = DslHelpers.resolve_defined_name_scope(scope)
       if @strict_excel_mode
         DslHelpers.validate_defined_name!(name)
@@ -1905,6 +1926,7 @@ module Xlsxrb
       if opts.empty?
         @workbook_protection ? Elements::WorkbookProtection.new(**@workbook_protection) : nil
       else
+        check_open!
         @workbook_protection = DslHelpers.normalize_workbook_protection(opts)
         nil
       end
@@ -1917,6 +1939,7 @@ module Xlsxrb
     # @api public
     #: (untyped opts) -> void
     def workbook_protection=(opts)
+      check_open!
       @workbook_protection = opts.is_a?(Elements::MetadataRecord) ? opts.to_h : (opts && DslHelpers.normalize_workbook_protection(opts))
     end
 
@@ -1933,6 +1956,7 @@ module Xlsxrb
     def core_properties(**opts)
       return Elements::CoreProperties.new(**@core_properties) if opts.empty?
 
+      check_open!
       validated = DslHelpers.validate_strict_keywords(Elements::CoreProperties, opts)
       validated[:created] = Elements::CoreProperties.parse_timestamp(validated[:created], name: :created) if validated.key?(:created)
       validated[:modified] = Elements::CoreProperties.parse_timestamp(validated[:modified], name: :modified) if validated.key?(:modified)
@@ -1947,6 +1971,7 @@ module Xlsxrb
     # @api public
     #: (Hash[Symbol, untyped] | Elements::CoreProperties props) -> void
     def core_properties=(props)
+      check_open!
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
       validated = DslHelpers.validate_strict_keywords(Elements::CoreProperties, h)
       validated[:created] = Elements::CoreProperties.parse_timestamp(validated[:created], name: :created) if validated.key?(:created)
@@ -1968,6 +1993,7 @@ module Xlsxrb
     def app_properties(**opts)
       return Elements::AppProperties.new(**@app_properties) if opts.empty?
 
+      check_open!
       @app_properties.merge!(DslHelpers.normalize_app_properties(opts))
       nil
     end
@@ -1979,6 +2005,7 @@ module Xlsxrb
     # @api public
     #: (Hash[Symbol, untyped] | Elements::AppProperties props) -> void
     def app_properties=(props)
+      check_open!
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
       @app_properties = DslHelpers.normalize_app_properties(h)
       nil
@@ -1996,6 +2023,7 @@ module Xlsxrb
     # @api public
     #: (String name, String | Integer | Float | bool | Time | Date value, ?type: ::Symbol?, ?link_target: String?) -> void
     def custom_property(name, value, type: nil, link_target: nil)
+      check_open!
       raise ArgumentError, "custom property value must not be nil" if value.nil?
 
       DslHelpers.check_custom_property_name!(name.to_s, @custom_properties.map(&:name)) if @strict_excel_mode
@@ -2116,7 +2144,12 @@ module Xlsxrb
 
     #: () -> void
     def check_open!
-      raise Error, "The workbook is closed: define its sheets and styles inside the block given to Xlsxrb.write" if @closed
+      raise Error, "The workbook is closed: configure it and define its sheets and styles inside the block given to Xlsxrb.write" if @closed
+    end
+
+    #: () -> bool
+    def closed?
+      @closed
     end
 
     # rubocop:disable Style/OptionalBooleanParameter

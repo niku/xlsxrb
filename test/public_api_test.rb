@@ -428,7 +428,7 @@ class PublicApiTest < Test::Unit::TestCase
       w.sheet("S") { |s| s.row([1]) }
     end
     written = io.string.dup
-    closed = Xlsxrb::Error.new("The workbook is closed: define its sheets and styles inside the block given to Xlsxrb.write")
+    closed = Xlsxrb::Error.new("The workbook is closed: configure it and define its sheets and styles inside the block given to Xlsxrb.write")
     assert_raise(closed) { writer.sheet("T") }
     assert_raise(closed) { writer.style("bold", bold: true) }
     assert_raise(closed) { writer.cell_style("Heading 1", builtin_id: 16) }
@@ -447,11 +447,172 @@ class PublicApiTest < Test::Unit::TestCase
       builder = w
       w.sheet("S") { |s| s.row([1]) }
     end
-    built = Xlsxrb::Error.new("The workbook is built: define its sheets and styles inside the block given to Xlsxrb.build")
+    built = Xlsxrb::Error.new("The workbook is built: configure it and define its sheets and styles inside the block given to Xlsxrb.build")
     assert_raise(built) { builder.sheet("T") }
     assert_raise(built) { builder.style("bold", bold: true) }
     assert_raise(built) { builder.cell_style("Heading 1", builtin_id: 16) }
     assert_equal(["S"], workbook.sheet_names)
+  end
+
+  test "every method that configures or writes raises Xlsxrb::Error once the workbook is built or closed" do
+    workbook_calls = {
+      "active_sheet=" => ->(w) { w.active_sheet = 0 },
+      "app_properties" => ->(w) { w.app_properties(company: "C") },
+      "app_properties=" => ->(w) { w.app_properties = { company: "C" } },
+      "calc_properties" => ->(w) { w.calc_properties(full_calc_on_load: true) },
+      "calc_properties=" => ->(w) { w.calc_properties = { full_calc_on_load: true } },
+      "cell_style" => ->(w) { w.cell_style("Heading 1", builtin_id: 16) },
+      "code_name=" => ->(w) { w.code_name = "Book" },
+      "core_properties" => ->(w) { w.core_properties(title: "T") },
+      "core_properties=" => ->(w) { w.core_properties = { title: "T" } },
+      "custom_property" => ->(w) { w.custom_property("key", "value") },
+      "default_font" => ->(w) { w.default_font("Arial", 10) },
+      "defined_name" => ->(w) { w.defined_name("Name", "S!$A$1") },
+      "first_sheet=" => ->(w) { w.first_sheet = 0 },
+      "sheet" => ->(w) { w.sheet("T") },
+      "show_sheet_tabs=" => ->(w) { w.show_sheet_tabs = false },
+      "style" => ->(w) { w.style(:bold, bold: true) },
+      "tab_ratio=" => ->(w) { w.tab_ratio = 500 },
+      "workbook_properties" => ->(w) { w.workbook_properties(code_name: "Book") },
+      "workbook_properties=" => ->(w) { w.workbook_properties = { code_name: "Book" } },
+      "workbook_protection" => ->(w) { w.workbook_protection(lock_structure: true) },
+      "workbook_protection=" => ->(w) { w.workbook_protection = { lock_structure: true } },
+      "workbook_view" => ->(w) { w.workbook_view(tab_ratio: 500) },
+      "workbook_view=" => ->(w) { w.workbook_view = { tab_ratio: 500 } }
+    }.transform_keys(&:to_sym)
+    workbook_getters = %i[app_properties calc_properties core_properties workbook_properties workbook_protection workbook_view]
+    workbook_readers = %i[[] active_sheet code_name custom_properties defined_names first_sheet sheet_names show_sheet_tabs? styles tab_ratio]
+
+    sheet_calls = {
+      "<<" => ->(s) { s << [1] },
+      "auto_filter=" => ->(s) { s.auto_filter = "A1:B2" },
+      "background_image=" => ->(s) { s.background_image = nil },
+      "cell_watch" => ->(s) { s.cell_watch("A1") },
+      "chart" => ->(s) { s.chart(:bar) { |c| c.series(values: "S!$A$1:$A$1") } },
+      "code_name=" => ->(s) { s.code_name = "Sheet" },
+      "column" => ->(s) { s.column(0, width: 12) },
+      "column_break" => ->(s) { s.column_break(1) },
+      "comment" => ->(s) { s.comment("A1", "Note") },
+      "conditional_format" => ->(s) { s.conditional_format("A1:A2", type: :cell_is, operator: :greater_than, formula: "0", fill_color: "FFEEAA") },
+      "data_validation" => ->(s) { s.data_validation("A1:A2", type: :list, list: %w[X Y]) },
+      "defined_name" => ->(s) { s.defined_name("Local", "S!$A$1") },
+      "filter_column" => ->(s) { s.filter_column(0, ["A"]) },
+      "fit_to_page=" => ->(s) { s.fit_to_page = true },
+      "freeze_pane" => ->(s) { s.freeze_pane(row: 1) },
+      "freeze_pane=" => ->(s) { s.freeze_pane = nil },
+      "group_columns" => ->(s) { s.group_columns(0..1, level: 1) },
+      "group_rows" => ->(s) { s.group_rows(level: 1) { nil } },
+      "header_footer" => ->(s) { s.header_footer(odd_header: "&CTitle") },
+      "header_footer=" => ->(s) { s.header_footer = { odd_header: "&CTitle" } },
+      "header_footer_image" => ->(s) { s.header_footer_image("png", position: :left_header, extension: "png") },
+      "hyperlink" => ->(s) { s.hyperlink("A1", "https://example.com") },
+      "ignored_error" => ->(s) { s.ignored_error("A1", eval_error: true) },
+      "image" => ->(s) { s.image("png") },
+      "merge" => ->(s) { s.merge("A1:B1") },
+      "outline_properties" => ->(s) { s.outline_properties(summary_below: false) },
+      "outline_properties=" => ->(s) { s.outline_properties = { summary_below: false } },
+      "page_margins" => ->(s) { s.page_margins(left: 1.0) },
+      "page_margins=" => ->(s) { s.page_margins = { left: 1.0 } },
+      "page_setup" => ->(s) { s.page_setup(orientation: :landscape) },
+      "page_setup=" => ->(s) { s.page_setup = { orientation: :landscape } },
+      "phonetic_properties=" => ->(s) { s.phonetic_properties = { font_id: 0 } },
+      "pivot_table" => ->(s) { s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [{ field: 1 }]) },
+      "print_area=" => ->(s) { s.print_area = "A1:B2" },
+      "print_options" => ->(s) { s.print_options(grid_lines: true) },
+      "print_options=" => ->(s) { s.print_options = { grid_lines: true } },
+      "print_titles" => ->(s) { s.print_titles(rows: "1:1") },
+      "print_titles=" => ->(s) { s.print_titles = { rows: "1:1" } },
+      "protected_range" => ->(s) { s.protected_range("Range", "A1:B2") },
+      "row" => ->(s) { s.row([1]) },
+      "row_break" => ->(s) { s.row_break(1) },
+      "selection" => ->(s) { s.selection("A1") },
+      "selection=" => ->(s) { s.selection = { active_cell: "A1" } },
+      "shape" => ->(s) { s.shape(preset: :rect) },
+      "sheet_calc_properties" => ->(s) { s.sheet_calc_properties(full_calc_on_load: true) },
+      "sheet_calc_properties=" => ->(s) { s.sheet_calc_properties = { full_calc_on_load: true } },
+      "sheet_format" => ->(s) { s.sheet_format(default_row_height: 20) },
+      "sheet_format=" => ->(s) { s.sheet_format = { default_row_height: 20 } },
+      "sheet_properties" => ->(s) { s.sheet_properties(filter_mode: false) },
+      "sheet_properties=" => ->(s) { s.sheet_properties = { filter_mode: false } },
+      "sheet_protection" => ->(s) { s.sheet_protection(sheet: true) },
+      "sheet_protection=" => ->(s) { s.sheet_protection = { sheet: true } },
+      "sheet_view" => ->(s) { s.sheet_view(show_grid_lines: false) },
+      "sheet_view=" => ->(s) { s.sheet_view = { show_grid_lines: false } },
+      "skip_rows" => ->(s) { s.skip_rows(1) },
+      "sort_state" => ->(s) { s.sort_state("A1:B2", [{ ref: "A2:A2" }]) },
+      "sort_state=" => ->(s) { s.sort_state = nil },
+      "sparkline_group" => ->(s) { s.sparkline_group(sparklines: [{ data_ref: "A1:B1", location_ref: "C1" }]) },
+      "split_pane" => ->(s) { s.split_pane(x_split: 100) },
+      "split_pane=" => ->(s) { s.split_pane = nil },
+      "state=" => ->(s) { s.state = :hidden },
+      "style" => ->(s) { s.style(:italic, italic: true) },
+      "tab_color=" => ->(s) { s.tab_color = "FF0000" },
+      "table" => ->(s) { s.table("A1:B2", columns: %w[A B]) },
+      "threaded_comment" => ->(s) { s.threaded_comment("A1", "Thread") }
+    }.transform_keys(&:to_sym)
+    sheet_getters = %i[
+      freeze_pane header_footer outline_properties page_margins page_setup print_options print_titles selection
+      sheet_calc_properties sheet_format sheet_properties sheet_protection sheet_view sort_state split_pane
+    ]
+    sheet_readers = %i[auto_filter background_image code_name columns fit_to_page? ignored_errors name phonetic_properties print_area state tab_color]
+
+    # Every public method is either in a table above or named here, so a new method has to be classified.
+    internal = { Xlsxrb::WorksheetBuilder => %i[close defined_names snapshot styles],
+                 Xlsxrb::StreamWriter => %i[cleanup! close compression_level current_sheet internal_sheet_setup shared_strings? start_sheet_entry] }
+    { Xlsxrb::WorkbookBuilder => workbook_calls.keys + workbook_readers,
+      Xlsxrb::StreamWriter => workbook_calls.keys + workbook_readers,
+      Xlsxrb::WorksheetBuilder => sheet_calls.keys + sheet_readers,
+      Xlsxrb::StreamWriter::WorksheetProxy => sheet_calls.keys + sheet_readers }.each do |klass, names|
+      assert_equal((names + internal.fetch(klass, [])).sort, klass.public_instance_methods(false).sort, klass.name)
+    end
+
+    builder = nil
+    built_sheet = nil
+    workbook = Xlsxrb.build do |w|
+      builder = w
+      built_sheet = w.sheet("S")
+      built_sheet.row([1])
+    end
+    workbook_calls.each do |name, call|
+      error = assert_raise(Xlsxrb::Error, "WorkbookBuilder##{name}") { call.call(builder) }
+      assert_equal("The workbook is built: configure it and define its sheets and styles inside the block given to Xlsxrb.build", error.message, name.to_s)
+    end
+    sheet_calls.each do |name, call|
+      error = assert_raise(Xlsxrb::Error, "WorksheetBuilder##{name}") { call.call(built_sheet) }
+      assert_equal("The workbook is built: configure sheet 'S' and add its rows inside the block given to Xlsxrb.build", error.message, name.to_s)
+    end
+    assert_same(built_sheet, builder["S"])
+    (workbook_getters + workbook_readers - %i[[]]).each { |name| assert_nothing_raised("WorkbookBuilder##{name}") { builder.public_send(name) } }
+    (sheet_getters + sheet_readers).each { |name| assert_nothing_raised("WorksheetBuilder##{name}") { built_sheet.public_send(name) } }
+    assert_nil(builder.core_properties.title)
+    assert_empty(builder.custom_properties)
+    assert_nil(built_sheet.freeze_pane)
+    assert_equal(["S"], workbook.sheet_names)
+    assert_equal([[1]], workbook.sheets[0].rows.map(&:values))
+
+    writer = nil
+    written_sheet = nil
+    io = StringIO.new
+    Xlsxrb.write(io) do |w|
+      writer = w
+      written_sheet = w.sheet("S")
+      written_sheet.row([1])
+    end
+    written = io.string.dup
+    workbook_calls.each do |name, call|
+      error = assert_raise(Xlsxrb::Error, "StreamWriter##{name}") { call.call(writer) }
+      assert_equal("The workbook is closed: configure it and define its sheets and styles inside the block given to Xlsxrb.write", error.message, name.to_s)
+    end
+    sheet_calls.each do |name, call|
+      error = assert_raise(Xlsxrb::Error, "WorksheetProxy##{name}") { call.call(written_sheet) }
+      assert_equal("The workbook is closed: configure sheet 'S' and write its rows inside the block given to Xlsxrb.write", error.message, name.to_s)
+    end
+    (workbook_getters + workbook_readers - %i[[]]).each { |name| assert_nothing_raised("StreamWriter##{name}") { writer.public_send(name) } }
+    assert_equal("S", writer["S"].name)
+    assert_nil(writer.core_properties.title)
+    assert_empty(writer.custom_properties)
+    assert_equal(written, io.string)
+    assert_equal([[1]], Xlsxrb.load(StringIO.new(written)).sheets[0].rows.map(&:values))
   end
 
   test "the ZIP writer raises Xlsxrb::Error when it is closed or has no entry open" do
@@ -5353,7 +5514,7 @@ class PublicApiTest < Test::Unit::TestCase
       leaked.group_rows(0..0)
     end
 
-    message = "The workbook is built: add the rows of sheet 'S' inside the block given to Xlsxrb.build"
+    message = "The workbook is built: configure sheet 'S' and add its rows inside the block given to Xlsxrb.build"
     assert_equal(message, assert_raise(Xlsxrb::Error) { leaked.row([4]) }.message)
     assert_raise(Xlsxrb::Error) { leaked << [4] }
     assert_raise(Xlsxrb::Error) { leaked.skip_rows }

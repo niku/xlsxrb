@@ -12,6 +12,10 @@ module Xlsxrb
   #     builder.core_properties(creator: "Reporting System")
   #   end
   #
+  # The builder is open while the block given to {Xlsxrb.build} runs. Once the block has ended, every
+  # method that configures the workbook or adds to it raises {Xlsxrb::Error}; the methods that
+  # only report its state, such as {#sheet_names} and the getters called without arguments, still work.
+  #
   # @api public
   class WorkbookBuilder
     OMITTED: untyped

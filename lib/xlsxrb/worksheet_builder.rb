@@ -7,6 +7,10 @@ require_relative "dsl_helpers"
 module Xlsxrb
   # DSL context for building a single in-memory worksheet in {Xlsxrb.build}.
   #
+  # The sheet can be configured and given rows until the block given to {Xlsxrb.build} has ended,
+  # also after its own sheet block. Once the workbook is built, every method that configures the
+  # sheet or adds to it raises {Xlsxrb::Error}; the methods that only report its state still work.
+  #
   # @api public
   class WorksheetBuilder
     # @param name [String] The worksheet name.
@@ -97,6 +101,7 @@ module Xlsxrb
     # @api public
     #: (String | Symbol name, **untyped opts) ?{ (StyleBuilder) -> void } -> nil
     def style(name, **opts)
+      check_open!
       style_name = name.to_s
       style_builder = StyleBuilder.new(style_name)
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
@@ -250,6 +255,7 @@ module Xlsxrb
     # @api public
     #: (Array[untyped] | Hash[untyped, untyped] values) -> self
     def <<(values)
+      check_open!
       row(values)
       self
     end
@@ -288,6 +294,7 @@ module Xlsxrb
     # @api public
     #: (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool) -> void
     def column(index, width: nil, hidden: false, custom_width: false, outline_level: nil, collapsed: false, style: nil, best_fit: false)
+      check_open!
       Elements::AttributeTypes.check!(Elements::Column, { width: width, hidden: hidden, custom_width: custom_width, outline_level: outline_level, collapsed: collapsed, best_fit: best_fit })
       raise ArgumentError, "Column width #{width} must be between 0 and 255 characters (Excel limitation)" if @strict_excel_mode && width && (width.negative? || width > 255)
 
@@ -366,6 +373,7 @@ module Xlsxrb
     # @api public
     #: (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped) -> void
     def group_columns(index, level: 1, collapsed: false, hidden: false, width: nil, style: nil)
+      check_open!
       column(index, outline_level: level, collapsed: collapsed, hidden: hidden, width: width, style: style)
     end
 
@@ -389,6 +397,7 @@ module Xlsxrb
     # @api public
     #: (?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) ?{ (self) -> void } -> void
     def group_rows(rows = nil, level: 1, collapsed: false, hidden: false)
+      check_open!
       Elements::AttributeTypes.check!(Elements::Row, { outline_level: level, collapsed: collapsed, hidden: hidden })
       if block_given?
         prev_level = @current_row_outline_level
@@ -410,7 +419,6 @@ module Xlsxrb
                       when Array then rows
                       else [rows.to_i]
                       end
-        check_open!
         row_indices.each do |idx|
           existing_row = @rows.find { |r| r.index == idx }
           if existing_row
@@ -448,6 +456,7 @@ module Xlsxrb
     def outline_properties(summary_below: nil, summary_right: nil, show_outline_symbols: nil, apply_styles: nil, **opts)
       return Elements::OutlineProperties.new(**(@sheet_properties[:outline_properties] || {}), **@sheet_properties.slice(*DslHelpers::OUTLINE_PROPERTY_KEYS)) if summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
 
+      check_open!
       validated = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
       props = (@sheet_properties[:outline_properties] || {}).dup
       props[:summary_below] = summary_below unless summary_below.nil?
@@ -468,6 +477,7 @@ module Xlsxrb
     # @api public
     #: (Hash[Symbol, untyped] | Elements::OutlineProperties opts) -> void
     def outline_properties=(opts)
+      check_open!
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       validated = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
       outline_properties(**validated)
@@ -484,6 +494,7 @@ module Xlsxrb
     # @api public
     #: (?Symbol? type, **untyped options) ?{ (ChartBuilder) -> void } -> void
     def chart(type = nil, **options)
+      check_open!
       type = Elements::Enums.normalize_input!(:chart_type, type, name: :type) unless type.nil?
       options = options.empty? ? {} : DslHelpers.validate_chart_options!(DslHelpers.validate_allowed_keywords(options, allowed: DslHelpers::CHART_KEYS, context: "chart"))
       options = options.merge(type: type) if type
@@ -516,6 +527,7 @@ module Xlsxrb
     # @api public
     #: (String cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
     def hyperlink(cell, url = nil, display: nil, tooltip: nil, location: nil)
+      check_open!
       DslHelpers.validate_cell_range!(cell, context: "hyperlink")
       if url.is_a?(Elements::Hyperlink)
         eff_url = url.url
@@ -552,6 +564,7 @@ module Xlsxrb
     # @api public
     #: (String? range) -> String?
     def auto_filter=(range)
+      check_open!
       @auto_filter = range.nil? ? nil : DslHelpers.validate_cell_range!(range, context: "auto_filter")
     end
 
@@ -563,6 +576,7 @@ module Xlsxrb
     # @api public
     #: (Integer | String | Symbol col_id, (Hash[untyped, untyped] | Array[untyped]) filter) -> void
     def filter_column(col_id, filter)
+      check_open!
       col_id = Elements::Cell._column_index(col_id) if col_id.is_a?(String) || col_id.is_a?(Symbol)
       @filter_columns[col_id] = filter
       nil
@@ -588,6 +602,8 @@ module Xlsxrb
         return @sort_state ? Elements::SortState.new(**@sort_state) : nil
       end
 
+      check_open!
+
       validated = DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
       DslHelpers.validate_sort_state_refs!(ref || validated[:ref], sort_conditions || validated[:sort_conditions] || validated[:conditions])
       entry = { ref: ref, sort_conditions: sort_conditions }
@@ -607,6 +623,7 @@ module Xlsxrb
     # @api public
     #: (Elements::SortState | Hash[Symbol, untyped] | nil opts) -> void
     def sort_state=(opts)
+      check_open!
       if opts.nil?
         @sort_state = nil
       else
@@ -629,6 +646,7 @@ module Xlsxrb
     # @api public
     #: (?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void
     def data_validation(sqref = nil, **opts, &)
+      check_open!
       normalized_list = DslHelpers.normalize_data_validation(sqref, **opts, &)
       @data_validations.concat(normalized_list)
       nil
@@ -646,6 +664,7 @@ module Xlsxrb
     # @api public
     #: (?String? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> void
     def conditional_format(sqref = nil, **opts, &)
+      check_open!
       normalized_list = DslHelpers.normalize_conditional_format(sqref, **opts, &)
       @conditional_formats.concat(normalized_list)
       nil
@@ -664,6 +683,7 @@ module Xlsxrb
     # @api public
     #: (?String? ref, ?columns: Array[String | Hash[Symbol, untyped]]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> void
     def table(ref = nil, columns: nil, name: nil, display_name: nil, style: nil, **opts)
+      check_open!
       opts = opts.dup
       if block_given?
         builder = TableBuilder.new(ref, columns: columns, name: name, display_name: display_name, style: style, **opts)
@@ -714,6 +734,7 @@ module Xlsxrb
     # @api public
     #: (String source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?ref: String?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void
     def pivot_table(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts)
+      check_open!
       entry = DslHelpers.normalize_pivot_table_options(
         source_ref,
         row_fields: row_fields, data_fields: data_fields, column_fields: column_fields,
@@ -743,6 +764,7 @@ module Xlsxrb
     def comment(cell, text, author: "Author", visible: false,
                 from_column: nil, from_column_offset: nil, from_row: nil, from_row_offset: nil,
                 to_column: nil, to_column_offset: nil, to_row: nil, to_row_offset: nil)
+      check_open!
       DslHelpers.validate_cell_ref!(cell, context: "comment")
       if [from_column, from_column_offset, from_row, from_row_offset, to_column, to_column_offset, to_row, to_row_offset].any? { |v| !v.nil? }
         DslHelpers.validate_drawing_anchor!(
@@ -785,6 +807,7 @@ module Xlsxrb
     # @api public
     #: (String cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
     def threaded_comment(cell, text, author: "Author", created_at: nil, id: nil, parent_id: nil, resolved: false, author_id: nil, provider_id: nil)
+      check_open!
       ref_str = DslHelpers.validate_cell_ref!(cell, context: "threaded_comment")
       formatted_ts = case created_at
                      when nil then Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -815,6 +838,7 @@ module Xlsxrb
     # @api public
     #: (sparklines: Array[String | Hash[Symbol, untyped]], ?type: Symbol?, **untyped opts) -> void
     def sparkline_group(sparklines:, type: nil, **opts)
+      check_open!
       validated = DslHelpers.normalize_sparkline_colors!(
         DslHelpers.validate_enum_fields!(
           DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SPARKLINE_GROUP_KEYS, context: "Xlsxrb::Elements::SparklineGroup"),
@@ -839,6 +863,7 @@ module Xlsxrb
     # @api public
     #: (String range) -> void
     def merge(range)
+      check_open!
       canonical = DslHelpers.normalize_merge_range(range, strict_excel_mode: @strict_excel_mode)
       if @strict_excel_mode
         bounds = DslHelpers.parse_merge_bounds(canonical)
@@ -872,6 +897,8 @@ module Xlsxrb
         return @freeze_pane ? Elements::FreezePane.new(**@freeze_pane) : nil
       end
 
+      check_open!
+
       DslHelpers.validate_cell_ref!(top_left_cell, context: "freeze_pane top_left_cell") unless top_left_cell.nil?
       r = row || 0
       c = column ? Elements::Cell._column_index(column) : 0
@@ -900,6 +927,7 @@ module Xlsxrb
     # @api public
     #: (Elements::FreezePane | Hash[Symbol, untyped] | nil opts) -> void
     def freeze_pane=(opts)
+      check_open!
       if opts.nil?
         @freeze_pane = nil
       else
@@ -944,6 +972,8 @@ module Xlsxrb
         return @split_pane ? Elements::SplitPane.new(**@split_pane) : nil
       end
 
+      check_open!
+
       DslHelpers.validate_cell_ref!(top_left_cell, context: "split_pane top_left_cell") unless top_left_cell.nil?
       entry = { x_split: x_split || 0, y_split: y_split || 0, top_left_cell: top_left_cell, state: :split }
       entry[:active_pane] = Elements::Enums.normalize_input!(:pane, active_pane, name: :active_pane) if active_pane
@@ -958,6 +988,7 @@ module Xlsxrb
     # @api public
     #: (Elements::SplitPane | Hash[Symbol, untyped] | nil opts) -> void
     def split_pane=(opts)
+      check_open!
       if opts.nil?
         @split_pane = nil
       else
@@ -991,6 +1022,8 @@ module Xlsxrb
         return Elements::Selection.new(**@selection)
       end
 
+      check_open!
+
       if sqref.nil? && active_cell.is_a?(String) && active_cell.include?(":")
         sqref = active_cell
         active_cell = sqref.split(":").first
@@ -1011,6 +1044,7 @@ module Xlsxrb
     # @api public
     #: (Elements::Selection | Array[Elements::Selection | Hash[Symbol, untyped]] | Hash[Symbol, untyped] | nil opts) -> void
     def selection=(opts)
+      check_open!
       @selection = if opts.nil?
                      nil
                    elsif opts.is_a?(Array)
@@ -1045,6 +1079,8 @@ module Xlsxrb
         return @page_margins ? Elements::PageMargins.new(**@page_margins) : nil
       end
 
+      check_open!
+
       @page_margins = DslHelpers::DEFAULT_PAGE_MARGINS.merge(
         DslHelpers.normalize_page_margins(
           left: left, right: right, top: top, bottom: bottom, header: header, footer: footer
@@ -1060,6 +1096,7 @@ module Xlsxrb
     # @api public
     #: (Hash[Symbol, untyped] | Elements::PageMargins | nil opts) -> void
     def page_margins=(opts)
+      check_open!
       if opts.nil?
         @page_margins = nil
       else
@@ -1082,6 +1119,7 @@ module Xlsxrb
     def page_setup(**opts)
       return Elements::PageSetup.new(**@page_setup) if opts.empty?
 
+      check_open!
       validated = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::PageSetup, opts), DslHelpers::PAGE_SETUP_ENUMS)
       @page_setup.merge!(validated)
       @sheet_properties[:fit_to_page] = true if (validated.key?(:fit_to_width) || validated.key?(:fit_to_height)) && !@sheet_properties.key?(:fit_to_page)
@@ -1095,6 +1133,7 @@ module Xlsxrb
     # @api public
     #: (Hash[Symbol, untyped] | Elements::PageSetup opts) -> void
     def page_setup=(opts)
+      check_open!
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       @page_setup = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::PageSetup, h), DslHelpers::PAGE_SETUP_ENUMS)
       nil
@@ -1116,6 +1155,7 @@ module Xlsxrb
     # @api public
     #: (bool? enabled) -> bool?
     def fit_to_page=(enabled)
+      check_open!
       val = enabled ? true : false
       @sheet_properties[:fit_to_page] = val
       if val
@@ -1139,6 +1179,7 @@ module Xlsxrb
     def header_footer(**opts)
       return Elements::HeaderFooter.new(**@header_footer) if opts.empty?
 
+      check_open!
       @header_footer.merge!(DslHelpers.validate_strict_keywords(Elements::HeaderFooter, opts))
       nil
     end
@@ -1150,6 +1191,7 @@ module Xlsxrb
     # @api public
     #: (Hash[Symbol, untyped] | Elements::HeaderFooter opts) -> void
     def header_footer=(opts)
+      check_open!
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       @header_footer = DslHelpers.validate_strict_keywords(Elements::HeaderFooter, h)
       nil
@@ -1168,6 +1210,7 @@ module Xlsxrb
     def print_options(**opts)
       return Elements::PrintOptions.new(**@print_options) if opts.empty?
 
+      check_open!
       @print_options.merge!(DslHelpers.validate_strict_keywords(Elements::PrintOptions, opts))
       nil
     end
@@ -1179,6 +1222,7 @@ module Xlsxrb
     # @api public
     #: (Hash[Symbol, untyped] | Elements::PrintOptions opts) -> void
     def print_options=(opts)
+      check_open!
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       @print_options = DslHelpers.validate_strict_keywords(Elements::PrintOptions, h)
       nil
@@ -1199,6 +1243,7 @@ module Xlsxrb
     # @api public
     #: (String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?) -> void
     def defined_name(name, value = nil, hidden: false, columns: nil, rows: nil, range: nil, sheet: nil, scope: nil)
+      check_open!
       local_sheet = DslHelpers.resolve_defined_name_scope(scope, current_sheet: @name)
       if @strict_excel_mode
         DslHelpers.validate_defined_name!(name)
@@ -1227,6 +1272,7 @@ module Xlsxrb
     # @api public
     #: (String? range) -> String?
     def print_area=(range)
+      check_open!
       DslHelpers.validate_print_area!(range) unless range.nil?
       @print_area = range&.to_s
     end
@@ -1251,6 +1297,7 @@ module Xlsxrb
     def print_titles(rows: nil, columns: nil)
       return @print_titles ? Elements::PrintTitles.new(**@print_titles) : nil if rows.nil? && columns.nil?
 
+      check_open!
       norm_rows = rows.nil? ? @print_titles&.rows : DslHelpers.normalize_print_titles_rows(rows)
       norm_cols = columns.nil? ? @print_titles&.columns : DslHelpers.normalize_print_titles_columns(columns)
       @print_titles = Elements::PrintTitles.new(rows: norm_rows, columns: norm_cols)
@@ -1264,6 +1311,7 @@ module Xlsxrb
     # @api public
     #: (Elements::PrintTitles | Hash[Symbol, untyped] | nil opts) -> (Elements::PrintTitles | Hash[Symbol, untyped] | nil)
     def print_titles=(opts)
+      check_open!
       if opts.nil?
         @print_titles = nil
       else
@@ -1287,6 +1335,7 @@ module Xlsxrb
       if opts.empty?
         @sheet_protection ? Elements::SheetProtection.new(**@sheet_protection) : nil
       else
+        check_open!
         @sheet_protection = DslHelpers.normalize_protection_options(opts, element_class: Elements::SheetProtection)
         nil
       end
@@ -1299,6 +1348,7 @@ module Xlsxrb
     # @api public
     #: (Elements::SheetProtection | Hash[Symbol, untyped] | bool | nil opts) -> void
     def sheet_protection=(opts)
+      check_open!
       if opts.nil? || opts == false
         @sheet_protection = nil
       elsif opts == true
@@ -1323,6 +1373,7 @@ module Xlsxrb
     # @api public
     #: (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
     def image(file_data, extension: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 10, **opts)
+      check_open!
       bytes = DslHelpers.read_image_bytes(file_data, context: "image")
       final_ext, _mime = DslHelpers.normalize_image_format(bytes, extension: extension, context: "image")
       opts = opts.empty? ? {} : DslHelpers.validate_enum_fields!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::IMAGE_KEYS, context: "image", aliases: { ext: :extension }), { edit_as: :edit_as })
@@ -1374,6 +1425,7 @@ module Xlsxrb
     # @api public
     #: (untyped val) -> untyped
     def background_image=(val)
+      check_open!
       if val.nil?
         @background_image = nil
         return
@@ -1423,6 +1475,7 @@ module Xlsxrb
     # @api public
     #: (String | Pathname | IO | StringIO data, ?position: Symbol, ?extension: (String | Symbol)?) -> void
     def header_footer_image(data, position: :left_header, extension: nil)
+      check_open!
       @header_footer_images << DslHelpers.normalize_header_footer_image(data, position: position, extension: extension)
       nil
     end
@@ -1440,6 +1493,7 @@ module Xlsxrb
     # @api public
     #: (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
     def shape(preset: :rect, text: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 5, **opts)
+      check_open!
       preset = Elements::Enums.normalize_input!(:shape_preset, preset, name: :preset) ||
                raise(ArgumentError, "Invalid preset: nil (expected a canonical Symbol)")
       opts = opts.empty? ? {} : DslHelpers.normalize_shape_colors!(DslHelpers.validate_enum_fields!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SHAPE_KEYS, context: "shape"), { edit_as: :edit_as }))
@@ -1476,6 +1530,7 @@ module Xlsxrb
     # @api public
     #: (Symbol new_state) -> Symbol
     def state=(new_state)
+      check_open!
       @state = Elements::Enums.normalize_input!(:sheet_state, new_state, name: :state) ||
                raise(ArgumentError, "Invalid sheet state: nil (expected :visible, :hidden, or :very_hidden)")
     end
@@ -1496,6 +1551,7 @@ module Xlsxrb
     # @api public
     #: (Elements::Color | String | Symbol | Hash[Symbol, untyped] | nil spec) -> Elements::Color?
     def tab_color=(spec)
+      check_open!
       @sheet_properties[:tab_color] = DslHelpers.normalize_tab_color(spec)
     end
 
@@ -1514,6 +1570,7 @@ module Xlsxrb
     def sheet_properties(**opts)
       return Elements::SheetProperties.new(**@sheet_properties) if opts.empty?
 
+      check_open!
       validated = DslHelpers.normalize_sheet_properties_options(opts)
       @sheet_properties.merge!(validated)
       @sheet_properties[:page_setup_properties] = (@sheet_properties[:page_setup_properties] || {}).merge(fit_to_page: true) if validated[:fit_to_page] && !validated.key?(:page_setup_properties)
@@ -1527,6 +1584,7 @@ module Xlsxrb
     # @api public
     #: (Hash[Symbol, untyped] | Elements::SheetProperties opts) -> void
     def sheet_properties=(opts)
+      check_open!
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       validated = DslHelpers.normalize_sheet_properties_options(h)
       validated[:page_setup_properties] = (validated[:page_setup_properties] || {}).merge(fit_to_page: true) if validated[:fit_to_page] && !validated.key?(:page_setup_properties)
@@ -1547,6 +1605,7 @@ module Xlsxrb
     def sheet_view(**opts)
       return Elements::SheetView.new(**@sheet_view) if opts.empty?
 
+      check_open!
       @sheet_view.merge!(DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::SheetView, opts), DslHelpers::SHEET_VIEW_ENUMS))
       nil
     end
@@ -1558,6 +1617,7 @@ module Xlsxrb
     # @api public
     #: (Hash[Symbol, untyped] | Elements::SheetView opts) -> void
     def sheet_view=(opts)
+      check_open!
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       @sheet_view = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::SheetView, h), DslHelpers::SHEET_VIEW_ENUMS)
       nil
@@ -1579,6 +1639,7 @@ module Xlsxrb
     def sheet_format(**opts)
       return Elements::SheetFormat.new(**@sheet_format) if opts.empty?
 
+      check_open!
       @sheet_format.merge!(DslHelpers.validate_strict_keywords(Elements::SheetFormat, opts))
       nil
     end
@@ -1590,6 +1651,7 @@ module Xlsxrb
     # @api public
     #: (Hash[Symbol, untyped] | Elements::SheetFormat opts) -> void
     def sheet_format=(opts)
+      check_open!
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       @sheet_format = DslHelpers.validate_strict_keywords(Elements::SheetFormat, h)
       nil
@@ -1602,6 +1664,7 @@ module Xlsxrb
     # @api public
     #: (Integer row_index) -> void
     def row_break(row_index)
+      check_open!
       @row_breaks << { id: row_index, max: 16_383, manual: true }
       nil
     end
@@ -1613,6 +1676,7 @@ module Xlsxrb
     # @api public
     #: (Integer | String | Symbol col) -> void
     def column_break(col)
+      check_open!
       col_index = Elements::Cell._column_index(col)
       @col_breaks << { id: col_index, max: 1_048_575, manual: true }
       nil
@@ -1628,6 +1692,7 @@ module Xlsxrb
     # @api public
     #: (String name, String sqref, ?password: String?, **untyped opts) -> void
     def protected_range(name, sqref, password: nil, **opts)
+      check_open!
       entry = { name: name.to_s, sqref: DslHelpers.validate_sqref!(sqref, context: "protected_range") }
       entry[:password] = password if password
       entry.merge!(opts) unless opts.empty?
@@ -1642,6 +1707,7 @@ module Xlsxrb
     # @api public
     #: (String ref) -> void
     def cell_watch(ref)
+      check_open!
       @cell_watches << DslHelpers.validate_cell_ref!(ref, context: "cell_watch")
       nil
     end
@@ -1654,6 +1720,7 @@ module Xlsxrb
     # @api public
     #: (String sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
     def ignored_error(sqref, **opts)
+      check_open!
       @ignored_errors << DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: DslHelpers.validate_sqref!(sqref, context: "ignored_error")))
       nil
     end
@@ -1685,6 +1752,7 @@ module Xlsxrb
     # @api public
     #: (Hash[Symbol, untyped] | Integer | nil spec) -> (Hash[Symbol, untyped] | Integer | nil)
     def phonetic_properties=(spec)
+      check_open!
       if spec.nil?
         @phonetic_properties = nil
       else
@@ -1738,6 +1806,7 @@ module Xlsxrb
     # @api public
     #: (String | Symbol | nil val) -> String?
     def code_name=(val)
+      check_open!
       @sheet_properties[:code_name] = val&.to_s
     end
 
@@ -1754,6 +1823,7 @@ module Xlsxrb
     def sheet_calc_properties(**opts)
       return @sheet_calc_pr && Elements::SheetCalcProperties.new(**@sheet_calc_pr) if opts.empty?
 
+      check_open!
       validated = DslHelpers.validate_strict_keywords(Elements::SheetCalcProperties, opts)
       @sheet_calc_pr = (@sheet_calc_pr || {}).merge(validated)
       nil
@@ -1766,6 +1836,7 @@ module Xlsxrb
     # @api public
     #: ((Hash[Symbol, untyped] | Elements::SheetCalcProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalcProperties | nil)
     def sheet_calc_properties=(spec)
+      check_open!
       @sheet_calc_pr = if spec.nil?
                          nil
                        else
@@ -1901,7 +1972,7 @@ module Xlsxrb
 
     #: () -> void
     def check_open!
-      raise Error, "The workbook is built: add the rows of sheet '#{@name}' inside the block given to Xlsxrb.build" if @closed
+      raise Error, "The workbook is built: configure sheet '#{@name}' and add its rows inside the block given to Xlsxrb.build" if @closed
     end
 
     # Returns the worksheet as defined so far. Its cells carry their style names, which
