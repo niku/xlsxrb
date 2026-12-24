@@ -1157,12 +1157,13 @@ task typecheck: :sig do
 end
 
 namespace :mutant do
-  desc "Run mutation testing on pure logic and algorithms (coordinates, serial, conversion)"
+  desc "Run mutation testing on pure logic and algorithms (coordinates, serial, conversion); MUTANT_SHARD=2/5 runs one shard of it"
   task :pure do
     subject_groups = [
       {
         pattern: %r{\A(lib/xlsxrb/elements/coordinate_access\.rb|test/xlsxrb/elements_test\.rb)\z},
         tests: ["./test/xlsxrb/elements_test.rb"],
+        shard: 2,
         subjects: [
           "Xlsxrb::Elements::CoordinateAccess#cells",
           "Xlsxrb::Elements::CoordinateAccess#[]"
@@ -1171,6 +1172,7 @@ namespace :mutant do
       {
         pattern: %r{\A(lib/xlsxrb/elements/cell\.rb|test/xlsxrb/elements_test\.rb)\z},
         tests: ["./test/xlsxrb/elements_test.rb"],
+        shard: 1,
         subjects: [
           "Xlsxrb::Elements::Cell#ref",
           "Xlsxrb::Elements::Cell#to_i",
@@ -1189,6 +1191,7 @@ namespace :mutant do
       {
         pattern: %r{\A(lib/xlsxrb/elements/worksheet\.rb|test/xlsxrb/elements_test\.rb)\z},
         tests: ["./test/xlsxrb/elements_test.rb"],
+        shard: 2,
         subjects: [
           "Xlsxrb::Elements::Worksheet.valid_name?",
           "Xlsxrb::Elements::Worksheet#valid?"
@@ -1197,6 +1200,7 @@ namespace :mutant do
       {
         pattern: %r{\A(lib/xlsxrb/elements/column\.rb|test/xlsxrb/elements_test\.rb)\z},
         tests: ["./test/xlsxrb/elements_test.rb"],
+        shard: 2,
         subjects: [
           "Xlsxrb::Elements::Column.valid_index?",
           "Xlsxrb::Elements::Column.validate",
@@ -1206,6 +1210,7 @@ namespace :mutant do
       {
         pattern: %r{\A(lib/xlsxrb/elements/row\.rb|test/xlsxrb/elements_test\.rb)\z},
         tests: ["./test/xlsxrb/elements_test.rb"],
+        shard: 2,
         subjects: [
           "Xlsxrb::Elements::Row.valid_index?",
           "Xlsxrb::Elements::Row#valid?"
@@ -1214,6 +1219,7 @@ namespace :mutant do
       {
         pattern: %r{\A(lib/xlsxrb/elements/workbook\.rb|test/xlsxrb/elements_test\.rb)\z},
         tests: ["./test/xlsxrb/elements_test.rb"],
+        shard: 2,
         subjects: [
           "Xlsxrb::Elements::Workbook#valid?"
         ]
@@ -1221,6 +1227,7 @@ namespace :mutant do
       {
         pattern: %r{\A(lib/xlsxrb/ooxml/utils\.rb|test/xlsxrb/ooxml/utils_test\.rb|test/xlsxrb/ooxml_test\.rb)\z},
         tests: ["./test/xlsxrb/ooxml/utils_test.rb", "./test/xlsxrb/ooxml_test.rb"],
+        shard: 5,
         subjects: [
           "Xlsxrb::Ooxml::Utils.serial_to_date",
           "Xlsxrb::Ooxml::Utils.date_to_serial",
@@ -1232,6 +1239,7 @@ namespace :mutant do
       {
         pattern: %r{\A(lib/xlsxrb/ooxml/zip_generator\.rb|test/zip_generator_test\.rb)\z},
         tests: ["./test/zip_generator_test.rb"],
+        shard: 5,
         subjects: [
           "Xlsxrb::Ooxml::ZipGenerator.le16",
           "Xlsxrb::Ooxml::ZipGenerator.le32",
@@ -1241,6 +1249,7 @@ namespace :mutant do
       {
         pattern: %r{\A(lib/xlsxrb/stream_row\.rb|test/xlsxrb/stream_row_test\.rb)\z},
         tests: ["./test/xlsxrb/stream_row_test.rb"],
+        shard: 5,
         subjects: [
           "Xlsxrb::StreamRow#valid?",
           "Xlsxrb::StreamRow#unmapped_data",
@@ -1251,6 +1260,7 @@ namespace :mutant do
       {
         pattern: %r{\A(lib/xlsxrb/ooxml/cfb\.rb|test/xlsxrb/ooxml/cfb_test\.rb)\z},
         tests: ["./test/xlsxrb/ooxml/cfb_test.rb"],
+        shard: 5,
         subjects: [
           "Xlsxrb::Ooxml::Cfb::Reader.cfb?",
           "Xlsxrb::Ooxml::Cfb::DirEntry#stream?",
@@ -1258,7 +1268,6 @@ namespace :mutant do
           "Xlsxrb::Ooxml::Cfb::DirEntry#storage?",
           "Xlsxrb::Ooxml::Cfb::Writer.write",
           "Xlsxrb::Ooxml::Cfb::Writer#initialize",
-          "Xlsxrb::Ooxml::Cfb::Writer#build",
           "Xlsxrb::Ooxml::Cfb::Writer#split_into_sectors",
           "Xlsxrb::Ooxml::Cfb::Writer#serialize_dir_entry",
           "Xlsxrb::Ooxml::Cfb::Writer#insert_entry_to_tree",
@@ -1266,8 +1275,18 @@ namespace :mutant do
         ]
       },
       {
+        # Writer#build holds a fifth of all mutations, so it is a shard of its own.
+        pattern: %r{\A(lib/xlsxrb/ooxml/cfb\.rb|test/xlsxrb/ooxml/cfb_test\.rb)\z},
+        tests: ["./test/xlsxrb/ooxml/cfb_test.rb"],
+        shard: 3,
+        subjects: [
+          "Xlsxrb::Ooxml::Cfb::Writer#build"
+        ]
+      },
+      {
         pattern: %r{\A(lib/xlsxrb/ooxml/xml_builder\.rb|test/xlsxrb/ooxml_test\.rb)\z},
         tests: ["./test/xlsxrb/ooxml_test.rb"],
+        shard: 2,
         subjects: [
           "Xlsxrb::Ooxml::XmlBuilder.escape",
           "Xlsxrb::Ooxml::XmlBuilder.encode_xstring",
@@ -1277,6 +1296,7 @@ namespace :mutant do
       {
         pattern: %r{\A(lib/xlsxrb/dsl_helpers\.rb|test/xlsxrb/dsl_helpers_test\.rb)\z},
         tests: ["./test/xlsxrb/dsl_helpers_test.rb"],
+        shard: 4,
         subjects: [
           "Xlsxrb::DslHelpers.normalize_column_indices",
           "Xlsxrb::DslHelpers.absolute_range",
@@ -1301,6 +1321,7 @@ namespace :mutant do
       {
         pattern: %r{\A(lib/xlsxrb/number_formatter\.rb|test/xlsxrb/number_formatter_test\.rb)\z},
         tests: ["./test/xlsxrb/number_formatter_test.rb"],
+        shard: 2,
         subjects: [
           "Xlsxrb::NumberFormatter.format_type_for",
           "Xlsxrb::NumberFormatter.date_format_for?",
@@ -1320,6 +1341,17 @@ namespace :mutant do
       subjects = ENV["MUTANT_SUBJECTS"]
       subject_list = subjects.split(/\s+/)
       selected_groups = subject_groups.select { |g| g[:subjects].intersect?(subject_list) }
+    elsif ENV["MUTANT_SHARD"]
+      # CI runs the shards as parallel jobs. Each group names its shard, and the count given here must
+      # be the number of shards the groups name, so a shard that no job runs fails every job.
+      given = ENV.fetch("MUTANT_SHARD")
+      shard, shard_count = given.match(%r{\A(\d+)/(\d+)\z})&.captures&.map(&:to_i)
+      shards = subject_groups.map { |g| g.fetch(:shard) }.uniq.sort
+      raise "MUTANT_SHARD=#{given} does not name one of the shards #{shards.join(", ")} of #{shards.size}, as in 1/#{shards.size}" unless shards == (1..shard_count.to_i).to_a && shards.include?(shard)
+
+      selected_groups = subject_groups.select { |g| g[:shard] == shard }
+      subjects = selected_groups.flat_map { |g| g[:subjects] }.join(" ")
+      puts "Running shard #{shard}/#{shard_count} of the mutant run: #{selected_groups.sum { |g| g[:subjects].size }}/#{default_subjects.size} subjects"
     elsif ENV["MUTANT_FILES"]
       files = ENV["MUTANT_FILES"].split(/\s+/)
       unless files.intersect?(%w[Rakefile .mutant.yml])

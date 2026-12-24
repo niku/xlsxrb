@@ -51,8 +51,11 @@ Running mutation testing across the entire codebase (which includes heavy file I
 ## Running Mutation Testing
 
 ```bash
-# Run full mutation testing suite (51 subjects, ~90 seconds)
+# Run the full mutation testing suite (73 subjects)
 bundle exec rake mutant:pure
+
+# Run one of the shards that CI runs as parallel jobs
+MUTANT_SHARD=2/5 bundle exec rake mutant:pure
 
 # Or run mutant against a specific class or method using .mutant.yml configuration
 bundle exec mutant run -- 'Xlsxrb::Elements::Cell.valid_value?'
@@ -63,3 +66,7 @@ bundle exec mutant run -- 'Xlsxrb::Elements::Cell.valid_value?'
 For each mutation, mutant runs the tests of the test classes that cover the mutated method, one after another, until a test fails. A test class that names the method (`cover "Xlsxrb::DslHelpers.area_ref"`) is chosen before a class that covers the whole module (`cover Xlsxrb::DslHelpers`), and then only the tests of that class run.
 
 Keep the tests of a gated method in a test class of their own that names the method. A mutation then runs those few tests instead of every test of the module, which includes tests that build whole workbooks. Measured on one machine, the 1,478 mutations of the 18 `DslHelpers` subjects spent 1,082 seconds in tests while one class covered the module, and 10 seconds after each method had its class. A method that is tested only through another one is named by the class of that other method, as `check_column_style!` is by the tests of `normalize_row_styles`.
+
+## Shards in CI
+
+One process starts every mutation, so the time of a run grows with the number of mutations whatever the tests cost. CI therefore divides the subject groups into shards and runs each as a job of its own (`MUTANT_SHARD=2/5`). Each group in `subject_groups` of the `Rakefile` names its shard, and a new group needs one. The task fails when the count after the slash is not the number of shards the groups name, so a shard that no job runs is noticed in every job. `Xlsxrb::Ooxml::Cfb::Writer#build` holds about a fifth of all mutations and is a shard of its own.

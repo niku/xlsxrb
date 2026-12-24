@@ -45,7 +45,7 @@ bundle exec rake mutant:pure
    - Verify that invalid inputs raise `ArgumentError` or expected exception classes.
 
 ## Standard Workflow
-1. When adding a new pure helper method (e.g., in `Xlsxrb::DslHelpers` or `Xlsxrb::Elements`), add its method signature to `default_subjects` under `namespace :mutant` -> `task :pure` in `Rakefile`.
+1. When adding a new pure helper method (e.g., in `Xlsxrb::DslHelpers` or `Xlsxrb::Elements`), add its method signature to `subject_groups` under `namespace :mutant` -> `task :pure` in `Rakefile`. A new group names the CI shard it runs in (`shard:`).
 2. Execute `MUTANT_SUBJECTS="<subject>" bundle exec rake mutant:pure`.
 3. Inspect the surviving mutation diff (`- original`, `+ mutant`).
 4. Add targeted test assertions to the test class that names the subject with `cover "<subject>"`, creating that class in the corresponding test file in `test/` if the subject has none (or simplify redundant branches in `lib/`). A mutation runs only the tests of that class; see "Which Tests a Mutation Runs" in `docs/MUTATION_TESTING.md`.
