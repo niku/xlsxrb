@@ -151,7 +151,7 @@ Acts as the primary bridge, offering symmetric In-Memory and Streaming APIs.
 | `Xlsxrb.read(source, &block)` | Streaming | Streams sheets (`StreamSheet`) and rows (`StreamRow`) with $O(1)$ constant memory. |
 | `Xlsxrb.write(target, &block)` | Streaming | Streams rows directly to file/IO with minimal memory. |
 | `Xlsxrb.write(target, wb)` / `Xlsxrb.write(wb)` | In-Memory | Saves `Workbook` to file/IO, or returns raw binary string (single argument). |
-| `Xlsxrb.load(source, **opts)` | In-Memory | Loads from file path, IO, or raw binary string into an immutable `Workbook`. |
+| `Xlsxrb.load(source, **opts)` | In-Memory | Loads from a file path or an IO into an immutable `Workbook`. A `String` is always a path. |
 | `Xlsxrb.build(**opts, &block)` | In-Memory | Builds an immutable `Workbook` using DSL. |
 
 ### Facade Expansion Policy
@@ -286,7 +286,7 @@ These should be treated as backlog for Facade parity, not as permanently low-lev
 
 ## Data-Flow & Lifecycle
 
-### `Xlsxrb.read(source)` — In-Memory Read
+### `Xlsxrb.load(source)` — In-Memory Read
 
 ```
 source (path / IO)
@@ -327,7 +327,7 @@ Ooxml::ZipWriter           ── writes ZIP output ──► target (path / IO)
 ### `Xlsxrb.read(source, &block)` — Streaming Read
 
 ```
-source (path / IO / binary string)
+source (path / IO)
   │
   ▼
 Ooxml::ZipReader           ── locates xl/sharedStrings.xml, xl/worksheets/sheetN.xml
