@@ -273,17 +273,17 @@ class StyleBuilderTest < Test::Unit::TestCase
     b = Xlsxrb::StyleBuilder.new
     assert_equal({}, b.border)
 
-    assert_nil(b.border_all(style: :thick, color: :blue))
+    b.border_all = { style: :thick, color: :blue }
     assert_equal({ style: :thick, color: Xlsxrb::Elements::Color.new(rgb: "FF0000FF") }, b.border_props[:left])
     assert_equal({ style: :thick, color: Xlsxrb::Elements::Color.new(rgb: "FF0000FF") }, b.border_props[:right])
     assert_equal({ style: :thick, color: Xlsxrb::Elements::Color.new(rgb: "FF0000FF") }, b.border_props[:top])
     assert_equal({ style: :thick, color: Xlsxrb::Elements::Color.new(rgb: "FF0000FF") }, b.border_props[:bottom])
 
-    assert_nil(b.border_left(style: :double, color: :red))
-    assert_nil(b.border_right(style: :dashed))
-    assert_nil(b.border_top(style: :dotted, color: :green))
-    assert_nil(b.border_bottom(style: :thin))
-    assert_nil(b.border_diagonal(style: :medium, color: :black, up: true, down: true))
+    b.border_left = { style: :double, color: :red }
+    b.border_right = { style: :dashed }
+    b.border_top = { style: :dotted, color: :green }
+    b.border_bottom = { style: :thin }
+    b.border_diagonal = { style: :medium, color: :black, up: true, down: true }
 
     assert_equal({ style: :double, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000") }, b.border_props[:left])
     assert_equal({ style: :dashed }, b.border_props[:right])
@@ -297,12 +297,12 @@ class StyleBuilderTest < Test::Unit::TestCase
 
   test "border methods accept integer styles and canonical symbols" do
     b = Xlsxrb::StyleBuilder.new
-    assert_nil(b.border_all(style: 1, color: :navy))
+    b.border_all = { style: 1, color: :navy }
     assert_equal({ style: :thin, color: Xlsxrb::Elements::Color.new(rgb: "FF000080") }, b.border_props[:left])
     assert_equal({ style: :thin, color: Xlsxrb::Elements::Color.new(rgb: "FF000080") }, b.border_props[:right])
 
-    assert_nil(b.border_left(style: :medium, color: "#FF0000"))
-    assert_nil(b.border_right(style: :medium_dashed))
+    b.border_left = { style: :medium, color: "#FF0000" }
+    b.border_right = { style: :medium_dashed }
     assert_equal({ style: :medium, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000") }, b.border_props[:left])
     assert_equal({ style: :medium_dashed }, b.border_props[:right])
   end
@@ -686,23 +686,30 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { b.border_diagonal = { style: :thin, unknown_key: true } }
   end
 
-  test "command-style border_* setters emit deprecation warnings" do
-    b = Xlsxrb::StyleBuilder.new("legacy_borders")
-    captured = capture_stderr_for_style do
-      b.border_all(style: :thin)
-      b.border_left(style: :thin)
-      b.border_right(style: :thin)
-      b.border_top(style: :thin)
-      b.border_bottom(style: :thin)
-      b.border_diagonal(style: :thin, up: true)
-      b.border_start(style: :thin)
-      b.border_end(style: :thin)
-      b.border_vertical(style: :thin)
-      b.border_horizontal(style: :thin)
+  test "border side getters return the side as an Elements::BorderSide and take no arguments" do
+    b = Xlsxrb::StyleBuilder.new("sides")
+    sides = %i[left right top bottom diagonal start end vertical horizontal]
+    sides.each { |side| assert_nil(b.public_send(:"border_#{side}")) }
+
+    b.border_left = { style: :double, color: :red }
+    b.border_diagonal = { style: :medium, up: true }
+    (sides - %i[left diagonal]).each { |side| b.public_send(:"border_#{side}=", :thin) }
+
+    assert_equal(Xlsxrb::Elements::BorderSide.new(style: :double, color: "FFFF0000"), b.border_left)
+    assert_predicate(b.border_left, :frozen?)
+    assert_equal(Xlsxrb::Elements::BorderSide.new(style: :medium), b.border_diagonal)
+    (sides - %i[left diagonal]).each do |side|
+      assert_equal(Xlsxrb::Elements::BorderSide.new(style: :thin), b.public_send(:"border_#{side}"))
     end
-    %w[all left right top bottom diagonal start end vertical horizontal].each do |side|
-      assert_include(captured, "StyleBuilder#border_#{side}")
+
+    b.border_left = nil
+    assert_nil(b.border_left)
+
+    sides.each do |side|
+      assert_equal(0, b.method(:"border_#{side}").arity)
+      assert_raise(ArgumentError) { b.public_send(:"border_#{side}", style: :thin) }
     end
+    refute_respond_to(b, :border_all)
   end
 
   test "StyleBuilder rejects String, camelCase Symbol, and removed legacy enum aliases (ADR 0024)" do

@@ -4291,8 +4291,8 @@ class PbtTest < Test::Unit::TestCase
 
     def mutate_border(id, all_style, all_color, diag_style, diag_up)
       sb = @builders.fetch(id)
-      sb.border_all(style: all_style, color: all_color)
-      sb.border_diagonal(style: diag_style, color: all_color, up: diag_up, down: !diag_up)
+      sb.border_all = { style: all_style, color: all_color }
+      sb.border_diagonal = { style: diag_style, color: all_color, up: diag_up, down: !diag_up }
       nil
     end
 

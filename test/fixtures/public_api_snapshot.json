@@ -9674,13 +9674,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::StyleBuilder#border_all": {
-      "kind": "method",
-      "signatures": [
-        "(?style: Symbol | Integer, ?color: String | Symbol | nil) -> void"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::StyleBuilder#border_all=": {
       "kind": "method",
       "signatures": [
@@ -9691,9 +9684,9 @@
     "Xlsxrb::StyleBuilder#border_bottom": {
       "kind": "method",
       "signatures": [
-        "(?style: Symbol | Integer, ?color: String | Symbol | nil) -> void"
+        "() -> Elements::BorderSide?"
       ],
-      "deprecated": true
+      "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_bottom=": {
       "kind": "method",
@@ -9705,9 +9698,9 @@
     "Xlsxrb::StyleBuilder#border_diagonal": {
       "kind": "method",
       "signatures": [
-        "(?style: Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void"
+        "() -> Elements::BorderSide?"
       ],
-      "deprecated": true
+      "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_diagonal=": {
       "kind": "method",
@@ -9719,9 +9712,9 @@
     "Xlsxrb::StyleBuilder#border_end": {
       "kind": "method",
       "signatures": [
-        "(?style: Symbol | Integer, ?color: String | Symbol | nil) -> void"
+        "() -> Elements::BorderSide?"
       ],
-      "deprecated": true
+      "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_end=": {
       "kind": "method",
@@ -9733,9 +9726,9 @@
     "Xlsxrb::StyleBuilder#border_horizontal": {
       "kind": "method",
       "signatures": [
-        "(?style: Symbol | Integer, ?color: String | Symbol | nil) -> void"
+        "() -> Elements::BorderSide?"
       ],
-      "deprecated": true
+      "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_horizontal=": {
       "kind": "method",
@@ -9747,9 +9740,9 @@
     "Xlsxrb::StyleBuilder#border_left": {
       "kind": "method",
       "signatures": [
-        "(?style: Symbol | Integer, ?color: String | Symbol | nil) -> void"
+        "() -> Elements::BorderSide?"
       ],
-      "deprecated": true
+      "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_left=": {
       "kind": "method",
@@ -9775,9 +9768,9 @@
     "Xlsxrb::StyleBuilder#border_right": {
       "kind": "method",
       "signatures": [
-        "(?style: Symbol | Integer, ?color: String | Symbol | nil) -> void"
+        "() -> Elements::BorderSide?"
       ],
-      "deprecated": true
+      "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_right=": {
       "kind": "method",
@@ -9789,9 +9782,9 @@
     "Xlsxrb::StyleBuilder#border_start": {
       "kind": "method",
       "signatures": [
-        "(?style: Symbol | Integer, ?color: String | Symbol | nil) -> void"
+        "() -> Elements::BorderSide?"
       ],
-      "deprecated": true
+      "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_start=": {
       "kind": "method",
@@ -9803,9 +9796,9 @@
     "Xlsxrb::StyleBuilder#border_top": {
       "kind": "method",
       "signatures": [
-        "(?style: Symbol | Integer, ?color: String | Symbol | nil) -> void"
+        "() -> Elements::BorderSide?"
       ],
-      "deprecated": true
+      "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_top=": {
       "kind": "method",
@@ -9817,9 +9810,9 @@
     "Xlsxrb::StyleBuilder#border_vertical": {
       "kind": "method",
       "signatures": [
-        "(?style: Symbol | Integer, ?color: String | Symbol | nil) -> void"
+        "() -> Elements::BorderSide?"
       ],
-      "deprecated": true
+      "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_vertical=": {
       "kind": "method",

@@ -1034,19 +1034,6 @@ module Xlsxrb
       value
     end
 
-    # Sets all borders.
-    # @deprecated Use {#border_all=} or {#border} instead. Removed in 0.3.0.
-    # @param style [String, Symbol, Integer] The border style.
-    # @param color [String, Symbol, nil] The color.
-    # @return [void]
-    # @api public
-    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_all(style: :thin, color: nil)
-      Deprecation.warn("StyleBuilder#border_all is deprecated and will be removed in 0.3.0; use border_all= or border(all: ...) instead.", uplevel: 1)
-      self.border_all = { style: style, color: color }
-      nil
-    end
-
     # Sets the left border from a style value, option hash, or nil to clear.
     # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
     # @return [String, Symbol, Integer, Hash, nil]
@@ -1056,17 +1043,12 @@ module Xlsxrb
       assign_border_side(:left, value)
     end
 
-    # Sets the left border.
-    # @deprecated Use {#border_left=} or {#border} instead. In 0.3.0, border_left becomes a 0-arg getter.
-    # @param style [String, Symbol, Integer] The border style.
-    # @param color [String, Symbol, nil] The color.
-    # @return [void]
+    # Returns the left border, or nil when it is not set.
+    # @return [Elements::BorderSide, nil]
     # @api public
-    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_left(style: :thin, color: nil)
-      Deprecation.warn("StyleBuilder#border_left with arguments is deprecated; use border_left= or border(left: ...) instead (in 0.3.0, border_left becomes a 0-arg getter).", uplevel: 1)
-      assign_border_side(:left, { style: style, color: color })
-      nil
+    #: () -> Elements::BorderSide?
+    def border_left
+      border_side(:left)
     end
 
     # Sets the right border from a style value, option hash, or nil to clear.
@@ -1078,17 +1060,12 @@ module Xlsxrb
       assign_border_side(:right, value)
     end
 
-    # Sets the right border.
-    # @deprecated Use {#border_right=} or {#border} instead. In 0.3.0, border_right becomes a 0-arg getter.
-    # @param style [String, Symbol, Integer] The border style.
-    # @param color [String, Symbol, nil] The color.
-    # @return [void]
+    # Returns the right border, or nil when it is not set.
+    # @return [Elements::BorderSide, nil]
     # @api public
-    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_right(style: :thin, color: nil)
-      Deprecation.warn("StyleBuilder#border_right with arguments is deprecated; use border_right= or border(right: ...) instead (in 0.3.0, border_right becomes a 0-arg getter).", uplevel: 1)
-      assign_border_side(:right, { style: style, color: color })
-      nil
+    #: () -> Elements::BorderSide?
+    def border_right
+      border_side(:right)
     end
 
     # Sets the top border from a style value, option hash, or nil to clear.
@@ -1100,17 +1077,12 @@ module Xlsxrb
       assign_border_side(:top, value)
     end
 
-    # Sets the top border.
-    # @deprecated Use {#border_top=} or {#border} instead. In 0.3.0, border_top becomes a 0-arg getter.
-    # @param style [String, Symbol, Integer] The border style.
-    # @param color [String, Symbol, nil] The color.
-    # @return [void]
+    # Returns the top border, or nil when it is not set.
+    # @return [Elements::BorderSide, nil]
     # @api public
-    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_top(style: :thin, color: nil)
-      Deprecation.warn("StyleBuilder#border_top with arguments is deprecated; use border_top= or border(top: ...) instead (in 0.3.0, border_top becomes a 0-arg getter).", uplevel: 1)
-      assign_border_side(:top, { style: style, color: color })
-      nil
+    #: () -> Elements::BorderSide?
+    def border_top
+      border_side(:top)
     end
 
     # Sets the bottom border from a style value, option hash, or nil to clear.
@@ -1122,17 +1094,12 @@ module Xlsxrb
       assign_border_side(:bottom, value)
     end
 
-    # Sets the bottom border.
-    # @deprecated Use {#border_bottom=} or {#border} instead. In 0.3.0, border_bottom becomes a 0-arg getter.
-    # @param style [String, Symbol, Integer] The border style.
-    # @param color [String, Symbol, nil] The color.
-    # @return [void]
+    # Returns the bottom border, or nil when it is not set.
+    # @return [Elements::BorderSide, nil]
     # @api public
-    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_bottom(style: :thin, color: nil)
-      Deprecation.warn("StyleBuilder#border_bottom with arguments is deprecated; use border_bottom= or border(bottom: ...) instead (in 0.3.0, border_bottom becomes a 0-arg getter).", uplevel: 1)
-      assign_border_side(:bottom, { style: style, color: color })
-      nil
+    #: () -> Elements::BorderSide?
+    def border_bottom
+      border_side(:bottom)
     end
 
     # Sets the diagonal border from a style value, option hash (+{ style:, color:, up:, down: }+), or nil to clear.
@@ -1162,22 +1129,13 @@ module Xlsxrb
       value
     end
 
-    # rubocop:disable Naming/MethodParameterName
-    # Sets diagonal borders.
-    # @deprecated Use {#border_diagonal=} or {#border} instead. In 0.3.0, border_diagonal becomes a 0-arg getter.
-    # @param style [String, Symbol, Integer] The border style.
-    # @param color [String, Symbol, nil] The color.
-    # @param up [Boolean] Diagonal up.
-    # @param down [Boolean] Diagonal down.
-    # @return [void]
+    # Returns the diagonal border line, or nil when it is not set.
+    # @return [Elements::BorderSide, nil]
     # @api public
-    #: (?style: Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void
-    def border_diagonal(style: :thin, color: nil, up: false, down: false)
-      Deprecation.warn("StyleBuilder#border_diagonal with arguments is deprecated; use border_diagonal= or border(diagonal: ...) instead (in 0.3.0, border_diagonal becomes a 0-arg getter).", uplevel: 1)
-      self.border_diagonal = { style: style, color: color, up: up, down: down }
-      nil
+    #: () -> Elements::BorderSide?
+    def border_diagonal
+      border_side(:diagonal)
     end
-    # rubocop:enable Naming/MethodParameterName
 
     # Sets the logical start border (`<start>`) from a style value, option hash, or nil to clear.
     # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
@@ -1188,17 +1146,12 @@ module Xlsxrb
       assign_border_side(:start, value)
     end
 
-    # Sets the logical start border (`<start>`).
-    # @deprecated Use {#border_start=} or {#border} instead. In 0.3.0, border_start becomes a 0-arg getter.
-    # @param style [String, Symbol, Integer] The border style.
-    # @param color [String, Symbol, nil] The color.
-    # @return [void]
+    # Returns the logical start border (`<start>`), or nil when it is not set.
+    # @return [Elements::BorderSide, nil]
     # @api public
-    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_start(style: :thin, color: nil)
-      Deprecation.warn("StyleBuilder#border_start with arguments is deprecated; use border_start= or border(start: ...) instead (in 0.3.0, border_start becomes a 0-arg getter).", uplevel: 1)
-      assign_border_side(:start, { style: style, color: color })
-      nil
+    #: () -> Elements::BorderSide?
+    def border_start
+      border_side(:start)
     end
 
     # Sets the logical end border (`<end>`) from a style value, option hash, or nil to clear.
@@ -1210,17 +1163,12 @@ module Xlsxrb
       assign_border_side(:end, value)
     end
 
-    # Sets the logical end border (`<end>`).
-    # @deprecated Use {#border_end=} or {#border} instead. In 0.3.0, border_end becomes a 0-arg getter.
-    # @param style [String, Symbol, Integer] The border style.
-    # @param color [String, Symbol, nil] The color.
-    # @return [void]
+    # Returns the logical end border (`<end>`), or nil when it is not set.
+    # @return [Elements::BorderSide, nil]
     # @api public
-    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_end(style: :thin, color: nil)
-      Deprecation.warn("StyleBuilder#border_end with arguments is deprecated; use border_end= or border(end: ...) instead (in 0.3.0, border_end becomes a 0-arg getter).", uplevel: 1)
-      assign_border_side(:end, { style: style, color: color })
-      nil
+    #: () -> Elements::BorderSide?
+    def border_end
+      border_side(:end)
     end
 
     # Sets the inner vertical border (`<vertical>`) from a style value, option hash, or nil to clear.
@@ -1232,17 +1180,12 @@ module Xlsxrb
       assign_border_side(:vertical, value)
     end
 
-    # Sets the inner vertical border (`<vertical>`).
-    # @deprecated Use {#border_vertical=} or {#border} instead. In 0.3.0, border_vertical becomes a 0-arg getter.
-    # @param style [String, Symbol, Integer] The border style.
-    # @param color [String, Symbol, nil] The color.
-    # @return [void]
+    # Returns the inner vertical border (`<vertical>`), or nil when it is not set.
+    # @return [Elements::BorderSide, nil]
     # @api public
-    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_vertical(style: :thin, color: nil)
-      Deprecation.warn("StyleBuilder#border_vertical with arguments is deprecated; use border_vertical= or border(vertical: ...) instead (in 0.3.0, border_vertical becomes a 0-arg getter).", uplevel: 1)
-      assign_border_side(:vertical, { style: style, color: color })
-      nil
+    #: () -> Elements::BorderSide?
+    def border_vertical
+      border_side(:vertical)
     end
 
     # Sets the inner horizontal border (`<horizontal>`) from a style value, option hash, or nil to clear.
@@ -1254,17 +1197,12 @@ module Xlsxrb
       assign_border_side(:horizontal, value)
     end
 
-    # Sets the inner horizontal border (`<horizontal>`).
-    # @deprecated Use {#border_horizontal=} or {#border} instead. In 0.3.0, border_horizontal becomes a 0-arg getter.
-    # @param style [String, Symbol, Integer] The border style.
-    # @param color [String, Symbol, nil] The color.
-    # @return [void]
+    # Returns the inner horizontal border (`<horizontal>`), or nil when it is not set.
+    # @return [Elements::BorderSide, nil]
     # @api public
-    #: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_horizontal(style: :thin, color: nil)
-      Deprecation.warn("StyleBuilder#border_horizontal with arguments is deprecated; use border_horizontal= or border(horizontal: ...) instead (in 0.3.0, border_horizontal becomes a 0-arg getter).", uplevel: 1)
-      assign_border_side(:horizontal, { style: style, color: color })
-      nil
+    #: () -> Elements::BorderSide?
+    def border_horizontal
+      border_side(:horizontal)
     end
 
     # Returns whether border applies to the outer outline (`outline` attribute on `<border>`).
@@ -1602,6 +1540,12 @@ module Xlsxrb
 
     def resolve_color(color)
       self.class.resolve_color(color)
+    end
+
+    #: (Symbol side) -> Elements::BorderSide?
+    def border_side(side)
+      props = @border_props[side]
+      props && Elements::BorderSide.new(**props)
     end
 
     #: (Symbol side, (Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)

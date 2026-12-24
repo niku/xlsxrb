@@ -999,19 +999,14 @@ module RubyLsp
           documentation: "Sets all outer borders (left, right, top, bottom)."
         },
         {
-          label: "border_all",
-          detail: "(style: 'thin', color: nil) -> void",
-          documentation: "Deprecated; use `border_all=` or `border(all: ...)` instead."
-        },
-        {
           label: "border_top=",
           detail: "(String | Symbol | Integer | Hash | nil) -> Object?",
           documentation: "Sets top border style/color or clears with nil."
         },
         {
           label: "border_top",
-          detail: "(style: 'thin', color: nil) -> void",
-          documentation: "Deprecated; use `border_top=` or `border(top: ...)` instead."
+          detail: "() -> Elements::BorderSide?",
+          documentation: "Returns the top border, or nil when it is not set."
         },
         {
           label: "border_bottom=",
@@ -1020,8 +1015,8 @@ module RubyLsp
         },
         {
           label: "border_bottom",
-          detail: "(style: 'thin', color: nil) -> void",
-          documentation: "Deprecated; use `border_bottom=` or `border(bottom: ...)` instead."
+          detail: "() -> Elements::BorderSide?",
+          documentation: "Returns the bottom border, or nil when it is not set."
         },
         {
           label: "border_left=",
@@ -1030,8 +1025,8 @@ module RubyLsp
         },
         {
           label: "border_left",
-          detail: "(style: 'thin', color: nil) -> void",
-          documentation: "Deprecated; use `border_left=` or `border(left: ...)` instead."
+          detail: "() -> Elements::BorderSide?",
+          documentation: "Returns the left border, or nil when it is not set."
         },
         {
           label: "border_right=",
@@ -1040,8 +1035,8 @@ module RubyLsp
         },
         {
           label: "border_right",
-          detail: "(style: 'thin', color: nil) -> void",
-          documentation: "Deprecated; use `border_right=` or `border(right: ...)` instead."
+          detail: "() -> Elements::BorderSide?",
+          documentation: "Returns the right border, or nil when it is not set."
         },
         {
           label: "border_diagonal=",
@@ -1050,8 +1045,8 @@ module RubyLsp
         },
         {
           label: "border_diagonal",
-          detail: "(style: 'thin', color: nil, up: false, down: false) -> void",
-          documentation: "Deprecated; use `border_diagonal=` or `border(diagonal: ...)` instead."
+          detail: "() -> Elements::BorderSide?",
+          documentation: "Returns the diagonal border line, or nil when it is not set."
         },
         {
           label: "border_start=",
@@ -1060,8 +1055,8 @@ module RubyLsp
         },
         {
           label: "border_start",
-          detail: "(style: 'thin', color: nil) -> void",
-          documentation: "Deprecated; use `border_start=` or `border(start: ...)` instead."
+          detail: "() -> Elements::BorderSide?",
+          documentation: "Returns the logical start border, or nil when it is not set."
         },
         {
           label: "border_end=",
@@ -1070,8 +1065,8 @@ module RubyLsp
         },
         {
           label: "border_end",
-          detail: "(style: 'thin', color: nil) -> void",
-          documentation: "Deprecated; use `border_end=` or `border(end: ...)` instead."
+          detail: "() -> Elements::BorderSide?",
+          documentation: "Returns the logical end border, or nil when it is not set."
         },
         {
           label: "border_vertical=",
@@ -1080,8 +1075,8 @@ module RubyLsp
         },
         {
           label: "border_vertical",
-          detail: "(style: 'thin', color: nil) -> void",
-          documentation: "Deprecated; use `border_vertical=` or `border(vertical: ...)` instead."
+          detail: "() -> Elements::BorderSide?",
+          documentation: "Returns the inner vertical border, or nil when it is not set."
         },
         {
           label: "border_horizontal=",
@@ -1090,8 +1085,8 @@ module RubyLsp
         },
         {
           label: "border_horizontal",
-          detail: "(style: 'thin', color: nil) -> void",
-          documentation: "Deprecated; use `border_horizontal=` or `border(horizontal: ...)` instead."
+          detail: "() -> Elements::BorderSide?",
+          documentation: "Returns the inner horizontal border, or nil when it is not set."
         },
         {
           label: "border_outline?",

@@ -1107,7 +1107,7 @@ class ContractTest < Test::Unit::TestCase
   test "style: border is written to styles.xml" do |api_path|
     _reader, tmp = generate_and_read(api_path) do |w|
       w.sheet("Bordered") do |s|
-        s.style("boxed") { |style| style.border_all(style: :thin) }
+        s.style("boxed") { |style| style.border_all = { style: :thin } }
         s.row(["Item"], cell_styles: ["boxed"])
       end
     end

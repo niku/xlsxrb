@@ -1518,19 +1518,19 @@ Demonstrates border styles (thin, medium, thick, hair, dashed, medium dashed, do
 require "xlsxrb"
 
 Xlsxrb.write("borders.xlsx") do |wb|
-  wb.style("thin") { |s| s.border_all(style: :thin, color: "FF000000") }
-  wb.style("medium") { |s| s.border_all(style: :medium, color: "FF000000") }
-  wb.style("thick") { |s| s.border_all(style: :thick, color: "FF000000") }
-  wb.style("hair") { |s| s.border_all(style: :hair, color: "FF000000") }
-  wb.style("dashed") { |s| s.border_all(style: :dashed, color: "FF000000") }
-  wb.style("medium_dashed") { |s| s.border_all(style: :medium_dashed, color: "FF000000") }
-  wb.style("dotted") { |s| s.border_all(style: :dotted, color: "FF000000") }
-  wb.style("double") { |s| s.border_all(style: :double, color: "FF000000") }
-  wb.style("dash_dot") { |s| s.border_all(style: :dash_dot, color: "FF000000") }
-  wb.style("medium_dash_dot") { |s| s.border_all(style: :medium_dash_dot, color: "FF000000") }
-  wb.style("dash_dot_dot") { |s| s.border_all(style: :dash_dot_dot, color: "FF000000") }
-  wb.style("slanted") { |s| s.border_all(style: :slant_dash_dot, color: "FF000000") }
-  wb.style("diagonal") { |s| s.border_diagonal(style: :thin, color: "FF000000", up: true, down: true) }
+  wb.style("thin") { |s| s.border_all = { style: :thin, color: "FF000000" } }
+  wb.style("medium") { |s| s.border_all = { style: :medium, color: "FF000000" } }
+  wb.style("thick") { |s| s.border_all = { style: :thick, color: "FF000000" } }
+  wb.style("hair") { |s| s.border_all = { style: :hair, color: "FF000000" } }
+  wb.style("dashed") { |s| s.border_all = { style: :dashed, color: "FF000000" } }
+  wb.style("medium_dashed") { |s| s.border_all = { style: :medium_dashed, color: "FF000000" } }
+  wb.style("dotted") { |s| s.border_all = { style: :dotted, color: "FF000000" } }
+  wb.style("double") { |s| s.border_all = { style: :double, color: "FF000000" } }
+  wb.style("dash_dot") { |s| s.border_all = { style: :dash_dot, color: "FF000000" } }
+  wb.style("medium_dash_dot") { |s| s.border_all = { style: :medium_dash_dot, color: "FF000000" } }
+  wb.style("dash_dot_dot") { |s| s.border_all = { style: :dash_dot_dot, color: "FF000000" } }
+  wb.style("slanted") { |s| s.border_all = { style: :slant_dash_dot, color: "FF000000" } }
+  wb.style("diagonal") { |s| s.border_diagonal = { style: :thin, color: "FF000000", up: true, down: true } }
 
   wb.sheet("Borders") do |s|
     s.column(0, width: 18)
@@ -1910,7 +1910,7 @@ Demonstrates setting custom column widths.
 require "xlsxrb"
 
 Xlsxrb.write("col_widths.xlsx") do |wb|
-  wb.style("border") { |style| style.border_all(style: :thin, color: "FF000000") }
+  wb.style("border") { |style| style.border_all = { style: :thin, color: "FF000000" } }
   wb.sheet("Widths") do |s|
     s.column(0, width: 30)
     s.column(1, width: 10)
@@ -1937,7 +1937,7 @@ Demonstrates setting very wide column widths.
 require "xlsxrb"
 
 Xlsxrb.write("col_width_tall.xlsx") do |wb|
-  wb.style("border") { |style| style.border_all(style: :thin, color: "FF000000") }
+  wb.style("border") { |style| style.border_all = { style: :thin, color: "FF000000" } }
   wb.sheet("Col Width") do |s|
     s.column(0, width: 50)
     s.column(1, width: 10)
@@ -1964,7 +1964,7 @@ Demonstrates setting custom row heights.
 require "xlsxrb"
 
 Xlsxrb.write("row_heights.xlsx") do |wb|
-  wb.style("border") { |style| style.border_all(style: :thin, color: "FF000000") }
+  wb.style("border") { |style| style.border_all = { style: :thin, color: "FF000000" } }
   wb.sheet("Heights") do |s|
     s.column(0, width: 14)
     s.column(1, width: 8)
@@ -1992,7 +1992,7 @@ Demonstrates setting very tall row heights.
 require "xlsxrb"
 
 Xlsxrb.write("row_height_tall.xlsx") do |wb|
-  wb.style("border") { |style| style.border_all(style: :thin, color: "FF000000") }
+  wb.style("border") { |style| style.border_all = { style: :thin, color: "FF000000" } }
   wb.sheet("Row Height") do |s|
     s.column(0, width: 26)
     s.column(1, width: 8)
@@ -2021,10 +2021,10 @@ require "xlsxrb"
 
 Xlsxrb.write("merge_freeze.xlsx") do |wb|
   wb.style("title") do |style|
-    style.border_all(style: :thin, color: "FF000000")
+    style.border_all = { style: :thin, color: "FF000000" }
     style.align_horizontal = :center
   end
-  wb.style("border") { |style| style.border_all(style: :thin, color: "FF000000") }
+  wb.style("border") { |style| style.border_all = { style: :thin, color: "FF000000" } }
   wb.sheet("Merge & Freeze") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
@@ -2060,7 +2060,7 @@ Demonstrates outline grouping for columns.
 require "xlsxrb"
 
 Xlsxrb.write("col_grouping.xlsx") do |wb|
-  wb.style("border") { |style| style.border_all(style: :thin, color: "FF000000") }
+  wb.style("border") { |style| style.border_all = { style: :thin, color: "FF000000" } }
   wb.sheet("Col Grouping") do |s|
     s.sheet_properties(fit_to_page: true)
     s.page_setup(fit_to_width: 1, fit_to_height: 1)
@@ -2091,11 +2091,11 @@ require "xlsxrb"
 
 Xlsxrb.write("row_grouping.xlsx") do |wb|
   wb.style("parent") do |style|
-    style.border_all(style: :thin, color: "FF000000")
+    style.border_all = { style: :thin, color: "FF000000" }
     style.bold = true
   end
   wb.style("child") do |style|
-    style.border_all(style: :thin, color: "FF000000")
+    style.border_all = { style: :thin, color: "FF000000" }
     style.align_horizontal = :left
     style.indent = 2
   end

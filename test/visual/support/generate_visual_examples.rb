@@ -188,7 +188,7 @@ module Xlsxrb
           require "xlsxrb"
           output_path = ARGV[0] || "border_thin.xlsx"
           Xlsxrb.write(output_path) do |w|
-            w.style("thin") { |s| s.border_left(style: :thin); s.border_right(style: :thin); s.border_top(style: :thin); s.border_bottom(style: :thin) }
+            w.style("thin") { |s| s.border_left = { style: :thin }; s.border_right = { style: :thin }; s.border_top = { style: :thin }; s.border_bottom = { style: :thin } }
             w.sheet("Thin Borders") do |s|
               s.row(["Normal Cell", "Thin Border Cell"], cell_styles: { 1 => "thin" })
             end
@@ -200,7 +200,7 @@ module Xlsxrb
           require "xlsxrb"
           output_path = ARGV[0] || "border_medium.xlsx"
           Xlsxrb.write(output_path) do |w|
-            w.style("medium") { |s| s.border_left(style: :medium); s.border_right(style: :medium); s.border_top(style: :medium); s.border_bottom(style: :medium) }
+            w.style("medium") { |s| s.border_left = { style: :medium }; s.border_right = { style: :medium }; s.border_top = { style: :medium }; s.border_bottom = { style: :medium } }
             w.sheet("Medium Borders") do |s|
               s.row(["Normal Cell", "Medium Border Cell"], cell_styles: { 1 => "medium" })
             end
@@ -212,7 +212,7 @@ module Xlsxrb
           require "xlsxrb"
           output_path = ARGV[0] || "border_dashed.xlsx"
           Xlsxrb.write(output_path) do |w|
-            w.style("dashed") { |s| s.border_left(style: :dashed); s.border_right(style: :dashed); s.border_top(style: :dashed); s.border_bottom(style: :dashed) }
+            w.style("dashed") { |s| s.border_left = { style: :dashed }; s.border_right = { style: :dashed }; s.border_top = { style: :dashed }; s.border_bottom = { style: :dashed } }
             w.sheet("Dashed Borders") do |s|
               s.row(["Normal Cell", "Dashed Border Cell"], cell_styles: { 1 => "dashed" })
             end
@@ -224,7 +224,7 @@ module Xlsxrb
           require "xlsxrb"
           output_path = ARGV[0] || "border_double.xlsx"
           Xlsxrb.write(output_path) do |w|
-            w.style("double") { |s| s.border_left(style: :double); s.border_right(style: :double); s.border_top(style: :double); s.border_bottom(style: :double) }
+            w.style("double") { |s| s.border_left = { style: :double }; s.border_right = { style: :double }; s.border_top = { style: :double }; s.border_bottom = { style: :double } }
             w.sheet("Double Borders") do |s|
               s.row(["Normal Cell", "Double Border Cell"], cell_styles: { 1 => "double" })
             end
@@ -236,7 +236,7 @@ module Xlsxrb
           require "xlsxrb"
           output_path = ARGV[0] || "border_slanted.xlsx"
           Xlsxrb.write(output_path) do |w|
-            w.style("slanted") { |s| s.border_left(style: :slant_dash_dot); s.border_right(style: :slant_dash_dot); s.border_top(style: :slant_dash_dot); s.border_bottom(style: :slant_dash_dot) }
+            w.style("slanted") { |s| s.border_left = { style: :slant_dash_dot }; s.border_right = { style: :slant_dash_dot }; s.border_top = { style: :slant_dash_dot }; s.border_bottom = { style: :slant_dash_dot } }
             w.sheet("Slanted Borders") do |s|
               s.row(["Normal Cell", "Slanted Border Cell"], cell_styles: { 1 => "slanted" })
             end

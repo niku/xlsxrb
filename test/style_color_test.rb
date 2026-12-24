@@ -7,7 +7,7 @@ class StyleColorTest < Test::Unit::TestCase
     builder = Xlsxrb::StyleBuilder.new("red_style")
     builder.font_color = :red
     builder.fill(fg_color: :blue)
-    builder.border_all(color: :green)
+    builder.border_all = { color: :green }
 
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), builder.font_props[:color])
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), builder.fill_props[:fg_color])

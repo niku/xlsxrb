@@ -1365,16 +1365,16 @@ class PublicApiTest < Test::Unit::TestCase
 
   test "unknown border styles raise" do
     unless defined?(RBS::Test)
-      str_error = assert_raise(ArgumentError) { Xlsxrb.build { |b| b.style(:s) { |st| st.border_all(style: "slantedDashDot") } } }
+      str_error = assert_raise(ArgumentError) { Xlsxrb.build { |b| b.style(:s) { |st| st.border_all = { style: "slantedDashDot" } } } }
       assert_include(str_error.message, 'Invalid border_style: "slantedDashDot"')
       assert_include(str_error.message, "did you mean :slant_dash_dot?")
     end
-    error = assert_raise(ArgumentError) { Xlsxrb.build { |b| b.style(:s) { |st| st.border_all(style: :slanted_dash_dot) } } }
+    error = assert_raise(ArgumentError) { Xlsxrb.build { |b| b.style(:s) { |st| st.border_all = { style: :slanted_dash_dot } } } }
     assert_include(error.message, "Invalid border_style: :slanted_dash_dot")
     assert_include(error.message, "did you mean :slant_dash_dot?")
-    assert_raise(ArgumentError) { Xlsxrb.build { |b| b.style(:s) { |st| st.border_left(style: :wavy) } } }
+    assert_raise(ArgumentError) { Xlsxrb.build { |b| b.style(:s) { |st| st.border_left = { style: :wavy } } } }
     built = Xlsxrb.build do |b|
-      b.style(:s) { |st| st.border_all(style: :slant_dash_dot) }
+      b.style(:s) { |st| st.border_all = { style: :slant_dash_dot } }
       b.sheet("S") { |s| s.row([1], cell_styles: [:s]) }
     end
     assert_include(Xlsxrb::Ooxml::ZipReader.new(StringIO.new(Xlsxrb.write(built))).read_entry("xl/styles.xml"), '<left style="slantDashDot">')
@@ -2136,7 +2136,7 @@ class PublicApiTest < Test::Unit::TestCase
     sb = Xlsxrb::StyleBuilder.new("test")
     sb.font(bold: true, color: :red)
     sb.fill_color = :blue
-    sb.border_all(style: :thick)
+    sb.border_all = { style: :thick }
     sb.align_horizontal = :center
     sb.number_format = "0.00"
 
@@ -3343,42 +3343,42 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal :thick, builder.border_props[:left][:style]
   end
 
-  test "StyleBuilder#border_all method" do
+  test "StyleBuilder#border_all= method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.border_all(style: :dashed)
+    builder.border_all = { style: :dashed }
     assert_equal :dashed, builder.border_props[:left][:style]
     assert_equal :dashed, builder.border_props[:right][:style]
     assert_equal :dashed, builder.border_props[:top][:style]
     assert_equal :dashed, builder.border_props[:bottom][:style]
   end
 
-  test "StyleBuilder#border_left method" do
+  test "StyleBuilder#border_left= method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.border_left(style: :dotted)
+    builder.border_left = { style: :dotted }
     assert_equal :dotted, builder.border_props[:left][:style]
   end
 
-  test "StyleBuilder#border_right method" do
+  test "StyleBuilder#border_right= method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.border_right(style: :dotted)
+    builder.border_right = { style: :dotted }
     assert_equal :dotted, builder.border_props[:right][:style]
   end
 
-  test "StyleBuilder#border_top method" do
+  test "StyleBuilder#border_top= method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.border_top(style: :dotted)
+    builder.border_top = { style: :dotted }
     assert_equal :dotted, builder.border_props[:top][:style]
   end
 
-  test "StyleBuilder#border_bottom method" do
+  test "StyleBuilder#border_bottom= method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.border_bottom(style: :dotted)
+    builder.border_bottom = { style: :dotted }
     assert_equal :dotted, builder.border_props[:bottom][:style]
   end
 
-  test "StyleBuilder#border_diagonal method" do
+  test "StyleBuilder#border_diagonal= method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.border_diagonal(style: :thin, up: true)
+    builder.border_diagonal = { style: :thin, up: true }
     assert_equal :thin, builder.border_props[:diagonal][:style]
     assert_equal true, builder.border_props[:diagonal_up]
   end
@@ -6755,10 +6755,10 @@ class PublicApiTest < Test::Unit::TestCase
         assert_true(s.shadow?)
         assert_true(s.condense?)
         assert_true(s.extend?)
-        assert_nil(s.border_start(style: :thin, color: "FF0000"))
-        assert_nil(s.border_end(style: :medium))
-        assert_nil(s.border_vertical(style: :dashed))
-        assert_nil(s.border_horizontal(style: :dotted))
+        s.border_start = { style: :thin, color: "FF0000" }
+        s.border_end = { style: :medium }
+        s.border_vertical = { style: :dashed }
+        s.border_horizontal = { style: :dotted }
         s.border_outline = false
         assert_equal(false, s.border_outline?)
       end

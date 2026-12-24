@@ -416,15 +416,6 @@ module Xlsxrb
     # : ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_all=: (Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
 
-    # Sets all borders.
-    # @deprecated Use {#border_all=} or {#border} instead. Removed in 0.3.0.
-    # @param style [String, Symbol, Integer] The border style.
-    # @param color [String, Symbol, nil] The color.
-    # @return [void]
-    # @api public
-    # : (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_all: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
-
     # Sets the left border from a style value, option hash, or nil to clear.
     # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
     # @return [String, Symbol, Integer, Hash, nil]
@@ -432,14 +423,11 @@ module Xlsxrb
     # : ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_left=: (Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
 
-    # Sets the left border.
-    # @deprecated Use {#border_left=} or {#border} instead. In 0.3.0, border_left becomes a 0-arg getter.
-    # @param style [String, Symbol, Integer] The border style.
-    # @param color [String, Symbol, nil] The color.
-    # @return [void]
+    # Returns the left border, or nil when it is not set.
+    # @return [Elements::BorderSide, nil]
     # @api public
-    # : (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_left: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
+    # : () -> Elements::BorderSide?
+    def border_left: () -> Elements::BorderSide?
 
     # Sets the right border from a style value, option hash, or nil to clear.
     # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
@@ -448,14 +436,11 @@ module Xlsxrb
     # : ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_right=: (Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
 
-    # Sets the right border.
-    # @deprecated Use {#border_right=} or {#border} instead. In 0.3.0, border_right becomes a 0-arg getter.
-    # @param style [String, Symbol, Integer] The border style.
-    # @param color [String, Symbol, nil] The color.
-    # @return [void]
+    # Returns the right border, or nil when it is not set.
+    # @return [Elements::BorderSide, nil]
     # @api public
-    # : (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_right: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
+    # : () -> Elements::BorderSide?
+    def border_right: () -> Elements::BorderSide?
 
     # Sets the top border from a style value, option hash, or nil to clear.
     # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
@@ -464,14 +449,11 @@ module Xlsxrb
     # : ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_top=: (Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
 
-    # Sets the top border.
-    # @deprecated Use {#border_top=} or {#border} instead. In 0.3.0, border_top becomes a 0-arg getter.
-    # @param style [String, Symbol, Integer] The border style.
-    # @param color [String, Symbol, nil] The color.
-    # @return [void]
+    # Returns the top border, or nil when it is not set.
+    # @return [Elements::BorderSide, nil]
     # @api public
-    # : (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_top: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
+    # : () -> Elements::BorderSide?
+    def border_top: () -> Elements::BorderSide?
 
     # Sets the bottom border from a style value, option hash, or nil to clear.
     # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
@@ -480,14 +462,11 @@ module Xlsxrb
     # : ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_bottom=: (Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
 
-    # Sets the bottom border.
-    # @deprecated Use {#border_bottom=} or {#border} instead. In 0.3.0, border_bottom becomes a 0-arg getter.
-    # @param style [String, Symbol, Integer] The border style.
-    # @param color [String, Symbol, nil] The color.
-    # @return [void]
+    # Returns the bottom border, or nil when it is not set.
+    # @return [Elements::BorderSide, nil]
     # @api public
-    # : (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_bottom: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
+    # : () -> Elements::BorderSide?
+    def border_bottom: () -> Elements::BorderSide?
 
     # Sets the diagonal border from a style value, option hash (+{ style:, color:, up:, down: }+), or nil to clear.
     # @param value [String, Symbol, Integer, Hash, nil] Border style, option hash, or nil.
@@ -496,17 +475,11 @@ module Xlsxrb
     # : ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_diagonal=: (Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
 
-    # rubocop:disable Naming/MethodParameterName
-    # Sets diagonal borders.
-    # @deprecated Use {#border_diagonal=} or {#border} instead. In 0.3.0, border_diagonal becomes a 0-arg getter.
-    # @param style [String, Symbol, Integer] The border style.
-    # @param color [String, Symbol, nil] The color.
-    # @param up [Boolean] Diagonal up.
-    # @param down [Boolean] Diagonal down.
-    # @return [void]
+    # Returns the diagonal border line, or nil when it is not set.
+    # @return [Elements::BorderSide, nil]
     # @api public
-    # : (?style: Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void
-    def border_diagonal: (?style: Symbol | Integer, ?color: String | Symbol | nil, ?up: bool, ?down: bool) -> void
+    # : () -> Elements::BorderSide?
+    def border_diagonal: () -> Elements::BorderSide?
 
     # Sets the logical start border (`<start>`) from a style value, option hash, or nil to clear.
     # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
@@ -515,14 +488,11 @@ module Xlsxrb
     # : ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_start=: (Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
 
-    # Sets the logical start border (`<start>`).
-    # @deprecated Use {#border_start=} or {#border} instead. In 0.3.0, border_start becomes a 0-arg getter.
-    # @param style [String, Symbol, Integer] The border style.
-    # @param color [String, Symbol, nil] The color.
-    # @return [void]
+    # Returns the logical start border (`<start>`), or nil when it is not set.
+    # @return [Elements::BorderSide, nil]
     # @api public
-    # : (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_start: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
+    # : () -> Elements::BorderSide?
+    def border_start: () -> Elements::BorderSide?
 
     # Sets the logical end border (`<end>`) from a style value, option hash, or nil to clear.
     # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
@@ -531,14 +501,11 @@ module Xlsxrb
     # : ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_end=: (Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
 
-    # Sets the logical end border (`<end>`).
-    # @deprecated Use {#border_end=} or {#border} instead. In 0.3.0, border_end becomes a 0-arg getter.
-    # @param style [String, Symbol, Integer] The border style.
-    # @param color [String, Symbol, nil] The color.
-    # @return [void]
+    # Returns the logical end border (`<end>`), or nil when it is not set.
+    # @return [Elements::BorderSide, nil]
     # @api public
-    # : (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_end: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
+    # : () -> Elements::BorderSide?
+    def border_end: () -> Elements::BorderSide?
 
     # Sets the inner vertical border (`<vertical>`) from a style value, option hash, or nil to clear.
     # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
@@ -547,14 +514,11 @@ module Xlsxrb
     # : ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_vertical=: (Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
 
-    # Sets the inner vertical border (`<vertical>`).
-    # @deprecated Use {#border_vertical=} or {#border} instead. In 0.3.0, border_vertical becomes a 0-arg getter.
-    # @param style [String, Symbol, Integer] The border style.
-    # @param color [String, Symbol, nil] The color.
-    # @return [void]
+    # Returns the inner vertical border (`<vertical>`), or nil when it is not set.
+    # @return [Elements::BorderSide, nil]
     # @api public
-    # : (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_vertical: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
+    # : () -> Elements::BorderSide?
+    def border_vertical: () -> Elements::BorderSide?
 
     # Sets the inner horizontal border (`<horizontal>`) from a style value, option hash, or nil to clear.
     # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
@@ -563,14 +527,11 @@ module Xlsxrb
     # : ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def border_horizontal=: (Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
 
-    # Sets the inner horizontal border (`<horizontal>`).
-    # @deprecated Use {#border_horizontal=} or {#border} instead. In 0.3.0, border_horizontal becomes a 0-arg getter.
-    # @param style [String, Symbol, Integer] The border style.
-    # @param color [String, Symbol, nil] The color.
-    # @return [void]
+    # Returns the inner horizontal border (`<horizontal>`), or nil when it is not set.
+    # @return [Elements::BorderSide, nil]
     # @api public
-    # : (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
-    def border_horizontal: (?style: Symbol | Integer, ?color: String | Symbol | nil) -> void
+    # : () -> Elements::BorderSide?
+    def border_horizontal: () -> Elements::BorderSide?
 
     # Returns whether border applies to the outer outline (`outline` attribute on `<border>`).
     # @return [Boolean]
@@ -795,6 +756,9 @@ module Xlsxrb
     def unknown_option_message: (untyped key, untyped allowed, untyped kind) -> untyped
 
     def resolve_color: (untyped color) -> untyped
+
+    # : (Symbol side) -> Elements::BorderSide?
+    def border_side: (Symbol side) -> Elements::BorderSide?
 
     # : (Symbol side, (Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
     def assign_border_side: (Symbol side, Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
