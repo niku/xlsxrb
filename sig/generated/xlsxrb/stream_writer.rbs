@@ -208,6 +208,12 @@ module Xlsxrb
 
     # Proxy object yielded by the `sheet` method to prevent writing to inactive sheets in streaming mode.
     #
+    # The settings that are written at the start of a sheet are given before its first row:
+    # `column`, `group_columns`, `freeze_pane`, `split_pane`, `selection`, `sheet_view`,
+    # `sheet_format`, `sheet_properties`, `outline_properties`, `tab_color=`, `code_name=`,
+    # `fit_to_page=`, and `page_setup` with `fit_to_width` or `fit_to_height`. After a row
+    # is written or skipped they raise {Xlsxrb::Error}.
+    #
     # @api public
     class WorksheetProxy
       # @param writer [StreamWriter]
@@ -2169,12 +2175,10 @@ module Xlsxrb
     # : (untyped name) -> void
     def check_style_name!: (untyped name) -> void
 
-    LATE_SHEET_SETTING_MESSAGE: ::String
-
-    # Warns when a setting that StreamWriter writes at the start of the sheet comes after
-    # rows (or skipped rows) of the sheet. ADR 0010 makes it an error in 0.3.0.
+    # Raises when a setting that StreamWriter writes at the start of the sheet comes after
+    # rows (or skipped rows) of the sheet, where it could no longer be written (ADR 0010).
     # : (String name) -> void
-    def warn_late_sheet_setting: (String name) -> void
+    def check_sheet_setting_before_rows!: (String name) -> void
 
     # : (bool old_date1904) -> void
     def warn_if_date1904_changed_after_sheet: (bool old_date1904) -> void

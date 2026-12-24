@@ -5258,7 +5258,7 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
-  test "StreamWriter warns for sheet settings that come after rows of the sheet" do
+  test "StreamWriter raises for sheet settings that come after rows of the sheet" do
     settings = {
       "column" => ->(s) { s.column(0, width: 10) },
       "freeze_pane" => ->(s) { s.freeze_pane(row: 1, column: 0) },
@@ -5290,16 +5290,48 @@ class PublicApiTest < Test::Unit::TestCase
         end
       end
       assert_equal("", before, "#{name} before rows")
+
+      io = StringIO.new
+      error = nil
       after = capture_stderr do
-        Xlsxrb.write(StringIO.new) do |w|
+        Xlsxrb.write(io) do |w|
           w.sheet("S") do |s|
             s.row([1])
-            set.call(s)
+            error = assert_raise(Xlsxrb::Error, name) { set.call(s) }
+            s.row([2])
           end
         end
       end
-      assert_match(/\[Xlsxrb DEPRECATION\] Calling #{Regexp.escape(name)} after rows of the sheet are written is deprecated/, after, name)
-      assert_include(after, "#{__FILE__}:", name) unless defined?(RBS::Test)
+      assert_equal("", after, name)
+      assert_equal("#{name} cannot be called after rows of sheet 'S' are written: StreamWriter writes this setting " \
+                   "at the start of the sheet. Call it before the first row.", error.message)
+      # The rejected setting leaves the sheet as it was, and the rows around it are written.
+      sheet = Xlsxrb.load(StringIO.new(io.string)).sheet("S")
+      assert_equal([[1], [2]], sheet.rows.map(&:values), name)
+      assert_equal([], sheet.columns, name)
+      assert_nil(sheet.freeze_pane, name)
+      assert_nil(sheet.split_pane, name)
+      assert_nil(sheet.tab_color, name)
+      assert_nil(sheet.code_name, name)
+      assert_false(sheet.fit_to_page?, name)
+    end
+
+    # A skipped row counts as a row, and the same settings build in any order.
+    assert_raise(Xlsxrb::Error) do
+      Xlsxrb.write(StringIO.new) do |w|
+        w.sheet("S") do |s|
+          s.skip_rows
+          s.freeze_pane(row: 1)
+        end
+      end
+    end
+    settings.each_value do |set|
+      Xlsxrb.build do |w|
+        w.sheet("S") do |s|
+          s.row([1])
+          set.call(s)
+        end
+      end
     end
 
     quiet = capture_stderr do
@@ -5314,7 +5346,7 @@ class PublicApiTest < Test::Unit::TestCase
         w.sheet("T") { |s| s.tab_color = "00FF00" }
       end
     end
-    assert_equal("", quiet, "reading settings, page setup without fitting, and a new sheet do not warn")
+    assert_equal("", quiet, "reading settings, page setup without fitting, and a new sheet neither raise nor warn")
   end
 
   test "using a sheet only through the workbook does not warn" do

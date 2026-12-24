@@ -424,6 +424,12 @@ module Xlsxrb
 
     # Proxy object yielded by the `sheet` method to prevent writing to inactive sheets in streaming mode.
     #
+    # The settings that are written at the start of a sheet are given before its first row:
+    # `column`, `group_columns`, `freeze_pane`, `split_pane`, `selection`, `sheet_view`,
+    # `sheet_format`, `sheet_properties`, `outline_properties`, `tab_color=`, `code_name=`,
+    # `fit_to_page=`, and `page_setup` with `fit_to_width` or `fit_to_height`. After a row
+    # is written or skipped they raise {Xlsxrb::Error}.
+    #
     # @api public
     class WorksheetProxy
       # @param writer [StreamWriter]
@@ -2730,7 +2736,7 @@ module Xlsxrb
       if @current_sheet.nil?
         @workbook_properties[:code_name] = val&.to_s
       else
-        warn_late_sheet_setting("code_name=")
+        check_sheet_setting_before_rows!("code_name=")
         @current_sheet_properties[:code_name] = val&.to_s
       end
     end
@@ -3141,7 +3147,7 @@ module Xlsxrb
       raise ArgumentError, "Column width #{width} must be between 0 and 255 characters (Excel limitation)" if @strict_excel_mode && width && (width.negative? || width > 255)
 
       sheet if @current_sheet.nil?
-      warn_late_sheet_setting("column")
+      check_sheet_setting_before_rows!("column")
 
       DslHelpers.check_style_name!(style, @style_name_to_id)
       style_id = if style.is_a?(Hash)
@@ -3246,7 +3252,7 @@ module Xlsxrb
 
     def _sheet_outline_properties(summary_below: nil, summary_right: nil, show_outline_symbols: nil, apply_styles: nil, **opts)
       sheet if @current_sheet.nil?
-      warn_late_sheet_setting("outline_properties") unless summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
+      check_sheet_setting_before_rows!("outline_properties") unless summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
 
       return (@current_sheet_properties[:outline_properties] || {}).merge(@current_sheet_properties.slice(:summary_below, :summary_right, :show_outline_symbols, :apply_styles)) if summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
 
@@ -3528,7 +3534,7 @@ module Xlsxrb
 
     def _sheet_freeze_pane(row: nil, column: nil, top_left_cell: nil, active_pane: nil)
       sheet if @current_sheet.nil?
-      warn_late_sheet_setting("freeze_pane") unless row.nil? && column.nil? && top_left_cell.nil? && active_pane.nil?
+      check_sheet_setting_before_rows!("freeze_pane") unless row.nil? && column.nil? && top_left_cell.nil? && active_pane.nil?
       if row.nil? && column.nil? && top_left_cell.nil? && active_pane.nil?
         return @current_freeze_pane ? Elements::FreezePane.new(**@current_freeze_pane) : nil
       end
@@ -3556,7 +3562,7 @@ module Xlsxrb
 
     def _sheet_freeze_pane=(opts)
       sheet if @current_sheet.nil?
-      warn_late_sheet_setting("freeze_pane=")
+      check_sheet_setting_before_rows!("freeze_pane=")
       if opts.nil?
         @current_freeze_pane = nil
       else
@@ -3585,7 +3591,7 @@ module Xlsxrb
 
     def _sheet_split_pane(x_split: nil, y_split: nil, top_left_cell: nil, active_pane: nil)
       sheet if @current_sheet.nil?
-      warn_late_sheet_setting("split_pane") unless x_split.nil? && y_split.nil? && top_left_cell.nil? && active_pane.nil?
+      check_sheet_setting_before_rows!("split_pane") unless x_split.nil? && y_split.nil? && top_left_cell.nil? && active_pane.nil?
       if x_split.nil? && y_split.nil? && top_left_cell.nil? && active_pane.nil?
         return @current_split_pane ? Elements::SplitPane.new(**@current_split_pane) : nil
       end
@@ -3599,7 +3605,7 @@ module Xlsxrb
 
     def _sheet_split_pane=(opts)
       sheet if @current_sheet.nil?
-      warn_late_sheet_setting("split_pane=")
+      check_sheet_setting_before_rows!("split_pane=")
       if opts.nil?
         @current_split_pane = nil
       else
@@ -3615,7 +3621,7 @@ module Xlsxrb
 
     def _sheet_selection(active_cell = nil, sqref: nil, pane: nil)
       sheet if @current_sheet.nil?
-      warn_late_sheet_setting("selection") unless active_cell.nil? && sqref.nil? && pane.nil?
+      check_sheet_setting_before_rows!("selection") unless active_cell.nil? && sqref.nil? && pane.nil?
       if active_cell.nil? && sqref.nil? && pane.nil?
         return nil if @current_selection.nil?
         return @current_selection.map { |s| Elements::Selection.new(**s) } if @current_selection.is_a?(Array)
@@ -3638,7 +3644,7 @@ module Xlsxrb
 
     def _sheet_selection=(opts)
       sheet if @current_sheet.nil?
-      warn_late_sheet_setting("selection=")
+      check_sheet_setting_before_rows!("selection=")
       @current_selection = if opts.nil?
                              nil
                            elsif opts.is_a?(Array)
@@ -3680,7 +3686,7 @@ module Xlsxrb
 
     def _sheet_page_setup(**opts)
       sheet if @current_sheet.nil?
-      warn_late_sheet_setting("page_setup with fit_to_width or fit_to_height") if opts.key?(:fit_to_width) || opts.key?(:fit_to_height)
+      check_sheet_setting_before_rows!("page_setup with fit_to_width or fit_to_height") if opts.key?(:fit_to_width) || opts.key?(:fit_to_height)
       return Elements::PageSetup.new(**@current_page_setup) if opts.empty?
 
       validated = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::PageSetup, opts), DslHelpers::PAGE_SETUP_ENUMS)
@@ -3875,13 +3881,13 @@ module Xlsxrb
 
     def _sheet_tab_color=(spec)
       sheet if @current_sheet.nil?
-      warn_late_sheet_setting("tab_color=")
+      check_sheet_setting_before_rows!("tab_color=")
       @current_sheet_properties[:tab_color] = DslHelpers.normalize_tab_color(spec)
     end
 
     def _sheet_sheet_properties(**opts)
       sheet if @current_sheet.nil?
-      warn_late_sheet_setting("sheet_properties") unless opts.empty?
+      check_sheet_setting_before_rows!("sheet_properties") unless opts.empty?
       return Elements::SheetProperties.new(**@current_sheet_properties) if opts.empty?
 
       validated = DslHelpers.normalize_sheet_properties_options(opts)
@@ -3892,7 +3898,7 @@ module Xlsxrb
 
     def _sheet_sheet_properties=(opts)
       sheet if @current_sheet.nil?
-      warn_late_sheet_setting("sheet_properties=")
+      check_sheet_setting_before_rows!("sheet_properties=")
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       validated = DslHelpers.normalize_sheet_properties_options(h)
       validated[:page_setup_properties] = (validated[:page_setup_properties] || {}).merge(fit_to_page: true) if validated[:fit_to_page] && !validated.key?(:page_setup_properties)
@@ -3902,7 +3908,7 @@ module Xlsxrb
 
     def _sheet_sheet_view(**opts)
       sheet if @current_sheet.nil?
-      warn_late_sheet_setting("sheet_view") unless opts.empty?
+      check_sheet_setting_before_rows!("sheet_view") unless opts.empty?
       return Elements::SheetView.new(**@current_sheet_view) if opts.empty?
 
       @current_sheet_view.merge!(DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::SheetView, opts), DslHelpers::SHEET_VIEW_ENUMS))
@@ -3911,7 +3917,7 @@ module Xlsxrb
 
     def _sheet_sheet_view=(opts)
       sheet if @current_sheet.nil?
-      warn_late_sheet_setting("sheet_view=")
+      check_sheet_setting_before_rows!("sheet_view=")
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       @current_sheet_view = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::SheetView, h), DslHelpers::SHEET_VIEW_ENUMS)
       nil
@@ -3919,7 +3925,7 @@ module Xlsxrb
 
     def _sheet_sheet_format(**opts)
       sheet if @current_sheet.nil?
-      warn_late_sheet_setting("sheet_format") unless opts.empty?
+      check_sheet_setting_before_rows!("sheet_format") unless opts.empty?
       return Elements::SheetFormat.new(**@current_sheet_format) if opts.empty?
 
       @current_sheet_format.merge!(DslHelpers.validate_strict_keywords(Elements::SheetFormat, opts))
@@ -3928,7 +3934,7 @@ module Xlsxrb
 
     def _sheet_sheet_format=(opts)
       sheet if @current_sheet.nil?
-      warn_late_sheet_setting("sheet_format=")
+      check_sheet_setting_before_rows!("sheet_format=")
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       @current_sheet_format = DslHelpers.validate_strict_keywords(Elements::SheetFormat, h)
       nil
@@ -4003,7 +4009,7 @@ module Xlsxrb
 
     def _sheet_fit_to_page=(enabled)
       sheet if @current_sheet.nil?
-      warn_late_sheet_setting("fit_to_page=")
+      check_sheet_setting_before_rows!("fit_to_page=")
       val = enabled ? true : false
       @current_sheet_properties[:fit_to_page] = val
       if val
@@ -4053,18 +4059,14 @@ module Xlsxrb
       DslHelpers.check_style_name!(name, @style_name_to_id)
     end
 
-    LATE_SHEET_SETTING_MESSAGE = "Calling %s after rows of the sheet are written is deprecated; call it before the first row. " \
-                                 "StreamWriter writes this setting at the start of the sheet, so it is ignored once that start " \
-                                 "is written, after about 64 KB of rows. In version 0.3.0, it will raise Xlsxrb::Error."
-    private_constant :LATE_SHEET_SETTING_MESSAGE
-
-    # Warns when a setting that StreamWriter writes at the start of the sheet comes after
-    # rows (or skipped rows) of the sheet. ADR 0010 makes it an error in 0.3.0.
+    # Raises when a setting that StreamWriter writes at the start of the sheet comes after
+    # rows (or skipped rows) of the sheet, where it could no longer be written (ADR 0010).
     #: (String name) -> void
-    def warn_late_sheet_setting(name)
+    def check_sheet_setting_before_rows!(name)
       return unless @current_row_index.positive?
 
-      Deprecation.warn(format(LATE_SHEET_SETTING_MESSAGE, name), uplevel: nil)
+      raise Error, "#{name} cannot be called after rows of sheet '#{@current_sheet}' are written: StreamWriter writes this " \
+                   "setting at the start of the sheet. Call it before the first row."
     end
 
     #: (bool old_date1904) -> void
