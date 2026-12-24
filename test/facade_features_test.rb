@@ -2114,4 +2114,39 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     assert_equal([false, true, false], reported)
   end
+
+  # =====================================================
+  # Drawings
+  # =====================================================
+
+  test "chart title given as a Hash names the chart frame by its text in build and stream" do
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(%w[k a])
+        s.row(["x", 1])
+        s.chart(:bar, from_column: 4, from_row: 0, to_column: 10, to_row: 12) do |c|
+          c.title(text: "Bar <Title>", font: { bold: true })
+          c.series(name: "A", categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2")
+        end
+        s.chart(:bar, from_column: 4, from_row: 14, to_column: 10, to_row: 26) do |c|
+          c.title(font: { bold: true })
+          c.series(name: "A", categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2")
+        end
+      end
+    end
+
+    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+      drawing = zip_entry(bytes, "xl/drawings/drawing1.xml")
+      assert_equal(['name="Bar &lt;Title&gt;"', 'name="Chart"'], drawing.scan(/<xdr:cNvPr [^>]*>/).map { |tag| tag[/name="[^"]*"/] })
+      charts = Xlsxrb.load(StringIO.new(bytes)).sheet(0).charts
+      assert_equal(["Bar <Title>", "Chart"], charts.map(&:name))
+      assert_equal("Bar <Title>", charts.first.title)
+    end
+  end
+
+  private
+
+  def zip_entry(bytes, name)
+    Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry(name).force_encoding(Encoding::UTF_8) }
+  end
 end

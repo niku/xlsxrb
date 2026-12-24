@@ -365,7 +365,10 @@ module Xlsxrb
             write_anchor_xml(xml, "from", chart[:from_column] || chart[:from_col], chart[:from_row], col_off: chart[:from_column_offset] || chart[:from_col_off] || 0, row_off: chart[:from_row_offset] || chart[:from_row_off] || 0)
             write_anchor_xml(xml, "to", chart[:to_column] || chart[:to_col], chart[:to_row], col_off: chart[:to_column_offset] || chart[:to_col_off] || 0, row_off: chart[:to_row_offset] || chart[:to_row_off] || 0)
             xml.tag("xdr:graphicFrame", { macro: chart[:frame_macro] || "" }) do
-              chart_frame_name = chart[:name] || chart[:title] || "Chart"
+              # A title given with its formatting is a Hash; its text names the frame.
+              chart_title = chart[:title]
+              chart_title = chart_title[:text] if chart_title.is_a?(Hash)
+              chart_frame_name = chart[:name] || chart_title || "Chart"
               xml.tag("xdr:nvGraphicFramePr") do
                 xml.empty_tag(
                   "xdr:cNvPr",
