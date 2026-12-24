@@ -7001,30 +7001,45 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal([[[1], nil], [[2], 1]], Xlsxrb.load(StringIO.new(io.string)).sheet(0).rows.map { |r| [r.values, r.outline_level] })
   end
 
-  test "late workbook_properties date1904 changes emit deprecation warnings on a stream writer" do
+  test "StreamWriter raises for a date1904 change after a sheet is started and keeps its properties" do
     early_err = capture_stderr do
       Xlsxrb.write(StringIO.new) do |w|
         w.workbook_properties(date1904: true)
         w.sheet("S1") { |s| s.row([Date.new(2026, 1, 1)]) }
+        w.workbook_properties(date1904: true, code_name: "Book")
+        w.workbook_properties = { date1904: true, code_name: "Book2" }
+        assert_equal("Book2", w.workbook_properties.code_name)
       end
     end
     assert_equal("", early_err)
 
-    late_err = capture_stderr do
-      Xlsxrb.write(StringIO.new) do |w|
-        w.sheet("S1") { |s| s.row([Date.new(2026, 1, 1)]) }
-        w.workbook_properties(date1904: true)
+    message = "date1904 cannot be changed after a sheet is started: the dates already written are serials of the other " \
+              "date system. Set workbook_properties(date1904:) before the first sheet."
+    io = StringIO.new
+    Xlsxrb.write(io) do |w|
+      w.sheet("S1") do |s|
+        assert_equal(message, assert_raise(Xlsxrb::Error) { w.workbook_properties(date1904: true, code_name: "Late") }.message)
+        s.row([Date.new(2026, 1, 1)])
       end
+      assert_equal(message, assert_raise(Xlsxrb::Error) { w.workbook_properties = { date1904: true, code_name: "Late" } }.message)
+      assert_false(w.workbook_properties.date1904?)
+      assert_nil(w.workbook_properties.code_name)
+      w.workbook_properties(date1904: false, code_name: "Kept")
     end
-    assert_include(late_err, "[Xlsxrb DEPRECATION] Changing workbook_properties(date1904:) after starting a sheet")
+    loaded = Xlsxrb.load(StringIO.new(io.string))
+    assert_false(loaded.workbook_properties.date1904?)
+    assert_equal("Kept", loaded.workbook_properties.code_name)
+    # The serial of the 1900 date system, which was in force when the sheet started.
+    assert_equal((Date.new(2026, 1, 1) - Date.new(1899, 12, 30)).to_i, loaded.sheet(0).rows[0].cells[0].raw_value.to_i)
 
-    late_setter_err = capture_stderr do
-      Xlsxrb.write(StringIO.new) do |w|
-        w.sheet("S1") { |s| s.row([Date.new(2026, 1, 1)]) }
-        w.workbook_properties = { date1904: true }
-      end
+    late_off = StringIO.new
+    Xlsxrb.write(late_off) do |w|
+      w.workbook_properties(date1904: true)
+      w.sheet("S1") { |s| s.row([1]) }
+      assert_raise(Xlsxrb::Error) { w.workbook_properties = {} }
+      assert_raise(Xlsxrb::Error) { w.workbook_properties(date1904: false) }
+      assert_true(w.workbook_properties.date1904?)
     end
-    assert_include(late_setter_err, "[Xlsxrb DEPRECATION] Changing workbook_properties(date1904:) after starting a sheet")
   end
 
   test "WorkbookBuilder#default_font preserves initial String font name across incremental updates" do

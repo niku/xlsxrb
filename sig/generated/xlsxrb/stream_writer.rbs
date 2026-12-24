@@ -111,8 +111,12 @@ module Xlsxrb
     # When called with no arguments, returns the {Elements::WorkbookProperties} value object.
     # When called with keyword options, configures properties and returns nil.
     #
+    # Set +date1904:+ before the first sheet: the dates of a sheet are written as serials of
+    # the date system in force when the sheet starts.
+    #
     # @param opts [Hash] Workbook properties map.
     # @return [Elements::WorkbookProperties, void]
+    # @raise [Xlsxrb::Error] If +date1904:+ changes after a sheet is started.
     # @api public
     # : () -> Elements::WorkbookProperties
     # : (**untyped opts) -> void
@@ -123,6 +127,7 @@ module Xlsxrb
     #
     # @param props [Hash, Elements::MetadataRecord]
     # @return [void]
+    # @raise [Xlsxrb::Error] If +date1904+ changes after a sheet is started.
     # @api public
     # : (untyped props) -> void
     def workbook_properties=: (untyped props) -> void
@@ -2190,8 +2195,9 @@ module Xlsxrb
     # : (String name) -> void
     def check_sheet_setting_before_rows!: (String name) -> void
 
-    # : (bool old_date1904) -> void
-    def warn_if_date1904_changed_after_sheet: (bool old_date1904) -> void
+    # Raises when +date1904+ differs from the date system of the sheets that are already started.
+    # : (untyped date1904) -> void
+    def check_date1904_before_sheets!: (untyped date1904) -> void
 
     # The style id for a Time-like value (see Ooxml::WorksheetWriter::TimeLike) in a cell
     # whose style id is style_id: the date-time variant of that style when the style has no

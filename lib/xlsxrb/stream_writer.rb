@@ -241,19 +241,22 @@ module Xlsxrb
     # When called with no arguments, returns the {Elements::WorkbookProperties} value object.
     # When called with keyword options, configures properties and returns nil.
     #
+    # Set +date1904:+ before the first sheet: the dates of a sheet are written as serials of
+    # the date system in force when the sheet starts.
+    #
     # @param opts [Hash] Workbook properties map.
     # @return [Elements::WorkbookProperties, void]
+    # @raise [Xlsxrb::Error] If +date1904:+ changes after a sheet is started.
     # @api public
     #: () -> Elements::WorkbookProperties
     #: (**untyped opts) -> void
     def workbook_properties(**opts)
       return Elements::WorkbookProperties.new(**@workbook_properties) if opts.empty?
 
-      old_date1904 = @workbook_properties[:date1904] ? true : false
       validated = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, opts)
       Elements::Enums.normalize_input!(:update_links, validated[:update_links], name: :update_links) if validated.key?(:update_links)
+      check_date1904_before_sheets!(validated.fetch(:date1904, @workbook_properties[:date1904]))
       @workbook_properties.merge!(validated)
-      warn_if_date1904_changed_after_sheet(old_date1904)
       nil
     end
 
@@ -261,15 +264,15 @@ module Xlsxrb
     #
     # @param props [Hash, Elements::MetadataRecord]
     # @return [void]
+    # @raise [Xlsxrb::Error] If +date1904+ changes after a sheet is started.
     # @api public
     #: (untyped props) -> void
     def workbook_properties=(props)
-      old_date1904 = @workbook_properties[:date1904] ? true : false
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
       validated = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, h)
       Elements::Enums.normalize_input!(:update_links, validated[:update_links], name: :update_links) if validated.key?(:update_links)
+      check_date1904_before_sheets!(validated[:date1904])
       @workbook_properties = validated
-      warn_if_date1904_changed_after_sheet(old_date1904)
       nil
     end
 
@@ -4079,15 +4082,14 @@ module Xlsxrb
                    "setting at the start of the sheet. Call it before the first row."
     end
 
-    #: (bool old_date1904) -> void
-    def warn_if_date1904_changed_after_sheet(old_date1904)
-      new_date1904 = @workbook_properties[:date1904] ? true : false
-      return unless new_date1904 != old_date1904 && (!@sheets.empty? || !@current_sheet.nil?)
+    # Raises when +date1904+ differs from the date system of the sheets that are already started.
+    #: (untyped date1904) -> void
+    def check_date1904_before_sheets!(date1904)
+      return if (date1904 ? true : false) == (@workbook_properties[:date1904] ? true : false)
+      return if @sheets.empty? && @current_sheet.nil?
 
-      Deprecation.warn(
-        "Changing workbook_properties(date1904:) after starting a sheet produces inconsistent date serials and will raise Xlsxrb::Error in 0.3.0; configure date1904 before calling sheet.",
-        uplevel: 2
-      )
+      raise Error, "date1904 cannot be changed after a sheet is started: the dates already written are serials of the other " \
+                   "date system. Set workbook_properties(date1904:) before the first sheet."
     end
 
     # The style id for a Time-like value (see Ooxml::WorksheetWriter::TimeLike) in a cell
