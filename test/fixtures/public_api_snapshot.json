@@ -6051,69 +6051,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Styles#add_border": {
-      "kind": "method",
-      "signatures": [
-        "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::Styles#add_cell_style": {
-      "kind": "method",
-      "signatures": [
-        "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::Styles#add_cell_style_xf": {
-      "kind": "method",
-      "signatures": [
-        "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::Styles#add_cell_xf": {
-      "kind": "method",
-      "signatures": [
-        "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::Styles#add_dxf": {
-      "kind": "method",
-      "signatures": [
-        "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::Styles#add_fill": {
-      "kind": "method",
-      "signatures": [
-        "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::Styles#add_font": {
-      "kind": "method",
-      "signatures": [
-        "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::Styles#add_number_format": {
-      "kind": "method",
-      "signatures": [
-        "(Integer id, String code) -> Integer"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::Styles#add_style": {
-      "kind": "method",
-      "signatures": [
-        "(?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::Styles#border": {
       "kind": "method",
       "signatures": [

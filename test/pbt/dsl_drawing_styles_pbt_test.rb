@@ -1014,67 +1014,92 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
     end
   end
 
-  # --- Item 8: Elements::Styles mutators + dual styles.xml writers + dual parsers Stateful PBT ---
+  # --- Item 8: Elements::Styles + dual styles.xml writers + dual parsers Stateful PBT ---
 
   StylesState = Data.define(:fonts, :fills, :borders, :num_fmts, :cell_xfs, :dxfs, :dirty)
 
-  # Drives Elements::Styles mutators and Ooxml::Writer stylesheet registration in parallel.
+  # Collects stylesheet entries for an Elements::Styles and registers the same entries with
+  # Ooxml::Writer in parallel. Elements::Styles has no mutators, so the entries are kept here
+  # and the stylesheet is made from them when it is read.
   class StylesSut
-    attr_reader :styles
-
     def initialize
-      @styles = Xlsxrb::Elements::Styles.new(
+      @data = {
         fonts: [{ name: "Calibri", size: 11.0 }],
         fills: [{ pattern_type: "none" }, { pattern_type: "gray125" }],
         borders: [{}],
         num_fmts: {},
         cell_xfs: [{ num_fmt_id: 0, font_id: 0, fill_id: 0, border_id: 0 }],
         dxfs: []
-      )
+      }
       @low_writer = Xlsxrb::Ooxml::Writer.new
     end
 
+    def styles
+      Xlsxrb::Elements::Styles.new(@data.transform_values(&:dup))
+    end
+
     def add_font(entry)
-      id = @styles.add_font(entry)
+      @data[:fonts] << entry
       low_entry = entry.dup
       low_entry[:sz] = low_entry.delete(:size) if low_entry.key?(:size)
       @low_writer.add_font(**low_entry)
-      id
+      @data[:fonts].size - 1
     end
 
     def add_fill(entry)
-      id = @styles.add_fill(entry)
+      @data[:fills] << entry
       @low_writer.add_fill(**entry)
-      id
+      @data[:fills].size - 1
     end
 
     def add_border(entry)
-      id = @styles.add_border(entry)
+      @data[:borders] << entry
       @low_writer.add_border(**entry)
-      id
+      @data[:borders].size - 1
     end
 
     def add_number_format(id, code)
-      @styles.add_number_format(id, code)
+      @data[:num_fmts][id] = code
+      id
     end
 
-    def add_style(entry)
-      @styles.add_style(entry)
+    # Adds a font, a fill, a border, and optionally a number format, and the cell format that uses them.
+    def add_style(spec)
+      code = spec[:number_format]
+      num_fmt_id = code ? @data[:num_fmts].key(code) || add_number_format([163, *@data[:num_fmts].keys].max + 1, code) : 0
+      @data[:fonts] << spec.fetch(:font)
+      @data[:fills] << spec.fetch(:fill)
+      @data[:borders] << spec.fetch(:border)
+      @data[:cell_xfs] << {
+        font_id: @data[:fonts].size - 1,
+        fill_id: @data[:fills].size - 1,
+        border_id: @data[:borders].size - 1,
+        num_fmt_id: num_fmt_id,
+        alignment: spec.fetch(:alignment),
+        apply_alignment: true,
+        apply_fill: true,
+        apply_font: true,
+        apply_border: true,
+        apply_number_format: (true if spec[:number_format]),
+        protection: spec.fetch(:protection),
+        apply_protection: true
+      }.compact
+      @data[:cell_xfs].size - 1
     end
 
     def add_dxf(entry)
-      id = @styles.add_dxf(entry)
+      @data[:dxfs] << entry
       @low_writer.add_dxf(**entry)
-      id
+      @data[:dxfs].size - 1
     end
 
     def build_workbook_styles_xml
       row = Xlsxrb::Elements::Row.new(
         index: 0,
-        cells: [Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 42, style_index: @styles.cell_xfs.size - 1)]
+        cells: [Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 42, style_index: @data[:cell_xfs].size - 1)]
       )
       ws = Xlsxrb::Elements::Worksheet.new(name: "S", rows: [row])
-      wb = Xlsxrb::Elements::Workbook.new(sheets: [ws], styles: @styles)
+      wb = Xlsxrb::Elements::Workbook.new(sheets: [ws], styles: styles)
       bytes = Xlsxrb.write(wb)
       [bytes, Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes)).read_entry("xl/styles.xml")]
     end
@@ -1244,7 +1269,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
     [sp_view, sl_view, parsed]
   end
 
-  test "stateful property: Elements::Styles mutators, dual styles writers, and dual styles parsers equivalence" do
+  test "stateful property: Elements::Styles, dual styles writers, and dual styles parsers equivalence" do
     init_state = StylesState.new(
       fonts: [{ name: "Calibri", size: 11.0 }],
       fills: [{ pattern_type: "none" }, { pattern_type: "gray125" }],

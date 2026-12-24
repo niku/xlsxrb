@@ -11,6 +11,8 @@ module Xlsxrb
 
       EMPTY_HASH: untyped
 
+      TEMPORAL_FORMAT_TYPES: untyped
+
       # Initializes the styles container, optionally wrapping an existing styles dictionary.
       #
       # @param initial_hash [Hash, nil] Initial styles dictionary.
@@ -173,113 +175,6 @@ module Xlsxrb
       # : (Integer? id) -> Elements::CellStyle?
       def cell_style: (Integer? id) -> Elements::CellStyle?
 
-      # Appends a font entry to the stylesheet and returns its 0-based index.
-      #
-      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
-      # @param spec [Hash, nil]
-      # @return [Integer]
-      # @api public
-      # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def add_font: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-
-      # @api private
-      # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def _add_font: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-
-      # Appends a fill entry to the stylesheet and returns its 0-based index.
-      #
-      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
-      # @param spec [Hash, nil]
-      # @return [Integer]
-      # @api public
-      # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def add_fill: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-
-      # @api private
-      # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def _add_fill: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-
-      # Appends a border entry to the stylesheet and returns its 0-based index.
-      #
-      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
-      # @param spec [Hash, nil]
-      # @return [Integer]
-      # @api public
-      # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def add_border: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-
-      # @api private
-      # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def _add_border: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-
-      # Sets a custom number format code and returns the format id.
-      #
-      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
-      # @param id [Integer] Format ID (custom formats typically start at 164).
-      # @param code [String] Format code pattern.
-      # @return [Integer]
-      # @api public
-      # : (Integer id, String code) -> Integer
-      def add_number_format: (Integer id, String code) -> Integer
-
-      # @api private
-      # : (Integer id, String code) -> Integer
-      def _add_number_format: (Integer id, String code) -> Integer
-
-      # Appends a cell format (cellXf) entry and returns its 0-based index.
-      #
-      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
-      # @param spec [Hash, nil]
-      # @return [Integer]
-      # @api public
-      # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def add_cell_xf: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-
-      # @api private
-      # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def _add_cell_xf: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-
-      # Appends a differential format (dxf) entry and returns its 0-based index.
-      #
-      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
-      # @param spec [Hash, nil]
-      # @return [Integer]
-      # @api public
-      # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def add_dxf: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-
-      # @api private
-      # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def _add_dxf: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-
-      # Appends a cell style format (cellStyleXf) entry and returns its 0-based index.
-      #
-      # @deprecated Use {WorkbookBuilder#cell_style} or {StreamWriter#cell_style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
-      # @param spec [Hash, nil]
-      # @return [Integer]
-      # @api public
-      # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def add_cell_style_xf: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-
-      # Appends a named cell style entry and returns its 0-based index.
-      #
-      # @deprecated Use {WorkbookBuilder#cell_style} or {StreamWriter#cell_style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
-      # @param spec [Hash, nil]
-      # @return [Integer]
-      # @api public
-      # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def add_cell_style: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-
-      # High-level helper to compose and register a cell format (xf), adding subordinate
-      # font, fill, border, and number format definitions as needed. Returns the xf_id.
-      #
-      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
-      # @param spec [Hash, nil]
-      # @return [Integer]
-      # @api public
-      # : (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def add_style: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-
       # Returns true if the styles container has no registered definitions.
       #
       # @return [Boolean]
@@ -361,12 +256,10 @@ module Xlsxrb
       # : (Integer? style_index) -> bool
       def date_only_format?: (Integer? style_index) -> bool
 
-      # Precomputes format code and type classification lookups for all cellXfs.
+      # The entries the stylesheet was made from, for comparison.
       #
-      # @return [self]
       # @api private
-      # : () -> self
-      def precompute!: () -> self
+      attr_reader data: Hash[untyped, untyped]
 
       private
 
@@ -375,9 +268,13 @@ module Xlsxrb
       # : (untyped value) -> bool
       def style_index?: (untyped value) -> bool
 
-      def next_num_fmt_id: () -> untyped
+      # The format code of each cellXfs entry. An entry without a number format of its own
+      # (none, or General) takes the one of the cellStyleXfs entry that its xfId names.
+      # : () -> Array[String?]
+      def format_codes: () -> Array[String?]
 
-      def invalidate_cache!: () -> untyped
+      # : () -> Array[Symbol?]
+      def format_types: () -> Array[Symbol?]
     end
   end
 end

@@ -14,7 +14,8 @@ module Xlsxrb
     class Styles
       EMPTY_ARRAY = [].freeze
       EMPTY_HASH = {}.freeze
-      private_constant :EMPTY_ARRAY, :EMPTY_HASH
+      TEMPORAL_FORMAT_TYPES = %i[date datetime time].freeze
+      private_constant :EMPTY_ARRAY, :EMPTY_HASH, :TEMPORAL_FORMAT_TYPES
 
       # Initializes the styles container, optionally wrapping an existing styles dictionary.
       #
@@ -22,7 +23,6 @@ module Xlsxrb
       #: (?Hash[untyped, untyped]? initial_hash) -> void
       def initialize(initial_hash = nil)
         @data = initial_hash.is_a?(Hash) ? initial_hash.dup : {}
-        invalidate_cache!
       end
 
       # Returns array of font entries from the styles.
@@ -267,213 +267,6 @@ module Xlsxrb
         cell_styles[id]
       end
 
-      # Appends a font entry to the stylesheet and returns its 0-based index.
-      #
-      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
-      # @param spec [Hash, nil]
-      # @return [Integer]
-      # @api public
-      #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def add_font(spec = nil, **kwargs)
-        Deprecation.warn("Elements::Styles#add_font is deprecated and will be removed in 0.3.0 when Elements::Styles becomes deeply frozen; configure styles via WorkbookBuilder#style or StreamWriter#style.")
-        _add_font(spec, **kwargs)
-      end
-
-      # @api private
-      #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def _add_font(spec = nil, **kwargs)
-        entry = (spec || kwargs).dup
-        entry[:size] ||= entry[:sz] if entry.key?(:sz)
-        fonts_arr = (@data[:fonts] ||= [])
-        fonts_arr << entry
-        invalidate_cache!
-        fonts_arr.size - 1
-      end
-
-      # Appends a fill entry to the stylesheet and returns its 0-based index.
-      #
-      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
-      # @param spec [Hash, nil]
-      # @return [Integer]
-      # @api public
-      #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def add_fill(spec = nil, **kwargs)
-        Deprecation.warn("Elements::Styles#add_fill is deprecated and will be removed in 0.3.0 when Elements::Styles becomes deeply frozen; configure styles via WorkbookBuilder#style or StreamWriter#style.")
-        _add_fill(spec, **kwargs)
-      end
-
-      # @api private
-      #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def _add_fill(spec = nil, **kwargs)
-        entry = (spec || kwargs).dup
-        entry[:pattern_type] ||= entry[:pattern] if entry.key?(:pattern)
-        fills_arr = (@data[:fills] ||= [])
-        fills_arr << entry
-        invalidate_cache!
-        fills_arr.size - 1
-      end
-
-      # Appends a border entry to the stylesheet and returns its 0-based index.
-      #
-      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
-      # @param spec [Hash, nil]
-      # @return [Integer]
-      # @api public
-      #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def add_border(spec = nil, **kwargs)
-        Deprecation.warn("Elements::Styles#add_border is deprecated and will be removed in 0.3.0 when Elements::Styles becomes deeply frozen; configure styles via WorkbookBuilder#style or StreamWriter#style.")
-        _add_border(spec, **kwargs)
-      end
-
-      # @api private
-      #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def _add_border(spec = nil, **kwargs)
-        entry = (spec || kwargs).dup
-        borders_arr = (@data[:borders] ||= [])
-        borders_arr << entry
-        invalidate_cache!
-        borders_arr.size - 1
-      end
-
-      # Sets a custom number format code and returns the format id.
-      #
-      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
-      # @param id [Integer] Format ID (custom formats typically start at 164).
-      # @param code [String] Format code pattern.
-      # @return [Integer]
-      # @api public
-      #: (Integer id, String code) -> Integer
-      def add_number_format(id, code)
-        Deprecation.warn("Elements::Styles#add_number_format is deprecated and will be removed in 0.3.0 when Elements::Styles becomes deeply frozen; configure styles via WorkbookBuilder#style or StreamWriter#style.")
-        _add_number_format(id, code)
-      end
-
-      # @api private
-      #: (Integer id, String code) -> Integer
-      def _add_number_format(id, code)
-        raise ArgumentError, "num_fmt_id must be an Integer" unless id.is_a?(Integer)
-        raise ArgumentError, "format_code must be a String" unless code.is_a?(String)
-
-        (@data[:num_fmts] ||= {})[id] = code
-        invalidate_cache!
-        id
-      end
-
-      # Appends a cell format (cellXf) entry and returns its 0-based index.
-      #
-      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
-      # @param spec [Hash, nil]
-      # @return [Integer]
-      # @api public
-      #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def add_cell_xf(spec = nil, **kwargs)
-        Deprecation.warn("Elements::Styles#add_cell_xf is deprecated and will be removed in 0.3.0 when Elements::Styles becomes deeply frozen; configure styles via WorkbookBuilder#style or StreamWriter#style.")
-        _add_cell_xf(spec, **kwargs)
-      end
-
-      # @api private
-      #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def _add_cell_xf(spec = nil, **kwargs)
-        entry = (spec || kwargs).dup
-        xfs_arr = (@data[:cell_xfs] ||= [])
-        xfs_arr << entry
-        invalidate_cache!
-        xfs_arr.size - 1
-      end
-
-      # Appends a differential format (dxf) entry and returns its 0-based index.
-      #
-      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
-      # @param spec [Hash, nil]
-      # @return [Integer]
-      # @api public
-      #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def add_dxf(spec = nil, **kwargs)
-        Deprecation.warn("Elements::Styles#add_dxf is deprecated and will be removed in 0.3.0 when Elements::Styles becomes deeply frozen; configure styles via WorkbookBuilder#style or StreamWriter#style.")
-        _add_dxf(spec, **kwargs)
-      end
-
-      # @api private
-      #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def _add_dxf(spec = nil, **kwargs)
-        entry = (spec || kwargs).dup
-        dxfs_arr = (@data[:dxfs] ||= [])
-        dxfs_arr << entry
-        invalidate_cache!
-        dxfs_arr.size - 1
-      end
-
-      # Appends a cell style format (cellStyleXf) entry and returns its 0-based index.
-      #
-      # @deprecated Use {WorkbookBuilder#cell_style} or {StreamWriter#cell_style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
-      # @param spec [Hash, nil]
-      # @return [Integer]
-      # @api public
-      #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def add_cell_style_xf(spec = nil, **kwargs)
-        Deprecation.warn("Elements::Styles#add_cell_style_xf is deprecated and will be removed in 0.3.0 when Elements::Styles becomes deeply frozen; configure named styles via WorkbookBuilder#cell_style or StreamWriter#cell_style.")
-        entry = (spec || kwargs).dup
-        xfs_arr = (@data[:cell_style_xfs] ||= [])
-        xfs_arr << entry
-        invalidate_cache!
-        xfs_arr.size - 1
-      end
-
-      # Appends a named cell style entry and returns its 0-based index.
-      #
-      # @deprecated Use {WorkbookBuilder#cell_style} or {StreamWriter#cell_style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
-      # @param spec [Hash, nil]
-      # @return [Integer]
-      # @api public
-      #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def add_cell_style(spec = nil, **kwargs)
-        Deprecation.warn("Elements::Styles#add_cell_style is deprecated and will be removed in 0.3.0 when Elements::Styles becomes deeply frozen; configure named styles via WorkbookBuilder#cell_style or StreamWriter#cell_style.")
-        entry = (spec || kwargs).dup
-        cs_arr = (@data[:cell_styles] ||= [])
-        cs_arr << entry
-        invalidate_cache!
-        cs_arr.size - 1
-      end
-
-      # High-level helper to compose and register a cell format (xf), adding subordinate
-      # font, fill, border, and number format definitions as needed. Returns the xf_id.
-      #
-      # @deprecated Use {WorkbookBuilder#style} or {StreamWriter#style} instead. Removed in 0.3.0 when Elements::Styles becomes deeply frozen.
-      # @param spec [Hash, nil]
-      # @return [Integer]
-      # @api public
-      #: (?Hash[Symbol, untyped]? spec, **untyped kwargs) -> Integer
-      def add_style(spec = nil, **kwargs)
-        Deprecation.warn("Elements::Styles#add_style is deprecated and will be removed in 0.3.0 when Elements::Styles becomes deeply frozen; configure styles via WorkbookBuilder#style or StreamWriter#style.")
-        opts = (spec || kwargs).dup
-        font_id = opts[:font_id] || (opts[:font] ? _add_font(opts[:font]) : 0)
-        fill_id = opts[:fill_id] || (opts[:fill] ? _add_fill(opts[:fill]) : 0)
-        border_id = opts[:border_id] || (opts[:border] ? _add_border(opts[:border]) : 0)
-        num_fmt_id = opts[:num_fmt_id] || 0
-        if opts[:number_format]
-          code = opts[:number_format].to_s
-          existing_id = number_formats.key(code) || Ooxml::Utils::BUILTIN_NUM_FMT_CODES.key(code)
-          num_fmt_id = existing_id || _add_number_format(next_num_fmt_id, code)
-        end
-
-        xf_spec = {
-          font_id: font_id,
-          fill_id: fill_id,
-          border_id: border_id,
-          num_fmt_id: num_fmt_id
-        }
-        xf_spec[:alignment] = opts[:alignment] if opts[:alignment]
-        xf_spec[:apply_alignment] = true if opts[:alignment] || opts[:apply_alignment]
-        xf_spec[:apply_fill] = true if opts[:fill] || opts[:apply_fill]
-        xf_spec[:apply_font] = true if opts[:font] || opts[:apply_font]
-        xf_spec[:apply_border] = true if opts[:border] || opts[:apply_border]
-        xf_spec[:apply_number_format] = true if opts[:number_format] || opts[:apply_number_format]
-        xf_spec[:protection] = opts[:protection] if opts[:protection]
-        xf_spec[:apply_protection] = true if opts[:protection] || opts[:apply_protection]
-
-        _add_cell_xf(xf_spec)
-      end
-
       # Returns true if the styles container has no registered definitions.
       #
       # @return [Boolean]
@@ -500,7 +293,7 @@ module Xlsxrb
       # @api public
       #: (untyped other) -> bool
       def ==(other)
-        other.is_a?(Styles) ? @data == other.to_h : false
+        other.is_a?(Styles) && @data == other.data
       end
       alias eql? ==
 
@@ -520,10 +313,7 @@ module Xlsxrb
       # @api public
       #: (Integer? style_index) -> String?
       def number_format(style_index)
-        return nil unless style_index?(style_index)
-
-        precompute! unless @format_codes
-        @format_codes[style_index]
+        format_codes.at(style_index) if style_index?(style_index)
       end
 
       # Returns the classified format category (:date, :datetime, :time, :number, :text, :general) for a style index.
@@ -533,10 +323,7 @@ module Xlsxrb
       # @api public
       #: (Integer? style_index) -> Symbol?
       def format_type(style_index)
-        return nil unless style_index?(style_index)
-
-        precompute! unless @format_types
-        @format_types[style_index]
+        format_types.at(style_index) if style_index?(style_index)
       end
 
       # Returns whether the style index represents a date, datetime, or time pattern.
@@ -546,10 +333,7 @@ module Xlsxrb
       # @api public
       #: (Integer? style_index) -> bool
       def date_format?(style_index)
-        return false unless style_index?(style_index)
-
-        precompute! unless @date_flags
-        @date_flags[style_index] || false
+        TEMPORAL_FORMAT_TYPES.include?(format_type(style_index))
       end
 
       # Returns whether the style index represents a datetime pattern.
@@ -559,10 +343,7 @@ module Xlsxrb
       # @api public
       #: (Integer? style_index) -> bool
       def datetime_format?(style_index)
-        return false unless style_index?(style_index)
-
-        precompute! unless @datetime_flags
-        @datetime_flags[style_index] || false
+        format_type(style_index) == :datetime
       end
 
       # Returns whether the style index represents a time pattern.
@@ -572,10 +353,7 @@ module Xlsxrb
       # @api public
       #: (Integer? style_index) -> bool
       def time_format?(style_index)
-        return false unless style_index?(style_index)
-
-        precompute! unless @time_flags
-        @time_flags[style_index] || false
+        format_type(style_index) == :time
       end
 
       # Returns whether the style index represents a date-only pattern.
@@ -588,60 +366,12 @@ module Xlsxrb
         format_type(style_index) == :date
       end
 
-      # Precomputes format code and type classification lookups for all cellXfs.
+      protected
+
+      # The entries the stylesheet was made from, for comparison.
       #
-      # @return [self]
       # @api private
-      #: () -> self
-      def precompute!
-        xfs = cell_xfs
-        size = xfs.is_a?(Array) ? xfs.size : 0
-
-        codes = Array.new(size)
-        types = Array.new(size)
-        d_flags = Array.new(size, false)
-        dt_flags = Array.new(size, false)
-        t_flags = Array.new(size, false)
-
-        if size.positive?
-          cs_xfs = cell_style_xfs
-          n_fmts = number_formats
-
-          size.times do |i|
-            xf = xfs[i]
-            next unless xf.is_a?(Hash) || xf.is_a?(Elements::CellXf)
-
-            num_fmt_id = xf.is_a?(Elements::CellXf) ? xf.num_fmt_id : xf[:num_fmt_id]
-            xf_id = xf.is_a?(Elements::CellXf) ? xf.xf_id : xf[:xf_id]
-            if (num_fmt_id.nil? || num_fmt_id.zero?) && xf_id && cs_xfs.is_a?(Array)
-              # An xfId outside the array names no parent. Array#[] would count a negative
-              # one from the end and raise RangeError for one that does not fit in a word.
-              parent_xf = xf_id.is_a?(Integer) && xf_id.between?(0, cs_xfs.size - 1) ? cs_xfs[xf_id] : nil
-              if parent_xf.is_a?(Elements::CellXf)
-                num_fmt_id = parent_xf.num_fmt_id
-              elsif parent_xf.is_a?(Hash)
-                num_fmt_id = parent_xf[:num_fmt_id]
-              end
-            end
-
-            code = num_fmt_id ? (n_fmts[num_fmt_id] || Ooxml::Utils::BUILTIN_NUM_FMT_CODES[num_fmt_id]) : nil
-
-            codes[i] = code
-            type = NumberFormatter.format_type(code)
-            types[i] = type
-            d_flags[i] = %i[date datetime time].include?(type)
-            dt_flags[i] = (type == :datetime)
-            t_flags[i] = (type == :time)
-          end
-        end
-
-        @format_codes = codes
-        @format_types = types
-        @date_flags = d_flags
-        @datetime_flags = dt_flags
-        @time_flags = t_flags
-        self
-      end
+      attr_reader :data #: Hash[untyped, untyped]
 
       private
 
@@ -649,30 +379,28 @@ module Xlsxrb
       # Array#[] raises RangeError for an Integer that does not fit in a machine word.
       #: (untyped value) -> bool
       def style_index?(value)
-        value.is_a?(Integer) && value.between?(0, 0x7FFFFFFF)
+        value.instance_of?(Integer) && value.between?(0, 0x7FFFFFFF)
       end
 
-      def next_num_fmt_id
-        max_id = [163, *number_formats.keys].max
-        max_id + 1
+      # The format code of each cellXfs entry. An entry without a number format of its own
+      # (none, or General) takes the one of the cellStyleXfs entry that its xfId names.
+      #: () -> Array[String?]
+      def format_codes
+        @format_codes ||= begin
+          parents = cell_style_xfs
+          custom = number_formats
+          cell_xfs.map do |xf|
+            id = xf.num_fmt_id
+            parent = parents.at(xf.xf_id) if (id.nil? || id.zero?) && style_index?(xf.xf_id)
+            id = parent.num_fmt_id if parent
+            custom[id] || Ooxml::Utils::BUILTIN_NUM_FMT_CODES[id]
+          end
+        end
       end
 
-      def invalidate_cache!
-        @fonts = nil
-        @fills = nil
-        @borders = nil
-        @cell_xfs = nil
-        @dxfs = nil
-        @cell_style_xfs = nil
-        @cell_styles = nil
-        @table_styles = nil
-        @mru_colors = nil
-        @colors = nil
-        @format_codes = nil
-        @format_types = nil
-        @date_flags = nil
-        @datetime_flags = nil
-        @time_flags = nil
+      #: () -> Array[Symbol?]
+      def format_types
+        @format_types ||= format_codes.map { |code| NumberFormatter.format_type(code) }
       end
     end
   end

@@ -17,7 +17,8 @@ module Xlsxrb
         listener = Listener.new
         XmlParser.parse(xml_string, listener)
         styles = Elements::Styles.new(listener.result)
-        styles.precompute!
+        # Resolves the number format of every cell format now, so that it is not done while rows are read.
+        styles.format_type(0)
         styles
       end
 

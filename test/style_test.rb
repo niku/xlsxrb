@@ -303,50 +303,33 @@ class StyleTest < Test::Unit::TestCase
     assert_nil(styles.cell_style_xf(0))
     assert_nil(styles.cell_style(0))
 
-    # Builders / Mutators
-    font_id = styles.add_font(name: "Arial", sz: 12, bold: true)
-    assert_equal(0, font_id)
+    # The mutators left the public API; a stylesheet is made from its data
+    %i[add_font add_fill add_border add_number_format add_cell_xf add_dxf add_cell_style_xf add_cell_style add_style].each do |name|
+      assert_false(styles.respond_to?(name), name.to_s)
+    end
+    styles = Xlsxrb::Elements::Styles.new(
+      fonts: [{ name: "Arial", sz: 12, bold: true }, { name: "Courier", sz: 10 }],
+      fills: [{ pattern: "solid", fg_color: "FFFF0000" }, { pattern: "gray125" }],
+      borders: [{ bottom: { style: "thin" } }, { top: { style: "thick" } }],
+      num_fmts: { 165 => "$#,##0.00", 166 => "yyyy-mm-dd" },
+      cell_xfs: [
+        { font_id: 0, fill_id: 0, border_id: 0, num_fmt_id: 165 },
+        { font_id: 1, fill_id: 1, border_id: 1, num_fmt_id: 166, alignment: { wrap_text: true }, apply_alignment: true }
+      ],
+      dxfs: [{ font: { italic: true } }],
+      cell_style_xfs: [{ font_id: 0 }],
+      cell_styles: [{ name: "Normal", xf_id: 0 }]
+    )
     assert_equal("Arial", styles.font(0)&.name)
-
-    fill_id = styles.add_fill(pattern: "solid", fg_color: "FFFF0000")
-    assert_equal(0, fill_id)
     assert_equal(:solid, styles.fill(0)&.pattern_type)
-
-    border_id = styles.add_border(bottom: { style: "thin" })
-    assert_equal(0, border_id)
     assert_equal(:thin, styles.border(0)&.bottom&.style)
-
-    fmt_id = styles.add_number_format(165, "$#,##0.00")
-    assert_equal(165, fmt_id)
     assert_equal("$#,##0.00", styles.number_format_code(165))
-
-    xf_id = styles.add_cell_xf(font_id: font_id, fill_id: fill_id, border_id: border_id, num_fmt_id: fmt_id)
-    assert_equal(0, xf_id)
-    assert_equal(xf_id, styles.cell_xf(0)&.font_id)
+    assert_equal(0, styles.cell_xf(0)&.font_id)
     assert_equal("$#,##0.00", styles.number_format(0))
     assert_equal(:number, styles.format_type(0))
-
-    dxf_id = styles.add_dxf(font: { italic: true })
-    assert_equal(0, dxf_id)
     assert_true(styles.dxf(0)&.font&.italic?)
-
-    cs_xf_id = styles.add_cell_style_xf(font_id: 0)
-    assert_equal(0, cs_xf_id)
     assert_equal(0, styles.cell_style_xf(0)&.font_id)
-
-    cs_id = styles.add_cell_style(name: "Normal", xf_id: 0)
-    assert_equal(0, cs_id)
     assert_equal("Normal", styles.cell_style(0)&.name)
-
-    # add_style composite helper
-    styled_xf_id = styles.add_style(
-      fill: { pattern: "gray125" },
-      font: { name: "Courier", sz: 10 },
-      border: { top: { style: "thick" } },
-      number_format: "yyyy-mm-dd",
-      alignment: { wrap_text: true }
-    )
-    assert_equal(1, styled_xf_id)
     assert_equal("yyyy-mm-dd", styles.number_format(1))
     assert_equal(:date, styles.format_type(1))
     assert_true(styles.date_format?(1))
@@ -587,24 +570,5 @@ class StyleTest < Test::Unit::TestCase
       ],
       stream_formats[-2..]
     )
-  end
-
-  test "Elements::Styles mutators emit deprecation warnings" do
-    styles = Xlsxrb::Elements::Styles.new({})
-    captured = capture_warnings do
-      styles.add_font(name: "Arial", sz: 11)
-      styles.add_fill(pattern: "solid", fg_color: "FF000000")
-      styles.add_border(bottom: { style: "thin" })
-      styles.add_number_format(165, "0.00")
-      styles.add_cell_xf(font_id: 0)
-      styles.add_dxf(font: { italic: true })
-      styles.add_cell_style_xf(font_id: 0)
-      styles.add_cell_style(name: "Normal", xf_id: 0)
-      styles.add_style(font: { name: "Courier", sz: 10 }, number_format: "yyyy-mm-dd")
-    end
-
-    %w[add_font add_fill add_border add_number_format add_cell_xf add_dxf add_cell_style_xf add_cell_style add_style].each do |method_name|
-      assert_include(captured, "Elements::Styles##{method_name} is deprecated")
-    end
   end
 end

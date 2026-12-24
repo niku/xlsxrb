@@ -4629,6 +4629,97 @@ class ElementsTest < Test::Unit::TestCase
     assert_same(subclassed, Xlsxrb::Elements::Styles.new({ colors: subclassed }).colors)
   end
 
+  test "Styles is made from a copy of a Hash and compares by its data" do
+    data = { fonts: [{ name: "Arial" }] }
+    styles = Xlsxrb::Elements::Styles.new(data)
+    data[:fills] = []
+    assert_equal({ fonts: [{ name: "Arial" }] }, styles.to_h)
+    assert_equal(styles.to_h, styles.to_hash)
+    assert_false(styles.empty?)
+
+    copy = styles.to_h
+    copy[:borders] = []
+    assert_equal({ fonts: [{ name: "Arial" }] }, styles.to_h)
+
+    assert_true(Xlsxrb::Elements::Styles.new.empty?)
+    assert_equal({}, Xlsxrb::Elements::Styles.new(nil).to_h)
+    assert_equal({}, Xlsxrb::Elements::Styles.new([[:fonts, []]]).to_h)
+    assert_equal({ fonts: [] }, Xlsxrb::Elements::Styles.new(Class.new(Hash)[fonts: []]).to_h)
+
+    same = Xlsxrb::Elements::Styles.new(fonts: [{ name: "Arial" }])
+    other = Xlsxrb::Elements::Styles.new(fonts: [{ name: "Courier" }])
+    subclassed = Class.new(Xlsxrb::Elements::Styles).new(fonts: [{ name: "Arial" }])
+    assert_true(styles == same)
+    assert_true(styles.eql?(same))
+    assert_true(styles == subclassed)
+    assert_false(styles == other)
+    assert_false(styles.eql?(other))
+    assert_false(styles == { fonts: [{ name: "Arial" }] })
+    assert_false(styles.eql?(nil))
+    assert_equal(styles.hash, same.hash)
+    assert_equal({ fonts: [{ name: "Arial" }] }.hash, styles.hash)
+    assert_equal(1, { styles => 1 }[same])
+  end
+
+  test "Styles has no methods that change it" do
+    styles = Xlsxrb::Elements::Styles.new
+    %i[add_font add_fill add_border add_number_format add_cell_xf add_dxf add_cell_style_xf add_cell_style add_style precompute!].each do |name|
+      assert_false(styles.respond_to?(name, true), name.to_s)
+    end
+  end
+
+  test "Styles resolves the number format of each cell format from its own id or from its parent" do
+    styles = Xlsxrb::Elements::Styles.new(
+      num_fmts: { 164 => "yyyy-mm-dd hh:mm", 165 => "0.000", 2 => "0.0000" },
+      cell_style_xfs: [{ num_fmt_id: 14 }, {}, { num_fmt_id: 165 }],
+      cell_xfs: [
+        {},                                # no id and no parent
+        { num_fmt_id: 0, xf_id: 0 },       # General takes the format of the parent
+        { num_fmt_id: 164, xf_id: 2 },     # its own custom format wins over the parent
+        { num_fmt_id: 20 },                # a built-in format
+        { xf_id: 2 },                      # no id takes the format of the parent
+        { num_fmt_id: 0, xf_id: 7 },       # a parent that does not exist
+        { num_fmt_id: 0, xf_id: -1 },      # a negative parent is not counted from the end
+        { xf_id: 1 },                      # a parent without a format
+        { num_fmt_id: 0, xf_id: 2**70 },   # a parent index that is no machine word
+        { num_fmt_id: 2, xf_id: 0 }        # a custom format given a built-in id
+      ]
+    )
+    expected = [
+      [nil, nil, false, false, false, false],
+      ["mm-dd-yy", :date, true, false, false, true],
+      ["yyyy-mm-dd hh:mm", :datetime, true, true, false, false],
+      ["h:mm", :time, true, false, true, false],
+      ["0.000", :number, false, false, false, false],
+      ["General", :general, false, false, false, false],
+      ["General", :general, false, false, false, false],
+      [nil, nil, false, false, false, false],
+      ["General", :general, false, false, false, false],
+      ["0.0000", :number, false, false, false, false]
+    ]
+    actual = expected.each_index.map do |i|
+      [styles.number_format(i), styles.format_type(i), styles.date_format?(i), styles.datetime_format?(i), styles.time_format?(i), styles.date_only_format?(i)]
+    end
+    assert_equal(expected, actual)
+
+    [nil, -1, 10, 2**70, "1", 1.0].each do |index|
+      assert_nil(styles.number_format(index), index.inspect)
+      assert_nil(styles.format_type(index), index.inspect)
+      assert_false(styles.date_format?(index), index.inspect)
+      assert_false(styles.datetime_format?(index), index.inspect)
+      assert_false(styles.time_format?(index), index.inspect)
+      assert_false(styles.date_only_format?(index), index.inspect)
+    end
+
+    assert_same(styles.__send__(:format_codes), styles.__send__(:format_codes))
+    assert_same(styles.__send__(:format_types), styles.__send__(:format_types))
+    assert_equal([true, true, false, false, false, false, false], [0, 0x7FFFFFFF, 0x80000000, -1, nil, "1", 1.0].map { |value| styles.__send__(:style_index?, value) })
+
+    array_form = Xlsxrb::Elements::Styles.new(num_fmts: [{ num_fmt_id: 170, format_code: "hh:mm:ss" }], cell_xfs: [{ num_fmt_id: 170 }])
+    assert_equal(["hh:mm:ss", :time], [array_form.number_format(0), array_form.format_type(0)])
+    assert_equal([nil, nil, false], [Xlsxrb::Elements::Styles.new.number_format(0), Xlsxrb::Elements::Styles.new.format_type(0), Xlsxrb::Elements::Styles.new.date_format?(0)])
+  end
+
   test "Styles#fonts maps the sz and vert_align aliases without changing the given hashes and keeps Font objects" do
     font = Xlsxrb::Elements::Font.new(name: "Calibri")
     inputs = [{ name: "Arial", sz: 11, vert_align: :superscript }, { size: 12, sz: 9 }, { vert_align: :subscript, vertical_align: :superscript }, { bold: true }, font]
