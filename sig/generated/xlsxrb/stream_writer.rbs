@@ -377,20 +377,20 @@ module Xlsxrb
       # @param show_outline_symbols [Boolean, nil] Outline symbols visible.
       # @param apply_styles [Boolean, nil] Automatic styles applied.
       # @param opts [Hash] Additional options.
-      # @return [Hash<Symbol, untyped>, void]
+      # @return [Elements::OutlineProperties, void]
       # @api public
-      # : () -> Hash[Symbol, untyped]
+      # : () -> Elements::OutlineProperties
       # : (?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?, ?apply_styles: bool?, **untyped opts) -> void
-      def outline_properties: () -> Hash[Symbol, untyped]
+      def outline_properties: () -> Elements::OutlineProperties
                             | (?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?, ?apply_styles: bool?, **untyped opts) -> void
 
       # Sets worksheet-level outline and grouping view properties.
       #
-      # @param opts [Hash] Outline properties.
+      # @param opts [Hash, Elements::OutlineProperties] Outline properties.
       # @return [void]
       # @api public
-      # : (Hash[Symbol, untyped] opts) -> void
-      def outline_properties=: (Hash[Symbol, untyped] opts) -> void
+      # : (Hash[Symbol, untyped] | Elements::OutlineProperties opts) -> void
+      def outline_properties=: (Hash[Symbol, untyped] | Elements::OutlineProperties opts) -> void
 
       # Adds a chart to the active sheet.
       #

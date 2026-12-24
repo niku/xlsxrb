@@ -168,6 +168,10 @@
       "kind": "module",
       "deprecated": false
     },
+    "Xlsxrb::Elements::OutlineProperties": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::PageBreak": {
       "kind": "class",
       "deprecated": false
@@ -4434,6 +4438,34 @@
       "kind": "alias",
       "signatures": [
         "to_h"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::OutlineProperties#apply_styles?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::OutlineProperties#show_outline_symbols?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::OutlineProperties#summary_below?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::OutlineProperties#summary_right?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
       ],
       "deprecated": false
     },
@@ -8833,7 +8865,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#outline_properties": {
       "kind": "method",
       "signatures": [
-        "() -> Hash[Symbol, untyped]",
+        "() -> Elements::OutlineProperties",
         "(?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?, ?apply_styles: bool?, **untyped opts) -> void"
       ],
       "deprecated": false
@@ -8841,7 +8873,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#outline_properties=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] opts) -> void"
+        "(Hash[Symbol, untyped] | Elements::OutlineProperties opts) -> void"
       ],
       "deprecated": false
     },
@@ -9182,7 +9214,7 @@
     "Xlsxrb::StyleBuilder#alignment": {
       "kind": "method",
       "signatures": [
-        "() -> Hash[Symbol, untyped]",
+        "() -> Elements::Alignment",
         "(?horizontal: Symbol?, ?vertical: Symbol?, ?wrap_text: bool?, ?text_rotation: Integer?, ?indent: Integer?, ?shrink_to_fit: bool?, ?reading_order: Integer?, ?justify_last_line: bool?, ?relative_indent: Integer?) -> void"
       ],
       "deprecated": false
@@ -9211,7 +9243,7 @@
     "Xlsxrb::StyleBuilder#border": {
       "kind": "method",
       "signatures": [
-        "() -> Hash[Symbol, untyped]",
+        "() -> Elements::Border",
         "(?all: Hash[Symbol, untyped]?, ?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void"
       ],
       "deprecated": false
@@ -9401,7 +9433,7 @@
     "Xlsxrb::StyleBuilder#fill": {
       "kind": "method",
       "signatures": [
-        "() -> Hash[Symbol, untyped]",
+        "() -> Elements::Fill",
         "(?pattern_type: Symbol?, ?fg_color: untyped, ?bg_color: untyped) -> void"
       ],
       "deprecated": false
@@ -9430,7 +9462,7 @@
     "Xlsxrb::StyleBuilder#fill_gradient": {
       "kind": "method",
       "signatures": [
-        "() -> Hash[Symbol, untyped]?",
+        "() -> Elements::Fill?",
         "(?type: Symbol?, ?degree: Numeric | nil, ?stops: Array[untyped]?) -> void"
       ],
       "deprecated": false
@@ -9453,7 +9485,7 @@
     "Xlsxrb::StyleBuilder#font": {
       "kind": "method",
       "signatures": [
-        "() -> Hash[Symbol, untyped]",
+        "() -> Elements::Font",
         "(**untyped) -> void"
       ],
       "deprecated": false
@@ -9615,7 +9647,7 @@
     "Xlsxrb::StyleBuilder#protection": {
       "kind": "method",
       "signatures": [
-        "() -> Hash[Symbol, untyped]",
+        "() -> Elements::CellProtection",
         "(?locked: bool?, ?hidden: bool?) -> void"
       ],
       "deprecated": false
@@ -10421,7 +10453,7 @@
     "Xlsxrb::WorksheetBuilder#outline_properties": {
       "kind": "method",
       "signatures": [
-        "() -> Hash[Symbol, untyped]",
+        "() -> Elements::OutlineProperties",
         "(?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?, ?apply_styles: bool?, **untyped opts) -> void"
       ],
       "deprecated": false
@@ -10429,7 +10461,7 @@
     "Xlsxrb::WorksheetBuilder#outline_properties=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] opts) -> void"
+        "(Hash[Symbol, untyped] | Elements::OutlineProperties opts) -> void"
       ],
       "deprecated": false
     },

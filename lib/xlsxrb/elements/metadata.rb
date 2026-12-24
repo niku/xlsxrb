@@ -1155,6 +1155,62 @@ module Xlsxrb
       end
     end
 
+    # Outline settings of a worksheet (<outlinePr>): where the summary rows and columns of
+    # grouped rows and columns sit, and whether outline symbols and outline styles are used.
+    #
+    # @example
+    #   outline = Elements::OutlineProperties.new(summary_below: false)
+    #   outline.summary_below? #=> false
+    #   outline.summary_right? #=> true
+    #
+    # @api public
+    class OutlineProperties
+      include MetadataRecord
+
+      value_attributes :apply_styles, :summary_below, :summary_right, :show_outline_symbols
+
+      #: (?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
+      def initialize(apply_styles: nil, summary_below: nil, summary_right: nil, show_outline_symbols: nil)
+        @apply_styles = apply_styles
+        @summary_below = summary_below
+        @summary_right = summary_right
+        @show_outline_symbols = show_outline_symbols
+        freeze
+      end
+
+      # Returns whether outline styles are applied.
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def apply_styles?
+        @apply_styles ? true : false
+      end
+
+      # Returns whether summary rows appear below detail rows (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def summary_below?
+        @summary_below.nil? || @summary_below ? true : false
+      end
+
+      # Returns whether summary columns appear to the right of detail columns (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def summary_right?
+        @summary_right.nil? || @summary_right ? true : false
+      end
+
+      # Returns whether outline symbols are shown (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def show_outline_symbols?
+        @show_outline_symbols.nil? || @show_outline_symbols ? true : false
+      end
+    end
+
     # Worksheet format properties (<sheetFormatPr>).
     # @api public
     class SheetFormat

@@ -2128,7 +2128,7 @@ class PublicApiTest < Test::Unit::TestCase
 
     assert_equal :thick, sb.border_props[:top][:style]
 
-    assert_equal :center, sb.alignment[:horizontal]
+    assert_equal :center, sb.alignment.horizontal
     assert_equal "0.00", sb.number_format
   end
 
@@ -3387,42 +3387,42 @@ class PublicApiTest < Test::Unit::TestCase
     builder = Xlsxrb::StyleBuilder.new
     builder.align_horizontal = :center
     assert_equal :center, builder.align_horizontal
-    assert_equal :center, builder.alignment[:horizontal]
+    assert_equal :center, builder.alignment.horizontal
   end
 
   test "StyleBuilder#align_vertical= method" do
     builder = Xlsxrb::StyleBuilder.new
     builder.align_vertical = :center
     assert_equal :center, builder.align_vertical
-    assert_equal :center, builder.alignment[:vertical]
+    assert_equal :center, builder.alignment.vertical
   end
 
   test "StyleBuilder#wrap_text= and wrap_text? methods" do
     builder = Xlsxrb::StyleBuilder.new
     builder.wrap_text = true
     assert_equal true, builder.wrap_text?
-    assert_equal true, builder.alignment[:wrap_text]
+    assert_equal true, builder.alignment.wrap_text?
   end
 
   test "StyleBuilder#shrink_to_fit= and shrink_to_fit? methods" do
     builder = Xlsxrb::StyleBuilder.new
     builder.shrink_to_fit = true
     assert_equal true, builder.shrink_to_fit?
-    assert_equal true, builder.alignment[:shrink_to_fit]
+    assert_equal true, builder.alignment.shrink_to_fit?
   end
 
   test "StyleBuilder#text_rotation= method" do
     builder = Xlsxrb::StyleBuilder.new
     builder.text_rotation = 45
     assert_equal 45, builder.text_rotation
-    assert_equal 45, builder.alignment[:text_rotation]
+    assert_equal 45, builder.alignment.text_rotation
   end
 
   test "StyleBuilder#indent= method" do
     builder = Xlsxrb::StyleBuilder.new
     builder.indent = 2
     assert_equal 2, builder.indent
-    assert_equal 2, builder.alignment[:indent]
+    assert_equal 2, builder.alignment.indent
   end
 
   test "StyleBuilder#number_format= method" do
@@ -5209,24 +5209,38 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
-  test "outline_properties 0-arg getter returns show_outline_symbols and apply_styles in both modes" do
+  test "outline_properties 0-arg getter returns an Elements::OutlineProperties in both modes" do
     Xlsxrb.build do |wb|
       wb.sheet("Outlines") do |s|
+        assert_equal(Xlsxrb::Elements::OutlineProperties.new, s.outline_properties)
+        assert_equal([true, true, true, false], [s.outline_properties.summary_below?, s.outline_properties.summary_right?, s.outline_properties.show_outline_symbols?, s.outline_properties.apply_styles?])
         s.outline_properties(summary_below: false, summary_right: false, show_outline_symbols: false, apply_styles: true)
+        outline = s.outline_properties
         assert_equal(
-          { summary_below: false, summary_right: false, show_outline_symbols: false, apply_styles: true },
-          s.outline_properties
+          Xlsxrb::Elements::OutlineProperties.new(summary_below: false, summary_right: false, show_outline_symbols: false, apply_styles: true),
+          outline
         )
+        assert_equal([false, false, false, true], [outline.summary_below?, outline.summary_right?, outline.show_outline_symbols?, outline.apply_styles?])
+        assert_equal({ apply_styles: true, summary_below: false, summary_right: false, show_outline_symbols: false }, outline.to_h)
+
+        wb.sheet("Copy") do |copy|
+          copy.outline_properties = outline
+          assert_equal(outline, copy.outline_properties)
+        end
       end
     end
 
     Xlsxrb.write(StringIO.new) do |wb|
       wb.sheet("Outlines") do |s|
+        assert_equal(Xlsxrb::Elements::OutlineProperties.new, s.outline_properties)
         s.outline_properties(summary_below: false, summary_right: false, show_outline_symbols: false, apply_styles: true)
+        outline = s.outline_properties
         assert_equal(
-          { summary_below: false, summary_right: false, show_outline_symbols: false, apply_styles: true },
-          s.outline_properties
+          Xlsxrb::Elements::OutlineProperties.new(summary_below: false, summary_right: false, show_outline_symbols: false, apply_styles: true),
+          outline
         )
+        assert_equal([false, false, false, true], [outline.summary_below?, outline.summary_right?, outline.show_outline_symbols?, outline.apply_styles?])
+        assert_equal({ apply_styles: true, summary_below: false, summary_right: false, show_outline_symbols: false }, outline.to_h)
       end
     end
   end
@@ -5486,16 +5500,16 @@ class PublicApiTest < Test::Unit::TestCase
     sb.wrap_text = true
     sb.text_rotation = 45
     sb.indent = 2
-    assert_equal({ horizontal: :center, vertical: :top, wrap_text: true, text_rotation: 45, indent: 2 }, sb.alignment)
+    assert_equal(Xlsxrb::Elements::Alignment.new(horizontal: :center, vertical: :top, wrap_text: true, text_rotation: 45, indent: 2), sb.alignment)
 
     # Fluent alignment kwargs
     sb.alignment(horizontal: :right)
-    assert_equal(:right, sb.alignment[:horizontal])
+    assert_equal(:right, sb.alignment.horizontal)
 
     # Protection
     sb.locked = true
     sb.hidden = false
-    assert_equal({ locked: true, hidden: false }, sb.protection)
+    assert_equal(Xlsxrb::Elements::CellProtection.new(locked: true, hidden: false), sb.protection)
 
     # Number format
     sb.number_format = "#,##0.00"
@@ -5946,12 +5960,12 @@ class PublicApiTest < Test::Unit::TestCase
         assert_nil s.sort_state
 
         # outline_properties
-        assert_equal({}, s.outline_properties)
+        assert_equal({}, s.outline_properties.to_h)
         ret = s.outline_properties(summary_below: false)
         assert_nil ret
-        assert_equal false, s.outline_properties[:summary_below]
+        assert_equal false, s.outline_properties.summary_below?
         s.outline_properties = { summary_below: true }
-        assert_equal true, s.outline_properties[:summary_below]
+        assert_equal true, s.outline_properties.summary_below?
 
         # print_titles
         assert_nil s.print_titles
@@ -6068,12 +6082,12 @@ class PublicApiTest < Test::Unit::TestCase
         assert_nil s.sort_state
 
         # outline_properties
-        assert_equal({}, s.outline_properties)
+        assert_equal({}, s.outline_properties.to_h)
         ret = s.outline_properties(summary_below: false)
         assert_nil ret
-        assert_equal false, s.outline_properties[:summary_below]
+        assert_equal false, s.outline_properties.summary_below?
         s.outline_properties = { summary_below: true }
-        assert_equal true, s.outline_properties[:summary_below]
+        assert_equal true, s.outline_properties.summary_below?
 
         # print_titles
         assert_nil s.print_titles

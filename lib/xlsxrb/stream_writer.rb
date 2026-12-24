@@ -637,9 +637,9 @@ module Xlsxrb
       # @param show_outline_symbols [Boolean, nil] Outline symbols visible.
       # @param apply_styles [Boolean, nil] Automatic styles applied.
       # @param opts [Hash] Additional options.
-      # @return [Hash<Symbol, untyped>, void]
+      # @return [Elements::OutlineProperties, void]
       # @api public
-      #: () -> Hash[Symbol, untyped]
+      #: () -> Elements::OutlineProperties
       #: (?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?, ?apply_styles: bool?, **untyped opts) -> void
       def outline_properties(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
@@ -649,10 +649,10 @@ module Xlsxrb
 
       # Sets worksheet-level outline and grouping view properties.
       #
-      # @param opts [Hash] Outline properties.
+      # @param opts [Hash, Elements::OutlineProperties] Outline properties.
       # @return [void]
       # @api public
-      #: (Hash[Symbol, untyped] opts) -> void
+      #: (Hash[Symbol, untyped] | Elements::OutlineProperties opts) -> void
       def outline_properties=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2311,7 +2311,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       check_sheet_setting_before_rows!("outline_properties") unless summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
 
-      return (@current_sheet_properties[:outline_properties] || {}).merge(@current_sheet_properties.slice(:summary_below, :summary_right, :show_outline_symbols, :apply_styles)) if summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
+      return Elements::OutlineProperties.new(**(@current_sheet_properties[:outline_properties] || {}), **@current_sheet_properties.slice(*DslHelpers::OUTLINE_PROPERTY_KEYS)) if summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
 
       validated = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
       props = (@current_sheet_properties[:outline_properties] || {}).dup

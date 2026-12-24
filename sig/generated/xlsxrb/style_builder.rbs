@@ -117,13 +117,13 @@ module Xlsxrb
     # : (**untyped) -> self
     def apply_options_internal!: (**untyped) -> self
 
-    # Configures multiple font properties at once or returns font properties.
+    # Configures multiple font properties at once, or returns the font when called without arguments.
     # @param opts [Hash] The font properties.
-    # @return [Hash, void]
+    # @return [Elements::Font, void]
     # @api public
-    # : () -> Hash[Symbol, untyped]
+    # : () -> Elements::Font
     # : (**untyped) -> void
-    def font: () -> Hash[Symbol, untyped]
+    def font: () -> Elements::Font
             | (**untyped) -> void
 
     # Sets font options.
@@ -353,15 +353,15 @@ module Xlsxrb
     # : (untyped color) -> Elements::Color?
     def fill_color=: (untyped color) -> Elements::Color?
 
-    # Configures fill properties or returns current fill properties.
+    # Configures fill properties, or returns the fill when called without arguments.
     # @param pattern_type [Symbol, nil]
     # @param fg_color [Elements::Color, String, Symbol, Hash, nil]
     # @param bg_color [Elements::Color, String, Symbol, Hash, nil]
-    # @return [Hash, void]
+    # @return [Elements::Fill, void]
     # @api public
-    # : () -> Hash[Symbol, untyped]
+    # : () -> Elements::Fill
     # : (?pattern_type: Symbol?, ?fg_color: untyped, ?bg_color: untyped) -> void
-    def fill: () -> Hash[Symbol, untyped]
+    def fill: () -> Elements::Fill
             | (?pattern_type: Symbol?, ?fg_color: untyped, ?bg_color: untyped) -> void
 
     # Sets fill options.
@@ -371,18 +371,22 @@ module Xlsxrb
     # : (untyped opts) -> untyped
     def fill=: (untyped opts) -> untyped
 
-    # Sets or gets a gradient fill.
+    # Sets a gradient fill, or returns the fill when called without arguments.
+    #
+    # The returned {Elements::Fill} holds the gradient in {Elements::Fill#gradient}.
+    # It is nil when the fill is not a gradient.
+    #
     # @param type [String, nil] The gradient type.
     # @param degree [Numeric, nil] The degree.
     # @param stops [Array, nil] The gradient stops.
-    # @return [Hash, void, nil]
+    # @return [Elements::Fill, void, nil]
     # @api public
-    # : () -> Hash[Symbol, untyped]?
+    # : () -> Elements::Fill?
     # : (?type: Symbol?, ?degree: Numeric | nil, ?stops: Array[untyped]?) -> void
-    def fill_gradient: () -> Hash[Symbol, untyped]?
+    def fill_gradient: () -> Elements::Fill?
                      | (?type: Symbol?, ?degree: Numeric | nil, ?stops: Array[untyped]?) -> void
 
-    # Configures multiple border properties or returns current border properties.
+    # Configures multiple border properties, or returns the border when called without arguments.
     #
     # @param all [Hash, nil] Border options for all sides.
     # @param left [Hash, nil] Options for left border.
@@ -395,11 +399,11 @@ module Xlsxrb
     # @param vertical [Hash, nil] Options for inner vertical border (`<vertical>`).
     # @param horizontal [Hash, nil] Options for inner horizontal border (`<horizontal>`).
     # @param outline [Boolean, nil] Whether border applies to the outer outline (`outline` attribute).
-    # @return [Hash, void]
+    # @return [Elements::Border, void]
     # @api public
-    # : () -> Hash[Symbol, untyped]
+    # : () -> Elements::Border
     # : (?all: Hash[Symbol, untyped]?, ?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void
-    def border: () -> Hash[Symbol, untyped]
+    def border: () -> Elements::Border
               | (?all: Hash[Symbol, untyped]?, ?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void
 
     # Sets border options.
@@ -547,7 +551,7 @@ module Xlsxrb
     def border_outline=: (bool value) -> bool
 
     # Configures or returns alignment properties.
-    # When called with 0 arguments/keywords, returns the current alignment Hash.
+    # When called with 0 arguments/keywords, returns the alignment as an {Elements::Alignment}.
     # When called with keyword arguments, merges the properties and returns nil.
     #
     # @param horizontal [String, Symbol, nil] Horizontal alignment (:left, :center, :right, :fill, :justify, etc.).
@@ -559,11 +563,11 @@ module Xlsxrb
     # @param reading_order [Integer, nil] Reading order (0: context, 1: left-to-right, 2: right-to-left).
     # @param justify_last_line [Boolean, nil] Whether to justify the last line of text.
     # @param relative_indent [Integer, nil] Relative indentation level.
-    # @return [Hash, void]
+    # @return [Elements::Alignment, void]
     # @api public
-    # : () -> Hash[Symbol, untyped]
+    # : () -> Elements::Alignment
     # : (?horizontal: Symbol?, ?vertical: Symbol?, ?wrap_text: bool?, ?text_rotation: Integer?, ?indent: Integer?, ?shrink_to_fit: bool?, ?reading_order: Integer?, ?justify_last_line: bool?, ?relative_indent: Integer?) -> void
-    def alignment: () -> Hash[Symbol, untyped]
+    def alignment: () -> Elements::Alignment
                  | (?horizontal: Symbol?, ?vertical: Symbol?, ?wrap_text: bool?, ?text_rotation: Integer?, ?indent: Integer?, ?shrink_to_fit: bool?, ?reading_order: Integer?, ?justify_last_line: bool?, ?relative_indent: Integer?) -> void
 
     # Sets alignment options.
@@ -653,16 +657,16 @@ module Xlsxrb
     def indent=: (Numeric value) -> Numeric
 
     # Configures or returns cell protection properties.
-    # When called with 0 arguments/keywords, returns the current protection Hash.
+    # When called with 0 arguments/keywords, returns the protection as an {Elements::CellProtection}.
     # When called with keyword arguments, merges the properties and returns nil.
     #
     # @param locked [Boolean, nil]
     # @param hidden [Boolean, nil]
-    # @return [Hash, void]
+    # @return [Elements::CellProtection, void]
     # @api public
-    # : () -> Hash[Symbol, untyped]
+    # : () -> Elements::CellProtection
     # : (?locked: bool?, ?hidden: bool?) -> void
-    def protection: () -> Hash[Symbol, untyped]
+    def protection: () -> Elements::CellProtection
                   | (?locked: bool?, ?hidden: bool?) -> void
 
     # Sets protection options.

@@ -533,14 +533,14 @@ module Xlsxrb
     end
     private :apply_options_internal!
 
-    # Configures multiple font properties at once or returns font properties.
+    # Configures multiple font properties at once, or returns the font when called without arguments.
     # @param opts [Hash] The font properties.
-    # @return [Hash, void]
+    # @return [Elements::Font, void]
     # @api public
-    #: () -> Hash[Symbol, untyped]
+    #: () -> Elements::Font
     #: (**untyped) -> void
     def font(**opts)
-      return @font_props if opts.empty?
+      return Elements::Font.new(vertical_align: @font_props[:vert_align], **@font_props.except(:vert_align)) if opts.empty?
 
       opts = DslHelpers.validate_allowed_keywords(opts, allowed: NESTED_OPTION_KEYS[:font], context: "StyleBuilder#font")
       self.bold = opts[:bold] if opts.key?(:bold)
@@ -906,16 +906,16 @@ module Xlsxrb
       @fill_props[:fg_color] = Elements::Color.normalize(color)
     end
 
-    # Configures fill properties or returns current fill properties.
+    # Configures fill properties, or returns the fill when called without arguments.
     # @param pattern_type [Symbol, nil]
     # @param fg_color [Elements::Color, String, Symbol, Hash, nil]
     # @param bg_color [Elements::Color, String, Symbol, Hash, nil]
-    # @return [Hash, void]
+    # @return [Elements::Fill, void]
     # @api public
-    #: () -> Hash[Symbol, untyped]
+    #: () -> Elements::Fill
     #: (?pattern_type: Symbol?, ?fg_color: untyped, ?bg_color: untyped) -> void
     def fill(pattern_type: nil, fg_color: nil, bg_color: nil)
-      return @fill_props if pattern_type.nil? && fg_color.nil? && bg_color.nil?
+      return Elements::Fill.new(**@fill_props) if pattern_type.nil? && fg_color.nil? && bg_color.nil?
 
       pat = pattern_type || :solid
       fill_pattern(pat, fg_color: fg_color, bg_color: bg_color)
@@ -942,16 +942,20 @@ module Xlsxrb
       opts
     end
 
-    # Sets or gets a gradient fill.
+    # Sets a gradient fill, or returns the fill when called without arguments.
+    #
+    # The returned {Elements::Fill} holds the gradient in {Elements::Fill#gradient}.
+    # It is nil when the fill is not a gradient.
+    #
     # @param type [String, nil] The gradient type.
     # @param degree [Numeric, nil] The degree.
     # @param stops [Array, nil] The gradient stops.
-    # @return [Hash, void, nil]
+    # @return [Elements::Fill, void, nil]
     # @api public
-    #: () -> Hash[Symbol, untyped]?
+    #: () -> Elements::Fill?
     #: (?type: Symbol?, ?degree: Numeric | nil, ?stops: Array[untyped]?) -> void
     def fill_gradient(type: nil, degree: nil, stops: [])
-      return @fill_props[:gradient] if type.nil? && degree.nil? && (stops.nil? || stops.empty?)
+      return (fill if @fill_props[:gradient]) if type.nil? && degree.nil? && (stops.nil? || stops.empty?)
 
       type = Elements::Enums.normalize_input!(:gradient_type, type, name: :type)
       normalized_stops = stops&.map do |stop|
@@ -968,7 +972,7 @@ module Xlsxrb
 
     # --- Border Properties ---
 
-    # Configures multiple border properties or returns current border properties.
+    # Configures multiple border properties, or returns the border when called without arguments.
     #
     # @param all [Hash, nil] Border options for all sides.
     # @param left [Hash, nil] Options for left border.
@@ -981,15 +985,15 @@ module Xlsxrb
     # @param vertical [Hash, nil] Options for inner vertical border (`<vertical>`).
     # @param horizontal [Hash, nil] Options for inner horizontal border (`<horizontal>`).
     # @param outline [Boolean, nil] Whether border applies to the outer outline (`outline` attribute).
-    # @return [Hash, void]
+    # @return [Elements::Border, void]
     # @api public
-    #: () -> Hash[Symbol, untyped]
+    #: () -> Elements::Border
     #: (?all: Hash[Symbol, untyped]?, ?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void
     def border(all: nil, left: nil, right: nil, top: nil, bottom: nil, diagonal: nil, start: nil, end: nil, vertical: nil, horizontal: nil, outline: nil)
       end_side = binding.local_variable_get(:end)
       if all.nil? && left.nil? && right.nil? && top.nil? && bottom.nil? && diagonal.nil? &&
          start.nil? && end_side.nil? && vertical.nil? && horizontal.nil? && outline.nil?
-        return @border_props
+        return Elements::Border.new(**@border_props)
       end
 
       self.border_all = all if all
@@ -1225,7 +1229,7 @@ module Xlsxrb
     # --- Alignment Properties ---
 
     # Configures or returns alignment properties.
-    # When called with 0 arguments/keywords, returns the current alignment Hash.
+    # When called with 0 arguments/keywords, returns the alignment as an {Elements::Alignment}.
     # When called with keyword arguments, merges the properties and returns nil.
     #
     # @param horizontal [String, Symbol, nil] Horizontal alignment (:left, :center, :right, :fill, :justify, etc.).
@@ -1237,12 +1241,12 @@ module Xlsxrb
     # @param reading_order [Integer, nil] Reading order (0: context, 1: left-to-right, 2: right-to-left).
     # @param justify_last_line [Boolean, nil] Whether to justify the last line of text.
     # @param relative_indent [Integer, nil] Relative indentation level.
-    # @return [Hash, void]
+    # @return [Elements::Alignment, void]
     # @api public
-    #: () -> Hash[Symbol, untyped]
+    #: () -> Elements::Alignment
     #: (?horizontal: Symbol?, ?vertical: Symbol?, ?wrap_text: bool?, ?text_rotation: Integer?, ?indent: Integer?, ?shrink_to_fit: bool?, ?reading_order: Integer?, ?justify_last_line: bool?, ?relative_indent: Integer?) -> void
     def alignment(horizontal: nil, vertical: nil, wrap_text: nil, text_rotation: nil, indent: nil, shrink_to_fit: nil, reading_order: nil, justify_last_line: nil, relative_indent: nil)
-      return @alignment if horizontal.nil? && vertical.nil? && wrap_text.nil? && text_rotation.nil? && indent.nil? && shrink_to_fit.nil? && reading_order.nil? && justify_last_line.nil? && relative_indent.nil?
+      return Elements::Alignment.new(**@alignment) if horizontal.nil? && vertical.nil? && wrap_text.nil? && text_rotation.nil? && indent.nil? && shrink_to_fit.nil? && reading_order.nil? && justify_last_line.nil? && relative_indent.nil?
 
       self.align_horizontal = horizontal unless horizontal.nil?
       self.align_vertical = vertical unless vertical.nil?
@@ -1372,17 +1376,17 @@ module Xlsxrb
     # --- Protection Properties ---
 
     # Configures or returns cell protection properties.
-    # When called with 0 arguments/keywords, returns the current protection Hash.
+    # When called with 0 arguments/keywords, returns the protection as an {Elements::CellProtection}.
     # When called with keyword arguments, merges the properties and returns nil.
     #
     # @param locked [Boolean, nil]
     # @param hidden [Boolean, nil]
-    # @return [Hash, void]
+    # @return [Elements::CellProtection, void]
     # @api public
-    #: () -> Hash[Symbol, untyped]
+    #: () -> Elements::CellProtection
     #: (?locked: bool?, ?hidden: bool?) -> void
     def protection(locked: nil, hidden: nil)
-      return @protection if locked.nil? && hidden.nil?
+      return Elements::CellProtection.new(**@protection) if locked.nil? && hidden.nil?
 
       self.locked = locked unless locked.nil?
       self.hidden = hidden unless hidden.nil?

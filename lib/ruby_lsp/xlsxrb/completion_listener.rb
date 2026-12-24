@@ -900,8 +900,8 @@ module RubyLsp
         },
         {
           label: "fill_gradient",
-          detail: "(?type: nil, ?degree: nil, ?stops: []) -> Hash?",
-          documentation: "Gets or sets gradient fill."
+          detail: "(?type: nil, ?degree: nil, ?stops: []) -> Elements::Fill | void",
+          documentation: "Sets a gradient fill, or returns the fill when it is a gradient."
         },
         {
           label: "align_horizontal=",
@@ -1100,28 +1100,28 @@ module RubyLsp
         },
         {
           label: "font",
-          detail: "(**opts) -> Hash | void",
-          documentation: "Configures font typography, size, weight, and color, or returns font properties."
+          detail: "(**opts) -> Elements::Font | void",
+          documentation: "Configures font typography, size, weight, and color, or returns the font as an Elements::Font."
         },
         {
           label: "fill",
-          detail: "(**opts) -> Hash | void",
-          documentation: "Configures background fill pattern and foreground color, or returns fill properties."
+          detail: "(**opts) -> Elements::Fill | void",
+          documentation: "Configures background fill pattern and foreground color, or returns the fill as an Elements::Fill."
         },
         {
           label: "border",
-          detail: "(**opts) -> Hash | void",
-          documentation: "Configures cell border lines and colors, or returns border properties."
+          detail: "(**opts) -> Elements::Border | void",
+          documentation: "Configures cell border lines and colors, or returns the border as an Elements::Border."
         },
         {
           label: "alignment",
-          detail: "(**opts) -> Hash | void",
-          documentation: "Configures cell text alignment and text wrap, or returns alignment properties."
+          detail: "(**opts) -> Elements::Alignment | void",
+          documentation: "Configures cell text alignment and text wrap, or returns the alignment as an Elements::Alignment."
         },
         {
           label: "protection",
-          detail: "(**opts) -> Hash | void",
-          documentation: "Configures cell protection (locked, hidden), or returns protection properties."
+          detail: "(**opts) -> Elements::CellProtection | void",
+          documentation: "Configures cell protection (locked, hidden), or returns the protection as an Elements::CellProtection."
         }
       ].freeze
 

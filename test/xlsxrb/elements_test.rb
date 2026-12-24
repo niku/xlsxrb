@@ -2827,6 +2827,23 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(spr_def.summary_right?)
     assert_true(spr_def.show_outline_symbols?)
 
+    # OutlineProperties
+    names = %i[apply_styles summary_below summary_right show_outline_symbols]
+    predicates = ->(outline) { names.map { |name| outline.public_send(:"#{name}?") } }
+    assert_equal([false, true, true, true], predicates.call(Xlsxrb::Elements::OutlineProperties.new))
+    names.each do |name|
+      expected = names.to_h { |other| [other, other != :apply_styles] }
+      on = Xlsxrb::Elements::OutlineProperties.new(name => true)
+      assert_equal(expected.merge(name => true).values, predicates.call(on), name.to_s)
+      assert_equal({ name => true }, on.to_h)
+      off = Xlsxrb::Elements::OutlineProperties.new(name => false)
+      assert_equal(expected.merge(name => false).values, predicates.call(off), name.to_s)
+      assert_equal({ name => false }, off.to_h)
+      assert_same(true, Xlsxrb::Elements::OutlineProperties.new(name => 1).public_send(:"#{name}?"), name.to_s)
+    end
+    assert_true(Xlsxrb::Elements::OutlineProperties.new.frozen?)
+    assert_raise(ArgumentError) { Xlsxrb::Elements::OutlineProperties.new(summary: true) }
+
     # SheetFormat
     sf1 = Xlsxrb::Elements::SheetFormat.new(custom_height: true, zero_height: true, thick_top: true, thick_bottom: true)
     assert_true(sf1.custom_height?)

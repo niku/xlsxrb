@@ -176,13 +176,18 @@ class StyleBuilderTest < Test::Unit::TestCase
 
     # font(**opts) bulk helper and 0-arg getter
     b2 = Xlsxrb::StyleBuilder.new
-    assert_equal({}, b2.font)
+    assert_equal(Xlsxrb::Elements::Font.new, b2.font)
     assert_nil(b2.font(bold: false, size: 10.5, name: "Calibri", color: :blue))
     assert_equal(false, b2.font_props[:bold])
     assert_equal(10.5, b2.font_props[:size])
     assert_equal("Calibri", b2.font_props[:name])
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), b2.font_props[:color])
-    assert_equal(b2.font_props, b2.font)
+    assert_equal(Xlsxrb::Elements::Font.new(bold: false, size: 10.5, name: "Calibri", color: "FF0000FF"), b2.font)
+    assert_true(b2.font.frozen?)
+
+    b2.superscript = true
+    assert_equal(:superscript, b2.font.vertical_align)
+    assert_equal({ bold: false, size: 10.5, name: "Calibri", color: { rgb: "FF0000FF" }, vertical_align: :superscript }, b2.font.to_h)
   end
 
   # --- Fill properties ---
@@ -191,7 +196,8 @@ class StyleBuilderTest < Test::Unit::TestCase
     b = Xlsxrb::StyleBuilder.new
     assert_nil(b.fill_color)
     assert_nil(b.fill_pattern)
-    assert_equal({}, b.fill)
+    assert_equal(Xlsxrb::Elements::Fill.new, b.fill)
+    assert_nil(b.fill_gradient)
 
     b.fill_color = :yellow
     assert_equal(:solid, b.fill_props[:pattern_type])
@@ -202,13 +208,18 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal(:gray125, b.fill_props[:pattern_type])
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFFFFFF"), b.fill_props[:fg_color])
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF000000"), b.fill_props[:bg_color])
-    assert_equal(b.fill_props, b.fill)
+    assert_equal(Xlsxrb::Elements::Fill.new(pattern_type: :gray125, fg_color: "FFFFFFFF", bg_color: "FF000000"), b.fill)
+    assert_nil(b.fill_gradient)
 
     assert_nil(b.fill_gradient(type: :linear, degree: 90, stops: [{ position: 0, color: "FF000000" }]))
     assert_equal(:linear, b.fill_props[:gradient][:type])
     assert_equal(90, b.fill_props[:gradient][:degree])
     assert_equal(1, b.fill_props[:gradient][:stops].size)
-    assert_equal(b.fill_props[:gradient], b.fill_gradient)
+    gradient = { type: :linear, degree: 90, stops: [{ position: 0, color: Xlsxrb::Elements::Color.new(rgb: "FF000000") }] }
+    assert_equal(Xlsxrb::Elements::Fill.new(gradient: gradient), b.fill_gradient)
+    assert_equal(gradient, b.fill_gradient.gradient)
+    assert_equal(b.fill_gradient, b.fill)
+    assert_nil(b.fill.pattern_type)
   end
 
   test "switching StyleBuilder fill modes clears incompatible fill properties" do
@@ -271,7 +282,7 @@ class StyleBuilderTest < Test::Unit::TestCase
 
   test "border directional setters and 0-argument getters" do
     b = Xlsxrb::StyleBuilder.new
-    assert_equal({}, b.border)
+    assert_equal(Xlsxrb::Elements::Border.new, b.border)
 
     b.border_all = { style: :thick, color: :blue }
     assert_equal({ style: :thick, color: Xlsxrb::Elements::Color.new(rgb: "FF0000FF") }, b.border_props[:left])
@@ -292,7 +303,18 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal({ style: :medium, color: Xlsxrb::Elements::Color.new(rgb: "FF000000") }, b.border_props[:diagonal])
     assert_equal(true, b.border_props[:diagonal_up])
     assert_equal(true, b.border_props[:diagonal_down])
-    assert_equal(b.border_props, b.border)
+
+    side = Xlsxrb::Elements::BorderSide
+    assert_equal(
+      Xlsxrb::Elements::Border.new(
+        left: side.new(style: :double, color: "FFFF0000"), right: side.new(style: :dashed),
+        top: side.new(style: :dotted, color: "FF00FF00"), bottom: side.new(style: :thin),
+        diagonal: side.new(style: :medium, color: "FF000000"), diagonal_up: true, diagonal_down: true
+      ),
+      b.border
+    )
+    assert_equal(b.border_left, b.border.left)
+    assert_true(b.border.frozen?)
   end
 
   test "border methods accept integer styles and canonical symbols" do
@@ -323,7 +345,7 @@ class StyleBuilderTest < Test::Unit::TestCase
     }.each do |name, (value, expected)|
       builder = Xlsxrb::StyleBuilder.new
       assert_raise(ArgumentError.new("Invalid #{name}: #{value.inspect} #{expected}"), name.to_s) { builder.public_send(:"#{name}=", value) }
-      assert_equal([{}, {}, {}, nil], [builder.font_props, builder.alignment, builder.protection, builder.number_format], name.to_s)
+      assert_equal([{}, {}, {}, nil], [builder.font_props, builder.alignment.to_h, builder.protection.to_h, builder.number_format], name.to_s)
     end
     [["12", 409.5, -1], [2.0, "2", -1], [90.0, 254, 256], [1.5, -1]].zip(%i[font_size indent text_rotation number_format]) do |values, name|
       values.each { |value| assert_raise(ArgumentError, "#{name} #{value.inspect}") { Xlsxrb::StyleBuilder.new.public_send(:"#{name}=", value) } }
@@ -336,17 +358,17 @@ class StyleBuilderTest < Test::Unit::TestCase
     builder.number_format = 14
     builder.bold = nil
     builder.font_name = "Arial"
-    assert_equal([{ size: 1, bold: false, name: "Arial" }, { indent: 250, text_rotation: 255 }, 14], [builder.font_props, builder.alignment, builder.number_format])
+    assert_equal([{ size: 1, bold: false, name: "Arial" }, { indent: 250, text_rotation: 255 }, 14], [builder.font_props, builder.alignment.to_h, builder.number_format])
     builder.font_size = 409
     builder.text_rotation = 0
     builder.indent = 0
     builder.number_format = "0.00"
-    assert_equal([409, { indent: 0, text_rotation: 0 }, "0.00"], [builder.font_size, builder.alignment, builder.number_format])
+    assert_equal([409, { indent: 0, text_rotation: 0 }, "0.00"], [builder.font_size, builder.alignment.to_h, builder.number_format])
   end
 
   test "alignment property setters and 0-argument getters" do
     b = Xlsxrb::StyleBuilder.new
-    assert_equal({}, b.alignment)
+    assert_equal(Xlsxrb::Elements::Alignment.new, b.alignment)
     assert_nil(b.align_horizontal)
     assert_nil(b.align_vertical)
     assert_equal(false, b.wrap_text?)
@@ -364,17 +386,17 @@ class StyleBuilderTest < Test::Unit::TestCase
     b.text_rotation = 45
     b.indent = 2
 
-    assert_equal(:center, b.alignment[:horizontal])
+    assert_equal(:center, b.alignment.horizontal)
     assert_equal(:center, b.align_horizontal)
-    assert_equal(:top, b.alignment[:vertical])
+    assert_equal(:top, b.alignment.vertical)
     assert_equal(:top, b.align_vertical)
-    assert_equal(true, b.alignment[:wrap_text])
+    assert_equal(true, b.alignment.wrap_text?)
     assert_equal(true, b.wrap_text?)
-    assert_equal(false, b.alignment[:shrink_to_fit])
+    assert_equal(false, b.alignment.shrink_to_fit?)
     assert_equal(false, b.shrink_to_fit?)
-    assert_equal(45, b.alignment[:text_rotation])
+    assert_equal(45, b.alignment.text_rotation)
     assert_equal(45, b.text_rotation)
-    assert_equal(2, b.alignment[:indent])
+    assert_equal(2, b.alignment.indent)
     assert_equal(2, b.indent)
   end
 
@@ -382,7 +404,7 @@ class StyleBuilderTest < Test::Unit::TestCase
 
   test "protection property setters and 0-argument getters" do
     b = Xlsxrb::StyleBuilder.new
-    assert_equal({}, b.protection)
+    assert_equal(Xlsxrb::Elements::CellProtection.new, b.protection)
     assert_equal(true, b.locked?)
     assert_equal(false, b.hidden?)
 
@@ -393,11 +415,11 @@ class StyleBuilderTest < Test::Unit::TestCase
     b.hidden = true
     assert_equal(false, b.locked?)
     assert_equal(true, b.hidden?)
-    assert_equal({ locked: false, hidden: true }, b.protection)
+    assert_equal(Xlsxrb::Elements::CellProtection.new(locked: false, hidden: true), b.protection)
 
     b2 = Xlsxrb::StyleBuilder.new
     assert_nil(b2.protection(locked: true, hidden: false))
-    assert_equal({ locked: true, hidden: false }, b2.protection)
+    assert_equal(Xlsxrb::Elements::CellProtection.new(locked: true, hidden: false), b2.protection)
   end
 
   # --- Number format & style options ---
@@ -423,8 +445,8 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), b_opt.font_props[:color])
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFFFF00"), b_opt.fill_props[:fg_color])
     assert_equal({ style: :thin, color: Xlsxrb::Elements::Color.new(rgb: "FF000000") }, b_opt.border_props[:left])
-    assert_equal(:right, b_opt.alignment[:horizontal])
-    assert_equal(true, b_opt.alignment[:wrap_text])
+    assert_equal(:right, b_opt.alignment.horizontal)
+    assert_equal(true, b_opt.alignment.wrap_text?)
     assert_equal(49, b_opt.number_format)
   end
 
@@ -490,15 +512,15 @@ class StyleBuilderTest < Test::Unit::TestCase
         relative_indent: 3
       )
     )
-    assert_equal(:center, sb.alignment[:horizontal])
-    assert_equal(:top, sb.alignment[:vertical])
-    assert_equal(true, sb.alignment[:wrap_text])
-    assert_equal(45, sb.alignment[:text_rotation])
-    assert_equal(2, sb.alignment[:indent])
-    assert_equal(false, sb.alignment[:shrink_to_fit])
-    assert_equal(1, sb.alignment[:reading_order])
-    assert_equal(true, sb.alignment[:justify_last_line])
-    assert_equal(3, sb.alignment[:relative_indent])
+    assert_equal(:center, sb.alignment.horizontal)
+    assert_equal(:top, sb.alignment.vertical)
+    assert_equal(true, sb.alignment.wrap_text?)
+    assert_equal(45, sb.alignment.text_rotation)
+    assert_equal(2, sb.alignment.indent)
+    assert_equal(false, sb.alignment.shrink_to_fit?)
+    assert_equal(1, sb.alignment.reading_order)
+    assert_equal(true, sb.alignment.justify_last_line?)
+    assert_equal(3, sb.alignment.relative_indent)
   end
 
   test "style option validation rejects unknown keys with a suggestion" do
@@ -605,7 +627,7 @@ class StyleBuilderTest < Test::Unit::TestCase
 
     # fill(fg_color:) and fill_pattern color resolution
     b.fill(fg_color: :yellow)
-    assert_equal({ pattern_type: :solid, fg_color: Xlsxrb::Elements::Color.new(rgb: "FFFFFF00") }, b.fill)
+    assert_equal(Xlsxrb::Elements::Fill.new(pattern_type: :solid, fg_color: "FFFFFF00"), b.fill)
     assert_raise(ArgumentError) { b.fill(color: :red) } unless defined?(RBS::Test)
     err_color = assert_raise(ArgumentError) { b.fill = { color: :red } }
     assert_include(err_color.message, ":fg_color")

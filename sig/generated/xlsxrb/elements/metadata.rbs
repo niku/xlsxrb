@@ -795,6 +795,46 @@ module Xlsxrb
       def show_outline_symbols?: () -> bool
     end
 
+    # Outline settings of a worksheet (<outlinePr>): where the summary rows and columns of
+    # grouped rows and columns sit, and whether outline symbols and outline styles are used.
+    #
+    # @example
+    #   outline = Elements::OutlineProperties.new(summary_below: false)
+    #   outline.summary_below? #=> false
+    #   outline.summary_right? #=> true
+    #
+    # @api public
+    class OutlineProperties
+      include MetadataRecord
+
+      # : (?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
+      def initialize: (?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
+
+      # Returns whether outline styles are applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_styles?: () -> bool
+
+      # Returns whether summary rows appear below detail rows (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def summary_below?: () -> bool
+
+      # Returns whether summary columns appear to the right of detail columns (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def summary_right?: () -> bool
+
+      # Returns whether outline symbols are shown (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_outline_symbols?: () -> bool
+    end
+
     # Worksheet format properties (<sheetFormatPr>).
     # @api public
     class SheetFormat

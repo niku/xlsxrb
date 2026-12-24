@@ -430,7 +430,7 @@ module Xlsxrb
 
     # Configures or queries worksheet-level outline and grouping view properties.
     #
-    # When called with no arguments, returns the outline properties Hash.
+    # When called with no arguments, returns the outline properties as an {Elements::OutlineProperties}.
     # When called with arguments, updates outline properties and returns nil.
     #
     # @example Show summary row below detail rows
@@ -441,12 +441,12 @@ module Xlsxrb
     # @param show_outline_symbols [Boolean, nil] Flag indicating whether outline symbols are visible.
     # @param apply_styles [Boolean, nil] Flag indicating whether automatic styles apply to outlines.
     # @param opts [Hash] Additional options.
-    # @return [Hash<Symbol, untyped>, void]
+    # @return [Elements::OutlineProperties, void]
     # @api public
-    #: () -> Hash[Symbol, untyped]
+    #: () -> Elements::OutlineProperties
     #: (?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?, ?apply_styles: bool?, **untyped opts) -> void
     def outline_properties(summary_below: nil, summary_right: nil, show_outline_symbols: nil, apply_styles: nil, **opts)
-      return (@sheet_properties[:outline_properties] || {}).merge(@sheet_properties.slice(:summary_below, :summary_right, :show_outline_symbols, :apply_styles)) if summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
+      return Elements::OutlineProperties.new(**(@sheet_properties[:outline_properties] || {}), **@sheet_properties.slice(*DslHelpers::OUTLINE_PROPERTY_KEYS)) if summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
 
       validated = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
       props = (@sheet_properties[:outline_properties] || {}).dup
@@ -463,10 +463,10 @@ module Xlsxrb
 
     # Sets worksheet outline and grouping view properties.
     #
-    # @param opts [Hash] Outline properties.
+    # @param opts [Hash, Elements::OutlineProperties] Outline properties.
     # @return [void]
     # @api public
-    #: (Hash[Symbol, untyped] opts) -> void
+    #: (Hash[Symbol, untyped] | Elements::OutlineProperties opts) -> void
     def outline_properties=(opts)
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       validated = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
