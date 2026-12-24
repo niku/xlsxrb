@@ -71,6 +71,8 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::ChartLayout
   cover Xlsxrb::Elements::ChartLegend
   cover Xlsxrb::Elements::ChartLegendEntry
+  cover Xlsxrb::Elements::GradientFill
+  cover Xlsxrb::Elements::GradientStop
   cover Xlsxrb::Elements::PivotDataField
   cover Xlsxrb::Elements::SortCondition
   cover Xlsxrb::Elements::SourceRect
@@ -4017,6 +4019,9 @@ class ElementsTest < Test::Unit::TestCase
       return Xlsxrb::Elements::ChartLegend.new(line_width: seed) if attr == :legend
       return [Xlsxrb::Elements::ChartLegendEntry.new(idx: seed)] if attr == :entries
       return seed if attr == :idx || klass == Xlsxrb::Elements::SourceRect
+      return Xlsxrb::Elements::GradientFill.new(degree: seed) if attr == :gradient
+      return [Xlsxrb::Elements::GradientStop.new(position: seed)] if attr == :stops
+      return seed + 0.5 if [Xlsxrb::Elements::GradientFill, Xlsxrb::Elements::GradientStop].include?(klass) && attr != :type && attr != :color
       return [Xlsxrb::Elements::PivotDataField.new(field: seed)] if attr == :data_fields
       return [seed] if %i[row_fields column_fields].include?(attr)
       return seed if %i[field base_field base_item].include?(attr) && klass == Xlsxrb::Elements::PivotDataField
@@ -4047,7 +4052,7 @@ class ElementsTest < Test::Unit::TestCase
       val if val.is_a?(Class) && val.include?(Xlsxrb::Elements::MetadataRecord)
     end.uniq
 
-    assert_equal(62, metadata_classes.size)
+    assert_equal(64, metadata_classes.size)
 
     empty_defaults = {
       [Xlsxrb::Elements::FreezePane, :state] => :frozen,
@@ -4058,6 +4063,7 @@ class ElementsTest < Test::Unit::TestCase
       [Xlsxrb::Elements::Table, :columns] => [],
       [Xlsxrb::Elements::SparklineGroup, :sparklines] => [],
       [Xlsxrb::Elements::PivotTable, :column_fields] => [],
+      [Xlsxrb::Elements::GradientFill, :stops] => [],
       [Xlsxrb::Elements::CustomProperty, :type] => :string,
       [Xlsxrb::Elements::DimensionBounds, :min_row] => 0,
       [Xlsxrb::Elements::DimensionBounds, :max_row] => 0,
@@ -5306,19 +5312,81 @@ class ElementsTest < Test::Unit::TestCase
     end
   end
 
-  test "Fill normalizes the pattern, colors, and gradient stops into frozen copies and keeps other values as given" do
-    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
-
-    gradient = { type: "path", degree: 90, stops: [{ position: 0, color: "FF0000" }, { position: 1 }, "raw"] }
+  test "Fill normalizes the pattern and colors and holds its gradient as a GradientFill" do
+    gradient = { type: "path", degree: 90, stops: [{ position: 0, color: "FF0000" }, { position: 1 }] }
     fill = Xlsxrb::Elements::Fill.new(pattern_type: "solid", fg_color: "00FF00", bg_color: :red, gradient: gradient)
     assert_equal(:solid, fill.pattern_type)
     assert_equal([Xlsxrb::Elements::Color.new(rgb: "FF00FF00"), Xlsxrb::Elements::Color.new(rgb: "FFFF0000")], [fill.fg_color, fill.bg_color])
-    assert_equal({ type: :path, degree: 90, stops: [{ position: 0, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000") }, { position: 1 }, "raw"] }, fill.gradient)
-    assert_equal({ type: "path", degree: 90, stops: [{ position: 0, color: "FF0000" }, { position: 1 }, "raw"] }, gradient)
-    [fill.gradient, fill.gradient[:stops], fill.gradient[:stops][0]].each { |value| assert_true(value.frozen?, value.inspect) }
-    assert_equal("x", Xlsxrb::Elements::Fill.new(gradient: "x").gradient)
-    assert_equal({ degree: 5, stops: "raw" }, Xlsxrb::Elements::Fill.new(gradient: { degree: 5, stops: "raw" }).gradient)
-    assert_equal({ type: nil }, Xlsxrb::Elements::Fill.new(gradient: { type: nil }).gradient)
+    stop = Xlsxrb::Elements::GradientStop
+    expected = Xlsxrb::Elements::GradientFill.new(type: :path, degree: 90.0, stops: [stop.new(position: 0.0, color: "FFFF0000"), stop.new(position: 1.0)])
+    assert_equal(expected, fill.gradient)
+    assert_true(fill.gradient.eql?(expected))
+    assert_equal({ type: "path", degree: 90, stops: [{ position: 0, color: "FF0000" }, { position: 1 }] }, gradient)
+    assert_same(expected, Xlsxrb::Elements::Fill.new(gradient: expected).gradient)
+    assert_nil(Xlsxrb::Elements::Fill.new.gradient)
+    # to_h gives the gradient and its stops as the Hashes the constructors take.
+    as_hash = { type: :path, degree: 90.0, stops: [{ position: 0.0, color: { rgb: "FFFF0000" } }, { position: 1.0 }] }
+    assert_equal(as_hash, fill.to_h[:gradient])
+    assert_equal(fill, Xlsxrb::Elements::Fill.new(**fill.to_h))
+    assert_not_equal(fill, fill.with(gradient: { type: :path, degree: 91 }))
+
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    {
+      "x" => 'gradient must be an Elements::GradientFill, a Hash, or nil (got "x")',
+      { angle: 5 } => "unknown keyword: :angle for Xlsxrb::Elements::GradientFill",
+      { stops: "raw" } => 'stops must be an Array or nil (got "raw")',
+      { stops: ["raw"] } => 'stops must hold Elements::GradientStop or Hash values (got "raw")',
+      { stops: [{ pos: 0 }] } => "unknown keyword: :pos for Xlsxrb::Elements::GradientStop"
+    }.each do |bad, message|
+      assert_equal(message, assert_raise(ArgumentError) { Xlsxrb::Elements::Fill.new(gradient: bad) }.message)
+    end
+  end
+
+  test "GradientFill is a value with a kind, numbers kept as Floats, and stops" do
+    stop = Xlsxrb::Elements::GradientStop.new(position: 1, color: :red)
+    gradient = Xlsxrb::Elements::GradientFill.new(type: "path", degree: 45, left: 0, right: 1, top: Rational(1, 4), bottom: Rational(3, 4), stops: [{ position: 0, color: "FFFFFF" }, stop])
+    assert_equal(:path, gradient.type)
+    numbers = [gradient.degree, gradient.left, gradient.right, gradient.top, gradient.bottom]
+    assert_equal([[Float, 45.0], [Float, 0.0], [Float, 1.0], [Float, 0.25], [Float, 0.75]], numbers.map { |value| [value.class, value] })
+    assert_equal([Xlsxrb::Elements::GradientStop.new(position: 0.0, color: "FFFFFFFF"), stop], gradient.stops)
+    assert_same(stop, gradient.stops[1])
+    assert_true(gradient.stops.frozen?)
+    as_hash = { type: :path, degree: 45.0, left: 0.0, right: 1.0, top: 0.25, bottom: 0.75, stops: [{ position: 0.0, color: { rgb: "FFFFFFFF" } }, { position: 1.0, color: { rgb: "FFFF0000" } }] }
+    assert_equal(as_hash, gradient.to_h)
+    copy = Xlsxrb::Elements::GradientFill.new(**gradient.to_h)
+    assert_equal([true, true, true], [gradient == copy, gradient.eql?(copy), gradient.hash == copy.hash])
+    %i[type degree left right top bottom stops].each { |name| assert_not_equal(gradient, gradient.with(name => nil), name.to_s) }
+    assert_true(gradient.frozen?)
+
+    plain = Xlsxrb::Elements::GradientFill.new
+    assert_equal([nil] * 6, [plain.type, plain.degree, plain.left, plain.right, plain.top, plain.bottom])
+    assert_equal([], plain.stops)
+    assert_true(plain.stops.frozen?)
+    assert_equal(plain, Xlsxrb::Elements::GradientFill.new(stops: []))
+    assert_equal({ stops: [] }, plain.to_h)
+    assert_true(plain.empty?)
+    # A kind that is not one of the schema's names is kept, so that a file that has it still loads.
+    assert_equal("radial", Xlsxrb::Elements::GradientFill.new(type: "radial").type)
+    assert_raise(ArgumentError) { Xlsxrb::Elements::GradientFill.new(angle: 5) }
+  end
+
+  test "GradientStop is a value with a position kept as a Float and a color" do
+    color = Xlsxrb::Elements::Color.new(theme: 4, tint: -0.5)
+    stop = Xlsxrb::Elements::GradientStop.new(position: 1, color: color)
+    assert_equal([Float, 1.0], [stop.position.class, stop.position])
+    assert_same(color, stop.color)
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), Xlsxrb::Elements::GradientStop.new(color: "FF0000").color)
+    assert_equal({ position: 1.0, color: { theme: 4, tint: -0.5 } }, stop.to_h)
+    copy = Xlsxrb::Elements::GradientStop.new(**stop.to_h)
+    assert_equal([true, true, true], [stop == copy, stop.eql?(copy), stop.hash == copy.hash])
+    %i[position color].each { |name| assert_not_equal(stop, stop.with(name => nil), name.to_s) }
+    assert_true(stop.frozen?)
+    plain = Xlsxrb::Elements::GradientStop.new
+    assert_equal([nil, nil], [plain.position, plain.color])
+    assert_true(plain.empty?)
+    assert_raise(ArgumentError) { Xlsxrb::Elements::GradientStop.new(pos: 0) }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::GradientStop.new(color: "nope") }
   end
 
   test "FilterColumn.from_spec builds each filter type and to_spec turns it back into the same spec" do

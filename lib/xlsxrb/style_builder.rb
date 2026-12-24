@@ -949,8 +949,9 @@ module Xlsxrb
     #
     # @param type [String, nil] The gradient type.
     # @param degree [Numeric, nil] The degree.
-    # @param stops [Array, nil] The gradient stops.
+    # @param stops [Array<Hash>, nil] The gradient stops, each +{ position:, color: }+.
     # @return [Elements::Fill, void, nil]
+    # @raise [ArgumentError] If a stop is not such a Hash, has another key, or has a color that is not a color.
     # @api public
     #: () -> Elements::Fill?
     #: (?type: Symbol?, ?degree: Numeric | nil, ?stops: Array[untyped]?) -> void
@@ -961,12 +962,15 @@ module Xlsxrb
       normalized_stops = stops&.map do |stop|
         stop.is_a?(Hash) && stop.key?(:color) ? stop.merge(color: Elements::Color.normalize(stop[:color])) : stop
       end
-      @fill_props.clear
-      @fill_props[:gradient] = {
+      gradient = {
         type: type,
         degree: degree,
         stops: normalized_stops
       }.compact
+      # Raises here for stops that Elements::GradientFill does not take, when built and when streamed.
+      Elements::GradientFill.new(**gradient)
+      @fill_props.clear
+      @fill_props[:gradient] = gradient
       nil
     end
 

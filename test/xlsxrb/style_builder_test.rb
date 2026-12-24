@@ -217,7 +217,11 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal(1, b.fill_props[:gradient][:stops].size)
     gradient = { type: :linear, degree: 90, stops: [{ position: 0, color: Xlsxrb::Elements::Color.new(rgb: "FF000000") }] }
     assert_equal(Xlsxrb::Elements::Fill.new(gradient: gradient), b.fill_gradient)
-    assert_equal(gradient, b.fill_gradient.gradient)
+    assert_equal(Xlsxrb::Elements::GradientFill.new(**gradient), b.fill_gradient.gradient)
+    # Stops that Elements::GradientFill does not take raise where they are given and leave the fill as it was.
+    assert_raise(ArgumentError) { b.fill_gradient(type: :linear, stops: [{ pos: 0 }]) }
+    assert_raise(ArgumentError) { b.fill_gradient(type: :linear, stops: [{ position: 0, color: "nope" }]) }
+    assert_equal(Xlsxrb::Elements::GradientFill.new(**gradient), b.fill_gradient.gradient)
     assert_equal(b.fill_gradient, b.fill)
     assert_nil(b.fill.pattern_type)
   end

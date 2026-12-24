@@ -156,6 +156,14 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::GradientFill": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::GradientStop": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::HeaderFooter": {
       "kind": "class",
       "deprecated": false
@@ -3765,7 +3773,7 @@
     "Xlsxrb::Elements::Fill#gradient": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::GradientFill?"
       ],
       "deprecated": false
     },
@@ -4109,6 +4117,69 @@
       "kind": "attr_reader",
       "signatures": [
         "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::GradientFill#bottom": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::GradientFill#degree": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::GradientFill#left": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::GradientFill#right": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::GradientFill#stops": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[Elements::GradientStop]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::GradientFill#top": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::GradientFill#type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::GradientStop#color": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::Color?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::GradientStop#position": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
       ],
       "deprecated": false
     },

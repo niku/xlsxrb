@@ -378,8 +378,9 @@ module Xlsxrb
     #
     # @param type [String, nil] The gradient type.
     # @param degree [Numeric, nil] The degree.
-    # @param stops [Array, nil] The gradient stops.
+    # @param stops [Array<Hash>, nil] The gradient stops, each +{ position:, color: }+.
     # @return [Elements::Fill, void, nil]
+    # @raise [ArgumentError] If a stop is not such a Hash, has another key, or has a color that is not a color.
     # @api public
     # : () -> Elements::Fill?
     # : (?type: Symbol?, ?degree: Numeric | nil, ?stops: Array[untyped]?) -> void

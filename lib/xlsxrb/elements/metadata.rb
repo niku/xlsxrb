@@ -3817,10 +3817,88 @@ module Xlsxrb
       end
     end
 
+    # One stop of a gradient fill (<stop>): a position along the gradient and the color there.
+    #
+    # @example
+    #   stop = Elements::GradientStop.new(position: 0.5, color: "FF0000")
+    #   stop.color #=> #<Xlsxrb::Elements::Color rgb="FFFF0000", ...>
+    #
+    # @api public
+    class GradientStop
+      include MetadataRecord
+
+      value_attributes :position, :color
+
+      # Position along the gradient, from 0.0 to 1.0.
+      attr_reader :position #: Float?
+      # Color at the position, or nil.
+      attr_reader :color #: Elements::Color?
+
+      # @param position [Numeric, nil] Position along the gradient, from 0 to 1; kept as a Float.
+      # @param color [Elements::Color, Hash, String, Symbol, nil] Color at the position.
+      # @raise [ArgumentError] If +color+ is not a color.
+      #: (?position: Numeric?, ?color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?) -> void
+      def initialize(position: nil, color: nil)
+        @position = MetadataRecord.float(position)
+        @color = Color.normalize(color)
+        freeze
+      end
+    end
+
+    # Gradient of a fill (<gradientFill>): its kind, its direction or bounds, and its stops.
+    #
+    # @example
+    #   gradient = Elements::GradientFill.new(type: :linear, degree: 90, stops: [{ position: 0, color: "FFFFFF" }, { position: 1, color: "4F81BD" }])
+    #   gradient.degree        #=> 90.0
+    #   gradient.stops.size    #=> 2
+    #
+    # @api public
+    class GradientFill
+      include MetadataRecord
+
+      value_attributes :type, :degree, :left, :right, :top, :bottom, :stops
+
+      # Kind of gradient (`:linear` or `:path`), or nil.
+      attr_reader :type #: (Symbol | String)?
+      # Angle of a linear gradient in degrees, or nil.
+      attr_reader :degree #: Float?
+      # Left bound of the inner rectangle of a path gradient, from 0.0 to 1.0, or nil.
+      attr_reader :left #: Float?
+      # Right bound of the inner rectangle of a path gradient, or nil.
+      attr_reader :right #: Float?
+      # Top bound of the inner rectangle of a path gradient, or nil.
+      attr_reader :top #: Float?
+      # Bottom bound of the inner rectangle of a path gradient, or nil.
+      attr_reader :bottom #: Float?
+      # Stops of the gradient, in the order the file has them; empty without stops.
+      attr_reader :stops #: Array[Elements::GradientStop]
+
+      # @param type [Symbol, String, nil] Kind of gradient; an OOXML name such as "linear" becomes its Symbol.
+      # @param degree [Numeric, nil] Angle of a linear gradient in degrees; kept as a Float.
+      # @param left [Numeric, nil] Left bound of a path gradient; kept as a Float.
+      # @param right [Numeric, nil] Right bound of a path gradient; kept as a Float.
+      # @param top [Numeric, nil] Top bound of a path gradient; kept as a Float.
+      # @param bottom [Numeric, nil] Bottom bound of a path gradient; kept as a Float.
+      # @param stops [Array<Elements::GradientStop, Hash>, nil] Stops: each an {Elements::GradientStop}, or a Hash of its
+      #   keywords (+{ position: 0, color: "FFFFFF" }+).
+      # @raise [ArgumentError] If +stops+ is not an Array of these, or a Hash has an unknown key.
+      #: (?type: (Symbol | String)?, ?degree: Numeric?, ?left: Numeric?, ?right: Numeric?, ?top: Numeric?, ?bottom: Numeric?, ?stops: Array[Elements::GradientStop | Hash[Symbol, untyped]]?) -> void
+      def initialize(type: nil, degree: nil, left: nil, right: nil, top: nil, bottom: nil, stops: nil)
+        @type = Enums.from_xml(:gradient_type, type)
+        @degree = MetadataRecord.float(degree)
+        @left = MetadataRecord.float(left)
+        @right = MetadataRecord.float(right)
+        @top = MetadataRecord.float(top)
+        @bottom = MetadataRecord.float(bottom)
+        @stops = MetadataRecord.parts(GradientStop, :stops, stops) || EMPTY_ARRAY
+        freeze
+      end
+    end
+
     # Fill style definition in stylesheet (<fill>).
     #
-    # +gradient+ describes a <gradientFill> in place of a pattern: { type:, degree:, left:, right:,
-    # top:, bottom:, stops: [{ position:, color: { rgb: | theme:, tint: } }] }.
+    # +gradient+ describes a <gradientFill> in place of a pattern: an {Elements::GradientFill}, or a
+    # Hash of its keywords, { type:, degree:, left:, right:, top:, bottom:, stops: [{ position:, color: }] }.
     # @api public
     class Fill
       include MetadataRecord
@@ -3833,57 +3911,16 @@ module Xlsxrb
       attr_reader :fg_color #: Elements::Color?
       # Background pattern color specification.
       attr_reader :bg_color #: Elements::Color?
-      # Gradient fill specification hash.
-      attr_reader :gradient #: Hash[Symbol, untyped]?
+      # Gradient that the fill has in place of a pattern, or nil.
+      attr_reader :gradient #: Elements::GradientFill?
 
-      #: (?pattern_type: (Symbol | String)?, ?fg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?bg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?gradient: Hash[Symbol, untyped]?) -> void
+      #: (?pattern_type: (Symbol | String)?, ?fg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?bg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?gradient: (Elements::GradientFill | Hash[Symbol, untyped])?) -> void
       def initialize(pattern_type: nil, fg_color: nil, bg_color: nil, gradient: nil)
         @pattern_type = Enums.from_xml(:pattern_type, pattern_type)
         @fg_color = Color.normalize(fg_color)
         @bg_color = Color.normalize(bg_color)
-        @gradient = normalize_gradient(gradient)
+        @gradient = MetadataRecord.part(GradientFill, :gradient, gradient)
         freeze
-      end
-
-      private
-
-      #: (untyped gradient) -> untyped
-      def normalize_gradient(gradient)
-        case gradient
-        when Hash
-          gradient.to_h do |key, value|
-            case key
-            when :type then [key, Enums.from_xml(:gradient_type, value)]
-            when :stops then [key, normalize_stops(value)]
-            else [key, value]
-            end
-          end.freeze
-        else
-          gradient
-        end
-      end
-
-      #: (untyped stops) -> untyped
-      def normalize_stops(stops)
-        case stops
-        when Array then stops.map { |stop| normalize_stop(stop) }.freeze
-        else stops
-        end
-      end
-
-      #: (untyped stop) -> untyped
-      def normalize_stop(stop)
-        case stop
-        when Hash
-          stop.to_h do |key, value|
-            case key
-            when :color then [key, Color.normalize(value)]
-            else [key, value]
-            end
-          end.freeze
-        else
-          stop
-        end
       end
     end
 

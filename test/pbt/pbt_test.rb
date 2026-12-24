@@ -4527,7 +4527,7 @@ class PbtTest < Test::Unit::TestCase
                 assert_equal Xlsxrb::Elements::Color.normalize(exp[:fill_bg]), fill.bg_color
               when :gradient
                 assert_not_nil fill.gradient
-                assert_equal(exp[:fill_grad_stops].map { |c| Xlsxrb::Elements::Color.normalize(c) }, fill.gradient[:stops].map { |st| st[:color] })
+                assert_equal(exp[:fill_grad_stops].map { |c| Xlsxrb::Elements::Color.normalize(c) }, fill.gradient.stops.map(&:color))
               end
             end
 

@@ -1504,7 +1504,7 @@ class PublicApiTest < Test::Unit::TestCase
     loaded = Xlsxrb.load(StringIO.new(data))
     gradient = loaded.styles.fills.map(&:gradient).compact.first
     assert_equal([:linear, 45.0, [[0.0, "FFFFFFFF"], [1.0, "FF4F81BD"]]],
-                 [gradient[:type], gradient[:degree], gradient[:stops].map { |stop| [stop[:position], stop[:color].rgb] }])
+                 [gradient.type, gradient.degree, gradient.stops.map { |stop| [stop.position, stop.color.rgb] }])
     assert_match(%r{<gradientFill type="linear" degree="45(\.0)?"><stop position="0(\.0)?"><color rgb="FFFFFFFF"/></stop>}, gradient_xml.call(Xlsxrb.write(loaded)))
   end
 
@@ -7571,8 +7571,8 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal(c_theme, wb.styles.fill(styled_xf.fill_id).fg_color)
       assert_equal(c_idx, wb.styles.border(styled_xf.border_id).left.color)
       grad_xf = wb.styles.cell_xf(ws["B1"].style_index)
-      stops = wb.styles.fill(grad_xf.fill_id).gradient[:stops]
-      assert_equal([c_blue, c_auto], stops.map { |st| st[:color] })
+      stops = wb.styles.fill(grad_xf.fill_id).gradient.stops
+      assert_equal([c_blue, c_auto], stops.map(&:color))
     end
 
     assert_raise(ArgumentError) { Xlsxrb.build { |w| w.style(:bad, font_color: "red") } }

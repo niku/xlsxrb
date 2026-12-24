@@ -747,6 +747,31 @@ class AdrInvariantsTest < Test::Unit::TestCase
     end
   end
 
+  def test_adr_0037_the_gradient_of_a_fill_is_a_value_object
+    dsl = lambda do |w|
+      w.style(:fade) { |st| st.fill_gradient(type: :linear, degree: 45, stops: [{ position: 0, color: "FFFFFFFF" }, { position: 1, color: { theme: 4, tint: -0.5 } }]) }
+      w.style(:plain) { |st| st.fill_gradient(degree: 90, stops: nil) }
+      w.sheet("S") { |s| s.row(%w[a b], cell_styles: %i[fade plain]) }
+    end
+    stop = Xlsxrb::Elements::GradientStop
+    fade = Xlsxrb::Elements::GradientFill.new(type: :linear, degree: 45.0, stops: [stop.new(position: 0.0, color: "FFFFFFFF"), stop.new(position: 1.0, color: { theme: 4, tint: -0.5 })])
+    plain = Xlsxrb::Elements::GradientFill.new(degree: 90.0)
+    [[fade, 0], [plain, 1]].each do |expected, index|
+      holder = ->(workbook) { workbook.styles.fills.select(&:gradient).fetch(index) }
+      assert_adr_0037_part(expected, :gradient, dsl, holder: holder, read: lambda(&:gradient))
+      # The numbers are Floats on a built gradient as on a loaded one, so the two are also eql? and hash alike.
+      assert_equal(expected, holder.call(Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build(&dsl))))).gradient)
+    end
+    assert_equal([Float, Float], [fade.degree.class, fade.stops.first.position.class])
+    built = Xlsxrb.build(&dsl).styles.fills.select(&:gradient).first.gradient
+    assert_equal([Float, Float], [built.degree.class, built.stops.first.position.class])
+
+    # A stop with an unknown key raises where it is given, in both modes.
+    [Xlsxrb.method(:build), Xlsxrb.method(:write)].each do |entry|
+      assert_raise(ArgumentError) { entry.call { |w| w.style(:bad) { |st| st.fill_gradient(type: :linear, stops: [{ pos: 0 }]) } } }
+    end
+  end
+
   def test_adr_0037_the_data_fields_of_a_pivot_table_are_value_objects
     dsl = lambda do |w|
       w.sheet("S") do |s|
