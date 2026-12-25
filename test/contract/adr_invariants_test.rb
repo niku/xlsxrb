@@ -1091,6 +1091,41 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_equal(["12"], written[/<dxf>.*/].scan(/<sz val="([^"]*)"/).flatten)
   end
 
+  # The stripe and column flags of a table are written whether or not the table names a style, by
+  # the builder as by the streaming writer.
+  def test_adr_0010_table_flags_are_written_with_and_without_a_style_name_when_built_and_streamed
+    flags = { show_first_column: true, show_last_column: false, show_row_stripes: false, show_column_stripes: true }
+    written_flags = 'showFirstColumn="1" showLastColumn="0" showRowStripes="0" showColumnStripes="1"'
+    cases = {
+      [nil, flags] => %(<tableStyleInfo name="TableStyleMedium2" #{written_flags}/>),
+      [nil, { show_row_stripes: false }] => '<tableStyleInfo name="TableStyleMedium2" showRowStripes="0"/>',
+      [nil, {}] => '<tableStyleInfo name="TableStyleMedium2" showRowStripes="1"/>',
+      ["TableStyleLight1", flags] => %(<tableStyleInfo name="TableStyleLight1" #{written_flags}/>),
+      ["TableStyleLight1", { show_first_column: true }] => '<tableStyleInfo name="TableStyleLight1" showFirstColumn="1" showRowStripes="1"/>',
+      ["TableStyleLight1", {}] => '<tableStyleInfo name="TableStyleLight1" showRowStripes="1"/>'
+    }
+    table_part = ->(bytes) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/tables/table1.xml") }[/<tableStyleInfo[^>]*>/] }
+
+    cases.each do |(style, options), expected|
+      definition = lambda do |w|
+        w.sheet("S") do |s|
+          s.row(%w[a b])
+          s.row([1, 2])
+          s.table("A1:B2", name: "Tbl", columns: %w[a b], style: style, **options)
+        end
+      end
+      built = Xlsxrb.write(Xlsxrb.build(&definition))
+      streamed = StringIO.new.tap { |io| Xlsxrb.write(io, &definition) }.string
+
+      assert_equal([expected, expected], [table_part.call(built), table_part.call(streamed)], [style, options].inspect)
+      assert_equal(
+        Xlsxrb.load(StringIO.new(streamed)).sheet(0).tables.map(&:style_info),
+        Xlsxrb.load(StringIO.new(built)).sheet(0).tables.map(&:style_info),
+        [style, options].inspect
+      )
+    end
+  end
+
   # The public methods of the library that can be called without an argument, by the class or
   # module that defines them, from the snapshot of the public API. inspect and to_s follow Ruby
   # in returning a new String, and hash is a number.

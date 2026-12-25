@@ -1146,6 +1146,31 @@ class XsdValidationTest < Test::Unit::TestCase
     end
   end
 
+  def test_table_flags_without_a_style_name_xsd_validation
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(%w[a b])
+        s.row([1, 2])
+        s.table("A1:B2", name: "Flagged", columns: %w[a b], show_row_stripes: false, show_first_column: true, show_last_column: false, show_column_stripes: true)
+      end
+    end
+
+    [
+      ->(path) { Xlsxrb.write(path, &definition) },
+      ->(path) { Xlsxrb.write(path, Xlsxrb.build(&definition)) }
+    ].each do |write|
+      tmp = Tempfile.new(["xsd_table_flags", ".xlsx"])
+      begin
+        write.call(tmp.path)
+        validate_xlsx_file(tmp.path)
+        table_xml = Xlsxrb::Ooxml::ZipReader.open(tmp.path) { |zip| zip.read_entry("xl/tables/table1.xml") }
+        assert_include(table_xml, '<tableStyleInfo name="TableStyleMedium2" showFirstColumn="1" showLastColumn="0" showRowStripes="0" showColumnStripes="1"/>')
+      ensure
+        tmp.close!
+      end
+    end
+  end
+
   def test_font_charset_xsd_validation
     definition = lambda do |w|
       w.default_font("MS PGothic", 11, charset: 128, family: 3)

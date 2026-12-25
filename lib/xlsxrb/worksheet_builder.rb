@@ -1928,7 +1928,7 @@ module Xlsxrb
         sparkline_groups: @sparkline_groups,
         merged_cells: @merge_cells_ranges,
         auto_filter: @auto_filter,
-        tables: @tables,
+        tables: @tables.map { |table| table_with_style_flags(table) },
         shapes: shape_objects,
         freeze_pane: @freeze_pane,
         split_pane: @split_pane,
@@ -1963,6 +1963,20 @@ module Xlsxrb
     attr_reader :styles #: Hash[String, StyleBuilder]
 
     private
+
+    TABLE_STYLE_FLAGS = %i[show_first_column show_last_column show_row_stripes show_column_stripes].freeze
+    private_constant :TABLE_STYLE_FLAGS
+
+    # The table with the stripe and column flags given next to its style name moved into the style,
+    # where the table element holds them. A style that is not a name is left as it is.
+    #: (Hash[Symbol, untyped] table) -> Hash[Symbol, untyped]
+    def table_with_style_flags(table)
+      flags = table.slice(*TABLE_STYLE_FLAGS)
+      style = table[:style]
+      return table if flags.empty? || table[:style_info] || style.is_a?(Hash) || style.is_a?(Elements::TableStyleInfo)
+
+      table.merge(style_info: { name: style&.to_s, **flags }.compact)
+    end
 
     #: () -> void
     def check_open!

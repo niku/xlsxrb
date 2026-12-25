@@ -902,6 +902,13 @@ module Xlsxrb
 
     private
 
+    TABLE_STYLE_FLAGS: untyped
+
+    # The table with the stripe and column flags given next to its style name moved into the style,
+    # where the table element holds them. A style that is not a name is left as it is.
+    # : (Hash[Symbol, untyped] table) -> Hash[Symbol, untyped]
+    def table_with_style_flags: (Hash[Symbol, untyped] table) -> Hash[Symbol, untyped]
+
     # : () -> void
     def check_open!: () -> void
 
