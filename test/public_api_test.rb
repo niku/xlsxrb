@@ -5103,7 +5103,7 @@ class PublicApiTest < Test::Unit::TestCase
     builder.row([1, 2], cell_styles: [:b, nil], row_style: :r)
     row = builder.__send__(:build).rows.last
     assert_equal(:r, row.style_index)
-    assert_equal(:b, row.cells[0].style)
+    assert_equal(:b, row.cells[0].unresolved_style)
   end
 
   test "build is private on WorkbookBuilder and WorksheetBuilder" do
@@ -5635,13 +5635,13 @@ class PublicApiTest < Test::Unit::TestCase
 
   test "Elements::Cell.new style vs style_index" do
     # Cell.new with style:
-    c1 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 42, style: :bold)
-    assert_equal(:bold, c1.style)
+    c1 = without_warnings { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 42, style: :bold) }
+    assert_equal(:bold, c1.unresolved_style)
     assert_nil(c1.style_index)
 
     # Cell.new with style_index Integer
     c2 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 42, style_index: 5)
-    assert_nil(c2.style)
+    assert_nil(c2.unresolved_style)
     assert_equal(5, c2.style_index)
   end
 

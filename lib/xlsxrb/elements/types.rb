@@ -33,6 +33,33 @@ module Xlsxrb
       end
     end
 
+    # Tells whether +value+ is a style index that version 0.4.0 rejects: one that is neither
+    # an Integer nor nil.
+    #
+    # @api private
+    # @param value [Object]
+    # @return [Boolean]
+    #: (untyped value) -> bool
+    def self.deprecated_style_index?(value)
+      case value
+      when nil, Integer then false
+      else true
+      end
+    end
+
+    # Warns, at the first caller outside this library, that +klass+ stops taking the style
+    # index +value+ in 0.4.0.
+    #
+    # @api private
+    # @param klass [Class] The class of the cell, row, or column.
+    # @param value [Object] The style index that is not an Integer.
+    # @return [nil]
+    #: (Class klass, untyped value) -> nil
+    def self.warn_style_index(klass, value)
+      Deprecation.warn("style_index: #{value.inspect} for #{klass.name.delete_prefix("Xlsxrb::")} is deprecated; " \
+                       "give the Integer index of a style in the styles of the workbook, or nil. It will be rejected in version 0.4.0.", uplevel: nil)
+    end
+
     # Makes +freeze+, which ends the constructor of a value object, also freeze what the
     # attributes hold (ADR 0015): an attribute that is not deeply frozen is replaced by the
     # copy {Elements.frozen_value} gives, so the object the caller gave is left as it was.

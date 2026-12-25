@@ -28,6 +28,27 @@ module Xlsxrb
       private_constant :ALLOWED_KEYWORDS, :OPEN_KEYWORDS
       singleton_class.prepend(StrictKeywords)
 
+      # Warns for the style of a cell and for a style index that is not an Integer, which leave
+      # in 0.4.0, when new is called with one from outside this library.
+      #
+      # @api private
+      module DeprecatedStyle # :nodoc: all
+        # The wrapper that RBS runtime checks put around a method would be the caller this method asks about.
+        # @rbs %a{rbs:test:skip}
+        #: (*untyped args, **untyped kwargs) -> untyped
+        def new(*args, **kwargs)
+          style_index = kwargs[:style_index]
+          Deprecation.warn(STYLE_KEYWORD_MESSAGE) unless kwargs[:style].nil? || Deprecation.called_from_library?
+          Elements.warn_style_index(self, style_index) if Elements.deprecated_style_index?(style_index) && !Deprecation.called_from_library?
+          super
+        end
+      end
+      singleton_class.prepend(DeprecatedStyle)
+
+      STYLE_KEYWORD_MESSAGE = "style: for Elements::Cell is deprecated and will be removed in 0.4.0; " \
+                              "give the Integer index of a style in the styles of the workbook as style_index: instead."
+      private_constant :STYLE_KEYWORD_MESSAGE
+
       # 0-based row index of the cell.
       attr_reader :row_index #: Integer
       # 0-based column index of the cell.
@@ -36,8 +57,6 @@ module Xlsxrb
       attr_reader :value #: untyped
       # Formula associated with the cell, or nil.
       attr_reader :formula #: Elements::Formula?
-      # Style name, symbol, or inline Hash assigned during building, or nil.
-      attr_reader :style #: (String | Symbol | Hash[Symbol, untyped])?
       # 0-based resolved style index in the workbook style table, or nil.
       attr_reader :style_index #: Integer?
       # Preserved OpenXML attributes or elements not mapped to first-class accessors.
@@ -162,6 +181,27 @@ module Xlsxrb
       end
       private :computed_value
 
+      # Returns the style name or the inline style Hash the cell was made with, or nil. The cells of
+      # a built or loaded workbook have none: their style is {#style_index}.
+      #
+      # @return [String, Symbol, Hash, nil]
+      # @deprecated Removed in 0.4.0. Read {#style_index}, the index of the style in the styles of the workbook.
+      # @api public
+      #: () -> (String | Symbol | Hash[Symbol, untyped])?
+      def style
+        Deprecation.warn("Elements::Cell#style is deprecated and will be removed in 0.4.0; read style_index, the index of the style in the styles of the workbook.")
+        @style
+      end
+
+      # Returns the style name or the inline style Hash that a builder keeps on the cell until
+      # the styles of the workbook are numbered, without the warning of {#style}.
+      #
+      # @api private
+      #: () -> (String | Symbol | Hash[Symbol, untyped])?
+      def unresolved_style
+        @style
+      end
+
       # @api private
       #: (untyped formula) -> Elements::Formula?
       def self.normalize_formula(formula)
@@ -203,7 +243,7 @@ module Xlsxrb
           column_index == other.column_index &&
           value == other.value &&
           formula == other.formula &&
-          style == other.style &&
+          @style == other.unresolved_style &&
           style_index == other.style_index &&
           unmapped_data == other.unmapped_data &&
           errors == other.errors &&
@@ -219,14 +259,14 @@ module Xlsxrb
       #
       # @return [Integer]
       def hash
-        [row_index, column_index, value, formula, style, style_index, unmapped_data, errors, hyperlink, comment, raw_value, @format_code, threaded_comments].hash
+        [row_index, column_index, value, formula, @style, style_index, unmapped_data, errors, hyperlink, comment, raw_value, @format_code, threaded_comments].hash
       end
 
       # Support array pattern matching on cell attributes.
       #
       # @return [Array<Object>]
       def deconstruct
-        [row_index, column_index, value, formula, style_index || style, unmapped_data, errors, hyperlink, comment, raw_value, @format_code, threaded_comments].freeze
+        [row_index, column_index, value, formula, style_index || @style, unmapped_data, errors, hyperlink, comment, raw_value, @format_code, threaded_comments].freeze
       end
 
       # Deconstructs cell attributes for pattern matching.
@@ -286,6 +326,9 @@ module Xlsxrb
       # @return [Elements::Cell]
       # @raise [ArgumentError] If a key is not an attribute of the cell.
       def with(**changes)
+        new_style_index = changes[:style_index]
+        Deprecation.warn(STYLE_KEYWORD_MESSAGE) unless changes[:style].nil?
+        Elements.warn_style_index(self.class, new_style_index) if Elements.deprecated_style_index?(new_style_index)
         raise ArgumentError, "unknown keyword: :format_code for Xlsxrb::Elements::Cell#with; use :number_format" if changes.key?(:format_code)
 
         changes.each_key { |key| raise ArgumentError, "unknown keyword: #{key.inspect}" unless WITH_KEYWORDS.include?(key) }
@@ -296,7 +339,7 @@ module Xlsxrb
           column_index: changes.fetch(:column_index, column_index),
           value: changes.fetch(:value, value),
           formula: changes.fetch(:formula, formula),
-          style: changes.fetch(:style, style),
+          style: changes.fetch(:style, @style),
           style_index: changes.fetch(:style_index, style_index),
           unmapped_data: changes.fetch(:unmapped_data, unmapped_data),
           errors: changes.fetch(:errors, (errors unless revalidate)),
@@ -326,7 +369,7 @@ module Xlsxrb
         shown = { row_index: row_index, column_index: column_index, value: value }
         shown[:formula] = formula.expression if formula
         shown[:style_index] = style_index if style_index
-        shown[:style] = style if style
+        shown[:style] = @style if @style
         shown[:number_format] = number_format if number_format
         shown[:errors] = errors.map(&:to_s) unless errors.empty?
         "#<#{self.class} #{shown.map { |name, attribute| "#{name}=#{attribute.inspect}" }.join(", ")}>"

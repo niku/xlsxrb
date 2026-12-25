@@ -62,6 +62,7 @@ module Xlsxrb
         @collapsed = collapsed ? true : false
         @outline_level = outline_level
         @style_index = style_index
+        Elements.warn_style_index(self.class, style_index) if Elements.deprecated_style_index?(style_index) && !Deprecation.called_from_library?
         @unmapped_data = Elements.frozen_value(unmapped_data)
         @errors = (errors ? ValidationError.list(errors) : self.class.validate(index, cells)).freeze
         freeze
@@ -75,6 +76,8 @@ module Xlsxrb
       # @api public
       #: (**untyped changes) -> Elements::Row
       def with(**changes)
+        style_index = changes[:style_index]
+        Elements.warn_style_index(self.class, style_index) if Elements.deprecated_style_index?(style_index)
         return super if !changes.key?(:index) && !changes.key?(:cells)
 
         super(errors: nil, **changes)

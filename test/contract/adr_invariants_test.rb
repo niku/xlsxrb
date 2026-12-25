@@ -908,7 +908,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
   end
 
   def test_adr_0010_built_cells_report_the_style_metadata_of_loaded_cells
-    metadata = ->(workbook) { workbook.sheet(0).rows.map { |row| row.cells.map { |cell| [cell.style, cell.style_index, cell.number_format] } } }
+    metadata = ->(workbook) { workbook.sheet(0).rows.map { |row| row.cells.map { |cell| [cell.to_h[:style], cell.style_index, cell.number_format] } } }
 
     built = Xlsxrb.build do |w|
       w.style(:money, number_format: "#,##0.00")
@@ -952,7 +952,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     end
     cells = invalid.sheet(0).rows.first.cells
     assert_equal([false, false], cells.map(&:valid?))
-    assert_equal([[nil, 1, "General"], [nil, 0, "General"]], cells.map { |cell| [cell.style, cell.style_index, cell.number_format] })
+    assert_equal([[nil, 1, "General"], [nil, 0, "General"]], cells.map { |cell| [cell.to_h[:style], cell.style_index, cell.number_format] })
   end
 
   def test_adr_0010_built_workbook_matches_loaded_workbook

@@ -2301,11 +2301,11 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Cell#style": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "(String | Symbol | Hash[Symbol, untyped])?"
+        "() -> (String | Symbol | Hash[Symbol, untyped])?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Cell#style_index": {
       "kind": "attr_reader",

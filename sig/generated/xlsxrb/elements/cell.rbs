@@ -22,6 +22,20 @@ module Xlsxrb
 
       REMOVED_KEYWORDS: untyped
 
+      # Warns for the style of a cell and for a style index that is not an Integer, which leave
+      # in 0.4.0, when new is called with one from outside this library.
+      #
+      # @api private
+      module DeprecatedStyle
+        # The wrapper that RBS runtime checks put around a method would be the caller this method asks about.
+        # @rbs %a{rbs:test:skip}
+        # : (*untyped args, **untyped kwargs) -> untyped
+        %a{rbs:test:skip}
+        def new: (*untyped args, **untyped kwargs) -> untyped
+      end
+
+      STYLE_KEYWORD_MESSAGE: ::String
+
       # 0-based row index of the cell.
       attr_reader row_index: Integer
 
@@ -33,9 +47,6 @@ module Xlsxrb
 
       # Formula associated with the cell, or nil.
       attr_reader formula: Elements::Formula?
-
-      # Style name, symbol, or inline Hash assigned during building, or nil.
-      attr_reader style: (String | Symbol | Hash[Symbol, untyped])?
 
       # 0-based resolved style index in the workbook style table, or nil.
       attr_reader style_index: Integer?
@@ -91,6 +102,22 @@ module Xlsxrb
       # Returns the value, or the cached result when the value is a formula.
       # : () -> untyped
       def computed_value: () -> untyped
+
+      # Returns the style name or the inline style Hash the cell was made with, or nil. The cells of
+      # a built or loaded workbook have none: their style is {#style_index}.
+      #
+      # @return [String, Symbol, Hash, nil]
+      # @deprecated Removed in 0.4.0. Read {#style_index}, the index of the style in the styles of the workbook.
+      # @api public
+      # : () -> (String | Symbol | Hash[Symbol, untyped])?
+      def style: () -> (String | Symbol | Hash[Symbol, untyped])?
+
+      # Returns the style name or the inline style Hash that a builder keeps on the cell until
+      # the styles of the workbook are numbered, without the warning of {#style}.
+      #
+      # @api private
+      # : () -> (String | Symbol | Hash[Symbol, untyped])?
+      def unresolved_style: () -> (String | Symbol | Hash[Symbol, untyped])?
 
       # @api private
       # : (untyped formula) -> Elements::Formula?
