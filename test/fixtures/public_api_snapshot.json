@@ -9679,14 +9679,14 @@
     "Xlsxrb::StyleBuilder#border=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]"
+        "(Hash[Symbol, untyped] | Elements::Border opts) -> (Hash[Symbol, untyped] | Elements::Border)"
       ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border_all=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
+        "(Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)"
       ],
       "deprecated": false
     },
@@ -9700,7 +9700,7 @@
     "Xlsxrb::StyleBuilder#border_bottom=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
+        "(Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)"
       ],
       "deprecated": false
     },
@@ -9714,7 +9714,7 @@
     "Xlsxrb::StyleBuilder#border_diagonal=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
+        "(Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)"
       ],
       "deprecated": false
     },
@@ -9728,7 +9728,7 @@
     "Xlsxrb::StyleBuilder#border_end=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
+        "(Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)"
       ],
       "deprecated": false
     },
@@ -9742,7 +9742,7 @@
     "Xlsxrb::StyleBuilder#border_horizontal=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
+        "(Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)"
       ],
       "deprecated": false
     },
@@ -9756,7 +9756,7 @@
     "Xlsxrb::StyleBuilder#border_left=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
+        "(Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)"
       ],
       "deprecated": false
     },
@@ -9784,7 +9784,7 @@
     "Xlsxrb::StyleBuilder#border_right=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
+        "(Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)"
       ],
       "deprecated": false
     },
@@ -9798,7 +9798,7 @@
     "Xlsxrb::StyleBuilder#border_start=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
+        "(Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)"
       ],
       "deprecated": false
     },
@@ -9812,7 +9812,7 @@
     "Xlsxrb::StyleBuilder#border_top=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
+        "(Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)"
       ],
       "deprecated": false
     },
@@ -9826,7 +9826,7 @@
     "Xlsxrb::StyleBuilder#border_vertical=": {
       "kind": "method",
       "signatures": [
-        "(Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)"
+        "(Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)"
       ],
       "deprecated": false
     },

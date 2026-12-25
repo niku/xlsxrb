@@ -821,6 +821,86 @@ class StyleBuilderTest < Test::Unit::TestCase
 
   private
 
+  test "fill= takes the fill that fill returns and the Hash of it, for a pattern fill and for a gradient fill" do
+    pattern = Xlsxrb::StyleBuilder.new
+    pattern.fill = { pattern_type: :dark_gray, fg_color: "FFFF0000", bg_color: "FF0000FF" }
+    gradient = Xlsxrb::StyleBuilder.new
+    gradient.fill_gradient(type: :linear, degree: 90, stops: [{ position: 0, color: "FFFF0000" }, { position: 1, color: "FF0000FF" }])
+
+    [pattern.fill, gradient.fill].each do |fill|
+      [fill, fill.to_h].each do |given|
+        builder = Xlsxrb::StyleBuilder.new
+        builder.fill = { pattern_type: :solid, fg_color: "FF00FF00" }
+
+        assert_same(given, builder.fill = given)
+        assert_equal(fill, builder.fill)
+      end
+    end
+    assert_equal(:linear, gradient.fill.gradient.type)
+
+    builder = Xlsxrb::StyleBuilder.new
+    builder.fill = :gray125
+
+    assert_equal(Xlsxrb::Elements::Fill.new(pattern_type: :gray125), builder.fill)
+    error = assert_raise(ArgumentError) { builder.fill = { gradient: { type: :linear }, fg_color: "FFFF0000" } }
+    assert_include(error.message, "unknown keyword: :gradient")
+  end
+
+  test "border= takes the border that border returns and the Hash of it, with the directions of the diagonal line" do
+    source = Xlsxrb::StyleBuilder.new
+    source.border = { left: { style: :thin, color: "FF00FF00" }, top: { style: :double },
+                      diagonal: { style: :dashed, color: "FFFF0000", up: true, down: true }, outline: false }
+    border = source.border
+
+    assert_equal({ left: { style: :thin, color: { rgb: "FF00FF00" } }, top: { style: :double },
+                   diagonal: { style: :dashed, color: { rgb: "FFFF0000" } }, diagonal_up: true, diagonal_down: true, outline: false }, border.to_h)
+    [border, border.to_h].each do |given|
+      builder = Xlsxrb::StyleBuilder.new
+
+      assert_same(given, builder.border = given)
+      assert_equal(border, builder.border)
+    end
+
+    one_direction = Xlsxrb::StyleBuilder.new
+    one_direction.border = { diagonal: { style: :thin, down: true } }
+    builder = Xlsxrb::StyleBuilder.new
+    builder.border = one_direction.border
+
+    assert_equal({ diagonal: { style: :thin }, diagonal_down: true }, builder.border.to_h)
+
+    builder.border = { diagonal: { style: :thick } }
+
+    assert_equal({ diagonal: { style: :thick } }, builder.border.to_h)
+
+    # The directions alone name no line, as in a border that has none.
+    builder = Xlsxrb::StyleBuilder.new
+    builder.border = { left: { style: :thin }, diagonal_up: true }
+
+    assert_equal({ left: { style: :thin } }, builder.border.to_h)
+  end
+
+  test "the setters of the border sides take the border side their readers return" do
+    source = Xlsxrb::StyleBuilder.new
+    source.border = { left: { style: :thin, color: "FF00FF00" }, diagonal: { style: :dashed, up: true } }
+    side = source.border_left
+    builder = Xlsxrb::StyleBuilder.new
+    builder.border_diagonal = { style: :thick, down: true }
+
+    %i[left right top bottom start end vertical horizontal].each do |name|
+      assert_same(side, builder.public_send("border_#{name}=", side))
+      assert_equal(side, builder.public_send("border_#{name}"))
+    end
+    diagonal = source.border_diagonal
+
+    assert_same(diagonal, builder.border_diagonal = diagonal)
+    assert_equal({ style: :dashed }, builder.border_diagonal.to_h)
+    assert_equal({ diagonal_down: true }, builder.border.to_h.slice(:diagonal_up, :diagonal_down))
+
+    builder.border_all = side
+
+    assert_equal([side] * 4, [builder.border_left, builder.border_right, builder.border_top, builder.border_bottom])
+  end
+
   def capture_stderr_for_style(&)
     capture_warnings(&)
   end

@@ -368,7 +368,11 @@ module Xlsxrb
             | (?pattern_type: Symbol?, ?fg_color: untyped, ?bg_color: untyped) -> void
 
     # Sets fill options.
-    # @param opts [Hash, Object]
+    #
+    # Takes what {#fill} returns, and the Hash of it, as well: a pattern fill, or a gradient fill
+    # under +gradient:+.
+    #
+    # @param opts [Hash, Elements::Fill, Symbol] Fill options, a fill, or a pattern type.
     # @return [Object]
     # @api public
     # : (untyped opts) -> untyped
@@ -411,25 +415,29 @@ module Xlsxrb
               | (?all: Hash[Symbol, untyped]?, ?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void
 
     # Sets border options.
-    # @param opts [Hash]
-    # @return [Hash]
+    #
+    # Takes what {#border} returns, and the Hash of it, as well. They hold the directions of the
+    # diagonal line as +diagonal_up:+ and +diagonal_down:+ beside +diagonal:+.
+    #
+    # @param opts [Hash, Elements::Border]
+    # @return [Hash, Elements::Border]
     # @api public
-    # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
-    def border=: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    # : ((Hash[Symbol, untyped] | Elements::Border) opts) -> (Hash[Symbol, untyped] | Elements::Border)
+    def border=: (Hash[Symbol, untyped] | Elements::Border opts) -> (Hash[Symbol, untyped] | Elements::Border)
 
     # Sets all outer borders (left, right, top, bottom) from a style value, option hash, or nil to clear.
-    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
-    # @return [String, Symbol, Integer, Hash, nil]
+    # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, Elements::BorderSide, nil]
     # @api public
-    # : ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
-    def border_all=: (Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
+    # : ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    def border_all=: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
 
     # Sets the left border from a style value, option hash, or nil to clear.
-    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
-    # @return [String, Symbol, Integer, Hash, nil]
+    # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, Elements::BorderSide, nil]
     # @api public
-    # : ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
-    def border_left=: (Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
+    # : ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    def border_left=: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
 
     # Returns the left border, or nil when it is not set.
     # @return [Elements::BorderSide, nil]
@@ -438,11 +446,11 @@ module Xlsxrb
     def border_left: () -> Elements::BorderSide?
 
     # Sets the right border from a style value, option hash, or nil to clear.
-    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
-    # @return [String, Symbol, Integer, Hash, nil]
+    # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, Elements::BorderSide, nil]
     # @api public
-    # : ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
-    def border_right=: (Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
+    # : ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    def border_right=: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
 
     # Returns the right border, or nil when it is not set.
     # @return [Elements::BorderSide, nil]
@@ -451,11 +459,11 @@ module Xlsxrb
     def border_right: () -> Elements::BorderSide?
 
     # Sets the top border from a style value, option hash, or nil to clear.
-    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
-    # @return [String, Symbol, Integer, Hash, nil]
+    # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, Elements::BorderSide, nil]
     # @api public
-    # : ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
-    def border_top=: (Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
+    # : ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    def border_top=: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
 
     # Returns the top border, or nil when it is not set.
     # @return [Elements::BorderSide, nil]
@@ -464,11 +472,11 @@ module Xlsxrb
     def border_top: () -> Elements::BorderSide?
 
     # Sets the bottom border from a style value, option hash, or nil to clear.
-    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
-    # @return [String, Symbol, Integer, Hash, nil]
+    # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, Elements::BorderSide, nil]
     # @api public
-    # : ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
-    def border_bottom=: (Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
+    # : ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    def border_bottom=: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
 
     # Returns the bottom border, or nil when it is not set.
     # @return [Elements::BorderSide, nil]
@@ -477,11 +485,11 @@ module Xlsxrb
     def border_bottom: () -> Elements::BorderSide?
 
     # Sets the diagonal border from a style value, option hash (+{ style:, color:, up:, down: }+), or nil to clear.
-    # @param value [String, Symbol, Integer, Hash, nil] Border style, option hash, or nil.
-    # @return [String, Symbol, Integer, Hash, nil]
+    # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, option hash, or nil.
+    # @return [String, Symbol, Integer, Hash, Elements::BorderSide, nil]
     # @api public
-    # : ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
-    def border_diagonal=: (Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
+    # : ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    def border_diagonal=: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
 
     # Returns the diagonal border line, or nil when it is not set.
     # @return [Elements::BorderSide, nil]
@@ -490,11 +498,11 @@ module Xlsxrb
     def border_diagonal: () -> Elements::BorderSide?
 
     # Sets the logical start border (`<start>`) from a style value, option hash, or nil to clear.
-    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
-    # @return [String, Symbol, Integer, Hash, nil]
+    # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, Elements::BorderSide, nil]
     # @api public
-    # : ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
-    def border_start=: (Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
+    # : ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    def border_start=: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
 
     # Returns the logical start border (`<start>`), or nil when it is not set.
     # @return [Elements::BorderSide, nil]
@@ -503,11 +511,11 @@ module Xlsxrb
     def border_start: () -> Elements::BorderSide?
 
     # Sets the logical end border (`<end>`) from a style value, option hash, or nil to clear.
-    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
-    # @return [String, Symbol, Integer, Hash, nil]
+    # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, Elements::BorderSide, nil]
     # @api public
-    # : ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
-    def border_end=: (Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
+    # : ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    def border_end=: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
 
     # Returns the logical end border (`<end>`), or nil when it is not set.
     # @return [Elements::BorderSide, nil]
@@ -516,11 +524,11 @@ module Xlsxrb
     def border_end: () -> Elements::BorderSide?
 
     # Sets the inner vertical border (`<vertical>`) from a style value, option hash, or nil to clear.
-    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
-    # @return [String, Symbol, Integer, Hash, nil]
+    # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, Elements::BorderSide, nil]
     # @api public
-    # : ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
-    def border_vertical=: (Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
+    # : ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    def border_vertical=: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
 
     # Returns the inner vertical border (`<vertical>`), or nil when it is not set.
     # @return [Elements::BorderSide, nil]
@@ -529,11 +537,11 @@ module Xlsxrb
     def border_vertical: () -> Elements::BorderSide?
 
     # Sets the inner horizontal border (`<horizontal>`) from a style value, option hash, or nil to clear.
-    # @param value [String, Symbol, Integer, Hash, nil] Border style, +{ style:, color: }+ hash, or nil.
-    # @return [String, Symbol, Integer, Hash, nil]
+    # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, +{ style:, color: }+ hash, or nil.
+    # @return [String, Symbol, Integer, Hash, Elements::BorderSide, nil]
     # @api public
-    # : ((Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
-    def border_horizontal=: (Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
+    # : ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    def border_horizontal=: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
 
     # Returns the inner horizontal border (`<horizontal>`), or nil when it is not set.
     # @return [Elements::BorderSide, nil]
@@ -775,11 +783,15 @@ module Xlsxrb
     # : (Symbol side) -> Elements::BorderSide?
     def border_side: (Symbol side) -> Elements::BorderSide?
 
-    # : (Symbol side, (Symbol | Integer | Hash[Symbol, untyped] | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
-    def assign_border_side: (Symbol side, Symbol | Integer | Hash[Symbol, untyped] | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | nil)
+    # : (Symbol side, (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    def assign_border_side: (Symbol side, Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
 
-    # : ((Symbol | Integer | Hash[Symbol, untyped]) value, context: String, ?diagonal: bool) -> [Hash[Symbol, untyped], Hash[Symbol, untyped]?]
-    def normalize_border_entry: (Symbol | Integer | Hash[Symbol, untyped] value, context: String, ?diagonal: bool) -> [ Hash[Symbol, untyped], Hash[Symbol, untyped]? ]
+    # Sets the directions of the diagonal line from the options given with it, and clears the ones not given.
+    # : (Hash[Symbol, untyped]? opts) -> void
+    def assign_diagonal_directions: (Hash[Symbol, untyped]? opts) -> void
+
+    # : ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide) value, context: String, ?diagonal: bool) -> [Hash[Symbol, untyped], Hash[Symbol, untyped]?]
+    def normalize_border_entry: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide value, context: String, ?diagonal: bool) -> [ Hash[Symbol, untyped], Hash[Symbol, untyped]? ]
 
     # : (untyped writer) -> Hash[Symbol, untyped]
     def register_components: (untyped writer) -> Hash[Symbol, untyped]
