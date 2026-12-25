@@ -1653,8 +1653,8 @@ module Xlsxrb
           chart[:sec_val_axis_major_unit] ||= sva[:major_unit]
           chart[:sec_val_axis_minor_unit] ||= sva[:minor_unit]
           chart[:sec_val_axis_label_rotation] ||= sva[:label_rotation] || sva[:rotation]
-          chart[:sec_val_axis_crosses] ||= sva[:crosses] || "max"
           chart[:sec_val_axis_crosses_at] ||= sva[:crosses_at]
+          chart[:sec_val_axis_crosses] ||= sva[:crosses] || ("max" unless chart[:sec_val_axis_crosses_at])
           chart[:sec_val_axis_cross_between] ||= sva[:cross_between]
           chart[:sec_val_axis_delete] = sva[:delete] unless sva[:delete].nil?
           chart[:sec_val_axis_orientation] ||= sva[:orientation]

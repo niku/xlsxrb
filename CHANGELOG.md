@@ -2,6 +2,7 @@
 
 ### Fixed
 - Write the chart options that are given in the Hash of the title or of an axis and were left out of the file: `overlay` of `title`, `auto`, `lbl_offset`, `tick_lbl_skip`, `tick_mark_skip`, and `no_multi_lvl_lbl` of `category_axis`, and `fill` and `no_fill` of `secondary_value_axis`. `ChartBuilder#title` and `ChartBuilder#category_axis` accepted them, but only the flat options (`title_overlay:`, `cat_axis_lbl_offset:`, `sec_val_axis_fill:`, and so on) were written. A flat option still takes precedence over the same option in the Hash.
+- Write `crosses_at` of the secondary value axis of a chart (`secondary_value_axis: { crosses_at: }` or `sec_val_axis_crosses_at:`). The axis was always written as crossing at the maximum (`<c:crosses val="max"/>`), which is still the default when neither `crosses` nor `crosses_at` is given.
 
 ## [0.3.0] - 2026-12-25
 

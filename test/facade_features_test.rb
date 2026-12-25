@@ -2177,6 +2177,24 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "crosses_at of the secondary value axis is written in place of the default crossing in build and stream" do
+    series = [{ categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1" }, { categories: "S!$A$1:$A$1", values: "S!$C$1:$C$1", secondary_axis: true }]
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(["x", 1, 2])
+        s.chart(:combo, series: series, sec_val_axis_crosses_at: 2)
+        s.chart(:combo, series: series, secondary_value_axis: { crosses_at: 3 })
+        s.chart(:combo, series: series, secondary_value_axis: { crosses_at: 3, crosses: :min })
+        s.chart(:combo, series: series, secondary_value_axis: { title: "T" })
+      end
+    end
+
+    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+      crossings = (1..4).map { |index| zip_entry(bytes, "xl/charts/chart#{index}.xml").scan(%r{<c:valAx>.*?</c:valAx>}m).last.scan(/<c:crosses(?:At)? [^>]*>/) }
+      assert_equal([['<c:crossesAt val="2"/>'], ['<c:crossesAt val="3"/>'], ['<c:crosses val="min"/>'], ['<c:crosses val="max"/>']], crossings)
+    end
+  end
+
   DRAWING_TEST_PNG = ["89504E470D0A1A0A0000000D49484452000000010000000108060000001F15C4890000000D49444154789C6300010000000500010D0A2DB40000000049454E44AE426082"].pack("H*").freeze
 
   test "line_width without line_color is written for a shape and an image in build and stream" do

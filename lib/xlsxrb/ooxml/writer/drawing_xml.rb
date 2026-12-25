@@ -1152,7 +1152,8 @@ module Xlsxrb
             end
             write_axis_txpr(xml, chart[rotation_key], chart[font_key])
             xml.empty_tag("c:crossAx", { val: 1 })
-            crosses_val = Elements::Enums.to_xml(:chart_axis_crosses, chart[crosses_key]) || default_crosses
+            crosses_val = Elements::Enums.to_xml(:chart_axis_crosses, chart[crosses_key])
+            crosses_val ||= default_crosses unless chart[crosses_at_key]
             xml.empty_tag("c:crosses", { val: crosses_val }) if crosses_val
             xml.empty_tag("c:crossesAt", { val: chart[crosses_at_key] }) if !crosses_val && chart[crosses_at_key]
             xml.empty_tag("c:crossBetween", { val: Elements::Enums.to_xml(:chart_axis_cross_between, chart[cross_between_key]) }) if chart[cross_between_key]
