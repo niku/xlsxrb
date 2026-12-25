@@ -511,6 +511,10 @@ module Xlsxrb
         self.text_rotation = align_opts[:text_rotation] if align_opts.key?(:text_rotation)
         self.indent = align_opts[:indent] if align_opts.key?(:indent)
         self.shrink_to_fit = align_opts[:shrink_to_fit] if align_opts.key?(:shrink_to_fit)
+        # These three have no setter of their own; #alignment stores them the same way.
+        @alignment[:reading_order] = align_opts[:reading_order] unless align_opts[:reading_order].nil?
+        @alignment[:justify_last_line] = align_opts[:justify_last_line] unless align_opts[:justify_last_line].nil?
+        @alignment[:relative_indent] = align_opts[:relative_indent] unless align_opts[:relative_indent].nil?
       else
         self.align_horizontal = opts[:align_horizontal] if opts.key?(:align_horizontal)
         self.align_vertical = opts[:align_vertical] if opts.key?(:align_vertical)

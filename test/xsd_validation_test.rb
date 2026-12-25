@@ -1168,4 +1168,25 @@ class XsdValidationTest < Test::Unit::TestCase
       end
     end
   end
+
+  def test_style_alignment_hash_with_every_key_xsd_validation
+    alignment = {
+      horizontal: :distributed, vertical: :center, wrap_text: true, text_rotation: 45, indent: 2, shrink_to_fit: true, reading_order: 2,
+      justify_last_line: true, relative_indent: 1
+    }
+    definition = lambda do |w|
+      w.style(:a, alignment: alignment)
+      w.sheet("S") { |s| s.row(["x"], cell_styles: [:a]) }
+    end
+
+    [->(path) { Xlsxrb.write(path, &definition) }, ->(path) { Xlsxrb.write(path, Xlsxrb.build(&definition)) }].each do |write|
+      tmp = Tempfile.new(["xsd_style_alignment", ".xlsx"])
+      begin
+        write.call(tmp.path)
+        validate_xlsx_file(tmp.path)
+      ensure
+        tmp.close!
+      end
+    end
+  end
 end

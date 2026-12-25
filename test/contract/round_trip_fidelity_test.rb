@@ -595,6 +595,52 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     assert_equal([128, 134], Xlsxrb.load(StringIO.new(Xlsxrb.write(reloaded))).styles.fonts.map(&:charset))
   end
 
+  def test_style_sections_given_as_a_hash_or_in_a_block_write_the_same_style_in_build_and_stream
+    side = { style: :thin, color: "FF0000" }
+    sections = {
+      font: [
+        { bold: true, italic: true, size: 12, name: "Arial", color: "FF0000", underline: :double, strike: true, outline: true, shadow: true,
+          condense: true, extend: true, vertical_align: :superscript },
+        { superscript: true }, { subscript: true }
+      ],
+      fill: [{ pattern_type: :dark_gray, fg_color: "FF0000", bg_color: "00FF00" }],
+      border: [
+        { all: side, outline: false },
+        { left: side, right: { style: :medium }, top: { style: :dashed }, bottom: { style: :double }, diagonal: { style: :thin, up: true, down: true },
+          start: { style: :hair }, end: { style: :dotted }, vertical: { style: :thick }, horizontal: { style: :medium_dashed } }
+      ],
+      alignment: [
+        { horizontal: :distributed, vertical: :center, wrap_text: true, text_rotation: 45, indent: 2, shrink_to_fit: true, reading_order: 2,
+          justify_last_line: true, relative_indent: 1 }
+      ],
+      protection: [{ locked: false, hidden: true }]
+    }
+
+    sections.each do |section, cases|
+      assert_equal(Xlsxrb::StyleBuilder::NESTED_OPTION_KEYS.fetch(section).sort, cases.flat_map(&:keys).uniq.sort, section.inspect)
+      cases.each do |options|
+        as_hash = styled_cell { |w| w.style(:a, section => options) }
+        as_block = styled_cell { |w| w.style(:a) { |style| style.public_send(section, **options) } }
+        built = Xlsxrb.build(&as_hash)
+        written = Xlsxrb.write(built)
+        expected = style_parts(Xlsxrb.write(Xlsxrb.build(&as_block)))
+        [written, Xlsxrb.write(&as_hash), Xlsxrb.write(&as_block)].each { |bytes| assert_equal(expected, style_parts(bytes), options.inspect) }
+        assert_equal(built, Xlsxrb.load(StringIO.new(written)), options.inspect)
+        # Every key is applied: the style differs from the one given without it.
+        options.each_key do |key|
+          without = styled_cell { |w| w.style(:a, section => options.except(key)) }
+          assert_not_equal(expected, style_parts(Xlsxrb.write(&without)), "#{section}: #{key}")
+        end
+      end
+    end
+
+    alignment = sections.fetch(:alignment).first
+    assert_include(
+      style_parts(Xlsxrb.write(&styled_cell { |w| w.style(:a, alignment: alignment) })).last,
+      '<alignment horizontal="distributed" vertical="center" wrapText="1" textRotation="45" indent="2" relativeIndent="1" shrinkToFit="1" readingOrder="2" justifyLastLine="1"/>'
+    )
+  end
+
   private
 
   def assert_filter_shorthand_written_alike(shorthand, expected)
@@ -620,6 +666,20 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         s.pivot_table("A1:B2", row_fields: [0], data_fields: [{ field: 1, subtotal: :sum }], pivot_table_style: style)
       end
     end
+  end
+
+  # A workbook definition with one cell that uses the style :a, which the block defines.
+  def styled_cell(&style)
+    lambda do |w|
+      style.call(w)
+      w.sheet("S") { |s| s.row(["x"], cell_styles: [:a]) }
+    end
+  end
+
+  # The fonts, fills and borders of the stylesheet, and the cell format that was added last.
+  def style_parts(bytes)
+    xml = sheet_xml(bytes, "xl/styles.xml")
+    [xml[%r{<fonts.*</fonts>}m], xml[%r{<fills.*</fills>}m], xml[%r{<borders.*</borders>}m], xml[%r{<cellXfs.*</cellXfs>}m].scan(%r{<xf [^>]*?(?:/>|>.*?</xf>)}m).last]
   end
 
   def sheet_xml(bytes, entry = "xl/worksheets/sheet1.xml")
