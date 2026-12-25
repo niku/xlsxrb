@@ -44,6 +44,26 @@ module Xlsxrb
         writer.write_to(target)
       end
 
+      # The table style a table is written with when it names none.
+      DEFAULT_TABLE_STYLE_NAME = "TableStyleMedium2"
+
+      # Returns the part name the background image of the sheet at +sheet_number+ (1-based) is written to.
+      #
+      # @api private
+      #: (Integer sheet_number, String ext) -> String
+      def self.background_media_path(sheet_number, ext)
+        "xl/media/sheet#{sheet_number}_bg.#{ext}"
+      end
+
+      # Returns the part name the header or footer image with +number+ (1-based, counted across the
+      # sheets of the workbook) is written to.
+      #
+      # @api private
+      #: (Integer number, String ext) -> String
+      def self.header_footer_media_path(number, ext)
+        "xl/media/hf_image#{number}.#{ext}"
+      end
+
       # Returns the stylesheet part (xl/styles.xml) that a workbook with +styles+ is written with.
       #
       # @api private
@@ -249,8 +269,9 @@ module Xlsxrb
             bg_ext = media_extension(bg_ext)
             p_rid_num = sheet_rels.size + 1
             picture_rid = "rId#{p_rid_num}"
-            sheet_rels << { id: picture_rid, type: "#{DOC_REL}/image", target: "../media/sheet#{idx + 1}_bg.#{bg_ext}" }
-            sheet[:_bg_media] = { path: "xl/media/sheet#{idx + 1}_bg.#{bg_ext}", data: bg_data.b, ext: bg_ext }
+            bg_path = self.class.background_media_path(idx + 1, bg_ext)
+            sheet_rels << { id: picture_rid, type: "#{DOC_REL}/image", target: "../media/#{File.basename(bg_path)}" }
+            sheet[:_bg_media] = { path: bg_path, data: bg_data.b, ext: bg_ext }
           end
         end
 
@@ -464,8 +485,9 @@ module Xlsxrb
             vml_shapes = []
             hf_bundle[:items].each_with_index do |item, item_i|
               hf_media_idx += 1
-              media_name = "hf_image#{hf_media_idx}.#{item[:ext]}"
-              zip.add_binary_entry("xl/media/#{media_name}", item[:data])
+              media_path = self.class.header_footer_media_path(hf_media_idx, item[:ext])
+              media_name = File.basename(media_path)
+              zip.add_binary_entry(media_path, item[:data])
               rel_id = "rId#{item_i + 1}"
               vml_hf_rels << { id: rel_id, type: "#{DOC_REL}/image", target: "../media/#{media_name}" }
               vml_shapes << {
@@ -1667,7 +1689,7 @@ module Xlsxrb
                   {}
                 end
 
-        style_attrs = { name: style[:name] || "TableStyleMedium2" }
+        style_attrs = { name: style[:name] || DEFAULT_TABLE_STYLE_NAME }
 
         show_first_column = style.key?(:show_first_column) ? style[:show_first_column] : tbl[:show_first_column]
         show_last_column = style.key?(:show_last_column) ? style[:show_last_column] : tbl[:show_last_column]

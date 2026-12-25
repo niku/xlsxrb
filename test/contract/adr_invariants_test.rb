@@ -986,7 +986,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     end
 
     # Extra features: protection defaults, breaks, split pane, sort_state, sparklines,
-    # background/HF images (ignoring write-time r_id/path), RichTextRun, CellError, Formula cached_value.
+    # background/HF images, RichTextRun, CellError, Formula cached_value.
     extra_built = Xlsxrb.build do |w|
       w.sheet("A") do |s|
         s.sheet_properties(tab_color: "FF0000", fit_to_page: true)
@@ -1009,11 +1009,8 @@ class AdrInvariantsTest < Test::Unit::TestCase
     %i[sheet_properties sheet_protection row_breaks column_breaks split_pane auto_filter sort_state sparkline_groups].each do |attr|
       assert_equal(eb.public_send(attr), el.public_send(attr), "Extra Sheet##{attr} mismatch")
     end
-    assert_equal(eb.background_image.with(path: nil), el.background_image.with(path: nil))
-    assert_equal(
-      eb.header_footer_images.map { |i| i.with(path: nil) },
-      el.header_footer_images.map { |i| i.with(path: nil) }
-    )
+    assert_equal(eb.background_image, el.background_image)
+    assert_equal(eb.header_footer_images, el.header_footer_images)
     assert_equal(eb[1, 0].formula, el[1, 0].formula)
     assert_equal(eb[1, 1].value, el[1, 1].value)
     assert_equal(eb[1, 2].value, el[1, 2].value)
@@ -1089,6 +1086,65 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_equal(%w[11 12 10.5], written.scan(/<sz val="([^"]*)"/).flatten)
     written = stylesheet.call(Xlsxrb.write(Xlsxrb.build(&definitions.fetch("conditional format").last)))
     assert_equal(["12"], written[/<dxf>.*/].scan(/<sz val="([^"]*)"/).flatten)
+  end
+
+  # What the writer fills in or names when it writes is what the built workbook reports: the style
+  # of a table, the part names of background and header or footer images, and the stylesheet each
+  # sheet refers to.
+  def test_adr_0010_a_built_workbook_reports_the_table_styles_and_image_parts_of_its_file
+    png = KitchenSinkWorkbook::MINIMAL_PNG
+    definition = lambda do |w|
+      w.style(:bold, bold: true)
+      w.sheet("First") do |s|
+        s.row(%w[a b], row_style: :bold)
+        s.row([1, 2])
+        s.table("A1:B2", name: "Plain", columns: %w[a b])
+        s.header_footer_image(png, position: :left_header)
+        s.header_footer_image(png, position: :right_footer)
+      end
+      w.sheet("Second") do |s|
+        s.row(%w[c d])
+        s.row([3, 4])
+        s.table("A1:B2", name: "Flagged", columns: %w[c d], show_row_stripes: false, show_first_column: true)
+        s.table("D1:E2", name: "Named", columns: %w[e f], style: "TableStyleLight1", show_column_stripes: true)
+        s.background_image = { data: png, extension: "PNG" }
+        s.header_footer_image(png, position: :center_header)
+      end
+      w.sheet("Third") { |s| s.row([5]) }
+    end
+    built = Xlsxrb.build(&definition)
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
+    streamed = Xlsxrb.load(StringIO.new(StringIO.new.tap { |io| Xlsxrb.write(io, &definition) }.string))
+
+    assert_equal(loaded, built)
+    assert_equal(loaded.hash, built.hash)
+    assert_equal(loaded.sheets.map(&:to_h), built.sheets.map(&:to_h))
+    assert_equal(loaded, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded))))
+
+    # A table has the style it is written with: the default name, row stripes unless they are
+    # turned off, and the flags given next to the style.
+    styles = {
+      "Plain" => { name: "TableStyleMedium2", show_row_stripes: true },
+      "Flagged" => { name: "TableStyleMedium2", show_first_column: true, show_row_stripes: false },
+      "Named" => { name: "TableStyleLight1", show_row_stripes: true, show_column_stripes: true }
+    }
+    # An image has the name of the part it is written to. Header and footer images are counted
+    # across the sheets of the workbook.
+    [built, loaded, streamed].each do |workbook|
+      assert_equal(styles, workbook.sheets.flat_map(&:tables).to_h { |table| [table.name, table.style_info.to_h] })
+      assert_equal([nil, "xl/media/sheet2_bg.png", nil], workbook.sheets.map { |sheet| sheet.background_image&.path })
+      assert_equal(
+        [%w[xl/media/hf_image1.png xl/media/hf_image2.png], %w[xl/media/hf_image3.png], []],
+        workbook.sheets.map { |sheet| sheet.header_footer_images.map(&:path) }
+      )
+    end
+    assert_equal(loaded.sheets.map(&:background_image), built.sheets.map(&:background_image))
+    assert_equal(loaded.sheets.map(&:header_footer_images), built.sheets.map(&:header_footer_images))
+
+    # Each sheet refers to the stylesheet of its workbook.
+    [built, loaded].each do |workbook|
+      workbook.sheets.each { |sheet| assert_same(workbook.styles, sheet.styles) }
+    end
   end
 
   # The stripe and column flags of a table are written whether or not the table names a style, by

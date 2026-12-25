@@ -24,6 +24,22 @@ module Xlsxrb
 
       def self.write: (untyped target, sheets: untyped, ?shared_strings: untyped, ?shared_strings_index: untyped, ?styles: untyped, ?defined_names: untyped, ?core_properties: untyped, ?app_properties: untyped, ?custom_properties: untyped, ?workbook_protection: untyped, ?workbook_properties: untyped, ?workbook_view: untyped, ?calc_properties: untyped, ?compression_level: untyped) -> untyped
 
+      # The table style a table is written with when it names none.
+      DEFAULT_TABLE_STYLE_NAME: ::String
+
+      # Returns the part name the background image of the sheet at +sheet_number+ (1-based) is written to.
+      #
+      # @api private
+      # : (Integer sheet_number, String ext) -> String
+      def self.background_media_path: (Integer sheet_number, String ext) -> String
+
+      # Returns the part name the header or footer image with +number+ (1-based, counted across the
+      # sheets of the workbook) is written to.
+      #
+      # @api private
+      # : (Integer number, String ext) -> String
+      def self.header_footer_media_path: (Integer number, String ext) -> String
+
       # Returns the stylesheet part (xl/styles.xml) that a workbook with +styles+ is written with.
       #
       # @api private

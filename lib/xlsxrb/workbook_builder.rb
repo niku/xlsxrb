@@ -742,6 +742,25 @@ module Xlsxrb
         end
       end
 
+      # Background and header or footer images take the part names they are written to, which are
+      # the paths a loaded workbook reports for them (ADR 0010).
+      hf_media_idx = 0
+      final_sheets = final_sheets.each_with_index.map do |ws, sheet_idx|
+        updates = {} #: Hash[Symbol, untyped]
+        if (bg = ws.background_image) && bg.data && !bg.data.empty?
+          updates[:background_image] = bg.with(path: Ooxml::WorkbookWriter.background_media_path(sheet_idx + 1, media_extension_of(bg)))
+        end
+        unless ws.header_footer_images.empty?
+          updates[:header_footer_images] = ws.header_footer_images.map do |img|
+            next img if img.data.nil? || img.data.empty?
+
+            hf_media_idx += 1
+            img.with(path: Ooxml::WorkbookWriter.header_footer_media_path(hf_media_idx, media_extension_of(img)))
+          end
+        end
+        updates.empty? ? ws : ws.with(**updates)
+      end
+
       # Assign sequential table IDs and ECMA-376 defaults across the workbook.
       table_id = 0
       final_sheets = final_sheets.map do |ws|
@@ -753,7 +772,7 @@ module Xlsxrb
           updates[:id] = tbl.id || table_id
           updates[:display_name] = tbl.display_name || tbl.name if tbl.display_name.nil? && tbl.name
           updates[:auto_filter] = { ref: tbl.ref } if tbl.auto_filter.nil? && tbl.header_row_shown? && tbl.ref
-          updates[:style_info] = tbl.style_info.with(show_row_stripes: true) if tbl.style_info && !tbl.style_info.to_h.key?(:show_row_stripes)
+          updates[:style_info] = written_table_style_info(tbl)
           tbl.with(**updates)
         end
         ws.with(tables: norm_tables)
@@ -765,6 +784,8 @@ module Xlsxrb
       # The stylesheet of the workbook is read from the stylesheet part the workbook is written with,
       # so it is the stylesheet of the workbook that is loaded from the written file (ADR 0010).
       styles = Ooxml::StylesParser.parse(Ooxml::WorkbookWriter.styles_xml(styles_definition))
+      # Each sheet refers to that stylesheet, as a loaded sheet refers to the stylesheet of its workbook.
+      final_sheets = final_sheets.map { |ws| ws.with(styles: styles) }
 
       Elements::Workbook.new(
         sheets: final_sheets,
@@ -779,6 +800,20 @@ module Xlsxrb
         custom_properties: @custom_properties,
         workbook_protection: @workbook_protection
       )
+    end
+
+    # The style of a table as the writer writes it and a loaded table reports it: the default style
+    # name when none is given, and row stripes unless they are turned off.
+    #: (Elements::Table table) -> Elements::TableStyleInfo
+    def written_table_style_info(table)
+      given = table.style_info ? table.style_info.to_h.compact : {} #: Hash[Symbol, untyped]
+      Elements::TableStyleInfo.new(name: Ooxml::WorkbookWriter::DEFAULT_TABLE_STYLE_NAME, show_row_stripes: true, **given)
+    end
+
+    # The extension the image is written with.
+    #: (untyped image) -> String
+    def media_extension_of(image)
+      (image.extension || "png").to_s.downcase
     end
 
     #: (String? range, ?sheet: String?) -> String?
