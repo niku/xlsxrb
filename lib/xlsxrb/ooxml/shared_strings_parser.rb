@@ -417,6 +417,9 @@ module Xlsxrb
         when "family"
           val = extract_attr(attrs_str, "val")
           font[:family] = val.to_i if val
+        when "charset"
+          val = extract_attr(attrs_str, "val")
+          font[:charset] = val.to_i if val
         when "scheme"
           val = extract_attr(attrs_str, "val")
           font[:scheme] = Elements::Enums.from_xml(:font_scheme, val) if val

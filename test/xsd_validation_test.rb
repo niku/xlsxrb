@@ -1145,4 +1145,27 @@ class XsdValidationTest < Test::Unit::TestCase
       end
     end
   end
+
+  def test_font_charset_xsd_validation
+    definition = lambda do |w|
+      w.default_font("MS PGothic", 11, charset: 128, family: 3)
+      w.sheet("S") do |s|
+        s.row([Xlsxrb.rich_text(["x", { name: "MS PGothic", family: 3, charset: 128, bold: true }], "y")])
+      end
+    end
+
+    [
+      ->(path) { Xlsxrb.write(path, &definition) },
+      ->(path) { Xlsxrb.write(path, shared_strings: false, &definition) },
+      ->(path) { Xlsxrb.write(path, Xlsxrb.build(&definition)) }
+    ].each do |write|
+      tmp = Tempfile.new(["xsd_font_charset", ".xlsx"])
+      begin
+        write.call(tmp.path)
+        validate_xlsx_file(tmp.path)
+      ensure
+        tmp.close!
+      end
+    end
+  end
 end

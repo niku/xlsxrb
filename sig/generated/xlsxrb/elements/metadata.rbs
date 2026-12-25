@@ -2582,8 +2582,11 @@ module Xlsxrb
       # Vertical alignment mode (:superscript, :subscript, :baseline).
       attr_reader vertical_align: (Symbol | String)?
 
-      # : (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vertical_align: (Symbol | String)?) -> void
-      def initialize: (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vertical_align: (Symbol | String)?) -> void
+      # Character set numeric identifier (e.g. 128 for Shift JIS).
+      attr_reader charset: Integer?
+
+      # : (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vertical_align: (Symbol | String)?, ?charset: Integer?) -> void
+      def initialize: (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vertical_align: (Symbol | String)?, ?charset: Integer?) -> void
 
       # Returns whether the font is bold.
       # @return [Boolean]

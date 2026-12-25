@@ -3741,7 +3741,7 @@ module Xlsxrb
     class Font
       include MetadataRecord
 
-      value_attributes :name, :size, :bold, :italic, :underline, :strike, :color, :family, :scheme, :outline, :shadow, :condense, :extend, :vertical_align
+      value_attributes :name, :size, :bold, :italic, :underline, :strike, :color, :family, :scheme, :outline, :shadow, :condense, :extend, :vertical_align, :charset
 
       # Typeface name (e.g. "Calibri").
       attr_reader :name #: String?
@@ -3757,9 +3757,11 @@ module Xlsxrb
       attr_reader :scheme #: (Symbol | String)?
       # Vertical alignment mode (:superscript, :subscript, :baseline).
       attr_reader :vertical_align #: (Symbol | String)?
+      # Character set numeric identifier (e.g. 128 for Shift JIS).
+      attr_reader :charset #: Integer?
 
-      #: (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vertical_align: (Symbol | String)?) -> void
-      def initialize(name: nil, size: nil, bold: nil, italic: nil, underline: nil, strike: nil, color: nil, family: nil, scheme: nil, outline: nil, shadow: nil, condense: nil, extend: nil, vertical_align: nil)
+      #: (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vertical_align: (Symbol | String)?, ?charset: Integer?) -> void
+      def initialize(name: nil, size: nil, bold: nil, italic: nil, underline: nil, strike: nil, color: nil, family: nil, scheme: nil, outline: nil, shadow: nil, condense: nil, extend: nil, vertical_align: nil, charset: nil)
         @name = name
         @size = size
         @bold = bold
@@ -3778,6 +3780,7 @@ module Xlsxrb
         @condense = condense
         @extend = extend
         @vertical_align = Enums.from_xml(:vertical_align_run, vertical_align)
+        @charset = charset
         freeze
       end
 

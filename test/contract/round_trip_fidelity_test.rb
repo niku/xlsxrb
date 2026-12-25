@@ -559,6 +559,42 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
   end
 
+  def test_font_charset_is_kept_in_build_stream_and_load
+    run_font = { name: "MS PGothic", family: 3, charset: 128 }
+    definition = lambda do |w|
+      w.default_font("MS PGothic", 11, charset: 128, family: 3)
+      w.style(:strong, bold: true)
+      w.sheet("S") do |s|
+        s.row([Xlsxrb.rich_text(["x", run_font], "y"), "z"], cell_styles: [nil, :strong])
+      end
+    end
+    font_xml = '<font><sz val="11"/><name val="MS PGothic"/><family val="3"/><charset val="128"/></font>'
+    run_xml = '<r><rPr><rFont val="MS PGothic"/><family val="3"/><charset val="128"/></rPr><t>x</t></r>'
+
+    built = Xlsxrb.build(&definition)
+    written = Xlsxrb.write(built)
+    loaded = Xlsxrb.load(StringIO.new(written))
+    assert_equal(built, loaded)
+    [built, loaded].each do |workbook|
+      assert_equal(128, workbook.styles.fonts.first.charset)
+      assert_equal(Xlsxrb::Elements::Font.new(**run_font), workbook.sheet(0).rows.first.cells.first.value.runs.first.font)
+    end
+    {
+      written => "xl/sharedStrings.xml", Xlsxrb.write(loaded) => "xl/sharedStrings.xml",
+      Xlsxrb.write(&definition) => "xl/sharedStrings.xml", Xlsxrb.write(shared_strings: false, &definition) => "xl/worksheets/sheet1.xml"
+    }.each do |bytes, strings_entry|
+      assert_include(sheet_xml(bytes, "xl/styles.xml"), font_xml)
+      assert_include(sheet_xml(bytes, strings_entry), run_xml)
+      assert_equal(run_font, Xlsxrb.load(StringIO.new(bytes)).sheet(0).rows.first.cells.first.value.runs.first.font.to_h)
+    end
+
+    # A font other than the default one that has a charset in the file keeps it too.
+    edited = with_sheet_xml(written, "xl/styles.xml") { |xml| xml.sub("<font><b/>", '<font><charset val="134"/><b/>') }
+    reloaded = Xlsxrb.load(StringIO.new(edited))
+    assert_equal([128, 134], reloaded.styles.fonts.map(&:charset))
+    assert_equal([128, 134], Xlsxrb.load(StringIO.new(Xlsxrb.write(reloaded))).styles.fonts.map(&:charset))
+  end
+
   private
 
   def assert_filter_shorthand_written_alike(shorthand, expected)

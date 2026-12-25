@@ -1822,6 +1822,7 @@ module Xlsxrb
             end
             buf << '<rFont val="' << escape_xml(font[:name]) << '"/>' if font[:name]
             buf << '<family val="' << escape_xml(font[:family]) << '"/>' if font[:family]
+            buf << '<charset val="' << escape_xml(font[:charset]) << '"/>' if font[:charset]
             buf << '<scheme val="' << escape_xml(Elements::Enums.to_xml(:font_scheme, font[:scheme])) << '"/>' if font[:scheme]
             buf << "</rPr><t>"
           else

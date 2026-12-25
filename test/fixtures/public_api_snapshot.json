@@ -3882,6 +3882,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Font#charset": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Font#color": {
       "kind": "attr_reader",
       "signatures": [

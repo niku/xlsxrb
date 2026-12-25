@@ -97,6 +97,8 @@ module Xlsxrb
             @current_font[:name] = attrs["val"] if @current_font
           when "family"
             @current_font[:family] = attrs["val"].to_i if @current_font && attrs["val"]
+          when "charset"
+            @current_font[:charset] = attrs["val"].to_i if @current_font && attrs["val"]
           when "scheme"
             @current_font[:scheme] = attrs["val"] if @current_font && attrs["val"]
           when "fill"

@@ -151,7 +151,7 @@ module Xlsxrb
   #   rt = Xlsxrb.rich_text(text: "Important Notice", bold: true, color: "FF0000")
   #
   # A font is given as a Hash of the keywords of {Elements::Font} (+bold+, +italic+, +strike+, +underline+,
-  # +size+, +name+, +color+, +family+, +scheme+, +vertical_align+, +outline+, +shadow+, +condense+, +extend+).
+  # +size+, +name+, +color+, +family+, +charset+, +scheme+, +vertical_align+, +outline+, +shadow+, +condense+, +extend+).
   # +superscript: true+ and +subscript: true+ are also taken, as +style+ takes them, and set +vertical_align+.
   #
   # @param runs [Array<Hash, String, Array, Elements::RichTextRun, Object>] Optional array of rich text run items.

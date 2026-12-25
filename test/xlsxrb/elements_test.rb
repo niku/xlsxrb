@@ -4039,7 +4039,7 @@ class ElementsTest < Test::Unit::TestCase
       active_cell_id row outline_level_row outline_level_column workbook_view_id
       zoom_scale zoom_scale_normal zoom_scale_page_layout_view zoom_scale_sheet_layout_view color_id
       tab_color_theme tab_color_indexed font_id column_id local_sheet_id id max min man shape_id author_id
-      dxf_id data_dxf_id priority rank std_dev totals_row_count header_row_count page_wrap family
+      dxf_id data_dxf_id priority rank std_dev totals_row_count header_row_count page_wrap family charset
       text_rotation indent relative_indent reading_order num_fmt_id fill_id border_id xf_id
       builtin_id i_level indexed theme
       from_column from_row to_column to_row
@@ -5088,7 +5088,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal('font must be an Elements::Font, a Hash, or nil (got "bold")', error.message)
     error = assert_raise(ArgumentError) { run_font.call({ sz: 12 }) }
     assert_equal("unknown keyword: :sz for Xlsxrb::Elements::Font; use :size", error.message)
-    assert_raise(ArgumentError) { run_font.call({ charset: 128 }) }
+    assert_raise(ArgumentError) { run_font.call({ rgb: "FF0000" }) }
     assert_raise(ArgumentError) { run_font.call([[:bold, true]]) }
   end
 
@@ -5703,6 +5703,21 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ tab_color: nil }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color_tint: 0.5 }))
     existing = Xlsxrb::Elements::Color.new(rgb: "FF000000")
     assert_equal({ tab_color: existing }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color: existing, tab_color_theme: 1 }))
+  end
+
+  test "Font carries its charset as a keyword, a reader and a part of its value" do
+    font = Xlsxrb::Elements::Font.new(name: "MS PGothic", charset: 128)
+    assert_equal(128, font.charset)
+    assert_nil(Xlsxrb::Elements::Font.new(name: "MS PGothic").charset)
+    assert_equal({ name: "MS PGothic", charset: 128 }, font.to_h)
+    assert_equal(Xlsxrb::Elements::Font.new(name: "MS PGothic", charset: 134), font.with(charset: 134))
+    assert_not_equal(Xlsxrb::Elements::Font.new(name: "MS PGothic"), font)
+    assert_not_equal(Xlsxrb::Elements::Font.new(name: "MS PGothic").hash, font.hash)
+    matched = case font
+              in { name: String => name, charset: Integer => charset } then [name, charset]
+              end
+    assert_equal(["MS PGothic", 128], matched)
+    assert_equal({ charset: 128 }, font.deconstruct_keys([:charset]))
   end
 
   test "Font reads underline: true as single and false as none, and normalizes its color" do

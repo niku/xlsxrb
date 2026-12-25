@@ -2422,7 +2422,7 @@ class PublicApiTest < Test::Unit::TestCase
 
     error = assert_raise(ArgumentError) { Xlsxrb.rich_text("x", sz: 12) }
     assert_equal("unknown keyword: :sz for Xlsxrb::Elements::Font; use :size", error.message)
-    assert_raise(ArgumentError) { Xlsxrb.rich_text(["x", { charset: 128 }]) }
+    assert_raise(ArgumentError) { Xlsxrb.rich_text(["x", { rgb: "FF0000" }]) }
     assert_raise(ArgumentError) { Xlsxrb.rich_text({ text: "x", font: { theme: 1 } }) }
   end
 
