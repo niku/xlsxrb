@@ -582,6 +582,29 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
   end
 
+  def test_rich_text_given_to_a_comment_is_written_with_its_runs_in_build_stream_and_rewrite
+    rich_text = Xlsxrb.rich_text(["Bold ", { bold: true, color: "FFFF0000", size: 9, name: "Tahoma" }], "plain")
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(["a"])
+        s.comment("A1", rich_text, author: "me")
+        s.comment("B1", "plain text", author: "me")
+      end
+    end
+    expected = '<comment ref="A1" authorId="0"><text><r><rPr><b/><sz val="9"/><color rgb="FFFF0000"/><rFont val="Tahoma"/></rPr><t>Bold </t></r><r><t>plain</t></r></text></comment>' \
+               '<comment ref="B1" authorId="0"><text><r><t>plain text</t></r></text></comment>'
+    built = Xlsxrb.build(&definition)
+    written = Xlsxrb.write(built)
+    loaded = Xlsxrb.load(StringIO.new(written))
+    [written, Xlsxrb.write(&definition)].each do |bytes|
+      assert_equal(expected, sheet_xml(bytes, "xl/comments1.xml")[%r{<commentList>(.*)</commentList>}m, 1])
+    end
+    assert_equal(built, loaded)
+    [built, loaded, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))].each do |workbook|
+      assert_equal([rich_text, "plain text"], workbook.sheet(0).comments.map(&:text))
+    end
+  end
+
   def test_every_font_element_of_a_differential_format_is_written_in_build_stream_and_rewrite
     font = { bold: true, italic: false, strike: true, outline: true, shadow: true, condense: true, extend: false, underline: :double,
              vertical_align: :superscript, size: 12, color: "FFFF0000", name: "MS PGothic", family: 3, charset: 128, scheme: :minor }

@@ -872,7 +872,7 @@ module Xlsxrb
       #   s.comment("A1", "Reviewed and approved", author: "Auditor")
       #
       # @param cell [String] The cell reference (e.g. "A1").
-      # @param text [String] The comment text.
+      # @param text [String, Elements::RichText] The comment text, or rich text made with {Xlsxrb.rich_text}.
       # @param author [String] The author name.
       # @param visible [Boolean] Whether the comment is always shown instead of on hover.
       # @param from_column [Integer, nil] Starting column index of the comment box (0-based).
@@ -885,7 +885,7 @@ module Xlsxrb
       # @param to_row_offset [Integer, nil] Ending row offset in pixels.
       # @return [void]
       # @api public
-      #: (String cell, String text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+      #: (String cell, String | Elements::RichText text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
       def comment(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2546,7 +2546,7 @@ module Xlsxrb
       end
       cm = Elements::Comment.new(
         ref: cell,
-        text: text.to_s,
+        text: text.is_a?(Elements::RichText) ? text : text.to_s,
         author: author.to_s,
         visible: visible ? true : false,
         from_column: from_column,
