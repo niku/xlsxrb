@@ -1029,7 +1029,8 @@ module Xlsxrb
       wb_unmapped[:non_worksheet_sheets] = non_worksheet_sheets unless non_worksheet_sheets.empty?
 
       wb_props = {}
-      wb_props[:date1904] = true if is_date1904
+      # The date system is reported when the file states it, false as well as true.
+      wb_props[:date1904] = is_date1904 if wb_parsed[:date1904_given]
       wb_props[:code_name] = wb_parsed[:code_name] if wb_parsed[:code_name]
       wb_props[:filter_privacy] = wb_parsed[:filter_privacy] unless wb_parsed[:filter_privacy].nil?
       wb_props[:default_theme_version] = wb_parsed[:default_theme_version] unless wb_parsed[:default_theme_version].nil?

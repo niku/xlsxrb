@@ -74,6 +74,10 @@ module Xlsxrb
 
       def write_dxf_font: (untyped builder, untyped font) -> untyped
 
+      # The text of an xsd:boolean attribute that was set, false as well as true.
+      # : (untyped value) -> String
+      def boolean_text: (untyped value) -> String
+
       # The text of a font size. A size without a fraction is written without one ("11"), whether it
       # is the Integer a style was defined with or the Float the same size is read back as.
       # : (untyped size) -> String

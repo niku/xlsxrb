@@ -719,12 +719,12 @@ module Xlsxrb
         # Workbook properties
         if @workbook_properties && !@workbook_properties.empty?
           attrs = {}
-          attrs[:date1904] = "1" if @workbook_properties[:date1904]
+          attrs[:date1904] = boolean_text(@workbook_properties[:date1904]) unless @workbook_properties[:date1904].nil?
           attrs[:defaultThemeVersion] = @workbook_properties[:default_theme_version].to_s if @workbook_properties[:default_theme_version]
           attrs[:codeName] = @workbook_properties[:code_name] if @workbook_properties[:code_name]
-          attrs[:filterPrivacy] = "1" if @workbook_properties[:filter_privacy]
+          attrs[:filterPrivacy] = boolean_text(@workbook_properties[:filter_privacy]) unless @workbook_properties[:filter_privacy].nil?
           attrs[:updateLinks] = Elements::Enums.to_xml(:update_links, @workbook_properties[:update_links]) if @workbook_properties[:update_links]
-          attrs[:refreshAllConnections] = "1" if @workbook_properties[:refresh_all_connections]
+          attrs[:refreshAllConnections] = boolean_text(@workbook_properties[:refresh_all_connections]) unless @workbook_properties[:refresh_all_connections].nil?
           b.empty_tag("workbookPr", attrs) unless attrs.empty?
         end
 
@@ -735,9 +735,9 @@ module Xlsxrb
           legacy_password = wp[:legacy_password_hash] || wp[:workbook_password] || wp[:password]
           wp_attrs[:workbookPassword] = legacy_password.to_s if legacy_password
           wp_attrs[:workbookPasswordCharacterSet] = wp[:workbook_password_character_set].to_s if wp[:workbook_password_character_set]
-          wp_attrs[:lockStructure] = "1" if wp[:lock_structure]
-          wp_attrs[:lockWindows] = "1" if wp[:lock_windows]
-          wp_attrs[:lockRevision] = "1" if wp[:lock_revision]
+          wp_attrs[:lockStructure] = boolean_text(wp[:lock_structure]) unless wp[:lock_structure].nil?
+          wp_attrs[:lockWindows] = boolean_text(wp[:lock_windows]) unless wp[:lock_windows].nil?
+          wp_attrs[:lockRevision] = boolean_text(wp[:lock_revision]) unless wp[:lock_revision].nil?
           legacy_rev_password = wp[:legacy_revisions_password_hash] || wp[:revisions_password]
           wp_attrs[:revisionsPassword] = legacy_rev_password.to_s if legacy_rev_password
           wp_attrs[:revisionsPasswordCharacterSet] = wp[:revisions_password_character_set].to_s if wp[:revisions_password_character_set]
@@ -811,7 +811,7 @@ module Xlsxrb
         end
 
         # Calculation properties: ask Excel to recalculate every formula when the file is opened
-        b.empty_tag("calcPr", { fullCalcOnLoad: "1" }) if @calc_properties[:full_calc_on_load]
+        b.empty_tag("calcPr", { fullCalcOnLoad: boolean_text(@calc_properties[:full_calc_on_load]) }) unless @calc_properties[:full_calc_on_load].nil?
 
         # Pivot caches
         total_pivots = @sheets.sum { |s| (s[:pivot_tables] || []).size }
@@ -1252,6 +1252,12 @@ module Xlsxrb
           builder.empty_tag("color", color_attrs) if color_attrs
           builder.empty_tag("name", { val: font[:name] }) if font[:name]
         end
+      end
+
+      # The text of an xsd:boolean attribute that was set, false as well as true.
+      #: (untyped value) -> String
+      def boolean_text(value)
+        value ? "1" : "0"
       end
 
       # The text of a font size. A size without a fraction is written without one ("11"), whether it

@@ -1171,6 +1171,32 @@ class XsdValidationTest < Test::Unit::TestCase
     end
   end
 
+  def test_workbook_flags_set_to_false_xsd_validation
+    definition = lambda do |w|
+      w.workbook_properties(date1904: false, filter_privacy: false, refresh_all_connections: false)
+      w.calc_properties(full_calc_on_load: false)
+      w.workbook_protection(lock_structure: false, lock_windows: false, lock_revision: false)
+      w.sheet("S") { |s| s.row([1]) }
+    end
+
+    [
+      ->(path) { Xlsxrb.write(path, &definition) },
+      ->(path) { Xlsxrb.write(path, Xlsxrb.build(&definition)) },
+      ->(path) { Xlsxrb.write(path, Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build(&definition))))) }
+    ].each do |write|
+      tmp = Tempfile.new(["xsd_false_flags", ".xlsx"])
+      begin
+        write.call(tmp.path)
+        validate_xlsx_file(tmp.path)
+        workbook_xml = Xlsxrb::Ooxml::ZipReader.open(tmp.path) { |zip| zip.read_entry("xl/workbook.xml") }
+        assert_include(workbook_xml, '<calcPr fullCalcOnLoad="0"/>')
+        assert_include(workbook_xml, '<workbookProtection lockStructure="0" lockWindows="0" lockRevision="0"/>')
+      ensure
+        tmp.close!
+      end
+    end
+  end
+
   def test_font_charset_xsd_validation
     definition = lambda do |w|
       w.default_font("MS PGothic", 11, charset: 128, family: 3)

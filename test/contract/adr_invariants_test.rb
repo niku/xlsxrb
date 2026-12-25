@@ -1126,6 +1126,57 @@ class AdrInvariantsTest < Test::Unit::TestCase
     end
   end
 
+  # A workbook flag that is set is written and read back, false as well as true, so the built
+  # workbook, the workbook loaded from its file, and the one loaded from a streamed file agree.
+  def test_adr_0010_workbook_flags_set_to_false_are_written_and_read_back
+    flags = { date1904: false, filter_privacy: false, refresh_all_connections: false }
+    protection = { lock_structure: false, lock_windows: false, lock_revision: false }
+    part = ->(bytes) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/workbook.xml") } }
+    attributes = ->(xml, tag) { xml[/<#{tag}[^>]*>/].scan(/(\w+)="([^"]*)"/).to_h }
+
+    [false, true].each do |value|
+      definition = lambda do |w|
+        w.workbook_properties(**flags.transform_values { value })
+        w.calc_properties(full_calc_on_load: value)
+        w.workbook_protection(**protection.transform_values { value })
+        w.sheet("S") { |s| s.row([1]) }
+      end
+      built = Xlsxrb.build(&definition)
+      written = Xlsxrb.write(built)
+      streamed = StringIO.new.tap { |io| Xlsxrb.write(io, &definition) }.string
+      text = value ? "1" : "0"
+
+      [written, streamed].each do |bytes|
+        xml = part.call(bytes)
+        assert_equal(
+          { "date1904" => text, "filterPrivacy" => text, "refreshAllConnections" => text },
+          attributes.call(xml, "workbookPr").slice("date1904", "filterPrivacy", "refreshAllConnections")
+        )
+        assert_equal({ "lockStructure" => text, "lockWindows" => text, "lockRevision" => text }, attributes.call(xml, "workbookProtection"))
+        assert_equal({ "fullCalcOnLoad" => text }, attributes.call(xml, "calcPr"))
+      end
+      loaded = Xlsxrb.load(StringIO.new(written))
+      [built, loaded, Xlsxrb.load(StringIO.new(streamed))].each do |workbook|
+        assert_equal(flags.transform_values { value }, workbook.workbook_properties.to_h.slice(*flags.keys))
+        assert_equal({ full_calc_on_load: value }, workbook.calc_properties.to_h)
+        assert_equal(protection.transform_values { value }, workbook.workbook_protection.to_h)
+      end
+      assert_equal(loaded, built)
+      assert_equal(loaded, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded))))
+    end
+
+    # A flag that is not set is not written, and the loaded workbook does not report it.
+    plain = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }
+    plain_written = Xlsxrb.write(plain)
+    assert_equal(['<workbookPr updateLinks="never"/>'], part.call(plain_written).scan(/<(?:workbookPr|workbookProtection|calcPr)[^>]*>/))
+    plain_loaded = Xlsxrb.load(StringIO.new(plain_written))
+    assert_equal(
+      [{ update_links: :never }, {}, {}],
+      [plain_loaded.workbook_properties.to_h, plain_loaded.calc_properties.to_h, plain_loaded.workbook_protection.to_h]
+    )
+    assert_equal(plain_loaded, plain)
+  end
+
   # The public methods of the library that can be called without an argument, by the class or
   # module that defines them, from the snapshot of the public API. inspect and to_s follow Ruby
   # in returning a new String, and hash is a number.

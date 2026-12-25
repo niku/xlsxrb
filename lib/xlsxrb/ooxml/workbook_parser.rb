@@ -16,7 +16,7 @@ module Xlsxrb
       def self.parse_with_properties(xml_string)
         if xml_string.nil? || xml_string.empty?
           return {
-            sheets: [], date1904: false, defined_names: [], active_tab: nil,
+            sheets: [], date1904: false, date1904_given: false, defined_names: [], active_tab: nil,
             full_calc_on_load: nil, first_sheet: nil, show_sheet_tabs: nil,
             tab_ratio: nil, code_name: nil, filter_privacy: nil,
             default_theme_version: nil, refresh_all_connections: nil,
@@ -29,6 +29,7 @@ module Xlsxrb
         {
           sheets: listener.sheets,
           date1904: listener.date1904,
+          date1904_given: listener.date1904_given,
           defined_names: listener.defined_names,
           active_tab: listener.active_tab,
           full_calc_on_load: listener.full_calc_on_load,
@@ -67,11 +68,12 @@ module Xlsxrb
         }.transform_values(&:freeze).freeze
         private_constant :WORKBOOK_PROTECTION_ATTRIBUTES
 
-        attr_reader :sheets, :date1904, :defined_names, :active_tab, :full_calc_on_load, :first_sheet, :show_sheet_tabs, :tab_ratio, :code_name, :filter_privacy, :default_theme_version, :refresh_all_connections, :update_links, :workbook_protection
+        attr_reader :sheets, :date1904, :date1904_given, :defined_names, :active_tab, :full_calc_on_load, :first_sheet, :show_sheet_tabs, :tab_ratio, :code_name, :filter_privacy, :default_theme_version, :refresh_all_connections, :update_links, :workbook_protection
 
         def initialize
           @sheets = []
           @date1904 = false
+          @date1904_given = false
           @defined_names = []
           @active_tab = nil
           @full_calc_on_load = nil
@@ -108,7 +110,10 @@ module Xlsxrb
             }
           when "workbookPr"
             d1904 = attrs["date1904"]
-            @date1904 = %w[1 true].include?(d1904) unless d1904.nil?
+            unless d1904.nil?
+              @date1904 = %w[1 true].include?(d1904)
+              @date1904_given = true
+            end
             @code_name = attrs["codeName"] if attrs["codeName"]
             fp = attrs["filterPrivacy"]
             @filter_privacy = %w[1 true].include?(fp) unless fp.nil?
