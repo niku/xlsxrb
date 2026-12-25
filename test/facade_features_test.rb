@@ -2400,6 +2400,26 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([__FILE__], warnings.lines.map { |line| line[/\A(.*?):\d+: warning/, 1] }.uniq)
   end
 
+  test "a title Hash of a chart or of an axis given together with a font or a rotation for it is written in build and stream" do
+    title = { text: "T" }
+    axis_title = { text: "A" }
+    definition = one_sheet_with_chart do |s|
+      s.chart(:line, series: [{ values: "S!$B$1:$C$1" }], title: title, title_font: { bold: true }, title_rotation: -5_400_000,
+                     category_axis: { title: axis_title }, cat_axis_title_font: { italic: true },
+                     value_axis: { title: axis_title }, val_axis_title_rotation: -5_400_000)
+    end
+    written = []
+    capture_warnings { written = [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)] }
+    written.each do |bytes|
+      titles = zip_entry(bytes, "xl/charts/chart1.xml").scan(%r{<c:title>.*?</c:title>}m)
+      assert_equal(['<c:title><c:tx><c:rich><a:bodyPr rot="-5400000"/><a:lstStyle/><a:p><a:r><a:rPr b="1"/><a:t>T</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>',
+                    '<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr i="1"/><a:t>A</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>',
+                    '<c:title><c:tx><c:rich><a:bodyPr rot="-5400000"/><a:lstStyle/><a:p><a:r><a:rPr/><a:t>A</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>'],
+                   titles)
+    end
+    assert_equal([{ text: "T" }, { text: "A" }], [title, axis_title])
+  end
+
   test "crosses_at of the secondary value axis is written in place of the default crossing in build and stream" do
     series = [{ categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1" }, { categories: "S!$A$1:$A$1", values: "S!$C$1:$C$1", secondary_axis: true }]
     definition = lambda do |w|

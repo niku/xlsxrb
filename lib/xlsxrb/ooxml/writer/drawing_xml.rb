@@ -900,7 +900,7 @@ module Xlsxrb
           return title_spec unless chart[font_key] || chart[fill_key] || chart[no_fill_key] ||
                                    chart[lc_key] || chart[lw_key] || chart[ld_key] || chart[rot_key]
 
-          spec = title_spec.is_a?(Hash) ? title_spec : { text: title_spec }
+          spec = title_spec.is_a?(Hash) ? title_spec.dup : { text: title_spec }
           spec[:font] ||= chart[font_key] if chart[font_key]
           spec[:fill_color] ||= chart[fill_key] if chart[fill_key]
           spec[:no_fill] = chart[no_fill_key] if spec[:no_fill].nil? && !chart[no_fill_key].nil?
@@ -1195,7 +1195,7 @@ module Xlsxrb
           if chart[:title_font] || chart[:title_fill_color] || chart[:title_no_fill] ||
              chart[:title_line_color] || chart[:title_line_width] || chart[:title_line_dash] ||
              chart[:title_rotation]
-            title_spec = { text: title_spec } unless title_spec.is_a?(Hash)
+            title_spec = title_spec.is_a?(Hash) ? title_spec.dup : { text: title_spec }
             title_spec[:font] ||= chart[:title_font] if chart[:title_font]
             title_spec[:fill_color] ||= chart[:title_fill_color] if chart[:title_fill_color]
             title_spec[:no_fill] = chart[:title_no_fill] if title_spec[:no_fill].nil? && !chart[:title_no_fill].nil?
