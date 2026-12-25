@@ -3472,6 +3472,27 @@ class ReaderTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
+  test "Xlsxrb.load keeps the relative indent, the reading order, and the last-line justification of an alignment" do
+    alignment = Xlsxrb::Elements::Alignment.new(horizontal: :distributed, relative_indent: -2, reading_order: 2, justify_last_line: true)
+    built = Xlsxrb::Elements::Workbook.new(
+      sheets: [Xlsxrb::Elements::Worksheet.new(name: "S")],
+      styles: { cell_xfs: [{ num_fmt_id: 0 }, { num_fmt_id: 0, alignment: alignment.to_h }], dxfs: [{ alignment: alignment.to_h }] }
+    )
+    written = Xlsxrb.write(built)
+    loaded = Xlsxrb.load(StringIO.new(written))
+
+    assert_equal(alignment, loaded.styles.cell_xfs.last.alignment)
+    assert_nil(loaded.styles.cell_xfs.first.alignment)
+    assert_equal(alignment, loaded.styles.dxfs.first.alignment)
+    assert_equal(loaded, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded))))
+
+    styles_xml = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(written)) { |zip| zip.read_entry("xl/styles.xml") }
+    off = styles_xml.sub('readingOrder="2" justifyLastLine="1"', 'readingOrder="0" justifyLastLine="0"')
+    refute_equal(styles_xml, off)
+    read = Xlsxrb::Ooxml::StylesParser.parse(off).cell_xfs.last.alignment
+    assert_equal([0, false, -2], [read.reading_order, read.justify_last_line?, read.relative_indent])
+  end
+
   test "round-trips extended font attributes" do
     xlsx_tempfile = Tempfile.new(["xlsxrb-roundtrip", ".xlsx"])
     xlsx_path = xlsx_tempfile.path

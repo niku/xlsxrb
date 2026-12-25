@@ -276,7 +276,10 @@ module Xlsxrb
           alignment[:wrap_text] = true if boolean_val(attrs["wrapText"])
           alignment[:text_rotation] = attrs["textRotation"]&.to_i if attrs["textRotation"]
           alignment[:indent] = attrs["indent"]&.to_i if attrs["indent"]
+          alignment[:relative_indent] = attrs["relativeIndent"].to_i if attrs["relativeIndent"]
           alignment[:shrink_to_fit] = true if boolean_val(attrs["shrinkToFit"])
+          alignment[:reading_order] = attrs["readingOrder"].to_i if attrs["readingOrder"]
+          alignment[:justify_last_line] = true if boolean_val(attrs["justifyLastLine"])
           target[:alignment] = alignment unless alignment.empty?
         end
 
