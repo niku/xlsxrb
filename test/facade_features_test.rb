@@ -2162,7 +2162,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       end
     end
 
-    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+    written = []
+    capture_warnings { written = [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)] }
+    written.each do |bytes|
       first, second, third = (1..3).map { |index| zip_entry(bytes, "xl/charts/chart#{index}.xml") }
       [first, second].each do |chart|
         assert_include(chart[%r{<c:title>.*?</c:title>}m], '<c:overlay val="1"/>')
@@ -2341,6 +2343,60 @@ class FacadeFeaturesTest < Test::Unit::TestCase
                  warnings.lines.map { |line| line[/\A#{Regexp.escape(__FILE__)}:\d+: warning: \[Xlsxrb DEPRECATION\] keyword :(\w+) for pivot_table/, 1]&.to_sym })
   end
 
+  # A value for each option of a chart title or axis, by the name the option has in the Hash of the title or of the axis.
+  CHART_NESTED_OPTION_VALUES = {
+    title: "T", font: { bold: true }, fill: "EEEEEE", fill_color: "FF0000", no_fill: true, line_color: "00FF00", line_width: 12_700,
+    line_dash: "dash", rotation: -5_400_000, overlay: true, tick_label_position: :low, major_gridlines: true, minor_gridlines: true,
+    delete: true, orientation: :max_min, number_format: "0.00", major_tick_mark: :cross, minor_tick_mark: :in, crosses: :min,
+    crosses_at: 2, tick_label_skip: 2, tick_mark_skip: 3, label_offset: 50, auto: false, label_alignment: :left,
+    no_multi_level_labels: true, cross_between: :mid_cat, major_unit: 5, minor_unit: 1, max: 100, min: 1, log_base: 10,
+    display_units: :thousands, position: :top, label_rotation: -2_700_000, type: :date, base_time_unit: :days,
+    major_time_unit: :months, minor_time_unit: :days
+  }.freeze
+  # Options that are written only together with another option of the same Hash.
+  CHART_NESTED_OPTION_COMPANIONS = {
+    line_width: { line_color: "FF0000" }, base_time_unit: { type: :date }, major_time_unit: { type: :date }, minor_time_unit: { type: :date }
+  }.freeze
+
+  test "every chart keyword that gives a title or axis option outside its Hash warns and names a Hash form that writes the same chart" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    flat_keywords = Xlsxrb::DslHelpers.const_get(:CHART_FLAT_KEYWORDS)
+    assert_equal(123, flat_keywords.size)
+    assert_equal("title: { font: }", flat_keywords.fetch(:title_font))
+    assert_equal("category_axis: { number_format: }", flat_keywords.fetch(:cat_axis_num_fmt))
+    assert_equal("value_axis: { max: }", flat_keywords.fetch(:val_axis_scaling_max))
+    assert_equal("secondary_value_axis: { title: { fill_color: } }", flat_keywords.fetch(:sec_val_axis_title_fill))
+    assert_equal("series_axis: { position: }", flat_keywords.fetch(:ser_axis_pos))
+
+    series = [{ categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1" }, { categories: "S!$A$1:$A$1", values: "S!$C$1:$C$1" }]
+    chart_line = __LINE__ + 3
+    chart_xml = lambda do |type, options|
+      given = type == :combo ? [series.first, series.last.merge(secondary_axis: true)] : series
+      zip_entry(Xlsxrb.write(Xlsxrb.build(&one_sheet_with_chart { |s| s.chart(type, series: given, **options) })), "xl/charts/chart1.xml")
+    end
+    flat_keywords.each do |flat, replacement|
+      path = replacement.scan(/(\w+):/).flatten.map(&:to_sym)
+      leaf = path.last
+      nest = ->(options) { path[0..-2].reverse.reduce(options) { |inner, key| { key => inner } } }
+      date_axis = path.first == :category_axis && %i[major_unit minor_unit].include?(leaf)
+      with = if path[-2] == :title then { text: "T" }
+             elsif date_axis then { type: :date }
+             else CHART_NESTED_OPTION_COMPANIONS.fetch(leaf, {})
+             end
+      type = { series_axis: :surface3d, secondary_value_axis: :combo }.fetch(path.first) { with[:type] ? :line : :column }
+      value = CHART_NESTED_OPTION_VALUES.fetch(leaf)
+      base = with.empty? ? {} : nest.call(with)
+
+      flat_xml = nil
+      warnings = capture_warnings { flat_xml = chart_xml.call(type, base.merge(flat => value)) }
+      assert_equal("#{__FILE__}:#{chart_line}: warning: [Xlsxrb DEPRECATION] keyword #{flat.inspect} for chart is deprecated; use #{replacement}. It will be rejected in version 0.4.0.\n",
+                   warnings)
+      assert_not_equal(chart_xml.call(type, base), flat_xml, flat.inspect)
+      assert_equal("", capture_warnings { assert_equal(flat_xml, chart_xml.call(type, nest.call(with.merge(leaf => value))), flat.inspect) })
+    end
+  end
+
   test "chart warns for an abbreviated keyword whose spelled-out name was already accepted" do
     chart = ->(options) { Xlsxrb.build(&one_sheet_with_chart { |s| s.chart(:doughnut, series: [{ values: "S!$B$1:$C$1" }], **options) }).sheet(0).charts.first.to_h }
     current = { first_slice_angle: 90, display_blanks_as: :zero, plot_visible_only: false }
@@ -2425,7 +2481,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     definition = lambda do |w|
       w.sheet("S") do |s|
         s.row(["x", 1, 2])
-        s.chart(:combo, series: series, sec_val_axis_crosses_at: 2)
+        s.chart(:combo, series: series, secondary_value_axis: { crosses_at: 2 })
         s.chart(:combo, series: series, secondary_value_axis: { crosses_at: 3 })
         s.chart(:combo, series: series, secondary_value_axis: { crosses_at: 3, crosses: :min })
         s.chart(:combo, series: series, secondary_value_axis: { title: "T" })

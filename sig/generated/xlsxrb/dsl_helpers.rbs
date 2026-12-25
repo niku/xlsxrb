@@ -1111,6 +1111,14 @@ module Xlsxrb
 
     CHART_AXIS_KEYWORDS: untyped
 
+    # The chart keywords that give one option of the title or of an axis outside the Hash of the title
+    # or of the axis (+cat_axis_num_fmt+, +title_font+), each with the nested form that replaces it.
+    CHART_AXIS_PREFIXES: untyped
+
+    CHART_NESTED_NAMES: untyped
+
+    CHART_FLAT_KEYWORDS: untyped
+
     CHART_TRENDLINE_KEYWORDS: untyped
 
     CHART_SERIES_KEYWORDS: untyped

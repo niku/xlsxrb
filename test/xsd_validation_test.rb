@@ -218,8 +218,8 @@ class XsdValidationTest < Test::Unit::TestCase
                     { categories: "ChartSheet!$A$2:$A$5", values: "ChartSheet!$C$2:$C$5" }
                   ],
                   legend: { position: :right },
-                  cat_axis_title: "Region",
-                  val_axis_title: "Revenue")
+                  category_axis: { title: "Region" },
+                  value_axis: { title: "Revenue" })
         end
       end
 
@@ -362,14 +362,8 @@ class XsdValidationTest < Test::Unit::TestCase
               { name: "S1", categories: "Surface!$A$1:$A$2", values: "Surface!$B$1:$B$2" },
               { name: "S2", categories: "Surface!$A$1:$A$2", values: "Surface!$C$1:$C$2" }
             ],
-            ser_axis_orientation: :max_min,
-            ser_axis_delete: true,
-            ser_axis_pos: :top,
-            ser_axis_major_tick_mark: :out,
-            ser_axis_minor_tick_mark: :in,
-            ser_axis_tick_lbl_pos: :high,
-            ser_axis_tick_lbl_skip: 2,
-            ser_axis_tick_mark_skip: 3
+            series_axis: { orientation: :max_min, delete: true, position: :top, major_tick_mark: :out, minor_tick_mark: :in,
+                           tick_label_position: :high, tick_label_skip: 2, tick_mark_skip: 3 }
           )
         end
       end

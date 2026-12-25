@@ -2250,6 +2250,23 @@ module Xlsxrb
       }.freeze,
       nested: { disp_units: { nested: { label: CHART_NUMBER_FORMAT_KEYWORDS }.freeze }.freeze }.freeze
     }.freeze
+    # The chart keywords that give one option of the title or of an axis outside the Hash of the title
+    # or of the axis (+cat_axis_num_fmt+, +title_font+), each with the nested form that replaces it.
+    CHART_AXIS_PREFIXES = {
+      "cat_axis_" => "category_axis", "val_axis_" => "value_axis", "sec_val_axis_" => "secondary_value_axis", "ser_axis_" => "series_axis"
+    }.freeze
+    CHART_NESTED_NAMES = { "pos" => "position", "scaling_max" => "max", "scaling_min" => "min", "title_fill" => "title_fill_color" }
+                         .merge(CHART_AXIS_KEYWORDS.fetch(:renames).to_h { |name, stored| [stored.name, name.name] }).freeze
+    CHART_FLAT_KEYWORDS = CHART_KEYS.each_with_object({}) do |key, flat|
+      prefix, axis = CHART_AXIS_PREFIXES.find { |start, _| key.start_with?(start) }
+      next unless prefix || key.start_with?("title_")
+
+      part = key.to_s.delete_prefix(prefix.to_s)
+      part = CHART_NESTED_NAMES.fetch(part, part)
+      part = part.start_with?("title_") ? "title: { #{part.delete_prefix("title_")}: }" : "#{part}:"
+      flat[key] = (axis ? "#{axis}: { #{part} }" : part).freeze
+    end.freeze
+    private_constant :CHART_AXIS_PREFIXES, :CHART_NESTED_NAMES, :CHART_FLAT_KEYWORDS
     CHART_TRENDLINE_KEYWORDS = {
       renames: { display_r_squared: :disp_r_sqr, display_equation: :disp_eq }.freeze,
       nested: { label: CHART_NUMBER_FORMAT_KEYWORDS }.freeze
@@ -2273,7 +2290,7 @@ module Xlsxrb
         high_low_lines: :hi_low_lines, show_data_labels_over_max: :show_d_lbls_over_max, frame_no_group: :frame_no_grp
       }.freeze,
       deprecated: {
-        first_slice_ang: :first_slice_angle, disp_blanks_as: :display_blanks_as, plot_vis_only: :plot_visible_only
+        first_slice_ang: :first_slice_angle, disp_blanks_as: :display_blanks_as, plot_vis_only: :plot_visible_only, **CHART_FLAT_KEYWORDS
       }.freeze,
       nested: {
         series: CHART_SERIES_KEYWORDS, data_labels: CHART_DATA_LABELS_KEYWORDS, data_table: CHART_DATA_TABLE_KEYWORDS,

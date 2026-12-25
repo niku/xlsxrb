@@ -7001,14 +7001,8 @@ class ReaderTest < Test::Unit::TestCase
         s.chart(
           type: :surface3d,
           series: [{ values: "S1!$B$1:$C$1" }],
-          ser_axis_orientation: :max_min,
-          ser_axis_delete: true,
-          ser_axis_pos: :top,
-          ser_axis_major_tick_mark: :out,
-          ser_axis_minor_tick_mark: :in,
-          ser_axis_tick_lbl_pos: :high,
-          ser_axis_tick_lbl_skip: 2,
-          ser_axis_tick_mark_skip: 3
+          series_axis: { orientation: :max_min, delete: true, position: :top, major_tick_mark: :out, minor_tick_mark: :in,
+                         tick_label_position: :high, tick_label_skip: 2, tick_mark_skip: 3 }
         )
       end
     end
