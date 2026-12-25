@@ -1054,6 +1054,47 @@ module Xlsxrb
     class SheetProperties
       include MetadataRecord
 
+      # The keywords that take as a Hash what other keywords take one by one, each with what to
+      # do instead. They leave in 0.4.0.
+      NESTED_KEYWORDS = {
+        page_setup_properties: "give fit_to_page: and auto_page_breaks: instead",
+        outline_properties: "give apply_styles:, summary_below:, summary_right:, and show_outline_symbols: instead"
+      }.freeze
+      private_constant :NESTED_KEYWORDS
+
+      # Warns for the nested keywords given to new from outside this library.
+      #
+      # @api private
+      module NestedKeywords # :nodoc: all
+        # The wrapper that RBS runtime checks put around a method would be the caller this method asks about.
+        # @rbs %a{rbs:test:skip}
+        #: (*untyped args, **untyped kwargs) -> untyped
+        def new(*args, **kwargs)
+          warn_nested_keywords(kwargs, "Elements::SheetProperties") unless Deprecation.called_from_library?
+          super
+        end
+      end
+      singleton_class.prepend(NestedKeywords)
+
+      # Warns, at the first caller outside this library, for each Hash of page setup or outline
+      # properties among +kwargs+ that gives a property the keywords of its own do not give.
+      # A Hash that only repeats those keywords, as the one in what {#to_h} returns does, is
+      # not warned for, so that new(**to_h) stays quiet. +context+ names what took the keywords.
+      #
+      # @api private
+      # @param kwargs [Hash{Symbol => Object}] Keyword arguments given to new, with, or sheet_properties.
+      # @param context [String] The class or the method that took them, for the message.
+      # @return [void]
+      #: (Hash[Symbol, untyped] kwargs, String context) -> void
+      def self.warn_nested_keywords(kwargs, context)
+        NESTED_KEYWORDS.each do |keyword, advice|
+          nested = kwargs[keyword]
+          next unless nested.is_a?(Hash) && nested.any? { |key, _value| kwargs[key].nil? }
+
+          Deprecation.warn("#{keyword}: for #{context} is deprecated and will be removed in 0.4.0; #{advice}.", uplevel: nil)
+        end
+      end
+
       value_attributes(
         :tab_color, :filter_mode, :enable_format_conditions_calculation, :page_setup_properties,
         :code_name, :fit_to_page, :outline_properties, :auto_page_breaks, :sync_horizontal, :sync_vertical, :sync_ref,
@@ -1098,6 +1139,17 @@ module Xlsxrb
         @summary_right = summary_right.nil? ? outline[:summary_right] : summary_right
         @show_outline_symbols = show_outline_symbols.nil? ? outline[:show_outline_symbols] : show_outline_symbols
         freeze
+      end
+
+      # Returns new sheet properties with the given attributes replaced.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [SheetProperties]
+      # @api public
+      #: (**untyped changes) -> self
+      def with(**changes)
+        self.class.warn_nested_keywords(changes, "Elements::SheetProperties")
+        super
       end
 
       # Returns the Hash of page setup properties the sheet properties were made with, or nil.

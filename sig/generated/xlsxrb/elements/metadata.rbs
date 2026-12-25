@@ -732,6 +732,33 @@ module Xlsxrb
     class SheetProperties
       include MetadataRecord
 
+      # The keywords that take as a Hash what other keywords take one by one, each with what to
+      # do instead. They leave in 0.4.0.
+      NESTED_KEYWORDS: untyped
+
+      # Warns for the nested keywords given to new from outside this library.
+      #
+      # @api private
+      module NestedKeywords
+        # The wrapper that RBS runtime checks put around a method would be the caller this method asks about.
+        # @rbs %a{rbs:test:skip}
+        # : (*untyped args, **untyped kwargs) -> untyped
+        %a{rbs:test:skip}
+        def new: (*untyped args, **untyped kwargs) -> untyped
+      end
+
+      # Warns, at the first caller outside this library, for each Hash of page setup or outline
+      # properties among +kwargs+ that gives a property the keywords of its own do not give.
+      # A Hash that only repeats those keywords, as the one in what {#to_h} returns does, is
+      # not warned for, so that new(**to_h) stays quiet. +context+ names what took the keywords.
+      #
+      # @api private
+      # @param kwargs [Hash{Symbol => Object}] Keyword arguments given to new, with, or sheet_properties.
+      # @param context [String] The class or the method that took them, for the message.
+      # @return [void]
+      # : (Hash[Symbol, untyped] kwargs, String context) -> void
+      def self.warn_nested_keywords: (Hash[Symbol, untyped] kwargs, String context) -> void
+
       ATTRIBUTE_TYPES: untyped
 
       # Worksheet tab color.
@@ -745,6 +772,14 @@ module Xlsxrb
 
       # : (?tab_color: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?filter_mode: bool?, ?enable_format_conditions_calculation: bool?, ?page_setup_properties: Hash[Symbol, untyped]?, ?code_name: String?, ?fit_to_page: bool?, ?outline_properties: Hash[Symbol, untyped]?, ?auto_page_breaks: bool?, ?sync_horizontal: bool?, ?sync_vertical: bool?, ?sync_ref: String?, ?transition_evaluation: bool?, ?transition_entry: bool?, ?published: bool?, ?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
       def initialize: (?tab_color: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?filter_mode: bool?, ?enable_format_conditions_calculation: bool?, ?page_setup_properties: Hash[Symbol, untyped]?, ?code_name: String?, ?fit_to_page: bool?, ?outline_properties: Hash[Symbol, untyped]?, ?auto_page_breaks: bool?, ?sync_horizontal: bool?, ?sync_vertical: bool?, ?sync_ref: String?, ?transition_evaluation: bool?, ?transition_entry: bool?, ?published: bool?, ?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
+
+      # Returns new sheet properties with the given attributes replaced.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [SheetProperties]
+      # @api public
+      # : (**untyped changes) -> self
+      def with: (**untyped changes) -> self
 
       # Returns the Hash of page setup properties the sheet properties were made with, or nil.
       #

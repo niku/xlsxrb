@@ -5868,6 +5868,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::SheetProperties#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped changes) -> self"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::SheetProtection#algorithm_name": {
       "kind": "attr_reader",
       "signatures": [

@@ -2114,6 +2114,7 @@ module Xlsxrb
     #   that {Elements::SheetProperties} declares for it.
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.normalize_sheet_properties_options(opts)
+      Elements::SheetProperties.warn_nested_keywords(opts, "sheet_properties")
       validated = Elements::AttributeTypes.check!(Elements::SheetProperties, Elements::StrictKeywords.normalize(Elements::SheetProperties, opts))
       normalize_colors(validated, %i[tab_color])
     end

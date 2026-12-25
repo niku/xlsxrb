@@ -1416,6 +1416,15 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_include(warnings, "keyword :old for chart is deprecated; use :new. It will be rejected in version 0.4.0.\n")
   end
 
+  test "normalize_sheet_properties_options warns for a nested property Hash under the name sheet_properties" do
+    warnings = capture_warnings do
+      assert_equal({ outline_properties: { summary_below: false } }, Xlsxrb::DslHelpers.normalize_sheet_properties_options({ outline_properties: { summary_below: false } }))
+    end
+    assert_equal("[Xlsxrb DEPRECATION] outline_properties: for sheet_properties is deprecated and will be removed in 0.4.0; " \
+                 "give apply_styles:, summary_below:, summary_right:, and show_outline_symbols: instead.\n", warnings.sub(/\A.*?: warning: /, ""))
+    assert_equal("", capture_warnings { Xlsxrb::DslHelpers.normalize_sheet_properties_options({ summary_below: false }) })
+  end
+
   test "warn_bar_chart_without_direction warns at the caller for the type :bar with no direction, and for nothing else" do
     message = "chart type :bar without bar_direction: writes vertical bars, and will write horizontal bars in version 0.4.0. " \
               "Use type :column for vertical bars, or pass bar_direction: :bar to chart for horizontal bars."
