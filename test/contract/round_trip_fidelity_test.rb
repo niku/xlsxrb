@@ -582,6 +582,32 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
   end
 
+  def test_chart_of_a_built_workbook_has_the_cached_values_of_cells_on_other_sheets
+    workbook = Xlsxrb.build do |w|
+      w.sheet("Sheet1") { |s| s.row(["k", 9]) }
+      w.sheet("My Data") do |s|
+        s.row(%w[Quarter Sales])
+        s.row(["Q1", 10])
+        s.row(["Q2", 20])
+      end
+      w.sheet("Charts") do |s|
+        s.row(["own", 5])
+        s.chart(type: :column, series: [
+                  { name: "'My Data'!$B$1", categories: "'My Data'!$A$2:$A$3", values: "'My Data'!$B$2:$B$3" },
+                  { categories: "Charts!$A$1:$A$1", values: "Sheet1!$B$1:$B$1" }
+                ])
+      end
+    end
+    written = Xlsxrb.write(workbook)
+    chart_xml = sheet_xml(written, "xl/charts/chart1.xml")
+    caches = chart_xml.scan(%r{<c:f>([^<]*)</c:f><c:(?:str|num)Cache>(.*?)</c:(?:str|num)Cache>}).to_h { |ref, cache| [ref, cache.scan(%r{<c:v>([^<]*)</c:v>}).flatten] }
+
+    assert_equal({ "&apos;My Data&apos;!$B$1" => ["Sales"], "&apos;My Data&apos;!$A$2:$A$3" => %w[Q1 Q2], "&apos;My Data&apos;!$B$2:$B$3" => %w[10 20],
+                   "Charts!$A$1:$A$1" => ["own"], "Sheet1!$B$1:$B$1" => ["9"] }, caches)
+    assert_equal(5, chart_xml.scan("<c:f>").size)
+    assert_equal(chart_xml, sheet_xml(Xlsxrb.write(Xlsxrb.load(StringIO.new(written))), "xl/charts/chart1.xml"))
+  end
+
   def test_rich_text_given_to_a_comment_is_written_with_its_runs_in_build_stream_and_rewrite
     rich_text = Xlsxrb.rich_text(["Bold ", { bold: true, color: "FFFF0000", size: 9, name: "Tahoma" }], "plain")
     definition = lambda do |w|

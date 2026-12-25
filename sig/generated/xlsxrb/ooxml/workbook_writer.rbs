@@ -88,6 +88,18 @@ module Xlsxrb
       # points past the written cellStyleXfs is dropped, so it falls back to the first entry.
       def write_xf: (untyped builder, untyped format, style_xf_count: untyped) -> untyped
 
+      # The other sheets that a reference of +charts+ names, as "Name!$A$1" or "'Name'!$A$1".
+      # : (Hash[Symbol, untyped] sheet, Array[untyped] charts) -> Array[Hash[Symbol, untyped]]
+      def chart_source_sheets: (Hash[Symbol, untyped] sheet, Array[untyped] charts) -> Array[Hash[Symbol, untyped]]
+
+      # Appends every String under +value+ that names a sheet (has a "!") to +found+.
+      # : (untyped value, Array[String] found) -> Array[String]
+      def chart_reference_strings: (untyped value, Array[String] found) -> Array[String]
+
+      # Gives the cells of +sheet+ to the writer of the charts, under the name of the sheet.
+      # : (Xlsxrb::Ooxml::Writer chart_writer, Hash[Symbol, untyped] sheet) -> void
+      def add_chart_source_cells: (Xlsxrb::Ooxml::Writer chart_writer, Hash[Symbol, untyped] sheet) -> void
+
       def write_dxf_font: (untyped builder, untyped font) -> untyped
 
       # The text of an xsd:boolean attribute that was set, false as well as true.

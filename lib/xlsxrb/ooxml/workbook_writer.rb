@@ -348,19 +348,9 @@ module Xlsxrb
             drawing_parts = []
 
             chart_writer = Xlsxrb::Ooxml::Writer.new
-            chart_writer.add_sheet(sheet[:name]) unless sheet[:name] == "Sheet1"
-
-            (sheet[:rows] || []).each do |row|
-              cells = row.is_a?(Hash) ? row[:cells] : row.cells
-              (cells || []).each do |cell|
-                ref = cell.is_a?(Hash) ? cell[:ref] : cell.ref
-                value = cell.is_a?(Hash) ? cell[:value] : cell.value
-                chart_writer.set_cell(ref, value, sheet: sheet[:name])
-              end
-            end
-            sheet[:cells]&.each do |ref, value|
-              chart_writer.set_cell(ref, value, sheet: sheet[:name])
-            end
+            # The cells the caches of the charts are filled from: the ones of this sheet, and the
+            # ones of the other sheets that a reference of a chart names.
+            [sheet, *chart_source_sheets(sheet, sheet_charts)].each { |source| add_chart_source_cells(chart_writer, source) }
 
             sheet_images.each do |img|
               # One media file per image: a sheet can hold several.
@@ -1243,6 +1233,45 @@ module Xlsxrb
             builder.empty_tag("protection", prot_attrs)
           end
         end
+      end
+
+      # The other sheets that a reference of +charts+ names, as "Name!$A$1" or "'Name'!$A$1".
+      #: (Hash[Symbol, untyped] sheet, Array[untyped] charts) -> Array[Hash[Symbol, untyped]]
+      def chart_source_sheets(sheet, charts)
+        references = chart_reference_strings(charts, [])
+        return [] if references.empty?
+
+        @sheets.select do |other|
+          !other.equal?(sheet) && references.any? { |reference| reference.start_with?("#{other[:name]}!", "'#{other[:name]}'!") }
+        end
+      end
+
+      # Appends every String under +value+ that names a sheet (has a "!") to +found+.
+      #: (untyped value, Array[String] found) -> Array[String]
+      def chart_reference_strings(value, found)
+        case value
+        when String then found << value if value.include?("!")
+        when Hash then value.each_value { |nested| chart_reference_strings(nested, found) }
+        when Array then value.each { |nested| chart_reference_strings(nested, found) }
+        when Elements::MetadataRecord then chart_reference_strings(value.to_h, found)
+        end
+        found
+      end
+
+      # Gives the cells of +sheet+ to the writer of the charts, under the name of the sheet.
+      #: (Xlsxrb::Ooxml::Writer chart_writer, Hash[Symbol, untyped] sheet) -> void
+      def add_chart_source_cells(chart_writer, sheet)
+        name = sheet[:name]
+        chart_writer.add_sheet(name) unless name == "Sheet1"
+        (sheet[:rows] || []).each do |row|
+          cells = row.is_a?(Hash) ? row[:cells] : row.cells
+          (cells || []).each do |cell|
+            ref = cell.is_a?(Hash) ? cell[:ref] : cell.ref
+            value = cell.is_a?(Hash) ? cell[:value] : cell.value
+            chart_writer.set_cell(ref, value, sheet: name)
+          end
+        end
+        sheet[:cells]&.each { |ref, value| chart_writer.set_cell(ref, value, sheet: name) }
       end
 
       def write_dxf_font(builder, font)
