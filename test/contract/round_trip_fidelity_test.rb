@@ -582,6 +582,40 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
   end
 
+  def test_style_font_without_a_name_is_written_with_the_typeface_of_the_default_font
+    definition = lambda do |w|
+      w.default_font("MS PGothic", 10, charset: 128, family: 3)
+      w.style(:strong, bold: true)
+      w.style(:other, italic: true, font_name: "Arial")
+      w.sheet("S") { |s| s.row(%w[a b c], cell_styles: [:strong, { strike: true }, :other]) }
+    end
+    typeface = '<name val="MS PGothic"/><family val="3"/><charset val="128"/>'
+    fonts = "<font><sz val=\"10\"/>#{typeface}</font><font><b/>#{typeface}</font><font><i/><name val=\"Arial\"/></font><font><strike/>#{typeface}</font>"
+    built = Xlsxrb.build(&definition)
+    written = Xlsxrb.write(built)
+    [written, Xlsxrb.write(&definition), Xlsxrb.write(Xlsxrb.load(StringIO.new(written)))].each do |bytes|
+      assert_equal(fonts, sheet_xml(bytes, "xl/styles.xml")[%r{<fonts count="4">(.*)</fonts>}m, 1])
+    end
+    assert_equal(["MS PGothic", "MS PGothic", "Arial", "MS PGothic"], built.styles.fonts.map(&:name))
+    assert_equal(built, Xlsxrb.load(StringIO.new(written)))
+
+    themed = lambda do |w|
+      w.default_font("Aptos", 11, scheme: :minor)
+      w.style(:strong, bold: true)
+      w.sheet("S") { |s| s.row(["a"], cell_styles: [:strong]) }
+    end
+    plain = lambda do |w|
+      w.style(:strong, bold: true)
+      w.sheet("S") { |s| s.row(["a"], cell_styles: [:strong]) }
+    end
+    [Xlsxrb.write(Xlsxrb.build(&themed)), Xlsxrb.write(&themed)].each do |bytes|
+      assert_include(sheet_xml(bytes, "xl/styles.xml"), '<font><b/><name val="Aptos"/><scheme val="minor"/></font>')
+    end
+    [Xlsxrb.write(Xlsxrb.build(&plain)), Xlsxrb.write(&plain)].each do |bytes|
+      assert_include(sheet_xml(bytes, "xl/styles.xml"), '<font><sz val="11"/><name val="Calibri"/></font><font><b/><name val="Calibri"/></font>')
+    end
+  end
+
   def test_font_charset_is_kept_in_build_stream_and_load
     run_font = { name: "MS PGothic", family: 3, charset: 128 }
     definition = lambda do |w|
@@ -612,7 +646,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
 
     # A font other than the default one that has a charset in the file keeps it too.
-    edited = with_sheet_xml(written, "xl/styles.xml") { |xml| xml.sub("<font><b/>", '<font><charset val="134"/><b/>') }
+    edited = with_sheet_xml(written, "xl/styles.xml") { |xml| xml.sub(%r{(<font><b/>.*?)<charset val="128"/>}, '\1<charset val="134"/>') }
     reloaded = Xlsxrb.load(StringIO.new(edited))
     assert_equal([128, 134], reloaded.styles.fonts.map(&:charset))
     assert_equal([128, 134], Xlsxrb.load(StringIO.new(Xlsxrb.write(reloaded))).styles.fonts.map(&:charset))

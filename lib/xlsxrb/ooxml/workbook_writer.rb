@@ -945,9 +945,14 @@ module Xlsxrb
                   @styles&.dig(:fonts) || []
                 end
         fonts = [{}] if fonts.empty? # At least one default font
+        # A font that names no typeface is written with the typeface of the default font, which is
+        # the first one. Excel takes a size that is left out from the default font by itself.
+        default_typeface = fonts.first.to_h.slice(:name, :family, :charset, :scheme).compact
+        default_typeface[:name] ||= "Calibri"
         b.tag("fonts", { count: fonts.size.to_s }) do |_|
           fonts.each do |font_props|
             font_props = font_props.to_h if font_props.is_a?(Elements::MetadataRecord)
+            font_props = default_typeface.merge(font_props) unless font_props[:name]
             b.tag("font") do |_|
               b.empty_tag("b") if font_props[:bold]
               b.empty_tag("i") if font_props[:italic]
@@ -976,7 +981,7 @@ module Xlsxrb
               b.empty_tag("sz", { val: font_size_text(sz_val || 11) }) if sz_val || fonts == [{}]
               color_attrs = color_tag_attrs(font_props[:color] || (font_props.key?(:rgb) || font_props.key?(:theme) || font_props.key?(:indexed) ? font_props : nil))
               b.empty_tag("color", color_attrs) if color_attrs
-              b.empty_tag("name", { val: font_props[:name] || "Calibri" })
+              b.empty_tag("name", { val: font_props[:name] })
               b.empty_tag("family", { val: font_props[:family].to_s }) if font_props[:family]
               b.empty_tag("charset", { val: font_props[:charset].to_s }) if font_props[:charset]
               b.empty_tag("scheme", { val: Elements::Enums.to_xml(:font_scheme, font_props[:scheme]) }) if font_props[:scheme]
