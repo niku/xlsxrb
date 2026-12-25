@@ -965,7 +965,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     ].each do |attr|
       assert_equal(built.public_send(attr), loaded.public_send(attr), "Workbook##{attr} mismatch between build and load")
     end
-    assert_equal(built.styles.dxfs, loaded.styles.dxfs, "Styles#dxfs mismatch between build and load")
+    assert_equal(built.styles, loaded.styles, "Workbook#styles mismatch between build and load")
 
     # Package-level write-time fields are excluded: Shape#id, Chart auto-populated
     # caches/defaults, and PivotTable generated cache metadata.
@@ -1017,6 +1017,78 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_equal(eb[1, 0].formula, el[1, 0].formula)
     assert_equal(eb[1, 1].value, el[1, 1].value)
     assert_equal(eb[1, 2].value, el[1, 2].value)
+  end
+
+  # Whole workbooks: the workbook that Xlsxrb.build returns equals the one that Xlsxrb.load reads
+  # from the file it is written to, the stylesheet included, and both write the same stylesheet.
+  def test_adr_0010_a_built_workbook_equals_the_workbook_loaded_from_its_file
+    stylesheet = ->(bytes) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/styles.xml") } }
+    definitions = {
+      "no styles" => [{}, ->(w) { w.sheet("S") { |s| s.row([1, "text", true, nil, 1.5]) } }],
+      "named styles" => [{}, lambda do |w|
+        w.style(:font, bold: true, font_size: 12, font_name: "Arial", font_color: "FF0000")
+        w.style(:font_without_name, italic: true, font_size: 10.5)
+        w.style(:fill, fill_color: "FFFF00")
+        w.style(:border, border_all: { style: :thin, color: "000000" })
+        w.style(:number, number_format: "0.00")
+        w.style(:alignment) { |style| style.alignment(horizontal: :center, wrap_text: true, text_rotation: 45, reading_order: 1) }
+        w.style(:protection) { |style| style.protection(locked: false, hidden: true) }
+        w.sheet("S") do |s|
+          s.row([1, 2, 3, 4, 5, 6, "text"], cell_styles: %i[font fill border number alignment protection font_without_name])
+          s.row([Date.new(2026, 1, 2), Time.utc(2026, 1, 2, 3, 4, 5), 3], cell_styles: %i[font number default])
+        end
+      end],
+      "cell_style" => [{}, lambda do |w|
+        w.cell_style("Heading 1", builtin_id: 16, bold: true, font_size: 15)
+        w.cell_style("Own", fill_color: "EEEEEE", number_format: "0.0")
+        w.sheet("S") { |s| s.row([1, "text"], cell_styles: ["Heading 1", "Own"]) }
+      end],
+      "conditional format" => [{}, lambda do |w|
+        w.sheet("S") do |s|
+          s.row([1, "text"])
+          s.row([2])
+          s.conditional_format("A1:A2", type: :cell_is, operator: :greater_than, formula: "1", fill_color: "FFEEAA", bold: true, font_size: 12)
+        end
+      end],
+      "default font" => [{ default_font: { name: "Arial", size: 10 } }, lambda do |w|
+        w.style(:bold, bold: true)
+        w.sheet("S") { |s| s.row([1, "text"], cell_styles: [:bold]) }
+      end]
+    }
+
+    definitions.each do |label, (options, definition)|
+      built = Xlsxrb.build(**options, &definition)
+      written = Xlsxrb.write(built)
+      loaded = Xlsxrb.load(StringIO.new(written))
+
+      assert_equal(loaded.styles, built.styles, label)
+      assert_equal(loaded.styles.to_h, built.styles.to_h, label)
+      assert_equal(loaded, built, label)
+      assert_equal(loaded.hash, built.hash, label)
+      assert_equal(stylesheet.call(written), stylesheet.call(Xlsxrb.write(loaded)), label)
+    end
+
+    # What the stylesheet of a built workbook reports is what the file holds: the defaults the
+    # writer fills in, and no entry of the builder's own bookkeeping.
+    plain = Xlsxrb.build(&definitions.fetch("no styles").last).styles
+    named = Xlsxrb.build(&definitions.fetch("named styles").last).styles
+    keys = %i[num_fmts fonts fills borders cell_xfs cell_style_xfs cell_styles dxfs]
+    assert_equal([keys, keys], [plain.to_h.keys, named.to_h.keys])
+    assert_equal([[11.0, "Calibri"]], plain.fonts.map { |font| [font.size, font.name] })
+    assert_equal([1, 1, 2, 1], [plain.cell_xfs.size, plain.cell_style_xfs.size, plain.fills.size, plain.borders.size])
+    assert_equal(%w[Arial Calibri], named.fonts.values_at(1, 2).map(&:name))
+    assert_equal([1, 0], [named.cell_style_xfs.size, named.cell_styles.size])
+    flags = %i[apply_number_format apply_font apply_fill apply_border apply_alignment apply_protection]
+    assert_equal([false] * 6, named.cell_xfs.first.to_h.values_at(*flags))
+    assert_equal([false, true, false, false, false, false], named.cell_xfs[1].to_h.values_at(*flags))
+    assert_equal({ 164 => "0.00" }, named.number_formats.slice(164))
+
+    # A font size is read as a Float and written as the number it is: 12.0 as 12, 10.5 as 10.5.
+    assert_equal([11.0, 12.0, 10.5], named.fonts.first(3).map(&:size))
+    written = stylesheet.call(Xlsxrb.write(Xlsxrb.build(&definitions.fetch("named styles").last)))
+    assert_equal(%w[11 12 10.5], written.scan(/<sz val="([^"]*)"/).flatten)
+    written = stylesheet.call(Xlsxrb.write(Xlsxrb.build(&definitions.fetch("conditional format").last)))
+    assert_equal(["12"], written[/<dxf>.*/].scan(/<sz val="([^"]*)"/).flatten)
   end
 
   # The public methods of the library that can be called without an argument, by the class or

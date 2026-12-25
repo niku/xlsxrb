@@ -24,6 +24,12 @@ module Xlsxrb
 
       def self.write: (untyped target, sheets: untyped, ?shared_strings: untyped, ?shared_strings_index: untyped, ?styles: untyped, ?defined_names: untyped, ?core_properties: untyped, ?app_properties: untyped, ?custom_properties: untyped, ?workbook_protection: untyped, ?workbook_properties: untyped, ?workbook_view: untyped, ?calc_properties: untyped, ?compression_level: untyped) -> untyped
 
+      # Returns the stylesheet part (xl/styles.xml) that a workbook with +styles+ is written with.
+      #
+      # @api private
+      # : (untyped styles) -> String
+      def self.styles_xml: (untyped styles) -> String
+
       def initialize: (sheets: untyped, ?shared_strings: untyped, ?shared_strings_index: untyped, ?styles: untyped, ?defined_names: untyped, ?core_properties: untyped, ?app_properties: untyped, ?custom_properties: untyped, ?workbook_protection: untyped, ?workbook_properties: untyped, ?workbook_view: untyped, ?calc_properties: untyped, ?compression_level: untyped) -> untyped
 
       def write_to: (untyped target) -> untyped
@@ -67,6 +73,11 @@ module Xlsxrb
       def write_xf: (untyped builder, untyped format, style_xf_count: untyped) -> untyped
 
       def write_dxf_font: (untyped builder, untyped font) -> untyped
+
+      # The text of a font size. A size without a fraction is written without one ("11"), whether it
+      # is the Integer a style was defined with or the Float the same size is read back as.
+      # : (untyped size) -> String
+      def font_size_text: (untyped size) -> String
 
       def write_dxf_fill: (untyped builder, untyped fill) -> untyped
 

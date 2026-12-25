@@ -44,6 +44,14 @@ module Xlsxrb
         writer.write_to(target)
       end
 
+      # Returns the stylesheet part (xl/styles.xml) that a workbook with +styles+ is written with.
+      #
+      # @api private
+      #: (untyped styles) -> String
+      def self.styles_xml(styles)
+        new(sheets: [], styles: styles).send(:build_styles_xml)
+      end
+
       def initialize(sheets:, shared_strings: [], shared_strings_index: nil, styles: nil,
                      defined_names: nil, core_properties: nil, app_properties: nil,
                      custom_properties: nil, workbook_protection: nil, workbook_properties: nil,
@@ -943,7 +951,7 @@ module Xlsxrb
                 b.empty_tag("vertAlign", { val: mapped_va })
               end
               sz_val = font_props[:size] || font_props[:sz]
-              b.empty_tag("sz", { val: (sz_val || 11).to_s }) if sz_val || fonts == [{}]
+              b.empty_tag("sz", { val: font_size_text(sz_val || 11) }) if sz_val || fonts == [{}]
               color_attrs = color_tag_attrs(font_props[:color] || (font_props.key?(:rgb) || font_props.key?(:theme) || font_props.key?(:indexed) ? font_props : nil))
               b.empty_tag("color", color_attrs) if color_attrs
               b.empty_tag("name", { val: font_props[:name] || "Calibri" })
@@ -1239,11 +1247,18 @@ module Xlsxrb
           end
           # sz, color, and name follow vertAlign in this order, as in CT_Font and Excel's output.
           sz_val = font[:sz] || font[:size]
-          builder.empty_tag("sz", { val: sz_val.to_s }) if sz_val
+          builder.empty_tag("sz", { val: font_size_text(sz_val) }) if sz_val
           color_attrs = color_tag_attrs(font[:color] || font)
           builder.empty_tag("color", color_attrs) if color_attrs
           builder.empty_tag("name", { val: font[:name] }) if font[:name]
         end
+      end
+
+      # The text of a font size. A size without a fraction is written without one ("11"), whether it
+      # is the Integer a style was defined with or the Float the same size is read back as.
+      #: (untyped size) -> String
+      def font_size_text(size)
+        size.is_a?(Float) && (size % 1).zero? ? size.to_i.to_s : size.to_s
       end
 
       def write_dxf_fill(builder, fill)

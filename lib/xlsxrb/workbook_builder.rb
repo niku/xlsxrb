@@ -762,9 +762,13 @@ module Xlsxrb
       # Extract inline conditional-format DXFs into workbook styles and populate defaults.
       final_sheets, styles_definition = normalize_conditional_formats(final_sheets, styles_definition)
 
+      # The stylesheet of the workbook is read from the stylesheet part the workbook is written with,
+      # so it is the stylesheet of the workbook that is loaded from the written file (ADR 0010).
+      styles = Ooxml::StylesParser.parse(Ooxml::WorkbookWriter.styles_xml(styles_definition))
+
       Elements::Workbook.new(
         sheets: final_sheets,
-        styles: styles_definition,
+        styles: styles,
         unmapped_data: {},
         defined_names: dns,
         workbook_properties: @workbook_properties,
