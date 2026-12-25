@@ -1280,7 +1280,10 @@ module Xlsxrb
 
     PIVOT_TABLE_STYLE_KEYS: untyped
 
-    PIVOT_TABLE_STYLE_ALIASES: untyped
+    # Pivot table keywords whose names change in 0.4.0 (ADR 0039), as {rename_keywords} takes them.
+    PIVOT_TABLE_STYLE_KEYWORDS: untyped
+
+    PIVOT_TABLE_KEYWORDS: untyped
 
     # Normalizes the +pivot_table_style:+ option of a pivot table to the Hash the writer reads.
     #

@@ -1471,7 +1471,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
           "Data!A1:C4",
           row_fields: [0],
           data_fields: [{ field: 2, name: "Sum of Amount", subtotal: :sum }],
-          dest_ref: "E1",
+          destination: "E1",
           name: "SalesPivot",
           field_names: %w[Region Product Amount]
         )
@@ -2303,6 +2303,42 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(expected, warnings.scan(/keyword :(\w+) for chart/).flatten.map(&:to_sym).tally)
     assert_equal([__FILE__], warnings.lines.map { |line| line[/\A(.*?):\d+: warning: \[Xlsxrb DEPRECATION\]/, 1] }.uniq)
     CHART_KEYWORD_NAMES.each { |new_name, old_name| assert_include(warnings, "keyword #{old_name.inspect} for chart") && assert_include(warnings, "use #{new_name.inspect}. It will be rejected in version 0.4.0.") }
+  end
+
+  test "pivot_table takes its keywords under their spelled-out names in build and stream, and warns for the shortened ones" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    pivot = lambda do |options|
+      lambda do |w|
+        w.sheet("S") do |s|
+          s.row(%w[Region Product Amount])
+          s.row(["East", "Widget", 100])
+          s.pivot_table("S!$A$1:$C$2", row_fields: ["Region"], data_fields: [{ field: "Amount" }], field_names: %w[Region Product Amount], **options)
+        end
+      end
+    end
+    xml = ->(bytes) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/pivotTables/pivotTable1.xml") } }
+    current = { column_fields: ["Product"], destination: "H3", column_grand_totals: false, first_data_column: 2, column_page_count: 3,
+                pivot_table_style: { name: "PivotStyleLight16", show_column_headers: true, show_column_stripes: false } }
+    going = { col_fields: ["Product"], dest_ref: "H3", col_grand_totals: false, first_data_col: 2, col_page_count: 3,
+              pivot_table_style: { name: "PivotStyleLight16", show_col_headers: true, show_col_stripes: false } }
+
+    built = stream = nil
+    assert_equal("", capture_warnings { built = xml.call(Xlsxrb.write(Xlsxrb.build(&pivot.call(current)))) })
+    assert_equal("", capture_warnings { stream = xml.call(Xlsxrb.write(&pivot.call(current))) })
+    [built, stream].each do |written|
+      assert_include(written, '<location ref="H3" firstHeaderRow="1" firstDataRow="1" firstDataCol="2" colPageCount="3"/>')
+      assert_include(written, 'colGrandTotals="0"')
+      assert_include(written, '<colFields count="1"><field x="1"/></colFields>')
+      assert_include(written, '<pivotTableStyleInfo name="PivotStyleLight16" showColHeaders="1" showColStripes="0"/>')
+    end
+
+    warnings = capture_warnings do
+      assert_equal(built, xml.call(Xlsxrb.write(Xlsxrb.build(&pivot.call(going)))))
+      assert_equal(stream, xml.call(Xlsxrb.write(&pivot.call(going))))
+    end
+    assert_equal(%i[col_fields dest_ref col_grand_totals first_data_col col_page_count show_col_headers show_col_stripes] * 2,
+                 warnings.lines.map { |line| line[/\A#{Regexp.escape(__FILE__)}:\d+: warning: \[Xlsxrb DEPRECATION\] keyword :(\w+) for pivot_table/, 1]&.to_sym })
   end
 
   test "chart warns for an abbreviated keyword whose spelled-out name was already accepted" do

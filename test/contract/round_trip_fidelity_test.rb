@@ -418,11 +418,11 @@ class RoundTripFidelityTest < Test::Unit::TestCase
   def test_pivot_table_predicates_agree_between_built_and_loaded
     predicates = %i[column_grand_totals? row_grand_totals? show_row_headers? show_column_headers? show_row_stripes? show_column_stripes?]
     {
-      { col_grand_totals: false, pivot_table_style: { name: "PivotStyleLight16", show_row_headers: true, show_col_headers: true, show_row_stripes: true, show_col_stripes: true } } =>
+      { column_grand_totals: false, pivot_table_style: { name: "PivotStyleLight16", show_row_headers: true, show_column_headers: true, show_row_stripes: true, show_column_stripes: true } } =>
         [false, true, true, true, true, true],
-      { row_grand_totals: false, pivot_table_style: { name: "PivotStyleLight16", show_row_headers: true, show_col_headers: false, show_row_stripes: false, show_col_stripes: true } } =>
+      { row_grand_totals: false, pivot_table_style: { name: "PivotStyleLight16", show_row_headers: true, show_column_headers: false, show_row_stripes: false, show_column_stripes: true } } =>
         [true, false, true, false, false, true],
-      { col_grand_totals: true } => [true, true, false, false, false, false]
+      { column_grand_totals: true } => [true, true, false, false, false, false]
     }.each do |options, expected|
       definition = lambda do |w|
         w.sheet("S") do |s|
@@ -528,7 +528,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
   def test_pivot_table_style_is_written_from_a_name_or_a_hash_in_build_and_stream
     {
       "PivotStyleLight16" => '<pivotTableStyleInfo name="PivotStyleLight16"/>',
-      { name: "PivotStyleMedium9", show_row_headers: true, show_col_headers: true, show_row_stripes: false, show_col_stripes: true, show_last_column: true } =>
+      { name: "PivotStyleMedium9", show_row_headers: true, show_column_headers: true, show_row_stripes: false, show_column_stripes: true, show_last_column: true } =>
         '<pivotTableStyleInfo name="PivotStyleMedium9" showRowHeaders="1" showColHeaders="1" showRowStripes="0" showColStripes="1" showLastColumn="1"/>'
     }.each do |style, expected|
       definition = pivot_table_with_style(style)
@@ -547,8 +547,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     {
-      { name: "PivotStyleLight16", show_column_headers: true } => "unknown keyword: :show_column_headers for pivot_table pivot_table_style; use :show_col_headers",
-      { show_column_stripes: true } => "unknown keyword: :show_column_stripes for pivot_table pivot_table_style; use :show_col_stripes",
+      { name: "PivotStyleLight16", show_colum_headers: true } => "unknown keyword: :show_colum_headers for pivot_table pivot_table_style; did you mean :show_column_headers?",
       { show_first_column: true } => "unknown keyword: :show_first_column for pivot_table pivot_table_style; did you mean :show_last_column?",
       :PivotStyleLight16 => "Invalid pivot_table_style: :PivotStyleLight16 (expected a style name String or a Hash)",
       16 => "Invalid pivot_table_style: 16 (expected a style name String or a Hash)"
