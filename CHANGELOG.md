@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.3.0] - 2026-12-25
 
 Upgrading from 0.2.x: see [docs/UPGRADING-0.3.md](docs/UPGRADING-0.3.md). This release makes the breaking changes that 0.2.x warned about or announced, and others that no 0.2.x release announced. The latter are a one-time exception to the deprecation policy, which is unchanged; the guide lists them under "Behavior changes without warnings".
 
