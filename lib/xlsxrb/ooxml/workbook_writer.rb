@@ -1257,6 +1257,11 @@ module Xlsxrb
           if font.key?(:strike)
             font[:strike] ? builder.empty_tag("strike") : builder.empty_tag("strike", { val: "0" })
           end
+          %i[outline shadow condense extend].each do |flag|
+            next unless font.key?(flag)
+
+            font[flag] ? builder.empty_tag(flag.name) : builder.empty_tag(flag.name, { val: "0" })
+          end
           if font[:underline]
             if [true, :single, "single"].include?(font[:underline])
               builder.empty_tag("u")
@@ -1278,6 +1283,9 @@ module Xlsxrb
           color_attrs = color_tag_attrs(font[:color] || font)
           builder.empty_tag("color", color_attrs) if color_attrs
           builder.empty_tag("name", { val: font[:name] }) if font[:name]
+          builder.empty_tag("family", { val: font[:family].to_s }) if font[:family]
+          builder.empty_tag("charset", { val: font[:charset].to_s }) if font[:charset]
+          builder.empty_tag("scheme", { val: Elements::Enums.to_xml(:font_scheme, font[:scheme]) }) if font[:scheme]
         end
       end
 

@@ -582,6 +582,28 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
   end
 
+  def test_every_font_element_of_a_differential_format_is_written_in_build_stream_and_rewrite
+    font = { bold: true, italic: false, strike: true, outline: true, shadow: true, condense: true, extend: false, underline: :double,
+             vertical_align: :superscript, size: 12, color: "FFFF0000", name: "MS PGothic", family: 3, charset: 128, scheme: :minor }
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row([1, 2])
+        s.conditional_format("A1:B1", type: :cell_is, operator: :greater_than, formula: "0", dxf: { font: font })
+      end
+    end
+    expected = '<dxf><font><b/><i val="0"/><strike/><outline/><shadow/><condense/><extend val="0"/><u val="double"/><vertAlign val="superscript"/>' \
+               '<sz val="12"/><color rgb="FFFF0000"/><name val="MS PGothic"/><family val="3"/><charset val="128"/><scheme val="minor"/></font></dxf>'
+    built = Xlsxrb.build(&definition)
+    written = Xlsxrb.write(built)
+    loaded = Xlsxrb.load(StringIO.new(written))
+    [written, Xlsxrb.write(&definition), Xlsxrb.write(loaded)].each do |bytes|
+      assert_equal(expected, sheet_xml(bytes, "xl/styles.xml")[%r{<dxfs count="1">(.*)</dxfs>}m, 1])
+    end
+    assert_equal(built, loaded)
+    assert_equal({ family: 3, charset: 128, scheme: "minor", outline: true, shadow: true, condense: true, extend: false },
+                 loaded.styles.to_h.fetch(:dxfs).first.fetch(:font).slice(:family, :charset, :scheme, :outline, :shadow, :condense, :extend))
+  end
+
   def test_style_font_without_a_name_is_written_with_the_typeface_of_the_default_font
     definition = lambda do |w|
       w.default_font("MS PGothic", 10, charset: 128, family: 3)

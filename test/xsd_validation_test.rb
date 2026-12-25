@@ -584,6 +584,24 @@ class XsdValidationTest < Test::Unit::TestCase
     end
   end
 
+  def test_differential_format_font_with_every_element_xsd_validation
+    tmp = Tempfile.new(["xsd_dxf_font", ".xlsx"])
+    begin
+      font = { bold: true, italic: false, strike: true, outline: true, shadow: true, condense: true, extend: false, underline: :double,
+               vertical_align: :superscript, size: 12, color: "FFFF0000", name: "MS PGothic", family: 3, charset: 128, scheme: :minor }
+      Xlsxrb.write(tmp.path) do |w|
+        w.sheet("S") do |s|
+          s.row([1, 2])
+          s.conditional_format("A1:B1", type: :cell_is, operator: :greater_than, formula: "0", dxf: { font: font })
+        end
+      end
+
+      validate_xlsx_file(tmp.path)
+    ensure
+      tmp.close!
+    end
+  end
+
   # 17. Code name, fit-to-page, and sheetCalcPr XSD sequence conformance
   def test_code_name_fit_to_page_and_sheet_calc_pr_xsd_validation
     tmp = Tempfile.new(["xsd_sheet_props", ".xlsx"])
