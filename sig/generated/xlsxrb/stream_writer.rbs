@@ -404,6 +404,11 @@ module Xlsxrb
 
       # Adds a chart to the active sheet.
       #
+      # The chart is written without the cached values of its series (+c:numCache+ and
+      # +c:strCache+): a stream writes each row as it is given and does not keep it, and a
+      # series can refer to the cells of any sheet. A chart of a workbook made by
+      # {Xlsxrb.build} is written with them.
+      #
       # @example
       #   s.chart(:column) do |chart_builder|
       #     chart_builder.title = "Quarterly Sales"
