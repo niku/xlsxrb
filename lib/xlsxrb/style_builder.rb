@@ -344,9 +344,14 @@ module Xlsxrb
       bold: :boolean, italic: :boolean, strike: :boolean, outline: :boolean, shadow: :boolean, condense: :boolean, extend: :boolean,
       superscript: :boolean, subscript: :boolean, font_name: :string, font_size: (1.0..409.0),
       wrap_text: :boolean, shrink_to_fit: :boolean, indent: (0..250), text_rotation: [(0..180), (255..255)].freeze,
+      reading_order: Elements::AttributeTypes::UNSIGNED_INT, relative_indent: (-2_147_483_648..2_147_483_647),
       locked: :boolean, hidden: :boolean, border_outline: :boolean,
       number_format: [Elements::AttributeTypes::UNSIGNED_INT, :string].freeze
     }.freeze # :nodoc:
+
+    # The values of the alignment options that version 0.4.0 accepts, where it accepts fewer than this version.
+    NEXT_MINOR_ALIGNMENT_TYPES = { reading_order: (0..2), justify_last_line: :boolean }.freeze
+    private_constant :NEXT_MINOR_ALIGNMENT_TYPES
 
     BORDER_SIDE_KEYS = %i[style color].freeze
     BORDER_DIAGONAL_KEYS = %i[style color up down].freeze
@@ -512,9 +517,9 @@ module Xlsxrb
         self.indent = align_opts[:indent] if align_opts.key?(:indent)
         self.shrink_to_fit = align_opts[:shrink_to_fit] if align_opts.key?(:shrink_to_fit)
         # These three have no setter of their own; #alignment stores them the same way.
-        @alignment[:reading_order] = align_opts[:reading_order] unless align_opts[:reading_order].nil?
-        @alignment[:justify_last_line] = align_opts[:justify_last_line] unless align_opts[:justify_last_line].nil?
-        @alignment[:relative_indent] = align_opts[:relative_indent] unless align_opts[:relative_indent].nil?
+        %i[reading_order justify_last_line relative_indent].each do |name|
+          @alignment[name] = alignment_value(name, align_opts[name]) unless align_opts[name].nil?
+        end
       else
         self.align_horizontal = opts[:align_horizontal] if opts.key?(:align_horizontal)
         self.align_vertical = opts[:align_vertical] if opts.key?(:align_vertical)
@@ -1262,9 +1267,9 @@ module Xlsxrb
       self.text_rotation = text_rotation unless text_rotation.nil?
       self.indent = indent unless indent.nil?
       self.shrink_to_fit = shrink_to_fit unless shrink_to_fit.nil?
-      @alignment[:reading_order] = reading_order unless reading_order.nil?
-      @alignment[:justify_last_line] = justify_last_line unless justify_last_line.nil?
-      @alignment[:relative_indent] = relative_indent unless relative_indent.nil?
+      @alignment[:reading_order] = alignment_value(:reading_order, reading_order) unless reading_order.nil?
+      @alignment[:justify_last_line] = alignment_value(:justify_last_line, justify_last_line) unless justify_last_line.nil?
+      @alignment[:relative_indent] = alignment_value(:relative_indent, relative_indent) unless relative_indent.nil?
       nil
     end
 
@@ -1514,6 +1519,21 @@ module Xlsxrb
     #: (Symbol name, untyped value) -> untyped
     def typed(name, value)
       Elements::AttributeTypes.check!(StyleBuilder, { name => value })
+      value
+    end
+
+    # Checks reading_order, justify_last_line, or relative_indent, which have no setter of their own.
+    # A value that would be written as an attribute the schema rejects raises ArgumentError. A value
+    # outside the documented ones that is written as a valid attribute is kept and warns, because
+    # version 0.3.0 accepted it; version 0.4.0 rejects it.
+    #: (Symbol name, untyped value) -> untyped
+    def alignment_value(name, value)
+      typed(name, value)
+      expected = NEXT_MINOR_ALIGNMENT_TYPES[name]
+      return value if expected.nil? || Elements::AttributeTypes.match?(expected, value)
+
+      Deprecation.warn("#{name}: #{value.inspect} for alignment is deprecated; use #{Elements::AttributeTypes.describe(expected)}. " \
+                       "It will be rejected in version 0.4.0.", uplevel: nil)
       value
     end
 

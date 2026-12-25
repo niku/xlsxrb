@@ -699,6 +699,9 @@ class PublicApiTest < Test::Unit::TestCase
       { font_name: :Arial } => "Invalid font_name: :Arial (expected a String)",
       { text_rotation: 999 } => "Invalid text_rotation: 999 (expected an Integer in 0..180 or an Integer in 255..255)",
       { alignment: { indent: "2" } } => 'Invalid indent: "2" (expected an Integer in 0..250)',
+      { alignment: { reading_order: :rtl } } => "Invalid reading_order: :rtl (expected an Integer in 0..4294967295)",
+      { alignment: { reading_order: -1 } } => "Invalid reading_order: -1 (expected an Integer in 0..4294967295)",
+      { alignment: { relative_indent: 1.5 } } => "Invalid relative_indent: 1.5 (expected an Integer in -2147483648..2147483647)",
       { wrap_text: "yes" } => 'Invalid wrap_text: "yes" (expected true or false)',
       { protection: { locked: 0 } } => "Invalid locked: 0 (expected true or false)",
       { number_format: :date } => "Invalid number_format: :date (expected an Integer in 0..4294967295 or a String)"
@@ -723,6 +726,44 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal([255, 250, false], [xf.alignment.text_rotation, xf.alignment.indent, xf.alignment.wrap_text?])
       assert_equal("0.00", workbook.styles.number_format_code(xf.num_fmt_id))
     end
+  end
+
+  test "alignment warns for a reading order above 2 and a justify_last_line that is not true or false, and writes them as before" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    {
+      { reading_order: 9 } => ["reading_order: 9 for alignment is deprecated; use an Integer in 0..2.", '<alignment readingOrder="9"/>'],
+      { justify_last_line: "yes" } => ['justify_last_line: "yes" for alignment is deprecated; use true or false.', '<alignment justifyLastLine="1"/>']
+    }.each do |alignment, (message, element)|
+      line = nil
+      definitions = [
+        ->(w) { line = __LINE__ and w.style("s", alignment: alignment) },
+        ->(w) { w.style("s") { |style| line = __LINE__ and style.alignment(**alignment) } }
+      ]
+      definitions.product(%i[build stream]).each do |define, mode|
+        definition = lambda do |w|
+          define.call(w)
+          w.sheet("S") { |s| s.row([1], cell_styles: "s") }
+        end
+        bytes = nil
+        warnings = capture_warnings { bytes = mode == :build ? Xlsxrb.write(Xlsxrb.build(&definition)) : Xlsxrb.write(&definition) }
+
+        assert_equal("#{__FILE__}:#{line}: warning: [Xlsxrb DEPRECATION] #{message} It will be rejected in version 0.4.0.\n", warnings, "#{mode} #{alignment}")
+        assert_include(Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/styles.xml") }, element)
+      end
+    end
+
+    definition = lambda do |w|
+      w.style("s", alignment: { reading_order: 2, justify_last_line: false, relative_indent: -3 })
+      w.style("t") { |style| style.alignment(reading_order: 0, justify_last_line: true, relative_indent: 4) }
+      w.sheet("S") { |s| s.row([1, 2], cell_styles: %w[s t]) }
+    end
+    bytes = nil
+
+    assert_equal("", capture_warnings { bytes = Xlsxrb.write(Xlsxrb.build(&definition)) })
+    styles_xml = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/styles.xml") }
+    assert_include(styles_xml, '<alignment relativeIndent="-3" readingOrder="2"/>')
+    assert_include(styles_xml, '<alignment relativeIndent="4" readingOrder="0" justifyLastLine="1"/>')
   end
 
   test "settings, rows, and columns reject options of the wrong type or outside their range when built and when streamed" do

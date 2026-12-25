@@ -85,6 +85,9 @@ module Xlsxrb
     # The types of the options that take a plain value; see {Elements::AttributeTypes}.
     ATTRIBUTE_TYPES: untyped
 
+    # The values of the alignment options that version 0.4.0 accepts, where it accepts fewer than this version.
+    NEXT_MINOR_ALIGNMENT_TYPES: untyped
+
     BORDER_SIDE_KEYS: untyped
 
     BORDER_DIAGONAL_KEYS: untyped
@@ -752,6 +755,13 @@ module Xlsxrb
     # Returns +value+ after checking it against the type declared for the option +name+.
     # : (Symbol name, untyped value) -> untyped
     def typed: (Symbol name, untyped value) -> untyped
+
+    # Checks reading_order, justify_last_line, or relative_indent, which have no setter of their own.
+    # A value that would be written as an attribute the schema rejects raises ArgumentError. A value
+    # outside the documented ones that is written as a valid attribute is kept and warns, because
+    # version 0.3.0 accepted it; version 0.4.0 rejects it.
+    # : (Symbol name, untyped value) -> untyped
+    def alignment_value: (Symbol name, untyped value) -> untyped
 
     # Raises ArgumentError for option keys style(name, **opts) does not know, and for a nested
     # group (font:, fill:, ...) given together with its flat keys, which would be ignored.
