@@ -7050,6 +7050,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Workbook#==": {
+      "kind": "method",
+      "signatures": [
+        "(untyped other) -> bool"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Workbook#[]": {
       "kind": "alias",
       "signatures": [
@@ -7149,6 +7156,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Workbook#eql?": {
+      "kind": "method",
+      "signatures": [
+        "(untyped other) -> bool"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Workbook#errors": {
       "kind": "method",
       "signatures": [
@@ -7174,6 +7188,13 @@
       "kind": "method",
       "signatures": [
         "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Workbook#hash": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer"
       ],
       "deprecated": false
     },

@@ -172,6 +172,54 @@ module Xlsxrb
         "#<#{self.class} sheets=#{sheet_names}>"
       end
 
+      EQUALITY_IVARS = VALUE_IVARS.except(:shared_strings).values.freeze
+      private_constant :EQUALITY_IVARS
+
+      # Returns true if +other+ is a workbook with equal (`==`) content.
+      #
+      # The shared strings table is not compared. It is how a file stores the text of its cells,
+      # and every cell has its text. A workbook read from a file with a shared strings table equals
+      # the same workbook read from a file that keeps the text in the cells, and a built workbook,
+      # which has no table, does not differ from the one read from its file because of the table.
+      #
+      # @example
+      #   workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.row(["a"]) } }
+      #   shared = Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook)))
+      #   inline = Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook, shared_strings: false)))
+      #   shared == inline #=> true
+      #
+      # @param other [Object]
+      # @return [Boolean]
+      # @api public
+      #: (untyped other) -> bool
+      def ==(other)
+        return false unless other.instance_of?(self.class)
+
+        EQUALITY_IVARS.all? { |ivar| instance_variable_get(ivar) == other.instance_variable_get(ivar) }
+      end
+
+      # Returns true if +other+ is a workbook with `eql?` content. The shared strings table is not
+      # compared, as in {#==}.
+      #
+      # @param other [Object]
+      # @return [Boolean]
+      # @api public
+      #: (untyped other) -> bool
+      def eql?(other)
+        return false unless other.instance_of?(self.class)
+
+        EQUALITY_IVARS.all? { |ivar| instance_variable_get(ivar).eql?(other.instance_variable_get(ivar)) }
+      end
+
+      # Computes a hash code from the class and the content that {#==} compares.
+      #
+      # @return [Integer]
+      # @api public
+      #: () -> Integer
+      def hash
+        [self.class, EQUALITY_IVARS.map { |ivar| instance_variable_get(ivar) }].hash
+      end
+
       # Returns a Hash mapping public workbook attributes to their values,
       # omitting internal transport/diagnostic keys (+:shared_strings+, +:errors+, +:unmapped_data+).
       #

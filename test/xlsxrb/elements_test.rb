@@ -1359,6 +1359,59 @@ class ElementsTest < Test::Unit::TestCase
     assert(wb.valid?)
   end
 
+  test "workbooks are compared by their content, without the shared strings table" do
+    types = Xlsxrb::Elements
+    make = ->(**attributes) { types::Workbook.new(sheets: [types::Worksheet.new(name: "S")], **attributes) }
+    workbook = make.call(shared_strings: ["a"])
+    other = make.call(shared_strings: %w[b c])
+
+    assert_equal(workbook, other)
+    assert(workbook.eql?(other))
+    assert_equal(workbook.hash, other.hash)
+    assert_instance_of(Integer, workbook.hash)
+    assert_equal(%w[b c], other.shared_strings)
+
+    {
+      sheets: [types::Worksheet.new(name: "T")], styles: { fonts: [{ bold: true }] }, unmapped_data: { key: 1 },
+      errors: ["message"], defined_names: [{ name: "N", value: "S!$A$1" }], workbook_properties: { date1904: true },
+      workbook_view: { tab_ratio: 500 }, calc_properties: { full_calc_on_load: true }, core_properties: { title: "T" },
+      app_properties: { company: "C" }, workbook_protection: { lock_structure: true },
+      custom_properties: [{ name: "P", value: 1 }]
+    }.each do |name, value|
+      changed = make.call(shared_strings: ["a"], name => value)
+
+      refute_equal(workbook, changed, name.to_s)
+      refute(workbook.eql?(changed), name.to_s)
+      refute_equal(workbook.hash, changed.hash, name.to_s)
+    end
+
+    integer = make.call(unmapped_data: { key: 1 })
+    float = make.call(unmapped_data: { key: 1.0 })
+    assert_equal(integer, float)
+    refute(integer.eql?(float))
+
+    subclassed = Class.new(types::Workbook).new(sheets: [types::Worksheet.new(name: "S")])
+    refute_equal(workbook, subclassed)
+    refute_equal(subclassed, workbook)
+    refute(workbook.eql?(subclassed))
+    refute_equal(workbook.hash, subclassed.hash)
+    refute_equal(workbook, workbook.to_h)
+    refute(workbook.eql?(workbook.to_h))
+  end
+
+  test "a workbook equals the one read from the file it is written to, with or without shared strings" do
+    built = Xlsxrb::Elements::Workbook.new(
+      sheets: [Xlsxrb::Elements::Worksheet.new(name: "S", rows: [Xlsxrb::Elements::Row.new(index: 0, cells: [Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "text")])])]
+    )
+    shared = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
+    inline = Xlsxrb.load(StringIO.new(Xlsxrb.write(built, shared_strings: false)))
+
+    assert_equal(["text"], shared.shared_strings)
+    assert_empty(inline.shared_strings)
+    assert_equal(shared, inline)
+    assert_equal("text", inline.sheets.first.rows.first.cells.first.value)
+  end
+
   test "workbook with no sheets is invalid" do
     wb = Xlsxrb::Elements::Workbook.new(sheets: [])
     refute(wb.valid?)
