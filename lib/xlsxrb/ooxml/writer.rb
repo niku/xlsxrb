@@ -1564,6 +1564,9 @@ module Xlsxrb
         chart.merge!(extra_options) if extra_options && !extra_options.empty?
         chart[:data_table] = { show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true } if chart[:data_table] == true
 
+        title_overlay = chart[:title][:overlay] if chart[:title].is_a?(Hash)
+        chart[:title_overlay] = title_overlay if chart[:title_overlay].nil? && !title_overlay.nil?
+
         if chart[:category_axis].is_a?(Hash)
           ca = chart[:category_axis]
           chart[:cat_axis_title] ||= ca[:title]
@@ -1588,6 +1591,11 @@ module Xlsxrb
           chart[:cat_axis_crosses] ||= ca[:crosses]
           chart[:cat_axis_crosses_at] ||= ca[:crosses_at]
           chart[:cat_axis_lbl_algn] ||= ca[:lbl_algn]
+          chart[:cat_axis_auto] = ca[:auto] if chart[:cat_axis_auto].nil? && !ca[:auto].nil?
+          chart[:cat_axis_lbl_offset] ||= ca[:lbl_offset]
+          chart[:cat_axis_tick_lbl_skip] ||= ca[:tick_lbl_skip]
+          chart[:cat_axis_tick_mark_skip] ||= ca[:tick_mark_skip]
+          chart[:cat_axis_no_multi_lvl_lbl] = ca[:no_multi_lvl_lbl] if chart[:cat_axis_no_multi_lvl_lbl].nil? && !ca[:no_multi_lvl_lbl].nil?
           chart[:cat_axis_log_base] ||= ca[:log_base]
           chart[:cat_axis_type] ||= ca[:type]
           chart[:cat_axis_base_time_unit] ||= ca[:base_time_unit]
@@ -1638,6 +1646,8 @@ module Xlsxrb
           chart[:sec_val_axis_line_color] ||= sva[:line_color]
           chart[:sec_val_axis_line_width] ||= sva[:line_width]
           chart[:sec_val_axis_line_dash] ||= sva[:line_dash]
+          chart[:sec_val_axis_fill] ||= sva[:fill]
+          chart[:sec_val_axis_no_fill] = sva[:no_fill] if chart[:sec_val_axis_no_fill].nil? && !sva[:no_fill].nil?
           chart[:sec_val_axis_scaling_min] ||= sva[:min]
           chart[:sec_val_axis_scaling_max] ||= sva[:max]
           chart[:sec_val_axis_major_unit] ||= sva[:major_unit]

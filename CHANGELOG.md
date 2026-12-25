@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Fixed
+- Write the chart options that are given in the Hash of the title or of an axis and were left out of the file: `overlay` of `title`, `auto`, `lbl_offset`, `tick_lbl_skip`, `tick_mark_skip`, and `no_multi_lvl_lbl` of `category_axis`, and `fill` and `no_fill` of `secondary_value_axis`. `ChartBuilder#title` and `ChartBuilder#category_axis` accepted them, but only the flat options (`title_overlay:`, `cat_axis_lbl_offset:`, `sec_val_axis_fill:`, and so on) were written. A flat option still takes precedence over the same option in the Hash.
+
 ## [0.3.0] - 2026-12-25
 
 Upgrading from 0.2.x: see [docs/UPGRADING-0.3.md](docs/UPGRADING-0.3.md). This release makes the breaking changes that 0.2.x warned about or announced, and others that no 0.2.x release announced. The latter are a one-time exception to the deprecation policy, which is unchanged; the guide lists them under "Behavior changes without warnings".

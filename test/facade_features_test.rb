@@ -2147,6 +2147,36 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "chart options given in the title Hash and the axis Hashes are written in build and stream" do
+    series = [{ categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1" }, { categories: "S!$A$1:$A$1", values: "S!$C$1:$C$1", secondary_axis: true }]
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(["x", 1, 2])
+        s.chart(:combo, series: series, title: { text: "T", overlay: true },
+                        category_axis: { auto: false, lbl_offset: 50, tick_lbl_skip: 2, tick_mark_skip: 3, no_multi_lvl_lbl: true },
+                        secondary_value_axis: { fill: "EEEEEE" })
+        s.chart(:combo, series: series, title: { text: "T", overlay: false }, title_overlay: true,
+                        category_axis: { auto: true, no_multi_lvl_lbl: false }, cat_axis_auto: false, cat_axis_no_multi_lvl_lbl: true,
+                        secondary_value_axis: { no_fill: true })
+        s.chart(:combo, series: series, title: { text: "T" }, secondary_value_axis: { no_fill: true }, sec_val_axis_no_fill: false)
+      end
+    end
+
+    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+      first, second, third = (1..3).map { |index| zip_entry(bytes, "xl/charts/chart#{index}.xml") }
+      [first, second].each do |chart|
+        assert_include(chart[%r{<c:title>.*?</c:title>}m], '<c:overlay val="1"/>')
+        assert_include(chart, '<c:auto val="0"/>')
+        assert_include(chart, '<c:noMultiLvlLbl val="1"/>')
+      end
+      assert_include(first, '<c:lblOffset val="50"/><c:tickLblSkip val="2"/><c:tickMarkSkip val="3"/>')
+      assert_include(first.scan(%r{<c:valAx>.*?</c:valAx>}m).last, '<c:spPr><a:solidFill><a:srgbClr val="EEEEEE"/></a:solidFill></c:spPr>')
+      assert_include(second.scan(%r{<c:valAx>.*?</c:valAx>}m).last, "<c:spPr><a:noFill/></c:spPr>")
+      assert_include(third[%r{<c:title>.*?</c:title>}m], '<c:overlay val="0"/>')
+      assert_not_include(third, "<a:noFill/>")
+    end
+  end
+
   DRAWING_TEST_PNG = ["89504E470D0A1A0A0000000D49484452000000010000000108060000001F15C4890000000D49444154789C6300010000000500010D0A2DB40000000049454E44AE426082"].pack("H*").freeze
 
   test "line_width without line_color is written for a shape and an image in build and stream" do
