@@ -235,7 +235,7 @@ class PublicApiTest < Test::Unit::TestCase
                      [chart.from_column, chart.from_row, chart.to_column, chart.to_row,
                       chart.from_column_offset, chart.from_row_offset, chart.to_column_offset, chart.to_row_offset], mode)
         %i[from_col to_col from_col_off from_row_off to_col_off to_row_off].each do |old_key|
-          refute(chart.options&.key?(old_key), "chart.options should not contain #{old_key}")
+          refute(options_of(chart)&.key?(old_key), "options_of(chart) should not contain #{old_key}")
         end
 
         shape = ws.shapes.first
@@ -243,7 +243,7 @@ class PublicApiTest < Test::Unit::TestCase
                      [shape.from_column, shape.from_row, shape.to_column, shape.to_row,
                       shape.from_column_offset, shape.from_row_offset, shape.to_column_offset, shape.to_row_offset], mode)
         %i[from_col to_col from_col_off from_row_off to_col_off to_row_off from_colOff from_rowOff to_colOff to_rowOff].each do |old_key|
-          refute(shape.options&.key?(old_key), "shape.options should not contain #{old_key}")
+          refute(options_of(shape)&.key?(old_key), "options_of(shape) should not contain #{old_key}")
         end
       end
 
@@ -6966,13 +6966,13 @@ class PublicApiTest < Test::Unit::TestCase
       [loaded, resaved].each do |wb|
         charts = wb.sheet("Charts").charts
         assert_equal(75, charts[0].gap_width)
-        assert_equal({ show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true }, charts[0].options[:data_table])
-        assert_equal(60, charts[1].options[:hole_size])
-        assert_equal(90, charts[1].options[:first_slice_ang])
-        assert_nil(charts[1].options[:data_table])
-        assert_equal(:max_min, charts[2].options[:ser_axis_orientation])
-        assert_equal(:next_to, charts[2].options[:ser_axis_tick_lbl_pos])
-        assert_equal(2, charts[2].options[:ser_axis_tick_lbl_skip])
+        assert_equal({ show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true }, options_of(charts[0])[:data_table])
+        assert_equal(60, options_of(charts[1])[:hole_size])
+        assert_equal(90, options_of(charts[1])[:first_slice_ang])
+        assert_nil(options_of(charts[1])[:data_table])
+        assert_equal(:max_min, options_of(charts[2])[:ser_axis_orientation])
+        assert_equal(:next_to, options_of(charts[2])[:ser_axis_tick_lbl_pos])
+        assert_equal(2, options_of(charts[2])[:ser_axis_tick_lbl_skip])
       end
     end
 

@@ -138,6 +138,19 @@ module Test
         Thread.current[:xlsxrb_captured_warnings] = prev
         $VERBOSE = old_verbose if old_verbose.nil?
       end
+
+      # Runs the block without its warnings and returns what the block returns, for a test
+      # that calls something deprecated on the way to what it checks.
+      def without_warnings
+        result = nil
+        capture_warnings { result = yield }
+        result
+      end
+
+      # Returns the options Hash of a value object without the warning of its options reader.
+      def options_of(record)
+        record.deconstruct_keys([:options])[:options]
+      end
     end
   end
 end

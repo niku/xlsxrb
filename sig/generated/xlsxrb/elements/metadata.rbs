@@ -1629,6 +1629,10 @@ module Xlsxrb
     class ConditionalFormat
       include MetadataRecord
 
+      DEPRECATED_KEYWORDS: untyped
+
+      include DeprecatedKeywords::With
+
       REMOVED_KEYWORDS: untyped
 
       # Target cell or range sequence reference.
@@ -1670,8 +1674,13 @@ module Xlsxrb
       # Icon set definition hash.
       attr_reader icon_set: Hash[Symbol, untyped]?
 
-      # Additional formatting or DSL options.
-      attr_reader options: Hash[Symbol, untyped]?
+      # Returns the Hash of the formatting options that are not attributes, or nil.
+      #
+      # @return [Hash{Symbol => Object}, nil]
+      # @deprecated Removed in 0.4.0. Read an option from {#to_h}, which holds each one under its own key.
+      # @api public
+      # : () -> Hash[Symbol, untyped]?
+      def options: () -> Hash[Symbol, untyped]?
 
       # Normalizes the options of a color scale, data bar, or icon set into a frozen copy.
       #
@@ -2248,6 +2257,10 @@ module Xlsxrb
     class Chart
       include MetadataRecord
 
+      DEPRECATED_KEYWORDS: untyped
+
+      include DeprecatedKeywords::With
+
       REMOVED_KEYWORDS: untyped
 
       # Chart object name.
@@ -2310,8 +2323,13 @@ module Xlsxrb
       # Data labels configuration.
       attr_reader data_labels: untyped
 
-      # Additional chart styling or layout options.
-      attr_reader options: Hash[Symbol, untyped]?
+      # Returns the Hash of the chart styling and layout options that are not attributes, or nil.
+      #
+      # @return [Hash{Symbol => Object}, nil]
+      # @deprecated Removed in 0.4.0. Read an option from {#to_h}, which holds each one under its own key.
+      # @api public
+      # : () -> Hash[Symbol, untyped]?
+      def options: () -> Hash[Symbol, untyped]?
 
       # : (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped])?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize: (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped])?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
@@ -2346,6 +2364,10 @@ module Xlsxrb
     # @api public
     class Shape
       include MetadataRecord
+
+      DEPRECATED_KEYWORDS: untyped
+
+      include DeprecatedKeywords::With
 
       REMOVED_KEYWORDS: untyped
 
@@ -2400,8 +2422,13 @@ module Xlsxrb
       # Ending row offset in EMUs.
       attr_reader to_row_offset: Integer?
 
-      # Additional shape styling or layout options.
-      attr_reader options: Hash[Symbol, untyped]?
+      # Returns the Hash of the shape styling and layout options that are not attributes, or nil.
+      #
+      # @return [Hash{Symbol => Object}, nil]
+      # @deprecated Removed in 0.4.0. Read an option from {#to_h}, which holds each one under its own key.
+      # @api public
+      # : () -> Hash[Symbol, untyped]?
+      def options: () -> Hash[Symbol, untyped]?
 
       # : (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize: (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
@@ -2454,6 +2481,10 @@ module Xlsxrb
     class PivotTable
       include MetadataRecord
 
+      DEPRECATED_KEYWORDS: untyped
+
+      include DeprecatedKeywords::With
+
       # PivotTable name.
       attr_reader name: String?
 
@@ -2484,8 +2515,13 @@ module Xlsxrb
       # Parsed PivotCache metadata hash, or nil.
       attr_reader cache: Hash[Symbol, untyped]?
 
-      # Additional PivotTable layout and style attributes.
-      attr_reader options: Hash[Symbol, untyped]?
+      # Returns the Hash of the layout and style options that are not attributes, or nil.
+      #
+      # @return [Hash{Symbol => Object}, nil]
+      # @deprecated Removed in 0.4.0. Read an option from {#to_h}, which holds each one under its own key.
+      # @api public
+      # : () -> Hash[Symbol, untyped]?
+      def options: () -> Hash[Symbol, untyped]?
 
       # : (?name: String?, ?ref: String?, ?source_ref: String?, ?row_fields: Array[Integer]?, ?column_fields: Array[Integer]?, ?data_fields: Array[Elements::PivotDataField | Hash[Symbol, untyped]]?, ?page_fields: Array[untyped]?, ?data_caption: String?, ?page_wrap: Integer?, ?column_grand_totals: bool?, ?row_grand_totals: bool?, ?show_row_headers: bool?, ?show_column_headers: bool?, ?show_row_stripes: bool?, ?show_column_stripes: bool?, ?cache: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize: (?name: String?, ?ref: String?, ?source_ref: String?, ?row_fields: Array[Integer]?, ?column_fields: Array[Integer]?, ?data_fields: Array[Elements::PivotDataField | Hash[Symbol, untyped]]?, ?page_fields: Array[untyped]?, ?data_caption: String?, ?page_wrap: Integer?, ?column_grand_totals: bool?, ?row_grand_totals: bool?, ?show_row_headers: bool?, ?show_column_headers: bool?, ?show_row_stripes: bool?, ?show_column_stripes: bool?, ?cache: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void

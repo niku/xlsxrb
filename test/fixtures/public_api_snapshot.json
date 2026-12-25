@@ -2700,11 +2700,11 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Chart#options": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "() -> Hash[Symbol, untyped]?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Chart#overlap": {
       "kind": "attr_reader",
@@ -3274,11 +3274,11 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::ConditionalFormat#options": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "() -> Hash[Symbol, untyped]?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::ConditionalFormat#percent?": {
       "kind": "method",
@@ -5045,11 +5045,11 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::PivotTable#options": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "() -> Hash[Symbol, untyped]?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::PivotTable#page_fields": {
       "kind": "attr_reader",
@@ -5603,11 +5603,11 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Shape#options": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "() -> Hash[Symbol, untyped]?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Shape#preset": {
       "kind": "attr_reader",

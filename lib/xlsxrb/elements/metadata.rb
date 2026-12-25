@@ -2382,6 +2382,11 @@ module Xlsxrb
     class ConditionalFormat
       include MetadataRecord
 
+      DEPRECATED_KEYWORDS = DeprecatedKeywords::OPTIONS
+      private_constant :DEPRECATED_KEYWORDS
+      singleton_class.prepend(DeprecatedKeywords)
+      include DeprecatedKeywords::With
+
       REMOVED_KEYWORDS = {
         rules: "conditional formats are flat; pass rule attributes directly",
         format_id: "use :dxf_id",
@@ -2422,8 +2427,17 @@ module Xlsxrb
       attr_reader :data_bar #: Hash[Symbol, untyped]?
       # Icon set definition hash.
       attr_reader :icon_set #: Hash[Symbol, untyped]?
-      # Additional formatting or DSL options.
-      attr_reader :options #: Hash[Symbol, untyped]?
+
+      # Returns the Hash of the formatting options that are not attributes, or nil.
+      #
+      # @return [Hash{Symbol => Object}, nil]
+      # @deprecated Removed in 0.4.0. Read an option from {#to_h}, which holds each one under its own key.
+      # @api public
+      #: () -> Hash[Symbol, untyped]?
+      def options
+        Deprecation.warn("Elements::ConditionalFormat#options is deprecated and will be removed in 0.4.0; read an option from to_h, which holds each one under its own key.") unless Deprecation.called_from_library?
+        @options
+      end
 
       # Normalizes the options of a color scale, data bar, or icon set into a frozen copy.
       #
@@ -3246,6 +3260,11 @@ module Xlsxrb
     class Chart
       include MetadataRecord
 
+      DEPRECATED_KEYWORDS = DeprecatedKeywords::OPTIONS
+      private_constant :DEPRECATED_KEYWORDS
+      singleton_class.prepend(DeprecatedKeywords)
+      include DeprecatedKeywords::With
+
       REMOVED_KEYWORDS = {
         anchor: "use :from_column, :from_row, :to_column, :to_row",
         from: "use :from_column, :from_row",
@@ -3303,8 +3322,17 @@ module Xlsxrb
       attr_reader :to_row_offset #: Integer?
       # Data labels configuration.
       attr_reader :data_labels #: untyped
-      # Additional chart styling or layout options.
-      attr_reader :options #: Hash[Symbol, untyped]?
+
+      # Returns the Hash of the chart styling and layout options that are not attributes, or nil.
+      #
+      # @return [Hash{Symbol => Object}, nil]
+      # @deprecated Removed in 0.4.0. Read an option from {#to_h}, which holds each one under its own key.
+      # @api public
+      #: () -> Hash[Symbol, untyped]?
+      def options
+        Deprecation.warn("Elements::Chart#options is deprecated and will be removed in 0.4.0; read an option from to_h, which holds each one under its own key.")
+        @options
+      end
 
       #: (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped])?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize(name: nil, title: nil, type: nil, series: nil, legend: nil, category_axis: nil, value_axis: nil, secondary_value_axis: nil, grouping: nil, gap_width: nil, overlap: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, data_labels: nil, options: nil, **extra)
@@ -3455,6 +3483,11 @@ module Xlsxrb
     class Shape
       include MetadataRecord
 
+      DEPRECATED_KEYWORDS = DeprecatedKeywords::OPTIONS
+      private_constant :DEPRECATED_KEYWORDS
+      singleton_class.prepend(DeprecatedKeywords)
+      include DeprecatedKeywords::With
+
       REMOVED_KEYWORDS = {
         anchor: "use :from_column, :from_row, :to_column, :to_row",
         from: "use :from_column, :from_row",
@@ -3503,8 +3536,17 @@ module Xlsxrb
       attr_reader :to_column_offset #: Integer?
       # Ending row offset in EMUs.
       attr_reader :to_row_offset #: Integer?
-      # Additional shape styling or layout options.
-      attr_reader :options #: Hash[Symbol, untyped]?
+
+      # Returns the Hash of the shape styling and layout options that are not attributes, or nil.
+      #
+      # @return [Hash{Symbol => Object}, nil]
+      # @deprecated Removed in 0.4.0. Read an option from {#to_h}, which holds each one under its own key.
+      # @api public
+      #: () -> Hash[Symbol, untyped]?
+      def options
+        Deprecation.warn("Elements::Shape#options is deprecated and will be removed in 0.4.0; read an option from to_h, which holds each one under its own key.")
+        @options
+      end
 
       #: (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize(id: nil, name: nil, type: nil, text: nil, preset: nil, width: nil, height: nil, left: nil, top: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, options: nil, **extra)
@@ -3583,6 +3625,11 @@ module Xlsxrb
     class PivotTable
       include MetadataRecord
 
+      DEPRECATED_KEYWORDS = DeprecatedKeywords::OPTIONS
+      private_constant :DEPRECATED_KEYWORDS
+      singleton_class.prepend(DeprecatedKeywords)
+      include DeprecatedKeywords::With
+
       value_attributes(
         :name, :ref, :source_ref, :row_fields, :column_fields,
         :data_fields, :page_fields, :data_caption, :page_wrap,
@@ -3612,8 +3659,17 @@ module Xlsxrb
       attr_reader :page_wrap #: Integer?
       # Parsed PivotCache metadata hash, or nil.
       attr_reader :cache #: Hash[Symbol, untyped]?
-      # Additional PivotTable layout and style attributes.
-      attr_reader :options #: Hash[Symbol, untyped]?
+
+      # Returns the Hash of the layout and style options that are not attributes, or nil.
+      #
+      # @return [Hash{Symbol => Object}, nil]
+      # @deprecated Removed in 0.4.0. Read an option from {#to_h}, which holds each one under its own key.
+      # @api public
+      #: () -> Hash[Symbol, untyped]?
+      def options
+        Deprecation.warn("Elements::PivotTable#options is deprecated and will be removed in 0.4.0; read an option from to_h, which holds each one under its own key.")
+        @options
+      end
 
       #: (?name: String?, ?ref: String?, ?source_ref: String?, ?row_fields: Array[Integer]?, ?column_fields: Array[Integer]?, ?data_fields: Array[Elements::PivotDataField | Hash[Symbol, untyped]]?, ?page_fields: Array[untyped]?, ?data_caption: String?, ?page_wrap: Integer?, ?column_grand_totals: bool?, ?row_grand_totals: bool?, ?show_row_headers: bool?, ?show_column_headers: bool?, ?show_row_stripes: bool?, ?show_column_stripes: bool?, ?cache: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize(

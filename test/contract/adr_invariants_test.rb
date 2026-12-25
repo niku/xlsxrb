@@ -275,15 +275,15 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_includes(chart_xml, '<c:crossBetween val="midCat"/>')
     assert_includes(chart_xml, '<c:builtInUnit val="thousands"/>')
     loaded_chart = Xlsxrb.load(StringIO.new(chart_bytes)).sheet("C").charts.first
-    assert_equal(:column, loaded_chart.options[:bar_dir])
+    assert_equal(:column, loaded_chart.to_h[:bar_dir])
     assert_equal(:right, loaded_chart.legend.position)
-    assert_equal(:zero, loaded_chart.options[:disp_blanks_as])
+    assert_equal(:zero, loaded_chart.to_h[:disp_blanks_as])
     assert_equal(:bottom, loaded_chart.category_axis[:position])
-    assert_equal(:min_max, loaded_chart.options[:cat_axis_orientation])
-    assert_equal(:next_to, loaded_chart.options[:cat_axis_tick_lbl_pos])
+    assert_equal(:min_max, loaded_chart.to_h[:cat_axis_orientation])
+    assert_equal(:next_to, loaded_chart.to_h[:cat_axis_tick_lbl_pos])
     assert_equal(:left, loaded_chart.value_axis[:position])
-    assert_equal(:mid_cat, loaded_chart.options[:val_axis_cross_between])
-    assert_equal(:thousands, loaded_chart.options[:val_axis_disp_units])
+    assert_equal(:mid_cat, loaded_chart.to_h[:val_axis_cross_between])
+    assert_equal(:thousands, loaded_chart.to_h[:val_axis_disp_units])
   end
 
   def test_adr_0025_and_0026_workbook_view_calc_properties_and_sheet_reference_symmetry

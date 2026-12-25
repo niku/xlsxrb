@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Deprecated
+- `Elements::Chart#options`, `Elements::Shape#options`, `Elements::PivotTable#options`, and `Elements::ConditionalFormat#options` warn through `Xlsxrb::Deprecation` and are removed in 0.4.0, where each option is an attribute of the object or of one of its parts. Read an option from `to_h`, which holds each one under its own key (`chart.to_h[:gap_depth]`). The `options:` keyword of `new` and `with` of the four classes warns as well and is removed in 0.4.0: give the keys of the Hash as keywords (`Elements::Chart.new(gap_depth: 100)`), which makes the same object. `chart`, `shape`, `pivot_table`, and `conditional_format` in `Xlsxrb.build` and in a stream take no `options:` keyword and do not warn.
+
 ## [0.3.1] - 2026-12-26
 
 ### Added

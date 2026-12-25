@@ -100,6 +100,48 @@ module Xlsxrb
       end
     end
 
+    # Warns for a keyword of a value object that leaves in 0.4.0, when it is given to new
+    # from outside this library or to with. A class lists such keywords in DEPRECATED_KEYWORDS,
+    # each with what to do instead, prepends this module to its singleton class, and includes
+    # {With}.
+    #
+    # @api private
+    module DeprecatedKeywords # :nodoc: all
+      # The options Hash of a class that also takes each of its keys as a keyword.
+      OPTIONS = { options: "pass its keys as keywords instead" }.freeze
+
+      # The wrapper that RBS runtime checks put around a method would be the caller this method asks about.
+      # @rbs %a{rbs:test:skip}
+      #: (*untyped args, **untyped kwargs) -> untyped
+      def new(*args, **kwargs)
+        DeprecatedKeywords.warn(self, kwargs) unless Deprecation.called_from_library?
+        super
+      end
+
+      # Warns for each deprecated keyword of +klass+ that +kwargs+ gives a value for.
+      #
+      # @param klass [Class] The value object class.
+      # @param kwargs [Hash{Symbol => Object}] Keyword arguments given to new or with.
+      # @return [void]
+      #: (Class klass, Hash[Symbol, untyped] kwargs) -> void
+      def self.warn(klass, kwargs)
+        klass.const_get(:DEPRECATED_KEYWORDS).each do |key, advice|
+          next if kwargs[key].nil?
+
+          Deprecation.warn("#{key}: for #{klass.name.delete_prefix("Xlsxrb::")} is deprecated and will be removed in 0.4.0; #{advice}.", uplevel: nil)
+        end
+      end
+
+      # Warns for the deprecated keywords given to with.
+      module With
+        #: (**untyped changes) -> self
+        def with(**changes)
+          DeprecatedKeywords.warn(self.class, changes)
+          super
+        end
+      end
+    end
+
     # Checks attribute values against the types that a value object declares in ATTRIBUTE_TYPES.
     #
     # A type is +:boolean+ (true or false), +:string+, +:number+ (a finite Integer or Float),
