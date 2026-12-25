@@ -5092,6 +5092,17 @@ class ElementsTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { run_font.call([[:bold, true]]) }
   end
 
+  test "RichText#to_h gives the runs as Hashes, and rich text made from it is equal" do
+    rich_text = Xlsxrb::Elements::RichText.new(runs: [{ text: "Bold ", font: { bold: true } }, { text: "plain" }])
+    hash = rich_text.to_h
+
+    assert_equal({ runs: [{ text: "Bold ", font: { bold: true } }, { text: "plain", font: nil }] }, hash)
+    assert_equal([true, true], [hash.frozen?, hash.fetch(:runs).frozen?])
+    assert_equal(rich_text, Xlsxrb::Elements::RichText.new(**hash))
+    assert_equal({ runs: [] }, Xlsxrb::Elements::RichText.new(runs: []).to_h)
+    assert_equal({ "Bold " => true, "plain" => nil }, rich_text.to_h { |run| [run.text, run.font&.bold?] })
+  end
+
   test "RichTextRun#to_h gives the font as a Hash, and a run made from it is equal" do
     run = Xlsxrb::Elements::RichTextRun.new(text: "a", font: { bold: true, size: 12, color: { theme: 1, tint: 0.5 } })
     assert_equal({ text: "a", font: { size: 12, bold: true, color: { theme: 1, tint: 0.5 } } }, run.to_h)

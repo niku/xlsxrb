@@ -562,6 +562,18 @@ module Xlsxrb
       # @api public
       # : () -> String
       def to_s: () -> String
+
+      # Returns the runs, each as the Hash {Elements::RichTextRun#to_h} returns.
+      #
+      # {Elements::RichText.new} takes the result back: +RichText.new(**rich_text.to_h)+ equals
+      # +rich_text+. With a block, each run is turned into a pair as +Enumerable#to_h+ does.
+      #
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      # : () -> Hash[Symbol, untyped]
+      # : [K, V] () { (Elements::RichTextRun) -> [K, V] } -> Hash[K, V]
+      def to_h: () -> Hash[Symbol, untyped]
+              | [K, V] () { (Elements::RichTextRun) -> [ K, V ] } -> Hash[K, V]
     end
 
     # Represents a worksheet hyperlink with an optional target URL, display text, tooltip (ScreenTip), and internal location.

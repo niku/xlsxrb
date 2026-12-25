@@ -5269,6 +5269,14 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::RichText#to_h": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]",
+        "[K, V] () { (Elements::RichTextRun) -> [ K, V ] } -> Hash[K, V]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::RichText#to_s": {
       "kind": "method",
       "signatures": [
