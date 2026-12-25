@@ -1566,6 +1566,33 @@ module Xlsxrb
 
         title_overlay = chart[:title][:overlay] if chart[:title].is_a?(Hash)
         chart[:title_overlay] = title_overlay if chart[:title_overlay].nil? && !title_overlay.nil?
+        chart[:plot_vis_only] = chart[:plot_visible_only] if chart[:plot_vis_only].nil? && !chart[:plot_visible_only].nil?
+        chart[:view_3d] ||= chart[:view3d]
+        chart[:data_labels] = { show_legend_key: chart[:show_legend_key] }.merge(chart[:data_labels]) if !chart[:show_legend_key].nil? && chart[:data_labels].is_a?(Hash)
+
+        if chart[:plot_area].is_a?(Hash)
+          pa = chart[:plot_area]
+          chart[:plot_area_fill] ||= pa[:fill] || pa[:fill_color]
+          chart[:plot_area_no_fill] = pa[:no_fill] if chart[:plot_area_no_fill].nil? && !pa[:no_fill].nil?
+          chart[:plot_area_line_color] ||= pa[:line_color]
+          chart[:plot_area_line_width] ||= pa[:line_width]
+          chart[:plot_area_line_dash] ||= pa[:line_dash]
+          chart[:plot_area_layout] ||= pa[:layout]
+        end
+
+        if chart[:chart_space].is_a?(Hash)
+          cs = chart[:chart_space]
+          chart[:chart_fill] ||= cs[:fill] || cs[:fill_color]
+          chart[:chart_no_fill] = cs[:no_fill] if chart[:chart_no_fill].nil? && !cs[:no_fill].nil?
+          chart[:chart_line_color] ||= cs[:line_color]
+          chart[:chart_line_width] ||= cs[:line_width]
+          chart[:chart_line_dash] ||= cs[:line_dash]
+          chart[:chart_font] ||= cs[:font]
+          chart[:rounded_corners] = cs[:rounded_corners] if chart[:rounded_corners].nil? && !cs[:rounded_corners].nil?
+          chart[:style] ||= cs[:style]
+          chart[:protection] ||= cs[:protection]
+          chart[:print_settings] ||= cs[:print_settings]
+        end
 
         if chart[:category_axis].is_a?(Hash)
           ca = chart[:category_axis]

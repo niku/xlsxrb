@@ -2177,6 +2177,52 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "chart options set through plot_area, chart_space, view3d, plot_visible_only, and show_legend_key are written in build and stream" do
+    series = [{ categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1" }]
+    layout = { x: 0.1, y: 0.1, w: 0.5, h: 0.5 }
+    print_settings = { page_setup: { orientation: :landscape } }
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(["x", 1])
+        s.chart(:bar3d, series: series) do |c|
+          c.plot_area(fill_color: "FF0000", line_color: "00FF00", line_width: 12_700, line_dash: "dash", layout: layout)
+          c.chart_space(fill: "0000FF", line_color: "00FFFF", line_width: 2, line_dash: "dot", font: { bold: true },
+                        rounded_corners: true, style: 5, protection: { chart_object: true }, print_settings: print_settings)
+          c.view3d(rot_x: 20, r_ang_ax: true)
+          c.plot_visible_only = false
+          c.data_labels(show_val: true)
+          c.show_legend_key = true
+        end
+        s.chart(:bar3d, series: series, plot_area_fill: "FF0000", plot_area_line_color: "00FF00", plot_area_line_width: 12_700,
+                        plot_area_line_dash: "dash", plot_area_layout: layout, chart_fill: "0000FF", chart_line_color: "00FFFF",
+                        chart_line_width: 2, chart_line_dash: "dot", chart_font: { bold: true }, rounded_corners: true, style: 5,
+                        protection: { chart_object: true }, print_settings: print_settings, view_3d: { rot_x: 20, r_ang_ax: true },
+                        plot_vis_only: false, data_labels: { show_legend_key: true, show_val: true })
+        s.chart(:bar3d, series: series, plot_area: { fill: "FF0000", no_fill: true }, chart_space: { fill_color: "0000FF", no_fill: true })
+        s.chart(:bar3d, series: series, plot_area: { no_fill: true }, plot_area_no_fill: false, chart_space: { no_fill: true, rounded_corners: true },
+                        chart_no_fill: false, rounded_corners: false, plot_visible_only: false, plot_vis_only: true, show_legend_key: true)
+        s.chart(:bar3d, series: series, data_labels: { show_legend_key: false }, show_legend_key: true)
+      end
+    end
+
+    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+      from_builder, from_flat, filled, flat_first, own_key = (1..5).map { |index| zip_entry(bytes, "xl/charts/chart#{index}.xml") }
+      assert_equal(from_flat, from_builder)
+      ['<c:roundedCorners val="1"/>', '<c:style val="5"/>', '<c:protection><c:chartObject val="1"/></c:protection>', '<c:rotX val="20"/>',
+       '<c:rAngAx val="1"/>', '<c:plotVisOnly val="0"/>', '<c:showLegendKey val="1"/><c:showVal val="1"/>', '<a:srgbClr val="FF0000"/>',
+       '<a:ln w="12700"><a:solidFill><a:srgbClr val="00FF00"/></a:solidFill><a:prstDash val="dash"/></a:ln>', '<a:srgbClr val="0000FF"/>',
+       '<a:ln w="25400"><a:solidFill><a:srgbClr val="00FFFF"/></a:solidFill><a:prstDash val="dot"/></a:ln>', '<c:x val="0.1"/>',
+       '<a:defRPr b="1"/>', '<c:pageSetup orientation="landscape"/>'].each { |xml| assert_include(from_builder, xml) }
+      assert_equal(2, filled.scan("<a:noFill/>").size)
+      assert_equal(%w[FF0000 0000FF], filled.scan(/<a:srgbClr val="([^"]*)"/).flatten)
+      assert_not_include(flat_first, "<a:noFill/>")
+      assert_include(flat_first, '<c:roundedCorners val="0"/>')
+      assert_include(flat_first, '<c:plotVisOnly val="1"/>')
+      assert_not_include(flat_first, "<c:dLbls>")
+      assert_include(own_key, '<c:showLegendKey val="0"/>')
+    end
+  end
+
   test "crosses_at of the secondary value axis is written in place of the default crossing in build and stream" do
     series = [{ categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1" }, { categories: "S!$A$1:$A$1", values: "S!$C$1:$C$1", secondary_axis: true }]
     definition = lambda do |w|
