@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.3.1] - 2026-12-26
 
 ### Added
 - Accept chart keywords under names that spell out the words OOXML shortens ([ADR 0039](docs/adr/0039-names-spell-out-the-words-that-ooxml-shortens.md)), in `chart` of `WorksheetBuilder` and `StreamWriter` and in `ChartBuilder`. For the chart: `bar_direction`, `show_negative_bubbles`, `series_lines`, `band_formats`, `pivot_formats`, `split_position`, `custom_split`, `high_low_lines`, `show_data_labels_over_max`, and `frame_no_group`. For an axis: `number_format`, `tick_label_position`, `tick_label_skip`, `label_alignment`, `label_offset`, `no_multi_level_labels`, and `display_units`. For data labels: `number_format`, `show_value`, `show_category_name`, and `show_series_name`. For the 3D view: `rotation_x`, `rotation_y`, `height_percent`, and `right_angle_axes`. For the data table: `show_horizontal_border` and `show_vertical_border`. For a trendline: `display_r_squared` and `display_equation`, and `number_format` for its label. For a series: `category_ref_type`. A keyword given under both its new name and its old one raises `ArgumentError`, and a misspelled keyword is answered with the new name.
