@@ -415,6 +415,30 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     assert_equal(['<iconSet iconSet="3Arrows">'], sheet_xml(Xlsxrb.write(loaded)).scan(/<iconSet[^>]*>/))
   end
 
+  def test_streamed_file_has_the_styles_and_style_indexes_of_a_built_one
+    {
+      "no dates" => ->(s) { s.row(["a", 1], cell_styles: [:strong, nil]) },
+      "a date and a time" => ->(s) { s.row([Date.new(2026, 1, 2), Time.utc(2026, 1, 2, 3), "a"], cell_styles: [nil, nil, :strong]) },
+      "a time before a date" => lambda do |s|
+        s.row([Time.utc(2026, 1, 2, 3)])
+        s.row([Date.new(2026, 1, 2)])
+      end
+    }.each do |name, rows|
+      definition = lambda do |w|
+        w.style(:strong, bold: true)
+        w.sheet("S", &rows)
+      end
+      built = Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build(&definition))))
+      streamed = Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition)))
+      assert_equal(built.styles, streamed.styles, name)
+      assert_equal(built.sheet(0).rows.map { |row| row.cells.map(&:style_index) }, streamed.sheet(0).rows.map { |row| row.cells.map(&:style_index) }, name)
+    end
+
+    without_dates = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.row(["a"]) } }))
+    assert_equal({}, without_dates.styles.to_h.fetch(:num_fmts))
+    assert_equal(1, without_dates.styles.to_h.fetch(:cell_xfs).size)
+  end
+
   def test_pivot_table_predicates_agree_between_built_and_loaded
     predicates = %i[column_grand_totals? row_grand_totals? show_row_headers? show_column_headers? show_row_stripes? show_column_stripes?]
     {

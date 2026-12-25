@@ -29,7 +29,9 @@ module Xlsxrb
   # @api public
   class StreamWriter
     OMITTED = Object.new.freeze
-    private_constant :OMITTED
+    # The styles a Date and a Time are written with when they have no style of their own.
+    DEFAULT_DATE_STYLES = { "__xlsxrb_date" => DslHelpers::DATE_NUMBER_FORMAT, "__xlsxrb_time" => DslHelpers::TIME_NUMBER_FORMAT }.freeze
+    private_constant :OMITTED, :DEFAULT_DATE_STYLES
 
     # @return [String, nil] Name of the currently active worksheet.
     # @api private
@@ -138,11 +140,11 @@ module Xlsxrb
       @styles = {} # { style_name => StyleBuilder }
       normalized_font = default_font.is_a?(Elements::Font) ? default_font.to_h.compact : default_font
       @style_writer = Ooxml::Writer.new(default_font: normalized_font)
-      @style_name_to_id = {}
+      # The styles of a Date and of a Time that have no style of their own are registered when the row
+      # writer first asks for one, so a workbook without dates has the styles a built one has.
+      @style_name_to_id = Hash.new { |_ids, name| register_default_date_style(name) }
       @has_named_cell_styles = false
       @time_like_style_ids = {} # cell style id or column style name => style id for Time-like values, see time_like_style_id
-      style("__xlsxrb_date", number_format: DslHelpers::DATE_NUMBER_FORMAT)
-      style("__xlsxrb_time", number_format: DslHelpers::TIME_NUMBER_FORMAT)
       # Workbook-level settings
       @defined_names = []
       @core_properties = {}
@@ -3178,6 +3180,17 @@ module Xlsxrb
       return @time_like_style_ids[column_style_name] ||= time_like_variant_id(column_style_name, style_id) if column_style_name
 
       @time_like_style_ids[style_id] ||= time_like_variant_id(@style_name_to_id.key(style_id), style_id)
+    end
+
+    #: (untyped name) -> Integer?
+    def register_default_date_style(name)
+      number_format = DEFAULT_DATE_STYLES[name]
+      return nil unless number_format
+
+      style_builder = StyleBuilder.new(name)
+      style_builder.__send__(:apply_options_internal!, number_format: number_format)
+      @styles[name] = style_builder
+      @style_name_to_id[name] = style_builder.register_with(@style_writer)
     end
 
     #: (String? style_name, Integer style_id) -> Integer

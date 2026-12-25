@@ -19,6 +19,9 @@ module Xlsxrb
   class StreamWriter
     OMITTED: untyped
 
+    # The styles a Date and a Time are written with when they have no style of their own.
+    DEFAULT_DATE_STYLES: untyped
+
     # @return [String, nil] Name of the currently active worksheet.
     # @api private
     attr_reader current_sheet: String?
@@ -1464,6 +1467,9 @@ module Xlsxrb
     # the current definition of that name, so the name is looked up by column and not by id.
     # : (Integer style_id, ?Integer? column_index) -> Integer
     def time_like_style_id: (Integer style_id, ?Integer? column_index) -> Integer
+
+    # : (untyped name) -> Integer?
+    def register_default_date_style: (untyped name) -> Integer?
 
     # : (String? style_name, Integer style_id) -> Integer
     def time_like_variant_id: (String? style_name, Integer style_id) -> Integer

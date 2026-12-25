@@ -9548,7 +9548,7 @@ class WriterTest < Test::Unit::TestCase
 
     sheet_xml = read_xml_from_xlsx(io.string.b, "xl/worksheets/sheet1.xml")
     assert_include(sheet_xml, '<c r="A1" s="0"')
-    assert_include(sheet_xml, '<c r="A2" s="3"')
+    assert_include(sheet_xml, '<c r="A2" s="1"')
   end
 
   test "Xlsxrb.rich_text merges base_font into runs" do
