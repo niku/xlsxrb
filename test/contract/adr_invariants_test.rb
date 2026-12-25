@@ -248,7 +248,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
           assert_raises(ArgumentError) { s.shape(preset: "rect") }
           assert_raises(ArgumentError) { s.header_footer_image(png, position: "LH") }
         end
-        assert_raises(ArgumentError) { s.chart(:bar, bar_dir: :col) }
+        assert_raises(ArgumentError) { s.chart(:bar, bar_direction: :col) }
         assert_raises(ArgumentError) { s.chart(:bar, legend: { position: :bogus }) }
         assert_raises(ArgumentError) { s.chart(:bar) { |c| c.legend = { position: "r" } } }
         assert_raises(ArgumentError) { s.chart(:bar) { |c| c.display_blanks_as = :bogus } }
@@ -259,10 +259,10 @@ class AdrInvariantsTest < Test::Unit::TestCase
       w.sheet("C") do |s|
         s.row(%w[Cat Val])
         s.row(["A", 10])
-        s.chart(:bar, bar_dir: :column, disp_blanks_as: :zero) do |c|
+        s.chart(:bar, bar_direction: :column, display_blanks_as: :zero) do |c|
           c.legend = { position: :right }
-          c.category_axis = { position: :bottom, orientation: :min_max, tick_lbl_pos: :next_to }
-          c.value_axis = { position: :left, cross_between: :mid_cat, disp_units: :thousands }
+          c.category_axis = { position: :bottom, orientation: :min_max, tick_label_position: :next_to }
+          c.value_axis = { position: :left, cross_between: :mid_cat, display_units: :thousands }
           c.series(categories: "C!$A$2:$A$2", values: "C!$B$2:$B$2")
         end
       end
@@ -1351,8 +1351,8 @@ class AdrInvariantsTest < Test::Unit::TestCase
             chart.chart_space(fill_color: +"FFFFFF")
             chart.data_table(font: { name: +"Arial" })
             chart.category_axis(title: +"Category")
-            chart.value_axis(title: +"Value", num_fmt: +"0.0")
-            chart.data_labels(show_val: true, num_fmt: +"0")
+            chart.value_axis(title: +"Value", number_format: +"0.0")
+            chart.data_labels(show_value: true, number_format: +"0")
             chart.series(name: +"Plain", categories: +"Data!$A$1:$A$2", values: +"Data!$B$1:$B$2")
             chart.series do |series|
               series.name = +"Series"
@@ -1361,7 +1361,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
               series.fill(color: +"FF0000")
               series.line(color: +"00FF00")
               series.marker(symbol: :circle, fill_color: +"0000FF")
-              series.data_labels(show_val: true, num_fmt: +"0")
+              series.data_labels(show_value: true, number_format: +"0")
               series.trendline(name: +"Trend", type: :linear)
               check.call(series)
             end

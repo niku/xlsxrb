@@ -1555,7 +1555,7 @@ class PublicApiTest < Test::Unit::TestCase
       Xlsxrb::Ooxml::ZipReader.new(StringIO.new(Xlsxrb.write(built))).read_entry("xl/charts/chart1.xml")
     end
     assert_match(%r{<c:firstSliceAng val="0"/><c:holeSize val="50"/>}, chart_xml.call)
-    assert_match(%r{<c:firstSliceAng val="90"/><c:holeSize val="30"/>}, chart_xml.call(first_slice_ang: 90, hole_size: 30))
+    assert_match(%r{<c:firstSliceAng val="90"/><c:holeSize val="30"/>}, chart_xml.call(first_slice_angle: 90, hole_size: 30))
   end
 
   test "loaded combo charts preserve per-series chart_type on to_data roundtrip" do
@@ -3886,10 +3886,10 @@ class PublicApiTest < Test::Unit::TestCase
     cb.plot_area(layout: "default")
     cb.chart_space(rounded_corners: true)
     cb.style = 2
-    cb.data_labels(show_val: true)
+    cb.data_labels(show_value: true)
     cb.plot_visible_only = true
     cb.display_blanks_as = :gap
-    cb.view3d(rot_x: 30)
+    cb.view3d(rotation_x: 30)
     cb.category_axis(title: "Months")
     cb.value_axis(title: "Revenue")
     cb.show_legend_key = true
@@ -3902,7 +3902,7 @@ class PublicApiTest < Test::Unit::TestCase
       s.fill color: "FF0000"
       s.line color: "FF0000"
       s.trendline type: :linear
-      s.data_labels show_val: false
+      s.data_labels show_value: false
       s.smooth = true
       s.shape = :cone
       s.type = :bar
@@ -6875,7 +6875,7 @@ class PublicApiTest < Test::Unit::TestCase
           c.gap_width = 75
           assert_equal(75, c.gap_width)
           assert_nil(c.data_table)
-          assert_nil(c.data_table(show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true))
+          assert_nil(c.data_table(show_horizontal_border: true, show_vertical_border: true, show_outline: true, show_keys: true))
           assert_equal({ show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true }, c.data_table)
         end
 
@@ -6894,9 +6894,9 @@ class PublicApiTest < Test::Unit::TestCase
         s.chart(:surface3d, title: "Surface 3D", from_column: 11, from_row: 0, to_column: 17, to_row: 12) do |c|
           c.series(values: "Charts!$B$2:$B$3", categories: "Charts!$A$2:$A$3", name: "Q1")
           c.series(values: "Charts!$C$2:$C$3", categories: "Charts!$A$2:$A$3", name: "Q2")
-          assert_nil(c.series_axis(orientation: :max_min, position: :bottom, tick_lbl_pos: :next_to, tick_lbl_skip: 2))
+          assert_nil(c.series_axis(orientation: :max_min, position: :bottom, tick_label_position: :next_to, tick_label_skip: 2))
           assert_equal({ orientation: :max_min, position: :bottom, tick_lbl_pos: :next_to, tick_lbl_skip: 2 }, c.series_axis)
-          c.series_axis = { orientation: :max_min, position: :bottom, tick_lbl_pos: :next_to, tick_lbl_skip: 2 }
+          c.series_axis = { orientation: :max_min, position: :bottom, tick_label_position: :next_to, tick_label_skip: 2 }
         end
       end
     end

@@ -113,7 +113,7 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_nil(sb.marker(symbol: :circle, size: 5))
     assert_nil(sb.line(color: "FF0000", width: 2.25))
     assert_nil(sb.trendline(type: :linear))
-    assert_nil(sb.data_labels(show_val: true))
+    assert_nil(sb.data_labels(show_value: true))
     sb.shape = :pyramid
     sb.type = :scatter
 

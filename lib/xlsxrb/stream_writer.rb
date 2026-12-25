@@ -2368,7 +2368,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
 
       type = Elements::Enums.normalize_input!(:chart_type, type, name: :type) unless type.nil?
-      options = options.empty? ? {} : DslHelpers.validate_chart_options!(DslHelpers.validate_allowed_keywords(options, allowed: DslHelpers::CHART_KEYS, context: "chart"))
+      options = options.empty? ? {} : DslHelpers.validate_chart_options!(DslHelpers.validate_allowed_keywords(options, allowed: DslHelpers::CHART_KEYS, context: "chart", changes: DslHelpers::CHART_KEYWORDS))
       options = options.merge(type: type) if type
       if block_given?
         builder = ChartBuilder.new

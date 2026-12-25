@@ -2232,6 +2232,57 @@ module Xlsxrb
       ser_axis_tick_lbl_skip ser_axis_tick_mark_skip
     ].freeze
 
+    # Chart keywords whose names change in 0.4.0, for {rename_keywords}: +renames+ maps the new name
+    # to the name the 0.3 series stores, +deprecated+ maps a name that is going away to what replaces
+    # it, and +nested+ maps the keyword of a Hash, or of an Array of Hashes, to the table for it.
+    CHART_NUMBER_FORMAT_KEYWORDS = { renames: { number_format: :num_fmt }.freeze }.freeze
+    CHART_LABEL_KEYWORDS = {
+      renames: {
+        number_format: :num_fmt, show_value: :show_val, show_category_name: :show_cat_name, show_series_name: :show_ser_name
+      }.freeze
+    }.freeze
+    CHART_DATA_LABELS_KEYWORDS = { **CHART_LABEL_KEYWORDS, nested: { labels: CHART_LABEL_KEYWORDS }.freeze }.freeze
+    CHART_AXIS_KEYWORDS = {
+      renames: {
+        number_format: :num_fmt, tick_label_position: :tick_lbl_pos, tick_label_skip: :tick_lbl_skip,
+        label_alignment: :lbl_algn, label_offset: :lbl_offset, no_multi_level_labels: :no_multi_lvl_lbl,
+        display_units: :disp_units
+      }.freeze,
+      nested: { disp_units: { nested: { label: CHART_NUMBER_FORMAT_KEYWORDS }.freeze }.freeze }.freeze
+    }.freeze
+    CHART_TRENDLINE_KEYWORDS = {
+      renames: { display_r_squared: :disp_r_sqr, display_equation: :disp_eq }.freeze,
+      nested: { label: CHART_NUMBER_FORMAT_KEYWORDS }.freeze
+    }.freeze
+    CHART_SERIES_KEYWORDS = {
+      renames: { category_ref_type: :cat_ref_type }.freeze,
+      nested: {
+        data_labels: CHART_DATA_LABELS_KEYWORDS, trendline: CHART_TRENDLINE_KEYWORDS, trendlines: CHART_TRENDLINE_KEYWORDS
+      }.freeze
+    }.freeze
+    CHART_VIEW3D_KEYWORDS = {
+      renames: { rotation_x: :rot_x, rotation_y: :rot_y, height_percent: :h_percent, right_angle_axes: :r_ang_ax }.freeze
+    }.freeze
+    CHART_DATA_TABLE_KEYWORDS = {
+      renames: { show_horizontal_border: :show_horz_border, show_vertical_border: :show_vert_border }.freeze
+    }.freeze
+    CHART_KEYWORDS = {
+      renames: {
+        bar_direction: :bar_dir, show_negative_bubbles: :show_neg_bubbles, series_lines: :ser_lines,
+        band_formats: :band_fmts, pivot_formats: :pivot_fmts, split_position: :split_pos, custom_split: :cust_split,
+        high_low_lines: :hi_low_lines, show_data_labels_over_max: :show_d_lbls_over_max, frame_no_group: :frame_no_grp
+      }.freeze,
+      deprecated: {
+        first_slice_ang: :first_slice_angle, disp_blanks_as: :display_blanks_as, plot_vis_only: :plot_visible_only
+      }.freeze,
+      nested: {
+        series: CHART_SERIES_KEYWORDS, data_labels: CHART_DATA_LABELS_KEYWORDS, data_table: CHART_DATA_TABLE_KEYWORDS,
+        category_axis: CHART_AXIS_KEYWORDS, value_axis: CHART_AXIS_KEYWORDS, secondary_value_axis: CHART_AXIS_KEYWORDS,
+        secondary_axis: CHART_AXIS_KEYWORDS, series_axis: CHART_AXIS_KEYWORDS,
+        view3d: CHART_VIEW3D_KEYWORDS, view_3d: CHART_VIEW3D_KEYWORDS
+      }.freeze
+    }.freeze
+
     # Extensions accepted for a detected format besides its own name.
     IMAGE_EXTENSION_ALIASES = { "jpg" => ["jpeg"].freeze, "tiff" => ["tif"].freeze }.freeze
     PNG_MAGIC = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A].pack("C*").freeze
@@ -2369,21 +2420,73 @@ module Xlsxrb
     # @param allowed [Array<Symbol>] Permitted keyword symbols.
     # @param context [String] Context label used in error messages.
     # @param aliases [Hash{Symbol => Symbol}] Deprecated/renamed keys to hint when rejected.
+    # @param changes [Hash, nil] Keywords whose names change in 0.4.0, as {rename_keywords} takes them;
+    #   the result has them under the names the 0.3 series stores, which are the names in +allowed+.
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] If any unknown keyword is provided.
-    #: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol, Symbol]) -> Hash[Symbol, untyped]
-    def self.validate_allowed_keywords(opts, allowed:, context:, aliases: {})
-      opts.transform_keys(&:to_sym).each_key do |key|
+    #: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol, Symbol], ?changes: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
+    def self.validate_allowed_keywords(opts, allowed:, context:, aliases: {}, changes: nil)
+      opts = opts.transform_keys(&:to_sym)
+      opts = rename_keywords(opts, changes, context) if changes
+      opts.each_key do |key|
         next if allowed.include?(key)
 
         message = "unknown keyword: #{key.inspect} for #{context}"
         if (replacement = aliases[key])
           message << "; use #{replacement.inspect}"
-        elsif (suggestion = closest_name(key, allowed))
+        elsif (suggestion = closest_name(key, changes ? current_keywords(allowed, changes) : allowed))
           message << "; did you mean #{suggestion.to_sym.inspect}?"
         end
         raise ArgumentError, message
       end
+    end
+
+    # Returns +value+ with the keywords that +changes+ renames stored under the names the 0.3 series
+    # uses, in a Hash and in every Hash of an Array, and warns for each keyword that 0.4.0 rejects.
+    #
+    # @param value [Object] A Hash of keywords, an Array of such Hashes, or a value to return as it is.
+    # @param changes [Hash] +:renames+ maps a new name to the name in use, +:deprecated+ maps a name
+    #   that is going away to the Symbol or the text of what replaces it, and +:nested+ maps a keyword
+    #   to the changes for its value.
+    # @param context [String] What the keywords belong to, for messages.
+    # @return [Object]
+    # @raise [ArgumentError] If a keyword is given under both its new name and the name in use.
+    # @api private
+    #: (untyped value, Hash[Symbol, untyped] changes, String context) -> untyped
+    def self.rename_keywords(value, changes, context)
+      return value.map { |item| rename_keywords(item, changes, context) } if value.is_a?(Array)
+      return value unless value.is_a?(Hash)
+
+      renames = changes.fetch(:renames, {})
+      deprecated = changes.fetch(:deprecated, {})
+      nested = changes.fetch(:nested, {})
+      value.each_with_object({}) do |(key, item), renamed|
+        name = renames.fetch(key, key)
+        replacement = renames.key(key) || deprecated[key]
+        warn_deprecated_keyword(key, replacement, context) if replacement
+        raise ArgumentError, "#{context} takes #{renames.key(name).inspect} or #{name.inspect}, not both" if renamed.key?(name)
+
+        renamed[name] = nested.key?(name) ? rename_keywords(item, nested.fetch(name), "#{context} #{key}") : item
+      end
+    end
+
+    # Warns that the keyword +key+ of +context+ is rejected from 0.4.0, naming +replacement+.
+    #
+    # @api private
+    #: (Symbol key, Symbol | String replacement, String context) -> nil
+    def self.warn_deprecated_keyword(key, replacement, context)
+      replacement = replacement.inspect unless replacement.is_a?(String)
+      Deprecation.warn("keyword #{key.inspect} for #{context} is deprecated; use #{replacement}. It will be rejected in version 0.4.0.", uplevel: nil)
+    end
+
+    # Returns the keywords to suggest for a misspelled one: +allowed+ with the names that +changes+
+    # renames or deprecates replaced by the new names.
+    #
+    # @api private
+    #: (Array[Symbol] allowed, Hash[Symbol, untyped] changes) -> Array[Symbol]
+    def self.current_keywords(allowed, changes)
+      renames = changes.fetch(:renames, {})
+      allowed - renames.values - changes.fetch(:deprecated, {}).keys + renames.keys
     end
 
     # Normalizes and validates keyword options for {Elements::AppProperties}, mapping +:application+ to +:app_name+.

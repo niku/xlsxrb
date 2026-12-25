@@ -1353,6 +1353,93 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("unknown keyword: :colour for font; use :size")) { check.call({ colour: 1 }, aliases: { colour: :size }) }
   end
 
+  KEYWORD_CHANGES = {
+    renames: { number_format: :num_fmt, display_units: :disp_units },
+    deprecated: { old_flag: :new_flag, flat_format: "units: { number_format: }" },
+    nested: { disp_units: { renames: { label_offset: :lbl_offset } }, items: { renames: { number_format: :num_fmt } } }
+  }.freeze
+
+  test "rename_keywords stores new keyword names under the names in use, in nested Hashes and Arrays" do
+    given = {
+      number_format: "0", display_units: { label_offset: 1, number_format: 2 }, items: [{ number_format: 3 }, 4],
+      new_flag: true, "num_fmt" => 5, plain: [{ number_format: 6 }]
+    }
+    renamed = nil
+    assert_equal("", capture_warnings { renamed = Xlsxrb::DslHelpers.rename_keywords(given, KEYWORD_CHANGES, "chart") })
+    expected = {
+      num_fmt: "0", disp_units: { lbl_offset: 1, number_format: 2 }, items: [{ num_fmt: 3 }, 4],
+      new_flag: true, "num_fmt" => 5, plain: [{ number_format: 6 }]
+    }
+    assert_equal(expected, renamed)
+    assert_equal(expected.keys, renamed.keys)
+    assert_equal({ number_format: 2, label_offset: 1 }, given[:display_units])
+
+    assert_equal([{ num_fmt: 1 }], Xlsxrb::DslHelpers.rename_keywords([{ number_format: 1 }], KEYWORD_CHANGES, "chart"))
+    [nil, true, :thousands, "text"].each { |value| assert_same(value, Xlsxrb::DslHelpers.rename_keywords(value, KEYWORD_CHANGES, "chart")) }
+    assert_equal({ num_fmt: 1 }, Xlsxrb::DslHelpers.rename_keywords(Class.new(Hash)[number_format: 1], KEYWORD_CHANGES, "chart"))
+    assert_equal([{ num_fmt: 1 }], Xlsxrb::DslHelpers.rename_keywords(Class.new(Array)[{ number_format: 1 }], KEYWORD_CHANGES, "chart"))
+    assert_equal({ anything: 1 }, Xlsxrb::DslHelpers.rename_keywords({ anything: 1 }, {}, "chart"))
+  end
+
+  test "rename_keywords names a replacement given as text without quoting it, a String subclass included" do
+    changes = { deprecated: { flat: Class.new(String).new("units: { format: }"), old: :new } }
+    warnings = capture_warnings { Xlsxrb::DslHelpers.rename_keywords({ flat: 1, old: 2 }, changes, "chart") }
+
+    assert_include(warnings, "keyword :flat for chart is deprecated; use units: { format: }. It will be rejected in version 0.4.0.\n")
+    assert_include(warnings, "keyword :old for chart is deprecated; use :new. It will be rejected in version 0.4.0.\n")
+  end
+
+  test "rename_keywords warns at the caller for each keyword that 0.4.0 rejects and keeps its value" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    renamed = nil
+    line = __LINE__ + 2
+    warnings = capture_warnings do
+      renamed = Xlsxrb::DslHelpers.rename_keywords(
+        { num_fmt: "0", disp_units: { lbl_offset: 1 }, items: [{ num_fmt: 2 }], old_flag: true, flat_format: "0.0" }, KEYWORD_CHANGES, "chart"
+      )
+    end
+    assert_equal({ num_fmt: "0", disp_units: { lbl_offset: 1 }, items: [{ num_fmt: 2 }], old_flag: true, flat_format: "0.0" }, renamed)
+    expected = [
+      ["keyword :num_fmt for chart", ":number_format"], ["keyword :disp_units for chart", ":display_units"],
+      ["keyword :lbl_offset for chart disp_units", ":label_offset"], ["keyword :num_fmt for chart items", ":number_format"],
+      ["keyword :old_flag for chart", ":new_flag"], ["keyword :flat_format for chart", "units: { number_format: }"]
+    ].map do |keyword, replacement|
+      "#{__FILE__}:#{line}: warning: [Xlsxrb DEPRECATION] #{keyword} is deprecated; use #{replacement}. It will be rejected in version 0.4.0.\n"
+    end
+    assert_equal(expected.join, warnings)
+
+    nested_under_new_name = capture_warnings { Xlsxrb::DslHelpers.rename_keywords({ display_units: { lbl_offset: 1 } }, KEYWORD_CHANGES, "chart") }
+    assert_include(nested_under_new_name, "keyword :lbl_offset for chart display_units is deprecated; use :label_offset.")
+  end
+
+  test "rename_keywords rejects a keyword given under both of its names" do
+    [{ number_format: "0", num_fmt: "0" }, { num_fmt: "0", number_format: "0" }].each do |both|
+      capture_warnings do
+        assert_raise(ArgumentError.new("chart takes :number_format or :num_fmt, not both")) do
+          Xlsxrb::DslHelpers.rename_keywords(both, KEYWORD_CHANGES, "chart")
+        end
+      end
+    end
+    capture_warnings do
+      assert_raise(ArgumentError.new("chart disp_units takes :label_offset or :lbl_offset, not both")) do
+        Xlsxrb::DslHelpers.rename_keywords({ disp_units: { label_offset: 1, lbl_offset: 1 } }, KEYWORD_CHANGES, "chart")
+      end
+    end
+  end
+
+  test "validate_allowed_keywords renames the keywords that change and suggests their new names" do
+    check = ->(opts) { Xlsxrb::DslHelpers.validate_allowed_keywords(opts, allowed: %i[num_fmt disp_units old_flag new_flag flat_format title], context: "chart", changes: KEYWORD_CHANGES) }
+    assert_equal("", capture_warnings { assert_equal({ num_fmt: "0", title: "T" }, check.call({ "number_format" => "0", title: "T" })) })
+    assert_include(capture_warnings { assert_equal({ num_fmt: "0" }, check.call({ "num_fmt" => "0" })) }, "keyword :num_fmt for chart is deprecated")
+    assert_raise(ArgumentError.new("unknown keyword: :number_formt for chart; did you mean :number_format?")) { check.call({ number_formt: 1 }) }
+    assert_raise(ArgumentError.new("unknown keyword: :old_flg for chart")) { check.call({ old_flg: 1 }) }
+    assert_raise(ArgumentError.new("unknown keyword: :num_fm for chart")) { check.call({ num_fm: 1 }) }
+    assert_raise(ArgumentError.new("unknown keyword: :titel for chart; did you mean :title?")) { check.call({ titel: 1 }) }
+    assert_equal(%i[new_flag title number_format display_units], Xlsxrb::DslHelpers.current_keywords(%i[num_fmt disp_units old_flag new_flag flat_format title], KEYWORD_CHANGES))
+    assert_equal(%i[a b], Xlsxrb::DslHelpers.current_keywords(%i[a b], {}))
+  end
+
   # --- MergeRangeIndex ---
 
   def merge_index_node(leaf, *bounds)

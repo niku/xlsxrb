@@ -165,7 +165,7 @@ class ContractTest < Test::Unit::TestCase
         s.row(["A", 50])
         s.chart(type: :bar, title: "DL Test",
                 series: [{ categories: "DL!$A$2:$A$2", values: "DL!$B$2:$B$2" }],
-                data_labels: { show_val: true })
+                data_labels: { show_value: true })
       end
     end
 

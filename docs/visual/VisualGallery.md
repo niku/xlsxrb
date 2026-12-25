@@ -1194,8 +1194,8 @@ require "xlsxrb"
 Xlsxrb.write("cell_rich_text.xlsx") do |wb|
   rt = Xlsxrb.rich_text(
     { text: "Normal " },
-    { text: "BOLD RED ", font: { bold: true, color: "FFC00000", sz: 16 } },
-    { text: "ITALIC BLUE", font: { italic: true, color: :blue, sz: 20 } }
+    { text: "BOLD RED ", font: { bold: true, color: "FFC00000", size: 16 } },
+    { text: "ITALIC BLUE", font: { italic: true, color: :blue, size: 20 } }
   )
   wb.sheet("Rich Text") do |s|
     s.column(0, width: 16)
@@ -2804,7 +2804,7 @@ Xlsxrb.write("chart_data_table.xlsx") do |wb|
       c.series(name: "Sales!$B$1", categories: "Sales!$A$2:$A$5", values: "Sales!$B$2:$B$5", fill_color: "2563EB")
       c.series(name: "Sales!$C$1", categories: "Sales!$A$2:$A$5", values: "Sales!$C$2:$C$5", fill_color: "F59E0B")
       c.gap_width = 65
-      c.data_table(show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true)
+      c.data_table(show_horizontal_border: true, show_vertical_border: true, show_outline: true, show_keys: true)
     end
   end
 end

@@ -2131,9 +2131,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.row(["x", 1])
         s.chart(:bar, from_column: 4, from_row: 0, to_column: 10, to_row: 12) do |c|
           c.series(name: "A", categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2")
-          c.category_axis(num_fmt: "General")
-          c.value_axis(num_fmt: "0.0")
-          c.data_labels(num_fmt: '0.0"<kg>"', show_val: true, labels: [{ idx: 0, num_fmt: "0.00", show_val: true }])
+          c.category_axis(number_format: "General")
+          c.value_axis(number_format: "0.0")
+          c.data_labels(number_format: '0.0"<kg>"', show_value: true, labels: [{ idx: 0, number_format: "0.00", show_value: true }])
         end
       end
     end
@@ -2153,10 +2153,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.sheet("S") do |s|
         s.row(["x", 1, 2])
         s.chart(:combo, series: series, title: { text: "T", overlay: true },
-                        category_axis: { auto: false, lbl_offset: 50, tick_lbl_skip: 2, tick_mark_skip: 3, no_multi_lvl_lbl: true },
+                        category_axis: { auto: false, label_offset: 50, tick_label_skip: 2, tick_mark_skip: 3, no_multi_level_labels: true },
                         secondary_value_axis: { fill: "EEEEEE" })
         s.chart(:combo, series: series, title: { text: "T", overlay: false }, title_overlay: true,
-                        category_axis: { auto: true, no_multi_lvl_lbl: false }, cat_axis_auto: false, cat_axis_no_multi_lvl_lbl: true,
+                        category_axis: { auto: true, no_multi_level_labels: false }, cat_axis_auto: false, cat_axis_no_multi_lvl_lbl: true,
                         secondary_value_axis: { no_fill: true })
         s.chart(:combo, series: series, title: { text: "T" }, secondary_value_axis: { no_fill: true }, sec_val_axis_no_fill: false)
       end
@@ -2188,19 +2188,19 @@ class FacadeFeaturesTest < Test::Unit::TestCase
           c.plot_area(fill_color: "FF0000", line_color: "00FF00", line_width: 12_700, line_dash: "dash", layout: layout)
           c.chart_space(fill: "0000FF", line_color: "00FFFF", line_width: 2, line_dash: "dot", font: { bold: true },
                         rounded_corners: true, style: 5, protection: { chart_object: true }, print_settings: print_settings)
-          c.view3d(rot_x: 20, r_ang_ax: true)
+          c.view3d(rotation_x: 20, right_angle_axes: true)
           c.plot_visible_only = false
-          c.data_labels(show_val: true)
+          c.data_labels(show_value: true)
           c.show_legend_key = true
         end
         s.chart(:bar3d, series: series, plot_area_fill: "FF0000", plot_area_line_color: "00FF00", plot_area_line_width: 12_700,
                         plot_area_line_dash: "dash", plot_area_layout: layout, chart_fill: "0000FF", chart_line_color: "00FFFF",
                         chart_line_width: 2, chart_line_dash: "dot", chart_font: { bold: true }, rounded_corners: true, style: 5,
-                        protection: { chart_object: true }, print_settings: print_settings, view_3d: { rot_x: 20, r_ang_ax: true },
-                        plot_vis_only: false, data_labels: { show_legend_key: true, show_val: true })
+                        protection: { chart_object: true }, print_settings: print_settings, view_3d: { rotation_x: 20, right_angle_axes: true },
+                        plot_visible_only: false, data_labels: { show_legend_key: true, show_value: true })
         s.chart(:bar3d, series: series, plot_area: { fill: "FF0000", no_fill: true }, chart_space: { fill_color: "0000FF", no_fill: true })
         s.chart(:bar3d, series: series, plot_area: { no_fill: true }, plot_area_no_fill: false, chart_space: { no_fill: true, rounded_corners: true },
-                        chart_no_fill: false, rounded_corners: false, plot_visible_only: false, plot_vis_only: true, show_legend_key: true)
+                        chart_no_fill: false, rounded_corners: false, plot_visible_only: true, show_legend_key: true)
         s.chart(:bar3d, series: series, data_labels: { show_legend_key: false }, show_legend_key: true)
       end
     end
@@ -2221,6 +2221,147 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_not_include(flat_first, "<c:dLbls>")
       assert_include(own_key, '<c:showLegendKey val="0"/>')
     end
+  end
+
+  # Chart keywords under the names 0.4.0 keeps, and the names the 0.3 series stores them under.
+  CHART_KEYWORD_NAMES = {
+    bar_direction: :bar_dir, show_negative_bubbles: :show_neg_bubbles, series_lines: :ser_lines, band_formats: :band_fmts,
+    pivot_formats: :pivot_fmts, split_position: :split_pos, custom_split: :cust_split, high_low_lines: :hi_low_lines,
+    show_data_labels_over_max: :show_d_lbls_over_max, frame_no_group: :frame_no_grp,
+    number_format: :num_fmt, show_value: :show_val, show_category_name: :show_cat_name, show_series_name: :show_ser_name,
+    tick_label_position: :tick_lbl_pos, tick_label_skip: :tick_lbl_skip, label_alignment: :lbl_algn, label_offset: :lbl_offset,
+    no_multi_level_labels: :no_multi_lvl_lbl, display_units: :disp_units, display_r_squared: :disp_r_sqr, display_equation: :disp_eq,
+    category_ref_type: :cat_ref_type, rotation_x: :rot_x, rotation_y: :rot_y, height_percent: :h_percent, right_angle_axes: :r_ang_ax,
+    show_horizontal_border: :show_horz_border, show_vertical_border: :show_vert_border
+  }.freeze
+
+  def chart_keywords_with_new_names
+    labels = { number_format: "0.0", show_value: true, show_category_name: true, show_series_name: true }
+    trendline = { type: :linear, display_r_squared: true, display_equation: true, label: { number_format: "0.00" } }
+    {
+      bar_direction: :bar, show_negative_bubbles: true, series_lines: { line_color: "FF0000" }, band_formats: [{ idx: 0, fill_color: "00FF00" }],
+      pivot_formats: [{ idx: 0 }], split_position: 2, custom_split: [1], high_low_lines: { line_color: "0000FF" },
+      show_data_labels_over_max: true, frame_no_group: true,
+      data_labels: { **labels, labels: [{ idx: 0, **labels }] },
+      category_axis: { number_format: "0", tick_label_position: :low, tick_label_skip: 2, label_alignment: :left, label_offset: 50, no_multi_level_labels: true },
+      value_axis: { number_format: "0.0", tick_label_position: :high, display_units: { built_in_unit: :thousands, label: { number_format: "0" } } },
+      secondary_value_axis: { number_format: "0.00", tick_label_position: :none, display_units: :millions },
+      series_axis: { tick_label_position: :next_to, tick_label_skip: 3 },
+      view3d: { rotation_x: 10, rotation_y: 20, height_percent: 80, right_angle_axes: true },
+      data_table: { show_horizontal_border: true, show_vertical_border: false },
+      series: [
+        { categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1", category_ref_type: :num, data_labels: labels, trendline: trendline },
+        { categories: "S!$A$1:$A$1", values: "S!$C$1:$C$1", secondary_axis: true, trendlines: [trendline] }
+      ]
+    }
+  end
+
+  def one_sheet_with_chart
+    lambda do |w|
+      w.sheet("S") do |s|
+        s.row(["x", 1, 2])
+        yield s
+      end
+    end
+  end
+
+  def with_stored_chart_keyword_names(value)
+    case value
+    when Hash then value.to_h { |key, item| [CHART_KEYWORD_NAMES.fetch(key, key), with_stored_chart_keyword_names(item)] }
+    when Array then value.map { |item| with_stored_chart_keyword_names(item) }
+    else value
+    end
+  end
+
+  test "chart keywords are accepted under their spelled-out names, which write what the abbreviated names write" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    new_names = chart_keywords_with_new_names
+    old_names = with_stored_chart_keyword_names(new_names)
+    used = ->(value) { value.is_a?(Hash) ? value.flat_map { |key, item| [key, *used.call(item)] } : [*(value if value.is_a?(Array))].flat_map(&used) }
+    assert_equal(CHART_KEYWORD_NAMES.keys.sort, used.call(new_names).uniq.intersection(CHART_KEYWORD_NAMES.keys).sort)
+
+    definition = ->(options) { one_sheet_with_chart { |s| s.chart(:combo, **options) } }
+    built = written = nil
+    assert_equal("", capture_warnings do
+      built = Xlsxrb.build(&definition.call(new_names))
+      written = [Xlsxrb.write(built), Xlsxrb.write(&definition.call(new_names))].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") }
+    end)
+    warnings = capture_warnings do
+      built_from_old = Xlsxrb.build(&definition.call(old_names))
+      assert_equal(built_from_old.sheet(0).charts.first.to_h, built.sheet(0).charts.first.to_h)
+      assert_equal(written, [Xlsxrb.write(built_from_old), Xlsxrb.write(&definition.call(old_names))].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") })
+    end
+    assert_equal(old_names, built.sheet(0).charts.first.to_h.slice(*old_names.keys))
+    ["<c:barDir val=\"bar\"/>", "<c:showVal val=\"1\"/><c:showCatName val=\"1\"/><c:showSerName val=\"1\"/>", "<c:tickLblPos val=\"low\"/>",
+     "<c:lblAlgn val=\"l\"/><c:lblOffset val=\"50\"/><c:tickLblSkip val=\"2\"/><c:noMultiLvlLbl val=\"1\"/>",
+     "<c:builtInUnit val=\"thousands\"/>", "<c:builtInUnit val=\"millions\"/>", "<c:dispRSqr val=\"1\"/><c:dispEq val=\"1\"/>",
+     "<c:rotX val=\"10\"/><c:hPercent val=\"80\"/><c:rotY val=\"20\"/><c:rAngAx val=\"1\"/>",
+     "<c:showHorzBorder val=\"1\"/><c:showVertBorder val=\"0\"/>", "formatCode=\"0.00\""].each { |xml| written.each { |chart| assert_include(chart, xml) } }
+
+    expected = used.call(old_names).tally.slice(*CHART_KEYWORD_NAMES.values).to_h { |name, count| [name, count * 2] }
+    assert_equal(expected, warnings.scan(/keyword :(\w+) for chart/).flatten.map(&:to_sym).tally)
+    assert_equal([__FILE__], warnings.lines.map { |line| line[/\A(.*?):\d+: warning: \[Xlsxrb DEPRECATION\]/, 1] }.uniq)
+    CHART_KEYWORD_NAMES.each { |new_name, old_name| assert_include(warnings, "keyword #{old_name.inspect} for chart") && assert_include(warnings, "use #{new_name.inspect}. It will be rejected in version 0.4.0.") }
+  end
+
+  test "chart warns for an abbreviated keyword whose spelled-out name was already accepted" do
+    chart = ->(options) { Xlsxrb.build(&one_sheet_with_chart { |s| s.chart(:doughnut, series: [{ values: "S!$B$1:$C$1" }], **options) }).sheet(0).charts.first.to_h }
+    current = { first_slice_angle: 90, display_blanks_as: :zero, plot_visible_only: false }
+    assert_equal("", capture_warnings { assert_equal(current, chart.call(current).slice(*current.keys)) })
+    going = { first_slice_ang: 90, disp_blanks_as: :zero, plot_vis_only: false }
+    warnings = capture_warnings { assert_equal(going, chart.call(going).slice(*going.keys)) }
+    assert_equal(["keyword :first_slice_ang for chart is deprecated; use :first_slice_angle. It will be rejected in version 0.4.0.",
+                  "keyword :disp_blanks_as for chart is deprecated; use :display_blanks_as. It will be rejected in version 0.4.0.",
+                  "keyword :plot_vis_only for chart is deprecated; use :plot_visible_only. It will be rejected in version 0.4.0."],
+                 warnings.lines.map { |line| line[/DEPRECATION\] (.*)\n/, 1] })
+    assert_raise(ArgumentError.new("chart takes :bar_direction or :bar_dir, not both")) { capture_warnings { chart.call({ bar_direction: :bar, bar_dir: :bar }) } }
+    assert_raise(ArgumentError.new("unknown keyword: :bar_directon for chart; did you mean :bar_direction?")) { chart.call({ bar_directon: :bar }) }
+  end
+
+  test "ChartBuilder accepts chart keywords under their spelled-out names and warns for the abbreviated ones" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    new_names = chart_keywords_with_new_names
+    configure = lambda do |chart, options|
+      chart.data_labels(**options[:data_labels])
+      chart.category_axis(**options[:category_axis])
+      chart.value_axis = options[:value_axis]
+      chart.secondary_value_axis(**options[:secondary_value_axis])
+      chart.series_axis = options[:series_axis]
+      chart.view3d(**options[:view3d])
+      chart.data_table(**options[:data_table])
+      chart.series(**options[:series].first)
+      chart.series(categories: "S!$A$1:$A$1", values: "S!$C$1:$C$1") do |series|
+        series.data_labels(**options[:series].first[:data_labels])
+        series.trendline = options[:series].first[:trendline]
+      end
+    end
+    builders = %i[data_labels category_axis value_axis secondary_value_axis series_axis view3d data_table series]
+    definition = ->(options) { one_sheet_with_chart { |s| s.chart(:combo) { |chart| configure.call(chart, options) } } }
+    built = nil
+    assert_equal("", capture_warnings { built = Xlsxrb.build(&definition.call(new_names)) })
+    old_names = with_stored_chart_keyword_names(new_names)
+    stored = built.sheet(0).charts.first.to_h
+    assert_equal(old_names.slice(*builders).except(:series), stored.slice(*builders).except(:series))
+    assert_equal(old_names[:series].first, stored[:series].first)
+    assert_equal(old_names[:series].first.slice(:data_labels, :trendline), stored[:series].last.slice(:data_labels, :trendline))
+
+    warnings = capture_warnings { assert_equal(stored, Xlsxrb.build(&definition.call(old_names)).sheet(0).charts.first.to_h) }
+    ["keyword :show_val for ChartBuilder#data_labels is deprecated; use :show_value.",
+     "keyword :num_fmt for ChartBuilder#data_labels labels is deprecated; use :number_format.",
+     "keyword :lbl_offset for ChartBuilder#category_axis is deprecated; use :label_offset.",
+     "keyword :disp_units for ChartBuilder#value_axis= is deprecated; use :display_units.",
+     "keyword :num_fmt for ChartBuilder#value_axis= disp_units label is deprecated; use :number_format.",
+     "keyword :tick_lbl_pos for ChartBuilder#secondary_value_axis is deprecated; use :tick_label_position.",
+     "keyword :tick_lbl_skip for ChartBuilder#series_axis= is deprecated; use :tick_label_skip.",
+     "keyword :r_ang_ax for ChartBuilder#view3d is deprecated; use :right_angle_axes.",
+     "keyword :show_horz_border for ChartBuilder#data_table is deprecated; use :show_horizontal_border.",
+     "keyword :cat_ref_type for ChartBuilder#series is deprecated; use :category_ref_type.",
+     "keyword :disp_eq for ChartBuilder#series trendline is deprecated; use :display_equation.",
+     "keyword :show_ser_name for ChartBuilder::SeriesBuilder#data_labels is deprecated; use :show_series_name.",
+     "keyword :disp_r_sqr for ChartBuilder::SeriesBuilder#trendline= is deprecated; use :display_r_squared."].each { |message| assert_include(warnings, message) }
+    assert_equal([__FILE__], warnings.lines.map { |line| line[/\A(.*?):\d+: warning/, 1] }.uniq)
   end
 
   test "crosses_at of the secondary value axis is written in place of the default crossing in build and stream" do

@@ -320,7 +320,7 @@ module Xlsxrb
     #   Returns the configured data table options.
     #   @return [Object]
     # @overload data_table(**kwargs)
-    #   Configures data table options (e.g. `show_horz_border:`, `show_vert_border:`,
+    #   Configures data table options (e.g. `show_horizontal_border:`, `show_vertical_border:`,
     #   `show_outline:`, `show_keys:`).
     #   @return [void]
     # @api public
@@ -343,7 +343,7 @@ module Xlsxrb
     #   @return [Object]
     # @overload series_axis(**kwargs)
     #   Configures series axis using keyword arguments (`orientation:`, `delete:`, `position:`,
-    #   `major_tick_mark:`, `minor_tick_mark:`, `tick_lbl_pos:`, `tick_lbl_skip:`, `tick_mark_skip:`).
+    #   `major_tick_mark:`, `minor_tick_mark:`, `tick_label_position:`, `tick_label_skip:`, `tick_mark_skip:`).
     #   @return [void]
     # @api public
     # : (**untyped kwargs) -> untyped

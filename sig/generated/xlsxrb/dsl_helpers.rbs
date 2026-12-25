@@ -1100,6 +1100,27 @@ module Xlsxrb
 
     CHART_KEYS: untyped
 
+    # Chart keywords whose names change in 0.4.0, for {rename_keywords}: +renames+ maps the new name
+    # to the name the 0.3 series stores, +deprecated+ maps a name that is going away to what replaces
+    # it, and +nested+ maps the keyword of a Hash, or of an Array of Hashes, to the table for it.
+    CHART_NUMBER_FORMAT_KEYWORDS: untyped
+
+    CHART_LABEL_KEYWORDS: untyped
+
+    CHART_DATA_LABELS_KEYWORDS: untyped
+
+    CHART_AXIS_KEYWORDS: untyped
+
+    CHART_TRENDLINE_KEYWORDS: untyped
+
+    CHART_SERIES_KEYWORDS: untyped
+
+    CHART_VIEW3D_KEYWORDS: untyped
+
+    CHART_DATA_TABLE_KEYWORDS: untyped
+
+    CHART_KEYWORDS: untyped
+
     # Extensions accepted for a detected format besides its own name.
     IMAGE_EXTENSION_ALIASES: untyped
 
@@ -1195,10 +1216,39 @@ module Xlsxrb
     # @param allowed [Array<Symbol>] Permitted keyword symbols.
     # @param context [String] Context label used in error messages.
     # @param aliases [Hash{Symbol => Symbol}] Deprecated/renamed keys to hint when rejected.
+    # @param changes [Hash, nil] Keywords whose names change in 0.4.0, as {rename_keywords} takes them;
+    #   the result has them under the names the 0.3 series stores, which are the names in +allowed+.
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] If any unknown keyword is provided.
-    # : (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol, Symbol]) -> Hash[Symbol, untyped]
-    def self.validate_allowed_keywords: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol, Symbol]) -> Hash[Symbol, untyped]
+    # : (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol, Symbol], ?changes: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
+    def self.validate_allowed_keywords: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol, Symbol], ?changes: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
+
+    # Returns +value+ with the keywords that +changes+ renames stored under the names the 0.3 series
+    # uses, in a Hash and in every Hash of an Array, and warns for each keyword that 0.4.0 rejects.
+    #
+    # @param value [Object] A Hash of keywords, an Array of such Hashes, or a value to return as it is.
+    # @param changes [Hash] +:renames+ maps a new name to the name in use, +:deprecated+ maps a name
+    #   that is going away to the Symbol or the text of what replaces it, and +:nested+ maps a keyword
+    #   to the changes for its value.
+    # @param context [String] What the keywords belong to, for messages.
+    # @return [Object]
+    # @raise [ArgumentError] If a keyword is given under both its new name and the name in use.
+    # @api private
+    # : (untyped value, Hash[Symbol, untyped] changes, String context) -> untyped
+    def self.rename_keywords: (untyped value, Hash[Symbol, untyped] changes, String context) -> untyped
+
+    # Warns that the keyword +key+ of +context+ is rejected from 0.4.0, naming +replacement+.
+    #
+    # @api private
+    # : (Symbol key, Symbol | String replacement, String context) -> nil
+    def self.warn_deprecated_keyword: (Symbol key, Symbol | String replacement, String context) -> nil
+
+    # Returns the keywords to suggest for a misspelled one: +allowed+ with the names that +changes+
+    # renames or deprecates replaced by the new names.
+    #
+    # @api private
+    # : (Array[Symbol] allowed, Hash[Symbol, untyped] changes) -> Array[Symbol]
+    def self.current_keywords: (Array[Symbol] allowed, Hash[Symbol, untyped] changes) -> Array[Symbol]
 
     # Normalizes and validates keyword options for {Elements::AppProperties}, mapping +:application+ to +:app_name+.
     #
