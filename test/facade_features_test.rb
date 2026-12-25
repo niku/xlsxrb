@@ -2104,11 +2104,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.sheet("S") do |s|
         s.row(%w[k a])
         s.row(["x", 1])
-        s.chart(:bar, from_column: 4, from_row: 0, to_column: 10, to_row: 12) do |c|
+        s.chart(:column, from_column: 4, from_row: 0, to_column: 10, to_row: 12) do |c|
           c.title(text: "Bar <Title>", font: { bold: true })
           c.series(name: "A", categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2")
         end
-        s.chart(:bar, from_column: 4, from_row: 14, to_column: 10, to_row: 26) do |c|
+        s.chart(:column, from_column: 4, from_row: 14, to_column: 10, to_row: 26) do |c|
           c.title(font: { bold: true })
           c.series(name: "A", categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2")
         end
@@ -2129,7 +2129,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.sheet("S") do |s|
         s.row(%w[k a])
         s.row(["x", 1])
-        s.chart(:bar, from_column: 4, from_row: 0, to_column: 10, to_row: 12) do |c|
+        s.chart(:column, from_column: 4, from_row: 0, to_column: 10, to_row: 12) do |c|
           c.series(name: "A", categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2")
           c.category_axis(number_format: "General")
           c.value_axis(number_format: "0.0")
@@ -2394,6 +2394,37 @@ class FacadeFeaturesTest < Test::Unit::TestCase
                    warnings)
       assert_not_equal(chart_xml.call(type, base), flat_xml, flat.inspect)
       assert_equal("", capture_warnings { assert_equal(flat_xml, chart_xml.call(type, nest.call(with.merge(leaf => value))), flat.inspect) })
+    end
+  end
+
+  test "a chart of type :bar without a direction warns that 0.4.0 writes horizontal bars, in build and stream" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    message = "warning: [Xlsxrb DEPRECATION] chart type :bar without bar_direction: writes vertical bars, and will write horizontal bars in version 0.4.0. " \
+              "Use type :column for vertical bars, or pass bar_direction: :bar to chart for horizontal bars.\n"
+    series = [{ values: "S!$B$1:$C$1" }]
+    direction = ->(bytes) { zip_entry(bytes, "xl/charts/chart1.xml")[/<c:barDir val="(\w+)"/, 1] }
+    {
+      ->(s) { s.chart(:bar, series: series) } => __LINE__,
+      ->(s) { s.chart(type: :bar, series: series) } => __LINE__,
+      ->(s) { s.chart(:bar) { |c| c.series = series } } => __LINE__,
+      ->(s) { s.chart(series: series) { |c| c.type = :bar } } => __LINE__
+    }.each do |chart, line|
+      [->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }, ->(definition) { Xlsxrb.write(&definition) }].each do |write|
+        assert_equal("#{__FILE__}:#{line}: #{message}", capture_warnings { assert_equal("col", direction.call(write.call(one_sheet_with_chart(&chart)))) })
+      end
+    end
+
+    {
+      ->(s) { s.chart(:bar, series: series, bar_direction: :bar) } => "bar",
+      ->(s) { s.chart(:bar, series: series, bar_direction: :column) } => "col",
+      ->(s) { s.chart(:column, series: series) } => "col",
+      ->(s) { s.chart(series: series) } => "col",
+      ->(s) { s.chart(:bar3d, series: series) } => "col"
+    }.each do |chart, expected|
+      [->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }, ->(definition) { Xlsxrb.write(&definition) }].each do |write|
+        assert_equal("", capture_warnings { assert_equal(expected, direction.call(write.call(one_sheet_with_chart(&chart)))) })
+      end
     end
   end
 

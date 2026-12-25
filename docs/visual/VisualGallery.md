@@ -2671,7 +2671,7 @@ Xlsxrb.write("chart_bar.xlsx") do |wb|
     s.row(["Feb", 200])
 
     s.chart(
-      type: :bar,
+      type: :column,
       title: "Monthly Sales",
       from_column: 2,
       from_row: 0,
@@ -2714,7 +2714,7 @@ Xlsxrb.write("chart_bar_stacked.xlsx") do |wb|
     s.row([2025, 120, 180])
     s.row([2026, 140, 210])
     s.chart(
-      type: :bar,
+      type: :column,
       grouping: :stacked,
       title: "Stacked Bar Chart",
       from_column: 0, from_row: 5, to_column: 7, to_row: 17,
@@ -2756,7 +2756,7 @@ Xlsxrb.write("chart_bar_percent_stacked.xlsx") do |wb|
     s.row([2025, 120, 180])
     s.row([2026, 140, 210])
     s.chart(
-      type: :bar,
+      type: :column,
       grouping: :percent_stacked,
       title: "100% Stacked Bar Chart",
       from_column: 0, from_row: 5, to_column: 7, to_row: 17,
@@ -4374,7 +4374,7 @@ Xlsxrb.write("report_sales_dashboard.xlsx") do |wb|
           ], cell_styles: %i[total_row total_row total_row total_row pct])
 
     s.chart(
-      type: :bar,
+      type: :column,
       title: "Q1 vs Q2 Regional Sales",
       from_column: 0,
       from_row: 8,

@@ -402,7 +402,7 @@ module Xlsxrb
       # Adds a chart to the active sheet.
       #
       # @example
-      #   s.chart(:bar) do |chart_builder|
+      #   s.chart(:column) do |chart_builder|
       #     chart_builder.title = "Quarterly Sales"
       #     chart_builder.series(values: "Sheet1!$B$2:$B$5", categories: "Sheet1!$A$2:$A$5", name: "Revenue")
       #   end

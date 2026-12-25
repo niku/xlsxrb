@@ -312,7 +312,7 @@ module Xlsxrb
         end
 
         if feature_set[:charts_and_shapes]
-          sheet.chart(type: :bar, title: "Sales Chart", from_column: 9, from_row: 1, to_column: 14, to_row: 10,
+          sheet.chart(type: :column, title: "Sales Chart", from_column: 9, from_row: 1, to_column: 14, to_row: 10,
                       series: [{ name: "Amount", categories: "Main!$B$2:$B$5", values: "Main!$E$2:$E$5" }])
           sheet.shape(preset: :round_rect, text: "Banner", from_column: 9, from_row: 11, to_column: 12, to_row: 13)
         end

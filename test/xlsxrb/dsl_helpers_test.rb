@@ -1416,6 +1416,38 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_include(warnings, "keyword :old for chart is deprecated; use :new. It will be rejected in version 0.4.0.\n")
   end
 
+  test "warn_bar_chart_without_direction warns at the caller for the type :bar with no direction, and for nothing else" do
+    message = "chart type :bar without bar_direction: writes vertical bars, and will write horizontal bars in version 0.4.0. " \
+              "Use type :column for vertical bars, or pass bar_direction: :bar to chart for horizontal bars."
+    [{ type: :bar }, { type: :bar, bar_dir: nil, title: "T" }].each do |options|
+      warnings = capture_warnings { Xlsxrb::DslHelpers.warn_bar_chart_without_direction(options) }
+
+      assert_equal(["[Xlsxrb DEPRECATION] #{message}\n"], warnings.lines.map { |line| line.sub(/\A.*?: warning: /, "") })
+    end
+    [{ type: :bar, bar_dir: :col }, { type: :bar, bar_dir: :bar }, { type: :bar, bar_dir: false }, { type: :column }, { type: :bar3d }, { bar_dir: nil }, {}].each do |options|
+      assert_equal("", capture_warnings { Xlsxrb::DslHelpers.warn_bar_chart_without_direction(options) }, options.inspect)
+    end
+    return if defined?(RBS::Test) # The line a warning names is the wrapper's under RBS runtime checks.
+
+    line = __LINE__ + 1
+    warnings = capture_warnings { Xlsxrb::DslHelpers.warn_bar_chart_without_direction({ type: :bar }) }
+
+    assert_equal("#{__FILE__}:#{line}: warning: [Xlsxrb DEPRECATION] #{message}\n", warnings)
+
+    # Reached through chart, the warning names the line that called chart.
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        line = __LINE__ + 1
+        s.chart(type: :bar, series: [{ values: "S!$A$1:$A$1" }])
+      end
+    end
+
+    warnings = capture_warnings { Xlsxrb.build(&definition) }
+
+    assert_equal("#{__FILE__}:#{line}: warning: [Xlsxrb DEPRECATION] #{message}\n", warnings)
+  end
+
   test "rename_keywords warns at the caller for each keyword that 0.4.0 rejects and keeps its value" do
     omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
 
@@ -2283,7 +2315,7 @@ class DslHelpersTest < Test::Unit::TestCase
       w.sheet("S") do |s|
         s.row([1])
         s.shape(preset: :rect, fill_color: :red, line_color: "#00f")
-        s.chart(:bar, series: [{ values: "S!$A$1:$A$1", fill_color: :green }])
+        s.chart(:column, series: [{ values: "S!$A$1:$A$1", fill_color: :green }])
       end
     end
     assert_equal("FF0000", wb.sheet("S").shapes.first.to_h[:fill_color])
@@ -2316,7 +2348,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(preset: :rect, from_column: -1) } } }
     assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(preset: :rect, from_row: 5, to_row: 2) } } }
     assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.image(png, from_column: 9, to_column: 2) } } }
-    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:bar, from_column: 5, to_column: 2) } } }
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:column, from_column: 5, to_column: 2) } } }
 
     # Workbook#valid? catches invalid refs and anchors on manually edited workbooks
     base = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }
@@ -2836,7 +2868,7 @@ class DslHelpersTest < Test::Unit::TestCase
      ->(w) { w.sheet("S") { |s| s.comment("A1", "x", from_column: 0, from_row: 0, to_column: 16_384, to_row: 1) } },
      ->(w) { w.sheet("S") { |s| s.shape(preset: :rect, from_column: 16_384, to_column: 16_390, from_row: 0, to_row: 2) } },
      ->(w) { w.sheet("S") { |s| s.shape(preset: :rect, from_column: 0, to_column: 2, from_row: 0, to_row: 1_048_576) } },
-     ->(w) { w.sheet("S") { |s| s.chart(:bar, from_column: 16_384, from_row: 0) } }].each do |fn|
+     ->(w) { w.sheet("S") { |s| s.chart(:column, from_column: 16_384, from_row: 0) } }].each do |fn|
       assert_raise(ArgumentError) { Xlsxrb.build(&fn) }
       assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new, &fn) }
     end

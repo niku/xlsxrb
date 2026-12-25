@@ -7,7 +7,7 @@ module Xlsxrb
   #
   # @example Create a chart definition
   #   builder = ChartBuilder.new
-  #   builder.type = :bar
+  #   builder.type = :column
   #   builder.title = "Quarterly Sales"
   #   builder.series do |s|
   #     s.name = "2026"

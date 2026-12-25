@@ -919,6 +919,14 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def self.validate_chart_options!: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
 
+    # Warns about a chart of type +:bar+ whose direction is left out, because 0.4.0 changes what it writes.
+    #
+    # @param options [Hash] Chart options under the names the 0.3 series stores.
+    # @return [void]
+    # @api private
+    # : (Hash[Symbol, untyped] options) -> void
+    def self.warn_bar_chart_without_direction: (Hash[Symbol, untyped] options) -> void
+
     # Validates enum values in +opts+ against canonical Symbols in {Elements::Enums}.
     #
     # @param opts [Hash]

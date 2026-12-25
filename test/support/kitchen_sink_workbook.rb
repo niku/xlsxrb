@@ -118,7 +118,7 @@ module KitchenSinkWorkbook
         s.header_footer(odd_header: "&CKitchen Sink Report", odd_footer: "&RPage &P of &N")
 
         s.image(MINIMAL_PNG, extension: "png", from_column: 6, from_row: 0, to_column: 8, to_row: 4)
-        s.chart(type: :bar, title: "KPI Budget Comparison", from_column: 0, from_row: 7, to_column: 5, to_row: 19,
+        s.chart(type: :column, title: "KPI Budget Comparison", from_column: 0, from_row: 7, to_column: 5, to_row: 19,
                 series: [{ name: "Budget", categories: "'Summary & KPIs'!$C$3:$C$5", values: "'Summary & KPIs'!$D$3:$D$5" }])
         s.chart(type: :line, title: "Quarter Trend", from_column: 6, from_row: 7, to_column: 11, to_row: 19,
                 series: [{ name: "BudgetLine", categories: "'Summary & KPIs'!$C$3:$C$5", values: "'Summary & KPIs'!$D$3:$D$5" }])

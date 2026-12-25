@@ -283,7 +283,7 @@ class ChartBuilderTest < Test::Unit::TestCase
       w.sheet("S") do |s|
         s.row(%w[Cat Val])
         s.row(["A", 10])
-        s.chart(:bar) do |c|
+        s.chart(:column) do |c|
           c.series(categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2")
           c.category_axis = { position: :bottom }
           c.value_axis = { position: :left }

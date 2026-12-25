@@ -150,7 +150,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
         sheet.threaded_comment("B2", "thread", author: "QA").tap { |ret| assert_nil(ret, "#threaded_comment must return nil") }
         sheet.image(KitchenSinkWorkbook::MINIMAL_PNG, extension: "png", from_column: 5, from_row: 0, to_column: 6, to_row: 2).tap { |ret| assert_nil(ret, "#image must return nil") }
         sheet.table("A3:B4", name: "SalesTable", columns: %w[C1 C2]).tap { |ret| assert_nil(ret, "#table must return nil") }
-        sheet.chart(type: :bar, from_column: 5, from_row: 3, to_column: 8, to_row: 10, series: [{ categories: "S1!$A$1:$A$2", values: "S1!$B$1:$B$2" }]).tap { |ret| assert_nil(ret, "#chart must return nil") }
+        sheet.chart(type: :column, from_column: 5, from_row: 3, to_column: 8, to_row: 10, series: [{ categories: "S1!$A$1:$A$2", values: "S1!$B$1:$B$2" }]).tap { |ret| assert_nil(ret, "#chart must return nil") }
         sheet.shape(preset: :rect, text: "ok", from_column: 5, from_row: 11, to_column: 7, to_row: 12).tap { |ret| assert_nil(ret, "#shape must return nil") }
         sheet.data_validation("C1:C2", list: %w[A B]).tap { |ret| assert_nil(ret, "#data_validation must return nil") }
         sheet.conditional_format("D1:D2", type: :cell_is, operator: :greater_than, formula: "0", priority: 1, fill_color: "FFDBEAFE").tap { |ret| assert_nil(ret, "#conditional_format must return nil") }
@@ -805,7 +805,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
         w.sheet("S") do |s|
           s.row(%w[a b])
           s.row([1, 2])
-          s.chart(:bar, series: [{ categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2" }], to_column: 8, to_row: 15, legend: legend)
+          s.chart(:column, series: [{ categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2" }], to_column: 8, to_row: 15, legend: legend)
         end
       end
     end
@@ -1343,7 +1343,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
           s.row([1, +"a", 3])
           s.row([2, +"b", 4])
           s.chart do |chart|
-            chart.type = :bar
+            chart.type = :column
             chart.title = +"Sales"
             chart.style = 2
             chart.legend(position: :bottom, font: { name: +"Arial" })

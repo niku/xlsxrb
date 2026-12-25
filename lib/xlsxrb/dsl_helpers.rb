@@ -1794,6 +1794,19 @@ module Xlsxrb
       end
     end
 
+    # Warns about a chart of type +:bar+ whose direction is left out, because 0.4.0 changes what it writes.
+    #
+    # @param options [Hash] Chart options under the names the 0.3 series stores.
+    # @return [void]
+    # @api private
+    #: (Hash[Symbol, untyped] options) -> void
+    def self.warn_bar_chart_without_direction(options)
+      return unless options[:type] == :bar && options[:bar_dir].nil?
+
+      Deprecation.warn("chart type :bar without bar_direction: writes vertical bars, and will write horizontal bars in version 0.4.0. " \
+                       "Use type :column for vertical bars, or pass bar_direction: :bar to chart for horizontal bars.", uplevel: nil)
+    end
+
     # Validates enum values in +opts+ against canonical Symbols in {Elements::Enums}.
     #
     # @param opts [Hash]

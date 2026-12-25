@@ -211,7 +211,7 @@ class XsdValidationTest < Test::Unit::TestCase
           s.row(["East", 120, 180])
           s.row(["West", 300, 320])
 
-          s.chart(type: :bar,
+          s.chart(type: :column,
                   title: "Regional Sales",
                   series: [
                     { categories: "ChartSheet!$A$2:$A$5", values: "ChartSheet!$B$2:$B$5" },

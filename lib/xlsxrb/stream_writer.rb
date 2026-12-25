@@ -680,7 +680,7 @@ module Xlsxrb
       # Adds a chart to the active sheet.
       #
       # @example
-      #   s.chart(:bar) do |chart_builder|
+      #   s.chart(:column) do |chart_builder|
       #     chart_builder.title = "Quarterly Sales"
       #     chart_builder.series(values: "Sheet1!$B$2:$B$5", categories: "Sheet1!$A$2:$A$5", name: "Revenue")
       #   end
@@ -2376,6 +2376,7 @@ module Xlsxrb
         yield builder
         options = DslHelpers.validate_chart_options!(builder.options.merge(options))
       end
+      DslHelpers.warn_bar_chart_without_direction(options)
 
       options = { from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0 }.merge(options)
       DslHelpers.validate_drawing_anchor!(

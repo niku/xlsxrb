@@ -66,7 +66,7 @@ class ContractTest < Test::Unit::TestCase
         s.row(["Jan", 100])
         s.row(["Feb", 200])
         s.row(["Mar", 300])
-        s.chart(type: :bar, title: "Quarterly Revenue",
+        s.chart(type: :column, title: "Quarterly Revenue",
                 series: [{ categories: "Sales!$A$2:$A$4", values: "Sales!$B$2:$B$4" }])
       end
     end
@@ -135,7 +135,7 @@ class ContractTest < Test::Unit::TestCase
       w.sheet("S1") do |s|
         s.row(%w[X Y])
         s.row([1, 10])
-        s.chart(type: :bar, title: "Axes Test",
+        s.chart(type: :column, title: "Axes Test",
                 series: [{ categories: "S1!$A$2:$A$2", values: "S1!$B$2:$B$2" }],
                 legend: { position: :bottom },
                 category_axis: { title: "Categories" },
@@ -163,7 +163,7 @@ class ContractTest < Test::Unit::TestCase
       w.sheet("DL") do |s|
         s.row(%w[Cat Val])
         s.row(["A", 50])
-        s.chart(type: :bar, title: "DL Test",
+        s.chart(type: :column, title: "DL Test",
                 series: [{ categories: "DL!$A$2:$A$2", values: "DL!$B$2:$B$2" }],
                 data_labels: { show_value: true })
       end
@@ -184,7 +184,7 @@ class ContractTest < Test::Unit::TestCase
       w.sheet("Multi") do |s|
         s.row(%w[X Y Z])
         s.row([1, 10, 20])
-        s.chart(type: :bar, title: "Chart1",
+        s.chart(type: :column, title: "Chart1",
                 series: [{ categories: "Multi!$A$2:$A$2", values: "Multi!$B$2:$B$2" }])
         s.chart(type: :pie, title: "Chart2",
                 series: [{ categories: "Multi!$A$2:$A$2", values: "Multi!$C$2:$C$2" }])
@@ -208,7 +208,7 @@ class ContractTest < Test::Unit::TestCase
         s.row(%w[Label Amount])
         s.row(["Alpha", 100])
         s.row(["Beta", 200])
-        s.chart(type: :bar, title: "Cache Test",
+        s.chart(type: :column, title: "Cache Test",
                 series: [{ categories: "Cache!$A$2:$A$3", values: "Cache!$B$2:$B$3" }])
       end
     end
@@ -327,7 +327,7 @@ class ContractTest < Test::Unit::TestCase
               w.sheet("S") do |s|
                 s.row(%w[X Y])
                 s.row([1, 10])
-                s.chart(type: :bar, title: "NS",
+                s.chart(type: :column, title: "NS",
                         series: [{ categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2" }])
               end
             end
@@ -337,7 +337,7 @@ class ContractTest < Test::Unit::TestCase
               w.sheet("S") do |s|
                 s.row(%w[X Y])
                 s.row([1, 10])
-                s.chart(type: :bar, title: "NS",
+                s.chart(type: :column, title: "NS",
                         series: [{ categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2" }])
               end
             end
@@ -373,7 +373,7 @@ class ContractTest < Test::Unit::TestCase
               w.sheet("S") do |s|
                 s.row(%w[X Y])
                 s.row([1, 10])
-                s.chart(type: :bar, title: "NS Check",
+                s.chart(type: :column, title: "NS Check",
                         series: [{ categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2" }])
               end
             end
@@ -383,7 +383,7 @@ class ContractTest < Test::Unit::TestCase
               w.sheet("S") do |s|
                 s.row(%w[X Y])
                 s.row([1, 10])
-                s.chart(type: :bar, title: "NS Check",
+                s.chart(type: :column, title: "NS Check",
                         series: [{ categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2" }])
               end
             end

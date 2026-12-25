@@ -53,7 +53,7 @@ Xlsxrb.write(output_path) do |wb|
           ], cell_styles: %i[total_row total_row total_row total_row pct])
 
     s.chart(
-      type: :bar,
+      type: :column,
       title: "Q1 vs Q2 Regional Sales",
       from_column: 0,
       from_row: 8,

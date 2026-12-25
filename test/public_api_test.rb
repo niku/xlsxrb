@@ -194,8 +194,8 @@ class PublicApiTest < Test::Unit::TestCase
               s.row([10, 20])
               s.image(png, extension: "png", from_column: 1, from_row: 2, to_column: 4, to_row: 8,
                            from_column_offset: 100, from_row_offset: 200, to_column_offset: 300, to_row_offset: 400)
-              s.chart(:bar, series: [{ values: "S!$A$1:$B$1" }], from_column: 2, from_row: 3, to_column: 6, to_row: 12,
-                            from_column_offset: 111, from_row_offset: 222, to_column_offset: 333, to_row_offset: 444)
+              s.chart(:column, series: [{ values: "S!$A$1:$B$1" }], from_column: 2, from_row: 3, to_column: 6, to_row: 12,
+                               from_column_offset: 111, from_row_offset: 222, to_column_offset: 333, to_row_offset: 444)
               s.shape(preset: :rect, text: "hi", from_column: 3, from_row: 4, to_column: 7, to_row: 9,
                       from_column_offset: 11, from_row_offset: 22, to_column_offset: 33, to_row_offset: 44)
             end
@@ -210,8 +210,8 @@ class PublicApiTest < Test::Unit::TestCase
               s.row([10, 20])
               s.image(png, extension: "png", from_column: 1, from_row: 2, to_column: 4, to_row: 8,
                            from_column_offset: 100, from_row_offset: 200, to_column_offset: 300, to_row_offset: 400)
-              s.chart(:bar, series: [{ values: "S!$A$1:$B$1" }], from_column: 2, from_row: 3, to_column: 6, to_row: 12,
-                            from_column_offset: 111, from_row_offset: 222, to_column_offset: 333, to_row_offset: 444)
+              s.chart(:column, series: [{ values: "S!$A$1:$B$1" }], from_column: 2, from_row: 3, to_column: 6, to_row: 12,
+                               from_column_offset: 111, from_row_offset: 222, to_column_offset: 333, to_row_offset: 444)
               s.shape(preset: :rect, text: "hi", from_column: 3, from_row: 4, to_column: 7, to_row: 9,
                       from_column_offset: 11, from_row_offset: 22, to_column_offset: 33, to_row_offset: 44)
             end
@@ -2140,7 +2140,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.row(%w[Month Value])
         s.row(["Jan", 100])
         s.row(["Feb", 200])
-        s.chart(type: :bar, title: "Sales Data", series: [{ categories: "Sales!$A$2:$A$3", values: "Sales!$B$2:$B$3" }])
+        s.chart(type: :column, title: "Sales Data", series: [{ categories: "Sales!$A$2:$A$3", values: "Sales!$B$2:$B$3" }])
       end
     end
 
@@ -2207,7 +2207,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.row(["Jan", 100])
         s.row(["Feb", 200])
         s.chart do |c|
-          c.type = :bar
+          c.type = :column
           c.title = "Sales Data"
           c.series(categories: "Sales!$A$2:$A$3", values: "Sales!$B$2:$B$3")
         end
@@ -2790,7 +2790,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "ChartBuilder#series adds value directly when no block given" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.chart(:bar) do |c|
+        s.chart(:column) do |c|
           c.series(values: "Sheet1!$B$1:$B$5")
         end
       end
@@ -3111,7 +3111,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#chart without block" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.chart(type: :bar, title: { text: "No Block" })
+        s.chart(type: :column, title: { text: "No Block" })
       end
     end
     chart = wb.sheet(0).charts.first
@@ -3832,7 +3832,7 @@ class PublicApiTest < Test::Unit::TestCase
       sheet.data_validation("A1", type: :list, formula1: '"A,B,C"')
 
       # chart
-      sheet.chart(type: :bar, from_column: 3, from_row: 0, to_column: 8, to_row: 12) do |c|
+      sheet.chart(type: :column, from_column: 3, from_row: 0, to_column: 8, to_row: 12) do |c|
         c.title = "My Chart"
         c.series do |s|
           s.values = [1, 2, 3]
@@ -5313,7 +5313,7 @@ class PublicApiTest < Test::Unit::TestCase
       [:comment, ->(w) { w.comment("A1", "Note") }],
       [:threaded_comment, ->(w) { w.threaded_comment("B1", "Thread") }],
       [:sparkline_group, ->(w) { w.sparkline_group(sparklines: [{ data_ref: "A2:B2", location_ref: "C2" }]) }],
-      [:chart, ->(w) { w.chart(:bar) { |c| c.series(values: "Data!$B$2:$B$2") } }],
+      [:chart, ->(w) { w.chart(:column) { |c| c.series(values: "Data!$B$2:$B$2") } }],
       [:image, ->(w) { w.image(png) }],
       [:background_image, :background_image.to_proc],
       [:background_image=, ->(w) { w.background_image = { data: png, extension: "png" } }],
@@ -6869,7 +6869,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.row(["North", 10, 20])
         s.row(["South", 15, 25])
 
-        s.chart(:bar, title: "Sales Bar", from_column: 4, from_row: 0, to_column: 10, to_row: 12) do |c|
+        s.chart(:column, title: "Sales Bar", from_column: 4, from_row: 0, to_column: 10, to_row: 12) do |c|
           c.series(values: "Charts!$B$2:$B$3", categories: "Charts!$A$2:$A$3", name: "Q1")
           assert_nil(c.gap_width)
           c.gap_width = 75

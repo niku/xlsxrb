@@ -136,7 +136,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
           manual_max: 200,
           line_weight: 1.5
         )
-        s.chart(:bar) do |c|
+        s.chart(:column) do |c|
           c.title = "Quarterly Sales"
           c.series(name: "Sales", values: "Analytics!$B$2:$B$4", categories: "Analytics!$A$2:$A$4")
         end

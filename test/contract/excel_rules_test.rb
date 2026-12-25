@@ -157,7 +157,7 @@ class ExcelRulesTest < Test::Unit::TestCase
       w.sheet("SheetA") do |s|
         s.row(%w[Cat Val])
         s.row(["A", 10])
-        s.chart(type: :bar, title: "ChartA", from_column: 3, from_row: 0, to_column: 8, to_row: 10,
+        s.chart(type: :column, title: "ChartA", from_column: 3, from_row: 0, to_column: 8, to_row: 10,
                 series: [{ name: "S1", categories: "SheetA!$A$2:$A$2", values: "SheetA!$B$2:$B$2" }])
       end
       w.sheet("SheetB") do |s|
@@ -201,7 +201,7 @@ class ExcelRulesTest < Test::Unit::TestCase
         s.row(%w[Cat Val])
         s.row(["A", 10])
         s.image(minimal_png, extension: "png", from_column: 0, from_row: 3, to_column: 2, to_row: 6)
-        s.chart(type: :bar, title: "MixedChart", from_column: 3, from_row: 0, to_column: 8, to_row: 10,
+        s.chart(type: :column, title: "MixedChart", from_column: 3, from_row: 0, to_column: 8, to_row: 10,
                 series: [{ name: "S1", categories: "Mixed!$A$2:$A$2", values: "Mixed!$B$2:$B$2" }])
       end
     end
@@ -325,7 +325,7 @@ class ExcelRulesTest < Test::Unit::TestCase
       w.sheet("Charts") do |s|
         s.row(%w[Cat Val])
         s.row(["A", 10])
-        s.chart(type: :bar, from_column: 2, from_row: 0, to_column: 6, to_row: 10,
+        s.chart(type: :column, from_column: 2, from_row: 0, to_column: 6, to_row: 10,
                 series: [{ name: "S1", categories: "Charts!$A$2:$A$2", values: "Charts!$B$2:$B$2" }])
       end
     end

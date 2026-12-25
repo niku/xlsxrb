@@ -15,7 +15,7 @@ Xlsxrb.write(output_path) do |wb|
     s.row(["Feb", 200])
 
     s.chart(
-      type: :bar,
+      type: :column,
       title: "Monthly Sales",
       from_column: 2,
       from_row: 0,
