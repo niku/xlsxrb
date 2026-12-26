@@ -88,6 +88,50 @@ class PublicApiSnapshotTest < Test::Unit::TestCase
     end
   end
 
+  def test_extract_lists_a_class_under_another_name_with_the_members_of_the_class
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "sample.rbs"), <<~RBS)
+        module SampleApi
+          # @deprecated Use Thing.
+          # @api public
+          class OldThing = Thing
+
+          # @api private
+          class HiddenThing = Thing
+
+          class UnmarkedThing = Thing
+
+          # @api public
+          class Thing
+            attr_reader name: String
+
+            def self.build: () -> Thing
+
+            # @api private
+            def internal: () -> void
+          end
+
+          # @api public
+          class ThingList
+            def size: () -> Integer
+          end
+        end
+      RBS
+
+      snap = Xlsxrb::Quality::PublicApiSnapshot.extract(sig_dir: dir)
+      assert_equal(
+        { "SampleApi::OldThing" => { "kind" => "class", "deprecated" => true }, "SampleApi::Thing" => { "kind" => "class", "deprecated" => false },
+          "SampleApi::ThingList" => { "kind" => "class", "deprecated" => false } },
+        snap["containers"]
+      )
+      assert_equal(
+        %w[SampleApi::OldThing#name SampleApi::OldThing.build SampleApi::Thing#name SampleApi::Thing.build SampleApi::ThingList#size],
+        snap["members"].keys
+      )
+      assert_equal(snap["members"]["SampleApi::Thing#name"], snap["members"]["SampleApi::OldThing#name"])
+    end
+  end
+
   def test_committed_snapshot_covers_inherited_public_readers_and_excludes_internals
     expected = JSON.parse(File.read(SNAPSHOT_PATH, encoding: Encoding::UTF_8))
     members = expected.fetch("members")

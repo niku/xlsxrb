@@ -246,7 +246,7 @@ module Xlsxrb
 
     # Workbook calculation properties (<calcPr>).
     # @api public
-    class CalcProperties
+    class CalculationProperties
       include MetadataRecord
 
       ATTRIBUTE_TYPES: untyped
@@ -1097,7 +1097,7 @@ module Xlsxrb
 
     # Worksheet calculation properties (<sheetCalcPr>).
     # @api public
-    class SheetCalcProperties
+    class SheetCalculationProperties
       include MetadataRecord
 
       ATTRIBUTE_TYPES: untyped
@@ -3025,7 +3025,7 @@ module Xlsxrb
 
     # Cell format record in stylesheet (<xf> in <cellXfs> or <cellStyleXfs>).
     # @api public
-    class CellXf
+    class CellFormat
       include MetadataRecord
 
       # Referenced number format ID (`numFmtId`).
@@ -3157,7 +3157,7 @@ module Xlsxrb
 
     # Differential format in stylesheet (<dxf> in <dxfs>).
     # @api public
-    class Dxf
+    class DifferentialFormat
       include MetadataRecord
 
       # Differential font override, or nil.

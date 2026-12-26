@@ -163,10 +163,10 @@ module Xlsxrb
 
       # Returns worksheet calculation properties (<sheetCalcPr>), or nil if none configured.
       #
-      # @return [Elements::SheetCalcProperties, nil]
+      # @return [Elements::SheetCalculationProperties, nil]
       # @api public
-      # : () -> Elements::SheetCalcProperties?
-      def sheet_calc_properties: () -> Elements::SheetCalcProperties?
+      # : () -> Elements::SheetCalculationProperties?
+      def sheet_calc_properties: () -> Elements::SheetCalculationProperties?
 
       # @param name [String] The worksheet name (max 31 characters).
       # @param rows [Array<Elements::Row>] Rows in the sheet.

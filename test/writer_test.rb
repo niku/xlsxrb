@@ -8716,7 +8716,7 @@ class WriterTest < Test::Unit::TestCase
     assert_equal({ full_calc_on_load: true }, r_ws.sheet_calc_properties.to_h)
     refute(r_ws.sheet_properties.to_h.key?(:full_calc_on_load))
 
-    # Verify explicit full_calc_on_load: false round-trips on SheetCalcProperties
+    # Verify explicit full_calc_on_load: false round-trips on SheetCalculationProperties
     wb_false = Xlsxrb.build do |b|
       b.sheet("SFalse") { |s| s.sheet_calc_properties(full_calc_on_load: false) }
     end

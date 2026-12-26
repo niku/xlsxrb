@@ -2810,7 +2810,7 @@ module Xlsxrb
     end
 
     # Returns a differential format given to conditional_format as the keywords of
-    # {Elements::Dxf}, with the keys that the writer of a stream also reads: +num_fmt+ for
+    # {Elements::DifferentialFormat}, with the keys that the writer of a stream also reads: +num_fmt+ for
     # +number_format+; +sz+ for +size+, +vert_align+ for +vertical_align+, and +superscript: true+
     # or +subscript: true+ for +vertical_align+ in the font; +color+ or +fill_color+ for
     # +fg_color+ in the fill. The name of the keyword wins over the other keys.

@@ -474,10 +474,10 @@ module Xlsxrb
 
     # Returns sheet calculation properties (<sheetCalcPr>), or nil if not present.
     #
-    # @return [Elements::SheetCalcProperties, nil]
+    # @return [Elements::SheetCalculationProperties, nil]
     # @api public
-    # : () -> Elements::SheetCalcProperties?
-    def sheet_calc_properties: () -> Elements::SheetCalcProperties?
+    # : () -> Elements::SheetCalculationProperties?
+    def sheet_calc_properties: () -> Elements::SheetCalculationProperties?
 
     # Returns the worksheet tab color specification, or nil if not set.
     #

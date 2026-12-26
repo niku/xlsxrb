@@ -196,15 +196,15 @@ module Xlsxrb
 
     # Configures or queries workbook calculation properties (<calcPr>).
     #
-    # When called with no arguments, returns the {Elements::CalcProperties} value object.
+    # When called with no arguments, returns the {Elements::CalculationProperties} value object.
     # When called with keyword options, configures calculation properties and returns nil.
     #
     # @param opts [Hash] Workbook calculation properties map.
-    # @return [Elements::CalcProperties, void]
+    # @return [Elements::CalculationProperties, void]
     # @api public
-    # : () -> Elements::CalcProperties
+    # : () -> Elements::CalculationProperties
     # : (**untyped opts) -> void
-    def calc_properties: () -> Elements::CalcProperties
+    def calc_properties: () -> Elements::CalculationProperties
                        | (**untyped opts) -> void
 
     # Sets workbook calculation properties.

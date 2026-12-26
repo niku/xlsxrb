@@ -38,7 +38,7 @@ module RubyLsp
         },
         {
           label: "calc_properties",
-          detail: "(**opts) -> Elements::CalcProperties | void",
+          detail: "(**opts) -> Elements::CalculationProperties | void",
           documentation: "Configures or queries workbook calculation properties (e.g. `:full_calc_on_load`)."
         },
         {
@@ -101,7 +101,7 @@ module RubyLsp
         },
         {
           label: "calc_properties",
-          detail: "(**opts) -> Elements::CalcProperties | void",
+          detail: "(**opts) -> Elements::CalculationProperties | void",
           documentation: "Configures or queries workbook calculation properties."
         },
         {
@@ -289,7 +289,7 @@ module RubyLsp
         },
         {
           label: "sheet_calc_properties",
-          detail: "(**opts) -> Elements::SheetCalcProperties | nil | void",
+          detail: "(**opts) -> Elements::SheetCalculationProperties | nil | void",
           documentation: "Configures or queries worksheet calculation properties (e.g. `s.sheet_calc_properties(full_calc_on_load: true)`)."
         }
       ].freeze
@@ -345,7 +345,7 @@ module RubyLsp
         },
         {
           label: "calc_properties",
-          detail: "() -> Elements::CalcProperties",
+          detail: "() -> Elements::CalculationProperties",
           documentation: "Returns the workbook calculation properties (`<calcPr>`)."
         },
         {

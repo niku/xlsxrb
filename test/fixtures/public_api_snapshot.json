@@ -50,6 +50,10 @@
     },
     "Xlsxrb::Elements::CalcProperties": {
       "kind": "class",
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::CalculationProperties": {
+      "kind": "class",
       "deprecated": false
     },
     "Xlsxrb::Elements::Cell": {
@@ -57,6 +61,10 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::CellError": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellFormat": {
       "kind": "class",
       "deprecated": false
     },
@@ -70,7 +78,7 @@
     },
     "Xlsxrb::Elements::CellXf": {
       "kind": "class",
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Chart": {
       "kind": "class",
@@ -128,6 +136,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::DifferentialFormat": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::DimensionBounds": {
       "kind": "class",
       "deprecated": false
@@ -154,7 +166,7 @@
     },
     "Xlsxrb::Elements::Dxf": {
       "kind": "class",
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Fill": {
       "kind": "class",
@@ -273,6 +285,10 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::SheetCalcProperties": {
+      "kind": "class",
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::SheetCalculationProperties": {
       "kind": "class",
       "deprecated": false
     },
@@ -2152,6 +2168,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::CalculationProperties#full_calc_on_load?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Cell#==": {
       "kind": "method",
       "signatures": [
@@ -2499,6 +2522,111 @@
       "kind": "method",
       "signatures": [
         "() -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellFormat#alignment": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::Alignment?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellFormat#apply_alignment?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellFormat#apply_border?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellFormat#apply_fill?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellFormat#apply_font?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellFormat#apply_number_format?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellFormat#apply_protection?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellFormat#border_id": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellFormat#fill_id": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellFormat#font_id": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellFormat#num_fmt_id": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellFormat#pivot_button?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellFormat#protection": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::CellProtection?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellFormat#quote_prefix?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellFormat#xf_id": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -3731,6 +3859,48 @@
       "kind": "attr_reader",
       "signatures": [
         "String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DifferentialFormat#alignment": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::Alignment?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DifferentialFormat#border": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::Border?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DifferentialFormat#fill": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::Fill?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DifferentialFormat#font": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::Font?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DifferentialFormat#number_format": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::NumberFormat?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DifferentialFormat#protection": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::CellProtection?"
       ],
       "deprecated": false
     },
@@ -6021,6 +6191,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::SheetCalculationProperties#full_calc_on_load?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::SheetFormat#base_column_width": {
       "kind": "attr_reader",
       "signatures": [
@@ -6829,14 +7006,14 @@
     "Xlsxrb::Elements::Styles#cell_style_xf": {
       "kind": "method",
       "signatures": [
-        "(Integer? id) -> Elements::CellXf?"
+        "(Integer? id) -> Elements::CellFormat?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::Styles#cell_style_xfs": {
       "kind": "method",
       "signatures": [
-        "() -> Array[Elements::CellXf]"
+        "() -> Array[Elements::CellFormat]"
       ],
       "deprecated": false
     },
@@ -6850,14 +7027,14 @@
     "Xlsxrb::Elements::Styles#cell_xf": {
       "kind": "method",
       "signatures": [
-        "(Integer? id) -> Elements::CellXf?"
+        "(Integer? id) -> Elements::CellFormat?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::Styles#cell_xfs": {
       "kind": "method",
       "signatures": [
-        "() -> Array[Elements::CellXf]"
+        "() -> Array[Elements::CellFormat]"
       ],
       "deprecated": false
     },
@@ -6899,14 +7076,14 @@
     "Xlsxrb::Elements::Styles#dxf": {
       "kind": "method",
       "signatures": [
-        "(Integer? id) -> Elements::Dxf?"
+        "(Integer? id) -> Elements::DifferentialFormat?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::Styles#dxfs": {
       "kind": "method",
       "signatures": [
-        "() -> Array[Elements::Dxf]"
+        "() -> Array[Elements::DifferentialFormat]"
       ],
       "deprecated": false
     },
@@ -7501,7 +7678,7 @@
     "Xlsxrb::Elements::Workbook#calc_properties": {
       "kind": "attr_reader",
       "signatures": [
-        "Elements::CalcProperties"
+        "Elements::CalculationProperties"
       ],
       "deprecated": false
     },
@@ -8297,7 +8474,7 @@
     "Xlsxrb::Elements::Worksheet#sheet_calc_properties": {
       "kind": "method",
       "signatures": [
-        "() -> Elements::SheetCalcProperties?"
+        "() -> Elements::SheetCalculationProperties?"
       ],
       "deprecated": false
     },
@@ -9061,7 +9238,7 @@
     "Xlsxrb::StreamSheet#sheet_calc_properties": {
       "kind": "method",
       "signatures": [
-        "() -> Elements::SheetCalcProperties?"
+        "() -> Elements::SheetCalculationProperties?"
       ],
       "deprecated": false
     },
@@ -9259,7 +9436,7 @@
     "Xlsxrb::StreamWriter#calc_properties": {
       "kind": "method",
       "signatures": [
-        "() -> Elements::CalcProperties",
+        "() -> Elements::CalculationProperties",
         "(**untyped opts) -> void"
       ],
       "deprecated": false
@@ -9929,7 +10106,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#sheet_calc_properties": {
       "kind": "method",
       "signatures": [
-        "() -> Elements::SheetCalcProperties?",
+        "() -> Elements::SheetCalculationProperties?",
         "(**untyped opts) -> void"
       ],
       "deprecated": false
@@ -9937,7 +10114,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#sheet_calc_properties=": {
       "kind": "method",
       "signatures": [
-        "((Hash[Symbol, untyped] | Elements::SheetCalcProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalcProperties | nil)"
+        "((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)"
       ],
       "deprecated": false
     },
@@ -10966,7 +11143,7 @@
     "Xlsxrb::WorkbookBuilder#calc_properties": {
       "kind": "method",
       "signatures": [
-        "() -> Elements::CalcProperties",
+        "() -> Elements::CalculationProperties",
         "(**untyped opts) -> void"
       ],
       "deprecated": false
@@ -11615,7 +11792,7 @@
     "Xlsxrb::WorksheetBuilder#sheet_calc_properties": {
       "kind": "method",
       "signatures": [
-        "() -> Elements::SheetCalcProperties?",
+        "() -> Elements::SheetCalculationProperties?",
         "(**untyped opts) -> void"
       ],
       "deprecated": false
@@ -11623,7 +11800,7 @@
     "Xlsxrb::WorksheetBuilder#sheet_calc_properties=": {
       "kind": "method",
       "signatures": [
-        "((Hash[Symbol, untyped] | Elements::SheetCalcProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalcProperties | nil)"
+        "((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)"
       ],
       "deprecated": false
     },

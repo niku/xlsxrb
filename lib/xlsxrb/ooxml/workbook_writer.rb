@@ -81,7 +81,7 @@ module Xlsxrb
         @shared_strings = shared_strings || []
         @shared_strings_index = shared_strings_index
         @styles = styles || {}
-        @added_dxfs = [] #: Array[Elements::Dxf]
+        @added_dxfs = [] #: Array[Elements::DifferentialFormat]
         @defined_names = defined_names || []
         @core_properties = core_properties.is_a?(Elements::MetadataRecord) ? core_properties.to_h : (core_properties || {})
         @app_properties = app_properties.is_a?(Elements::MetadataRecord) ? app_properties.to_h : (app_properties || {})
@@ -1174,7 +1174,7 @@ module Xlsxrb
 
             dxf_id = if @styles.respond_to?(:dxfs)
                        # The stylesheet of the workbook is not changed: a format it lacks is kept here and written after its own.
-                       target = dxf.is_a?(Elements::Dxf) ? dxf : Elements::Dxf.new(**dxf)
+                       target = dxf.is_a?(Elements::DifferentialFormat) ? dxf : Elements::DifferentialFormat.new(**dxf)
                        known = @styles.dxfs + @added_dxfs
                        known.index(target) || begin
                          @added_dxfs << target

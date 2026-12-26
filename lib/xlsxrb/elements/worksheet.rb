@@ -128,9 +128,9 @@ module Xlsxrb
 
       # Returns worksheet calculation properties (<sheetCalcPr>), or nil if none configured.
       #
-      # @return [Elements::SheetCalcProperties, nil]
+      # @return [Elements::SheetCalculationProperties, nil]
       # @api public
-      #: () -> Elements::SheetCalcProperties?
+      #: () -> Elements::SheetCalculationProperties?
       def sheet_calc_properties
         @sheet_calc_pr
       end
@@ -289,7 +289,7 @@ module Xlsxrb
                      else self.class.optional_element(Selection, selection)
                      end
         calc = sheet_calc_properties || @unmapped_data[:sheet_calc_properties] || @unmapped_data[:sheet_calc_pr]
-        @sheet_calc_pr = self.class.optional_element(SheetCalcProperties, calc)
+        @sheet_calc_pr = self.class.optional_element(SheetCalculationProperties, calc)
         @background_image = self.class.optional_element(BackgroundImage, background_image || @unmapped_data[:background_image])
         @pivot_tables = self.class.elements_of(PivotTable, pivot_tables || @unmapped_data[:pivot_tables])
         @split_pane = self.class.optional_element(SplitPane, split_pane || @unmapped_data[:split_pane])

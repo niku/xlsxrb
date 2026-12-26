@@ -29,10 +29,10 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::BackgroundImage
   cover Xlsxrb::Elements::Border
   cover Xlsxrb::Elements::BorderSide
-  cover Xlsxrb::Elements::CalcProperties
+  cover Xlsxrb::Elements::CalculationProperties
   cover Xlsxrb::Elements::CellProtection
   cover Xlsxrb::Elements::CellStyle
-  cover Xlsxrb::Elements::CellXf
+  cover Xlsxrb::Elements::CellFormat
   cover Xlsxrb::Elements::Chart
   cover Xlsxrb::Elements::Color
   cover Xlsxrb::Elements::ColorPalette
@@ -42,6 +42,7 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::DataValidation
   cover Xlsxrb::Elements::DefinedName
   cover Xlsxrb::Elements::DimensionBounds
+  cover Xlsxrb::Elements::DifferentialFormat
   cover Xlsxrb::Elements::DrawingColor
   cover Xlsxrb::Elements::DrawingFill
   cover Xlsxrb::Elements::DrawingGradient
@@ -49,7 +50,6 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::DrawingParts
   cover Xlsxrb::Elements::DrawingPattern
   cover Xlsxrb::Elements::DrawingUnits
-  cover Xlsxrb::Elements::Dxf
   cover Xlsxrb::Elements::Enums
   cover Xlsxrb::Elements::Fill
   cover Xlsxrb::Elements::Font
@@ -70,7 +70,7 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::RichTextRun
   cover Xlsxrb::Elements::Selection
   cover Xlsxrb::Elements::Shape
-  cover Xlsxrb::Elements::SheetCalcProperties
+  cover Xlsxrb::Elements::SheetCalculationProperties
   cover Xlsxrb::Elements::SheetFormat
   cover Xlsxrb::Elements::SheetProperties
   cover Xlsxrb::Elements::SheetProtection
@@ -2743,13 +2743,13 @@ class ElementsTest < Test::Unit::TestCase
     ws3 = Xlsxrb::Elements::Worksheet.new(name: "S3")
     assert_false(ws3.full_calc_on_load?)
 
-    ws4 = Xlsxrb::Elements::Worksheet.new(name: "S4", sheet_calc_properties: Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: true))
+    ws4 = Xlsxrb::Elements::Worksheet.new(name: "S4", sheet_calc_properties: Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true))
     assert_true(ws4.full_calc_on_load?)
 
-    ws5 = Xlsxrb::Elements::Worksheet.new(name: "S5", sheet_calc_properties: Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: false))
+    ws5 = Xlsxrb::Elements::Worksheet.new(name: "S5", sheet_calc_properties: Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: false))
     assert_false(ws5.full_calc_on_load?)
 
-    ws6 = Xlsxrb::Elements::Worksheet.new(name: "S6", sheet_calc_properties: Xlsxrb::Elements::SheetCalcProperties.new)
+    ws6 = Xlsxrb::Elements::Worksheet.new(name: "S6", sheet_calc_properties: Xlsxrb::Elements::SheetCalculationProperties.new)
     assert_false(ws6.full_calc_on_load?)
   end
 
@@ -2869,8 +2869,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(p_def.locked?)
     assert_false(p_def.hidden?)
 
-    # CellXf
-    xf1 = Xlsxrb::Elements::CellXf.new(
+    # CellFormat
+    xf1 = Xlsxrb::Elements::CellFormat.new(
       quote_prefix: true, pivot_button: true,
       apply_number_format: true, apply_font: true, apply_fill: true,
       apply_border: true, apply_alignment: true, apply_protection: true
@@ -2884,7 +2884,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(xf1.apply_alignment?)
     assert_true(xf1.apply_protection?)
 
-    xf0 = Xlsxrb::Elements::CellXf.new(
+    xf0 = Xlsxrb::Elements::CellFormat.new(
       quote_prefix: false, pivot_button: false,
       apply_number_format: false, apply_font: false, apply_fill: false,
       apply_border: false, apply_alignment: false, apply_protection: false
@@ -3062,10 +3062,10 @@ class ElementsTest < Test::Unit::TestCase
     err = assert_raise(ArgumentError) { Xlsxrb::Elements::SheetView.new(show_row_col_headers: false) }
     assert_include(err.message, ":show_row_column_headers")
 
-    # SheetCalcProperties
-    scp1 = Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: true)
+    # SheetCalculationProperties
+    scp1 = Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true)
     assert_true(scp1.full_calc_on_load?)
-    scp0 = Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: false)
+    scp0 = Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: false)
     assert_false(scp0.full_calc_on_load?)
 
     # PageBreak
@@ -3137,12 +3137,12 @@ class ElementsTest < Test::Unit::TestCase
     wbv_default = Xlsxrb::Elements::WorkbookView.new
     assert_true(wbv_default.show_sheet_tabs?)
 
-    # CalcProperties
-    cp1 = Xlsxrb::Elements::CalcProperties.new(full_calc_on_load: true)
+    # CalculationProperties
+    cp1 = Xlsxrb::Elements::CalculationProperties.new(full_calc_on_load: true)
     assert_true(cp1.full_calc_on_load?)
-    cp0 = Xlsxrb::Elements::CalcProperties.new(full_calc_on_load: false)
+    cp0 = Xlsxrb::Elements::CalculationProperties.new(full_calc_on_load: false)
     assert_false(cp0.full_calc_on_load?)
-    cp_default = Xlsxrb::Elements::CalcProperties.new
+    cp_default = Xlsxrb::Elements::CalculationProperties.new
     assert_false(cp_default.full_calc_on_load?)
 
     # WorkbookProtection
@@ -4248,7 +4248,7 @@ class ElementsTest < Test::Unit::TestCase
       return Xlsxrb::Elements::Font.new(name: "Font#{seed}", bold: seed.odd?) if attr == :font
       return Xlsxrb::Elements::Fill.new(pattern_type: :solid) if attr == :fill
       return Xlsxrb::Elements::Border.new(left: { style: :thin }) if attr == :border
-      return Xlsxrb::Elements::Alignment.new(horizontal: :center) if attr == :alignment && [Xlsxrb::Elements::Dxf, Xlsxrb::Elements::CellXf].include?(klass)
+      return Xlsxrb::Elements::Alignment.new(horizontal: :center) if attr == :alignment && [Xlsxrb::Elements::DifferentialFormat, Xlsxrb::Elements::CellFormat].include?(klass)
       return Xlsxrb::Elements::CellProtection.new(locked: true) if attr == :protection
       return Xlsxrb::Elements::NumberFormat.new(num_fmt_id: seed) if attr == :number_format
       return [Xlsxrb::Elements::SortCondition.new(ref: "A#{seed}")] if attr == :conditions && klass == Xlsxrb::Elements::SortState
@@ -4603,7 +4603,7 @@ class ElementsTest < Test::Unit::TestCase
     wb_explicit_view = Xlsxrb::Elements::Workbook.new(
       sheets: [vis_ws, hidden_ws],
       workbook_view: Xlsxrb::Elements::WorkbookView.new(active_sheet_index: 0, first_sheet_index: 1, show_sheet_tabs: false, tab_ratio: 400),
-      calc_properties: Xlsxrb::Elements::CalcProperties.new(full_calc_on_load: true)
+      calc_properties: Xlsxrb::Elements::CalculationProperties.new(full_calc_on_load: true)
     )
     assert_equal(0, wb_explicit_view.active_sheet_index)
     assert_equal(vis_ws, wb_explicit_view.active_sheet)
@@ -5434,16 +5434,16 @@ class ElementsTest < Test::Unit::TestCase
     end
   end
 
-  test "CellXf builds Alignment and CellProtection from hashes and keeps other values as given" do
+  test "CellFormat builds Alignment and CellProtection from hashes and keeps other values as given" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    xf = Xlsxrb::Elements::CellXf.new(alignment: { horizontal: :center }, protection: { locked: false })
+    xf = Xlsxrb::Elements::CellFormat.new(alignment: { horizontal: :center }, protection: { locked: false })
     assert_equal([Xlsxrb::Elements::Alignment.new(horizontal: :center), Xlsxrb::Elements::CellProtection.new(locked: false)], [xf.alignment, xf.protection])
     alignment = Xlsxrb::Elements::Alignment.new(wrap_text: true)
-    kept = Xlsxrb::Elements::CellXf.new(alignment: alignment, protection: "p")
+    kept = Xlsxrb::Elements::CellFormat.new(alignment: alignment, protection: "p")
     assert_same(alignment, kept.alignment)
     assert_equal("p", kept.protection)
-    assert_equal([nil, nil], Xlsxrb::Elements::CellXf.new.then { |x| [x.alignment, x.protection] })
+    assert_equal([nil, nil], Xlsxrb::Elements::CellFormat.new.then { |x| [x.alignment, x.protection] })
   end
 
   test "DataValidation#with carries hide_drop_down over unless the change sets the drop-down flag itself" do
@@ -5532,7 +5532,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("unknown keyword: :code for Xlsxrb::Elements::NumberFormat", error.message)
   end
 
-  test "Dxf holds its number format as a NumberFormat, and to_h gives the keywords it was made from" do
+  test "DifferentialFormat holds its number format as a NumberFormat, and to_h gives the keywords it was made from" do
     format = Xlsxrb::Elements::NumberFormat.new(num_fmt_id: 164, format_code: "0.00")
     assert_equal([164, "0.00"], [format.num_fmt_id, format.format_code])
     assert_equal({ num_fmt_id: 164, format_code: "0.00" }, format.to_h)
@@ -5544,18 +5544,18 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(Xlsxrb::Elements::NumberFormat.new.empty?)
     assert_equal([nil, nil], [Xlsxrb::Elements::NumberFormat.new.num_fmt_id, Xlsxrb::Elements::NumberFormat.new.format_code])
 
-    dxf = Xlsxrb::Elements::Dxf.new(number_format: { num_fmt_id: 164, format_code: "0.00" })
+    dxf = Xlsxrb::Elements::DifferentialFormat.new(number_format: { num_fmt_id: 164, format_code: "0.00" })
     assert_equal(format, dxf.number_format)
-    assert_same(format, Xlsxrb::Elements::Dxf.new(number_format: format).number_format)
-    assert_nil(Xlsxrb::Elements::Dxf.new.number_format)
+    assert_same(format, Xlsxrb::Elements::DifferentialFormat.new(number_format: format).number_format)
+    assert_nil(Xlsxrb::Elements::DifferentialFormat.new.number_format)
     assert_equal({ number_format: { num_fmt_id: 164, format_code: "0.00" } }, dxf.to_h)
-    assert_equal(dxf, Xlsxrb::Elements::Dxf.new(**dxf.to_h))
+    assert_equal(dxf, Xlsxrb::Elements::DifferentialFormat.new(**dxf.to_h))
 
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    error = assert_raise(ArgumentError) { Xlsxrb::Elements::Dxf.new(number_format: "0.00") }
+    error = assert_raise(ArgumentError) { Xlsxrb::Elements::DifferentialFormat.new(number_format: "0.00") }
     assert_equal('number_format must be an Elements::NumberFormat, a Hash, or nil (got "0.00")', error.message)
-    assert_raise(ArgumentError) { Xlsxrb::Elements::Dxf.new(number_format: { code: "0.00" }) }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::DifferentialFormat.new(number_format: { code: "0.00" }) }
   end
 
   test "BorderSide is a value with a style and a color, and to_h gives the keywords it was made from" do
@@ -6560,8 +6560,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(Time.utc(2026, 3, 4), Xlsxrb::Elements::CustomProperty.new(name: "d", value: "2026-03-04", type: :date).value)
   end
 
-  test "Dxf ignores nil vert_align and pattern aliases" do
-    dxf = Xlsxrb::Elements::Dxf.new(font: { vert_align: nil, bold: true }, fill: { pattern: nil, foreground_color: :red })
+  test "DifferentialFormat ignores nil vert_align and pattern aliases" do
+    dxf = Xlsxrb::Elements::DifferentialFormat.new(font: { vert_align: nil, bold: true }, fill: { pattern: nil, foreground_color: :red })
     assert_equal([nil, true], [dxf.font.vertical_align, dxf.font.bold?])
     assert_equal([nil, "FFFF0000"], [dxf.fill.pattern_type, dxf.fill.foreground_color.rgb])
   end
@@ -8178,8 +8178,8 @@ class ElementsTest < Test::Unit::TestCase
         { width: 300, hidden: false, custom_width: true, collapsed: false, best_fit: true, outline_level: 0, index: "a" },
         { width: "20", hidden: 0, custom_width: "a", collapsed: :a, best_fit: 1, outline_level: -1 }
       ],
-      elements::CalcProperties => [{ full_calc_on_load: true }, { full_calc_on_load: 1 }],
-      elements::SheetCalcProperties => [{ full_calc_on_load: false }, { full_calc_on_load: "a" }]
+      elements::CalculationProperties => [{ full_calc_on_load: true }, { full_calc_on_load: 1 }],
+      elements::SheetCalculationProperties => [{ full_calc_on_load: false }, { full_calc_on_load: "a" }]
     }.each do |klass, (valid, invalid)|
       assert_equal(0, count.call(klass, **valid), klass.name)
       assert_equal(invalid.size, count.call(klass, **invalid), klass.name)
@@ -8232,7 +8232,7 @@ class ElementsTest < Test::Unit::TestCase
     {
       workbook_properties: [elements::WorkbookProperties, { code_name: "Book" }],
       workbook_view: [elements::WorkbookView, { active_sheet_index: 1 }],
-      calc_properties: [elements::CalcProperties, { full_calc_on_load: true }],
+      calc_properties: [elements::CalculationProperties, { full_calc_on_load: true }],
       core_properties: [elements::CoreProperties, { title: "T" }],
       app_properties: [elements::AppProperties, { company: "C" }],
       workbook_protection: [elements::WorkbookProtection, { lock_structure: true }]
@@ -8357,12 +8357,12 @@ class ElementsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("unknown filter type: :nope")) { filter.from_spec(0, { type: :nope }) }
   end
 
-  test "Dxf builds style objects from hashes, maps the vert_align and pattern aliases, and keeps other values as given" do
+  test "DifferentialFormat builds style objects from hashes, maps the vert_align and pattern aliases, and keeps other values as given" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     font = { bold: true, vert_align: :superscript }
     fill = { pattern: :solid, foreground_color: "FF0000" }
-    dxf = Xlsxrb::Elements::Dxf.new(font: font, fill: fill, border: { left: { style: :thin } }, number_format: { format_code: "0.0" }, alignment: { horizontal: :center }, protection: { locked: false })
+    dxf = Xlsxrb::Elements::DifferentialFormat.new(font: font, fill: fill, border: { left: { style: :thin } }, number_format: { format_code: "0.0" }, alignment: { horizontal: :center }, protection: { locked: false })
     assert_equal(Xlsxrb::Elements::Font.new(bold: true, vertical_align: :superscript), dxf.font)
     assert_equal(Xlsxrb::Elements::Fill.new(pattern_type: :solid, foreground_color: "FF0000"), dxf.fill)
     assert_equal(Xlsxrb::Elements::Border.new(left: { style: :thin }), dxf.border)
@@ -8371,12 +8371,12 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(Xlsxrb::Elements::CellProtection.new(locked: false), dxf.protection)
     assert_equal([{ bold: true, vert_align: :superscript }, { pattern: :solid, foreground_color: "FF0000" }], [font, fill])
 
-    both = Xlsxrb::Elements::Dxf.new(font: { vert_align: :subscript, vertical_align: :superscript }, fill: { pattern: :solid, pattern_type: :gray125 })
+    both = Xlsxrb::Elements::DifferentialFormat.new(font: { vert_align: :subscript, vertical_align: :superscript }, fill: { pattern: :solid, pattern_type: :gray125 })
     assert_equal([Xlsxrb::Elements::Font.new(vertical_align: :superscript), Xlsxrb::Elements::Fill.new(pattern_type: :gray125)], [both.font, both.fill])
-    plain = Xlsxrb::Elements::Dxf.new(font: { bold: true }, fill: { pattern_type: :solid })
+    plain = Xlsxrb::Elements::DifferentialFormat.new(font: { bold: true }, fill: { pattern_type: :solid })
     assert_equal([Xlsxrb::Elements::Font.new(bold: true), Xlsxrb::Elements::Fill.new(pattern_type: :solid)], [plain.font, plain.fill])
     font_object = Xlsxrb::Elements::Font.new(bold: true)
-    kept = Xlsxrb::Elements::Dxf.new(font: font_object, fill: "x", border: "b", alignment: "a", protection: "p")
+    kept = Xlsxrb::Elements::DifferentialFormat.new(font: font_object, fill: "x", border: "b", alignment: "a", protection: "p")
     assert_same(font_object, kept.font)
     assert_equal(%w[x b a p], [kept.fill, kept.border, kept.alignment, kept.protection])
   end
@@ -8825,7 +8825,7 @@ class ElementsTest < Test::Unit::TestCase
     sheet_protection: [Xlsxrb::Elements::SheetProtection, { sheet: true }],
     phonetic_properties: [Xlsxrb::Elements::PhoneticProperties, { font_id: 1 }],
     selection: [Xlsxrb::Elements::Selection, { active_cell: "B2" }],
-    sheet_calc_properties: [Xlsxrb::Elements::SheetCalcProperties, { full_calc_on_load: true }],
+    sheet_calc_properties: [Xlsxrb::Elements::SheetCalculationProperties, { full_calc_on_load: true }],
     background_image: [Xlsxrb::Elements::BackgroundImage, { path: "bg.png" }],
     split_pane: [Xlsxrb::Elements::SplitPane, { x_split: 100 }],
     sort_state: [Xlsxrb::Elements::SortState, { ref: "A1:A3" }]
@@ -8876,7 +8876,7 @@ class ElementsTest < Test::Unit::TestCase
     end
 
     calc = Xlsxrb::Elements::Worksheet.new(name: "S", unmapped_data: { sheet_calc_pr: { full_calc_on_load: true } })
-    assert_equal(Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: true), calc.sheet_calc_properties)
+    assert_equal(Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true), calc.sheet_calc_properties)
     assert_equal(%w[A1], Xlsxrb::Elements::Worksheet.new(name: "S", unmapped_data: { cell_watches: %w[A1] }).cell_watches)
   end
 
@@ -9023,7 +9023,7 @@ class ElementsTest < Test::Unit::TestCase
 
   test "Worksheet#to_h includes the calculation properties" do
     ws = Xlsxrb::Elements::Worksheet.new(name: "S", sheet_calc_properties: { full_calc_on_load: true })
-    assert_equal(Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: true), ws.to_h[:sheet_calc_properties])
+    assert_equal(Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true), ws.to_h[:sheet_calc_properties])
     assert_equal(ws, Xlsxrb::Elements::Worksheet.new(**ws.to_h))
   end
 
@@ -9678,8 +9678,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([types::TableStyles.new, {}], [empty.table_styles, empty.number_formats])
 
     elements = {
-      borders: types::Border.new(left: { style: :thin }), cell_xfs: types::CellXf.new(num_fmt_id: 14), dxfs: types::Dxf.new(fill: { pattern_type: :solid }),
-      cell_style_xfs: types::CellXf.new(num_fmt_id: 2), cell_styles: types::CellStyle.new(name: "Normal"), mru_colors: types::Color.new(rgb: "FF0000")
+      borders: types::Border.new(left: { style: :thin }), cell_xfs: types::CellFormat.new(num_fmt_id: 14), dxfs: types::DifferentialFormat.new(fill: { pattern_type: :solid }),
+      cell_style_xfs: types::CellFormat.new(num_fmt_id: 2), cell_styles: types::CellStyle.new(name: "Normal"), mru_colors: types::Color.new(rgb: "FF0000")
     }
     keywords = {
       borders: { left: { style: :thin } }, cell_xfs: { num_fmt_id: 14 }, dxfs: { fill: { pattern_type: :solid } },
@@ -9817,6 +9817,18 @@ class ElementsTest < Test::Unit::TestCase
     assert_deprecated("Elements::ConditionalFormat#std_dev is deprecated and will be removed in 0.4.0; use standard_deviation.") { assert_equal(2, rule.std_dev) }
     # A keyword that is not an attribute is still held as an option beside the renamed one.
     assert_equal({ std_dev: 1, custom: true }, Xlsxrb::Elements::ConditionalFormat.new(standard_deviation: 1, custom: true).to_h)
+  end
+
+  test "a class that 0.3.4 renamed is still found under its old name, with a warning where it is named" do
+    types = Xlsxrb::Elements
+    assert_deprecated("Elements::CellXf is deprecated and will be removed in 0.4.0; use Elements::CellFormat.") { assert_same(types::CellFormat, types::CellXf) }
+    assert_deprecated("Elements::Dxf is deprecated and will be removed in 0.4.0; use Elements::DifferentialFormat.") { assert_same(types::DifferentialFormat, types::Dxf) }
+    assert_deprecated("Elements::CalcProperties is deprecated and will be removed in 0.4.0; use Elements::CalculationProperties.") { assert_same(types::CalculationProperties, types::CalcProperties) }
+    assert_deprecated("Elements::SheetCalcProperties is deprecated and will be removed in 0.4.0; use Elements::SheetCalculationProperties.") { assert_same(types::SheetCalculationProperties, types.const_get(:SheetCalcProperties)) }
+    assert_equal("", capture_warnings { assert_equal("Xlsxrb::Elements::CellFormat", types::CellFormat.name) })
+    error = assert_raise(NameError) { types.const_get(:CellXfs) }
+    assert_equal(["uninitialized constant Xlsxrb::Elements::CellXfs", :CellXfs], [error.message, error.name])
+    assert_equal([], %i[CellXf Dxf CalcProperties SheetCalcProperties].select { |name| types.const_defined?(name) })
   end
 end
 

@@ -373,7 +373,7 @@ module Xlsxrb
 
     # Workbook calculation properties (<calcPr>).
     # @api public
-    class CalcProperties
+    class CalculationProperties
       include MetadataRecord
 
       value_attributes :full_calc_on_load
@@ -1604,7 +1604,7 @@ module Xlsxrb
 
     # Worksheet calculation properties (<sheetCalcPr>).
     # @api public
-    class SheetCalcProperties
+    class SheetCalculationProperties
       include MetadataRecord
 
       value_attributes :full_calc_on_load
@@ -4365,7 +4365,7 @@ module Xlsxrb
 
     # Cell format record in stylesheet (<xf> in <cellXfs> or <cellStyleXfs>).
     # @api public
-    class CellXf
+    class CellFormat
       include MetadataRecord
 
       value_attributes(
@@ -4552,7 +4552,7 @@ module Xlsxrb
 
     # Differential format in stylesheet (<dxf> in <dxfs>).
     # @api public
-    class Dxf
+    class DifferentialFormat
       include MetadataRecord
 
       value_attributes :font, :fill, :border, :number_format, :alignment, :protection

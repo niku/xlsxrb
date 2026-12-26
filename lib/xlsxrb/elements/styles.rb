@@ -27,9 +27,9 @@ module Xlsxrb
         @fonts = build { build_fonts }
         @fills = build { build_fills }
         @borders = build { Worksheet.elements_of(Border, @data[:borders]) }
-        @cell_xfs = build { Worksheet.elements_of(CellXf, @data[:cell_xfs]) }
-        @dxfs = build { Worksheet.elements_of(Dxf, @data[:dxfs]) }
-        @cell_style_xfs = build { Worksheet.elements_of(CellXf, @data[:cell_style_xfs]) }
+        @cell_xfs = build { Worksheet.elements_of(CellFormat, @data[:cell_xfs]) }
+        @dxfs = build { Worksheet.elements_of(DifferentialFormat, @data[:dxfs]) }
+        @cell_style_xfs = build { Worksheet.elements_of(CellFormat, @data[:cell_style_xfs]) }
         @cell_styles = build { Worksheet.elements_of(CellStyle, @data[:cell_styles]) }
         @table_styles = build { Worksheet.optional_element(TableStyles, @data[:table_styles]) || TableStyles.new }
         @mru_colors = build { Worksheet.elements_of(Color, @data[:mru_colors]) }
@@ -68,9 +68,9 @@ module Xlsxrb
 
       # Returns array of cell format (cellXfs) entries from the styles.
       #
-      # @return [Array<Elements::CellXf>]
+      # @return [Array<Elements::CellFormat>]
       # @api public
-      #: () -> Array[Elements::CellXf]
+      #: () -> Array[Elements::CellFormat]
       def cell_xfs
         built(@cell_xfs)
       end
@@ -89,18 +89,18 @@ module Xlsxrb
 
       # Returns array of differential format (dxf) entries from the styles.
       #
-      # @return [Array<Elements::Dxf>]
+      # @return [Array<Elements::DifferentialFormat>]
       # @api public
-      #: () -> Array[Elements::Dxf]
+      #: () -> Array[Elements::DifferentialFormat]
       def dxfs
         built(@dxfs)
       end
 
       # Returns array of cell style format (cellStyleXfs) entries from the styles.
       #
-      # @return [Array<Elements::CellXf>]
+      # @return [Array<Elements::CellFormat>]
       # @api public
-      #: () -> Array[Elements::CellXf]
+      #: () -> Array[Elements::CellFormat]
       def cell_style_xfs
         built(@cell_style_xfs)
       end
@@ -203,9 +203,9 @@ module Xlsxrb
       # Looks up a cell format (cellXf) entry by 0-based index.
       #
       # @param id [Integer, nil]
-      # @return [Elements::CellXf, nil]
+      # @return [Elements::CellFormat, nil]
       # @api public
-      #: (Integer? id) -> Elements::CellXf?
+      #: (Integer? id) -> Elements::CellFormat?
       def cell_xf(id)
         return nil unless id.is_a?(Integer) && id >= 0
 
@@ -227,9 +227,9 @@ module Xlsxrb
       # Looks up a differential format (dxf) entry by 0-based index.
       #
       # @param id [Integer, nil]
-      # @return [Elements::Dxf, nil]
+      # @return [Elements::DifferentialFormat, nil]
       # @api public
-      #: (Integer? id) -> Elements::Dxf?
+      #: (Integer? id) -> Elements::DifferentialFormat?
       def dxf(id)
         return nil unless id.is_a?(Integer) && id >= 0
 
@@ -239,9 +239,9 @@ module Xlsxrb
       # Looks up a cell style format (cellStyleXf) entry by 0-based index.
       #
       # @param id [Integer, nil]
-      # @return [Elements::CellXf, nil]
+      # @return [Elements::CellFormat, nil]
       # @api public
-      #: (Integer? id) -> Elements::CellXf?
+      #: (Integer? id) -> Elements::CellFormat?
       def cell_style_xf(id)
         return nil unless id.is_a?(Integer) && id >= 0
 

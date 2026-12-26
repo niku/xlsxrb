@@ -4884,7 +4884,7 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal(1, b.first_sheet)
       assert_false(b.show_sheet_tabs?)
 
-      assert_instance_of(Xlsxrb::Elements::CalcProperties, b.calc_properties)
+      assert_instance_of(Xlsxrb::Elements::CalculationProperties, b.calc_properties)
       assert_nil(b.calc_properties(full_calc_on_load: true))
       assert_true(b.calc_properties.full_calc_on_load?)
       b.calc_properties = { full_calc_on_load: false }
@@ -4935,7 +4935,7 @@ class PublicApiTest < Test::Unit::TestCase
         assert_true(s.sheet_calc_properties.full_calc_on_load?)
         calc_hash = { full_calc_on_load: true }
         assert_equal calc_hash, (s.sheet_calc_properties = calc_hash)
-        assert_equal Xlsxrb::Elements::SheetCalcProperties.new(**calc_hash), s.sheet_calc_properties
+        assert_equal Xlsxrb::Elements::SheetCalculationProperties.new(**calc_hash), s.sheet_calc_properties
         assert_nil(s.sheet_calc_properties = nil)
         assert_nil s.sheet_calc_properties
         assert_equal calc_hash, s.send(:sheet_calc_properties=, calc_hash)
@@ -4943,7 +4943,7 @@ class PublicApiTest < Test::Unit::TestCase
         assert_false(s.sheet_calc_properties.full_calc_on_load?)
         assert_equal({}, (s.sheet_calc_properties = {}))
         assert_false(s.sheet_calc_properties.full_calc_on_load?)
-        calc_obj = Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: true)
+        calc_obj = Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true)
         s.sheet_calc_properties = calc_obj
         assert_true(s.sheet_calc_properties.full_calc_on_load?)
 
@@ -5059,7 +5059,7 @@ class PublicApiTest < Test::Unit::TestCase
       assert_nil(w.first_sheet)
       assert_true(w.show_sheet_tabs?)
 
-      assert_instance_of(Xlsxrb::Elements::CalcProperties, w.calc_properties)
+      assert_instance_of(Xlsxrb::Elements::CalculationProperties, w.calc_properties)
       assert_nil(w.calc_properties(full_calc_on_load: true))
       assert_true(w.calc_properties.full_calc_on_load?)
       w.calc_properties = { full_calc_on_load: false }
@@ -5099,7 +5099,7 @@ class PublicApiTest < Test::Unit::TestCase
         assert_nil s.sheet_calc_properties(full_calc_on_load: true)
         assert_true(s.sheet_calc_properties.full_calc_on_load?)
         assert_equal calc_hash, (s.sheet_calc_properties = calc_hash)
-        assert_equal Xlsxrb::Elements::SheetCalcProperties.new(**calc_hash), s.sheet_calc_properties
+        assert_equal Xlsxrb::Elements::SheetCalculationProperties.new(**calc_hash), s.sheet_calc_properties
         assert_nil(s.sheet_calc_properties = nil)
         assert_nil s.sheet_calc_properties
         assert_equal calc_hash, s.send(:sheet_calc_properties=, calc_hash)
@@ -5107,7 +5107,7 @@ class PublicApiTest < Test::Unit::TestCase
         assert_false(s.sheet_calc_properties.full_calc_on_load?)
         assert_equal({}, (s.sheet_calc_properties = {}))
         assert_false(s.sheet_calc_properties.full_calc_on_load?)
-        calc_obj = Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: true)
+        calc_obj = Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true)
         s.sheet_calc_properties = calc_obj
         assert_true(s.sheet_calc_properties.full_calc_on_load?)
 
@@ -6363,7 +6363,7 @@ class PublicApiTest < Test::Unit::TestCase
 
       b.calc_properties = { full_calc_on_load: true }
       assert_true(b.calc_properties.full_calc_on_load?)
-      assert_instance_of(Xlsxrb::Elements::CalcProperties, b.calc_properties)
+      assert_instance_of(Xlsxrb::Elements::CalculationProperties, b.calc_properties)
 
       b.defined_name("TAX_RATE", "0.10")
       assert_equal(1, b.defined_names.size)
@@ -6410,7 +6410,7 @@ class PublicApiTest < Test::Unit::TestCase
 
         w.calc_properties = { full_calc_on_load: true }
         assert_true(w.calc_properties.full_calc_on_load?)
-        assert_instance_of(Xlsxrb::Elements::CalcProperties, w.calc_properties)
+        assert_instance_of(Xlsxrb::Elements::CalculationProperties, w.calc_properties)
 
         w.defined_name("DISCOUNT", "0.05")
         assert_equal(1, w.defined_names.size)

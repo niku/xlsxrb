@@ -331,19 +331,19 @@ module Xlsxrb
 
     # Configures or queries workbook calculation properties (<calcPr>).
     #
-    # When called with no arguments, returns the {Elements::CalcProperties} value object.
+    # When called with no arguments, returns the {Elements::CalculationProperties} value object.
     # When called with keyword options, configures calculation properties and returns nil.
     #
     # @param opts [Hash] Workbook calculation properties map.
-    # @return [Elements::CalcProperties, void]
+    # @return [Elements::CalculationProperties, void]
     # @api public
-    #: () -> Elements::CalcProperties
+    #: () -> Elements::CalculationProperties
     #: (**untyped opts) -> void
     def calc_properties(**opts)
-      return Elements::CalcProperties.new(**@calc_properties) if opts.empty?
+      return Elements::CalculationProperties.new(**@calc_properties) if opts.empty?
 
       check_open!
-      validated = DslHelpers.validate_strict_keywords(Elements::CalcProperties, opts)
+      validated = DslHelpers.validate_strict_keywords(Elements::CalculationProperties, opts)
       @calc_properties.merge!(validated)
       nil
     end
@@ -357,7 +357,7 @@ module Xlsxrb
     def calc_properties=(props)
       check_open!
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
-      validated = DslHelpers.validate_strict_keywords(Elements::CalcProperties, h)
+      validated = DslHelpers.validate_strict_keywords(Elements::CalculationProperties, h)
       @calc_properties = validated
       nil
     end
@@ -1205,7 +1205,7 @@ module Xlsxrb
     def normalize_conditional_formats(sheets, styles_def)
       return [sheets, styles_def] if sheets.all? { |ws| ws.conditional_formats.empty? }
 
-      dxfs = (styles_def[:dxfs] || []).map { |d| d.is_a?(Elements::Dxf) ? d : Elements::Dxf.new(**d) }
+      dxfs = (styles_def[:dxfs] || []).map { |d| d.is_a?(Elements::DifferentialFormat) ? d : Elements::DifferentialFormat.new(**d) }
       updated_sheets = sheets.map do |ws|
         next ws if ws.conditional_formats.empty?
 
@@ -1230,7 +1230,7 @@ module Xlsxrb
                 fill[:bg_color] = { rgb: fill[:bg_color] } if fill[:bg_color].is_a?(String)
                 dxf_hash[:fill] = fill
               end
-              dxf_obj = Elements::Dxf.new(**dxf_hash)
+              dxf_obj = Elements::DifferentialFormat.new(**dxf_hash)
               dxf_id = dxfs.index(dxf_obj)
               unless dxf_id
                 dxfs << dxf_obj

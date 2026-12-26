@@ -35,7 +35,7 @@ module Xlsxrb
       # Workbook window and tab view settings (<workbookView>).
       attr_reader :workbook_view #: Elements::WorkbookView
       # Workbook calculation properties (<calcPr>).
-      attr_reader :calc_properties #: Elements::CalcProperties
+      attr_reader :calc_properties #: Elements::CalculationProperties
       # Dublin Core document properties (docProps/core.xml).
       attr_reader :core_properties #: Elements::CoreProperties
       # Application document properties (docProps/app.xml).
@@ -63,13 +63,13 @@ module Xlsxrb
       # @param defined_names [Array<Hash>, nil] Defined names list.
       # @param workbook_properties [Elements::WorkbookProperties, Hash, nil] Workbook properties.
       # @param workbook_view [Elements::WorkbookView, Hash, nil] Workbook view settings.
-      # @param calc_properties [Elements::CalcProperties, Hash, nil] Workbook calculation properties.
+      # @param calc_properties [Elements::CalculationProperties, Hash, nil] Workbook calculation properties.
       # @param core_properties [Elements::CoreProperties, Hash, nil] Core properties.
       # @param app_properties [Elements::AppProperties, Hash, nil] App properties.
       # @param workbook_protection [Elements::WorkbookProtection, Hash, nil] Workbook protection.
       # @param custom_properties [Hash, Array, nil] Custom properties.
       # @param date1904 [Boolean] Whether the workbook uses the 1904 date system.
-      #: (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calc_properties: (Elements::CalcProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
+      #: (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calc_properties: (Elements::CalculationProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
       def initialize(sheets: [], shared_strings: [], styles: nil, unmapped_data: {}, errors: nil, defined_names: nil,
                      workbook_properties: nil, workbook_view: nil, calc_properties: nil,
                      core_properties: nil, app_properties: nil, workbook_protection: nil,
@@ -91,7 +91,7 @@ module Xlsxrb
         @defined_names = (defined_names || unmapped_data[:defined_names] || []).map { |name| record(DefinedName, name) }.freeze
         @workbook_properties = properties
         @workbook_view = record(WorkbookView, workbook_view || unmapped_data[:workbook_view])
-        @calc_properties = record(CalcProperties, calc_properties || unmapped_data[:calc_properties])
+        @calc_properties = record(CalculationProperties, calc_properties || unmapped_data[:calc_properties])
         @core_properties = record(CoreProperties, core_properties || unmapped_data[:core_properties])
         @app_properties = record(AppProperties, app_properties || unmapped_data[:app_properties])
         protection = workbook_protection || unmapped_data[:workbook_protection]

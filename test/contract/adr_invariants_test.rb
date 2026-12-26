@@ -473,7 +473,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       assert_equal(450, wb.tab_ratio)
       assert_true(wb.full_calc_on_load?)
       assert_instance_of(Xlsxrb::Elements::WorkbookView, wb.workbook_view)
-      assert_instance_of(Xlsxrb::Elements::CalcProperties, wb.calc_properties)
+      assert_instance_of(Xlsxrb::Elements::CalculationProperties, wb.calc_properties)
     end
   end
 
@@ -517,7 +517,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       b.sheet("S") do |s|
         s.sheet_calc_properties(full_calc_on_load: true)
         assert_true(s.sheet_calc_properties.full_calc_on_load?)
-        s.sheet_calc_properties = Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: true)
+        s.sheet_calc_properties = Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true)
         unless defined?(RBS::Test)
           assert_raises(ArgumentError) { s.sheet_calc_properties(__unknown__: true) }
           assert_raises(ArgumentError) { s.sheet_calc_properties = { __unknown__: true } }
@@ -532,7 +532,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       w.sheet("S") do |s|
         s.sheet_calc_properties(full_calc_on_load: true)
         assert_true(s.sheet_calc_properties.full_calc_on_load?)
-        s.sheet_calc_properties = Xlsxrb::Elements::SheetCalcProperties.new(full_calc_on_load: true)
+        s.sheet_calc_properties = Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true)
         unless defined?(RBS::Test)
           assert_raises(ArgumentError) { s.sheet_calc_properties(__unknown__: true) }
           assert_raises(ArgumentError) { s.sheet_calc_properties = { __unknown__: true } }
@@ -1018,8 +1018,8 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_adr_0037_part(format, :number_format, dsl, holder: ->(workbook) { workbook.styles.dxfs.last }, read: lambda(&:number_format))
     assert_equal({ num_fmt_id: 164, format_code: "0.00" }, format.to_h)
 
-    assert_raise(ArgumentError) { Xlsxrb::Elements::Dxf.new(number_format: { num_fmt_id: 164, code: "0.00" }) }
-    assert_raise(ArgumentError) { Xlsxrb::Elements::Dxf.new(number_format: "0.00") } unless defined?(RBS::Test)
+    assert_raise(ArgumentError) { Xlsxrb::Elements::DifferentialFormat.new(number_format: { num_fmt_id: 164, code: "0.00" }) }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::DifferentialFormat.new(number_format: "0.00") } unless defined?(RBS::Test)
   end
 
   def test_adr_0037_the_font_of_a_rich_text_run_is_a_font_element

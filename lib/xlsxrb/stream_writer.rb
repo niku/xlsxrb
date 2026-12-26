@@ -327,19 +327,19 @@ module Xlsxrb
 
     # Configures or queries workbook calculation properties (<calcPr>).
     #
-    # When called with no arguments, returns the {Elements::CalcProperties} value object.
+    # When called with no arguments, returns the {Elements::CalculationProperties} value object.
     # When called with keyword options, configures calculation properties and returns nil.
     #
     # @param opts [Hash] Workbook calculation properties map.
-    # @return [Elements::CalcProperties, void]
+    # @return [Elements::CalculationProperties, void]
     # @api public
-    #: () -> Elements::CalcProperties
+    #: () -> Elements::CalculationProperties
     #: (**untyped opts) -> void
     def calc_properties(**opts)
-      return Elements::CalcProperties.new(**@calc_properties) if opts.empty?
+      return Elements::CalculationProperties.new(**@calc_properties) if opts.empty?
 
       check_open!
-      validated = DslHelpers.validate_strict_keywords(Elements::CalcProperties, opts)
+      validated = DslHelpers.validate_strict_keywords(Elements::CalculationProperties, opts)
       @calc_properties.merge!(validated)
       nil
     end
@@ -353,7 +353,7 @@ module Xlsxrb
     def calc_properties=(props)
       check_open!
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
-      validated = DslHelpers.validate_strict_keywords(Elements::CalcProperties, h)
+      validated = DslHelpers.validate_strict_keywords(Elements::CalculationProperties, h)
       @calc_properties = validated
       nil
     end
@@ -1787,13 +1787,13 @@ module Xlsxrb
 
       # Configures or queries worksheet calculation properties (<sheetCalcPr>).
       #
-      # When called with no arguments, returns the {Elements::SheetCalcProperties} value object or nil.
+      # When called with no arguments, returns the {Elements::SheetCalculationProperties} value object or nil.
       # When called with keyword options, updates calculation properties and returns nil.
       #
       # @param opts [Hash] Calculation properties options (e.g. `full_calc_on_load: true`).
-      # @return [Elements::SheetCalcProperties, nil, void]
+      # @return [Elements::SheetCalculationProperties, nil, void]
       # @api public
-      #: () -> Elements::SheetCalcProperties?
+      #: () -> Elements::SheetCalculationProperties?
       #: (**untyped opts) -> void
       def sheet_calc_properties(**opts)
         if opts.empty?
@@ -1807,10 +1807,10 @@ module Xlsxrb
 
       # Sets worksheet calculation properties (<sheetCalcPr>).
       #
-      # @param spec [Hash, Elements::SheetCalcProperties, nil] Calculation properties hash or value object.
-      # @return [Hash, Elements::SheetCalcProperties, nil]
+      # @param spec [Hash, Elements::SheetCalculationProperties, nil] Calculation properties hash or value object.
+      # @return [Hash, Elements::SheetCalculationProperties, nil]
       # @api public
-      #: ((Hash[Symbol, untyped] | Elements::SheetCalcProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalcProperties | nil)
+      #: ((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)
       def sheet_calc_properties=(spec)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -3336,9 +3336,9 @@ module Xlsxrb
 
     def _sheet_sheet_calc_properties(**opts)
       sheet if @current_sheet.nil?
-      return @current_sheet_calc_pr && Elements::SheetCalcProperties.new(**@current_sheet_calc_pr) if opts.empty?
+      return @current_sheet_calc_pr && Elements::SheetCalculationProperties.new(**@current_sheet_calc_pr) if opts.empty?
 
-      validated = DslHelpers.validate_strict_keywords(Elements::SheetCalcProperties, opts)
+      validated = DslHelpers.validate_strict_keywords(Elements::SheetCalculationProperties, opts)
       @current_sheet_calc_pr = (@current_sheet_calc_pr || {}).merge(validated)
       nil
     end
@@ -3348,7 +3348,7 @@ module Xlsxrb
       @current_sheet_calc_pr = if spec.nil?
                                  nil
                                else
-                                 DslHelpers.validate_strict_keywords(Elements::SheetCalcProperties, spec.to_h)
+                                 DslHelpers.validate_strict_keywords(Elements::SheetCalculationProperties, spec.to_h)
                                end
       spec
     end

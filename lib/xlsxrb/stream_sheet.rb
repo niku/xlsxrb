@@ -863,9 +863,9 @@ module Xlsxrb
 
     # Returns sheet calculation properties (<sheetCalcPr>), or nil if not present.
     #
-    # @return [Elements::SheetCalcProperties, nil]
+    # @return [Elements::SheetCalculationProperties, nil]
     # @api public
-    #: () -> Elements::SheetCalcProperties?
+    #: () -> Elements::SheetCalculationProperties?
     def sheet_calc_properties
       return @sheet_calc_properties if @sheet_calc_properties_loaded
 
@@ -875,7 +875,7 @@ module Xlsxrb
       listener = Ooxml::Reader::SheetPropertiesListener.new
       Ooxml::XmlParser.parse(raw_sheet_xml, listener)
       raw = listener.sheet_calc_properties
-      @sheet_calc_properties = raw ? Elements::SheetCalcProperties.new(**raw) : nil
+      @sheet_calc_properties = raw ? Elements::SheetCalculationProperties.new(**raw) : nil
     end
 
     # Returns the worksheet tab color specification, or nil if not set.

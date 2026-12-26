@@ -162,15 +162,15 @@ module Xlsxrb
 
     # Configures or queries workbook calculation properties (<calcPr>).
     #
-    # When called with no arguments, returns the {Elements::CalcProperties} value object.
+    # When called with no arguments, returns the {Elements::CalculationProperties} value object.
     # When called with keyword options, configures calculation properties and returns nil.
     #
     # @param opts [Hash] Workbook calculation properties map.
-    # @return [Elements::CalcProperties, void]
+    # @return [Elements::CalculationProperties, void]
     # @api public
-    # : () -> Elements::CalcProperties
+    # : () -> Elements::CalculationProperties
     # : (**untyped opts) -> void
-    def calc_properties: () -> Elements::CalcProperties
+    def calc_properties: () -> Elements::CalculationProperties
                        | (**untyped opts) -> void
 
     # Sets workbook calculation properties.
@@ -1219,24 +1219,24 @@ module Xlsxrb
 
       # Configures or queries worksheet calculation properties (<sheetCalcPr>).
       #
-      # When called with no arguments, returns the {Elements::SheetCalcProperties} value object or nil.
+      # When called with no arguments, returns the {Elements::SheetCalculationProperties} value object or nil.
       # When called with keyword options, updates calculation properties and returns nil.
       #
       # @param opts [Hash] Calculation properties options (e.g. `full_calc_on_load: true`).
-      # @return [Elements::SheetCalcProperties, nil, void]
+      # @return [Elements::SheetCalculationProperties, nil, void]
       # @api public
-      # : () -> Elements::SheetCalcProperties?
+      # : () -> Elements::SheetCalculationProperties?
       # : (**untyped opts) -> void
-      def sheet_calc_properties: () -> Elements::SheetCalcProperties?
+      def sheet_calc_properties: () -> Elements::SheetCalculationProperties?
                                | (**untyped opts) -> void
 
       # Sets worksheet calculation properties (<sheetCalcPr>).
       #
-      # @param spec [Hash, Elements::SheetCalcProperties, nil] Calculation properties hash or value object.
-      # @return [Hash, Elements::SheetCalcProperties, nil]
+      # @param spec [Hash, Elements::SheetCalculationProperties, nil] Calculation properties hash or value object.
+      # @return [Hash, Elements::SheetCalculationProperties, nil]
       # @api public
-      # : ((Hash[Symbol, untyped] | Elements::SheetCalcProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalcProperties | nil)
-      def sheet_calc_properties=: ((Hash[Symbol, untyped] | Elements::SheetCalcProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalcProperties | nil)
+      # : ((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)
+      def sheet_calc_properties=: ((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)
 
       private
 

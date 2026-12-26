@@ -1098,7 +1098,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal({ a: 1 }, fold.call({ a: 1 }, :a))
   end
 
-  test "dxf_keywords gives a differential format as the keywords of Elements::Dxf" do
+  test "dxf_keywords gives a differential format as the keywords of Elements::DifferentialFormat" do
     keywords = ->(dxf) { Xlsxrb::DslHelpers.dxf_keywords(dxf) }
     number_format = { num_fmt_id: 164, format_code: "0.00" }
     given = { num_fmt: number_format, font: { sz: 12, vert_align: :subscript, superscript: true, bold: true }, fill: { color: :red, fill_color: :blue, pattern: :solid } }
@@ -1182,7 +1182,7 @@ class DslHelpersTest < Test::Unit::TestCase
       { type: "cellIs" }, { operator: "equal" }, { time_period: "today" }, { underline: "single" }, { font: { underline: "single" } },
       { fill: { pattern: "solid" } }, { dxf: { font: { underline: "single" } } }, { dxf: { fill: { pattern: "solid" } } }
     ].each { |given| assert_raise(ArgumentError, given.inspect) { cf.call(**given) } }
-    dxf = Xlsxrb::Elements::Dxf.new(font: { bold: true })
+    dxf = Xlsxrb::Elements::DifferentialFormat.new(font: { bold: true })
     assert_equal({ dxf: dxf }, cf.call(dxf: dxf))
   end
 
