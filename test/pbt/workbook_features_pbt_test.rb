@@ -962,13 +962,15 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
           columns: tbl[:columns],
           name: tbl[:name],
           display_name: tbl[:display_name],
-          style: tbl[:style],
+          style_info: {
+            name: tbl[:style],
+            show_first_column: tbl[:show_first_column],
+            show_last_column: tbl[:show_last_column],
+            show_row_stripes: tbl[:show_row_stripes],
+            show_column_stripes: tbl[:show_column_stripes]
+          },
           totals_row_count: tbl[:totals_row_count],
-          auto_filter: tbl[:auto_filter],
-          show_first_column: tbl[:show_first_column],
-          show_last_column: tbl[:show_last_column],
-          show_row_stripes: tbl[:show_row_stripes],
-          show_column_stripes: tbl[:show_column_stripes]
+          auto_filter: tbl[:auto_filter]
         )
       end
       return unless spec[:auto_filter]
@@ -991,11 +993,12 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
       assert_equal(exp_t[:display_name], act_t.display_name, "[#{label}] table[#{ti}].display_name")
       assert_equal(exp_t[:ref], act_t.ref, "[#{label}] table[#{ti}].ref")
       assert_equal(exp_t[:totals_row_count], act_t.totals_row_count || 0, "[#{label}] table[#{ti}].totals_row_count")
-      assert_equal(exp_t[:style], act_t.style_name, "[#{label}] table[#{ti}].style_name")
-      assert_equal(exp_t[:show_first_column] ? true : false, act_t.show_first_column?, "[#{label}] table[#{ti}].show_first_column?")
-      assert_equal(exp_t[:show_last_column] ? true : false, act_t.show_last_column?, "[#{label}] table[#{ti}].show_last_column?")
-      assert_equal(exp_t[:show_row_stripes] ? true : false, act_t.show_row_stripes?, "[#{label}] table[#{ti}].show_row_stripes?")
-      assert_equal(exp_t[:show_column_stripes] ? true : false, act_t.show_column_stripes?, "[#{label}] table[#{ti}].show_column_stripes?")
+      style = act_t.style_info
+      assert_equal(exp_t[:style], style.name, "[#{label}] table[#{ti}].style_info.name")
+      assert_equal(exp_t[:show_first_column] ? true : false, style.show_first_column?, "[#{label}] table[#{ti}].style_info.show_first_column?")
+      assert_equal(exp_t[:show_last_column] ? true : false, style.show_last_column?, "[#{label}] table[#{ti}].style_info.show_last_column?")
+      assert_equal(exp_t[:show_row_stripes] ? true : false, style.show_row_stripes?, "[#{label}] table[#{ti}].style_info.show_row_stripes?")
+      assert_equal(exp_t[:show_column_stripes] ? true : false, style.show_column_stripes?, "[#{label}] table[#{ti}].style_info.show_column_stripes?")
       if exp_t[:auto_filter]
         assert_not_nil(act_t.auto_filter, "[#{label}] table[#{ti}].auto_filter expected present")
       else

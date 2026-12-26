@@ -163,7 +163,7 @@ class XsdValidationTest < Test::Unit::TestCase
           s.row([2, "Bob", "Design", 80_000])
           s.row([3, "Charlie", "Marketing", 75_000])
 
-          s.table("A1:D4", columns: %w[ID Name Department Salary], name: "EmployeesTable", style: "TableStyleMedium9", totals_row_count: 0)
+          s.table("A1:D4", columns: %w[ID Name Department Salary], name: "EmployeesTable", style_info: "TableStyleMedium9", totals_row_count: 0)
         end
       end
 
@@ -1191,7 +1191,7 @@ class XsdValidationTest < Test::Unit::TestCase
       w.sheet("S") do |s|
         s.row(%w[a b])
         s.row([1, 2])
-        s.table("A1:B2", name: "Flagged", columns: %w[a b], show_row_stripes: false, show_first_column: true, show_last_column: false, show_column_stripes: true)
+        s.table("A1:B2", name: "Flagged", columns: %w[a b], style_info: { show_row_stripes: false, show_first_column: true, show_last_column: false, show_column_stripes: true })
       end
     end
 

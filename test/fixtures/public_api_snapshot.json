@@ -7505,28 +7505,28 @@
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Table#show_first_column?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Table#show_last_column?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Table#show_row_stripes?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Table#style_info": {
       "kind": "attr_reader",
@@ -7540,7 +7540,7 @@
       "signatures": [
         "() -> String?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Table#totals_row_count": {
       "kind": "attr_reader",
@@ -11363,68 +11363,82 @@
       "signatures": [
         "(bool val) -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::TableBuilder#show_column_stripes?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::TableBuilder#show_first_column=": {
       "kind": "method",
       "signatures": [
         "(bool val) -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::TableBuilder#show_first_column?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::TableBuilder#show_last_column=": {
       "kind": "method",
       "signatures": [
         "(bool val) -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::TableBuilder#show_last_column?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::TableBuilder#show_row_stripes=": {
       "kind": "method",
       "signatures": [
         "(bool val) -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::TableBuilder#show_row_stripes?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::TableBuilder#style": {
       "kind": "method",
       "signatures": [
         "() -> String?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::TableBuilder#style=": {
       "kind": "method",
       "signatures": [
         "(String val) -> String"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::TableBuilder#style_info": {
+      "kind": "method",
+      "signatures": [
+        "() -> (String | Hash[Symbol, untyped] | Elements::TableStyleInfo)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::TableBuilder#style_info=": {
+      "kind": "method",
+      "signatures": [
+        "((String | Hash[Symbol, untyped] | Elements::TableStyleInfo)? val) -> (String | Hash[Symbol, untyped] | Elements::TableStyleInfo)?"
       ],
       "deprecated": false
     },

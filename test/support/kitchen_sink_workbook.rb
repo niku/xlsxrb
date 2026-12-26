@@ -156,7 +156,7 @@ module KitchenSinkWorkbook
           "A1:E#{last_data_row}",
           columns: %w[ID Region Quarter Date Amount],
           name: "SalesRecords",
-          style: "TableStyleMedium2"
+          style_info: "TableStyleMedium2"
         )
       end
 

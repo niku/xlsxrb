@@ -3133,41 +3133,51 @@ module Xlsxrb
 
       # Returns the table style name.
       # @return [String, nil]
+      # @deprecated Removed in 0.4.0. Use +style_info&.name+.
       # @api public
       #: () -> String?
       def style_name
+        Deprecation.warn("Elements::Table#style_name is deprecated and will be removed in 0.4.0; use style_info&.name.")
         style_info&.name
       end
 
       # Returns whether first column is formatted distinctly.
       # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Use +style_info&.show_first_column?+.
       # @api public
       #: () -> bool
       def show_first_column?
+        Deprecation.warn("Elements::Table#show_first_column? is deprecated and will be removed in 0.4.0; use style_info&.show_first_column?.")
         style_info ? style_info.show_first_column? : false
       end
 
       # Returns whether last column is formatted distinctly.
       # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Use +style_info&.show_last_column?+.
       # @api public
       #: () -> bool
       def show_last_column?
+        Deprecation.warn("Elements::Table#show_last_column? is deprecated and will be removed in 0.4.0; use style_info&.show_last_column?.")
         style_info ? style_info.show_last_column? : false
       end
 
       # Returns whether row stripes are shown.
       # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Use +style_info&.show_row_stripes?+.
       # @api public
       #: () -> bool
       def show_row_stripes?
+        Deprecation.warn("Elements::Table#show_row_stripes? is deprecated and will be removed in 0.4.0; use style_info&.show_row_stripes?.")
         style_info ? style_info.show_row_stripes? : false
       end
 
       # Returns whether column stripes are shown.
       # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Use +style_info&.show_column_stripes?+.
       # @api public
       #: () -> bool
       def show_column_stripes?
+        Deprecation.warn("Elements::Table#show_column_stripes? is deprecated and will be removed in 0.4.0; use style_info&.show_column_stripes?.")
         style_info ? style_info.show_column_stripes? : false
       end
     end

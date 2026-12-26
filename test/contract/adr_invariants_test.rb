@@ -190,7 +190,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       w.sheet("Visible") do |s|
         s.page_setup(orientation: :landscape, page_order: :over_then_down)
         s.row(["Value", Xlsxrb::Elements::CellError.new(code: "#REF!")], cell_styles: [:styled])
-        s.table("A1:B1", columns: %w[Header Err], style: "TableStyleMedium2")
+        s.table("A1:B1", columns: %w[Header Err], style_info: "TableStyleMedium2")
         s.conditional_format("A1:A1", type: :cell_is, operator: :greater_than_or_equal, formulas: "0")
         s.conditional_format("A1:A1", type: :icon_set, icon_set: { icon_style: :three_arrows })
         s.data_validation("A1", type: :text_length, operator: :not_between, formula1: "1", formula2: "5")
@@ -1475,8 +1475,8 @@ class AdrInvariantsTest < Test::Unit::TestCase
       w.sheet("Second") do |s|
         s.row(%w[c d])
         s.row([3, 4])
-        s.table("A1:B2", name: "Flagged", columns: %w[c d], show_row_stripes: false, show_first_column: true)
-        s.table("D1:E2", name: "Named", columns: %w[e f], style: "TableStyleLight1", show_column_stripes: true)
+        s.table("A1:B2", name: "Flagged", columns: %w[c d], style_info: { show_row_stripes: false, show_first_column: true })
+        s.table("D1:E2", name: "Named", columns: %w[e f], style_info: { name: "TableStyleLight1", show_column_stripes: true })
         s.background_image = { data: png, extension: "PNG" }
         s.header_footer_image(png, position: :center_header)
       end
@@ -1492,7 +1492,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_equal(loaded, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded))))
 
     # A table has the style it is written with: the default name, row stripes unless they are
-    # turned off, and the flags given next to the style.
+    # turned off, and the flags given with the style.
     styles = {
       "Plain" => { name: "TableStyleMedium2", show_row_stripes: true },
       "Flagged" => { name: "TableStyleMedium2", show_first_column: true, show_row_stripes: false },
@@ -1539,7 +1539,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
         w.sheet("S") do |s|
           s.row(%w[a b])
           s.row([1, 2])
-          s.table("A1:B2", name: "Tbl", columns: %w[a b], style: style, **options)
+          s.table("A1:B2", name: "Tbl", columns: %w[a b], style_info: { name: style, **options }.compact)
         end
       end
       built = Xlsxrb.write(Xlsxrb.build(&definition))
@@ -1743,7 +1743,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
           s.table(+"A1:C2") do |table|
             table.name = +"Table1"
             table.display_name = +"Table1"
-            table.style = +"TableStyleMedium2"
+            table.style_info = +"TableStyleMedium2"
             table.columns = [+"a", +"b", +"c"]
             check.call(table)
           end

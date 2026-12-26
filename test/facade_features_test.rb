@@ -320,9 +320,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.table("A1:B2",
                 columns: %w[Name Score],
                 name: "StyledTable",
-                style: "TableStyleMedium9",
-                show_first_column: true,
-                show_row_stripes: false)
+                style_info: { name: "TableStyleMedium9", show_first_column: true, show_row_stripes: false })
       end
     end
 
@@ -350,10 +348,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
           t.column(:item)
           t.column(:qty, totals_row_function: :sum)
           t.column(:price, totals_row_function: :average)
-          t.style = "TableStyleLight1"
+          t.style_info = { name: "TableStyleLight1", show_column_stripes: true }
           t.totals_row_count = 1
           t.auto_filter = false
-          t.show_column_stripes = true
         end
       end
     end

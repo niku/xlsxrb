@@ -3804,24 +3804,24 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(tsi_f.show_row_stripes?)
     assert_false(tsi_f.show_column_stripes?)
 
-    # Table style predicates
-    tbl_t = Xlsxrb::Elements::Table.new(id: 1, name: "SalesTable", ref: "A1:B2", style_info: tsi_t)
-    assert_true(tbl_t.show_first_column?)
-    assert_true(tbl_t.show_last_column?)
-    assert_true(tbl_t.show_row_stripes?)
-    assert_true(tbl_t.show_column_stripes?)
-
+    # The predicates of a table read its style, and warn: the style is read through style_info.
+    predicates = %i[show_first_column? show_last_column? show_row_stripes? show_column_stripes?]
+    tbl_t = Xlsxrb::Elements::Table.new(id: 1, name: "SalesTable", ref: "A1:B2", style_info: tsi_t.with(name: "TableStyleLight1"))
     tbl_f = Xlsxrb::Elements::Table.new(id: 1, name: "SalesTable", ref: "A1:B2", style_info: tsi_f)
-    assert_false(tbl_f.show_first_column?)
-    assert_false(tbl_f.show_last_column?)
-    assert_false(tbl_f.show_row_stripes?)
-    assert_false(tbl_f.show_column_stripes?)
-
     tbl_nil = Xlsxrb::Elements::Table.new(id: 1, name: "SalesTable", ref: "A1:B2")
-    assert_false(tbl_nil.show_first_column?)
-    assert_false(tbl_nil.show_last_column?)
-    assert_false(tbl_nil.show_row_stripes?)
-    assert_false(tbl_nil.show_column_stripes?)
+    without_warnings do
+      assert_equal([[true] * 4, [false] * 4, [false] * 4], [tbl_t, tbl_f, tbl_nil].map { |table| predicates.map { |predicate| table.public_send(predicate) } })
+      assert_equal(["TableStyleLight1", nil, nil], [tbl_t, tbl_f, tbl_nil].map(&:style_name))
+    end
+    one = Xlsxrb::Elements::TableStyleInfo
+    removed = "is deprecated and will be removed in 0.4.0; use"
+    assert_deprecated("Elements::Table#style_name #{removed} style_info&.name.") { assert_equal("N", tbl_nil.with(style_info: { name: "N" }).style_name) }
+    assert_deprecated("Elements::Table#show_first_column? #{removed} style_info&.show_first_column?.") { assert_true(tbl_nil.with(style_info: one.new(show_first_column: true)).show_first_column?) }
+    assert_deprecated("Elements::Table#show_last_column? #{removed} style_info&.show_last_column?.") { assert_true(tbl_nil.with(style_info: one.new(show_last_column: true)).show_last_column?) }
+    assert_deprecated("Elements::Table#show_row_stripes? #{removed} style_info&.show_row_stripes?.") { assert_true(tbl_nil.with(style_info: one.new(show_row_stripes: true)).show_row_stripes?) }
+    assert_deprecated("Elements::Table#show_column_stripes? #{removed} style_info&.show_column_stripes?.") { assert_true(tbl_nil.with(style_info: one.new(show_column_stripes: true)).show_column_stripes?) }
+    # The value object and its conversions do not warn.
+    assert_equal("", capture_warnings { [tbl_t.to_h, tbl_t.hash, tbl_t == tbl_f, tbl_t.inspect, tbl_t.deconstruct_keys(nil), Xlsxrb::Elements::Table.new(**tbl_t.to_h)] })
 
     # Font size only
     font = Xlsxrb::Elements::Font.new(name: "Arial", size: 12)

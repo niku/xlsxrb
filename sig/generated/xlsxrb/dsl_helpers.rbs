@@ -602,8 +602,17 @@ module Xlsxrb
     # @param style [String, Hash, nil]
     # @param opts [Hash]
     # @return [Hash]
+    # @raise [ArgumentError] If +style_info:+ is a style name and +style:+ is given too.
     # : (String ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
     def self.normalize_table_options: (String ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
+
+    # Warns for the keywords of a table that +style_info:+ replaces: the style name as +style:+ and
+    # the four flags of the style next to it. A table calls this where the caller gives its keywords,
+    # so that what a builder has stored does not warn again.
+    #
+    # @api private
+    # : (untyped style, Hash[untyped, untyped] opts) -> nil
+    def self.warn_table_style_keywords: (untyped style, Hash[untyped, untyped] opts) -> nil
 
     # Returns the columns of a table with the keywords that 0.4.0 renames under the names in use,
     # and warns for each one given under the name that 0.4.0 rejects. A table takes its columns
@@ -1767,6 +1776,9 @@ module Xlsxrb
     DEFAULT_FONT_KEYWORDS: untyped
 
     TABLE_KEYS: untyped
+
+    # The flags of the style of a table. 0.4.0 takes them in +style_info:+ and rejects them next to it.
+    TABLE_STYLE_FLAGS: untyped
 
     TABLE_COLUMN_KEYS: untyped
 

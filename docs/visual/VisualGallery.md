@@ -3277,7 +3277,7 @@ Xlsxrb.write("table_styles.xlsx") do |wb|
     sheet.row([103, "Carol White", "Sales", 110_000])
     sheet.row([104, "David Brown", "Engineering", 130_000])
 
-    sheet.table("A1:D5", columns: %w[ID Name Department Salary], name: "EmployeeTable", style: "TableStyleMedium9", totals_row_count: 0)
+    sheet.table("A1:D5", columns: %w[ID Name Department Salary], name: "EmployeeTable", style_info: "TableStyleMedium9", totals_row_count: 0)
   end
 end
 ```
@@ -3315,7 +3315,7 @@ Xlsxrb.write("table_header_and_totals.xlsx") do |wb|
       cell_styles: [nil, nil, :currency]
     )
 
-    s.table("A1:C4", name: "SalesWithTotals", style: "TableStyleMedium2") do |t|
+    s.table("A1:C4", name: "SalesWithTotals", style_info: "TableStyleMedium2") do |t|
       t.column("Product", totals_row_label: "Total")
       t.column("Units", totals_row_function: :sum)
       t.column("Revenue", totals_row_function: :sum)
@@ -3327,7 +3327,7 @@ Xlsxrb.write("table_header_and_totals.xlsx") do |wb|
     s.row(["Region East", 42, 51_000], cell_styles: [nil, nil, :currency])
     s.row(["Region West", 31, 39_000], cell_styles: [nil, nil, :currency])
 
-    s.table("A6:C7", name: "HeaderlessTbl", style: "TableStyleLight9", columns: %w[Region Units Revenue]) do |t|
+    s.table("A6:C7", name: "HeaderlessTbl", style_info: "TableStyleLight9", columns: %w[Region Units Revenue]) do |t|
       t.header_row_count = 0
       t.totals_row_shown = false
     end
@@ -4362,7 +4362,7 @@ Xlsxrb.write("report_sales_dashboard.xlsx") do |wb|
     s.row(["South", 64_000, 74_000, Xlsxrb.formula("SUM(B6:C6)", cached_value: 138_000), Xlsxrb.formula("D6/$D$7", cached_value: 138_000.0 / 633_000.0)],
           cell_styles: %i[label currency currency currency pct])
 
-    s.table("A2:E6", columns: %w[Region Q1 Q2 Total Share], name: "DashboardSales", style: "TableStyleMedium2")
+    s.table("A2:E6", columns: %w[Region Q1 Q2 Total Share], name: "DashboardSales", style_info: "TableStyleMedium2")
     s.conditional_format("D3:D6", type: :color_scale, priority: 1)
 
     s.row([

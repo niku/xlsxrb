@@ -881,20 +881,23 @@ module Xlsxrb
       # Adds a formatted Excel Table to the sheet.
       #
       # @example Standard keyword arguments
-      #   s.table("A1:C10", columns: ["ID", "Name", "Total"], name: "SalesTable", style: "TableStyleMedium9")
+      #   s.table("A1:C10", columns: ["ID", "Name", "Total"], name: "SalesTable", style_info: "TableStyleMedium9")
       #
       # @example Block syntax
       #   s.table("A1:C10") do |t|
       #     t.columns = ["ID", "Name", "Total"]
-      #     t.style = "TableStyleMedium9"
+      #     t.style_info = "TableStyleMedium9"
       #   end
       #
       # @param ref [String, nil] The cell range for the table (e.g. "A1:D10").
       # @param columns [Array<String>, Array<Hash>, nil] Column names or definitions.
       # @param name [String, nil] Table name.
       # @param display_name [String, nil] Display name.
-      # @param style [String, nil] Table style name.
+      # @param style [String, nil] Deprecated; rejected in 0.4.0. Use +style_info:+.
       # @param opts [Hash] Additional options.
+      # @option opts [String, Hash, Elements::TableStyleInfo] :style_info The style of the table: the name of a table style
+      #   (e.g. "TableStyleMedium2"), or a Hash of the name and the flags of the style
+      #   (e.g. +{ name: "TableStyleMedium2", show_row_stripes: false, show_first_column: true }+).
       # @yield [table_builder] Optional configuration block.
       # @return [void]
       # @api public
@@ -2754,6 +2757,7 @@ module Xlsxrb
     #: (?String? ref, ?columns: untyped, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> nil
     def _sheet_table(ref = nil, columns: nil, name: nil, display_name: nil, style: nil, **opts)
       sheet if @current_sheet.nil?
+      DslHelpers.warn_table_style_keywords(style, opts)
       opts = opts.dup
       columns = DslHelpers.rename_table_columns(columns)
       if block_given?

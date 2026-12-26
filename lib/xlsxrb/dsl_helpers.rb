@@ -1032,10 +1032,18 @@ module Xlsxrb
     # @param style [String, Hash, nil]
     # @param opts [Hash]
     # @return [Hash]
+    # @raise [ArgumentError] If +style_info:+ is a style name and +style:+ is given too.
     #: (String ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
     def self.normalize_table_options(ref, columns:, name: nil, display_name: nil, style: nil, **opts)
       validate_cell_range!(ref, context: "table")
       opts = validate_allowed_keywords(opts, allowed: TABLE_KEYS, context: "table")
+      case (style_name = opts[:style_info])
+      when String, Symbol
+        raise ArgumentError, "table takes :style_info or :style, not both" if style
+
+        # A style name is the style of that name, with the flags given next to it.
+        opts[:style_info] = { name: style_name.to_s, **opts.slice(*TABLE_STYLE_FLAGS) }
+      end
 
       columns = case columns when Array then columns else [columns] end
       {
@@ -1045,6 +1053,21 @@ module Xlsxrb
         display_name: display_name&.to_s,
         style: style
       }.compact.merge(opts.to_h { |key, value| [key, key == :totals_row_count ? value.to_i : value] })
+    end
+
+    # Warns for the keywords of a table that +style_info:+ replaces: the style name as +style:+ and
+    # the four flags of the style next to it. A table calls this where the caller gives its keywords,
+    # so that what a builder has stored does not warn again.
+    #
+    # @api private
+    #: (untyped style, Hash[untyped, untyped] opts) -> nil
+    def self.warn_table_style_keywords(style, opts)
+      warn_deprecated_keyword(:style, :style_info, "table") if style
+      opts.each_key do |key|
+        flag = key.to_sym
+        warn_deprecated_keyword(flag, "style_info: { #{flag}: }", "table") if TABLE_STYLE_FLAGS.include?(flag)
+      end
+      nil
     end
 
     # Returns the columns of a table with the keywords that 0.4.0 renames under the names in use,
@@ -3237,6 +3260,8 @@ module Xlsxrb
       header_row_cell_style totals_row_cell_style connection_id table_type
       auto_filter show_first_column show_last_column show_row_stripes show_column_stripes
     ].freeze
+    # The flags of the style of a table. 0.4.0 takes them in +style_info:+ and rejects them next to it.
+    TABLE_STYLE_FLAGS = %i[show_first_column show_last_column show_row_stripes show_column_stripes].freeze
     TABLE_COLUMN_KEYS = %i[
       id name unique_name formula data_formula calculated_column_formula totals_row_formula
       totals_row_function totals_row_label data_dxf_id totals_row_dxf_id header_row_dxf_id

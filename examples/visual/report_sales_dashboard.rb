@@ -41,7 +41,7 @@ Xlsxrb.write(output_path) do |wb|
     s.row(["South", 64_000, 74_000, Xlsxrb.formula("SUM(B6:C6)", cached_value: 138_000), Xlsxrb.formula("D6/$D$7", cached_value: 138_000.0 / 633_000.0)],
           cell_styles: %i[label currency currency currency pct])
 
-    s.table("A2:E6", columns: %w[Region Q1 Q2 Total Share], name: "DashboardSales", style: "TableStyleMedium2")
+    s.table("A2:E6", columns: %w[Region Q1 Q2 Total Share], name: "DashboardSales", style_info: "TableStyleMedium2")
     s.conditional_format("D3:D6", type: :color_scale, priority: 1)
 
     s.row([

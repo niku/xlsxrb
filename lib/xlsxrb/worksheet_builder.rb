@@ -682,14 +682,18 @@ module Xlsxrb
     # @param columns [Array<String>, nil] Column header names.
     # @param name [String, nil] Table name identifier.
     # @param display_name [String, nil] Table display name.
-    # @param style [String, nil] Built-in table style name (e.g. "TableStyleMedium2").
+    # @param style [String, nil] Deprecated; rejected in 0.4.0. Use +style_info:+.
     # @param opts [Hash] Additional table properties.
+    # @option opts [String, Hash, Elements::TableStyleInfo] :style_info The style of the table: the name of a table style
+    #   (e.g. "TableStyleMedium2"), or a Hash of the name and the flags of the style
+    #   (e.g. +{ name: "TableStyleMedium2", show_row_stripes: false, show_first_column: true }+).
     # @yield [table_builder] Optional configuration block.
     # @return [void]
     # @api public
     #: (?String? ref, ?columns: Array[String | Hash[Symbol, untyped]]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> void
     def table(ref = nil, columns: nil, name: nil, display_name: nil, style: nil, **opts)
       check_open!
+      DslHelpers.warn_table_style_keywords(style, opts)
       opts = opts.dup
       columns = DslHelpers.rename_table_columns(columns)
       if block_given?
@@ -2153,14 +2157,11 @@ module Xlsxrb
 
     private
 
-    TABLE_STYLE_FLAGS = %i[show_first_column show_last_column show_row_stripes show_column_stripes].freeze
-    private_constant :TABLE_STYLE_FLAGS
-
     # The table with the stripe and column flags given next to its style name moved into the style,
     # where the table element holds them. A style that is not a name is left as it is.
     #: (Hash[Symbol, untyped] table) -> Hash[Symbol, untyped]
     def table_with_style_flags(table)
-      flags = table.slice(*TABLE_STYLE_FLAGS)
+      flags = table.slice(*DslHelpers::TABLE_STYLE_FLAGS)
       style = table[:style]
       return table if flags.empty? || table[:style_info] || style.is_a?(Hash) || style.is_a?(Elements::TableStyleInfo)
 
@@ -2565,12 +2566,34 @@ module Xlsxrb
       @options[:display_name] = val.to_s
     end
 
+    # Returns the style of the table as it was given: the name of a table style, or the name and the flags of the style.
+    #
+    # @return [String, Hash{Symbol => Object}, Elements::TableStyleInfo, nil]
+    # @api public
+    #: () -> (String | Hash[Symbol, untyped] | Elements::TableStyleInfo)?
+    def style_info
+      Elements.frozen_value(@options[:style_info])
+    end
+
+    # Sets the style of the table.
+    #
+    # @param val [String, Hash{Symbol => Object}, Elements::TableStyleInfo, nil] The name of a table style (e.g. "TableStyleMedium2"),
+    #   or the name and the flags of the style (e.g. +{ name: "TableStyleMedium2", show_row_stripes: false, show_first_column: true }+).
+    # @return [String, Hash{Symbol => Object}, Elements::TableStyleInfo, nil]
+    # @api public
+    #: ((String | Hash[Symbol, untyped] | Elements::TableStyleInfo)? val) -> (String | Hash[Symbol, untyped] | Elements::TableStyleInfo)?
+    def style_info=(val)
+      @options[:style_info] = val
+    end
+
     # Returns the built-in Excel table style name (e.g. "TableStyleMedium2").
     #
     # @return [String, nil]
+    # @deprecated Removed in 0.4.0. Use {#style_info}.
     # @api public
     #: () -> String?
     def style
+      Deprecation.warn("TableBuilder#style is deprecated and will be removed in 0.4.0; use style_info.")
       Elements.frozen_value(@options[:style])
     end
 
@@ -2578,18 +2601,22 @@ module Xlsxrb
     #
     # @param val [String] Built-in table style name.
     # @return [String]
+    # @deprecated Removed in 0.4.0. Use {#style_info=}.
     # @api public
     #: (String val) -> String
     def style=(val)
+      Deprecation.warn("TableBuilder#style= is deprecated and will be removed in 0.4.0; use style_info=.")
       @options[:style] = val.to_s
     end
 
     # Returns whether alternating row stripes are shown.
     #
     # @return [Boolean]
+    # @deprecated Removed in 0.4.0. Use {#style_info}.
     # @api public
     #: () -> bool
     def show_row_stripes?
+      Deprecation.warn("TableBuilder#show_row_stripes? is deprecated and will be removed in 0.4.0; use style_info.")
       @options[:show_row_stripes] ? true : false
     end
 
@@ -2597,18 +2624,22 @@ module Xlsxrb
     #
     # @param val [Boolean]
     # @return [Boolean]
+    # @deprecated Removed in 0.4.0. Use {#style_info=} with a Hash (e.g. +{ name: "TableStyleMedium2", show_row_stripes: true }+).
     # @api public
     #: (bool val) -> bool
     def show_row_stripes=(val)
+      Deprecation.warn("TableBuilder#show_row_stripes= is deprecated and will be removed in 0.4.0; use style_info= with a Hash that has show_row_stripes.")
       @options[:show_row_stripes] = val ? true : false
     end
 
     # Returns whether alternating column stripes are shown.
     #
     # @return [Boolean]
+    # @deprecated Removed in 0.4.0. Use {#style_info}.
     # @api public
     #: () -> bool
     def show_column_stripes?
+      Deprecation.warn("TableBuilder#show_column_stripes? is deprecated and will be removed in 0.4.0; use style_info.")
       @options[:show_column_stripes] ? true : false
     end
 
@@ -2616,18 +2647,22 @@ module Xlsxrb
     #
     # @param val [Boolean]
     # @return [Boolean]
+    # @deprecated Removed in 0.4.0. Use {#style_info=} with a Hash (e.g. +{ name: "TableStyleMedium2", show_column_stripes: true }+).
     # @api public
     #: (bool val) -> bool
     def show_column_stripes=(val)
+      Deprecation.warn("TableBuilder#show_column_stripes= is deprecated and will be removed in 0.4.0; use style_info= with a Hash that has show_column_stripes.")
       @options[:show_column_stripes] = val ? true : false
     end
 
     # Returns whether special formatting is applied to the first column.
     #
     # @return [Boolean]
+    # @deprecated Removed in 0.4.0. Use {#style_info}.
     # @api public
     #: () -> bool
     def show_first_column?
+      Deprecation.warn("TableBuilder#show_first_column? is deprecated and will be removed in 0.4.0; use style_info.")
       @options[:show_first_column] ? true : false
     end
 
@@ -2635,18 +2670,22 @@ module Xlsxrb
     #
     # @param val [Boolean]
     # @return [Boolean]
+    # @deprecated Removed in 0.4.0. Use {#style_info=} with a Hash (e.g. +{ name: "TableStyleMedium2", show_first_column: true }+).
     # @api public
     #: (bool val) -> bool
     def show_first_column=(val)
+      Deprecation.warn("TableBuilder#show_first_column= is deprecated and will be removed in 0.4.0; use style_info= with a Hash that has show_first_column.")
       @options[:show_first_column] = val ? true : false
     end
 
     # Returns whether special formatting is applied to the last column.
     #
     # @return [Boolean]
+    # @deprecated Removed in 0.4.0. Use {#style_info}.
     # @api public
     #: () -> bool
     def show_last_column?
+      Deprecation.warn("TableBuilder#show_last_column? is deprecated and will be removed in 0.4.0; use style_info.")
       @options[:show_last_column] ? true : false
     end
 
@@ -2654,9 +2693,11 @@ module Xlsxrb
     #
     # @param val [Boolean]
     # @return [Boolean]
+    # @deprecated Removed in 0.4.0. Use {#style_info=} with a Hash (e.g. +{ name: "TableStyleMedium2", show_last_column: true }+).
     # @api public
     #: (bool val) -> bool
     def show_last_column=(val)
+      Deprecation.warn("TableBuilder#show_last_column= is deprecated and will be removed in 0.4.0; use style_info= with a Hash that has show_last_column.")
       @options[:show_last_column] = val ? true : false
     end
 

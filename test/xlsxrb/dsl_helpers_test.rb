@@ -182,6 +182,42 @@ class DslHelpersTest < Test::Unit::TestCase
 
   # --- normalize_table_options ---
 
+  test "normalize_table_options takes a style name as style_info, with the flags next to it" do
+    helpers = Xlsxrb::DslHelpers
+    normalize = ->(**keywords) { helpers.normalize_table_options("A1:B2", columns: %w[A B], **keywords).except(:ref, :columns) }
+    assert_equal({ style_info: { name: "TableStyleLight1" } }, normalize.call(style_info: "TableStyleLight1"))
+    assert_equal({ style_info: { name: "TableStyleLight1" } }, normalize.call(style_info: :TableStyleLight1))
+    flags = { show_first_column: true, show_last_column: false, show_row_stripes: false, show_column_stripes: true }
+    assert_equal({ style_info: { name: "TableStyleLight1", **flags }, totals_row_count: 1, **flags }, normalize.call(style_info: "TableStyleLight1", totals_row_count: 1, **flags))
+    # A style that is not a name is kept as it is given, with a style name next to it too.
+    info = Xlsxrb::Elements::TableStyleInfo.new(name: "TableStyleLight1")
+    [{ name: "TableStyleLight1" }, info, nil].each do |given|
+      assert_same(given, normalize.call(style_info: given, show_row_stripes: false)[:style_info])
+      assert_equal({ style: "TableStyleDark1", style_info: given }, normalize.call(style: "TableStyleDark1", style_info: given))
+    end
+    assert_equal({ style_info: { name: "TableStyleLight1" } }, normalize.call(style: nil, style_info: "TableStyleLight1"))
+    ["TableStyleLight1", :TableStyleLight1].each do |name|
+      assert_raise(ArgumentError.new("table takes :style_info or :style, not both")) { normalize.call(style: "TableStyleDark1", style_info: name) }
+    end
+  end
+
+  test "warn_table_style_keywords warns for style and for each flag of the style next to it" do
+    helpers = Xlsxrb::DslHelpers
+    warned = ->(keyword, replacement) { "[Xlsxrb DEPRECATION] keyword :#{keyword} for table is deprecated; use #{replacement}. It will be rejected in version 0.4.0.\n" }
+    messages = ->(style, opts) { capture_warnings { assert_nil(helpers.warn_table_style_keywords(style, opts)) }.gsub(/^.*?: warning: /, "") }
+    assert_equal("", messages.call(nil, { style_info: "TableStyleLight1", totals_row_count: 1, name: "T" }))
+    assert_equal("", messages.call(false, {}))
+    assert_equal(warned.call(:style, ":style_info"), messages.call("TableStyleLight1", {}))
+    flags = %i[show_first_column show_last_column show_row_stripes show_column_stripes]
+    assert_equal(flags, helpers::TABLE_STYLE_FLAGS)
+    assert_equal(
+      warned.call(:style, ":style_info") + flags.map { |flag| warned.call(flag, "style_info: { #{flag}: }") }.join,
+      messages.call({ name: "TableStyleLight1" }, { name: "T", **flags.to_h { |flag| [flag, false] } })
+    )
+    assert_equal(warned.call(:show_row_stripes, "style_info: { show_row_stripes: }"), messages.call(nil, { "show_row_stripes" => true, "style_info" => "S" }))
+    assert_deprecated("keyword :style for table is deprecated; use :style_info. It will be rejected in version 0.4.0.") { helpers.warn_table_style_keywords("TableStyleLight1", {}) }
+  end
+
   test "normalize_table_options builds canonical hash" do
     tbl = Xlsxrb::DslHelpers.normalize_table_options(
       "A1:C10",

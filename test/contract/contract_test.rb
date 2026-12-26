@@ -595,9 +595,7 @@ class ContractTest < Test::Unit::TestCase
         s.table("A1:B2",
                 columns: %w[Name Score],
                 name: "StyledTable",
-                style: "TableStyleMedium9",
-                show_first_column: true,
-                show_row_stripes: false)
+                style_info: { name: "TableStyleMedium9", show_first_column: true, show_row_stripes: false })
       end
     end
 

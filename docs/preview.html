@@ -1888,7 +1888,7 @@ Xlsxrb.write("table_styles.xlsx") do |wb|
     s.row([103, "Carol White", "Sales", 110000])
     s.row([104, "David Brown", "Engineering", 130000])
 
-    s.table("A1:D5", columns: %w[ID Name Department Salary], name: "EmployeeTable", style: "TableStyleMedium9")
+    s.table("A1:D5", columns: %w[ID Name Department Salary], name: "EmployeeTable", style_info: "TableStyleMedium9")
   end
 end
 
@@ -2973,7 +2973,7 @@ puts "Sheet properties workbook generated!"`
                   {
                     label: 's.table',
                     kind: monaco.languages.CompletionItemKind.Snippet,
-                    insertText: 's.table("${1:A1:D10}", name: "${2:Table1}", columns: [${3:"Item", "Qty", "Price", "Total"}], style: "${4:TableStyleMedium9}")',
+                    insertText: 's.table("${1:A1:D10}", name: "${2:Table1}", columns: [${3:"Item", "Qty", "Price", "Total"}], style_info: "${4:TableStyleMedium9}")',
                     insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
                     documentation: 'Create an Excel formatted table with filtering and styling',
                     detail: 'xlsxrb table builder',

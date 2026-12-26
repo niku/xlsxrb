@@ -74,7 +74,7 @@ class WriteOracleTest < Test::Unit::TestCase
               cell_styles: [:dt, nil, nil, nil])
         s.row(["Array", nil, nil, Xlsxrb.array_formula("SUM(B3:B5*C3:C5)", ref: "D6", cached_value: 1450)])
 
-        s.table("A2:D5", columns: %w[Date Qty Price Total], name: "Orders1904", style: "TableStyleMedium4")
+        s.table("A2:D5", columns: %w[Date Qty Price Total], name: "Orders1904", style_info: "TableStyleMedium4")
         s.conditional_format("D3:D5", type: :cell_is, operator: :greater_than, formula: "300", priority: 1, fill_color: "FFE2EFDA")
         s.data_validation("B3:B5", type: :whole, operator: :greater_than, formula1: "0")
         s.comment("A3", "First 1904 order", author: "Oracle")

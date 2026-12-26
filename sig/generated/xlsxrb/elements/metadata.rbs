@@ -2136,30 +2136,35 @@ module Xlsxrb
 
       # Returns the table style name.
       # @return [String, nil]
+      # @deprecated Removed in 0.4.0. Use +style_info&.name+.
       # @api public
       # : () -> String?
       def style_name: () -> String?
 
       # Returns whether first column is formatted distinctly.
       # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Use +style_info&.show_first_column?+.
       # @api public
       # : () -> bool
       def show_first_column?: () -> bool
 
       # Returns whether last column is formatted distinctly.
       # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Use +style_info&.show_last_column?+.
       # @api public
       # : () -> bool
       def show_last_column?: () -> bool
 
       # Returns whether row stripes are shown.
       # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Use +style_info&.show_row_stripes?+.
       # @api public
       # : () -> bool
       def show_row_stripes?: () -> bool
 
       # Returns whether column stripes are shown.
       # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Use +style_info&.show_column_stripes?+.
       # @api public
       # : () -> bool
       def show_column_stripes?: () -> bool

@@ -740,7 +740,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.hyperlink("a1", "https://example.com")
         s.hyperlink("A1", "https://example.org", tooltip: "second")
         s.hyperlink("B1:C1", location: "S!A1")
-        s.table("A1:D3", name: "T", columns: %w[a b c d], style: "TableStyleMedium2", show_row_stripes: true)
+        s.table("A1:D3", name: "T", columns: %w[a b c d], style_info: { name: "TableStyleMedium2", show_row_stripes: true })
         s.data_validation("E1:E5", type: :whole, operator: :between, formula1: "1", formula2: "10", prompt: "p")
         s.conditional_format("A2:A3", type: :expression, formulas: "A2>1", bold: true)
         s.conditional_format("B2:B3", type: :data_bar)
@@ -1093,6 +1093,85 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal(["2019-05-14T16:20:26.52", Time.utc(2019, 5, 14, 16, 20, Rational(2652, 100))], [given.to_h[:created_at], given.created])
       assert_true((before..(after + 5)).cover?(now.created), now.created.inspect)
     end
+  end
+
+  test "table takes its style as style_info, a name or a Hash, and style and the flags next to it warn" do
+    define = ->(keywords, &block) { ->(w) { w.sheet("S") { |s| s.row(%w[a b]) || s.row([1, 2]) || s.table("A1:B2", name: "T", columns: %w[a b], **keywords, &block) } } }
+    place = define.source_location.join(":")
+    warned = ->(keyword, replacement) { "#{place}: warning: [Xlsxrb DEPRECATION] keyword :#{keyword} for table is deprecated; use #{replacement}. It will be rejected in version 0.4.0.\n" }
+    flag = ->(name) { warned.call(name, "style_info: { #{name}: }") }
+    info = Xlsxrb::Elements::TableStyleInfo
+    light = '<tableStyleInfo name="TableStyleLight1" showRowStripes="1"/>'
+    flagged = '<tableStyleInfo name="TableStyleLight1" showFirstColumn="1" showRowStripes="0"/>'
+    old_style = warned.call(:style, ":style_info")
+    cases = {
+      { style_info: "TableStyleLight1" } => [light, ""],
+      { style_info: :TableStyleLight1 } => [light, ""],
+      { style_info: { name: "TableStyleLight1", show_first_column: true, show_row_stripes: false } } => [flagged, ""],
+      { style_info: info.new(name: "TableStyleLight1", show_first_column: true, show_row_stripes: false) } => [flagged, ""],
+      { style_info: { show_last_column: true } } => ['<tableStyleInfo name="TableStyleMedium2" showLastColumn="1" showRowStripes="1"/>', ""],
+      # What 0.4.0 rejects is written as before.
+      { style: "TableStyleLight1" } => [light, old_style],
+      { style: "TableStyleLight1", show_first_column: true, show_row_stripes: false } => [flagged, old_style + flag.call(:show_first_column) + flag.call(:show_row_stripes)],
+      { show_last_column: true, show_column_stripes: false } =>
+        ['<tableStyleInfo name="TableStyleMedium2" showLastColumn="1" showRowStripes="1" showColumnStripes="0"/>', flag.call(:show_last_column) + flag.call(:show_column_stripes)],
+      # A style name has the flags that are given next to it.
+      { style_info: "TableStyleLight1", show_first_column: true, show_row_stripes: false } => [flagged, flag.call(:show_first_column) + flag.call(:show_row_stripes)]
+    }
+    # The signatures take a style name as style, and keywords as Symbols; RBS runtime checks reject the rest first.
+    unless defined?(RBS::Test)
+      cases[{ style: { name: "TableStyleLight1", show_first_column: true, show_row_stripes: false } }] = [flagged, old_style]
+      cases[{ "show_first_column" => true, "style_info" => "TableStyleLight1" }] = [light.sub(" show", ' showFirstColumn="1" show'), flag.call(:show_first_column)]
+    end
+    read = ->(bytes) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/tables/table1.xml") }[/<tableStyleInfo[^>]*>/] }
+    write = ->(mode, definition) { mode == :build ? Xlsxrb.write(Xlsxrb.build(&definition)) : Xlsxrb.write(&definition) }
+    # Under RBS runtime checks a caller in the library is the wrapper of the checks, which is not at the place of the call.
+    strip = ->(text) { defined?(RBS::Test) ? text.gsub(/^.*?: warning: /, "") : text }
+    check = lambda do |definition, xml, warnings, label|
+      %i[build stream].each do |mode|
+        bytes = nil
+        got = capture_warnings { bytes = write.call(mode, definition) }
+        assert_equal([xml, strip.call(warnings)], [read.call(bytes), strip.call(got)], "#{mode} #{label}")
+      end
+    end
+    cases.each { |keywords, (xml, warnings)| check.call(define.call(keywords), xml, warnings, keywords.to_s) }
+
+    # The table of a built workbook holds a style given by name as the one read back does.
+    built = Xlsxrb.build(&define.call({ style_info: "TableStyleLight1" }))
+    assert_equal(info.new(name: "TableStyleLight1", show_row_stripes: true), built.sheets[0].tables[0].style_info)
+    assert_equal(built.sheets[0].tables, Xlsxrb.load(StringIO.new(Xlsxrb.write(built))).sheets[0].tables)
+
+    # A style name is given once. With a Hash as style_info, style is read as in 0.3.3: a stream writes it, and a built workbook does not.
+    %i[build stream].each do |mode|
+      both = define.call({ style: "TableStyleDark1", style_info: "TableStyleLight1" })
+      assert_raise(ArgumentError.new("table takes :style_info or :style, not both")) { without_warnings { write.call(mode, both) } }
+      bytes = nil
+      got = capture_warnings { bytes = write.call(mode, define.call({ style: "TableStyleDark1", style_info: { name: "TableStyleLight1" } })) }
+      assert_equal([mode == :build ? light : light.sub("Light1", "Dark1"), strip.call(old_style)], [read.call(bytes), strip.call(got)], mode.to_s)
+    end
+
+    # The block form takes the style the same way.
+    check.call(define.call({}) { |t| t.style_info = "TableStyleLight1" }, light, "", "block with a name")
+    check.call(define.call({}) { |t| t.style_info = { name: "TableStyleLight1", show_first_column: true, show_row_stripes: false } }, flagged, "", "block with a Hash")
+    check.call(define.call({ style_info: "TableStyleDark1" }) { |t| t.style_info = info.new(name: "TableStyleLight1") }, light, "", "block with an element")
+    builder = Xlsxrb::TableBuilder.new("A1:B2", style_info: +"TableStyleLight1")
+    quiet = capture_warnings do
+      assert_equal(["TableStyleLight1", true], [builder.style_info, builder.style_info.frozen?])
+      builder.style_info = { name: +"TableStyleDark1" }
+      assert_equal([{ name: "TableStyleDark1" }, true], [builder.style_info, Ractor.shareable?(builder.style_info)])
+      assert_nil(Xlsxrb::TableBuilder.new.style_info)
+    end
+    assert_equal("", quiet)
+    removed = "is deprecated and will be removed in 0.4.0; use"
+    assert_deprecated("TableBuilder#style= #{removed} style_info=.") { builder.style = "TableStyleDark2" }
+    assert_deprecated("TableBuilder#style #{removed} style_info.") { assert_equal("TableStyleDark2", builder.style) }
+    Xlsxrb::DslHelpers::TABLE_STYLE_FLAGS.each do |name|
+      assert_deprecated("TableBuilder##{name}? #{removed} style_info.") { assert_false(builder.public_send(:"#{name}?")) }
+      assert_deprecated("TableBuilder##{name}= #{removed} style_info= with a Hash that has #{name}.") { assert_true(builder.public_send(:"#{name}=", true)) }
+      assert_true(without_warnings { builder.public_send(:"#{name}?") })
+    end
+    old_block = define.call({}) { |t| [t.style = "TableStyleLight1", t.show_first_column = true, t.show_row_stripes = false] }
+    %i[build stream].each { |mode| assert_equal(flagged, read.call(without_warnings { write.call(mode, old_block) }), mode.to_s) }
   end
 
   test "sort_state, default_font, pivot_table, and background_image= warn for a keyword that another keyword replaces" do
@@ -1923,7 +2002,7 @@ class PublicApiTest < Test::Unit::TestCase
       b.sheet("S") do |s|
         s.row(%w[A B])
         s.row([1, 2])
-        s.table("A1:B2", name: "StyledTable", columns: %w[A B], style: "TableStyleLight9", show_first_column: true)
+        s.table("A1:B2", name: "StyledTable", columns: %w[A B], style_info: { name: "TableStyleLight9", show_first_column: true })
       end
     end
     data = Xlsxrb.write(built)
@@ -4824,8 +4903,7 @@ class PublicApiTest < Test::Unit::TestCase
           t.column "Name"
           t.column "Score"
           t.name = "ScoreTable"
-          t.style = "TableStyleMedium2"
-          t.show_row_stripes = true
+          t.style_info = { name: "TableStyleMedium2", show_row_stripes: true }
         end
 
         s.data_validation("B2:B5") do |dv|
@@ -4848,8 +4926,8 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal("A1:C5", table_cfg.ref)
     assert_equal(%w[ID Name Score], table_cfg.columns.map(&:name))
     assert_equal("ScoreTable", table_cfg.name)
-    assert_equal("TableStyleMedium2", table_cfg.style_name)
-    assert_equal(true, table_cfg.show_row_stripes?)
+    assert_equal("TableStyleMedium2", table_cfg.style_info.name)
+    assert_equal(true, table_cfg.style_info.show_row_stripes?)
 
     assert_equal(1, built_sheet.data_validations.size)
     dv_cfg = built_sheet.data_validations.first
@@ -4877,7 +4955,7 @@ class PublicApiTest < Test::Unit::TestCase
       w.sheet("StreamBlock") do |s|
         s.table("A1:B3") do |t|
           t.columns = %w[Key Value]
-          t.style = "TableStyleLight1"
+          t.style_info = "TableStyleLight1"
         end
         s.data_validation("B2:B3") do |dv|
           dv.type = :whole
@@ -5250,21 +5328,23 @@ class PublicApiTest < Test::Unit::TestCase
           assert_equal 1, t.send(:totals_row_count=, 1)
 
           # TableBuilder boolean predicate accessors
-          assert_equal false, t.show_row_stripes?
-          t.show_row_stripes = true
-          assert_equal true, t.show_row_stripes?
+          without_warnings do
+            assert_equal false, t.show_row_stripes?
+            t.show_row_stripes = true
+            assert_equal true, t.show_row_stripes?
 
-          assert_equal false, t.show_column_stripes?
-          t.show_column_stripes = true
-          assert_equal true, t.show_column_stripes?
+            assert_equal false, t.show_column_stripes?
+            t.show_column_stripes = true
+            assert_equal true, t.show_column_stripes?
 
-          assert_equal false, t.show_first_column?
-          t.show_first_column = true
-          assert_equal true, t.show_first_column?
+            assert_equal false, t.show_first_column?
+            t.show_first_column = true
+            assert_equal true, t.show_first_column?
 
-          assert_equal false, t.show_last_column?
-          t.show_last_column = true
-          assert_equal true, t.show_last_column?
+            assert_equal false, t.show_last_column?
+            t.show_last_column = true
+            assert_equal true, t.show_last_column?
+          end
 
           assert_equal true, t.auto_filter?
           t.auto_filter = false
@@ -7018,21 +7098,23 @@ class PublicApiTest < Test::Unit::TestCase
   test "builder boolean predicate methods across TableBuilder, DataValidationBuilder, and ConditionalFormatBuilder" do
     # TableBuilder
     tb = Xlsxrb::TableBuilder.new("A1:D10")
-    assert_equal false, tb.show_row_stripes?
-    tb.show_row_stripes = true
-    assert_equal true, tb.show_row_stripes?
+    without_warnings do
+      assert_equal false, tb.show_row_stripes?
+      tb.show_row_stripes = true
+      assert_equal true, tb.show_row_stripes?
 
-    assert_equal false, tb.show_column_stripes?
-    tb.show_column_stripes = true
-    assert_equal true, tb.show_column_stripes?
+      assert_equal false, tb.show_column_stripes?
+      tb.show_column_stripes = true
+      assert_equal true, tb.show_column_stripes?
 
-    assert_equal false, tb.show_first_column?
-    tb.show_first_column = true
-    assert_equal true, tb.show_first_column?
+      assert_equal false, tb.show_first_column?
+      tb.show_first_column = true
+      assert_equal true, tb.show_first_column?
 
-    assert_equal false, tb.show_last_column?
-    tb.show_last_column = true
-    assert_equal true, tb.show_last_column?
+      assert_equal false, tb.show_last_column?
+      tb.show_last_column = true
+      assert_equal true, tb.show_last_column?
+    end
 
     assert_equal false, tb.totals_row_shown?
     tb.totals_row_count = 1
