@@ -1423,7 +1423,7 @@ class WriterTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
-  test "add_shape with f_locks_text emits spLocks element" do
+  test "add_shape with f_locks_text emits fLocksText on xdr:sp" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_shape(preset: "rect", f_locks_text: true)
@@ -1434,7 +1434,7 @@ class WriterTest < Test::Unit::TestCase
     writer.write(xlsx_path)
 
     drawing_xml = read_xml_from_xlsx(xlsx_path, "xl/drawings/drawing1.xml")
-    assert_match(/spLocks fLocksText="1"/, drawing_xml)
+    assert_include(drawing_xml, '<xdr:sp fLocksText="1"><xdr:nvSpPr><xdr:cNvPr id="2" name="Shape 1"/><xdr:cNvSpPr/></xdr:nvSpPr>')
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

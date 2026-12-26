@@ -358,6 +358,7 @@ module Xlsxrb
             @current_shape = {}
             @current_shape[:macro] = attributes["macro"] if attributes["macro"] && !attributes["macro"].empty?
             @current_shape[:textlink] = attributes["textlink"] if attributes["textlink"] && !attributes["textlink"].empty?
+            @current_shape[:f_locks_text] = %w[1 true].include?(attributes["fLocksText"]) if attributes["fLocksText"]
           when "cNvPr"
             if @inside_sp && @current_shape
               @current_shape[:name] = attributes["name"] if attributes["name"]
@@ -589,6 +590,7 @@ module Xlsxrb
             end
           when "spLocks"
             if @inside_sp && @current_shape
+              # Versions up to 0.3.2 wrote the flag of xdr:sp here.
               @current_shape[:f_locks_text] = true if %w[1 true].include?(attributes["fLocksText"])
               @current_shape[:no_grp] = true if %w[1 true].include?(attributes["noGrp"])
               @current_shape[:no_rot] = true if %w[1 true].include?(attributes["noRot"])

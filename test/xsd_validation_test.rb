@@ -1268,6 +1268,45 @@ class XsdValidationTest < Test::Unit::TestCase
     end
   end
 
+  # The XLSX bytes of +bytes+ with the part +name+ replaced by what the block returns for it.
+  def with_part(bytes, name)
+    entries = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes)).read_all
+    entries[name] = yield entries.fetch(name).dup.force_encoding(Encoding::UTF_8)
+    io = StringIO.new
+    Xlsxrb::Ooxml::ZipWriter.open(io) { |zip| entries.each { |entry, data| zip.add_binary_entry(entry, data) } }
+    io.string
+  end
+
+  # fLocksText is an attribute of xdr:sp. a:spLocks, where it was written, has no such attribute.
+  def test_shape_f_locks_text_xsd_validation_and_roundtrip
+    definition = lambda do |w|
+      w.sheet("Locks") do |s|
+        s.row(["x"])
+        s.shape(preset: :rect, f_locks_text: true)
+        s.shape(preset: :rect, f_locks_text: true, no_grp: true, no_rot: true, macro: "M", textlink: "$A$1")
+        s.shape(preset: :rect, no_rot: true)
+        s.shape(preset: :rect)
+      end
+    end
+
+    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
+      assert_equal([{ "fLocksText" => "1" }, { "macro" => "M", "textlink" => "$A$1", "fLocksText" => "1" }, {}, {}],
+                   drawing.xpath("//sp").map { |shape| shape.attributes.transform_values(&:value) })
+      assert_equal([{ "noGrp" => "1", "noRot" => "1" }, { "noRot" => "1" }], drawing.xpath("//spLocks").map { |locks| locks.attributes.transform_values(&:value) })
+    end
+    flags = ->(bytes) { Xlsxrb.load(StringIO.new(bytes)).sheets.first.shapes.map { |shape| shape.to_h[:f_locks_text] } }
+    bytes = Xlsxrb.write(&definition)
+    assert_equal([true, true, nil, nil], flags.call(bytes))
+    assert_equal([true, true, nil, nil], flags.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))))
+
+    # The flag of a file from another writer is read from xdr:sp, set or not, and the flag of a
+    # file written by an earlier version from a:spLocks.
+    other = with_part(bytes, "xl/drawings/drawing1.xml") do |xml|
+      xml.sub('fLocksText="1"', 'fLocksText="0"').sub('fLocksText="1"', 'fLocksText="true"').sub('<a:spLocks noRot="1"/>', '<a:spLocks noRot="1" fLocksText="1"/>')
+    end
+    assert_equal([false, true, true, nil], flags.call(other))
+  end
+
   # The effects of a shape and of a font in it are written in the order of CT_EffectList,
   # whichever of them are given.
   def test_shape_and_font_effects_in_every_combination_xsd_validation
