@@ -42,6 +42,12 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::DataValidation
   cover Xlsxrb::Elements::DefinedName
   cover Xlsxrb::Elements::DimensionBounds
+  cover Xlsxrb::Elements::DrawingColor
+  cover Xlsxrb::Elements::DrawingFill
+  cover Xlsxrb::Elements::DrawingGradient
+  cover Xlsxrb::Elements::DrawingLine
+  cover Xlsxrb::Elements::DrawingParts
+  cover Xlsxrb::Elements::DrawingPattern
   cover Xlsxrb::Elements::DrawingUnits
   cover Xlsxrb::Elements::Dxf
   cover Xlsxrb::Elements::Enums
@@ -4203,7 +4209,28 @@ class ElementsTest < Test::Unit::TestCase
       heading_pairs titles_of_parts conditions styles indexed mru filters custom_filters
       series row_fields column_fields data_fields page_fields
     ].freeze
+    drawing_classes = [
+      Xlsxrb::Elements::DrawingColor, Xlsxrb::Elements::DrawingPattern, Xlsxrb::Elements::DrawingGradient, Xlsxrb::Elements::DrawingFill,
+      Xlsxrb::Elements::DrawingLine
+    ].freeze
+    drawing_value_for = lambda do |attr, seed|
+      drawing_color = Xlsxrb::Elements::DrawingColor.new(rgb: format("%06X", seed))
+      case attr
+      when :color, :foreground_color, :background_color then drawing_color
+      when :transforms then [{ type: :tint, value: seed + 0.5 }]
+      when :stops then [{ position: seed + 0.5, color: drawing_color }]
+      when :custom_dash then [{ dash: seed + 0.5, space: seed + 1.5 }]
+      when :head_end, :tail_end then { type: :triangle, width: :small }
+      when :tile_rect then { left: seed + 0.5 }
+      when :gradient then Xlsxrb::Elements::DrawingGradient.new(angle: seed)
+      when :pattern then Xlsxrb::Elements::DrawingPattern.new(preset: :wave)
+      when :alpha, :angle, :width, :miter_limit then seed + 0.5
+      when :none, :scaled, :rotate_with_shape then seed.even?
+      else "v#{seed}"
+      end
+    end
     sample_value_for = lambda do |klass, attr, seed|
+      return drawing_value_for.call(attr, seed) if drawing_classes.include?(klass)
       return ["f#{seed}"] if attr == :formulas
       return [{ name: "Col#{seed}" }] if attr == :columns && klass == Xlsxrb::Elements::Table
       return { name: "Style#{seed}" } if attr == :style_info
@@ -4256,7 +4283,7 @@ class ElementsTest < Test::Unit::TestCase
       val if val.is_a?(Class) && val.include?(Xlsxrb::Elements::MetadataRecord)
     end.uniq
 
-    assert_equal(64, metadata_classes.size)
+    assert_equal(69, metadata_classes.size)
 
     empty_defaults = {
       [Xlsxrb::Elements::FreezePane, :state] => :frozen,
@@ -4268,6 +4295,8 @@ class ElementsTest < Test::Unit::TestCase
       [Xlsxrb::Elements::SparklineGroup, :sparklines] => [],
       [Xlsxrb::Elements::PivotTable, :column_fields] => [],
       [Xlsxrb::Elements::GradientFill, :stops] => [],
+      [Xlsxrb::Elements::DrawingColor, :transforms] => [],
+      [Xlsxrb::Elements::DrawingGradient, :stops] => [],
       [Xlsxrb::Elements::CustomProperty, :type] => :string,
       [Xlsxrb::Elements::DimensionBounds, :min_row] => 0,
       [Xlsxrb::Elements::DimensionBounds, :max_row] => 0,
@@ -5913,6 +5942,366 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("12700", units.from_ooxml("12700", :points))
     assert_raise(KeyError) { units.from_ooxml(1, :emu) }
     assert_true(Ractor.shareable?(units::PER_UNIT))
+  end
+
+  test "DrawingParts.record returns a frozen Hash of the keys given and raises for another value or key" do
+    parts = Xlsxrb::Elements::DrawingParts
+    given = { type: 1, value: nil }
+    record = parts.record(:transforms, given, %i[type value]) { |key, item| [key, item] }
+    assert_equal({ type: [:type, 1], value: [:value, nil] }, record)
+    assert_true(record.frozen?)
+    assert_false(given.frozen?)
+    assert_equal({ type: 2 }, parts.record(:transforms, { type: 1, value: 5 }, %i[type value]) { |key, item| item + 1 if key == :type })
+    assert_equal({}, parts.record(:head_end, {}, %i[type]) { |_key, item| item })
+    assert_equal({ type: 1 }, parts.record(:head_end, Class.new(Hash)[type: 1], %i[type]) { |_key, item| item })
+
+    [nil, [[:type, 1]], "type", { type: 1, bogus: 2 }, { "type" => 1 }].each do |value|
+      error = assert_raise(ArgumentError, value.inspect) { parts.record(:head_end, value, %i[type width]) { |_key, item| item } }
+      assert_equal("head_end must be a Hash of type:, width: (got #{value.inspect})", error.message)
+    end
+  end
+
+  test "DrawingParts.records returns a frozen Array of records and raises for another value" do
+    parts = Xlsxrb::Elements::DrawingParts
+    records = parts.records(:custom_dash, [{ dash: 1 }, { dash: 2, space: 3 }], %i[dash space]) { |key, item| key == :dash ? item.to_f : item }
+    assert_equal([{ dash: 1.0 }, { dash: 2.0, space: 3 }], records)
+    assert_true(records.frozen?)
+    assert_true(records.all?(&:frozen?))
+    assert_equal([], parts.records(:custom_dash, [], %i[dash]) { |_key, item| item })
+    assert_equal([{ dash: 1 }], parts.records(:custom_dash, Class.new(Array).new([{ dash: 1 }]), %i[dash]) { |_key, item| item })
+
+    [nil, { dash: 1 }, "x"].each do |value|
+      error = assert_raise(ArgumentError, value.inspect) { parts.records(:custom_dash, value, %i[dash]) { |_key, item| item } }
+      assert_equal("custom_dash must be an Array (got #{value.inspect})", error.message)
+    end
+    error = assert_raise(ArgumentError) { parts.records(:custom_dash, [{ dash: 1 }, 5], %i[dash space]) { |_key, item| item } }
+    assert_equal("custom_dash must be a Hash of dash:, space: (got 5)", error.message)
+  end
+
+  test "DrawingColor holds an RGB or a scheme color with its opacity and transforms" do
+    color_class = Xlsxrb::Elements::DrawingColor
+    color = color_class.new(rgb: "FF0000", alpha: 50, transforms: [{ type: "lumMod", value: 75 }, { type: :gray }, { type: :hue, value: nil }, { type: "unknownOne", value: "x" }])
+    assert_equal("FF0000", color.rgb)
+    assert_nil(color.scheme)
+    assert_equal(50.0, color.alpha)
+    assert_instance_of(Float, color.alpha)
+    assert_equal([{ type: :luminance_modulation, value: 75.0 }, { type: :gray }, { type: :hue }, { type: "unknownOne", value: "x" }], color.transforms)
+    assert_instance_of(Float, color.transforms.first[:value])
+    assert_true(Ractor.shareable?(color))
+    assert_equal({ rgb: "FF0000", alpha: 50.0, transforms: color.transforms }, color.to_h)
+
+    scheme = color_class.new(scheme: "bg1")
+    assert_equal(:background1, scheme.scheme)
+    assert_equal(:accent1, color_class.new(scheme: :accent1).scheme)
+    assert_equal("phClr2", color_class.new(scheme: "phClr2").scheme)
+    assert_equal([], scheme.transforms)
+    assert_true(scheme.transforms.frozen?)
+    assert_nil(scheme.alpha)
+    assert_equal({ scheme: :background1, transforms: [] }, scheme.to_h)
+    assert_equal(scheme, color_class.new(**scheme.to_h))
+    assert_equal(color_class.new(scheme: :background1, transforms: []), scheme)
+    assert_equal(:tint, color_class.new(transforms: [{ type: "tint" }]).transforms.first[:type])
+
+    assert_raise(ArgumentError.new("transforms must be an Array (got {type: :gray})")) { color_class.new(transforms: { type: :gray }) } unless defined?(RBS::Test)
+    assert_raise(ArgumentError.new("transforms must be a Hash of type:, value: (got {type: :gray, val: 1})")) { color_class.new(transforms: [{ type: :gray, val: 1 }]) }
+    assert_raise(ArgumentError.new("unknown keyword: :theme for Xlsxrb::Elements::DrawingColor")) { color_class.new(theme: 1) }
+  end
+
+  test "DrawingColor.normalize takes a color, a Hash of its keywords, 6 hex digits, or nil" do
+    color_class = Xlsxrb::Elements::DrawingColor
+    color = color_class.new(rgb: "FF0000")
+    assert_nil(color_class.normalize(nil))
+    assert_same(color, color_class.normalize(color))
+    assert_equal(color, color_class.normalize("FF0000"))
+    assert_equal(color_class.new(scheme: :accent1, alpha: 10), color_class.normalize({ scheme: "accent1", alpha: 10 }))
+    [:red, 5, ["FF0000"], Xlsxrb::Elements::Color.new(rgb: "FF0000")].each do |value|
+      error = assert_raise(ArgumentError) { color_class.normalize(value) }
+      assert_equal("invalid drawing color: #{value.inspect}", error.message)
+    end
+    assert_raise(ArgumentError.new("unknown keyword: :tint for Xlsxrb::Elements::DrawingColor")) { color_class.normalize({ rgb: "FF0000", tint: 1 }) }
+  end
+
+  test "DrawingColor.from_ooxml reads a color as a part holds it" do
+    color_class = Xlsxrb::Elements::DrawingColor
+    assert_nil(color_class.from_ooxml(nil))
+    assert_nil(color_class.from_ooxml(nil, alpha: 50_000, transforms: [{ type: "gray" }]))
+    assert_equal(color_class.new(rgb: "FF0000"), color_class.from_ooxml("FF0000"))
+    assert_equal(color_class.new(rgb: "FF0000"), color_class.from_ooxml({ rgb: "FF0000" }))
+    assert_equal(color_class.new(scheme: :accent1), color_class.from_ooxml({ scheme: "accent1" }))
+    assert_equal(color_class.new(scheme: :accent1), color_class.from_ooxml({ scheme: :accent1, transforms: [] }))
+    assert_equal(color_class.new(scheme: :accent1), color_class.from_ooxml(Class.new(Hash)[scheme: "accent1"]))
+
+    beside = color_class.from_ooxml("FF0000", alpha: 25_000, transforms: [{ type: "lumMod", val: 75_000 }, { type: :hueOff, val: 5_400_000 }, { type: "hue", val: -2_700_000 }, { type: "gray" }])
+    assert_equal(25.0, beside.alpha)
+    assert_equal([{ type: :luminance_modulation, value: 75.0 }, { type: :hue_offset, value: 90.0 }, { type: :hue, value: -45.0 }, { type: :gray }], beside.transforms)
+    assert_equal(color_class.new(rgb: "FF0000", alpha: 0), color_class.from_ooxml("FF0000", alpha: 0))
+
+    inside = color_class.from_ooxml({ scheme: "accent1", transforms: [{ type: "alpha", val: 50_000 }, { type: "satMod", val: 120_000 }] }, transforms: [{ type: "gray" }])
+    assert_equal(color_class.new(scheme: :accent1, alpha: 50, transforms: [{ type: :saturation_modulation, value: 120 }]), inside)
+    assert_equal(color_class.new(scheme: :accent1, alpha: 50), color_class.from_ooxml({ scheme: "accent1", transforms: [{ type: :alpha, val: 50_000 }] }))
+    assert_equal(color_class.new(scheme: :accent1, alpha: 50), color_class.from_ooxml({ scheme: "accent1" }, transforms: [{ type: "alpha", val: 50_000 }]))
+
+    # An alpha that is not the first transform, and one beside an opacity, stay transforms.
+    later = color_class.from_ooxml({ scheme: "accent1", transforms: [{ type: "gray" }, { type: "alpha", val: 50_000 }] })
+    assert_nil(later.alpha)
+    assert_equal([{ type: :gray }, { type: :alpha, value: 50.0 }], later.transforms)
+    both = color_class.from_ooxml("FF0000", alpha: 10_000, transforms: [{ type: "alpha", val: 50_000 }])
+    assert_equal(10.0, both.alpha)
+    assert_equal([{ type: :alpha, value: 50.0 }], both.transforms)
+    assert_equal({ type: "newOne", value: 1.0 }, color_class.transform_from_ooxml({ type: "newOne", val: 1000 }))
+    assert_equal(color_class.new(rgb: "FF0000", transforms: [{ value: 1 }]), color_class.from_ooxml("FF0000", transforms: [{ val: 1000 }]))
+    assert_equal(color_class.new(scheme: :accent1), color_class.from_ooxml({ scheme: "accent1", transforms: [{ type: "alpha" }] }))
+    assert_equal({ type: :hue, value: nil }, color_class.transform_from_ooxml({ type: "hue" }))
+    assert_equal({ type: nil, value: 1.0 }, color_class.transform_from_ooxml({ val: 1000 }))
+  end
+
+  test "DrawingPattern holds a preset and two colors" do
+    pattern_class = Xlsxrb::Elements::DrawingPattern
+    color = Xlsxrb::Elements::DrawingColor.new(rgb: "FF0000")
+    pattern = pattern_class.new(preset: "ltHorz", foreground_color: "FF0000", background_color: { scheme: :background1 })
+    assert_equal(:light_horizontal, pattern.preset)
+    assert_equal(color, pattern.foreground_color)
+    assert_equal(Xlsxrb::Elements::DrawingColor.new(scheme: :background1), pattern.background_color)
+    assert_equal({ preset: :light_horizontal, foreground_color: { rgb: "FF0000", transforms: [] }, background_color: { scheme: :background1, transforms: [] } }, pattern.to_h)
+    assert_equal(pattern, pattern_class.new(**pattern.to_h))
+    assert_equal("newPreset", pattern_class.new(preset: "newPreset").preset)
+    assert_same(color, pattern_class.new(background_color: color).background_color)
+    assert_true(Ractor.shareable?(pattern))
+    assert_raise(ArgumentError.new("invalid drawing color: 5")) { pattern_class.new(foreground_color: 5) }
+    assert_raise(ArgumentError.new("invalid drawing color: 6")) { pattern_class.new(background_color: 6) }
+
+    held = { preset: "pct5", fg_color: { scheme: "tx1", transforms: [{ type: "alpha", val: 25_000 }] }, bg_color: { scheme: "bg1", transforms: [{ type: "alpha", val: 50_000 }] } }
+    expected = pattern_class.new(preset: :percent5, foreground_color: { scheme: :text1, alpha: 25 }, background_color: { scheme: :background1, alpha: 50 })
+    assert_equal(expected, pattern_class.from_ooxml(held))
+    assert_equal(pattern_class.new(preset: :wave), pattern_class.from_ooxml({ preset: "wave" }))
+    assert_equal(pattern_class.new, pattern_class.from_ooxml({}))
+  end
+
+  test "DrawingGradient holds its stops, its direction or path, and its tile rectangle" do
+    gradient_class = Xlsxrb::Elements::DrawingGradient
+    color_class = Xlsxrb::Elements::DrawingColor
+    red = color_class.new(rgb: "FF0000")
+    gradient = gradient_class.new(
+      stops: [{ position: 0, color: "FF0000" }, { position: 100, color: { scheme: :accent2, alpha: 50 } }, { position: 50 }],
+      angle: 90, scaled: true, path: "rect", flip: "xy", rotate_with_shape: false, tile_rect: { left: 10, bottom: -5 }
+    )
+    assert_equal([{ position: 0.0, color: red }, { position: 100.0, color: color_class.new(scheme: :accent2, alpha: 50) }, { position: 50.0 }], gradient.stops)
+    assert_instance_of(Float, gradient.stops.first[:position])
+    assert_true(gradient.stops.frozen?)
+    assert_equal(90.0, gradient.angle)
+    assert_instance_of(Float, gradient.angle)
+    assert_equal(true, gradient.scaled)
+    assert_true(gradient.scaled?)
+    assert_equal(:rectangle, gradient.path)
+    assert_equal(:xy, gradient.flip)
+    assert_equal(false, gradient.rotate_with_shape)
+    assert_false(gradient.rotate_with_shape?)
+    assert_equal({ left: 10.0, bottom: -5.0 }, gradient.tile_rect)
+    assert_instance_of(Float, gradient.tile_rect[:left])
+    assert_true(gradient.tile_rect.frozen?)
+    assert_true(Ractor.shareable?(gradient))
+
+    as_hash = gradient.to_h
+    expected = {
+      stops: [{ position: 0.0, color: { rgb: "FF0000", transforms: [] } }, { position: 100.0, color: { scheme: :accent2, alpha: 50.0, transforms: [] } }, { position: 50.0 }],
+      angle: 90.0, scaled: true, path: :rectangle, flip: :xy, rotate_with_shape: false, tile_rect: { left: 10.0, bottom: -5.0 }
+    }
+    assert_equal(expected, as_hash)
+    assert_true(as_hash.frozen?)
+    assert_true(as_hash[:stops].frozen?)
+    assert_true(as_hash[:stops].all?(&:frozen?))
+    assert_equal(as_hash, gradient.to_hash)
+    assert_equal(gradient, gradient_class.new(**as_hash))
+
+    plain = gradient_class.new
+    assert_equal([], plain.stops)
+    assert_equal({ stops: [] }, plain.to_h)
+    assert_true(plain.empty?)
+    assert_false(gradient.empty?)
+    assert_nil(plain.tile_rect)
+    assert_nil(plain.scaled)
+    assert_false(plain.scaled?)
+    assert_false(plain.rotate_with_shape?)
+    assert_true(gradient_class.new(rotate_with_shape: true).rotate_with_shape?)
+    assert_true(gradient_class.new(rotate_with_shape: 1).rotate_with_shape?) unless defined?(RBS::Test)
+    assert_true(gradient_class.new(scaled: 1).scaled?) unless defined?(RBS::Test)
+    assert_false(gradient_class.new(scaled: false).scaled?)
+    assert_equal("newPath", gradient_class.new(path: "newPath").path)
+    assert_equal("newFlip", gradient_class.new(flip: "newFlip").flip)
+    assert_same(red, gradient_class.new(stops: [{ color: red }]).stops.first[:color])
+
+    assert_raise(ArgumentError.new("stops must be an Array (got 5)")) { gradient_class.new(stops: 5) } unless defined?(RBS::Test)
+    assert_raise(ArgumentError.new("stops must be a Hash of position:, color: (got {pos: 1})")) { gradient_class.new(stops: [{ pos: 1 }]) }
+    assert_raise(ArgumentError.new("invalid drawing color: 5")) { gradient_class.new(stops: [{ color: 5 }]) }
+    assert_raise(ArgumentError.new("tile_rect must be a Hash of left:, top:, right:, bottom: (got {l: 1})")) { gradient_class.new(tile_rect: { l: 1 }) }
+    assert_raise(ArgumentError.new("tile_rect must be a Hash of left:, top:, right:, bottom: (got [1])")) { gradient_class.new(tile_rect: [1]) } unless defined?(RBS::Test)
+  end
+
+  test "DrawingGradient.from_ooxml reads a gradient as a part holds it" do
+    gradient_class = Xlsxrb::Elements::DrawingGradient
+    held = {
+      stops: [{ pos: 0, color: "FF0000" }, { pos: 100_000, color: { scheme: "accent2", transforms: [{ type: "alpha", val: 50_000 }] } }],
+      angle: 5_400_000, scaled: true, flip: "xy", rot_with_shape: false, tile_rect: { l: 10_000, t: 0, r: 2500, b: "50%" }
+    }
+    expected = gradient_class.new(
+      stops: [{ position: 0, color: "FF0000" }, { position: 100, color: { scheme: :accent2, alpha: 50 } }],
+      angle: 90, scaled: true, flip: :xy, rotate_with_shape: false, tile_rect: { left: 10, top: 0, right: 2.5, bottom: "50%" }
+    )
+    assert_equal(expected, gradient_class.from_ooxml(held))
+
+    # The writer writes scaled with every angle, and a path in place of an angle.
+    assert_equal(gradient_class.new(angle: 0, scaled: false), gradient_class.from_ooxml({ angle: 0 }))
+    assert_equal(gradient_class.new(angle: 45, scaled: false), gradient_class.from_ooxml({ angle: 2_700_000, scaled: nil }))
+    assert_equal(gradient_class.new(angle: 45, scaled: true), gradient_class.from_ooxml({ angle: 2_700_000, scaled: 1 }))
+    assert_equal(gradient_class.new(path: :circle), gradient_class.from_ooxml({ angle: 2_700_000, scaled: true, path: "circle" }))
+    assert_equal(gradient_class.new(path: :shape, rotate_with_shape: true), gradient_class.from_ooxml({ path: "shape", rot_with_shape: true }))
+    assert_equal(gradient_class.new, gradient_class.from_ooxml({}))
+    assert_equal(gradient_class.new, gradient_class.from_ooxml({ scaled: true }))
+    assert_equal(gradient_class.new, gradient_class.from_ooxml({ angle: nil, path: nil, stops: nil, tile_rect: nil }))
+    assert_equal(gradient_class.new(angle: 45, scaled: false), gradient_class.from_ooxml({ angle: 2_700_000, path: nil }))
+    assert_equal(gradient_class.new(stops: [{ color: "FF0000" }]), gradient_class.from_ooxml({ stops: [{ color: "FF0000" }] }))
+    assert_equal(gradient_class.new(stops: [{ position: 50 }]), gradient_class.from_ooxml({ stops: [{ pos: 50_000 }] }))
+    error = assert_raise(ArgumentError) { gradient_class.from_ooxml({ tile_rect: { x: 1 } }) }
+    assert_equal("tile_rect must be a Hash of left:, top:, right:, bottom: (got {x: 0.001})", error.message)
+  end
+
+  test "DrawingFill holds one kind of fill" do
+    fill_class = Xlsxrb::Elements::DrawingFill
+    color = Xlsxrb::Elements::DrawingColor.new(scheme: :accent1, alpha: 50)
+    gradient = Xlsxrb::Elements::DrawingGradient.new(angle: 90)
+    pattern = Xlsxrb::Elements::DrawingPattern.new(preset: :wave)
+
+    solid = fill_class.new(color: { scheme: "accent1", alpha: 50 })
+    assert_equal(color, solid.color)
+    assert_nil(solid.none)
+    assert_false(solid.none?)
+    assert_nil(solid.gradient)
+    assert_nil(solid.pattern)
+    assert_equal({ color: { scheme: :accent1, alpha: 50.0, transforms: [] } }, solid.to_h)
+    assert_equal(solid, fill_class.new(**solid.to_h))
+    assert_true(Ractor.shareable?(solid))
+
+    assert_true(fill_class.new(none: true).none?)
+    assert_equal(true, fill_class.new(none: true).none)
+    assert_true(fill_class.new(none: 1).none?) unless defined?(RBS::Test)
+    assert_false(fill_class.new(none: false).none?)
+    assert_equal(false, fill_class.new(none: false).none)
+    assert_same(gradient, fill_class.new(gradient: gradient).gradient)
+    assert_equal(gradient, fill_class.new(gradient: { angle: 90 }).gradient)
+    assert_same(pattern, fill_class.new(pattern: pattern).pattern)
+    assert_equal(pattern, fill_class.new(pattern: { preset: "wave" }).pattern)
+    assert_equal({ gradient: { stops: [], angle: 90.0 } }, fill_class.new(gradient: gradient).to_h)
+    assert_same(color, fill_class.new(color: color).color)
+
+    assert_raise(ArgumentError.new("invalid drawing color: 5")) { fill_class.new(color: 5) }
+    assert_raise(ArgumentError.new("gradient must be an Elements::DrawingGradient, a Hash, or nil (got 5)")) { fill_class.new(gradient: 5) }
+    assert_raise(ArgumentError.new("pattern must be an Elements::DrawingPattern, a Hash, or nil (got 5)")) { fill_class.new(pattern: 5) }
+    assert_raise(ArgumentError.new("unknown keyword: :fill_color for Xlsxrb::Elements::DrawingFill")) { fill_class.new(fill_color: "FF0000") }
+  end
+
+  test "DrawingFill.from_ooxml reads the fill the writer writes for what a part holds" do
+    fill_class = Xlsxrb::Elements::DrawingFill
+    held_gradient = { stops: [{ pos: 0, color: "FF0000" }], angle: 5_400_000 }
+    held_pattern = { preset: "pct5", fg_color: "FF0000" }
+    assert_nil(fill_class.from_ooxml)
+    assert_nil(fill_class.from_ooxml(none: false, alpha: 50_000, transforms: [{ type: "gray" }]))
+    assert_equal(fill_class.new(none: true), fill_class.from_ooxml(none: true))
+    assert_equal(fill_class.new(none: true), fill_class.from_ooxml(none: true, color: "FF0000", gradient: held_gradient, pattern: held_pattern))
+    assert_equal(fill_class.new(color: "FF0000"), fill_class.from_ooxml(color: "FF0000", gradient: held_gradient, pattern: held_pattern))
+    solid = fill_class.from_ooxml(none: false, color: { scheme: "accent1" }, alpha: 50_000, transforms: [{ type: "lumMod", val: 75_000 }])
+    assert_equal(fill_class.new(color: { scheme: :accent1, alpha: 50, transforms: [{ type: :luminance_modulation, value: 75 }] }), solid)
+    assert_equal(fill_class.new(gradient: { stops: [{ position: 0, color: "FF0000" }], angle: 90, scaled: false }), fill_class.from_ooxml(gradient: held_gradient, pattern: held_pattern))
+    assert_equal(fill_class.new(pattern: { preset: :percent5, foreground_color: "FF0000" }), fill_class.from_ooxml(pattern: held_pattern))
+  end
+
+  test "DrawingLine holds the parts of a line in points, percent, and canonical Symbols" do
+    line_class = Xlsxrb::Elements::DrawingLine
+    color = Xlsxrb::Elements::DrawingColor.new(rgb: "FF0000")
+    line = line_class.new(
+      color: "FF0000", width: 1, dash: "sysDash", custom_dash: [{ dash: 300, space: 100 }], cap: "rnd", compound: "dbl", alignment: "ctr",
+      join: "miter", miter_limit: 800, head_end: { type: "triangle", width: "sm", length: "lg" }, tail_end: { type: :arrow, width: nil }
+    )
+    assert_equal(color, line.color)
+    assert_nil(line.none)
+    assert_false(line.none?)
+    assert_equal(1.0, line.width)
+    assert_instance_of(Float, line.width)
+    assert_equal(:system_dash, line.dash)
+    assert_equal([{ dash: 300.0, space: 100.0 }], line.custom_dash)
+    assert_instance_of(Float, line.custom_dash.first[:dash])
+    assert_true(line.custom_dash.frozen?)
+    assert_equal(:round, line.cap)
+    assert_equal(:double, line.compound)
+    assert_equal(:center, line.alignment)
+    assert_equal(:miter, line.join)
+    assert_equal(800.0, line.miter_limit)
+    assert_instance_of(Float, line.miter_limit)
+    assert_equal({ type: :triangle, width: :small, length: :large }, line.head_end)
+    assert_true(line.head_end.frozen?)
+    assert_equal({ type: :arrow }, line.tail_end)
+    assert_true(Ractor.shareable?(line))
+    expected = {
+      color: { rgb: "FF0000", transforms: [] }, width: 1.0, dash: :system_dash, custom_dash: [{ dash: 300.0, space: 100.0 }], cap: :round, compound: :double,
+      alignment: :center, join: :miter, miter_limit: 800.0, head_end: { type: :triangle, width: :small, length: :large }, tail_end: { type: :arrow }
+    }
+    assert_equal(expected, line.to_h)
+    assert_equal(line, line_class.new(**line.to_h))
+    assert_equal(2.0, line.with(width: 2).width)
+
+    plain = line_class.new
+    assert_nil(plain.custom_dash)
+    assert_nil(plain.head_end)
+    assert_nil(plain.tail_end)
+    assert_true(plain.empty?)
+    assert_equal({}, plain.to_h)
+    assert_true(line_class.new(none: true).none?)
+    assert_equal(true, line_class.new(none: true).none)
+    assert_true(line_class.new(none: 1).none?) unless defined?(RBS::Test)
+    assert_false(line_class.new(none: false).none?)
+    assert_equal([], line_class.new(custom_dash: []).custom_dash)
+    assert_same(color, line_class.new(color: color).color)
+    assert_equal(%w[a b c d e], line_class.new(dash: "a", cap: "b", compound: "c", alignment: "d", join: "e").then { |l| [l.dash, l.cap, l.compound, l.alignment, l.join] })
+    assert_equal({ type: "newType", width: "xl", length: :medium }, line_class.new(head_end: { type: "newType", width: "xl", length: "med" }).head_end)
+    assert_equal({ width: :large }, line_class.new(tail_end: { width: "lg" }).tail_end)
+
+    assert_raise(ArgumentError.new("invalid drawing color: 5")) { line_class.new(color: 5) }
+    assert_raise(ArgumentError.new("custom_dash must be an Array (got {dash: 1})")) { line_class.new(custom_dash: { dash: 1 }) } unless defined?(RBS::Test)
+    assert_raise(ArgumentError.new("custom_dash must be a Hash of dash:, space: (got {d: 1})")) { line_class.new(custom_dash: [{ d: 1 }]) }
+    assert_raise(ArgumentError.new("head_end must be a Hash of type:, width:, length: (got {w: :small})")) { line_class.new(head_end: { w: :small }) }
+    assert_raise(ArgumentError.new("tail_end must be a Hash of type:, width:, length: (got :arrow)")) { line_class.new(tail_end: :arrow) } unless defined?(RBS::Test)
+    assert_raise(ArgumentError.new("unknown keyword: :line_width for Xlsxrb::Elements::DrawingLine")) { line_class.new(line_width: 1) }
+  end
+
+  test "DrawingLine.from_ooxml reads the line the writer writes for what a part holds" do
+    line_class = Xlsxrb::Elements::DrawingLine
+    assert_nil(line_class.from_ooxml)
+    assert_nil(line_class.from_ooxml(none: false, alpha: 50_000, transforms: [{ type: "gray" }], miter_limit: 800_000))
+    assert_equal(line_class.new(none: true), line_class.from_ooxml(none: true))
+    assert_equal(line_class.new(none: true), line_class.from_ooxml(none: true, color: "FF0000", width: 12_700))
+
+    held = {
+      color: { scheme: "accent1" }, alpha: 50_000, transforms: [{ type: "lumMod", val: 75_000 }], width: 19_050, dash: "sysDash", cap: :round,
+      compound: "dbl", alignment: "ctr", join: "miter", miter_limit: 800_000, head_end: { type: "triangle", w: "sm", len: "lg" }, tail_end: { type: "arrow" }
+    }
+    expected = line_class.new(
+      color: { scheme: :accent1, alpha: 50, transforms: [{ type: :luminance_modulation, value: 75 }] }, width: 1.5, dash: :system_dash, cap: :round,
+      compound: :double, alignment: :center, join: :miter, miter_limit: 800, head_end: { type: :triangle, width: :small, length: :large }, tail_end: { type: :arrow }
+    )
+    assert_equal(expected, line_class.from_ooxml(**held))
+
+    assert_equal(line_class.new(width: 0.75), line_class.from_ooxml(width_points: 0.75))
+    assert_equal(line_class.new(width: 2), line_class.from_ooxml(width_points: 2, width: 12_700))
+    assert_equal(line_class.new(width: 1), line_class.from_ooxml(width: 12_700))
+    assert_equal(line_class.new(color: "FF0000"), line_class.from_ooxml(color: "FF0000"))
+    # A custom dash is written in place of a preset dash, and a limit with a miter join only.
+    assert_equal(line_class.new(custom_dash: [{ dash: 300, space: 100 }, { dash: 1.5 }]), line_class.from_ooxml(dash: "dash", custom_dash: [{ d: 300_000, sp: 100_000 }, { d: 1500 }]))
+    assert_equal(line_class.new(custom_dash: []), line_class.from_ooxml(custom_dash: []))
+    assert_equal(line_class.new(dash: :dash), line_class.from_ooxml(dash: :dash))
+    assert_equal(line_class.new(join: :round), line_class.from_ooxml(join: "round", miter_limit: 800_000))
+    assert_equal(line_class.new(join: :miter, miter_limit: 800), line_class.from_ooxml(join: :miter, miter_limit: 800_000))
+    assert_equal(line_class.new(join: :miter), line_class.from_ooxml(join: "miter"))
+    assert_equal(line_class.new(tail_end: { width: :medium, length: :small }), line_class.from_ooxml(tail_end: { w: "med", len: "sm" }))
+    assert_equal(line_class.new(head_end: {}), line_class.from_ooxml(head_end: {}))
   end
 
   test "Enums.to_xml! gives the token of a canonical Symbol or of a token, and raises for another value" do

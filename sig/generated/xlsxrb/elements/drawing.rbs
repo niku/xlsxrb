@@ -30,5 +30,393 @@ module Xlsxrb
       # : (untyped value, Symbol unit) -> untyped
       def self.from_ooxml: (untyped value, Symbol unit) -> untyped
     end
+
+    # The parts of a drawing value object that are a Hash of named keys, such as a gradient
+    # stop and the end of a line.
+    #
+    # @api private
+    module DrawingParts
+      # Returns a part given as a Hash as a frozen Hash: each value as the block returns it for
+      # its key, and without the keys whose value is nil.
+      #
+      # @param name [Symbol] The attribute that holds the part, for the error message.
+      # @param value [Hash] The part.
+      # @param keys [Array<Symbol>] The keys the part has.
+      # @return [Hash{Symbol => Object}]
+      # @raise [ArgumentError] If +value+ is not a Hash, or has a key that is not in +keys+.
+      # : (Symbol name, untyped value, Array[Symbol] keys) { (Symbol, untyped) -> untyped } -> Hash[Symbol, untyped]
+      def self.record: (Symbol name, untyped value, Array[Symbol] keys) { (Symbol, untyped) -> untyped } -> Hash[Symbol, untyped]
+
+      # Returns parts given as an Array of Hashes as a frozen Array of the Hashes {record} returns.
+      #
+      # @param name [Symbol] The attribute that holds the parts, for the error message.
+      # @param values [Array<Hash>] The parts.
+      # @param keys [Array<Symbol>] The keys each part has.
+      # @return [Array<Hash{Symbol => Object}>]
+      # @raise [ArgumentError] If +values+ is not an Array, or {record} raises for a part.
+      # : (Symbol name, untyped values, Array[Symbol] keys) { (Symbol, untyped) -> untyped } -> Array[Hash[Symbol, untyped]]
+      def self.records: (Symbol name, untyped values, Array[Symbol] keys) { (Symbol, untyped) -> untyped } -> Array[Hash[Symbol, untyped]]
+    end
+
+    # A DrawingML color: the color of a line, of a fill, of a gradient stop, or of a pattern.
+    #
+    # The color is an RGB value or a color of the theme, with an optional transparency and
+    # optional transforms. The numbers are in percent, and in degrees for a hue.
+    #
+    # @example
+    #   color = Elements::DrawingColor.new(scheme: :accent1, alpha: 50, transforms: [{ type: :luminance_modulation, value: 75 }])
+    #   color.scheme     #=> :accent1
+    #   color.alpha      #=> 50.0
+    #   color.transforms #=> [{ type: :luminance_modulation, value: 75.0 }]
+    #
+    # @api public
+    class DrawingColor
+      include MetadataRecord
+
+      TRANSFORM_KEYS: untyped
+
+      DEGREE_TRANSFORMS: untyped
+
+      # RGB value as 6 hex digits, or nil for a color of the theme.
+      attr_reader rgb: String?
+
+      # Color of the theme, such as +:accent1+, or nil for an RGB value. A name that is not in
+      # the schema is kept as the String a file gave.
+      attr_reader scheme: (Symbol | String)?
+
+      # Opacity in percent: 100.0 is opaque and 0.0 is transparent. nil when the color has none.
+      attr_reader alpha: Float?
+
+      # Transforms in the order they apply, each <tt>{ type:, value: }</tt>: the type a Symbol such
+      # as +:luminance_modulation+, the value in percent, or in degrees for +:hue+ and
+      # +:hue_offset+. A transform that takes no value, such as +:gray+, has no +value:+. Empty
+      # without transforms.
+      attr_reader transforms: Array[Hash[Symbol, untyped]]
+
+      # @param rgb [String, nil] RGB value as 6 hex digits.
+      # @param scheme [Symbol, String, nil] Color of the theme; an OOXML name such as "bg1" becomes its Symbol.
+      # @param alpha [Numeric, nil] Opacity in percent; kept as a Float.
+      # @param transforms [Array<Hash>, nil] Transforms, each <tt>{ type:, value: }</tt>; an OOXML name
+      #   such as "lumMod" becomes its Symbol, and a value is kept as a Float.
+      # @raise [ArgumentError] If +transforms+ is not an Array of such Hashes.
+      # : (?rgb: String?, ?scheme: (Symbol | String)?, ?alpha: Numeric?, ?transforms: Array[Hash[Symbol, untyped]]?) -> void
+      def initialize: (?rgb: String?, ?scheme: (Symbol | String)?, ?alpha: Numeric?, ?transforms: Array[Hash[Symbol, untyped]]?) -> void
+
+      # Returns +value+ as a color: nil and a color as they are, a String as an RGB value, and a
+      # Hash of the keywords of the constructor as a new color.
+      #
+      # @api private
+      # @param value [Elements::DrawingColor, Hash, String, nil]
+      # @return [Elements::DrawingColor, nil]
+      # @raise [ArgumentError] If +value+ is none of these.
+      # : (untyped value) -> Elements::DrawingColor?
+      def self.normalize: (untyped value) -> Elements::DrawingColor?
+
+      # Returns the color a part of a drawing or a chart holds in the units of DrawingML.
+      #
+      # @api private
+      # @param color [String, Hash, nil] The color as the writer takes it: 6 hex digits, or
+      #   <tt>{ scheme: }</tt> with an optional +transforms:+.
+      # @param alpha [Integer, nil] The opacity the part holds beside the color, in thousandths of a percent.
+      # @param transforms [Array<Hash>, nil] The transforms the part holds beside the color, each
+      #   <tt>{ type:, val: }</tt>; the transforms inside +color+ take their place, as in the writer.
+      # @return [Elements::DrawingColor, nil] nil without a color. Without +alpha+, a first
+      #   transform that is an alpha is the opacity of the color.
+      # : (untyped color, ?alpha: untyped, ?transforms: untyped) -> Elements::DrawingColor?
+      def self.from_ooxml: (untyped color, ?alpha: untyped, ?transforms: untyped) -> Elements::DrawingColor?
+
+      # @api private
+      # : (Hash[Symbol, untyped] transform) -> Hash[Symbol, untyped]
+      def self.transform_from_ooxml: (Hash[Symbol, untyped] transform) -> Hash[Symbol, untyped]
+    end
+
+    # A DrawingML pattern fill: a preset pattern and its two colors.
+    #
+    # @example
+    #   pattern = Elements::DrawingPattern.new(preset: :light_horizontal, foreground_color: "FF0000")
+    #   pattern.preset               #=> :light_horizontal
+    #   pattern.foreground_color.rgb #=> "FF0000"
+    #
+    # @api public
+    class DrawingPattern
+      include MetadataRecord
+
+      # Preset pattern, such as +:percent50+ or +:light_horizontal+. A name that is not in the
+      # schema is kept as the String a file gave.
+      attr_reader preset: (Symbol | String)?
+
+      # Color of the pattern, or nil.
+      attr_reader foreground_color: Elements::DrawingColor?
+
+      # Color behind the pattern, or nil.
+      attr_reader background_color: Elements::DrawingColor?
+
+      # @param preset [Symbol, String, nil] Preset pattern; an OOXML name such as "ltHorz" becomes its Symbol.
+      # @param foreground_color [Elements::DrawingColor, Hash, String, nil] Color of the pattern.
+      # @param background_color [Elements::DrawingColor, Hash, String, nil] Color behind the pattern.
+      # @raise [ArgumentError] If a color is not a color.
+      # : (?preset: (Symbol | String)?, ?foreground_color: untyped, ?background_color: untyped) -> void
+      def initialize: (?preset: (Symbol | String)?, ?foreground_color: untyped, ?background_color: untyped) -> void
+
+      # Returns the pattern a part holds in the tokens of DrawingML.
+      #
+      # @api private
+      # @param pattern [Hash] The pattern as the writer takes it: <tt>{ preset:, fg_color:, bg_color: }</tt>.
+      # @return [Elements::DrawingPattern]
+      # : (Hash[Symbol, untyped] pattern) -> Elements::DrawingPattern
+      def self.from_ooxml: (Hash[Symbol, untyped] pattern) -> Elements::DrawingPattern
+    end
+
+    # A DrawingML gradient fill: its stops, and its direction or its path.
+    #
+    # @example
+    #   gradient = Elements::DrawingGradient.new(stops: [{ position: 0, color: "FFFFFF" }, { position: 100, color: "4F81BD" }], angle: 90)
+    #   gradient.angle                  #=> 90.0
+    #   gradient.stops.last[:position]  #=> 100.0
+    #   gradient.stops.last[:color].rgb #=> "4F81BD"
+    #
+    # @api public
+    class DrawingGradient
+      include MetadataRecord
+
+      STOP_KEYS: untyped
+
+      RECT_NAMES: untyped
+
+      # Stops in the order the file has them, each <tt>{ position:, color: }</tt>: the position
+      # in percent along the gradient, and the color as an {Elements::DrawingColor}. Empty
+      # without stops.
+      attr_reader stops: Array[Hash[Symbol, untyped]]
+
+      # Direction of a linear gradient in degrees, or nil.
+      attr_reader angle: Float?
+
+      # Whether the direction of a linear gradient follows the proportions of the shape, or nil.
+      attr_reader scaled: bool?
+
+      # Path of a gradient that is not linear (+:shape+, +:circle+, +:rectangle+), or nil.
+      attr_reader path: (Symbol | String)?
+
+      # Direction in which the gradient is mirrored when it repeats (+:none+, +:x+, +:y+, +:xy+), or nil.
+      attr_reader flip: (Symbol | String)?
+
+      # Whether the gradient turns with the shape, or nil.
+      attr_reader rotate_with_shape: bool?
+
+      # Rectangle the gradient repeats in, <tt>{ left:, top:, right:, bottom: }</tt> in percent, or nil.
+      attr_reader tile_rect: Hash[Symbol, untyped]?
+
+      # @param stops [Array<Hash>, nil] Stops, each <tt>{ position:, color: }</tt>; a position is kept as
+      #   a Float, and a color is an {Elements::DrawingColor}, a Hash of its keywords, or 6 hex digits.
+      # @param angle [Numeric, nil] Direction of a linear gradient in degrees; kept as a Float.
+      # @param scaled [Boolean, nil] Whether the direction follows the proportions of the shape.
+      # @param path [Symbol, String, nil] Path of a gradient that is not linear; an OOXML name such as "rect" becomes its Symbol.
+      # @param flip [Symbol, String, nil] Direction in which the gradient is mirrored when it repeats.
+      # @param rotate_with_shape [Boolean, nil] Whether the gradient turns with the shape.
+      # @param tile_rect [Hash, nil] Rectangle the gradient repeats in, <tt>{ left:, top:, right:, bottom: }</tt>
+      #   in percent; a side is kept as a Float.
+      # @raise [ArgumentError] If +stops+ is not an Array of such Hashes, a color is not a color, or
+      #   +tile_rect+ is not such a Hash.
+      # : (?stops: Array[Hash[Symbol, untyped]]?, ?angle: Numeric?, ?scaled: bool?, ?path: (Symbol | String)?, ?flip: (Symbol | String)?, ?rotate_with_shape: bool?, ?tile_rect: Hash[Symbol, untyped]?) -> void
+      def initialize: (?stops: Array[Hash[Symbol, untyped]]?, ?angle: Numeric?, ?scaled: bool?, ?path: (Symbol | String)?, ?flip: (Symbol | String)?, ?rotate_with_shape: bool?, ?tile_rect: Hash[Symbol, untyped]?) -> void
+
+      # Returns whether the direction of a linear gradient follows the proportions of the shape.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def scaled?: () -> bool
+
+      # Returns whether the gradient turns with the shape.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def rotate_with_shape?: () -> bool
+
+      # Converts the gradient to a Hash of non-nil attributes, with the color of each stop as a Hash.
+      #
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      # : () -> Hash[Symbol, untyped]
+      def to_h: () -> Hash[Symbol, untyped]
+
+      alias to_hash to_h
+
+      # Returns the gradient a part holds in the units and tokens of DrawingML.
+      #
+      # @api private
+      # @param gradient [Hash] The gradient as the writer takes it: <tt>{ stops: [{ pos:, color: }],
+      #   angle:, scaled:, path:, flip:, rot_with_shape:, tile_rect: { l:, t:, r:, b: } }</tt>.
+      # @return [Elements::DrawingGradient] A gradient with a path has no angle, as the writer
+      #   writes the path alone.
+      # : (Hash[Symbol, untyped] gradient) -> Elements::DrawingGradient
+      def self.from_ooxml: (Hash[Symbol, untyped] gradient) -> Elements::DrawingGradient
+    end
+
+    # The fill of a part of a drawing or a chart: one color, no fill, a gradient, or a pattern.
+    #
+    # @example
+    #   fill = Elements::DrawingFill.new(color: { scheme: :accent1, alpha: 50 })
+    #   fill.color.scheme #=> :accent1
+    #   fill.none?        #=> false
+    #
+    # @api public
+    class DrawingFill
+      include MetadataRecord
+
+      # Color of a solid fill, or nil.
+      attr_reader color: Elements::DrawingColor?
+
+      # true for a part that is not filled, or nil.
+      attr_reader none: bool?
+
+      # Gradient of a gradient fill, or nil.
+      attr_reader gradient: Elements::DrawingGradient?
+
+      # Pattern of a pattern fill, or nil.
+      attr_reader pattern: Elements::DrawingPattern?
+
+      # @param color [Elements::DrawingColor, Hash, String, nil] Color of a solid fill.
+      # @param none [Boolean, nil] true for a part that is not filled.
+      # @param gradient [Elements::DrawingGradient, Hash, nil] Gradient of a gradient fill.
+      # @param pattern [Elements::DrawingPattern, Hash, nil] Pattern of a pattern fill.
+      # @raise [ArgumentError] If a part is neither its class, a Hash of its keywords, nor nil.
+      # : (?color: untyped, ?none: bool?, ?gradient: untyped, ?pattern: untyped) -> void
+      def initialize: (?color: untyped, ?none: bool?, ?gradient: untyped, ?pattern: untyped) -> void
+
+      # Returns whether the part is not filled.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def none?: () -> bool
+
+      # Returns the fill a part holds in the units and tokens of DrawingML, or nil for a part
+      # that holds none. Of several kinds of fill, the one the writer writes is returned: no
+      # fill before a color, a color before a gradient, and a gradient before a pattern.
+      #
+      # @api private
+      # @param none [Boolean, nil] Whether the part is not filled.
+      # @param color [String, Hash, nil] The color, as {Elements::DrawingColor.from_ooxml} takes it.
+      # @param alpha [Integer, nil] The opacity the part holds beside the color.
+      # @param transforms [Array<Hash>, nil] The transforms the part holds beside the color.
+      # @param gradient [Hash, nil] The gradient, as {Elements::DrawingGradient.from_ooxml} takes it.
+      # @param pattern [Hash, nil] The pattern, as {Elements::DrawingPattern.from_ooxml} takes it.
+      # @return [Elements::DrawingFill, nil]
+      # : (?none: untyped, ?color: untyped, ?alpha: untyped, ?transforms: untyped, ?gradient: untyped, ?pattern: untyped) -> Elements::DrawingFill?
+      def self.from_ooxml: (?none: untyped, ?color: untyped, ?alpha: untyped, ?transforms: untyped, ?gradient: untyped, ?pattern: untyped) -> Elements::DrawingFill?
+    end
+
+    # The line of a part of a drawing or a chart: the outline of an image or a shape, the line of
+    # a series, the border of a legend.
+    #
+    # A width is in points, and the limit of a miter join and the lengths of a custom dash are
+    # in percent.
+    #
+    # @example
+    #   line = Elements::DrawingLine.new(color: "FF0000", width: 1.5, dash: :system_dash)
+    #   line.color.rgb #=> "FF0000"
+    #   line.width     #=> 1.5
+    #   line.dash      #=> :system_dash
+    #
+    # @api public
+    class DrawingLine
+      include MetadataRecord
+
+      END_CATEGORIES: untyped
+
+      END_NAMES: untyped
+
+      DASH_STOP_NAMES: untyped
+
+      # Color of the line, or nil.
+      attr_reader color: Elements::DrawingColor?
+
+      # true for a part that has no line, or nil.
+      attr_reader none: bool?
+
+      # Width in points, or nil.
+      attr_reader width: Float?
+
+      # Preset dash, such as +:dash+ or +:system_dot+, or nil.
+      attr_reader dash: (Symbol | String)?
+
+      # Custom dash, each stop <tt>{ dash:, space: }</tt> in percent of the width of the line, or
+      # nil for a line that has none.
+      attr_reader custom_dash: Array[Hash[Symbol, untyped]]?
+
+      # Cap of the ends of the line (+:round+, +:square+, +:flat+), or nil.
+      attr_reader cap: (Symbol | String)?
+
+      # Compound type (+:single+, +:double+, +:thick_thin+, +:thin_thick+, +:triple+), or nil.
+      attr_reader compound: (Symbol | String)?
+
+      # Alignment of the line on the edge of the part (+:center+, +:inset+), or nil.
+      attr_reader alignment: (Symbol | String)?
+
+      # Join of two segments (+:round+, +:bevel+, +:miter+), or nil.
+      attr_reader join: (Symbol | String)?
+
+      # Limit of a miter join in percent, or nil.
+      attr_reader miter_limit: Float?
+
+      # Decoration at the start of the line, <tt>{ type:, width:, length: }</tt>, or nil.
+      attr_reader head_end: Hash[Symbol, untyped]?
+
+      # Decoration at the end of the line, <tt>{ type:, width:, length: }</tt>, or nil.
+      attr_reader tail_end: Hash[Symbol, untyped]?
+
+      # @param color [Elements::DrawingColor, Hash, String, nil] Color of the line.
+      # @param none [Boolean, nil] true for a part that has no line.
+      # @param width [Numeric, nil] Width in points; kept as a Float.
+      # @param dash [Symbol, String, nil] Preset dash; an OOXML name such as "sysDash" becomes its Symbol.
+      # @param custom_dash [Array<Hash>, nil] Custom dash, each stop <tt>{ dash:, space: }</tt> in percent;
+      #   a length is kept as a Float.
+      # @param cap [Symbol, String, nil] Cap of the ends of the line.
+      # @param compound [Symbol, String, nil] Compound type.
+      # @param alignment [Symbol, String, nil] Alignment of the line on the edge of the part.
+      # @param join [Symbol, String, nil] Join of two segments.
+      # @param miter_limit [Numeric, nil] Limit of a miter join in percent; kept as a Float.
+      # @param head_end [Hash, nil] Decoration at the start of the line, <tt>{ type:, width:, length: }</tt>.
+      # @param tail_end [Hash, nil] Decoration at the end of the line, in the same form.
+      # @raise [ArgumentError] If +color+ is not a color, +custom_dash+ is not an Array of such
+      #   Hashes, or an end is not such a Hash.
+      # : (?color: untyped, ?none: bool?, ?width: Numeric?, ?dash: (Symbol | String)?, ?custom_dash: Array[Hash[Symbol, untyped]]?, ?cap: (Symbol | String)?, ?compound: (Symbol | String)?, ?alignment: (Symbol | String)?, ?join: (Symbol | String)?, ?miter_limit: Numeric?, ?head_end: Hash[Symbol, untyped]?, ?tail_end: Hash[Symbol, untyped]?) -> void
+      def initialize: (?color: untyped, ?none: bool?, ?width: Numeric?, ?dash: (Symbol | String)?, ?custom_dash: Array[Hash[Symbol, untyped]]?, ?cap: (Symbol | String)?, ?compound: (Symbol | String)?, ?alignment: (Symbol | String)?, ?join: (Symbol | String)?, ?miter_limit: Numeric?, ?head_end: Hash[Symbol, untyped]?, ?tail_end: Hash[Symbol, untyped]?) -> void
+
+      # Returns whether the part has no line.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def none?: () -> bool
+
+      # @api private
+      # : (Symbol name, untyped value) -> Hash[Symbol, untyped]?
+      def self.line_end: (Symbol name, untyped value) -> Hash[Symbol, untyped]?
+
+      # Returns the line a part holds in the units and tokens of DrawingML, or nil for a part
+      # that holds none. The line is the one the writer writes: a part that has no line gives a
+      # line with +none+ alone, a custom dash takes the place of a preset dash, and a limit is
+      # kept with a miter join only.
+      #
+      # @api private
+      # @param none [Boolean, nil] Whether the part has no line.
+      # @param color [String, Hash, nil] The color, as {Elements::DrawingColor.from_ooxml} takes it.
+      # @param alpha [Integer, nil] The opacity the part holds beside the color.
+      # @param transforms [Array<Hash>, nil] The transforms the part holds beside the color.
+      # @param width [Integer, nil] The width in EMU.
+      # @param width_points [Numeric, nil] The width in points, for a part that holds points.
+      # @param dash [Symbol, String, nil] The preset dash, as a canonical Symbol or an OOXML token; the
+      #   same holds for +cap+, +compound+, +alignment+, and +join+.
+      # @param custom_dash [Array<Hash>, nil] The custom dash, each stop <tt>{ d:, sp: }</tt> in
+      #   thousandths of a percent.
+      # @param miter_limit [Integer, nil] The limit of a miter join in thousandths of a percent.
+      # @param head_end [Hash, nil] The start of the line, <tt>{ type:, w:, len: }</tt>; the same holds for +tail_end+.
+      # @return [Elements::DrawingLine, nil]
+      # : (?none: untyped, ?color: untyped, ?alpha: untyped, ?transforms: untyped, ?width: untyped, ?width_points: untyped, ?dash: untyped, ?custom_dash: untyped, ?cap: untyped, ?compound: untyped, ?alignment: untyped, ?join: untyped, ?miter_limit: untyped, ?head_end: untyped, ?tail_end: untyped) -> Elements::DrawingLine?
+      def self.from_ooxml: (?none: untyped, ?color: untyped, ?alpha: untyped, ?transforms: untyped, ?width: untyped, ?width_points: untyped, ?dash: untyped, ?custom_dash: untyped, ?cap: untyped, ?compound: untyped, ?alignment: untyped, ?join: untyped, ?miter_limit: untyped, ?head_end: untyped, ?tail_end: untyped) -> Elements::DrawingLine?
+    end
   end
 end

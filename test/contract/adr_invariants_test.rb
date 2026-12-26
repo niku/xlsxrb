@@ -967,6 +967,64 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb::Elements::RichTextRun.new(text: "x", font: { bogus: 1 }) }
   end
 
+  def test_adr_0047_a_drawing_number_is_in_points_percent_or_degrees
+    helpers = Xlsxrb::DslHelpers
+    # Rules 1, 2, and 7: one unit for each kind of quantity, a fraction is taken, and an angle is stored inside a full turn.
+    line = helpers.drawing_line({ width: 0.75, color: { scheme: :accent1, alpha: 50 }, join: :miter, miter_limit: 800 }, [:line], "shape")
+    assert_equal([9525, 50_000, 800_000], [line[:width], line[:color][:alpha], line[:miter_limit]])
+    stops = [{ position: 0, color: "FF0000" }, { position: 100, color: "0000FF" }]
+    gradient = helpers.drawing_fill({ gradient: { stops: stops, angle: -90 } }, [:fill], "shape")[:gradient]
+    assert_equal([16_200_000, 100_000], [gradient[:angle], gradient[:stops].last[:pos]])
+    # Rule 6: a number outside the range of its unit raises at the keyword and names the range and the unit.
+    {
+      { width: 12_700 } => "Invalid shape line: { width: }: 12700 (expected a number from 0 to 1584, in points)",
+      { color: { rgb: "FF0000", alpha: 50_000 } } => "Invalid shape line: { color: { alpha: } }: 50000 (expected a number from 0 to 100, in percent)"
+    }.each { |value, message| assert_raise(ArgumentError.new(message)) { helpers.drawing_line(value, [:line], "shape") } }
+    error = assert_raise(ArgumentError) { helpers.drawing_fill({ gradient: { stops: stops, angle: 5_400_000 } }, [:fill], "shape") }
+    assert_equal("Invalid shape fill: { gradient: { angle: } }: 5400000 (expected a number from -360 to 360, in degrees)", error.message)
+    # Rule 2: a value that is read is a Float in the same units.
+    read = Xlsxrb::Elements::DrawingLine.from_ooxml(width: 9525, color: { scheme: "accent1", transforms: [{ type: "alpha", val: 50_000 }] }, join: "miter", miter_limit: 800_000)
+    assert_equal([0.75, 50.0, 800.0], [read.width, read.color.alpha, read.miter_limit])
+    assert_equal(90.0, Xlsxrb::Elements::DrawingGradient.from_ooxml({ angle: 5_400_000 }).angle)
+  end
+
+  def test_adr_0048_a_line_a_fill_and_a_color_of_drawingml_are_value_objects
+    elements = Xlsxrb::Elements
+    line = elements::DrawingLine.new(color: { scheme: "accent1", alpha: 50, transforms: [{ type: "lumMod", value: 75 }] }, width: 1, dash: "sysDash", head_end: { type: "triangle" })
+    fill = elements::DrawingFill.new(gradient: { stops: [{ position: 0, color: "FF0000" }, { position: 100, color: "0000FF" }], angle: 90 })
+    # Rule 2: frozen, shareable, equal by value, with `with`, `to_h`, and pattern matching.
+    [line, fill, line.color, fill.gradient, elements::DrawingPattern.new(preset: "ltHorz")].each do |part|
+      assert_true(Ractor.shareable?(part), part.class.name)
+      assert_equal(part, part.class.new(**part.to_h))
+      assert_same(part, part.with)
+    end
+    assert_equal(2.0, line.with(width: 2).width)
+    matched = case line
+              in { color: Xlsxrb::Elements::DrawingColor, width: 1.0 } then true
+              end
+    assert_true(matched)
+    # Rules 3 to 5: members are named as the keys of the nested keyword, in its units and canonical Symbols, and a color holds its opacity and transforms.
+    assert_equal(%i[color none width dash custom_dash cap compound alignment join miter_limit head_end tail_end], line.deconstruct_keys(nil).keys)
+    assert_equal(%i[color none gradient pattern], fill.deconstruct_keys(nil).keys)
+    assert_equal(%i[rgb scheme alpha transforms], line.color.deconstruct_keys(nil).keys)
+    assert_equal([:accent1, 50.0, [{ type: :luminance_modulation, value: 75.0 }]], [line.color.scheme, line.color.alpha, line.color.transforms])
+    assert_equal([1.0, :system_dash, { type: :triangle }], [line.width, line.dash, line.head_end])
+    assert_equal("newDash", elements::DrawingLine.new(dash: "newDash").dash)
+    # Rule 6: the keyword takes the value object and its to_h alike.
+    helpers = Xlsxrb::DslHelpers
+    assert_equal(helpers.drawing_line(line.to_h, [:line], "shape"), helpers.drawing_line(line, [:line], "shape"))
+    assert_equal(helpers.drawing_fill(fill.to_h, [:fill], "shape"), helpers.drawing_fill(fill, [:fill], "shape"))
+    # Rules 7 and 8: no part gives nil, an absent part is the member none, and of two kinds of fill the written one is read.
+    assert_nil(elements::DrawingLine.from_ooxml)
+    assert_true(elements::DrawingLine.from_ooxml(none: true, width: 12_700).none?)
+    assert_equal(elements::DrawingFill.new(color: "FF0000"), elements::DrawingFill.from_ooxml(color: "FF0000", pattern: { preset: "pct5" }))
+    # Rule 10: a constructor keeps a number that the keyword rejects.
+    assert_equal(5000.0, elements::DrawingLine.new(width: 5000).width)
+    # Rule 11: the parts inside are frozen Hashes with the keys of the nested keyword.
+    assert_equal({ position: 100.0, color: elements::DrawingColor.new(rgb: "0000FF") }, fill.gradient.stops.last)
+    assert_true(fill.gradient.stops.last.frozen?)
+  end
+
   def test_adr_documents_have_valid_status_headers
     adr_files = Dir.glob(File.join(ADR_DIR, "[0-9][0-9][0-9][0-9]-*.md"))
     refute_empty(adr_files)

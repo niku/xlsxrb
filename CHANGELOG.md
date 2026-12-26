@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Added
+- `Elements::DrawingColor`, `Elements::DrawingLine`, `Elements::DrawingFill`, `Elements::DrawingGradient`, and `Elements::DrawingPattern`: value objects for the color, the line, and the fill of an image, a shape, and a part of a chart ([ADR 0048](docs/adr/0048-drawingml-value-objects.md)). Their members have the names of the nested keywords that 0.4.0 writes these parts with (`line: { color:, width:, dash: }`, `fill: { color: }`, `color: { rgb:, alpha:, transforms: }`), a number is a Float in points, percent, or degrees ([ADR 0047](docs/adr/0047-units-of-drawing-and-chart-numbers.md)), and an enumerated value is its canonical Symbol: `Elements::DrawingLine.new(color: "FF0000", width: 1.5, dash: :system_dash).width` is `1.5`, where the file stores 19,050 English Metric Units. A color holds its opacity and its transforms (`color.alpha`, `color.transforms`). A gradient stop, the end of a line, a stop of a custom dash, a color transform, and a tile rectangle are frozen Hashes with the keys of the nested keyword, as in `gradient.stops.first[:position]`. The classes are frozen, compare by value, and have `with`, `to_h`, and pattern matching as the other elements do.
+
 ## [0.3.3] - 2026-12-27
 
 ### Added

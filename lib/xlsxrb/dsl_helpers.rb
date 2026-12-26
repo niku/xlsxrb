@@ -2014,7 +2014,7 @@ module Xlsxrb
     # Checks the nested +line:+ of a part of a drawing or a chart and returns it in the units and
     # tokens of DrawingML, which the writers take.
     #
-    # +value+ is a Hash of +none:+ (true, with no other key), +color:+ (see {drawing_color}),
+    # +value+ is an {Elements::DrawingLine} or a Hash of +none:+ (true, with no other key), +color:+ (see {drawing_color}),
     # +width:+ (points, 0 to 1584), +dash:+, +cap:+, +compound:+, +alignment:+, +join:+ (the
     # canonical Symbols of the line enumerations), +custom_dash:+ (an Array of
     # <tt>{ dash:, space: }</tt> in percent of the line width, not with +dash:+), +miter_limit:+
@@ -2059,7 +2059,7 @@ module Xlsxrb
     # Checks the nested +fill:+ of a part of a drawing or a chart and returns it in the units and
     # tokens of DrawingML, which the writers take.
     #
-    # +value+ is a Hash of one of +color:+ (see {drawing_color}), +none:+ (true), +gradient:+
+    # +value+ is an {Elements::DrawingFill} or a Hash of one of +color:+ (see {drawing_color}), +none:+ (true), +gradient:+
     # (<tt>{ stops: [{ position:, color: }], angle:, scaled:, path:, flip:, rotate_with_shape:,
     # tile_rect: { left:, top:, right:, bottom: } }</tt>, with positions and sides in percent and
     # the angle in degrees), and +pattern:+ (<tt>{ preset:, foreground_color:, background_color:
@@ -2095,7 +2095,8 @@ module Xlsxrb
     # of DrawingML.
     #
     # +value+ is a color as {normalize_drawing_color!} takes it outside a Hash (a 6-digit RGB
-    # String, <tt>"#RGB"</tt>, a named color Symbol, an opaque {Elements::Color}), or a Hash of
+    # String, <tt>"#RGB"</tt>, a named color Symbol, an opaque {Elements::Color}), an
+    # {Elements::DrawingColor}, or a Hash of
     # +rgb:+ (such a color) or +scheme:+ (a canonical Symbol of the scheme colors, such as
     # +:accent1+), with +alpha:+ (percent, 0 to 100) and +transforms:+ (an Array of
     # <tt>{ type:, value: }</tt>, the type a canonical Symbol such as +:luminance_modulation+ and
@@ -2105,7 +2106,8 @@ module Xlsxrb
     # The result is <tt>{ rgb: "RRGGBB" }</tt> or <tt>{ scheme: "accent1" }</tt> (the OOXML
     # token), with +alpha:+ in thousandths of a percent and +transforms:+ as an Array of
     # <tt>{ type:, val: }</tt> (the type an OOXML token, the value in thousandths of a percent or
-    # 60,000ths of a degree, and no +val:+ for a type that takes none) when they are given.
+    # 60,000ths of a degree, and no +val:+ for a type that takes none) when they are given; an
+    # empty +transforms:+ is one that is not given.
     # {held_drawing_color} turns it into what a part holds that keeps the transforms inside the color.
     #
     # @param value [String, Symbol, Elements::Color, Hash] The color.
@@ -2117,6 +2119,7 @@ module Xlsxrb
     #: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
     def self.drawing_color(value, path, context)
       label = drawing_label(path, context)
+      value = drawing_value(value)
       return { rgb: drawing_rgb(value, label) } unless value.is_a?(Hash)
 
       color = drawing_hash(value, DRAWING_COLOR_KEYS, path, context)
@@ -2128,7 +2131,8 @@ module Xlsxrb
                   { scheme: drawing_enum(:scheme_color, color.fetch(:scheme), [*path, :scheme], context) }
                 end
       neutral[:alpha] = drawing_number(color.fetch(:alpha), FIXED_PERCENT, [*path, :alpha], context) if color.key?(:alpha)
-      neutral[:transforms] = drawing_color_transforms(color.fetch(:transforms), [*path, [:transforms]], context) if color.key?(:transforms)
+      transforms = drawing_color_transforms(color.fetch(:transforms, []), [*path, [:transforms]], context)
+      neutral[:transforms] = transforms unless transforms.empty?
       neutral
     end
 
@@ -2177,13 +2181,27 @@ module Xlsxrb
       end
     end
 
-    # Returns the Hash +value+ with Symbol keys and without the keys that are nil.
+    # Returns a value object of a color, a line, or a fill as the Hash of its nested keyword,
+    # and any other value as it is.
+    #
+    # @api private
+    #: (untyped value) -> untyped
+    def self.drawing_value(value)
+      case value
+      when Elements::DrawingColor, Elements::DrawingLine, Elements::DrawingFill, Elements::DrawingGradient, Elements::DrawingPattern then value.to_hash
+      else value
+      end
+    end
+
+    # Returns the Hash +value+ without the keys that are nil. A value object of a color, a
+    # line, or a fill is taken as the Hash of its nested keyword.
     #
     # @raise [ArgumentError] If +value+ is not a Hash or has a key that is not in +keys+.
     # @api private
     #: (untyped value, Array[Symbol] keys, Array[untyped] path, String context, ?Hash[Symbol, Symbol] aliases) -> Hash[Symbol, untyped]
     def self.drawing_hash(value, keys, path, context, aliases = {})
       label = drawing_label(path, context)
+      value = drawing_value(value)
       raise ArgumentError, "Invalid #{label} #{value.inspect} (expected a Hash)" unless value.is_a?(Hash)
 
       validate_allowed_keywords(value, allowed: keys, context: label, aliases: aliases).compact

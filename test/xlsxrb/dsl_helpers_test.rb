@@ -4062,6 +4062,7 @@ class DslHelpersDrawingKeywordsTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.drawing_label"
   cover "Xlsxrb::DslHelpers.key_path"
   cover "Xlsxrb::DslHelpers.drawing_hash"
+  cover "Xlsxrb::DslHelpers.drawing_value"
   cover "Xlsxrb::DslHelpers.drawing_fetch"
   cover "Xlsxrb::DslHelpers.drawing_flag"
   cover "Xlsxrb::DslHelpers.drawing_list"
@@ -4104,6 +4105,34 @@ class DslHelpersDrawingKeywordsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("unknown keyword: :w for image line:")) { helpers.drawing_hash({ w: 1 }, %i[width], [:line], "image") }
     assert_raise(ArgumentError.new("unknown keyword: :w for image line:; use :width")) { helpers.drawing_hash({ w: 1 }, %i[width], [:line], "image", { w: :width }) }
     assert_raise(ArgumentError.new("unknown keyword: :widht for image line:; did you mean :width?")) { helpers.drawing_hash({ widht: 1 }, %i[width], [:line], "image") }
+  end
+
+  test "a value object of a color, a line, or a fill is taken where its nested keyword is" do
+    helpers = Xlsxrb::DslHelpers
+    elements = Xlsxrb::Elements
+    color = elements::DrawingColor.new(scheme: :accent1, alpha: 50, transforms: [{ type: :gray }])
+    line = elements::DrawingLine.new(color: color, width: 1.5, head_end: { type: :arrow })
+    pattern = elements::DrawingPattern.new(preset: :wave, foreground_color: "FF0000")
+    gradient = elements::DrawingGradient.new(stops: [{ position: 0, color: "FF0000" }, { position: 100, color: color }], angle: 90)
+    fill = elements::DrawingFill.new(gradient: gradient)
+    [color, line, pattern, gradient, fill].each { |value| assert_equal(value.to_h, helpers.drawing_value(value)) }
+    hash = { rgb: "FF0000" }
+    assert_same(hash, helpers.drawing_value(hash))
+    [nil, "FF0000", :red, 5].each { |value| assert_same(value, helpers.drawing_value(value)) }
+    cell_color = elements::Color.new(rgb: "FF0000")
+    assert_same(cell_color, helpers.drawing_value(cell_color))
+
+    neutral_color = { scheme: "accent1", alpha: 50_000, transforms: [{ type: "gray" }] }
+    assert_equal(neutral_color, helpers.drawing_color(color, %i[line color], "image"))
+    assert_equal({ rgb: "FF0000" }, helpers.drawing_color(elements::DrawingColor.new(rgb: "FF0000"), %i[line color], "image"))
+    assert_equal({ color: neutral_color, width: 19_050, head_end: { type: "arrow" }, width_points: 1.5 }, helpers.drawing_line(line, [:line], "image"))
+    assert_equal({ color: neutral_color }, helpers.drawing_line({ color: color }, [:line], "image"))
+    held_stops = [{ pos: 0, color: { rgb: "FF0000" } }, { pos: 100_000, color: neutral_color }]
+    assert_equal({ gradient: { angle: 5_400_000, stops: held_stops } }, helpers.drawing_fill(fill, [:fill], "shape"))
+    assert_equal({ gradient: { angle: 5_400_000, stops: held_stops } }, helpers.drawing_fill({ gradient: gradient }, [:fill], "shape"))
+    assert_equal({ pattern: { preset: "wave", fg_color: { rgb: "FF0000" } } }, helpers.drawing_fill({ pattern: pattern }, [:fill], "shape"))
+    assert_equal({ width: 12_700 }, helpers.drawing_hash(elements::DrawingLine.new(width: 12_700), %i[width], [:line], "image").transform_values(&:to_i))
+    assert_raise(ArgumentError.new("unknown keyword: :gradient for image line:")) { helpers.drawing_line(fill, [:line], "image") }
   end
 
   test "drawing_fetch returns a key a Hash has to give and raises without it" do
@@ -4205,7 +4234,8 @@ class DslHelpersDrawingKeywordsTest < Test::Unit::TestCase
     assert_equal({ scheme: "accent1" }, helpers.drawing_color({ scheme: :accent1 }, path, "image"))
     assert_equal({ scheme: "bg1" }, helpers.drawing_color({ scheme: :background1, alpha: nil, transforms: nil }, path, "image"))
     assert_equal({ rgb: "00FF00", alpha: 50_000 }, helpers.drawing_color({ rgb: "00ff00", alpha: 50 }, path, "image"))
-    assert_equal({ scheme: "tx1", alpha: 0, transforms: [] }, helpers.drawing_color({ scheme: :text1, alpha: 0, transforms: [] }, path, "image"))
+    assert_equal({ scheme: "tx1", alpha: 0 }, helpers.drawing_color({ scheme: :text1, alpha: 0, transforms: [] }, path, "image"))
+    assert_equal({ scheme: "tx1" }, helpers.drawing_color({ scheme: :text1, transforms: [] }, path, "image"))
     given = { scheme: :followed_hyperlink, alpha: 12.5, transforms: [{ type: :luminance_modulation, value: 75 }, { type: :gray }] }
     assert_equal({ scheme: "folHlink", alpha: 12_500, transforms: [{ type: "lumMod", val: 75_000 }, { type: "gray" }] }, helpers.drawing_color(given, path, "image"))
     assert_equal({ scheme: :followed_hyperlink, alpha: 12.5, transforms: [{ type: :luminance_modulation, value: 75 }, { type: :gray }] }, given)
