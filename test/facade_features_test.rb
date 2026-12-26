@@ -2217,6 +2217,17 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a built icon set holds the name of its icons once, as the one read back does" do
+    [{ icon_style: :five_arrows }, { icon_set: :five_arrows }, { "icon_style" => :five_arrows, reverse: nil }].each do |icons|
+      built = Xlsxrb.build { |w| w.sheet("Rules") { |s| s.row([1]) || s.conditional_format("A1:A5", type: :icon_set, icon_set: icons) } }
+      loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
+      held = built.sheets[0].conditional_formats[0].icon_set
+      assert_equal(%i[cfvo icon_set], held.compact.keys.sort, icons.inspect)
+      assert_equal(:five_arrows, held[:icon_set], icons.inspect)
+      assert_equal(loaded.sheets[0].conditional_formats[0].icon_set, held.compact, icons.inspect)
+    end
+  end
+
   test "a built conditional format holds no font or fill option beside its format" do
     definition = lambda do |w|
       w.sheet("Rules") do |s|

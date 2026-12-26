@@ -3002,6 +3002,8 @@ module Xlsxrb
       end
       icons = validate_allowed_keywords(icons || {}, allowed: CF_ICON_SET_KEYS, context: "icon_set")
       style = icons[:icon_set] || style || icons[:icon_style]
+      # The rule holds the name of its icons once, as a rule read from a file does.
+      icons = icons.except(:icon_style)
       if style
         icons[:icon_set] = Elements::Enums.normalize_input!(:cf_icon_set, style, name: :icon_style)
         thresholds = ICON_THRESHOLDS.fetch(Elements::Enums.to_xml(:cf_icon_set, style)[0], DEFAULT_ICON_THRESHOLDS)

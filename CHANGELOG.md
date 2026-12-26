@@ -28,6 +28,7 @@
 
 ### Fixed
 - A color transform that takes no value (`comp`, `inv`, `gray`, `gamma`, `invGamma`) is written as an element without attributes. `shape(fill_color: "FF0000", fill_color_transforms: [{ type: "gray" }])`, and the same transform in `line_color_transforms:` of a shape, in the `transforms` of a scheme color of a chart, or in the `line_color` of an image, wrote `<a:gray val=""/>`, which the schema rejects. A `val` given with one of these types is not written. A loaded image returns these transforms in the `transforms` of its scheme `line_color` as `{ type: "gray" }`; they were dropped on load, so writing the workbook back lost them.
+- A conditional format built with `icon_set: { icon_style: }` holds the name of its icons once. `conditional_format("A1:A9", type: :icon_set, icon_set: { icon_style: :five_arrows })` in `Xlsxrb.build` gave a rule whose `icon_set` held the name under both `:icon_style` and `:icon_set`, so the rule was not equal to the one read back from the file it wrote, which holds it under `:icon_set` only. The built rule now holds it as the loaded one does. The file written is unchanged.
 
 ## [0.3.3] - 2026-12-27
 

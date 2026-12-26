@@ -1214,8 +1214,9 @@ class DslHelpersTest < Test::Unit::TestCase
       { icon_set: { cfvo: own } } => { icon_set: { cfvo: own_out } },
       { icon_set: { reverse: true }, icon_style: :three_flags } => { icon_set: { reverse: true, icon_set: :three_flags, cfvo: %w[0 33 67].map { |val| { type: :percent, val: val } } } },
       { icon_set: { icon_set: :four_arrows, cfvo: own }, icon_style: :three_flags } => { icon_set: { icon_set: :four_arrows, cfvo: own_out } },
-      { icon_set: { icon_style: :five_arrows }, icon_style: :three_flags } => { icon_set: { icon_style: :five_arrows, icon_set: :three_flags, cfvo: %w[0 33 67].map { |val| { type: :percent, val: val } } } },
-      { icon_set: { icon_style: :five_arrows, cfvo: own } } => { icon_set: { icon_style: :five_arrows, icon_set: :five_arrows, cfvo: own_out } }
+      { icon_set: { icon_style: :five_arrows }, icon_style: :three_flags } => { icon_set: { icon_set: :three_flags, cfvo: %w[0 33 67].map { |val| { type: :percent, val: val } } } },
+      { icon_set: { icon_style: :five_arrows, cfvo: own } } => { icon_set: { icon_set: :five_arrows, cfvo: own_out } },
+      { icon_set: { "icon_style" => nil, reverse: true } } => { icon_set: { reverse: true } }
     }.each { |given, expected| assert_equal(given.slice(:type).merge(expected), cf.call(**given), given.inspect) }
     assert_equal([{ type: :num, val: 1 }, { type: nil, val: nil }, { gte: true }], own)
 
