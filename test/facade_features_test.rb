@@ -1779,6 +1779,41 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     tmp&.close!
   end
 
+  test "conditional_format raises ArgumentError for an icon_set that is not a Hash" do
+    string = 'Invalid icon_set: "3Arrows" (expected a Hash such as { icon_set: :three_arrows }, or icon_style: :three_arrows for the icons alone)'
+    symbol = "Invalid icon_set: :four_arrows (expected a Hash such as { icon_set: :four_arrows }, or icon_style: :four_arrows for the icons alone)"
+    [
+      ->(definition) { Xlsxrb.build(&definition) },
+      ->(definition) { Xlsxrb.write(StringIO.new, &definition) }
+    ].each do |make|
+      assert_raise(ArgumentError.new(string)) do
+        make.call(->(w) { w.sheet("Rules") { |s| s.conditional_format("A1:A5", type: :icon_set, icon_set: "3Arrows") } })
+      end
+      assert_raise(ArgumentError.new(symbol)) do
+        make.call(->(w) { w.sheet("Rules") { |s| s.conditional_format("A1:A5", type: :icon_set, icon_set: :four_arrows) } })
+      end
+    end
+  end
+
+  test "conditional_format takes the icon set forms its error message names" do
+    definition = lambda do |w|
+      w.sheet("Rules") do |s|
+        s.conditional_format("A1:A5", type: :icon_set, icon_set: { icon_set: :four_arrows })
+        s.conditional_format("B1:B5", type: :icon_set, icon_style: :four_arrows)
+      end
+    end
+    tmp = Tempfile.new(["facade_icon_set_forms", ".xlsx"])
+    Xlsxrb.write(tmp.path, &definition)
+
+    built = Xlsxrb.build(&definition).sheets.first.conditional_formats.map { |rule| rule.to_h[:icon_set][:icon_set] }
+    loaded = Xlsxrb.load(tmp.path).sheets.first.conditional_formats.map { |rule| rule.to_h[:icon_set][:icon_set] }
+
+    assert_equal(%i[four_arrows four_arrows], built)
+    assert_equal(built, loaded)
+  ensure
+    tmp&.close!
+  end
+
   test "conditional_format with block builder and coordinate targeting in build API" do
     workbook = Xlsxrb.build do |w|
       w.sheet("Formatting") do |s|

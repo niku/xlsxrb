@@ -1018,6 +1018,15 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] opts) -> Symbol?
     def self.infer_conditional_format_type: (Hash[Symbol, untyped] opts) -> Symbol?
 
+    # Returns +value+, the color_scale: or icon_set: of a conditional format, when it is a Hash,
+    # or nil or false for none.
+    #
+    # @api private
+    # @yieldreturn [String] The Hash to give, as the message shows it.
+    # @raise [ArgumentError] If it is a value of another kind.
+    # : (Symbol name, untyped value) { () -> String } -> untyped
+    def self.conditional_format_part!: (Symbol name, untyped value) { () -> String } -> untyped
+
     # @api private
     # : (untyped scale, untyped colors) -> Hash[Symbol, untyped]
     def self.normalize_color_scale: (untyped scale, untyped colors) -> Hash[Symbol, untyped]
@@ -1029,6 +1038,13 @@ module Xlsxrb
     ICON_THRESHOLDS: untyped
 
     DEFAULT_ICON_THRESHOLDS: untyped
+
+    # Returns the icon style that +value+ is, has as its name in a file, or comes closest to,
+    # and :three_arrows where it names none.
+    #
+    # @api private
+    # : (untyped value) -> Symbol
+    def self.icon_style_like: (untyped value) -> Symbol
 
     # @api private
     # : (untyped icons, untyped style) -> Hash[Symbol, untyped]

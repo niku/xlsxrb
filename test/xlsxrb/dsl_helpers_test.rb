@@ -1156,6 +1156,53 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_match(/\AInvalid type: "num" /, error.message)
   end
 
+  test "conditional_format_part! returns a Hash, nil, and false and raises for another value" do
+    helpers = Xlsxrb::DslHelpers
+    form = -> { flunk("the form is asked for only in an error") }
+    [{}, { cfvo: [] }, Class.new(Hash).new].each { |part| assert_same(part, helpers.conditional_format_part!(:icon_set, part, &form)) }
+    assert_nil(helpers.conditional_format_part!(:icon_set, nil, &form))
+    assert_false(helpers.conditional_format_part!(:icon_set, false, &form))
+    ["x", :x, 5, [], true].each do |bad|
+      assert_raise(ArgumentError.new("Invalid color_scale: #{bad.inspect} (expected a Hash such as { a: 1 })")) do
+        helpers.conditional_format_part!(:color_scale, bad) { "{ a: 1 }" }
+      end
+    end
+  end
+
+  test "icon_style_like returns the icon style a value names or comes close to" do
+    {
+      :four_arrows => :four_arrows, "four_arrows" => :four_arrows, "4Arrows" => :four_arrows, :"4Arrows" => :four_arrows,
+      "3ArrowsGray" => :three_arrows_gray, "four_arrow" => :four_arrows, :five_ratin => :five_rating,
+      "zzz" => :three_arrows, 5 => :three_arrows, nil => :three_arrows, [] => :three_arrows
+    }.each { |value, style| assert_equal(style, Xlsxrb::DslHelpers.icon_style_like(value), value.inspect) }
+  end
+
+  test "normalize_conditional_format raises for a color_scale or icon_set that is not a Hash" do
+    cf = ->(**opts) { Xlsxrb::DslHelpers.normalize_conditional_format("A1:A9", **opts).first.except(:sqref) }
+    icons = "(expected a Hash such as { icon_set: %<style>s }, or icon_style: %<style>s for the icons alone)"
+    {
+      { color_scale: "x" } => 'Invalid color_scale: "x" (expected a Hash such as { colors: ["F8696B", "63BE7B"] })',
+      { type: :color_scale, color_scale: :x, colors: %i[red blue] } => 'Invalid color_scale: :x (expected a Hash such as { colors: ["F8696B", "63BE7B"] })',
+      { type: :icon_set, icon_set: "3Arrows" } => "Invalid icon_set: \"3Arrows\" #{format(icons, style: ":three_arrows")}",
+      { type: :icon_set, icon_set: :four_arrows } => "Invalid icon_set: :four_arrows #{format(icons, style: ":four_arrows")}",
+      { icon_set: :four_arrows, icon_style: :five_arrows } => "Invalid icon_set: :four_arrows #{format(icons, style: ":four_arrows")}",
+      { icon_set: 5 } => "Invalid icon_set: 5 #{format(icons, style: ":three_arrows")}"
+    }.each { |given, message| assert_raise(ArgumentError.new(message), given.inspect) { cf.call(**given) } }
+
+    # The Hashes the messages show are taken.
+    red = Xlsxrb::Elements::Color.new(rgb: "FFF8696B")
+    green = Xlsxrb::Elements::Color.new(rgb: "FF63BE7B")
+    four = %w[0 25 50 75].map { |val| { type: :percent, val: val } }
+    {
+      { color_scale: { colors: %w[F8696B 63BE7B] } } => { color_scale: { colors: [red, green], cfvo: [{ type: :min }, { type: :max }] } },
+      { type: :icon_set, icon_set: { icon_set: :four_arrows } } => { type: :icon_set, icon_set: { icon_set: :four_arrows, cfvo: four } },
+      { type: :icon_set, icon_style: :four_arrows } => { type: :icon_set, icon_set: { icon_set: :four_arrows, cfvo: four } },
+      # nil and false stand for a part that is not given.
+      { type: :color_scale, color_scale: false, colors: %w[F8696B 63BE7B] } => { type: :color_scale, color_scale: { colors: [red, green], cfvo: [{ type: :min }, { type: :max }] } },
+      { type: :icon_set, icon_set: false, icon_style: :four_arrows } => { type: :icon_set, icon_set: { icon_set: :four_arrows, cfvo: four } }
+    }.each { |given, expected| assert_equal(expected, cf.call(**given), given.inspect) }
+  end
+
   test "normalize_cfvo_list! keeps entries that are not hashes" do
     entry = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
     assert_equal([entry, { type: :min }], Xlsxrb::DslHelpers.normalize_cfvo_list!([entry, { type: :min }]))

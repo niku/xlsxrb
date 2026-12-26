@@ -1997,9 +1997,23 @@ module Xlsxrb
       end
     end
 
+    # Returns +value+, the color_scale: or icon_set: of a conditional format, when it is a Hash,
+    # or nil or false for none.
+    #
+    # @api private
+    # @yieldreturn [String] The Hash to give, as the message shows it.
+    # @raise [ArgumentError] If it is a value of another kind.
+    #: (Symbol name, untyped value) { () -> String } -> untyped
+    def self.conditional_format_part!(name, value)
+      return value if !value || value.is_a?(Hash)
+
+      raise ArgumentError, "Invalid #{name}: #{value.inspect} (expected a Hash such as #{yield})"
+    end
+
     # @api private
     #: (untyped scale, untyped colors) -> Hash[Symbol, untyped]
     def self.normalize_color_scale(scale, colors)
+      scale = conditional_format_part!(:color_scale, scale) { '{ colors: ["F8696B", "63BE7B"] }' }
       scale = validate_allowed_keywords(scale || {}, allowed: CF_COLOR_SCALE_KEYS, context: "color_scale")
       case colors = scale[:colors] || colors
       when Array
@@ -2024,9 +2038,27 @@ module Xlsxrb
     DEFAULT_ICON_THRESHOLDS = %w[0 33 67].freeze
     private_constant :ICON_THRESHOLDS, :DEFAULT_ICON_THRESHOLDS
 
+    # Returns the icon style that +value+ is, has as its name in a file, or comes closest to,
+    # and :three_arrows where it names none.
+    #
+    # @api private
+    #: (untyped value) -> Symbol
+    def self.icon_style_like(value)
+      names = Elements::Enums.symbols_for(:cf_icon_set).map(&:to_s)
+      text = value.to_s
+      known = names.include?(text) || Elements::Enums.xml_values_for(:cf_icon_set).include?(text)
+      style = known ? Elements::Enums.from_xml(:cf_icon_set, text) : closest_name(text, names)
+      (style || :three_arrows).to_sym
+    end
+
     # @api private
     #: (untyped icons, untyped style) -> Hash[Symbol, untyped]
     def self.normalize_icon_set(icons, style)
+      # icon_set: is the Hash of the icon set, and icon_style: takes the name of the icons alone.
+      icons = conditional_format_part!(:icon_set, icons) do
+        like = icon_style_like(icons).inspect
+        "{ icon_set: #{like} }, or icon_style: #{like} for the icons alone"
+      end
       icons = validate_allowed_keywords(icons || {}, allowed: CF_ICON_SET_KEYS, context: "icon_set")
       style = icons[:icon_set] || style || icons[:icon_style]
       if style
