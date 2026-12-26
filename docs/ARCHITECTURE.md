@@ -438,7 +438,7 @@ Note: `unmapped_data` is reserved for unknown XML preservation; internal `:facad
 
 ## Benefits of this Approach
 
-* Rubyish interface: Methods like `foreach` and `generate` follow Ruby's standard library conventions (e.g., `CSV.foreach`).
+* Rubyish interface: The entry points (`Xlsxrb.build`, `Xlsxrb.write`, `Xlsxrb.load`, `Xlsxrb.read`) follow Ruby's standard library conventions: `Xlsxrb.read` and `Xlsxrb.write` take a path or an IO and a block, as `CSV.foreach` and `File.open` do.
 * Clean namespace: Users only interact with the `Xlsxrb` module. Internal models are safely isolated within `Elements`.
 * Safety and LSP support: Frozen value objects provide clear property definitions for editor autocomplete.
 * Constant memory streaming: Both read and write paths support row-at-a-time processing suitable for millions of rows.
