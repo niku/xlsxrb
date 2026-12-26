@@ -103,8 +103,11 @@ module Xlsxrb
             cx = attributes["cx"]
             cy = attributes["cy"]
             if @inside_pic && @current_image
-              @current_image[:cx] = cx.to_i if cx
-              @current_image[:cy] = cy.to_i if cy
+              # Versions up to 0.3.2 wrote an extent of 0 by 0 beside a rotation given without a size.
+              unless cx.to_i.zero? && cy.to_i.zero?
+                @current_image[:cx] = cx.to_i if cx
+                @current_image[:cy] = cy.to_i if cy
+              end
             elsif @inside_anchor
               @anchor_cx = cx.to_i if cx
               @anchor_cy = cy.to_i if cy

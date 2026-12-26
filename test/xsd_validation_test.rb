@@ -1425,6 +1425,48 @@ class XsdValidationTest < Test::Unit::TestCase
     end
   end
 
+  # A rotation given without a size is written as a:xfrm with no a:off and no a:ext, and a loaded
+  # image has a size only when the file states one.
+  def test_rotation_without_size_xsd_validation_and_roundtrip
+    png = KitchenSinkWorkbook::MINIMAL_PNG
+    definition = lambda do |w|
+      w.sheet("Rotation") do |s|
+        s.row(["x"])
+        s.image(png, rotation: 5_400_000)
+        s.image(png, rotation: 2_700_000, width_emu: 914_400, height_emu: 457_200)
+        s.image(png, width_emu: 914_400, height_emu: 457_200)
+        s.image(png)
+        s.shape(preset: :rect, rotation: 5_400_000)
+        s.shape(preset: :rect)
+      end
+    end
+    sized = '<off x="0" y="0"/><ext cx="914400" cy="457200"/>'
+
+    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
+      transforms = ->(name) { drawing.xpath("//#{name}/spPr").map { |properties| properties.at_xpath("xfrm")&.to_xml(indent: 0)&.delete("\n") } }
+      assert_equal(['<xfrm rot="5400000"/>', %(<xfrm rot="2700000">#{sized}</xfrm>), "<xfrm>#{sized}</xfrm>", nil], transforms.call("pic"))
+      assert_equal(['<xfrm rot="5400000"/>', nil], transforms.call("sp"))
+    end
+
+    sizes = [{ rotation: 5_400_000 }, { rotation: 2_700_000, width_emu: 914_400, height_emu: 457_200 }, { width_emu: 914_400, height_emu: 457_200 }, {}]
+    read = lambda do |bytes|
+      sheet = Xlsxrb.load(StringIO.new(bytes)).sheets.first
+      [sheet.images.map { |image| image.to_h.slice(:rotation, :width_emu, :height_emu).compact }, sheet.shapes.map { |shape| shape.to_h[:rotation] }]
+    end
+    drawing_of = ->(bytes) { Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes)).read_all.fetch("xl/drawings/drawing1.xml") }
+    bytes = Xlsxrb.write(&definition)
+    assert_equal([sizes, [5_400_000, nil]], read.call(bytes))
+    assert_equal(drawing_of.call(bytes), drawing_of.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))))
+
+    # A file written by an earlier version has zeros beside the rotation. They are not a size.
+    earlier = with_part(bytes, "xl/drawings/drawing1.xml") do |xml|
+      xml.gsub('<a:xfrm rot="5400000"/>', '<a:xfrm rot="5400000"><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></a:xfrm>')
+    end
+    assert_equal(2, drawing_of.call(earlier).scan('<a:ext cx="0" cy="0"/>').size)
+    assert_equal([sizes, [5_400_000, nil]], read.call(earlier))
+    assert_equal(drawing_of.call(bytes), drawing_of.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(earlier)))))
+  end
+
   # The effects of a shape and of a font in it are written in the order of CT_EffectList,
   # whichever of them are given.
   def test_shape_and_font_effects_in_every_combination_xsd_validation

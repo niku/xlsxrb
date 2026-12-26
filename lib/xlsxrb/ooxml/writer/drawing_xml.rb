@@ -338,12 +338,15 @@ module Xlsxrb
                 xml.tag("a:stretch") { xml.empty_tag("a:fillRect") }
               end
               xml.tag("xdr:spPr") do
-                if img[:rotation] || img[:width_emu] || img[:height_emu]
-                  xfrm_attrs = img[:rotation] ? { rot: img[:rotation].to_i } : {}
-                  xml.tag("a:xfrm", xfrm_attrs) do
+                # The anchor gives the place and, without a size, the extent. A rotation alone has
+                # no a:off and no a:ext: zeros there state a size of nothing.
+                if img[:width_emu] || img[:height_emu]
+                  xml.tag("a:xfrm", { rot: img[:rotation]&.to_i }) do
                     xml.empty_tag("a:off", { x: 0, y: 0 })
                     xml.empty_tag("a:ext", { cx: (img[:width_emu] || 0).to_i, cy: (img[:height_emu] || 0).to_i })
                   end
+                elsif img[:rotation]
+                  xml.empty_tag("a:xfrm", { rot: img[:rotation].to_i })
                 end
                 xml.tag("a:prstGeom", { prst: "rect" }) { xml.empty_tag("a:avLst") }
                 if img[:line_color] || img[:line_width]
@@ -434,12 +437,8 @@ module Xlsxrb
                 end
               end
               xml.tag("xdr:spPr") do
-                if shape[:rotation]
-                  xml.tag("a:xfrm", { rot: shape[:rotation].to_i }) do
-                    xml.empty_tag("a:off", { x: 0, y: 0 })
-                    xml.empty_tag("a:ext", { cx: 0, cy: 0 })
-                  end
-                end
+                # The anchor gives the place and the extent of a shape, so its rotation has no a:off and no a:ext.
+                xml.empty_tag("a:xfrm", { rot: shape[:rotation].to_i }) if shape[:rotation]
                 xml.tag("a:prstGeom", { prst: Elements::Enums.to_xml(:shape_preset, shape[:preset]) || "" }) do
                   if shape[:adjust_values]&.any?
                     xml.tag("a:avLst") do

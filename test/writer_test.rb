@@ -1195,7 +1195,7 @@ class WriterTest < Test::Unit::TestCase
     writer.write(xlsx_path)
 
     drawing_xml = read_xml_from_xlsx(xlsx_path, "xl/drawings/drawing1.xml")
-    assert_match(/rot="5400000"/, drawing_xml)
+    assert_include(drawing_xml, '<xdr:spPr><a:xfrm rot="5400000"/><a:prstGeom prst="rect">')
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -1569,7 +1569,7 @@ class WriterTest < Test::Unit::TestCase
     writer.write(xlsx_path)
 
     drawing_xml = read_xml_from_xlsx(xlsx_path, "xl/drawings/drawing1.xml")
-    assert_match(/rot="5400000"/, drawing_xml)
+    assert_include(drawing_xml, '<xdr:spPr><a:xfrm rot="5400000"/><a:prstGeom prst="rect">')
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
