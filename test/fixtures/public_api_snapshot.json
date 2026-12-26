@@ -7320,10 +7320,31 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Shape#effects": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::DrawingEffects?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Shape#end_paragraph_font": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::DrawingFont?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Shape#fill": {
       "kind": "method",
       "signatures": [
         "() -> Elements::DrawingFill?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Shape#font": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::DrawingFont?"
       ],
       "deprecated": false
     },
@@ -7383,10 +7404,31 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Shape#locks_text": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Shape#name": {
       "kind": "attr_reader",
       "signatures": [
         "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Shape#no_group": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Shape#no_rotation": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool?"
       ],
       "deprecated": false
     },
@@ -7396,6 +7438,20 @@
         "() -> Hash[Symbol, untyped]?"
       ],
       "deprecated": true
+    },
+    "Xlsxrb::Elements::Shape#paragraph": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::DrawingParagraph?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Shape#paragraphs": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::DrawingTextParagraph]?"
+      ],
+      "deprecated": false
     },
     "Xlsxrb::Elements::Shape#preset": {
       "kind": "attr_reader",
@@ -7408,6 +7464,20 @@
       "kind": "attr_reader",
       "signatures": [
         "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Shape#text_body": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::DrawingTextBody?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Shape#text_link": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
       ],
       "deprecated": false
     },

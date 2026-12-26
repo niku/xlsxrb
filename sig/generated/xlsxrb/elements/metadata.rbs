@@ -2721,6 +2721,102 @@ module Xlsxrb
       # : () -> Elements::DrawingFill?
       def fill: () -> Elements::DrawingFill?
 
+      # Returns the effects of the shape, or nil for a shape that holds none.
+      #
+      # @example
+      #   shape = Elements::Shape.new(effects: { outer_shadow: { blur_radius: 4, color: "000000" } })
+      #   shape.effects.outer_shadow.blur_radius #=> 4.0
+      #
+      # @return [Elements::DrawingEffects, nil]
+      # @api public
+      # : () -> Elements::DrawingEffects?
+      def effects: () -> Elements::DrawingEffects?
+
+      # Returns the properties of the text body of the shape, or nil for a shape that holds no
+      # text or none of them.
+      #
+      # @example
+      #   shape = Elements::Shape.new(text: "Total", text_body: { insets: { left: 7.2 } })
+      #   shape.text_body.insets.left #=> 7.2
+      #
+      # @return [Elements::DrawingTextBody, nil]
+      # @api public
+      # : () -> Elements::DrawingTextBody?
+      def text_body: () -> Elements::DrawingTextBody?
+
+      # Returns the paragraphs of the text of the shape, one for a text given with +text:+, or
+      # nil for a shape without a text. The runs of a text of one paragraph are not read from a
+      # file: such a paragraph has the whole text and one font.
+      #
+      # @example
+      #   shape = Elements::Shape.new(paragraphs: [{ runs: [{ text: "plain " }, { text: "bold", font: { bold: true } }] }])
+      #   shape.paragraphs[0].runs[1].font.bold #=> true
+      #
+      # @return [Array<Elements::DrawingTextParagraph>, nil]
+      # @api public
+      # : () -> Array[Elements::DrawingTextParagraph]?
+      def paragraphs: () -> Array[Elements::DrawingTextParagraph]?
+
+      # Returns the properties of the paragraph of a text of one paragraph, or nil when it
+      # holds none. A text of several paragraphs has them in {#paragraphs}.
+      #
+      # @example
+      #   shape = Elements::Shape.new(text: "Total", paragraph: { alignment: :center })
+      #   shape.paragraph.alignment #=> :center
+      #
+      # @return [Elements::DrawingParagraph, nil]
+      # @api public
+      # : () -> Elements::DrawingParagraph?
+      def paragraph: () -> Elements::DrawingParagraph?
+
+      # Returns the font of a text of one paragraph, or nil when it holds none. A text of
+      # several paragraphs has the fonts in {#paragraphs}.
+      #
+      # @example
+      #   shape = Elements::Shape.new(text: "Total", font: { size: 10.5 })
+      #   shape.font.size #=> 10.5
+      #
+      # @return [Elements::DrawingFont, nil]
+      # @api public
+      # : () -> Elements::DrawingFont?
+      def font: () -> Elements::DrawingFont?
+
+      # Returns the font of the end of the paragraph of a text of one paragraph, or nil when it
+      # holds none. A text of several paragraphs has the fonts in {#paragraphs}.
+      #
+      # @return [Elements::DrawingFont, nil]
+      # @api public
+      # : () -> Elements::DrawingFont?
+      def end_paragraph_font: () -> Elements::DrawingFont?
+
+      # Returns the reference to the cell whose value the shape shows as its text, or nil.
+      #
+      # @return [String, nil]
+      # @api public
+      # : () -> String?
+      def text_link: () -> String?
+
+      # Returns whether the text of the shape is locked, or nil when the shape does not say so.
+      #
+      # @return [Boolean, nil]
+      # @api public
+      # : () -> bool?
+      def locks_text: () -> bool?
+
+      # Returns whether the shape cannot be grouped with others, or nil when the shape does not say so.
+      #
+      # @return [Boolean, nil]
+      # @api public
+      # : () -> bool?
+      def no_group: () -> bool?
+
+      # Returns whether the shape cannot be rotated, or nil when the shape does not say so.
+      #
+      # @return [Boolean, nil]
+      # @api public
+      # : () -> bool?
+      def no_rotation: () -> bool?
+
       # Returns a new shape with the given attributes replaced. A nested keyword, such as
       # +line:+ or +fill:+, replaces everything the shape holds for that part, and nil for one
       # of them clears the part.
@@ -2730,6 +2826,17 @@ module Xlsxrb
       # @api public
       # : (**untyped changes) -> self
       def with: (**untyped changes) -> self
+
+      private
+
+      # : (Symbol key) -> untyped
+      def nested_value: (Symbol key) -> untyped
+
+      # : (untyped klass, Symbol key) -> untyped
+      def nested: (untyped klass, Symbol key) -> untyped
+
+      # : () -> Elements::DrawingTextParagraph?
+      def only_paragraph: () -> Elements::DrawingTextParagraph?
     end
 
     # Data field of a PivotTable (<dataField>): a field of the source and how it is summarized.

@@ -2366,20 +2366,25 @@ module Xlsxrb
       drawing_label(path, context).delete_suffix(":")
     end
 
-    # Returns a value object of a color, a line, or a fill as the Hash of its nested keyword,
-    # and any other value as it is.
+    # Returns a value object of a part of a drawing, such as a color, a line, or a font, as the
+    # Hash of its nested keyword, and any other value as it is.
     #
     # @api private
     #: (untyped value) -> untyped
     def self.drawing_value(value)
       case value
-      when Elements::DrawingColor, Elements::DrawingLine, Elements::DrawingFill, Elements::DrawingGradient, Elements::DrawingPattern then value.to_h
+      when Elements::DrawingColor, Elements::DrawingLine, Elements::DrawingFill, Elements::DrawingGradient, Elements::DrawingPattern,
+           Elements::DrawingEffects, Elements::DrawingOuterShadow, Elements::DrawingInnerShadow, Elements::DrawingGlow, Elements::DrawingSoftEdge,
+           Elements::DrawingReflection, Elements::DrawingBlur, Elements::DrawingFont, Elements::DrawingParagraph, Elements::DrawingSpacing,
+           Elements::DrawingTabStop, Elements::DrawingBullet, Elements::DrawingTextBody, Elements::DrawingInsets, Elements::DrawingTextWarp,
+           Elements::DrawingAutofit, Elements::DrawingTextParagraph, Elements::DrawingTextRun
+        value.to_h
       else value
       end
     end
 
-    # Returns the Hash +value+ without the keys that are nil. A value object of a color, a
-    # line, or a fill is taken as the Hash of its nested keyword.
+    # Returns the Hash +value+ without the keys that are nil. A value object of a part of a
+    # drawing is taken as the Hash of its nested keyword.
     #
     # @raise [ArgumentError] If +value+ is not a Hash or has a key that is not in +keys+.
     # @api private
@@ -2848,13 +2853,18 @@ module Xlsxrb
       text_body: [nil, :part, SHAPE_TEXT_BODY], paragraphs: %i[text_paragraphs shape_paragraphs],
       text_link: %i[textlink string], locks_text: %i[f_locks_text flag], no_group: %i[no_grp flag], no_rotation: %i[no_rot flag]
     }.freeze
+    # The parts of +effects:+, which a shape can hold without a key: the writer writes such an effect.
+    SHAPE_EFFECT_PARTS = SHAPE_EFFECTS.values.map { |field| field.fetch(2) }.freeze
+    # The keys of a bullet that the writer writes for each type, and the types of autofit.
+    SHAPE_BULLET_KEYS = { "none" => %i[type].freeze, "char" => %i[type char].freeze, "auto" => %i[type auto_type start_at].freeze }.freeze
+    SHAPE_AUTOFIT_KEYS = { "none" => %i[type].freeze, "shape" => %i[type].freeze, "normal" => %i[type font_scale ln_spc_reduction].freeze }.freeze
     # The keys of an entry of +adjust_values:+ that gives its formula as +formula:+.
     SHAPE_ADJUST_VALUE = { name: [:name, :string, nil, true], formula: [:fmla, :string, nil, true] }.freeze
     private_constant :SHAPE_KEYWORDS, :SHAPE_NESTED_KEYWORDS, :SHAPE_FILL_COLOR, :SHAPE_LINE_COLOR, :SHAPE_LINE_NAMES,
                      :SHAPE_TEXT_KEYWORDS, :SHAPE_FONT, :SHAPE_FONT_LINE_NAMES, :SHAPE_COORDINATE, :SHAPE_TEXT_MARGIN, :SHAPE_TEXT_INDENT,
                      :SHAPE_SPACING_PERCENT, :SHAPE_SPACING, :SHAPE_TAB_STOP, :SHAPE_BULLET, :SHAPE_BULLET_NEEDS, :SHAPE_BULLET_PAIRS, :SHAPE_PARAGRAPH,
                      :SHAPE_INSETS, :SHAPE_WARP, :SHAPE_AUTOFIT, :SHAPE_TEXT_BODY, :SHAPE_PARAGRAPH_KEYWORDS, :SHAPE_RUN, :SHAPE_PARAGRAPHS,
-                     :SHAPE_ADJUST_VALUE,
+                     :SHAPE_ADJUST_VALUE, :SHAPE_EFFECT_PARTS, :SHAPE_BULLET_KEYS, :SHAPE_AUTOFIT_KEYS,
                      :SHAPE_LENGTH, :SHAPE_SKEW, :SHAPE_OUTER_SHADOW, :SHAPE_INNER_SHADOW, :SHAPE_GLOW,
                      :SHAPE_SOFT_EDGE, :SHAPE_REFLECTION, :SHAPE_BLUR, :SHAPE_EFFECTS, :SHAPE_PARTS
 
@@ -3112,6 +3122,7 @@ module Xlsxrb
     # @api private
     #: (untyped value, Array[untyped] path, String context) -> (String | Hash[Symbol, untyped])?
     def self.shape_autofit(value, path, context)
+      value = drawing_value(value)
       return drawing_enum(:text_autofit_type, value, path, context) unless value.is_a?(Hash)
 
       autofit = shape_part(value, SHAPE_AUTOFIT, path, context)
@@ -3186,6 +3197,145 @@ module Xlsxrb
       raise ArgumentError, "#{drawing_label(path, context)} takes transforms: with scheme: only; with rgb: they are not available for #{context} yet" if color.key?(:rgb) && color.key?(:transforms)
 
       { color: color.fetch(:rgb) { color.slice(:scheme, :transforms) }, alpha: color[:alpha] }.compact
+    end
+
+    # Returns what a shape holds for the nested keyword +key+, one of +:effects+, +:text_body+,
+    # +:text_link+, +:locks_text+, +:no_group+, and +:no_rotation+, in the form of that
+    # keyword: the units, the names, and the Symbols it takes, and only what the writer writes.
+    #
+    # @param key [Symbol] The nested keyword.
+    # @param held [Hash{Symbol => Object}, nil] The keywords a shape holds.
+    # @return [Object, nil] nil for a part the shape does not hold.
+    # @api private
+    #: (Symbol key, Hash[Symbol, untyped]? held) -> untyped
+    def self.nested_shape_keyword(key, held)
+      nested_shape_field(SHAPE_PARTS.fetch(key), held)
+    end
+
+    # Returns the paragraphs of the text of a shape in the form of the entries of
+    # +paragraphs:+. A shape without +text_paragraphs+ has one, whose settings it holds as
+    # keywords of its own. An entry has its runs, or its text and font.
+    #
+    # @param text [String, nil] The text of the shape.
+    # @param held [Hash{Symbol => Object}] The other keywords the shape holds.
+    # @return [Array<Hash{Symbol => Object}>] Empty for a shape without a text.
+    # @api private
+    #: (String? text, Hash[Symbol, untyped] held) -> Array[Hash[Symbol, untyped]]
+    def self.nested_shape_paragraphs(text, held)
+      names = replaced_shape_keywords(%i[font paragraph end_paragraph_font])
+      entries = held[:text_paragraphs]
+      entries ||= text ? [held.slice(*names).transform_keys { |name| name.name.delete_prefix("text_").to_sym }.merge(text: text)] : []
+      entries.map do |entry|
+        entry = entry[:runs] ? entry.except(:text, :font) : { text: "" }.merge(entry.compact)
+        nested_shape_part(entry, SHAPE_PARAGRAPHS)
+      end
+    end
+
+    # Returns a part a shape holds in the form of its nested keyword, the inverse of
+    # {shape_part}, without the keys the part does not hold.
+    #
+    # @param held [Hash] The part, or the holder of a part whose keys the holder holds itself.
+    # @param fields [Hash{Symbol => Array}] The keys of the part, as {shape_part} takes them.
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    #: (untyped held, Hash[Symbol, Array[untyped]] fields) -> Hash[Symbol, untyped]
+    def self.nested_shape_part(held, fields)
+      fields.transform_values { |field| nested_shape_field(field, held) }.compact
+    end
+
+    # @api private
+    #: (Array[untyped] field, untyped held) -> untyped
+    def self.nested_shape_field(field, held)
+      name, kind, argument = field
+      value = Array(name).reduce(held) { |inner, key| inner[key] if inner }
+      nested_shape_value(kind, argument, value) unless value.nil?
+    end
+
+    # Returns a value a shape holds in the form of its nested keyword, the inverse of
+    # {shape_value}. A list without an item and a part without a key are nil, except for an
+    # effect, and so is a part that is held as false, which the writer does not write.
+    #
+    # @api private
+    #: (Symbol kind, untyped argument, untyped value) -> untyped
+    def self.nested_shape_value(kind, argument, value)
+      case kind
+      when :flag then ![false, 0].include?(value)
+      when :bool then value ? true : false
+      when :mark then true if value
+      when :text_points then value.is_a?(Numeric) ? value.fdiv(100) : value
+      when :enum then Elements::Enums.from_xml(argument, value)
+      when :number then Elements::DrawingUnits.from_ooxml(value, argument.fetch(1))
+      when :list then nested_shape_list(value, argument) if value
+      when :part then nested_shape_hash(value, argument) if value
+      when :string, :integer then value
+      else public_send(:"nested_#{kind}", value) if value
+      end
+    end
+
+    # @api private
+    #: (untyped value, Hash[Symbol, Array[untyped]] fields) -> Hash[Symbol, untyped]?
+    def self.nested_shape_hash(value, fields)
+      part = nested_shape_part(value, fields)
+      part unless part.empty? && !SHAPE_EFFECT_PARTS.include?(fields)
+    end
+
+    # @api private
+    #: (untyped values, Hash[Symbol, Array[untyped]] fields) -> Array[Hash[Symbol, untyped]]?
+    def self.nested_shape_list(values, fields)
+      values.map { |value| nested_shape_part(value.to_h, fields) } if values.any?
+    end
+
+    # @api private
+    #: (untyped color) -> Elements::DrawingColor?
+    def self.nested_shape_held_color(color)
+      Elements::DrawingColor.from_ooxml(color)
+    end
+
+    # @api private
+    #: (untyped effect) -> Elements::DrawingColor?
+    def self.nested_shape_effect_color(effect)
+      Elements::DrawingColor.from_ooxml(effect[:color], alpha: effect[:alpha])
+    end
+
+    # @api private
+    #: (untyped font) -> Elements::DrawingLine?
+    def self.nested_shape_font_line(font)
+      Elements::DrawingLine.from_ooxml(color: font[:line_color], **SHAPE_FONT_LINE_NAMES.transform_values { |name| font[name] })
+    end
+
+    # The spacing the writer writes: points take the place of percent.
+    #
+    # @api private
+    #: (untyped spacing) -> Hash[Symbol, untyped]?
+    def self.nested_shape_spacing(spacing)
+      nested = nested_shape_hash(spacing, SHAPE_SPACING)
+      nested&.except(*nested.keys.map { |key| :"#{key}_percent" })
+    end
+
+    # The bullet the writer writes: the type with the keys that belong to it, and the color,
+    # the size, and the font.
+    #
+    # @api private
+    #: (untyped bullet) -> Hash[Symbol, untyped]?
+    def self.nested_shape_bullet(bullet)
+      nested_shape_hash(shape_typed_part(bullet, SHAPE_BULLET_KEYS), SHAPE_BULLET)
+    end
+
+    # The autofit the writer writes, which a shape holds as a type or as a Hash with one.
+    #
+    # @api private
+    #: (untyped autofit) -> Hash[Symbol, untyped]?
+    def self.nested_shape_autofit(autofit)
+      nested_shape_hash(shape_typed_part(autofit.is_a?(Hash) ? autofit : { type: autofit }, SHAPE_AUTOFIT_KEYS), SHAPE_AUTOFIT)
+    end
+
+    # Returns +part+ without the keys that belong to another type than its own, and without its
+    # type when it is not a key of +keys+.
+    #
+    # @api private
+    #: (untyped part, Hash[String, Array[Symbol]] keys) -> Hash[Symbol, untyped]
+    def self.shape_typed_part(part, keys)
+      part.except(*(keys.values.flatten - keys[part[:type]].to_a))
     end
 
     # Returns the +line:+ of a shape as a shape holds it: +no_line+, or the color as

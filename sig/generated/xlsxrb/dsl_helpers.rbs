@@ -1292,15 +1292,15 @@ module Xlsxrb
     # : (Array[untyped] path, String context) -> String
     def self.drawing_subject: (Array[untyped] path, String context) -> String
 
-    # Returns a value object of a color, a line, or a fill as the Hash of its nested keyword,
-    # and any other value as it is.
+    # Returns a value object of a part of a drawing, such as a color, a line, or a font, as the
+    # Hash of its nested keyword, and any other value as it is.
     #
     # @api private
     # : (untyped value) -> untyped
     def self.drawing_value: (untyped value) -> untyped
 
-    # Returns the Hash +value+ without the keys that are nil. A value object of a color, a
-    # line, or a fill is taken as the Hash of its nested keyword.
+    # Returns the Hash +value+ without the keys that are nil. A value object of a part of a
+    # drawing is taken as the Hash of its nested keyword.
     #
     # @raise [ArgumentError] If +value+ is not a Hash or has a key that is not in +keys+.
     # @api private
@@ -1539,6 +1539,14 @@ module Xlsxrb
     # The nested keywords of a shape that {shape_part} converts, as keys of a part.
     SHAPE_PARTS: untyped
 
+    # The parts of +effects:+, which a shape can hold without a key: the writer writes such an effect.
+    SHAPE_EFFECT_PARTS: untyped
+
+    # The keys of a bullet that the writer writes for each type, and the types of autofit.
+    SHAPE_BULLET_KEYS: untyped
+
+    SHAPE_AUTOFIT_KEYS: untyped
+
     # The keys of an entry of +adjust_values:+ that gives its formula as +formula:+.
     SHAPE_ADJUST_VALUE: untyped
 
@@ -1743,6 +1751,96 @@ module Xlsxrb
     # @api private
     # : (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
     def self.shape_effect_color: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+
+    # Returns what a shape holds for the nested keyword +key+, one of +:effects+, +:text_body+,
+    # +:text_link+, +:locks_text+, +:no_group+, and +:no_rotation+, in the form of that
+    # keyword: the units, the names, and the Symbols it takes, and only what the writer writes.
+    #
+    # @param key [Symbol] The nested keyword.
+    # @param held [Hash{Symbol => Object}, nil] The keywords a shape holds.
+    # @return [Object, nil] nil for a part the shape does not hold.
+    # @api private
+    # : (Symbol key, Hash[Symbol, untyped]? held) -> untyped
+    def self.nested_shape_keyword: (Symbol key, Hash[Symbol, untyped]? held) -> untyped
+
+    # Returns the paragraphs of the text of a shape in the form of the entries of
+    # +paragraphs:+. A shape without +text_paragraphs+ has one, whose settings it holds as
+    # keywords of its own. An entry has its runs, or its text and font.
+    #
+    # @param text [String, nil] The text of the shape.
+    # @param held [Hash{Symbol => Object}] The other keywords the shape holds.
+    # @return [Array<Hash{Symbol => Object}>] Empty for a shape without a text.
+    # @api private
+    # : (String? text, Hash[Symbol, untyped] held) -> Array[Hash[Symbol, untyped]]
+    def self.nested_shape_paragraphs: (String? text, Hash[Symbol, untyped] held) -> Array[Hash[Symbol, untyped]]
+
+    # Returns a part a shape holds in the form of its nested keyword, the inverse of
+    # {shape_part}, without the keys the part does not hold.
+    #
+    # @param held [Hash] The part, or the holder of a part whose keys the holder holds itself.
+    # @param fields [Hash{Symbol => Array}] The keys of the part, as {shape_part} takes them.
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    # : (untyped held, Hash[Symbol, Array[untyped]] fields) -> Hash[Symbol, untyped]
+    def self.nested_shape_part: (untyped held, Hash[Symbol, Array[untyped]] fields) -> Hash[Symbol, untyped]
+
+    # @api private
+    # : (Array[untyped] field, untyped held) -> untyped
+    def self.nested_shape_field: (Array[untyped] field, untyped held) -> untyped
+
+    # Returns a value a shape holds in the form of its nested keyword, the inverse of
+    # {shape_value}. A list without an item and a part without a key are nil, except for an
+    # effect, and so is a part that is held as false, which the writer does not write.
+    #
+    # @api private
+    # : (Symbol kind, untyped argument, untyped value) -> untyped
+    def self.nested_shape_value: (Symbol kind, untyped argument, untyped value) -> untyped
+
+    # @api private
+    # : (untyped value, Hash[Symbol, Array[untyped]] fields) -> Hash[Symbol, untyped]?
+    def self.nested_shape_hash: (untyped value, Hash[Symbol, Array[untyped]] fields) -> Hash[Symbol, untyped]?
+
+    # @api private
+    # : (untyped values, Hash[Symbol, Array[untyped]] fields) -> Array[Hash[Symbol, untyped]]?
+    def self.nested_shape_list: (untyped values, Hash[Symbol, Array[untyped]] fields) -> Array[Hash[Symbol, untyped]]?
+
+    # @api private
+    # : (untyped color) -> Elements::DrawingColor?
+    def self.nested_shape_held_color: (untyped color) -> Elements::DrawingColor?
+
+    # @api private
+    # : (untyped effect) -> Elements::DrawingColor?
+    def self.nested_shape_effect_color: (untyped effect) -> Elements::DrawingColor?
+
+    # @api private
+    # : (untyped font) -> Elements::DrawingLine?
+    def self.nested_shape_font_line: (untyped font) -> Elements::DrawingLine?
+
+    # The spacing the writer writes: points take the place of percent.
+    #
+    # @api private
+    # : (untyped spacing) -> Hash[Symbol, untyped]?
+    def self.nested_shape_spacing: (untyped spacing) -> Hash[Symbol, untyped]?
+
+    # The bullet the writer writes: the type with the keys that belong to it, and the color,
+    # the size, and the font.
+    #
+    # @api private
+    # : (untyped bullet) -> Hash[Symbol, untyped]?
+    def self.nested_shape_bullet: (untyped bullet) -> Hash[Symbol, untyped]?
+
+    # The autofit the writer writes, which a shape holds as a type or as a Hash with one.
+    #
+    # @api private
+    # : (untyped autofit) -> Hash[Symbol, untyped]?
+    def self.nested_shape_autofit: (untyped autofit) -> Hash[Symbol, untyped]?
+
+    # Returns +part+ without the keys that belong to another type than its own, and without its
+    # type when it is not a key of +keys+.
+    #
+    # @api private
+    # : (untyped part, Hash[String, Array[Symbol]] keys) -> Hash[Symbol, untyped]
+    def self.shape_typed_part: (untyped part, Hash[String, Array[Symbol]] keys) -> Hash[Symbol, untyped]
 
     # Returns the +line:+ of a shape as a shape holds it: +no_line+, or the color as
     # {shape_color} returns it with +line_width+ in EMU, +line_dash+, +line_cap+,

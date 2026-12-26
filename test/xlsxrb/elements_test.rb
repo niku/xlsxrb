@@ -7742,6 +7742,53 @@ class ElementsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("Missing Elements::Shape adjust_values: [{ name: }]")) { shape_class.new(adjust_values: [{ formula: "val 1" }]) }
   end
 
+  test "Shape reads its effects, its text body, and the renamed keywords from what it holds" do
+    elements = Xlsxrb::Elements
+    shape = elements::Shape.new(
+      text: "x", glow: { rad: 63_500, color: { scheme: "accent1" }, alpha: 40_000 }, reflection: {}, text_wrap: "none", text_upright: 0, text_insets: { left: 91_440 },
+      autofit: "shape", textlink: "$A$1", f_locks_text: 0, no_grp: true, no_rot: false
+    )
+    effects = elements::DrawingEffects.new(glow: { radius: 5, color: { scheme: :accent1, alpha: 40 } }, reflection: {})
+    assert_equal(effects, shape.effects)
+    body = elements::DrawingTextBody.new(wrap: :none, upright: false, insets: { left: 7.2 }, autofit: { type: :shape })
+    assert_equal(body, shape.text_body)
+    assert_equal(["$A$1", false, true, false], [shape.text_link, shape.locks_text, shape.no_group, shape.no_rotation])
+    assert_equal(shape, shape.with(effects: shape.effects, text_body: shape.text_body))
+
+    [elements::Shape.new, elements::Shape.new(title: "t"), elements::Shape.new(text: "x")].each do |plain|
+      %i[effects text_body font paragraph end_paragraph_font text_link locks_text no_group no_rotation].each { |name| assert_nil(plain.public_send(name), name) }
+    end
+    # The writer writes the text body of a shape that holds a text only.
+    assert_nil(shape.with(text: nil).text_body)
+    assert_equal(body, elements::Shape.new(text_paragraphs: [{ text: "x" }], text_body: body).text_body)
+    assert_nil(elements::Shape.new(text_paragraphs: [], text_wrap: "none").text_body)
+  end
+
+  test "Shape reads the font and the settings of its one paragraph, and the paragraphs of a text of several" do
+    elements = Xlsxrb::Elements
+    font = elements::DrawingFont.new(bold: true, size: 10.5)
+    last = elements::DrawingFont.new(size: 9)
+    paragraph = elements::DrawingParagraph.new(alignment: :center, level: 1)
+    entry = elements::DrawingTextParagraph.new(text: "x", font: font, paragraph: paragraph, end_paragraph_font: last)
+    held = { text_font: { bold: true, size: 1050 }, text_align: "ctr", text_level: 1, text_end_para_rpr: { size: 900 } }
+    one = elements::Shape.new(text: "x", **held)
+    given_as_paragraphs = elements::Shape.new(paragraphs: [entry])
+    [one, given_as_paragraphs].each do |shape|
+      assert_equal([font, paragraph, last, [entry]], [shape.font, shape.paragraph, shape.end_paragraph_font, shape.paragraphs])
+      assert_true(shape.paragraphs.frozen?)
+    end
+    assert_equal(one, one.with(font: one.font, paragraph: one.paragraph, end_paragraph_font: one.end_paragraph_font))
+    assert_equal([elements::DrawingTextParagraph.new(text: "x")], elements::Shape.new(text: "x").paragraphs)
+    assert_equal([elements::DrawingTextParagraph.new(text: "")], elements::Shape.new(text: "", title: "t").paragraphs)
+    [elements::Shape.new, elements::Shape.new(text_paragraphs: []), elements::Shape.new(**held)].each { |shape| assert_nil(shape.paragraphs) }
+
+    run = { text: "bold", font: { bold: true } }
+    several = elements::Shape.new(paragraphs: [{ text: "x", font: font }, { runs: [{ text: "plain " }, run], paragraph: paragraph }])
+    assert_equal([nil, nil, nil], [several.font, several.paragraph, several.end_paragraph_font])
+    assert_equal([nil, true], [several.paragraphs[1].text, several.paragraphs[1].runs[1].font.bold])
+    assert_equal(several, several.with(paragraphs: several.paragraphs))
+  end
+
   test "Shape takes line: and fill: and holds them as the keywords of the 0.3 series" do
     shape_class = Xlsxrb::Elements::Shape
     elements = Xlsxrb::Elements

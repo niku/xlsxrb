@@ -3997,6 +3997,123 @@ module Xlsxrb
         )
       end
 
+      # Returns the effects of the shape, or nil for a shape that holds none.
+      #
+      # @example
+      #   shape = Elements::Shape.new(effects: { outer_shadow: { blur_radius: 4, color: "000000" } })
+      #   shape.effects.outer_shadow.blur_radius #=> 4.0
+      #
+      # @return [Elements::DrawingEffects, nil]
+      # @api public
+      #: () -> Elements::DrawingEffects?
+      def effects
+        nested(DrawingEffects, :effects)
+      end
+
+      # Returns the properties of the text body of the shape, or nil for a shape that holds no
+      # text or none of them.
+      #
+      # @example
+      #   shape = Elements::Shape.new(text: "Total", text_body: { insets: { left: 7.2 } })
+      #   shape.text_body.insets.left #=> 7.2
+      #
+      # @return [Elements::DrawingTextBody, nil]
+      # @api public
+      #: () -> Elements::DrawingTextBody?
+      def text_body
+        nested(DrawingTextBody, :text_body) unless paragraphs.nil?
+      end
+
+      # Returns the paragraphs of the text of the shape, one for a text given with +text:+, or
+      # nil for a shape without a text. The runs of a text of one paragraph are not read from a
+      # file: such a paragraph has the whole text and one font.
+      #
+      # @example
+      #   shape = Elements::Shape.new(paragraphs: [{ runs: [{ text: "plain " }, { text: "bold", font: { bold: true } }] }])
+      #   shape.paragraphs[0].runs[1].font.bold #=> true
+      #
+      # @return [Array<Elements::DrawingTextParagraph>, nil]
+      # @api public
+      #: () -> Array[Elements::DrawingTextParagraph]?
+      def paragraphs
+        entries = DslHelpers.nested_shape_paragraphs(@text, @options || EMPTY_HASH)
+        entries.map { |entry| DrawingTextParagraph.new(**entry) }.freeze unless entries.empty?
+      end
+
+      # Returns the properties of the paragraph of a text of one paragraph, or nil when it
+      # holds none. A text of several paragraphs has them in {#paragraphs}.
+      #
+      # @example
+      #   shape = Elements::Shape.new(text: "Total", paragraph: { alignment: :center })
+      #   shape.paragraph.alignment #=> :center
+      #
+      # @return [Elements::DrawingParagraph, nil]
+      # @api public
+      #: () -> Elements::DrawingParagraph?
+      def paragraph
+        only_paragraph&.paragraph
+      end
+
+      # Returns the font of a text of one paragraph, or nil when it holds none. A text of
+      # several paragraphs has the fonts in {#paragraphs}.
+      #
+      # @example
+      #   shape = Elements::Shape.new(text: "Total", font: { size: 10.5 })
+      #   shape.font.size #=> 10.5
+      #
+      # @return [Elements::DrawingFont, nil]
+      # @api public
+      #: () -> Elements::DrawingFont?
+      def font
+        only_paragraph&.font
+      end
+
+      # Returns the font of the end of the paragraph of a text of one paragraph, or nil when it
+      # holds none. A text of several paragraphs has the fonts in {#paragraphs}.
+      #
+      # @return [Elements::DrawingFont, nil]
+      # @api public
+      #: () -> Elements::DrawingFont?
+      def end_paragraph_font
+        only_paragraph&.end_paragraph_font
+      end
+
+      # Returns the reference to the cell whose value the shape shows as its text, or nil.
+      #
+      # @return [String, nil]
+      # @api public
+      #: () -> String?
+      def text_link
+        nested_value(:text_link)
+      end
+
+      # Returns whether the text of the shape is locked, or nil when the shape does not say so.
+      #
+      # @return [Boolean, nil]
+      # @api public
+      #: () -> bool?
+      def locks_text
+        nested_value(:locks_text)
+      end
+
+      # Returns whether the shape cannot be grouped with others, or nil when the shape does not say so.
+      #
+      # @return [Boolean, nil]
+      # @api public
+      #: () -> bool?
+      def no_group
+        nested_value(:no_group)
+      end
+
+      # Returns whether the shape cannot be rotated, or nil when the shape does not say so.
+      #
+      # @return [Boolean, nil]
+      # @api public
+      #: () -> bool?
+      def no_rotation
+        nested_value(:no_rotation)
+      end
+
       # Returns a new shape with the given attributes replaced. A nested keyword, such as
       # +line:+ or +fill:+, replaces everything the shape holds for that part, and nil for one
       # of them clears the part.
@@ -4008,6 +4125,25 @@ module Xlsxrb
       def with(**changes)
         cleared = DslHelpers.replaced_shape_keywords(changes.keys).to_h { |name| [name, nil] }
         super(**cleared, **changes)
+      end
+
+      private
+
+      #: (Symbol key) -> untyped
+      def nested_value(key)
+        DslHelpers.nested_shape_keyword(key, @options)
+      end
+
+      #: (untyped klass, Symbol key) -> untyped
+      def nested(klass, key)
+        value = nested_value(key)
+        klass.new(**value) if value
+      end
+
+      #: () -> Elements::DrawingTextParagraph?
+      def only_paragraph
+        list = paragraphs || EMPTY_ARRAY
+        list.first if list.one?
       end
     end
 

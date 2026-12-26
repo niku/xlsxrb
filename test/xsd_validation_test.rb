@@ -2132,6 +2132,47 @@ class XsdValidationTest < Test::Unit::TestCase
     end
   end
 
+  # The readers of a shape give the same value objects for a built and for a loaded shape,
+  # and the nested keywords take them back.
+  def test_the_nested_parts_of_a_built_and_a_loaded_shape_are_read_alike
+    font = {
+      bold: true, italic: true, size: 10.5, underline: :single, strike: :single_strike, baseline: 30, spacing: 1.5, kerning: 12, capitals: :small,
+      language: "en-US", alternative_language: "ja-JP", no_proof: true, color: { scheme: :accent1 }, highlight: :yellow, name: "Arial", east_asian_font: "Meiryo",
+      complex_script_font: "Tahoma", symbol_font: "Wingdings", line: { color: :red, width: 1, join: :miter, miter_limit: 800 }, effects: { glow: { radius: 1, color: :red } }
+    }
+    paragraph = {
+      alignment: :center, font_alignment: :baseline, default_tab_size: 36, margin_left: 18, margin_right: 9, indent: -18, spacing: { line_percent: 150, before: 6, after: 3 },
+      rtl: false, east_asian_line_break: false, latin_line_break: true, hanging_punctuation: true, tab_stops: [{ position: 72, alignment: :right }],
+      bullet: { type: :auto_number, auto_type: :arabic_period, start_at: 3, color: :red, size_percent: 80, font_name: "Arial" }, level: 2, default_font: { size: 8 }
+    }
+    body = {
+      rotation: 45, wrap: :none, anchor: :center, anchor_center: false, column_count: 2, column_spacing: 3, vertical: :vertical270, insets: { left: 7.2, bottom: 0 },
+      warp: { preset: :text_arch_up }, autofit: { type: :normal, font_scale: 90 }
+    }
+    effects = {
+      outer_shadow: { blur_radius: 4, distance: 3, direction: 45, alignment: :top_left, rotate_with_shape: false, color: { rgb: "000000", alpha: 40 } },
+      inner_shadow: { distance: 1, color: { rgb: "000000" } }, glow: { radius: 5, color: { scheme: :accent1 } }, soft_edge: { radius: 2 }, reflection: {}, blur: { radius: 3, grow: false }
+    }
+    shapes = [
+      { text: "x", effects: effects, font: font, paragraph: paragraph, end_paragraph_font: { italic: true }, text_body: body, text_link: "$A$1", no_group: true, no_rotation: true },
+      { paragraphs: [{ text: "a", font: { bold: true }, paragraph: paragraph }, { runs: [{ text: "b " }, { text: "c", font: { size: 9 } }], end_paragraph_font: { size: 7 } }] },
+      { text: "x", text_body: { autofit: :shape } }, { text: "x" }, { preset: :rect }, { paragraphs: [{ text: "only", font: { bold: true } }] }
+    ]
+    built = Xlsxrb.build { |w| w.sheet("S") { |s| shapes.each { |options| s.shape(**options) } } }
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
+    names = %i[line fill effects font end_paragraph_font paragraph text_body paragraphs text_link locks_text no_group no_rotation]
+    built.sheet(0).shapes.zip(loaded.sheet(0).shapes) do |shape, read|
+      names.each { |name| assert_equal([shape.public_send(name)], [read.public_send(name)], name) }
+      next if read.paragraphs.nil?
+
+      parts = { text: nil, font: nil, paragraph: nil, end_paragraph_font: nil, paragraphs: read.paragraphs, effects: read.effects, text_body: read.text_body }
+      assert_equal(names.map { |name| read.public_send(name) }, names.map { |name| read.with(**parts).public_send(name) })
+    end
+    first = loaded.sheet(0).shapes.first
+    assert_equal([4.0, 40.0, 7.2, 10.5], [first.effects.outer_shadow.blur_radius, first.effects.outer_shadow.color.alpha, first.text_body.insets.left, first.font.size])
+    assert_equal([6.0, 72.0, :arabic_period], [first.paragraph.spacing.before, first.paragraph.tab_stops.first.position, first.paragraph.bullet.auto_type])
+  end
+
   def test_shape_renamed_keywords_raise_where_they_are_given
     assert_shape_raises(
       "Invalid shape text_link: :a1 (expected a String)" => { text_link: :a1 },

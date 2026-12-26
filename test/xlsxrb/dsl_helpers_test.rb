@@ -4942,6 +4942,21 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.shape_paragraphs"
   cover "Xlsxrb::DslHelpers.check_shape_paragraphs"
   cover "Xlsxrb::DslHelpers.shape_adjust_values"
+  cover "Xlsxrb::DslHelpers.drawing_value"
+  cover "Xlsxrb::DslHelpers.nested_shape_keyword"
+  cover "Xlsxrb::DslHelpers.nested_shape_paragraphs"
+  cover "Xlsxrb::DslHelpers.nested_shape_part"
+  cover "Xlsxrb::DslHelpers.nested_shape_field"
+  cover "Xlsxrb::DslHelpers.nested_shape_value"
+  cover "Xlsxrb::DslHelpers.nested_shape_hash"
+  cover "Xlsxrb::DslHelpers.nested_shape_list"
+  cover "Xlsxrb::DslHelpers.nested_shape_held_color"
+  cover "Xlsxrb::DslHelpers.nested_shape_effect_color"
+  cover "Xlsxrb::DslHelpers.nested_shape_font_line"
+  cover "Xlsxrb::DslHelpers.nested_shape_spacing"
+  cover "Xlsxrb::DslHelpers.nested_shape_bullet"
+  cover "Xlsxrb::DslHelpers.nested_shape_autofit"
+  cover "Xlsxrb::DslHelpers.shape_typed_part"
 
   def helpers
     Xlsxrb::DslHelpers
@@ -5640,5 +5655,168 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     assert_equal({ c: "FF0000", a: 0, t: [{ type: "gray" }] }, helpers.shape_color({ rgb: "FF0000", alpha: 0, transforms: [{ type: "gray" }] }, names))
     assert_equal({ c: { scheme: "accent1" }, t: [{ type: "gray" }] }, helpers.shape_color({ scheme: "accent1", transforms: [{ type: "gray" }] }, names))
     assert_equal(%i[c a t], helpers.shape_color({ transforms: [], alpha: 1, scheme: "accent1" }, names).keys)
+  end
+
+  def drawing_color(...)
+    Xlsxrb::Elements::DrawingColor.new(...)
+  end
+
+  # A font with each of its keys, as a nested keyword takes it and with its colors and its line as value objects.
+  def every_font_key
+    {
+      bold: true, italic: false, size: 10.5, underline: :wavy_double, strike: :single_strike, baseline: -25.0, spacing: 1.5, kerning: 12.0,
+      capitals: :small, language: "en-US", alternative_language: "ja-JP", no_proof: false, normalize_height: true, kumimoji: true, dirty: false,
+      smart_tag_clean: false, error: true, bookmark: "mark", color: drawing_color(scheme: :accent1, alpha: 50), highlight: drawing_color(rgb: "FFFF00"),
+      name: "Arial", east_asian_font: "Meiryo", complex_script_font: "Tahoma", symbol_font: "Wingdings", underline_line_follows_text: true,
+      underline_fill_follows_text: true,
+      line: Xlsxrb::Elements::DrawingLine.new(color: "00FF00", width: 1, dash: :dash, cap: :round, join: :miter, miter_limit: 800),
+      effects: { glow: { radius: 1.0, color: drawing_color(rgb: "FF0000", alpha: 40) } }
+    }
+  end
+
+  test "nested_shape_keyword gives back the nested keyword that a shape was given" do
+    given = {
+      effects: {
+        outer_shadow: { blur_radius: 4.0, distance: 3.0, direction: 45.0, alignment: :top_left, rotate_with_shape: false, color: drawing_color(rgb: "000000", alpha: 40) },
+        inner_shadow: { blur_radius: 1.0, distance: 2.0, direction: 90.0, color: drawing_color(scheme: :accent1, transforms: [{ type: :tint, value: 10 }]) },
+        glow: { radius: 5.0, color: drawing_color(rgb: "FFC000") }, soft_edge: { radius: 2.0 },
+        reflection: {
+          blur_radius: 1.0, start_alpha: 50.0, end_alpha: 1.0, distance: 2.0, direction: 90.0, fade_direction: 45.0, scale_x: 100.0, scale_y: -100.0,
+          skew_x: 5.0, skew_y: -5.0, alignment: :bottom_left, rotate_with_shape: true
+        },
+        blur: { radius: 3.0, grow: false }
+      },
+      text_body: {
+        rotation: 45.0, wrap: :none, anchor: :center, anchor_center: true, vertical_overflow: :ellipsis, horizontal_overflow: :clip,
+        spacing_first_last_paragraph: false, column_count: 2, column_spacing: 7.2, rtl_columns: true, from_word_art: false, upright: true,
+        compatible_line_spacing: false, force_anti_alias: true, vertical: :vertical270, insets: { left: 1.0, top: 2.0, right: 3.0, bottom: 4.0 },
+        warp: { preset: :text_arch_up }, autofit: { type: :normal, font_scale: 90.0, line_spacing_reduction: 10.0 }
+      },
+      text_link: "Sheet1!$A$1", locks_text: false, no_group: true, no_rotation: false
+    }
+    given.each do |key, value|
+      held = helpers.held_shape_keywords({ key => value }, "shape")
+      assert_equal(value, helpers.nested_shape_keyword(key, held), key)
+      assert_nil(helpers.nested_shape_keyword(key, {}))
+    end
+    assert_nil(helpers.nested_shape_keyword(:effects, { text_insets: { left: 1 }, no_grp: true }))
+    # An effect without a key is written, and so is it read.
+    assert_equal({ reflection: {}, blur: {} }, helpers.nested_shape_keyword(:effects, { reflection: {}, blur: {}, glow: nil, soft_edge: false }))
+  end
+
+  test "nested_shape_paragraphs gives the paragraphs of the text of a shape as entries of paragraphs:" do
+    paragraph = {
+      alignment: :center, font_alignment: :top, default_tab_size: 36.0, margin_left: 10.0, margin_right: 5.0, indent: -5.0,
+      spacing: { line_percent: 150.0, before: 6.0, after_percent: 50.0 }, rtl: false, east_asian_line_break: true, latin_line_break: false,
+      hanging_punctuation: true, tab_stops: [{ position: 72.0, alignment: :right }, { position: 144.0 }],
+      bullet: { type: :auto_number, auto_type: :arabic_period, start_at: 3, color: drawing_color(rgb: "FF0000"), size_percent: 80.0, font_name: "Arial" },
+      level: 2, default_font: every_font_key
+    }
+    given = { font: every_font_key, paragraph: paragraph, end_paragraph_font: { size: 7.0 } }
+    held = helpers.held_shape_keywords(given, "shape")
+    assert_equal([{ text: "one", **given }], helpers.nested_shape_paragraphs("one", { **held, text_wrap: "none", no_fill: true, name: "Shape", bold: true, level: 5 }))
+    assert_equal([{ text: "" }], helpers.nested_shape_paragraphs("", { no_fill: true }))
+    assert_equal([], helpers.nested_shape_paragraphs(nil, held))
+
+    entries = [
+      { text: "one", **given },
+      { runs: [{ text: "plain " }, { text: "bold", font: { bold: true } }], paragraph: { level: 1 }, end_paragraph_font: { italic: true } }
+    ]
+    held = helpers.held_shape_keywords({ paragraphs: entries }, "shape")
+    assert_equal(entries, helpers.nested_shape_paragraphs(nil, held))
+    # A loaded paragraph holds its text and a font beside its runs, and the shape the settings of its last paragraph.
+    loaded = [{ text: "one two", font: { bold: true }, runs: [{ text: "one " }, { text: "two", font: { bold: true } }] }, { text: nil, align: "r" }]
+    assert_equal(
+      [{ runs: [{ text: "one " }, { text: "two", font: { bold: true } }] }, { text: "", paragraph: { alignment: :right } }],
+      helpers.nested_shape_paragraphs("one two\n", { text_paragraphs: loaded, text_align: "r" })
+    )
+    assert_equal([{ text: "x" }], helpers.nested_shape_paragraphs(nil, { text_paragraphs: [{ text: "x", runs: nil }] }))
+    run = Data.define(:text, :font).new(text: "x", font: { size: 900 })
+    assert_equal([{ runs: [{ text: "x", font: { size: 9.0 } }] }], helpers.nested_shape_paragraphs(nil, { text_paragraphs: [{ runs: [run] }] }))
+  end
+
+  test "nested_shape_value reads each kind of value a shape holds" do
+    {
+      flag: { true => true, false => false, 0 => false, 1 => true }, bool: { true => true, false => false, 1 => true }, mark: { true => true, false => nil, 1 => true },
+      text_points: { 1050 => 10.5, 900 => 9.0, "9pt" => "9pt" }, string: { "a" => "a" }, integer: { 2 => 2 }
+    }.each do |kind, values|
+      values.each do |held, nested|
+        value = helpers.nested_shape_value(kind, nil, held)
+        nested.nil? ? assert_nil(value) : assert_equal(nested, value, "#{kind} #{held}")
+        assert_instance_of(nested.class, value)
+      end
+    end
+    assert_equal(:center, helpers.nested_shape_value(:enum, :text_anchor, "ctr"))
+    assert_equal("newAnchor", helpers.nested_shape_value(:enum, :text_anchor, "newAnchor"))
+    assert_equal(1.5, helpers.nested_shape_value(:number, [nil, :points], 19_050))
+    assert_equal(1.5, helpers.nested_shape_value(:number, [nil, :percent], 1500))
+    fields = { size: %i[sz text_points] }
+    assert_equal({ size: 9.0 }, helpers.nested_shape_value(:part, fields, { sz: 900, other: 1 }))
+    assert_nil(helpers.nested_shape_value(:part, fields, { other: 1 }))
+    assert_nil(helpers.nested_shape_value(:part, fields, false))
+    assert_equal([{ size: 9.0 }, {}], helpers.nested_shape_value(:list, fields, [{ sz: 900 }, {}]))
+    assert_nil(helpers.nested_shape_value(:list, fields, []))
+    assert_nil(helpers.nested_shape_value(:list, fields, false))
+    assert_nil(helpers.nested_shape_value(:shape_bullet, nil, false))
+    assert_nil(helpers.nested_shape_field([%i[indent left], :integer], {}))
+    assert_nil(helpers.nested_shape_field([%i[indent left], :integer], { indent: false }))
+    assert_equal(3, helpers.nested_shape_field([%i[indent left], :integer], { indent: { left: 3 } }))
+  end
+
+  test "a part a shape holds is read as the writer writes it" do
+    # Points take the place of percent.
+    assert_equal({ line: 12.0, before: 6.0, after: 3.0 }, helpers.nested_shape_spacing({ line: 1200, line_pct: 1, before: 600, before_pct: 1, after: 300, after_pct: 1 }))
+    assert_equal({ line_percent: 1.0, before_percent: 2.0, after_percent: 3.0 }, helpers.nested_shape_spacing({ line_pct: 1000, before_pct: 2000, after_pct: 3000 }))
+    assert_nil(helpers.nested_shape_spacing({}))
+
+    # A key that belongs to another type is not written, and neither is an unknown type.
+    every = { char: "*", auto_type: "arabicPeriod", start_at: 3, size_pts: 900 }
+    {
+      "none" => { type: :none }, "char" => { type: :character, character: "*" }, "auto" => { type: :auto_number, auto_type: :arabic_period, start_at: 3 },
+      "other" => {}, nil => {}, :char => {}
+    }.each { |type, own| assert_equal({ **own, size: 9.0 }, helpers.nested_shape_bullet({ **every, type: type }), type.inspect) }
+    assert_nil(helpers.nested_shape_bullet({ type: "other", char: "*" }))
+
+    scaled = { font_scale: 90_000, ln_spc_reduction: 10_000 }
+    {
+      "none" => { type: :none }, "shape" => { type: :shape }, "normal" => { type: :normal, font_scale: 90.0, line_spacing_reduction: 10.0 }, "other" => nil, :none => nil
+    }.each do |type, own|
+      autofit = helpers.nested_shape_autofit({ **scaled, type: type })
+      own ? assert_equal(own, autofit) : assert_nil(autofit)
+      alone = helpers.nested_shape_autofit(type)
+      own ? assert_equal(own.slice(:type), alone) : assert_nil(alone)
+    end
+    assert_nil(helpers.nested_shape_autofit({ font_scale: 90_000 }))
+    assert_equal({ type: :none }, helpers.nested_shape_autofit(Class.new(Hash)[type: "none"]))
+    # A limit without a miter join is not written.
+    assert_nil(helpers.nested_shape_font_line({ line_miter_limit: 800_000, color: "FF0000" }))
+    assert_nil(helpers.nested_shape_effect_color({ alpha: 1000 }))
+  end
+
+  test "a value object of the effects or the text of a shape is taken where its nested keyword is" do
+    elements = Xlsxrb::Elements
+    effects = elements::DrawingEffects.new(
+      outer_shadow: { color: "000000", distance: 3 }, inner_shadow: { color: "000000" }, glow: { radius: 5, color: { scheme: :accent1, alpha: 40 } },
+      soft_edge: { radius: 2 }, reflection: { start_alpha: 50 }, blur: { radius: 1 }
+    )
+    font = elements::DrawingFont.new(bold: true, size: 9, line: { width: 1 }, effects: effects)
+    bullet = elements::DrawingBullet.new(type: :character, character: "*")
+    paragraph = elements::DrawingParagraph.new(alignment: :center, spacing: { line: 12 }, tab_stops: [{ position: 72 }], bullet: bullet, default_font: font)
+    body = elements::DrawingTextBody.new(wrap: :none, insets: { left: 1 }, warp: { preset: :text_plain }, autofit: { type: :normal, font_scale: 90 })
+    run = elements::DrawingTextRun.new(text: "run", font: font)
+    entry = elements::DrawingTextParagraph.new(runs: [run], paragraph: paragraph, end_paragraph_font: font)
+    nested = [effects.outer_shadow, effects.inner_shadow, effects.glow, effects.soft_edge, effects.reflection, effects.blur, paragraph.spacing, paragraph.tab_stops.first, body.insets, body.warp, body.autofit]
+    [effects, font, bullet, paragraph, body, run, entry, *nested].each do |value|
+      assert_equal(value.to_h, helpers.drawing_value(value), value.class.name)
+      assert_instance_of(Hash, helpers.drawing_value(value), value.class.name)
+    end
+
+    { effects: effects, font: font, end_paragraph_font: font, paragraph: paragraph, text_body: body }.each do |key, value|
+      assert_equal(helpers.held_shape_keywords({ key => value.to_h }, "shape"), helpers.held_shape_keywords({ key => value }, "shape"), key)
+    end
+    assert_equal(helpers.held_shape_keywords({ paragraphs: [entry.to_h] }, "shape"), helpers.held_shape_keywords({ paragraphs: [entry] }, "shape"))
+    parts = { outer_shadow: effects.outer_shadow, glow: effects.glow }
+    assert_equal(helpers.held_shape_keywords({ effects: parts.transform_values(&:to_h) }, "shape"), helpers.held_shape_keywords({ effects: parts }, "shape"))
+    assert_equal(helpers.shape_autofit(body.autofit.to_h, [:autofit], "shape"), helpers.shape_autofit(body.autofit, [:autofit], "shape"))
   end
 end

@@ -1326,6 +1326,31 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_true(fill.gradient.stops.last.frozen?)
   end
 
+  def test_adr_0048_the_effects_and_the_text_of_a_shape_are_value_objects
+    elements = Xlsxrb::Elements
+    given = {
+      effects: { glow: { radius: 5, color: { scheme: :accent1, alpha: 40 } } }, font: { size: 10.5, bold: true },
+      paragraph: { alignment: :center, tab_stops: [{ position: 72 }], bullet: { type: :character, character: "*" } }, text_body: { anchor: :center, autofit: { type: :shape } }
+    }
+    shape = elements::Shape.new(text: "x", **given)
+    classes = { effects: elements::DrawingEffects, font: elements::DrawingFont, paragraph: elements::DrawingParagraph, text_body: elements::DrawingTextBody }
+    # Rules 2, 6, and 9: frozen, equal by value, taken back by the keyword, and the same for a loaded shape.
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.shape(text: "x", **given) } })).sheet(0).shapes.first
+    classes.each do |name, klass|
+      part = shape.public_send(name)
+      assert_instance_of(klass, part)
+      assert_true(Ractor.shareable?(part), name)
+      assert_equal(part, klass.new(**part.to_h))
+      assert_equal(shape, shape.with(name => part))
+      assert_equal(part, loaded.public_send(name))
+    end
+    # Rules 3 to 5: members are named as the keys of the nested keyword, in its units and canonical Symbols.
+    assert_equal([5.0, 40.0, 10.5, 72.0], [shape.effects.glow.radius, shape.effects.glow.color.alpha, shape.font.size, shape.paragraph.tab_stops.first.position])
+    assert_equal(%i[center character center shape], [shape.paragraph.alignment, shape.paragraph.bullet.type, shape.text_body.anchor, shape.text_body.autofit.type])
+    # Rule 7: a shape that does not have the part gives nil.
+    classes.each_key { |name| assert_nil(elements::Shape.new(text: "x").public_send(name)) }
+  end
+
   def test_adr_documents_have_valid_status_headers
     adr_files = Dir.glob(File.join(ADR_DIR, "[0-9][0-9][0-9][0-9]-*.md"))
     refute_empty(adr_files)
