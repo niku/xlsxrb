@@ -175,8 +175,8 @@ class ApiSymmetryTest < Test::Unit::TestCase
       phonetic_properties
       code_name
       fit_to_page?
-      full_calc_on_load?
-      sheet_calc_properties
+      full_calculation_on_load?
+      sheet_calculation_properties
       background_image
     ]
 
@@ -357,7 +357,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
       app_properties: ->(w) { w.app_properties(__unknown_option__: true) },
       workbook_properties: ->(w) { w.workbook_properties(__unknown_option__: true) },
       workbook_view: ->(w) { w.workbook_view(__unknown_option__: true) },
-      calc_properties: ->(w) { w.calc_properties(__unknown_option__: true) },
+      calculation_properties: ->(w) { w.calculation_properties(__unknown_option__: true) },
       workbook_protection: ->(w) { w.workbook_protection(__unknown_option__: true) },
       default_font: ->(w) { w.default_font(__unknown_option__: true) }
     }
@@ -375,7 +375,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
     worksheet_calls = {
       sheet_view: ->(s) { s.sheet_view(__unknown_option__: true) },
       sheet_format: ->(s) { s.sheet_format(__unknown_option__: true) },
-      sheet_calc_properties: ->(s) { s.sheet_calc_properties(__unknown_option__: true) },
+      sheet_calculation_properties: ->(s) { s.sheet_calculation_properties(__unknown_option__: true) },
       sheet_protection: ->(s) { s.sheet_protection(__unknown_option__: true) },
       page_setup: ->(s) { s.page_setup(__unknown_option__: true) },
       header_footer: ->(s) { s.header_footer(__unknown_option__: true) },
@@ -406,7 +406,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
       [:app_properties=, { company: "Acme" }, ->(w) { w.app_properties.company }, "Acme"],
       [:workbook_properties=, { code_name: "WB1" }, ->(w) { w.workbook_properties.code_name }, "WB1"],
       [:workbook_view=, { tab_ratio: 700 }, lambda(&:tab_ratio), 700],
-      [:calc_properties=, { full_calc_on_load: true }, lambda(&:full_calc_on_load?), true],
+      [:calculation_properties=, { full_calculation_on_load: true }, lambda(&:full_calculation_on_load?), true],
       [:workbook_protection=, { lock_structure: true }, ->(w) { w.workbook_protection.lock_structure? }, true]
     ]
     setter_checks.each do |setter, valid_opts, reader_fn, expected|
@@ -429,7 +429,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
     sheet_setter_checks = [
       [:sheet_view=, { show_grid_lines: false }, ->(s) { s.sheet_view.show_grid_lines? }, false],
       [:sheet_format=, { default_row_height: 24.0 }, ->(s) { s.sheet_format.default_row_height }, 24.0],
-      [:sheet_calc_properties=, { full_calc_on_load: true }, lambda(&:full_calc_on_load?), true],
+      [:sheet_calculation_properties=, { full_calculation_on_load: true }, lambda(&:full_calculation_on_load?), true],
       [:sheet_protection=, { sheet: true }, ->(s) { s.sheet_protection.sheet? }, true],
       [:page_setup=, { orientation: :landscape }, ->(s) { s.page_setup.orientation }, :landscape],
       [:header_footer=, { odd_header: "&CTitle" }, ->(s) { s.header_footer.odd_header }, "&CTitle"],
@@ -461,7 +461,8 @@ class ApiSymmetryTest < Test::Unit::TestCase
     end
 
     # Guard against introducing new **opts builder methods without strict validation or allowlisting.
-    verified_strict = workbook_calls.keys + worksheet_calls.keys + [:sheet_properties]
+    # The names that 0.4.0 removes pass their keywords to the methods checked above.
+    verified_strict = workbook_calls.keys + worksheet_calls.keys + %i[sheet_properties calc_properties sheet_calc_properties]
     [Xlsxrb::WorkbookBuilder, Xlsxrb::WorksheetBuilder, Xlsxrb::StreamWriter].each do |klass|
       keyrest_methods = klass.public_instance_methods(false).select do |m|
         next false if m.to_s.include?("__RBS_TEST_")

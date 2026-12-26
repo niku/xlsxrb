@@ -185,7 +185,7 @@ class LibreofficeRecalcOracleTest < Test::Unit::TestCase
       end
 
       wb.sheet("Summary") do |s|
-        s.sheet_calc_properties = { full_calc_on_load: true }
+        s.sheet_calculation_properties = { full_calculation_on_load: true }
         s.row(["Grand Total", Xlsxrb.formula("SUM('売上データ'!B2:B2)")])
       end
     end

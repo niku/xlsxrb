@@ -8695,7 +8695,7 @@ class WriterTest < Test::Unit::TestCase
         s.row([1, 2, 3])
         s.fit_to_page = true
         s.page_setup(fit_to_width: 1, fit_to_height: 2)
-        s.sheet_calc_properties = { full_calc_on_load: true }
+        s.sheet_calculation_properties = { full_calculation_on_load: true }
       end
     end
 
@@ -8703,8 +8703,8 @@ class WriterTest < Test::Unit::TestCase
     ws = wb.sheet(0)
     assert_equal "SheetCode", ws.code_name
     assert_equal true, ws.fit_to_page?
-    assert_equal true, ws.full_calc_on_load?
-    assert_equal({ full_calc_on_load: true }, ws.sheet_calc_properties.to_h)
+    assert_equal true, ws.full_calculation_on_load?
+    assert_equal({ full_calc_on_load: true }, ws.sheet_calculation_properties.to_h)
 
     dom_xlsx = Xlsxrb.write(wb)
     reread = Xlsxrb.load(StringIO.new(dom_xlsx))
@@ -8712,20 +8712,20 @@ class WriterTest < Test::Unit::TestCase
     r_ws = reread.sheet(0)
     assert_equal "SheetCode", r_ws.code_name
     assert_equal true, r_ws.fit_to_page?
-    assert_equal true, r_ws.full_calc_on_load?
-    assert_equal({ full_calc_on_load: true }, r_ws.sheet_calc_properties.to_h)
+    assert_equal true, r_ws.full_calculation_on_load?
+    assert_equal({ full_calc_on_load: true }, r_ws.sheet_calculation_properties.to_h)
     refute(r_ws.sheet_properties.to_h.key?(:full_calc_on_load))
 
     # Verify explicit full_calc_on_load: false round-trips on SheetCalculationProperties
     wb_false = Xlsxrb.build do |b|
-      b.sheet("SFalse") { |s| s.sheet_calc_properties(full_calc_on_load: false) }
+      b.sheet("SFalse") { |s| s.sheet_calculation_properties(full_calculation_on_load: false) }
     end
     reread_false = Xlsxrb.load(StringIO.new(Xlsxrb.write(wb_false)))
-    assert_false(reread_false.sheet(0).full_calc_on_load?)
-    assert_equal({ full_calc_on_load: false }, reread_false.sheet(0).sheet_calc_properties.to_h)
+    assert_false(reread_false.sheet(0).full_calculation_on_load?)
+    assert_equal({ full_calc_on_load: false }, reread_false.sheet(0).sheet_calculation_properties.to_h)
     Xlsxrb.read(StringIO.new(Xlsxrb.write(wb_false))) do |ss|
-      assert_false(ss.full_calc_on_load?)
-      assert_equal({ full_calc_on_load: false }, ss.sheet_calc_properties.to_h)
+      assert_false(ss.full_calculation_on_load?)
+      assert_equal({ full_calc_on_load: false }, ss.sheet_calculation_properties.to_h)
       refute(ss.sheet_properties.to_h.key?(:full_calc_on_load))
     end
 
@@ -8736,7 +8736,7 @@ class WriterTest < Test::Unit::TestCase
       w.sheet("StreamSheet") do |s|
         s.code_name = "StreamSheetCode"
         s.page_setup(fit_to_width: 2, fit_to_height: 3)
-        s.sheet_calc_properties = { full_calc_on_load: true }
+        s.sheet_calculation_properties = { full_calculation_on_load: true }
         s.row([10, 20])
       end
     end
@@ -8748,8 +8748,8 @@ class WriterTest < Test::Unit::TestCase
     Xlsxrb.read(StringIO.new(buf.string)) do |s|
       stream_read_code = s.code_name
       stream_read_ftp = s.fit_to_page?
-      stream_read_fcol = s.full_calc_on_load?
-      stream_read_calc = s.sheet_calc_properties.to_h
+      stream_read_fcol = s.full_calculation_on_load?
+      stream_read_calc = s.sheet_calculation_properties.to_h
     end
     assert_equal "StreamSheetCode", stream_read_code
     assert_equal true, stream_read_ftp

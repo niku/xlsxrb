@@ -103,8 +103,8 @@ class WorkbookViewAndCalcPropertiesTest < Test::Unit::TestCase
       assert_equal(420, b.tab_ratio)
       assert_equal(1, b.workbook_view.active_sheet_index)
 
-      b.calc_properties(full_calc_on_load: true)
-      assert_true(b.calc_properties.full_calc_on_load?)
+      b.calculation_properties(full_calculation_on_load: true)
+      assert_true(b.calculation_properties.full_calculation_on_load?)
 
       b.active_sheet = "Second"
       assert_nil(b.workbook_view.active_sheet_index)
@@ -115,7 +115,7 @@ class WorkbookViewAndCalcPropertiesTest < Test::Unit::TestCase
       b.sheet("Second") { |s| s.row([2]) }
       b.sheet("Third") { |s| s.row([3]) }
       b.workbook_view = { active_sheet_index: 2, first_sheet_index: 1, show_sheet_tabs: true, tab_ratio: 650 }
-      b.calc_properties = { full_calc_on_load: false }
+      b.calculation_properties = { full_calculation_on_load: false }
     end
 
     assert_equal(2, wb.active_sheet_index)
@@ -124,7 +124,7 @@ class WorkbookViewAndCalcPropertiesTest < Test::Unit::TestCase
     assert_equal("Second", wb.first_sheet&.name)
     assert_true(wb.show_sheet_tabs?)
     assert_equal(650, wb.tab_ratio)
-    assert_false(wb.full_calc_on_load?)
+    assert_false(wb.full_calculation_on_load?)
 
     io = StringIO.new
     Xlsxrb.write(io) do |w|
@@ -134,8 +134,8 @@ class WorkbookViewAndCalcPropertiesTest < Test::Unit::TestCase
       assert_equal(false, w.show_sheet_tabs?)
       assert_equal(420, w.tab_ratio)
 
-      w.calc_properties(full_calc_on_load: true)
-      assert_true(w.calc_properties.full_calc_on_load?)
+      w.calculation_properties(full_calculation_on_load: true)
+      assert_true(w.calculation_properties.full_calculation_on_load?)
 
       w.sheet("First") { |s| s.row([1]) }
       w.sheet("Second") { |s| s.row([2]) }
@@ -149,7 +149,7 @@ class WorkbookViewAndCalcPropertiesTest < Test::Unit::TestCase
     assert_equal("Third", loaded.first_sheet&.name)
     assert_false(loaded.show_sheet_tabs?)
     assert_equal(420, loaded.tab_ratio)
-    assert_true(loaded.full_calc_on_load?)
+    assert_true(loaded.full_calculation_on_load?)
   end
 
   test "raises ArgumentError when setting hidden sheet as active sheet" do

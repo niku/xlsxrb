@@ -335,12 +335,11 @@ module Xlsxrb
     # @api public
     #: () -> Elements::CalculationProperties
     #: (**untyped opts) -> void
-    def calc_properties(**opts)
+    def calculation_properties(**opts)
       return Elements::CalculationProperties.new(**@calc_properties) if opts.empty?
 
       check_open!
-      validated = DslHelpers.validate_strict_keywords(Elements::CalculationProperties, opts)
-      @calc_properties.merge!(validated)
+      @calc_properties.merge!(DslHelpers.validate_renamed_keywords(Elements::CalculationProperties, opts, "calculation_properties"))
       nil
     end
 
@@ -350,11 +349,35 @@ module Xlsxrb
     # @return [void]
     # @api public
     #: (untyped props) -> void
-    def calc_properties=(props)
+    def calculation_properties=(props)
       check_open!
-      h = props.respond_to?(:to_h) ? props.to_h : (props || {})
-      validated = DslHelpers.validate_strict_keywords(Elements::CalculationProperties, h)
-      @calc_properties = validated
+      @calc_properties = DslHelpers.validate_renamed_keywords(Elements::CalculationProperties, props, "calculation_properties=")
+      nil
+    end
+
+    # Configures or queries workbook calculation properties (<calcPr>).
+    #
+    # @param opts [Hash] Workbook calculation properties map.
+    # @return [Elements::CalculationProperties, void]
+    # @deprecated Removed in 0.4.0. Use {#calculation_properties}.
+    # @api public
+    #: () -> Elements::CalculationProperties
+    #: (**untyped opts) -> void
+    def calc_properties(**opts)
+      Deprecation.warn("StreamWriter#calc_properties is deprecated and will be removed in 0.4.0; use calculation_properties.")
+      calculation_properties(**opts)
+    end
+
+    # Sets workbook calculation properties.
+    #
+    # @param props [Hash, Elements::MetadataRecord]
+    # @return [void]
+    # @deprecated Removed in 0.4.0. Use {#calculation_properties=}.
+    # @api public
+    #: (untyped props) -> void
+    def calc_properties=(props)
+      Deprecation.warn("StreamWriter#calc_properties= is deprecated and will be removed in 0.4.0; use calculation_properties=.")
+      self.calculation_properties = props
       nil
     end
 
@@ -1790,12 +1813,12 @@ module Xlsxrb
       # When called with no arguments, returns the {Elements::SheetCalculationProperties} value object or nil.
       # When called with keyword options, updates calculation properties and returns nil.
       #
-      # @param opts [Hash] Calculation properties options (e.g. `full_calc_on_load: true`).
+      # @param opts [Hash] Calculation properties options (e.g. `full_calculation_on_load: true`).
       # @return [Elements::SheetCalculationProperties, nil, void]
       # @api public
       #: () -> Elements::SheetCalculationProperties?
       #: (**untyped opts) -> void
-      def sheet_calc_properties(**opts)
+      def sheet_calculation_properties(**opts)
         if opts.empty?
           @writer.__send__(:_sheet_sheet_calc_properties)
         else
@@ -1811,10 +1834,35 @@ module Xlsxrb
       # @return [Hash, Elements::SheetCalculationProperties, nil]
       # @api public
       #: ((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)
-      def sheet_calc_properties=(spec)
+      def sheet_calculation_properties=(spec)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
         @writer.__send__(:_sheet_sheet_calc_properties=, spec)
+      end
+
+      # Configures or queries worksheet calculation properties (<sheetCalcPr>).
+      #
+      # @param opts [Hash] Calculation properties options.
+      # @return [Elements::SheetCalculationProperties, nil, void]
+      # @deprecated Removed in 0.4.0. Use {#sheet_calculation_properties}.
+      # @api public
+      #: () -> Elements::SheetCalculationProperties?
+      #: (**untyped opts) -> void
+      def sheet_calc_properties(**opts)
+        Deprecation.warn("StreamWriter::WorksheetProxy#sheet_calc_properties is deprecated and will be removed in 0.4.0; use sheet_calculation_properties.")
+        sheet_calculation_properties(**opts)
+      end
+
+      # Sets worksheet calculation properties (<sheetCalcPr>).
+      #
+      # @param spec [Hash, Elements::SheetCalculationProperties, nil] Calculation properties hash or value object.
+      # @return [Hash, Elements::SheetCalculationProperties, nil]
+      # @deprecated Removed in 0.4.0. Use {#sheet_calculation_properties=}.
+      # @api public
+      #: ((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)
+      def sheet_calc_properties=(spec)
+        Deprecation.warn("StreamWriter::WorksheetProxy#sheet_calc_properties= is deprecated and will be removed in 0.4.0; use sheet_calculation_properties=.")
+        self.sheet_calculation_properties = spec
       end
 
       private
@@ -3338,18 +3386,14 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       return @current_sheet_calc_pr && Elements::SheetCalculationProperties.new(**@current_sheet_calc_pr) if opts.empty?
 
-      validated = DslHelpers.validate_strict_keywords(Elements::SheetCalculationProperties, opts)
+      validated = DslHelpers.validate_renamed_keywords(Elements::SheetCalculationProperties, opts, "sheet_calculation_properties")
       @current_sheet_calc_pr = (@current_sheet_calc_pr || {}).merge(validated)
       nil
     end
 
     def _sheet_sheet_calc_properties=(spec)
       sheet if @current_sheet.nil?
-      @current_sheet_calc_pr = if spec.nil?
-                                 nil
-                               else
-                                 DslHelpers.validate_strict_keywords(Elements::SheetCalculationProperties, spec.to_h)
-                               end
+      @current_sheet_calc_pr = (DslHelpers.validate_renamed_keywords(Elements::SheetCalculationProperties, spec, "sheet_calculation_properties=") unless spec.nil?)
       spec
     end
 

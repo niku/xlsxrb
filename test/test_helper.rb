@@ -166,15 +166,16 @@ module Test
       end
 
       # Asserts that a value object takes and reads the attribute it holds as +old+ under +new+ too, without a warning,
-      # and returns an instance that holds +value+, for the test of the reader that warns.
-      def assert_renamed_attribute(klass, new, old, value, other)
+      # and returns an instance that holds +value+, for the test of the reader that warns. +reader+ names the
+      # reader of the attribute where it is not +new+, as for a predicate.
+      def assert_renamed_attribute(klass, new, old, value, other, reader: new)
         record = nil
         quiet = capture_warnings do
           record = klass.new(new => value)
-          assert_equal([value, value], [record.public_send(new), record.to_h[old]])
+          assert_equal([value, value], [record.public_send(reader), record.to_h[old]])
           assert_not_include(record.to_h, new)
           assert_equal([record, record.hash], [klass.new(**record.to_h), klass.new(old => value).hash])
-          assert_equal([other, value], [record.with(new => other).public_send(new), record.with(old => value).public_send(new)])
+          assert_equal([other, value], [record.with(new => other).public_send(reader), record.with(old => value).public_send(reader)])
           assert_equal({ new => value }, record.deconstruct_keys([new]))
           assert_equal(value, record.deconstruct_keys(nil)[old])
         end

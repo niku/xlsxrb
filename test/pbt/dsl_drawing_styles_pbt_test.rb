@@ -757,7 +757,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
       end
       sheet.code_name = @config[:code_name] if @config[:code_name]
       sheet.fit_to_page = @config[:fit_to_page] unless @config[:fit_to_page].nil?
-      sheet.sheet_calc_properties = @config[:sheet_calc_pr] if @config[:sheet_calc_pr]
+      sheet.sheet_calculation_properties = @config[:sheet_calc_pr] if @config[:sheet_calc_pr]
 
       sheet.row(%w[H1 H2 H3])
       if @config[:nested_outlines]
@@ -810,7 +810,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
       phonetic: worksheet.phonetic_properties&.to_h,
       code_name: worksheet.code_name,
       fit_to_page: worksheet.fit_to_page?,
-      full_calc_on_load: worksheet.full_calc_on_load?
+      full_calc_on_load: worksheet.full_calculation_on_load?
     }
   end
 

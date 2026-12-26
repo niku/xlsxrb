@@ -339,12 +339,11 @@ module Xlsxrb
     # @api public
     #: () -> Elements::CalculationProperties
     #: (**untyped opts) -> void
-    def calc_properties(**opts)
+    def calculation_properties(**opts)
       return Elements::CalculationProperties.new(**@calc_properties) if opts.empty?
 
       check_open!
-      validated = DslHelpers.validate_strict_keywords(Elements::CalculationProperties, opts)
-      @calc_properties.merge!(validated)
+      @calc_properties.merge!(DslHelpers.validate_renamed_keywords(Elements::CalculationProperties, opts, "calculation_properties"))
       nil
     end
 
@@ -354,11 +353,35 @@ module Xlsxrb
     # @return [void]
     # @api public
     #: (untyped props) -> void
-    def calc_properties=(props)
+    def calculation_properties=(props)
       check_open!
-      h = props.respond_to?(:to_h) ? props.to_h : (props || {})
-      validated = DslHelpers.validate_strict_keywords(Elements::CalculationProperties, h)
-      @calc_properties = validated
+      @calc_properties = DslHelpers.validate_renamed_keywords(Elements::CalculationProperties, props, "calculation_properties=")
+      nil
+    end
+
+    # Configures or queries workbook calculation properties (<calcPr>).
+    #
+    # @param opts [Hash] Workbook calculation properties map.
+    # @return [Elements::CalculationProperties, void]
+    # @deprecated Removed in 0.4.0. Use {#calculation_properties}.
+    # @api public
+    #: () -> Elements::CalculationProperties
+    #: (**untyped opts) -> void
+    def calc_properties(**opts)
+      Deprecation.warn("WorkbookBuilder#calc_properties is deprecated and will be removed in 0.4.0; use calculation_properties.")
+      calculation_properties(**opts)
+    end
+
+    # Sets workbook calculation properties.
+    #
+    # @param props [Hash, Elements::MetadataRecord]
+    # @return [void]
+    # @deprecated Removed in 0.4.0. Use {#calculation_properties=}.
+    # @api public
+    #: (untyped props) -> void
+    def calc_properties=(props)
+      Deprecation.warn("WorkbookBuilder#calc_properties= is deprecated and will be removed in 0.4.0; use calculation_properties=.")
+      self.calculation_properties = props
       nil
     end
 

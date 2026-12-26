@@ -35,7 +35,7 @@ Xlsxrb.write(output_path) do |wb|
     s.column(0, width: 22)
     s.column(1, width: 20)
 
-    s.sheet_calc_properties = { full_calc_on_load: true }
+    s.sheet_calculation_properties = { full_calculation_on_load: true }
     s.background_image = subtle_bg
 
     s.row(%w[Metric Calculation], cell_styles: :meta_hdr)

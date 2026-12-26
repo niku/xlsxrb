@@ -460,7 +460,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       b.sheet("Alpha") { |s| s.row([1]) }
       b.sheet("Beta") { |s| s.row([2]) }
       b.workbook_view(active_sheet_index: 1, first_sheet_index: 1, show_sheet_tabs: false, tab_ratio: 450)
-      b.calc_properties(full_calc_on_load: true)
+      b.calculation_properties(full_calculation_on_load: true)
     end
     [built_explicit, Xlsxrb.load(StringIO.new(Xlsxrb.write(built_explicit)))].each do |wb|
       assert_equal(1, wb.active_sheet_index)
@@ -471,9 +471,9 @@ class AdrInvariantsTest < Test::Unit::TestCase
       assert_instance_of(Xlsxrb::Elements::Worksheet, wb.first_sheet)
       assert_false(wb.show_sheet_tabs?)
       assert_equal(450, wb.tab_ratio)
-      assert_true(wb.full_calc_on_load?)
+      assert_true(wb.full_calculation_on_load?)
       assert_instance_of(Xlsxrb::Elements::WorkbookView, wb.workbook_view)
-      assert_instance_of(Xlsxrb::Elements::CalculationProperties, wb.calc_properties)
+      assert_instance_of(Xlsxrb::Elements::CalculationProperties, wb.calculation_properties)
     end
   end
 
@@ -515,33 +515,33 @@ class AdrInvariantsTest < Test::Unit::TestCase
 
     mem_wb = Xlsxrb.build do |b|
       b.sheet("S") do |s|
-        s.sheet_calc_properties(full_calc_on_load: true)
-        assert_true(s.sheet_calc_properties.full_calc_on_load?)
-        s.sheet_calc_properties = Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true)
+        s.sheet_calculation_properties(full_calculation_on_load: true)
+        assert_true(s.sheet_calculation_properties.full_calculation_on_load?)
+        s.sheet_calculation_properties = Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true)
         unless defined?(RBS::Test)
-          assert_raises(ArgumentError) { s.sheet_calc_properties(__unknown__: true) }
-          assert_raises(ArgumentError) { s.sheet_calc_properties = { __unknown__: true } }
+          assert_raises(ArgumentError) { s.sheet_calculation_properties(__unknown__: true) }
+          assert_raises(ArgumentError) { s.sheet_calculation_properties = { __unknown__: true } }
         end
         s.row([Xlsxrb.formula("1+1", cached_value: 2)])
       end
     end
-    assert_true(mem_wb.sheet(0).full_calc_on_load?)
+    assert_true(mem_wb.sheet(0).full_calculation_on_load?)
 
     io = StringIO.new
     Xlsxrb.write(io) do |w|
       w.sheet("S") do |s|
-        s.sheet_calc_properties(full_calc_on_load: true)
-        assert_true(s.sheet_calc_properties.full_calc_on_load?)
-        s.sheet_calc_properties = Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true)
+        s.sheet_calculation_properties(full_calculation_on_load: true)
+        assert_true(s.sheet_calculation_properties.full_calculation_on_load?)
+        s.sheet_calculation_properties = Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true)
         unless defined?(RBS::Test)
-          assert_raises(ArgumentError) { s.sheet_calc_properties(__unknown__: true) }
-          assert_raises(ArgumentError) { s.sheet_calc_properties = { __unknown__: true } }
+          assert_raises(ArgumentError) { s.sheet_calculation_properties(__unknown__: true) }
+          assert_raises(ArgumentError) { s.sheet_calculation_properties = { __unknown__: true } }
         end
         s.row([Xlsxrb.formula("1+1", cached_value: 2)])
       end
     end
     stream_wb = Xlsxrb.load(StringIO.new(io.string))
-    assert_true(stream_wb.sheet(0).full_calc_on_load?)
+    assert_true(stream_wb.sheet(0).full_calculation_on_load?)
   end
 
   def test_adr_0029_positive_intent_naming_for_inverted_ooxml_flags
@@ -1213,7 +1213,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
 
     %i[
       core_properties app_properties custom_properties workbook_properties
-      workbook_view calc_properties workbook_protection defined_names
+      workbook_view calculation_properties workbook_protection defined_names
     ].each do |attr|
       assert_equal(built.public_send(attr), loaded.public_send(attr), "Workbook##{attr} mismatch between build and load")
     end
@@ -1445,7 +1445,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     [false, true].each do |value|
       definition = lambda do |w|
         w.workbook_properties(**flags.transform_values { value })
-        w.calc_properties(full_calc_on_load: value)
+        w.calculation_properties(full_calculation_on_load: value)
         w.workbook_protection(**protection.transform_values { value })
         w.sheet("S") { |s| s.row([1]) }
       end
@@ -1466,7 +1466,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       loaded = Xlsxrb.load(StringIO.new(written))
       [built, loaded, Xlsxrb.load(StringIO.new(streamed))].each do |workbook|
         assert_equal(flags.transform_values { value }, workbook.workbook_properties.to_h.slice(*flags.keys))
-        assert_equal({ full_calc_on_load: value }, workbook.calc_properties.to_h)
+        assert_equal({ full_calc_on_load: value }, workbook.calculation_properties.to_h)
         assert_equal(protection.transform_values { value }, workbook.workbook_protection.to_h)
       end
       assert_equal(loaded, built)
@@ -1480,7 +1480,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     plain_loaded = Xlsxrb.load(StringIO.new(plain_written))
     assert_equal(
       [{ update_links: :never }, {}, {}],
-      [plain_loaded.workbook_properties.to_h, plain_loaded.calc_properties.to_h, plain_loaded.workbook_protection.to_h]
+      [plain_loaded.workbook_properties.to_h, plain_loaded.calculation_properties.to_h, plain_loaded.workbook_protection.to_h]
     )
     assert_equal(plain_loaded, plain)
   end

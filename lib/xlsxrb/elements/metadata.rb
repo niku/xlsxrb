@@ -376,10 +376,19 @@ module Xlsxrb
     class CalculationProperties
       include MetadataRecord
 
+      include RenamedAttributes
+      singleton_class.prepend(RenamedAttributes::Keywords)
+
+      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
+      RENAMED_ATTRIBUTES = { full_calculation_on_load: :full_calc_on_load }.freeze
+      private_constant :RENAMED_ATTRIBUTES
+
       value_attributes :full_calc_on_load
 
       ATTRIBUTE_TYPES = { full_calc_on_load: :boolean }.freeze # :nodoc:
 
+      # +full_calc_on_load:+ is also taken as +full_calculation_on_load:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
+      #
       #: (?full_calc_on_load: bool?) -> void
       def initialize(full_calc_on_load: nil)
         @full_calc_on_load = full_calc_on_load
@@ -390,8 +399,18 @@ module Xlsxrb
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def full_calc_on_load?
+      def full_calculation_on_load?
         @full_calc_on_load ? true : false
+      end
+
+      # Returns whether full calculation is performed on load.
+      # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Use {#full_calculation_on_load?}.
+      # @api public
+      #: () -> bool
+      def full_calc_on_load?
+        Deprecation.warn("Elements::CalculationProperties#full_calc_on_load? is deprecated and will be removed in 0.4.0; use full_calculation_on_load?.")
+        full_calculation_on_load?
       end
     end
 
@@ -1607,10 +1626,19 @@ module Xlsxrb
     class SheetCalculationProperties
       include MetadataRecord
 
+      include RenamedAttributes
+      singleton_class.prepend(RenamedAttributes::Keywords)
+
+      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
+      RENAMED_ATTRIBUTES = { full_calculation_on_load: :full_calc_on_load }.freeze
+      private_constant :RENAMED_ATTRIBUTES
+
       value_attributes :full_calc_on_load
 
       ATTRIBUTE_TYPES = { full_calc_on_load: :boolean }.freeze # :nodoc:
 
+      # +full_calc_on_load:+ is also taken as +full_calculation_on_load:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
+      #
       #: (?full_calc_on_load: bool?) -> void
       def initialize(full_calc_on_load: nil)
         @full_calc_on_load = full_calc_on_load
@@ -1621,8 +1649,18 @@ module Xlsxrb
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def full_calc_on_load?
+      def full_calculation_on_load?
         @full_calc_on_load ? true : false
+      end
+
+      # Returns whether full calculation is performed on load.
+      # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Use {#full_calculation_on_load?}.
+      # @api public
+      #: () -> bool
+      def full_calc_on_load?
+        Deprecation.warn("Elements::SheetCalculationProperties#full_calc_on_load? is deprecated and will be removed in 0.4.0; use full_calculation_on_load?.")
+        full_calculation_on_load?
       end
     end
 

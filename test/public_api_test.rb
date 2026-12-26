@@ -546,8 +546,11 @@ class PublicApiTest < Test::Unit::TestCase
       "active_sheet=" => ->(w) { w.active_sheet = 0 },
       "app_properties" => ->(w) { w.app_properties(company: "C") },
       "app_properties=" => ->(w) { w.app_properties = { company: "C" } },
-      "calc_properties" => ->(w) { w.calc_properties(full_calc_on_load: true) },
-      "calc_properties=" => ->(w) { w.calc_properties = { full_calc_on_load: true } },
+      "calculation_properties" => ->(w) { w.calculation_properties(full_calculation_on_load: true) },
+      "calculation_properties=" => ->(w) { w.calculation_properties = { full_calculation_on_load: true } },
+      # The names that 0.4.0 removes.
+      "calc_properties" => ->(w) { without_warnings { w.calc_properties(full_calculation_on_load: true) } },
+      "calc_properties=" => ->(w) { without_warnings { w.calc_properties = { full_calculation_on_load: true } } },
       "cell_style" => ->(w) { w.cell_style("Heading 1", builtin_id: 16) },
       "code_name=" => ->(w) { w.code_name = "Book" },
       "core_properties" => ->(w) { w.core_properties(title: "T") },
@@ -567,7 +570,7 @@ class PublicApiTest < Test::Unit::TestCase
       "workbook_view" => ->(w) { w.workbook_view(tab_ratio: 500) },
       "workbook_view=" => ->(w) { w.workbook_view = { tab_ratio: 500 } }
     }.transform_keys(&:to_sym)
-    workbook_getters = %i[app_properties calc_properties core_properties workbook_properties workbook_protection workbook_view]
+    workbook_getters = %i[app_properties calculation_properties core_properties workbook_properties workbook_protection workbook_view]
     workbook_readers = %i[[] active_sheet code_name custom_properties defined_names first_sheet sheet_names show_sheet_tabs? styles tab_ratio]
 
     sheet_calls = {
@@ -615,8 +618,11 @@ class PublicApiTest < Test::Unit::TestCase
       "selection" => ->(s) { s.selection("A1") },
       "selection=" => ->(s) { s.selection = { active_cell: "A1" } },
       "shape" => ->(s) { s.shape(preset: :rect) },
-      "sheet_calc_properties" => ->(s) { s.sheet_calc_properties(full_calc_on_load: true) },
-      "sheet_calc_properties=" => ->(s) { s.sheet_calc_properties = { full_calc_on_load: true } },
+      "sheet_calculation_properties" => ->(s) { s.sheet_calculation_properties(full_calculation_on_load: true) },
+      "sheet_calculation_properties=" => ->(s) { s.sheet_calculation_properties = { full_calculation_on_load: true } },
+      # The names that 0.4.0 removes.
+      "sheet_calc_properties" => ->(s) { without_warnings { s.sheet_calc_properties(full_calculation_on_load: true) } },
+      "sheet_calc_properties=" => ->(s) { without_warnings { s.sheet_calc_properties = { full_calculation_on_load: true } } },
       "sheet_format" => ->(s) { s.sheet_format(default_row_height: 20) },
       "sheet_format=" => ->(s) { s.sheet_format = { default_row_height: 20 } },
       "sheet_properties" => ->(s) { s.sheet_properties(filter_mode: false) },
@@ -639,7 +645,7 @@ class PublicApiTest < Test::Unit::TestCase
     }.transform_keys(&:to_sym)
     sheet_getters = %i[
       freeze_pane header_footer outline_properties page_margins page_setup print_options print_titles selection
-      sheet_calc_properties sheet_format sheet_properties sheet_protection sheet_view sort_state split_pane
+      sheet_calculation_properties sheet_format sheet_properties sheet_protection sheet_view sort_state split_pane
     ]
     sheet_readers = %i[auto_filter background_image code_name columns fit_to_page? ignored_errors name phonetic_properties print_area state tab_color]
     # What a stream keeps for a sheet is read while the sheet is the one being written.
@@ -1006,6 +1012,61 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal([:above_average, 3], [rule.type, rule.standard_deviation])
   end
 
+  test "calculation_properties and sheet_calculation_properties take full_calculation_on_load, and the calc names warn" do
+    book = { context: "calculation_properties", part: "xl/workbook.xml", xml: '<calcPr fullCalcOnLoad="1"/>', scope: :workbook }
+    sheet = { context: "sheet_calculation_properties", part: "xl/worksheets/sheet1.xml", xml: '<sheetCalcPr fullCalcOnLoad="1"/>' }
+    assert_renamed_keyword(:full_calculation_on_load, :full_calc_on_load, true, **book) { |w, full| w.calculation_properties(**full) }
+    assert_renamed_keyword(:full_calculation_on_load, :full_calc_on_load, true, **book, context: "calculation_properties=") { |w, full| w.calculation_properties = full }
+    assert_renamed_keyword(:full_calculation_on_load, :full_calc_on_load, true, **sheet) { |s, full| s.sheet_calculation_properties(**full) }
+    assert_renamed_keyword(:full_calculation_on_load, :full_calc_on_load, true, **sheet, context: "sheet_calculation_properties=") { |s, full| s.sheet_calculation_properties = full }
+
+    types = Xlsxrb::Elements
+    on = [types::CalculationProperties.new(full_calculation_on_load: true), types::SheetCalculationProperties.new(full_calculation_on_load: true)]
+    definition = lambda do |owner, proxy|
+      lambda do |w|
+        # A value object, a String key in a Hash, and the getters are taken without a warning.
+        quiet = capture_warnings do
+          w.calculation_properties = on[0]
+          assert_equal([on[0], true], [w.calculation_properties, w.calculation_properties.full_calculation_on_load?])
+          w.calculation_properties = { "full_calculation_on_load" => false }
+          assert_nil(w.calculation_properties(full_calculation_on_load: true))
+          assert_nil(w.calculation_properties = nil)
+          assert_equal(types::CalculationProperties.new, w.calculation_properties)
+        end
+        assert_equal("", quiet) unless defined?(RBS::Test)
+        assert_deprecated("#{owner}#calc_properties is deprecated and will be removed in 0.4.0; use calculation_properties.") { assert_nil(w.calc_properties(full_calculation_on_load: true)) }
+        assert_deprecated("#{owner}#calc_properties is deprecated and will be removed in 0.4.0; use calculation_properties.") { assert_equal(on[0], w.calc_properties) }
+        assert_deprecated("#{owner}#calc_properties= is deprecated and will be removed in 0.4.0; use calculation_properties=.") { assert_nil(w.public_send(:calc_properties=, { full_calculation_on_load: true })) }
+        w.sheet("S") do |s|
+          s.row([1])
+          quiet = capture_warnings do
+            assert_equal(on[1], s.public_send(:sheet_calculation_properties=, on[1]))
+            assert_equal(on[1], s.sheet_calculation_properties)
+            assert_nil(s.public_send(:sheet_calculation_properties=, nil))
+            assert_nil(s.sheet_calculation_properties)
+            assert_nil(s.sheet_calculation_properties(full_calculation_on_load: false))
+            assert_nil(s.sheet_calculation_properties(full_calculation_on_load: true))
+          end
+          assert_equal("", quiet) unless defined?(RBS::Test)
+          assert_deprecated("#{proxy}#sheet_calc_properties is deprecated and will be removed in 0.4.0; use sheet_calculation_properties.") { assert_nil(s.sheet_calc_properties(full_calculation_on_load: true)) }
+          assert_deprecated("#{proxy}#sheet_calc_properties is deprecated and will be removed in 0.4.0; use sheet_calculation_properties.") { assert_equal(on[1], s.sheet_calc_properties) }
+          assert_deprecated("#{proxy}#sheet_calc_properties= is deprecated and will be removed in 0.4.0; use sheet_calculation_properties=.") { assert_equal(on[1], s.public_send(:sheet_calc_properties=, on[1])) }
+        end
+      end
+    end
+    built = Xlsxrb.build(&definition.call("WorkbookBuilder", "WorksheetBuilder"))
+    written = Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition.call("StreamWriter", "StreamWriter::WorksheetProxy"))))
+    [built, written].each do |workbook|
+      assert_equal("", capture_warnings { assert_equal([on[0], on[1], true], [workbook.calculation_properties, workbook.sheets[0].sheet_calculation_properties, workbook.sheets[0].full_calculation_on_load?]) })
+    end
+
+    Xlsxrb.read(StringIO.new(Xlsxrb.write(built))) do |streamed|
+      assert_equal("", capture_warnings { assert_equal([on[1], true], [streamed.sheet_calculation_properties, streamed.full_calculation_on_load?]) })
+      assert_deprecated("StreamSheet#sheet_calc_properties is deprecated and will be removed in 0.4.0; use sheet_calculation_properties.") { assert_equal(on[1], streamed.sheet_calc_properties) }
+      assert_deprecated("StreamSheet#full_calc_on_load? is deprecated and will be removed in 0.4.0; use full_calculation_on_load?.") { assert_true(streamed.full_calc_on_load?) }
+    end
+  end
+
   test "alignment warns for a reading order above 2 and a justify_last_line that is not true or false, and writes them as before" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
@@ -1059,12 +1120,12 @@ class PublicApiTest < Test::Unit::TestCase
       [:sheet_view, { show_grid_lines: "false" }] => 'Invalid show_grid_lines: "false" (expected true or false)',
       [:sheet_format, { outline_level_row: 8 }] => "Invalid outline_level_row: 8 (expected an Integer in 0..7)",
       [:sheet_properties, { published: 1 }] => "Invalid published: 1 (expected true or false)",
-      [:sheet_calc_properties, { full_calc_on_load: 1 }] => "Invalid full_calc_on_load: 1 (expected true or false)"
+      [:sheet_calculation_properties, { full_calculation_on_load: 1 }] => "Invalid full_calc_on_load: 1 (expected true or false)"
     }
     workbook_settings = {
       [:workbook_view, { tab_ratio: 1001 }] => "Invalid tab_ratio: 1001 (expected an Integer in 0..1000)",
       [:workbook_properties, { date1904: "yes" }] => 'Invalid date1904: "yes" (expected true or false)',
-      [:calc_properties, { full_calc_on_load: 0 }] => "Invalid full_calc_on_load: 0 (expected true or false)"
+      [:calculation_properties, { full_calculation_on_load: 0 }] => "Invalid full_calc_on_load: 0 (expected true or false)"
     }
     modes.each do |mode, run|
       sheet_settings.each do |(name, opts), message|
@@ -4884,11 +4945,11 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal(1, b.first_sheet)
       assert_false(b.show_sheet_tabs?)
 
-      assert_instance_of(Xlsxrb::Elements::CalculationProperties, b.calc_properties)
-      assert_nil(b.calc_properties(full_calc_on_load: true))
-      assert_true(b.calc_properties.full_calc_on_load?)
-      b.calc_properties = { full_calc_on_load: false }
-      assert_false(b.calc_properties.full_calc_on_load?)
+      assert_instance_of(Xlsxrb::Elements::CalculationProperties, b.calculation_properties)
+      assert_nil(b.calculation_properties(full_calculation_on_load: true))
+      assert_true(b.calculation_properties.full_calculation_on_load?)
+      b.calculation_properties = { full_calculation_on_load: false }
+      assert_false(b.calculation_properties.full_calculation_on_load?)
 
       # code_name
       assert_nil b.code_name
@@ -4929,23 +4990,23 @@ class PublicApiTest < Test::Unit::TestCase
         assert_equal "WSCode3", s.send(:code_name=, "WSCode3")
 
         # sheet_calc_properties
-        assert_nil s.sheet_calc_properties
+        assert_nil s.sheet_calculation_properties
         assert_raises(ArgumentError) { s.sheet_properties(full_calc_on_load: true) }
-        assert_nil s.sheet_calc_properties(full_calc_on_load: true)
-        assert_true(s.sheet_calc_properties.full_calc_on_load?)
-        calc_hash = { full_calc_on_load: true }
-        assert_equal calc_hash, (s.sheet_calc_properties = calc_hash)
-        assert_equal Xlsxrb::Elements::SheetCalculationProperties.new(**calc_hash), s.sheet_calc_properties
-        assert_nil(s.sheet_calc_properties = nil)
-        assert_nil s.sheet_calc_properties
-        assert_equal calc_hash, s.send(:sheet_calc_properties=, calc_hash)
-        assert_nil s.sheet_calc_properties(full_calc_on_load: false)
-        assert_false(s.sheet_calc_properties.full_calc_on_load?)
-        assert_equal({}, (s.sheet_calc_properties = {}))
-        assert_false(s.sheet_calc_properties.full_calc_on_load?)
+        assert_nil s.sheet_calculation_properties(full_calculation_on_load: true)
+        assert_true(s.sheet_calculation_properties.full_calculation_on_load?)
+        calc_hash = { full_calculation_on_load: true }
+        assert_equal calc_hash, (s.sheet_calculation_properties = calc_hash)
+        assert_equal Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true), s.sheet_calculation_properties
+        assert_nil(s.sheet_calculation_properties = nil)
+        assert_nil s.sheet_calculation_properties
+        assert_equal calc_hash, s.send(:sheet_calculation_properties=, calc_hash)
+        assert_nil s.sheet_calculation_properties(full_calculation_on_load: false)
+        assert_false(s.sheet_calculation_properties.full_calculation_on_load?)
+        assert_equal({}, (s.sheet_calculation_properties = {}))
+        assert_false(s.sheet_calculation_properties.full_calculation_on_load?)
         calc_obj = Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true)
-        s.sheet_calc_properties = calc_obj
-        assert_true(s.sheet_calc_properties.full_calc_on_load?)
+        s.sheet_calculation_properties = calc_obj
+        assert_true(s.sheet_calculation_properties.full_calculation_on_load?)
 
         # phonetic_properties
         assert_nil s.phonetic_properties
@@ -5059,11 +5120,11 @@ class PublicApiTest < Test::Unit::TestCase
       assert_nil(w.first_sheet)
       assert_true(w.show_sheet_tabs?)
 
-      assert_instance_of(Xlsxrb::Elements::CalculationProperties, w.calc_properties)
-      assert_nil(w.calc_properties(full_calc_on_load: true))
-      assert_true(w.calc_properties.full_calc_on_load?)
-      w.calc_properties = { full_calc_on_load: false }
-      assert_false(w.calc_properties.full_calc_on_load?)
+      assert_instance_of(Xlsxrb::Elements::CalculationProperties, w.calculation_properties)
+      assert_nil(w.calculation_properties(full_calculation_on_load: true))
+      assert_true(w.calculation_properties.full_calculation_on_load?)
+      w.calculation_properties = { full_calculation_on_load: false }
+      assert_false(w.calculation_properties.full_calculation_on_load?)
 
       # sheet proxy setters
       s1_proxy = nil
@@ -5093,23 +5154,23 @@ class PublicApiTest < Test::Unit::TestCase
         assert_nil s.code_name
         assert_equal "StreamCode2", s.send(:code_name=, "StreamCode2")
 
-        calc_hash = { full_calc_on_load: true }
-        assert_nil s.sheet_calc_properties
+        calc_hash = { full_calculation_on_load: true }
+        assert_nil s.sheet_calculation_properties
         assert_raises(ArgumentError) { s.sheet_properties(full_calc_on_load: true) }
-        assert_nil s.sheet_calc_properties(full_calc_on_load: true)
-        assert_true(s.sheet_calc_properties.full_calc_on_load?)
-        assert_equal calc_hash, (s.sheet_calc_properties = calc_hash)
-        assert_equal Xlsxrb::Elements::SheetCalculationProperties.new(**calc_hash), s.sheet_calc_properties
-        assert_nil(s.sheet_calc_properties = nil)
-        assert_nil s.sheet_calc_properties
-        assert_equal calc_hash, s.send(:sheet_calc_properties=, calc_hash)
-        assert_nil s.sheet_calc_properties(full_calc_on_load: false)
-        assert_false(s.sheet_calc_properties.full_calc_on_load?)
-        assert_equal({}, (s.sheet_calc_properties = {}))
-        assert_false(s.sheet_calc_properties.full_calc_on_load?)
+        assert_nil s.sheet_calculation_properties(full_calculation_on_load: true)
+        assert_true(s.sheet_calculation_properties.full_calculation_on_load?)
+        assert_equal calc_hash, (s.sheet_calculation_properties = calc_hash)
+        assert_equal Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true), s.sheet_calculation_properties
+        assert_nil(s.sheet_calculation_properties = nil)
+        assert_nil s.sheet_calculation_properties
+        assert_equal calc_hash, s.send(:sheet_calculation_properties=, calc_hash)
+        assert_nil s.sheet_calculation_properties(full_calculation_on_load: false)
+        assert_false(s.sheet_calculation_properties.full_calculation_on_load?)
+        assert_equal({}, (s.sheet_calculation_properties = {}))
+        assert_false(s.sheet_calculation_properties.full_calculation_on_load?)
         calc_obj = Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true)
-        s.sheet_calc_properties = calc_obj
-        assert_true(s.sheet_calc_properties.full_calc_on_load?)
+        s.sheet_calculation_properties = calc_obj
+        assert_true(s.sheet_calculation_properties.full_calculation_on_load?)
 
         # print_area & print_titles on WorksheetProxy
         assert_nil s.print_area
@@ -5165,7 +5226,7 @@ class PublicApiTest < Test::Unit::TestCase
 
       assert_equal "A1:B2", s1_proxy.print_area
       assert_nil s2_proxy.print_area
-      assert_raises(Xlsxrb::Error) { s1_proxy.sheet_calc_properties(full_calc_on_load: true) }
+      assert_raises(Xlsxrb::Error) { s1_proxy.sheet_calculation_properties(full_calculation_on_load: true) }
     end
   end
 
@@ -5780,8 +5841,8 @@ class PublicApiTest < Test::Unit::TestCase
       [:ignored_errors, :ignored_errors.to_proc],
       [:phonetic_properties, :phonetic_properties.to_proc],
       [:phonetic_properties=, ->(w) { w.phonetic_properties = { font_id: 0 } }],
-      [:sheet_calc_properties, :sheet_calc_properties.to_proc],
-      [:sheet_calc_properties=, ->(w) { w.sheet_calc_properties = { full_calc_on_load: true } }]
+      [:sheet_calculation_properties, :sheet_calculation_properties.to_proc],
+      [:sheet_calculation_properties=, ->(w) { w.sheet_calculation_properties = { full_calculation_on_load: true } }]
     ]
 
     assert_equal(67, sheet_calls.size)
@@ -6361,9 +6422,9 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal(0, b.workbook_view.active_sheet_index)
       assert_instance_of(Xlsxrb::Elements::WorkbookView, b.workbook_view)
 
-      b.calc_properties = { full_calc_on_load: true }
-      assert_true(b.calc_properties.full_calc_on_load?)
-      assert_instance_of(Xlsxrb::Elements::CalculationProperties, b.calc_properties)
+      b.calculation_properties = { full_calculation_on_load: true }
+      assert_true(b.calculation_properties.full_calculation_on_load?)
+      assert_instance_of(Xlsxrb::Elements::CalculationProperties, b.calculation_properties)
 
       b.defined_name("TAX_RATE", "0.10")
       assert_equal(1, b.defined_names.size)
@@ -6408,9 +6469,9 @@ class PublicApiTest < Test::Unit::TestCase
         assert_equal(0, w.workbook_view.active_sheet_index)
         assert_instance_of(Xlsxrb::Elements::WorkbookView, w.workbook_view)
 
-        w.calc_properties = { full_calc_on_load: true }
-        assert_true(w.calc_properties.full_calc_on_load?)
-        assert_instance_of(Xlsxrb::Elements::CalculationProperties, w.calc_properties)
+        w.calculation_properties = { full_calculation_on_load: true }
+        assert_true(w.calculation_properties.full_calculation_on_load?)
+        assert_instance_of(Xlsxrb::Elements::CalculationProperties, w.calculation_properties)
 
         w.defined_name("DISCOUNT", "0.05")
         assert_equal(1, w.defined_names.size)

@@ -419,7 +419,7 @@ module Xlsxrb
         ignored_errors: ignored_errors,
         phonetic_properties: phonetic_properties,
         selection: selection,
-        sheet_calc_properties: sheet_calc_properties,
+        sheet_calc_properties: sheet_calculation_properties,
         background_image: background_image,
         header_footer_images: header_footer_images,
         max_cells: @max_cells,
@@ -857,8 +857,30 @@ module Xlsxrb
     # @return [Boolean]
     # @api public
     #: () -> bool
+    def full_calculation_on_load?
+      sheet_calculation_properties&.full_calculation_on_load? || false
+    end
+
+    # Returns whether full calculation on load is enabled on this worksheet.
+    #
+    # @return [Boolean]
+    # @deprecated Removed in 0.4.0. Use {#full_calculation_on_load?}.
+    # @api public
+    #: () -> bool
     def full_calc_on_load?
-      sheet_calc_properties&.full_calc_on_load? || false
+      Deprecation.warn("StreamSheet#full_calc_on_load? is deprecated and will be removed in 0.4.0; use full_calculation_on_load?.")
+      full_calculation_on_load?
+    end
+
+    # Returns sheet calculation properties (<sheetCalcPr>), or nil if not present.
+    #
+    # @return [Elements::SheetCalculationProperties, nil]
+    # @deprecated Removed in 0.4.0. Use {#sheet_calculation_properties}.
+    # @api public
+    #: () -> Elements::SheetCalculationProperties?
+    def sheet_calc_properties
+      Deprecation.warn("StreamSheet#sheet_calc_properties is deprecated and will be removed in 0.4.0; use sheet_calculation_properties.")
+      sheet_calculation_properties
     end
 
     # Returns sheet calculation properties (<sheetCalcPr>), or nil if not present.
@@ -866,7 +888,7 @@ module Xlsxrb
     # @return [Elements::SheetCalculationProperties, nil]
     # @api public
     #: () -> Elements::SheetCalculationProperties?
-    def sheet_calc_properties
+    def sheet_calculation_properties
       return @sheet_calc_properties if @sheet_calc_properties_loaded
 
       @sheet_calc_properties_loaded = true

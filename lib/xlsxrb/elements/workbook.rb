@@ -16,6 +16,13 @@ module Xlsxrb
       [Enumerable].each { |m| include m }
 
       include ValueObject
+      # new, with, and a pattern take the calculation properties under either of their names.
+      include RenamedAttributes
+      singleton_class.prepend(RenamedAttributes::Keywords)
+
+      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
+      RENAMED_ATTRIBUTES = { calculation_properties: :calc_properties }.freeze
+      private_constant :RENAMED_ATTRIBUTES
 
       value_attributes :sheets, :shared_strings, :styles, :unmapped_data, :errors, :defined_names, :workbook_properties, :workbook_view, :calc_properties, :core_properties, :app_properties, :workbook_protection, :custom_properties
 
@@ -34,8 +41,6 @@ module Xlsxrb
       attr_reader :workbook_properties #: Elements::WorkbookProperties
       # Workbook window and tab view settings (<workbookView>).
       attr_reader :workbook_view #: Elements::WorkbookView
-      # Workbook calculation properties (<calcPr>).
-      attr_reader :calc_properties #: Elements::CalculationProperties
       # Dublin Core document properties (docProps/core.xml).
       attr_reader :core_properties #: Elements::CoreProperties
       # Application document properties (docProps/app.xml).
@@ -63,7 +68,8 @@ module Xlsxrb
       # @param defined_names [Array<Hash>, nil] Defined names list.
       # @param workbook_properties [Elements::WorkbookProperties, Hash, nil] Workbook properties.
       # @param workbook_view [Elements::WorkbookView, Hash, nil] Workbook view settings.
-      # @param calc_properties [Elements::CalculationProperties, Hash, nil] Workbook calculation properties.
+      # @param calc_properties [Elements::CalculationProperties, Hash, nil] Workbook calculation properties; also taken
+      #   as +calculation_properties:+, the name that version 0.4.0 gives them. Giving both raises ArgumentError.
       # @param core_properties [Elements::CoreProperties, Hash, nil] Core properties.
       # @param app_properties [Elements::AppProperties, Hash, nil] App properties.
       # @param workbook_protection [Elements::WorkbookProtection, Hash, nil] Workbook protection.
@@ -314,13 +320,44 @@ module Xlsxrb
         workbook_view.tab_ratio
       end
 
+      # Returns the workbook calculation properties (<calcPr>).
+      #
+      # @return [Elements::CalculationProperties]
+      # @api public
+      #: () -> Elements::CalculationProperties
+      def calculation_properties
+        @calc_properties
+      end
+
+      # Returns the workbook calculation properties (<calcPr>).
+      #
+      # @return [Elements::CalculationProperties]
+      # @deprecated Removed in 0.4.0. Use {#calculation_properties}.
+      # @api public
+      #: () -> Elements::CalculationProperties
+      def calc_properties
+        Deprecation.warn("Elements::Workbook#calc_properties is deprecated and will be removed in 0.4.0; use calculation_properties.")
+        @calc_properties
+      end
+
       # Returns whether Excel is instructed to perform a full recalculation when loading the workbook.
       #
       # @return [Boolean]
       # @api public
       #: () -> bool
+      def full_calculation_on_load?
+        @calc_properties.full_calculation_on_load?
+      end
+
+      # Returns whether Excel is instructed to perform a full recalculation when loading the workbook.
+      #
+      # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Use {#full_calculation_on_load?}.
+      # @api public
+      #: () -> bool
       def full_calc_on_load?
-        calc_properties.full_calc_on_load?
+        Deprecation.warn("Elements::Workbook#full_calc_on_load? is deprecated and will be removed in 0.4.0; use full_calculation_on_load?.")
+        full_calculation_on_load?
       end
 
       # Returns the defined name matching name (and optionally sheet), or nil.
@@ -398,6 +435,7 @@ module Xlsxrb
       def with(**changes)
         return self if changes.empty?
 
+        changes = RenamedAttributes.held(self.class, changes)
         case sheets = changes[:sheets]
         when Array
           synced = sync_sheet_print_defined_names(sheets)

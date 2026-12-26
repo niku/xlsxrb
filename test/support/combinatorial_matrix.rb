@@ -31,24 +31,26 @@ module Xlsxrb
         multi_sheet_and_defined_names: %i[sheet defined_name workbook_view active_sheet first_sheet tab_ratio show_sheet_tabs= state tab_color],
         outline_and_breaks: %i[group_rows group_columns outline_properties row_break column_break],
         page_and_print_setup: %i[page_setup page_margins header_footer header_footer_image print_options print_area print_titles fit_to_page=],
-        views_and_protection: %i[sheet_view sheet_format sheet_properties sheet_protection protected_range freeze_pane selection code_name sheet_calc_properties phonetic_properties background_image],
+        views_and_protection: %i[sheet_view sheet_format sheet_properties sheet_protection protected_range freeze_pane selection code_name sheet_calculation_properties phonetic_properties background_image],
         sparklines_and_metadata: %i[sparkline_group ignored_error cell_watch],
-        workbook_metadata: %i[core_properties app_properties custom_property calc_properties default_font workbook_protection]
+        workbook_metadata: %i[core_properties app_properties custom_property calculation_properties default_font workbook_protection]
       }.transform_values(&:freeze).freeze
 
       # DSL methods intentionally outside feature fragments (core structural scaffolding,
-      # duplicate setters/`=` aliases, getters/predicates, or single-slot pane variant `split_pane`).
+      # duplicate setters/`=` aliases, getters/predicates, single-slot pane variant `split_pane`,
+      # or names that 0.4.0 removes).
       NON_FEATURE_DSL_METHODS = %i[
         [] << row sheet name close snapshot skip_rows split_pane
-        active_sheet= app_properties= auto_filter= background_image= calc_properties= code_name=
+        active_sheet= app_properties= auto_filter= background_image= calculation_properties= code_name=
         core_properties= first_sheet= fit_to_page? freeze_pane= header_footer=
         outline_properties= page_margins= page_setup= phonetic_properties=
-        print_area= print_options= print_titles= selection= sheet_calc_properties=
+        print_area= print_options= print_titles= selection= sheet_calculation_properties=
         sheet_format= sheet_properties= sheet_protection= sheet_view= sort_state=
         split_pane= state= tab_color= tab_ratio= workbook_properties= workbook_protection= workbook_view=
         columns custom_properties defined_names ignored_errors sheet_names show_sheet_tabs? styles
         merged_cells hyperlinks tables data_validations conditional_formats comments threaded_comments sparkline_groups
         pivot_tables row_breaks column_breaks protected_ranges cell_watches filter_columns
+        calc_properties calc_properties= sheet_calc_properties sheet_calc_properties=
       ].freeze
 
       FEATURE_NAMES = FEATURE_DSL_COVERAGE.keys.freeze
@@ -214,7 +216,7 @@ module Xlsxrb
           workbook.custom_property("MatrixEnv", "CI")
           workbook.default_font(name: "Arial", size: 11)
           workbook.workbook_protection(lock_structure: true)
-          workbook.calc_properties(full_calc_on_load: true)
+          workbook.calculation_properties(full_calculation_on_load: true)
           workbook.code_name = "ThisWorkbook"
         end
 
@@ -290,7 +292,7 @@ module Xlsxrb
         sheet.freeze_pane(row: 1, column: 1)
         sheet.selection("B2", sqref: "B2")
         sheet.code_name = "MainSheetCode"
-        sheet.sheet_calc_properties = { full_calc_on_load: true }
+        sheet.sheet_calculation_properties = { full_calculation_on_load: true }
         sheet.phonetic_properties = { font_id: 0 }
         sheet.background_image = { data: KitchenSinkWorkbook::MINIMAL_PNG, extension: "png" }
       end

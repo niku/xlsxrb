@@ -587,7 +587,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
       target.first_sheet = @first_sheet unless @first_sheet.nil?
       target.show_sheet_tabs = @show_sheet_tabs unless @show_sheet_tabs.nil?
       target.tab_ratio = @tab_ratio unless @tab_ratio.nil?
-      target.calc_properties(full_calc_on_load: @full_calc_on_load) unless @full_calc_on_load.nil?
+      target.calculation_properties(full_calculation_on_load: @full_calc_on_load) unless @full_calc_on_load.nil?
       @custom_props.each do |name, spec|
         target.custom_property(name, spec[:value], type: spec[:type])
       end
@@ -630,7 +630,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
     assert_equal(state.sheets[exp_first_idx || 0][:name], workbook.first_sheet&.name, "[#{label}] first_sheet")
     assert_equal(state.show_sheet_tabs != false, workbook.show_sheet_tabs?, "[#{label}] show_sheet_tabs?")
     assert_equal(state.tab_ratio, workbook.tab_ratio, "[#{label}] tab_ratio")
-    assert_equal(state.full_calc_on_load == true, workbook.full_calc_on_load?, "[#{label}] full_calc_on_load?")
+    assert_equal(state.full_calc_on_load == true, workbook.full_calculation_on_load?, "[#{label}] full_calc_on_load?")
 
     assert_equal(state.custom_props.keys.sort, workbook.custom_properties.keys.sort, "[#{label}] custom_properties keys")
     state.custom_props.each do |name, spec|

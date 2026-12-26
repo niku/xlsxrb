@@ -1348,7 +1348,7 @@ module Xlsxrb
       sd[:cell_watches] = ws.cell_watches.map { |w| w.respond_to?(:to_h) ? w.to_h : w } if ws.respond_to?(:cell_watches) && !ws.cell_watches.empty?
       sd[:ignored_errors] = ws.ignored_errors if ws.respond_to?(:ignored_errors) && !ws.ignored_errors.empty?
       sd[:phonetic_properties] = ws.phonetic_properties.respond_to?(:to_h) ? ws.phonetic_properties.to_h : ws.phonetic_properties if ws.respond_to?(:phonetic_properties) && ws.phonetic_properties
-      sd[:sheet_calc_pr] = ws.sheet_calc_properties.respond_to?(:to_h) ? ws.sheet_calc_properties.to_h : ws.sheet_calc_properties if ws.respond_to?(:sheet_calc_properties) && ws.sheet_calc_properties
+      sd[:sheet_calc_pr] = ws.sheet_calculation_properties.respond_to?(:to_h) ? ws.sheet_calculation_properties.to_h : ws.sheet_calculation_properties if ws.respond_to?(:sheet_calculation_properties) && ws.sheet_calculation_properties
       sd[:freeze_pane] = ws.freeze_pane.respond_to?(:to_h) ? ws.freeze_pane.to_h : ws.freeze_pane if ws.respond_to?(:freeze_pane) && ws.freeze_pane
       sd[:split_pane] = ws.split_pane.respond_to?(:to_h) ? ws.split_pane.to_h : ws.split_pane if ws.respond_to?(:split_pane) && ws.split_pane
       sd[:sheet_view] = ws.sheet_view.respond_to?(:to_h) ? ws.sheet_view.to_h : ws.sheet_view if ws.respond_to?(:sheet_view) && ws.sheet_view && !ws.sheet_view.empty?
@@ -1421,7 +1421,7 @@ module Xlsxrb
       workbook.respond_to?(:workbook_view) && workbook.workbook_view ? workbook.workbook_view.to_h : {}
     )
     wb_calc = (workbook.unmapped_data[:calc_properties] || {}).merge(
-      workbook.respond_to?(:calc_properties) && workbook.calc_properties ? workbook.calc_properties.to_h : {}
+      workbook.respond_to?(:calculation_properties) && workbook.calculation_properties ? workbook.calculation_properties.to_h : {}
     )
     wb_core = workbook.core_properties if workbook.respond_to?(:core_properties)
     wb_app = workbook.app_properties if workbook.respond_to?(:app_properties)

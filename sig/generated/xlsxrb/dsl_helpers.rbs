@@ -1839,6 +1839,20 @@ module Xlsxrb
     # : (Class klass, Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.validate_strict_keywords: (Class klass, Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
 
+    # Returns the keywords that the DSL was given for a value object whose attributes are renamed in
+    # 0.4.0, checked as {validate_strict_keywords} checks them and under the names that the object
+    # holds. In a Hash, a keyword under its new name is renamed and one under the name of the 0.3
+    # series warns. A value object is taken as it is: its attributes have no other names yet.
+    #
+    # @param klass [Class] Elements class that declares RENAMED_ATTRIBUTES.
+    # @param spec [Hash, Elements::MetadataRecord, nil] Keywords, or a value object to take them from.
+    # @param context [String] What the keywords belong to, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is unknown, given under both of its names, or of the wrong type.
+    # @api private
+    # : (Class klass, untyped spec, String context) -> Hash[Symbol, untyped]
+    def self.validate_renamed_keywords: (Class klass, untyped spec, String context) -> Hash[Symbol, untyped]
+
     # Symbolizes keys and validates that every key in +opts+ belongs to +allowed+.
     #
     # @param opts [Hash] Raw keyword options.

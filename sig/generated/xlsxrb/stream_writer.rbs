@@ -170,6 +170,25 @@ module Xlsxrb
     # @api public
     # : () -> Elements::CalculationProperties
     # : (**untyped opts) -> void
+    def calculation_properties: () -> Elements::CalculationProperties
+                              | (**untyped opts) -> void
+
+    # Sets workbook calculation properties.
+    #
+    # @param props [Hash, Elements::MetadataRecord]
+    # @return [void]
+    # @api public
+    # : (untyped props) -> void
+    def calculation_properties=: (untyped props) -> void
+
+    # Configures or queries workbook calculation properties (<calcPr>).
+    #
+    # @param opts [Hash] Workbook calculation properties map.
+    # @return [Elements::CalculationProperties, void]
+    # @deprecated Removed in 0.4.0. Use {#calculation_properties}.
+    # @api public
+    # : () -> Elements::CalculationProperties
+    # : (**untyped opts) -> void
     def calc_properties: () -> Elements::CalculationProperties
                        | (**untyped opts) -> void
 
@@ -177,6 +196,7 @@ module Xlsxrb
     #
     # @param props [Hash, Elements::MetadataRecord]
     # @return [void]
+    # @deprecated Removed in 0.4.0. Use {#calculation_properties=}.
     # @api public
     # : (untyped props) -> void
     def calc_properties=: (untyped props) -> void
@@ -1222,8 +1242,27 @@ module Xlsxrb
       # When called with no arguments, returns the {Elements::SheetCalculationProperties} value object or nil.
       # When called with keyword options, updates calculation properties and returns nil.
       #
-      # @param opts [Hash] Calculation properties options (e.g. `full_calc_on_load: true`).
+      # @param opts [Hash] Calculation properties options (e.g. `full_calculation_on_load: true`).
       # @return [Elements::SheetCalculationProperties, nil, void]
+      # @api public
+      # : () -> Elements::SheetCalculationProperties?
+      # : (**untyped opts) -> void
+      def sheet_calculation_properties: () -> Elements::SheetCalculationProperties?
+                                      | (**untyped opts) -> void
+
+      # Sets worksheet calculation properties (<sheetCalcPr>).
+      #
+      # @param spec [Hash, Elements::SheetCalculationProperties, nil] Calculation properties hash or value object.
+      # @return [Hash, Elements::SheetCalculationProperties, nil]
+      # @api public
+      # : ((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)
+      def sheet_calculation_properties=: ((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)
+
+      # Configures or queries worksheet calculation properties (<sheetCalcPr>).
+      #
+      # @param opts [Hash] Calculation properties options.
+      # @return [Elements::SheetCalculationProperties, nil, void]
+      # @deprecated Removed in 0.4.0. Use {#sheet_calculation_properties}.
       # @api public
       # : () -> Elements::SheetCalculationProperties?
       # : (**untyped opts) -> void
@@ -1234,6 +1273,7 @@ module Xlsxrb
       #
       # @param spec [Hash, Elements::SheetCalculationProperties, nil] Calculation properties hash or value object.
       # @return [Hash, Elements::SheetCalculationProperties, nil]
+      # @deprecated Removed in 0.4.0. Use {#sheet_calculation_properties=}.
       # @api public
       # : ((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)
       def sheet_calc_properties=: ((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)

@@ -2166,9 +2166,23 @@
       "signatures": [
         "() -> bool"
       ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::CalcProperties#full_calculation_on_load?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
       "deprecated": false
     },
     "Xlsxrb::Elements::CalculationProperties#full_calc_on_load?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::CalculationProperties#full_calculation_on_load?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
@@ -6196,9 +6210,23 @@
       "signatures": [
         "() -> bool"
       ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::SheetCalcProperties#full_calculation_on_load?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
       "deprecated": false
     },
     "Xlsxrb::Elements::SheetCalculationProperties#full_calc_on_load?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::SheetCalculationProperties#full_calculation_on_load?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
@@ -7732,9 +7760,16 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Workbook#calc_properties": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Elements::CalculationProperties"
+        "() -> Elements::CalculationProperties"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::Workbook#calculation_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::CalculationProperties"
       ],
       "deprecated": false
     },
@@ -7831,6 +7866,13 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Workbook#full_calc_on_load?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::Workbook#full_calculation_on_load?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
@@ -8336,6 +8378,13 @@
       "signatures": [
         "() -> bool"
       ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::Worksheet#full_calculation_on_load?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
       "deprecated": false
     },
     "Xlsxrb::Elements::Worksheet#hash": {
@@ -8528,6 +8577,13 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Worksheet#sheet_calc_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetCalculationProperties?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::Worksheet#sheet_calculation_properties": {
       "kind": "method",
       "signatures": [
         "() -> Elements::SheetCalculationProperties?"
@@ -9107,6 +9163,13 @@
       "signatures": [
         "() -> bool"
       ],
+      "deprecated": true
+    },
+    "Xlsxrb::StreamSheet#full_calculation_on_load?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
       "deprecated": false
     },
     "Xlsxrb::StreamSheet#header_footer": {
@@ -9292,6 +9355,13 @@
       "deprecated": false
     },
     "Xlsxrb::StreamSheet#sheet_calc_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetCalculationProperties?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::StreamSheet#sheet_calculation_properties": {
       "kind": "method",
       "signatures": [
         "() -> Elements::SheetCalculationProperties?"
@@ -9495,9 +9565,24 @@
         "() -> Elements::CalculationProperties",
         "(**untyped opts) -> void"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::StreamWriter#calc_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped props) -> void"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::StreamWriter#calculation_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::CalculationProperties",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter#calculation_properties=": {
       "kind": "method",
       "signatures": [
         "(untyped props) -> void"
@@ -10165,9 +10250,24 @@
         "() -> Elements::SheetCalculationProperties?",
         "(**untyped opts) -> void"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::StreamWriter::WorksheetProxy#sheet_calc_properties=": {
+      "kind": "method",
+      "signatures": [
+        "((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#sheet_calculation_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetCalculationProperties?",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#sheet_calculation_properties=": {
       "kind": "method",
       "signatures": [
         "((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)"
@@ -11202,9 +11302,24 @@
         "() -> Elements::CalculationProperties",
         "(**untyped opts) -> void"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::WorkbookBuilder#calc_properties=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped props) -> void"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::WorkbookBuilder#calculation_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::CalculationProperties",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorkbookBuilder#calculation_properties=": {
       "kind": "method",
       "signatures": [
         "(untyped props) -> void"
@@ -11851,9 +11966,24 @@
         "() -> Elements::SheetCalculationProperties?",
         "(**untyped opts) -> void"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::WorksheetBuilder#sheet_calc_properties=": {
+      "kind": "method",
+      "signatures": [
+        "((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::WorksheetBuilder#sheet_calculation_properties": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SheetCalculationProperties?",
+        "(**untyped opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#sheet_calculation_properties=": {
       "kind": "method",
       "signatures": [
         "((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)"

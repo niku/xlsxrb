@@ -1953,16 +1953,16 @@ module Xlsxrb
     # When called with no arguments, returns the {Elements::SheetCalculationProperties} value object or nil.
     # When called with keyword options, updates calculation properties and returns nil.
     #
-    # @param opts [Hash] Calculation properties options (e.g. `full_calc_on_load: true`).
+    # @param opts [Hash] Calculation properties options (e.g. `full_calculation_on_load: true`).
     # @return [Elements::SheetCalculationProperties, nil, void]
     # @api public
     #: () -> Elements::SheetCalculationProperties?
     #: (**untyped opts) -> void
-    def sheet_calc_properties(**opts)
+    def sheet_calculation_properties(**opts)
       return @sheet_calc_pr && Elements::SheetCalculationProperties.new(**@sheet_calc_pr) if opts.empty?
 
       check_open!
-      validated = DslHelpers.validate_strict_keywords(Elements::SheetCalculationProperties, opts)
+      validated = DslHelpers.validate_renamed_keywords(Elements::SheetCalculationProperties, opts, "sheet_calculation_properties")
       @sheet_calc_pr = (@sheet_calc_pr || {}).merge(validated)
       nil
     end
@@ -1973,14 +1973,35 @@ module Xlsxrb
     # @return [Hash, Elements::SheetCalculationProperties, nil]
     # @api public
     #: ((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)
-    def sheet_calc_properties=(spec)
+    def sheet_calculation_properties=(spec)
       check_open!
-      @sheet_calc_pr = if spec.nil?
-                         nil
-                       else
-                         DslHelpers.validate_strict_keywords(Elements::SheetCalculationProperties, spec.to_h)
-                       end
+      @sheet_calc_pr = (DslHelpers.validate_renamed_keywords(Elements::SheetCalculationProperties, spec, "sheet_calculation_properties=") unless spec.nil?)
       spec
+    end
+
+    # Configures or queries worksheet calculation properties (<sheetCalcPr>).
+    #
+    # @param opts [Hash] Calculation properties options.
+    # @return [Elements::SheetCalculationProperties, nil, void]
+    # @deprecated Removed in 0.4.0. Use {#sheet_calculation_properties}.
+    # @api public
+    #: () -> Elements::SheetCalculationProperties?
+    #: (**untyped opts) -> void
+    def sheet_calc_properties(**opts)
+      Deprecation.warn("WorksheetBuilder#sheet_calc_properties is deprecated and will be removed in 0.4.0; use sheet_calculation_properties.")
+      sheet_calculation_properties(**opts)
+    end
+
+    # Sets worksheet calculation properties (<sheetCalcPr>).
+    #
+    # @param spec [Hash, Elements::SheetCalculationProperties, nil] Calculation properties hash or value object.
+    # @return [Hash, Elements::SheetCalculationProperties, nil]
+    # @deprecated Removed in 0.4.0. Use {#sheet_calculation_properties=}.
+    # @api public
+    #: ((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)
+    def sheet_calc_properties=(spec)
+      Deprecation.warn("WorksheetBuilder#sheet_calc_properties= is deprecated and will be removed in 0.4.0; use sheet_calculation_properties=.")
+      self.sheet_calculation_properties = spec
     end
 
     # Ends the building of the workbook: rows can no longer be added to the sheet.

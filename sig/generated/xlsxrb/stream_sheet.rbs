@@ -470,14 +470,30 @@ module Xlsxrb
     # @return [Boolean]
     # @api public
     # : () -> bool
+    def full_calculation_on_load?: () -> bool
+
+    # Returns whether full calculation on load is enabled on this worksheet.
+    #
+    # @return [Boolean]
+    # @deprecated Removed in 0.4.0. Use {#full_calculation_on_load?}.
+    # @api public
+    # : () -> bool
     def full_calc_on_load?: () -> bool
+
+    # Returns sheet calculation properties (<sheetCalcPr>), or nil if not present.
+    #
+    # @return [Elements::SheetCalculationProperties, nil]
+    # @deprecated Removed in 0.4.0. Use {#sheet_calculation_properties}.
+    # @api public
+    # : () -> Elements::SheetCalculationProperties?
+    def sheet_calc_properties: () -> Elements::SheetCalculationProperties?
 
     # Returns sheet calculation properties (<sheetCalcPr>), or nil if not present.
     #
     # @return [Elements::SheetCalculationProperties, nil]
     # @api public
     # : () -> Elements::SheetCalculationProperties?
-    def sheet_calc_properties: () -> Elements::SheetCalculationProperties?
+    def sheet_calculation_properties: () -> Elements::SheetCalculationProperties?
 
     # Returns the worksheet tab color specification, or nil if not set.
     #

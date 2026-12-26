@@ -1880,21 +1880,21 @@ class OoxmlTest < Test::Unit::TestCase
   test "WorkbookParser and Xlsxrb.read extract and round-trip activeTab and fullCalcOnLoad" do
     bytes = Xlsxrb.write do |w|
       w.workbook_view(active_sheet_index: 1)
-      w.calc_properties(full_calc_on_load: true)
+      w.calculation_properties(full_calculation_on_load: true)
       w.sheet("First") { |s| s.row(["A"]) }
       w.sheet("Second") { |s| s.row(["B"]) }
     end
 
     wb = Xlsxrb.load(StringIO.new(bytes))
     assert_equal(1, wb.active_sheet_index)
-    assert_true(wb.full_calc_on_load?)
+    assert_true(wb.full_calculation_on_load?)
     assert_equal(1, wb.workbook_view.active_sheet_index)
-    assert_true(wb.calc_properties.full_calc_on_load?)
+    assert_true(wb.calculation_properties.full_calculation_on_load?)
 
     roundtrip_bytes = Xlsxrb.write(wb)
     wb2 = Xlsxrb.load(StringIO.new(roundtrip_bytes))
     assert_equal(1, wb2.active_sheet_index)
-    assert_true(wb2.full_calc_on_load?)
+    assert_true(wb2.full_calculation_on_load?)
   end
 
   test "WorksheetListener and Xlsxrb.read preserve boolean true and false on t='b' cells and formula cached values" do

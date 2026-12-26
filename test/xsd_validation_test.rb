@@ -640,7 +640,7 @@ class XsdValidationTest < Test::Unit::TestCase
           s.fit_to_page = true
           s.page_setup(fit_to_width: 1, fit_to_height: 2)
           s.row([1, 2, 3])
-          s.sheet_calc_properties = { full_calc_on_load: true }
+          s.sheet_calculation_properties = { full_calculation_on_load: true }
           s.sheet_protection(password: "secret")
         end
       end
@@ -1214,7 +1214,7 @@ class XsdValidationTest < Test::Unit::TestCase
   def test_workbook_flags_set_to_false_xsd_validation
     definition = lambda do |w|
       w.workbook_properties(date1904: false, filter_privacy: false, refresh_all_connections: false)
-      w.calc_properties(full_calc_on_load: false)
+      w.calculation_properties(full_calculation_on_load: false)
       w.workbook_protection(lock_structure: false, lock_windows: false, lock_revision: false)
       w.sheet("S") { |s| s.row([1]) }
     end

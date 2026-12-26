@@ -2391,6 +2391,23 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_match(/unknown keyword: :creatror for Xlsxrb::Elements::CoreProperties; did you mean :creator\?/, err.message)
   end
 
+  test "validate_renamed_keywords takes a keyword of a Hash under either name and a value object as it is" do
+    helpers = Xlsxrb::DslHelpers
+    klass = Xlsxrb::Elements::CalculationProperties
+    held = { full_calc_on_load: true }
+    assert_equal("", capture_warnings { assert_equal(held, helpers.validate_renamed_keywords(klass, { "full_calculation_on_load" => true }, "calculation_properties")) })
+    assert_equal("", capture_warnings { assert_equal(held, helpers.validate_renamed_keywords(klass, Class.new(Hash)[full_calculation_on_load: true], "calculation_properties")) })
+    assert_equal("", capture_warnings { assert_equal([held, {}], [helpers.validate_renamed_keywords(klass, klass.new(full_calculation_on_load: true), "c"), helpers.validate_renamed_keywords(klass, nil, "c")]) })
+    assert_deprecated("keyword :full_calc_on_load for calculation_properties is deprecated; use :full_calculation_on_load. It will be rejected in version 0.4.0.") { assert_equal(held, helpers.validate_renamed_keywords(klass, { "full_calc_on_load" => true }, "calculation_properties")) }
+    assert_raise(ArgumentError.new("calculation_properties takes :full_calculation_on_load or :full_calc_on_load, not both")) do
+      capture_warnings { helpers.validate_renamed_keywords(klass, { full_calculation_on_load: true, "full_calc_on_load" => true }, "calculation_properties") }
+    end
+    assert_raise(ArgumentError.new("unknown keyword: :bogus for Xlsxrb::Elements::CalculationProperties")) { helpers.validate_renamed_keywords(klass, { bogus: 1 }, "calculation_properties") }
+    return if defined?(RBS::Test)
+
+    assert_raise(ArgumentError.new("Invalid full_calc_on_load: 1 (expected true or false)")) { helpers.validate_renamed_keywords(klass, { full_calculation_on_load: 1 }, "calculation_properties") }
+  end
+
   test "validate_strict_keywords rejects values that do not match the types the class declares" do
     helpers = Xlsxrb::DslHelpers
     assert_equal({ zoom_scale: 400, tab_selected: false }, helpers.validate_strict_keywords(Xlsxrb::Elements::SheetView, { "zoom_scale" => 400, tab_selected: false }))
