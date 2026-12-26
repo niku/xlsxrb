@@ -1095,6 +1095,31 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  test "column and group_columns take the style of a column as column_style, and style warns" do
+    write = lambda do |mode, &columns|
+      definition = ->(w) { [w.style(:money, number_format: "0.00"), w.sheet("S") { |s| columns.call(s) || s.row([1, 2]) }] }
+      bytes = mode == :build ? Xlsxrb.write(Xlsxrb.build(&definition)) : Xlsxrb.write(&definition)
+      Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/worksheets/sheet1.xml") }[%r{<cols>.*</cols>}]
+    end
+    rejected = "is deprecated; use :column_style. It will be rejected in version 0.4.0."
+    # Under RBS runtime checks a call inside the library warns for the style name that a column being built holds.
+    quiet = ->(warnings) { defined?(RBS::Test) ? assert_not_include(warnings, "keyword") : assert_equal("", warnings) }
+    warned = ->(message, &block) { defined?(RBS::Test) ? assert_include(capture_warnings(&block), message) : assert_deprecated(message, &block) }
+    %i[build stream].each do |mode|
+      styled = write.call(mode) { |s| s.column(1, width: 12, column_style: :money) }
+      assert_match(%r{\A<cols><col min="2" max="2" [^>]*style="1"[^>]*></cols>\z}, styled, mode.to_s)
+      quiet.call(capture_warnings { assert_equal(styled, write.call(mode) { |s| s.column(1, width: 12, column_style: "money") }) })
+      warned.call("keyword :style for column #{rejected}") { assert_equal(styled, write.call(mode) { |s| s.column(1, width: 12, style: :money) }) }
+      assert_raise(ArgumentError.new("column takes :column_style or :style, not both")) { without_warnings { write.call(mode) { |s| s.column(1, column_style: :money, style: :money) } } }
+
+      grouped = write.call(mode) { |s| s.group_columns(1, column_style: :money) }
+      assert_equal('<cols><col min="2" max="2" outlineLevel="1" style="1"/></cols>', grouped, mode.to_s)
+      quiet.call(capture_warnings { assert_equal(grouped, write.call(mode) { |s| s.group_columns(1, column_style: { number_format: "0.00" }) }) })
+      warned.call("keyword :style for group_columns #{rejected}") { assert_equal(grouped, write.call(mode) { |s| s.group_columns(1, style: :money) }) }
+      assert_raise(ArgumentError.new("group_columns takes :column_style or :style, not both")) { without_warnings { write.call(mode) { |s| s.group_columns(1, column_style: :money, style: :money) } } }
+    end
+  end
+
   test "table takes its style as style_info, a name or a Hash, and style and the flags next to it warn" do
     define = ->(keywords, &block) { ->(w) { w.sheet("S") { |s| s.row(%w[a b]) || s.row([1, 2]) || s.table("A1:B2", name: "T", columns: %w[a b], **keywords, &block) } } }
     place = define.source_location.join(":")

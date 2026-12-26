@@ -98,12 +98,13 @@ module Xlsxrb
     # @param index [Integer, String, Range, Array] Column index (0-based), letter ("A"), or range ("A".."D").
     # @param width [Float, Integer, nil] Column width in character units (0 to 255).
     # @param collapsed [Boolean] Whether the column is collapsed.
-    # @param style [Integer, Symbol, String, nil] Column style format or index.
+    # @param column_style [Integer, Symbol, String, Hash, nil] The style of the column: the name of a style, a Hash of a style, or the index of a cell format.
+    # @param style [Integer, Symbol, String, Hash, nil] Deprecated; rejected in 0.4.0. Use +column_style:+.
     # @return [void]
-    # @raise [ArgumentError] If width exceeds 255 in strict mode.
+    # @raise [ArgumentError] If width exceeds 255 in strict mode, or if both +column_style:+ and +style:+ are given.
     # @api public
-    # : (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool) -> void
-    def column: (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool) -> void
+    # : (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool, ?column_style: (Integer | Symbol | String | Hash[Symbol, untyped])?) -> void
+    def column: (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool, ?column_style: (Integer | Symbol | String | Hash[Symbol, untyped])?) -> void
 
     # Returns column configurations defined for this worksheet.
     #
@@ -125,11 +126,12 @@ module Xlsxrb
     # @param collapsed [Boolean] Whether the group is collapsed.
     # @param hidden [Boolean] Whether the columns are hidden.
     # @param width [Float, Integer, nil] Optional column width.
-    # @param style [Integer, Symbol, String, nil] Optional column style.
+    # @param column_style [Integer, Symbol, String, Hash, nil] Optional style of the columns, as {#column} takes it.
+    # @param style [Integer, Symbol, String, Hash, nil] Deprecated; rejected in 0.4.0. Use +column_style:+.
     # @return [void]
     # @api public
-    # : (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped) -> void
-    def group_columns: (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped) -> void
+    # : (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped, ?column_style: untyped) -> void
+    def group_columns: (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped, ?column_style: untyped) -> void
 
     # Groups multiple rows with outline hierarchy, either by range or with a block.
     #

@@ -286,6 +286,39 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_equal(:thousands, loaded_chart.to_h[:val_axis_disp_units])
   end
 
+  def test_adr_0042_a_style_keyword_names_what_it_styles
+    # Rule 1: the keywords of a row and of a column name their target.
+    # RBS runtime checks wrap each method, and the wrapper has other parameters.
+    unless defined?(RBS::Test)
+      keywords = ->(name) { Xlsxrb::WorksheetBuilder.instance_method(name).parameters.filter_map { |kind, key| key if kind == :key } }
+      style_keywords = %i[cell_styles row_style column_style styles]
+      { row: %i[cell_styles row_style], column: %i[column_style], group_columns: %i[column_style] }.each do |name, expected|
+        assert_equal(expected, keywords.call(name) & style_keywords, name.to_s)
+      end
+      assert_not_include(keywords.call(:row), :style)
+    end
+
+    # Rules 2 to 5: a declared style becomes the index that the element holds, when a workbook is built and when it is streamed.
+    definition = lambda do |w|
+      w.style(:money, number_format: "0.00")
+      w.sheet("S") do |s|
+        s.column(0, column_style: :money)
+        s.group_columns(1, column_style: { bold: true })
+        s.row([1, 2], row_style: :money, cell_styles: [:money, { bold: true }])
+        s.row([3], cell_styles: :money)
+      end
+    end
+    check = lambda do |sheet|
+      assert_equal([1, 2], sheet.columns.map(&:style_index))
+      assert_equal([1, nil], sheet.rows.map(&:style_index))
+      assert_equal([[1, 2], [1]], sheet.rows.map { |row| row.cells.map(&:style_index) })
+    end
+    built = Xlsxrb.build(&definition)
+    check.call(built.sheets[0])
+    check.call(Xlsxrb.load(StringIO.new(Xlsxrb.write(built))).sheets[0])
+    check.call(Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition))).sheets[0])
+  end
+
   def test_adr_0044_a_hyperlink_holds_its_reference_and_the_reader_by_reference_is_named_for_its_key
     definition = lambda do |w|
       w.sheet("S") do |s|
@@ -1285,8 +1318,8 @@ class AdrInvariantsTest < Test::Unit::TestCase
       w.style(:bold, bold: true)
       w.sheet("S") do |s|
         s.style(:percent, number_format: 10)
-        s.column(1, style: :money)
-        s.column(2, style: :default)
+        s.column(1, column_style: :money)
+        s.column(2, column_style: :default)
         s.row([1, 2, 3, 4, 5, 6, 7, nil], cell_styles: [:money, :bold, :default, :none, "none", 1, { number_format: "0.0" }, :percent])
         s.row([1, 2, 3], cell_styles: :bold)
         s.row([1, 2, 3])

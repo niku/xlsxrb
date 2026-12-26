@@ -9466,7 +9466,7 @@ class WriterTest < Test::Unit::TestCase
         s.style(:heading, bold: true)
         s.column(2, width: 30.0)
         s.column(0, width: 10.0)
-        s.column(0, style: :heading, hidden: true)
+        s.column(0, column_style: :heading, hidden: true)
         s.column(1, width: 20.0)
         s.row(%w[A B C])
       end
@@ -9489,7 +9489,7 @@ class WriterTest < Test::Unit::TestCase
       w.sheet("StreamCols") do |s|
         s.column(1, width: 25.0)
         s.column(0, width: 15.0)
-        s.column(0, style: :header)
+        s.column(0, column_style: :header)
         s.row(["Col 0", "Col 1"])
       end
     end
@@ -9505,7 +9505,7 @@ class WriterTest < Test::Unit::TestCase
       w.sheet("FormatCols") do |s|
         s.style(:highlight, fill_color: "FFFF00")
         s.sheet_format(default_column_width: 18.5)
-        s.column(0, style: :highlight)
+        s.column(0, column_style: :highlight)
         s.row(["Styled Column"])
       end
     end
@@ -9521,7 +9521,7 @@ class WriterTest < Test::Unit::TestCase
       w.style(:highlight, fill_color: "FFFF00")
       w.sheet("FormatCols") do |s|
         s.sheet_format(default_column_width: 18.5)
-        s.column(0, style: :highlight)
+        s.column(0, column_style: :highlight)
         s.row(["Styled Column"])
       end
     end
@@ -9535,7 +9535,7 @@ class WriterTest < Test::Unit::TestCase
     Xlsxrb.write(io) do |w|
       w.style(:col_style, bold: true)
       w.sheet("Override") do |s|
-        s.column(0, style: :col_style)
+        s.column(0, column_style: :col_style)
         s.row(["Overridden"], cell_styles: [:default])
         s.row(["Inherited"])
       end

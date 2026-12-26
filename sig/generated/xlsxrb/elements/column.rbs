@@ -113,6 +113,7 @@ module Xlsxrb
       # Returns the style identifier or inline style.
       #
       # @return [Integer, String, Symbol, Hash, nil]
+      # @deprecated Removed in 0.4.0. Use {#style_index}.
       # @api public
       # : () -> (Integer | String | Symbol | Hash[Symbol, untyped])?
       def style: () -> (Integer | String | Symbol | Hash[Symbol, untyped])?

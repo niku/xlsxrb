@@ -490,12 +490,12 @@ class StyleTest < Test::Unit::TestCase
       "row and column styles defined again" => lambda do |w|
         w.style(:b, bold: true)
         w.sheet("A") do |s|
-          s.column(1, style: :b)
+          s.column(1, column_style: :b)
           s.row(%w[r c], row_style: :b)
         end
         w.sheet("B") do |s|
           s.style(:b, underline: true)
-          s.column(1, style: :b)
+          s.column(1, column_style: :b)
           s.row(%w[r c], row_style: :b)
         end
       end

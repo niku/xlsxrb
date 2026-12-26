@@ -182,6 +182,16 @@ class DslHelpersTest < Test::Unit::TestCase
 
   # --- normalize_table_options ---
 
+  test "column_style returns the style of a column, and warns for the keyword that 0.4.0 rejects" do
+    helpers = Xlsxrb::DslHelpers
+    assert_equal("", capture_warnings { assert_equal([:money, nil, false], [helpers.column_style(:money, nil, "column"), helpers.column_style(nil, nil, "column"), helpers.column_style(false, nil, "column")]) })
+    assert_deprecated("keyword :style for column is deprecated; use :column_style. It will be rejected in version 0.4.0.") { assert_equal(:money, helpers.column_style(nil, :money, "column")) }
+    assert_deprecated("keyword :style for group_columns is deprecated; use :column_style. It will be rejected in version 0.4.0.") { assert_equal(false, helpers.column_style(nil, false, "group_columns")) }
+    assert_raise(ArgumentError.new("column takes :column_style or :style, not both")) { without_warnings { helpers.column_style(:money, :money, "column") } }
+    assert_raise(ArgumentError.new("group_columns takes :column_style or :style, not both")) { without_warnings { helpers.column_style(false, 1, "group_columns") } }
+    assert_include(capture_warnings { assert_raise(ArgumentError) { helpers.column_style(1, 2, "column") } }, "keyword :style for column is deprecated")
+  end
+
   test "normalize_table_options takes a style name as style_info, with the flags next to it" do
     helpers = Xlsxrb::DslHelpers
     normalize = ->(**keywords) { helpers.normalize_table_options("A1:B2", columns: %w[A B], **keywords).except(:ref, :columns) }

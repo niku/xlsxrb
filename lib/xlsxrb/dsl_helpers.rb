@@ -3232,6 +3232,24 @@ module Xlsxrb
       created_at
     end
 
+    # Returns the style given to column or group_columns, and warns for the keyword that 0.4.0 rejects.
+    #
+    # @param column_style [Object] What column_style: was given.
+    # @param style [Object] What style: was given.
+    # @param context [String] The method that took the keywords.
+    # @return [Object]
+    # @raise [ArgumentError] If both keywords are given.
+    # @api private
+    #: (untyped column_style, untyped style, String context) -> untyped
+    def self.column_style(column_style, style, context)
+      return column_style if style.nil?
+
+      warn_deprecated_keyword(:style, :column_style, context)
+      raise ArgumentError, "#{context} takes :column_style or :style, not both" unless column_style.nil?
+
+      style
+    end
+
     # Returns the keywords of a sort state with Symbol keys, and warns for the one that 0.4.0 rejects.
     #
     # @param opts [Hash] Keywords of sort_state, or the Hash given to sort_state=.

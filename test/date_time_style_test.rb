@@ -52,7 +52,7 @@ class DateTimeStyleTest < Test::Unit::TestCase
       w.style("rb", border_right: { style: :thin })
       w.style("n", number_format: "0.00")
       w.sheet("s") do |s|
-        s.column(1, style: "rb")
+        s.column(1, column_style: "rb")
         s.row([d, d, d])
         s.row([d, d, d], cell_styles: ["b", nil, nil])
         s.row([d, d, t], row_style: "b")
@@ -85,7 +85,7 @@ class DateTimeStyleTest < Test::Unit::TestCase
       w.style("rb", border_right: { style: :thin })
       w.style("n", number_format: "0.00")
       w.sheet("s") do |s|
-        s.column(1, style: "rb")
+        s.column(1, column_style: "rb")
         s.row([d, d, d])
         s.row([d, d, d], cell_styles: ["b", nil, nil])
         s.row([d, d, t], row_style: "b")
@@ -290,7 +290,7 @@ class DateTimeStyleTest < Test::Unit::TestCase
     mem_bytes = Xlsxrb.write(Xlsxrb.build do |b|
       b.style(:col_fmt, bold: true, italic: true)
       b.sheet("S") do |s|
-        s.column(0, width: 14, style: :col_fmt)
+        s.column(0, width: 14, column_style: :col_fmt)
         b.style(:col_fmt, bold: true, italic: true, number_format: "#,##0.00")
         s.row([target_date])
         s.row([target_time])
@@ -300,7 +300,7 @@ class DateTimeStyleTest < Test::Unit::TestCase
     stream_bytes = Xlsxrb.write do |sw|
       sw.style(:col_fmt, bold: true, italic: true)
       sw.sheet("S") do |s|
-        s.column(0, width: 14, style: :col_fmt)
+        s.column(0, width: 14, column_style: :col_fmt)
         sw.style(:col_fmt, bold: true, italic: true, number_format: "#,##0.00")
         s.row([target_date])
         s.row([target_time])
@@ -332,8 +332,8 @@ class DateTimeStyleTest < Test::Unit::TestCase
         w.style(:other, bold: true)
         w.style(:col_fmt, bold: true)
         w.sheet("S") do |s|
-          s.column(0, style: :col_fmt)
-          s.column(1, style: :other)
+          s.column(0, column_style: :col_fmt)
+          s.column(1, column_style: :other)
           w.style(:col_fmt, **redefinition)
           s.row([time_like, time_like])
           s.row([time, time])

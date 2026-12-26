@@ -617,11 +617,13 @@ module Xlsxrb
       # @param custom_width [Boolean] Whether to flag as custom width.
       # @param outline_level [Integer, nil] Grouping/outline level (0 - 7).
       # @param collapsed [Boolean] Whether the outline group is collapsed.
-      # @param style [Integer, Symbol, String, Hash, nil] Column style format or index.
+      # @param column_style [Integer, Symbol, String, Hash, nil] The style of the column: the name of a style, a Hash of a style, or the index of a cell format.
+      # @param style [Integer, Symbol, String, Hash, nil] Deprecated; rejected in 0.4.0. Use +column_style:+.
       # @param best_fit [Boolean] Whether the column automatically fits content.
       # @return [void]
+      # @raise [ArgumentError] If both +column_style:+ and +style:+ are given.
       # @api public
-      #: (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool) -> void
+      #: (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool, ?column_style: (Integer | Symbol | String | Hash[Symbol, untyped])?) -> void
       def column(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -635,10 +637,11 @@ module Xlsxrb
       # @param collapsed [Boolean] Whether the group is collapsed.
       # @param hidden [Boolean] Whether the columns are hidden.
       # @param width [Float, Integer, nil] Optional column width.
-      # @param style [Integer, Symbol, String, nil] Optional column style.
+      # @param column_style [Integer, Symbol, String, Hash, nil] Optional style of the columns, as {#column} takes it.
+      # @param style [Integer, Symbol, String, Hash, nil] Deprecated; rejected in 0.4.0. Use +column_style:+.
       # @return [void]
       # @api public
-      #: (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped) -> void
+      #: (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped, ?column_style: untyped) -> void
       def group_columns(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2500,7 +2503,8 @@ module Xlsxrb
       nil
     end
 
-    def _sheet_column(index, width: nil, hidden: false, custom_width: false, outline_level: nil, collapsed: false, style: nil, best_fit: false)
+    def _sheet_column(index, width: nil, hidden: false, custom_width: false, outline_level: nil, collapsed: false, style: nil, best_fit: false, column_style: nil)
+      style = DslHelpers.column_style(column_style, style, "column")
       Elements::AttributeTypes.check!(Elements::Column, { width: width, hidden: hidden, custom_width: custom_width, outline_level: outline_level, collapsed: collapsed, best_fit: best_fit })
       raise ArgumentError, "Column width #{width} must be between 0 and 255 characters (Excel limitation)" if @strict_excel_mode && width && (width.negative? || width > 255)
 
@@ -2579,8 +2583,9 @@ module Xlsxrb
       end.freeze
     end
 
-    def _sheet_group_columns(index, level: 1, collapsed: false, hidden: false, width: nil, style: nil)
-      _sheet_column(index, outline_level: level, collapsed: collapsed, hidden: hidden, width: width, style: style)
+    def _sheet_group_columns(index, level: 1, collapsed: false, hidden: false, width: nil, style: nil, column_style: nil)
+      style = DslHelpers.column_style(column_style, style, "group_columns")
+      _sheet_column(index, outline_level: level, collapsed: collapsed, hidden: hidden, width: width, column_style: style)
     end
 
     #: (?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) ?{ (StreamWriter) -> void } -> nil

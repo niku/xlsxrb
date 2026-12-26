@@ -158,9 +158,11 @@ module Xlsxrb
       # Returns the style identifier or inline style.
       #
       # @return [Integer, String, Symbol, Hash, nil]
+      # @deprecated Removed in 0.4.0. Use {#style_index}.
       # @api public
       #: () -> (Integer | String | Symbol | Hash[Symbol, untyped])?
       def style
+        Deprecation.warn("Elements::Column#style is deprecated and will be removed in 0.4.0; use style_index.")
         style_index
       end
 

@@ -138,8 +138,8 @@ module KitchenSinkWorkbook
         s.column(0, width: 10)
         s.column(1, width: 12)
         s.column(2, width: 10)
-        s.column(3, width: 14, style: :date)
-        s.column(4, width: 16, style: :jpy)
+        s.column(3, width: 14, column_style: :date)
+        s.column(4, width: 16, column_style: :jpy)
 
         s.row(%w[ID Region Quarter Date Amount], cell_styles: :header)
         base_date = Date.new(2026, 1, 1)

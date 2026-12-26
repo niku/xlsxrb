@@ -2614,6 +2614,18 @@ class ElementsTest < Test::Unit::TestCase
 
   # --- Comment ---
 
+  test "Column reads its style as style_index, and style warns" do
+    column = Xlsxrb::Elements::Column.new(index: 1, style_index: 3)
+    assert_deprecated("Elements::Column#style is deprecated and will be removed in 0.4.0; use style_index.") { assert_equal(3, column.style) }
+    assert_nil(without_warnings { Xlsxrb::Elements::Column.new(index: 1).style })
+    quiet = capture_warnings do
+      assert_equal([3, 3, 3], [column.style_index, column.to_h[:style_index], column.deconstruct_keys(nil)[:style_index]])
+      assert_equal(column, Xlsxrb::Elements::Column.new(**column.to_h))
+      assert_equal([column.hash, 4], [column.with(width: nil).hash, column.with(style_index: 4).style_index])
+    end
+    assert_equal("", quiet)
+  end
+
   test "Hyperlink knows the reference it is given, and leaves it out of its attributes" do
     klass = Xlsxrb::Elements::Hyperlink
     link = klass.new(url: "https://example.com", ref: "A1")
@@ -7575,8 +7587,8 @@ class ElementsTest < Test::Unit::TestCase
       built = Xlsxrb.build do |b|
         b.style(:head, bold: true)
         b.sheet("S") do |s|
-          s.column(0, style: :head)
-          s.column(1, style: { italic: true })
+          s.column(0, column_style: :head)
+          s.column(1, column_style: { italic: true })
           s.row([1, 2], cell_styles: [:head, { italic: true }], row_style: :head)
           assert_equal([:head, { italic: true }], s.columns.map(&:style_index))
         end

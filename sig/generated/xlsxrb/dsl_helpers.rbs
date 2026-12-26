@@ -1759,6 +1759,17 @@ module Xlsxrb
     # : (untyped created, untyped created_at) -> untyped
     def self.threaded_comment_created: (untyped created, untyped created_at) -> untyped
 
+    # Returns the style given to column or group_columns, and warns for the keyword that 0.4.0 rejects.
+    #
+    # @param column_style [Object] What column_style: was given.
+    # @param style [Object] What style: was given.
+    # @param context [String] The method that took the keywords.
+    # @return [Object]
+    # @raise [ArgumentError] If both keywords are given.
+    # @api private
+    # : (untyped column_style, untyped style, String context) -> untyped
+    def self.column_style: (untyped column_style, untyped style, String context) -> untyped
+
     # Returns the keywords of a sort state with Symbol keys, and warns for the one that 0.4.0 rejects.
     #
     # @param opts [Hash] Keywords of sort_state, or the Hash given to sort_state=.

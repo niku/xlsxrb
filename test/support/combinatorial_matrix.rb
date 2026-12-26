@@ -274,7 +274,7 @@ module Xlsxrb
       def apply_pre_row_sheet_settings(sheet, feature_set)
         if feature_set[:styles_and_number_formats]
           sheet.column(0, width: 14)
-          sheet.column(4, width: 14, style: :amt)
+          sheet.column(4, width: 14, column_style: :amt)
         end
 
         if feature_set[:outline_and_breaks]

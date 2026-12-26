@@ -551,7 +551,7 @@ class StyleBuilderTest < Test::Unit::TestCase
       "cell style" => ->(w) { w.sheet("S") { |s| s.row(["x"], cell_styles: [:headr]) } },
       "single cell style" => ->(w) { w.sheet("S") { |s| s.row(%w[x y], cell_styles: :headr) } },
       "row style" => ->(w) { w.sheet("S") { |s| s.row(["x"], row_style: :headr) } },
-      "column style" => ->(w) { w.sheet("S") { |s| s.column(0, style: :headr) } }
+      "column style" => ->(w) { w.sheet("S") { |s| s.column(0, column_style: :headr) } }
     }.each do |label, body|
       error = assert_raise(ArgumentError, "stream #{label}") do
         Xlsxrb.write(StringIO.new) do |w|

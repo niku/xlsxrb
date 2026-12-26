@@ -361,12 +361,14 @@ module Xlsxrb
       # @param custom_width [Boolean] Whether to flag as custom width.
       # @param outline_level [Integer, nil] Grouping/outline level (0 - 7).
       # @param collapsed [Boolean] Whether the outline group is collapsed.
-      # @param style [Integer, Symbol, String, Hash, nil] Column style format or index.
+      # @param column_style [Integer, Symbol, String, Hash, nil] The style of the column: the name of a style, a Hash of a style, or the index of a cell format.
+      # @param style [Integer, Symbol, String, Hash, nil] Deprecated; rejected in 0.4.0. Use +column_style:+.
       # @param best_fit [Boolean] Whether the column automatically fits content.
       # @return [void]
+      # @raise [ArgumentError] If both +column_style:+ and +style:+ are given.
       # @api public
-      # : (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool) -> void
-      def column: (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool) -> void
+      # : (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool, ?column_style: (Integer | Symbol | String | Hash[Symbol, untyped])?) -> void
+      def column: (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool, ?column_style: (Integer | Symbol | String | Hash[Symbol, untyped])?) -> void
 
       # Groups multiple columns together with outline hierarchy.
       #
@@ -375,11 +377,12 @@ module Xlsxrb
       # @param collapsed [Boolean] Whether the group is collapsed.
       # @param hidden [Boolean] Whether the columns are hidden.
       # @param width [Float, Integer, nil] Optional column width.
-      # @param style [Integer, Symbol, String, nil] Optional column style.
+      # @param column_style [Integer, Symbol, String, Hash, nil] Optional style of the columns, as {#column} takes it.
+      # @param style [Integer, Symbol, String, Hash, nil] Deprecated; rejected in 0.4.0. Use +column_style:+.
       # @return [void]
       # @api public
-      # : (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped) -> void
-      def group_columns: (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped) -> void
+      # : (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped, ?column_style: untyped) -> void
+      def group_columns: (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped, ?column_style: untyped) -> void
 
       # Groups the rows written inside the block under an outline level.
       #
@@ -1503,11 +1506,11 @@ module Xlsxrb
 
     def _sheet_skip_rows: (?untyped count) -> untyped
 
-    def _sheet_column: (untyped index, ?width: untyped, ?hidden: untyped, ?custom_width: untyped, ?outline_level: untyped, ?collapsed: untyped, ?style: untyped, ?best_fit: untyped) -> untyped
+    def _sheet_column: (untyped index, ?width: untyped, ?hidden: untyped, ?custom_width: untyped, ?outline_level: untyped, ?collapsed: untyped, ?style: untyped, ?best_fit: untyped, ?column_style: untyped) -> untyped
 
     def _sheet_columns: () -> untyped
 
-    def _sheet_group_columns: (untyped index, ?level: untyped, ?collapsed: untyped, ?hidden: untyped, ?width: untyped, ?style: untyped) -> untyped
+    def _sheet_group_columns: (untyped index, ?level: untyped, ?collapsed: untyped, ?hidden: untyped, ?width: untyped, ?style: untyped, ?column_style: untyped) -> untyped
 
     # : (?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) ?{ (StreamWriter) -> void } -> nil
     def _sheet_group_rows: (?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) ?{ (StreamWriter) -> void } -> nil

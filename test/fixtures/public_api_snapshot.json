@@ -3321,7 +3321,7 @@
       "signatures": [
         "() -> (Integer | String | Symbol | Hash[Symbol, untyped])?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Column#style_index": {
       "kind": "attr_reader",
@@ -10050,7 +10050,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#column": {
       "kind": "method",
       "signatures": [
-        "(Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool) -> void"
+        "(Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool, ?column_style: (Integer | Symbol | String | Hash[Symbol, untyped])?) -> void"
       ],
       "deprecated": false
     },
@@ -10170,7 +10170,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#group_columns": {
       "kind": "method",
       "signatures": [
-        "(Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped) -> void"
+        "(Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped, ?column_style: untyped) -> void"
       ],
       "deprecated": false
     },
@@ -11787,7 +11787,7 @@
     "Xlsxrb::WorksheetBuilder#column": {
       "kind": "method",
       "signatures": [
-        "(Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool) -> void"
+        "(Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool, ?column_style: (Integer | Symbol | String | Hash[Symbol, untyped])?) -> void"
       ],
       "deprecated": false
     },
@@ -11907,7 +11907,7 @@
     "Xlsxrb::WorksheetBuilder#group_columns": {
       "kind": "method",
       "signatures": [
-        "(Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped) -> void"
+        "(Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped, ?column_style: untyped) -> void"
       ],
       "deprecated": false
     },

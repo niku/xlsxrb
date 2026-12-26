@@ -134,7 +134,7 @@ class RowColumnStylesTest < Test::Unit::TestCase
     Xlsxrb.write(sw_io) do |w|
       w.style(:currency, number_format: "$#,##0.00")
       w.sheet("Sales") do |s|
-        s.column("B", width: 15.0, style: :currency)
+        s.column("B", width: 15.0, column_style: :currency)
         s.row(["Item", 1234.5])
       end
     end
@@ -150,7 +150,7 @@ class RowColumnStylesTest < Test::Unit::TestCase
     wb_built = Xlsxrb.build do |wb|
       wb.sheet("DOM") do |ws|
         ws.style(:highlight, font: { bold: true })
-        ws.column(1, style: :highlight)
+        ws.column(1, column_style: :highlight)
         ws.row(%w[Normal Highlighted])
       end
     end
@@ -206,8 +206,8 @@ class RowColumnStylesTest < Test::Unit::TestCase
         ws.style(:cell_override, font: { color: "FF0000" })
 
         # Col 0 has named style :currency, Col 1 has inline style { italic: true }
-        ws.column(0, style: :currency)
-        ws.column(1, style: { italic: true })
+        ws.column(0, column_style: :currency)
+        ws.column(1, column_style: { italic: true })
 
         # Row 0: no row style. Cell A1 unstyled -> inherits Col 0. Cell B1 unstyled -> inherits Col 1.
         ws.row([100, "ItalicText"])
@@ -271,7 +271,7 @@ class RowColumnStylesTest < Test::Unit::TestCase
     Xlsxrb.write(sw_io) do |w|
       w.style(:header, font: { bold: true })
       w.sheet("Stream") do |s|
-        s.column(0, width: 20.0, style: { italic: true })
+        s.column(0, width: 20.0, column_style: { italic: true })
         s.row(%w[ColInherited Normal])
         s.row(%w[RowInherited RowInherited2], row_style: :header)
       end

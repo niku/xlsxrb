@@ -1,6 +1,6 @@
 # ADR 0003: Row Style and Cell Styles Disambiguation
 
-* Status: Accepted
+* Status: Superseded by [ADR 0042](0042-a-style-keyword-names-what-it-styles.md)
 * Date: 2026-11-05
 * Deciders: xlsxrb maintainers
 * Relevant Components: [`Xlsxrb::WorksheetBuilder`](../../lib/xlsxrb/worksheet_builder.rb), [`Xlsxrb::StreamWriter`](../../lib/xlsxrb/stream_writer.rb), [`Xlsxrb::Elements::Row`](../../lib/xlsxrb/elements/row.rb), [`Xlsxrb::Elements::Cell`](../../lib/xlsxrb/elements/cell.rb)

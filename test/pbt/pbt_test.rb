@@ -1055,8 +1055,8 @@ class PbtTest < Test::Unit::TestCase
     end
 
     def set_column_style(pair, col_idx, width:, style:, collapsed: false, best_fit: false)
-      pair.builder_sheet.column(col_idx, width: width, style: style, collapsed: collapsed, best_fit: best_fit)
-      pair.stream_proxy.column(col_idx, width: width, style: style, collapsed: collapsed, best_fit: best_fit)
+      pair.builder_sheet.column(col_idx, width: width, column_style: style, collapsed: collapsed, best_fit: best_fit)
+      pair.stream_proxy.column(col_idx, width: width, column_style: style, collapsed: collapsed, best_fit: best_fit)
       @recorded_ops << [:set_column_style, col_idx, width, style, collapsed, best_fit]
       [
         pair.builder_sheet.columns.map { |c| [c.index, c.collapsed?, c.best_fit?] },
@@ -1155,8 +1155,8 @@ class PbtTest < Test::Unit::TestCase
             b_sheet.style(op[1], **op[2])
             s_proxy.style(op[1], **op[2])
           when :set_column_style
-            b_sheet.column(op[1], width: op[2], style: op[3], collapsed: op[4], best_fit: op[5])
-            s_proxy.column(op[1], width: op[2], style: op[3], collapsed: op[4], best_fit: op[5])
+            b_sheet.column(op[1], width: op[2], column_style: op[3], collapsed: op[4], best_fit: op[5])
+            s_proxy.column(op[1], width: op[2], column_style: op[3], collapsed: op[4], best_fit: op[5])
           when :append_row
             b_sheet.row(op[1], cell_styles: op[2], row_style: op[3])
             s_proxy.row(op[1], cell_styles: op[2], row_style: op[3])
@@ -3502,8 +3502,8 @@ class PbtTest < Test::Unit::TestCase
     end
 
     def set_column_style(col_idx, style:)
-      @b_sheet.column(col_idx, style: style)
-      @s_proxy.column(col_idx, style: style)
+      @b_sheet.column(col_idx, column_style: style)
+      @s_proxy.column(col_idx, column_style: style)
       @ops << [:col, col_idx, style]
       nil
     end
@@ -3565,8 +3565,8 @@ class PbtTest < Test::Unit::TestCase
         @ops.each do |op|
           case op[0]
           when :col
-            snap_b_sheet.column(op[1], style: op[2])
-            snap_s_proxy.column(op[1], style: op[2])
+            snap_b_sheet.column(op[1], column_style: op[2])
+            snap_s_proxy.column(op[1], column_style: op[2])
           when :style
             snap_builder.style(op[1], **op[2])
             snap_stream.style(op[1], **op[2])
