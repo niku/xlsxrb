@@ -48,6 +48,7 @@ module Xlsxrb
       #
       # @example Coordinate string
       #   sheet["A1"] #=> #<Elements::Cell value="Hello">
+      #   sheet["$A$1"] #=> #<Elements::Cell value="Hello">
       #
       # @example Row and column indices (0-based)
       #   sheet[0, 0] #=> #<Elements::Cell value="Hello">
@@ -58,6 +59,7 @@ module Xlsxrb
       #   sheet[-1, -1] #=> The last cell of the last row
       #
       # @param ref_or_row [String, Symbol, Integer] Cell reference (e.g. "A1" or :A1) or 0-based row index.
+      #   The markers of an absolute reference are ignored: "$A$1" is the cell that "A1" is.
       # @param col [Integer, String, Symbol, nil] 0-based column index or column letter, given with a row index.
       # @return [Elements::Cell, nil] The cell, or nil if the sheet holds no cell there.
       #   A negative index counts from the end, as a negative index of Array#[] does. A negative row index

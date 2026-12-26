@@ -3511,6 +3511,32 @@ class DslHelpersRelativeReferenceTest < Test::Unit::TestCase
   end
 end
 
+class DslHelpersRelativeColumnTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.relative_column"
+
+  test "relative_column removes the marker of an absolute reference before column letters" do
+    { "$A" => "A", "$a" => "a", "$AA" => "AA", "$xfd" => "xfd", :"$B" => "B", :"$bc" => "bc" }.each do |given, expected|
+      assert_equal(expected, Xlsxrb::DslHelpers.relative_column(given), given.inspect)
+    end
+  end
+
+  test "relative_column returns what is not column letters after one marker as it is" do
+    [
+      "A", "", "$", "$$A", "$A$", "A$", "$1", "$A1", "$A$1", " $A", "$A ", "$A\n", "\n$A", "x\n$A", "$A\nx", "$-3", "$\u00C4", "\xFF", "$\xFF",
+      :A, :"$", :"$$A", :"$A$", :"$A$1", 0, 5, -1, nil, 1.5, ["$A"], true
+    ].each do |given|
+      assert_same(given, Xlsxrb::DslHelpers.relative_column(given), given.inspect)
+    end
+  end
+
+  test "relative_column leaves the column it is given unchanged" do
+    given = "$A"
+
+    assert_equal("A", Xlsxrb::DslHelpers.relative_column(given.freeze))
+    assert_equal("$A", given)
+  end
+end
+
 class DslHelpersCheckRowValuesTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.check_row_values!"
 

@@ -1013,6 +1013,23 @@ module Xlsxrb
       end
     end
 
+    # Column letters with the marker of an absolute reference before them.
+    ABSOLUTE_COLUMN = /\A\$([A-Za-z]+)\z/
+    private_constant :ABSOLUTE_COLUMN
+
+    # Returns column letters without the marker of an absolute reference ("$A" as "A").
+    # A value that is not such letters is returned as it is, for the caller to take or reject.
+    #
+    # @param column [Object] Column letters as a String or a Symbol, or a column index.
+    # @return [Object]
+    #: (untyped column) -> untyped
+    def self.relative_column(column)
+      case column
+      when String, Symbol then column.to_s.b[ABSOLUTE_COLUMN, 1] || column
+      else column
+      end
+    end
+
     # Normalizes row values: if given a column-keyed Hash, converts to a sparse Array.
     # If already an Array or other non-Hash enumerable, returns as-is without allocations.
     #

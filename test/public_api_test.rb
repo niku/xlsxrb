@@ -5253,6 +5253,32 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  test "Xlsxrb.column_index and Worksheet#[] ignore the markers of an absolute reference as parse_ref does" do
+    { "$A" => 0, "$a" => 0, "$AA" => 26, "$XFD" => 16_383, :"$B" => 1 }.each do |column, index|
+      assert_equal(index, Xlsxrb.column_index(column), column.inspect)
+      assert_equal(Xlsxrb.column_index(column.to_s.delete("$")), Xlsxrb.column_index(column), column.inspect)
+    end
+    ["$$A", "$A$", "A$", "$", "$1", "$A1", "$A$1", " $A", "$A\n", "$-3"].each do |bad|
+      assert_raise(ArgumentError.new("Invalid column letter: #{bad.inspect}")) { Xlsxrb.column_index(bad) }
+    end
+    assert_raise(ArgumentError.new('Column "$XFE" is beyond the last column, XFD (index 16383)')) { Xlsxrb.column_index("$XFE") }
+    assert_raise(ArgumentError.new('Invalid column letter: "1"; pass an Integer for a column index')) { Xlsxrb.column_index("1") }
+    assert_equal([0, 26, 5], [Xlsxrb.column_index("A"), Xlsxrb.column_index(:aa), Xlsxrb.column_index(5)])
+
+    built = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1, 2]) } }
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
+    [built, loaded].each do |workbook|
+      sheet = workbook.sheet("S")
+      assert_equal([1, 2, 2, 2], [sheet["$A$1"].value, sheet["$B$1"].value, sheet["$b1"].value, sheet[:"B$1"].value])
+      assert_same(sheet["B1"], sheet["$B$1"])
+      assert_nil(sheet["$C$1"])
+      # The cell that a reference parses to is the cell that the reference reads.
+      row, column = Xlsxrb.parse_ref("$B$1")
+      assert_same(sheet[row, column], sheet["$B$1"])
+      assert_raise(ArgumentError.new('Invalid cell reference "$A$1:$B$1" in Worksheet#[]')) { sheet["$A$1:$B$1"] }
+    end
+  end
+
   test "Xlsxrb.parse_ref and parse_range take a Symbol as Worksheet#[] does" do
     assert_equal([0, 0], Xlsxrb.parse_ref(:A1))
     assert_equal([9, 2], Xlsxrb.parse_ref(:c10))

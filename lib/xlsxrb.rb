@@ -600,11 +600,13 @@ module Xlsxrb
   end
 
   # Converts a column letter (e.g. "A", :AA) to a 0-based column index.
+  # The marker of an absolute reference is ignored: "$A" is the column that "A" is.
   #
   # @example
   #   Xlsxrb.column_index("A")   #=> 0
   #   Xlsxrb.column_index(:AA)   #=> 26
   #   Xlsxrb.column_index("XFD") #=> 16383
+  #   Xlsxrb.column_index("$A")  #=> 0
   #
   # @param col [String, Symbol, Integer] Column letters "A".."XFD", or an index in 0..16383, which is returned as given.
   # @return [Integer] 0-based column index.
@@ -614,7 +616,7 @@ module Xlsxrb
   def self.column_index(col)
     raise ArgumentError, "Invalid column letter: #{col.inspect}; pass an Integer for a column index" if col.is_a?(String) && col.match?(/\A\d+\z/)
 
-    idx = Elements::Cell._column_index(col)
+    idx = Elements::Cell._column_index(DslHelpers.relative_column(col))
     raise ArgumentError, "Column #{col.inspect} is beyond the last column, XFD (index 16383)" if idx >= 16_384
 
     idx

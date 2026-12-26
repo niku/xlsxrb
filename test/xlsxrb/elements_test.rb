@@ -3827,6 +3827,33 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("", quiet)
   end
 
+  test "CoordinateAccess#[] ignores the markers of an absolute reference, as Xlsxrb.parse_ref does" do
+    a1 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "A1")
+    ab2 = Xlsxrb::Elements::Cell.new(row_index: 1, column_index: 27, value: "AB2")
+    ws = Xlsxrb::Elements::Worksheet.new(
+      name: "Coords",
+      rows: [Xlsxrb::Elements::Row.new(index: 0, cells: [a1]), Xlsxrb::Elements::Row.new(index: 1, cells: [ab2])]
+    )
+
+    ["$A$1", "$A1", "A$1", "$a$1", :"$A$1", :"a$1"].each { |ref| assert_same(a1, ws[ref], ref.inspect) }
+    ["$AB$2", "$ab2", "AB$2", :"$AB$2"].each { |ref| assert_same(ab2, ws[ref], ref.inspect) }
+    # A reference to a cell that the sheet does not hold is nil with the markers as without them.
+    ["$B$1", "$A$3", "$XFD$1048576"].each { |ref| assert_nil(ws[ref], ref) }
+
+    ["$$A1", "$A$$1", "A1$", "$A$", "$1", "$", "$A$0", "$A$1:$B$2", "Coords!$A$1", "$A$1\n", " $A$1", "$A $1"].each do |ref|
+      error = assert_raises(ArgumentError, ref.inspect) { ws[ref] }
+      assert_equal("Invalid cell reference #{ref.inspect} in Worksheet#[]", error.message)
+    end
+    # The marker belongs to a reference: a column given beside a row is the row's to take or reject.
+    assert_equal('Invalid column letter: "$A"', assert_raises(ArgumentError) { ws[0, "$A"] }.message)
+
+    # Outside the signature, which RBS runtime checks reject first: a value is read by its to_s, as before.
+    unless defined?(RBS::Test)
+      assert_equal("Invalid cell reference 1.5 in Worksheet#[]", assert_raises(ArgumentError) { ws[1.5] }.message)
+      assert_same(a1, ws[Class.new { def to_s = "$a$1" }.new])
+    end
+  end
+
   test "CoordinateAccess#[] counts a negative row index and a negative column index from the end" do
     cell = ->(row, column) { Xlsxrb::Elements::Cell.new(row_index: row, column_index: column, value: "#{row}:#{column}") }
     row = ->(index, columns) { Xlsxrb::Elements::Row.new(index: index, cells: columns.map { |column| cell.call(index, column) }) }
