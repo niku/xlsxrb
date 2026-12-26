@@ -1257,6 +1257,23 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     tmp&.close!
   end
 
+  test "image keeps the bytes of its first argument when file_data: is also given" do
+    definition = lambda do |w|
+      w.sheet("Img") do |s|
+        s.row(["With image"])
+        s.image(MINIMAL_PNG, file_data: "junk")
+        s.image(MINIMAL_PNG, file_data: nil, extension: "png")
+        s.image(MINIMAL_PNG, file_data: MINIMAL_PNG)
+      end
+    end
+
+    [Xlsxrb.write(&definition), Xlsxrb.write(Xlsxrb.build(&definition))].each do |bytes|
+      images = Xlsxrb.load(StringIO.new(bytes)).sheets.first.images
+      assert_equal([MINIMAL_PNG] * 3, images.map(&:data))
+      assert_equal(["image/png"] * 3, images.map(&:content_type))
+    end
+  end
+
   test "image in generate API" do
     tmp = Tempfile.new(["facade_image_stream", ".xlsx"])
     Xlsxrb.write(tmp.path) do |w|

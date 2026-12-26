@@ -1385,6 +1385,8 @@ module Xlsxrb
         edit_as: :one_cell
       }
       img.merge!(opts)
+      # The image is the first argument, whose bytes and format are checked above.
+      img[:file_data] = bytes
       %i[width_emu height_emu].each do |dim|
         next unless img.key?(dim) && !img[dim].nil?
 
