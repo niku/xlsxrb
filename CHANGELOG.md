@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.3.3] - 2026-12-27
 
 ### Added
 - A negative index counts from the end, as in `Array#[]`, in `Elements::Workbook#sheet` and `#[]`, `Elements::Row#[]`, `StreamRow#[]`, and `Elements::Worksheet#[]` with a row and a column. 0.3.0 made these raise `ArgumentError`. `workbook[-1]` is the last sheet. `row[-1]` is the last cell of the row: the index is relative to one past the column index of that cell, so `row[-2]` is the cell of the column before it, or `nil` if the row has none there. In `worksheet[-1, 0]` the row index is relative to one past the last row index that has a row, and in `worksheet[0, -1]` the column index is relative to one past the column index of the last cell of that row. An index that reaches before the first sheet, row, or column returns `nil`. A negative end of a range (`row[0..-1]`) and `worksheet[-1]` without a column still raise.
