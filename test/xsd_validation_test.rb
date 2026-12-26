@@ -1349,6 +1349,34 @@ class XsdValidationTest < Test::Unit::TestCase
     assert_equal([[true], [true], [true]], flags.call(spelled))
   end
 
+  # The edges of a:tileRect are read as the Integers they were given as, so a loaded gradient
+  # equals the built one and is written back unchanged.
+  def test_gradient_tile_rect_roundtrip_and_xsd_validation
+    tile_rect = { l: 10_000, t: 0, r: -5_000, b: 25_000 }
+    definition = lambda do |w|
+      w.sheet("Gradient") do |s|
+        s.row(["x"])
+        s.shape(preset: :rect, gradient_fill: { stops: [{ pos: 0, color: "FF0000" }, { pos: 100_000, color: "0000FF" }], angle: 0, tile_rect: tile_rect })
+      end
+    end
+    read = ->(bytes) { Xlsxrb.load(StringIO.new(bytes)).sheets.first.shapes.first.to_h[:gradient_fill][:tile_rect] }
+    written = ->(bytes) { Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes)).read_all.fetch("xl/drawings/drawing1.xml")[%r{<a:tileRect[^>]*/>}] }
+
+    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
+      assert_equal({ "l" => "10000", "t" => "0", "r" => "-5000", "b" => "25000" }, drawing.at_xpath("//tileRect").attributes.transform_values(&:value))
+    end
+    bytes = Xlsxrb.write(&definition)
+    assert_equal(tile_rect, read.call(bytes))
+    rewritten = Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))
+    assert_equal(written.call(bytes), written.call(rewritten))
+    assert_equal(tile_rect, read.call(rewritten))
+
+    # The percent form of the schema is not an Integer and is kept as it was read.
+    percent = with_part(bytes, "xl/drawings/drawing1.xml") { |xml| xml.sub('<a:tileRect l="10000"', '<a:tileRect l="10%"') }
+    assert_equal(tile_rect.merge(l: "10%"), read.call(percent))
+    assert_include(written.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(percent)))), 'l="10%"')
+  end
+
   # The effects of a shape and of a font in it are written in the order of CT_EffectList,
   # whichever of them are given.
   def test_shape_and_font_effects_in_every_combination_xsd_validation

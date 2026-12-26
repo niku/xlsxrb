@@ -416,7 +416,8 @@ module Xlsxrb
           when "tileRect"
             if @inside_grad_fill && @current_shape
               tr = {}
-              %w[l t r b].each { |a| tr[a.to_sym] = attributes[a] if attributes[a] }
+              # An edge is an Integer in 1/1000 percent. The other form of ST_Percentage ("50%") is kept as read.
+              %w[l t r b].each { |a| tr[a.to_sym] = Integer(attributes[a], 10, exception: false) || attributes[a] if attributes[a] }
               @current_shape[:gradient_fill][:tile_rect] = tr unless tr.empty?
             end
           when "ln"
