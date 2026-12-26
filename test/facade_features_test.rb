@@ -2202,7 +2202,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     warnings = capture_warnings { built = Xlsxrb.build(&definition) }
     loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
 
-    assert_equal("", warnings)
+    # Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do.
+    assert_equal("", warnings) unless defined?(RBS::Test)
     assert_equal([{ font: { bold: true } }], built.styles.dxfs.map(&:to_h))
     assert_equal(
       [

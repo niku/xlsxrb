@@ -2486,6 +2486,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(margins.eql?(Xlsxrb::Elements::PageMargins.new(left: 1.0, right: 2.0, top: 3.0, bottom: 4.0, header: 5.0, footer: 6.0)))
     assert_equal({ left: 0.7 }, Xlsxrb::Elements::PageMargins.new(left: 0.7).to_h)
     # A value that is not a number is kept, so that Workbook#errors can report it.
+    # It is outside the signature, which RBS runtime checks reject first.
+    return if defined?(RBS::Test)
+
     %i[left right top bottom header footer].each { |name| assert_equal("2cm", Xlsxrb::Elements::PageMargins.new(name => "2cm").public_send(name), name) }
   end
 
@@ -2988,8 +2991,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([Float, Float], [sizes.default_row_height.class, sizes.default_column_width.class])
     assert_equal([Integer, Integer, Integer], [sizes.base_column_width.class, sizes.outline_level_row.class, sizes.outline_level_column.class])
     assert_equal(Xlsxrb::Elements::SheetFormat.new(default_row_height: 15.0, default_column_width: 10.0).hash, Xlsxrb::Elements::SheetFormat.new(default_row_height: 15, default_column_width: 10).hash)
-    assert_equal(["15", nil], Xlsxrb::Elements::SheetFormat.new(default_row_height: "15").to_h.values_at(:default_row_height, :default_column_width))
-    assert_equal("8", Xlsxrb::Elements::SheetFormat.new(default_column_width: "8").default_column_width)
+    # Not a number: outside the signature, which RBS runtime checks reject first.
+    unless defined?(RBS::Test)
+      assert_equal(["15", nil], Xlsxrb::Elements::SheetFormat.new(default_row_height: "15").to_h.values_at(:default_row_height, :default_column_width))
+      assert_equal("8", Xlsxrb::Elements::SheetFormat.new(default_column_width: "8").default_column_width)
+    end
 
     # SheetView
     sv1 = Xlsxrb::Elements::SheetView.new(
@@ -4180,7 +4186,7 @@ class ElementsTest < Test::Unit::TestCase
       active_cell_id row outline_level_row outline_level_column workbook_view_id
       zoom_scale zoom_scale_normal zoom_scale_page_layout_view zoom_scale_sheet_layout_view color_id
       tab_color_theme tab_color_indexed font_id column_id local_sheet_id id max min man shape_id author_id
-      dxf_id data_dxf_id priority rank std_dev totals_row_count header_row_count page_wrap family charset
+      dxf_id data_dxf_id header_row_dxf_id totals_row_dxf_id priority rank std_dev totals_row_count header_row_count page_wrap family charset
       text_rotation indent relative_indent reading_order num_fmt_id fill_id border_id xf_id
       builtin_id i_level indexed theme
       from_column from_row to_column to_row
