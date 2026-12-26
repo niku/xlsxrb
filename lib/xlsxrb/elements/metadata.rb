@@ -2635,7 +2635,10 @@ module Xlsxrb
     class TableColumn
       include MetadataRecord
 
-      value_attributes :id, :name, :totals_row_function, :totals_row_label, :totals_row_formula, :data_dxf_id, :calculated_column_formula, :data_cell_style
+      value_attributes(
+        :id, :name, :totals_row_function, :totals_row_label, :totals_row_formula, :data_dxf_id, :calculated_column_formula, :data_cell_style,
+        :unique_name, :header_row_dxf_id, :totals_row_dxf_id, :header_row_cell_style, :totals_row_cell_style
+      )
 
       # Unique column identifier within the table.
       attr_reader :id #: Integer?
@@ -2653,9 +2656,20 @@ module Xlsxrb
       attr_reader :calculated_column_formula #: String?
       # Named cell style applied to column data cells.
       attr_reader :data_cell_style #: String?
+      # Name that identifies the column in a table that is mapped to XML or filled by a query.
+      attr_reader :unique_name #: String?
+      # Differential formatting record index for the header cell of the column.
+      attr_reader :header_row_dxf_id #: Integer?
+      # Differential formatting record index for the totals cell of the column.
+      attr_reader :totals_row_dxf_id #: Integer?
+      # Named cell style applied to the header cell of the column.
+      attr_reader :header_row_cell_style #: String?
+      # Named cell style applied to the totals cell of the column.
+      attr_reader :totals_row_cell_style #: String?
 
-      #: (?id: Integer?, ?name: String?, ?totals_row_function: (Symbol | String)?, ?totals_row_label: String?, ?totals_row_formula: String?, ?data_dxf_id: Integer?, ?calculated_column_formula: String?, ?data_cell_style: String?) -> void
-      def initialize(id: nil, name: nil, totals_row_function: nil, totals_row_label: nil, totals_row_formula: nil, data_dxf_id: nil, calculated_column_formula: nil, data_cell_style: nil)
+      #: (?id: Integer?, ?name: String?, ?totals_row_function: (Symbol | String)?, ?totals_row_label: String?, ?totals_row_formula: String?, ?data_dxf_id: Integer?, ?calculated_column_formula: String?, ?data_cell_style: String?, ?unique_name: String?, ?header_row_dxf_id: Integer?, ?totals_row_dxf_id: Integer?, ?header_row_cell_style: String?, ?totals_row_cell_style: String?) -> void
+      def initialize(id: nil, name: nil, totals_row_function: nil, totals_row_label: nil, totals_row_formula: nil, data_dxf_id: nil, calculated_column_formula: nil, data_cell_style: nil,
+                     unique_name: nil, header_row_dxf_id: nil, totals_row_dxf_id: nil, header_row_cell_style: nil, totals_row_cell_style: nil)
         @id = id
         @name = name
         @totals_row_function = Enums.from_xml(:totals_row_function, totals_row_function)
@@ -2664,6 +2678,11 @@ module Xlsxrb
         @data_dxf_id = data_dxf_id
         @calculated_column_formula = calculated_column_formula
         @data_cell_style = data_cell_style
+        @unique_name = unique_name
+        @header_row_dxf_id = header_row_dxf_id
+        @totals_row_dxf_id = totals_row_dxf_id
+        @header_row_cell_style = header_row_cell_style
+        @totals_row_cell_style = totals_row_cell_style
         freeze
       end
     end

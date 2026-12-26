@@ -1699,12 +1699,15 @@ module Xlsxrb
             calc_formula = col[:calculated_column_formula] || col[:data_formula] || col[:formula]
             tot_formula = col[:totals_row_formula]
             trf = col[:totals_row_function] || ("custom" if tot_formula)
+            col_attrs[:uniqueName] = col[:unique_name].to_s if col[:unique_name]
             col_attrs[:totalsRowFunction] = Elements::Enums.to_xml(:totals_row_function, trf) if trf
             col_attrs[:totalsRowLabel] = col[:totals_row_label].to_s if col[:totals_row_label]
             col_attrs[:dataDxfId] = col[:data_dxf_id].to_s if col[:data_dxf_id]
             col_attrs[:totalsRowDxfId] = col[:totals_row_dxf_id].to_s if col[:totals_row_dxf_id]
             col_attrs[:headerRowDxfId] = col[:header_row_dxf_id].to_s if col[:header_row_dxf_id]
+            col_attrs[:headerRowCellStyle] = col[:header_row_cell_style].to_s if col[:header_row_cell_style]
             col_attrs[:dataCellStyle] = col[:data_cell_style].to_s if col[:data_cell_style]
+            col_attrs[:totalsRowCellStyle] = col[:totals_row_cell_style].to_s if col[:totals_row_cell_style]
           end
           if calc_formula || tot_formula
             b.open_tag("tableColumn", col_attrs)

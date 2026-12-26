@@ -1812,8 +1812,23 @@ module Xlsxrb
       # Named cell style applied to column data cells.
       attr_reader data_cell_style: String?
 
-      # : (?id: Integer?, ?name: String?, ?totals_row_function: (Symbol | String)?, ?totals_row_label: String?, ?totals_row_formula: String?, ?data_dxf_id: Integer?, ?calculated_column_formula: String?, ?data_cell_style: String?) -> void
-      def initialize: (?id: Integer?, ?name: String?, ?totals_row_function: (Symbol | String)?, ?totals_row_label: String?, ?totals_row_formula: String?, ?data_dxf_id: Integer?, ?calculated_column_formula: String?, ?data_cell_style: String?) -> void
+      # Name that identifies the column in a table that is mapped to XML or filled by a query.
+      attr_reader unique_name: String?
+
+      # Differential formatting record index for the header cell of the column.
+      attr_reader header_row_dxf_id: Integer?
+
+      # Differential formatting record index for the totals cell of the column.
+      attr_reader totals_row_dxf_id: Integer?
+
+      # Named cell style applied to the header cell of the column.
+      attr_reader header_row_cell_style: String?
+
+      # Named cell style applied to the totals cell of the column.
+      attr_reader totals_row_cell_style: String?
+
+      # : (?id: Integer?, ?name: String?, ?totals_row_function: (Symbol | String)?, ?totals_row_label: String?, ?totals_row_formula: String?, ?data_dxf_id: Integer?, ?calculated_column_formula: String?, ?data_cell_style: String?, ?unique_name: String?, ?header_row_dxf_id: Integer?, ?totals_row_dxf_id: Integer?, ?header_row_cell_style: String?, ?totals_row_cell_style: String?) -> void
+      def initialize: (?id: Integer?, ?name: String?, ?totals_row_function: (Symbol | String)?, ?totals_row_label: String?, ?totals_row_formula: String?, ?data_dxf_id: Integer?, ?calculated_column_formula: String?, ?data_cell_style: String?, ?unique_name: String?, ?header_row_dxf_id: Integer?, ?totals_row_dxf_id: Integer?, ?header_row_cell_style: String?, ?totals_row_cell_style: String?) -> void
     end
 
     # Table style information (<tableStyleInfo>).

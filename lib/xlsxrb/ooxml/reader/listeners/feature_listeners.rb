@@ -1508,6 +1508,7 @@ module Xlsxrb
             col = { name: attributes["name"] }
             col_id = attributes["id"]
             col[:id] = col_id.to_i if col_id
+            col[:unique_name] = attributes["uniqueName"] if attributes["uniqueName"]
             trf = attributes["totalsRowFunction"]
             col[:totals_row_function] = trf if trf
             trl = attributes["totalsRowLabel"]
@@ -1520,6 +1521,8 @@ module Xlsxrb
             col[:header_row_dxf_id] = hd.to_i if hd
             dcs = attributes["dataCellStyle"]
             col[:data_cell_style] = dcs if dcs
+            col[:header_row_cell_style] = attributes["headerRowCellStyle"] if attributes["headerRowCellStyle"]
+            col[:totals_row_cell_style] = attributes["totalsRowCellStyle"] if attributes["totalsRowCellStyle"]
             @current_column = col
           when "calculatedColumnFormula"
             @inside_calc_formula = true

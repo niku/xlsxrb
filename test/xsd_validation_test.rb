@@ -173,6 +173,33 @@ class XsdValidationTest < Test::Unit::TestCase
     end
   end
 
+  def test_table_column_attributes_validation
+    definition = lambda do |w|
+      w.sheet("TableSheet") do |s|
+        s.row(%w[ID Name])
+        s.row([1, "Alice"])
+        s.row(["Total", nil])
+        column = {
+          name: "ID", unique_name: "id", totals_row_label: "Total", header_row_dxf_id: 0, data_dxf_id: 0, totals_row_dxf_id: 0,
+          header_row_cell_style: "Normal", data_cell_style: "Normal", totals_row_cell_style: "Normal"
+        }
+        s.table("A1:B3", columns: [column, { name: "Name", totals_row_function: :count }], totals_row_count: 1)
+      end
+    end
+    streamed = Tempfile.new(["xsd_table_column_streamed", ".xlsx"])
+    built = Tempfile.new(["xsd_table_column_built", ".xlsx"])
+    begin
+      Xlsxrb.write(streamed.path, &definition)
+      Xlsxrb.write(built.path, Xlsxrb.build(&definition))
+
+      validate_xlsx_file(streamed.path)
+      validate_xlsx_file(built.path)
+    ensure
+      streamed.close!
+      built.close!
+    end
+  end
+
   def test_table_calculated_columns_and_totals_row_formula_validation
     tmp = Tempfile.new(["xsd_table_formulas", ".xlsx"])
     begin

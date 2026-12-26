@@ -2502,6 +2502,23 @@ class ElementsTest < Test::Unit::TestCase
     assert_nil(tc2.calculated_column_formula)
   end
 
+  test "table_column holds the name and the header and totals formatting of a column" do
+    attributes = { unique_name: "u1", header_row_dxf_id: 3, totals_row_dxf_id: 4, header_row_cell_style: "Heading 1", totals_row_cell_style: "Total" }
+    column = Xlsxrb::Elements::TableColumn.new(name: "a", data_cell_style: "Normal", **attributes)
+
+    assert_equal("u1", column.unique_name)
+    assert_equal(3, column.header_row_dxf_id)
+    assert_equal(4, column.totals_row_dxf_id)
+    assert_equal("Heading 1", column.header_row_cell_style)
+    assert_equal("Total", column.totals_row_cell_style)
+    assert_equal({ name: "a", data_cell_style: "Normal", **attributes }, column.to_h)
+    assert_equal(column, Xlsxrb::Elements::TableColumn.new(**column.to_h))
+    attributes.each_key do |name|
+      assert_not_equal(column, column.with(name => nil), name)
+      assert_nil(Xlsxrb::Elements::TableColumn.new(name: "a").public_send(name), name)
+    end
+  end
+
   # --- ThreadedComment ---
 
   test "threaded_comment initialization and accessors" do

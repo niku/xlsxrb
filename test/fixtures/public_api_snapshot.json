@@ -6820,6 +6820,20 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::TableColumn#header_row_cell_style": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::TableColumn#header_row_dxf_id": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::TableColumn#id": {
       "kind": "attr_reader",
       "signatures": [
@@ -6831,6 +6845,20 @@
       "kind": "attr_reader",
       "signatures": [
         "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::TableColumn#totals_row_cell_style": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::TableColumn#totals_row_dxf_id": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -6849,6 +6877,13 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::TableColumn#totals_row_label": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::TableColumn#unique_name": {
       "kind": "attr_reader",
       "signatures": [
         "String?"

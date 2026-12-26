@@ -468,6 +468,41 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal({ name: "b" }, workbook.sheets[0].tables[0].columns[1].to_h)
   end
 
+  test "a table column takes every key of a table column when built, streamed, and loaded" do
+    columns_xml = ->(io) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(io.string), &:read_all)["xl/tables/table1.xml"][%r{<tableColumns.*</tableColumns>}m] }
+    keys = {
+      unique_name: "u<1>", totals_row_function: :sum, totals_row_label: "Total", header_row_dxf_id: 0, data_dxf_id: 1, totals_row_dxf_id: 2,
+      header_row_cell_style: "Heading 1", data_cell_style: "Normal", totals_row_cell_style: "Total"
+    }
+    written = 'id="1" uniqueName="u&lt;1&gt;" name="a" totalsRowFunction="sum" totalsRowLabel="Total" headerRowDxfId="0" dataDxfId="1" totalsRowDxfId="2" ' \
+              'headerRowCellStyle="Heading 1" dataCellStyle="Normal" totalsRowCellStyle="Total"'
+    attributes = ->(xml) { xml[/<tableColumn id="1"[^>]*>/].scan(/\S+="[^"]*"/).sort }
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(%w[a b])
+        s.row([1, 2])
+        s.table("A1:B2", columns: [{ name: "a", **keys }, "b"])
+      end
+    end
+    built = Xlsxrb.build(&definition)
+    built_io = StringIO.new
+    Xlsxrb.write(built_io, built)
+    streamed_io = StringIO.new
+    Xlsxrb.write(streamed_io, &definition)
+    loaded = Xlsxrb.load(StringIO.new(streamed_io.string))
+    rewritten_io = StringIO.new
+    Xlsxrb.write(rewritten_io, loaded)
+
+    assert_equal({ name: "a", **keys }, built.sheets[0].tables[0].columns[0].to_h)
+    assert_equal([{ id: 1, name: "a", **keys }, { id: 2, name: "b" }], loaded.sheets[0].tables[0].columns.map(&:to_h))
+    assert_equal(loaded.sheets[0].tables[0].columns, Xlsxrb.load(StringIO.new(built_io.string)).sheets[0].tables[0].columns)
+    assert_equal(loaded.sheets[0].tables, Xlsxrb.load(StringIO.new(rewritten_io.string)).sheets[0].tables)
+    [built_io, streamed_io, rewritten_io].each do |io|
+      assert_equal(written.scan(/\S+="[^"]*"/).sort, attributes.call(columns_xml.call(io)))
+      assert_include(columns_xml.call(io), '<tableColumn id="2" name="b"/>')
+    end
+  end
+
   test "shared formula serialization and reader expansion" do
     tmp = Tempfile.new(["shared_formula", ".xlsx"])
     begin

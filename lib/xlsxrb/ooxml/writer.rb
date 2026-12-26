@@ -2860,13 +2860,16 @@ module Xlsxrb
                   trf = col[:totals_row_function] || ("custom" if tot_formula)
                   col_attrs = {
                     id: i + 1,
+                    uniqueName: col[:unique_name],
                     name: col_name || "",
                     totalsRowFunction: Elements::Enums.to_xml(:totals_row_function, trf),
                     totalsRowLabel: col[:totals_row_label],
                     dataDxfId: col[:data_dxf_id],
                     totalsRowDxfId: col[:totals_row_dxf_id],
                     headerRowDxfId: col[:header_row_dxf_id],
-                    dataCellStyle: col[:data_cell_style]
+                    headerRowCellStyle: col[:header_row_cell_style],
+                    dataCellStyle: col[:data_cell_style],
+                    totalsRowCellStyle: col[:totals_row_cell_style]
                   }
                   if calc_formula || tot_formula
                     xml.tag("tableColumn", col_attrs) do
