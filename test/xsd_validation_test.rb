@@ -1377,6 +1377,54 @@ class XsdValidationTest < Test::Unit::TestCase
     assert_include(written.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(percent)))), 'l="10%"')
   end
 
+  # The properties of a text run have elements of the same names as xdr:spPr for the fill and the
+  # outline of the text. They are not the fill and the line of the shape.
+  def test_shape_fill_and_line_are_read_from_sp_pr_only
+    gradient = '<a:gradFill><a:gsLst><a:gs pos="0"><a:srgbClr val="111111"/></a:gs><a:gs pos="100000"><a:srgbClr val="222222"/></a:gs></a:gsLst><a:lin ang="0"/></a:gradFill>'
+    outline = '<a:ln w="9525" cap="rnd"><a:solidFill><a:srgbClr val="333333"><a:alpha val="50000"/><a:lumMod val="50000"/></a:srgbClr></a:solidFill>' \
+              '<a:custDash><a:ds d="100000" sp="100000"/></a:custDash><a:headEnd type="triangle"/><a:tailEnd type="oval"/></a:ln>'
+    font_color = '<a:solidFill><a:srgbClr val="00FF00"/></a:solidFill>'
+    run_properties = {
+      "<a:ln><a:noFill/></a:ln><a:noFill/>" => { bold: true },
+      gradient => { bold: true },
+      '<a:pattFill prst="pct5"><a:fgClr><a:srgbClr val="111111"/></a:fgClr><a:bgClr><a:srgbClr val="222222"/></a:bgClr></a:pattFill>' => { bold: true },
+      "#{outline}#{font_color}" => { bold: true, color: "00FF00", line_width: 9525, line_cap: "rnd", line_color: "333333" },
+      "#{font_color}<a:uLn w=\"9525\"><a:solidFill><a:srgbClr val=\"444444\"/></a:solidFill></a:uLn><a:uFill><a:solidFill><a:srgbClr val=\"555555\"/></a:solidFill></a:uFill>" => { bold: true, color: "00FF00" },
+      "<a:uLn><a:noFill/></a:uLn><a:uFill><a:noFill/></a:uFill>" => { bold: true }
+    }
+    list_style = "<a:lstStyle><a:lvl1pPr><a:defRPr><a:ln><a:noFill/></a:ln><a:noFill/></a:defRPr></a:lvl1pPr></a:lstStyle>"
+    end_properties = "<a:endParaRPr><a:ln><a:noFill/></a:ln>#{gradient}</a:endParaRPr>"
+    shape_keys = %i[fill_color fill_alpha fill_color_transforms no_fill gradient_fill pattern_fill line_color line_alpha line_color_transforms
+                    line_width line_cap line_dash line_custom_dash head_end tail_end no_line]
+
+    [{ fill_color: "FF0000", line_color: "0000FF", line_width: 12_700 }, {}].each do |shape_options|
+      bytes = Xlsxrb.write do |w|
+        w.sheet("Runs") do |s|
+          s.row(["x"])
+          s.shape(preset: :rect, text: "x", text_font: { bold: true, color: "00FF00" }, **shape_options)
+        end
+      end
+      shape_properties = ->(xlsx) { Xlsxrb::Ooxml::ZipReader.new(StringIO.new(xlsx)).read_all.fetch("xl/drawings/drawing1.xml")[%r{<xdr:spPr>.*</xdr:spPr>}] }
+
+      run_properties.each do |children, font|
+        crafted = with_part(bytes, "xl/drawings/drawing1.xml") do |xml|
+          xml.sub(font_color, children).sub("<a:lstStyle/>", list_style).sub("</a:r></a:p>", "</a:r>#{end_properties}</a:p>")
+        end
+        Tempfile.create(["xsd_run_properties", ".xlsx"]) do |file|
+          file.binmode
+          file.write(crafted)
+          file.close
+          validate_xlsx_file(file.path)
+        end
+
+        shape = Xlsxrb.load(StringIO.new(crafted)).sheets.first.shapes.first.to_h
+        assert_equal(shape_options, shape.slice(*shape_keys), children)
+        assert_equal(font, shape[:text_font], children)
+        assert_equal(shape_properties.call(bytes), shape_properties.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(crafted)))), children)
+      end
+    end
+  end
+
   # The effects of a shape and of a font in it are written in the order of CT_EffectList,
   # whichever of them are given.
   def test_shape_and_font_effects_in_every_combination_xsd_validation

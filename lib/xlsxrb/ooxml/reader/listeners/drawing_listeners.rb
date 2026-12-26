@@ -307,6 +307,8 @@ module Xlsxrb
           @shapes = []
           @inside_anchor = false
           @inside_sp = false
+          @inside_sp_pr = false
+          @inside_underline = false
           @current_shape = nil
           @inside_from = false
           @inside_to = false
@@ -363,6 +365,12 @@ module Xlsxrb
             @current_shape[:textlink] = attributes["textlink"] if attributes["textlink"] && !attributes["textlink"].empty?
             @current_shape[:f_locks_text] = %w[1 true].include?(attributes["fLocksText"]) if attributes["fLocksText"]
             @current_shape[:published] = true if %w[1 true].include?(attributes["fPublished"])
+          when "spPr"
+            # The fill, the outline, and the effects of a shape are those of xdr:spPr. A text run
+            # has elements of the same names for its own fill and outline.
+            @inside_sp_pr = true if @inside_sp
+          when "uLn", "uFill"
+            @inside_underline = true if @inside_rpr
           when "cNvPr"
             if @inside_sp && @current_shape
               @current_shape[:name] = attributes["name"] if attributes["name"]
@@ -384,11 +392,11 @@ module Xlsxrb
           when "xfrm"
             @current_shape[:rotation] = attributes["rot"].to_i if @inside_sp && @current_shape && attributes["rot"]
           when "solidFill"
-            @inside_solid_fill = true if @inside_sp
+            @inside_solid_fill = true if @inside_sp && !@inside_underline
           when "highlight"
             @inside_highlight = true if @inside_rpr && @inside_sp
           when "gradFill"
-            if @inside_sp && @current_shape && !@inside_ln
+            if @inside_sp_pr && @current_shape && !@inside_ln
               @inside_grad_fill = true
               gf = { stops: [] }
               gf[:rot_with_shape] = %w[1 true].include?(attributes["rotWithShape"]) if attributes["rotWithShape"]
@@ -396,7 +404,7 @@ module Xlsxrb
               @current_shape[:gradient_fill] = gf
             end
           when "pattFill"
-            if @inside_sp && @current_shape && !@inside_ln
+            if @inside_sp_pr && @current_shape && !@inside_ln
               @inside_patt_fill = true
               @current_shape[:pattern_fill] = { preset: attributes["prst"] } if attributes["prst"]
             end
@@ -426,7 +434,7 @@ module Xlsxrb
               @inside_rpr_ln = true
               @current_text_font[:line_width] = attributes["w"].to_i if attributes["w"]
               @current_text_font[:line_cap] = attributes["cap"] if attributes["cap"]
-            elsif @inside_sp && @current_shape
+            elsif @inside_sp_pr && @current_shape
               @inside_ln = true
               @current_shape[:line_width] = attributes["w"].to_i if attributes["w"]
               @current_shape[:line_cap] = attributes["cap"] if attributes["cap"]
@@ -436,7 +444,7 @@ module Xlsxrb
           when "effectLst"
             if @inside_rpr && @current_text_font
               @inside_rpr_effect_lst = true
-            elsif @inside_sp
+            elsif @inside_sp_pr
               @inside_effect_lst = true
             end
           when "outerShdw"
@@ -544,13 +552,13 @@ module Xlsxrb
           when "prstDash"
             if @inside_rpr_ln && @current_text_font && attributes["val"]
               @current_text_font[:line_dash] = attributes["val"]
-            elsif @inside_sp && @inside_ln && @current_shape && attributes["val"]
+            elsif @inside_sp_pr && @inside_ln && @current_shape && attributes["val"]
               @current_shape[:line_dash] = attributes["val"]
             end
           when "custDash"
-            @inside_cust_dash = true if @inside_sp && @inside_ln && @current_shape
+            @inside_cust_dash = true if @inside_sp_pr && @inside_ln && @current_shape
           when "ds"
-            if @inside_cust_dash && @inside_sp && @inside_ln && @current_shape
+            if @inside_cust_dash && @inside_sp_pr && @inside_ln && @current_shape
               ds = {}
               ds[:d] = attributes["d"].to_i if attributes["d"]
               ds[:sp] = attributes["sp"].to_i if attributes["sp"]
@@ -560,25 +568,25 @@ module Xlsxrb
           when "round"
             if @inside_rpr_ln && @current_text_font
               @current_text_font[:line_join] = "round"
-            elsif @inside_sp && @inside_ln && @current_shape
+            elsif @inside_sp_pr && @inside_ln && @current_shape
               @current_shape[:line_join] = "round"
             end
           when "bevel"
             if @inside_rpr_ln && @current_text_font
               @current_text_font[:line_join] = "bevel"
-            elsif @inside_sp && @inside_ln && @current_shape
+            elsif @inside_sp_pr && @inside_ln && @current_shape
               @current_shape[:line_join] = "bevel"
             end
           when "miter"
             if @inside_rpr_ln && @current_text_font
               @current_text_font[:line_join] = "miter"
               @current_text_font[:line_miter_limit] = attributes["lim"].to_i if attributes["lim"]
-            elsif @inside_sp && @inside_ln && @current_shape
+            elsif @inside_sp_pr && @inside_ln && @current_shape
               @current_shape[:line_join] = "miter"
               @current_shape[:line_miter_limit] = attributes["lim"].to_i if attributes["lim"]
             end
           when "headEnd"
-            if @inside_sp && @inside_ln && @current_shape
+            if @inside_sp_pr && @inside_ln && @current_shape
               he = {}
               he[:type] = attributes["type"] if attributes["type"]
               he[:w] = attributes["w"] if attributes["w"]
@@ -586,7 +594,7 @@ module Xlsxrb
               @current_shape[:head_end] = he
             end
           when "tailEnd"
-            if @inside_sp && @inside_ln && @current_shape
+            if @inside_sp_pr && @inside_ln && @current_shape
               te = {}
               te[:type] = attributes["type"] if attributes["type"]
               te[:w] = attributes["w"] if attributes["w"]
@@ -605,7 +613,7 @@ module Xlsxrb
           when "schemeClr"
             assign_shape_color({ scheme: attributes["val"] }) if attributes["val"]
           when "noFill"
-            if @inside_sp && @current_shape
+            if @inside_sp_pr && @current_shape
               if @inside_ln
                 @current_shape[:no_line] = true
               else
@@ -621,14 +629,14 @@ module Xlsxrb
                 @current_shape[:inner_shadow][:alpha] = alpha_val if @current_shape[:inner_shadow]
               elsif @inside_glow && !@inside_rpr_effect_lst
                 @current_shape[:glow][:alpha] = alpha_val if @current_shape[:glow]
-              elsif @inside_ln && @inside_solid_fill && !@inside_rpr
+              elsif @inside_sp_pr && @inside_ln && @inside_solid_fill
                 @current_shape[:line_alpha] = alpha_val
-              elsif @inside_solid_fill && !@inside_ln && !@inside_rpr
+              elsif @inside_sp_pr && @inside_solid_fill && !@inside_ln
                 @current_shape[:fill_alpha] = alpha_val
               end
             end
           when "tint", "shade", "lumMod", "lumOff", "satMod", "satOff", "hueMod", "hueOff"
-            if @inside_sp && @current_shape && @inside_solid_fill && !@inside_rpr && attributes["val"]
+            if @inside_sp_pr && @current_shape && @inside_solid_fill && attributes["val"]
               t = { type: name, val: attributes["val"].to_i }
               if @inside_ln
                 (@current_shape[:line_color_transforms] ||= []) << t
@@ -895,6 +903,7 @@ module Xlsxrb
             end
             @current_shape = nil
             @inside_sp = false
+            @inside_sp_pr = false
             @inside_tx_body = false
           when "twoCellAnchor", "oneCellAnchor"
             @shapes.last[:locks_with_sheet] = @anchor_locks_with_sheet == "1" if @anchor_locks_with_sheet && !@shapes.empty?
@@ -910,6 +919,10 @@ module Xlsxrb
             @inside_from = false
           when "to"
             @inside_to = false
+          when "spPr"
+            @inside_sp_pr = false
+          when "uLn", "uFill"
+            @inside_underline = false
           when "solidFill"
             @inside_solid_fill = false
           when "highlight"
@@ -1040,7 +1053,7 @@ module Xlsxrb
             elsif @inside_bg_clr
               @current_shape[:pattern_fill][:bg_color] = color_value
             end
-          elsif @inside_sp && @current_shape && @inside_solid_fill && !@inside_rpr
+          elsif @inside_sp_pr && @current_shape && @inside_solid_fill
             if @inside_ln
               @current_shape[:line_color] = color_value
             else
