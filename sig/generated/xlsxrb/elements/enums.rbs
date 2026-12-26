@@ -46,6 +46,18 @@ module Xlsxrb
       # : (Symbol category, untyped value) -> String?
       def self.to_xml: (Symbol category, untyped value) -> String?
 
+      # Converts a value to the OOXML token of an attribute that takes nothing but the tokens of
+      # +category+: a canonical Symbol to its token, and a token, as a String or a Symbol, to itself.
+      # The line options of a workbook loaded from a file hold tokens.
+      #
+      # @param category [Symbol] Enum category name.
+      # @param value [Object] Canonical Symbol or OOXML token.
+      # @param name [Symbol, String] Option name used in error messages.
+      # @return [String, nil]
+      # @raise [ArgumentError] If +value+ is non-nil and neither a canonical Symbol nor a token of +category+.
+      # : (Symbol category, untyped value, ?name: Symbol | String) -> String?
+      def self.to_xml!: (Symbol category, untyped value, ?name: Symbol | String) -> String?
+
       # Validates and returns a canonical Symbol for strict high-level DSL inputs.
       # Rejects Strings and non-canonical camelCase Symbols with ArgumentError.
       #

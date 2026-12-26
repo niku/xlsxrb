@@ -216,6 +216,25 @@ module Xlsxrb
         chart_error_value_type: enum_map(%w[cust fixedVal percentage stdDev stdErr]),
         chart_layout_target: enum_map(%w[inner outer]),
         chart_layout_mode: enum_map(%w[edge factor]),
+        line_cap: { round: "rnd", square: "sq", flat: "flat" }.freeze,
+        line_compound: { single: "sng", double: "dbl", thick_thin: "thickThin", thin_thick: "thinThick", triple: "tri" }.freeze,
+        line_alignment: { center: "ctr", inset: "in" }.freeze,
+        line_dash: {
+          solid: "solid",
+          dot: "dot",
+          dash: "dash",
+          large_dash: "lgDash",
+          dash_dot: "dashDot",
+          large_dash_dot: "lgDashDot",
+          large_dash_dot_dot: "lgDashDotDot",
+          system_dash: "sysDash",
+          system_dot: "sysDot",
+          system_dash_dot: "sysDashDot",
+          system_dash_dot_dot: "sysDashDotDot"
+        }.freeze,
+        line_join: enum_map(%w[round bevel miter]),
+        line_end_type: enum_map(%w[none triangle stealth diamond oval arrow]),
+        line_end_size: { small: "sm", medium: "med", large: "lg" }.freeze,
         shape_preset: enum_map(SHAPE_PRESET_VALUES)
       }.freeze
       private_constant :TO_XML
@@ -260,6 +279,20 @@ module Xlsxrb
         return nil if value.nil?
 
         (TO_XML.fetch(category)[value] || value).to_s
+      end
+
+      # Converts a value to the OOXML token of an attribute that takes nothing but the tokens of
+      # +category+: a canonical Symbol to its token, and a token, as a String or a Symbol, to itself.
+      # The line options of a workbook loaded from a file hold tokens.
+      #
+      # @param category [Symbol] Enum category name.
+      # @param value [Object] Canonical Symbol or OOXML token.
+      # @param name [Symbol, String] Option name used in error messages.
+      # @return [String, nil]
+      # @raise [ArgumentError] If +value+ is non-nil and neither a canonical Symbol nor a token of +category+.
+      #: (Symbol category, untyped value, ?name: Symbol | String) -> String?
+      def self.to_xml!(category, value, name: category)
+        to_xml(category, normalize_input!(category, from_xml(category, value), name: name))
       end
 
       # Validates and returns a canonical Symbol for strict high-level DSL inputs.

@@ -2387,6 +2387,7 @@ module Xlsxrb
         options = DslHelpers.validate_chart_options!(builder.options.merge(options))
       end
       DslHelpers.warn_bar_chart_without_direction(options)
+      DslHelpers.warn_chart_line_tokens(options)
 
       options = { from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0 }.merge(options)
       DslHelpers.validate_drawing_anchor!(
@@ -2958,6 +2959,7 @@ module Xlsxrb
         context: "shape"
       )
       DslHelpers.validate_shape_parts!(shape_data)
+      DslHelpers.validate_shape_line_options!(shape_data)
       @current_shapes << shape_data
       nil
     end

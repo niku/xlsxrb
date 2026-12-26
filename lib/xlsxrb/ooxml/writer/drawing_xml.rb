@@ -502,9 +502,9 @@ module Xlsxrb
               "a:ln",
               {
                 w: shape[:line_width]&.to_i,
-                cap: shape[:line_cap],
-                algn: shape[:line_align],
-                cmpd: shape[:line_compound]
+                cap: line_token(:line_cap, shape[:line_cap]),
+                algn: line_token(:line_alignment, shape[:line_align], :line_align),
+                cmpd: line_token(:line_compound, shape[:line_compound])
               }
             ) do
               if shape[:line_color]
@@ -518,8 +518,8 @@ module Xlsxrb
                     xml.empty_tag("a:ds", { d: ds[:d] || "", sp: ds[:sp] || "" })
                   end
                 end
-              elsif shape[:line_dash]
-                xml.empty_tag("a:prstDash", { val: shape[:line_dash] })
+              else
+                write_preset_dash_xml(xml, shape[:line_dash])
               end
               write_line_join_xml(xml, shape[:line_join], shape[:line_miter_limit])
               write_line_end_xml(xml, "headEnd", shape[:head_end])
@@ -528,9 +528,25 @@ module Xlsxrb
           end
         end
 
+        # The OOXML token of a line option. A String is written as it is: it is what a loaded
+        # workbook holds, a token or a value xlsxrb does not know, which is written back as it was
+        # read. A Symbol is a canonical Symbol or a token; any other Symbol raises ArgumentError.
+        # : (::Symbol category, untyped value, ?::Symbol name) -> ::String?
+        def line_token(category, value, name = category)
+          return value if value.is_a?(String)
+
+          Elements::Enums.to_xml!(category, value, name: name) if value
+        end
+
+        # : (XmlBuilder xml, untyped line_dash) -> void
+        def write_preset_dash_xml(xml, line_dash)
+          xml.empty_tag("a:prstDash", { val: line_token(:line_dash, line_dash) }) if line_dash
+        end
+
+        # A join is an element, so a value that names none of the three writes nothing.
         # : (XmlBuilder xml, untyped line_join, untyped miter_limit) -> void
         def write_line_join_xml(xml, line_join, miter_limit)
-          case line_join
+          case Elements::Enums.to_xml(:line_join, line_join)
           when "round" then xml.empty_tag("a:round")
           when "bevel" then xml.empty_tag("a:bevel")
           when "miter" then xml.empty_tag("a:miter", { lim: miter_limit&.to_i })
@@ -799,9 +815,9 @@ module Xlsxrb
 
           xml.tag(tag, attrs) do
             if has_ln
-              xml.tag("a:ln", { w: font[:line_width]&.to_i, cap: font[:line_cap] }) do
+              xml.tag("a:ln", { w: font[:line_width]&.to_i, cap: line_token(:line_cap, font[:line_cap]) }) do
                 xml.tag("a:solidFill") { write_drawing_color_xml(xml, font[:line_color]) } if font[:line_color]
-                xml.empty_tag("a:prstDash", { val: font[:line_dash] }) if font[:line_dash]
+                write_preset_dash_xml(xml, font[:line_dash])
                 write_line_join_xml(xml, font[:line_join], font[:line_miter_limit])
               end
             end
@@ -1145,7 +1161,7 @@ module Xlsxrb
                 if chart[line_color_key] || chart[line_dash_key]
                   xml.tag("a:ln", { w: chart[line_width_key] }) do
                     xml.tag("a:solidFill") { write_drawing_color_xml(xml, chart[line_color_key]) } if chart[line_color_key]
-                    xml.empty_tag("a:prstDash", { val: chart[line_dash_key] }) if chart[line_dash_key]
+                    write_preset_dash_xml(xml, chart[line_dash_key])
                   end
                 end
               end
@@ -1231,7 +1247,7 @@ module Xlsxrb
                 if wall[:line_color] || wall[:line_dash]
                   xml.tag("a:ln", { w: wall[:line_width] }) do
                     xml.tag("a:solidFill") { write_drawing_color_xml(xml, wall[:line_color]) } if wall[:line_color]
-                    xml.empty_tag("a:prstDash", { val: wall[:line_dash] }) if wall[:line_dash]
+                    write_preset_dash_xml(xml, wall[:line_dash])
                   end
                 end
               end
@@ -1467,10 +1483,10 @@ module Xlsxrb
             xml.empty_tag("a:noFill") if ser[:no_fill]
             if has_ln
               lw = ser[:line_width] ? (ser[:line_width] * 12_700).to_i : nil
-              xml.tag("a:ln", { w: lw, cap: ser[:line_cap] }) do
+              xml.tag("a:ln", { w: lw, cap: line_token(:line_cap, ser[:line_cap]) }) do
                 xml.empty_tag("a:noFill") if ser[:no_line]
                 xml.tag("a:solidFill") { write_drawing_color_xml(xml, ser[:line_color]) } if ser[:line_color]
-                xml.empty_tag("a:prstDash", { val: ser[:line_dash] }) if ser[:line_dash]
+                write_preset_dash_xml(xml, ser[:line_dash])
                 write_line_join_xml(xml, ser[:line_join], ser[:line_miter_limit])
               end
             end
@@ -1495,7 +1511,7 @@ module Xlsxrb
                   lw = source[:marker_line_width] ? (source[:marker_line_width] * 12_700).to_i : nil
                   xml.tag("a:ln", { w: lw }) do
                     xml.tag("a:solidFill") { write_drawing_color_xml(xml, source[:marker_line_color]) } if source[:marker_line_color]
-                    xml.empty_tag("a:prstDash", { val: source[:marker_line_dash] }) if source[:marker_line_dash]
+                    write_preset_dash_xml(xml, source[:marker_line_dash])
                   end
                 end
               end
@@ -1726,7 +1742,7 @@ module Xlsxrb
                 if chart[:cat_axis_line_color] || chart[:cat_axis_line_dash]
                   xml.tag("a:ln", { w: chart[:cat_axis_line_width] }) do
                     xml.tag("a:solidFill") { write_drawing_color_xml(xml, chart[:cat_axis_line_color]) } if chart[:cat_axis_line_color]
-                    xml.empty_tag("a:prstDash", { val: chart[:cat_axis_line_dash] }) if chart[:cat_axis_line_dash]
+                    write_preset_dash_xml(xml, chart[:cat_axis_line_dash])
                   end
                 end
               end
@@ -1873,7 +1889,7 @@ module Xlsxrb
               end
           xml.tag("a:ln", { w: w }) do
             xml.tag("a:solidFill") { write_drawing_color_xml(xml, line_color) } if line_color
-            xml.empty_tag("a:prstDash", { val: line_dash }) if line_dash
+            write_preset_dash_xml(xml, line_dash)
           end
         end
 

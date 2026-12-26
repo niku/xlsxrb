@@ -5632,6 +5632,49 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(enums.symbols_for(:cf_operator).frozen?)
   end
 
+  test "Enums spells out the words that the OOXML tokens of the line options shorten" do
+    enums = Xlsxrb::Elements::Enums
+    {
+      line_cap: { round: "rnd", square: "sq", flat: "flat" },
+      line_compound: { single: "sng", double: "dbl", thick_thin: "thickThin", thin_thick: "thinThick", triple: "tri" },
+      line_alignment: { center: "ctr", inset: "in" },
+      line_dash: {
+        solid: "solid", dot: "dot", dash: "dash", large_dash: "lgDash", dash_dot: "dashDot", large_dash_dot: "lgDashDot",
+        large_dash_dot_dot: "lgDashDotDot", system_dash: "sysDash", system_dot: "sysDot", system_dash_dot: "sysDashDot",
+        system_dash_dot_dot: "sysDashDotDot"
+      },
+      line_join: { round: "round", bevel: "bevel", miter: "miter" },
+      line_end_type: { none: "none", triangle: "triangle", stealth: "stealth", diamond: "diamond", oval: "oval", arrow: "arrow" },
+      line_end_size: { small: "sm", medium: "med", large: "lg" }
+    }.each do |category, tokens|
+      assert_equal(tokens.keys, enums.symbols_for(category), category.inspect)
+      assert_equal(tokens.values, enums.xml_values_for(category), category.inspect)
+      tokens.each do |symbol, token|
+        assert_equal(token, enums.to_xml(category, symbol))
+        assert_equal(symbol, enums.from_xml(category, token))
+      end
+    end
+  end
+
+  test "Enums.to_xml! gives the token of a canonical Symbol or of a token, and raises for another value" do
+    enums = Xlsxrb::Elements::Enums
+    { :system_dash => "sysDash", "sysDash" => "sysDash", :sysDash => "sysDash", :dash => "dash", "dash" => "dash", nil => nil }.each do |given, token|
+      assert_equal(token, enums.to_xml!(:line_dash, given), given.inspect)
+    end
+    assert_equal("rnd", enums.to_xml!(:line_cap, :round, name: :cap))
+
+    caps = "(expected a canonical Symbol such as :round, :square, :flat)"
+    {
+      [:line_cap, "round", {}] => "Invalid line_cap: \"round\" #{caps}; did you mean :round?",
+      [:line_cap, :rounded, { name: "series line_cap" }] => "Invalid series line_cap: :rounded #{caps}; did you mean :round?",
+      [:line_cap, 5, { name: :cap }] => "Invalid cap: 5 #{caps}",
+      [:line_cap, false, {}] => "Invalid line_cap: false #{caps}",
+      [:line_end_size, "medium", {}] => 'Invalid line_end_size: "medium" (expected a canonical Symbol such as :small, :medium, :large); did you mean :medium?'
+    }.each do |(category, value, kwargs), message|
+      assert_raise(ArgumentError.new(message)) { enums.to_xml!(category, value, **kwargs) }
+    end
+  end
+
   test "Enums maps XML values to snake_case Symbols and keeps the XML value of each" do
     enums = Xlsxrb::Elements::Enums
     {

@@ -1533,8 +1533,19 @@ module Xlsxrb
       sec_val_axis_cross_between: :chart_axis_cross_between,
       cat_axis_base_time_unit: :chart_time_unit,
       cat_axis_major_time_unit: :chart_time_unit,
-      cat_axis_minor_time_unit: :chart_time_unit
+      cat_axis_minor_time_unit: :chart_time_unit,
+      title_line_dash: :line_dash,
+      cat_axis_title_line_dash: :line_dash,
+      val_axis_title_line_dash: :line_dash,
+      sec_val_axis_title_line_dash: :line_dash,
+      cat_axis_line_dash: :line_dash,
+      val_axis_line_dash: :line_dash,
+      sec_val_axis_line_dash: :line_dash,
+      plot_area_line_dash: :line_dash,
+      chart_line_dash: :line_dash
     }.freeze
+    # The line of a part of a chart: its title, an axis, the gridlines, a wall, and so on.
+    CHART_LINE_ENUMS = { line_dash: :line_dash }.freeze
     CHART_LAYOUT_ENUMS = {
       target: :chart_layout_target,
       x_mode: :chart_layout_mode,
@@ -1542,15 +1553,21 @@ module Xlsxrb
       w_mode: :chart_layout_mode,
       h_mode: :chart_layout_mode
     }.freeze
-    CHART_LEGEND_ENUMS = { position: :chart_legend_position, layout: CHART_LAYOUT_ENUMS }.freeze
+    CHART_LEGEND_ENUMS = { position: :chart_legend_position, layout: CHART_LAYOUT_ENUMS, **CHART_LINE_ENUMS }.freeze
     CHART_DATA_LABELS_ENUMS = {
       position: :chart_data_label_position,
-      labels: { position: :chart_data_label_position, layout: CHART_LAYOUT_ENUMS }.freeze
+      labels: { position: :chart_data_label_position, layout: CHART_LAYOUT_ENUMS, **CHART_LINE_ENUMS }.freeze,
+      leader_lines: CHART_LINE_ENUMS,
+      **CHART_LINE_ENUMS
     }.freeze
-    CHART_DISP_UNITS_ENUMS = { nil => :chart_built_in_unit, built_in_unit: :chart_built_in_unit }.freeze
+    CHART_DISP_UNITS_ENUMS = { nil => :chart_built_in_unit, built_in_unit: :chart_built_in_unit, label: CHART_LINE_ENUMS }.freeze
     CHART_AXIS_ENUMS = {
       pos: "unknown keyword: :pos for chart axis; use :position",
       disp_units: CHART_DISP_UNITS_ENUMS,
+      title: CHART_LINE_ENUMS,
+      major_gridlines: CHART_LINE_ENUMS,
+      minor_gridlines: CHART_LINE_ENUMS,
+      **CHART_LINE_ENUMS,
       orientation: :chart_axis_orientation,
       position: :chart_axis_position,
       tick_lbl_pos: :chart_tick_label_position,
@@ -1563,11 +1580,14 @@ module Xlsxrb
       major_time_unit: :chart_time_unit,
       minor_time_unit: :chart_time_unit
     }.freeze
-    CHART_TRENDLINE_ENUMS = { type: :chart_trendline_type, label: { layout: CHART_LAYOUT_ENUMS }.freeze }.freeze
+    CHART_TRENDLINE_ENUMS = {
+      type: :chart_trendline_type, label: { layout: CHART_LAYOUT_ENUMS, **CHART_LINE_ENUMS }.freeze, **CHART_LINE_ENUMS
+    }.freeze
     CHART_ERROR_BAR_ENUMS = {
       direction: :chart_error_direction,
       bar_type: :chart_error_bar_type,
-      val_type: :chart_error_value_type
+      val_type: :chart_error_value_type,
+      **CHART_LINE_ENUMS
     }.freeze
     CHART_MARKER_ENUMS = { symbol: :chart_marker_style }.freeze
     CHART_SERIES_ENUMS = {
@@ -1577,9 +1597,13 @@ module Xlsxrb
       chart_type: :chart_type,
       shape: :chart_bar_shape,
       marker_symbol: :chart_marker_style,
+      marker_line_dash: :line_dash,
+      line_cap: :line_cap,
+      line_join: :line_join,
+      **CHART_LINE_ENUMS,
       marker: CHART_MARKER_ENUMS,
       data_labels: CHART_DATA_LABELS_ENUMS,
-      data_points: { marker_symbol: :chart_marker_style }.freeze,
+      data_points: { marker_symbol: :chart_marker_style, marker_line_dash: :line_dash, **CHART_LINE_ENUMS }.freeze,
       trendline: CHART_TRENDLINE_ENUMS,
       trendlines: CHART_TRENDLINE_ENUMS,
       error_bars: CHART_ERROR_BAR_ENUMS,
@@ -1596,20 +1620,65 @@ module Xlsxrb
       secondary_value_axis: CHART_AXIS_ENUMS,
       secondary_axis: CHART_AXIS_ENUMS,
       series_axis: CHART_AXIS_ENUMS,
+      cat_axis_title: CHART_LINE_ENUMS,
+      val_axis_title: CHART_LINE_ENUMS,
+      sec_val_axis_title: CHART_LINE_ENUMS,
+      cat_axis_major_gridlines: CHART_LINE_ENUMS,
+      cat_axis_minor_gridlines: CHART_LINE_ENUMS,
+      val_axis_major_gridlines: CHART_LINE_ENUMS,
+      val_axis_minor_gridlines: CHART_LINE_ENUMS,
+      sec_val_axis_major_gridlines: CHART_LINE_ENUMS,
+      sec_val_axis_minor_gridlines: CHART_LINE_ENUMS,
       plot_area_layout: CHART_LAYOUT_ENUMS,
-      plot_area: { layout: CHART_LAYOUT_ENUMS }.freeze,
+      plot_area: { layout: CHART_LAYOUT_ENUMS, **CHART_LINE_ENUMS }.freeze,
+      chart_space: CHART_LINE_ENUMS,
       title_layout: CHART_LAYOUT_ENUMS,
-      title: { layout: CHART_LAYOUT_ENUMS }.freeze,
+      title: { layout: CHART_LAYOUT_ENUMS, **CHART_LINE_ENUMS }.freeze,
       print_settings: { page_setup: { orientation: :orientation }.freeze }.freeze,
-      pivot_fmts: { marker: CHART_MARKER_ENUMS }.freeze,
+      pivot_fmts: { marker: CHART_MARKER_ENUMS, **CHART_LINE_ENUMS }.freeze,
+      band_fmts: CHART_LINE_ENUMS,
+      data_table: CHART_LINE_ENUMS,
+      floor: CHART_LINE_ENUMS,
+      side_wall: CHART_LINE_ENUMS,
+      back_wall: CHART_LINE_ENUMS,
+      drop_lines: CHART_LINE_ENUMS,
+      hi_low_lines: CHART_LINE_ENUMS,
+      ser_lines: CHART_LINE_ENUMS,
+      up_down_bars: { up_bars: CHART_LINE_ENUMS, down_bars: CHART_LINE_ENUMS }.freeze,
       series: CHART_SERIES_ENUMS
     }.freeze
+    # The line options of a shape, as far as the writer writes each: those of the outline, with
+    # the preset dash where no custom dash replaces it, those of the fonts of the paragraph made
+    # of text:, and those of the fonts of an entry of text_paragraphs:, whose font: is written
+    # where the entry has no runs:.
+    SHAPE_LINE_END_ENUMS = { type: :line_end_type, w: :line_end_size, len: :line_end_size }.freeze
+    SHAPE_CUSTOM_DASH_LINE_ENUMS = {
+      line_cap: :line_cap, line_align: :line_alignment, line_compound: :line_compound, line_join: :line_join,
+      head_end: SHAPE_LINE_END_ENUMS, tail_end: SHAPE_LINE_END_ENUMS
+    }.freeze
+    SHAPE_LINE_ENUMS = { **SHAPE_CUSTOM_DASH_LINE_ENUMS, line_dash: :line_dash }.freeze
+    SHAPE_FONT_LINE_ENUMS = { line_cap: :line_cap, line_dash: :line_dash, line_join: :line_join }.freeze
+    SHAPE_TEXT_LINE_ENUMS = {
+      text_font: SHAPE_FONT_LINE_ENUMS, text_def_rpr: SHAPE_FONT_LINE_ENUMS, text_end_para_rpr: SHAPE_FONT_LINE_ENUMS
+    }.freeze
+    SHAPE_RUNS_LINE_ENUMS = {
+      runs: { font: SHAPE_FONT_LINE_ENUMS }.freeze, def_rpr: SHAPE_FONT_LINE_ENUMS, end_para_rpr: SHAPE_FONT_LINE_ENUMS
+    }.freeze
+    SHAPE_PARAGRAPH_LINE_ENUMS = {
+      font: SHAPE_FONT_LINE_ENUMS, def_rpr: SHAPE_FONT_LINE_ENUMS, end_para_rpr: SHAPE_FONT_LINE_ENUMS
+    }.freeze
+    # The enumerations of the line options. These options wrote the value they were given until
+    # they had an enumeration, so an OOXML token is still taken for them until 0.4.0, and warns.
+    LINE_ENUM_CATEGORIES = %i[line_cap line_compound line_alignment line_dash line_join line_end_type line_end_size].freeze
     private_constant :DATA_VALIDATION_ENUMS, :CONDITIONAL_FORMAT_ENUMS, :FONT_FILL_STYLE_ENUMS,
-                     :CHART_LAYOUT_ENUMS, :CHART_LEGEND_ENUMS, :CHART_DATA_LABELS_ENUMS, :CHART_DISP_UNITS_ENUMS,
+                     :CHART_LINE_ENUMS, :CHART_LAYOUT_ENUMS, :CHART_LEGEND_ENUMS, :CHART_DATA_LABELS_ENUMS, :CHART_DISP_UNITS_ENUMS,
                      :CHART_AXIS_ENUMS, :CHART_TRENDLINE_ENUMS, :CHART_ERROR_BAR_ENUMS, :CHART_MARKER_ENUMS,
-                     :CHART_SERIES_ENUMS, :CHART_OPTION_ENUMS
+                     :CHART_SERIES_ENUMS, :CHART_OPTION_ENUMS, :SHAPE_LINE_END_ENUMS, :SHAPE_CUSTOM_DASH_LINE_ENUMS,
+                     :SHAPE_LINE_ENUMS, :SHAPE_FONT_LINE_ENUMS, :SHAPE_TEXT_LINE_ENUMS, :SHAPE_RUNS_LINE_ENUMS,
+                     :SHAPE_PARAGRAPH_LINE_ENUMS, :LINE_ENUM_CATEGORIES
 
     # Raises ArgumentError unless the values in +value+ that +enums+ names are canonical Symbols.
+    # A line option also takes an OOXML token, as {validate_line_value!} describes.
     #
     # +enums+ maps an option to its {Elements::Enums} category, to the table of a nested Hash or
     # Array of Hashes, or to the error message for an option that is not accepted. A +nil+ key gives
@@ -1618,17 +1687,74 @@ module Xlsxrb
     # @api private
     #: (untyped value, untyped enums, ?untyped name) -> untyped
     def self.validate_nested_enums!(value, enums, name = nil)
-      case enums
-      when Symbol then Elements::Enums.normalize_input!(enums, value, name: name)
-      when String then raise ArgumentError, enums
-      when Hash
-        case value
-        when Hash then value.each { |key, item| validate_nested_enums!(item, enums[key], key) }
-        when Array then value.each { |item| validate_nested_enums!(item, enums, name) }
-        else validate_nested_enums!(value, enums[nil], name)
+      each_nested_enum(value, enums, name) do |category, item, key, holder|
+        if LINE_ENUM_CATEGORIES.include?(category)
+          validate_line_value!(category, item, line_option_name(key, holder))
+        else
+          Elements::Enums.normalize_input!(category, item, name: key)
         end
       end
       value
+    end
+
+    # Yields the {Elements::Enums} category, the value, and the name of each option in +value+
+    # that +enums+ names, with the name of the option whose Hash holds it, and raises
+    # ArgumentError for an option that +enums+ does not accept.
+    #
+    # @api private
+    #: (untyped value, untyped enums, ?untyped name, ?untyped holder) { (Symbol, untyped, untyped, untyped) -> void } -> void
+    def self.each_nested_enum(value, enums, name = nil, holder = nil, &)
+      case enums
+      when Symbol then yield enums, value, name, holder
+      when String then raise ArgumentError, enums
+      when Hash
+        case value
+        when Hash then value.each { |key, item| each_nested_enum(item, enums[key], key, name, &) }
+        when Array then value.each { |item| each_nested_enum(item, enums, name, holder, &) }
+        else each_nested_enum(value, enums[nil], name, holder, &)
+        end
+      end
+    end
+
+    # The name of a line option in messages: +line_dash+, or +head_end w+ for an option in a Hash.
+    #
+    # @api private
+    #: (untyped name, untyped holder) -> String
+    def self.line_option_name(name, holder)
+      [holder, name].compact.join(" ")
+    end
+
+    # Raises ArgumentError for a line option that is neither a canonical Symbol of +category+ nor
+    # one of its OOXML tokens, which is what the writer wrote into the file as it was given. A line
+    # join is an element, and a value that names none was left out of the file, so it is not
+    # rejected. nil and false stand for an option that is not given.
+    #
+    # @api private
+    #: (Symbol category, untyped value, untyped name) -> void
+    def self.validate_line_value!(category, value, name)
+      Elements::Enums.to_xml!(category, value, name: name) if value && !category.equal?(:line_join)
+    end
+
+    # Warns for each line option in +value+ that +enums+ names and that 0.4.0 rejects: an OOXML
+    # token given in place of the canonical Symbol, and a line join that names no join. +value+
+    # has passed {validate_nested_enums!}.
+    #
+    # @api private
+    #: (untyped value, untyped enums) -> void
+    def self.warn_line_tokens(value, enums)
+      each_nested_enum(value, enums) do |category, item, key, holder|
+        next unless item && LINE_ENUM_CATEGORIES.include?(category)
+
+        canonical = Elements::Enums.from_xml(category, item)
+        symbols = Elements::Enums.symbols_for(category)
+        option = "#{line_option_name(key, holder)}: #{item.inspect}"
+        if !symbols.include?(canonical)
+          Deprecation.warn("#{option} is not one of #{symbols.map(&:inspect).join(", ")} and is not written. " \
+                           "It will be rejected in version 0.4.0.", uplevel: nil)
+        elsif !canonical.equal?(item)
+          Deprecation.warn("#{option} is deprecated; use #{canonical.inspect}. It will be rejected in version 0.4.0.", uplevel: nil)
+        end
+      end
     end
 
     # Returns +value+ with the DrawingML colors that +contexts+ names converted by {normalize_drawing_color!}.
@@ -1801,6 +1927,32 @@ module Xlsxrb
       shape
     end
 
+    # Raises ArgumentError for a line option of a shape that holds a value the writer cannot
+    # write, and warns for one that 0.4.0 rejects, as {validate_line_value!} and {warn_line_tokens}
+    # describe. An option is checked only where the writer writes it: none of the outline with
+    # no_line:, no line_dash: with line_custom_dash:, and the fonts as {validate_shape_parts!}
+    # checks them, after which this is called.
+    #
+    # @param shape [Hash] The keywords of the shape, text: included.
+    # @return [Hash] The shape.
+    # @raise [ArgumentError] If a line option that is written holds such a value.
+    # @api private
+    #: (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
+    def self.validate_shape_line_options!(shape)
+      parts = [] #: Array[[untyped, Hash[Symbol, untyped]]]
+      parts << [shape, shape[:line_custom_dash] ? SHAPE_CUSTOM_DASH_LINE_ENUMS : SHAPE_LINE_ENUMS] unless shape[:no_line]
+      if (paragraphs = shape[:text_paragraphs])
+        paragraphs.each { |paragraph| parts << [paragraph, paragraph[:runs] ? SHAPE_RUNS_LINE_ENUMS : SHAPE_PARAGRAPH_LINE_ENUMS] }
+      elsif shape[:text]
+        parts << [shape, SHAPE_TEXT_LINE_ENUMS]
+      end
+      parts.each do |value, enums|
+        validate_nested_enums!(value, enums)
+        warn_line_tokens(value, enums)
+      end
+      shape
+    end
+
     # The writer goes through the value with each, so an empty collection of another kind
     # is written as an empty Array is.
     #
@@ -1898,6 +2050,16 @@ module Xlsxrb
               else value
               end]
       end
+    end
+
+    # Warns for the line options of a chart that 0.4.0 rejects, as {warn_line_tokens} describes.
+    #
+    # @param options [Hash] Chart options that have passed {validate_chart_options!}.
+    # @return [void]
+    # @api private
+    #: (Hash[Symbol, untyped] options) -> void
+    def self.warn_chart_line_tokens(options)
+      warn_line_tokens(options, CHART_OPTION_ENUMS)
     end
 
     # Warns about a chart of type +:bar+ whose direction is left out, because 0.4.0 changes what it writes.

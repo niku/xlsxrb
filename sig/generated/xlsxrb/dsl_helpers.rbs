@@ -814,6 +814,9 @@ module Xlsxrb
 
     CHART_ENUMS: untyped
 
+    # The line of a part of a chart: its title, an axis, the gridlines, a wall, and so on.
+    CHART_LINE_ENUMS: untyped
+
     CHART_LAYOUT_ENUMS: untyped
 
     CHART_LEGEND_ENUMS: untyped
@@ -834,7 +837,30 @@ module Xlsxrb
 
     CHART_OPTION_ENUMS: untyped
 
+    # The line options of a shape, as far as the writer writes each: those of the outline, with
+    # the preset dash where no custom dash replaces it, those of the fonts of the paragraph made
+    # of text:, and those of the fonts of an entry of text_paragraphs:, whose font: is written
+    # where the entry has no runs:.
+    SHAPE_LINE_END_ENUMS: untyped
+
+    SHAPE_CUSTOM_DASH_LINE_ENUMS: untyped
+
+    SHAPE_LINE_ENUMS: untyped
+
+    SHAPE_FONT_LINE_ENUMS: untyped
+
+    SHAPE_TEXT_LINE_ENUMS: untyped
+
+    SHAPE_RUNS_LINE_ENUMS: untyped
+
+    SHAPE_PARAGRAPH_LINE_ENUMS: untyped
+
+    # The enumerations of the line options. These options wrote the value they were given until
+    # they had an enumeration, so an OOXML token is still taken for them until 0.4.0, and warns.
+    LINE_ENUM_CATEGORIES: untyped
+
     # Raises ArgumentError unless the values in +value+ that +enums+ names are canonical Symbols.
+    # A line option also takes an OOXML token, as {validate_line_value!} describes.
     #
     # +enums+ maps an option to its {Elements::Enums} category, to the table of a nested Hash or
     # Array of Hashes, or to the error message for an option that is not accepted. A +nil+ key gives
@@ -843,6 +869,37 @@ module Xlsxrb
     # @api private
     # : (untyped value, untyped enums, ?untyped name) -> untyped
     def self.validate_nested_enums!: (untyped value, untyped enums, ?untyped name) -> untyped
+
+    # Yields the {Elements::Enums} category, the value, and the name of each option in +value+
+    # that +enums+ names, with the name of the option whose Hash holds it, and raises
+    # ArgumentError for an option that +enums+ does not accept.
+    #
+    # @api private
+    # : (untyped value, untyped enums, ?untyped name, ?untyped holder) { (Symbol, untyped, untyped, untyped) -> void } -> void
+    def self.each_nested_enum: (untyped value, untyped enums, ?untyped name, ?untyped holder) { (Symbol, untyped, untyped, untyped) -> void } -> void
+
+    # The name of a line option in messages: +line_dash+, or +head_end w+ for an option in a Hash.
+    #
+    # @api private
+    # : (untyped name, untyped holder) -> String
+    def self.line_option_name: (untyped name, untyped holder) -> String
+
+    # Raises ArgumentError for a line option that is neither a canonical Symbol of +category+ nor
+    # one of its OOXML tokens, which is what the writer wrote into the file as it was given. A line
+    # join is an element, and a value that names none was left out of the file, so it is not
+    # rejected. nil and false stand for an option that is not given.
+    #
+    # @api private
+    # : (Symbol category, untyped value, untyped name) -> void
+    def self.validate_line_value!: (Symbol category, untyped value, untyped name) -> void
+
+    # Warns for each line option in +value+ that +enums+ names and that 0.4.0 rejects: an OOXML
+    # token given in place of the canonical Symbol, and a line join that names no join. +value+
+    # has passed {validate_nested_enums!}.
+    #
+    # @api private
+    # : (untyped value, untyped enums) -> void
+    def self.warn_line_tokens: (untyped value, untyped enums) -> void
 
     # Returns +value+ with the DrawingML colors that +contexts+ names converted by {normalize_drawing_color!}.
     #
@@ -918,6 +975,19 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
     def self.validate_shape_parts!: (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
 
+    # Raises ArgumentError for a line option of a shape that holds a value the writer cannot
+    # write, and warns for one that 0.4.0 rejects, as {validate_line_value!} and {warn_line_tokens}
+    # describe. An option is checked only where the writer writes it: none of the outline with
+    # no_line:, no line_dash: with line_custom_dash:, and the fonts as {validate_shape_parts!}
+    # checks them, after which this is called.
+    #
+    # @param shape [Hash] The keywords of the shape, text: included.
+    # @return [Hash] The shape.
+    # @raise [ArgumentError] If a line option that is written holds such a value.
+    # @api private
+    # : (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
+    def self.validate_shape_line_options!: (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
+
     # The writer goes through the value with each, so an empty collection of another kind
     # is written as an empty Array is.
     #
@@ -981,6 +1051,14 @@ module Xlsxrb
     # @api private
     # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def self.validate_chart_options!: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+
+    # Warns for the line options of a chart that 0.4.0 rejects, as {warn_line_tokens} describes.
+    #
+    # @param options [Hash] Chart options that have passed {validate_chart_options!}.
+    # @return [void]
+    # @api private
+    # : (Hash[Symbol, untyped] options) -> void
+    def self.warn_chart_line_tokens: (Hash[Symbol, untyped] options) -> void
 
     # Warns about a chart of type +:bar+ whose direction is left out, because 0.4.0 changes what it writes.
     #

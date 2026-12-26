@@ -358,9 +358,9 @@ module Xlsxrb
           return unless opts
 
           xml.empty_tag("a:#{element}", {
-                          type: opts[:type],
-                          w: opts[:w],
-                          len: opts[:len]
+                          type: line_token(:line_end_type, opts[:type], :type),
+                          w: line_token(:line_end_size, opts[:w], :w),
+                          len: line_token(:line_end_size, opts[:len], :len)
                         })
         end
 

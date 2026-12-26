@@ -1905,6 +1905,209 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_match(/\AInvalid units: "x" /, error.message)
   end
 
+  LINE_DASHES = ":solid, :dot, :dash, :large_dash, :dash_dot, :large_dash_dot, :large_dash_dot_dot, :system_dash, :system_dot, :system_dash_dot, :system_dash_dot_dot"
+
+  test "each_nested_enum yields the category, the value, the name, and the holder of every option the table names" do
+    helpers = Xlsxrb::DslHelpers
+    table = { kind: :line_dash, nested: { cap: :line_cap, deeper: { join: :line_join }.freeze }.freeze, nil => :line_end_size, bad: "bad is not taken" }.freeze
+    seen = ->(*arguments) { [].tap { |found| helpers.each_nested_enum(*arguments) { |*yielded| found << yielded } } }
+
+    assert_equal([[:line_dash, :dash, :kind, nil], [:line_cap, "rnd", :cap, :nested], [:line_join, nil, :join, :deeper]],
+                 seen.call({ kind: :dash, other: 1, nested: { cap: "rnd", other: 2, deeper: { join: nil } } }, table))
+    assert_equal([%i[line_cap flat cap nested], %i[line_cap round cap nested]], seen.call({ nested: [{ cap: :flat }, { cap: :round }] }, table))
+    assert_equal([%i[line_dash dot kind series], %i[line_dash dash kind series]], seen.call([{ kind: :dot }, { kind: :dash }], table, :series))
+    assert_equal([%i[line_dash dot kind series]], seen.call({ kind: :dot }, table, :series, :chart))
+    assert_equal([%i[line_end_size small size holder]], seen.call(:small, table, :size, :holder))
+    assert_equal([%i[line_end_size small size holder], [:line_end_size, 5, :size, :holder]], seen.call([:small, 5], table, :size, :holder))
+    assert_equal([[:line_dash, { kind: 1 }, nil, nil]], seen.call({ kind: 1 }, :line_dash))
+    assert_equal([[:line_dash, 5, :dash, :holder]], seen.call(5, :line_dash, :dash, :holder))
+    assert_equal([], seen.call({ kind: :dash }, nil))
+    assert_equal([], seen.call(5, { kind: :line_dash }))
+    assert_equal([], seen.call({ unknown: { kind: :dash } }, table))
+    assert_raise(ArgumentError.new("bad is not taken")) { seen.call({ bad: nil }, table) }
+  end
+
+  test "line_option_name names a line option with the option that holds it" do
+    helpers = Xlsxrb::DslHelpers
+    assert_equal("line_dash", helpers.line_option_name(:line_dash, nil))
+    assert_equal("head_end w", helpers.line_option_name(:w, :head_end))
+    assert_equal("series line_cap", helpers.line_option_name("line_cap", "series"))
+    assert_equal("series", helpers.line_option_name(nil, :series))
+  end
+
+  test "validate_line_value! takes a canonical Symbol or an OOXML token and raises for another value, but for a line join" do
+    helpers = Xlsxrb::DslHelpers
+    [:system_dash, :dash, "sysDash", :sysDash, "dash", nil, false].each { |value| assert_nothing_raised(value.inspect) { helpers.validate_line_value!(:line_dash, value, "line_dash") } }
+    {
+      [:line_dash, :sys_dash, "series line_dash"] => "Invalid series line_dash: :sys_dash (expected a canonical Symbol such as #{LINE_DASHES}); did you mean :system_dash?",
+      [:line_dash, 5, :line_dash] => "Invalid line_dash: 5 (expected a canonical Symbol such as #{LINE_DASHES})",
+      [:line_dash, true, :line_dash] => "Invalid line_dash: true (expected a canonical Symbol such as #{LINE_DASHES})",
+      [:line_cap, "round", "line_cap"] => 'Invalid line_cap: "round" (expected a canonical Symbol such as :round, :square, :flat); did you mean :round?',
+      [:line_end_size, :big, "head_end w"] => "Invalid head_end w: :big (expected a canonical Symbol such as :small, :medium, :large)"
+    }.each do |arguments, message|
+      assert_raise(ArgumentError.new(message)) { helpers.validate_line_value!(*arguments) }
+    end
+    [:round, "round", :mitre, "Round", 5, nil, false].each { |value| assert_nothing_raised(value.inspect) { helpers.validate_line_value!(:line_join, value, "line_join") } }
+  end
+
+  test "validate_nested_enums! takes an OOXML token for a line option only" do
+    helpers = Xlsxrb::DslHelpers
+    table = { line_dash: :line_dash, marker_symbol: :chart_marker_style, head_end: { w: :line_end_size }.freeze }.freeze
+    [{ line_dash: "sysDash", marker_symbol: :circle, head_end: { w: "sm" } }, { line_dash: :system_dash, head_end: { w: :small } }, { line_dash: nil }].each do |given|
+      assert_same(given, helpers.validate_nested_enums!(given, table))
+    end
+    error = assert_raise(ArgumentError) { helpers.validate_nested_enums!({ marker_symbol: "circle" }, table) }
+    assert_match(/\AInvalid marker_symbol: "circle" .*; did you mean :circle\?\z/, error.message)
+    assert_raise(ArgumentError.new("Invalid head_end w: :big (expected a canonical Symbol such as :small, :medium, :large)")) do
+      helpers.validate_nested_enums!({ head_end: { w: :big } }, table)
+    end
+    assert_raise(ArgumentError.new("Invalid series line_dash: 5 (expected a canonical Symbol such as #{LINE_DASHES})")) do
+      helpers.validate_nested_enums!([{ line_dash: 5 }], table, :series)
+    end
+    assert_raise(ArgumentError.new("Invalid dash: 5 (expected a canonical Symbol such as #{LINE_DASHES})")) { helpers.validate_nested_enums!(5, :line_dash, :dash) }
+  end
+
+  test "warn_line_tokens warns at the caller for an OOXML token that is not the canonical Symbol and for a line join that names no join" do
+    helpers = Xlsxrb::DslHelpers
+    table = { line_dash: :line_dash, line_join: :line_join, marker_symbol: :chart_marker_style, head_end: { w: :line_end_size }.freeze }.freeze
+    deprecated = "[Xlsxrb DEPRECATION] %s is deprecated; use %s. It will be rejected in version 0.4.0."
+    not_written = "[Xlsxrb DEPRECATION] %s is not one of :round, :bevel, :miter and is not written. It will be rejected in version 0.4.0."
+    {
+      { line_dash: "sysDash" } => [format(deprecated, 'line_dash: "sysDash"', ":system_dash")],
+      { line_dash: :sysDash, head_end: { w: "sm" } } => [format(deprecated, "line_dash: :sysDash", ":system_dash"), format(deprecated, 'head_end w: "sm"', ":small")],
+      { line_dash: "dash", line_join: "round" } => [format(deprecated, 'line_dash: "dash"', ":dash"), format(deprecated, 'line_join: "round"', ":round")],
+      { line_join: :mitre } => [format(not_written, "line_join: :mitre")],
+      { line_join: "Round", line_dash: :dash } => [format(not_written, 'line_join: "Round"')],
+      { line_join: 5 } => [format(not_written, "line_join: 5")],
+      { marker_symbol: :circle, line_join: nil, line_dash: "sysDot" } => [format(deprecated, 'line_dash: "sysDot"', ":system_dot")],
+      { line_dash: :system_dash, line_join: :miter, marker_symbol: "circle", head_end: { w: :small }, other: "sysDash" } => [],
+      { line_dash: nil, line_join: false, head_end: { w: nil } } => []
+    }.each do |given, messages|
+      line = __LINE__ + 1
+      warnings = capture_warnings { helpers.warn_line_tokens(given, table) }
+      assert_equal(messages.map { |message| "#{__FILE__}:#{line}: warning: #{message}\n" }.join, warnings, given.inspect) unless defined?(RBS::Test)
+      assert_equal(messages, warnings.lines.map { |warning| warning[/\[Xlsxrb DEPRECATION\].*/] }, given.inspect)
+    end
+  end
+
+  test "validate_shape_line_options! checks and warns for the line options of a shape where the writer writes them" do
+    helpers = Xlsxrb::DslHelpers
+    caps = "(expected a canonical Symbol such as :round, :square, :flat)"
+    font = { line_cap: :nope }
+    {
+      { line_cap: :nope } => "Invalid line_cap: :nope #{caps}",
+      { line_align: :nope } => "Invalid line_align: :nope (expected a canonical Symbol such as :center, :inset)",
+      { line_compound: :nope } => "Invalid line_compound: :nope (expected a canonical Symbol such as :single, :double, :thick_thin, :thin_thick, :triple)",
+      { line_dash: :nope } => "Invalid line_dash: :nope (expected a canonical Symbol such as #{LINE_DASHES})",
+      { head_end: { type: :nope } } => "Invalid head_end type: :nope (expected a canonical Symbol such as :none, :triangle, :stealth, :diamond, :oval, :arrow); did you mean :none?",
+      { head_end: { w: :nope } } => "Invalid head_end w: :nope (expected a canonical Symbol such as :small, :medium, :large)",
+      { tail_end: { len: :nope } } => "Invalid tail_end len: :nope (expected a canonical Symbol such as :small, :medium, :large)",
+      { line_custom_dash: [{ d: 1, sp: 1 }], line_cap: :nope } => "Invalid line_cap: :nope #{caps}",
+      { no_line: false, line_cap: :nope } => "Invalid line_cap: :nope #{caps}",
+      { line_custom_dash: nil, line_dash: :nope } => "Invalid line_dash: :nope (expected a canonical Symbol such as #{LINE_DASHES})",
+      { text_paragraphs: nil, text: "x", text_font: font } => "Invalid text_font line_cap: :nope #{caps}",
+      { text_paragraphs: [{ runs: nil, text: "p", font: font }] } => "Invalid font line_cap: :nope #{caps}",
+      { text: "x", text_font: font } => "Invalid text_font line_cap: :nope #{caps}",
+      { text: "x", text_def_rpr: font } => "Invalid text_def_rpr line_cap: :nope #{caps}",
+      { text: "x", text_end_para_rpr: font } => "Invalid text_end_para_rpr line_cap: :nope #{caps}",
+      { text: "x", text_font: { line_dash: 5 } } => "Invalid text_font line_dash: 5 (expected a canonical Symbol such as #{LINE_DASHES})",
+      { no_line: true, text: "x", text_font: font } => "Invalid text_font line_cap: :nope #{caps}",
+      { text_paragraphs: [{ text: "a" }, { text: "p", font: font }] } => "Invalid font line_cap: :nope #{caps}",
+      { text_paragraphs: [{ text: "p", def_rpr: font }] } => "Invalid def_rpr line_cap: :nope #{caps}",
+      { text_paragraphs: [{ text: "p", end_para_rpr: font }] } => "Invalid end_para_rpr line_cap: :nope #{caps}",
+      { text_paragraphs: [{ runs: [{ text: "r" }, { text: "r", font: font }] }] } => "Invalid font line_cap: :nope #{caps}",
+      { text_paragraphs: [{ runs: [], def_rpr: font }] } => "Invalid def_rpr line_cap: :nope #{caps}",
+      { text_paragraphs: [{ runs: [], end_para_rpr: font }] } => "Invalid end_para_rpr line_cap: :nope #{caps}"
+    }.each do |shape, message|
+      assert_raise(ArgumentError.new(message), shape.inspect) { helpers.validate_shape_line_options!(shape) }
+    end
+
+    [
+      { no_line: true, line_cap: :nope, line_align: :nope, line_compound: :nope, line_dash: :nope, line_join: "round", head_end: { type: :nope }, tail_end: { w: "sm" } },
+      { line_custom_dash: [{ d: 1, sp: 1 }], line_dash: "nope" },
+      { text_font: font, text_def_rpr: font, text_end_para_rpr: { line_dash: "sysDash" } },
+      { text: "x", text_font: font, text_def_rpr: font, text_end_para_rpr: { line_dash: "sysDash" }, text_paragraphs: [{ text: "p" }] },
+      { text_paragraphs: [{ runs: [{ text: "r" }], font: { line_cap: "rnd" } }, { runs: [], font: font }] },
+      { text_paragraphs: [{ runs: [Struct.new(:font).new(font)] }, { text: "p", font: "bold" }] },
+      { line_cap: :round, line_align: :inset, line_compound: :double, line_dash: :dash, line_join: :bevel, head_end: { type: :arrow, w: :small, len: :large },
+        tail_end: true, text: "x", text_font: { line_cap: :flat, line_dash: :dot, line_join: :miter } },
+      { line_cap: nil, line_dash: false, head_end: nil }, { text: nil, text_font: font }, {}
+    ].each do |shape|
+      assert_equal("", capture_warnings { assert_same(shape, helpers.validate_shape_line_options!(shape)) }, shape.inspect)
+    end
+
+    warned = {
+      { line_cap: "rnd", line_align: :ctr } => ['line_cap: "rnd" is deprecated; use :round.', "line_align: :ctr is deprecated; use :center."],
+      { line_custom_dash: [{ d: 1, sp: 1 }], line_dash: "dash", line_compound: "dbl" } => ['line_compound: "dbl" is deprecated; use :double.'],
+      { line_dash: "sysDash", head_end: { type: "arrow" }, tail_end: { len: "lg" } } =>
+        ['line_dash: "sysDash" is deprecated; use :system_dash.', 'head_end type: "arrow" is deprecated; use :arrow.', 'tail_end len: "lg" is deprecated; use :large.'],
+      { line_join: :mitre, text: "x", text_font: { line_join: "bevel" } } =>
+        ["line_join: :mitre is not one of :round, :bevel, :miter and is not written.", 'text_font line_join: "bevel" is deprecated; use :bevel.'],
+      { text_paragraphs: [{ text: "p", font: { line_dash: "dot" } }, { runs: [{ text: "r", font: { line_cap: "sq" } }], end_para_rpr: { line_dash: "lgDash" } }] } =>
+        ['font line_dash: "dot" is deprecated; use :dot.', 'font line_cap: "sq" is deprecated; use :square.', 'end_para_rpr line_dash: "lgDash" is deprecated; use :large_dash.']
+    }
+    warned.each do |shape, messages|
+      warnings = capture_warnings { assert_same(shape, helpers.validate_shape_line_options!(shape)) }
+      assert_equal(messages.map { |message| "[Xlsxrb DEPRECATION] #{message} It will be rejected in version 0.4.0." },
+                   warnings.lines.map { |warning| warning[/\[Xlsxrb DEPRECATION\].*/] }, shape.inspect)
+    end
+  end
+
+  test "a line option of a shape is rejected before the one after it warns" do
+    warnings = capture_warnings do
+      assert_raise(ArgumentError) { Xlsxrb::DslHelpers.validate_shape_line_options!({ line_cap: "rnd", line_dash: :nope }) }
+      assert_raise(ArgumentError) { Xlsxrb::DslHelpers.validate_shape_line_options!({ line_cap: "rnd", text: "x", text_font: { line_cap: :nope } }) }
+    end
+    assert_equal(['[Xlsxrb DEPRECATION] line_cap: "rnd" is deprecated; use :round. It will be rejected in version 0.4.0.'], warnings.lines.map { |warning| warning[/\[Xlsxrb DEPRECATION\].*/] })
+  end
+
+  test "validate_chart_options! checks the line options of every part of a chart, and warn_chart_line_tokens warns for their tokens" do
+    helpers = Xlsxrb::DslHelpers
+    line_parts = %i[
+      legend data_labels cat_axis_title val_axis_title sec_val_axis_title cat_axis_major_gridlines cat_axis_minor_gridlines val_axis_major_gridlines
+      val_axis_minor_gridlines sec_val_axis_major_gridlines sec_val_axis_minor_gridlines plot_area chart_space title pivot_fmts band_fmts data_table floor
+      side_wall back_wall drop_lines hi_low_lines ser_lines category_axis value_axis secondary_value_axis secondary_axis series_axis series
+    ]
+    flat = %i[
+      title_line_dash cat_axis_title_line_dash val_axis_title_line_dash sec_val_axis_title_line_dash cat_axis_line_dash val_axis_line_dash
+      sec_val_axis_line_dash plot_area_line_dash chart_line_dash
+    ]
+    paths = flat.map { |key| [key] } + line_parts.map { |part| [part, :line_dash] } + [
+      %i[data_labels labels line_dash], %i[data_labels leader_lines line_dash], %i[val_axis_disp_units label line_dash], %i[sec_val_axis_disp_units label line_dash],
+      %i[up_down_bars up_bars line_dash], %i[up_down_bars down_bars line_dash], %i[series marker_line_dash], %i[series line_cap],
+      %i[series data_points line_dash], %i[series data_points marker_line_dash], %i[series trendline line_dash], %i[series trendline label line_dash],
+      %i[series trendlines line_dash], %i[series trendlines label line_dash], %i[series error_bars line_dash], %i[series error_bars_list line_dash],
+      %i[series data_labels line_dash], %i[series data_labels labels line_dash], %i[series data_labels leader_lines line_dash]
+    ] + %i[category_axis value_axis secondary_value_axis secondary_axis series_axis].flat_map do |axis|
+      [[axis, :title, :line_dash], [axis, :major_gridlines, :line_dash], [axis, :minor_gridlines, :line_dash], [axis, :disp_units, :label, :line_dash]]
+    end
+    nest = ->(path, value) { path.reverse.reduce(value) { |inner, key| { key => inner } } }
+    tokens = { line_cap: ["rnd", :round, "round"] }
+    tokens.default = ["sysDash", :system_dash, "sys_dash"]
+
+    paths.each do |path|
+      token, canonical, rejected = tokens[path.last]
+      name = path.last(2).join(" ")
+      assert_raise(ArgumentError, path.inspect) { helpers.validate_chart_options!(nest.call(path, rejected)) }
+      error = assert_raise(ArgumentError) { helpers.validate_chart_options!(nest.call(path, 5)) }
+      assert_match(/\AInvalid #{name}: 5 /, error.message)
+
+      [token, canonical].each { |value| assert_equal(nest.call(path, value), helpers.validate_chart_options!(nest.call(path, value)), path.inspect) }
+      assert_equal("", capture_warnings { helpers.warn_chart_line_tokens(nest.call(path, canonical)) }, path.inspect)
+      warnings = capture_warnings { helpers.warn_chart_line_tokens(nest.call(path, token)) }
+      assert_equal("[Xlsxrb DEPRECATION] #{name}: #{token.inspect} is deprecated; use #{canonical.inspect}. It will be rejected in version 0.4.0.",
+                   warnings[/\[Xlsxrb DEPRECATION\].*/], path.inspect)
+    end
+    assert_equal(77, paths.size)
+
+    join = { series: [{ line_join: "Round" }] }
+    assert_equal(join, helpers.validate_chart_options!(join))
+    assert_match(/series line_join: "Round" is not one of :round, :bevel, :miter and is not written\./, capture_warnings { helpers.warn_chart_line_tokens(join) })
+    # The Hash a series gives as line: or marker: is not written, and its line options are not checked.
+    unwritten = { series: [{ line: { dash: "nope", cap: "nope" }, marker: { symbol: :circle, line_dash: "nope" } }], title: "T", value_axis: { title: "V", major_gridlines: true } }
+    assert_equal("", capture_warnings { helpers.warn_chart_line_tokens(helpers.validate_chart_options!(unwritten)) })
+  end
+
   test "pivot options keep what they are given and name the fields they cannot resolve" do
     helpers = Xlsxrb::DslHelpers
     options = helpers.normalize_pivot_table_options("A1:B2", row_fields: ["a"], data_fields: [1, 5], field_names: %w[a b], tag: "not a range")

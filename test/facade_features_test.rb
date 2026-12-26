@@ -1355,6 +1355,181 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     streamed&.close!
   end
 
+  # A shape and a chart with a value for every line option, by the spelling each option is given in.
+  LINE_OPTION_SPELLINGS = {
+    canonical: {
+      dash: :system_dash, cap: :round, compound: :double, alignment: :center, join: :bevel, type: :triangle, size: :medium,
+      plain_dash: :dash, plain_cap: :flat, plain_type: :arrow
+    },
+    token_strings: {
+      dash: "sysDash", cap: "rnd", compound: "dbl", alignment: "ctr", join: "bevel", type: "triangle", size: "med",
+      plain_dash: "dash", plain_cap: "flat", plain_type: "arrow"
+    },
+    token_symbols: {
+      dash: :sysDash, cap: :rnd, compound: :dbl, alignment: :ctr, join: :bevel, type: :triangle, size: :med,
+      plain_dash: :dash, plain_cap: :flat, plain_type: :arrow
+    }
+  }.freeze
+
+  def line_options_definition(given)
+    lambda do |w|
+      w.sheet("Lines") do |s|
+        s.row(["x", 1])
+        s.shape(preset: :line, line_dash: given[:dash], line_cap: given[:cap], line_compound: given[:compound], line_align: given[:alignment],
+                line_join: given[:join], head_end: { type: given[:type], w: given[:size], len: given[:size] }, tail_end: { type: given[:plain_type] },
+                text: "x", text_font: { line_dash: given[:plain_dash], line_cap: given[:plain_cap], line_join: given[:join] })
+        s.chart(:line, series: [{ categories: "Lines!$A$1:$A$1", values: "Lines!$B$1:$B$1", line_dash: given[:dash], line_cap: given[:cap],
+                                  line_join: given[:join], marker_symbol: :circle, marker_line_dash: given[:plain_dash] }],
+                       title: { text: "T", line_color: "FF0000", line_dash: given[:dash] }, value_axis: { major_gridlines: { line_dash: given[:plain_dash] } })
+      end
+    end
+  end
+
+  # The lines written into the drawing and into the chart of line_options_definition.
+  def written_lines(bytes)
+    %w[xl/drawings/drawing1.xml xl/charts/chart1.xml].map { |name| zip_entry(bytes, name).scan(%r{<a:ln(?: [^>/]*)?>.*?</a:ln>}) }
+  end
+
+  test "a line option of a shape or a chart is written as its OOXML token, in build and stream" do
+    definition = line_options_definition(LINE_OPTION_SPELLINGS.fetch(:canonical))
+    expected = [
+      ['<a:ln cap="rnd" algn="ctr" cmpd="dbl"><a:prstDash val="sysDash"/><a:bevel/><a:headEnd type="triangle" w="med" len="med"/><a:tailEnd type="arrow"/></a:ln>',
+       '<a:ln cap="flat"><a:prstDash val="dash"/><a:bevel/></a:ln>'],
+      ['<a:ln><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill><a:prstDash val="sysDash"/></a:ln>', '<a:ln cap="rnd"><a:prstDash val="sysDash"/><a:bevel/></a:ln>',
+       '<a:ln><a:prstDash val="dash"/></a:ln>', '<a:ln><a:prstDash val="dash"/></a:ln>']
+    ]
+    [-> { Xlsxrb.write(Xlsxrb.build(&definition)) }, -> { Xlsxrb.write(&definition) }].each do |write|
+      assert_equal("", capture_warnings { assert_equal(expected, written_lines(write.call)) })
+    end
+  end
+
+  test "an OOXML token given for a line option is written as before and warns, unless it is the canonical Symbol" do
+    canonical = written_lines(Xlsxrb.write(&line_options_definition(LINE_OPTION_SPELLINGS.fetch(:canonical))))
+    names = [
+      "line_dash", "line_cap", "line_compound", "line_align", "line_join", "head_end type", "head_end w", "head_end len", "tail_end type",
+      "text_font line_dash", "text_font line_cap", "text_font line_join",
+      "series line_dash", "series line_cap", "series line_join", "series marker_line_dash", "title line_dash", "major_gridlines line_dash"
+    ]
+    values = %i[dash cap compound alignment join type size size plain_type plain_dash plain_cap join dash cap join plain_dash dash plain_dash]
+    LINE_OPTION_SPELLINGS.except(:canonical).each do |spelling, given|
+      definition = line_options_definition(given)
+      expected = names.zip(values).filter_map do |name, value|
+        replacement = LINE_OPTION_SPELLINGS.fetch(:canonical).fetch(value)
+        next if given.fetch(value) == replacement
+
+        "#{name}: #{given.fetch(value).inspect} is deprecated; use #{replacement.inspect}. It will be rejected in version 0.4.0."
+      end
+      assert_equal(spelling == :token_strings ? 18 : 9, expected.size)
+
+      [-> { Xlsxrb.write(Xlsxrb.build(&definition)) }, -> { Xlsxrb.write(&definition) }].each do |write|
+        bytes = nil
+        warnings = capture_warnings { bytes = write.call }
+        assert_equal(expected, warnings.lines.map { |line| line[/ warning: \[Xlsxrb DEPRECATION\] (.*)\n\z/, 1] })
+        assert_true(warnings.lines.all? { |line| line.start_with?("#{__FILE__}:") }) unless defined?(RBS::Test)
+        assert_equal(canonical, written_lines(bytes), spelling.inspect)
+      end
+    end
+  end
+
+  test "a line option that is neither a canonical Symbol nor an OOXML token raises ArgumentError where it is given" do
+    dashes = ":solid, :dot, :dash, :large_dash, :dash_dot, :large_dash_dot, :large_dash_dot_dot, :system_dash, :system_dot, :system_dash_dot, :system_dash_dot_dot"
+    invalid = ->(name, value, symbols, suggestion = nil) { "Invalid #{name}: #{value.inspect} (expected a canonical Symbol such as #{symbols})#{"; did you mean #{suggestion}?" if suggestion}" }
+    series = { categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1" }
+    shape = ->(**options) { ->(s) { s.shape(preset: :line, **options) } }
+    chart = ->(**options) { ->(s) { s.chart(:line, series: [series], **options) } }
+    {
+      shape.call(line_dash: :sys_dash) => invalid.call("line_dash", :sys_dash, dashes, ":system_dash"),
+      shape.call(line_dash: :long_dash) => invalid.call("line_dash", :long_dash, dashes, ":large_dash"),
+      shape.call(line_dash: 5) => invalid.call("line_dash", 5, dashes),
+      shape.call(line_cap: "round") => invalid.call("line_cap", "round", ":round, :square, :flat", ":round"),
+      shape.call(line_compound: :dbl2) => invalid.call("line_compound", :dbl2, ":single, :double, :thick_thin, :thin_thick, :triple"),
+      shape.call(line_align: "center") => invalid.call("line_align", "center", ":center, :inset", ":center"),
+      shape.call(head_end: { type: :arow }) => invalid.call("head_end type", :arow, ":none, :triangle, :stealth, :diamond, :oval, :arrow", ":arrow"),
+      shape.call(tail_end: { len: "medium" }) => invalid.call("tail_end len", "medium", ":small, :medium, :large", ":medium"),
+      shape.call(text: "x", text_font: { line_cap: :rounded }) => invalid.call("text_font line_cap", :rounded, ":round, :square, :flat", ":round"),
+      shape.call(text_paragraphs: [{ text: "x", font: { line_dash: :sys_dash } }]) => invalid.call("font line_dash", :sys_dash, dashes, ":system_dash"),
+      shape.call(text_paragraphs: [{ runs: [{ text: "x", font: { line_dash: 5 } }] }]) => invalid.call("font line_dash", 5, dashes),
+      chart.call(series: [series.merge(line_dash: :sys_dash)]) => invalid.call("series line_dash", :sys_dash, dashes, ":system_dash"),
+      chart.call(series: [series.merge(line_cap: "round")]) => invalid.call("series line_cap", "round", ":round, :square, :flat", ":round"),
+      chart.call(series: [series.merge(data_points: [{ idx: 0, marker_line_dash: :dashed }])]) => invalid.call("data_points marker_line_dash", :dashed, dashes, ":dash"),
+      chart.call(title: { text: "T", line_dash: :sys_dash }) => invalid.call("title line_dash", :sys_dash, dashes, ":system_dash"),
+      chart.call(title: "T", title_line_dash: :sys_dash) => invalid.call("title_line_dash", :sys_dash, dashes, ":system_dash"),
+      chart.call(plot_area_line_dash: :sys_dash) => invalid.call("plot_area_line_dash", :sys_dash, dashes, ":system_dash"),
+      chart.call(cat_axis_line_dash: :sys_dash) => invalid.call("cat_axis_line_dash", :sys_dash, dashes, ":system_dash"),
+      chart.call(chart_line_dash: :sys_dash) => invalid.call("chart_line_dash", :sys_dash, dashes, ":system_dash"),
+      chart.call(value_axis: { display_units: { built_in_unit: :thousands, label: { line_dash: 5 } } }) => invalid.call("label line_dash", 5, dashes),
+      chart.call(high_low_lines: { line_dash: "sys_dash" }) => invalid.call("hi_low_lines line_dash", "sys_dash", dashes, ":system_dash"),
+      ->(s) { s.chart(:line) { |c| c.series(**series, line_dash: :sys_dash) } } => invalid.call("line_dash", :sys_dash, dashes, ":system_dash"),
+      ->(s) { s.chart(:line, series: [series]) { |c| c.plot_area(line_dash: :sys_dash) } } => invalid.call("plot_area line_dash", :sys_dash, dashes, ":system_dash")
+    }.each do |call, message|
+      [Xlsxrb.method(:build), ->(&definition) { Xlsxrb.write(StringIO.new, &definition) }].each do |entry|
+        error = assert_raise(ArgumentError, message) { without_warnings { entry.call { |w| w.sheet("S") { |s| call.call(s) } } } }
+        assert_equal(message, error.message)
+      end
+    end
+  end
+
+  test "a line option is not checked where the writer does not write it, and a line join that names no join warns" do
+    unwritten = lambda do |w|
+      w.sheet("S") do |s|
+        s.shape(preset: :line, no_line: true, line_dash: :nope, line_cap: 5, head_end: { type: "nope" })
+        s.shape(preset: :line, line_custom_dash: [{ d: 100_000, sp: 100_000 }], line_dash: :nope)
+        s.shape(preset: :line, text_font: { line_dash: :nope }, text_def_rpr: { line_cap: :nope })
+        s.shape(preset: :line, text: "x", text_font: { line_dash: :nope }, text_paragraphs: [{ text: "p", runs: [{ text: "r" }], font: { line_dash: :nope } }])
+        s.shape(preset: :line, line_dash: nil, line_cap: false, head_end: { type: nil })
+      end
+    end
+    joins = ->(w) { w.sheet("S") { |s| s.shape(preset: :line, line_color: "FF0000", line_join: :mitre, text: "x", text_font: { bold: true, line_join: "Round" }) } }
+    not_written = ->(name, value) { "#{name}: #{value.inspect} is not one of :round, :bevel, :miter and is not written. It will be rejected in version 0.4.0." }
+
+    [->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }, ->(definition) { Xlsxrb.write(&definition) }].each do |write|
+      bytes = nil
+      assert_equal("", capture_warnings { bytes = write.call(unwritten) })
+      assert_equal([], zip_entry(bytes, "xl/drawings/drawing1.xml").scan("nope"))
+
+      warnings = capture_warnings { bytes = write.call(joins) }
+      assert_equal([not_written.call("line_join", :mitre), not_written.call("text_font line_join", "Round")],
+                   warnings.lines.map { |line| line[/ warning: \[Xlsxrb DEPRECATION\] (.*)\n\z/, 1] })
+      assert_include(zip_entry(bytes, "xl/drawings/drawing1.xml"), '<a:ln><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill></a:ln>')
+    end
+  end
+
+  test "a loaded workbook holds the OOXML tokens of its line options and is written again without a warning" do
+    first = Xlsxrb.write(&line_options_definition(LINE_OPTION_SPELLINGS.fetch(:canonical)))
+    loaded = Xlsxrb.load(StringIO.new(first))
+    shape = loaded.sheets.first.shapes.first.to_h
+    assert_equal({ line_dash: "sysDash", line_cap: "rnd", line_compound: "dbl", line_align: "ctr", line_join: "bevel",
+                   head_end: { type: "triangle", w: "med", len: "med" }, tail_end: { type: "arrow" } },
+                 shape.slice(:line_dash, :line_cap, :line_compound, :line_align, :line_join, :head_end, :tail_end))
+
+    second = nil
+    assert_equal("", capture_warnings { second = Xlsxrb.write(loaded) })
+    assert_equal(written_lines(first), written_lines(second))
+  end
+
+  test "the writer raises ArgumentError for a line option that reaches it as a Symbol or a number it cannot write" do
+    shape = Xlsxrb::Elements::Shape.new(preset: :line, from_col: 0, from_row: 0, to_col: 2, to_row: 2, line_cap: :rounded)
+    workbook = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S", shapes: [shape])])
+    error = assert_raise(ArgumentError) { Xlsxrb.write(workbook) }
+    assert_equal("Invalid line_cap: :rounded (expected a canonical Symbol such as :round, :square, :flat); did you mean :round?", error.message)
+
+    {
+      { line_align: :middle } => /\AInvalid line_align: :middle /, { line_compound: :dbl2 } => /\AInvalid line_compound: :dbl2 /,
+      { line_dash: :sys_dash } => /\AInvalid line_dash: :sys_dash /, { head_end: { type: :arow } } => /\AInvalid type: :arow /,
+      { tail_end: { w: 5 } } => /\AInvalid w: 5 /, { head_end: { len: :huge } } => /\AInvalid len: :huge /,
+      { text: "x", text_font: { line_cap: 1 } } => /\AInvalid line_cap: 1 /, { text: "x", text_font: { line_dash: :dashed } } => /\AInvalid line_dash: :dashed /
+    }.each do |options, message|
+      writer = Xlsxrb::Ooxml::Writer.new
+      writer.add_shape(preset: "line", **options)
+      error = assert_raise(ArgumentError, options.inspect) { writer.write(StringIO.new) }
+      assert_match(message, error.message)
+    end
+    writer = Xlsxrb::Ooxml::Writer.new
+    writer.add_chart(type: :line, series: [{ cat_ref: "Sheet1!$A$1:$A$1", val_ref: "Sheet1!$B$1:$B$1", line_dash: :sys_dash }])
+    error = assert_raise(ArgumentError) { writer.write(StringIO.new) }
+    assert_match(/\AInvalid line_dash: :sys_dash .*; did you mean :system_dash\?\z/, error.message)
+  end
+
   # =====================================================
   # Sheet View (zoom, gridlines)
   # =====================================================
@@ -2346,8 +2521,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.sheet("S") do |s|
         s.row(["x", 1])
         s.chart(:bar3d, series: series) do |c|
-          c.plot_area(fill_color: "FF0000", line_color: "00FF00", line_width: 12_700, line_dash: "dash", layout: layout)
-          c.chart_space(fill: "0000FF", line_color: "00FFFF", line_width: 2, line_dash: "dot", font: { bold: true },
+          c.plot_area(fill_color: "FF0000", line_color: "00FF00", line_width: 12_700, line_dash: :dash, layout: layout)
+          c.chart_space(fill: "0000FF", line_color: "00FFFF", line_width: 2, line_dash: :dot, font: { bold: true },
                         rounded_corners: true, style: 5, protection: { chart_object: true }, print_settings: print_settings)
           c.view3d(rotation_x: 20, right_angle_axes: true)
           c.plot_visible_only = false
@@ -2355,8 +2530,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
           c.show_legend_key = true
         end
         s.chart(:bar3d, series: series, plot_area_fill: "FF0000", plot_area_line_color: "00FF00", plot_area_line_width: 12_700,
-                        plot_area_line_dash: "dash", plot_area_layout: layout, chart_fill: "0000FF", chart_line_color: "00FFFF",
-                        chart_line_width: 2, chart_line_dash: "dot", chart_font: { bold: true }, rounded_corners: true, style: 5,
+                        plot_area_line_dash: :dash, plot_area_layout: layout, chart_fill: "0000FF", chart_line_color: "00FFFF",
+                        chart_line_width: 2, chart_line_dash: :dot, chart_font: { bold: true }, rounded_corners: true, style: 5,
                         protection: { chart_object: true }, print_settings: print_settings, view_3d: { rotation_x: 20, right_angle_axes: true },
                         plot_visible_only: false, data_labels: { show_legend_key: true, show_value: true })
         s.chart(:bar3d, series: series, plot_area: { fill: "FF0000", no_fill: true }, chart_space: { fill_color: "0000FF", no_fill: true })
@@ -2505,7 +2680,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   # A value for each option of a chart title or axis, by the name the option has in the Hash of the title or of the axis.
   CHART_NESTED_OPTION_VALUES = {
     title: "T", font: { bold: true }, fill: "EEEEEE", fill_color: "FF0000", no_fill: true, line_color: "00FF00", line_width: 12_700,
-    line_dash: "dash", rotation: -5_400_000, overlay: true, tick_label_position: :low, major_gridlines: true, minor_gridlines: true,
+    line_dash: :dash, rotation: -5_400_000, overlay: true, tick_label_position: :low, major_gridlines: true, minor_gridlines: true,
     delete: true, orientation: :max_min, number_format: "0.00", major_tick_mark: :cross, minor_tick_mark: :in, crosses: :min,
     crosses_at: 2, tick_label_skip: 2, tick_mark_skip: 3, label_offset: 50, auto: false, label_alignment: :left,
     no_multi_level_labels: true, cross_between: :mid_cat, major_unit: 5, minor_unit: 1, max: 100, min: 1, log_base: 10,

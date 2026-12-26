@@ -57,6 +57,16 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped shape) -> void
         def write_shape_line_xml: (untyped xml, untyped shape) -> untyped
 
+        # The OOXML token of a line option. A String is written as it is: it is what a loaded
+        # workbook holds, a token or a value xlsxrb does not know, which is written back as it was
+        # read. A Symbol is a canonical Symbol or a token; any other Symbol raises ArgumentError.
+        # : (::Symbol category, untyped value, ?::Symbol name) -> ::String?
+        def line_token: (untyped category, untyped value, ?untyped name) -> untyped
+
+        # : (XmlBuilder xml, untyped line_dash) -> void
+        def write_preset_dash_xml: (untyped xml, untyped line_dash) -> untyped
+
+        # A join is an element, so a value that names none of the three writes nothing.
         # : (XmlBuilder xml, untyped line_join, untyped miter_limit) -> void
         def write_line_join_xml: (untyped xml, untyped line_join, untyped miter_limit) -> untyped
 

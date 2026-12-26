@@ -1,6 +1,6 @@
 # ADR 0024: Canonical Snake-Case Symbols for Closed OOXML Enumerations
 
-- Status: Accepted
+- Status: Superseded by [ADR 0040](0040-enumeration-values-spell-out-the-words-that-ooxml-shortens.md)
 - Date: 2026-12-15
 
 ## Context

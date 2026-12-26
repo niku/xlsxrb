@@ -499,7 +499,7 @@ class XsdValidationTest < Test::Unit::TestCase
             text: "Rounded",
             line_color: "FF0000",
             line_width: 2,
-            line_join: "miter",
+            line_join: :miter,
             line_miter_limit: 800_000,
             text_font: {
               name: "Arial",
@@ -1249,6 +1249,110 @@ class XsdValidationTest < Test::Unit::TestCase
         validate_xlsx_file(tmp.path)
       ensure
         tmp.close!
+      end
+    end
+  end
+
+  # Writes the workbook of +definition+ through the stream and through Xlsxrb.build, validates
+  # both files, and returns the part named +name+ of each, without namespaces.
+  def validated_parts(definition, name)
+    [->(path) { Xlsxrb.write(path, &definition) }, ->(path) { Xlsxrb.write(path, Xlsxrb.build(&definition)) }].map do |write|
+      tmp = Tempfile.new(["xsd_line_options", ".xlsx"])
+      begin
+        write.call(tmp.path)
+        validate_xlsx_file(tmp.path)
+        Zip::File.open(tmp.path) { |zip| Nokogiri::XML(zip.read(name)).tap(&:remove_namespaces!) }
+      ensure
+        tmp.close!
+      end
+    end
+  end
+
+  # The line options of a shape and of the fonts in it: every canonical Symbol of each
+  # enumeration is written as its OOXML token.
+  def test_line_options_of_shapes_with_every_canonical_value_xsd_validation
+    enums = Xlsxrb::Elements::Enums
+    each = ->(category, &block) { enums.symbols_for(category).each(&block) }
+    definition = lambda do |w|
+      w.sheet("Lines") do |s|
+        s.row(["x"])
+        each.call(:line_dash) { |dash| s.shape(preset: :line, line_dash: dash, text: "x", text_font: { line_dash: dash }) }
+        each.call(:line_cap) { |cap| s.shape(preset: :line, line_cap: cap, text: "x", text_def_rpr: { line_cap: cap }) }
+        each.call(:line_join) { |join| s.shape(preset: :line, line_join: join, text_paragraphs: [{ runs: [{ text: "x", font: { line_join: join } }] }]) }
+        each.call(:line_compound) { |compound| s.shape(preset: :line, line_compound: compound) }
+        each.call(:line_alignment) { |alignment| s.shape(preset: :line, line_align: alignment) }
+        each.call(:line_end_type) { |type| s.shape(preset: :line, head_end: { type: type }, tail_end: { type: type }) }
+        each.call(:line_end_size) { |size| s.shape(preset: :line, head_end: { w: size, len: size }, tail_end: { w: size, len: size }) }
+      end
+    end
+
+    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
+      values = ->(xpath) { drawing.xpath(xpath).map(&:value) }
+      dashes = enums.xml_values_for(:line_dash)
+      caps = enums.xml_values_for(:line_cap)
+      assert_equal(dashes, values.call("//spPr/ln/prstDash/@val"))
+      assert_equal(dashes, values.call("//rPr/ln/prstDash/@val"))
+      assert_equal(caps, values.call("//spPr/ln/@cap"))
+      assert_equal(caps, values.call("//defRPr/ln/@cap"))
+      assert_equal(%w[round bevel miter], drawing.xpath("//spPr/ln/*").map(&:name) - %w[prstDash headEnd tailEnd])
+      assert_equal(%w[round bevel miter], drawing.xpath("//rPr/ln/*").map(&:name) - %w[prstDash])
+      assert_equal(enums.xml_values_for(:line_compound), values.call("//spPr/ln/@cmpd"))
+      assert_equal(enums.xml_values_for(:line_alignment), values.call("//spPr/ln/@algn"))
+      assert_equal(enums.xml_values_for(:line_end_type), values.call("//headEnd/@type"))
+      assert_equal(enums.xml_values_for(:line_end_type), values.call("//tailEnd/@type"))
+      sizes = enums.xml_values_for(:line_end_size)
+      assert_equal([sizes] * 4, %w[headEnd/@w headEnd/@len tailEnd/@w tailEnd/@len].map { |path| values.call("//#{path}") })
+    end
+  end
+
+  # The line of every part of a chart that has one: a canonical Symbol is written as its token.
+  def test_line_options_of_every_chart_part_xsd_validation
+    dashes = Xlsxrb::Elements::Enums.symbols_for(:line_dash).cycle
+    line = -> { { line_color: "FF0000", line_dash: dashes.next } }
+    data = { categories: "Lines!$A$1:$A$2", values: "Lines!$B$1:$B$2" }
+    series = {
+      line_cap: :square, line_join: :bevel, marker_symbol: :circle, marker_line_dash: dashes.next,
+      data_points: [{ idx: 0, marker_symbol: :square, marker_line_dash: dashes.next, **line.call }],
+      trendline: { type: :linear, label: line.call, **line.call },
+      error_bars: { direction: :y, bar_type: :both, val_type: :fixed_val, value: 1, **line.call },
+      data_labels: { show_value: true, labels: [{ idx: 0, **line.call }], leader_lines: line.call, **line.call },
+      **data, **line.call
+    }
+    axis = -> { { title: { text: "Axis", **line.call }, major_gridlines: line.call, minor_gridlines: line.call, **line.call } }
+    charts = {
+      line: {
+        series: [series], title: { text: "Title", **line.call }, legend: { position: :right, **line.call }, category_axis: axis.call,
+        value_axis: { display_units: { built_in_unit: :thousands, label: line.call }, **axis.call }, plot_area: line.call, chart_space: line.call,
+        drop_lines: line.call, high_low_lines: line.call, up_down_bars: { up_bars: line.call, down_bars: line.call },
+        data_table: { show_keys: true, **line.call }, pivot_formats: [{ idx: 0, **line.call }]
+      },
+      bar3d: { series: [data], floor: line.call, side_wall: line.call, back_wall: line.call },
+      surface: { series: [data], band_formats: [{ idx: 0, **line.call }] },
+      bar: { series: [data, data.merge(secondary_axis: true)], grouping: :stacked, bar_direction: :column, series_lines: line.call, secondary_value_axis: axis.call }
+    }
+    definition = lambda do |w|
+      w.sheet("Lines") do |s|
+        s.row(["a", 1])
+        s.row(["b", 2])
+        charts.each { |type, options| s.chart(type, **options) }
+      end
+    end
+    parents = {
+      "chart1" => %w[
+        title pivotFmt ser marker marker dPt dLbl dLbls leaderLines trendline trendlineLbl errBars dropLines hiLowLines upBars downBars
+        majorGridlines minorGridlines title catAx majorGridlines minorGridlines title valAx dispUnitsLbl dTable plotArea legend chartSpace
+      ],
+      "chart2" => %w[floor sideWall backWall], "chart3" => %w[bandFmt],
+      "chart4" => %w[serLines serLines majorGridlines minorGridlines title valAx]
+    }
+
+    parents.each do |name, expected|
+      validated_parts(definition, "xl/charts/#{name}.xml").each do |chart|
+        lines = chart.xpath("//prstDash")
+        assert_equal(expected, lines.map { |dash| dash.parent.parent.parent.name }, name)
+        assert_empty(lines.map { |dash| dash["val"] } - Xlsxrb::Elements::Enums.xml_values_for(:line_dash))
+        assert_equal(%w[sq], chart.xpath("//ln/@cap").map(&:value)) if name == "chart1"
+        assert_equal(1, chart.xpath("//ser/spPr/ln/bevel").size) if name == "chart1"
       end
     end
   end
