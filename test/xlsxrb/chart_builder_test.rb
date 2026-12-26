@@ -13,7 +13,7 @@ class ChartBuilderTest < Test::Unit::TestCase
     builder.style = 10
     builder.plot_visible_only = true
     builder.display_blanks_as = :zero
-    builder.show_legend_key = false
+    without_warnings { builder.show_legend_key = false }
 
     assert_equal(:bar, builder.type)
     assert_equal("Q1 Revenue", builder.title)
@@ -21,7 +21,7 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_equal(10, builder.style)
     assert_equal(true, builder.plot_visible_only?)
     assert_equal(:zero, builder.display_blanks_as)
-    assert_equal(false, builder.show_legend_key?)
+    assert_equal(false, without_warnings { builder.show_legend_key? })
     assert_false(builder.respond_to?(:plot_visible_only))
     assert_false(builder.respond_to?(:show_legend_key))
 

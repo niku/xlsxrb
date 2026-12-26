@@ -5829,9 +5829,72 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.check_chart_twins!"
   cover "Xlsxrb::DslHelpers.chart_option?"
   cover "Xlsxrb::DslHelpers.chart_option_name"
+  cover "Xlsxrb::DslHelpers.chart_keywords"
+  cover "Xlsxrb::DslHelpers.warn_chart_part"
+  cover "Xlsxrb::DslHelpers.checked_chart_part"
+  cover "Xlsxrb::DslHelpers.warn_unwritten_keyword"
 
   def helpers
     Xlsxrb::DslHelpers
+  end
+
+  # Returns the messages of the deprecation warnings that the block gives.
+  def deprecations(&)
+    capture_warnings(&).lines.map { |line| line[/DEPRECATION\] (.*)\n/, 1] }
+  end
+
+  def unwritten(key, context, hint = "")
+    "keyword #{key.inspect} for #{context} is not written to the file#{hint}. It will be rejected in version 0.4.0."
+  end
+
+  test "chart_keywords returns the keywords under the names that are stored and warns where a keyword is renamed or not written" do
+    held = nil
+    assert_equal([], deprecations { held = helpers.chart_keywords({ series: [{ values: "A1", trendlines: { type: :linear } }], bar_direction: :column }) })
+    assert_equal({ series: [{ values: "A1", trendlines: { type: :linear } }], bar_dir: :column }, held)
+    assert_equal(["keyword :view3d for chart is deprecated; use :view_3d. It will be rejected in version 0.4.0.", unwritten(:bogus, "chart view3d"),
+                  unwritten(:value, "chart series error_bars", "; use :val")],
+                 deprecations { held = helpers.chart_keywords({ view3d: { rotation_x: 1, bogus: 2 }, series: [{ error_bars: { value: 1 } }] }) })
+    assert_equal({ view3d: { rot_x: 1, bogus: 2 }, series: [{ error_bars: { value: 1 } }] }, held)
+    assert_raise(ArgumentError.new("unknown keyword: :bogus for chart")) { helpers.chart_keywords({ bogus: 1 }) }
+    assert_raise(ArgumentError) { helpers.chart_keywords({ legend: { position: :nowhere } }) }
+  end
+
+  test "warn_chart_part warns for each keyword of a part and of the parts inside it that is not written" do
+    assert_equal([], deprecations { helpers.warn_chart_part(:chart, { bogus: 1, title: "T", legend: nil, series: [{ values: "A1", name: nil }, 5] }, "chart") })
+    assert_equal([unwritten(:bogus, "chart title"), unwritten(:w_mode, "chart title layout"), unwritten(:fill_color, "chart category_axis", "; use :fill"),
+                  unwritten(:bogus, "chart category_axis major_gridlines"), unwritten(:value, "chart series error_bars", "; use :val"),
+                  unwritten(:value, "chart series error_bars_list", "; use :val"), unwritten(:position, "chart series data_points")],
+                 deprecations do
+                   helpers.warn_chart_part(:chart, { title: { text: "T", bogus: nil, layout: { x: 1, w_mode: :edge } }, category_axis: { fill_color: "FF0000", rotation: 1, label_rotation: 1, major_gridlines: { bogus: 1 } },
+                                                     series: [{ error_bars: { value: 1, val: 2 } }, { error_bars_list: [{ value: 1 }], data_points: [{ idx: 0 }, { position: 1 }] }] }, "chart")
+                 end)
+    assert_equal([unwritten(:bogus, "a title"), unwritten("text", "a title"), unwritten(:bogus, "a title")],
+                 deprecations { helpers.warn_chart_part(:title, Class.new(Array).new([{ bogus: 1, "text" => 2 }, Class.new(Hash)[bogus: 1]]), "a title") })
+    assert_equal([], deprecations { helpers.warn_chart_part(:chart, { legend: { bogus: 1, layout: { left: 1 }, entries: [{ position: 1 }] } }, "chart") })
+    assert_equal([unwritten(:fill_color, "ChartBuilder#value_axis", "; use :fill")], deprecations { helpers.warn_chart_part(:value_axis, { fill_color: "FF0000", fill: "FF0000", disp_units: :thousands }, "ChartBuilder#value_axis") })
+    assert_equal([], deprecations { helpers.warn_chart_part(:series, { cat_cache: [], val_cache: [], chart_type: :line, line: {}, fill: {}, marker: {}, axis: :secondary, secondary_axis: true }, "chart series") })
+    assert_raise(KeyError) { helpers.warn_chart_part(:bogus, {}, "chart") }
+  end
+
+  test "checked_chart_part returns the part it was given, warns under the name of the setter, and raises under the name of the part" do
+    part = { rotation: 1, bogus: 2 }
+    result = nil
+    assert_equal([unwritten(:bogus, "ChartBuilder#value_axis")], deprecations { result = helpers.checked_chart_part(:value_axis, part, "ChartBuilder#value_axis", "chart value_axis") })
+    assert_same(part, result)
+    series = { trendlines: { type: :linear } }
+    assert_same(series, helpers.checked_chart_part(:series, series, "ChartBuilder#series", "chart series"))
+    assert_raise(ArgumentError.new("chart value_axis takes :label_rotation or :rotation, not both")) do
+      helpers.checked_chart_part(:value_axis, { rotation: 1, label_rotation: 1 }, "ChartBuilder#value_axis", "chart value_axis")
+    end
+  end
+
+  test "warn_unwritten_keyword names the keyword, what takes it, and the keyword that is written when there is one" do
+    assert_equal([unwritten(:bogus, "chart title")], deprecations { assert_nil(helpers.warn_unwritten_keyword(:bogus, nil, "chart title")) })
+    assert_equal(["keyword \"value\" for chart series error_bars is not written to the file; use :val. It will be rejected in version 0.4.0."],
+                 deprecations { helpers.warn_unwritten_keyword("value", :val, "chart series error_bars") })
+    return if defined?(RBS::Test)
+
+    assert_equal([__FILE__], capture_warnings { helpers.warn_chart_part(:title, { bogus: 1 }, "chart title") }.lines.map { |line| line[/\A(.*?):\d+: warning/, 1] })
   end
 
   test "held_chart_keywords returns the keywords with each series as a chart holds it, and raises for both keywords of a pair" do
@@ -5844,21 +5907,21 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
   end
 
   test "chart_part converts the parts inside a part and leaves what is not a Hash" do
-    assert_equal(:none, helpers.chart_part(:axis, :none, "chart category_axis"))
+    assert_equal(:none, helpers.chart_part(:value_axis, :none, "chart category_axis"))
     assert_nil(helpers.chart_part(:series, nil, "chart series"))
     assert_equal({ title: "T", bogus: { rotation: 1, label_rotation: 2 } }, helpers.chart_part(:chart, { title: "T", bogus: { rotation: 1, label_rotation: 2 } }, "chart"))
     assert_equal([{ error_bars_list: [1] }, { values: "A1" }, 5], helpers.chart_part(:series, [{ error_bars: [1] }, { values: "A1" }, 5], "chart series"))
     assert_equal({ series: [{ trendlines: [{ type: :linear }] }], value_axis: { rotation: 1 } },
                  helpers.chart_part(:chart, { series: [{ trendlines: { type: :linear } }], value_axis: { rotation: 1 } }, "chart"))
-    assert_equal({ label_rotation: 1, title: { rotation: 2 } }, helpers.chart_part(:axis, { label_rotation: 1, title: { rotation: 2 } }, "chart value_axis"))
-    assert_equal({ trendlines: { type: :linear }, error_bars: [1] }, helpers.chart_part(:axis, { trendlines: { type: :linear }, error_bars: [1] }, "chart value_axis"))
+    assert_equal({ label_rotation: 1, title: { rotation: 2 } }, helpers.chart_part(:value_axis, { label_rotation: 1, title: { rotation: 2 } }, "chart value_axis"))
+    assert_equal({ trendlines: { type: :linear }, error_bars: [1] }, helpers.chart_part(:category_axis, { trendlines: { type: :linear }, error_bars: [1] }, "chart value_axis"))
     assert_equal([{ error_bars_list: [1] }], helpers.chart_part(:series, Class.new(Array).new([{ error_bars: [1] }]), "chart series"))
     assert_equal({ error_bars_list: [1] }, helpers.chart_part(:series, Class.new(Hash)[error_bars: [1]], "chart series"))
   end
 
   test "chart_part raises for a keyword of a part given together with the one that takes its place, and names the part" do
     both = { rotation: 1, label_rotation: nil }
-    assert_raise(ArgumentError.new("the category axis takes :label_rotation or :rotation, not both")) { helpers.chart_part(:axis, both, "the category axis") }
+    assert_raise(ArgumentError.new("the category axis takes :label_rotation or :rotation, not both")) { helpers.chart_part(:category_axis, both, "the category axis") }
     %i[category_axis value_axis secondary_value_axis secondary_axis].each do |axis|
       assert_raise(ArgumentError.new("chart #{axis} takes :label_rotation or :rotation, not both")) { helpers.chart_part(:chart, { axis => both }, "chart") }
     end

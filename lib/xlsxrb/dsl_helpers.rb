@@ -3516,6 +3516,73 @@ module Xlsxrb
                        "Use type :column for vertical bars, or pass bar_direction: :bar to chart for horizontal bars.", uplevel: nil)
     end
 
+    # Returns the keywords given to +chart+ under the names the 0.3 series stores, checked against
+    # the keywords of a chart, with each enumeration value and color checked. Warns where the
+    # caller gave a keyword that 0.4.0 rejects, as {rename_keywords} and {warn_chart_part} describe.
+    #
+    # @param options [Hash{Symbol => Object}] The keywords given to +chart+.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is unknown or a value is not one the keyword takes.
+    # @api private
+    #: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    def self.chart_keywords(options)
+      renamed = validate_allowed_keywords(options, allowed: CHART_KEYS, context: "chart", changes: CHART_KEYWORDS)
+      warn_chart_part(:chart, renamed, "chart")
+      validate_chart_options!(renamed)
+    end
+
+    # Warns for each keyword in a part of a chart that is not written to the file, in the part
+    # and in the parts inside it. 0.4.0 rejects such a keyword.
+    #
+    # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
+    # @param value [Object] The value of the keyword that gives the part, under the names the 0.3
+    #   series stores; a value that is neither a Hash nor an Array of Hashes has no keywords.
+    # @param context [String] What takes the part, for the warnings.
+    # @return [void]
+    # @api private
+    #: (Symbol kind, untyped value, String context) -> void
+    def self.warn_chart_part(kind, value, context)
+      if value.is_a?(Array)
+        value.each { |item| warn_chart_part(kind, item, context) }
+      elsif value.is_a?(Hash)
+        spec = CHART_PARTS.fetch(kind)
+        taken = spec.fetch(:taken)
+        parts = spec.fetch(:parts)
+        value.each do |key, item|
+          warn_unwritten_keyword(key, spec.fetch(:misplaced)[key], context) unless taken.nil? || taken.include?(key)
+          warn_chart_part(parts.fetch(key), item, "#{context} #{key}") if parts.key?(key)
+        end
+      end
+    end
+
+    # Returns +value+, a part of a chart given to a setter of +ChartBuilder+, after the warnings
+    # of {warn_chart_part} and the checks of {chart_part}. The builder keeps the part as it was
+    # given, which is what its readers return; a chart holds it as {chart_part} returns it.
+    #
+    # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
+    # @param value [Object] The part, under the names the 0.3 series stores.
+    # @param setter [String] The setter that takes the part, for the warnings.
+    # @param context [String] What takes the part in +chart+, for the messages of the errors.
+    # @return [Object]
+    # @raise [ArgumentError] As {chart_part} describes.
+    # @api private
+    #: (Symbol kind, untyped value, String setter, String context) -> untyped
+    def self.checked_chart_part(kind, value, setter, context)
+      warn_chart_part(kind, value, setter)
+      chart_part(kind, value, context)
+      value
+    end
+
+    # Warns that the keyword +key+ of +context+ is not written to the file and is rejected from
+    # 0.4.0, and names the keyword +written+ that is written in its place when there is one.
+    #
+    # @api private
+    #: (untyped key, Symbol? written, String context) -> nil
+    def self.warn_unwritten_keyword(key, written, context)
+      hint = "; use #{written.inspect}" if written
+      Deprecation.warn("keyword #{key.inspect} for #{context} is not written to the file#{hint}. It will be rejected in version 0.4.0.", uplevel: nil)
+    end
+
     # Returns the keywords of a chart as a chart holds them, with its parts as {chart_part}
     # returns them. The builders call this with the keywords of +chart+, and again with those
     # and what its block set; what it returns it takes again without a change.
@@ -3549,10 +3616,10 @@ module Xlsxrb
       return value unless value.is_a?(Hash)
 
       spec = CHART_PARTS.fetch(kind)
-      spec.fetch(:replaced, {}).each do |old, kept|
+      spec.fetch(:replaced).each do |old, kept|
         raise ArgumentError, "#{context} takes #{kept.inspect} or #{old.inspect}, not both" if value.key?(old) && value.key?(kept)
       end
-      parts = spec.fetch(:parts, {})
+      parts = spec.fetch(:parts)
       held = value.to_h { |key, item| [key, parts.key?(key) ? chart_part(parts.fetch(key), item, "#{context} #{key}") : item] }
       kind.equal?(:series) ? held_chart_series(held, context) : held
     end
@@ -4274,7 +4341,7 @@ module Xlsxrb
     # The keywords of an entry that names what it formats by its index: a data point, a legend
     # entry, a pivot format, a band format.
     CHART_INDEX_KEYWORDS = { renames: { index: :idx }.freeze }.freeze
-    CHART_TITLE_KEYWORDS = { nested: { layout: CHART_LAYOUT_KEYWORDS }.freeze }.freeze
+    CHART_TITLE_KEYWORDS = { nested: { layout: { renames: { width: :w, height: :h }.freeze }.freeze }.freeze }.freeze
     CHART_LEGEND_KEYWORDS = { nested: { layout: CHART_LAYOUT_KEYWORDS, entries: CHART_INDEX_KEYWORDS }.freeze }.freeze
     CHART_PLOT_AREA_KEYWORDS = { nested: { layout: CHART_LAYOUT_KEYWORDS }.freeze }.freeze
     CHART_LABEL_KEYWORDS = {
@@ -4318,7 +4385,7 @@ module Xlsxrb
     }.freeze
     CHART_SERIES_KEYWORDS = {
       renames: { category_ref_type: :cat_ref_type }.freeze,
-      deprecated: { trendline: :trendlines, error_bars_list: :error_bars, axis: "secondary_axis: true" }.freeze,
+      deprecated: { trendline: :trendlines, error_bars_list: :error_bars, axis: "secondary_axis: true", chart_type: :type }.freeze,
       nested: {
         data_labels: CHART_DATA_LABELS_KEYWORDS, trendline: CHART_TRENDLINE_KEYWORDS, trendlines: CHART_TRENDLINE_KEYWORDS,
         data_points: CHART_INDEX_KEYWORDS
@@ -4347,7 +4414,8 @@ module Xlsxrb
         first_slice_ang: :first_slice_angle, disp_blanks_as: :display_blanks_as, plot_vis_only: :plot_visible_only, **CHART_FLAT_KEYWORDS,
         view3d: :view_3d, secondary_axis: :secondary_value_axis,
         cat_ref: "series: [{ categories: }]", val_ref: "series: [{ values: }]",
-        plot_area_layout: "plot_area: { layout: }", chart_font: "chart_space: { font: }"
+        plot_area_layout: "plot_area: { layout: }", chart_font: "chart_space: { font: }",
+        show_legend_key: "data_labels: { show_legend_key: }"
       }.freeze,
       nested: {
         series: CHART_SERIES_KEYWORDS, data_labels: CHART_DATA_LABELS_KEYWORDS, data_table: CHART_DATA_TABLE_KEYWORDS,
@@ -4358,17 +4426,88 @@ module Xlsxrb
         pivot_fmts: CHART_INDEX_KEYWORDS, band_fmts: CHART_INDEX_KEYWORDS
       }.freeze
     }.freeze
-    # The parts of a chart that {chart_part} looks into, by kind: +parts+ maps a keyword to the kind
-    # of the Hash, or of each Hash of the Array, that it takes, and +replaced+ maps a keyword that
-    # 0.4.0 rejects to the keyword of the same Hash that takes its place.
+    # Returns the entry of CHART_PARTS for one kind of part: +known+ are the keywords the writer
+    # reads from the Hash of the part besides those of its parts, or nil for a part whose
+    # keywords are checked elsewhere; +parts+ maps a keyword to the kind of the Hash, or of each
+    # Hash of the Array, that it takes; +replaced+ maps a keyword that 0.4.0 rejects to the
+    # keyword of the same Hash that takes its place; +misplaced+ maps a keyword that is not
+    # written to the keyword of the same Hash that is. +taken+ lists every keyword that is written.
+    chart_part_spec = lambda do |known, parts: {}, replaced: {}, misplaced: {}|
+      taken = known && (known | parts.keys | replaced.keys | replaced.values).freeze
+      { parts: parts.freeze, replaced: replaced.freeze, misplaced: misplaced.freeze, taken: taken }.freeze
+    end
+    chart_box = %i[fill_color no_fill line_color line_width line_dash].freeze
+    chart_rule = %i[line_color line_width line_dash].freeze
+    chart_flags = %i[position show_legend_key show_val show_cat_name show_ser_name show_percent show_bubble_size separator].freeze
+    chart_markers = %i[marker_symbol marker_size marker_fill marker_no_fill marker_line_color marker_line_width marker_line_dash marker_no_line].freeze
+    chart_axis = %i[
+      title num_fmt position pos major_gridlines minor_gridlines font line_color line_width line_dash fill no_fill min max
+      label_rotation orientation delete major_tick_mark minor_tick_mark tick_lbl_pos crosses crosses_at log_base major_unit minor_unit
+    ].freeze
+    chart_axis_parts = { title: :axis_title, major_gridlines: :rule, minor_gridlines: :rule, disp_units: :display_units }.freeze
+    chart_value_axis = chart_part_spec.call(
+      [*chart_axis, :cross_between, :disp_units], parts: chart_axis_parts, replaced: { rotation: :label_rotation }, misplaced: { fill_color: :fill }
+    )
+    # The parts of a chart that {chart_part} and {warn_chart_part} look into, by kind, each as
+    # the lambda above returns it. The keywords are those the 0.3 series stores. A series also
+    # lists +cat_cache+ and +val_cache+, which a loaded series holds, and +line+, +fill+, and
+    # +marker+, which +ChartBuilder::SeriesBuilder+ stores. An unknown keyword of a legend, of its
+    # layout, or of one of its entries raises where {validate_chart_legend!} checks it.
     CHART_PARTS = {
-      chart: {
+      chart: chart_part_spec.call(
+        nil,
         parts: {
-          series: :series, category_axis: :axis, value_axis: :axis, secondary_value_axis: :axis, secondary_axis: :axis
-        }.freeze
-      }.freeze,
-      axis: { replaced: { rotation: :label_rotation }.freeze }.freeze,
-      series: { replaced: { axis: :secondary_axis }.freeze }.freeze
+          series: :series, category_axis: :category_axis, value_axis: :value_axis, secondary_value_axis: :value_axis, secondary_axis: :value_axis,
+          series_axis: :series_axis, title: :title, legend: :legend, plot_area: :plot_area, plot_area_layout: :layout, chart_space: :chart_space,
+          data_labels: :data_labels, data_table: :data_table, floor: :wall, side_wall: :wall, back_wall: :wall,
+          drop_lines: :rule, hi_low_lines: :rule, ser_lines: :rule, up_down_bars: :up_down_bars,
+          pivot_fmts: :pivot_format, band_fmts: :band_format, view_3d: :view_3d, view3d: :view_3d, protection: :protection
+        }
+      ),
+      category_axis: chart_part_spec.call(
+        [*chart_axis, :auto, :lbl_algn, :lbl_offset, :tick_lbl_skip, :tick_mark_skip, :no_multi_lvl_lbl, :type, :base_time_unit, :major_time_unit, :minor_time_unit],
+        parts: chart_axis_parts.except(:disp_units), replaced: { rotation: :label_rotation }, misplaced: { fill_color: :fill }
+      ),
+      value_axis: chart_value_axis,
+      series_axis: chart_part_spec.call(%i[orientation delete position pos major_tick_mark minor_tick_mark tick_lbl_pos tick_lbl_skip tick_mark_skip]),
+      title: chart_part_spec.call([:text, :font, :rotation, :overlay, *chart_box], parts: { layout: :title_layout }),
+      axis_title: chart_part_spec.call([:text, :font, :rotation, *chart_box], parts: { layout: :title_layout }),
+      title_layout: chart_part_spec.call(%i[x y w h]),
+      layout: chart_part_spec.call(%i[target x_mode y_mode w_mode h_mode x y w h]),
+      legend: chart_part_spec.call(nil),
+      plot_area: chart_part_spec.call([:fill, *chart_box], parts: { layout: :layout }),
+      chart_space: chart_part_spec.call([:fill, :font, :rounded_corners, :style, :print_settings, *chart_box], parts: { protection: :protection }),
+      series: chart_part_spec.call(
+        [:name, :categories, :values, :cat_ref, :val_ref, :cat_ref_type, :bubble_size_ref, :type, :chart_type, :order, :smooth, :shape,
+         :invert_if_negative, :explosion, :no_line, :line_cap, :line_join, :line_miter_limit, :line, :fill, :marker, :cat_cache, :val_cache,
+         *chart_box, *chart_markers],
+        parts: {
+          data_points: :data_point, data_labels: :data_labels, trendline: :trendline, trendlines: :trendline,
+          error_bars: :error_bars, error_bars_list: :error_bars
+        },
+        replaced: { axis: :secondary_axis }
+      ),
+      data_point: chart_part_spec.call([:idx, :invert_if_negative, :bubble_3d, :explosion, :no_line, *chart_box, *chart_markers]),
+      data_labels: chart_part_spec.call([:num_fmt, :font, :show_leader_lines, *chart_flags, *chart_box], parts: { labels: :data_label, leader_lines: :rule }),
+      data_label: chart_part_spec.call([:idx, :delete, :text, :num_fmt, :font, *chart_flags, *chart_box], parts: { layout: :label_layout }),
+      label_layout: chart_part_spec.call(%i[x y]),
+      trendline: chart_part_spec.call(
+        [:name, :type, :order, :period, :forward, :backward, :intercept, :disp_r_sqr, :disp_eq, *chart_rule], parts: { label: :trendline_label }
+      ),
+      trendline_label: chart_part_spec.call([:text, :num_fmt, :font, *chart_box], parts: { layout: :title_layout }),
+      error_bars: chart_part_spec.call([:direction, :bar_type, :val_type, :no_end_cap, :plus, :minus, :val, *chart_box], misplaced: { value: :val }),
+      data_table: chart_part_spec.call([:show_horz_border, :show_vert_border, :show_outline, :show_keys, :font, *chart_box]),
+      wall: chart_part_spec.call(chart_box),
+      rule: chart_part_spec.call(chart_rule),
+      up_down_bars: chart_part_spec.call([:gap_width], parts: { up_bars: :bar, down_bars: :bar }),
+      bar: chart_part_spec.call(chart_box),
+      pivot_format: chart_part_spec.call([:idx, *chart_box], parts: { marker: :pivot_marker }),
+      pivot_marker: chart_part_spec.call(%i[symbol size]),
+      band_format: chart_part_spec.call([:idx, *chart_box]),
+      display_units: chart_part_spec.call(%i[built_in_unit cust_unit], parts: { label: :display_units_label }),
+      display_units_label: chart_part_spec.call([:num_fmt, :font, *chart_box]),
+      view_3d: chart_part_spec.call(%i[rot_x h_percent rot_y depth_percent r_ang_ax perspective]),
+      protection: chart_part_spec.call(%i[chart_object data formatting selection user_interface])
     }.freeze
     # The keywords of a chart that are not given together: the keyword that stays and the one that
     # 0.4.0 rejects, each after the keyword of the Hash that takes it, or after nil for a keyword

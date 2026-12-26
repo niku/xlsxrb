@@ -915,14 +915,14 @@
       "signatures": [
         "(bool? value) -> bool?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::ChartBuilder#show_legend_key?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::ChartBuilder#style": {
       "kind": "method",

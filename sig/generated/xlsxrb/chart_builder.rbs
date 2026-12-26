@@ -428,35 +428,32 @@ module Xlsxrb
     # Returns whether to show the legend key in data labels.
     #
     # @return [Boolean]
+    # @deprecated Removed in 0.4.0. Read +show_legend_key+ of {#data_labels}.
     # @api public
     # : () -> bool
     def show_legend_key?: () -> bool
 
-    # Sets whether to show the legend key in data labels.
+    # Sets whether to show the legend key in data labels. The value is written only when
+    # {#data_labels} is given as keywords too.
     #
     # @param value [Boolean, nil]
     # @return [Boolean, nil]
+    # @deprecated Removed in 0.4.0. Use +data_labels(show_legend_key: value)+.
     # @api public
     # : (bool? value) -> bool?
     def show_legend_key=: (bool? value) -> bool?
 
     # @api private
-    # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
-    def validate_series_options: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    # : (Hash[Symbol, untyped] opts, String setter) -> Hash[Symbol, untyped]
+    def validate_series_options: (Hash[Symbol, untyped] opts, String setter) -> Hash[Symbol, untyped]
+
+    AXIS_KINDS: untyped
 
     # Returns the keywords of an axis under the names the 0.3 series stores, checked.
     #
     # @api private
     # : (Symbol name, Array[Symbol] allowed, String context, Hash[untyped, untyped] value) -> Hash[Symbol, untyped]
     def axis_options: (Symbol name, Array[Symbol] allowed, String context, Hash[untyped, untyped] value) -> Hash[Symbol, untyped]
-
-    # Returns +value+, the part of a chart that the keyword +name+ gives, after the checks that
-    # {DslHelpers.chart_part} makes for a part of +kind+. A chart holds the part as that method
-    # returns it; the builder keeps what it was given, which is what its readers return.
-    #
-    # @api private
-    # : (Symbol kind, Symbol name, untyped value) -> untyped
-    def checked_part: (Symbol kind, Symbol name, untyped value) -> untyped
 
     # Builder for a single series entry in block-style chart definitions.
     #

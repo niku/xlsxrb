@@ -1957,6 +1957,50 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] options) -> void
     def self.warn_bar_chart_without_direction: (Hash[Symbol, untyped] options) -> void
 
+    # Returns the keywords given to +chart+ under the names the 0.3 series stores, checked against
+    # the keywords of a chart, with each enumeration value and color checked. Warns where the
+    # caller gave a keyword that 0.4.0 rejects, as {rename_keywords} and {warn_chart_part} describe.
+    #
+    # @param options [Hash{Symbol => Object}] The keywords given to +chart+.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is unknown or a value is not one the keyword takes.
+    # @api private
+    # : (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    def self.chart_keywords: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+
+    # Warns for each keyword in a part of a chart that is not written to the file, in the part
+    # and in the parts inside it. 0.4.0 rejects such a keyword.
+    #
+    # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
+    # @param value [Object] The value of the keyword that gives the part, under the names the 0.3
+    #   series stores; a value that is neither a Hash nor an Array of Hashes has no keywords.
+    # @param context [String] What takes the part, for the warnings.
+    # @return [void]
+    # @api private
+    # : (Symbol kind, untyped value, String context) -> void
+    def self.warn_chart_part: (Symbol kind, untyped value, String context) -> void
+
+    # Returns +value+, a part of a chart given to a setter of +ChartBuilder+, after the warnings
+    # of {warn_chart_part} and the checks of {chart_part}. The builder keeps the part as it was
+    # given, which is what its readers return; a chart holds it as {chart_part} returns it.
+    #
+    # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
+    # @param value [Object] The part, under the names the 0.3 series stores.
+    # @param setter [String] The setter that takes the part, for the warnings.
+    # @param context [String] What takes the part in +chart+, for the messages of the errors.
+    # @return [Object]
+    # @raise [ArgumentError] As {chart_part} describes.
+    # @api private
+    # : (Symbol kind, untyped value, String setter, String context) -> untyped
+    def self.checked_chart_part: (Symbol kind, untyped value, String setter, String context) -> untyped
+
+    # Warns that the keyword +key+ of +context+ is not written to the file and is rejected from
+    # 0.4.0, and names the keyword +written+ that is written in its place when there is one.
+    #
+    # @api private
+    # : (untyped key, Symbol? written, String context) -> nil
+    def self.warn_unwritten_keyword: (untyped key, Symbol? written, String context) -> nil
+
     # Returns the keywords of a chart as a chart holds them, with its parts as {chart_part}
     # returns them. The builders call this with the keywords of +chart+, and again with those
     # and what its block set; what it returns it takes again without a change.
@@ -2382,9 +2426,11 @@ module Xlsxrb
 
     CHART_KEYWORDS: untyped
 
-    # The parts of a chart that {chart_part} looks into, by kind: +parts+ maps a keyword to the kind
-    # of the Hash, or of each Hash of the Array, that it takes, and +replaced+ maps a keyword that
-    # 0.4.0 rejects to the keyword of the same Hash that takes its place.
+    # The parts of a chart that {chart_part} and {warn_chart_part} look into, by kind, each as
+    # the lambda above returns it. The keywords are those the 0.3 series stores. A series also
+    # lists +cat_cache+ and +val_cache+, which a loaded series holds, and +line+, +fill+, and
+    # +marker+, which +ChartBuilder::SeriesBuilder+ stores. An unknown keyword of a legend, of its
+    # layout, or of one of its entries raises where {validate_chart_legend!} checks it.
     CHART_PARTS: untyped
 
     # The keywords of a chart that are not given together: the keyword that stays and the one that

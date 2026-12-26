@@ -4619,7 +4619,7 @@ class PublicApiTest < Test::Unit::TestCase
     cb.view_3d(rotation_x: 30)
     cb.category_axis(title: "Months")
     cb.value_axis(title: "Revenue")
-    cb.show_legend_key = true
+    without_warnings { cb.show_legend_key = true }
 
     cb.series do |s|
       s.name = "Q1"

@@ -708,12 +708,12 @@ module RubyLsp
         {
           label: "show_legend_key?",
           detail: "() -> bool",
-          documentation: "Returns whether to show the legend key in data labels."
+          documentation: "Deprecated: read show_legend_key of data_labels."
         },
         {
           label: "show_legend_key=",
           detail: "(value) -> bool?",
-          documentation: "Sets whether to show the legend key in data labels."
+          documentation: "Deprecated: use data_labels(show_legend_key: value)."
         },
         {
           label: "data_table",

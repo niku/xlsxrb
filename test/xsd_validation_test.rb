@@ -2274,7 +2274,7 @@ class XsdValidationTest < Test::Unit::TestCase
       line_cap: :square, line_join: :bevel, marker_symbol: :circle, marker_line_dash: dashes.next,
       data_points: [{ index: 0, marker_symbol: :square, marker_line_dash: dashes.next, **line.call }],
       trendlines: { type: :linear, label: line.call, **line.call },
-      error_bars: { direction: :y, bar_type: :both, val_type: :fixed_value, value: 1, **line.call },
+      error_bars: { direction: :y, bar_type: :both, val_type: :fixed_value, val: 1, **line.call },
       data_labels: { show_value: true, labels: [{ index: 0, **line.call }], leader_lines: line.call, **line.call },
       **data, **line.call
     }
