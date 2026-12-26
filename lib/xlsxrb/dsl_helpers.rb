@@ -1950,6 +1950,436 @@ module Xlsxrb
       normalize_drawing_colors(opts, SHAPE_COLORS)
     end
 
+    # The numbers of a nested color, line, or fill: the range of each in the unit it is given in,
+    # and for an angle that the schema takes from 0 up to a full turn, the 60,000ths of a degree
+    # in a turn, so that -90 is written as 270. Where the plan for 0.4.0 names no range, the range
+    # is that of the schema type: a percentage is an xsd:int of thousandths of a percent, an angle
+    # an xsd:int of 60,000ths of a degree.
+    MAX_PERCENT = 2_147_483.647
+    MAX_DEGREES = 35_791.394
+    LINE_WIDTH = [(0..1584), :points].freeze
+    FIXED_PERCENT = [(0..100), :percent].freeze
+    SIGNED_FIXED_PERCENT = [(-100..100), :percent].freeze
+    POSITIVE_PERCENT = [(0..MAX_PERCENT), :percent].freeze
+    ANY_PERCENT = [(-MAX_PERCENT..MAX_PERCENT), :percent].freeze
+    MITER_LIMIT = [(0..10_000), :percent].freeze
+    TURN = [(-360..360), :degrees, 21_600_000].freeze
+    ANY_DEGREES = [(-MAX_DEGREES..MAX_DEGREES), :degrees].freeze
+    # The color transforms whose value is not a percentage of any size, by OOXML token.
+    COLOR_TRANSFORM_NUMBERS = {
+      "tint" => FIXED_PERCENT, "shade" => FIXED_PERCENT, "alpha" => FIXED_PERCENT, "alphaOff" => SIGNED_FIXED_PERCENT,
+      "alphaMod" => POSITIVE_PERCENT, "hueMod" => POSITIVE_PERCENT, "hue" => TURN, "hueOff" => ANY_DEGREES
+    }.freeze
+    VALUELESS_COLOR_TRANSFORMS = %w[comp inv gray gamma invGamma].freeze
+    DRAWING_COLOR_KEYS = %i[rgb scheme alpha transforms].freeze
+    DRAWING_COLOR_TRANSFORM_KEYS = %i[type value].freeze
+    DRAWING_LINE_KEYS = %i[none color width dash custom_dash cap compound alignment join miter_limit head_end tail_end].freeze
+    DRAWING_LINE_ENUMS = { dash: :line_dash, cap: :line_cap, compound: :line_compound, alignment: :line_alignment, join: :line_join }.freeze
+    # The keys of a line end and of a dash stop, each with the key the writer reads.
+    DRAWING_LINE_END_NAMES = { type: :type, width: :w, length: :len }.freeze
+    DRAWING_LINE_END_ENUMS = { type: :line_end_type, width: :line_end_size, length: :line_end_size }.freeze
+    DRAWING_DASH_STOP_NAMES = { dash: :d, space: :sp }.freeze
+    DRAWING_FILL_KEYS = %i[color none gradient pattern].freeze
+    DRAWING_GRADIENT_KEYS = %i[stops angle scaled path flip rotate_with_shape tile_rect].freeze
+    DRAWING_GRADIENT_STOP_KEYS = %i[position color].freeze
+    DRAWING_GRADIENT_ENUMS = { path: :gradient_path, flip: :tile_flip }.freeze
+    DRAWING_GRADIENT_FLAGS = { scaled: :scaled, rotate_with_shape: :rot_with_shape }.freeze
+    DRAWING_RECT_NAMES = { left: :l, top: :t, right: :r, bottom: :b }.freeze
+    DRAWING_PATTERN_KEYS = %i[preset foreground_color background_color].freeze
+    DRAWING_PATTERN_COLORS = { foreground_color: :fg_color, background_color: :bg_color }.freeze
+    # The names these keys have outside a nested Hash or had before 0.3.4, each with the key to use.
+    DRAWING_COLOR_TRANSFORM_ALIASES = { val: :value }.freeze
+    DRAWING_LINE_ALIASES = {
+      no_line: :none, line_color: :color, line_width: :width, line_dash: :dash, line_custom_dash: :custom_dash,
+      line_cap: :cap, line_compound: :compound, line_align: :alignment, align: :alignment, line_join: :join,
+      line_miter_limit: :miter_limit
+    }.freeze
+    DRAWING_LINE_END_ALIASES = { w: :width, len: :length }.freeze
+    DRAWING_DASH_STOP_ALIASES = { d: :dash, sp: :space }.freeze
+    DRAWING_FILL_ALIASES = { fill_color: :color, no_fill: :none, gradient_fill: :gradient, pattern_fill: :pattern }.freeze
+    DRAWING_GRADIENT_ALIASES = { rot_with_shape: :rotate_with_shape }.freeze
+    DRAWING_GRADIENT_STOP_ALIASES = { pos: :position }.freeze
+    DRAWING_RECT_ALIASES = DRAWING_RECT_NAMES.invert.freeze
+    DRAWING_PATTERN_ALIASES = { fg_color: :foreground_color, bg_color: :background_color }.freeze
+    private_constant :MAX_PERCENT, :MAX_DEGREES, :COLOR_TRANSFORM_NUMBERS, :VALUELESS_COLOR_TRANSFORMS,
+                     :DRAWING_COLOR_KEYS, :DRAWING_COLOR_TRANSFORM_KEYS, :DRAWING_LINE_KEYS, :DRAWING_LINE_ENUMS,
+                     :DRAWING_LINE_END_NAMES, :DRAWING_LINE_END_ENUMS, :DRAWING_DASH_STOP_NAMES, :DRAWING_FILL_KEYS,
+                     :DRAWING_GRADIENT_KEYS, :DRAWING_GRADIENT_STOP_KEYS, :DRAWING_GRADIENT_ENUMS,
+                     :DRAWING_GRADIENT_FLAGS, :DRAWING_RECT_NAMES, :DRAWING_PATTERN_KEYS,
+                     :DRAWING_PATTERN_COLORS, :DRAWING_COLOR_TRANSFORM_ALIASES, :DRAWING_LINE_ALIASES,
+                     :DRAWING_LINE_END_ALIASES, :DRAWING_DASH_STOP_ALIASES, :DRAWING_FILL_ALIASES,
+                     :DRAWING_GRADIENT_ALIASES, :DRAWING_GRADIENT_STOP_ALIASES, :DRAWING_RECT_ALIASES,
+                     :DRAWING_PATTERN_ALIASES
+
+    # Checks the nested +line:+ of a part of a drawing or a chart and returns it in the units and
+    # tokens of DrawingML, which the writers take.
+    #
+    # +value+ is a Hash of +none:+ (true, with no other key), +color:+ (see {drawing_color}),
+    # +width:+ (points, 0 to 1584), +dash:+, +cap:+, +compound:+, +alignment:+, +join:+ (the
+    # canonical Symbols of the line enumerations), +custom_dash:+ (an Array of
+    # <tt>{ dash:, space: }</tt> in percent of the line width, not with +dash:+), +miter_limit:+
+    # (percent, 0 to 10000, with <tt>join: :miter</tt> only), and +head_end:+ and +tail_end:+
+    # (<tt>{ type:, width:, length: }</tt>). A key that is nil is a key that is not given.
+    #
+    # The result holds a key for each key given: <tt>{ none: true }</tt>, or +color:+ as
+    # {drawing_color} returns it, +width:+ in EMU with +width_points:+ as it was given (for a
+    # part whose writer takes points), +dash:+, +cap:+, +compound:+, +alignment:+, and +join:+ as
+    # OOXML tokens, +custom_dash:+ as an Array of <tt>{ d:, sp: }</tt> in thousandths of a
+    # percent, +miter_limit:+ in thousandths of a percent, and +head_end:+ and +tail_end:+ as
+    # <tt>{ type:, w:, len: }</tt> with OOXML tokens.
+    #
+    # @param value [Hash] The value of the keyword.
+    # @param path [Array<Symbol, Array<Symbol>>] The keys that lead to the Hash, for messages:
+    #   <tt>[:line]</tt>, <tt>[:plot_area, :line]</tt>, or <tt>[[:series], :line]</tt> for a key
+    #   of each Hash in an Array.
+    # @param context [String] What takes the keyword, for messages: "image", "shape", "chart".
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If +value+ is not a Hash, has an unknown key, a value of the wrong
+    #   kind, a number outside its range, or two keys that cannot both be written. The message
+    #   names the key by its path, as in <tt>image line: { width: }</tt>.
+    # @api private
+    #: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+    def self.drawing_line(value, path, context)
+      label = drawing_label(path, context)
+      line = drawing_hash(value, DRAWING_LINE_KEYS, path, context, DRAWING_LINE_ALIASES)
+      if drawing_flag(line.delete(:none), [*path, :none], context)
+        raise ArgumentError, "#{label} takes none: true or other keys, not both" unless line.empty?
+
+        return { none: true }
+      end
+      raise ArgumentError, "#{label} takes dash: or custom_dash:, not both" if line.key?(:dash) && line.key?(:custom_dash)
+
+      neutral = line.to_h { |key, item| [key, drawing_line_value(key, item, path, context)] }
+      raise ArgumentError, "#{label} takes miter_limit: with join: :miter only" if line.key?(:miter_limit) && !line[:join].equal?(:miter)
+
+      neutral[:width_points] = line.fetch(:width) if line.key?(:width)
+      neutral
+    end
+
+    # Checks the nested +fill:+ of a part of a drawing or a chart and returns it in the units and
+    # tokens of DrawingML, which the writers take.
+    #
+    # +value+ is a Hash of one of +color:+ (see {drawing_color}), +none:+ (true), +gradient:+
+    # (<tt>{ stops: [{ position:, color: }], angle:, scaled:, path:, flip:, rotate_with_shape:,
+    # tile_rect: { left:, top:, right:, bottom: } }</tt>, with positions and sides in percent and
+    # the angle in degrees), and +pattern:+ (<tt>{ preset:, foreground_color:, background_color:
+    # }</tt>). <tt>none: false</tt> and a key that is nil are keys that are not given, and a
+    # Hash with no key gives an empty result.
+    #
+    # The result holds the one key given: <tt>{ none: true }</tt>, +color:+ as {drawing_color}
+    # returns it, +gradient:+ as <tt>{ stops: [{ pos:, color: }], angle:, scaled:, path:, flip:,
+    # rot_with_shape:, tile_rect: { l:, t:, r:, b: } }</tt> with thousandths of a percent,
+    # 60,000ths of a degree from 0 up to a full turn, and OOXML tokens, or +pattern:+ as
+    # <tt>{ preset:, fg_color:, bg_color: }</tt> with the preset as an OOXML token. Each color
+    # inside is as {drawing_color} returns it.
+    #
+    # @param value [Hash] The value of the keyword.
+    # @param path [Array<Symbol, Array<Symbol>>] The keys that lead to the Hash, as in {drawing_line}.
+    # @param context [String] What takes the keyword, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] As {drawing_line}, and if more than one kind of fill is given.
+    # @api private
+    #: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+    def self.drawing_fill(value, path, context)
+      fill = drawing_hash(value, DRAWING_FILL_KEYS, path, context, DRAWING_FILL_ALIASES)
+      fill.delete(:none) unless drawing_flag(fill[:none], [*path, :none], context)
+      if fill.size > 1
+        given = fill.keys.map { |key| "#{key}:" }.join(" and ")
+        raise ArgumentError, "#{drawing_label(path, context)} takes one of color:, none:, gradient:, and pattern:, not #{given}"
+      end
+
+      fill.to_h { |key, item| [key, drawing_fill_value(key, item, [*path, key], context)] }
+    end
+
+    # Checks a DrawingML color given in a nested keyword and returns it in the units and tokens
+    # of DrawingML.
+    #
+    # +value+ is a color as {normalize_drawing_color!} takes it outside a Hash (a 6-digit RGB
+    # String, <tt>"#RGB"</tt>, a named color Symbol, an opaque {Elements::Color}), or a Hash of
+    # +rgb:+ (such a color) or +scheme:+ (a canonical Symbol of the scheme colors, such as
+    # +:accent1+), with +alpha:+ (percent, 0 to 100) and +transforms:+ (an Array of
+    # <tt>{ type:, value: }</tt>, the type a canonical Symbol such as +:luminance_modulation+ and
+    # the value in percent, or in degrees for +:hue+ and +:hue_offset+; +:complement+, +:inverse+,
+    # +:gray+, +:gamma+, and +:inverse_gamma+ take no value).
+    #
+    # The result is <tt>{ rgb: "RRGGBB" }</tt> or <tt>{ scheme: "accent1" }</tt> (the OOXML
+    # token), with +alpha:+ in thousandths of a percent and +transforms:+ as an Array of
+    # <tt>{ type:, val: }</tt> (the type an OOXML token, the value in thousandths of a percent or
+    # 60,000ths of a degree, and no +val:+ for a type that takes none) when they are given.
+    # {held_drawing_color} turns it into what a part holds that keeps the transforms inside the color.
+    #
+    # @param value [String, Symbol, Elements::Color, Hash] The color.
+    # @param path [Array<Symbol, Array<Symbol>>] The keys that lead to the color, as in {drawing_line}.
+    # @param context [String] What takes the keyword, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If +value+ is not such a color.
+    # @api private
+    #: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+    def self.drawing_color(value, path, context)
+      label = drawing_label(path, context)
+      return { rgb: drawing_rgb(value, label) } unless value.is_a?(Hash)
+
+      color = drawing_hash(value, DRAWING_COLOR_KEYS, path, context)
+      raise ArgumentError, "#{label} takes one of rgb: and scheme:" unless color.key?(:rgb) ^ color.key?(:scheme)
+
+      neutral = if color.key?(:rgb)
+                  { rgb: drawing_rgb(color.fetch(:rgb), label) }
+                else
+                  { scheme: drawing_enum(:scheme_color, color.fetch(:scheme), [*path, :scheme], context) }
+                end
+      neutral[:alpha] = drawing_number(color.fetch(:alpha), FIXED_PERCENT, [*path, :alpha], context) if color.key?(:alpha)
+      neutral[:transforms] = drawing_color_transforms(color.fetch(:transforms), [*path, [:transforms]], context) if color.key?(:transforms)
+      neutral
+    end
+
+    # Returns a color that {drawing_color} returned as a part holds it that keeps the transforms
+    # inside the color, which is how the writer takes the color of an image line, of a gradient
+    # stop, of a pattern, and of a part of a chart: <tt>"RRGGBB"</tt>, or <tt>{ scheme: }</tt>
+    # with +transforms:+ when the color has an alpha or transforms, the alpha first as the
+    # transform +alpha+.
+    #
+    # @param color [Hash] A color as {drawing_color} returns it.
+    # @param path [Array<Symbol, Array<Symbol>>] The keys that lead to the color, for messages.
+    # @param context [String] What takes the keyword, for messages.
+    # @return [String, Hash{Symbol => Object}]
+    # @raise [ArgumentError] If an RGB color has an alpha or transforms, which such a part
+    #   cannot hold.
+    # @api private
+    #: (Hash[Symbol, untyped] color, Array[untyped] path, String context) -> (String | Hash[Symbol, untyped])
+    def self.held_drawing_color(color, path, context)
+      transforms = color.fetch(:transforms, [])
+      transforms = [{ type: "alpha", val: color.fetch(:alpha) }, *transforms] if color.key?(:alpha)
+      return color.fetch(:rgb) { { scheme: color.fetch(:scheme) } } if transforms.empty?
+      return { scheme: color.fetch(:scheme), transforms: transforms } if color.key?(:scheme)
+
+      raise ArgumentError, "#{drawing_label(path, context)} takes alpha: and transforms: with scheme: only; with rgb: they are not available for #{context} yet"
+    end
+
+    # The text that names a key in a message: what takes the keyword, and the path of the key.
+    #
+    # @api private
+    #: (Array[untyped] path, String context) -> String
+    def self.drawing_label(path, context)
+      "#{context} #{key_path(path)}"
+    end
+
+    # Returns the keys of +path+ as they are written in a call: <tt>line: { width: }</tt> for
+    # <tt>[:line, :width]</tt>, and <tt>fill: { gradient: { stops: [{ position: }] } }</tt> for
+    # <tt>[:fill, :gradient, [:stops], :position]</tt>, where an Array marks a key that holds an
+    # Array of Hashes.
+    #
+    # @api private
+    #: (Array[untyped] path) -> String
+    def self.key_path(path)
+      *holders, key = path
+      holders.reverse_each.reduce("#{Array(key).first}:") do |inner, holder|
+        holder.instance_of?(Array) ? "#{holder.first}: [{ #{inner} }]" : "#{holder}: { #{inner} }"
+      end
+    end
+
+    # Returns the Hash +value+ with Symbol keys and without the keys that are nil.
+    #
+    # @raise [ArgumentError] If +value+ is not a Hash or has a key that is not in +keys+.
+    # @api private
+    #: (untyped value, Array[Symbol] keys, Array[untyped] path, String context, ?Hash[Symbol, Symbol] aliases) -> Hash[Symbol, untyped]
+    def self.drawing_hash(value, keys, path, context, aliases = {})
+      label = drawing_label(path, context)
+      raise ArgumentError, "Invalid #{label} #{value.inspect} (expected a Hash)" unless value.is_a?(Hash)
+
+      validate_allowed_keywords(value, allowed: keys, context: label, aliases: aliases).compact
+    end
+
+    # Returns the value of +key+ in +hash+, which the Hash at +path+ has to give.
+    #
+    # @raise [ArgumentError] If +hash+ has no such key.
+    # @api private
+    #: (Hash[Symbol, untyped] hash, Symbol key, Array[untyped] path, String context) -> untyped
+    def self.drawing_fetch(hash, key, path, context)
+      hash.fetch(key) { raise ArgumentError, "Missing #{drawing_label([*path, key], context)}" }
+    end
+
+    # Returns +value+, which is true, false, or nil.
+    #
+    # @raise [ArgumentError] If +value+ is anything else.
+    # @api private
+    #: (untyped value, Array[untyped] path, String context) -> bool?
+    def self.drawing_flag(value, path, context)
+      return value if [true, false, nil].include?(value)
+
+      raise ArgumentError, "Invalid #{drawing_label(path, context)}: #{value.inspect} (expected true or false)"
+    end
+
+    # Returns +value+, which is an Array.
+    #
+    # @raise [ArgumentError] If +value+ is anything else.
+    # @api private
+    #: (untyped value, Array[untyped] path, String context) -> Array[untyped]
+    def self.drawing_list(value, path, context)
+      return value if value.is_a?(Array)
+
+      raise ArgumentError, "Invalid #{drawing_label(path, context)}: #{value.inspect} (expected an Array of Hashes)"
+    end
+
+    # Returns the number +value+, given in points, percent, or degrees, as the Integer that
+    # DrawingML stores. +spec+ is the range of the number, its unit, and for an angle that is
+    # written from 0 up to a full turn, the size of a turn.
+    #
+    # @raise [ArgumentError] If +value+ is not an Integer or a Float inside the range.
+    # @api private
+    #: (untyped value, Array[untyped] spec, Array[untyped] path, String context) -> Integer
+    def self.drawing_number(value, spec, path, context)
+      range, unit, turn = spec
+      valid = case value when Integer, Float then range.cover?(value) end
+      raise ArgumentError, "Invalid #{drawing_label(path, context)}: #{value.inspect} (expected a number from #{range.begin} to #{range.end}, in #{unit})" unless valid
+
+      Elements::DrawingUnits.to_ooxml(value, unit, turn)
+    end
+
+    # Returns the OOXML token of +value+, a canonical Symbol of +category+, and nil for nil.
+    #
+    # @raise [ArgumentError] If +value+ is anything else.
+    # @api private
+    #: (Symbol category, untyped value, Array[untyped] path, String context) -> String?
+    def self.drawing_enum(category, value, path, context)
+      Elements::Enums.to_xml(category, Elements::Enums.normalize_input!(category, value, name: drawing_label(path, context)))
+    end
+
+    # Returns the 6 RGB digits of a color given outside a Hash, or as the +rgb:+ of one.
+    #
+    # @raise [ArgumentError] If +value+ is not such a color.
+    # @api private
+    #: (untyped value, String label) -> String
+    def self.drawing_rgb(value, label)
+      rgb = begin
+        normalize_drawing_color!(value) unless value.is_a?(Hash)
+      rescue ArgumentError
+        nil
+      end
+      rgb || raise(ArgumentError, "Invalid #{label}: #{value.inspect} (expected a 6-digit RGB String, \"#RGB\", a named color Symbol, or an opaque Elements::Color)")
+    end
+
+    # @api private
+    #: (untyped value, Array[untyped] path, String context) -> Array[Hash[Symbol, untyped]]
+    def self.drawing_color_transforms(value, path, context)
+      drawing_list(value, path, context).map do |item|
+        transform = drawing_hash(item, DRAWING_COLOR_TRANSFORM_KEYS, path, context, DRAWING_COLOR_TRANSFORM_ALIASES)
+        type = drawing_enum(:color_transform, drawing_fetch(transform, :type, path, context), [*path, :type], context)
+        if VALUELESS_COLOR_TRANSFORMS.include?(type)
+          raise ArgumentError, "#{drawing_label([*path, :value], context)} is not taken with type: #{transform.fetch(:type).inspect}" if transform.key?(:value)
+
+          { type: type }
+        else
+          spec = COLOR_TRANSFORM_NUMBERS.fetch(type, ANY_PERCENT)
+          { type: type, val: drawing_number(drawing_fetch(transform, :value, path, context), spec, [*path, :value], context) }
+        end
+      end
+    end
+
+    # @api private
+    #: (Symbol key, untyped value, Array[untyped] path, String context) -> untyped
+    def self.drawing_line_value(key, value, path, context)
+      case key
+      when :color then drawing_color(value, [*path, key], context)
+      when :width then drawing_number(value, LINE_WIDTH, [*path, key], context)
+      when :miter_limit then drawing_number(value, MITER_LIMIT, [*path, key], context)
+      when :custom_dash then drawing_custom_dash(value, [*path, [key]], context)
+      when :head_end, :tail_end then drawing_line_end(value, [*path, key], context)
+      else drawing_enum(DRAWING_LINE_ENUMS.fetch(key), value, [*path, key], context)
+      end
+    end
+
+    # @api private
+    #: (untyped value, Array[untyped] path, String context) -> Array[Hash[Symbol, Integer]]
+    def self.drawing_custom_dash(value, path, context)
+      drawing_list(value, path, context).map do |item|
+        stop = drawing_hash(item, DRAWING_DASH_STOP_NAMES.keys, path, context, DRAWING_DASH_STOP_ALIASES)
+        DRAWING_DASH_STOP_NAMES.to_h do |key, held|
+          [held, drawing_number(drawing_fetch(stop, key, path, context), POSITIVE_PERCENT, [*path, key], context)]
+        end
+      end
+    end
+
+    # @api private
+    #: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, String?]
+    def self.drawing_line_end(value, path, context)
+      line_end = drawing_hash(value, DRAWING_LINE_END_NAMES.keys, path, context, DRAWING_LINE_END_ALIASES)
+      line_end.to_h do |key, item|
+        [DRAWING_LINE_END_NAMES.fetch(key), drawing_enum(DRAWING_LINE_END_ENUMS.fetch(key), item, [*path, key], context)]
+      end
+    end
+
+    # @api private
+    #: (Symbol key, untyped value, Array[untyped] path, String context) -> untyped
+    def self.drawing_fill_value(key, value, path, context)
+      case key
+      when :color then drawing_color(value, path, context)
+      when :gradient then drawing_gradient(value, path, context)
+      when :pattern then drawing_pattern(value, path, context)
+      else value
+      end
+    end
+
+    # @api private
+    #: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+    def self.drawing_gradient(value, path, context)
+      label = drawing_label(path, context)
+      gradient = drawing_hash(value, DRAWING_GRADIENT_KEYS, path, context, DRAWING_GRADIENT_ALIASES)
+      raise ArgumentError, "#{label} takes angle: or path:, not both" if gradient.key?(:angle) && gradient.key?(:path)
+      raise ArgumentError, "#{label} takes scaled: with angle: only" if gradient.key?(:scaled) && !gradient.key?(:angle)
+
+      stops = drawing_gradient_stops(drawing_fetch(gradient, :stops, path, context), [*path, [:stops]], context)
+      gradient.except(:stops).to_h { |key, item| drawing_gradient_value(key, item, path, context) }.merge(stops: stops)
+    end
+
+    # Returns the key the writer reads and the value it takes for a key of a gradient other
+    # than its stops.
+    #
+    # @api private
+    #: (Symbol key, untyped value, Array[untyped] path, String context) -> [Symbol, untyped]
+    def self.drawing_gradient_value(key, value, path, context)
+      case key
+      when :angle then [key, drawing_number(value, TURN, [*path, key], context)]
+      when :path, :flip then [key, drawing_enum(DRAWING_GRADIENT_ENUMS.fetch(key), value, [*path, key], context)]
+      when :tile_rect then [key, drawing_rect(value, ANY_PERCENT, [*path, key], context).transform_keys(DRAWING_RECT_NAMES)]
+      else [DRAWING_GRADIENT_FLAGS.fetch(key), drawing_flag(value, [*path, key], context)]
+      end
+    end
+
+    # @api private
+    #: (untyped value, Array[untyped] path, String context) -> Array[Hash[Symbol, untyped]]
+    def self.drawing_gradient_stops(value, path, context)
+      stops = drawing_list(value, path, context)
+      raise ArgumentError, "#{drawing_label(path, context)} takes 2 or more stops, not #{stops.size}" if stops.size < 2
+
+      stops.map do |item|
+        stop = drawing_hash(item, DRAWING_GRADIENT_STOP_KEYS, path, context, DRAWING_GRADIENT_STOP_ALIASES)
+        {
+          pos: drawing_number(drawing_fetch(stop, :position, path, context), FIXED_PERCENT, [*path, :position], context),
+          color: drawing_color(drawing_fetch(stop, :color, path, context), [*path, :color], context)
+        }
+      end
+    end
+
+    # Returns the sides of a relative rectangle, given in percent, in thousandths of a percent.
+    #
+    # @api private
+    #: (untyped value, Array[untyped] spec, Array[untyped] path, String context) -> Hash[Symbol, Integer]
+    def self.drawing_rect(value, spec, path, context)
+      rect = drawing_hash(value, DRAWING_RECT_NAMES.keys, path, context, DRAWING_RECT_ALIASES)
+      rect.to_h { |side, item| [side, drawing_number(item, spec, [*path, side], context)] }
+    end
+
+    # @api private
+    #: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+    def self.drawing_pattern(value, path, context)
+      pattern = drawing_hash(value, DRAWING_PATTERN_KEYS, path, context, DRAWING_PATTERN_ALIASES)
+      neutral = { preset: drawing_enum(:pattern_preset, drawing_fetch(pattern, :preset, path, context), [*path, :preset], context) }
+      DRAWING_PATTERN_COLORS.each do |key, held|
+        neutral[held] = drawing_color(pattern.fetch(key), [*path, key], context) if pattern.key?(key)
+      end
+      neutral
+    end
+
     SHAPE_FONT_FORM = "{ bold:, italic:, size:, color:, name:, ... }"
     # The shape keywords the drawing writer reads as a Hash, with the keys it reads from each:
     # the effects, which it reads for every shape, the keywords of the text body, which it reads

@@ -995,6 +995,295 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def self.normalize_shape_colors!: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
 
+    # The numbers of a nested color, line, or fill: the range of each in the unit it is given in,
+    # and for an angle that the schema takes from 0 up to a full turn, the 60,000ths of a degree
+    # in a turn, so that -90 is written as 270. Where the plan for 0.4.0 names no range, the range
+    # is that of the schema type: a percentage is an xsd:int of thousandths of a percent, an angle
+    # an xsd:int of 60,000ths of a degree.
+    MAX_PERCENT: ::Float
+
+    MAX_DEGREES: ::Float
+
+    LINE_WIDTH: untyped
+
+    FIXED_PERCENT: untyped
+
+    SIGNED_FIXED_PERCENT: untyped
+
+    POSITIVE_PERCENT: untyped
+
+    ANY_PERCENT: untyped
+
+    MITER_LIMIT: untyped
+
+    TURN: untyped
+
+    ANY_DEGREES: untyped
+
+    # The color transforms whose value is not a percentage of any size, by OOXML token.
+    COLOR_TRANSFORM_NUMBERS: untyped
+
+    VALUELESS_COLOR_TRANSFORMS: untyped
+
+    DRAWING_COLOR_KEYS: untyped
+
+    DRAWING_COLOR_TRANSFORM_KEYS: untyped
+
+    DRAWING_LINE_KEYS: untyped
+
+    DRAWING_LINE_ENUMS: untyped
+
+    # The keys of a line end and of a dash stop, each with the key the writer reads.
+    DRAWING_LINE_END_NAMES: untyped
+
+    DRAWING_LINE_END_ENUMS: untyped
+
+    DRAWING_DASH_STOP_NAMES: untyped
+
+    DRAWING_FILL_KEYS: untyped
+
+    DRAWING_GRADIENT_KEYS: untyped
+
+    DRAWING_GRADIENT_STOP_KEYS: untyped
+
+    DRAWING_GRADIENT_ENUMS: untyped
+
+    DRAWING_GRADIENT_FLAGS: untyped
+
+    DRAWING_RECT_NAMES: untyped
+
+    DRAWING_PATTERN_KEYS: untyped
+
+    DRAWING_PATTERN_COLORS: untyped
+
+    # The names these keys have outside a nested Hash or had before 0.3.4, each with the key to use.
+    DRAWING_COLOR_TRANSFORM_ALIASES: untyped
+
+    DRAWING_LINE_ALIASES: untyped
+
+    DRAWING_LINE_END_ALIASES: untyped
+
+    DRAWING_DASH_STOP_ALIASES: untyped
+
+    DRAWING_FILL_ALIASES: untyped
+
+    DRAWING_GRADIENT_ALIASES: untyped
+
+    DRAWING_GRADIENT_STOP_ALIASES: untyped
+
+    DRAWING_RECT_ALIASES: untyped
+
+    DRAWING_PATTERN_ALIASES: untyped
+
+    # Checks the nested +line:+ of a part of a drawing or a chart and returns it in the units and
+    # tokens of DrawingML, which the writers take.
+    #
+    # +value+ is a Hash of +none:+ (true, with no other key), +color:+ (see {drawing_color}),
+    # +width:+ (points, 0 to 1584), +dash:+, +cap:+, +compound:+, +alignment:+, +join:+ (the
+    # canonical Symbols of the line enumerations), +custom_dash:+ (an Array of
+    # <tt>{ dash:, space: }</tt> in percent of the line width, not with +dash:+), +miter_limit:+
+    # (percent, 0 to 10000, with <tt>join: :miter</tt> only), and +head_end:+ and +tail_end:+
+    # (<tt>{ type:, width:, length: }</tt>). A key that is nil is a key that is not given.
+    #
+    # The result holds a key for each key given: <tt>{ none: true }</tt>, or +color:+ as
+    # {drawing_color} returns it, +width:+ in EMU with +width_points:+ as it was given (for a
+    # part whose writer takes points), +dash:+, +cap:+, +compound:+, +alignment:+, and +join:+ as
+    # OOXML tokens, +custom_dash:+ as an Array of <tt>{ d:, sp: }</tt> in thousandths of a
+    # percent, +miter_limit:+ in thousandths of a percent, and +head_end:+ and +tail_end:+ as
+    # <tt>{ type:, w:, len: }</tt> with OOXML tokens.
+    #
+    # @param value [Hash] The value of the keyword.
+    # @param path [Array<Symbol, Array<Symbol>>] The keys that lead to the Hash, for messages:
+    #   <tt>[:line]</tt>, <tt>[:plot_area, :line]</tt>, or <tt>[[:series], :line]</tt> for a key
+    #   of each Hash in an Array.
+    # @param context [String] What takes the keyword, for messages: "image", "shape", "chart".
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If +value+ is not a Hash, has an unknown key, a value of the wrong
+    #   kind, a number outside its range, or two keys that cannot both be written. The message
+    #   names the key by its path, as in <tt>image line: { width: }</tt>.
+    # @api private
+    # : (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+    def self.drawing_line: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+
+    # Checks the nested +fill:+ of a part of a drawing or a chart and returns it in the units and
+    # tokens of DrawingML, which the writers take.
+    #
+    # +value+ is a Hash of one of +color:+ (see {drawing_color}), +none:+ (true), +gradient:+
+    # (<tt>{ stops: [{ position:, color: }], angle:, scaled:, path:, flip:, rotate_with_shape:,
+    # tile_rect: { left:, top:, right:, bottom: } }</tt>, with positions and sides in percent and
+    # the angle in degrees), and +pattern:+ (<tt>{ preset:, foreground_color:, background_color:
+    # }</tt>). <tt>none: false</tt> and a key that is nil are keys that are not given, and a
+    # Hash with no key gives an empty result.
+    #
+    # The result holds the one key given: <tt>{ none: true }</tt>, +color:+ as {drawing_color}
+    # returns it, +gradient:+ as <tt>{ stops: [{ pos:, color: }], angle:, scaled:, path:, flip:,
+    # rot_with_shape:, tile_rect: { l:, t:, r:, b: } }</tt> with thousandths of a percent,
+    # 60,000ths of a degree from 0 up to a full turn, and OOXML tokens, or +pattern:+ as
+    # <tt>{ preset:, fg_color:, bg_color: }</tt> with the preset as an OOXML token. Each color
+    # inside is as {drawing_color} returns it.
+    #
+    # @param value [Hash] The value of the keyword.
+    # @param path [Array<Symbol, Array<Symbol>>] The keys that lead to the Hash, as in {drawing_line}.
+    # @param context [String] What takes the keyword, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] As {drawing_line}, and if more than one kind of fill is given.
+    # @api private
+    # : (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+    def self.drawing_fill: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+
+    # Checks a DrawingML color given in a nested keyword and returns it in the units and tokens
+    # of DrawingML.
+    #
+    # +value+ is a color as {normalize_drawing_color!} takes it outside a Hash (a 6-digit RGB
+    # String, <tt>"#RGB"</tt>, a named color Symbol, an opaque {Elements::Color}), or a Hash of
+    # +rgb:+ (such a color) or +scheme:+ (a canonical Symbol of the scheme colors, such as
+    # +:accent1+), with +alpha:+ (percent, 0 to 100) and +transforms:+ (an Array of
+    # <tt>{ type:, value: }</tt>, the type a canonical Symbol such as +:luminance_modulation+ and
+    # the value in percent, or in degrees for +:hue+ and +:hue_offset+; +:complement+, +:inverse+,
+    # +:gray+, +:gamma+, and +:inverse_gamma+ take no value).
+    #
+    # The result is <tt>{ rgb: "RRGGBB" }</tt> or <tt>{ scheme: "accent1" }</tt> (the OOXML
+    # token), with +alpha:+ in thousandths of a percent and +transforms:+ as an Array of
+    # <tt>{ type:, val: }</tt> (the type an OOXML token, the value in thousandths of a percent or
+    # 60,000ths of a degree, and no +val:+ for a type that takes none) when they are given.
+    # {held_drawing_color} turns it into what a part holds that keeps the transforms inside the color.
+    #
+    # @param value [String, Symbol, Elements::Color, Hash] The color.
+    # @param path [Array<Symbol, Array<Symbol>>] The keys that lead to the color, as in {drawing_line}.
+    # @param context [String] What takes the keyword, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If +value+ is not such a color.
+    # @api private
+    # : (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+    def self.drawing_color: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+
+    # Returns a color that {drawing_color} returned as a part holds it that keeps the transforms
+    # inside the color, which is how the writer takes the color of an image line, of a gradient
+    # stop, of a pattern, and of a part of a chart: <tt>"RRGGBB"</tt>, or <tt>{ scheme: }</tt>
+    # with +transforms:+ when the color has an alpha or transforms, the alpha first as the
+    # transform +alpha+.
+    #
+    # @param color [Hash] A color as {drawing_color} returns it.
+    # @param path [Array<Symbol, Array<Symbol>>] The keys that lead to the color, for messages.
+    # @param context [String] What takes the keyword, for messages.
+    # @return [String, Hash{Symbol => Object}]
+    # @raise [ArgumentError] If an RGB color has an alpha or transforms, which such a part
+    #   cannot hold.
+    # @api private
+    # : (Hash[Symbol, untyped] color, Array[untyped] path, String context) -> (String | Hash[Symbol, untyped])
+    def self.held_drawing_color: (Hash[Symbol, untyped] color, Array[untyped] path, String context) -> (String | Hash[Symbol, untyped])
+
+    # The text that names a key in a message: what takes the keyword, and the path of the key.
+    #
+    # @api private
+    # : (Array[untyped] path, String context) -> String
+    def self.drawing_label: (Array[untyped] path, String context) -> String
+
+    # Returns the keys of +path+ as they are written in a call: <tt>line: { width: }</tt> for
+    # <tt>[:line, :width]</tt>, and <tt>fill: { gradient: { stops: [{ position: }] } }</tt> for
+    # <tt>[:fill, :gradient, [:stops], :position]</tt>, where an Array marks a key that holds an
+    # Array of Hashes.
+    #
+    # @api private
+    # : (Array[untyped] path) -> String
+    def self.key_path: (Array[untyped] path) -> String
+
+    # Returns the Hash +value+ with Symbol keys and without the keys that are nil.
+    #
+    # @raise [ArgumentError] If +value+ is not a Hash or has a key that is not in +keys+.
+    # @api private
+    # : (untyped value, Array[Symbol] keys, Array[untyped] path, String context, ?Hash[Symbol, Symbol] aliases) -> Hash[Symbol, untyped]
+    def self.drawing_hash: (untyped value, Array[Symbol] keys, Array[untyped] path, String context, ?Hash[Symbol, Symbol] aliases) -> Hash[Symbol, untyped]
+
+    # Returns the value of +key+ in +hash+, which the Hash at +path+ has to give.
+    #
+    # @raise [ArgumentError] If +hash+ has no such key.
+    # @api private
+    # : (Hash[Symbol, untyped] hash, Symbol key, Array[untyped] path, String context) -> untyped
+    def self.drawing_fetch: (Hash[Symbol, untyped] hash, Symbol key, Array[untyped] path, String context) -> untyped
+
+    # Returns +value+, which is true, false, or nil.
+    #
+    # @raise [ArgumentError] If +value+ is anything else.
+    # @api private
+    # : (untyped value, Array[untyped] path, String context) -> bool?
+    def self.drawing_flag: (untyped value, Array[untyped] path, String context) -> bool?
+
+    # Returns +value+, which is an Array.
+    #
+    # @raise [ArgumentError] If +value+ is anything else.
+    # @api private
+    # : (untyped value, Array[untyped] path, String context) -> Array[untyped]
+    def self.drawing_list: (untyped value, Array[untyped] path, String context) -> Array[untyped]
+
+    # Returns the number +value+, given in points, percent, or degrees, as the Integer that
+    # DrawingML stores. +spec+ is the range of the number, its unit, and for an angle that is
+    # written from 0 up to a full turn, the size of a turn.
+    #
+    # @raise [ArgumentError] If +value+ is not an Integer or a Float inside the range.
+    # @api private
+    # : (untyped value, Array[untyped] spec, Array[untyped] path, String context) -> Integer
+    def self.drawing_number: (untyped value, Array[untyped] spec, Array[untyped] path, String context) -> Integer
+
+    # Returns the OOXML token of +value+, a canonical Symbol of +category+, and nil for nil.
+    #
+    # @raise [ArgumentError] If +value+ is anything else.
+    # @api private
+    # : (Symbol category, untyped value, Array[untyped] path, String context) -> String?
+    def self.drawing_enum: (Symbol category, untyped value, Array[untyped] path, String context) -> String?
+
+    # Returns the 6 RGB digits of a color given outside a Hash, or as the +rgb:+ of one.
+    #
+    # @raise [ArgumentError] If +value+ is not such a color.
+    # @api private
+    # : (untyped value, String label) -> String
+    def self.drawing_rgb: (untyped value, String label) -> String
+
+    # @api private
+    # : (untyped value, Array[untyped] path, String context) -> Array[Hash[Symbol, untyped]]
+    def self.drawing_color_transforms: (untyped value, Array[untyped] path, String context) -> Array[Hash[Symbol, untyped]]
+
+    # @api private
+    # : (Symbol key, untyped value, Array[untyped] path, String context) -> untyped
+    def self.drawing_line_value: (Symbol key, untyped value, Array[untyped] path, String context) -> untyped
+
+    # @api private
+    # : (untyped value, Array[untyped] path, String context) -> Array[Hash[Symbol, Integer]]
+    def self.drawing_custom_dash: (untyped value, Array[untyped] path, String context) -> Array[Hash[Symbol, Integer]]
+
+    # @api private
+    # : (untyped value, Array[untyped] path, String context) -> Hash[Symbol, String?]
+    def self.drawing_line_end: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, String?]
+
+    # @api private
+    # : (Symbol key, untyped value, Array[untyped] path, String context) -> untyped
+    def self.drawing_fill_value: (Symbol key, untyped value, Array[untyped] path, String context) -> untyped
+
+    # @api private
+    # : (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+    def self.drawing_gradient: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+
+    # Returns the key the writer reads and the value it takes for a key of a gradient other
+    # than its stops.
+    #
+    # @api private
+    # : (Symbol key, untyped value, Array[untyped] path, String context) -> [Symbol, untyped]
+    def self.drawing_gradient_value: (Symbol key, untyped value, Array[untyped] path, String context) -> [ Symbol, untyped ]
+
+    # @api private
+    # : (untyped value, Array[untyped] path, String context) -> Array[Hash[Symbol, untyped]]
+    def self.drawing_gradient_stops: (untyped value, Array[untyped] path, String context) -> Array[Hash[Symbol, untyped]]
+
+    # Returns the sides of a relative rectangle, given in percent, in thousandths of a percent.
+    #
+    # @api private
+    # : (untyped value, Array[untyped] spec, Array[untyped] path, String context) -> Hash[Symbol, Integer]
+    def self.drawing_rect: (untyped value, Array[untyped] spec, Array[untyped] path, String context) -> Hash[Symbol, Integer]
+
+    # @api private
+    # : (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+    def self.drawing_pattern: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+
     SHAPE_FONT_FORM: ::String
 
     # The shape keywords the drawing writer reads as a Hash, with the keys it reads from each:

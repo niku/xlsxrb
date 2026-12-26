@@ -42,6 +42,7 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::DataValidation
   cover Xlsxrb::Elements::DefinedName
   cover Xlsxrb::Elements::DimensionBounds
+  cover Xlsxrb::Elements::DrawingUnits
   cover Xlsxrb::Elements::Dxf
   cover Xlsxrb::Elements::Enums
   cover Xlsxrb::Elements::Fill
@@ -5845,6 +5846,73 @@ class ElementsTest < Test::Unit::TestCase
         assert_equal(symbol, enums.from_xml(category, token))
       end
     end
+  end
+
+  test "Enums spells out the words that the OOXML tokens of colors and fills shorten" do
+    enums = Xlsxrb::Elements::Enums
+    {
+      scheme_color: {
+        background1: "bg1", text1: "tx1", background2: "bg2", text2: "tx2", accent1: "accent1", accent2: "accent2", accent3: "accent3",
+        accent4: "accent4", accent5: "accent5", accent6: "accent6", hyperlink: "hlink", followed_hyperlink: "folHlink",
+        placeholder_color: "phClr", dark1: "dk1", light1: "lt1", dark2: "dk2", light2: "lt2"
+      },
+      gradient_path: { shape: "shape", circle: "circle", rectangle: "rect" },
+      tile_flip: { none: "none", x: "x", y: "y", xy: "xy" }
+    }.each do |category, tokens|
+      assert_equal(tokens.keys, enums.symbols_for(category), category.inspect)
+      assert_equal(tokens.values, enums.xml_values_for(category), category.inspect)
+      tokens.each { |symbol, token| assert_equal(symbol, enums.from_xml(category, token)) }
+    end
+    {
+      color_transform: {
+        28 => nil, complement: "comp", inverse: "inv", inverse_gamma: "invGamma", alpha_offset: "alphaOff", alpha_modulation: "alphaMod",
+        hue_offset: "hueOff", saturation: "sat", saturation_modulation: "satMod", luminance: "lum", luminance_offset: "lumOff",
+        luminance_modulation: "lumMod", red_offset: "redOff", green_modulation: "greenMod", blue_offset: "blueOff", tint: "tint", gray: "gray"
+      },
+      pattern_preset: {
+        54 => nil, percent5: "pct5", percent90: "pct90", horizontal: "horz", vertical: "vert", light_horizontal: "ltHorz", dark_vertical: "dkVert",
+        narrow_horizontal: "narHorz", dash_vertical: "dashVert", down_diagonal: "dnDiag", light_up_diagonal: "ltUpDiag", wide_down_diagonal: "wdDnDiag",
+        dash_up_diagonal: "dashUpDiag", diagonal_cross: "diagCross", small_check: "smCheck", large_grid: "lgGrid", dot_grid: "dotGrid",
+        small_confetti: "smConfetti", horizontal_brick: "horzBrick", diagonal_brick: "diagBrick", solid_diamond: "solidDmnd",
+        open_diamond: "openDmnd", dot_diamond: "dotDmnd", zig_zag: "zigZag", cross: "cross", trellis: "trellis"
+      }
+    }.each do |category, tokens|
+      assert_equal(tokens.keys.first, enums.symbols_for(category).size, category.inspect)
+      tokens.drop(1).each do |symbol, token|
+        assert_equal(token, enums.to_xml(category, symbol))
+        assert_equal(symbol, enums.from_xml(category, token))
+      end
+    end
+    assert_equal(Xlsxrb::Ooxml::Writer::COLOR_TRANSFORMS.sort, enums.xml_values_for(:color_transform).sort)
+  end
+
+  test "DrawingUnits converts points, percent, and degrees to the units of DrawingML and back" do
+    units = Xlsxrb::Elements::DrawingUnits
+    assert_equal(12_700, units.to_ooxml(1, :points))
+    assert_equal(19_050, units.to_ooxml(1.5, :points))
+    assert_equal(6, units.to_ooxml(0.0005, :points))
+    assert_equal(-6, units.to_ooxml(-0.0005, :points))
+    assert_equal(50_000, units.to_ooxml(50, :percent))
+    assert_equal(33_333, units.to_ooxml(33.3333, :percent))
+    assert_equal(5_400_000, units.to_ooxml(90, :degrees))
+    assert_equal(-2_700_000, units.to_ooxml(-45.0, :degrees))
+    assert_instance_of(Integer, units.to_ooxml(1.0, :points))
+    assert_equal(16_200_000, units.to_ooxml(-90, :degrees, 21_600_000))
+    assert_equal(0, units.to_ooxml(360, :degrees, 21_600_000))
+    assert_equal(2_700_000, units.to_ooxml(45, :degrees, 21_600_000))
+    assert_equal(-5_400_000, units.to_ooxml(-90, :degrees, nil))
+    assert_raise(KeyError) { units.to_ooxml(1, :emu) }
+
+    assert_equal(1.0, units.from_ooxml(12_700, :points))
+    assert_instance_of(Float, units.from_ooxml(12_700, :points))
+    assert_equal(0.75, units.from_ooxml(9525, :points))
+    assert_equal(50.0, units.from_ooxml(50_000, :percent))
+    assert_equal(12.5, units.from_ooxml(12_500.0, :percent))
+    assert_equal(-90.0, units.from_ooxml(-5_400_000, :degrees))
+    assert_nil(units.from_ooxml(nil, :points))
+    assert_equal("12700", units.from_ooxml("12700", :points))
+    assert_raise(KeyError) { units.from_ooxml(1, :emu) }
+    assert_true(Ractor.shareable?(units::PER_UNIT))
   end
 
   test "Enums.to_xml! gives the token of a canonical Symbol or of a token, and raises for another value" do

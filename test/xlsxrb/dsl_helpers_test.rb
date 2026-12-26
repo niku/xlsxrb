@@ -4053,3 +4053,395 @@ class DslHelpersSanitizeSheetNameTest < Test::Unit::TestCase
     end
   end
 end
+
+class DslHelpersDrawingKeywordsTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.drawing_line"
+  cover "Xlsxrb::DslHelpers.drawing_fill"
+  cover "Xlsxrb::DslHelpers.drawing_color"
+  cover "Xlsxrb::DslHelpers.held_drawing_color"
+  cover "Xlsxrb::DslHelpers.drawing_label"
+  cover "Xlsxrb::DslHelpers.key_path"
+  cover "Xlsxrb::DslHelpers.drawing_hash"
+  cover "Xlsxrb::DslHelpers.drawing_fetch"
+  cover "Xlsxrb::DslHelpers.drawing_flag"
+  cover "Xlsxrb::DslHelpers.drawing_list"
+  cover "Xlsxrb::DslHelpers.drawing_number"
+  cover "Xlsxrb::DslHelpers.drawing_enum"
+  cover "Xlsxrb::DslHelpers.drawing_rgb"
+  cover "Xlsxrb::DslHelpers.drawing_color_transforms"
+  cover "Xlsxrb::DslHelpers.drawing_line_value"
+  cover "Xlsxrb::DslHelpers.drawing_custom_dash"
+  cover "Xlsxrb::DslHelpers.drawing_line_end"
+  cover "Xlsxrb::DslHelpers.drawing_fill_value"
+  cover "Xlsxrb::DslHelpers.drawing_gradient"
+  cover "Xlsxrb::DslHelpers.drawing_gradient_value"
+  cover "Xlsxrb::DslHelpers.drawing_gradient_stops"
+  cover "Xlsxrb::DslHelpers.drawing_rect"
+  cover "Xlsxrb::DslHelpers.drawing_pattern"
+
+  test "key_path writes the keys of a path as they are written in a call" do
+    helpers = Xlsxrb::DslHelpers
+    assert_equal("line:", helpers.key_path([:line]))
+    assert_equal("line: { width: }", helpers.key_path(%i[line width]))
+    assert_equal("plot_area: { line: { color: } }", helpers.key_path(%i[plot_area line color]))
+    assert_equal("fill: { gradient: { stops: [{ position: }] } }", helpers.key_path([:fill, :gradient, [:stops], :position]))
+    assert_equal("fill: { gradient: { stops: } }", helpers.key_path([:fill, :gradient, [:stops]]))
+    assert_equal("series: [{ line: }]", helpers.key_path([[:series], :line]))
+    assert_equal("image line: { width: }", helpers.drawing_label(%i[line width], "image"))
+  end
+
+  test "drawing_hash returns the given keys that are not nil and raises for another value or key" do
+    helpers = Xlsxrb::DslHelpers
+    given = { width: 1, color: nil }
+    assert_equal({ width: 1 }, helpers.drawing_hash(given, %i[width color], [:line], "image"))
+    assert_equal({ width: 1, color: nil }, given)
+    assert_equal({}, helpers.drawing_hash({}, %i[width], [:line], "image", { w: :width }))
+    assert_equal({ width: 2 }, helpers.drawing_hash(Class.new(Hash)[width: 2], %i[width], [:line], "image"))
+
+    error = assert_raise(ArgumentError) { helpers.drawing_hash([[:width, 1]], %i[width], %i[plot_area line], "chart") }
+    assert_equal("Invalid chart plot_area: { line: } [[:width, 1]] (expected a Hash)", error.message)
+    assert_raise(ArgumentError.new("Invalid image line: nil (expected a Hash)")) { helpers.drawing_hash(nil, %i[width], [:line], "image") }
+    assert_raise(ArgumentError.new("unknown keyword: :w for image line:")) { helpers.drawing_hash({ w: 1 }, %i[width], [:line], "image") }
+    assert_raise(ArgumentError.new("unknown keyword: :w for image line:; use :width")) { helpers.drawing_hash({ w: 1 }, %i[width], [:line], "image", { w: :width }) }
+    assert_raise(ArgumentError.new("unknown keyword: :widht for image line:; did you mean :width?")) { helpers.drawing_hash({ widht: 1 }, %i[width], [:line], "image") }
+  end
+
+  test "drawing_fetch returns a key a Hash has to give and raises without it" do
+    helpers = Xlsxrb::DslHelpers
+    assert_equal(false, helpers.drawing_fetch({ preset: false }, :preset, %i[fill pattern], "shape"))
+    error = assert_raise(ArgumentError) { helpers.drawing_fetch({}, :preset, %i[fill pattern], "shape") }
+    assert_equal("Missing shape fill: { pattern: { preset: } }", error.message)
+  end
+
+  test "drawing_flag takes true, false, and nil only" do
+    helpers = Xlsxrb::DslHelpers
+    [true, false, nil].each { |flag| assert_same(flag, helpers.drawing_flag(flag, %i[line none], "image")) }
+    [0, 1, "true", :true, []].each do |value| # rubocop:disable Lint/BooleanSymbol
+      error = assert_raise(ArgumentError) { helpers.drawing_flag(value, %i[line none], "image") }
+      assert_equal("Invalid image line: { none: }: #{value.inspect} (expected true or false)", error.message)
+    end
+  end
+
+  test "drawing_list takes an Array only" do
+    helpers = Xlsxrb::DslHelpers
+    list = [{ dash: 1 }]
+    assert_same(list, helpers.drawing_list(list, [:line, [:custom_dash]], "shape"))
+    assert_equal([1], helpers.drawing_list(Class.new(Array).new([1]), [:line, [:custom_dash]], "shape"))
+    [nil, {}, "x"].each do |value|
+      error = assert_raise(ArgumentError) { helpers.drawing_list(value, [:line, [:custom_dash]], "shape") }
+      assert_equal("Invalid shape line: { custom_dash: }: #{value.inspect} (expected an Array of Hashes)", error.message)
+    end
+  end
+
+  test "drawing_number converts points, percent, and degrees and raises outside the range" do
+    helpers = Xlsxrb::DslHelpers
+    path = %i[line width]
+    assert_equal(12_700, helpers.drawing_number(1, helpers::LINE_WIDTH, path, "image"))
+    assert_equal(19_050, helpers.drawing_number(1.5, helpers::LINE_WIDTH, path, "image"))
+    assert_equal(0, helpers.drawing_number(0, helpers::LINE_WIDTH, path, "image"))
+    assert_equal(20_116_800, helpers.drawing_number(1584, helpers::LINE_WIDTH, path, "image"))
+    assert_equal(3175, helpers.drawing_number(0.25, helpers::LINE_WIDTH, path, "image"))
+    assert_equal(6, helpers.drawing_number(0.0005, helpers::LINE_WIDTH, path, "image"))
+    assert_equal(50_000, helpers.drawing_number(50, helpers::FIXED_PERCENT, path, "image"))
+    assert_equal(33_333, helpers.drawing_number(33.3333, helpers::FIXED_PERCENT, path, "image"))
+    assert_equal(-100_000, helpers.drawing_number(-100, helpers::SIGNED_FIXED_PERCENT, path, "image"))
+    assert_equal(2_147_483_647, helpers.drawing_number(2_147_483.647, helpers::POSITIVE_PERCENT, path, "image"))
+    assert_equal(-2_147_483_647, helpers.drawing_number(-2_147_483.647, helpers::ANY_PERCENT, path, "image"))
+    assert_equal(10_000_000, helpers.drawing_number(10_000, helpers::MITER_LIMIT, path, "image"))
+    assert_equal(2_700_000, helpers.drawing_number(45, helpers::TURN, path, "image"))
+    assert_equal(16_200_000, helpers.drawing_number(-90, helpers::TURN, path, "image"))
+    assert_equal(0, helpers.drawing_number(360, helpers::TURN, path, "image"))
+    assert_equal(0, helpers.drawing_number(-360, helpers::TURN, path, "image"))
+    assert_equal(21_599_999, helpers.drawing_number(359.99999, helpers::TURN, path, "image"))
+    assert_equal(-5_400_000, helpers.drawing_number(-90, helpers::ANY_DEGREES, path, "image"))
+    assert_equal(2_147_483_640, helpers.drawing_number(35_791.394, helpers::ANY_DEGREES, path, "image"))
+
+    {
+      [-0.001, helpers::LINE_WIDTH] => "0 to 1584, in points", [1584.5, helpers::LINE_WIDTH] => "0 to 1584, in points",
+      ["1", helpers::LINE_WIDTH] => "0 to 1584, in points", [nil, helpers::LINE_WIDTH] => "0 to 1584, in points",
+      [Float::NAN, helpers::LINE_WIDTH] => "0 to 1584, in points", [Float::INFINITY, helpers::LINE_WIDTH] => "0 to 1584, in points",
+      [1r, helpers::LINE_WIDTH] => "0 to 1584, in points", [(0..1), helpers::LINE_WIDTH] => "0 to 1584, in points",
+      [101, helpers::FIXED_PERCENT] => "0 to 100, in percent", [-101, helpers::SIGNED_FIXED_PERCENT] => "-100 to 100, in percent",
+      [-1, helpers::POSITIVE_PERCENT] => "0 to 2147483.647, in percent", [2_147_483.648, helpers::ANY_PERCENT] => "-2147483.647 to 2147483.647, in percent",
+      [10_001, helpers::MITER_LIMIT] => "0 to 10000, in percent", [361, helpers::TURN] => "-360 to 360, in degrees",
+      [35_791.4, helpers::ANY_DEGREES] => "-35791.394 to 35791.394, in degrees"
+    }.each do |(value, spec), expected|
+      error = assert_raise(ArgumentError, value.inspect) { helpers.drawing_number(value, spec, path, "image") }
+      assert_equal("Invalid image line: { width: }: #{value.inspect} (expected a number from #{expected})", error.message)
+    end
+  end
+
+  test "drawing_enum returns the OOXML token of a canonical Symbol and raises for another value" do
+    helpers = Xlsxrb::DslHelpers
+    assert_equal("sysDash", helpers.drawing_enum(:line_dash, :system_dash, %i[line dash], "image"))
+    assert_equal("rect", helpers.drawing_enum(:gradient_path, :rectangle, %i[fill gradient path], "shape"))
+    assert_instance_of(String, helpers.drawing_enum(:tile_flip, :xy, %i[fill gradient flip], "shape"))
+    assert_nil(helpers.drawing_enum(:line_dash, nil, %i[line dash], "image"))
+    ["sysDash", :sysDash, "system_dash", 1].each do |value|
+      error = assert_raise(ArgumentError, value.inspect) { helpers.drawing_enum(:line_dash, value, %i[line dash], "image") }
+      assert_match(/\AInvalid image line: \{ dash: \}: #{Regexp.escape(value.inspect)} \(expected a canonical Symbol such as :solid, /, error.message)
+    end
+  end
+
+  test "drawing_rgb returns the 6 digits of a color and raises for another value" do
+    helpers = Xlsxrb::DslHelpers
+    assert_equal("FF0000", helpers.drawing_rgb("ff0000", "image line: { color: }"))
+    assert_equal("FF0000", helpers.drawing_rgb("#F00", "image line: { color: }"))
+    assert_equal("FF0000", helpers.drawing_rgb(:red, "image line: { color: }"))
+    assert_equal("00FF00", helpers.drawing_rgb("FF00FF00", "image line: { color: }"))
+    assert_equal("0000FF", helpers.drawing_rgb(Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), "image line: { color: }"))
+    [nil, 12, "red", :no_such_color, "80FF0000", { rgb: "FF0000" }, Class.new(Hash)[rgb: "FF0000"], { scheme: "accent1" }, Xlsxrb::Elements::Color.new(theme: 1)].each do |value|
+      error = assert_raise(ArgumentError, value.inspect) { helpers.drawing_rgb(value, "image line: { color: }") }
+      assert_equal("Invalid image line: { color: }: #{value.inspect} (expected a 6-digit RGB String, \"#RGB\", a named color Symbol, or an opaque Elements::Color)", error.message)
+    end
+  end
+
+  test "drawing_color returns an RGB or a scheme color with its alpha and transforms in DrawingML units" do
+    helpers = Xlsxrb::DslHelpers
+    path = %i[line color]
+    assert_equal({ rgb: "FF0000" }, helpers.drawing_color("#f00", path, "image"))
+    assert_equal({ rgb: "FF0000" }, helpers.drawing_color({ rgb: :red }, path, "image"))
+    assert_equal({ rgb: "FF0000" }, helpers.drawing_color(Class.new(Hash)[rgb: :red], path, "image"))
+    assert_equal({ scheme: "accent1" }, helpers.drawing_color({ scheme: :accent1 }, path, "image"))
+    assert_equal({ scheme: "bg1" }, helpers.drawing_color({ scheme: :background1, alpha: nil, transforms: nil }, path, "image"))
+    assert_equal({ rgb: "00FF00", alpha: 50_000 }, helpers.drawing_color({ rgb: "00ff00", alpha: 50 }, path, "image"))
+    assert_equal({ scheme: "tx1", alpha: 0, transforms: [] }, helpers.drawing_color({ scheme: :text1, alpha: 0, transforms: [] }, path, "image"))
+    given = { scheme: :followed_hyperlink, alpha: 12.5, transforms: [{ type: :luminance_modulation, value: 75 }, { type: :gray }] }
+    assert_equal({ scheme: "folHlink", alpha: 12_500, transforms: [{ type: "lumMod", val: 75_000 }, { type: "gray" }] }, helpers.drawing_color(given, path, "image"))
+    assert_equal({ scheme: :followed_hyperlink, alpha: 12.5, transforms: [{ type: :luminance_modulation, value: 75 }, { type: :gray }] }, given)
+
+    {
+      nil => "Invalid image line: { color: }: nil (expected a 6-digit RGB String, \"#RGB\", a named color Symbol, or an opaque Elements::Color)",
+      {} => "image line: { color: } takes one of rgb: and scheme:",
+      { rgb: nil, scheme: nil } => "image line: { color: } takes one of rgb: and scheme:",
+      { alpha: 50 } => "image line: { color: } takes one of rgb: and scheme:",
+      { rgb: "FF0000", scheme: :accent1 } => "image line: { color: } takes one of rgb: and scheme:",
+      { rgb: "nope" } => "Invalid image line: { color: }: \"nope\" (expected a 6-digit RGB String, \"#RGB\", a named color Symbol, or an opaque Elements::Color)",
+      { rgb: "FF0000", theme: 1 } => "unknown keyword: :theme for image line: { color: }",
+      { rgb: "FF0000", alpha: 101 } => "Invalid image line: { color: { alpha: } }: 101 (expected a number from 0 to 100, in percent)",
+      { rgb: "FF0000", alpha: -1 } => "Invalid image line: { color: { alpha: } }: -1 (expected a number from 0 to 100, in percent)",
+      { rgb: "FF0000", transforms: {} } => "Invalid image line: { color: { transforms: } }: {} (expected an Array of Hashes)",
+      { rgb: "FF0000", transforms: [{ type: :tint, value: 101 }] } => "Invalid image line: { color: { transforms: [{ value: }] } }: 101 (expected a number from 0 to 100, in percent)"
+    }.each do |value, message|
+      assert_raise(ArgumentError.new(message)) { helpers.drawing_color(value, path, "image") }
+    end
+    error = assert_raise(ArgumentError) { helpers.drawing_color({ scheme: "accent1" }, path, "image") }
+    assert_match(/\AInvalid image line: \{ color: \{ scheme: \} \}: "accent1" \(expected a canonical Symbol such as :background1, .*; did you mean :accent1\?\z/, error.message)
+  end
+
+  test "drawing_color_transforms converts each transform by its type" do
+    helpers = Xlsxrb::DslHelpers
+    path = [:fill, :color, [:transforms]]
+    assert_equal([], helpers.drawing_color_transforms([], path, "shape"))
+    given = [
+      { type: :tint, value: 100 }, { type: :shade, value: 0 }, { type: :alpha, value: 40 }, { type: :alpha_offset, value: -100 },
+      { type: :alpha_modulation, value: 250 }, { type: :hue_modulation, value: 150.5 }, { type: :hue, value: -90 }, { type: :hue_offset, value: -90 },
+      { type: :saturation, value: -250 }, { type: :luminance_offset, value: 2_147_483.647 }, { type: :red_modulation, value: 0 },
+      { type: :complement }, { type: :inverse }, { type: :gray, value: nil }, { type: :gamma }, { type: :inverse_gamma }
+    ]
+    expected = [
+      { type: "tint", val: 100_000 }, { type: "shade", val: 0 }, { type: "alpha", val: 40_000 }, { type: "alphaOff", val: -100_000 },
+      { type: "alphaMod", val: 250_000 }, { type: "hueMod", val: 150_500 }, { type: "hue", val: 16_200_000 }, { type: "hueOff", val: -5_400_000 },
+      { type: "sat", val: -250_000 }, { type: "lumOff", val: 2_147_483_647 }, { type: "redMod", val: 0 },
+      { type: "comp" }, { type: "inv" }, { type: "gray" }, { type: "gamma" }, { type: "invGamma" }
+    ]
+    assert_equal(expected, helpers.drawing_color_transforms(given, path, "shape"))
+
+    label = "shape fill: { color: { transforms: [{ %s }] } }"
+    {
+      [{ type: :tint, value: 101 }] => "Invalid #{format(label, "value:")}: 101 (expected a number from 0 to 100, in percent)",
+      [{ type: :shade, value: -1 }] => "Invalid #{format(label, "value:")}: -1 (expected a number from 0 to 100, in percent)",
+      [{ type: :alpha, value: 100.5 }] => "Invalid #{format(label, "value:")}: 100.5 (expected a number from 0 to 100, in percent)",
+      [{ type: :alpha_offset, value: 101 }] => "Invalid #{format(label, "value:")}: 101 (expected a number from -100 to 100, in percent)",
+      [{ type: :alpha_modulation, value: -1 }] => "Invalid #{format(label, "value:")}: -1 (expected a number from 0 to 2147483.647, in percent)",
+      [{ type: :hue_modulation, value: -1 }] => "Invalid #{format(label, "value:")}: -1 (expected a number from 0 to 2147483.647, in percent)",
+      [{ type: :hue, value: 361 }] => "Invalid #{format(label, "value:")}: 361 (expected a number from -360 to 360, in degrees)",
+      [{ type: :hue_offset, value: 40_000 }] => "Invalid #{format(label, "value:")}: 40000 (expected a number from -35791.394 to 35791.394, in degrees)",
+      [{ type: :blue, value: 3_000_000 }] => "Invalid #{format(label, "value:")}: 3000000 (expected a number from -2147483.647 to 2147483.647, in percent)",
+      [{ type: :tint, value: 1 }, { type: :tint }] => "Missing #{format(label, "value:")}",
+      [{ value: 1 }] => "Missing #{format(label, "type:")}",
+      [{ type: :gray, value: 0 }] => "#{format(label, "value:")} is not taken with type: :gray",
+      [{ type: :inverse_gamma, value: 1 }] => "#{format(label, "value:")} is not taken with type: :inverse_gamma",
+      [{ type: :tint, val: 1 }] => "unknown keyword: :val for shape fill: { color: { transforms: } }; use :value",
+      [:gray] => "Invalid shape fill: { color: { transforms: } } :gray (expected a Hash)",
+      :gray => "Invalid shape fill: { color: { transforms: } }: :gray (expected an Array of Hashes)"
+    }.each do |value, message|
+      assert_raise(ArgumentError.new(message), value.inspect) { helpers.drawing_color_transforms(value, path, "shape") }
+    end
+    error = assert_raise(ArgumentError) { helpers.drawing_color_transforms([{ type: :lumMod, value: 1 }], path, "shape") }
+    assert_match(/\AInvalid shape fill: \{ color: \{ transforms: \[\{ type: \}\] \} \}: :lumMod \(expected a canonical Symbol such as :tint, /, error.message)
+  end
+
+  test "held_drawing_color keeps the alpha and the transforms inside a scheme color" do
+    helpers = Xlsxrb::DslHelpers
+    path = %i[line color]
+    assert_equal("FF0000", helpers.held_drawing_color({ rgb: "FF0000" }, path, "image"))
+    assert_equal("FF0000", helpers.held_drawing_color({ rgb: "FF0000", transforms: [] }, path, "image"))
+    assert_equal({ scheme: "accent1" }, helpers.held_drawing_color({ scheme: "accent1" }, path, "image"))
+    assert_equal({ scheme: "accent1" }, helpers.held_drawing_color({ scheme: "accent1", transforms: [] }, path, "image"))
+    assert_equal({ scheme: "accent1", transforms: [{ type: "alpha", val: 0 }] }, helpers.held_drawing_color({ scheme: "accent1", alpha: 0 }, path, "image"))
+    assert_equal({ scheme: "accent1", transforms: [{ type: "gray" }] }, helpers.held_drawing_color({ scheme: "accent1", transforms: [{ type: "gray" }] }, path, "image"))
+    neutral = { scheme: "accent1", alpha: 50_000, transforms: [{ type: "lumMod", val: 75_000 }, { type: "gray" }] }
+    assert_equal({ scheme: "accent1", transforms: [{ type: "alpha", val: 50_000 }, { type: "lumMod", val: 75_000 }, { type: "gray" }] }, helpers.held_drawing_color(neutral, path, "image"))
+    assert_equal({ scheme: "accent1", alpha: 50_000, transforms: [{ type: "lumMod", val: 75_000 }, { type: "gray" }] }, neutral)
+
+    message = "image line: { color: } takes alpha: and transforms: with scheme: only; with rgb: they are not available for image yet"
+    assert_raise(ArgumentError.new(message)) { helpers.held_drawing_color({ rgb: "FF0000", alpha: 50_000 }, path, "image") }
+    assert_raise(ArgumentError.new(message)) { helpers.held_drawing_color({ rgb: "FF0000", transforms: [{ type: "gray" }] }, path, "image") }
+  end
+
+  test "drawing_line converts each key of a line to the unit and the token the writers take" do
+    helpers = Xlsxrb::DslHelpers
+    assert_equal({}, helpers.drawing_line({}, [:line], "image"))
+    assert_equal({}, helpers.drawing_line({ none: false, width: nil }, [:line], "image"))
+    assert_equal({ none: true }, helpers.drawing_line({ none: true }, [:line], "image"))
+    assert_equal({ none: true }, helpers.drawing_line({ none: true, width: nil }, [:line], "image"))
+    assert_equal({ width: 9525, width_points: 0.75 }, helpers.drawing_line({ none: false, width: 0.75 }, [:line], "image"))
+    assert_equal({ width: 0, width_points: 0 }, helpers.drawing_line({ none: nil, width: 0 }, [:line], "image"))
+    given = {
+      color: { scheme: :accent1, alpha: 50 }, width: 1.5, dash: :system_dash, cap: :round, compound: :double, alignment: :center,
+      join: :miter, miter_limit: 800, head_end: { type: :triangle, width: :small, length: :large }, tail_end: { type: :none }
+    }
+    expected = {
+      color: { scheme: "accent1", alpha: 50_000 }, width: 19_050, dash: "sysDash", cap: "rnd", compound: "dbl", alignment: "ctr",
+      join: "miter", miter_limit: 800_000, head_end: { type: "triangle", w: "sm", len: "lg" }, tail_end: { type: "none" }, width_points: 1.5
+    }
+    assert_equal(expected, helpers.drawing_line(given, [:line], "shape"))
+    assert_equal(1.5, given[:width])
+    assert_equal({ color: { rgb: "FF0000" } }, helpers.drawing_line({ color: :red }, [:line], "shape"))
+    assert_equal({ custom_dash: [{ d: 300_000, sp: 100_000 }, { d: 0, sp: 150_500 }] }, helpers.drawing_line({ custom_dash: [{ dash: 300, space: 100 }, { dash: 0, space: 150.5 }] }, [:line], "shape"))
+    assert_equal({ custom_dash: [] }, helpers.drawing_line({ custom_dash: [] }, [:line], "shape"))
+    assert_equal({ join: "round", head_end: {} }, helpers.drawing_line({ join: :round, head_end: {} }, [:line], "shape"))
+    assert_equal({ join: "miter" }, helpers.drawing_line({ join: :miter }, [:line], "shape"))
+
+    {
+      [nil, [:line]] => "Invalid image line: nil (expected a Hash)",
+      [{ none: true, width: 1 }, [:line]] => "image line: takes none: true or other keys, not both",
+      [{ none: 1 }, [:line]] => "Invalid image line: { none: }: 1 (expected true or false)",
+      [{ dash: :dash, custom_dash: [] }, [:line]] => "image line: takes dash: or custom_dash:, not both",
+      [{ miter_limit: 5 }, [:line]] => "image line: takes miter_limit: with join: :miter only",
+      [{ miter_limit: 5, join: :bevel }, %i[plot_area line]] => "image plot_area: { line: } takes miter_limit: with join: :miter only",
+      [{ miter_limit: 10_001, join: :miter }, [:line]] => "Invalid image line: { miter_limit: }: 10001 (expected a number from 0 to 10000, in percent)",
+      [{ width: 1585 }, [:line]] => "Invalid image line: { width: }: 1585 (expected a number from 0 to 1584, in points)",
+      [{ width: 1 }, [[:series], :line]] => nil,
+      [{ line_width: 1 }, [:line]] => "unknown keyword: :line_width for image line:; use :width",
+      [{ color: 5 }, [:line]] => "Invalid image line: { color: }: 5 (expected a 6-digit RGB String, \"#RGB\", a named color Symbol, or an opaque Elements::Color)",
+      [{ custom_dash: {} }, [:line]] => "Invalid image line: { custom_dash: }: {} (expected an Array of Hashes)",
+      [{ custom_dash: [{ dash: 1 }] }, [:line]] => "Missing image line: { custom_dash: [{ space: }] }",
+      [{ custom_dash: [{ space: 1 }] }, [:line]] => "Missing image line: { custom_dash: [{ dash: }] }",
+      [{ custom_dash: [{ dash: -1, space: 1 }] }, [:line]] => "Invalid image line: { custom_dash: [{ dash: }] }: -1 (expected a number from 0 to 2147483.647, in percent)",
+      [{ custom_dash: [{ dash: 1, space: "1" }] }, [:line]] => "Invalid image line: { custom_dash: [{ space: }] }: \"1\" (expected a number from 0 to 2147483.647, in percent)",
+      [{ custom_dash: [{ d: 1, sp: 1 }] }, [:line]] => "unknown keyword: :d for image line: { custom_dash: }; use :dash",
+      [{ custom_dash: [1] }, [:line]] => "Invalid image line: { custom_dash: } 1 (expected a Hash)",
+      [{ custom_dash: [{ dahs: 1, space: 1 }] }, [:line]] => "unknown keyword: :dahs for image line: { custom_dash: }; did you mean :dash?",
+      [{ head_end: { lenght: :small } }, [:line]] => "unknown keyword: :lenght for image line: { head_end: }; did you mean :length?",
+      [{ head_end: :arrow }, [:line]] => "Invalid image line: { head_end: } :arrow (expected a Hash)",
+      [{ tail_end: { w: :small } }, [:line]] => "unknown keyword: :w for image line: { tail_end: }; use :width",
+      [{ tail_end: { len: :small } }, [:line]] => "unknown keyword: :len for image line: { tail_end: }; use :length"
+    }.each do |(value, path), message|
+      next assert_equal({ width: 12_700, width_points: 1 }, helpers.drawing_line(value, path, "image")) unless message
+
+      assert_raise(ArgumentError.new(message), value.inspect) { helpers.drawing_line(value, path, "image") }
+    end
+    {
+      { dash: "sysDash" } => "dash", { cap: :rnd } => "cap", { compound: :dbl } => "compound", { alignment: :ctr } => "alignment", { join: :mitre } => "join",
+      { head_end: { type: :arow } } => "head_end: { type: }", { head_end: { width: :sm } } => "head_end: { width: }", { tail_end: { length: :lg } } => "tail_end: { length: }"
+    }.each do |value, key|
+      key = "#{key}:" unless key.end_with?("}")
+      error = assert_raise(ArgumentError, value.inspect) { helpers.drawing_line(value, [:line], "image") }
+      assert_match(/\AInvalid image line: \{ #{Regexp.escape(key)} \}: \S+ \(expected a canonical Symbol such as /, error.message)
+    end
+  end
+
+  test "drawing_line names a line end size by its own values" do
+    helpers = Xlsxrb::DslHelpers
+    assert_equal({ tail_end: { type: "arrow", w: "med", len: "lg" } }, helpers.drawing_line({ tail_end: { type: :arrow, width: :medium, length: :large } }, [:line], "shape"))
+    error = assert_raise(ArgumentError) { helpers.drawing_line({ head_end: { type: :medium } }, [:line], "shape") }
+    assert_match(/\AInvalid shape line: \{ head_end: \{ type: \} \}: :medium \(expected a canonical Symbol such as :none, /, error.message)
+    error = assert_raise(ArgumentError) { helpers.drawing_line({ head_end: { length: :arrow } }, [:line], "shape") }
+    assert_match(/\AInvalid shape line: \{ head_end: \{ length: \} \}: :arrow \(expected a canonical Symbol such as :small, /, error.message)
+  end
+
+  test "drawing_fill takes one kind of fill and converts it to the units and tokens the writers take" do
+    helpers = Xlsxrb::DslHelpers
+    assert_equal({}, helpers.drawing_fill({}, [:fill], "shape"))
+    assert_equal({}, helpers.drawing_fill({ none: false, color: nil }, [:fill], "shape"))
+    assert_equal({ none: true }, helpers.drawing_fill({ none: true }, [:fill], "shape"))
+    assert_equal({ none: true }, helpers.drawing_fill({ none: true, gradient: nil }, [:fill], "shape"))
+    assert_equal({ color: { rgb: "FF0000" } }, helpers.drawing_fill({ color: :red, none: false }, [:fill], "shape"))
+    assert_equal({ color: { scheme: "lt2", alpha: 25_000 } }, helpers.drawing_fill({ color: { scheme: :light2, alpha: 25 } }, [:fill], "shape"))
+    given = { pattern: { preset: :percent5, foreground_color: :red, background_color: { scheme: :background1 } } }
+    assert_equal({ pattern: { preset: "pct5", fg_color: { rgb: "FF0000" }, bg_color: { scheme: "bg1" } } }, helpers.drawing_fill(given, [:fill], "shape"))
+    assert_equal({ pattern: { preset: "zigZag" } }, helpers.drawing_fill({ pattern: { preset: :zig_zag, foreground_color: nil } }, [:fill], "shape"))
+    assert_equal({ pattern: { preset: "wave", bg_color: { rgb: "0000FF" } } }, helpers.drawing_fill({ pattern: { preset: :wave, background_color: "0000FF" } }, [:fill], "shape"))
+
+    {
+      nil => "Invalid shape fill: nil (expected a Hash)",
+      { none: true, color: :red } => "shape fill: takes one of color:, none:, gradient:, and pattern:, not none: and color:",
+      { color: :red, pattern: { preset: :wave } } => "shape fill: takes one of color:, none:, gradient:, and pattern:, not color: and pattern:",
+      { none: "yes" } => "Invalid shape fill: { none: }: \"yes\" (expected true or false)",
+      { fill_color: :red } => "unknown keyword: :fill_color for shape fill:; use :color",
+      { color: { rgb: 1 } } => "Invalid shape fill: { color: }: 1 (expected a 6-digit RGB String, \"#RGB\", a named color Symbol, or an opaque Elements::Color)",
+      { pattern: :wave } => "Invalid shape fill: { pattern: } :wave (expected a Hash)",
+      { pattern: { foreground_color: :red } } => "Missing shape fill: { pattern: { preset: } }",
+      { pattern: { preset: :wave, fg_color: :red } } => "unknown keyword: :fg_color for shape fill: { pattern: }; use :foreground_color",
+      { pattern: { preset: :wave, foreground_color: 1 } } => "Invalid shape fill: { pattern: { foreground_color: } }: 1 (expected a 6-digit RGB String, \"#RGB\", a named color Symbol, or an opaque Elements::Color)",
+      { pattern: { preset: :wave, background_color: { scheme: :accent1, alpha: 101 } } } => "Invalid shape fill: { pattern: { background_color: { alpha: } } }: 101 (expected a number from 0 to 100, in percent)"
+    }.each do |value, message|
+      assert_raise(ArgumentError.new(message), value.inspect) { helpers.drawing_fill(value, [:fill], "shape") }
+    end
+    error = assert_raise(ArgumentError) { helpers.drawing_fill({ pattern: { preset: :pct5 } }, %i[plot_area fill], "chart") }
+    assert_match(/\AInvalid chart plot_area: \{ fill: \{ pattern: \{ preset: \} \} \}: :pct5 \(expected a canonical Symbol such as :percent5, .*; did you mean :percent5\?\z/, error.message)
+  end
+
+  test "drawing_fill converts a gradient" do
+    helpers = Xlsxrb::DslHelpers
+    stops = [{ position: 0, color: "FF0000" }, { position: 100, color: { scheme: :accent2, alpha: 50 } }]
+    held_stops = [{ pos: 0, color: { rgb: "FF0000" } }, { pos: 100_000, color: { scheme: "accent2", alpha: 50_000 } }]
+    assert_equal({ gradient: { stops: held_stops } }, helpers.drawing_fill({ gradient: { stops: stops } }, [:fill], "shape"))
+    given = { stops: stops, angle: -90, scaled: true, flip: :xy, rotate_with_shape: false, tile_rect: { left: 10, top: 0, right: 2.5, bottom: -5.5 } }
+    expected = { angle: 16_200_000, scaled: true, flip: "xy", rot_with_shape: false, tile_rect: { l: 10_000, t: 0, r: 2500, b: -5500 }, stops: held_stops }
+    assert_equal(expected, helpers.drawing_fill({ gradient: given }, [:fill], "shape")[:gradient])
+    assert_equal({ path: "rect", rot_with_shape: true, tile_rect: {}, stops: held_stops }, helpers.drawing_gradient({ stops: stops, path: :rectangle, rotate_with_shape: true, tile_rect: {} }, %i[fill gradient], "shape"))
+    assert_equal({ angle: 2_700_000, scaled: false, stops: held_stops }, helpers.drawing_gradient({ stops: stops, angle: 45, scaled: false, path: nil }, %i[fill gradient], "shape"))
+    assert_equal({ stops: held_stops + [{ pos: 33_300, color: { rgb: "000000" } }] }, helpers.drawing_gradient({ stops: stops + [{ position: 33.3, color: :black }] }, %i[fill gradient], "shape"))
+
+    {
+      { angle: 3 } => "Missing shape fill: { gradient: { stops: } }",
+      { stops: stops, angle: 3, path: :circle } => "shape fill: { gradient: } takes angle: or path:, not both",
+      { stops: stops, scaled: true } => "shape fill: { gradient: } takes scaled: with angle: only",
+      { stops: stops, scaled: false, path: :circle } => "shape fill: { gradient: } takes scaled: with angle: only",
+      { stops: stops, angle: 361 } => "Invalid shape fill: { gradient: { angle: } }: 361 (expected a number from -360 to 360, in degrees)",
+      { stops: stops, angle: 0, scaled: 1 } => "Invalid shape fill: { gradient: { scaled: } }: 1 (expected true or false)",
+      { stops: stops, rotate_with_shape: 1 } => "Invalid shape fill: { gradient: { rotate_with_shape: } }: 1 (expected true or false)",
+      { stops: stops, rot_with_shape: true } => "unknown keyword: :rot_with_shape for shape fill: { gradient: }; use :rotate_with_shape",
+      { stops: stops, tile_rect: { l: 1 } } => "unknown keyword: :l for shape fill: { gradient: { tile_rect: } }; use :left",
+      { stops: stops, tile_rect: { top: "1" } } => "Invalid shape fill: { gradient: { tile_rect: { top: } } }: \"1\" (expected a number from -2147483.647 to 2147483.647, in percent)",
+      { stops: stops, tile_rect: [] } => "Invalid shape fill: { gradient: { tile_rect: } } [] (expected a Hash)",
+      { stops: {} } => "Invalid shape fill: { gradient: { stops: } }: {} (expected an Array of Hashes)",
+      { stops: [] } => "shape fill: { gradient: { stops: } } takes 2 or more stops, not 0",
+      { stops: stops.first(1) } => "shape fill: { gradient: { stops: } } takes 2 or more stops, not 1",
+      { stops: [stops[0], { position: 101, color: :red }] } => "Invalid shape fill: { gradient: { stops: [{ position: }] } }: 101 (expected a number from 0 to 100, in percent)",
+      { stops: [stops[0], { color: :red }] } => "Missing shape fill: { gradient: { stops: [{ position: }] } }",
+      { stops: [stops[0], { position: 1 }] } => "Missing shape fill: { gradient: { stops: [{ color: }] } }",
+      { stops: [stops[0], { position: 1, color: 1 }] } => "Invalid shape fill: { gradient: { stops: [{ color: }] } }: 1 (expected a 6-digit RGB String, \"#RGB\", a named color Symbol, or an opaque Elements::Color)",
+      { stops: [stops[0], { pos: 1, color: :red }] } => "unknown keyword: :pos for shape fill: { gradient: { stops: } }; use :position",
+      { stops: [stops[0], :red] } => "Invalid shape fill: { gradient: { stops: } } :red (expected a Hash)"
+    }.each do |value, message|
+      assert_raise(ArgumentError.new(message), value.inspect) { helpers.drawing_fill({ gradient: value }, [:fill], "shape") }
+    end
+    error = assert_raise(ArgumentError) { helpers.drawing_gradient({ stops: stops, path: :rect }, %i[fill gradient], "shape") }
+    assert_match(/\AInvalid shape fill: \{ gradient: \{ path: \} \}: :rect \(expected a canonical Symbol such as :shape, :circle, :rectangle\)/, error.message)
+    error = assert_raise(ArgumentError) { helpers.drawing_gradient({ stops: stops, flip: :shape }, %i[fill gradient], "shape") }
+    assert_match(/\AInvalid shape fill: \{ gradient: \{ flip: \} \}: :shape \(expected a canonical Symbol such as :none, :x, :y, :xy\)/, error.message)
+  end
+
+  test "drawing_rect converts the sides given and raises outside the range of a side" do
+    helpers = Xlsxrb::DslHelpers
+    assert_equal({ left: 10_000, bottom: -100_000 }, helpers.drawing_rect({ left: 10, top: nil, bottom: -100 }, helpers::SIGNED_FIXED_PERCENT, [:source_rect], "image"))
+    error = assert_raise(ArgumentError) { helpers.drawing_rect({ right: 100.5 }, helpers::SIGNED_FIXED_PERCENT, [:source_rect], "image") }
+    assert_equal("Invalid image source_rect: { right: }: 100.5 (expected a number from -100 to 100, in percent)", error.message)
+    assert_raise(ArgumentError.new("unknown keyword: :r for image source_rect:; use :right")) { helpers.drawing_rect({ r: 1 }, helpers::ANY_PERCENT, [:source_rect], "image") }
+    assert_raise(ArgumentError.new("unknown keyword: :rihgt for image source_rect:; did you mean :right?")) { helpers.drawing_rect({ rihgt: 1 }, helpers::ANY_PERCENT, [:source_rect], "image") }
+  end
+end
