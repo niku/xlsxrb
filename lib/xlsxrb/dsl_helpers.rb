@@ -2850,7 +2850,9 @@ module Xlsxrb
       renames: {
         header_row_differential_format_id: :header_row_dxf_id, data_differential_format_id: :data_dxf_id,
         totals_row_differential_format_id: :totals_row_dxf_id
-      }.freeze
+      }.freeze,
+      # A stream writes data_formula as the formula of a calculated column, and a built workbook rejects it.
+      deprecated: { data_formula: :calculated_column_formula }.freeze
     }.freeze
     # The number format id of a pivot data field, whose name changes in 0.4.0 (ADR 0041).
     PIVOT_DATA_FIELD_KEYWORDS = { renames: { number_format_id: :num_fmt_id }.freeze }.freeze
@@ -3267,6 +3269,22 @@ module Xlsxrb
       color_high color_low sparklines display_empty_cells_as markers high low first
       last negative manual_max manual_min line_weight display_empty max min
     ].freeze
+    # The keywords of sparkline_group that 0.4.0 rejects. A stream writes them as the keywords
+    # that replace them, and a built workbook leaves them out.
+    SPARKLINE_GROUP_KEYWORDS = { deprecated: { display_empty: :display_empty_cells_as, max: :manual_max, min: :manual_min }.freeze }.freeze
+    private_constant :SPARKLINE_GROUP_KEYWORDS
+
+    # Returns the keywords of a sparkline group with Symbol keys, and warns for the ones that 0.4.0 rejects.
+    #
+    # @param opts [Hash] Keywords of sparkline_group other than sparklines and type.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is unknown.
+    # @api private
+    #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    def self.sparkline_group_keywords(opts)
+      opts = rename_keywords(opts.transform_keys(&:to_sym), SPARKLINE_GROUP_KEYWORDS, "sparkline_group")
+      validate_allowed_keywords(opts, allowed: SPARKLINE_GROUP_KEYS, context: "Xlsxrb::Elements::SparklineGroup")
+    end
     DEFAULT_FONT_KEYS = %i[name size sz family charset scheme color bold italic strike underline].freeze
     # The keyword of default_font that 0.4.0 rejects because size: takes the same value.
     DEFAULT_FONT_KEYWORDS = { deprecated: { sz: :size }.freeze }.freeze

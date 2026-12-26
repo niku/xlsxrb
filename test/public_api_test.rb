@@ -1120,6 +1120,50 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  test "sparkline_group warns for max, min and display_empty, and a table column for data_formula" do
+    write = ->(mode, definition) { mode == :build ? Xlsxrb.write(Xlsxrb.build(&definition)) : Xlsxrb.write(&definition) }
+    entry = ->(bytes, name) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry(name).force_encoding(Encoding::UTF_8) } }
+    # Under RBS runtime checks a caller in the library is the wrapper of the checks, which is not at the place of the call.
+    strip = ->(text) { defined?(RBS::Test) ? text.gsub(/^.*?: warning: /, "") : text }
+    check = lambda do |definition, read, expected, warnings, label|
+      %i[build stream].each do |mode|
+        bytes = nil
+        got = capture_warnings { bytes = write.call(mode, definition) }
+        assert_equal([expected.fetch(mode), strip.call(warnings)], [read.call(bytes), strip.call(got)], "#{mode} #{label}")
+      end
+    end
+
+    group = ->(keywords) { ->(w) { w.sheet("S") { |s| s.row([1, 2, 3]) || s.sparkline_group(sparklines: [{ formula: "S!A1:C1", sqref: "D1" }], **keywords) } } }
+    place = group.source_location.join(":")
+    warned = ->(old, new) { "#{place}: warning: [Xlsxrb DEPRECATION] keyword :#{old} for sparkline_group is deprecated; use :#{new}. It will be rejected in version 0.4.0.\n" }
+    read_group = ->(bytes) { entry.call(bytes, "xl/worksheets/sheet1.xml")[/<x14:sparklineGroup(?=[ >])[^>]*>/] }
+    same = ->(xml) { { build: xml, stream: xml } }
+    written = '<x14:sparklineGroup displayEmptyCellsAs="zero" manualMax="9.5" manualMin="-2.5">'
+    check.call(group.call({ manual_max: 9.5, manual_min: -2.5, display_empty_cells_as: :zero }), read_group, same.call(written), "", "the keywords that are written")
+    # What 0.4.0 rejects is treated as in 0.3.3: a stream writes it, and a built workbook leaves it out.
+    {
+      { max: 9.5 } => ['<x14:sparklineGroup manualMax="9.5">', warned.call(:max, :manual_max)],
+      { min: -2.5 } => ['<x14:sparklineGroup manualMin="-2.5">', warned.call(:min, :manual_min)],
+      { display_empty: :zero } => ['<x14:sparklineGroup displayEmptyCellsAs="zero">', warned.call(:display_empty, :display_empty_cells_as)]
+    }.each do |keywords, (xml, warning)|
+      check.call(group.call(keywords), read_group, { build: "<x14:sparklineGroup>", stream: xml }, warning, keywords.to_s)
+    end
+    check.call(group.call({ max: 1, manual_max: 9.5 }), read_group, same.call('<x14:sparklineGroup manualMax="9.5">'), warned.call(:max, :manual_max), "both")
+
+    table = ->(column) { ->(w) { w.sheet("S") { |s| s.row(%w[a b]) || s.row([1, 2]) || s.table("A1:B2", name: "T", columns: [{ name: "a" }, { name: "b", **column }]) } } }
+    old = "#{table.source_location.join(":")}: warning: [Xlsxrb DEPRECATION] keyword :data_formula for table column is deprecated; use :calculated_column_formula. It will be rejected in version 0.4.0.\n"
+    read_column = ->(bytes) { entry.call(bytes, "xl/tables/table1.xml")[%r{<tableColumn id="2".*?</tableColumn>}] }
+    calculated = ->(formula) { %(<tableColumn id="2" name="b"><calculatedColumnFormula>#{formula}</calculatedColumnFormula></tableColumn>) }
+    check.call(table.call({ calculated_column_formula: "T[[#This Row],[a]]*2" }), read_column, same.call(calculated.call("T[[#This Row],[a]]*2")), "", "calculated_column_formula")
+    check.call(table.call({ data_formula: "1", calculated_column_formula: "2" }), read_column, same.call(calculated.call("2")), old, "both")
+    # Alone, a stream writes it and a built workbook rejects it, as in 0.3.3.
+    bytes = nil
+    assert_equal(strip.call(old), strip.call(capture_warnings { bytes = write.call(:stream, table.call({ data_formula: "T[[#This Row],[a]]*2" })) }))
+    assert_equal(calculated.call("T[[#This Row],[a]]*2"), read_column.call(bytes))
+    error = assert_raise(ArgumentError) { without_warnings { write.call(:build, table.call({ data_formula: "1" })) } }
+    assert_equal("unknown keyword: :data_formula for Xlsxrb::Elements::TableColumn; use :calculated_column_formula", error.message)
+  end
+
   test "table takes its style as style_info, a name or a Hash, and style and the flags next to it warn" do
     define = ->(keywords, &block) { ->(w) { w.sheet("S") { |s| s.row(%w[a b]) || s.row([1, 2]) || s.table("A1:B2", name: "T", columns: %w[a b], **keywords, &block) } } }
     place = define.source_location.join(":")

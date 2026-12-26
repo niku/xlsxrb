@@ -2871,7 +2871,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       validated = DslHelpers.normalize_sparkline_colors!(
         DslHelpers.validate_enum_fields!(
-          DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SPARKLINE_GROUP_KEYS, context: "Xlsxrb::Elements::SparklineGroup"),
+          DslHelpers.sparkline_group_keywords(opts),
           DslHelpers::SPARKLINE_GROUP_ENUMS
         )
       )

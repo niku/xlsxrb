@@ -1832,6 +1832,28 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_deprecated(rejected) { assert_raise(ArgumentError.new("threaded_comment takes :created or :created_at, not both")) { helpers.threaded_comment_created(false, time) } }
   end
 
+  test "sparkline_group_keywords symbolizes keys, warns for the keywords another one replaces, and rejects an unknown keyword" do
+    helpers = Xlsxrb::DslHelpers
+    given = { "manual_max" => 2, manual_min: 1, display_empty_cells_as: :gap }
+    assert_equal("", capture_warnings { assert_equal({ manual_max: 2, manual_min: 1, display_empty_cells_as: :gap }, helpers.sparkline_group_keywords(given)) })
+    assert_equal({ "manual_max" => 2, manual_min: 1, display_empty_cells_as: :gap }, given)
+    rejected = ->(old, new) { "keyword :#{old} for sparkline_group is deprecated; use :#{new}. It will be rejected in version 0.4.0." }
+    # The keywords are returned as they are given: a stream writes them, and a built workbook leaves them out.
+    assert_deprecated(rejected.call(:max, :manual_max)) { assert_equal({ max: 2 }, helpers.sparkline_group_keywords({ "max" => 2 })) }
+    assert_deprecated(rejected.call(:min, :manual_min)) { assert_equal({ min: 1, manual_min: 3 }, helpers.sparkline_group_keywords({ min: 1, manual_min: 3 })) }
+    assert_deprecated(rejected.call(:display_empty, :display_empty_cells_as)) { assert_equal({ display_empty: :zero }, helpers.sparkline_group_keywords({ display_empty: :zero })) }
+    assert_raise(ArgumentError.new("unknown keyword: :manual_maxx for Xlsxrb::Elements::SparklineGroup; did you mean :manual_max?")) { helpers.sparkline_group_keywords({ manual_maxx: 1 }) }
+    assert_raise(ArgumentError.new("unknown keyword: :zzzzzz for Xlsxrb::Elements::SparklineGroup")) { helpers.sparkline_group_keywords({ "zzzzzz" => 1 }) }
+  end
+
+  test "rename_table_columns warns for data_formula, which calculated_column_formula replaces" do
+    helpers = Xlsxrb::DslHelpers
+    rejected = ->(context) { "keyword :data_formula for #{context} is deprecated; use :calculated_column_formula. It will be rejected in version 0.4.0." }
+    assert_equal("", capture_warnings { assert_equal({ name: "a", calculated_column_formula: "1", formula: "2" }, helpers.rename_table_columns({ "name" => "a", calculated_column_formula: "1", formula: "2" })) })
+    assert_deprecated(rejected.call("table column")) { assert_equal({ name: "a", data_formula: "1" }, helpers.rename_table_columns({ name: "a", "data_formula" => "1" })) }
+    assert_deprecated(rejected.call("t")) { assert_equal([{ data_formula: "1", calculated_column_formula: "2" }], helpers.rename_table_columns([{ data_formula: "1", calculated_column_formula: "2" }], "t")) }
+  end
+
   test "sort_state_keywords symbolizes keys, warns for sort_conditions, and rejects an unknown keyword" do
     helpers = Xlsxrb::DslHelpers
     given = { "ref" => "A1:B2", conditions: [] }

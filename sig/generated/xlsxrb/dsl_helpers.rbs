@@ -1781,6 +1781,19 @@ module Xlsxrb
 
     SPARKLINE_GROUP_KEYS: untyped
 
+    # The keywords of sparkline_group that 0.4.0 rejects. A stream writes them as the keywords
+    # that replace them, and a built workbook leaves them out.
+    SPARKLINE_GROUP_KEYWORDS: untyped
+
+    # Returns the keywords of a sparkline group with Symbol keys, and warns for the ones that 0.4.0 rejects.
+    #
+    # @param opts [Hash] Keywords of sparkline_group other than sparklines and type.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is unknown.
+    # @api private
+    # : (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    def self.sparkline_group_keywords: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+
     DEFAULT_FONT_KEYS: untyped
 
     # The keyword of default_font that 0.4.0 rejects because size: takes the same value.

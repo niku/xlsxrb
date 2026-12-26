@@ -439,7 +439,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         w.sheet("S") do |s|
           s.row(%w[a b])
           s.row([1, 2])
-          table.call(s)
+          without_warnings { table.call(s) } # data_formula warns.
         end
       end
       built = Xlsxrb.build(&definition)
