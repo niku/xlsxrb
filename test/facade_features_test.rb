@@ -2231,6 +2231,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a built pivot table holds the cell given as destination, as the one read back does" do
+    definition = lambda do |w|
+      w.sheet("Data") do |s|
+        [%w[Region Sales], ["East", 1], ["West", 2]].each { |row| s.row(row) }
+        s.pivot_table("A1:B3", row_fields: [0], data_fields: [{ field: 1 }], destination: "G3")
+        assert_equal(["G3"], s.pivot_tables.map(&:ref))
+      end
+    end
+    built = Xlsxrb.build(&definition)
+    assert_equal(["G3"], built.sheets[0].pivot_tables.map(&:ref))
+    assert_equal(["G3"], Xlsxrb.load(StringIO.new(Xlsxrb.write(built))).sheets[0].pivot_tables.map(&:ref))
+    assert_equal(["G3"], Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition))).sheets[0].pivot_tables.map(&:ref))
+  end
+
   test "a built data bar given as a Hash holds the thresholds and the color that the file gets, as the one read back does" do
     red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
     blue = Xlsxrb::Elements::Color.new(rgb: "FF5A8DD4")

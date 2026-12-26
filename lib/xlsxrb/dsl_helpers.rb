@@ -3718,7 +3718,8 @@ module Xlsxrb
       opts[:pivot_table_style] = normalize_pivot_table_style(opts.fetch(:pivot_table_style)) if opts.key?(:pivot_table_style)
       validate_pivot_source_ref!(source_ref)
       { ref: ref, **opts.slice(:dest_ref, :destination) }.compact.each { |key, range| validate_cell_range!(range, context: "pivot_table #{key}") }
-      target_ref = ref || "E1"
+      # The cell a pivot table is read back at is its +ref+, so destination: is held there too.
+      target_ref = ref || opts[:destination] || "E1"
       {
         source_ref: source_ref,
         row_fields: row_fields.map { |field| resolve_pivot_field(field, field_names) },

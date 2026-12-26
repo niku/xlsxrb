@@ -1699,7 +1699,8 @@ class DslHelpersTest < Test::Unit::TestCase
     }
     assert_equal(base, pivot.call)
     assert_equal(base.merge(ref: "F2", destination: "F2", name: "P", items: [1]), pivot.call(ref: "F2", name: "P", items: [1]))
-    assert_equal(base.merge(destination: "G3"), pivot.call(destination: "G3"))
+    assert_equal(base.merge(ref: "G3", destination: "G3"), pivot.call(destination: "G3"))
+    assert_equal(base.merge(ref: "F2", destination: "G3"), pivot.call(ref: "F2", destination: "G3"))
     %i[ref destination].each do |key|
       assert_raise(ArgumentError.new("Invalid pivot_table #{key} range: \"zz\"")) { pivot.call(key => "zz") }
     end
