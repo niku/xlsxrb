@@ -7557,6 +7557,26 @@ class ElementsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("Invalid Elements::Shape text_body: { column_count: }: 17 (expected an Integer from 1 to 16)")) { shape_class.new(text_body: { column_count: 17 }) }
   end
 
+  test "Shape takes paragraphs: and holds it as text_paragraphs" do
+    shape_class = Xlsxrb::Elements::Shape
+    shape = nil
+    paragraphs = [{ text: "a", paragraph: { alignment: :right } }, { runs: [{ text: "b", font: { bold: false } }] }]
+    assert_equal("", capture_warnings { shape = shape_class.new(name: "n", paragraphs: paragraphs) })
+    held = { name: "n", text_paragraphs: [{ text: "a", align: "r" }, { runs: [{ text: "b", font: { bold: 0 } }] }] }
+    assert_equal(held, shape.to_h)
+    assert_equal(shape, shape_class.new(**held))
+    assert_nil(shape.text)
+    assert_equal({ name: "n", text_paragraphs: [{}] }, shape.with(paragraphs: [{}]).to_h)
+    assert_equal({ name: "n" }, shape.with(paragraphs: nil).to_h)
+    # A shape that holds a text takes paragraphs: through with; the writer writes the paragraphs.
+    assert_equal({ text: "x", text_paragraphs: [{ text: "a" }] }, shape_class.new(text: "x").with(paragraphs: [{ text: "a" }]).to_h)
+    assert_raise(ArgumentError.new("Elements::Shape takes :paragraphs or :paragraph, not both")) { shape_class.new(paragraphs: [{}], paragraph: {}) }
+    assert_raise(ArgumentError.new("Elements::Shape paragraphs: takes one paragraph or more")) { shape_class.new(paragraphs: []) }
+    # A font given to a shape of several paragraphs has no paragraph to go to.
+    assert_raise(ArgumentError.new("Elements::Shape takes :text_paragraphs or :font, not both")) { shape.with(font: { bold: true }) }
+    assert_equal({ name: "n", text: "c", text_font: { bold: true } }, shape.with(paragraphs: nil, text: "c", font: { bold: true }).to_h)
+  end
+
   test "Shape takes line: and fill: and holds them as the keywords of the 0.3 series" do
     shape_class = Xlsxrb::Elements::Shape
     elements = Xlsxrb::Elements

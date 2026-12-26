@@ -4939,6 +4939,8 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.shape_spacing"
   cover "Xlsxrb::DslHelpers.shape_bullet"
   cover "Xlsxrb::DslHelpers.shape_autofit"
+  cover "Xlsxrb::DslHelpers.shape_paragraphs"
+  cover "Xlsxrb::DslHelpers.check_shape_paragraphs"
 
   def helpers
     Xlsxrb::DslHelpers
@@ -4988,12 +4990,12 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
       text_rtl_col: "text_body: { rtl_columns: }", text_from_word_art: "text_body: { from_word_art: }", text_upright: "text_body: { upright: }",
       text_compat_ln_spc: "text_body: { compatible_line_spacing: }", text_force_aa: "text_body: { force_anti_alias: }",
       text_vertical: "text_body: { vertical: }", text_insets: "text_body: { insets: } in points", text_warp: "text_body: { warp: }",
-      autofit: "text_body: { autofit: }"
+      autofit: "text_body: { autofit: }", text_paragraphs: "paragraphs:"
     }
     replacements.each do |key, replacement|
       assert_equal(["keyword #{key.inspect} for shape is deprecated; use #{replacement}."], deprecations(capture_warnings { helpers.shape_keywords({ key => nil }) }))
     end
-    assert_equal(replacements.keys.sort, helpers.replaced_shape_keywords(%i[fill line effects font end_paragraph_font paragraph text_body]).sort)
+    assert_equal(replacements.keys.sort, helpers.replaced_shape_keywords(%i[fill line effects font end_paragraph_font paragraph text_body paragraphs]).sort)
   end
 
   test "held_shape_keywords stores the nested keywords of a shape as a shape holds them" do
@@ -5315,6 +5317,68 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("shape takes :text_body or :text_wrap, not both")) { helpers.held_shape_keywords({ text_body: {}, text_wrap: "none" }, "shape") }
   end
 
+  test "shape_paragraphs gives the paragraphs of a shape with the keys of each paragraph beside its text" do
+    paragraphs = [
+      { text: "Title", font: { bold: true, size: 14 }, paragraph: { alignment: :center, margin_left: 18, spacing: { after: 6 } }, end_paragraph_font: { size: 14 } },
+      { runs: [{ text: "plain " }, { text: "red", font: { color: :red } }], paragraph: { bullet: { type: :none }, rtl: false } }, { text: "" }, {}
+    ]
+    held = [
+      { text: "Title", font: { bold: true, size: 1400 }, align: "ctr", indent: { left: 228_600 }, spacing: { after: 600 }, end_para_rpr: { size: 1400 } },
+      { runs: [{ text: "plain " }, { text: "red", font: { color: "FF0000" } }], bullet: { type: "none" }, rtl: 0 }, { text: "" }, {}
+    ]
+    assert_equal(held, helpers.shape_paragraphs(paragraphs, [:paragraphs], "shape"))
+    assert_equal([{ runs: [] }], helpers.shape_paragraphs([{ runs: [] }], [:paragraphs], "shape"))
+    assert_equal([{ font: {} }], helpers.shape_paragraphs([{ font: {}, paragraph: {} }], [:paragraphs], "shape"))
+    {
+      [] => "chart paragraphs: takes one paragraph or more",
+      [{ text: "a" }, { text: "a", runs: [{ text: "b" }] }] => "chart paragraphs: takes runs:, or text: and font:, in a paragraph, not both",
+      [{ font: {}, runs: [{ text: "b" }] }] => "chart paragraphs: takes runs:, or text: and font:, in a paragraph, not both",
+      [{ runs: [{ font: {} }] }] => "Missing chart paragraphs: [{ runs: [{ text: }] }]",
+      [{ runs: ["a"] }] => "Invalid chart paragraphs: [{ runs: }] \"a\" (expected a Hash)",
+      [{ runs: "a" }] => "Invalid chart paragraphs: [{ runs: }]: \"a\" (expected an Array of Hashes)",
+      [{ runs: [{ text: :a }] }] => "Invalid chart paragraphs: [{ runs: [{ text: }] }]: :a (expected a String)",
+      [{ runs: [{ text: "a", font: { size: 1400 } }] }] => "Invalid chart paragraphs: [{ runs: [{ font: { size: } }] }]: 1400 (expected a number from 1 to 409, in points)",
+      ["a"] => "Invalid chart paragraphs: \"a\" (expected a Hash)",
+      "a" => "Invalid chart paragraphs: \"a\" (expected an Array of Hashes)",
+      [{ text: 5 }] => "Invalid chart paragraphs: [{ text: }]: 5 (expected a String)",
+      [{ align: "l" }] => "unknown keyword: :align for chart paragraphs:",
+      [{ end_para_rpr: {} }] => "unknown keyword: :end_para_rpr for chart paragraphs:; use :end_paragraph_font",
+      [{ paragraph: { level: 9 } }] => "Invalid chart paragraphs: [{ paragraph: { level: } }]: 9 (expected an Integer from 0 to 8)",
+      [{ font: { bold: 1 } }] => "Invalid chart paragraphs: [{ font: { bold: } }]: 1 (expected true or false)",
+      [{ end_paragraph_font: { kern: 1 } }] => "unknown keyword: :kern for chart paragraphs: [{ end_paragraph_font: }]; use :kerning"
+    }.each { |given, message| assert_raise(ArgumentError.new(message), given.inspect) { helpers.shape_paragraphs(given, [:paragraphs], "chart") } }
+  end
+
+  test "check_shape_paragraphs raises for a keyword of the one paragraph beside paragraphs:" do
+    assert_nil(helpers.check_shape_paragraphs({ text: "x", font: {}, paragraph: {}, end_paragraph_font: {} }, "shape"))
+    assert_nil(helpers.check_shape_paragraphs({ paragraphs: nil, text: "x", font: {} }, "shape"))
+    assert_nil(helpers.check_shape_paragraphs({ paragraphs: [], text: nil, font: nil, paragraph: nil, end_paragraph_font: nil, text_body: {}, title: "t" }, "shape"))
+    { text: "", font: {}, paragraph: {}, end_paragraph_font: {} }.each do |key, value|
+      assert_raise(ArgumentError.new("chart takes :paragraphs or #{key.inspect}, not both")) { helpers.check_shape_paragraphs({ paragraphs: [], key => value }, "chart") }
+    end
+    assert_raise(ArgumentError.new("shape takes :paragraphs or :text, not both")) { helpers.check_shape_paragraphs({ paragraphs: false, end_paragraph_font: {}, text: false }, "shape") }
+    # A loaded shape holds the text of its paragraphs beside text_paragraphs.
+    assert_nil(helpers.check_shape_paragraphs({ text_paragraphs: [], text: "x", font: nil, text_font: {} }, "shape"))
+    assert_nil(helpers.check_shape_paragraphs({ text_paragraphs: nil, text: "x", font: {} }, "shape"))
+    { font: {}, paragraph: {}, end_paragraph_font: {} }.each do |key, value|
+      assert_raise(ArgumentError.new("chart takes :text_paragraphs or #{key.inspect}, not both")) { helpers.check_shape_paragraphs({ text_paragraphs: [], text: "x", key => value }, "chart") }
+    end
+  end
+
+  test "held_shape_keywords stores paragraphs: as text_paragraphs" do
+    assert_equal(
+      { text: nil, text_paragraphs: [{ text: "a", align: "r" }, { runs: [{ text: "b" }] }] },
+      helpers.held_shape_keywords({ text: nil, paragraphs: [{ text: "a", paragraph: { alignment: :right } }, { runs: [{ text: "b" }] }] }, "shape")
+    )
+    assert_equal({ text_paragraphs: [{}], text_wrap: "none" }, helpers.held_shape_keywords({ paragraphs: [{}], text_body: { wrap: :none } }, "shape"))
+    assert_nil(helpers.held_shape({ text: nil, paragraphs: [{}], text_body: {} }, "shape").fetch(:text))
+    assert_equal({}, helpers.held_shape_keywords({ paragraphs: nil }, "shape"))
+    assert_raise(ArgumentError.new("shape paragraphs: takes one paragraph or more")) { helpers.held_shape_keywords({ paragraphs: [] }, "shape") }
+    assert_raise(ArgumentError.new("shape takes :paragraphs or :text, not both")) { helpers.held_shape_keywords({ text: "x", paragraphs: [{}] }, "shape") }
+    assert_raise(ArgumentError.new("Elements::Shape takes :paragraphs or :font, not both")) { helpers.held_shape_keywords({ font: {}, paragraphs: [{}] }, "Elements::Shape") }
+    assert_raise(ArgumentError.new("shape takes :paragraphs or :text_paragraphs, not both")) { helpers.held_shape_keywords({ text_paragraphs: [], paragraphs: [{}] }, "shape") }
+  end
+
   test "shape_string gives a String and raises for anything else" do
     assert_equal("Arial", helpers.shape_string("Arial", [:name], "shape"))
     name = Class.new(String).new("Arial")
@@ -5372,7 +5436,7 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     assert_equal({ text: "x", text_font: { bold: true } }, helpers.held_shape({ text: "x", font: { bold: true } }, "shape"))
     assert_equal({ text: "", text_font: { bold: true } }, helpers.held_shape({ text: nil, font: { bold: true } }, "shape"))
     assert_equal(%i[text name text_font], helpers.held_shape({ text: nil, name: "n", font: {} }, "shape").keys)
-    assert_equal({ text: nil, text_paragraphs: [], text_font: {} }, helpers.held_shape({ text: nil, text_paragraphs: [], font: {} }, "shape"))
+    assert_equal({ text: nil, text_paragraphs: [], text_wrap: "none" }, helpers.held_shape({ text: nil, text_paragraphs: [], text_body: { wrap: :none } }, "shape"))
     assert_raise(ArgumentError.new("chart takes :font or :text_font, not both")) { helpers.held_shape({ text: nil, font: {}, text_font: {} }, "chart") }
   end
 
@@ -5392,7 +5456,7 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     assert_equal({ text: "x", text_font: held, text_end_para_rpr: { size: 1200 } }, helpers.held_shape_keywords({ text: "x", font: font, end_paragraph_font: { size: 12 } }, "shape"))
     assert_equal({ text_font: {} }, helpers.held_shape_keywords({ font: {} }, "shape"))
     assert_equal({ text_end_para_rpr: { bold: true } }, helpers.held_shape_keywords({ end_paragraph_font: { bold: true } }, "shape"))
-    assert_equal({ text_paragraphs: [], text_font: { bold: 0 } }, helpers.held_shape_keywords({ text_paragraphs: [], font: { bold: false } }, "shape"))
+    assert_equal({ text_font: { bold: 0 } }, helpers.held_shape_keywords({ font: { bold: false } }, "shape"))
     assert_equal({}, helpers.held_shape_keywords({ font: nil, end_paragraph_font: nil }, "shape"))
     {
       { size: 1400 } => "Invalid shape font: { size: }: 1400 (expected a number from 1 to 409, in points)",

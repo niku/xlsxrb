@@ -2037,6 +2037,57 @@ class XsdValidationTest < Test::Unit::TestCase
     )
   end
 
+  # paragraphs: of a shape takes a text or runs, the fonts, and paragraph: for each paragraph,
+  # and is written and held as text_paragraphs: is.
+  def test_shape_paragraphs_xsd_validation_and_roundtrip
+    paragraphs = [
+      { text: "Title", font: { bold: true, size: 14 }, paragraph: { alignment: :center, spacing: { after: 6 }, default_font: { italic: true } }, end_paragraph_font: { size: 14 } },
+      { runs: [{ text: "plain " }, { text: "red", font: { color: :red, underline: :single } }],
+        paragraph: { bullet: { type: :character, character: "*" }, margin_left: 18, indent: -18, level: 1, tab_stops: [{ position: 72 }] } },
+      { text: "" }, {}
+    ]
+    held_paragraphs = [
+      { text: "Title", font: { bold: true, size: 1400 }, align: "ctr", spacing: { after: 600 }, def_rpr: { italic: true }, end_para_rpr: { size: 1400 } },
+      { runs: [{ text: "plain " }, { text: "red", font: { color: "FF0000", underline: "sng" } }],
+        bullet: { type: "char", char: "*" }, indent: { left: 228_600, indent: -228_600 }, level: 1, tab_stops: [{ pos: 914_400 }] },
+      { text: "" }, {}
+    ]
+    nested = [{ paragraphs: paragraphs }, { paragraphs: [{ text: "one" }], text_body: { anchor: :center } }, { paragraphs: nil, text: "x" }]
+    held = [{ text_paragraphs: held_paragraphs }, { text_paragraphs: [{ text: "one" }], text_anchor: "ctr" }, { text: "x" }]
+    assert_shapes_written_alike(nested, held).each do |drawing|
+      first = drawing.xpath("//sp")[0].xpath(".//p")
+      assert_equal([%w[pPr r endParaRPr], %w[pPr r r], %w[r], %w[r]], first.map { |node| node.element_children.map(&:name) })
+      assert_equal(["Title", "plain ", "red", "", ""], first.xpath(".//t").map(&:text))
+      assert_equal(%w[1 228600 -228600], %w[lvl marL indent].map { |name| first[1].at_xpath("pPr")[name] })
+    end
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.shape(**nested[0]) } })).sheet(0).shapes.first.to_h
+    assert_equal(["Title", "plain red", "", ""], loaded[:text_paragraphs].map { |entry| entry[:text] })
+  end
+
+  def test_shape_paragraphs_raise_where_they_are_given
+    assert_shape_raises(
+      "shape paragraphs: takes one paragraph or more" => { paragraphs: [] },
+      "shape paragraphs: takes runs:, or text: and font:, in a paragraph, not both" => { paragraphs: [{ text: "a", runs: [{ text: "b" }] }] },
+      "Missing shape paragraphs: [{ runs: [{ text: }] }]" => { paragraphs: [{ runs: [{ font: { bold: true } }] }] },
+      "Invalid shape paragraphs: \"a\" (expected an Array of Hashes)" => { paragraphs: "a" },
+      "unknown keyword: :align for shape paragraphs:" => { paragraphs: [{ text: "a", align: "ctr" }] },
+      "Invalid shape paragraphs: [{ paragraph: { level: } }]: 9 (expected an Integer from 0 to 8)" => { paragraphs: [{ paragraph: { level: 9 } }] },
+      "shape takes :paragraphs or :text, not both" => { text: "x", paragraphs: [{ text: "a" }] },
+      "shape takes :paragraphs or :font, not both" => { paragraphs: [{ text: "a" }], font: { bold: true } },
+      "shape takes :paragraphs or :paragraph, not both" => { paragraphs: [{ text: "a" }], paragraph: { level: 1 } },
+      "shape takes :paragraphs or :end_paragraph_font, not both" => { paragraphs: [{ text: "a" }], end_paragraph_font: {} },
+      "shape takes :paragraphs or :text_paragraphs, not both" => { paragraphs: [{ text: "a" }], text_paragraphs: [{ text: "b" }] },
+      "shape takes :text_paragraphs or :font, not both" => { text_paragraphs: [{ text: "a" }], font: { bold: true } }
+    )
+    return if defined?(RBS::Test) # The line a warning names is the wrapper's under RBS runtime checks.
+
+    warnings = capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(text_paragraphs: [{ text: "a", align: "ctr" }]) } } }
+    assert_equal(
+      ["#{__FILE__}:#{__LINE__ - 2}: warning: [Xlsxrb DEPRECATION] keyword :text_paragraphs for shape is deprecated; use paragraphs:. It will be rejected in version 0.4.0.\n"],
+      warnings.lines
+    )
+  end
+
   # line:, source_rect:, and alpha_modulation: of an image take points and percent, and are
   # written and held as the keywords they replace are.
   def test_image_line_source_rect_and_alpha_modulation_xsd_validation_and_roundtrip

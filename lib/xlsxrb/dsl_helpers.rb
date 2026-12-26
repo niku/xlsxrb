@@ -2705,7 +2705,7 @@ module Xlsxrb
         text_rtl_col: "text_body: { rtl_columns: }", text_from_word_art: "text_body: { from_word_art: }", text_upright: "text_body: { upright: }",
         text_compat_ln_spc: "text_body: { compatible_line_spacing: }", text_force_aa: "text_body: { force_anti_alias: }",
         text_vertical: "text_body: { vertical: }", text_insets: "text_body: { insets: } in points", text_warp: "text_body: { warp: }",
-        autofit: "text_body: { autofit: }"
+        autofit: "text_body: { autofit: }", text_paragraphs: "paragraphs:"
       }.freeze
     }.freeze
     # The nested keywords of a shape, each with the keywords a shape holds what it gives under.
@@ -2724,8 +2724,11 @@ module Xlsxrb
       text_body: %i[
         text_rot text_wrap text_anchor text_anchor_ctr text_vert_overflow text_horz_overflow text_spc_first_last_para text_num_col text_spc_col
         text_rtl_col text_from_word_art text_upright text_compat_ln_spc text_force_aa text_vertical text_insets text_warp autofit
-      ].freeze
+      ].freeze,
+      paragraphs: %i[text_paragraphs].freeze
     }.freeze
+    # The keywords of the one paragraph of a shape, which are not given beside +paragraphs:+.
+    SHAPE_PARAGRAPH_KEYWORDS = %i[text paragraph font end_paragraph_font].freeze
     # The nested keywords of the text of a shape. A shape that is given one holds a text, for
     # the writer writes the text body of a shape that holds a text only.
     SHAPE_TEXT_KEYWORDS = %i[font end_paragraph_font paragraph text_body].freeze
@@ -2829,15 +2832,22 @@ module Xlsxrb
       compatible_line_spacing: %i[text_compat_ln_spc flag], force_anti_alias: %i[text_force_aa flag], vertical: %i[text_vertical enum text_direction],
       insets: [:text_insets, :part, SHAPE_INSETS], warp: [:text_warp, :part, SHAPE_WARP], autofit: %i[autofit shape_autofit]
     }.freeze
+    # The keys of a run and of an entry of +paragraphs:+. An entry holds the keys of its
+    # +paragraph:+ as keys of its own.
+    SHAPE_RUN = { text: [:text, :string, nil, true], font: [:font, :part, SHAPE_FONT] }.freeze
+    SHAPE_PARAGRAPHS = {
+      text: %i[text string], runs: [:runs, :list, SHAPE_RUN], font: [:font, :part, SHAPE_FONT], paragraph: [nil, :part, SHAPE_PARAGRAPH],
+      end_paragraph_font: [:end_para_rpr, :part, SHAPE_FONT]
+    }.freeze
     # The nested keywords of a shape that {shape_part} converts, as keys of a part.
     SHAPE_PARTS = {
       effects: [nil, :part, SHAPE_EFFECTS], font: [:text_font, :part, SHAPE_FONT], end_paragraph_font: [:text_end_para_rpr, :part, SHAPE_FONT],
-      text_body: [nil, :part, SHAPE_TEXT_BODY]
+      text_body: [nil, :part, SHAPE_TEXT_BODY], paragraphs: %i[text_paragraphs shape_paragraphs]
     }.freeze
     private_constant :SHAPE_KEYWORDS, :SHAPE_NESTED_KEYWORDS, :SHAPE_FILL_COLOR, :SHAPE_LINE_COLOR, :SHAPE_LINE_NAMES,
                      :SHAPE_TEXT_KEYWORDS, :SHAPE_FONT, :SHAPE_FONT_LINE_NAMES, :SHAPE_COORDINATE, :SHAPE_TEXT_MARGIN, :SHAPE_TEXT_INDENT,
                      :SHAPE_SPACING_PERCENT, :SHAPE_SPACING, :SHAPE_TAB_STOP, :SHAPE_BULLET, :SHAPE_BULLET_NEEDS, :SHAPE_BULLET_PAIRS, :SHAPE_PARAGRAPH,
-                     :SHAPE_INSETS, :SHAPE_WARP, :SHAPE_AUTOFIT, :SHAPE_TEXT_BODY,
+                     :SHAPE_INSETS, :SHAPE_WARP, :SHAPE_AUTOFIT, :SHAPE_TEXT_BODY, :SHAPE_PARAGRAPH_KEYWORDS, :SHAPE_RUN, :SHAPE_PARAGRAPHS,
                      :SHAPE_LENGTH, :SHAPE_SKEW, :SHAPE_OUTER_SHADOW, :SHAPE_INNER_SHADOW, :SHAPE_GLOW,
                      :SHAPE_SOFT_EDGE, :SHAPE_REFLECTION, :SHAPE_BLUR, :SHAPE_EFFECTS, :SHAPE_PARTS
 
@@ -2868,6 +2878,7 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
     def self.held_shape_keywords(opts, context)
+      check_shape_paragraphs(opts, context)
       SHAPE_NESTED_KEYWORDS.reduce(opts.except(*SHAPE_NESTED_KEYWORDS.keys)) do |held, (key, replaced)|
         next held unless opts.key?(key)
 
@@ -2880,6 +2891,23 @@ module Xlsxrb
 
         kept.update(shape_keyword(key, value, context))
       end
+    end
+
+    # Raises if +opts+ gives a text of several paragraphs, as +paragraphs:+ or as the
+    # +text_paragraphs+ a shape holds, and a nested keyword of the one paragraph of a shape,
+    # which a shape with several paragraphs does not write. A loaded shape holds its text
+    # beside +text_paragraphs+, so +text:+ raises beside +paragraphs:+ only.
+    #
+    # @raise [ArgumentError] If +paragraph:+, +font:+, or +end_paragraph_font:+ is given beside the paragraphs, or
+    #   +text:+ beside +paragraphs:+.
+    # @api private
+    #: (Hash[Symbol, untyped] opts, String context) -> void
+    def self.check_shape_paragraphs(opts, context)
+      given = %i[paragraphs text_paragraphs].find { |key| !opts[key].nil? }
+      return unless given
+
+      both = SHAPE_PARAGRAPH_KEYWORDS.find { |key| !opts[key].nil? && !(key.equal?(:text) && given.equal?(:text_paragraphs)) }
+      raise ArgumentError, "#{context} takes #{given.inspect} or #{both.inspect}, not both" if both
     end
 
     # Returns the keywords of a shape that a builder takes as the builder holds them: the
@@ -3069,6 +3097,21 @@ module Xlsxrb
       return autofit if type == "normal"
 
       raise ArgumentError, "#{drawing_label(path, context)} takes font_scale: and line_spacing_reduction: with type: :normal only"
+    end
+
+    # Returns +paragraphs:+ of a shape as a shape holds it: one Hash for each paragraph, with
+    # its text or its runs, its fonts, and the keys of its +paragraph:+.
+    #
+    # @raise [ArgumentError] If there is no paragraph, or a paragraph gives +runs:+ with +text:+ or +font:+.
+    # @api private
+    #: (untyped value, Array[untyped] path, String context) -> Array[Hash[Symbol, untyped]]
+    def self.shape_paragraphs(value, path, context)
+      label = drawing_label(path, context)
+      entries = shape_value(:list, SHAPE_PARAGRAPHS, value, path, context)
+      raise ArgumentError, "#{label} takes one paragraph or more" if entries.empty?
+      raise ArgumentError, "#{label} takes runs:, or text: and font:, in a paragraph, not both" if entries.any? { |entry| entry.key?(:runs) && (entry.key?(:text) || entry.key?(:font)) }
+
+      entries
     end
 
     # Returns +value+, which is a String.
@@ -3876,7 +3919,7 @@ module Xlsxrb
       from_column from_row to_column to_row
       from_column_offset from_row_offset to_column_offset to_row_offset
       edit_as published locks_with_sheet prints_with_sheet
-      line fill effects font end_paragraph_font paragraph text_body
+      line fill effects font end_paragraph_font paragraph text_body paragraphs
     ].freeze
     CHART_KEYS = %i[
       type title title_overlay title_font title_fill_color title_no_fill title_line_color

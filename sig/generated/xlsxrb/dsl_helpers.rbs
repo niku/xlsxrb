@@ -1449,6 +1449,9 @@ module Xlsxrb
     # The nested keywords of a shape, each with the keywords a shape holds what it gives under.
     SHAPE_NESTED_KEYWORDS: untyped
 
+    # The keywords of the one paragraph of a shape, which are not given beside +paragraphs:+.
+    SHAPE_PARAGRAPH_KEYWORDS: untyped
+
     # The nested keywords of the text of a shape. A shape that is given one holds a text, for
     # the writer writes the text body of a shape that holds a text only.
     SHAPE_TEXT_KEYWORDS: untyped
@@ -1527,6 +1530,12 @@ module Xlsxrb
 
     SHAPE_TEXT_BODY: untyped
 
+    # The keys of a run and of an entry of +paragraphs:+. An entry holds the keys of its
+    # +paragraph:+ as keys of its own.
+    SHAPE_RUN: untyped
+
+    SHAPE_PARAGRAPHS: untyped
+
     # The nested keywords of a shape that {shape_part} converts, as keys of a part.
     SHAPE_PARTS: untyped
 
@@ -1554,6 +1563,17 @@ module Xlsxrb
     # @api private
     # : (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
     def self.held_shape_keywords: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+
+    # Raises if +opts+ gives a text of several paragraphs, as +paragraphs:+ or as the
+    # +text_paragraphs+ a shape holds, and a nested keyword of the one paragraph of a shape,
+    # which a shape with several paragraphs does not write. A loaded shape holds its text
+    # beside +text_paragraphs+, so +text:+ raises beside +paragraphs:+ only.
+    #
+    # @raise [ArgumentError] If +paragraph:+, +font:+, or +end_paragraph_font:+ is given beside the paragraphs, or
+    #   +text:+ beside +paragraphs:+.
+    # @api private
+    # : (Hash[Symbol, untyped] opts, String context) -> void
+    def self.check_shape_paragraphs: (Hash[Symbol, untyped] opts, String context) -> void
 
     # Returns the keywords of a shape that a builder takes as the builder holds them: the
     # nested keywords converted as {held_shape_keywords} describes, and the text that
@@ -1669,6 +1689,14 @@ module Xlsxrb
     # @api private
     # : (untyped value, Array[untyped] path, String context) -> (String | Hash[Symbol, untyped])?
     def self.shape_autofit: (untyped value, Array[untyped] path, String context) -> (String | Hash[Symbol, untyped])?
+
+    # Returns +paragraphs:+ of a shape as a shape holds it: one Hash for each paragraph, with
+    # its text or its runs, its fonts, and the keys of its +paragraph:+.
+    #
+    # @raise [ArgumentError] If there is no paragraph, or a paragraph gives +runs:+ with +text:+ or +font:+.
+    # @api private
+    # : (untyped value, Array[untyped] path, String context) -> Array[Hash[Symbol, untyped]]
+    def self.shape_paragraphs: (untyped value, Array[untyped] path, String context) -> Array[Hash[Symbol, untyped]]
 
     # Returns +value+, which is a String.
     #
