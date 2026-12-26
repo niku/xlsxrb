@@ -951,6 +951,74 @@ class DslHelpersTest < Test::Unit::TestCase
     end
   end
 
+  test "validate_shape_parts! takes a Hash for every keyword the writer reads as one" do
+    helpers = Xlsxrb::DslHelpers
+    font = "{ bold:, italic:, size:, color:, name:, ... }"
+    effects = {
+      outer_shadow: "{ blur_rad:, dist:, dir:, algn:, rot_with_shape:, color:, alpha: }",
+      inner_shadow: "{ blur_rad:, dist:, dir:, color:, alpha: }",
+      glow: "{ rad:, color:, alpha: }",
+      soft_edge: "{ rad: }",
+      reflection: "{ blur_rad:, st_a:, end_a:, dist:, dir:, fade_dir:, sx:, sy:, kx:, ky:, algn:, rot_with_shape: }",
+      blur: "{ rad:, grow: }"
+    }
+    body = { text_insets: "{ left:, top:, right:, bottom: }", text_warp: "{ preset: }" }
+    paragraph = {
+      text_font: font, text_end_para_rpr: font, text_def_rpr: font,
+      text_indent: "{ left:, right:, indent: }",
+      text_spacing: "{ line:, line_pct:, before:, before_pct:, after:, after_pct: }",
+      text_bullet: "{ type:, char:, auto_type:, start_at:, color:, size_pts:, size_pct:, font: }"
+    }
+    with_text = { text: "x" }
+    with_paragraphs = { text_paragraphs: [{ text: "x" }] }
+    # Each keyword with the shapes whose writing reads it, and those whose writing does not.
+    cases = effects.keys.to_h { |key| [key, [[{}, with_text, with_paragraphs], []]] }
+    cases.update(body.keys.to_h { |key| [key, [[with_text, with_paragraphs], [{}, { text: nil, text_paragraphs: nil }]]] })
+    cases.update(paragraph.keys.to_h { |key| [key, [[with_text, { text: "x", text_paragraphs: nil }], [{}, { text: nil }, with_paragraphs, with_text.merge(with_paragraphs)]]] })
+    forms = effects.merge(body, paragraph)
+
+    assert_equal(forms.keys, cases.keys)
+    cases.each do |key, (read, not_read)|
+      [10, "x", :a, [], true, 1.5].each do |bad|
+        message = "Invalid shape #{key}: #{bad.inspect} (expected a Hash: #{forms.fetch(key)})"
+        read.each { |shape| assert_raise(ArgumentError.new(message)) { helpers.validate_shape_parts!(shape.merge(key => bad)) } }
+        not_read.each { |shape| assert_equal(shape.merge(key => bad), helpers.validate_shape_parts!(shape.merge(key => bad))) }
+      end
+      [{}, { rad: 1 }, Class.new(Hash).new, nil, false].each do |good|
+        (read + not_read).each do |shape|
+          given = shape.merge(key => good)
+
+          assert_same(given, helpers.validate_shape_parts!(given))
+        end
+      end
+    end
+  end
+
+  test "validate_shape_parts! takes an Array of Hashes for text_tab_stops and text_paragraphs" do
+    helpers = Xlsxrb::DslHelpers
+    stops = "Invalid shape text_tab_stops: %s (expected an Array of Hashes: { pos:, align: })"
+    paragraphs = "Invalid shape text_paragraphs: %s (expected an Array of Hashes: { text:, font:, align:, indent:, spacing:, bullet:, ... })"
+    [10, "x", :a, { pos: 1 }, true, [1], [{ pos: 1 }, "x"]].each do |bad|
+      assert_raise(ArgumentError.new(format(stops, bad.inspect))) { helpers.validate_shape_parts!({ text: "x", text_tab_stops: bad }) }
+      assert_raise(ArgumentError.new(format(paragraphs, bad.inspect))) { helpers.validate_shape_parts!({ text_paragraphs: bad }) }
+      assert_raise(ArgumentError.new(format(paragraphs, bad.inspect))) { helpers.validate_shape_parts!({ text: "x", text_paragraphs: bad, text_tab_stops: bad }) }
+      # The writer does not read the tab stops of a shape that has no text: or has text_paragraphs:.
+      [{ text_tab_stops: bad }, { text: "x", text_paragraphs: [{ text: "y" }], text_tab_stops: bad }].each do |shape|
+        assert_same(shape, helpers.validate_shape_parts!(shape))
+      end
+    end
+    [[], [{ pos: 1 }, {}], {}, Set[{ pos: 1 }], nil, false].each do |good|
+      shape = { text: "x", text_tab_stops: good }
+
+      assert_same(shape, helpers.validate_shape_parts!(shape))
+    end
+    [[], [{ text: "y" }, {}], {}, Set[{ text: "y" }]].each do |good|
+      shape = { text_paragraphs: good }
+
+      assert_same(shape, helpers.validate_shape_parts!(shape))
+    end
+  end
+
   test "normalize_drawing_color! names the context and the reason in errors" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 

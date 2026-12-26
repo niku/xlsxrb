@@ -1707,6 +1707,73 @@ module Xlsxrb
       normalize_drawing_colors(opts, SHAPE_COLORS)
     end
 
+    SHAPE_FONT_FORM = "{ bold:, italic:, size:, color:, name:, ... }"
+    # The shape keywords the drawing writer reads as a Hash, with the keys it reads from each:
+    # the effects, which it reads for every shape, the keywords of the text body, which it reads
+    # for a shape that has text, and those of the paragraph it makes of text:.
+    SHAPE_EFFECT_FORMS = {
+      outer_shadow: "{ blur_rad:, dist:, dir:, algn:, rot_with_shape:, color:, alpha: }",
+      inner_shadow: "{ blur_rad:, dist:, dir:, color:, alpha: }",
+      glow: "{ rad:, color:, alpha: }",
+      soft_edge: "{ rad: }",
+      reflection: "{ blur_rad:, st_a:, end_a:, dist:, dir:, fade_dir:, sx:, sy:, kx:, ky:, algn:, rot_with_shape: }",
+      blur: "{ rad:, grow: }"
+    }.freeze
+    SHAPE_TEXT_BODY_FORMS = {
+      text_insets: "{ left:, top:, right:, bottom: }",
+      text_warp: "{ preset: }"
+    }.freeze
+    SHAPE_PARAGRAPH_FORMS = {
+      text_font: SHAPE_FONT_FORM,
+      text_end_para_rpr: SHAPE_FONT_FORM,
+      text_def_rpr: SHAPE_FONT_FORM,
+      text_indent: "{ left:, right:, indent: }",
+      text_spacing: "{ line:, line_pct:, before:, before_pct:, after:, after_pct: }",
+      text_bullet: "{ type:, char:, auto_type:, start_at:, color:, size_pts:, size_pct:, font: }"
+    }.freeze
+    private_constant :SHAPE_FONT_FORM, :SHAPE_EFFECT_FORMS, :SHAPE_TEXT_BODY_FORMS, :SHAPE_PARAGRAPH_FORMS
+
+    # Raises for a shape keyword that the drawing writer reads as a Hash, or as an Array of
+    # Hashes, and that holds a value of another kind, which the writer cannot read.
+    #
+    # A text keyword is checked only where the writer reads it: text_insets: and text_warp: for
+    # a shape that has text: or text_paragraphs:, and the keywords of a paragraph for a shape
+    # that has text: and no text_paragraphs:. Elsewhere the keyword is not written, whatever
+    # it holds. nil and false stand for a keyword that is not given.
+    #
+    # @param shape [Hash] The keywords of the shape, text: included.
+    # @return [Hash] The shape.
+    # @raise [ArgumentError] If such a keyword holds a value the writer cannot read.
+    # @api private
+    #: (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
+    def self.validate_shape_parts!(shape)
+      forms = SHAPE_EFFECT_FORMS
+      forms = forms.merge(SHAPE_TEXT_BODY_FORMS) if shape[:text] || shape[:text_paragraphs]
+      if shape[:text_paragraphs]
+        validate_shape_list!(shape, :text_paragraphs, "{ text:, font:, align:, indent:, spacing:, bullet:, ... }")
+      elsif shape[:text]
+        forms = forms.merge(SHAPE_PARAGRAPH_FORMS)
+        validate_shape_list!(shape, :text_tab_stops, "{ pos:, align: }")
+      end
+      forms.each do |key, form|
+        value = shape[key]
+        raise ArgumentError, "Invalid shape #{key}: #{value.inspect} (expected a Hash: #{form})" unless !value || value.is_a?(Hash)
+      end
+      shape
+    end
+
+    # The writer goes through the value with each, so an empty collection of another kind
+    # is written as an empty Array is.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] shape, Symbol key, String form) -> void
+    def self.validate_shape_list!(shape, key, form)
+      value = shape[key]
+      return if !value || (value.is_a?(Enumerable) && value.all?(Hash))
+
+      raise ArgumentError, "Invalid shape #{key}: #{value.inspect} (expected an Array of Hashes: #{form})"
+    end
+
     # Normalizes color fields inside a chart sub-hash (axis, title, legend, plot_area, chart_space, wall) in-place.
     #
     # @api private

@@ -862,6 +862,39 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def self.normalize_shape_colors!: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
 
+    SHAPE_FONT_FORM: ::String
+
+    # The shape keywords the drawing writer reads as a Hash, with the keys it reads from each:
+    # the effects, which it reads for every shape, the keywords of the text body, which it reads
+    # for a shape that has text, and those of the paragraph it makes of text:.
+    SHAPE_EFFECT_FORMS: untyped
+
+    SHAPE_TEXT_BODY_FORMS: untyped
+
+    SHAPE_PARAGRAPH_FORMS: untyped
+
+    # Raises for a shape keyword that the drawing writer reads as a Hash, or as an Array of
+    # Hashes, and that holds a value of another kind, which the writer cannot read.
+    #
+    # A text keyword is checked only where the writer reads it: text_insets: and text_warp: for
+    # a shape that has text: or text_paragraphs:, and the keywords of a paragraph for a shape
+    # that has text: and no text_paragraphs:. Elsewhere the keyword is not written, whatever
+    # it holds. nil and false stand for a keyword that is not given.
+    #
+    # @param shape [Hash] The keywords of the shape, text: included.
+    # @return [Hash] The shape.
+    # @raise [ArgumentError] If such a keyword holds a value the writer cannot read.
+    # @api private
+    # : (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
+    def self.validate_shape_parts!: (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
+
+    # The writer goes through the value with each, so an empty collection of another kind
+    # is written as an empty Array is.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] shape, Symbol key, String form) -> void
+    def self.validate_shape_list!: (Hash[Symbol, untyped] shape, Symbol key, String form) -> void
+
     # Normalizes color fields inside a chart sub-hash (axis, title, legend, plot_area, chart_space, wall) in-place.
     #
     # @api private

@@ -1270,6 +1270,50 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     tmp&.close!
   end
 
+  test "shape raises ArgumentError for a text or effect keyword the writer cannot read" do
+    indent = "Invalid shape text_indent: 10 (expected a Hash: { left:, right:, indent: })"
+    soft_edge = "Invalid shape soft_edge: 5 (expected a Hash: { rad: })"
+    [
+      ->(definition) { Xlsxrb.build(&definition) },
+      ->(definition) { Xlsxrb.write(StringIO.new, &definition) }
+    ].each do |make|
+      assert_raise(ArgumentError.new(indent)) do
+        make.call(->(w) { w.sheet("Shapes") { |s| s.shape(preset: :rect, text: "x", text_indent: 10) } })
+      end
+      assert_raise(ArgumentError.new(soft_edge)) do
+        make.call(->(w) { w.sheet("Shapes") { |s| s.shape(preset: :rect, soft_edge: 5) } })
+      end
+    end
+  end
+
+  test "shape writes the text and effect keywords given as Hashes and leaves out the ones it does not read" do
+    parts = {
+      text_indent: { left: 342_900, indent: -342_900 }, text_insets: { left: 91_440 }, text_font: { bold: true },
+      text_tab_stops: [{ pos: 914_400 }], soft_edge: { rad: 63_500 }, glow: { rad: 63_500, color: "FF0000" }
+    }
+    definition = lambda do |w|
+      w.sheet("Shapes") do |s|
+        s.shape(preset: :rect, text: "x", **parts)
+        # A shape without text has no paragraph, so the writer does not read text_indent.
+        s.shape(preset: :rect, text_indent: 10)
+      end
+    end
+    built = Tempfile.new(["facade_shape_parts_build", ".xlsx"])
+    streamed = Tempfile.new(["facade_shape_parts_stream", ".xlsx"])
+    Xlsxrb.write(built.path, Xlsxrb.build(&definition))
+    Xlsxrb.write(streamed.path, &definition)
+
+    [built, streamed].each do |file|
+      first, second = Xlsxrb.load(file.path).sheets.first.shapes.map(&:to_h)
+
+      assert_equal(parts, first.slice(*parts.keys))
+      assert_nil(second[:text_indent])
+    end
+  ensure
+    built&.close!
+    streamed&.close!
+  end
+
   # =====================================================
   # Sheet View (zoom, gridlines)
   # =====================================================

@@ -2955,6 +2955,7 @@ module Xlsxrb
         to_column_offset: shape_data[:to_column_offset], to_row_offset: shape_data[:to_row_offset],
         context: "shape"
       )
+      DslHelpers.validate_shape_parts!(shape_data)
       @current_shapes << shape_data
       nil
     end
