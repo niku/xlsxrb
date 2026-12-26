@@ -323,10 +323,34 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
-  test "built workbook sheet and [] reject negative indices" do
-    wb = Xlsxrb.build { |b| b.sheet("Only") { |s| s.row([1]) } }
-    assert_raise(ArgumentError) { wb.sheet(-1) }
-    assert_raise(ArgumentError) { wb[-1] }
+  test "negative indices count from the end in a built and in a loaded workbook, as in an Array" do
+    built = Xlsxrb.build do |b|
+      b.sheet("First") { |s| s.row([1]) }
+      b.sheet("Last") do |s|
+        s.row(%w[a b c])
+        s.row([])
+        s.row({ "B" => "x", "E" => "y" })
+      end
+    end
+    [built, Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))].each do |wb|
+      assert_equal("Last", wb[-1].name)
+      assert_equal("First", wb.sheet(-2).name)
+      assert_nil(wb[-3])
+
+      sheet = wb[-1]
+      assert_equal("y", sheet[-1, -1].value)
+      assert_equal("x", sheet[-1, 1].value)
+      assert_equal("c", sheet[-3, -1].value)
+      assert_equal("a", sheet[0, -3].value)
+      assert_nil(sheet[0, -4])
+      assert_nil(sheet[-4, 0])
+
+      last = sheet.rows.last
+      assert_equal("y", last[-1].value)
+      assert_nil(last[-2])
+      assert_equal("x", last[-4].value)
+      assert_nil(last[-6])
+    end
   end
 
   test "sheet_view uses show_row_column_headers and rejects show_row_col_headers" do

@@ -786,6 +786,17 @@ module Xlsxrb
         columns.map { |column| by_column[column] }.freeze
       end
 
+      # Returns the cell of +cells+ at the negative column +index+, which counts from one past the last
+      # column that has a cell, as a negative index of Array#[] counts from the size of the Array.
+      # nil when the index lies before the first column or the column has no cell.
+      #
+      # @api private
+      #: (Array[Elements::Cell] cells, Integer index) -> Elements::Cell?
+      def self._cell_from_end(cells, index)
+        column = index + cells.map(&:column_index).max.to_i + 1
+        cells.find { |cell| cell.column_index == column } unless column.negative?
+      end
+
       #: ((Integer | String | Symbol)? endpoint) -> Integer?
       def self._slice_endpoint(endpoint)
         case endpoint

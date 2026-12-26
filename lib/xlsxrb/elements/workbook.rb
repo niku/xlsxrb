@@ -349,17 +349,16 @@ module Xlsxrb
       #   wb.sheet(0)
       #   wb.sheet("Sales")
       #   wb.sheet(:Sales)
+      #   wb.sheet(-1) # the last sheet
       #
-      # @param identifier [Integer, String, Symbol] Non-negative 0-based index or sheet name.
-      # @return [Elements::Worksheet, nil]
-      # @raise [ArgumentError] If +identifier+ is a negative Integer.
+      # @param identifier [Integer, String, Symbol] 0-based index or sheet name. A negative index counts
+      #   from the end among the sheets of the workbook, as a negative index of Array#[] does.
+      # @return [Elements::Worksheet, nil] The sheet, or nil if the workbook has none at the index or of the name.
       # @api public
       #: (?Integer | String | Symbol identifier) -> Elements::Worksheet?
       def sheet(identifier = 0)
         case identifier
         when Integer
-          raise ArgumentError, "Sheet index must be non-negative (got #{identifier})" if identifier.negative?
-
           sheets.at(identifier)
         when String, Symbol
           target = identifier.to_s

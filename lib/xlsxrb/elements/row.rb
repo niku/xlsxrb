@@ -93,12 +93,17 @@ module Xlsxrb
       #   row["A".."C"]   #=> [Cell, nil, Cell]
       #   row[:A..:C]     #=> [Cell, nil, Cell]
       #   row["B"..]      #=> [nil, Cell] (up to the last cell of the row)
+      #   row[-1]         #=> The last cell of the row
       #
       # @param col_index_or_range [Integer, String, Symbol, Range<Integer>, Range<String>, Range<Symbol>] Column index, column letter/Symbol, or column range.
       # @return [Elements::Cell, Array<Elements::Cell, nil>, nil] The cell of a column, or nil if the row has none there.
       #   For a range, a frozen Array with one entry for each column of the range, in column order, with nil for
       #   a column without a cell. A range without an end stops at the last column that has a cell.
-      # @raise [ArgumentError] If a column index, or an end of a range, is negative.
+      #   A negative column index counts from the end, as a negative index of Array#[] does: it is
+      #   relative to one past the column index of the last cell of the row, so that +row[-1]+ is
+      #   the last cell and +row[-2]+ is the cell of the column before it, or nil if the row has none
+      #   there. An index that reaches before the first column returns nil.
+      # @raise [ArgumentError] If an end of a range is negative.
       # @api public
       #: (Integer | String | Symbol col_index_or_range) -> Elements::Cell?
       #: (Range[Integer?] | Range[String?] | Range[Symbol?] col_index_or_range) -> Array[Elements::Cell?]
@@ -107,9 +112,7 @@ module Xlsxrb
         when Range
           Cell._slice_row_cells(cells, col_index_or_range)
         when Integer
-          raise ArgumentError, "Negative column index #{col_index_or_range} in Row#[]" if col_index_or_range.negative?
-
-          cell_at(col_index_or_range)
+          col_index_or_range.negative? ? Cell._cell_from_end(cells, col_index_or_range) : cell_at(col_index_or_range)
         else
           cell_at(col_index_or_range)
         end

@@ -398,6 +398,14 @@ module Xlsxrb
       # : (Array[Elements::Cell] cells, (Range[Integer?] | Range[String?] | Range[Symbol?]) range) -> Array[Elements::Cell?]
       def self._slice_row_cells: (Array[Elements::Cell] cells, Range[Integer?] | Range[String?] | Range[Symbol?] range) -> Array[Elements::Cell?]
 
+      # Returns the cell of +cells+ at the negative column +index+, which counts from one past the last
+      # column that has a cell, as a negative index of Array#[] counts from the size of the Array.
+      # nil when the index lies before the first column or the column has no cell.
+      #
+      # @api private
+      # : (Array[Elements::Cell] cells, Integer index) -> Elements::Cell?
+      def self._cell_from_end: (Array[Elements::Cell] cells, Integer index) -> Elements::Cell?
+
       # : ((Integer | String | Symbol)? endpoint) -> Integer?
       def self._slice_endpoint: ((Integer | String | Symbol)? endpoint) -> Integer?
 

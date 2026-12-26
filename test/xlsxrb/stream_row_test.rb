@@ -412,7 +412,7 @@ class StreamRowTest < Test::Unit::TestCase
     end
   end
 
-  test "stream_row [] supports column letter/symbol ranges, keeps the positions of a sparse row, and rejects negative indices" do
+  test "stream_row [] supports column letter/symbol ranges, keeps the positions of a sparse row, and counts a negative index from the end" do
     dense_xml = %(<c r="A1"><v>1</v></c><c r="B1"><v>2</v></c><c r="C1"><v>3</v></c>).b
     dense_row = Xlsxrb::StreamRow.new(index: 0, xml_bytes: dense_xml, from: 0, to: dense_xml.bytesize, shared_strings: [])
     no_warn = capture_warnings do
@@ -434,9 +434,11 @@ class StreamRowTest < Test::Unit::TestCase
 
     assert_equal(1, sparse_row[0].value)
     assert_nil(sparse_row[1])
-    { -1 => "Negative column index -1 in StreamRow#[]", -16_384 => "Negative column index -16384 in StreamRow#[]" }.each do |index, message|
-      assert_equal(message, assert_raises(ArgumentError) { sparse_row[index] }.message)
-    end
+    # A negative index is relative to one past the column index of the last cell: columns 0 and 3 here.
+    assert_equal([4, nil, nil, 1, nil, nil], [-1, -2, -3, -4, -5, -16_384].map { |index| sparse_row[index]&.value })
+    assert_equal([3, 2, 1, nil], [-1, -2, -3, -4].map { |index| dense_row[index]&.value })
+    assert_nil(Xlsxrb::StreamRow.new(index: 0, xml_bytes: "".b, from: 0, to: 0, shared_strings: [])[-1])
+    # The ends of a range are not counted from the end.
     { (-1..2) => "-1..2", (0..-1) => "0..-1" }.each do |range, shown|
       assert_equal("Negative column index in Row#[] range: #{shown}", assert_raises(ArgumentError) { sparse_row[range] }.message)
     end

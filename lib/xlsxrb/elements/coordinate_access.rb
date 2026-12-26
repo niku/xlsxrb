@@ -62,18 +62,29 @@ module Xlsxrb
       #   sheet[0, 0] #=> #<Elements::Cell value="Hello">
       #   sheet[0, "A"] #=> #<Elements::Cell value="Hello">
       #
+      # @example Indices counted from the end
+      #   sheet[-1, 0]  #=> The cell of column A in the last row
+      #   sheet[-1, -1] #=> The last cell of the last row
+      #
       # @param ref_or_row [String, Symbol, Integer] Cell reference (e.g. "A1" or :A1) or 0-based row index.
       # @param col [Integer, String, Symbol, nil] 0-based column index or column letter, given with a row index.
       # @return [Elements::Cell, nil] The cell, or nil if the sheet holds no cell there.
+      #   A negative index counts from the end, as a negative index of Array#[] does. A negative row index
+      #   is relative to one past the last row index that has a row, so that -1 is the last row and -2 is
+      #   the row index before it, whether or not the sheet has a row there. A negative column index is
+      #   relative to one past the column index of the last cell of that row, as in {Elements::Row#[]}.
+      #   An index that reaches before the first row or column returns nil.
       # @raise [ArgumentError] If a row index is given without a column (use {#row_at} for a row),
-      #   if a row or column index is negative, or if the reference is not a cell reference.
+      #   or if the reference is not a cell reference.
       # @api public
       #: (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::Cell?
       def [](ref_or_row, col = nil)
         if col
-          raise ArgumentError, "Negative row or column index in Worksheet#[]: [#{ref_or_row.inspect}, #{col.inspect}]" if (ref_or_row.instance_of?(Integer) && ref_or_row.negative?) || (col.instance_of?(Integer) && col.negative?)
+          row = _row_from(ref_or_row)
+          return nil unless row
 
-          row_at(ref_or_row)&.cell_at(col)
+          # Row#[] counts a negative Integer from the end; a column of another kind is the row's to take or reject.
+          col.instance_of?(Integer) ? row[col] : row.cell_at(col)
         elsif ref_or_row.instance_of?(Integer)
           raise ArgumentError, "Worksheet#[] takes a cell reference or a row and a column; use row_at(#{ref_or_row}) for a row"
         else
@@ -179,6 +190,15 @@ module Xlsxrb
       end
 
       private
+
+      # Returns the row at +index+. A negative Integer counts from one past the last row index that has a row.
+      #: (untyped index) -> Elements::Row?
+      def _row_from(index)
+        return row_at(index) unless index.instance_of?(Integer) && index.negative?
+
+        index += last_row&.index.to_i + 1
+        row_at(index) unless index.negative?
+      end
 
       # Returns a Hash mapping Excel cell references (e.g. "A1") to Cell objects.
       #: () -> Hash[String, Elements::Cell]

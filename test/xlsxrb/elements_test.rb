@@ -3788,7 +3788,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("S!$D$1", wb_arr_link.custom_properties["LinkedArrStr"].link_target)
   end
 
-  test "CoordinateAccess#[] handles lowercase/symbol refs and [non_int_row, col], and rejects invalid, negative, and single-integer args" do
+  test "CoordinateAccess#[] handles lowercase/symbol refs and [non_int_row, col], and rejects invalid and single-integer args" do
     c0 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "A1")
     c1 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: "B1")
     ws = Xlsxrb::Elements::Worksheet.new(name: "Coords", rows: [Xlsxrb::Elements::Row.new(index: 0, cells: [c0, c1])])
@@ -3810,11 +3810,7 @@ class ElementsTest < Test::Unit::TestCase
         ["invalid"] => 'Invalid cell reference "invalid" in Worksheet#[]',
         [:a] => "Invalid cell reference :a in Worksheet#[]",
         [""] => 'Invalid cell reference "" in Worksheet#[]',
-        [-1, 0] => "Negative row or column index in Worksheet#[]: [-1, 0]",
-        [0, -1] => "Negative row or column index in Worksheet#[]: [0, -1]",
-        [-2, "A"] => 'Negative row or column index in Worksheet#[]: [-2, "A"]',
-        [-1, -1] => "Negative row or column index in Worksheet#[]: [-1, -1]",
-        ["0", -1] => 'Negative row or column index in Worksheet#[]: ["0", -1]'
+        [-1] => "Worksheet#[] takes a cell reference or a row and a column; use row_at(-1) for a row"
       }
       rejected.delete([0, nil]) if defined?(RBS::Test)
       rejected.each do |args, message|
@@ -3823,11 +3819,67 @@ class ElementsTest < Test::Unit::TestCase
       end
       # A column that is not an Integer is the column's to reject, as in Row#cell_at.
       assert_equal("Column index must be >= 0, got -1", assert_raises(ArgumentError) { ws[0, "-1"] }.message)
+      assert_equal("Column index must be >= 0, got -1", assert_raises(ArgumentError) { ws[-1, "-1"] }.message)
+      assert_equal("Invalid column letter: 0..1", assert_raises(ArgumentError) { ws[0, 0..1] }.message) unless defined?(RBS::Test)
+      # A row that is not an Integer is not counted from the end.
+      assert_nil(ws["0", -1]) unless defined?(RBS::Test)
     end
     assert_equal("", quiet)
   end
 
-  test "Row#[] supports letter/symbol ranges, keeps the positions of a sparse row, and rejects a negative index" do
+  test "CoordinateAccess#[] counts a negative row index and a negative column index from the end" do
+    cell = ->(row, column) { Xlsxrb::Elements::Cell.new(row_index: row, column_index: column, value: "#{row}:#{column}") }
+    row = ->(index, columns) { Xlsxrb::Elements::Row.new(index: index, cells: columns.map { |column| cell.call(index, column) }) }
+    # Rows 1, 2, and 5, given out of order; row 2 has no cell.
+    ws = Xlsxrb::Elements::Worksheet.new(name: "S", rows: [row.call(5, [1, 3]), row.call(1, [0, 2]), row.call(2, [])])
+    value = ->(*at) { ws[*at]&.value }
+
+    # The row index is relative to one past the last row index that has a row.
+    assert_equal("5:1", value.call(-1, 1))
+    assert_equal("5:3", value.call(-1, "D"))
+    assert_equal("1:0", value.call(-5, 0))
+    assert_equal("1:2", value.call(-5, :C))
+    # A row index that the count reaches may have no row, or a row without the cell.
+    assert_nil(value.call(-2, 0))
+    assert_nil(value.call(-4, 0))
+    assert_nil(value.call(-1, 0))
+    # Index 0 has no row here, and an index before it has none in any sheet.
+    assert_nil(value.call(-6, 0))
+    assert_nil(value.call(-7, 0))
+    assert_nil(value.call(-1_048_577, 0))
+
+    # The column index is relative to one past the column index of the last cell of the row.
+    assert_equal("5:3", value.call(5, -1))
+    assert_equal("5:1", value.call(5, -3))
+    assert_nil(value.call(5, -2))
+    assert_nil(value.call(5, -4))
+    assert_nil(value.call(5, -5))
+    assert_equal("1:2", value.call(1, -1))
+    assert_equal("1:0", value.call(1, -3))
+    assert_nil(value.call(1, -4))
+    assert_nil(value.call(2, -1))
+    assert_nil(value.call(0, -1))
+
+    # Both at once: the last cell of the last row.
+    assert_equal("5:3", value.call(-1, -1))
+    assert_equal("1:2", value.call(-5, -1))
+    assert_nil(value.call(-4, -1))
+    assert_nil(value.call(-6, -1))
+
+    # A sheet without rows has no last row.
+    empty = Xlsxrb::Elements::Worksheet.new(name: "Empty")
+    assert_nil(empty[-1, 0])
+    assert_nil(empty[-1, -1])
+    assert_nil(empty[0, -1])
+
+    # A row that is held with an index below 0, which is not valid, is not reached by counting from the end.
+    invalid = Xlsxrb::Elements::Worksheet.new(name: "Invalid", rows: [row.call(-1, [0]), row.call(0, [0])])
+    assert_equal("0:0", invalid[-1, 0].value)
+    assert_nil(invalid[-2, 0])
+    assert_nil(invalid[-3, 0])
+  end
+
+  test "Row#[] supports letter/symbol ranges, keeps the positions of a sparse row, and counts a negative index from the end" do
     c0 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "A")
     c1 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: "B")
     c2 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 2, value: "C")
@@ -3847,9 +3899,26 @@ class ElementsTest < Test::Unit::TestCase
 
     assert_equal(c0, sparse_row[0])
     assert_nil(sparse_row[1])
-    { -1 => "Negative column index -1 in Row#[]", -16_384 => "Negative column index -16384 in Row#[]" }.each do |index, message|
-      assert_equal(message, assert_raises(ArgumentError) { sparse_row[index] }.message)
-    end
+    # A negative index is relative to one past the column index of the last cell: columns 0 and 3 here.
+    assert_same(sparse_row["D"], sparse_row[-1])
+    assert_nil(sparse_row[-2])
+    assert_nil(sparse_row[-3])
+    assert_same(c0, sparse_row[-4])
+    assert_nil(sparse_row[-5])
+    assert_nil(sparse_row[-16_384])
+    assert_equal([c2, c1, c0, nil], [-1, -2, -3, -4].map { |index| dense_row[index] })
+    # The cells are looked at by their column, in whatever order the row holds them.
+    unordered = Xlsxrb::Elements::Row.new(index: 0, cells: [c2, c0])
+    assert_equal([c2, nil, c0, nil], [-1, -2, -3, -4].map { |index| unordered[index] })
+    assert_nil(Xlsxrb::Elements::Row.new(index: 0, cells: [])[-1])
+    assert_same(c0, Xlsxrb::Elements::Row.new(index: 0, cells: [c0])[-1])
+    # A cell that is held with a column index below 0, which is not valid, is not reached by counting from the end.
+    invalid = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: -1, value: "?")
+    with_invalid = Xlsxrb::Elements::Row.new(index: 0, cells: [invalid, c0, c1])
+    assert_equal([c1, c0, nil, nil], [-1, -2, -3, -4].map { |index| with_invalid[index] })
+    assert_nil(Xlsxrb::Elements::Row.new(index: 0, cells: [invalid])[-1])
+    # The ends of a range are not counted from the end.
+    assert_equal("Negative column index in Row#[] range: -2..1", assert_raises(ArgumentError) { sparse_row[-2..1] }.message)
 
     assert_raise(ArgumentError) { Xlsxrb.parse_ref("not_a_ref") }
     assert_raise(ArgumentError) { Xlsxrb.parse_ref(nil) } unless defined?(RBS::Test)
@@ -3959,7 +4028,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("S", ws_h[:name])
   end
 
-  test "Workbook#sheet rejects negative Integer indices with ArgumentError" do
+  test "Workbook#sheet counts a negative Integer index from the end among the sheets" do
     ws = Xlsxrb::Elements::Worksheet.new(name: "First")
     wb = Xlsxrb::Elements::Workbook.new(sheets: [ws])
 
@@ -3967,8 +4036,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_nil(wb.sheet(1))
     assert_equal(ws, wb.sheet("First"))
     assert_equal(ws, wb.sheet(:First))
-    assert_raise(ArgumentError) { wb.sheet(-1) }
-    assert_raise(ArgumentError) { wb[-1] }
+    assert_same(ws, wb.sheet(-1))
+    assert_same(ws, wb[-1])
+    assert_nil(wb.sheet(-2))
+    assert_nil(wb[-2])
+    assert_nil(Xlsxrb::Elements::Workbook.new(sheets: []).sheet(-1))
   end
 
   test "Elements::Chart and Elements::Shape omit removed anchor, from, and to attributes" do
@@ -7536,7 +7608,10 @@ class ElementsTest < Test::Unit::TestCase
     assert_same(sheets[1], workbook.sheet(:B))
     assert_nil(workbook.sheet(9))
     assert_nil(workbook.sheet("Z"))
-    assert_raise(ArgumentError.new("Sheet index must be non-negative (got -2)")) { workbook.sheet(-2) }
+    assert_same(sheets[2], workbook.sheet(-1))
+    assert_same(sheets[1], workbook[-2])
+    assert_same(sheets[0], workbook.sheet(-3))
+    assert_nil(workbook.sheet(-4))
   end
 
   test "Workbook#with drops the unmapped data of the attributes it replaces" do
