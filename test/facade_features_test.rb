@@ -2895,7 +2895,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     line_dash: :dash, rotation: -5_400_000, overlay: true, tick_label_position: :low, major_gridlines: true, minor_gridlines: true,
     delete: true, orientation: :max_min, number_format: "0.00", major_tick_mark: :cross, minor_tick_mark: :in, crosses: :min,
     crosses_at: 2, tick_label_skip: 2, tick_mark_skip: 3, label_offset: 50, auto: false, label_alignment: :left,
-    no_multi_level_labels: true, cross_between: :mid_cat, major_unit: 5, minor_unit: 1, max: 100, min: 1, log_base: 10,
+    no_multi_level_labels: true, cross_between: :mid_category, major_unit: 5, minor_unit: 1, max: 100, min: 1, log_base: 10,
     display_units: :thousands, position: :top, label_rotation: -2_700_000, type: :date, base_time_unit: :days,
     major_time_unit: :months, minor_time_unit: :days
   }.freeze

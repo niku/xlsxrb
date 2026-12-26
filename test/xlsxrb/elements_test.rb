@@ -5858,6 +5858,81 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(enums.symbols_for(:cf_operator).frozen?)
   end
 
+  # The values that 0.4.0 renames: the Symbol of the 0.3 series and the Symbol of 0.4.0, by category.
+  RENAMED_ENUM_VALUES = {
+    cfvo_type: { num: :number },
+    totals_row_function: { count_nums: :count_numbers, std_dev: :standard_deviation, var: :variance },
+    data_consolidate_function: {
+      count_nums: :count_numbers, std_dev: :standard_deviation, std_devp: :standard_deviation_p, var: :variance, varp: :variance_p
+    },
+    chart_axis_cross_between: { mid_cat: :mid_category },
+    chart_split_type: { cust: :custom, pos: :position, val: :value },
+    chart_trendline_type: { exp: :exponential, log: :logarithmic, moving_avg: :moving_average, poly: :polynomial },
+    chart_error_value_type: { cust: :custom, fixed_val: :fixed_value, std_dev: :standard_deviation, std_err: :standard_error }
+  }.freeze
+
+  test "Enums takes the Symbol that 0.4.0 gives to a renamed value and holds the Symbol of the 0.3 series" do
+    enums = Xlsxrb::Elements::Enums
+    RENAMED_ENUM_VALUES.each do |category, values|
+      values.each do |old, new|
+        token = enums.to_xml(category, old)
+        assert_equal([old, old], [enums.held(category, new), enums.held(category, old)], new.inspect)
+        assert_equal([new, new], [enums.renamed(category, old), enums.renamed(category, new)], new.inspect)
+        assert_equal([old, old], [enums.normalize_input!(category, new), enums.normalize_input!(category, old)], new.inspect)
+        assert_equal([old, old, old, old], [new, old, token, token.to_sym].map { |given| enums.from_xml(category, given) }, new.inspect)
+        assert_equal([token, token], [enums.to_xml(category, new), enums.to_xml(category, token)], new.inspect)
+        # The text of a Symbol is not taken where a file is read: a String that is no token stays as it is.
+        assert_equal([new.to_s, new.to_s], [enums.from_xml(category, new.to_s), enums.held(category, new.to_s)], new.inspect)
+        assert_false(enums.symbols_for(category).include?(new), new.inspect)
+        assert_false(enums.xml_values_for(category).include?(new.to_s), new.inspect)
+      end
+    end
+    # A value that is not renamed stays, and the Symbol of another category is not taken.
+    assert_equal(%i[percent percent hidden hidden], [enums.held(:cfvo_type, :percent), enums.renamed(:cfvo_type, :percent), enums.held(:sheet_state, :hidden), enums.renamed(:sheet_state, :hidden)])
+    assert_equal([:number, :num, nil, nil], [enums.held(:sheet_state, :number), enums.renamed(:sheet_state, :num), enums.held(:cfvo_type, nil), enums.renamed(:cfvo_type, nil)])
+    assert_equal(%w[number variance_p], [enums.to_xml(:totals_row_function, :number), enums.to_xml(:totals_row_function, :variance_p)])
+    assert_raise(ArgumentError) { enums.normalize_input!(:totals_row_function, :number) }
+    assert_raise(ArgumentError) { enums.normalize_input!(:totals_row_function, :variance_p) }
+  end
+
+  test "Enums.normalize_input! lists and suggests the Symbols that 0.4.0 gives to the renamed values" do
+    enums = Xlsxrb::Elements::Enums
+    expected = "(expected a canonical Symbol such as :custom, :fixed_value, :percentage, :standard_deviation, :standard_error)"
+    {
+      "stdDev" => ":standard_deviation", :stdDev => ":standard_deviation", "std_dev" => ":standard_deviation", "standard_deviation" => ":standard_deviation",
+      "percentage" => ":percentage", :standard_eror => ":standard_error", "fixed_vale" => ":fixed_value", "zzzz" => nil, :std_er => nil
+    }.each do |given, suggestion|
+      message = "Invalid val_type: #{given.inspect} #{expected}#{"; did you mean #{suggestion}?" if suggestion}"
+      assert_raise(ArgumentError.new(message)) { enums.normalize_input!(:chart_error_value_type, given, name: :val_type) }
+    end
+    functions = "(expected a canonical Symbol such as :average, :count, :count_numbers, :max, :min, :product, :standard_deviation, :standard_deviation_p, :sum, :variance, :variance_p)"
+    assert_raise(ArgumentError.new("Invalid data_consolidate_function: \"varp\" #{functions}; did you mean :variance_p?")) { enums.normalize_input!(:data_consolidate_function, "varp") }
+  end
+
+  test "Enums.warn_renamed warns at the caller for a Symbol that 0.4.0 renames and names the new one" do
+    enums = Xlsxrb::Elements::Enums
+    deprecated = "[Xlsxrb DEPRECATION] %s is deprecated; use %s. It will be rejected in version 0.4.0."
+    {
+      [:cfvo_type, :num, { name: "cfvo type" }] => format(deprecated, "cfvo type: :num", ":number"),
+      [:cfvo_type, :num, {}] => format(deprecated, "cfvo_type: :num", ":number"),
+      [:chart_split_type, :pos, { name: :split_type }] => format(deprecated, "split_type: :pos", ":position"),
+      [:cfvo_type, :number, { name: :type }] => nil,
+      [:cfvo_type, :percent, {}] => nil,
+      [:cfvo_type, "num", {}] => nil,
+      [:cfvo_type, nil, {}] => nil,
+      [:sheet_state, :num, {}] => nil
+    }.each do |(category, value, kwargs), message|
+      line = __LINE__ + 1
+      warnings = capture_warnings { assert_nil(enums.warn_renamed(category, value, **kwargs)) }
+      assert_equal(message ? "#{__FILE__}:#{line}: warning: #{message}\n" : "", warnings, [category, value].inspect) unless defined?(RBS::Test)
+      assert_equal([message].compact, warnings.lines.map { |warning| warning[/\[Xlsxrb DEPRECATION\].*/] }, [category, value].inspect)
+    end
+    # The warning names the first caller outside the library, however deep in it the value was found.
+    line = __LINE__ + 1
+    warnings = capture_warnings { Xlsxrb::DslHelpers.warn_renamed_values(:table_columns, [{ totals_row_function: :var }]) }
+    assert_equal("#{__FILE__}:#{line}: warning: #{format(deprecated, "totals_row_function: :var", ":variance")}\n", warnings) unless defined?(RBS::Test)
+  end
+
   test "Enums spells out the words that the OOXML tokens of the line options shorten" do
     enums = Xlsxrb::Elements::Enums
     {

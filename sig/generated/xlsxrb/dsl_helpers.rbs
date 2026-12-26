@@ -993,6 +993,29 @@ module Xlsxrb
     # : (untyped value, untyped enums) -> void
     def self.warn_line_tokens: (untyped value, untyped enums) -> void
 
+    CFVO_ENUMS: untyped
+
+    # The options that hold an enumeration value, by the part of a sheet that takes them, for
+    # {warn_renamed_values}.
+    RENAMED_VALUE_ENUMS: untyped
+
+    # Warns for each enumeration value in +value+ that 0.4.0 renames, as
+    # {Elements::Enums.warn_renamed} describes, and returns +value+. +part+ names what +value+ is:
+    # the options of a +:chart+ or of a +:conditional_format+, the +:table_columns+ of a table, or
+    # the +:pivot_data_fields+ of a pivot table. The builders call this with what their caller gave;
+    # what a workbook holds is written without a warning.
+    #
+    # @api private
+    # : (Symbol part, untyped value) -> untyped
+    def self.warn_renamed_values: (Symbol part, untyped value) -> untyped
+
+    # Returns the rules of a conditional format as {normalize_conditional_format} does, and warns
+    # for the values that 0.4.0 renames, in the keywords and in what the block sets.
+    #
+    # @api private
+    # : (String? sqref, Hash[Symbol, untyped] opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
+    def self.conditional_format_rules: (String? sqref, Hash[Symbol, untyped] opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
+
     # Returns +value+ with the DrawingML colors that +contexts+ names converted by {normalize_drawing_color!}.
     #
     # +contexts+ maps an option to the text that names it in error messages, or to the table of a

@@ -505,6 +505,7 @@ module Xlsxrb
       end
       DslHelpers.warn_bar_chart_without_direction(options)
       DslHelpers.warn_chart_line_tokens(options)
+      DslHelpers.warn_renamed_values(:chart, options)
       options = { from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0 }.merge(options)
       DslHelpers.validate_drawing_anchor!(
         from_column: options.fetch(:from_column, 0), from_row: options.fetch(:from_row, 0),
@@ -663,7 +664,7 @@ module Xlsxrb
     #: (?String? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> void
     def conditional_format(sqref = nil, **opts, &)
       check_open!
-      normalized_list = DslHelpers.normalize_conditional_format(sqref, **opts, &)
+      normalized_list = DslHelpers.conditional_format_rules(sqref, opts, &)
       @conditional_formats.concat(normalized_list)
       nil
     end
@@ -697,6 +698,7 @@ module Xlsxrb
       raise ArgumentError, "table columns must be provided" if columns.nil?
 
       tbl = DslHelpers.normalize_table_options(ref, columns: columns, name: name, display_name: display_name, style: style, **opts)
+      DslHelpers.warn_renamed_values(:table_columns, columns)
       if @strict_excel_mode
         DslHelpers.validate_table_name!(tbl[:name], context: "table name") unless tbl[:name].nil?
         DslHelpers.validate_table_name!(tbl[:display_name], context: "table display_name") unless tbl[:display_name].nil?
@@ -738,6 +740,7 @@ module Xlsxrb
         row_fields: row_fields, data_fields: data_fields, column_fields: column_fields,
         ref: ref, name: name, field_names: field_names, items: items, **opts
       )
+      DslHelpers.warn_renamed_values(:pivot_data_fields, data_fields)
       @pivot_tables ||= []
       @pivot_tables << entry
     end

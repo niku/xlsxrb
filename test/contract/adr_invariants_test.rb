@@ -262,7 +262,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
         s.chart(:bar, bar_direction: :column, display_blanks_as: :zero) do |c|
           c.legend = { position: :right }
           c.category_axis = { position: :bottom, orientation: :min_max, tick_label_position: :next_to }
-          c.value_axis = { position: :left, cross_between: :mid_cat, display_units: :thousands }
+          c.value_axis = { position: :left, cross_between: :mid_category, display_units: :thousands }
           c.series(categories: "C!$A$2:$A$2", values: "C!$B$2:$B$2")
         end
       end
@@ -351,6 +351,86 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_raises(ArgumentError) { Xlsxrb.write(workbook_with.call(:sys_dash)) }
     assert_includes(Xlsxrb::Ooxml::ZipReader.new(StringIO.new(Xlsxrb.write(workbook_with.call("futureDash")))).read_entry("xl/drawings/drawing1.xml"),
                     '<a:prstDash val="futureDash"/>')
+  end
+
+  # Rule 8: a value that is behind is taken under the Symbol it gets and under the one it has, and
+  # the one it has warns. Until the release that renames it, a workbook holds the one it has.
+  def test_adr_0040_a_value_that_is_behind_is_taken_under_both_symbols_and_the_old_one_warns
+    definition = lambda do |v|
+      lambda do |w|
+        w.sheet("S") do |s|
+          s.row(%w[Region Qty Price])
+          3.times { |i| s.row(["r#{i}", i + 1, i * 2.5]) }
+          s.conditional_format("B2:B4", type: :color_scale, color_scale: { colors: %w[FF0000 00FF00 0000FF], cfvo: [{ type: :min }, { type: v[:number], val: 2 }, { type: :max }] })
+          s.conditional_format("C2:C4") { |cf| cf.type = :data_bar and cf.data_bar = { cfvo: [{ type: v[:number], val: 0 }, { type: :max }], color: "FF0000" } }
+          s.table("A1:C4", name: "Sales", columns: [{ name: "Region" }, { name: "Qty", totals_row_function: v[:count_numbers] }, { name: "Price", totals_row_function: v[:variance] }])
+          s.pivot_table("A1:C4", row_fields: [0], ref: "H1", field_names: %w[Region Qty Price],
+                                 data_fields: [{ field: 1, subtotal: v[:standard_deviation_p] }, { field: 2, subtotal: v[:variance_p] }, { field: 2, subtotal: v[:count_numbers] }])
+          s.chart(:of_pie, split_type: v[:position], series: [{ categories: "S!$A$2:$A$4", values: "S!$B$2:$B$4" }])
+          s.chart(:scatter) do |c|
+            c.value_axis = { cross_between: v[:mid_category] }
+            c.series(categories: "S!$B$2:$B$4", values: "S!$C$2:$C$4", trendlines: [{ type: v[:polynomial], order: 2 }, { type: v[:moving_average], period: 2 }],
+                     error_bars_list: [{ direction: :x, val_type: v[:standard_error] }, { direction: :y, val_type: v[:fixed_value], value: 1 }])
+          end
+        end
+      end
+    end
+    old = { number: :num, count_numbers: :count_nums, variance: :var, standard_deviation_p: :std_devp, variance_p: :varp, position: :pos,
+            mid_category: :mid_cat, polynomial: :poly, moving_average: :moving_avg, standard_error: :std_err, fixed_value: :fixed_val }
+    new = old.keys.to_h { |name| [name, name] }
+    renames = ["cfvo type: :num is deprecated; use :number.", "cfvo type: :num is deprecated; use :number.",
+               "totals_row_function: :count_nums is deprecated; use :count_numbers.", "totals_row_function: :var is deprecated; use :variance.",
+               "subtotal: :std_devp is deprecated; use :standard_deviation_p.", "subtotal: :varp is deprecated; use :variance_p.",
+               "subtotal: :count_nums is deprecated; use :count_numbers.", "split_type: :pos is deprecated; use :position.",
+               "value_axis cross_between: :mid_cat is deprecated; use :mid_category.", "trendlines type: :poly is deprecated; use :polynomial.",
+               "trendlines type: :moving_avg is deprecated; use :moving_average.", "error_bars_list val_type: :std_err is deprecated; use :standard_error.",
+               "error_bars_list val_type: :fixed_val is deprecated; use :fixed_value."]
+    held = lambda do |workbook|
+      sheet = workbook.sheet("S")
+      series = sheet.charts.last.series.first
+      [sheet.conditional_formats.map { |format| (format.color_scale || format.data_bar)[:cfvo].map { |cfvo| cfvo[:type] } },
+       sheet.tables.first.columns.map(&:totals_row_function), sheet.pivot_tables.first.data_fields.map(&:subtotal),
+       options_of(sheet.charts.first)[:split_type], sheet.charts.last.value_axis[:cross_between] || sheet.charts.last.to_h[:val_axis_cross_between],
+       series[:trendlines].map { |line| line[:type] }, series[:error_bars_list].map { |bars| bars[:val_type] }]
+    end
+    values = [[%i[min num max], %i[num max]], [nil, :count_nums, :var], %i[std_devp varp count_nums], :pos, :mid_cat, %i[poly moving_avg], %i[std_err fixed_val]]
+    # Under RBS runtime checks a reader that warns its outside callers warns the library as well, so
+    # the warnings for the values are told apart by their text, and nothing else is expected without the checks.
+    renamed = lambda do |&block|
+      warnings = capture_warnings(&block)
+      found = warnings.lines.filter_map { |line| line[/DEPRECATION\] (.*) It will be rejected in version 0\.4\.0\.$/, 1] }
+      assert_equal(found.size, warnings.lines.size, warnings) unless defined?(RBS::Test)
+      found
+    end
+
+    files = [->(dsl) { Xlsxrb.write(Xlsxrb.build(&dsl)) }, ->(dsl) { Xlsxrb.write(&dsl) }].map do |write|
+      bytes = nil
+      assert_equal([], renamed.call { bytes = write.call(definition.call(new)) })
+      assert_equal(renames, renamed.call { assert_equal(bytes, write.call(definition.call(old))) })
+      bytes
+    end
+    built = Xlsxrb.build(&definition.call(new))
+    assert_equal(without_warnings { Xlsxrb.build(&definition.call(old)) }, built)
+    assert_equal(values, held.call(built))
+    files.each do |bytes|
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      assert_equal([], renamed.call { assert_equal(values, held.call(loaded)) })
+      assert_equal([], renamed.call { Xlsxrb.write(loaded) })
+    end
+
+    # A constructor of Elements takes both, as it is given what a workbook holds, and does not warn.
+    elements = Xlsxrb::Elements
+    constructed = renamed.call do
+      assert_equal(%i[std_dev std_dev], %i[standard_deviation std_dev].map { |value| elements::TableColumn.new(name: "Qty", totals_row_function: value).totals_row_function })
+      assert_equal(%i[varp varp], %i[variance_p varp].map { |value| elements::PivotDataField.new(field: 0, subtotal: value).subtotal })
+      assert_equal(%i[num num], %i[number num].map { |value| elements::ConditionalFormat.new(type: :data_bar, data_bar: { cfvo: [{ type: value }] }).data_bar[:cfvo].first[:type] })
+      assert_equal(%i[log log], %i[logarithmic log].map { |value| elements::Chart.new(type: :line, series: [{ trendline: { type: value } }]).series.first[:trendline][:type] })
+    end
+    assert_equal([], constructed)
+
+    # Rule 6: the message for another spelling names the Symbol the value gets.
+    error = assert_raises(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.table("A1:B2", columns: [{ name: "a", totals_row_function: "stdDev" }, "b"]) } } }
+    assert_match(/\AInvalid totals_row_function: "stdDev" .*:count_numbers, :standard_deviation, :variance, :custom\); did you mean :standard_deviation\?\z/, error.message)
   end
 
   def test_adr_0025_and_0026_workbook_view_calc_properties_and_sheet_reference_symmetry

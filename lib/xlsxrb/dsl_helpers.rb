@@ -1914,6 +1914,48 @@ module Xlsxrb
       end
     end
 
+    CFVO_ENUMS = { cfvo: { type: :cfvo_type }.freeze }.freeze
+    # The options that hold an enumeration value, by the part of a sheet that takes them, for
+    # {warn_renamed_values}.
+    RENAMED_VALUE_ENUMS = {
+      chart: CHART_OPTION_ENUMS,
+      table_columns: { totals_row_function: :totals_row_function }.freeze,
+      pivot_data_fields: { subtotal: :data_consolidate_function }.freeze,
+      conditional_format: { color_scale: CFVO_ENUMS, data_bar: CFVO_ENUMS, icon_set: CFVO_ENUMS }.freeze
+    }.freeze
+    private_constant :CFVO_ENUMS, :RENAMED_VALUE_ENUMS
+
+    # Warns for each enumeration value in +value+ that 0.4.0 renames, as
+    # {Elements::Enums.warn_renamed} describes, and returns +value+. +part+ names what +value+ is:
+    # the options of a +:chart+ or of a +:conditional_format+, the +:table_columns+ of a table, or
+    # the +:pivot_data_fields+ of a pivot table. The builders call this with what their caller gave;
+    # what a workbook holds is written without a warning.
+    #
+    # @api private
+    #: (Symbol part, untyped value) -> untyped
+    def self.warn_renamed_values(part, value)
+      each_nested_enum(value, RENAMED_VALUE_ENUMS.fetch(part)) do |category, item, key, holder|
+        Elements::Enums.warn_renamed(category, item, name: line_option_name(key, holder))
+      end
+      value
+    end
+
+    # Returns the rules of a conditional format as {normalize_conditional_format} does, and warns
+    # for the values that 0.4.0 renames, in the keywords and in what the block sets.
+    #
+    # @api private
+    #: (String? sqref, Hash[Symbol, untyped] opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
+    def self.conditional_format_rules(sqref, opts, &block)
+      given = opts
+      configure = block && lambda do |builder|
+        block.call(builder)
+        given = builder.to_h
+      end
+      rules = normalize_conditional_format(sqref, **opts, &configure)
+      warn_renamed_values(:conditional_format, given)
+      rules
+    end
+
     # Returns +value+ with the DrawingML colors that +contexts+ names converted by {normalize_drawing_color!}.
     #
     # +contexts+ maps an option to the text that names it in error messages, or to the table of a

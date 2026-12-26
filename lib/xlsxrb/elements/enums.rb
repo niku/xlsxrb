@@ -354,12 +354,69 @@ module Xlsxrb
       end.freeze
       private_constant :FROM_XML
 
+      # The values that 0.4.0 renames because they contain a word that OOXML shortens, by category:
+      # the Symbol that a workbook holds and its readers return in the 0.3 series, and the Symbol
+      # that 0.4.0 holds in its place. The builders take both and hold the first, so the tables
+      # above name the first. 0.4.0 moves the second into the tables above and empties this one.
+      RENAMED_VALUES = {
+        cfvo_type: { num: :number }.freeze,
+        totals_row_function: { count_nums: :count_numbers, std_dev: :standard_deviation, var: :variance }.freeze,
+        data_consolidate_function: {
+          count_nums: :count_numbers, std_dev: :standard_deviation, std_devp: :standard_deviation_p, var: :variance, varp: :variance_p
+        }.freeze,
+        chart_axis_cross_between: { mid_cat: :mid_category }.freeze,
+        chart_split_type: { cust: :custom, pos: :position, val: :value }.freeze,
+        chart_trendline_type: { exp: :exponential, log: :logarithmic, moving_avg: :moving_average, poly: :polynomial }.freeze,
+        chart_error_value_type: { cust: :custom, fixed_val: :fixed_value, std_dev: :standard_deviation, std_err: :standard_error }.freeze
+      }.freeze
+      # The Symbol that a workbook holds for each Symbol of 0.4.0 in {RENAMED_VALUES}.
+      HELD_VALUES = RENAMED_VALUES.transform_values { |renamed| renamed.invert.freeze }.freeze
+      private_constant :RENAMED_VALUES, :HELD_VALUES
+
       # An error message lists all values of an enumeration up to this number of values.
       MAX_LISTED_VALUES = 12
       private_constant :MAX_LISTED_VALUES
 
+      # Returns the Symbol that a workbook holds for +value+: for a Symbol that 0.4.0 gives to a
+      # renamed value, the Symbol of the 0.3 series, and any other value as it is.
+      #
+      # @param category [Symbol] Enum category name.
+      # @param value [Object] A value of the category.
+      # @return [Object]
+      #: (Symbol category, untyped value) -> untyped
+      def self.held(category, value)
+        HELD_VALUES.fetch(category, EMPTY_HASH).fetch(value, value)
+      end
+
+      # Returns the Symbol that 0.4.0 holds for +value+: for a Symbol that it renames, the new
+      # Symbol, and any other value as it is.
+      #
+      # @param category [Symbol] Enum category name.
+      # @param value [Object] A value of the category.
+      # @return [Object]
+      #: (Symbol category, untyped value) -> untyped
+      def self.renamed(category, value)
+        RENAMED_VALUES.fetch(category, EMPTY_HASH).fetch(value, value)
+      end
+
+      # Warns, at the first caller outside this library, that +value+ is a Symbol that 0.4.0
+      # renames, and names the new one. Other values do not warn.
+      #
+      # @param category [Symbol] Enum category name.
+      # @param value [Object] The value as a caller gave it.
+      # @param name [Symbol, String] Option name used in the message.
+      # @return [void]
+      #: (Symbol category, untyped value, ?name: Symbol | String) -> void
+      def self.warn_renamed(category, value, name: category)
+        current = renamed(category, value)
+        return if current.equal?(value)
+
+        Deprecation.warn("#{name}: #{value.inspect} is deprecated; use #{current.inspect}. It will be rejected in version 0.4.0.", uplevel: nil)
+      end
+
       # Normalizes an XML string or Symbol into a canonical Symbol if recognized,
-      # leaving unknown external XML strings untouched.
+      # leaving unknown external XML strings untouched. A Symbol that 0.4.0 gives to a renamed
+      # value is returned as the Symbol a workbook holds.
       #
       # @param category [Symbol] Enum category name.
       # @param value [Object] Raw XML string or symbol value.
@@ -369,7 +426,7 @@ module Xlsxrb
         case value
         when Symbol, String
           # The text of a canonical Symbol is no other Symbol's XML value, so it stays as it is.
-          FROM_XML.fetch(category)[value.to_s] || value
+          FROM_XML.fetch(category)[value.to_s] || held(category, value)
         else
           value
         end
@@ -385,7 +442,7 @@ module Xlsxrb
       def self.to_xml(category, value)
         return nil if value.nil?
 
-        (TO_XML.fetch(category)[value] || value).to_s
+        (TO_XML.fetch(category)[held(category, value)] || value).to_s
       end
 
       # Converts a value to the OOXML token of an attribute that takes nothing but the tokens of
@@ -404,6 +461,8 @@ module Xlsxrb
 
       # Validates and returns a canonical Symbol for strict high-level DSL inputs.
       # Rejects Strings and non-canonical camelCase Symbols with ArgumentError.
+      # A Symbol that 0.4.0 gives to a renamed value is taken, and returned as the Symbol a
+      # workbook holds; the message for a rejected value names the Symbols of 0.4.0.
       #
       # @param category [Symbol] Enum category name.
       # @param value [Object] User-supplied enum value.
@@ -415,15 +474,17 @@ module Xlsxrb
         return nil if value.nil?
 
         to_xml_map = TO_XML.fetch(category)
-        return value if to_xml_map.key?(value)
+        canonical = held(category, value)
+        return canonical if to_xml_map.key?(canonical)
 
         text = value.to_s
-        names = to_xml_map.keys.map(&:to_s)
+        keys = to_xml_map.keys.map { |key| renamed(category, key) }
+        # The value is close when it is a token, the text of a Symbol of either series, or a misspelling.
         suggested = FROM_XML.fetch(category)[text] ||
-                    (text.to_sym if names.include?(text)) ||
-                    DidYouMean::SpellChecker.new(dictionary: names).correct(text).first&.to_sym
+                    [*to_xml_map.keys, *keys].find { |key| key.name == text } ||
+                    DidYouMean::SpellChecker.new(dictionary: keys).correct(text).first
+        suggested = renamed(category, suggested)
 
-        keys = to_xml_map.keys
         preview = keys.size > MAX_LISTED_VALUES ? "#{keys.first(8).map(&:inspect).join(", ")}, ... (#{keys.size} values)" : keys.map(&:inspect).join(", ")
         msg = "Invalid #{name}: #{value.inspect} (expected a canonical Symbol such as #{preview})"
         msg << "; did you mean #{suggested.inspect}?" if suggested

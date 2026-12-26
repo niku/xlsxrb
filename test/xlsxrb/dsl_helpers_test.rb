@@ -312,7 +312,7 @@ class DslHelpersTest < Test::Unit::TestCase
       -> { Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: %w[a], bogus: 1) } => "unknown keyword: :bogus for table",
       -> { Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: [{ name: "a", bogus: 1 }]) } => "unknown keyword: :bogus for table column",
       -> { Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: [{ name: "a", totals_row_function: "sum" }]) } =>
-        "Invalid totals_row_function: \"sum\" (expected a canonical Symbol such as :none, :sum, :min, :max, :average, :count, :count_nums, :std_dev, :var, :custom); did you mean :sum?"
+        "Invalid totals_row_function: \"sum\" (expected a canonical Symbol such as :none, :sum, :min, :max, :average, :count, :count_numbers, :standard_deviation, :variance, :custom); did you mean :sum?"
     }.each do |call, message|
       assert_raise_message(message) { call.call }
     end
@@ -2126,6 +2126,68 @@ class DslHelpersTest < Test::Unit::TestCase
       assert_equal(messages.map { |message| "#{__FILE__}:#{line}: warning: #{message}\n" }.join, warnings, given.inspect) unless defined?(RBS::Test)
       assert_equal(messages, warnings.lines.map { |warning| warning[/\[Xlsxrb DEPRECATION\].*/] }, given.inspect)
     end
+  end
+
+  test "warn_renamed_values warns at the caller for each value of a part that 0.4.0 renames, and returns what it was given" do
+    helpers = Xlsxrb::DslHelpers
+    deprecated = "[Xlsxrb DEPRECATION] %s is deprecated; use %s. It will be rejected in version 0.4.0."
+    cfvo = [{ type: :min }, { type: :num, val: 5 }, "raw", { type: :number }]
+    series = {
+      trendline: { type: :moving_avg, label: { layout: { target: :outer } } }, trendlines: [{ type: :exp }, { type: :polynomial }],
+      error_bars: { val_type: :std_err, direction: :y }, error_bars_list: [{ val_type: :cust }], line_dash: "sysDash"
+    }
+    {
+      [:table_columns, ["Region", { name: "Qty", totals_row_function: :count_nums }, { name: "Price", totals_row_function: :variance }, { totals_row_function: :sum }]] =>
+        [format(deprecated, "totals_row_function: :count_nums", ":count_numbers")],
+      [:table_columns, { name: "Qty", totals_row_function: :std_dev }] => [format(deprecated, "totals_row_function: :std_dev", ":standard_deviation")],
+      [:table_columns, "Qty"] => [],
+      [:pivot_data_fields, [0, "Sales", { field: 1, subtotal: :varp }, { field: 2, subtotal: :standard_deviation }, { field: 3 }]] => [format(deprecated, "subtotal: :varp", ":variance_p")],
+      [:conditional_format, { type: :color_scale, color_scale: { cfvo: cfvo }, data_bar: { cfvo: cfvo.first(2) }, icon_set: { cfvo: cfvo.last(3), icon_set: :three_arrows } }] =>
+        [format(deprecated, "cfvo type: :num", ":number")] * 3,
+      [:conditional_format, { type: :cell_is, operator: :num, color_scale: true, data_bar: nil, cfvo: [{ type: :num }] }] => [],
+      [:chart, { type: :of_pie, split_type: :cust, val_axis_cross_between: :mid_cat, value_axis: { cross_between: :mid_cat, position: :left }, series: [series, {}] }] => [
+        format(deprecated, "split_type: :cust", ":custom"), format(deprecated, "val_axis_cross_between: :mid_cat", ":mid_category"),
+        format(deprecated, "value_axis cross_between: :mid_cat", ":mid_category"), format(deprecated, "trendline type: :moving_avg", ":moving_average"),
+        format(deprecated, "trendlines type: :exp", ":exponential"), format(deprecated, "error_bars val_type: :std_err", ":standard_error"),
+        format(deprecated, "error_bars_list val_type: :cust", ":custom")
+      ],
+      [:chart, { type: :of_pie, split_type: :value, value_axis: { cross_between: :mid_category }, series: [{ trendline: { type: :logarithmic }, error_bars: { val_type: :fixed_value } }] }] => []
+    }.each do |(part, given), messages|
+      line = __LINE__ + 1
+      warnings = capture_warnings { assert_same(given, helpers.warn_renamed_values(part, given)) }
+      assert_equal(messages.map { |message| "#{__FILE__}:#{line}: warning: #{message}\n" }.join, warnings, given.inspect) unless defined?(RBS::Test)
+      assert_equal(messages, warnings.lines.map { |warning| warning[/\[Xlsxrb DEPRECATION\].*/] }, given.inspect)
+    end
+    assert_raise(KeyError) { helpers.warn_renamed_values(:shape, {}) }
+  end
+
+  test "conditional_format_rules gives the rules of normalize_conditional_format and warns for the renamed values of the keywords and of the block" do
+    helpers = Xlsxrb::DslHelpers
+    warning = "[Xlsxrb DEPRECATION] cfvo type: :num is deprecated; use :number. It will be rejected in version 0.4.0."
+    scale = ->(type) { { colors: %w[FF0000 00FF00], cfvo: [{ type: :min }, { type: type, val: 5 }] } }
+    held = helpers.normalize_conditional_format("A1:A9", type: :color_scale, color_scale: scale.call(:num))
+    assert_equal([{ type: :min }, { type: :num, val: "5" }], held.first[:color_scale][:cfvo])
+    configure = ->(type) { ->(builder) { builder.type = :color_scale and builder.color_scale = scale.call(type) } }
+    {
+      [{ type: :color_scale, color_scale: scale.call(:number) }, nil] => [],
+      [{ type: :color_scale, color_scale: scale.call(:num) }, nil] => [warning],
+      [{}, configure.call(:number)] => [],
+      [{}, configure.call(:num)] => [warning],
+      [{ type: :color_scale, color_scale: scale.call(:num) }, ->(builder) { builder.priority = 2 }] => [warning],
+      [{ type: :color_scale, color_scale: scale.call(:num) }, configure.call(:number)] => []
+    }.each do |(opts, block), messages|
+      given = Marshal.load(Marshal.dump(opts))
+      line = __LINE__ + 1
+      warnings = capture_warnings { assert_equal(held.first[:color_scale], helpers.conditional_format_rules("A1:A9", opts, &block).first[:color_scale], opts.inspect) }
+      assert_equal(messages.map { |message| "#{__FILE__}:#{line}: warning: #{message}\n" }.join, warnings, opts.inspect) unless defined?(RBS::Test)
+      assert_equal(messages, warnings.lines.map { |text| text[/\[Xlsxrb DEPRECATION\].*/] }, opts.inspect)
+      assert_equal(given, opts)
+    end
+    rules = helpers.conditional_format_rules(nil, { columns: 0..1, rows: [1, 3], type: :cell_is, operator: :greater_than, formula: "0" }) { |builder| builder.priority = 2 }
+    assert_equal(helpers.normalize_conditional_format(columns: 0..1, rows: [1, 3], type: :cell_is, operator: :greater_than, formula: "0", priority: 2), rules)
+    assert_equal([2], rules.map { |rule| rule[:priority] })
+    assert_raise(ArgumentError) { helpers.conditional_format_rules("A1", { type: :color_scale, color_scale: scale.call(:nmber) }) }
+    assert_equal("", capture_warnings { assert_raise(ArgumentError) { helpers.conditional_format_rules("A1", { type: :color_scale, color_scale: scale.call(:num), nope: 1 }) } })
   end
 
   test "validate_shape_line_options! checks and warns for the line options of a shape where the writer writes them" do
