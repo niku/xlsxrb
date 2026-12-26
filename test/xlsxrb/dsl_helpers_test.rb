@@ -4935,6 +4935,9 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.shape_string"
   cover "Xlsxrb::DslHelpers.shape_held_color"
   cover "Xlsxrb::DslHelpers.shape_font_line"
+  cover "Xlsxrb::DslHelpers.shape_integer"
+  cover "Xlsxrb::DslHelpers.shape_spacing"
+  cover "Xlsxrb::DslHelpers.shape_bullet"
 
   def helpers
     Xlsxrb::DslHelpers
@@ -4970,12 +4973,18 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
       head_end: "line: { head_end: }", tail_end: "line: { tail_end: }",
       outer_shadow: "effects: { outer_shadow: }", inner_shadow: "effects: { inner_shadow: }", glow: "effects: { glow: }",
       soft_edge: "effects: { soft_edge: }", reflection: "effects: { reflection: }", blur: "effects: { blur: }",
-      text_font: "font:", text_end_para_rpr: "end_paragraph_font:"
+      text_font: "font:", text_end_para_rpr: "end_paragraph_font:",
+      text_align: "paragraph: { alignment: }", text_font_align: "paragraph: { font_alignment: }",
+      text_def_tab_sz: "paragraph: { default_tab_size: } in points", text_indent: "paragraph: { margin_left:, margin_right:, indent: } in points",
+      text_spacing: "paragraph: { spacing: }", text_rtl: "paragraph: { rtl: }", text_ea_ln_brk: "paragraph: { east_asian_line_break: }",
+      text_latin_ln_brk: "paragraph: { latin_line_break: }", text_hanging_punct: "paragraph: { hanging_punctuation: }",
+      text_tab_stops: "paragraph: { tab_stops: }", text_bullet: "paragraph: { bullet: }", text_level: "paragraph: { level: }",
+      text_def_rpr: "paragraph: { default_font: }"
     }
     replacements.each do |key, replacement|
       assert_equal(["keyword #{key.inspect} for shape is deprecated; use #{replacement}."], deprecations(capture_warnings { helpers.shape_keywords({ key => nil }) }))
     end
-    assert_equal(replacements.keys.sort, helpers.replaced_shape_keywords(%i[fill line effects font end_paragraph_font]).sort)
+    assert_equal(replacements.keys.sort, helpers.replaced_shape_keywords(%i[fill line effects font end_paragraph_font paragraph]).sort)
   end
 
   test "held_shape_keywords stores the nested keywords of a shape as a shape holds them" do
@@ -5061,6 +5070,14 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     assert_nil(helpers.shape_value(:mark, nil, false, [:k], "shape"))
     assert_equal(1050, helpers.shape_value(:text_points, 1..409, 10.5, [:k], "shape"))
     assert_equal("Arial", helpers.shape_value(:string, nil, "Arial", [:k], "shape"))
+    assert_equal(8, helpers.shape_value(:integer, 0..8, 8, [:k], "shape"))
+    assert_equal([{ rad: 12_700 }, {}], helpers.shape_value(:list, { radius: [:rad, :number, [(0..10), :points]] }, [{ radius: 1 }, {}], [:k], "shape"))
+    assert_equal({ line: 1200 }, helpers.shape_value(:shape_spacing, nil, { line: 12 }, [:k], "shape"))
+    assert_equal({ type: "none" }, helpers.shape_value(:shape_bullet, nil, { type: :none }, [:k], "shape"))
+    assert_raise(ArgumentError.new("Invalid chart a: { k: }: 9 (expected an Integer from 0 to 8)")) { helpers.shape_value(:integer, 0..8, 9, %i[a k], "chart") }
+    assert_raise(ArgumentError.new("Invalid chart a: { k: }: 5 (expected an Array of Hashes)")) { helpers.shape_value(:list, {}, 5, %i[a k], "chart") }
+    assert_raise(ArgumentError.new("Missing chart a: { k: [{ radius: }] }")) { helpers.shape_value(:list, { radius: [:rad, :bool, nil, true] }, [{}], %i[a k], "chart") }
+    assert_raise(ArgumentError.new("unknown keyword: :rad for chart k:; use :radius")) { helpers.shape_value(:list, { radius: %i[rad bool] }, [{ rad: 1 }], [:k], "chart") }
     assert_equal({ scheme: "accent1" }, helpers.shape_value(:shape_held_color, nil, { scheme: :accent1 }, [:k], "shape"))
     assert_raise(ArgumentError.new("Invalid chart a: { k: }: 1 (expected true or false)")) { helpers.shape_value(:mark, nil, 1, %i[a k], "chart") }
     assert_raise(ArgumentError.new("Invalid chart a: { k: }: 410 (expected a number from 1 to 409, in points)")) { helpers.shape_value(:text_points, 1..409, 410, %i[a k], "chart") }
@@ -5105,6 +5122,118 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("Invalid chart font: { size: }: 1400 (expected a number from 1 to 409, in points)")) { helpers.shape_text_points(1400, 1..409, %i[font size], "chart") }
     assert_raise(ArgumentError.new("Invalid shape size: 0.5 (expected a number from 1 to 409, in points)")) { helpers.shape_text_points(0.5, 1..409, [:size], "shape") }
     assert_raise(ArgumentError.new("Invalid shape size: \"12\" (expected a number from 1 to 409, in points)")) { helpers.shape_text_points("12", 1..409, [:size], "shape") }
+  end
+
+  test "shape_integer gives an Integer of a range and raises for anything else" do
+    assert_equal(0, helpers.shape_integer(0, 0..8, [:level], "shape"))
+    assert_equal(8, helpers.shape_integer(8, 0..8, [:level], "shape"))
+    assert_raise(ArgumentError.new("Invalid chart paragraph: { level: }: 9 (expected an Integer from 0 to 8)")) { helpers.shape_integer(9, 0..8, %i[paragraph level], "chart") }
+    assert_raise(ArgumentError.new("Invalid shape level: -1 (expected an Integer from 0 to 8)")) { helpers.shape_integer(-1, 0..8, [:level], "shape") }
+    assert_raise(ArgumentError.new("Invalid shape level: 1.0 (expected an Integer from 1 to 16)")) { helpers.shape_integer(1.0, 1..16, [:level], "shape") }
+    assert_raise(ArgumentError.new("Invalid shape level: \"1\" (expected an Integer from 0 to 8)")) { helpers.shape_integer("1", 0..8, [:level], "shape") }
+    assert_raise(ArgumentError.new("Invalid shape level: nil (expected an Integer from 0 to 8)")) { helpers.shape_integer(nil, 0..8, [:level], "shape") }
+  end
+
+  test "shape_spacing gives the spacing of a paragraph in points or in percent" do
+    assert_equal({}, helpers.shape_spacing({}, [:spacing], "shape"))
+    assert_equal({ line: 1200, before_pct: 50_000, after: 0 }, helpers.shape_spacing({ line: 12, before_percent: 50, after: 0 }, [:spacing], "shape"))
+    assert_equal({ line_pct: 13_200_000, before: 158_400, after_pct: 0 }, helpers.shape_spacing({ line_percent: 13_200, before: 1584, after_percent: 0 }, [:spacing], "shape"))
+    %i[line before after].each do |key|
+      assert_raise(ArgumentError.new("chart paragraph: { spacing: } takes #{key}: or #{key}_percent:, not both")) do
+        helpers.shape_spacing({ key => 1, "#{key}_percent": 100 }, %i[paragraph spacing], "chart")
+      end
+      assert_raise(ArgumentError.new("Invalid shape spacing: { #{key}: }: 1585 (expected a number from 0 to 1584, in points)")) { helpers.shape_spacing({ key => 1585 }, [:spacing], "shape") }
+      assert_raise(ArgumentError.new("Invalid shape spacing: { #{key}_percent: }: 13201 (expected a number from 0 to 13200, in percent)")) do
+        helpers.shape_spacing({ "#{key}_percent": 13_201 }, [:spacing], "shape")
+      end
+    end
+    assert_raise(ArgumentError.new("unknown keyword: :line_pct for chart paragraph: { spacing: }; use :line_percent")) { helpers.shape_spacing({ line_pct: 1 }, %i[paragraph spacing], "chart") }
+    assert_raise(ArgumentError.new("Invalid chart paragraph: { spacing: } 5 (expected a Hash)")) { helpers.shape_spacing(5, %i[paragraph spacing], "chart") }
+  end
+
+  test "shape_bullet gives the bullet of a paragraph and checks that its keys agree with its type" do
+    assert_equal({ type: "none" }, helpers.shape_bullet({ type: :none }, [:bullet], "shape"))
+    assert_equal(
+      { type: "char", char: "*", color: "FF0000", size_pts: 1200, font: "Arial" },
+      helpers.shape_bullet({ type: :character, character: "*", color: :red, size: 12, font_name: "Arial" }, [:bullet], "shape")
+    )
+    assert_equal(
+      { type: "auto", auto_type: "arabicPeriod", start_at: 32_767, size_pct: 400_000, color: { scheme: "accent1" } },
+      helpers.shape_bullet({ type: :auto_number, auto_type: :arabic_period, start_at: 32_767, size_percent: 400, color: { scheme: :accent1 } }, [:bullet], "shape")
+    )
+    assert_equal({ type: "auto", auto_type: "alphaLcParenR", size_pct: 25_000 }, helpers.shape_bullet({ type: :auto_number, auto_type: :alpha_lowercase_parenthesis_right, size_percent: 25 }, [:bullet], "shape"))
+    assert_equal({ type: "none", size_pts: 100, font: "Arial" }, helpers.shape_bullet({ type: :none, size: 1, font_name: "Arial" }, [:bullet], "shape"))
+    label = "chart paragraph: { bullet: }"
+    {
+      { character: "*" } => "Missing chart paragraph: { bullet: { type: } }",
+      { type: :character } => "#{label} takes character: with type: :character, and only with it",
+      { type: :none, character: "*" } => "#{label} takes character: with type: :character, and only with it",
+      { type: :auto_number, auto_type: :arabic_period, character: "*" } => "#{label} takes character: with type: :character, and only with it",
+      { type: :auto_number } => "#{label} takes auto_type: with type: :auto_number, and only with it",
+      { type: :none, auto_type: :arabic_period } => "#{label} takes auto_type: with type: :auto_number, and only with it",
+      { type: :character, character: "*", auto_type: :arabic_period } => "#{label} takes auto_type: with type: :auto_number, and only with it",
+      { type: :none, start_at: 1 } => "#{label} takes start_at: with type: :auto_number only",
+      { type: :character, character: "*", start_at: 1 } => "#{label} takes start_at: with type: :auto_number only",
+      { type: :none, size: 12, size_percent: 100 } => "#{label} takes size: or size_percent:, not both",
+      { type: :none, size_percent: 24 } => "Invalid chart paragraph: { bullet: { size_percent: } }: 24 (expected a number from 25 to 400, in percent)",
+      { type: :none, size_percent: 401 } => "Invalid chart paragraph: { bullet: { size_percent: } }: 401 (expected a number from 25 to 400, in percent)",
+      { type: :none, size: 4001 } => "Invalid chart paragraph: { bullet: { size: } }: 4001 (expected a number from 1 to 4000, in points)",
+      { type: :none, size: 0.5 } => "Invalid chart paragraph: { bullet: { size: } }: 0.5 (expected a number from 1 to 4000, in points)",
+      { type: :auto_number, auto_type: :arabic_period, start_at: 0 } => "Invalid chart paragraph: { bullet: { start_at: } }: 0 (expected an Integer from 1 to 32767)",
+      { type: :auto_number, auto_type: :arabic_period, start_at: 32_768 } => "Invalid chart paragraph: { bullet: { start_at: } }: 32768 (expected an Integer from 1 to 32767)",
+      { type: :character, character: :star } => "Invalid chart paragraph: { bullet: { character: } }: :star (expected a String)",
+      { type: :none, font_name: :arial } => "Invalid chart paragraph: { bullet: { font_name: } }: :arial (expected a String)",
+      { type: :none, char: "*" } => "unknown keyword: :char for #{label}; use :character",
+      { type: :none, color: { rgb: "FF0000", alpha: 1 } } => "chart paragraph: { bullet: { color: } } takes alpha: and transforms: with scheme: only; with rgb: they are not available for chart yet",
+      5 => "Invalid #{label} 5 (expected a Hash)"
+    }.each { |given, message| assert_raise(ArgumentError.new(message), given.inspect) { helpers.shape_bullet(given, %i[paragraph bullet], "chart") } }
+    assert_match(/\AInvalid shape bullet: \{ type: \}: "char" /, assert_raise(ArgumentError) { helpers.shape_bullet({ type: "char", character: "*" }, [:bullet], "shape") }.message)
+    assert_match(/\AInvalid shape bullet: \{ auto_type: \}: "arabicPeriod" /, assert_raise(ArgumentError) { helpers.shape_bullet({ type: :auto_number, auto_type: "arabicPeriod" }, [:bullet], "shape") }.message)
+  end
+
+  test "held_shape_keywords stores paragraph: as the text keywords of the paragraph" do
+    paragraph = {
+      alignment: :center, font_alignment: :baseline, default_tab_size: 72, margin_left: 27, margin_right: 0, indent: -27, rtl: false, east_asian_line_break: true,
+      latin_line_break: false, hanging_punctuation: true, level: 8, spacing: { line_percent: 150, before: 6 },
+      tab_stops: [{ position: 72, alignment: :decimal }, { position: -1 }], bullet: { type: :character, character: "*" }, default_font: { bold: true, size: 12 }
+    }
+    held = {
+      text_align: "ctr", text_font_align: "base", text_def_tab_sz: 914_400, text_indent: { left: 342_900, right: 0, indent: -342_900 }, text_rtl: 0, text_ea_ln_brk: true,
+      text_latin_ln_brk: 0, text_hanging_punct: true, text_level: 8, text_spacing: { line_pct: 150_000, before: 600 },
+      text_tab_stops: [{ pos: 914_400, align: "dec" }, { pos: -12_700 }], text_bullet: { type: "char", char: "*" }, text_def_rpr: { bold: true, size: 1200 }
+    }
+    assert_equal({ text: "x", **held }, helpers.held_shape_keywords({ text: "x", paragraph: paragraph }, "shape"))
+    assert_equal({}, helpers.held_shape_keywords({ paragraph: {} }, "shape"))
+    assert_equal({ text_indent: { indent: 4032 * 12_700 } }, helpers.shape_keyword(:paragraph, { indent: 4032 }, "shape"))
+    assert_equal({ text_indent: { left: 4032 * 12_700, right: 12_700 } }, helpers.shape_keyword(:paragraph, { margin_left: 4032, margin_right: 1 }, "shape"))
+    assert_equal({ text_def_tab_sz: 169_093 * 12_700, text_tab_stops: [] }, helpers.shape_keyword(:paragraph, { default_tab_size: 169_093, tab_stops: [] }, "shape"))
+    assert_equal("", helpers.shape_text({ paragraph: {} }, {}, nil))
+    {
+      { margin_left: -1 } => "Invalid shape paragraph: { margin_left: }: -1 (expected a number from 0 to 4032, in points)",
+      { margin_right: 4033 } => "Invalid shape paragraph: { margin_right: }: 4033 (expected a number from 0 to 4032, in points)",
+      { indent: -4033 } => "Invalid shape paragraph: { indent: }: -4033 (expected a number from -4032 to 4032, in points)",
+      { indent: 4033 } => "Invalid shape paragraph: { indent: }: 4033 (expected a number from -4032 to 4032, in points)",
+      { default_tab_size: 914_400 } => "Invalid shape paragraph: { default_tab_size: }: 914400 (expected a number from -169093 to 169093, in points)",
+      { default_tab_size: -169_094 } => "Invalid shape paragraph: { default_tab_size: }: -169094 (expected a number from -169093 to 169093, in points)",
+      { level: 9 } => "Invalid shape paragraph: { level: }: 9 (expected an Integer from 0 to 8)",
+      { rtl: 1 } => "Invalid shape paragraph: { rtl: }: 1 (expected true or false)",
+      { left: 1 } => "unknown keyword: :left for shape paragraph:; use :margin_left",
+      { align: :left } => "unknown keyword: :align for shape paragraph:; use :alignment",
+      { def_rpr: {} } => "unknown keyword: :def_rpr for shape paragraph:; use :default_font",
+      { spacing: { line: 1, line_percent: 1 } } => "shape paragraph: { spacing: } takes line: or line_percent:, not both",
+      { tab_stops: [{ alignment: :left }] } => "Missing shape paragraph: { tab_stops: [{ position: }] }",
+      { tab_stops: [{ position: 1, alignment: :middle }] } => nil,
+      { tab_stops: { position: 1 } } => "Invalid shape paragraph: { tab_stops: }: {position: 1} (expected an Array of Hashes)",
+      { bullet: {} } => "Missing shape paragraph: { bullet: { type: } }",
+      { default_font: { size: 1200 } } => "Invalid shape paragraph: { default_font: { size: } }: 1200 (expected a number from 1 to 409, in points)",
+      "x" => "Invalid shape paragraph: \"x\" (expected a Hash)"
+    }.each do |given, message|
+      error = assert_raise(ArgumentError, given.inspect) { helpers.held_shape_keywords({ paragraph: given }, "shape") }
+      message ? assert_equal(message, error.message) : assert_match(/\AInvalid shape paragraph: \{ tab_stops: \[\{ alignment: \}\] \}: :middle /, error.message)
+    end
+    assert_match(/\AInvalid shape paragraph: \{ alignment: \}: "ctr" /, assert_raise(ArgumentError) { helpers.held_shape_keywords({ paragraph: { alignment: "ctr" } }, "shape") }.message)
+    assert_match(/\AInvalid shape paragraph: \{ font_alignment: \}: :middle /, assert_raise(ArgumentError) { helpers.held_shape_keywords({ paragraph: { font_alignment: :middle } }, "shape") }.message)
+    assert_raise(ArgumentError.new("shape takes :paragraph or :text_level, not both")) { helpers.held_shape_keywords({ paragraph: {}, text_level: 1 }, "shape") }
   end
 
   test "shape_string gives a String and raises for anything else" do

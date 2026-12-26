@@ -7529,6 +7529,20 @@ class ElementsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("Invalid Elements::Shape font: { size: }: 1400 (expected a number from 1 to 409, in points)")) { shape_class.new(font: { size: 1400 }) }
   end
 
+  test "Shape takes paragraph: and holds it as the keywords of the 0.3 series" do
+    shape_class = Xlsxrb::Elements::Shape
+    shape = nil
+    assert_equal("", capture_warnings { shape = shape_class.new(text: "x", paragraph: { alignment: :center, margin_left: 27, rtl: false, bullet: { type: :none } }) })
+    held = { text: "x", text_align: "ctr", text_indent: { left: 342_900 }, text_rtl: 0, text_bullet: { type: "none" } }
+    assert_equal(held, shape.to_h)
+    assert_equal(shape, shape_class.new(**held))
+    assert_equal({ text: "x", text_level: 1 }, shape.with(paragraph: { level: 1 }).to_h)
+    assert_equal({ text: "x" }, shape.with(paragraph: nil).to_h)
+    assert_equal("", shape_class.new(paragraph: { level: 1 }).text)
+    assert_raise(ArgumentError.new("Elements::Shape takes :paragraph or :text_bullet, not both")) { shape_class.new(paragraph: {}, text_bullet: {}) }
+    assert_raise(ArgumentError.new("Invalid Elements::Shape paragraph: { level: }: 9 (expected an Integer from 0 to 8)")) { shape_class.new(paragraph: { level: 9 }) }
+  end
+
   test "Shape takes line: and fill: and holds them as the keywords of the 0.3 series" do
     shape_class = Xlsxrb::Elements::Shape
     elements = Xlsxrb::Elements

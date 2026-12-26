@@ -1566,28 +1566,31 @@ class XsdValidationTest < Test::Unit::TestCase
   # The properties of a paragraph of a shape are written in the order of
   # CT_TextParagraphProperties: the tab stops follow the bullet.
   def test_shape_paragraph_with_bullet_and_tab_stops_xsd_validation
-    tab_stops = [{ pos: 914_400, align: "l" }, { pos: 1_828_800, align: "r" }]
-    spacing = { line: 1200, before: 600, after_pct: 50_000 }
-    bullets = [
-      { type: "none" }, { type: "char", char: "*", color: "FF0000", size_pts: 1200, font: "Arial" }, { type: "auto", auto_type: "arabicPeriod", start_at: 3 },
-      { color: "00FF00", font: "Arial" }
-    ]
-    definition = lambda do |w|
-      w.sheet("Paragraphs") do |s|
-        s.row(["x"])
-        bullets.each { |bullet| s.shape(preset: :rect, text: "x", text_bullet: bullet, text_tab_stops: tab_stops, text_spacing: spacing, text_def_rpr: { bold: true }) }
-        s.shape(preset: :rect, text_paragraphs: bullets.map { |bullet| { text: "p", bullet: bullet, tab_stops: tab_stops, spacing: spacing, def_rpr: { italic: true } } })
+    # The keywords a shape holds warn where they are given.
+    without_warnings do
+      tab_stops = [{ pos: 914_400, align: "l" }, { pos: 1_828_800, align: "r" }]
+      spacing = { line: 1200, before: 600, after_pct: 50_000 }
+      bullets = [
+        { type: "none" }, { type: "char", char: "*", color: "FF0000", size_pts: 1200, font: "Arial" }, { type: "auto", auto_type: "arabicPeriod", start_at: 3 },
+        { color: "00FF00", font: "Arial" }
+      ]
+      definition = lambda do |w|
+        w.sheet("Paragraphs") do |s|
+          s.row(["x"])
+          bullets.each { |bullet| s.shape(preset: :rect, text: "x", text_bullet: bullet, text_tab_stops: tab_stops, text_spacing: spacing, text_def_rpr: { bold: true }) }
+          s.shape(preset: :rect, text_paragraphs: bullets.map { |bullet| { text: "p", bullet: bullet, tab_stops: tab_stops, spacing: spacing, def_rpr: { italic: true } } })
+        end
       end
-    end
-    spacings = %w[lnSpc spcBef spcAft]
-    children = [%w[buNone], %w[buClr buSzPts buFont buChar], %w[buAutoNum], %w[buClr buFont]].map { |bullet| spacings + bullet + %w[tabLst defRPr] }
+      spacings = %w[lnSpc spcBef spcAft]
+      children = [%w[buNone], %w[buClr buSzPts buFont buChar], %w[buAutoNum], %w[buClr buFont]].map { |bullet| spacings + bullet + %w[tabLst defRPr] }
 
-    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
-      assert_equal(children * 2, drawing.xpath("//pPr").map { |properties| properties.element_children.map(&:name) })
+      validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
+        assert_equal(children * 2, drawing.xpath("//pPr").map { |properties| properties.element_children.map(&:name) })
+      end
+      loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition))).sheets.first.shapes.map(&:to_h)
+      assert_equal(bullets.map { |bullet| [bullet, tab_stops] }, loaded.first(4).map { |shape| shape.values_at(:text_bullet, :text_tab_stops) })
+      assert_equal(bullets.map { |bullet| [bullet, tab_stops] }, loaded.last[:text_paragraphs].map { |paragraph| paragraph.values_at(:bullet, :tab_stops) })
     end
-    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition))).sheets.first.shapes.map(&:to_h)
-    assert_equal(bullets.map { |bullet| [bullet, tab_stops] }, loaded.first(4).map { |shape| shape.values_at(:text_bullet, :text_tab_stops) })
-    assert_equal(bullets.map { |bullet| [bullet, tab_stops] }, loaded.last[:text_paragraphs].map { |paragraph| paragraph.values_at(:bullet, :tab_stops) })
   end
 
   # The line options of a shape and of the fonts in it: every canonical Symbol of each
@@ -1876,6 +1879,87 @@ class XsdValidationTest < Test::Unit::TestCase
     assert_equal(
       ["#{__FILE__}:#{__LINE__ - 2}: warning: [Xlsxrb DEPRECATION] keyword :text_font for shape is deprecated; use font:. It will be rejected in version 0.4.0.\n",
        "#{__FILE__}:#{__LINE__ - 3}: warning: [Xlsxrb DEPRECATION] keyword :text_end_para_rpr for shape is deprecated; use end_paragraph_font:. It will be rejected in version 0.4.0.\n"],
+      warnings.lines
+    )
+  end
+
+  # paragraph: of a shape takes points and percent, and is written and held as the text
+  # keywords of the paragraph are.
+  def test_shape_paragraph_xsd_validation_and_roundtrip
+    paragraph = {
+      alignment: :justify_low, font_alignment: :baseline, default_tab_size: 72, margin_left: 27, margin_right: 9, indent: -27, rtl: true, east_asian_line_break: true,
+      latin_line_break: true, hanging_punctuation: true, level: 2, spacing: { line_percent: 150, before: 6, after: 0 },
+      tab_stops: [{ position: 72, alignment: :decimal }, { position: 144 }],
+      bullet: { type: :character, character: "*", color: { scheme: :accent2 }, size: 12, font_name: "Arial" }, default_font: { bold: true, size: 12, color: :red }
+    }
+    held_paragraph = {
+      text_align: "justLow", text_font_align: "base", text_def_tab_sz: 914_400, text_indent: { left: 342_900, right: 114_300, indent: -342_900 }, text_rtl: true,
+      text_ea_ln_brk: true, text_latin_ln_brk: true, text_hanging_punct: true, text_level: 2, text_spacing: { line_pct: 150_000, before: 600, after: 0 },
+      text_tab_stops: [{ pos: 914_400, align: "dec" }, { pos: 1_828_800 }],
+      text_bullet: { type: "char", char: "*", color: { scheme: "accent2" }, size_pts: 1200, font: "Arial" }, text_def_rpr: { bold: true, size: 1200, color: "FF0000" }
+    }
+    nested = [
+      { text: "x", paragraph: paragraph },
+      { text: "x", paragraph: { bullet: { type: :auto_number, auto_type: :roman_uppercase_period, start_at: 3 }, spacing: { line: 14, before_percent: 50, after_percent: 0 } } },
+      { text: "x", paragraph: { bullet: { type: :none }, tab_stops: [], spacing: {}, default_font: {} } }, { text: "x", paragraph: {} }, { text: "x", paragraph: nil },
+      # A shape that takes a paragraph and no text holds an empty text.
+      { paragraph: { alignment: :right } }
+    ]
+    held = [
+      { text: "x", **held_paragraph },
+      { text: "x", text_bullet: { type: "auto", auto_type: "romanUcPeriod", start_at: 3 }, text_spacing: { line: 1400, before_pct: 50_000, after_pct: 0 } },
+      { text: "x", text_bullet: { type: "none" }, text_tab_stops: [], text_spacing: {}, text_def_rpr: {} }, { text: "x" }, { text: "x" },
+      { text: "", text_align: "r" }
+    ]
+    assert_shapes_written_alike(nested, held).each do |drawing|
+      properties = drawing.xpath("//pPr")
+      assert_equal(%w[justLow base 914400 1 1 1 1 2 342900 114300 -342900], %w[algn fontAlgn defTabSz rtl eaLnBrk latinLnBrk hangingPunct lvl marL marR indent].map { |name| properties[0][name] })
+      assert_equal(%w[lnSpc spcBef spcAft buClr buSzPts buFont buChar tabLst defRPr], properties[0].element_children.map(&:name))
+      assert_equal(%w[lnSpc spcBef spcAft buAutoNum], properties[1].element_children.map(&:name))
+      assert_equal(%w[romanUcPeriod 3], %w[type startAt].map { |name| drawing.at_xpath("//buAutoNum")[name] })
+    end
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.shape(**nested[0]) } })).sheet(0).shapes.first.to_h
+    assert_equal(held_paragraph.except(:text_def_rpr), loaded.slice(*held_paragraph.keys).except(:text_def_rpr))
+
+    # false is written for a flag of the nested keyword, and is not written for the keywords of the 0.3 series.
+    definition = lambda do |w|
+      w.sheet("Flags") do |s|
+        s.row(["x"])
+        s.shape(text: "x", paragraph: { rtl: false, east_asian_line_break: false, latin_line_break: false, hanging_punctuation: false })
+        without_warnings { s.shape(text: "x", text_rtl: false, text_ea_ln_brk: false, text_latin_ln_brk: false, text_hanging_punct: false) }
+      end
+    end
+    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
+      assert_equal([{ "rtl" => "0", "eaLnBrk" => "0", "latinLnBrk" => "0", "hangingPunct" => "0" }], drawing.xpath("//pPr").map { |node| node.attributes.transform_values(&:value) })
+    end
+
+    # The size of a bullet in percent is written as the Integer that Excel writes, which the
+    # schema of the fixture does not take, so the file is not validated.
+    bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.shape(text: "x", paragraph: { bullet: { type: :none, size_percent: 150 } }) } }
+    assert_include(Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes)).read_all.fetch("xl/drawings/drawing1.xml"), '<a:buSzPct val="150000"/><a:buNone/>')
+  end
+
+  def test_shape_paragraph_raises_where_it_is_given
+    assert_shape_raises(
+      "Invalid shape paragraph: { margin_left: }: 342900 (expected a number from 0 to 4032, in points)" => { text: "x", paragraph: { margin_left: 342_900 } },
+      "Invalid shape paragraph: { level: }: 9 (expected an Integer from 0 to 8)" => { text: "x", paragraph: { level: 9 } },
+      "unknown keyword: :align for shape paragraph:; use :alignment" => { text: "x", paragraph: { align: :left } },
+      "shape paragraph: { spacing: } takes before: or before_percent:, not both" => { text: "x", paragraph: { spacing: { before: 6, before_percent: 50 } } },
+      "Missing shape paragraph: { bullet: { type: } }" => { text: "x", paragraph: { bullet: { character: "*" } } },
+      "shape paragraph: { bullet: } takes character: with type: :character, and only with it" => { text: "x", paragraph: { bullet: { type: :character } } },
+      "shape paragraph: { bullet: } takes auto_type: with type: :auto_number, and only with it" => { text: "x", paragraph: { bullet: { type: :auto_number } } },
+      "shape paragraph: { bullet: } takes size: or size_percent:, not both" => { text: "x", paragraph: { bullet: { type: :none, size: 12, size_percent: 100 } } },
+      "Missing shape paragraph: { tab_stops: [{ position: }] }" => { text: "x", paragraph: { tab_stops: [{ alignment: :left }] } },
+      "Invalid shape paragraph: { default_font: { size: } }: 1200 (expected a number from 1 to 409, in points)" => { text: "x", paragraph: { default_font: { size: 1200 } } },
+      "shape takes :paragraph or :text_align, not both" => { text: "x", paragraph: { level: 1 }, text_align: "l" }
+    )
+    return if defined?(RBS::Test) # The line a warning names is the wrapper's under RBS runtime checks.
+
+    warnings = capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(text: "x", text_align: "ctr", text_indent: { left: 342_900 }) } } }
+    assert_equal(
+      ["#{__FILE__}:#{__LINE__ - 2}: warning: [Xlsxrb DEPRECATION] keyword :text_align for shape is deprecated; use paragraph: { alignment: }. It will be rejected in version 0.4.0.\n",
+       "#{__FILE__}:#{__LINE__ - 3}: warning: [Xlsxrb DEPRECATION] keyword :text_indent for shape is deprecated; use paragraph: { margin_left:, margin_right:, indent: } in points. " \
+       "It will be rejected in version 0.4.0.\n"],
       warnings.lines
     )
   end

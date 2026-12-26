@@ -2691,7 +2691,13 @@ module Xlsxrb
         head_end: "line: { head_end: }", tail_end: "line: { tail_end: }",
         outer_shadow: "effects: { outer_shadow: }", inner_shadow: "effects: { inner_shadow: }", glow: "effects: { glow: }",
         soft_edge: "effects: { soft_edge: }", reflection: "effects: { reflection: }", blur: "effects: { blur: }",
-        text_font: "font:", text_end_para_rpr: "end_paragraph_font:"
+        text_font: "font:", text_end_para_rpr: "end_paragraph_font:",
+        text_align: "paragraph: { alignment: }", text_font_align: "paragraph: { font_alignment: }",
+        text_def_tab_sz: "paragraph: { default_tab_size: } in points", text_indent: "paragraph: { margin_left:, margin_right:, indent: } in points",
+        text_spacing: "paragraph: { spacing: }", text_rtl: "paragraph: { rtl: }", text_ea_ln_brk: "paragraph: { east_asian_line_break: }",
+        text_latin_ln_brk: "paragraph: { latin_line_break: }", text_hanging_punct: "paragraph: { hanging_punctuation: }",
+        text_tab_stops: "paragraph: { tab_stops: }", text_bullet: "paragraph: { bullet: }", text_level: "paragraph: { level: }",
+        text_def_rpr: "paragraph: { default_font: }"
       }.freeze
     }.freeze
     # The nested keywords of a shape, each with the keywords a shape holds what it gives under.
@@ -2702,11 +2708,15 @@ module Xlsxrb
       ].freeze,
       fill: %i[fill_color fill_alpha fill_color_transforms no_fill gradient_fill pattern_fill].freeze,
       effects: %i[outer_shadow inner_shadow glow soft_edge reflection blur].freeze,
-      font: %i[text_font].freeze, end_paragraph_font: %i[text_end_para_rpr].freeze
+      font: %i[text_font].freeze, end_paragraph_font: %i[text_end_para_rpr].freeze,
+      paragraph: %i[
+        text_align text_font_align text_def_tab_sz text_indent text_spacing text_rtl text_ea_ln_brk text_latin_ln_brk text_hanging_punct
+        text_tab_stops text_bullet text_level text_def_rpr
+      ].freeze
     }.freeze
     # The nested keywords of the text of a shape. A shape that is given one holds a text, for
     # the writer writes the text body of a shape that holds a text only.
-    SHAPE_TEXT_KEYWORDS = %i[font end_paragraph_font].freeze
+    SHAPE_TEXT_KEYWORDS = %i[font end_paragraph_font paragraph].freeze
     # The keys a shape holds the color of its fill and of its line under: the color, its
     # opacity, and its transforms.
     SHAPE_FILL_COLOR = %i[fill_color fill_alpha fill_color_transforms].freeze
@@ -2758,12 +2768,42 @@ module Xlsxrb
     }.freeze
     # The keys of the line of a font that a shape can hold, under the keys it holds them.
     SHAPE_FONT_LINE_NAMES = { width: :line_width, dash: :line_dash, cap: :line_cap, join: :line_join, miter_limit: :line_miter_limit }.freeze
+    # The numbers of +paragraph:+ that {drawing_number} takes: a position, which the schema takes
+    # as a 32-bit number of English Metric Units, a margin, an indent, and a spacing in percent.
+    SHAPE_COORDINATE = [(-169_093..169_093), :points].freeze
+    SHAPE_TEXT_MARGIN = [(0..4032), :points].freeze
+    SHAPE_TEXT_INDENT = [(-4032..4032), :points].freeze
+    SHAPE_SPACING_PERCENT = [(0..13_200), :percent].freeze
+    # The keys of +spacing:+, +tab_stops:+, and +bullet:+ of a paragraph, and of +paragraph:+.
+    SHAPE_SPACING = {
+      line: [:line, :text_points, (0..1584)], line_percent: [:line_pct, :number, SHAPE_SPACING_PERCENT],
+      before: [:before, :text_points, (0..1584)], before_percent: [:before_pct, :number, SHAPE_SPACING_PERCENT],
+      after: [:after, :text_points, (0..1584)], after_percent: [:after_pct, :number, SHAPE_SPACING_PERCENT]
+    }.freeze
+    SHAPE_TAB_STOP = { position: [:pos, :number, SHAPE_COORDINATE, true], alignment: %i[align enum text_tab_alignment] }.freeze
+    SHAPE_BULLET = {
+      type: [:type, :enum, :text_bullet_type, true], character: %i[char string], auto_type: %i[auto_type enum text_autonumber_scheme],
+      start_at: [:start_at, :integer, (1..32_767)], color: %i[color shape_held_color], size: [:size_pts, :text_points, (1..4000)],
+      size_percent: [:size_pct, :number, [(25..400), :percent]], font_name: %i[font string]
+    }.freeze
+    # The key a bullet of each type has to have and no other type may have, and the words for it.
+    SHAPE_BULLET_NEEDS = { "char" => :char, "auto" => :auto_type }.freeze
+    SHAPE_BULLET_PAIRS = { char: "character: with type: :character", auto_type: "auto_type: with type: :auto_number" }.freeze
+    SHAPE_PARAGRAPH = {
+      alignment: %i[align enum text_alignment], font_alignment: %i[font_align enum text_font_alignment],
+      default_tab_size: [:def_tab_sz, :number, SHAPE_COORDINATE], margin_left: [%i[indent left], :number, SHAPE_TEXT_MARGIN],
+      margin_right: [%i[indent right], :number, SHAPE_TEXT_MARGIN], indent: [%i[indent indent], :number, SHAPE_TEXT_INDENT],
+      spacing: %i[spacing shape_spacing], rtl: %i[rtl flag], east_asian_line_break: %i[ea_ln_brk flag], latin_line_break: %i[latin_ln_brk flag],
+      hanging_punctuation: %i[hanging_punct flag], tab_stops: [:tab_stops, :list, SHAPE_TAB_STOP], bullet: %i[bullet shape_bullet],
+      level: [:level, :integer, (0..8)], default_font: [:def_rpr, :part, SHAPE_FONT]
+    }.freeze
     # The nested keywords of a shape that {shape_part} converts, as keys of a part.
     SHAPE_PARTS = {
       effects: [nil, :part, SHAPE_EFFECTS], font: [:text_font, :part, SHAPE_FONT], end_paragraph_font: [:text_end_para_rpr, :part, SHAPE_FONT]
     }.freeze
     private_constant :SHAPE_KEYWORDS, :SHAPE_NESTED_KEYWORDS, :SHAPE_FILL_COLOR, :SHAPE_LINE_COLOR, :SHAPE_LINE_NAMES,
-                     :SHAPE_TEXT_KEYWORDS, :SHAPE_FONT, :SHAPE_FONT_LINE_NAMES,
+                     :SHAPE_TEXT_KEYWORDS, :SHAPE_FONT, :SHAPE_FONT_LINE_NAMES, :SHAPE_COORDINATE, :SHAPE_TEXT_MARGIN, :SHAPE_TEXT_INDENT,
+                     :SHAPE_SPACING_PERCENT, :SHAPE_SPACING, :SHAPE_TAB_STOP, :SHAPE_BULLET, :SHAPE_BULLET_NEEDS, :SHAPE_BULLET_PAIRS, :SHAPE_PARAGRAPH,
                      :SHAPE_LENGTH, :SHAPE_SKEW, :SHAPE_OUTER_SHADOW, :SHAPE_INNER_SHADOW, :SHAPE_GLOW,
                      :SHAPE_SOFT_EDGE, :SHAPE_REFLECTION, :SHAPE_BLUR, :SHAPE_EFFECTS, :SHAPE_PARTS
 
@@ -2856,6 +2896,7 @@ module Xlsxrb
       case key
       when :line then shape_line(value, context)
       when :fill then shape_fill(value, context)
+      when :paragraph then shape_part(value, SHAPE_PARAGRAPH, [key], context).transform_keys { |name| :"text_#{name}" }
       else shape_field(SHAPE_PARTS.fetch(key), value, [key], context)
       end
     end
@@ -2900,8 +2941,9 @@ module Xlsxrb
     # +:mark+ (true, or false, which is held as nil: a key that is not given), +:enum+ (a
     # canonical Symbol of the category +argument+, held as its OOXML token), +:number+ (a number
     # as {drawing_number} takes it for +argument+), +:text_points+ (a number of points in the
-    # Range +argument+, held in hundredths of a point), +:string+ (a String), +:part+ (a Hash of
-    # the keys +argument+), or the name of the method that converts the value.
+    # Range +argument+, held in hundredths of a point), +:integer+ (an Integer in the Range
+    # +argument+), +:string+ (a String), +:part+ (a Hash of the keys +argument+), +:list+ (an
+    # Array of such Hashes), or the name of the method that converts the value.
     #
     # @api private
     #: (Symbol kind, untyped argument, untyped value, Array[untyped] path, String context) -> untyped
@@ -2912,6 +2954,8 @@ module Xlsxrb
       when :mark then drawing_flag(value, path, context) || nil
       when :text_points then shape_text_points(value, argument, path, context)
       when :string then shape_string(value, path, context)
+      when :integer then shape_integer(value, argument, path, context)
+      when :list then drawing_list(value, path, context).map { |item| shape_part(item, argument, [*path[...-1], [path.last]], context) }
       when :enum then drawing_enum(argument, value, path, context)
       when :number then drawing_number(value, argument, path, context)
       when :part then shape_part(value, argument, path, context)
@@ -2928,6 +2972,51 @@ module Xlsxrb
     def self.shape_text_points(value, range, path, context)
       drawing_number(value, [range, :points], path, context)
       (value * 100).round
+    end
+
+    # Returns +value+, which is an Integer in +range+.
+    #
+    # @raise [ArgumentError] If +value+ is anything else.
+    # @api private
+    #: (untyped value, Range[Integer] range, Array[untyped] path, String context) -> Integer
+    def self.shape_integer(value, range, path, context)
+      return value if value.instance_of?(Integer) && range.cover?(value)
+
+      raise ArgumentError, "Invalid #{drawing_subject(path, context)}: #{value.inspect} (expected an Integer from #{range.begin} to #{range.end})"
+    end
+
+    # Returns +spacing:+ of a paragraph as the paragraph of a shape holds it. The line spacing,
+    # the space before, and the space after are each given in points or in percent.
+    #
+    # @raise [ArgumentError] If one of the three is given in both units.
+    # @api private
+    #: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, Integer]
+    def self.shape_spacing(value, path, context)
+      spacing = shape_part(value, SHAPE_SPACING, path, context)
+      both = %i[line before after].find { |key| spacing.key?(key) && spacing.key?(:"#{key}_pct") }
+      raise ArgumentError, "#{drawing_label(path, context)} takes #{both}: or #{both}_percent:, not both" if both
+
+      spacing
+    end
+
+    # Returns +bullet:+ of a paragraph as the paragraph of a shape holds it.
+    #
+    # @raise [ArgumentError] If +character:+ is given without <tt>type: :character</tt> or the
+    #   type without it, +auto_type:+ without <tt>type: :auto_number</tt> or the type without
+    #   it, +start_at:+ with another type, or +size:+ with +size_percent:+.
+    # @api private
+    #: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+    def self.shape_bullet(value, path, context)
+      bullet = shape_part(value, SHAPE_BULLET, path, context)
+      label = drawing_label(path, context)
+      needed = SHAPE_BULLET_NEEDS[bullet.fetch(:type)]
+      SHAPE_BULLET_PAIRS.each do |key, pair|
+        raise ArgumentError, "#{label} takes #{pair}, and only with it" unless bullet.key?(key) == needed.equal?(key)
+      end
+      raise ArgumentError, "#{label} takes start_at: with type: :auto_number only" if bullet.key?(:start_at) && !bullet.key?(:auto_type)
+      raise ArgumentError, "#{label} takes size: or size_percent:, not both" if bullet.key?(:size_pts) && bullet.key?(:size_pct)
+
+      bullet
     end
 
     # Returns +value+, which is a String.
@@ -3735,7 +3824,7 @@ module Xlsxrb
       from_column from_row to_column to_row
       from_column_offset from_row_offset to_column_offset to_row_offset
       edit_as published locks_with_sheet prints_with_sheet
-      line fill effects font end_paragraph_font
+      line fill effects font end_paragraph_font paragraph
     ].freeze
     CHART_KEYS = %i[
       type title title_overlay title_font title_fill_color title_no_fill title_line_color

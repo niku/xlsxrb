@@ -1493,6 +1493,30 @@ module Xlsxrb
     # The keys of the line of a font that a shape can hold, under the keys it holds them.
     SHAPE_FONT_LINE_NAMES: untyped
 
+    # The numbers of +paragraph:+ that {drawing_number} takes: a position, which the schema takes
+    # as a 32-bit number of English Metric Units, a margin, an indent, and a spacing in percent.
+    SHAPE_COORDINATE: untyped
+
+    SHAPE_TEXT_MARGIN: untyped
+
+    SHAPE_TEXT_INDENT: untyped
+
+    SHAPE_SPACING_PERCENT: untyped
+
+    # The keys of +spacing:+, +tab_stops:+, and +bullet:+ of a paragraph, and of +paragraph:+.
+    SHAPE_SPACING: untyped
+
+    SHAPE_TAB_STOP: untyped
+
+    SHAPE_BULLET: untyped
+
+    # The key a bullet of each type has to have and no other type may have, and the words for it.
+    SHAPE_BULLET_NEEDS: untyped
+
+    SHAPE_BULLET_PAIRS: untyped
+
+    SHAPE_PARAGRAPH: untyped
+
     # The nested keywords of a shape that {shape_part} converts, as keys of a part.
     SHAPE_PARTS: untyped
 
@@ -1587,8 +1611,9 @@ module Xlsxrb
     # +:mark+ (true, or false, which is held as nil: a key that is not given), +:enum+ (a
     # canonical Symbol of the category +argument+, held as its OOXML token), +:number+ (a number
     # as {drawing_number} takes it for +argument+), +:text_points+ (a number of points in the
-    # Range +argument+, held in hundredths of a point), +:string+ (a String), +:part+ (a Hash of
-    # the keys +argument+), or the name of the method that converts the value.
+    # Range +argument+, held in hundredths of a point), +:integer+ (an Integer in the Range
+    # +argument+), +:string+ (a String), +:part+ (a Hash of the keys +argument+), +:list+ (an
+    # Array of such Hashes), or the name of the method that converts the value.
     #
     # @api private
     # : (Symbol kind, untyped argument, untyped value, Array[untyped] path, String context) -> untyped
@@ -1601,6 +1626,30 @@ module Xlsxrb
     # @api private
     # : (untyped value, Range[Integer] range, Array[untyped] path, String context) -> Integer
     def self.shape_text_points: (untyped value, Range[Integer] range, Array[untyped] path, String context) -> Integer
+
+    # Returns +value+, which is an Integer in +range+.
+    #
+    # @raise [ArgumentError] If +value+ is anything else.
+    # @api private
+    # : (untyped value, Range[Integer] range, Array[untyped] path, String context) -> Integer
+    def self.shape_integer: (untyped value, Range[Integer] range, Array[untyped] path, String context) -> Integer
+
+    # Returns +spacing:+ of a paragraph as the paragraph of a shape holds it. The line spacing,
+    # the space before, and the space after are each given in points or in percent.
+    #
+    # @raise [ArgumentError] If one of the three is given in both units.
+    # @api private
+    # : (untyped value, Array[untyped] path, String context) -> Hash[Symbol, Integer]
+    def self.shape_spacing: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, Integer]
+
+    # Returns +bullet:+ of a paragraph as the paragraph of a shape holds it.
+    #
+    # @raise [ArgumentError] If +character:+ is given without <tt>type: :character</tt> or the
+    #   type without it, +auto_type:+ without <tt>type: :auto_number</tt> or the type without
+    #   it, +start_at:+ with another type, or +size:+ with +size_percent:+.
+    # @api private
+    # : (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+    def self.shape_bullet: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
 
     # Returns +value+, which is a String.
     #
