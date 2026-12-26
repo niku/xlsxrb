@@ -1799,6 +1799,87 @@ class XsdValidationTest < Test::Unit::TestCase
     )
   end
 
+  # font: and end_paragraph_font: of a shape take points and percent, and are written and
+  # held as text_font: and text_end_para_rpr: are. A flag that is false is written as 0.
+  def test_shape_font_xsd_validation_and_roundtrip
+    font = {
+      bold: true, italic: true, size: 10.5, underline: :wavy_double, strike: :single_strike, baseline: 30, spacing: -1.5, kerning: 12, capitals: :small, language: "en-US",
+      alternative_language: "ja-JP", no_proof: true, normalize_height: true, kumimoji: true, dirty: true, smart_tag_clean: true, error: true, bookmark: "b",
+      color: { scheme: :accent1, alpha: 50, transforms: [{ type: :tint, value: 10 }] }, highlight: :yellow, name: "Arial", east_asian_font: "Meiryo",
+      complex_script_font: "Tahoma", symbol_font: "Symbol", underline_line_follows_text: true, underline_fill_follows_text: true,
+      line: { color: "FF0000", width: 0.75, dash: :system_dash, cap: :round, join: :miter, miter_limit: 800 },
+      effects: { glow: { radius: 2, color: { rgb: "00FF00", alpha: 60 } }, soft_edge: { radius: 1 } }
+    }
+    held_font = {
+      bold: true, italic: true, size: 1050, underline: "wavyDbl", strike: "sngStrike", baseline: 30_000, spacing: -150, kern: 1200, cap: "small", lang: "en-US",
+      alt_lang: "ja-JP", no_proof: true, normalize_h: true, kumimoji: true, dirty: true, smt_clean: true, err: true, bmk: "b",
+      color: { scheme: "accent1", transforms: [{ type: "alpha", val: 50_000 }, { type: "tint", val: 10_000 }] }, highlight: "FFFF00", name: "Arial", ea_font: "Meiryo",
+      cs_font: "Tahoma", sym_font: "Symbol", u_ln_tx: true, u_fill_tx: true,
+      line_color: "FF0000", line_width: 9525, line_dash: "sysDash", line_cap: "rnd", line_join: "miter", line_miter_limit: 800_000,
+      glow: { rad: 25_400, color: "00FF00", alpha: 60_000 }, soft_edge: { rad: 12_700 }
+    }
+    nested = [
+      { text: "x", font: font, end_paragraph_font: { size: 12, language: "en-US", color: :red } },
+      { text: "x", font: { underline_line_follows_text: false, underline_fill_follows_text: false, size: 409, spacing: 0, kerning: 0, line: {}, effects: {} } },
+      { text: "x", font: {}, end_paragraph_font: {} }, { text: "x", font: nil, end_paragraph_font: nil },
+      # A shape that takes a font and no text holds an empty text, for the font is written with a text only.
+      { font: { bold: true } }, { end_paragraph_font: { italic: true } }
+    ]
+    held = [
+      { text: "x", text_font: held_font, text_end_para_rpr: { size: 1200, lang: "en-US", color: "FF0000" } },
+      { text: "x", text_font: { size: 40_900, spacing: 0, kern: 0 } },
+      { text: "x", text_font: {}, text_end_para_rpr: {} }, { text: "x" },
+      { text: "", text_font: { bold: true } }, { text: "", text_end_para_rpr: { italic: true } }
+    ]
+    assert_shapes_written_alike(nested, held).each do |drawing|
+      properties = drawing.xpath("//rPr")
+      assert_equal(%w[1 1 1050 wavyDbl sngStrike 30000 -150 1200 small 1 1 1], %w[b i sz u strike baseline spc kern cap dirty smtClean err].map { |name| properties[0][name] })
+      assert_equal(%w[ln solidFill effectLst highlight uLnTx uFillTx latin ea cs sym], properties[0].element_children.map(&:name))
+      assert_equal(["", ""], drawing.xpath("//sp")[4..].map { |shape| shape.at_xpath(".//t").text })
+    end
+
+    # false is written for a flag of a nested keyword, and is not written for the keywords of the 0.3 series.
+    flags = { bold: false, italic: false, no_proof: false, normalize_height: false, kumimoji: false, dirty: false, smart_tag_clean: false, error: false }
+    old_flags = { bold: false, italic: false, no_proof: false, normalize_h: false, kumimoji: false, dirty: false, smt_clean: false, err: false }
+    definition = lambda do |w|
+      w.sheet("Flags") do |s|
+        s.row(["x"])
+        s.shape(text: "x", font: flags, end_paragraph_font: flags)
+        without_warnings { s.shape(text: "x", text_font: old_flags, text_end_para_rpr: old_flags) }
+      end
+    end
+    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
+      written = (drawing.xpath("//rPr") + drawing.xpath("//endParaRPr")).map { |node| node.attributes.transform_values(&:value) }
+      zeros = %w[b i noProof normalizeH kumimoji dirty smtClean err].to_h { |name| [name, "0"] }
+      assert_equal([zeros, {}, zeros, {}], written)
+    end
+  end
+
+  def test_shape_font_raises_where_it_is_given
+    assert_shape_raises(
+      "Invalid shape font: { size: }: 1400 (expected a number from 1 to 409, in points)" => { text: "x", font: { size: 1400 } },
+      "Invalid shape font: { bold: }: 1 (expected true or false)" => { text: "x", font: { bold: 1 } },
+      "Invalid shape font: { name: }: :arial (expected a String)" => { text: "x", font: { name: :arial } },
+      "unknown keyword: :kern for shape font:; use :kerning" => { text: "x", font: { kern: 1200 } },
+      "shape font: { color: } takes alpha: and transforms: with scheme: only; with rgb: they are not available for shape yet" =>
+        { text: "x", font: { color: { rgb: "FF0000", alpha: 50 } } },
+      "shape font: { line: { compound: } } is not available for the font of a shape yet; its line takes color:, width:, dash:, cap:, join:, and miter_limit:" =>
+        { text: "x", font: { line: { compound: :double } } },
+      "Missing shape end_paragraph_font: { effects: { soft_edge: { radius: } } }" => { text: "x", end_paragraph_font: { effects: { soft_edge: {} } } },
+      "Invalid shape font: \"Arial\" (expected a Hash)" => { text: "x", font: "Arial" },
+      "shape takes :font or :text_font, not both" => { text: "x", font: { bold: true }, text_font: { italic: true } },
+      "shape takes :end_paragraph_font or :text_end_para_rpr, not both" => { end_paragraph_font: {}, text_end_para_rpr: {} }
+    )
+    return if defined?(RBS::Test) # The line a warning names is the wrapper's under RBS runtime checks.
+
+    warnings = capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(text: "x", text_font: { bold: true }, text_end_para_rpr: { size: 1200 }) } } }
+    assert_equal(
+      ["#{__FILE__}:#{__LINE__ - 2}: warning: [Xlsxrb DEPRECATION] keyword :text_font for shape is deprecated; use font:. It will be rejected in version 0.4.0.\n",
+       "#{__FILE__}:#{__LINE__ - 3}: warning: [Xlsxrb DEPRECATION] keyword :text_end_para_rpr for shape is deprecated; use end_paragraph_font:. It will be rejected in version 0.4.0.\n"],
+      warnings.lines
+    )
+  end
+
   # line:, source_rect:, and alpha_modulation: of an image take points and percent, and are
   # written and held as the keywords they replace are.
   def test_image_line_source_rect_and_alpha_modulation_xsd_validation_and_roundtrip

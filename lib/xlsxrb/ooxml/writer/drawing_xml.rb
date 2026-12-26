@@ -783,14 +783,26 @@ module Xlsxrb
           write_text_char_props_xml(xml, "a:defRPr", para[:def_rpr]) if para[:def_rpr]
         end
 
+        # The value of a boolean attribute of the text of a shape that is written when it is
+        # set: 1 for a truthy value, and 0 for the Integer 0, which is how a shape holds a false
+        # given in a nested keyword. false and nil write nothing, as they do for the keywords of
+        # the 0.3 series.
+        #
+        # : (untyped value) -> Integer?
+        def shape_flag_attr(value)
+          return 0 if value.eql?(0)
+
+          1 if value
+        end
+
         # : (XmlBuilder xml, ::String tag, untyped font) -> void
         def write_text_char_props_xml(xml, tag, font)
           attrs = {
-            b: (1 if font[:bold]),
-            i: (1 if font[:italic]),
-            noProof: (1 if font[:no_proof]),
-            normalizeH: (1 if font[:normalize_h]),
-            kumimoji: (1 if font[:kumimoji]),
+            b: shape_flag_attr(font[:bold]),
+            i: shape_flag_attr(font[:italic]),
+            noProof: shape_flag_attr(font[:no_proof]),
+            normalizeH: shape_flag_attr(font[:normalize_h]),
+            kumimoji: shape_flag_attr(font[:kumimoji]),
             sz: font[:size],
             strike: font[:strike],
             u: font[:underline],
@@ -800,9 +812,9 @@ module Xlsxrb
             cap: font[:cap],
             lang: font[:lang],
             altLang: font[:alt_lang],
-            dirty: (1 if font[:dirty]),
-            smtClean: (1 if font[:smt_clean]),
-            err: (1 if font[:err]),
+            dirty: shape_flag_attr(font[:dirty]),
+            smtClean: shape_flag_attr(font[:smt_clean]),
+            err: shape_flag_attr(font[:err]),
             bmk: font[:bmk]
           }
           has_ln = font[:line_color] || font[:line_width] || font[:line_dash] || font[:line_cap] || font[:line_join]

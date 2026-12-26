@@ -4929,6 +4929,12 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.shape_field"
   cover "Xlsxrb::DslHelpers.shape_value"
   cover "Xlsxrb::DslHelpers.shape_effect_color"
+  cover "Xlsxrb::DslHelpers.shape_text"
+  cover "Xlsxrb::DslHelpers.held_shape"
+  cover "Xlsxrb::DslHelpers.shape_text_points"
+  cover "Xlsxrb::DslHelpers.shape_string"
+  cover "Xlsxrb::DslHelpers.shape_held_color"
+  cover "Xlsxrb::DslHelpers.shape_font_line"
 
   def helpers
     Xlsxrb::DslHelpers
@@ -4963,12 +4969,13 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
       line_compound: "line: { compound: }", line_join: "line: { join: }", line_miter_limit: "line: { miter_limit: } in percent",
       head_end: "line: { head_end: }", tail_end: "line: { tail_end: }",
       outer_shadow: "effects: { outer_shadow: }", inner_shadow: "effects: { inner_shadow: }", glow: "effects: { glow: }",
-      soft_edge: "effects: { soft_edge: }", reflection: "effects: { reflection: }", blur: "effects: { blur: }"
+      soft_edge: "effects: { soft_edge: }", reflection: "effects: { reflection: }", blur: "effects: { blur: }",
+      text_font: "font:", text_end_para_rpr: "end_paragraph_font:"
     }
     replacements.each do |key, replacement|
       assert_equal(["keyword #{key.inspect} for shape is deprecated; use #{replacement}."], deprecations(capture_warnings { helpers.shape_keywords({ key => nil }) }))
     end
-    assert_equal(replacements.keys.sort, helpers.replaced_shape_keywords(%i[fill line effects]).sort)
+    assert_equal(replacements.keys.sort, helpers.replaced_shape_keywords(%i[fill line effects font end_paragraph_font]).sort)
   end
 
   test "held_shape_keywords stores the nested keywords of a shape as a shape holds them" do
@@ -5010,7 +5017,7 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     fields = {
       on: %i[f_on flag], shown: %i[shown bool], kind: %i[algn enum rect_alignment], size: [:sz, :number, [(0..10), :points]],
       left: [%i[box l], :number, [(0..10), :percent]], right: [%i[box r], :number, [(0..10), :percent]],
-      inner: [:in, :part, { deep: [:d, :flag, nil, true] }], spread: [nil, :part, { one: %i[first bool], two: [%i[box t], :bool] }],
+      inner: [:in, :part, { deep: [:d, :flag, nil, true] }], spread: [nil, :part, { one: %i[first bool], two: [%i[box t], :bool] }], mark: %i[mk mark],
       color: [nil, :shape_effect_color]
     }
     assert_equal({}, helpers.shape_part({}, fields, [:part], "shape"))
@@ -5019,6 +5026,8 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     assert_equal(held, helpers.shape_part(given, fields, [:part], "shape"))
     assert_equal(held.keys, helpers.shape_part(given, fields, [:part], "shape").keys)
     assert_equal({ f_on: 0, shown: true }, helpers.shape_part({ on: false, shown: true, kind: nil, "size" => nil }, fields, [:part], "shape"))
+    assert_equal({ mk: true }, helpers.shape_part({ mark: true }, fields, [:part], "shape"))
+    assert_equal({ shown: false }, helpers.shape_part({ mark: false, shown: false }, fields, [:part], "shape"))
     assert_equal({ "size" => 1 }, { "size" => 1 }.tap { |strings| assert_equal({ sz: 12_700 }, helpers.shape_part(strings, fields, [:part], "shape")) })
 
     assert_raise(ArgumentError.new("Invalid shape part: 5 (expected a Hash)")) { helpers.shape_part(5, fields, [:part], "shape") }
@@ -5048,6 +5057,14 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     assert_equal(0, helpers.shape_value(:flag, nil, false, [:k], "shape"))
     assert_equal(true, helpers.shape_value(:bool, nil, true, [:k], "shape"))
     assert_equal(false, helpers.shape_value(:bool, nil, false, [:k], "shape"))
+    assert_equal(true, helpers.shape_value(:mark, nil, true, [:k], "shape"))
+    assert_nil(helpers.shape_value(:mark, nil, false, [:k], "shape"))
+    assert_equal(1050, helpers.shape_value(:text_points, 1..409, 10.5, [:k], "shape"))
+    assert_equal("Arial", helpers.shape_value(:string, nil, "Arial", [:k], "shape"))
+    assert_equal({ scheme: "accent1" }, helpers.shape_value(:shape_held_color, nil, { scheme: :accent1 }, [:k], "shape"))
+    assert_raise(ArgumentError.new("Invalid chart a: { k: }: 1 (expected true or false)")) { helpers.shape_value(:mark, nil, 1, %i[a k], "chart") }
+    assert_raise(ArgumentError.new("Invalid chart a: { k: }: 410 (expected a number from 1 to 409, in points)")) { helpers.shape_value(:text_points, 1..409, 410, %i[a k], "chart") }
+    assert_raise(ArgumentError.new("Invalid chart a: { k: }: :arial (expected a String)")) { helpers.shape_value(:string, nil, :arial, %i[a k], "chart") }
     assert_equal("ctr", helpers.shape_value(:enum, :rect_alignment, :center, [:k], "shape"))
     assert_equal("ctr", helpers.shape_value(:enum, :text_anchor, :center, [:k], "shape"))
     assert_equal("just", helpers.shape_value(:enum, :text_anchor, :justify, [:k], "shape"))
@@ -5077,6 +5094,123 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
       helpers.shape_effect_color({ rgb: "FF0000", transforms: [{ type: :gray }] }, %i[glow color], "chart")
     end
     assert_raise(ArgumentError.new("chart glow: { color: } takes one of rgb: and scheme:")) { helpers.shape_effect_color({ alpha: 1 }, %i[glow color], "chart") }
+  end
+
+  test "shape_text_points gives points in hundredths of a point" do
+    assert_equal(1050, helpers.shape_text_points(10.5, 1..409, [:size], "shape"))
+    assert_equal(100, helpers.shape_text_points(1, 1..409, [:size], "shape"))
+    assert_equal(40_900, helpers.shape_text_points(409, 1..409, [:size], "shape"))
+    assert_equal(-150, helpers.shape_text_points(-1.5, -4000..4000, [:spacing], "shape"))
+    assert_equal(1235, helpers.shape_text_points(12.345, 1..409, [:size], "shape"))
+    assert_raise(ArgumentError.new("Invalid chart font: { size: }: 1400 (expected a number from 1 to 409, in points)")) { helpers.shape_text_points(1400, 1..409, %i[font size], "chart") }
+    assert_raise(ArgumentError.new("Invalid shape size: 0.5 (expected a number from 1 to 409, in points)")) { helpers.shape_text_points(0.5, 1..409, [:size], "shape") }
+    assert_raise(ArgumentError.new("Invalid shape size: \"12\" (expected a number from 1 to 409, in points)")) { helpers.shape_text_points("12", 1..409, [:size], "shape") }
+  end
+
+  test "shape_string gives a String and raises for anything else" do
+    assert_equal("Arial", helpers.shape_string("Arial", [:name], "shape"))
+    name = Class.new(String).new("Arial")
+    assert_same(name, helpers.shape_string(name, [:name], "shape"))
+    assert_raise(ArgumentError.new("Invalid chart font: { name: }: :arial (expected a String)")) { helpers.shape_string(:arial, %i[font name], "chart") }
+    assert_raise(ArgumentError.new("Invalid shape name: nil (expected a String)")) { helpers.shape_string(nil, [:name], "shape") }
+  end
+
+  test "shape_held_color gives a color of the text as a shape holds it" do
+    assert_equal("FF0000", helpers.shape_held_color(:red, [:color], "shape"))
+    assert_equal({ scheme: "accent1", transforms: [{ type: "alpha", val: 50_000 }] }, helpers.shape_held_color({ scheme: :accent1, alpha: 50 }, [:color], "shape"))
+    assert_raise(ArgumentError.new("chart font: { color: } takes alpha: and transforms: with scheme: only; with rgb: they are not available for chart yet")) do
+      helpers.shape_held_color({ rgb: "FF0000", alpha: 50 }, %i[font color], "chart")
+    end
+    assert_raise(ArgumentError.new("Invalid chart font: { color: }: \"nope\" (expected a 6-digit RGB String, \"#RGB\", a named color Symbol, or an opaque Elements::Color)")) do
+      helpers.shape_held_color("nope", %i[font color], "chart")
+    end
+  end
+
+  test "shape_font_line gives the line of a font as the keys the font of a shape holds" do
+    assert_equal({}, helpers.shape_font_line({}, %i[font line], "shape"))
+    assert_equal(
+      { line_width: 9525, line_dash: "sysDash", line_cap: "rnd", line_join: "miter", line_miter_limit: 800_000, line_color: { scheme: "accent1", transforms: [{ type: "alpha", val: 50_000 }] } },
+      helpers.shape_font_line({ color: { scheme: :accent1, alpha: 50 }, width: 0.75, dash: :system_dash, cap: :round, join: :miter, miter_limit: 800 }, %i[font line], "shape")
+    )
+    assert_equal({ line_color: "FF0000" }, helpers.shape_font_line({ color: :red }, %i[font line], "shape"))
+    assert_equal({ line_width: 12_700 }, helpers.shape_font_line(Xlsxrb::Elements::DrawingLine.new(width: 1), %i[font line], "shape"))
+    {
+      { compound: :double } => "chart font: { line: { compound: } }", { none: true } => "chart font: { line: { none: } }", { alignment: :inset, width: 1 } => "chart font: { line: { alignment: } }",
+      { custom_dash: [{ dash: 1, space: 1 }] } => "chart font: { line: { custom_dash: } }", { head_end: {} } => "chart font: { line: { head_end: } }", { color: :red, tail_end: {} } => "chart font: { line: { tail_end: } }"
+    }.each do |line, label|
+      message = "#{label} is not available for the font of a shape yet; its line takes color:, width:, dash:, cap:, join:, and miter_limit:"
+      assert_raise(ArgumentError.new(message), line.inspect) { helpers.shape_font_line(line, %i[font line], "chart") }
+    end
+    assert_raise(ArgumentError.new("Invalid chart font: { line: { width: } }: 12700 (expected a number from 0 to 1584, in points)")) { helpers.shape_font_line({ width: 12_700 }, %i[font line], "chart") }
+    assert_raise(ArgumentError.new("chart font: { line: { color: } } takes alpha: and transforms: with scheme: only; with rgb: they are not available for chart yet")) do
+      helpers.shape_font_line({ color: { rgb: "FF0000", alpha: 50 } }, %i[font line], "chart")
+    end
+  end
+
+  test "shape_text gives a shape that takes a nested keyword of its text an empty text" do
+    assert_nil(helpers.shape_text({ title: "t" }, { title: "t" }, nil))
+    assert_nil(helpers.shape_text({ font: nil, end_paragraph_font: nil }, {}, nil))
+    assert_nil(helpers.shape_text({ font: false }, {}, nil))
+    assert_equal("", helpers.shape_text({ font: {} }, { text_font: {} }, nil))
+    assert_equal("", helpers.shape_text({ end_paragraph_font: {} }, { text: nil, text_paragraphs: nil }, nil))
+    assert_equal("x", helpers.shape_text({ font: {} }, {}, "x"))
+    assert_equal("x", helpers.shape_text({}, {}, "x"))
+    assert_nil(helpers.shape_text({ font: {} }, { text: "y" }, nil))
+    assert_nil(helpers.shape_text({ font: {} }, { text_paragraphs: [] }, nil))
+  end
+
+  test "held_shape gives the keywords of a shape with the text it holds" do
+    assert_equal({ text: nil, title: "t" }, helpers.held_shape({ text: nil, title: "t" }, "shape"))
+    assert_equal({ text: "x", text_font: { bold: true } }, helpers.held_shape({ text: "x", font: { bold: true } }, "shape"))
+    assert_equal({ text: "", text_font: { bold: true } }, helpers.held_shape({ text: nil, font: { bold: true } }, "shape"))
+    assert_equal(%i[text name text_font], helpers.held_shape({ text: nil, name: "n", font: {} }, "shape").keys)
+    assert_equal({ text: nil, text_paragraphs: [], text_font: {} }, helpers.held_shape({ text: nil, text_paragraphs: [], font: {} }, "shape"))
+    assert_raise(ArgumentError.new("chart takes :font or :text_font, not both")) { helpers.held_shape({ text: nil, font: {}, text_font: {} }, "chart") }
+  end
+
+  test "held_shape_keywords stores font: and end_paragraph_font: as the keywords of the 0.3 series" do
+    font = {
+      bold: true, italic: false, size: 10.5, underline: :wavy_double, strike: :single_strike, baseline: -30, spacing: -1.5, kerning: 12, capitals: :small, language: "en-US",
+      alternative_language: "ja-JP", no_proof: true, normalize_height: false, kumimoji: true, dirty: false, smart_tag_clean: false, error: true, bookmark: "b",
+      color: { scheme: :accent1, alpha: 50 }, highlight: :yellow, name: "Arial", east_asian_font: "Meiryo", complex_script_font: "Tahoma", symbol_font: "Symbol",
+      underline_line_follows_text: true, underline_fill_follows_text: false, line: { color: "FF0000", width: 0.75 }, effects: { glow: { radius: 2, color: :red }, blur: {} }
+    }
+    held = {
+      bold: true, italic: 0, size: 1050, underline: "wavyDbl", strike: "sngStrike", baseline: -30_000, spacing: -150, kern: 1200, cap: "small", lang: "en-US",
+      alt_lang: "ja-JP", no_proof: true, normalize_h: 0, kumimoji: true, dirty: 0, smt_clean: 0, err: true, bmk: "b",
+      color: { scheme: "accent1", transforms: [{ type: "alpha", val: 50_000 }] }, highlight: "FFFF00", name: "Arial", ea_font: "Meiryo", cs_font: "Tahoma", sym_font: "Symbol",
+      u_ln_tx: true, line_width: 9525, line_color: "FF0000", glow: { rad: 25_400, color: "FF0000" }, blur: {}
+    }
+    assert_equal({ text: "x", text_font: held, text_end_para_rpr: { size: 1200 } }, helpers.held_shape_keywords({ text: "x", font: font, end_paragraph_font: { size: 12 } }, "shape"))
+    assert_equal({ text_font: {} }, helpers.held_shape_keywords({ font: {} }, "shape"))
+    assert_equal({ text_end_para_rpr: { bold: true } }, helpers.held_shape_keywords({ end_paragraph_font: { bold: true } }, "shape"))
+    assert_equal({ text_paragraphs: [], text_font: { bold: 0 } }, helpers.held_shape_keywords({ text_paragraphs: [], font: { bold: false } }, "shape"))
+    assert_equal({}, helpers.held_shape_keywords({ font: nil, end_paragraph_font: nil }, "shape"))
+    {
+      { size: 1400 } => "Invalid shape font: { size: }: 1400 (expected a number from 1 to 409, in points)",
+      { size: 0 } => "Invalid shape font: { size: }: 0 (expected a number from 1 to 409, in points)",
+      { spacing: 4001 } => "Invalid shape font: { spacing: }: 4001 (expected a number from -4000 to 4000, in points)",
+      { spacing: -4001 } => "Invalid shape font: { spacing: }: -4001 (expected a number from -4000 to 4000, in points)",
+      { kerning: -1 } => "Invalid shape font: { kerning: }: -1 (expected a number from 0 to 4000, in points)",
+      { kerning: 4001 } => "Invalid shape font: { kerning: }: 4001 (expected a number from 0 to 4000, in points)",
+      { bold: 1 } => "Invalid shape font: { bold: }: 1 (expected true or false)",
+      { underline_fill_follows_text: "yes" } => "Invalid shape font: { underline_fill_follows_text: }: \"yes\" (expected true or false)",
+      { name: :arial } => "Invalid shape font: { name: }: :arial (expected a String)",
+      { kern: 1 } => "unknown keyword: :kern for shape font:; use :kerning",
+      { ea_font: "x" } => "unknown keyword: :ea_font for shape font:; use :east_asian_font",
+      { line_color: "FF0000" } => "unknown keyword: :line_color for shape font:",
+      { glow: {} } => "unknown keyword: :glow for shape font:",
+      { highlight: { rgb: "FF0000", alpha: 50 } } => "shape font: { highlight: } takes alpha: and transforms: with scheme: only; with rgb: they are not available for shape yet",
+      { line: { compound: :double } } => "shape font: { line: { compound: } } is not available for the font of a shape yet; its line takes color:, width:, dash:, cap:, join:, and miter_limit:",
+      { effects: { glow: {} } } => "Missing shape font: { effects: { glow: { color: } } }",
+      5 => "Invalid shape font: 5 (expected a Hash)"
+    }.each { |given, message| assert_raise(ArgumentError.new(message), given.inspect) { helpers.held_shape_keywords({ font: given }, "shape") } }
+    assert_raise(ArgumentError.new("Invalid shape end_paragraph_font: { size: }: 1400 (expected a number from 1 to 409, in points)")) { helpers.held_shape_keywords({ end_paragraph_font: { size: 1400 } }, "shape") }
+    assert_raise(ArgumentError.new("shape takes :font or :text_font, not both")) { helpers.held_shape_keywords({ font: {}, text_font: {} }, "shape") }
+    assert_raise(ArgumentError.new("shape takes :end_paragraph_font or :text_end_para_rpr, not both")) { helpers.held_shape_keywords({ end_paragraph_font: {}, text_end_para_rpr: {} }, "shape") }
+    assert_match(/\AInvalid shape font: \{ underline: \}: true \(expected a canonical Symbol such as :none, /, assert_raise(ArgumentError) { helpers.held_shape_keywords({ font: { underline: true } }, "shape") }.message)
+    assert_match(/\AInvalid shape font: \{ capitals: \}: "small" /, assert_raise(ArgumentError) { helpers.held_shape_keywords({ font: { capitals: "small" } }, "shape") }.message)
+    assert_match(/\AInvalid shape font: \{ strike: \}: :single /, assert_raise(ArgumentError) { helpers.held_shape_keywords({ font: { strike: :single } }, "shape") }.message)
   end
 
   test "held_shape_keywords stores effects: as the six keywords of the effects" do

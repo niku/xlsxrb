@@ -3946,11 +3946,12 @@ module Xlsxrb
 
       #: (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize(id: nil, name: nil, type: nil, text: nil, preset: nil, width: nil, height: nil, left: nil, top: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, options: nil, **extra)
-        opts = DslHelpers.held_shape_keywords((options || {}).merge(extra), "Elements::Shape")
+        given = (options || {}).merge(extra)
+        opts = DslHelpers.held_shape_keywords(given, "Elements::Shape")
         @id = id
         @name = name
         @type = type
-        @text = text
+        @text = DslHelpers.shape_text(given, opts, text)
         @preset = Enums.from_xml(:shape_preset, preset)
         @width = width
         @height = height

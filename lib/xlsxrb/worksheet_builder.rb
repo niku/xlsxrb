@@ -1542,7 +1542,7 @@ module Xlsxrb
       )
       DslHelpers.validate_shape_parts!(shape_data)
       DslHelpers.validate_shape_line_options!(shape_data)
-      @shapes << DslHelpers.held_shape_keywords(shape_data, "shape")
+      @shapes << DslHelpers.held_shape(shape_data, "shape")
       nil
     end
 

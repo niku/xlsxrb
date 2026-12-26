@@ -1449,6 +1449,10 @@ module Xlsxrb
     # The nested keywords of a shape, each with the keywords a shape holds what it gives under.
     SHAPE_NESTED_KEYWORDS: untyped
 
+    # The nested keywords of the text of a shape. A shape that is given one holds a text, for
+    # the writer writes the text body of a shape that holds a text only.
+    SHAPE_TEXT_KEYWORDS: untyped
+
     # The keys a shape holds the color of its fill and of its line under: the color, its
     # opacity, and its transforms.
     SHAPE_FILL_COLOR: untyped
@@ -1459,11 +1463,8 @@ module Xlsxrb
     SHAPE_LINE_NAMES: untyped
 
     # The numbers of the nested keywords of a shape that {drawing_number} takes: a length in
-    # points, an angle the schema takes as it is given, and the skew of a reflection, which the
-    # schema takes between a quarter turn each way.
+    # points, and the skew of a reflection, which the schema takes between a quarter turn each way.
     SHAPE_LENGTH: untyped
-
-    SHAPE_ANGLE: untyped
 
     SHAPE_SKEW: untyped
 
@@ -1484,6 +1485,13 @@ module Xlsxrb
     SHAPE_BLUR: untyped
 
     SHAPE_EFFECTS: untyped
+
+    # The keys of +font:+ of a shape, of a paragraph, and of a run. The size, the spacing, and
+    # the kerning are in points, which the shape holds in hundredths of a point.
+    SHAPE_FONT: untyped
+
+    # The keys of the line of a font that a shape can hold, under the keys it holds them.
+    SHAPE_FONT_LINE_NAMES: untyped
 
     # The nested keywords of a shape that {shape_part} converts, as keys of a part.
     SHAPE_PARTS: untyped
@@ -1512,6 +1520,31 @@ module Xlsxrb
     # @api private
     # : (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
     def self.held_shape_keywords: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+
+    # Returns the keywords of a shape that a builder takes as the builder holds them: the
+    # nested keywords converted as {held_shape_keywords} describes, and the text that
+    # {shape_text} gives.
+    #
+    # @param opts [Hash{Symbol => Object}] The keywords of the shape, with +text:+ among them.
+    # @param context [String] What takes the keywords, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] As {held_shape_keywords} raises.
+    # @api private
+    # : (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+    def self.held_shape: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+
+    # Returns the text a shape holds: +text+, or an empty text when +opts+ gives a nested
+    # keyword of the text of a shape and the shape has no text. The writer writes the text
+    # body, and with it the font, the paragraph, and the body properties, for a shape that
+    # holds a text only.
+    #
+    # @param opts [Hash{Symbol => Object}] The keywords as they were given.
+    # @param held [Hash{Symbol => Object}] The keywords as the shape holds them.
+    # @param text [String, nil] The text of the shape.
+    # @return [String, nil]
+    # @api private
+    # : (Hash[Symbol, untyped] opts, Hash[Symbol, untyped] held, untyped text) -> untyped
+    def self.shape_text: (Hash[Symbol, untyped] opts, Hash[Symbol, untyped] held, untyped text) -> untyped
 
     # Returns the keywords a shape holds that the nested keywords among +keys+ replace.
     #
@@ -1551,13 +1584,47 @@ module Xlsxrb
 
     # Returns a value of a nested part of a shape as a shape holds it. +kind+ is +:flag+ (true,
     # or false, which is held as 0 so that the writer writes it), +:bool+ (true or false),
-    # +:enum+ (a canonical Symbol of the category +argument+, held as its OOXML token),
-    # +:number+ (a number as {drawing_number} takes it for +argument+), +:part+ (a Hash of the
-    # keys +argument+), or the name of the method that converts the value.
+    # +:mark+ (true, or false, which is held as nil: a key that is not given), +:enum+ (a
+    # canonical Symbol of the category +argument+, held as its OOXML token), +:number+ (a number
+    # as {drawing_number} takes it for +argument+), +:text_points+ (a number of points in the
+    # Range +argument+, held in hundredths of a point), +:string+ (a String), +:part+ (a Hash of
+    # the keys +argument+), or the name of the method that converts the value.
     #
     # @api private
     # : (Symbol kind, untyped argument, untyped value, Array[untyped] path, String context) -> untyped
     def self.shape_value: (Symbol kind, untyped argument, untyped value, Array[untyped] path, String context) -> untyped
+
+    # Returns +value+, a number of points in +range+, in hundredths of a point, which is how
+    # DrawingML stores the size and the spacing of text.
+    #
+    # @raise [ArgumentError] If +value+ is not an Integer or a Float inside +range+.
+    # @api private
+    # : (untyped value, Range[Integer] range, Array[untyped] path, String context) -> Integer
+    def self.shape_text_points: (untyped value, Range[Integer] range, Array[untyped] path, String context) -> Integer
+
+    # Returns +value+, which is a String.
+    #
+    # @raise [ArgumentError] If +value+ is anything else.
+    # @api private
+    # : (untyped value, Array[untyped] path, String context) -> String
+    def self.shape_string: (untyped value, Array[untyped] path, String context) -> String
+
+    # Returns a color of the text of a shape as a shape holds it: <tt>"RRGGBB"</tt>, or
+    # <tt>{ scheme: }</tt> with the alpha and the transforms of the color inside it.
+    #
+    # @raise [ArgumentError] If an RGB color has an alpha or transforms, which the text of a
+    #   shape cannot hold yet.
+    # @api private
+    # : (untyped value, Array[untyped] path, String context) -> (String | Hash[Symbol, untyped])
+    def self.shape_held_color: (untyped value, Array[untyped] path, String context) -> (String | Hash[Symbol, untyped])
+
+    # Returns +line:+ of a font as the font of a shape holds it, under +line_color+,
+    # +line_width+, +line_dash+, +line_cap+, +line_join+, and +line_miter_limit+.
+    #
+    # @raise [ArgumentError] If the line has another key, which the font of a shape cannot hold yet.
+    # @api private
+    # : (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+    def self.shape_font_line: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
 
     # Returns the color of an effect as the effect holds it: +color:+ as <tt>"RRGGBB"</tt> or
     # <tt>{ scheme: }</tt>, with the transforms of a scheme color inside it, and +alpha:+ in

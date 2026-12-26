@@ -2690,7 +2690,8 @@ module Xlsxrb
         line_join: "line: { join: }", line_miter_limit: "line: { miter_limit: } in percent",
         head_end: "line: { head_end: }", tail_end: "line: { tail_end: }",
         outer_shadow: "effects: { outer_shadow: }", inner_shadow: "effects: { inner_shadow: }", glow: "effects: { glow: }",
-        soft_edge: "effects: { soft_edge: }", reflection: "effects: { reflection: }", blur: "effects: { blur: }"
+        soft_edge: "effects: { soft_edge: }", reflection: "effects: { reflection: }", blur: "effects: { blur: }",
+        text_font: "font:", text_end_para_rpr: "end_paragraph_font:"
       }.freeze
     }.freeze
     # The nested keywords of a shape, each with the keywords a shape holds what it gives under.
@@ -2700,8 +2701,12 @@ module Xlsxrb
         line_compound line_join line_miter_limit head_end tail_end
       ].freeze,
       fill: %i[fill_color fill_alpha fill_color_transforms no_fill gradient_fill pattern_fill].freeze,
-      effects: %i[outer_shadow inner_shadow glow soft_edge reflection blur].freeze
+      effects: %i[outer_shadow inner_shadow glow soft_edge reflection blur].freeze,
+      font: %i[text_font].freeze, end_paragraph_font: %i[text_end_para_rpr].freeze
     }.freeze
+    # The nested keywords of the text of a shape. A shape that is given one holds a text, for
+    # the writer writes the text body of a shape that holds a text only.
+    SHAPE_TEXT_KEYWORDS = %i[font end_paragraph_font].freeze
     # The keys a shape holds the color of its fill and of its line under: the color, its
     # opacity, and its transforms.
     SHAPE_FILL_COLOR = %i[fill_color fill_alpha fill_color_transforms].freeze
@@ -2712,10 +2717,8 @@ module Xlsxrb
       alignment: :line_align, join: :line_join, miter_limit: :line_miter_limit, head_end: :head_end, tail_end: :tail_end
     }.freeze
     # The numbers of the nested keywords of a shape that {drawing_number} takes: a length in
-    # points, an angle the schema takes as it is given, and the skew of a reflection, which the
-    # schema takes between a quarter turn each way.
+    # points, and the skew of a reflection, which the schema takes between a quarter turn each way.
     SHAPE_LENGTH = LINE_WIDTH
-    SHAPE_ANGLE = [(-360..360), :degrees].freeze
     SHAPE_SKEW = [(-89.9999..89.9999), :degrees].freeze
     # The keys of each nested part of a shape: the key a shape holds the value under (an Array
     # for a key of a Hash the shape holds, nil for a part whose keys the holder holds itself),
@@ -2740,10 +2743,28 @@ module Xlsxrb
       glow: [:glow, :part, SHAPE_GLOW], soft_edge: [:soft_edge, :part, SHAPE_SOFT_EDGE],
       reflection: [:reflection, :part, SHAPE_REFLECTION], blur: [:blur, :part, SHAPE_BLUR]
     }.freeze
+    # The keys of +font:+ of a shape, of a paragraph, and of a run. The size, the spacing, and
+    # the kerning are in points, which the shape holds in hundredths of a point.
+    SHAPE_FONT = {
+      bold: %i[bold flag], italic: %i[italic flag], size: [:size, :text_points, (1..409)],
+      underline: %i[underline enum text_underline], strike: %i[strike enum text_strike], baseline: [:baseline, :number, ANY_PERCENT],
+      spacing: [:spacing, :text_points, (-4000..4000)], kerning: [:kern, :text_points, (0..4000)], capitals: %i[cap enum text_capitals],
+      language: %i[lang string], alternative_language: %i[alt_lang string], no_proof: %i[no_proof flag],
+      normalize_height: %i[normalize_h flag], kumimoji: %i[kumimoji flag], dirty: %i[dirty flag], smart_tag_clean: %i[smt_clean flag],
+      error: %i[err flag], bookmark: %i[bmk string], color: %i[color shape_held_color], highlight: %i[highlight shape_held_color],
+      name: %i[name string], east_asian_font: %i[ea_font string], complex_script_font: %i[cs_font string], symbol_font: %i[sym_font string],
+      underline_line_follows_text: %i[u_ln_tx mark], underline_fill_follows_text: %i[u_fill_tx mark],
+      line: [nil, :shape_font_line], effects: [nil, :part, SHAPE_EFFECTS]
+    }.freeze
+    # The keys of the line of a font that a shape can hold, under the keys it holds them.
+    SHAPE_FONT_LINE_NAMES = { width: :line_width, dash: :line_dash, cap: :line_cap, join: :line_join, miter_limit: :line_miter_limit }.freeze
     # The nested keywords of a shape that {shape_part} converts, as keys of a part.
-    SHAPE_PARTS = { effects: [nil, :part, SHAPE_EFFECTS] }.freeze
+    SHAPE_PARTS = {
+      effects: [nil, :part, SHAPE_EFFECTS], font: [:text_font, :part, SHAPE_FONT], end_paragraph_font: [:text_end_para_rpr, :part, SHAPE_FONT]
+    }.freeze
     private_constant :SHAPE_KEYWORDS, :SHAPE_NESTED_KEYWORDS, :SHAPE_FILL_COLOR, :SHAPE_LINE_COLOR, :SHAPE_LINE_NAMES,
-                     :SHAPE_LENGTH, :SHAPE_ANGLE, :SHAPE_SKEW, :SHAPE_OUTER_SHADOW, :SHAPE_INNER_SHADOW, :SHAPE_GLOW,
+                     :SHAPE_TEXT_KEYWORDS, :SHAPE_FONT, :SHAPE_FONT_LINE_NAMES,
+                     :SHAPE_LENGTH, :SHAPE_SKEW, :SHAPE_OUTER_SHADOW, :SHAPE_INNER_SHADOW, :SHAPE_GLOW,
                      :SHAPE_SOFT_EDGE, :SHAPE_REFLECTION, :SHAPE_BLUR, :SHAPE_EFFECTS, :SHAPE_PARTS
 
     # Returns the keywords of +shape+ with the names checked, and warns for each keyword that
@@ -2787,6 +2808,38 @@ module Xlsxrb
       end
     end
 
+    # Returns the keywords of a shape that a builder takes as the builder holds them: the
+    # nested keywords converted as {held_shape_keywords} describes, and the text that
+    # {shape_text} gives.
+    #
+    # @param opts [Hash{Symbol => Object}] The keywords of the shape, with +text:+ among them.
+    # @param context [String] What takes the keywords, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] As {held_shape_keywords} raises.
+    # @api private
+    #: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+    def self.held_shape(opts, context)
+      held = held_shape_keywords(opts, context)
+      held.merge(text: shape_text(opts, held, held.fetch(:text)))
+    end
+
+    # Returns the text a shape holds: +text+, or an empty text when +opts+ gives a nested
+    # keyword of the text of a shape and the shape has no text. The writer writes the text
+    # body, and with it the font, the paragraph, and the body properties, for a shape that
+    # holds a text only.
+    #
+    # @param opts [Hash{Symbol => Object}] The keywords as they were given.
+    # @param held [Hash{Symbol => Object}] The keywords as the shape holds them.
+    # @param text [String, nil] The text of the shape.
+    # @return [String, nil]
+    # @api private
+    #: (Hash[Symbol, untyped] opts, Hash[Symbol, untyped] held, untyped text) -> untyped
+    def self.shape_text(opts, held, text)
+      return text if text || held[:text] || held[:text_paragraphs] || SHAPE_TEXT_KEYWORDS.none? { |key| opts[key] }
+
+      ""
+    end
+
     # Returns the keywords a shape holds that the nested keywords among +keys+ replace.
     #
     # @api private
@@ -2827,9 +2880,10 @@ module Xlsxrb
       aliases = fields.to_h { |key, field| [Array(field.first).last, key] }
       part = drawing_hash(value, fields.keys, path, context, aliases)
       fields.each { |key, (_name, _kind, _argument, required)| drawing_fetch(part, key, path, context) if required }
-      part.reduce({}) do |held, (key, item)|
+      held = part.reduce({}) do |held, (key, item)|
         held.merge(shape_field(fields.fetch(key), item, [*path, key], context)) { |_name, first, second| first.merge(second) }
       end
+      held.compact
     end
 
     # Returns the value of a key of a nested part under the key a shape holds it.
@@ -2843,9 +2897,11 @@ module Xlsxrb
 
     # Returns a value of a nested part of a shape as a shape holds it. +kind+ is +:flag+ (true,
     # or false, which is held as 0 so that the writer writes it), +:bool+ (true or false),
-    # +:enum+ (a canonical Symbol of the category +argument+, held as its OOXML token),
-    # +:number+ (a number as {drawing_number} takes it for +argument+), +:part+ (a Hash of the
-    # keys +argument+), or the name of the method that converts the value.
+    # +:mark+ (true, or false, which is held as nil: a key that is not given), +:enum+ (a
+    # canonical Symbol of the category +argument+, held as its OOXML token), +:number+ (a number
+    # as {drawing_number} takes it for +argument+), +:text_points+ (a number of points in the
+    # Range +argument+, held in hundredths of a point), +:string+ (a String), +:part+ (a Hash of
+    # the keys +argument+), or the name of the method that converts the value.
     #
     # @api private
     #: (Symbol kind, untyped argument, untyped value, Array[untyped] path, String context) -> untyped
@@ -2853,11 +2909,62 @@ module Xlsxrb
       case kind
       when :flag then drawing_flag(value, path, context) || 0
       when :bool then drawing_flag(value, path, context)
+      when :mark then drawing_flag(value, path, context) || nil
+      when :text_points then shape_text_points(value, argument, path, context)
+      when :string then shape_string(value, path, context)
       when :enum then drawing_enum(argument, value, path, context)
       when :number then drawing_number(value, argument, path, context)
       when :part then shape_part(value, argument, path, context)
       else public_send(kind, value, path, context)
       end
+    end
+
+    # Returns +value+, a number of points in +range+, in hundredths of a point, which is how
+    # DrawingML stores the size and the spacing of text.
+    #
+    # @raise [ArgumentError] If +value+ is not an Integer or a Float inside +range+.
+    # @api private
+    #: (untyped value, Range[Integer] range, Array[untyped] path, String context) -> Integer
+    def self.shape_text_points(value, range, path, context)
+      drawing_number(value, [range, :points], path, context)
+      (value * 100).round
+    end
+
+    # Returns +value+, which is a String.
+    #
+    # @raise [ArgumentError] If +value+ is anything else.
+    # @api private
+    #: (untyped value, Array[untyped] path, String context) -> String
+    def self.shape_string(value, path, context)
+      return value if value.is_a?(String)
+
+      raise ArgumentError, "Invalid #{drawing_subject(path, context)}: #{value.inspect} (expected a String)"
+    end
+
+    # Returns a color of the text of a shape as a shape holds it: <tt>"RRGGBB"</tt>, or
+    # <tt>{ scheme: }</tt> with the alpha and the transforms of the color inside it.
+    #
+    # @raise [ArgumentError] If an RGB color has an alpha or transforms, which the text of a
+    #   shape cannot hold yet.
+    # @api private
+    #: (untyped value, Array[untyped] path, String context) -> (String | Hash[Symbol, untyped])
+    def self.shape_held_color(value, path, context)
+      held_drawing_color(drawing_color(value, path, context), path, context)
+    end
+
+    # Returns +line:+ of a font as the font of a shape holds it, under +line_color+,
+    # +line_width+, +line_dash+, +line_cap+, +line_join+, and +line_miter_limit+.
+    #
+    # @raise [ArgumentError] If the line has another key, which the font of a shape cannot hold yet.
+    # @api private
+    #: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+    def self.shape_font_line(value, path, context)
+      line = drawing_line(value, path, context).except(:width_points)
+      unavailable = line.keys.find { |key| !key.equal?(:color) && !SHAPE_FONT_LINE_NAMES.key?(key) }
+      raise ArgumentError, "#{drawing_label([*path, unavailable], context)} is not available for the font of a shape yet; its line takes color:, width:, dash:, cap:, join:, and miter_limit:" if unavailable
+
+      held = line.slice(*SHAPE_FONT_LINE_NAMES.keys).transform_keys(SHAPE_FONT_LINE_NAMES)
+      line.key?(:color) ? held.merge(line_color: held_drawing_color(line.fetch(:color), [*path, :color], context)) : held
     end
 
     # Returns the color of an effect as the effect holds it: +color:+ as <tt>"RRGGBB"</tt> or
@@ -3628,7 +3735,7 @@ module Xlsxrb
       from_column from_row to_column to_row
       from_column_offset from_row_offset to_column_offset to_row_offset
       edit_as published locks_with_sheet prints_with_sheet
-      line fill effects
+      line fill effects font end_paragraph_font
     ].freeze
     CHART_KEYS = %i[
       type title title_overlay title_font title_fill_color title_no_fill title_line_color

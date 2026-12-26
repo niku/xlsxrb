@@ -7509,6 +7509,26 @@ class ElementsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("Missing Elements::Shape effects: { glow: { color: } }")) { shape_class.new(effects: { glow: {} }) }
   end
 
+  test "Shape takes font: and end_paragraph_font: and holds them as the keywords of the 0.3 series" do
+    shape_class = Xlsxrb::Elements::Shape
+    shape = nil
+    assert_equal("", capture_warnings { shape = shape_class.new(text: "x", font: { size: 10.5, bold: false, capitals: :all }, end_paragraph_font: { kerning: 12 }) })
+    assert_equal({ text: "x", text_font: { size: 1050, bold: 0, cap: "all" }, text_end_para_rpr: { kern: 1200 } }, shape.to_h)
+    assert_equal(shape, shape_class.new(**shape.to_h))
+    assert_equal({ text: "x", text_font: { italic: true } }, shape.with(font: { italic: true }, end_paragraph_font: nil).to_h)
+    # A shape that takes a font and no text holds an empty text, which the writer needs to write the font.
+    empty = shape_class.new(name: "n", font: { italic: true })
+    assert_equal({ name: "n", text: "", text_font: { italic: true } }, empty.to_h)
+    assert_equal("", empty.text)
+    assert_equal(empty, shape_class.new(**empty.to_h))
+    assert_equal("", shape_class.new(name: "n").with(end_paragraph_font: {}).text)
+    assert_nil(shape_class.new(name: "n", font: nil).text)
+    assert_nil(shape_class.new(name: "n", text_font: { italic: true }).text)
+    assert_nil(without_warnings { shape_class.new(options: { text: "y" }, font: {}) }.text)
+    assert_raise(ArgumentError.new("Elements::Shape takes :font or :text_font, not both")) { shape_class.new(font: {}, text_font: {}) }
+    assert_raise(ArgumentError.new("Invalid Elements::Shape font: { size: }: 1400 (expected a number from 1 to 409, in points)")) { shape_class.new(font: { size: 1400 }) }
+  end
+
   test "Shape takes line: and fill: and holds them as the keywords of the 0.3 series" do
     shape_class = Xlsxrb::Elements::Shape
     elements = Xlsxrb::Elements
