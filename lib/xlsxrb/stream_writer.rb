@@ -1368,6 +1368,10 @@ module Xlsxrb
       # @param to_column [Integer, nil] Ending column index (0-based).
       # @param to_row [Integer] Ending row index (0-based).
       # @param opts [Hash] Additional anchor and sizing options.
+      # @option opts [Hash, Elements::DrawingLine] :line Border line: `{ color:, width: }`, the width in points.
+      # @option opts [Hash, Elements::SourceRect] :source_rect Part of the image that is shown: how much of each
+      #   side is cropped, in percent (`{ top:, bottom:, left:, right: }`, -100 to 100).
+      # @option opts [Integer, Float] :alpha_modulation Opacity in percent, 0 to 100.
       # @return [void]
       # @api public
       #: (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
@@ -3036,9 +3040,8 @@ module Xlsxrb
     def _sheet_image(file_data, extension: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 10, **opts)
       bytes = DslHelpers.read_image_bytes(file_data, context: "image")
       final_ext, _mime = DslHelpers.normalize_image_format(bytes, extension: extension, context: "image")
-      opts = opts.empty? ? {} : DslHelpers.validate_enum_fields!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::IMAGE_KEYS, context: "image", aliases: { ext: :extension }), { edit_as: :edit_as })
-      opts[:line_color] = DslHelpers.normalize_drawing_color!(opts[:line_color], context: "image line_color") if opts.key?(:line_color)
-      opts[:src_rect] = DslHelpers.image_source_rect(opts[:src_rect])&.to_h if opts.key?(:src_rect)
+      opts = opts.empty? ? {} : DslHelpers.image_keywords(opts)
+      opts[:src_rect] = opts[:src_rect]&.to_h if opts.key?(:src_rect)
       fc = from_column || 0
       tc = to_column || 5
       sheet if @current_sheet.nil?

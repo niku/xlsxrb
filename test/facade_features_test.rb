@@ -3078,7 +3078,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.sheet("S") do |s|
         s.row([1])
         s.shape(preset: :rect, text: "hi", line_width: 12_700)
-        s.image(DRAWING_TEST_PNG, from_column: 1, from_row: 8, to_column: 3, line_width: 25_400)
+        s.image(DRAWING_TEST_PNG, from_column: 1, from_row: 8, to_column: 3, line: { width: 2 })
       end
     end
 
@@ -3087,8 +3087,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal(['<a:ln w="12700">', '<a:ln w="25400">'], drawing.scan(/<a:ln[^>]*>/).sort)
       sheet = Xlsxrb.load(StringIO.new(bytes)).sheet(0)
       assert_equal(12_700, sheet.shapes.first.to_h[:line_width])
-      assert_equal(25_400, sheet.images.first.line_width)
-      assert_nil(sheet.images.first.line_color)
+      assert_equal(Xlsxrb::Elements::DrawingLine.new(width: 2), sheet.images.first.line)
     end
   end
 
@@ -3104,10 +3103,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     expected_xml = '<a:schemeClr val="accent1"><a:lumMod val="75000"/><a:lumOff val="25000"/></a:schemeClr>'
 
-    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+    without_warnings { [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)] }.each do |bytes|
       assert_include(zip_entry(bytes, "xl/drawings/drawing1.xml"), expected_xml)
       loaded = Xlsxrb.load(StringIO.new(bytes))
-      assert_equal([line_color, { scheme: "accent2" }, "FF0000"], loaded.sheet(0).images.map(&:line_color))
+      assert_equal([line_color, { scheme: "accent2" }, "FF0000"], loaded.sheet(0).images.map { |image| held(image, :line_color) })
       assert_include(zip_entry(Xlsxrb.write(loaded), "xl/drawings/drawing1.xml"), expected_xml)
     end
   end
@@ -3123,10 +3122,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     expected_xml = "<a:schemeClr val=\"accent1\">#{types.each_with_index.map { |type, index| "<a:#{type} val=\"#{(index + 1) * 1000}\"/>" }.join}</a:schemeClr>"
 
-    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+    without_warnings { [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)] }.each do |bytes|
       assert_include(zip_entry(bytes, "xl/drawings/drawing1.xml"), expected_xml)
       loaded = Xlsxrb.load(StringIO.new(bytes))
-      assert_equal([line_color], loaded.sheet(0).images.map(&:line_color))
+      assert_equal([line_color], loaded.sheet(0).images.map { |image| held(image, :line_color) })
       assert_include(zip_entry(Xlsxrb.write(loaded), "xl/drawings/drawing1.xml"), expected_xml)
     end
   end
@@ -3144,14 +3143,14 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     expected_xml = "<a:schemeClr val=\"accent1\"><a:lumMod val=\"75000\"/>#{types.map { |type| "<a:#{type}/>" }.join}</a:schemeClr>"
 
-    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+    without_warnings { [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)] }.each do |bytes|
       drawing = zip_entry(bytes, "xl/drawings/drawing1.xml")
       assert_include(drawing, expected_xml)
       assert_include(drawing, '<a:schemeClr val="accent2"><a:gray/></a:schemeClr>')
       assert_include(drawing, '<a:srgbClr val="FF0000"><a:gray/></a:srgbClr>')
       assert_include(drawing, '<a:schemeClr val="accent3"><a:inv/></a:schemeClr>')
       loaded = Xlsxrb.load(StringIO.new(bytes))
-      assert_equal([line_color, { scheme: "accent2", transforms: [{ type: "gray" }] }], loaded.sheet(0).images.map(&:line_color))
+      assert_equal([line_color, { scheme: "accent2", transforms: [{ type: "gray" }] }], loaded.sheet(0).images.map { |image| held(image, :line_color) })
       assert_include(zip_entry(Xlsxrb.write(loaded), "xl/drawings/drawing1.xml"), expected_xml)
     end
   end

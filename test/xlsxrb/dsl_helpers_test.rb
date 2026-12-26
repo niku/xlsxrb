@@ -4079,6 +4079,112 @@ class DslHelpersDrawingKeywordsTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.drawing_gradient_stops"
   cover "Xlsxrb::DslHelpers.drawing_rect"
   cover "Xlsxrb::DslHelpers.drawing_pattern"
+  cover "Xlsxrb::DslHelpers.drawing_subject"
+  cover "Xlsxrb::DslHelpers.image_keywords"
+  cover "Xlsxrb::DslHelpers.held_image_keywords"
+  cover "Xlsxrb::DslHelpers.image_line"
+
+  def helpers
+    Xlsxrb::DslHelpers
+  end
+
+  test "drawing_subject names a key in front of its value with one colon" do
+    assert_equal("image alpha_modulation", helpers.drawing_subject([:alpha_modulation], "image"))
+    assert_equal("image line: { width: }", helpers.drawing_subject(%i[line width], "image"))
+    assert_raise(ArgumentError.new("Invalid shape rotation: 5400000 (expected a number from -360 to 360, in degrees)")) { helpers.drawing_number(5_400_000, helpers::TURN, [:rotation], "shape") }
+    assert_raise(ArgumentError.new("Invalid shape hidden: 1 (expected true or false)")) { helpers.drawing_flag(1, [:hidden], "shape") }
+    assert_raise(ArgumentError.new("Invalid chart series: 1 (expected an Array of Hashes)")) { helpers.drawing_list(1, [:series], "chart") }
+    error = assert_raise(ArgumentError) { helpers.drawing_enum(:line_cap, :butt, [:cap], "chart") }
+    assert_true(error.message.start_with?("Invalid chart cap: :butt (expected"), error.message)
+    error = assert_raise(ArgumentError) { helpers.drawing_color("nope", [:color], "chart") }
+    assert_true(error.message.start_with?("Invalid chart color: \"nope\" (expected a 6-digit RGB String"), error.message)
+  end
+
+  test "image_line gives the line of an image as line_color and line_width" do
+    assert_equal({}, helpers.image_line({}))
+    assert_equal({ line_color: "FF0000" }, helpers.image_line({ color: "FF0000" }))
+    assert_equal({ line_width: 19_050 }, helpers.image_line({ width: 1.5 }))
+    assert_equal({ line_color: { scheme: "accent1", transforms: [{ type: "alpha", val: 50_000 }] }, line_width: 0 }, helpers.image_line({ color: { scheme: :accent1, alpha: 50 }, width: 0 }))
+    line = Xlsxrb::Elements::DrawingLine.new(color: "FF0000", width: 2)
+    assert_equal({ line_color: "FF0000", line_width: 25_400 }, helpers.image_line(line))
+    assert_equal(%i[line_color line_width], helpers.image_line(line).keys)
+    # A key that the line of an image cannot hold yet is rejected, not dropped.
+    {
+      { none: true } => "none", { color: "FF0000", dash: :dash } => "dash", { width: 1, custom_dash: [{ dash: 1, space: 1 }] } => "custom_dash", { cap: :round } => "cap",
+      { compound: :double } => "compound", { alignment: :inset } => "alignment", { join: :miter, miter_limit: 800 } => "join", { head_end: { type: :arrow } } => "head_end",
+      { tail_end: { type: :arrow } } => "tail_end"
+    }.each do |value, key|
+      assert_raise(ArgumentError.new("image line: { #{key}: } is not available for an image yet; its line takes color: and width:")) { helpers.image_line(value) }
+    end
+    assert_raise(ArgumentError.new("image line: { color: } takes alpha: and transforms: with scheme: only; with rgb: they are not available for image yet")) do
+      helpers.image_line({ color: { rgb: "FF0000", alpha: 50 } })
+    end
+    assert_raise(ArgumentError.new("Invalid image line: { width: }: 12700 (expected a number from 0 to 1584, in points)")) { helpers.image_line({ width: 12_700 }) }
+    assert_raise(ArgumentError.new("unknown keyword: :line_width for image line:; use :width")) { helpers.image_line({ line_width: 1 }) }
+    assert_raise(ArgumentError.new("Invalid image line: 1 (expected a Hash)")) { helpers.image_line(1) }
+  end
+
+  test "held_image_keywords stores the keywords of an image that 0.4.0 adds as an image holds them" do
+    assert_equal({}, helpers.held_image_keywords({}, "image"))
+    assert_equal({ title: "t", line_width: 5 }, helpers.held_image_keywords({ title: "t", line_width: 5 }, "image"))
+    given = { title: "t", line: { color: "FF0000", width: 1 }, source_rect: { top: 10, left: -2.5 }, alpha_modulation: 75.5 }
+    assert_equal({ title: "t", line_color: "FF0000", line_width: 12_700, src_rect: { top: 10_000, left: -2500 }, alpha_mod_fix: 75_500 }, helpers.held_image_keywords(given, "image"))
+    assert_equal({ title: "t", line: { color: "FF0000", width: 1 }, source_rect: { top: 10, left: -2.5 }, alpha_modulation: 75.5 }, given)
+    # A SourceRect is taken with its sides in percent, and a SourceRect only.
+    assert_equal({ src_rect: { top: 10_000 } }, helpers.held_image_keywords({ source_rect: Xlsxrb::Elements::SourceRect.new(top: 10) }, "image"))
+    assert_raise(ArgumentError) { helpers.held_image_keywords({ source_rect: Class.new(Xlsxrb::Elements::SourceRect).new(top: 10) }, "image") }
+    # nil is a keyword that is not given, and an empty Hash is given.
+    assert_equal({}, helpers.held_image_keywords({ line: nil, source_rect: nil, alpha_modulation: nil }, "image"))
+    assert_equal({ src_rect: {} }, helpers.held_image_keywords({ line: {}, source_rect: {} }, "image"))
+    assert_equal({ alpha_mod_fix: 0 }, helpers.held_image_keywords({ alpha_modulation: 0 }, "image"))
+    # The ranges are those of the keywords.
+    {
+      { alpha_modulation: 101 } => "Invalid image alpha_modulation: 101 (expected a number from 0 to 100, in percent)",
+      { alpha_modulation: -1 } => "Invalid image alpha_modulation: -1 (expected a number from 0 to 100, in percent)",
+      { source_rect: { top: 101 } } => "Invalid image source_rect: { top: }: 101 (expected a number from -100 to 100, in percent)",
+      { source_rect: { bottom: -101 } } => "Invalid image source_rect: { bottom: }: -101 (expected a number from -100 to 100, in percent)",
+      { source_rect: { t: 1 } } => "unknown keyword: :t for image source_rect:; use :top",
+      { source_rect: "A1" } => "Invalid image source_rect: \"A1\" (expected a Hash)",
+      { line: { width: -1 } } => "Invalid image line: { width: }: -1 (expected a number from 0 to 1584, in points)"
+    }.each { |value, message| assert_raise(ArgumentError.new(message), value.inspect) { helpers.held_image_keywords(value, "image") } }
+    assert_equal({ src_rect: { top: 100_000, bottom: -100_000 }, alpha_mod_fix: 100_000 }, helpers.held_image_keywords({ source_rect: { top: 100, bottom: -100 }, alpha_modulation: 100 }, "image"))
+    # A keyword and the one it replaces are not taken together, whatever their values.
+    { line_color: :line, line_width: :line, src_rect: :source_rect, alpha_mod_fix: :alpha_modulation }.each do |held, replacement|
+      error = assert_raise(ArgumentError) { helpers.held_image_keywords({ held => nil, replacement => nil }, "Elements::Image") }
+      assert_equal("Elements::Image takes #{replacement.inspect} or #{held.inspect}, not both", error.message)
+    end
+  end
+
+  test "image_keywords checks the keywords of image, warns for the ones that 0.4.0 rejects, and gives what an image holds" do
+    quiet = capture_warnings do
+      assert_equal({}, helpers.image_keywords({}))
+      assert_equal({ title: "t", edit_as: :absolute, line_color: "FF0000", line_width: 12_700, src_rect: Xlsxrb::Elements::SourceRect.new(top: 10_000), alpha_mod_fix: 75_000 },
+                   helpers.image_keywords({ "title" => "t", edit_as: :absolute, line: { color: :red, width: 1 }, source_rect: { top: 10 }, alpha_modulation: 75 }))
+      # A rectangle without a side is no rectangle.
+      assert_equal({ src_rect: nil }, helpers.image_keywords({ source_rect: {} }))
+      assert_equal({ title: nil }, helpers.image_keywords({ title: nil }))
+    end
+    assert_equal("", quiet)
+    held = nil
+    warnings = capture_warnings { held = helpers.image_keywords({ line_color: :red, line_width: 12_700, src_rect: { top: 10_000 }, alpha_mod_fix: 75_000 }) }
+    assert_equal({ line_color: "FF0000", line_width: 12_700, src_rect: Xlsxrb::Elements::SourceRect.new(top: 10_000), alpha_mod_fix: 75_000 }, held)
+    assert_equal(["keyword :line_color for image is deprecated; use line: { color: }.", "keyword :line_width for image is deprecated; use line: { width: } in points.",
+                  "keyword :src_rect for image is deprecated; use source_rect: in percent.", "keyword :alpha_mod_fix for image is deprecated; use alpha_modulation: in percent."],
+                 warnings.lines.map { |line| line[/DEPRECATION\] (.*) It will be rejected in version 0\.4\.0\.$/, 1] })
+    without_warnings do
+      assert_equal({ src_rect: nil }, helpers.image_keywords({ src_rect: {} }))
+      assert_equal({ line_color: { scheme: "accent1" } }, helpers.image_keywords({ line_color: { scheme: "accent1" } }))
+      assert_raise(ArgumentError.new("image takes :line or :line_color, not both")) { helpers.image_keywords({ line: { width: 1 }, line_color: "FF0000" }) }
+      error = assert_raise(ArgumentError) { helpers.image_keywords({ line_color: "nope" }) }
+      assert_true(error.message.start_with?("Invalid image line_color color: \"nope\""), error.message)
+    end
+    assert_raise(ArgumentError.new("unknown keyword: :ext for image; use :extension")) { helpers.image_keywords({ ext: "png" }) }
+    assert_raise(ArgumentError.new("unknown keyword: :sorce_rect for image; did you mean :source_rect?")) { helpers.image_keywords({ sorce_rect: {} }) }
+    # A keyword that 0.4.0 rejects is not suggested.
+    assert_raise(ArgumentError.new("unknown keyword: :alpha_mod_fx for image; did you mean :alpha_modulation?")) { helpers.image_keywords({ alpha_mod_fx: 1 }) }
+    error = assert_raise(ArgumentError) { helpers.image_keywords({ edit_as: :nope }) }
+    assert_true(error.message.start_with?("Invalid edit_as: :nope"), error.message)
+  end
 
   test "key_path writes the keys of a path as they are written in a call" do
     helpers = Xlsxrb::DslHelpers

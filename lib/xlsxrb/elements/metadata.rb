@@ -4413,12 +4413,13 @@ module Xlsxrb
       end
     end
 
-    # Part of an image that is shown (<a:srcRect>): how much of each side is cropped, in
-    # thousandths of a percent of the width or height of the image.
+    # Part of an image that is shown (<a:srcRect>): how much of each side is cropped, as a
+    # share of the width or height of the image. {Image#source_rect} gives the sides in percent,
+    # and {Image#src_rect}, which 0.4.0 removes, in thousandths of a percent.
     #
     # @example
-    #   rect = Elements::SourceRect.new(top: 10_000, left: 5_000)
-    #   rect.top #=> 10000
+    #   rect = Elements::SourceRect.new(top: 10, left: 5)
+    #   rect.top #=> 10
     #
     # @api public
     class SourceRect
@@ -4427,19 +4428,19 @@ module Xlsxrb
       value_attributes :top, :bottom, :left, :right
 
       # Crop from the top edge (`t`), or nil.
-      attr_reader :top #: Integer?
+      attr_reader :top #: (Integer | Float)?
       # Crop from the bottom edge (`b`), or nil.
-      attr_reader :bottom #: Integer?
+      attr_reader :bottom #: (Integer | Float)?
       # Crop from the left edge (`l`), or nil.
-      attr_reader :left #: Integer?
+      attr_reader :left #: (Integer | Float)?
       # Crop from the right edge (`r`), or nil.
-      attr_reader :right #: Integer?
+      attr_reader :right #: (Integer | Float)?
 
-      # @param top [Integer, nil] Crop from the top edge; 10_000 is 10% of the height.
-      # @param bottom [Integer, nil] Crop from the bottom edge.
-      # @param left [Integer, nil] Crop from the left edge; 10_000 is 10% of the width.
-      # @param right [Integer, nil] Crop from the right edge.
-      #: (?top: Integer?, ?bottom: Integer?, ?left: Integer?, ?right: Integer?) -> void
+      # @param top [Integer, Float, nil] Crop from the top edge.
+      # @param bottom [Integer, Float, nil] Crop from the bottom edge.
+      # @param left [Integer, Float, nil] Crop from the left edge.
+      # @param right [Integer, Float, nil] Crop from the right edge.
+      #: (?top: (Integer | Float)?, ?bottom: (Integer | Float)?, ?left: (Integer | Float)?, ?right: (Integer | Float)?) -> void
       def initialize(top: nil, bottom: nil, left: nil, right: nil)
         @top = top
         @bottom = bottom

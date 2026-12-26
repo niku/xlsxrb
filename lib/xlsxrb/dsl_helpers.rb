@@ -188,6 +188,85 @@ module Xlsxrb
       options
     end
 
+    # The keywords of +image+ that 0.4.0 rejects, each with what replaces it, as {rename_keywords}
+    # takes them.
+    IMAGE_KEYWORDS = {
+      deprecated: {
+        line_color: "line: { color: }", line_width: "line: { width: } in points",
+        src_rect: "source_rect: in percent", alpha_mod_fix: "alpha_modulation: in percent"
+      }.freeze
+    }.freeze
+    # The keyword of an image that takes the place of each keyword an image holds.
+    IMAGE_KEYWORD_PAIRS = { line_color: :line, line_width: :line, src_rect: :source_rect, alpha_mod_fix: :alpha_modulation }.freeze
+    # The keys of what {drawing_line} returns that the line of an image can hold.
+    IMAGE_LINE_KEYS = %i[color width width_points].freeze
+    private_constant :IMAGE_KEYWORDS, :IMAGE_KEYWORD_PAIRS, :IMAGE_LINE_KEYS
+
+    # Returns the keywords of +image+ as an image holds them, and warns for each keyword that
+    # 0.4.0 rejects. +line:+, +source_rect:+, and +alpha_modulation:+ are converted as
+    # {held_image_keywords} describes, and a rectangle without a side is no rectangle.
+    #
+    # @param opts [Hash] The keywords of +image+ other than the ones of its signature.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is unknown, or a value is not what its keyword takes.
+    # @api private
+    #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    def self.image_keywords(opts)
+      opts = validate_allowed_keywords(opts, allowed: IMAGE_KEYS, context: "image", aliases: { ext: :extension }, changes: IMAGE_KEYWORDS)
+      validate_enum_fields!(opts, { edit_as: :edit_as })
+      opts[:line_color] = normalize_drawing_color!(opts.fetch(:line_color), context: "image line_color") if opts.key?(:line_color)
+      held = held_image_keywords(opts, "image")
+      held[:src_rect] = image_source_rect(held.fetch(:src_rect)) if held.key?(:src_rect)
+      held
+    end
+
+    # Returns +opts+ with the keywords of an image that 0.4.0 adds stored as an image holds them
+    # today: +line:+ (<tt>{ color:, width: }</tt>, the width in points) as +line_color+ and
+    # +line_width+ in EMU, +source_rect:+ (sides in percent, -100 to 100) as +src_rect+ in
+    # thousandths of a percent, and +alpha_modulation:+ (percent, 0 to 100) as +alpha_mod_fix+ in
+    # thousandths of a percent. The other keys are returned as they are.
+    #
+    # @param opts [Hash{Symbol => Object}] Keywords of an image.
+    # @param context [String] What takes the keywords, for the message of a keyword given twice.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is given together with the one it replaces, or a value
+    #   is not what its keyword takes.
+    # @api private
+    #: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+    def self.held_image_keywords(opts, context)
+      IMAGE_KEYWORD_PAIRS.each do |held, replacement|
+        raise ArgumentError, "#{context} takes #{replacement.inspect} or #{held.inspect}, not both" if opts.key?(replacement) && opts.key?(held)
+      end
+      held = opts.except(:line, :source_rect, :alpha_modulation)
+      line = opts[:line]
+      held.update(image_line(line)) unless line.nil?
+      rect = opts[:source_rect]
+      rect = rect.to_hash if rect.instance_of?(Elements::SourceRect)
+      held[:src_rect] = drawing_rect(rect, SIGNED_FIXED_PERCENT, [:source_rect], "image") unless rect.nil?
+      alpha = opts[:alpha_modulation]
+      held[:alpha_mod_fix] = drawing_number(alpha, FIXED_PERCENT, [:alpha_modulation], "image") unless alpha.nil?
+      held
+    end
+
+    # Returns the +line:+ of an image as an image holds it: +line_color+ and +line_width+.
+    #
+    # @param value [Hash, Elements::DrawingLine] The value of the keyword.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If {drawing_line} rejects +value+, or it has a key that the line of
+    #   an image cannot hold yet.
+    # @api private
+    #: (untyped value) -> Hash[Symbol, untyped]
+    def self.image_line(value)
+      line = drawing_line(value, [:line], "image")
+      unavailable = (line.keys - IMAGE_LINE_KEYS).first
+      raise ArgumentError, "#{drawing_label([:line, unavailable], "image")} is not available for an image yet; its line takes color: and width:" if unavailable
+
+      held = {} #: Hash[Symbol, untyped]
+      held[:line_color] = held_drawing_color(line.fetch(:color), %i[line color], "image") if line.key?(:color)
+      held[:line_width] = line.fetch(:width) if line.key?(:width)
+      held
+    end
+
     # Returns the +src_rect:+ of an image as a file holds it: an {Elements::SourceRect}, or
     # nil for a rectangle without a side, which is read back as no rectangle.
     #
@@ -2174,10 +2253,21 @@ module Xlsxrb
     # @api private
     #: (Array[untyped] path) -> String
     def self.key_path(path)
-      *holders, key = path
-      holders.reverse_each.reduce("#{Array(key).first}:") do |inner, holder|
-        holder.instance_of?(Array) ? "#{holder.first}: [{ #{inner} }]" : "#{holder}: { #{inner} }"
+      path.reverse_each.reduce("") do |inner, key|
+        name = Array(key).first
+        next "#{name}:" if inner.empty?
+
+        key.instance_of?(Array) ? "#{name}: [{ #{inner} }]" : "#{name}: { #{inner} }"
       end
+    end
+
+    # The text that names a key in front of its value in a message. A key at the top level
+    # ends with its colon, which the message gives.
+    #
+    # @api private
+    #: (Array[untyped] path, String context) -> String
+    def self.drawing_subject(path, context)
+      drawing_label(path, context).delete_suffix(":")
     end
 
     # Returns a value object of a color, a line, or a fill as the Hash of its nested keyword,
@@ -2223,7 +2313,7 @@ module Xlsxrb
     def self.drawing_flag(value, path, context)
       return value if [true, false, nil].include?(value)
 
-      raise ArgumentError, "Invalid #{drawing_label(path, context)}: #{value.inspect} (expected true or false)"
+      raise ArgumentError, "Invalid #{drawing_subject(path, context)}: #{value.inspect} (expected true or false)"
     end
 
     # Returns +value+, which is an Array.
@@ -2234,7 +2324,7 @@ module Xlsxrb
     def self.drawing_list(value, path, context)
       return value if value.is_a?(Array)
 
-      raise ArgumentError, "Invalid #{drawing_label(path, context)}: #{value.inspect} (expected an Array of Hashes)"
+      raise ArgumentError, "Invalid #{drawing_subject(path, context)}: #{value.inspect} (expected an Array of Hashes)"
     end
 
     # Returns the number +value+, given in points, percent, or degrees, as the Integer that
@@ -2247,7 +2337,7 @@ module Xlsxrb
     def self.drawing_number(value, spec, path, context)
       range, unit, turn = spec
       valid = case value when Integer, Float then range.cover?(value) end
-      raise ArgumentError, "Invalid #{drawing_label(path, context)}: #{value.inspect} (expected a number from #{range.begin} to #{range.end}, in #{unit})" unless valid
+      raise ArgumentError, "Invalid #{drawing_subject(path, context)}: #{value.inspect} (expected a number from #{range.begin} to #{range.end}, in #{unit})" unless valid
 
       Elements::DrawingUnits.to_ooxml(value, unit, turn)
     end
@@ -2258,7 +2348,7 @@ module Xlsxrb
     # @api private
     #: (Symbol category, untyped value, Array[untyped] path, String context) -> String?
     def self.drawing_enum(category, value, path, context)
-      Elements::Enums.to_xml(category, Elements::Enums.normalize_input!(category, value, name: drawing_label(path, context)))
+      Elements::Enums.to_xml(category, Elements::Enums.normalize_input!(category, value, name: drawing_subject(path, context)))
     end
 
     # Returns the 6 RGB digits of a color given outside a Hash, or as the +rgb:+ of one.
@@ -2272,7 +2362,7 @@ module Xlsxrb
       rescue ArgumentError
         nil
       end
-      rgb || raise(ArgumentError, "Invalid #{label}: #{value.inspect} (expected a 6-digit RGB String, \"#RGB\", a named color Symbol, or an opaque Elements::Color)")
+      rgb || raise(ArgumentError, "Invalid #{label.delete_suffix(":")}: #{value.inspect} (expected a 6-digit RGB String, \"#RGB\", a named color Symbol, or an opaque Elements::Color)")
     end
 
     # @api private
@@ -3029,6 +3119,7 @@ module Xlsxrb
       width_emu height_emu
       edit_as published macro name description title hidden no_change_aspect no_crop
       alpha_mod_fix src_rect rotation line_color line_width locks_with_sheet prints_with_sheet
+      line source_rect alpha_modulation
     ].freeze
     SHAPE_KEYS = %i[
       preset text name description title hidden macro textlink f_locks_text no_grp no_rot

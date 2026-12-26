@@ -14,6 +14,12 @@ module Xlsxrb
     #   image.content_type   #=> "image/png"
     #   image.data           #=> "\x89PNG..."
     #
+    # @example Read the border line and the crop of an image
+    #   image = Elements::Image.new(filename: "a.png", line: { color: "FF0000", width: 1.5 }, source_rect: { top: 10 })
+    #   image.line.width       #=> 1.5
+    #   image.line.color.rgb   #=> "FF0000"
+    #   image.source_rect.top  #=> 10.0
+    #
     # @api public
     class Image
       include ValueObject
@@ -22,13 +28,19 @@ module Xlsxrb
 
       KEY_ALIASES = { cx: :width_emu, cy: :height_emu }.freeze
 
+      # The keywords that 0.4.0 holds in place of the ones an image holds today, each with the
+      # attributes it gives.
+      REPLACING_KEYWORDS = { line: %i[line_color line_width], source_rect: %i[src_rect], alpha_modulation: %i[alpha_mod_fix] }.freeze
+      private_constant :REPLACING_KEYWORDS
+
       value_attributes(
         :name, :filename, :content_type, :data,
         :from_column, :from_row, :to_column, :to_row, :width_emu, :height_emu, :unmapped_data,
         :from_column_offset, :from_row_offset, :to_column_offset, :to_row_offset,
         :description, :title, :hidden, :macro, :no_change_aspect, :no_crop,
         :line_color, :line_width, :rotation, :src_rect, :alpha_mod_fix,
-        :edit_as, :locks_with_sheet, :prints_with_sheet, :published
+        :edit_as, :locks_with_sheet, :prints_with_sheet, :published,
+        extra_keywords: %i[line source_rect alpha_modulation]
       )
 
       # Image or shape name, or nil.
@@ -67,16 +79,8 @@ module Xlsxrb
       attr_reader :title #: String?
       # Assigned macro name, or nil.
       attr_reader :macro #: String?
-      # Border line RGB hex string or scheme hash, or nil.
-      attr_reader :line_color #: (String | Hash[Symbol, untyped])?
-      # Border line width in EMUs, or nil.
-      attr_reader :line_width #: Integer?
       # Rotation angle in 60,000ths of a degree, or nil.
       attr_reader :rotation #: Integer?
-      # Source crop rectangle (`{ top:, bottom:, left:, right: }`), or nil.
-      attr_reader :src_rect #: Elements::SourceRect?
-      # Fixed alpha opacity modifier in 1,000ths of a percent, or nil.
-      attr_reader :alpha_mod_fix #: Integer?
       # Anchor resize behavior (:two_cell, :one_cell, :absolute), or nil.
       attr_reader :edit_as #: (Symbol | String)?
 
@@ -116,23 +120,39 @@ module Xlsxrb
       # @param macro [String, nil] Assigned macro name.
       # @param no_change_aspect [Boolean, nil] Whether aspect ratio lock (`noChangeAspect`) is set.
       # @param no_crop [Boolean, nil] Whether crop lock (`noCrop`) is set.
-      # @param line_color [String, Hash, nil] Border line RGB hex string or `{ scheme: }` hash.
-      # @param line_width [Integer, nil] Border line width in EMUs.
+      # @param line_color [String, Hash, nil] Border line RGB hex string or `{ scheme: }` hash. 0.4.0 takes +line:+ in its place.
+      # @param line_width [Integer, nil] Border line width in EMUs. 0.4.0 takes +line:+ in its place.
       # @param rotation [Integer, nil] Rotation angle in 60,000ths of a degree.
       # @param src_rect [Elements::SourceRect, Hash, nil] Source crop rectangle: an {Elements::SourceRect},
-      #   or a Hash of its keywords (`{ top:, bottom:, left:, right: }`).
+      #   or a Hash of its keywords (`{ top:, bottom:, left:, right: }`), in 1,000ths of a percent.
+      #   0.4.0 takes +source_rect:+ in its place.
       # @param alpha_mod_fix [Integer, nil] Fixed alpha opacity modifier in 1,000ths of a percent.
+      #   0.4.0 takes +alpha_modulation:+ in its place.
       # @param edit_as [Symbol, String, nil] Anchor resize behavior (:two_cell, :one_cell, :absolute).
       # @param locks_with_sheet [Boolean, nil] Whether object locks with worksheet protection (`fLocksWithSheet`).
       # @param prints_with_sheet [Boolean, nil] Whether object is printed with worksheet (`fPrintsWithSheet`).
       # @param published [Boolean, nil] Whether object is published (`fPublished`).
-      #: (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line_color: (String | Hash[Symbol, untyped])?, ?line_width: Integer?, ?rotation: Integer?, ?src_rect: (Elements::SourceRect | Hash[Symbol, untyped])?, ?alpha_mod_fix: Integer?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
+      # @param line [Elements::DrawingLine, Hash, nil] Border line: `{ color:, width: }`, the width in points.
+      #   Not together with +line_color:+ or +line_width:+.
+      # @param source_rect [Elements::SourceRect, Hash, nil] Source crop rectangle with its sides in percent
+      #   (`{ top:, bottom:, left:, right: }`, -100 to 100). Not together with +src_rect:+.
+      # @param alpha_modulation [Integer, Float, nil] Opacity in percent, 0 to 100. Not together with +alpha_mod_fix:+.
+      # @raise [ArgumentError] If +line:+, +source_rect:+, or +alpha_modulation:+ is given together with the
+      #   keyword it replaces, or has a value its keyword of +image+ rejects.
+      #: (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line_color: (String | Hash[Symbol, untyped])?, ?line_width: Integer?, ?rotation: Integer?, ?src_rect: (Elements::SourceRect | Hash[Symbol, untyped])?, ?alpha_mod_fix: Integer?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?source_rect: (Elements::SourceRect | Hash[Symbol, untyped])?, ?alpha_modulation: (Integer | Float)?) -> void
       def initialize(filename:, name: nil, content_type: nil, data: nil, from_column: nil, from_row: 0,
                      to_column: nil, to_row: nil, width_emu: nil, height_emu: nil, unmapped_data: EMPTY_HASH,
                      from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil,
                      description: nil, title: nil, hidden: nil, macro: nil, no_change_aspect: nil, no_crop: nil,
                      line_color: nil, line_width: nil, rotation: nil, src_rect: nil, alpha_mod_fix: nil,
-                     edit_as: nil, locks_with_sheet: nil, prints_with_sheet: nil, published: nil)
+                     edit_as: nil, locks_with_sheet: nil, prints_with_sheet: nil, published: nil,
+                     line: nil, source_rect: nil, alpha_modulation: nil)
+        held = DslHelpers.held_image_keywords(
+          {
+            line_color: line_color, line_width: line_width, src_rect: src_rect, alpha_mod_fix: alpha_mod_fix,
+            line: line, source_rect: source_rect, alpha_modulation: alpha_modulation
+          }.compact, "Elements::Image"
+        )
         @name = name
         @filename = filename
         ext = File.extname(filename).delete_prefix(".").downcase
@@ -155,16 +175,103 @@ module Xlsxrb
         @macro = macro
         @no_change_aspect = no_change_aspect
         @no_crop = no_crop
-        @line_color = line_color
-        @line_width = line_width
+        @line_color = held[:line_color]
+        @line_width = held[:line_width]
         @rotation = rotation
-        @src_rect = MetadataRecord.part(SourceRect, :src_rect, src_rect)
-        @alpha_mod_fix = alpha_mod_fix
+        @src_rect = MetadataRecord.part(SourceRect, :src_rect, held[:src_rect])
+        @alpha_mod_fix = held[:alpha_mod_fix]
         @edit_as = Enums.from_xml(:edit_as, edit_as)
         @locks_with_sheet = locks_with_sheet
         @prints_with_sheet = prints_with_sheet
         @published = published
         freeze
+      end
+
+      # Returns the border line of the image, or nil for an image without one.
+      #
+      # @return [Elements::DrawingLine, nil]
+      # @api public
+      #: () -> Elements::DrawingLine?
+      def line
+        DrawingLine.from_ooxml(color: @line_color, width: @line_width)
+      end
+
+      # Returns the part of the image that is shown, with how much of each side is cropped in
+      # percent of the width or height of the image, or nil for an image that is not cropped.
+      #
+      # @return [Elements::SourceRect, nil]
+      # @api public
+      #: () -> Elements::SourceRect?
+      def source_rect
+        return nil unless @src_rect
+
+        SourceRect.new(**@src_rect.to_hash.transform_values { |side| DrawingUnits.from_ooxml(side, :percent) })
+      end
+
+      # Returns the opacity of the image in percent, or nil for an image that states none.
+      #
+      # @return [Float, nil]
+      # @api public
+      #: () -> Float?
+      def alpha_modulation
+        DrawingUnits.from_ooxml(@alpha_mod_fix, :percent)
+      end
+
+      # Returns the color of the border line as an RGB String or a Hash of a scheme color, or nil.
+      #
+      # @return [String, Hash{Symbol => Object}, nil]
+      # @deprecated Removed in 0.4.0. Read {#line}, whose +color+ holds it.
+      # @api public
+      #: () -> (String | Hash[Symbol, untyped])?
+      def line_color
+        Deprecation.warn("Elements::Image#line_color is deprecated and will be removed in 0.4.0; read line, whose color holds it.")
+        @line_color
+      end
+
+      # Returns the width of the border line in EMUs, or nil.
+      #
+      # @return [Integer, nil]
+      # @deprecated Removed in 0.4.0. Read {#line}, whose +width+ holds it in points.
+      # @api public
+      #: () -> Integer?
+      def line_width
+        Deprecation.warn("Elements::Image#line_width is deprecated and will be removed in 0.4.0; read line, whose width holds it in points.")
+        @line_width
+      end
+
+      # Returns the part of the image that is shown, with its sides in 1,000ths of a percent, or nil.
+      #
+      # @return [Elements::SourceRect, nil]
+      # @deprecated Removed in 0.4.0. Read {#source_rect}, which holds the sides in percent.
+      # @api public
+      #: () -> Elements::SourceRect?
+      def src_rect
+        Deprecation.warn("Elements::Image#src_rect is deprecated and will be removed in 0.4.0; read source_rect, which holds the sides in percent.")
+        @src_rect
+      end
+
+      # Returns the opacity of the image in 1,000ths of a percent, or nil.
+      #
+      # @return [Integer, nil]
+      # @deprecated Removed in 0.4.0. Read {#alpha_modulation}, which holds it in percent.
+      # @api public
+      #: () -> Integer?
+      def alpha_mod_fix
+        Deprecation.warn("Elements::Image#alpha_mod_fix is deprecated and will be removed in 0.4.0; read alpha_modulation, which holds it in percent.")
+        @alpha_mod_fix
+      end
+
+      # Returns a new image with the given attributes replaced. +line:+, +source_rect:+, and
+      # +alpha_modulation:+ replace what +line_color+ and +line_width+, +src_rect+, and
+      # +alpha_mod_fix+ hold, and nil for one of them clears it.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Image]
+      # @api public
+      #: (**untyped changes) -> self
+      def with(**changes)
+        cleared = REPLACING_KEYWORDS.slice(*changes.keys).values.flatten.to_h { |name| [name, nil] }
+        super(**cleared, **changes)
       end
 
       # Returns whether the image is hidden.
@@ -266,7 +373,7 @@ module Xlsxrb
       #: () -> Hash[Symbol, untyped]
       def to_h
         attributes = super.except(:unmapped_data)
-        attributes[:src_rect] = src_rect.to_hash if src_rect
+        attributes[:src_rect] = @src_rect.to_hash if @src_rect
         attributes.freeze
       end
 

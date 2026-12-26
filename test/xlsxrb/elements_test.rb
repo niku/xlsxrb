@@ -2211,12 +2211,12 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("OnLogoClick", direct.macro)
     assert_true(direct.no_change_aspect?)
     assert_true(direct.no_crop?)
-    assert_equal({ scheme: "accent1" }, direct.line_color)
-    assert_true(direct.line_color.frozen?)
-    assert_equal(25_400, direct.line_width)
+    assert_equal({ scheme: "accent1" }, held(direct, :line_color))
+    assert_true(held(direct, :line_color).frozen?)
+    assert_equal(25_400, held(direct, :line_width))
     assert_equal(5_400_000, direct.rotation)
-    assert_equal(Xlsxrb::Elements::SourceRect.new(top: 10_000, bottom: 20_000, left: 5_000, right: 15_000), direct.src_rect)
-    assert_equal(75_000, direct.alpha_mod_fix)
+    assert_equal(Xlsxrb::Elements::SourceRect.new(top: 10_000, bottom: 20_000, left: 5_000, right: 15_000), held(direct, :src_rect))
+    assert_equal(75_000, held(direct, :alpha_mod_fix))
     assert_equal(:two_cell, direct.edit_as)
     assert_false(direct.locks_with_sheet?)
     assert_false(direct.prints_with_sheet?)
@@ -2251,11 +2251,16 @@ class ElementsTest < Test::Unit::TestCase
       published: true
     }
 
-    build_bytes = Xlsxrb.write(Xlsxrb.build do |wb|
-      wb.sheet("Images") { |s| s.image(png_bytes, **image_opts) }
-    end)
-    stream_bytes = Xlsxrb.write do |wb|
-      wb.sheet("Images") { |s| s.image(png_bytes, **image_opts) }
+    # The keywords an image holds, which warn where image takes them.
+    build_bytes = without_warnings do
+      Xlsxrb.write(Xlsxrb.build do |wb|
+        wb.sheet("Images") { |s| s.image(png_bytes, **image_opts) }
+      end)
+    end
+    stream_bytes = without_warnings do
+      Xlsxrb.write do |wb|
+        wb.sheet("Images") { |s| s.image(png_bytes, **image_opts) }
+      end
     end
 
     [build_bytes, stream_bytes].each do |initial_bytes|
@@ -2275,11 +2280,11 @@ class ElementsTest < Test::Unit::TestCase
         assert_equal("OnLogoClick", loaded.macro)
         assert_true(loaded.no_change_aspect?)
         assert_true(loaded.no_crop?)
-        assert_equal("FF3366", loaded.line_color)
-        assert_equal(25_400, loaded.line_width)
+        assert_equal("FF3366", held(loaded, :line_color))
+        assert_equal(25_400, held(loaded, :line_width))
         assert_equal(5_400_000, loaded.rotation)
-        assert_equal(Xlsxrb::Elements::SourceRect.new(top: 10_000, bottom: 20_000, left: 5_000, right: 15_000), loaded.src_rect)
-        assert_equal(75_000, loaded.alpha_mod_fix)
+        assert_equal(Xlsxrb::Elements::SourceRect.new(top: 10_000, bottom: 20_000, left: 5_000, right: 15_000), held(loaded, :src_rect))
+        assert_equal(75_000, held(loaded, :alpha_mod_fix))
         assert_equal(:two_cell, loaded.edit_as)
         assert_false(loaded.locks_with_sheet?)
         assert_false(loaded.prints_with_sheet?)
@@ -5409,10 +5414,10 @@ class ElementsTest < Test::Unit::TestCase
     line_color = { rgb: "x" }
     image = Xlsxrb::Elements::Image.new(filename: "a.PNG", line_color: line_color)
     assert_equal(["image/png", 0], [image.content_type, image.from_column])
-    assert_equal(line_color, image.line_color)
-    assert_true(image.line_color.frozen?)
+    assert_equal(line_color, held(image, :line_color))
+    assert_true(held(image, :line_color).frozen?)
     assert_false(line_color.frozen?)
-    assert_equal("x", Xlsxrb::Elements::Image.new(filename: "a.png", line_color: "x").line_color)
+    assert_equal("x", held(Xlsxrb::Elements::Image.new(filename: "a.png", line_color: "x"), :line_color))
     assert_equal("application/octet-stream", Xlsxrb::Elements::Image.new(filename: "a.xyz").content_type)
     assert_equal("application/octet-stream", Xlsxrb::Elements::Image.new(filename: "noext").content_type)
     assert_equal("x/y", Xlsxrb::Elements::Image.new(filename: "a.png", content_type: "x/y").content_type)
@@ -7661,22 +7666,114 @@ class ElementsTest < Test::Unit::TestCase
   test "Image copies its option hashes and starts at the first row and column" do
     line = { rgb: "FF0000" }
     image = Xlsxrb::Elements::Image.new(filename: "a.png", line_color: line)
-    assert_equal(line, image.line_color)
-    assert_equal([true, false], [image.line_color.frozen?, line.frozen?])
+    assert_equal(line, held(image, :line_color))
+    assert_equal([true, false], [held(image, :line_color).frozen?, line.frozen?])
     assert_equal([0, 0], [image.from_row, image.from_column])
     plain = Xlsxrb::Elements::Image.new(filename: "a.png", line_color: "FF0000")
-    assert_equal("FF0000", plain.line_color)
-    assert_nil(plain.src_rect)
+    assert_equal("FF0000", held(plain, :line_color))
+    assert_nil(held(plain, :src_rect))
+  end
+
+  test "Image reads its line, its source rectangle, and its opacity in points and percent" do
+    elements = Xlsxrb::Elements
+    image = elements::Image.new(filename: "a.png", line_color: { scheme: "accent1", transforms: [{ type: "alpha", val: 50_000 }] }, line_width: 19_050,
+                                src_rect: { top: 10_000, left: 2_500 }, alpha_mod_fix: 75_000)
+    assert_equal(elements::DrawingLine.new(color: { scheme: :accent1, alpha: 50 }, width: 1.5), image.line)
+    assert_equal(elements::SourceRect.new(top: 10.0, left: 2.5), image.source_rect)
+    assert_true(image.source_rect.eql?(elements::SourceRect.new(top: 10.0, left: 2.5)))
+    assert_equal([75.0, Float], [image.alpha_modulation, image.alpha_modulation.class])
+    assert_equal([true, true], [image.line, image.source_rect].map { |part| Ractor.shareable?(part) })
+    assert_equal(elements::DrawingLine.new(width: 1), elements::Image.new(filename: "a.png", line_width: 12_700).line)
+    assert_equal(elements::DrawingLine.new(color: "FF0000"), elements::Image.new(filename: "a.png", line_color: "FF0000").line)
+    plain = elements::Image.new(filename: "a.png")
+    assert_equal([nil, nil, nil], [plain.line, plain.source_rect, plain.alpha_modulation])
+  end
+
+  test "Image takes line:, source_rect:, and alpha_modulation: and holds them as line_color, line_width, src_rect, and alpha_mod_fix" do
+    elements = Xlsxrb::Elements
+    line = elements::DrawingLine.new(color: { scheme: :accent1, alpha: 50 }, width: 1.5)
+    held = { line_color: { scheme: "accent1", transforms: [{ type: "alpha", val: 50_000 }] }, line_width: 19_050, src_rect: { top: 10_000, left: 2_500 }, alpha_mod_fix: 75_000 }
+    image = elements::Image.new(filename: "a.png", line: line, source_rect: { top: 10, left: 2.5 }, alpha_modulation: 75)
+    assert_equal(elements::Image.new(filename: "a.png", **held), image)
+    assert_equal(held, image.to_h.slice(*held.keys))
+    assert_equal(image, elements::Image.new(filename: "a.png", line: line.to_h, source_rect: image.source_rect, alpha_modulation: 75.0))
+    assert_equal([line, 75.0], [image.line, image.alpha_modulation])
+    # What an image holds is taken as before, without a warning, so that new(**to_h) gives the image.
+    assert_equal("", capture_warnings { assert_equal(image, elements::Image.new(**image.to_h)) })
+    assert_equal(%i[line source_rect alpha_modulation], elements::Image.const_get(:ALLOWED_KEYWORDS).last(3))
+
+    # A keyword and the one it replaces are not taken together.
+    { line: [{ width: 1 }, :line_color, "FF0000"], source_rect: [{ top: 1 }, :src_rect, { top: 1 }], alpha_modulation: [50, :alpha_mod_fix, 50_000] }.each do |name, (value, old, old_value)|
+      error = assert_raise(ArgumentError) { elements::Image.new(filename: "a.png", name => value, old => old_value) }
+      assert_equal("Elements::Image takes #{name.inspect} or #{old.inspect}, not both", error.message)
+    end
+    assert_raise(ArgumentError.new("Elements::Image takes :line or :line_width, not both")) { elements::Image.new(filename: "a.png", line: { color: "FF0000" }, line_width: 1) }
+    # A value is checked as image checks it.
+    assert_raise(ArgumentError.new("Invalid image line: { width: }: 12700 (expected a number from 0 to 1584, in points)")) { elements::Image.new(filename: "a.png", line: { width: 12_700 }) }
+    assert_raise(ArgumentError.new("Invalid image alpha_modulation: 75000 (expected a number from 0 to 100, in percent)")) { elements::Image.new(filename: "a.png", alpha_modulation: 75_000) }
+  end
+
+  test "Image#with replaces what line:, source_rect:, and alpha_modulation: stand for, and clears it for nil" do
+    elements = Xlsxrb::Elements
+    image = elements::Image.new(filename: "a.png", line: { color: "FF0000", width: 1.5 }, source_rect: { top: 10 }, alpha_modulation: 75, title: "t")
+    assert_same(image, image.with)
+    assert_equal(image.to_h.merge(title: "u"), image.with(title: "u").to_h)
+    assert_equal(image.to_h.merge(line_color: nil, line_width: 25_400), image.with(line: { width: 2 }).to_h)
+    assert_equal(image.to_h.merge(line_color: nil, line_width: nil), image.with(line: nil).to_h)
+    assert_equal(image.to_h.merge(src_rect: { left: 5000 }), image.with(source_rect: { left: 5 }).to_h)
+    assert_equal(image.to_h.except(:src_rect), image.with(source_rect: nil).to_h.except(:src_rect))
+    assert_nil(image.with(source_rect: nil).source_rect)
+    assert_equal(image.to_h.merge(alpha_mod_fix: 50_000), image.with(alpha_modulation: 50).to_h)
+    assert_nil(image.with(alpha_modulation: nil).alpha_modulation)
+    assert_equal(image.to_h.merge(line_width: 1), image.with(line_width: 1).to_h)
+    assert_raise(ArgumentError.new("Elements::Image takes :line or :line_color, not both")) { image.with(line: { width: 2 }, line_color: "00FF00") }
+    assert_equal(image.to_h.merge(line_color: nil, line_width: 25_400), image.with(line: { width: 2 }, line_color: nil).to_h)
+  end
+
+  test "Image warns for the readers of line_color, line_width, src_rect, and alpha_mod_fix, which leave in 0.4.0, at the line that reads them" do
+    color = { scheme: "accent1" }
+    image = Xlsxrb::Elements::Image.new(filename: "a.png", line_color: color, line_width: 19_050, src_rect: { top: 10_000 }, alpha_mod_fix: 75_000)
+    # Under RBS runtime checks the caller of a method is the wrapper, so the line is compared without them.
+    place = ->(warnings) { defined?(RBS::Test) ? nil : warnings[/\A(.*?): warning: /, 1] }
+    message = ->(name, advice) { "[Xlsxrb DEPRECATION] Elements::Image##{name} is deprecated and will be removed in 0.4.0; #{advice}\n" }
+    read = nil
+    line = __LINE__ + 1
+    warnings = capture_warnings { read = image.line_color }
+    assert_equal([color, true], [read, read.frozen?])
+    assert_equal(message.call(:line_color, "read line, whose color holds it."), warnings.sub(/\A.*?: warning: /, ""))
+    assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
+    line = __LINE__ + 1
+    warnings = capture_warnings { read = image.line_width }
+    assert_equal(19_050, read)
+    assert_equal(message.call(:line_width, "read line, whose width holds it in points."), warnings.sub(/\A.*?: warning: /, ""))
+    assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
+    line = __LINE__ + 1
+    warnings = capture_warnings { read = image.src_rect }
+    assert_equal(Xlsxrb::Elements::SourceRect.new(top: 10_000), read)
+    assert_equal(message.call(:src_rect, "read source_rect, which holds the sides in percent."), warnings.sub(/\A.*?: warning: /, ""))
+    assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
+    line = __LINE__ + 1
+    warnings = capture_warnings { read = image.alpha_mod_fix }
+    assert_equal(75_000, read)
+    assert_equal(message.call(:alpha_mod_fix, "read alpha_modulation, which holds it in percent."), warnings.sub(/\A.*?: warning: /, ""))
+    assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
+    # The new readers and what compares, copies, or shows an image do not warn.
+    quiet = capture_warnings do
+      [image.line, image.source_rect, image.alpha_modulation, image.to_h, image.hash, image.inspect, image.deconstruct_keys(nil)]
+      assert_equal(image, image.with(title: nil))
+      assert_equal(image, Xlsxrb::Elements::Image.new(**image.to_h))
+    end
+    assert_equal("", quiet)
   end
 
   test "Image holds its source rectangle as a SourceRect, made from a Hash of its sides" do
     rect = Xlsxrb::Elements::SourceRect.new(top: 1, right: 4)
     crop = { top: 1, right: 4 }
     image = Xlsxrb::Elements::Image.new(filename: "a.png", src_rect: crop)
-    assert_equal(rect, image.src_rect)
-    assert_instance_of(Xlsxrb::Elements::SourceRect, image.src_rect)
+    assert_equal(rect, held(image, :src_rect))
+    assert_instance_of(Xlsxrb::Elements::SourceRect, held(image, :src_rect))
     assert_false(crop.frozen?)
-    assert_same(rect, Xlsxrb::Elements::Image.new(filename: "a.png", src_rect: rect).src_rect)
+    assert_same(rect, held(Xlsxrb::Elements::Image.new(filename: "a.png", src_rect: rect), :src_rect))
     # to_h gives the rectangle as the Hash the constructor takes, and leaves it out when there is none.
     assert_equal({ top: 1, right: 4 }, image.to_h[:src_rect])
     assert_equal(image, Xlsxrb::Elements::Image.new(**image.to_h))

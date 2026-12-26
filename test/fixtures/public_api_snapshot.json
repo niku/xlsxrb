@@ -4694,9 +4694,16 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Image#alpha_mod_fix": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Integer?"
+        "() -> Integer?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::Image#alpha_modulation": {
+      "kind": "method",
+      "signatures": [
+        "() -> Float?"
       ],
       "deprecated": false
     },
@@ -4784,19 +4791,26 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Image#line_color": {
-      "kind": "attr_reader",
+    "Xlsxrb::Elements::Image#line": {
+      "kind": "method",
       "signatures": [
-        "(String | Hash[Symbol, untyped])?"
+        "() -> Elements::DrawingLine?"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Image#line_width": {
-      "kind": "attr_reader",
+    "Xlsxrb::Elements::Image#line_color": {
+      "kind": "method",
       "signatures": [
-        "Integer?"
+        "() -> (String | Hash[Symbol, untyped])?"
       ],
-      "deprecated": false
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::Image#line_width": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": true
     },
     "Xlsxrb::Elements::Image#locks_with_sheet?": {
       "kind": "method",
@@ -4868,12 +4882,19 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Image#src_rect": {
-      "kind": "attr_reader",
+    "Xlsxrb::Elements::Image#source_rect": {
+      "kind": "method",
       "signatures": [
-        "Elements::SourceRect?"
+        "() -> Elements::SourceRect?"
       ],
       "deprecated": false
+    },
+    "Xlsxrb::Elements::Image#src_rect": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::SourceRect?"
+      ],
+      "deprecated": true
     },
     "Xlsxrb::Elements::Image#title": {
       "kind": "attr_reader",
@@ -4942,6 +4963,13 @@
       "kind": "attr_reader",
       "signatures": [
         "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Image#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped changes) -> self"
       ],
       "deprecated": false
     },
@@ -6514,28 +6542,28 @@
     "Xlsxrb::Elements::SourceRect#bottom": {
       "kind": "attr_reader",
       "signatures": [
-        "Integer?"
+        "(Integer | Float)?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::SourceRect#left": {
       "kind": "attr_reader",
       "signatures": [
-        "Integer?"
+        "(Integer | Float)?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::SourceRect#right": {
       "kind": "attr_reader",
       "signatures": [
-        "Integer?"
+        "(Integer | Float)?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::SourceRect#top": {
       "kind": "attr_reader",
       "signatures": [
-        "Integer?"
+        "(Integer | Float)?"
       ],
       "deprecated": false
     },

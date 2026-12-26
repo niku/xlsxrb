@@ -1583,6 +1583,54 @@ class XsdValidationTest < Test::Unit::TestCase
     end
   end
 
+  # line:, source_rect:, and alpha_modulation: of an image take points and percent, and are
+  # written and held as the keywords they replace are.
+  def test_image_line_source_rect_and_alpha_modulation_xsd_validation_and_roundtrip
+    png = KitchenSinkWorkbook::MINIMAL_PNG
+    elements = Xlsxrb::Elements
+    color = { scheme: :accent1, alpha: 50, transforms: [{ type: :luminance_modulation, value: 75 }, { type: :gray }] }
+    new_form = lambda do |w|
+      w.sheet("Images") do |s|
+        s.row(["x"])
+        s.image(png, line: { color: color, width: 1.5 }, source_rect: { top: 10, left: 2.5, right: -5 }, alpha_modulation: 75)
+        s.image(png, from_column: 7, to_column: 9, line: elements::DrawingLine.new(color: "ff0000", width: 0.75), source_rect: elements::SourceRect.new(bottom: 100), alpha_modulation: 0)
+        s.image(png, from_column: 11, to_column: 13, line: {}, source_rect: {})
+      end
+    end
+    held_form = lambda do |w|
+      w.sheet("Images") do |s|
+        s.row(["x"])
+        s.image(png, line_color: { scheme: "accent1", transforms: [{ type: "alpha", val: 50_000 }, { type: "lumMod", val: 75_000 }, { type: "gray" }] }, line_width: 19_050,
+                     src_rect: { top: 10_000, left: 2500, right: -5000 }, alpha_mod_fix: 75_000)
+        s.image(png, from_column: 7, to_column: 9, line_color: "FF0000", line_width: 9525, src_rect: { bottom: 100_000 }, alpha_mod_fix: 0)
+        s.image(png, from_column: 11, to_column: 13)
+      end
+    end
+    lines = [elements::DrawingLine.new(color: color, width: 1.5), elements::DrawingLine.new(color: "FF0000", width: 0.75), nil]
+    rects = [elements::SourceRect.new(top: 10.0, left: 2.5, right: -5.0), elements::SourceRect.new(bottom: 100.0), nil]
+
+    assert_equal("", capture_warnings { validated_parts(new_form, "xl/drawings/drawing1.xml") })
+    drawings = validated_parts(new_form, "xl/drawings/drawing1.xml")
+    assert_equal(without_warnings { validated_parts(held_form, "xl/drawings/drawing1.xml") }.map(&:to_xml), drawings.map(&:to_xml))
+    drawings.each do |drawing|
+      assert_equal(%w[19050 9525], drawing.xpath("//pic/spPr/ln/@w").map(&:value))
+      assert_equal(%w[alpha lumMod gray], drawing.xpath("//pic/spPr/ln/solidFill/schemeClr/*").map(&:name))
+      assert_equal(%w[75000 0], drawing.xpath("//blip/alphaModFix/@amt").map(&:value))
+      assert_equal([%w[10000 2500 -5000], ["100000"]], drawing.xpath("//srcRect").map { |rect| %w[t l r b].filter_map { |side| rect[side] } })
+    end
+
+    built = Xlsxrb.build(&new_form)
+    held = without_warnings { Xlsxrb.build(&held_form) }
+    assert_equal(held, built)
+    [built, Xlsxrb.load(StringIO.new(Xlsxrb.write(built))), Xlsxrb.load(StringIO.new(Xlsxrb.write(&new_form)))].each do |workbook|
+      images = workbook.sheet(0).images
+      assert_equal(held.sheet(0).images, images)
+      assert_equal(lines, images.map(&:line))
+      assert_equal(rects, images.map(&:source_rect))
+      assert_equal([75.0, 0.0, nil], images.map(&:alpha_modulation))
+    end
+  end
+
   # A color transform that takes no value is an element without attributes.
   def test_color_transforms_of_every_type_xsd_validation
     valueless = Xlsxrb::Ooxml::Writer::VALUELESS_COLOR_TRANSFORMS
@@ -1595,7 +1643,8 @@ class XsdValidationTest < Test::Unit::TestCase
       end
     end
 
-    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
+    # line_color: of an image takes the transforms as an image holds them, and warns.
+    without_warnings { validated_parts(definition, "xl/drawings/drawing1.xml") }.each do |drawing|
       %w[//sp/spPr/solidFill/srgbClr //sp/spPr/ln/solidFill/schemeClr //pic/spPr/ln/solidFill/schemeClr].each do |color|
         written = drawing.xpath("#{color}/*")
         assert_equal(Xlsxrb::Ooxml::Writer::COLOR_TRANSFORMS, written.map(&:name), color)

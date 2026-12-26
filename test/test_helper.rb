@@ -147,6 +147,11 @@ module Test
         result
       end
 
+      # Returns the attribute +name+ of a value object without the warning of its reader.
+      def held(record, name)
+        record.deconstruct_keys([name])[name]
+      end
+
       # Returns the options Hash of a value object without the warning of its options reader.
       def options_of(record)
         record.deconstruct_keys([:options])[:options]

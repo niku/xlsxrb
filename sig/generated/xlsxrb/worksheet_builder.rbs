@@ -625,6 +625,10 @@ module Xlsxrb
     # @param to_column [Integer, nil] Bottom-right ending column (0-based).
     # @param to_row [Integer] Bottom-right ending row (0-based).
     # @param opts [Hash] Additional image anchoring options.
+    # @option opts [Hash, Elements::DrawingLine] :line Border line: `{ color:, width: }`, the width in points.
+    # @option opts [Hash, Elements::SourceRect] :source_rect Part of the image that is shown: how much of each
+    #   side is cropped, in percent (`{ top:, bottom:, left:, right: }`, -100 to 100).
+    # @option opts [Integer, Float] :alpha_modulation Opacity in percent, 0 to 100.
     # @return [void]
     # @api public
     # : (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void

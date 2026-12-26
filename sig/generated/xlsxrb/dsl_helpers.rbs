@@ -101,6 +101,52 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.sort_state_options: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
 
+    # The keywords of +image+ that 0.4.0 rejects, each with what replaces it, as {rename_keywords}
+    # takes them.
+    IMAGE_KEYWORDS: untyped
+
+    # The keyword of an image that takes the place of each keyword an image holds.
+    IMAGE_KEYWORD_PAIRS: untyped
+
+    # The keys of what {drawing_line} returns that the line of an image can hold.
+    IMAGE_LINE_KEYS: untyped
+
+    # Returns the keywords of +image+ as an image holds them, and warns for each keyword that
+    # 0.4.0 rejects. +line:+, +source_rect:+, and +alpha_modulation:+ are converted as
+    # {held_image_keywords} describes, and a rectangle without a side is no rectangle.
+    #
+    # @param opts [Hash] The keywords of +image+ other than the ones of its signature.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is unknown, or a value is not what its keyword takes.
+    # @api private
+    # : (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    def self.image_keywords: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+
+    # Returns +opts+ with the keywords of an image that 0.4.0 adds stored as an image holds them
+    # today: +line:+ (<tt>{ color:, width: }</tt>, the width in points) as +line_color+ and
+    # +line_width+ in EMU, +source_rect:+ (sides in percent, -100 to 100) as +src_rect+ in
+    # thousandths of a percent, and +alpha_modulation:+ (percent, 0 to 100) as +alpha_mod_fix+ in
+    # thousandths of a percent. The other keys are returned as they are.
+    #
+    # @param opts [Hash{Symbol => Object}] Keywords of an image.
+    # @param context [String] What takes the keywords, for the message of a keyword given twice.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is given together with the one it replaces, or a value
+    #   is not what its keyword takes.
+    # @api private
+    # : (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+    def self.held_image_keywords: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+
+    # Returns the +line:+ of an image as an image holds it: +line_color+ and +line_width+.
+    #
+    # @param value [Hash, Elements::DrawingLine] The value of the keyword.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If {drawing_line} rejects +value+, or it has a key that the line of
+    #   an image cannot hold yet.
+    # @api private
+    # : (untyped value) -> Hash[Symbol, untyped]
+    def self.image_line: (untyped value) -> Hash[Symbol, untyped]
+
     # Returns the +src_rect:+ of an image as a file holds it: an {Elements::SourceRect}, or
     # nil for a rectangle without a side, which is read back as no rectangle.
     #
@@ -1187,6 +1233,13 @@ module Xlsxrb
     # @api private
     # : (Array[untyped] path) -> String
     def self.key_path: (Array[untyped] path) -> String
+
+    # The text that names a key in front of its value in a message. A key at the top level
+    # ends with its colon, which the message gives.
+    #
+    # @api private
+    # : (Array[untyped] path, String context) -> String
+    def self.drawing_subject: (Array[untyped] path, String context) -> String
 
     # Returns a value object of a color, a line, or a fill as the Hash of its nested keyword,
     # and any other value as it is.
