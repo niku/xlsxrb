@@ -142,7 +142,7 @@ class RowColumnStylesTest < Test::Unit::TestCase
     parsed = Xlsxrb.load(StringIO.new(sw_io.string))
     sheet = parsed.sheets.first
     currency_num_fmt_id = parsed.styles.number_formats.key("$#,##0.00")
-    currency_id = parsed.styles.cell_formats.find_index { |xf| xf.num_fmt_id == currency_num_fmt_id }
+    currency_id = parsed.styles.cell_formats.find_index { |xf| xf.number_format_id == currency_num_fmt_id }
     assert_not_nil currency_id
     assert_equal currency_id, sheet["B1"].style_index
 

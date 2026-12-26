@@ -860,7 +860,7 @@ module Xlsxrb
       # @param type [Symbol, nil] Rule type (:cell_is, :color_scale, :data_bar, :expression).
       # @param opts [Hash] Rule options.
       # @option opts [Hash] :dxf Hierarchical differential format specification.
-      # @option opts [Integer] :format_id Pre-registered differential format index (dxfId).
+      # @option opts [Integer] :differential_format_id Pre-registered differential format index (dxfId).
       # @yield [conditional_format_builder] Optional block for configuration.
       # @return [void]
       # @api public
@@ -2731,6 +2731,7 @@ module Xlsxrb
     def _sheet_table(ref = nil, columns: nil, name: nil, display_name: nil, style: nil, **opts)
       sheet if @current_sheet.nil?
       opts = opts.dup
+      columns = DslHelpers.rename_table_columns(columns)
       if block_given?
         builder = TableBuilder.new(ref, columns: columns, name: name, display_name: display_name, style: style, **opts)
         yield builder

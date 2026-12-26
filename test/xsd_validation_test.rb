@@ -180,7 +180,7 @@ class XsdValidationTest < Test::Unit::TestCase
         s.row([1, "Alice"])
         s.row(["Total", nil])
         column = {
-          name: "ID", unique_name: "id", totals_row_label: "Total", header_row_dxf_id: 0, data_dxf_id: 0, totals_row_dxf_id: 0,
+          name: "ID", unique_name: "id", totals_row_label: "Total", header_row_differential_format_id: 0, data_differential_format_id: 0, totals_row_differential_format_id: 0,
           header_row_cell_style: "Normal", data_cell_style: "Normal", totals_row_cell_style: "Normal"
         }
         s.table("A1:B3", columns: [column, { name: "Name", totals_row_function: :count }], totals_row_count: 1)

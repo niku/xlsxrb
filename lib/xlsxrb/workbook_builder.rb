@@ -1238,10 +1238,10 @@ module Xlsxrb
           opts.delete(:format_id)
           opts.delete(:formula)
           priority = cf.priority || (idx + 1)
-          dxf_id = cf.dxf_id
+          dxf_id = cf.differential_format_id
 
           # The font and fill options leave the rule whether or not they are its format: a
-          # rule with dxf: or dxf_id: is written without them.
+          # rule with dxf: or differential_format_id: is written without them.
           rule_dxf = DslHelpers.extract_dxf_from_rule!(opts)
           unless dxf_id
             raw_dxf = cf.options&.dig(:dxf) || rule_dxf

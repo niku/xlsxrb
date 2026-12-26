@@ -508,7 +508,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.sheet("S") do |s|
         s.row(%w[a b])
         s.row([1, 2])
-        s.table("A1:B2", columns: [{ name: "a", **keys }, "b"])
+        s.table("A1:B2", columns: [{ name: "a", **keys.transform_keys { |key| key.to_s.sub("dxf", "differential_format").to_sym } }, "b"])
       end
     end
     built = Xlsxrb.build(&definition)
@@ -2222,7 +2222,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.sheet("Rules") do |s|
         s.row([1])
         s.conditional_format("A1:A5", type: :expression, formula: "A1>0", dxf: { font: { bold: true } }, italic: true, fill_color: "FFFF00")
-        s.conditional_format("B1:B5", type: :expression, formula: "B1>0", dxf_id: 0, bold: true, font: { italic: true }, fill: { foreground_color: "FFFF00" })
+        s.conditional_format("B1:B5", type: :expression, formula: "B1>0", differential_format_id: 0, bold: true, font: { italic: true }, fill: { foreground_color: "FFFF00" })
       end
     end
     built = nil

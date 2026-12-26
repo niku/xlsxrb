@@ -1216,6 +1216,20 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::ConditionalFormatBuilder#differential_format_id": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#differential_format_id=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer val) -> Integer"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::ConditionalFormatBuilder#dxf": {
       "kind": "method",
       "signatures": [
@@ -1235,14 +1249,14 @@
       "signatures": [
         "() -> Integer?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::ConditionalFormatBuilder#dxf_id=": {
       "kind": "method",
       "signatures": [
         "(Integer val) -> Integer"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::ConditionalFormatBuilder#equal_average=": {
       "kind": "method",
@@ -2595,6 +2609,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::CellFormat#cell_style_format_id": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::CellFormat#fill_id": {
       "kind": "attr_reader",
       "signatures": [
@@ -2610,9 +2631,16 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::CellFormat#num_fmt_id": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Integer?"
+        "() -> Integer?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::CellFormat#number_format_id": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
       ],
       "deprecated": false
     },
@@ -2638,11 +2666,11 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::CellFormat#xf_id": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Integer?"
+        "() -> Integer?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::CellProtection#hidden?": {
       "kind": "method",
@@ -2662,6 +2690,13 @@
       "kind": "attr_reader",
       "signatures": [
         "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellStyle#cell_style_format_id": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
       ],
       "deprecated": false
     },
@@ -2701,11 +2736,11 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::CellStyle#xf_id": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Integer?"
+        "() -> Integer?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::CellXf#alignment": {
       "kind": "attr_reader",
@@ -2763,6 +2798,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::CellXf#cell_style_format_id": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::CellXf#fill_id": {
       "kind": "attr_reader",
       "signatures": [
@@ -2778,9 +2820,16 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::CellXf#num_fmt_id": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Integer?"
+        "() -> Integer?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::CellXf#number_format_id": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
       ],
       "deprecated": false
     },
@@ -2806,11 +2855,11 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::CellXf#xf_id": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Integer?"
+        "() -> Integer?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Chart#category_axis": {
       "kind": "attr_reader",
@@ -3428,12 +3477,19 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::ConditionalFormat#dxf_id": {
-      "kind": "attr_reader",
+    "Xlsxrb::Elements::ConditionalFormat#differential_format_id": {
+      "kind": "method",
       "signatures": [
-        "Integer?"
+        "() -> Integer?"
       ],
       "deprecated": false
+    },
+    "Xlsxrb::Elements::ConditionalFormat#dxf_id": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": true
     },
     "Xlsxrb::Elements::ConditionalFormat#equal_average?": {
       "kind": "method",
@@ -5242,9 +5298,16 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::NumberFormat#num_fmt_id": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Integer?"
+        "() -> Integer?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::NumberFormat#number_format_id": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
       ],
       "deprecated": false
     },
@@ -5515,9 +5578,16 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::PivotDataField#num_fmt_id": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Integer?"
+        "() -> Integer?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::PivotDataField#number_format_id": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
       ],
       "deprecated": false
     },
@@ -6723,12 +6793,19 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::SortCondition#dxf_id": {
-      "kind": "attr_reader",
+    "Xlsxrb::Elements::SortCondition#differential_format_id": {
+      "kind": "method",
       "signatures": [
-        "Integer?"
+        "() -> Integer?"
       ],
       "deprecated": false
+    },
+    "Xlsxrb::Elements::SortCondition#dxf_id": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": true
     },
     "Xlsxrb::Elements::SortCondition#icon_id": {
       "kind": "attr_reader",
@@ -7430,12 +7507,19 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::TableColumn#data_dxf_id": {
-      "kind": "attr_reader",
+    "Xlsxrb::Elements::TableColumn#data_differential_format_id": {
+      "kind": "method",
       "signatures": [
-        "Integer?"
+        "() -> Integer?"
       ],
       "deprecated": false
+    },
+    "Xlsxrb::Elements::TableColumn#data_dxf_id": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": true
     },
     "Xlsxrb::Elements::TableColumn#header_row_cell_style": {
       "kind": "attr_reader",
@@ -7444,12 +7528,19 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::TableColumn#header_row_dxf_id": {
-      "kind": "attr_reader",
+    "Xlsxrb::Elements::TableColumn#header_row_differential_format_id": {
+      "kind": "method",
       "signatures": [
-        "Integer?"
+        "() -> Integer?"
       ],
       "deprecated": false
+    },
+    "Xlsxrb::Elements::TableColumn#header_row_dxf_id": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": true
     },
     "Xlsxrb::Elements::TableColumn#id": {
       "kind": "attr_reader",
@@ -7472,12 +7563,19 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::TableColumn#totals_row_dxf_id": {
-      "kind": "attr_reader",
+    "Xlsxrb::Elements::TableColumn#totals_row_differential_format_id": {
+      "kind": "method",
       "signatures": [
-        "Integer?"
+        "() -> Integer?"
       ],
       "deprecated": false
+    },
+    "Xlsxrb::Elements::TableColumn#totals_row_dxf_id": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": true
     },
     "Xlsxrb::Elements::TableColumn#totals_row_formula": {
       "kind": "attr_reader",

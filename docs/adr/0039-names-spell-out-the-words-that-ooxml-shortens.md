@@ -1,6 +1,6 @@
 # ADR 0039: Names Spell Out the Words That OOXML Shortens
 
-* Status: Accepted
+* Status: Superseded by [ADR 0041](0041-names-spell-out-the-words-that-ooxml-shortens-before-id-too.md)
 * Date: 2026-12-26
 * Deciders: xlsxrb maintainers
 * Relevant Components: [`Xlsxrb::ChartBuilder`](../../lib/xlsxrb/chart_builder.rb), [`Xlsxrb::DslHelpers`](../../lib/xlsxrb/dsl_helpers.rb), [`Xlsxrb::WorksheetBuilder`](../../lib/xlsxrb/worksheet_builder.rb), [`Xlsxrb::StreamWriter`](../../lib/xlsxrb/stream_writer.rb), [`Xlsxrb::Elements`](../../lib/xlsxrb/elements/metadata.rb)

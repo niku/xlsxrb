@@ -2521,7 +2521,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(:sum, tc1.totals_row_function)
     assert_equal("Sum", tc1.totals_row_label)
     assert_equal("SUM([Total])", tc1.totals_row_formula)
-    assert_equal(5, tc1.data_dxf_id)
+    assert_equal(5, tc1.data_differential_format_id)
     assert_equal("[@[Price]]*[@[Qty]]", tc1.calculated_column_formula)
 
     # defaults
@@ -2534,15 +2534,15 @@ class ElementsTest < Test::Unit::TestCase
     column = Xlsxrb::Elements::TableColumn.new(name: "a", data_cell_style: "Normal", **attributes)
 
     assert_equal("u1", column.unique_name)
-    assert_equal(3, column.header_row_dxf_id)
-    assert_equal(4, column.totals_row_dxf_id)
+    assert_equal(3, column.header_row_differential_format_id)
+    assert_equal(4, column.totals_row_differential_format_id)
     assert_equal("Heading 1", column.header_row_cell_style)
     assert_equal("Total", column.totals_row_cell_style)
     assert_equal({ name: "a", data_cell_style: "Normal", **attributes }, column.to_h)
     assert_equal(column, Xlsxrb::Elements::TableColumn.new(**column.to_h))
     attributes.each_key do |name|
       assert_not_equal(column, column.with(name => nil), name)
-      assert_nil(Xlsxrb::Elements::TableColumn.new(name: "a").public_send(name), name)
+      assert_nil(Xlsxrb::Elements::TableColumn.new(name: "a").deconstruct_keys([name]).fetch(name), name)
     end
   end
 
@@ -5135,7 +5135,7 @@ class ElementsTest < Test::Unit::TestCase
 
   test "SortCondition is a value with a range and an order, and to_h gives the keywords it was made from" do
     condition = Xlsxrb::Elements::SortCondition.new(ref: "A1:A9", descending: true, sort_by: "icon", custom_list: "a,b", dxf_id: 2, icon_set: "3Arrows", icon_id: 1)
-    assert_equal(["A1:A9", "icon", "a,b", 2, :three_arrows, 1], [condition.ref, condition.sort_by, condition.custom_list, condition.dxf_id, condition.icon_set, condition.icon_id])
+    assert_equal(["A1:A9", "icon", "a,b", 2, :three_arrows, 1], [condition.ref, condition.sort_by, condition.custom_list, condition.differential_format_id, condition.icon_set, condition.icon_id])
     assert_true(condition.descending?)
     assert_equal({ ref: "A1:A9", descending: true, sort_by: "icon", custom_list: "a,b", dxf_id: 2, icon_set: :three_arrows, icon_id: 1 }, condition.to_h)
     assert_equal(condition, Xlsxrb::Elements::SortCondition.new(**condition.to_h))
@@ -5148,7 +5148,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(plain.descending?)
     assert_false(Xlsxrb::Elements::SortCondition.new(descending: false).descending?)
     assert_true(Xlsxrb::Elements::SortCondition.new(descending: 1).descending?) unless defined?(RBS::Test)
-    assert_equal([nil] * 6, [plain.ref, plain.sort_by, plain.custom_list, plain.dxf_id, plain.icon_set, plain.icon_id])
+    assert_equal([nil] * 6, [plain.ref, plain.sort_by, plain.custom_list, plain.differential_format_id, plain.icon_set, plain.icon_id])
     assert_equal({ descending: false }, Xlsxrb::Elements::SortCondition.new(descending: false).to_h)
     # An icon set that is not one of the schema's names is kept, so that a file that has it still loads.
     assert_equal("9Stars", Xlsxrb::Elements::SortCondition.new(icon_set: "9Stars").icon_set)
@@ -5534,7 +5534,7 @@ class ElementsTest < Test::Unit::TestCase
 
   test "DifferentialFormat holds its number format as a NumberFormat, and to_h gives the keywords it was made from" do
     format = Xlsxrb::Elements::NumberFormat.new(num_fmt_id: 164, format_code: "0.00")
-    assert_equal([164, "0.00"], [format.num_fmt_id, format.format_code])
+    assert_equal([164, "0.00"], [format.number_format_id, format.format_code])
     assert_equal({ num_fmt_id: 164, format_code: "0.00" }, format.to_h)
     assert_equal(format, Xlsxrb::Elements::NumberFormat.new(**format.to_h))
     assert_not_equal(format, format.with(num_fmt_id: 165))
@@ -5542,7 +5542,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ num_fmt_id: 164, format_code: "0.00" }, format.deconstruct_keys(nil))
     assert_true(format.frozen?)
     assert_true(Xlsxrb::Elements::NumberFormat.new.empty?)
-    assert_equal([nil, nil], [Xlsxrb::Elements::NumberFormat.new.num_fmt_id, Xlsxrb::Elements::NumberFormat.new.format_code])
+    assert_equal([nil, nil], [Xlsxrb::Elements::NumberFormat.new.number_format_id, Xlsxrb::Elements::NumberFormat.new.format_code])
 
     dxf = Xlsxrb::Elements::DifferentialFormat.new(number_format: { num_fmt_id: 164, format_code: "0.00" })
     assert_equal(format, dxf.number_format)
@@ -7987,7 +7987,7 @@ class ElementsTest < Test::Unit::TestCase
 
   test "PivotDataField is a value with a field, a name, and how the field is summarized" do
     field = Xlsxrb::Elements::PivotDataField.new(name: "Share", field: 2, subtotal: "countNums", show_data_as: "percentOfTotal", base_field: 0, base_item: 1, num_fmt_id: 10)
-    assert_equal(["Share", 2, :count_nums, "percentOfTotal", 0, 1, 10], [field.name, field.field, field.subtotal, field.show_data_as, field.base_field, field.base_item, field.num_fmt_id])
+    assert_equal(["Share", 2, :count_nums, "percentOfTotal", 0, 1, 10], [field.name, field.field, field.subtotal, field.show_data_as, field.base_field, field.base_item, field.number_format_id])
     assert_equal({ name: "Share", field: 2, subtotal: :count_nums, show_data_as: "percentOfTotal", base_field: 0, base_item: 1, num_fmt_id: 10 }, field.to_h)
     assert_equal(field, Xlsxrb::Elements::PivotDataField.new(**field.to_h))
     assert_equal(field, field.with(subtotal: :count_nums))
@@ -7995,7 +7995,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(field.frozen?)
     plain = Xlsxrb::Elements::PivotDataField.new
     assert_true(plain.empty?)
-    assert_equal([nil] * 7, [plain.name, plain.field, plain.subtotal, plain.show_data_as, plain.base_field, plain.base_item, plain.num_fmt_id])
+    assert_equal([nil] * 7, [plain.name, plain.field, plain.subtotal, plain.show_data_as, plain.base_field, plain.base_item, plain.number_format_id])
     # A function that is not one of the schema's names is kept, so that a file that has it still loads.
     assert_equal("vendorAgg", Xlsxrb::Elements::PivotDataField.new(subtotal: "vendorAgg").subtotal)
     assert_raise(ArgumentError) { Xlsxrb::Elements::PivotDataField.new(fld: 0) }
@@ -8057,7 +8057,7 @@ class ElementsTest < Test::Unit::TestCase
 
     elements = Xlsxrb::Elements
     {
-      [elements::ConditionalFormat, { sqref: "A1", format_id: 1 }] => "unknown keyword: :format_id for Xlsxrb::Elements::ConditionalFormat; use :dxf_id",
+      [elements::ConditionalFormat, { sqref: "A1", format_id: 1 }] => "unknown keyword: :format_id for Xlsxrb::Elements::ConditionalFormat; use :differential_format_id",
       [elements::FreezePane, { row: 1, col: 2 }] => "unknown keyword: :col for Xlsxrb::Elements::FreezePane; use :column",
       [elements::FreezePane, { colunm: 1 }] => "unknown keyword: :colunm for Xlsxrb::Elements::FreezePane; did you mean :column?",
       [elements::FreezePane, { zzzzzz: 1 }] => "unknown keyword: :zzzzzz for Xlsxrb::Elements::FreezePane",
@@ -8643,7 +8643,7 @@ class ElementsTest < Test::Unit::TestCase
     err = assert_raises(ArgumentError) { Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", type: :cell_is, rules: []) }
     assert_include(err.message, ":rules")
     err = assert_raises(ArgumentError) { Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", type: :cell_is, format_id: 0) }
-    assert_include(err.message, ":dxf_id")
+    assert_include(err.message, ":differential_format_id")
     err = assert_raises(ArgumentError) { Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", type: :cell_is, formula: ["9"]) }
     assert_include(err.message, ":formulas")
 
@@ -9883,6 +9883,37 @@ class ElementsTest < Test::Unit::TestCase
   test "ColorPalette reads its recent colors as recent, and warns for mru" do
     palette = assert_renamed_attribute(Xlsxrb::Elements::ColorPalette, :recent, :mru, [{ rgb: "FFFF0000" }], [])
     assert_deprecated("Elements::ColorPalette#mru is deprecated and will be removed in 0.4.0; use recent.") { assert_equal([{ rgb: "FFFF0000" }], palette.mru) }
+  end
+
+  test "an index into the styles is read under a name that spells out the words before _id, and the shortened names warn" do
+    types = Xlsxrb::Elements
+    [
+      [types::SortCondition, "SortCondition", :differential_format_id, :dxf_id],
+      [types::ConditionalFormat, "ConditionalFormat", :differential_format_id, :dxf_id],
+      [types::TableColumn, "TableColumn", :data_differential_format_id, :data_dxf_id],
+      [types::TableColumn, "TableColumn", :header_row_differential_format_id, :header_row_dxf_id],
+      [types::TableColumn, "TableColumn", :totals_row_differential_format_id, :totals_row_dxf_id],
+      [types::PivotDataField, "PivotDataField", :number_format_id, :num_fmt_id],
+      [types::CellFormat, "CellFormat", :number_format_id, :num_fmt_id],
+      [types::CellFormat, "CellFormat", :cell_style_format_id, :xf_id],
+      [types::NumberFormat, "NumberFormat", :number_format_id, :num_fmt_id],
+      [types::CellStyle, "CellStyle", :cell_style_format_id, :xf_id]
+    ].each do |klass, name, new, old|
+      record = assert_renamed_attribute(klass, new, old, 3, 4)
+      warnings = capture_warnings { assert_equal(3, record.public_send(old), "#{name}##{old}") }
+      assert_include(warnings, "[Xlsxrb DEPRECATION] Elements::#{name}##{old} is deprecated and will be removed in 0.4.0; use #{new}.\n")
+      assert_equal("", capture_warnings { assert_equal([nil, nil], [klass.new.public_send(new), klass.new.to_h[old]], "#{name}##{new}") })
+    end
+    column = types::TableColumn.new(name: "a", data_differential_format_id: 1)
+    assert_deprecated("Elements::TableColumn#data_dxf_id is deprecated and will be removed in 0.4.0; use data_differential_format_id.") { assert_equal(1, column.data_dxf_id) }
+
+    # The format code of a cell follows the ids under their new names.
+    styles = types::Styles.new(
+      num_fmts: [{ num_fmt_id: 164, format_code: "0.000" }],
+      cell_style_formats: [types::CellFormat.new(number_format_id: 164)],
+      cell_formats: [types::CellFormat.new(cell_style_format_id: 0), types::CellFormat.new(number_format_id: 2, cell_style_format_id: 0)]
+    )
+    assert_equal("", capture_warnings { assert_equal(%w[0.000 0.00], [styles.number_format(0), styles.number_format(1)]) })
   end
 
   test "the calculation properties of a workbook and of a sheet read full_calculation_on_load?, and warn for full_calc_on_load?" do

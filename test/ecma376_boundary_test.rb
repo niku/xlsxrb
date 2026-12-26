@@ -82,7 +82,7 @@ class Ecma376BoundaryTest < Test::Unit::TestCase
 
       style_index = sheet.rows.first.cells[0].style_index
       xf = read_wb.styles.cell_format(style_index)
-      num_fmt = read_wb.styles.number_format_code(xf.num_fmt_id)
+      num_fmt = read_wb.styles.number_format_code(xf.number_format_id)
 
       assert_equal "[Red][<=100];[Blue][>100]", num_fmt
     ensure

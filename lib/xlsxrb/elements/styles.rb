@@ -576,9 +576,9 @@ module Xlsxrb
         parents = cell_style_formats
         custom = number_formats
         cell_formats.map do |xf|
-          id = xf.num_fmt_id
-          parent = parents.at(xf.xf_id) if (id.nil? || id.zero?) && style_index?(xf.xf_id)
-          id = parent.num_fmt_id if parent
+          id = xf.number_format_id
+          parent = parents.at(xf.cell_style_format_id) if (id.nil? || id.zero?) && style_index?(xf.cell_style_format_id)
+          id = parent.number_format_id if parent
           custom[id] || Ooxml::Utils::BUILTIN_NUM_FMT_CODES[id]
         end.freeze
       end

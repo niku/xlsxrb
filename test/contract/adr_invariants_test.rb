@@ -286,6 +286,47 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_equal(:thousands, loaded_chart.to_h[:val_axis_disp_units])
   end
 
+  def test_adr_0041_a_name_that_ends_in_id_spells_out_the_words_before_it
+    members = JSON.parse(File.read(File.expand_path("../fixtures/public_api_snapshot.json", __dir__)))["members"]
+    ids = members.select { |member, _| member.match?(/_id=?\z/) }
+    current, behind = ids.partition { |_, entry| !entry["deprecated"] }.map { |list| list.map { |member, _| member[/(\w+)=?\z/, 1] }.uniq.sort }
+
+    # Rule 4: id stays, and no part before it is a word that OOXML shortens.
+    assert_equal([], current.select { |name| name.split("_").intersect?(%w[xf dxf num fmt]) })
+    %w[font_id fill_id border_id builtin_id icon_id number_format_id cell_style_format_id differential_format_id header_row_differential_format_id].each do |name|
+      assert_include(current, name)
+    end
+    # Rule 8: the names that are behind are still there, and warn.
+    assert_equal(%w[data_dxf_id dxf_id header_row_dxf_id num_fmt_id totals_row_dxf_id xf_id], behind)
+
+    # An index is named after the list it points into, so its reader and the reader that takes it share their words.
+    definition = lambda do |w|
+      w.cell_style("Total", bold: true)
+      w.sheet("S") do |s|
+        s.row([1], cell_styles: "Total")
+        s.conditional_format("A1:A9", type: :cell_is, operator: :greater_than, formula: "0", bold: true)
+      end
+    end
+    [Xlsxrb.build(&definition), Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition)))].each do |workbook|
+      warnings = capture_warnings do
+        styles = workbook.styles
+        rule = workbook.sheets[0].conditional_formats[0]
+        assert_true(styles.differential_format(rule.differential_format_id).font.bold?)
+        format = styles.cell_format(workbook.sheets[0].rows[0].cells[0].style_index)
+        named = styles.cell_styles.find { |style| style.name == "Total" }
+        assert_equal(named.cell_style_format_id, format.cell_style_format_id)
+        assert_true(styles.font(styles.cell_style_format(format.cell_style_format_id).font_id).bold?)
+        assert_equal(0, format.number_format_id)
+      end
+      assert_equal("", warnings)
+    end
+    rule = Xlsxrb::Elements::ConditionalFormat.new(differential_format_id: 1)
+    assert_deprecated("Elements::ConditionalFormat#dxf_id is deprecated and will be removed in 0.4.0; use differential_format_id.") { assert_equal(1, rule.dxf_id) }
+    assert_raise(ArgumentError.new("Xlsxrb::Elements::ConditionalFormat takes :differential_format_id or :dxf_id, not both")) do
+      Xlsxrb::Elements::ConditionalFormat.new(differential_format_id: 1, dxf_id: 1)
+    end
+  end
+
   def test_adr_0040_enumeration_values_spell_out_the_words_that_ooxml_shortens
     # Rule 1: a word that the token shortens is written in full.
     spelled = {
@@ -874,7 +915,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
         s.row([1, 2, 3])
         s.auto_filter = "A1:C2"
         s.sort_state("A1:C2", [{ ref: "A1:A2", descending: true }, { ref: "B1:B2", descending: false, sort_by: "icon", icon_set: :three_arrows, icon_id: 1 },
-                               { ref: "C1:C2", sort_by: "cellColor", dxf_id: 0, custom_list: "x,y" }], column_sort: true, case_sensitive: false)
+                               { ref: "C1:C2", sort_by: "cellColor", differential_format_id: 0, custom_list: "x,y" }], column_sort: true, case_sensitive: false)
       end
     end
     condition = Xlsxrb::Elements::SortCondition
@@ -927,7 +968,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
         s.row(["N", 2024, 10])
         s.row(["S", 2025, 20])
         s.pivot_table("S!A1:C3", row_fields: ["Region"], column_fields: [1], field_names: %w[Region Year Sales], ref: "F1",
-                                 data_fields: [{ field: "Sales", subtotal: :average, num_fmt_id: 2 }, "Sales",
+                                 data_fields: [{ field: "Sales", subtotal: :average, number_format_id: 2 }, "Sales",
                                                { field: 2, name: "Share", show_data_as: "percentOfTotal", base_field: 0, base_item: 0 }])
       end
     end

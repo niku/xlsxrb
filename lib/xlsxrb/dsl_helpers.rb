@@ -181,7 +181,7 @@ module Xlsxrb
     def self.sort_state_options(options)
       options = options.reject { |key, value| SORT_STATE_FLAGS.include?(key) && !value }
       %i[sort_conditions conditions].each do |key|
-        conditions = Elements::MetadataRecord.parts(Elements::SortCondition, key, options[key])
+        conditions = Elements::MetadataRecord.parts(Elements::SortCondition, key, rename_keywords(options[key], SORT_CONDITION_KEYWORDS, "sort_state conditions"))
         # to_hash leaves out what is nil, so the only value this drops is a flag that is off.
         options[key] = conditions.map { |condition| condition.to_hash.select { |_name, value| value } } if conditions
       end
@@ -1044,6 +1044,21 @@ module Xlsxrb
       }.compact.merge(opts.to_h { |key, value| [key, key == :totals_row_count ? value.to_i : value] })
     end
 
+    # Returns the columns of a table with the keywords that 0.4.0 renames under the names in use,
+    # and warns for each one given under the name that 0.4.0 rejects. A table takes its columns
+    # through this once, where the caller gives them, so that what a builder has stored does not
+    # warn again. A column that is not a Hash is returned as it is.
+    #
+    # @api private
+    #: (untyped columns, ?String context) -> untyped
+    def self.rename_table_columns(columns, context = "table column")
+      case columns
+      when Array then columns.map { |column| rename_table_columns(column, context) }
+      when Hash then rename_keywords(columns.transform_keys(&:to_sym), TABLE_COLUMN_KEYWORDS, context)
+      else columns
+      end
+    end
+
     # Returns the name of a table column, or its options with names and formulas as Strings.
     # The formula of a calculated column given as formula is returned as calculated_column_formula,
     # the name a table column has for it, and not under formula.
@@ -1053,7 +1068,7 @@ module Xlsxrb
     def self.normalize_table_column(column)
       case column
       when Hash
-        column = validate_allowed_keywords(column, allowed: TABLE_COLUMN_KEYS, context: "table column")
+        column = validate_allowed_keywords(column, allowed: TABLE_COLUMN_KEYS, context: "table column", renamed: TABLE_COLUMN_KEYWORDS)
         validate_enum_fields!(column, { totals_row_function: :totals_row_function })
         column.slice(:name).each { |key, name| column[key] = name.to_s }
         short_formula = column.delete(:formula)
@@ -2787,7 +2802,24 @@ module Xlsxrb
     # The keywords of a conditional format whose names change in 0.4.0 (ADR 0039).
     #
     # @api private
-    CONDITIONAL_FORMAT_KEYWORDS = { renames: { standard_deviation: :std_dev }.freeze }.freeze
+    CONDITIONAL_FORMAT_KEYWORDS = {
+      renames: { standard_deviation: :std_dev, differential_format_id: :dxf_id }.freeze,
+      deprecated: { format_id: :differential_format_id }.freeze
+    }.freeze
+    # The index of the differential format of a sort condition, whose name changes in 0.4.0 (ADR 0041).
+    SORT_CONDITION_KEYWORDS = { renames: { differential_format_id: :dxf_id }.freeze }.freeze
+    # The indexes of the differential formats of a table column, whose names change in 0.4.0 (ADR 0041).
+    #
+    # @api private
+    TABLE_COLUMN_KEYWORDS = {
+      renames: {
+        header_row_differential_format_id: :header_row_dxf_id, data_differential_format_id: :data_dxf_id,
+        totals_row_differential_format_id: :totals_row_dxf_id
+      }.freeze
+    }.freeze
+    # The number format id of a pivot data field, whose name changes in 0.4.0 (ADR 0041).
+    PIVOT_DATA_FIELD_KEYWORDS = { renames: { number_format_id: :num_fmt_id }.freeze }.freeze
+    private_constant :SORT_CONDITION_KEYWORDS, :PIVOT_DATA_FIELD_KEYWORDS
     # The parts of a conditional format that hold a fill.
     CONDITIONAL_FORMAT_FILL_KEYWORDS = { nested: { fill: FILL_KEYWORDS, dxf: { nested: { fill: FILL_KEYWORDS }.freeze }.freeze }.freeze }.freeze
     private_constant :CONDITIONAL_FORMAT_FILL_KEYWORDS
@@ -3480,10 +3512,12 @@ module Xlsxrb
     # @param aliases [Hash{Symbol => Symbol}] Deprecated/renamed keys to hint when rejected.
     # @param changes [Hash, nil] Keywords whose names change in 0.4.0, as {rename_keywords} takes them;
     #   the result has them under the names the 0.3 series stores, which are the names in +allowed+.
+    # @param renamed [Hash, nil] Such changes for keywords that the caller has renamed already: they
+    #   are not renamed and do not warn again, and a misspelled keyword is answered with a new name.
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] If any unknown keyword is provided.
-    #: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol, Symbol], ?changes: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
-    def self.validate_allowed_keywords(opts, allowed:, context:, aliases: {}, changes: nil)
+    #: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol, Symbol], ?changes: Hash[Symbol, untyped]?, ?renamed: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
+    def self.validate_allowed_keywords(opts, allowed:, context:, aliases: {}, changes: nil, renamed: changes)
       opts = opts.transform_keys(&:to_sym)
       opts = rename_keywords(opts, changes, context) if changes
       opts.each_key do |key|
@@ -3492,7 +3526,7 @@ module Xlsxrb
         message = "unknown keyword: #{key.inspect} for #{context}"
         if (replacement = aliases[key])
           message << "; use #{replacement.inspect}"
-        elsif (suggestion = closest_name(key, changes ? current_keywords(allowed, changes) : allowed))
+        elsif (suggestion = closest_name(key, renamed ? current_keywords(allowed, renamed) : allowed))
           message << "; did you mean #{suggestion.to_sym.inspect}?"
         end
         raise ArgumentError, message
@@ -3590,7 +3624,7 @@ module Xlsxrb
     #: (untyped data_field, untyped field_names) -> Hash[Symbol, untyped]
     def self.resolve_pivot_data_field(data_field, field_names)
       data_field = case data_field when Hash then data_field else { field: data_field } end
-      data_field = validate_allowed_keywords(data_field, allowed: PIVOT_DATA_FIELD_KEYS, context: "pivot_table data_fields", aliases: { fld: :field })
+      data_field = validate_allowed_keywords(data_field, allowed: PIVOT_DATA_FIELD_KEYS, context: "pivot_table data_fields", aliases: { fld: :field }, renamed: PIVOT_DATA_FIELD_KEYWORDS)
       field = data_field[:field]
       raise ArgumentError, "pivot table data field #{data_field} needs field:" if field.nil?
 
@@ -3598,6 +3632,21 @@ module Xlsxrb
       subtotal = Elements::Enums.normalize_input!(:data_consolidate_function, data_field[:subtotal], name: :subtotal) || :sum
       function = Elements::Enums.to_xml(:data_consolidate_function, subtotal).sub(/./, &:upcase)
       { name: "#{function} of #{field_names ? field_names.at(index) : "Field#{index + 1}"}", **data_field.compact, field: index, subtotal: subtotal }
+    end
+
+    # Returns the data fields of a pivot table with the keywords that 0.4.0 renames under the names in
+    # use, and warns for each one given under the name that 0.4.0 rejects. The DSL takes its data
+    # fields through this; the writer resolves the fields a workbook holds without it.
+    #
+    # @api private
+    #: (Array[untyped] data_fields) -> Array[untyped]
+    def self.rename_pivot_data_fields(data_fields)
+      data_fields.map do |field|
+        case field
+        when Hash then rename_keywords(field.transform_keys(&:to_sym), PIVOT_DATA_FIELD_KEYWORDS, "pivot_table data_fields")
+        else field
+        end
+      end
     end
 
     PIVOT_TABLE_STYLE_KEYS = %i[name show_row_headers show_col_headers show_row_stripes show_col_stripes show_last_column].freeze
@@ -3649,7 +3698,7 @@ module Xlsxrb
       {
         source_ref: source_ref,
         row_fields: row_fields.map { |field| resolve_pivot_field(field, field_names) },
-        data_fields: data_fields.map { |field| resolve_pivot_data_field(field, field_names) },
+        data_fields: rename_pivot_data_fields(data_fields).map { |field| resolve_pivot_data_field(field, field_names) },
         column_fields: [*(column_fields || opts[:col_fields])].map { |field| resolve_pivot_field(field, field_names) },
         ref: target_ref, destination: opts[:dest_ref] || target_ref, name: name, field_names: field_names, items: items
       }.merge(opts)

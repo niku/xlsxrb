@@ -1060,7 +1060,7 @@ class OoxmlTest < Test::Unit::TestCase
 
     result = Xlsxrb::Ooxml::StylesParser.parse(xml)
     assert_equal(1, result.cell_formats.size)
-    assert_equal(0, result.cell_format(0).num_fmt_id)
+    assert_equal(0, result.cell_format(0).number_format_id)
   end
 
   test "styles_parser parses fonts, fills, borders, alignments, and cellStyleXfs" do
@@ -1128,7 +1128,7 @@ class OoxmlTest < Test::Unit::TestCase
     assert_equal(1, result.cell_style_formats.size)
     assert_equal(1, result.cell_formats.size)
     xf = result.cell_format(0)
-    assert_equal(14, xf.num_fmt_id)
+    assert_equal(14, xf.number_format_id)
     assert_true(xf.apply_number_format?)
     assert_true(xf.apply_font?)
     assert_equal({ horizontal: :center, vertical: :top, wrap_text: true, text_rotation: 90 }, xf.alignment.to_h)

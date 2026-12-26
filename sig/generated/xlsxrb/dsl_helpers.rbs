@@ -605,6 +605,15 @@ module Xlsxrb
     # : (String ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
     def self.normalize_table_options: (String ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
 
+    # Returns the columns of a table with the keywords that 0.4.0 renames under the names in use,
+    # and warns for each one given under the name that 0.4.0 rejects. A table takes its columns
+    # through this once, where the caller gives them, so that what a builder has stored does not
+    # warn again. A column that is not a Hash is returned as it is.
+    #
+    # @api private
+    # : (untyped columns, ?String context) -> untyped
+    def self.rename_table_columns: (untyped columns, ?String context) -> untyped
+
     # Returns the name of a table column, or its options with names and formulas as Strings.
     # The formula of a calculated column given as formula is returned as calculated_column_formula,
     # the name a table column has for it, and not under formula.
@@ -1531,6 +1540,17 @@ module Xlsxrb
     # @api private
     CONDITIONAL_FORMAT_KEYWORDS: untyped
 
+    # The index of the differential format of a sort condition, whose name changes in 0.4.0 (ADR 0041).
+    SORT_CONDITION_KEYWORDS: untyped
+
+    # The indexes of the differential formats of a table column, whose names change in 0.4.0 (ADR 0041).
+    #
+    # @api private
+    TABLE_COLUMN_KEYWORDS: untyped
+
+    # The number format id of a pivot data field, whose name changes in 0.4.0 (ADR 0041).
+    PIVOT_DATA_FIELD_KEYWORDS: untyped
+
     # The parts of a conditional format that hold a fill.
     CONDITIONAL_FORMAT_FILL_KEYWORDS: untyped
 
@@ -1861,10 +1881,12 @@ module Xlsxrb
     # @param aliases [Hash{Symbol => Symbol}] Deprecated/renamed keys to hint when rejected.
     # @param changes [Hash, nil] Keywords whose names change in 0.4.0, as {rename_keywords} takes them;
     #   the result has them under the names the 0.3 series stores, which are the names in +allowed+.
+    # @param renamed [Hash, nil] Such changes for keywords that the caller has renamed already: they
+    #   are not renamed and do not warn again, and a misspelled keyword is answered with a new name.
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] If any unknown keyword is provided.
-    # : (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol, Symbol], ?changes: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
-    def self.validate_allowed_keywords: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol, Symbol], ?changes: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
+    # : (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol, Symbol], ?changes: Hash[Symbol, untyped]?, ?renamed: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
+    def self.validate_allowed_keywords: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol, Symbol], ?changes: Hash[Symbol, untyped]?, ?renamed: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
 
     # Returns +value+ with the keywords that +changes+ renames stored under the names the 0.3 series
     # uses, in a Hash and in every Hash of an Array, and warns for each keyword that 0.4.0 rejects.
@@ -1920,6 +1942,14 @@ module Xlsxrb
     # @raise [ArgumentError] If +:field+ is missing, an unknown key or invalid subtotal is given, or field resolution fails.
     # : (untyped data_field, untyped field_names) -> Hash[Symbol, untyped]
     def self.resolve_pivot_data_field: (untyped data_field, untyped field_names) -> Hash[Symbol, untyped]
+
+    # Returns the data fields of a pivot table with the keywords that 0.4.0 renames under the names in
+    # use, and warns for each one given under the name that 0.4.0 rejects. The DSL takes its data
+    # fields through this; the writer resolves the fields a workbook holds without it.
+    #
+    # @api private
+    # : (Array[untyped] data_fields) -> Array[untyped]
+    def self.rename_pivot_data_fields: (Array[untyped] data_fields) -> Array[untyped]
 
     PIVOT_TABLE_STYLE_KEYS: untyped
 

@@ -267,7 +267,7 @@ module Xlsxrb
     # @param sqref [String, nil] Target cell range reference (e.g. "C2:C50").
     # @param opts [Hash] Rule options (e.g. type: :cellIs, operator: :greaterThan, formula: "100").
     # @option opts [Hash] :dxf Hierarchical differential format specification (e.g. `dxf: { font: { bold: false }, fill: { pattern: "none" } }`).
-    # @option opts [Integer] :format_id Pre-registered differential format index (dxfId).
+    # @option opts [Integer] :differential_format_id Pre-registered differential format index (dxfId).
     # @yield [conditional_format_builder] Optional block for configuration.
     # @return [void]
     # @api public
@@ -2277,12 +2277,29 @@ module Xlsxrb
     # @return [Integer, nil]
     # @api public
     # : () -> Integer?
+    def differential_format_id: () -> Integer?
+
+    # Sets the differential format identifier (dxfId).
+    #
+    # @param val [Integer] Differential format ID.
+    # @return [Integer]
+    # @api public
+    # : (Integer val) -> Integer
+    def differential_format_id=: (Integer val) -> Integer
+
+    # Gets the differential format identifier (dxfId).
+    #
+    # @return [Integer, nil]
+    # @deprecated Removed in 0.4.0. Use {#differential_format_id}.
+    # @api public
+    # : () -> Integer?
     def dxf_id: () -> Integer?
 
     # Sets the differential format identifier (dxfId).
     #
     # @param val [Integer] Differential format ID.
     # @return [Integer]
+    # @deprecated Removed in 0.4.0. Use {#differential_format_id=}.
     # @api public
     # : (Integer val) -> Integer
     def dxf_id=: (Integer val) -> Integer

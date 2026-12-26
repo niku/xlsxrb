@@ -1290,8 +1290,10 @@ module RubyLsp
         { label: "icon_style=", detail: "(val) -> String | Symbol | nil", documentation: "Sets the icon set preset style shorthand." },
         { label: "dxf", detail: "() -> Hash?", documentation: "Returns the differential formatting options Hash." },
         { label: "dxf=", detail: "(val) -> Hash?", documentation: "Sets the differential formatting options Hash." },
-        { label: "dxf_id", detail: "() -> Integer?", documentation: "Returns the differential format ID (dxfId)." },
-        { label: "dxf_id=", detail: "(Integer val) -> Integer", documentation: "Sets the differential format ID (dxfId)." }
+        { label: "differential_format_id", detail: "() -> Integer?", documentation: "Returns the differential format ID (dxfId)." },
+        { label: "differential_format_id=", detail: "(Integer val) -> Integer", documentation: "Sets the differential format ID (dxfId)." },
+        { label: "dxf_id", detail: "() -> Integer?", documentation: "Deprecated; removed in 0.4.0. Use differential_format_id." },
+        { label: "dxf_id=", detail: "(Integer val) -> Integer", documentation: "Deprecated; removed in 0.4.0. Use differential_format_id=." }
       ].freeze
 
       CLASS_NAMES = {

@@ -1086,7 +1086,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "hello")
     writer.add_conditional_format("A1:A10", type: :cell_is, operator: :greater_than,
-                                            formula: "100", priority: 1, format_id: 0)
+                                            formula: "100", priority: 1, differential_format_id: 0)
     writer.add_conditional_format("B1:B10", type: :color_scale, priority: 2,
                                             color_scale: {
                                               cfvo: [{ type: :min }, { type: :max }],
@@ -3717,19 +3717,19 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", "hello")
     writer.add_dxf(font: { bold: true, color: "FFFF0000" })
     writer.add_conditional_format("A1:A10", type: :above_average, priority: 1,
-                                            above_average: false, equal_average: true, format_id: 0)
+                                            above_average: false, equal_average: true, differential_format_id: 0)
     writer.add_conditional_format("B1:B10", type: :top10, priority: 2,
-                                            rank: 5, percent: true, bottom: true, format_id: 0)
-    writer.add_conditional_format("C1:C10", type: :duplicate_values, priority: 3, format_id: 0)
+                                            rank: 5, percent: true, bottom: true, differential_format_id: 0)
+    writer.add_conditional_format("C1:C10", type: :duplicate_values, priority: 3, differential_format_id: 0)
     writer.add_conditional_format("D1:D10", type: :contains_text, priority: 4, operator: :contains_text,
                                             text: "hello", formula: 'NOT(ISERROR(SEARCH("hello",D1)))',
-                                            format_id: 0)
+                                            differential_format_id: 0)
     writer.add_conditional_format("E1:E10", type: :begins_with, priority: 5, operator: :begins_with,
                                             text: "foo", formula: 'LEFT(E1,3)="foo"',
-                                            format_id: 0)
+                                            differential_format_id: 0)
     writer.add_conditional_format("F1:F10", type: :ends_with, priority: 6, operator: :ends_with,
                                             text: "bar", formula: 'RIGHT(F1,3)="bar"',
-                                            format_id: 0)
+                                            differential_format_id: 0)
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -3887,19 +3887,19 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", "hello")
     writer.add_dxf(font: { bold: true, color: "FFFF0000" })
     writer.add_conditional_format("A1:A10", type: :expression, priority: 1,
-                                            formula: "MOD(ROW(),2)=0", format_id: 0)
-    writer.add_conditional_format("B1:B10", type: :unique_values, priority: 2, format_id: 0)
+                                            formula: "MOD(ROW(),2)=0", differential_format_id: 0)
+    writer.add_conditional_format("B1:B10", type: :unique_values, priority: 2, differential_format_id: 0)
     writer.add_conditional_format("C1:C10", type: :not_contains_text, priority: 3, operator: :not_contains,
                                             text: "bad", formula: 'ISERROR(SEARCH("bad",C1))',
-                                            format_id: 0)
+                                            differential_format_id: 0)
     writer.add_conditional_format("D1:D10", type: :contains_blanks, priority: 4,
-                                            formula: "LEN(TRIM(D1))=0", format_id: 0)
+                                            formula: "LEN(TRIM(D1))=0", differential_format_id: 0)
     writer.add_conditional_format("E1:E10", type: :not_contains_blanks, priority: 5,
-                                            formula: "LEN(TRIM(E1))>0", format_id: 0)
+                                            formula: "LEN(TRIM(E1))>0", differential_format_id: 0)
     writer.add_conditional_format("F1:F10", type: :time_period, priority: 6,
                                             time_period: :last_week,
                                             formula: "AND(TODAY()-7<=F1,F1<=TODAY())",
-                                            format_id: 0)
+                                            differential_format_id: 0)
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -4808,7 +4808,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_conditional_format("A1:A10",
                                   type: :above_average,
                                   standard_deviation: 2,
-                                  format_id: writer.add_dxf(font: { bold: true }))
+                                  differential_format_id: writer.add_dxf(font: { bold: true }))
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -5526,7 +5526,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_conditional_format("A1:A5", type: :cell_is, operator: :greater_than,
-                                           formula: "3", format_id: 0, priority: 1, pivot: true)
+                                           formula: "3", differential_format_id: 0, priority: 1, pivot: true)
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)

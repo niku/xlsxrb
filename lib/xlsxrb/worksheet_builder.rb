@@ -657,7 +657,7 @@ module Xlsxrb
     # @param sqref [String, nil] Target cell range reference (e.g. "C2:C50").
     # @param opts [Hash] Rule options (e.g. type: :cellIs, operator: :greaterThan, formula: "100").
     # @option opts [Hash] :dxf Hierarchical differential format specification (e.g. `dxf: { font: { bold: false }, fill: { pattern: "none" } }`).
-    # @option opts [Integer] :format_id Pre-registered differential format index (dxfId).
+    # @option opts [Integer] :differential_format_id Pre-registered differential format index (dxfId).
     # @yield [conditional_format_builder] Optional block for configuration.
     # @return [void]
     # @api public
@@ -684,6 +684,7 @@ module Xlsxrb
     def table(ref = nil, columns: nil, name: nil, display_name: nil, style: nil, **opts)
       check_open!
       opts = opts.dup
+      columns = DslHelpers.rename_table_columns(columns)
       if block_given?
         builder = TableBuilder.new(ref, columns: columns, name: name, display_name: display_name, style: style, **opts)
         yield builder
@@ -2461,6 +2462,7 @@ module Xlsxrb
     # @api public
     #: (Array[untyped] | String | Symbol | Hash[Symbol, untyped] | Elements::TableColumn cols) -> Array[untyped]
     def columns=(cols)
+      cols = DslHelpers.rename_table_columns(cols, "TableBuilder#columns=")
       @options[:columns] = cols.is_a?(Array) ? cols : [cols]
     end
 
@@ -2472,9 +2474,11 @@ module Xlsxrb
     # @api public
     #: (String | Symbol | Hash[Symbol, untyped] col, **untyped opts) -> void
     def column(col, **opts)
-      validated_opts = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::TABLE_COLUMN_KEYS, context: "TableBuilder#column")
+      opts = DslHelpers.rename_table_columns(opts, "TableBuilder#column")
+      col = DslHelpers.rename_table_columns(col, "TableBuilder#column")
+      validated_opts = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::TABLE_COLUMN_KEYS, context: "TableBuilder#column", renamed: DslHelpers::TABLE_COLUMN_KEYWORDS)
       col_spec = if col.is_a?(Hash)
-                   validated_col = DslHelpers.validate_allowed_keywords(col, allowed: DslHelpers::TABLE_COLUMN_KEYS, context: "TableBuilder#column")
+                   validated_col = DslHelpers.validate_allowed_keywords(col, allowed: DslHelpers::TABLE_COLUMN_KEYS, context: "TableBuilder#column", renamed: DslHelpers::TABLE_COLUMN_KEYWORDS)
                    validated_opts.empty? ? validated_col : validated_col.merge(validated_opts)
                  elsif validated_opts.empty?
                    col
@@ -3853,7 +3857,7 @@ module Xlsxrb
     # @return [Integer, nil]
     # @api public
     #: () -> Integer?
-    def dxf_id
+    def differential_format_id
       @options[:dxf_id]
     end
 
@@ -3863,8 +3867,31 @@ module Xlsxrb
     # @return [Integer]
     # @api public
     #: (Integer val) -> Integer
-    def dxf_id=(val)
+    def differential_format_id=(val)
       @options[:dxf_id] = val.to_i
+    end
+
+    # Gets the differential format identifier (dxfId).
+    #
+    # @return [Integer, nil]
+    # @deprecated Removed in 0.4.0. Use {#differential_format_id}.
+    # @api public
+    #: () -> Integer?
+    def dxf_id
+      Deprecation.warn("ConditionalFormatBuilder#dxf_id is deprecated and will be removed in 0.4.0; use differential_format_id.")
+      differential_format_id
+    end
+
+    # Sets the differential format identifier (dxfId).
+    #
+    # @param val [Integer] Differential format ID.
+    # @return [Integer]
+    # @deprecated Removed in 0.4.0. Use {#differential_format_id=}.
+    # @api public
+    #: (Integer val) -> Integer
+    def dxf_id=(val)
+      Deprecation.warn("ConditionalFormatBuilder#dxf_id= is deprecated and will be removed in 0.4.0; use differential_format_id=.")
+      self.differential_format_id = val
     end
 
     # Returns the conditional formatting configuration options Hash.

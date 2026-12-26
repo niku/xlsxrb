@@ -548,7 +548,7 @@ module Xlsxrb
       # @param type [Symbol, nil] Rule type (:cell_is, :color_scale, :data_bar, :expression).
       # @param opts [Hash] Rule options.
       # @option opts [Hash] :dxf Hierarchical differential format specification.
-      # @option opts [Integer] :format_id Pre-registered differential format index (dxfId).
+      # @option opts [Integer] :differential_format_id Pre-registered differential format index (dxfId).
       # @yield [conditional_format_builder] Optional block for configuration.
       # @return [void]
       # @api public

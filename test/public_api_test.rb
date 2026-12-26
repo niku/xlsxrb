@@ -980,7 +980,7 @@ class PublicApiTest < Test::Unit::TestCase
       font = workbook.styles.font(xf.font_id)
       assert_equal([true, 11.5, "Arial"], [font.bold?, font.size, font.name])
       assert_equal([255, 250, false], [xf.alignment.text_rotation, xf.alignment.indent, xf.alignment.wrap_text?])
-      assert_equal("0.00", workbook.styles.number_format_code(xf.num_fmt_id))
+      assert_equal("0.00", workbook.styles.number_format_code(xf.number_format_id))
     end
   end
 
@@ -1010,6 +1010,44 @@ class PublicApiTest < Test::Unit::TestCase
     end
     rule = built.sheets[0].conditional_formats[0]
     assert_equal([:above_average, 3], [rule.type, rule.standard_deviation])
+  end
+
+  test "the DSL takes an index into the styles under a name that spells out the words before _id, and the shortened names warn" do
+    sheet = { part: "xl/worksheets/sheet1.xml" }
+    rule = { type: :cell_is, operator: :greater_than, formula: "1" }
+    assert_renamed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "conditional_format", xml: 'operator="greaterThan" dxfId="0"') { |s, id| s.conditional_format("A1:A9", **rule, **id) }
+    assert_renamed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "ConditionalFormatBuilder", xml: 'operator="greaterThan" dxfId="0"') { |s, id| s.conditional_format("A1:A9", **rule, **id) { |cf| cf.priority = 1 } }
+    assert_renamed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "sort_state conditions", xml: '<sortCondition ref="A1:A2" sortBy="cellColor" dxfId="0"/>') { |s, id| (s.auto_filter = "A1:B2") && s.sort_state("A1:B2", [{ ref: "A1:A2", sort_by: "cellColor", **id }]) }
+    assert_renamed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "sort_state conditions", xml: '<sortCondition ref="A1:A2" sortBy="cellColor" dxfId="0"/>') { |s, id| (s.auto_filter = "A1:B2") && s.sort_state("A1:B2", conditions: [{ ref: "A1:A2", sort_by: "cellColor", **id }]) }
+    assert_renamed_keyword(:number_format_id, :num_fmt_id, 2, context: "pivot_table data_fields", part: "xl/pivotTables/pivotTable1.xml", xml: 'fld="1" subtotal="sum" numFmtId="2"') { |s, id| s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [{ field: 1, **id }]) }
+
+    table = { part: "xl/tables/table1.xml" }
+    { header_row_differential_format_id: [:header_row_dxf_id, "headerRowDxfId"], data_differential_format_id: [:data_dxf_id, "dataDxfId"],
+      totals_row_differential_format_id: [:totals_row_dxf_id, "totalsRowDxfId"] }.each do |new, (old, attribute)|
+      xml = %(<tableColumn id="1" name="a" #{attribute}="1"/>)
+      assert_renamed_keyword(new, old, 1, **table, context: "table column", xml: xml) { |s, id| s.row(%w[a b]) || s.table("A2:B3", columns: [{ name: "a", **id }, "b"]) }
+      assert_renamed_keyword(new, old, 1, **table, context: "TableBuilder#column", xml: xml) { |s, id| s.row(%w[a b]) || s.table("A2:B3") { |t| [t.column("a", **id), t.column("b")] } }
+      assert_renamed_keyword(new, old, 1, **table, context: "TableBuilder#column", xml: xml) { |s, id| s.row(%w[a b]) || s.table("A2:B3") { |t| [t.column({ name: "a", **id }), t.column("b")] } }
+      assert_renamed_keyword(new, old, 1, **table, context: "TableBuilder#columns=", xml: xml) { |s, id| s.row(%w[a b]) || s.table("A2:B3") { |t| t.columns = [{ name: "a", **id }, "b"] } }
+      assert_renamed_keyword(new, old, 1, **table, context: "table column", xml: xml) { |s, id| s.row(%w[a b]) || s.table("A2:B3", columns: [{ name: "a", **id }, "b"]) { |t| t.name = "T" } }
+    end
+
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        # format_id of a conditional format gives way to differential_format_id too.
+        assert_deprecated("keyword :format_id for conditional_format is deprecated; use :differential_format_id. It will be rejected in version 0.4.0.") { s.conditional_format("A1:A9", **rule, format_id: 0) }
+        assert_deprecated("keyword :format_id for ConditionalFormatBuilder is deprecated; use :differential_format_id. It will be rejected in version 0.4.0.") { s.conditional_format("B1:B9", **rule, format_id: 0) { |cf| cf.priority = 2 } }
+        s.conditional_format("C1:C9", **rule) do |cf|
+          assert_equal("", capture_warnings { assert_equal([nil, 1, 1], [cf.differential_format_id, cf.public_send(:differential_format_id=, 1), cf.differential_format_id]) })
+          assert_deprecated("ConditionalFormatBuilder#dxf_id is deprecated and will be removed in 0.4.0; use differential_format_id.") { assert_equal(1, cf.dxf_id) }
+          assert_deprecated("ConditionalFormatBuilder#dxf_id= is deprecated and will be removed in 0.4.0; use differential_format_id=.") { assert_equal(0, cf.public_send(:dxf_id=, 0)) }
+        end
+      end
+    end
+    built = Xlsxrb.build(&definition)
+    written = Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition)))
+    [built, written].each { |workbook| assert_equal("", capture_warnings { assert_equal([0, 0, 0], workbook.sheets[0].conditional_formats.map(&:differential_format_id)) }) }
   end
 
   test "calculation_properties and sheet_calculation_properties take full_calculation_on_load, and the calc names warn" do
@@ -1653,7 +1691,7 @@ class PublicApiTest < Test::Unit::TestCase
     Xlsxrb::Ooxml::ZipWriter.open(io) { |zip| base.merge("xl/styles.xml" => styles_xml).each { |name, data| zip.add_entry(name, data) } }
 
     loaded = Xlsxrb.load(StringIO.new(io.string))
-    assert_equal([["Heading 1", 1, 16], ["Normal", 0, 0]], loaded.styles.cell_styles.map { |cs| [cs.name, cs.xf_id, cs.builtin_id] })
+    assert_equal([["Heading 1", 1, 16], ["Normal", 0, 0]], loaded.styles.cell_styles.map { |cs| [cs.name, cs.cell_style_format_id, cs.builtin_id] })
     written = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(Xlsxrb.write(loaded))).read_entry("xl/styles.xml")
     assert_match(%r{<cellStyleXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/><xf numFmtId="0" fontId="1"}, written)
     assert_include(written, '<cellStyles count="2"><cellStyle name="Heading 1" xfId="1" builtinId="16"/><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>')
@@ -4325,7 +4363,7 @@ class PublicApiTest < Test::Unit::TestCase
         [{ font: { italic: true } }, { font: { bold: true } }, { fill: { pattern_type: :solid, bg_color: { rgb: "FFFF0000" } } }],
         loaded.styles.differential_formats.map(&:to_h)
       )
-      assert_equal({ "A1:A3" => 1, "B1:B3" => 2, "C1:C3" => 0, "D1:D3" => 1 }, loaded.sheet(0).conditional_formats.to_h { |cf| [cf.sqref, cf.dxf_id] })
+      assert_equal({ "A1:A3" => 1, "B1:B3" => 2, "C1:C3" => 0, "D1:D3" => 1 }, loaded.sheet(0).conditional_formats.to_h { |cf| [cf.sqref, cf.differential_format_id] })
       assert_equal([{ font: { italic: true } }], workbook.styles.differential_formats.map(&:to_h))
       assert_same(styles, workbook.styles)
     end
@@ -6243,9 +6281,8 @@ class PublicApiTest < Test::Unit::TestCase
     assert_false(cf.respond_to?(:formulas))
     assert_false(cf.respond_to?(:formulas=))
 
-    cf.dxf_id = 3
-    assert_equal 3, cf.dxf_id
-    assert_equal 3, cf.dxf_id
+    cf.differential_format_id = 3
+    assert_equal 3, cf.differential_format_id
     assert_nil cf.to_h[:format_id]
 
     cf.font_size = 12
@@ -7582,13 +7619,13 @@ class PublicApiTest < Test::Unit::TestCase
         assert_true(ca.hidden?)
         assert_true(ca.custom_builtin?)
 
-        base_xf = wb.styles.cell_style_format(h1.xf_id)
+        base_xf = wb.styles.cell_style_format(h1.cell_style_format_id)
         assert_equal(15, wb.styles.font(base_xf.font_id).size)
         assert_equal(:left, base_xf.alignment.horizontal)
 
         ws = wb.sheet("Styled")
         cell_a1_xf = wb.styles.cell_format(ws["A1"].style_index)
-        assert_equal(h1.xf_id, cell_a1_xf.xf_id)
+        assert_equal(h1.cell_style_format_id, cell_a1_xf.cell_style_format_id)
       end
     end
 

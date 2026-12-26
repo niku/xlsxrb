@@ -198,7 +198,7 @@ class StyleTest < Test::Unit::TestCase
 
       reread = Xlsxrb.load(out)
       cf = reread.sheets.first.conditional_formats.first
-      assert_equal(0, cf.dxf_id)
+      assert_equal(0, cf.differential_format_id)
       assert_equal(1, Xlsxrb::Ooxml::StylesParser.parse(Xlsxrb::Ooxml::ZipReader.open(out) { |z| z.read_entry("xl/styles.xml") }).differential_formats.size)
     end
   end
@@ -223,8 +223,8 @@ class StyleTest < Test::Unit::TestCase
 
     [built_bytes1, built_bytes2, stream_bytes].each do |xlsx_bytes|
       loaded = Xlsxrb.load(StringIO.new(xlsx_bytes))
-      assert_equal([0], loaded.sheet(0).conditional_formats.map(&:dxf_id))
-      assert_equal([0, 1], loaded.sheet(1).conditional_formats.map(&:dxf_id))
+      assert_equal([0], loaded.sheet(0).conditional_formats.map(&:differential_format_id))
+      assert_equal([0, 1], loaded.sheet(1).conditional_formats.map(&:differential_format_id))
 
       styles_xml = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(xlsx_bytes)).read_entry("xl/styles.xml")
       assert_equal(2, Xlsxrb::Ooxml::StylesParser.parse(styles_xml).differential_formats.size)
@@ -461,7 +461,7 @@ class StyleTest < Test::Unit::TestCase
         row.cells.map do |cell|
           xf = styles.cell_format(cell.style_index.to_i)
           font = styles.fonts[xf.font_id.to_i]
-          [font&.bold? ? "B" : "", font&.italic? ? "I" : "", font&.underline ? "U" : "", styles.number_format_code(xf.num_fmt_id.to_i).to_s].join
+          [font&.bold? ? "B" : "", font&.italic? ? "I" : "", font&.underline ? "U" : "", styles.number_format_code(xf.number_format_id.to_i).to_s].join
         end
       end
     end
