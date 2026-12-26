@@ -327,14 +327,19 @@ module Xlsxrb
 
     # Sets or gets the fill pattern.
     # @param pattern_type [Symbol, nil] The pattern type.
-    # @param fg_color [Elements::Color, String, Symbol, Hash, nil] The foreground color.
-    # @param bg_color [Elements::Color, String, Symbol, Hash, nil] The background color.
+    # @param foreground_color [Elements::Color, String, Symbol, Hash, nil] The foreground color.
+    # @param background_color [Elements::Color, String, Symbol, Hash, nil] The background color.
+    # @param fg_color [Elements::Color, String, Symbol, Hash, nil] The foreground color. Deprecated:
+    #   warns, and is rejected in version 0.4.0; use +foreground_color:+.
+    # @param bg_color [Elements::Color, String, Symbol, Hash, nil] The background color. Deprecated:
+    #   warns, and is rejected in version 0.4.0; use +background_color:+.
     # @return [Symbol, void, nil]
+    # @raise [ArgumentError] If a color is given under both of its names.
     # @api public
     # : () -> Symbol?
-    # : (?Symbol? pattern_type, ?fg_color: untyped, ?bg_color: untyped) -> void
+    # : (?Symbol? pattern_type, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped) -> void
     def fill_pattern: () -> Symbol?
-                    | (?Symbol? pattern_type, ?fg_color: untyped, ?bg_color: untyped) -> void
+                    | (?Symbol? pattern_type, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped) -> void
 
     # Sets the fill pattern.
     # @param pattern [Symbol, Hash, nil]
@@ -358,14 +363,19 @@ module Xlsxrb
 
     # Configures fill properties, or returns the fill when called without arguments.
     # @param pattern_type [Symbol, nil]
-    # @param fg_color [Elements::Color, String, Symbol, Hash, nil]
-    # @param bg_color [Elements::Color, String, Symbol, Hash, nil]
+    # @param foreground_color [Elements::Color, String, Symbol, Hash, nil]
+    # @param background_color [Elements::Color, String, Symbol, Hash, nil]
+    # @param fg_color [Elements::Color, String, Symbol, Hash, nil] Deprecated: warns, and is rejected
+    #   in version 0.4.0; use +foreground_color:+.
+    # @param bg_color [Elements::Color, String, Symbol, Hash, nil] Deprecated: warns, and is rejected
+    #   in version 0.4.0; use +background_color:+.
     # @return [Elements::Fill, void]
+    # @raise [ArgumentError] If a color is given under both of its names.
     # @api public
     # : () -> Elements::Fill
-    # : (?pattern_type: Symbol?, ?fg_color: untyped, ?bg_color: untyped) -> void
+    # : (?pattern_type: Symbol?, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped) -> void
     def fill: () -> Elements::Fill
-            | (?pattern_type: Symbol?, ?fg_color: untyped, ?bg_color: untyped) -> void
+            | (?pattern_type: Symbol?, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped) -> void
 
     # Sets fill options.
     #
@@ -760,6 +770,15 @@ module Xlsxrb
 
     private
 
+    # Sets the pattern of the fill and the colors that are given, in place of a gradient.
+    # : (untyped pattern_type, untyped fg_color, untyped bg_color) -> nil
+    def assign_fill_pattern: (untyped pattern_type, untyped fg_color, untyped bg_color) -> nil
+
+    # Returns +opts+ with the colors of fill: and fill_pattern: under the names the 0.3 series
+    # stores, and warns for a color given under the name that 0.4.0 rejects.
+    # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    def fill_options_under_stored_names: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+
     # Returns +value+ after checking it against the type declared for the option +name+.
     # : (Symbol name, untyped value) -> untyped
     def typed: (Symbol name, untyped value) -> untyped
@@ -775,6 +794,11 @@ module Xlsxrb
     # group (font:, fill:, ...) given together with its flat keys, which would be ignored.
     # : (Hash[Symbol, untyped] opts) -> void
     def check_options!: (Hash[Symbol, untyped] opts) -> void
+
+    # Returns the keys to name in a message about the nested options of +group+: the colors of a
+    # fill under the names that 0.4.0 keeps.
+    # : (Symbol group, Array[Symbol] allowed) -> Array[Symbol]
+    def current_option_keys: (Symbol group, Array[Symbol] allowed) -> Array[Symbol]
 
     def unknown_option_message: (untyped key, untyped allowed, untyped kind) -> untyped
 

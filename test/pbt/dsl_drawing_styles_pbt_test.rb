@@ -50,7 +50,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
                    when :flat_b
                      { fill_color: "CCFFCC", italic: true }
                    when :dxf_hash
-                     { dxf: { font: { bold: true, color: "FF0000FF" }, fill: { pattern_type: :solid, fg_color: "FFFFFF99" } } }
+                     { dxf: { font: { bold: true, color: "FF0000FF" }, fill: { pattern_type: :solid, foreground_color: "FFFFFF99" } } }
                    when :block_dsl
                      { fill_color: "FFCCCC", bold: true, stop_if_true: args[:flag_a], _block: true }
                    end
@@ -130,7 +130,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
     return :missing if dxf.nil?
 
     font_sig = ([dxf.font.bold?, dxf.font.italic?, dxf.font.color.is_a?(Xlsxrb::Elements::Color) ? dxf.font.color.rgb : dxf.font.color&.[](:rgb)] if dxf.font)
-    fill_sig = ([dxf.fill.pattern_type, dxf.fill.fg_color.is_a?(Xlsxrb::Elements::Color) ? dxf.fill.fg_color.rgb : dxf.fill.fg_color&.[](:rgb), dxf.fill.bg_color.is_a?(Xlsxrb::Elements::Color) ? dxf.fill.bg_color.rgb : dxf.fill.bg_color&.[](:rgb)] if dxf.fill)
+    fill_sig = ([dxf.fill.pattern_type, dxf.fill.foreground_color.is_a?(Xlsxrb::Elements::Color) ? dxf.fill.foreground_color.rgb : dxf.fill.foreground_color&.[](:rgb), dxf.fill.background_color.is_a?(Xlsxrb::Elements::Color) ? dxf.fill.background_color.rgb : dxf.fill.background_color&.[](:rgb)] if dxf.fill)
     [font_sig, fill_sig]
   end
 

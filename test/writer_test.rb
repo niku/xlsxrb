@@ -8892,19 +8892,19 @@ class WriterTest < Test::Unit::TestCase
         s.conditional_format("A1:A10", type: :cell_is, operator: :greater_than, formula: "15", priority: 1,
                                        dxf: {
                                          font: { bold: false, italic: false, color: { auto: true } },
-                                         fill: { pattern: :none, bg_color: "FFFF00" }
+                                         fill: { pattern: :none, background_color: "FFFF00" }
                                        })
         # Second rule with identical dxf (should reuse dxfId 0)
         s.conditional_format("B1:B10", type: :cell_is, operator: :less_than, formula: "5", priority: 2,
                                        dxf: {
                                          font: { bold: false, italic: false, color: { auto: true } },
-                                         fill: { pattern: :none, bg_color: "FFFF00" }
+                                         fill: { pattern: :none, background_color: "FFFF00" }
                                        })
         # Third rule with theme/tint color in dxf
         s.conditional_format("C1:C10", type: :expression, formula: "C1>0", priority: 3,
                                        dxf: {
                                          font: { color: { theme: 1, tint: -0.25 } },
-                                         fill: { pattern: :solid, fg_color: "00FF00" }
+                                         fill: { pattern: :solid, foreground_color: "00FF00" }
                                        })
       end
     end
@@ -8931,7 +8931,7 @@ class WriterTest < Test::Unit::TestCase
     assert_false(wb.styles.dxfs[0].font.italic?)
     assert_equal(true, wb.styles.dxfs[0].font.color.auto?)
     assert_equal(:none, wb.styles.dxfs[0].fill.pattern_type)
-    assert_equal("FFFFFF00", wb.styles.dxfs[0].fill.bg_color.rgb)
+    assert_equal("FFFFFF00", wb.styles.dxfs[0].fill.background_color.rgb)
     assert_equal(1, wb.styles.dxfs[1].font.color.theme)
     assert_equal(-0.25, wb.styles.dxfs[1].font.color.tint)
   end
@@ -8940,7 +8940,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     dxf_spec = {
       font: { bold: false, strike: false, color: { auto: true } },
-      fill: { pattern: :none, bg_color: "FF0000" }
+      fill: { pattern: :none, background_color: "FF0000" }
     }
     writer.add_conditional_format("A1:A10", type: :cell_is, operator: :equal, formula: "0", dxf: dxf_spec)
     writer.add_conditional_format("B1:B10", type: :cell_is, operator: :equal, formula: "1", dxf: dxf_spec)

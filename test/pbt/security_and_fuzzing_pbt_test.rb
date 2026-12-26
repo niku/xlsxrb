@@ -156,7 +156,7 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
         error_title: payload_two[0, 30],
         error: payload_one
       )
-      s.conditional_format("D1:D5", type: :contains_text, text: payload_one, dxf: { fill: { fg_color: "FFFFFF00" } })
+      s.conditional_format("D1:D5", type: :contains_text, text: payload_one, dxf: { fill: { foreground_color: "FFFFFF00" } })
       s.table("A1:B2", name: "AdvTable", display_name: "AdvTable", columns: [{ name: payload_one }, { name: "Sales" }])
       s.chart(
         type: :bar,

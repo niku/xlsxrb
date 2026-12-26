@@ -4059,17 +4059,23 @@ module Xlsxrb
     class Fill
       include MetadataRecord
 
+      include RenamedAttributes
+      singleton_class.prepend(RenamedAttributes::Keywords)
+
+      # The names that version 0.4.0 gives the colors, with the attributes that hold them.
+      RENAMED_ATTRIBUTES = { foreground_color: :fg_color, background_color: :bg_color }.freeze
+      private_constant :RENAMED_ATTRIBUTES
+
       value_attributes :pattern_type, :fg_color, :bg_color, :gradient
 
       # Fill pattern type (:solid, :gray125, :none, etc.).
       attr_reader :pattern_type #: (Symbol | String)?
-      # Foreground pattern color specification.
-      attr_reader :fg_color #: Elements::Color?
-      # Background pattern color specification.
-      attr_reader :bg_color #: Elements::Color?
       # Gradient that the fill has in place of a pattern, or nil.
       attr_reader :gradient #: Elements::GradientFill?
 
+      # The colors are also taken as +foreground_color:+ and +background_color:+, the names that
+      # version 0.4.0 gives them; a color given under both of its names raises ArgumentError.
+      #
       #: (?pattern_type: (Symbol | String)?, ?fg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?bg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?gradient: (Elements::GradientFill | Hash[Symbol, untyped])?) -> void
       def initialize(pattern_type: nil, fg_color: nil, bg_color: nil, gradient: nil)
         @pattern_type = Enums.from_xml(:pattern_type, pattern_type)
@@ -4077,6 +4083,46 @@ module Xlsxrb
         @bg_color = Color.normalize(bg_color)
         @gradient = MetadataRecord.part(GradientFill, :gradient, gradient)
         freeze
+      end
+
+      # Returns the foreground color of the pattern (<fgColor>), or nil.
+      #
+      # @return [Elements::Color, nil]
+      # @api public
+      #: () -> Elements::Color?
+      def foreground_color
+        @fg_color
+      end
+
+      # Returns the background color of the pattern (<bgColor>), or nil.
+      #
+      # @return [Elements::Color, nil]
+      # @api public
+      #: () -> Elements::Color?
+      def background_color
+        @bg_color
+      end
+
+      # Returns the foreground color of the pattern, or nil.
+      #
+      # @return [Elements::Color, nil]
+      # @deprecated Removed in 0.4.0. Use {#foreground_color}.
+      # @api public
+      #: () -> Elements::Color?
+      def fg_color
+        Deprecation.warn("Elements::Fill#fg_color is deprecated and will be removed in 0.4.0; use foreground_color.")
+        @fg_color
+      end
+
+      # Returns the background color of the pattern, or nil.
+      #
+      # @return [Elements::Color, nil]
+      # @deprecated Removed in 0.4.0. Use {#background_color}.
+      # @api public
+      #: () -> Elements::Color?
+      def bg_color
+        Deprecation.warn("Elements::Fill#bg_color is deprecated and will be removed in 0.4.0; use background_color.")
+        @bg_color
       end
     end
 

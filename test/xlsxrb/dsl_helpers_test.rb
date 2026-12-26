@@ -1043,6 +1043,31 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_nil(helpers.normalize_drawing_color!({ rgb: nil }))
   end
 
+  test "normalize_conditional_format takes the colors of a fill under their spelled-out names and warns for the shortened ones" do
+    line = __LINE__ + 1
+    rule = ->(**opts) { Xlsxrb::DslHelpers.normalize_conditional_format("A1", type: :expression, formula: "A1>0", **opts).first }
+    message = ->(key, part, replacement) { "[Xlsxrb DEPRECATION] keyword #{key.inspect} for conditional_format #{part} is deprecated; use #{replacement.inspect}. It will be rejected in version 0.4.0.\n" }
+    stored = { pattern: :dark_gray, fg_color: "FF0000", bg_color: "00FF00" }
+    quiet = capture_warnings do
+      assert_equal(stored, rule.call(fill: { pattern: :dark_gray, foreground_color: "FF0000", background_color: "00FF00" })[:fill])
+      assert_equal({ font: { bold: true }, fill: stored }, rule.call(dxf: { font: { bold: true }, fill: { pattern: :dark_gray, foreground_color: "FF0000", background_color: "00FF00" } })[:dxf])
+      assert_equal([nil, :expression], rule.call(fill: nil).values_at(:fill, :type))
+      # The targets are not options of the rule.
+      assert_equal([{ sqref: "A1:A1048576", type: :expression }], Xlsxrb::DslHelpers.normalize_conditional_format(columns: 0, type: :expression))
+    end
+    assert_equal("", quiet)
+
+    warnings = capture_warnings { assert_equal(stored, rule.call(fill: stored)[:fill]) }
+    assert_equal([message.call(:fg_color, "fill", :foreground_color), message.call(:bg_color, "fill", :background_color)], warnings.lines.map { |text| text.sub(/\A.*?: warning: /, "") })
+    # Under RBS runtime checks the caller the library asks about is their wrapper.
+    assert_equal(["#{__FILE__}:#{line}"], warnings.lines.map { |text| text[/\A(.*?): warning: /, 1] }.uniq) unless defined?(RBS::Test)
+    warnings = capture_warnings { assert_equal({ fill: { bg_color: "00FF00" } }, rule.call(dxf: { fill: { bg_color: "00FF00" } })[:dxf]) }
+    assert_equal(message.call(:bg_color, "dxf fill", :background_color), warnings.sub(/\A.*?: warning: /, ""))
+
+    assert_raise(ArgumentError.new("conditional_format fill takes :foreground_color or :fg_color, not both")) { capture_warnings { rule.call(fill: { foreground_color: "FF0000", fg_color: "FF0000" }) } }
+    assert_raise(ArgumentError.new("conditional_format dxf fill takes :background_color or :bg_color, not both")) { capture_warnings { rule.call(dxf: { fill: { bg_color: "FF0000", background_color: "FF0000" } }) } }
+  end
+
   test "extract_dxf_from_rule! merges the short options into font and fill and removes them from the rule" do
     helpers = Xlsxrb::DslHelpers
     red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")

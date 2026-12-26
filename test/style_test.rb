@@ -245,7 +245,7 @@ class StyleTest < Test::Unit::TestCase
             {
               font: { bold: false, italic: true, color: { auto: true } },
               number_format: { num_fmt_id: 164, format_code: "0.00" },
-              fill: { pattern: "solid", fg_color: "FFFF0000" },
+              fill: { pattern: "solid", foreground_color: "FFFF0000" },
               alignment: { horizontal: "center", wrap_text: true },
               border: { bottom: { style: "thin", color: "FF0000FF" } },
               protection: { locked: true }
@@ -263,7 +263,7 @@ class StyleTest < Test::Unit::TestCase
       assert_equal(true, dxf.font.color.auto?)
       assert_equal(Xlsxrb::Elements::NumberFormat.new(num_fmt_id: 164, format_code: "0.00"), dxf.number_format)
       assert_equal(:solid, dxf.fill.pattern_type)
-      assert_equal("FFFF0000", dxf.fill.fg_color.rgb)
+      assert_equal("FFFF0000", dxf.fill.foreground_color.rgb)
       assert_equal(:center, dxf.alignment.horizontal)
       assert_true(dxf.alignment.wrap_text?)
       assert_equal(:thin, dxf.border.bottom.style)
@@ -308,7 +308,7 @@ class StyleTest < Test::Unit::TestCase
     end
     styles = Xlsxrb::Elements::Styles.new(
       fonts: [{ name: "Arial", sz: 12, bold: true }, { name: "Courier", sz: 10 }],
-      fills: [{ pattern: "solid", fg_color: "FFFF0000" }, { pattern: "gray125" }],
+      fills: [{ pattern: "solid", foreground_color: "FFFF0000" }, { pattern: "gray125" }],
       borders: [{ bottom: { style: "thin" } }, { top: { style: "thick" } }],
       num_fmts: { 165 => "$#,##0.00", 166 => "yyyy-mm-dd" },
       cell_xfs: [

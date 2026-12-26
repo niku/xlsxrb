@@ -2189,8 +2189,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     {
       { fill: { color: "FFFF00" } } => { fill: yellow },
       { fill: { fill_color: "FFFF00" } } => { fill: yellow },
-      { fill: { color: "FF0000", fg_color: "FFFF00" } } => { fill: yellow },
-      { fill: { color: "FFFF00", bg_color: "FF0000" } } => { fill: { fg_color: { rgb: "FFFFFF00" }, bg_color: { rgb: "FFFF0000" } } },
+      { fill: { color: "FF0000", foreground_color: "FFFF00" } } => { fill: yellow },
+      { fill: { color: "FFFF00", background_color: "FF0000" } } => { fill: { fg_color: { rgb: "FFFFFF00" }, bg_color: { rgb: "FFFF0000" } } },
       { fill: { color: { theme: 4 }, pattern: :dark_gray } } => { fill: { pattern_type: :dark_gray, fg_color: { theme: 4 } } },
       { font: { sz: 12 } } => { font: { size: 12.0 } },
       { font: { superscript: true } } => { font: { vertical_align: :superscript } },
@@ -2222,7 +2222,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.sheet("Rules") do |s|
         s.row([1])
         s.conditional_format("A1:A5", type: :expression, formula: "A1>0", dxf: { font: { bold: true } }, italic: true, fill_color: "FFFF00")
-        s.conditional_format("B1:B5", type: :expression, formula: "B1>0", dxf_id: 0, bold: true, font: { italic: true }, fill: { fg_color: "FFFF00" })
+        s.conditional_format("B1:B5", type: :expression, formula: "B1>0", dxf_id: 0, bold: true, font: { italic: true }, fill: { foreground_color: "FFFF00" })
       end
     end
     built = nil

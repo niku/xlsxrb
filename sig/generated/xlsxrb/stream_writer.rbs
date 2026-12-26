@@ -520,7 +520,7 @@ module Xlsxrb
       #
       # @example Hierarchical differential format (dxf)
       #   s.conditional_format("B2:B20", type: :cell_is, operator: :equal, formula: "0",
-      #                        dxf: { font: { bold: false, color: { auto: true } }, fill: { pattern: :none, bg_color: "FFFF00" } })
+      #                        dxf: { font: { bold: false, color: { auto: true } }, fill: { pattern: :none, background_color: "FFFF00" } })
       #
       # @param sqref [String, nil] The cell range (e.g. "A1:A10").
       # @param type [Symbol, nil] Rule type (:cell_is, :color_scale, :data_bar, :expression).

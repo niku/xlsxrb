@@ -1115,8 +1115,8 @@ class OoxmlTest < Test::Unit::TestCase
 
     assert_equal(1, result.fills.size)
     assert_equal(:solid, result.fill(0).pattern_type)
-    assert_equal({ rgb: "FF00FF00" }, result.fill(0).fg_color.to_h)
-    assert_equal({ indexed: 64 }, result.fill(0).bg_color.to_h)
+    assert_equal({ rgb: "FF00FF00" }, result.fill(0).foreground_color.to_h)
+    assert_equal({ indexed: 64 }, result.fill(0).background_color.to_h)
 
     assert_equal(1, result.borders.size)
     assert_equal({ style: :thin }, result.border(0).left.to_h)

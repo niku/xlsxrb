@@ -2776,6 +2776,14 @@ module Xlsxrb
     DXF_FONT_KEYS = { font_color: :color, bold: :bold, italic: :italic, underline: :underline, font_size: :size, font_name: :name }.freeze
     private_constant :DXF_FONT_KEYS
 
+    # The colors of a pattern fill, whose names change in 0.4.0 (ADR 0039), as {rename_keywords} takes them.
+    #
+    # @api private
+    FILL_KEYWORDS = { renames: { foreground_color: :fg_color, background_color: :bg_color }.freeze }.freeze
+    # The parts of a conditional format that hold a fill.
+    CONDITIONAL_FORMAT_FILL_KEYWORDS = { nested: { fill: FILL_KEYWORDS, dxf: { nested: { fill: FILL_KEYWORDS }.freeze }.freeze }.freeze }.freeze
+    private_constant :CONDITIONAL_FORMAT_FILL_KEYWORDS
+
     # Extracts a differential format (dxf) hash from a conditional formatting rule hash.
     # Mutates the rule hash by deleting extracted font and fill keys.
     #
@@ -2850,7 +2858,7 @@ module Xlsxrb
         opts = validate_allowed_keywords(opts, allowed: CONDITIONAL_FORMAT_KEYS, context: "conditional_format")
       end
       sqrefs = target_sqrefs(sqref, opts, "conditional format")
-      opts = opts.except(*TARGET_KEYS)
+      opts = rename_keywords(opts.except(*TARGET_KEYS), CONDITIONAL_FORMAT_FILL_KEYWORDS, "conditional_format")
 
       type = opts[:type] || infer_conditional_format_type(opts)
       opts[:type] = type if type

@@ -759,7 +759,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
           condense: true, extend: true, vertical_align: :superscript },
         { superscript: true }, { subscript: true }
       ],
-      fill: [{ pattern_type: :dark_gray, fg_color: "FF0000", bg_color: "00FF00" }],
+      fill: [{ pattern_type: :dark_gray, foreground_color: "FF0000", background_color: "00FF00" }],
       border: [
         { all: side, outline: false },
         { left: side, right: { style: :medium }, top: { style: :dashed }, bottom: { style: :double }, diagonal: { style: :thin, up: true, down: true },
@@ -772,8 +772,10 @@ class RoundTripFidelityTest < Test::Unit::TestCase
       protection: [{ locked: false, hidden: true }]
     }
 
+    # The colors of a fill are held under the names of the 0.3 series.
+    held = { foreground_color: :fg_color, background_color: :bg_color }
     sections.each do |section, cases|
-      assert_equal(Xlsxrb::StyleBuilder::NESTED_OPTION_KEYS.fetch(section).sort, cases.flat_map(&:keys).uniq.sort, section.inspect)
+      assert_equal(Xlsxrb::StyleBuilder::NESTED_OPTION_KEYS.fetch(section).sort, cases.flat_map(&:keys).uniq.map { |key| held.fetch(key, key) }.sort, section.inspect)
       cases.each do |options|
         as_hash = styled_cell { |w| w.style(:a, section => options) }
         as_block = styled_cell { |w| w.style(:a) { |style| style.public_send(section, **options) } }

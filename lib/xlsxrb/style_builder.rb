@@ -416,6 +416,7 @@ module Xlsxrb
     # @api private
     #: (**untyped) -> self
     def apply_options_internal!(**opts)
+      opts = fill_options_under_stored_names(opts)
       check_options!(opts)
 
       if opts.key?(:font)
@@ -453,11 +454,7 @@ module Xlsxrb
 
       if opts.key?(:fill)
         fill_opts = opts[:fill] || {}
-        fill_pattern(
-          fill_opts[:pattern_type] || :solid,
-          fg_color: fill_opts[:fg_color],
-          bg_color: fill_opts[:bg_color]
-        )
+        assign_fill_pattern(fill_opts[:pattern_type] || :solid, fill_opts[:fg_color], fill_opts[:bg_color])
       else
         self.fill_color = opts[:fill_color] if opts.key?(:fill_color)
         if opts.key?(:fill_pattern)
@@ -466,13 +463,9 @@ module Xlsxrb
           when nil
             nil
           when Symbol
-            fill_pattern(pattern, fg_color: opts[:fill_color])
+            assign_fill_pattern(pattern, opts[:fill_color], nil)
           when Hash
-            fill_pattern(
-              pattern[:pattern_type] || :solid,
-              fg_color: pattern[:fg_color],
-              bg_color: pattern[:bg_color]
-            )
+            assign_fill_pattern(pattern[:pattern_type] || :solid, pattern[:fg_color], pattern[:bg_color])
           else
             raise ArgumentError, "fill_pattern must be a Symbol or Hash, got #{pattern.class}"
           end
@@ -858,20 +851,23 @@ module Xlsxrb
 
     # Sets or gets the fill pattern.
     # @param pattern_type [Symbol, nil] The pattern type.
-    # @param fg_color [Elements::Color, String, Symbol, Hash, nil] The foreground color.
-    # @param bg_color [Elements::Color, String, Symbol, Hash, nil] The background color.
+    # @param foreground_color [Elements::Color, String, Symbol, Hash, nil] The foreground color.
+    # @param background_color [Elements::Color, String, Symbol, Hash, nil] The background color.
+    # @param fg_color [Elements::Color, String, Symbol, Hash, nil] The foreground color. Deprecated:
+    #   warns, and is rejected in version 0.4.0; use +foreground_color:+.
+    # @param bg_color [Elements::Color, String, Symbol, Hash, nil] The background color. Deprecated:
+    #   warns, and is rejected in version 0.4.0; use +background_color:+.
     # @return [Symbol, void, nil]
+    # @raise [ArgumentError] If a color is given under both of its names.
     # @api public
     #: () -> Symbol?
-    #: (?Symbol? pattern_type, ?fg_color: untyped, ?bg_color: untyped) -> void
-    def fill_pattern(pattern_type = nil, fg_color: nil, bg_color: nil)
-      return @fill_props[:pattern_type] if pattern_type.nil? && fg_color.nil? && bg_color.nil?
+    #: (?Symbol? pattern_type, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped) -> void
+    def fill_pattern(pattern_type = nil, foreground_color: nil, background_color: nil, fg_color: nil, bg_color: nil)
+      colors = { foreground_color: foreground_color, background_color: background_color, fg_color: fg_color, bg_color: bg_color }.compact
+      colors = DslHelpers.rename_keywords(colors, DslHelpers::FILL_KEYWORDS, "StyleBuilder#fill_pattern")
+      return @fill_props[:pattern_type] if pattern_type.nil? && colors.empty?
 
-      @fill_props.delete(:gradient)
-      @fill_props[:pattern_type] = Elements::Enums.normalize_input!(:pattern_type, pattern_type, name: :pattern_type) if pattern_type
-      @fill_props[:fg_color] = Elements::Color.normalize(fg_color) if fg_color
-      @fill_props[:bg_color] = Elements::Color.normalize(bg_color) if bg_color
-      nil
+      assign_fill_pattern(pattern_type, colors[:fg_color], colors[:bg_color])
     end
 
     # Sets the fill pattern.
@@ -885,9 +881,10 @@ module Xlsxrb
           pattern,
           allowed: NESTED_OPTION_KEYS[:fill_pattern],
           context: "StyleBuilder#fill_pattern=",
-          aliases: { pattern: :pattern_type }
+          aliases: { pattern: :pattern_type },
+          changes: DslHelpers::FILL_KEYWORDS
         )
-        fill_pattern(validated[:pattern_type] || :solid, fg_color: validated[:fg_color], bg_color: validated[:bg_color])
+        assign_fill_pattern(validated[:pattern_type] || :solid, validated[:fg_color], validated[:bg_color])
       else
         @fill_props.delete(:gradient)
         @fill_props[:pattern_type] = Elements::Enums.normalize_input!(:pattern_type, pattern, name: :pattern_type)
@@ -917,18 +914,23 @@ module Xlsxrb
 
     # Configures fill properties, or returns the fill when called without arguments.
     # @param pattern_type [Symbol, nil]
-    # @param fg_color [Elements::Color, String, Symbol, Hash, nil]
-    # @param bg_color [Elements::Color, String, Symbol, Hash, nil]
+    # @param foreground_color [Elements::Color, String, Symbol, Hash, nil]
+    # @param background_color [Elements::Color, String, Symbol, Hash, nil]
+    # @param fg_color [Elements::Color, String, Symbol, Hash, nil] Deprecated: warns, and is rejected
+    #   in version 0.4.0; use +foreground_color:+.
+    # @param bg_color [Elements::Color, String, Symbol, Hash, nil] Deprecated: warns, and is rejected
+    #   in version 0.4.0; use +background_color:+.
     # @return [Elements::Fill, void]
+    # @raise [ArgumentError] If a color is given under both of its names.
     # @api public
     #: () -> Elements::Fill
-    #: (?pattern_type: Symbol?, ?fg_color: untyped, ?bg_color: untyped) -> void
-    def fill(pattern_type: nil, fg_color: nil, bg_color: nil)
-      return Elements::Fill.new(**@fill_props) if pattern_type.nil? && fg_color.nil? && bg_color.nil?
+    #: (?pattern_type: Symbol?, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped) -> void
+    def fill(pattern_type: nil, foreground_color: nil, background_color: nil, fg_color: nil, bg_color: nil)
+      colors = { foreground_color: foreground_color, background_color: background_color, fg_color: fg_color, bg_color: bg_color }.compact
+      colors = DslHelpers.rename_keywords(colors, DslHelpers::FILL_KEYWORDS, "StyleBuilder#fill")
+      return Elements::Fill.new(**@fill_props) if pattern_type.nil? && colors.empty?
 
-      pat = pattern_type || :solid
-      fill_pattern(pat, fg_color: fg_color, bg_color: bg_color)
-      nil
+      assign_fill_pattern(pattern_type || :solid, colors[:fg_color], colors[:bg_color])
     end
 
     # Sets fill options.
@@ -941,7 +943,9 @@ module Xlsxrb
     # @api public
     #: (untyped opts) -> untyped
     def fill=(opts)
+      # A fill holds its colors under the names the 0.3 series stores, which a Hash warns for.
       props = opts.is_a?(Elements::Fill) ? opts.to_h : opts
+      changes = (DslHelpers::FILL_KEYWORDS unless opts.is_a?(Elements::Fill))
       if props.is_a?(Hash) && props.keys == [:gradient]
         fill_gradient(**props.fetch(:gradient))
       elsif props.is_a?(Hash)
@@ -949,11 +953,13 @@ module Xlsxrb
           props,
           allowed: NESTED_OPTION_KEYS[:fill],
           context: "StyleBuilder#fill=",
-          aliases: { pattern: :pattern_type, color: :fg_color }
+          aliases: { pattern: :pattern_type, color: :foreground_color },
+          changes: changes
         )
-        fill(**validated)
+        pattern, fg_color, bg_color = validated.values_at(:pattern_type, :fg_color, :bg_color)
+        assign_fill_pattern(pattern || :solid, fg_color, bg_color) unless pattern.nil? && fg_color.nil? && bg_color.nil?
       else
-        fill(pattern_type: props)
+        assign_fill_pattern(props, nil, nil) unless props.nil?
       end
       opts
     end
@@ -1524,6 +1530,25 @@ module Xlsxrb
 
     private
 
+    # Sets the pattern of the fill and the colors that are given, in place of a gradient.
+    #: (untyped pattern_type, untyped fg_color, untyped bg_color) -> nil
+    def assign_fill_pattern(pattern_type, fg_color, bg_color)
+      @fill_props.delete(:gradient)
+      @fill_props[:pattern_type] = Elements::Enums.normalize_input!(:pattern_type, pattern_type, name: :pattern_type) if pattern_type
+      @fill_props[:fg_color] = Elements::Color.normalize(fg_color) if fg_color
+      @fill_props[:bg_color] = Elements::Color.normalize(bg_color) if bg_color
+      nil
+    end
+
+    # Returns +opts+ with the colors of fill: and fill_pattern: under the names the 0.3 series
+    # stores, and warns for a color given under the name that 0.4.0 rejects.
+    #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    def fill_options_under_stored_names(opts)
+      %i[fill fill_pattern].each_with_object(opts.dup) do |group, stored|
+        stored[group] = DslHelpers.rename_keywords(opts[group], DslHelpers::FILL_KEYWORDS, "style #{group}") if opts[group].is_a?(Hash)
+      end
+    end
+
     # Returns +value+ after checking it against the type declared for the option +name+.
     #: (Symbol name, untyped value) -> untyped
     def typed(name, value)
@@ -1556,7 +1581,7 @@ module Xlsxrb
         nested = opts[group]
         next unless nested.is_a?(Hash)
 
-        nested.each_key { |key| raise ArgumentError, unknown_option_message(key, allowed, "#{group}: option") unless allowed.include?(key) }
+        nested.each_key { |key| raise ArgumentError, unknown_option_message(key, current_option_keys(group, allowed), "#{group}: option") unless allowed.include?(key) }
       end
 
       FLAT_KEYS_BY_GROUP.each do |group, flat_keys|
@@ -1569,9 +1594,16 @@ module Xlsxrb
       end
     end
 
+    # Returns the keys to name in a message about the nested options of +group+: the colors of a
+    # fill under the names that 0.4.0 keeps.
+    #: (Symbol group, Array[Symbol] allowed) -> Array[Symbol]
+    def current_option_keys(group, allowed)
+      %i[fill fill_pattern].include?(group) ? DslHelpers.current_keywords(allowed, DslHelpers::FILL_KEYWORDS) : allowed
+    end
+
     def unknown_option_message(key, allowed, kind)
       return "Unknown #{kind} :pattern; use :pattern_type (valid: #{allowed.map(&:inspect).join(", ")})" if key == :pattern && ["fill: option", "fill_pattern: option"].include?(kind)
-      return "Unknown fill: option :color; use :fg_color (valid: #{allowed.map(&:inspect).join(", ")})" if key == :color && kind == "fill: option"
+      return "Unknown fill: option :color; use :foreground_color (valid: #{allowed.map(&:inspect).join(", ")})" if key == :color && kind == "fill: option"
 
       suggestion = DslHelpers.closest_name(key, allowed)
       message = "Unknown #{kind} #{key.inspect}"

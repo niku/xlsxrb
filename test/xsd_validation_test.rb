@@ -87,7 +87,7 @@ class XsdValidationTest < Test::Unit::TestCase
       Xlsxrb.write(tmp.path) do |w|
         w.style("header",
                 font: { bold: true, size: 14, color: "FFFFFFFF", name: "Arial" },
-                fill: { pattern_type: :solid, fg_color: "FF4F81BD" },
+                fill: { pattern_type: :solid, foreground_color: "FF4F81BD" },
                 alignment: { horizontal: :center, vertical: :center, wrap_text: true },
                 border: { bottom: { style: :double, color: "FF000000" } })
 
@@ -132,7 +132,7 @@ class XsdValidationTest < Test::Unit::TestCase
                                type: :cell_is,
                                operator: :greater_than,
                                formula: ["150"],
-                               dxf: { font: { bold: true, color: "FF006100" }, fill: { fg_color: "FFC6EFCE" } })
+                               dxf: { font: { bold: true, color: "FF006100" }, fill: { foreground_color: "FFC6EFCE" } })
 
           s.data_validation("C2:C4", type: :list, formula1: '"Active,Pending,Closed"')
 
@@ -488,7 +488,7 @@ class XsdValidationTest < Test::Unit::TestCase
           fills: [
             { pattern: "none" },
             { pattern: "gray125" },
-            { pattern: "solid", fg_color: { indexed: 64 }, bg_color: { theme: 2, tint: -0.25 } }
+            { pattern: "solid", foreground_color: { indexed: 64 }, background_color: { theme: 2, tint: -0.25 } }
           ],
           borders: [
             {},
@@ -704,7 +704,7 @@ class XsdValidationTest < Test::Unit::TestCase
             cf.rank = 3
             cf.percent = false
             cf.bottom = true
-            cf.dxf = { fill: { fg_color: "FFFFC7CE" } }
+            cf.dxf = { fill: { foreground_color: "FFFFC7CE" } }
           end
 
           # 3. duplicateValues & uniqueValues
@@ -712,11 +712,11 @@ class XsdValidationTest < Test::Unit::TestCase
           s.conditional_format("C1:C10", type: :unique_values, dxf: { font: { color: "FF0000FF" } })
 
           # 4. containsBlanks & notContainsBlanks
-          s.conditional_format("D1:D10", type: :contains_blanks, dxf: { fill: { fg_color: "FFFFFF00" } })
+          s.conditional_format("D1:D10", type: :contains_blanks, dxf: { fill: { foreground_color: "FFFFFF00" } })
           s.conditional_format("D1:D10", type: :not_contains_blanks, dxf: { font: { bold: true } })
 
           # 5. containsErrors & notContainsErrors
-          s.conditional_format("E1:E10", type: :contains_errors, dxf: { fill: { fg_color: "FFFF0000" } })
+          s.conditional_format("E1:E10", type: :contains_errors, dxf: { fill: { foreground_color: "FFFF0000" } })
           s.conditional_format("E1:E10", type: :not_contains_errors, dxf: { font: { color: "FF00FF00" } })
 
           # 6. timePeriod

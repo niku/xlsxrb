@@ -4282,7 +4282,7 @@ class PbtTest < Test::Unit::TestCase
       when :solid
         sb.fill_color = color1
       when :pattern
-        sb.fill_pattern(:gray125, fg_color: color1, bg_color: color2)
+        sb.fill_pattern(:gray125, foreground_color: color1, background_color: color2)
       when :gradient
         sb.fill_gradient(type: :linear, degree: 90, stops: [{ position: 0, color: color1 }, { position: 1, color: color2 }])
       end
@@ -4519,12 +4519,12 @@ class PbtTest < Test::Unit::TestCase
               when :solid
                 assert_nil fill.gradient
                 assert_equal :solid, fill.pattern_type
-                assert_equal Xlsxrb::Elements::Color.normalize(exp[:fill_color]), fill.fg_color
+                assert_equal Xlsxrb::Elements::Color.normalize(exp[:fill_color]), fill.foreground_color
               when :pattern
                 assert_nil fill.gradient
                 assert_equal exp[:fill_pattern], fill.pattern_type
-                assert_equal Xlsxrb::Elements::Color.normalize(exp[:fill_color]), fill.fg_color
-                assert_equal Xlsxrb::Elements::Color.normalize(exp[:fill_bg]), fill.bg_color
+                assert_equal Xlsxrb::Elements::Color.normalize(exp[:fill_color]), fill.foreground_color
+                assert_equal Xlsxrb::Elements::Color.normalize(exp[:fill_bg]), fill.background_color
               when :gradient
                 assert_not_nil fill.gradient
                 assert_equal(exp[:fill_grad_stops].map { |c| Xlsxrb::Elements::Color.normalize(c) }, fill.gradient.stops.map(&:color))

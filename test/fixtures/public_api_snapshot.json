@@ -4028,17 +4028,31 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Fill#bg_color": {
-      "kind": "attr_reader",
+    "Xlsxrb::Elements::Fill#background_color": {
+      "kind": "method",
       "signatures": [
-        "Elements::Color?"
+        "() -> Elements::Color?"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Fill#fg_color": {
-      "kind": "attr_reader",
+    "Xlsxrb::Elements::Fill#bg_color": {
+      "kind": "method",
       "signatures": [
-        "Elements::Color?"
+        "() -> Elements::Color?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::Fill#fg_color": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::Color?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::Fill#foreground_color": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::Color?"
       ],
       "deprecated": false
     },
@@ -10324,7 +10338,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::Fill",
-        "(?pattern_type: Symbol?, ?fg_color: untyped, ?bg_color: untyped) -> void"
+        "(?pattern_type: Symbol?, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped) -> void"
       ],
       "deprecated": false
     },
@@ -10361,7 +10375,7 @@
       "kind": "method",
       "signatures": [
         "() -> Symbol?",
-        "(?Symbol? pattern_type, ?fg_color: untyped, ?bg_color: untyped) -> void"
+        "(?Symbol? pattern_type, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped) -> void"
       ],
       "deprecated": false
     },

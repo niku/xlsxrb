@@ -1465,8 +1465,8 @@ Xlsxrb.write("fonts.xlsx") do |wb|
   wb.style("superscript", font: { vertical_align: :superscript })
   wb.style("subscript", font: { vertical_align: :subscript })
 
-  wb.style("header", font: { bold: true, color: :white }, fill: { fg_color: "FF4F81BD" })
-  wb.style("bg_light", fill: { fg_color: "FFDCE6F1" })
+  wb.style("header", font: { bold: true, color: :white }, fill: { foreground_color: "FF4F81BD" })
+  wb.style("bg_light", fill: { foreground_color: "FFDCE6F1" })
 
   wb.sheet("Fonts") do |s|
     s.column(0, width: 23)
@@ -1605,8 +1605,8 @@ Demonstrates standard pattern fills (darkGray, darkGrid) in cell backgrounds.
 require "xlsxrb"
 
 Xlsxrb.write("fill_patterns.xlsx") do |wb|
-  wb.style("dark_gray") { |s| s.fill(pattern_type: :dark_gray, fg_color: "FFC0C0C0", bg_color: "FFFFFFFF") }
-  wb.style("grid_fill") { |s| s.fill(pattern_type: :dark_grid, fg_color: "FFC0C0C0", bg_color: "FFFFFFFF") }
+  wb.style("dark_gray") { |s| s.fill(pattern_type: :dark_gray, foreground_color: "FFC0C0C0", background_color: "FFFFFFFF") }
+  wb.style("grid_fill") { |s| s.fill(pattern_type: :dark_grid, foreground_color: "FFC0C0C0", background_color: "FFFFFFFF") }
   wb.sheet("Patterns") do |s|
     s.column(0, width: 13)
     s.column(1, width: 14)
@@ -4248,13 +4248,13 @@ require "xlsxrb"
 
 Xlsxrb.write("report_invoice.xlsx") do |wb|
   wb.style(:title, font: { name: "Noto Sans CJK JP", size: 16, bold: true, color: "FFFFFFFF" },
-                   fill: { pattern_type: :solid, fg_color: "FF1E3A8A" },
+                   fill: { pattern_type: :solid, foreground_color: "FF1E3A8A" },
                    alignment: { horizontal: :center, vertical: :center })
   wb.style(:section_label, font: { name: "Noto Sans CJK JP", size: 10, bold: true, color: "FF1E3A8A" },
                            border: { bottom: { style: :medium, color: "FF1E3A8A" } })
   wb.style(:meta, font: { name: "Noto Sans CJK JP", size: 10 })
   wb.style(:header, font: { name: "Noto Sans CJK JP", size: 10, bold: true, color: "FFFFFFFF" },
-                    fill: { pattern_type: :solid, fg_color: "FF334155" },
+                    fill: { pattern_type: :solid, foreground_color: "FF334155" },
                     border_all: { style: :thin, color: "FF94A3B8" },
                     alignment: { horizontal: :center, vertical: :center })
   wb.style(:cell, font: { name: "Noto Sans CJK JP", size: 10 },
@@ -4269,11 +4269,11 @@ Xlsxrb.write("report_invoice.xlsx") do |wb|
                  border_all: { style: :thin, color: "FFCBD5E1" },
                  alignment: { horizontal: :right, vertical: :center })
   wb.style(:total_label, font: { name: "Noto Sans CJK JP", size: 10, bold: true },
-                         fill: { pattern_type: :solid, fg_color: "FFF1F5F9" },
+                         fill: { pattern_type: :solid, foreground_color: "FFF1F5F9" },
                          border_all: { style: :thin, color: "FF94A3B8" },
                          alignment: { horizontal: :right, vertical: :center })
   wb.style(:total_jpy, font: { name: "Noto Sans CJK JP", size: 11, bold: true, color: "FF0F172A" },
-                       fill: { pattern_type: :solid, fg_color: "FFE2E8F0" },
+                       fill: { pattern_type: :solid, foreground_color: "FFE2E8F0" },
                        number_format: "¥#,##0",
                        border_all: { style: :thin, color: "FF94A3B8" },
                        alignment: { horizontal: :right, vertical: :center })
@@ -4327,16 +4327,16 @@ require "xlsxrb"
 
 Xlsxrb.write("report_sales_dashboard.xlsx") do |wb|
   wb.style(:banner, font: { size: 14, bold: true, color: "FFFFFFFF" },
-                    fill: { pattern_type: :solid, fg_color: "FF0F172A" },
+                    fill: { pattern_type: :solid, foreground_color: "FF0F172A" },
                     alignment: { horizontal: :center, vertical: :center })
   wb.style(:header, font: { bold: true, color: "FFFFFFFF" },
-                    fill: { pattern_type: :solid, fg_color: "FF1D4ED8" },
+                    fill: { pattern_type: :solid, foreground_color: "FF1D4ED8" },
                     alignment: { horizontal: :center })
   wb.style(:currency, number_format: "$#,##0", border_all: { style: :thin, color: "FFE2E8F0" })
   wb.style(:pct, number_format: "0.0%", border_all: { style: :thin, color: "FFE2E8F0" })
   wb.style(:label, border_all: { style: :thin, color: "FFE2E8F0" })
   wb.style(:total_row, font: { bold: true },
-                       fill: { pattern_type: :solid, fg_color: "FFF1F5F9" },
+                       fill: { pattern_type: :solid, foreground_color: "FFF1F5F9" },
                        number_format: "$#,##0",
                        border_all: { style: :thin, color: "FF94A3B8" })
 
@@ -4410,7 +4410,7 @@ require "xlsxrb"
 
 Xlsxrb.write("report_multipage_ja.xlsx") do |wb|
   wb.style(:header, font: { name: "Noto Sans CJK JP", size: 10, bold: true, color: "FFFFFFFF" },
-                    fill: { pattern_type: :solid, fg_color: "FF1E40AF" },
+                    fill: { pattern_type: :solid, foreground_color: "FF1E40AF" },
                     border_all: { style: :thin, color: "FF94A3B8" },
                     alignment: { horizontal: :center, vertical: :center })
   wb.style(:id_col, font: { name: "Noto Sans CJK JP", size: 10 },

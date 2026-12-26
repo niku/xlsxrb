@@ -1516,6 +1516,14 @@ module Xlsxrb
 
     DXF_FONT_KEYS: untyped
 
+    # The colors of a pattern fill, whose names change in 0.4.0 (ADR 0039), as {rename_keywords} takes them.
+    #
+    # @api private
+    FILL_KEYWORDS: untyped
+
+    # The parts of a conditional format that hold a fill.
+    CONDITIONAL_FORMAT_FILL_KEYWORDS: untyped
+
     # Extracts a differential format (dxf) hash from a conditional formatting rule hash.
     # Mutates the rule hash by deleting extracted font and fill keys.
     #

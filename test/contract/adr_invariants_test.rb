@@ -184,7 +184,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
 
     wb = Xlsxrb.build do |w|
       w.style(:styled, font: { underline: :double_accounting, vertical_align: :superscript },
-                       fill: { pattern_type: :dark_gray, fg_color: "FFCCCCCC" },
+                       fill: { pattern_type: :dark_gray, foreground_color: "FFCCCCCC" },
                        border_all: :slant_dash_dot,
                        alignment: { horizontal: :center_continuous })
       w.sheet("Visible") do |s|
@@ -1650,7 +1650,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
             format.type = :contains_text
             format.text = +"a"
             format.font = { bold: true, name: +"Arial" }
-            format.fill = { pattern_type: :solid, fg_color: +"FF0000" }
+            format.fill = { pattern_type: :solid, foreground_color: +"FF0000" }
             check.call(format)
           end
           s.data_validation(+"B1:B2") do |validation|

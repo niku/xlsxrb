@@ -895,7 +895,7 @@ module RubyLsp
         },
         {
           label: "fill_pattern",
-          detail: "(?pattern, ?fg_color: nil, ?bg_color: nil) -> Object?",
+          detail: "(?pattern, ?foreground_color: nil, ?background_color: nil) -> Object?",
           documentation: "Gets or sets background fill pattern and colors."
         },
         {

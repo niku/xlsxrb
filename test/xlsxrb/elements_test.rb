@@ -5619,9 +5619,9 @@ class ElementsTest < Test::Unit::TestCase
 
   test "Fill normalizes the pattern and colors and holds its gradient as a GradientFill" do
     gradient = { type: "path", degree: 90, stops: [{ position: 0, color: "FF0000" }, { position: 1 }] }
-    fill = Xlsxrb::Elements::Fill.new(pattern_type: "solid", fg_color: "00FF00", bg_color: :red, gradient: gradient)
+    fill = Xlsxrb::Elements::Fill.new(pattern_type: "solid", foreground_color: "00FF00", background_color: :red, gradient: gradient)
     assert_equal(:solid, fill.pattern_type)
-    assert_equal([Xlsxrb::Elements::Color.new(rgb: "FF00FF00"), Xlsxrb::Elements::Color.new(rgb: "FFFF0000")], [fill.fg_color, fill.bg_color])
+    assert_equal([Xlsxrb::Elements::Color.new(rgb: "FF00FF00"), Xlsxrb::Elements::Color.new(rgb: "FFFF0000")], [fill.foreground_color, fill.background_color])
     stop = Xlsxrb::Elements::GradientStop
     expected = Xlsxrb::Elements::GradientFill.new(type: :path, degree: 90.0, stops: [stop.new(position: 0.0, color: "FFFF0000"), stop.new(position: 1.0)])
     assert_equal(expected, fill.gradient)
@@ -6561,9 +6561,9 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Dxf ignores nil vert_align and pattern aliases" do
-    dxf = Xlsxrb::Elements::Dxf.new(font: { vert_align: nil, bold: true }, fill: { pattern: nil, fg_color: :red })
+    dxf = Xlsxrb::Elements::Dxf.new(font: { vert_align: nil, bold: true }, fill: { pattern: nil, foreground_color: :red })
     assert_equal([nil, true], [dxf.font.vertical_align, dxf.font.bold?])
-    assert_equal([nil, "FFFF0000"], [dxf.fill.pattern_type, dxf.fill.fg_color.rgb])
+    assert_equal([nil, "FFFF0000"], [dxf.fill.pattern_type, dxf.fill.foreground_color.rgb])
   end
 
   test "Cell converts its value to a date and a time" do
@@ -8361,15 +8361,15 @@ class ElementsTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     font = { bold: true, vert_align: :superscript }
-    fill = { pattern: :solid, fg_color: "FF0000" }
+    fill = { pattern: :solid, foreground_color: "FF0000" }
     dxf = Xlsxrb::Elements::Dxf.new(font: font, fill: fill, border: { left: { style: :thin } }, number_format: { format_code: "0.0" }, alignment: { horizontal: :center }, protection: { locked: false })
     assert_equal(Xlsxrb::Elements::Font.new(bold: true, vertical_align: :superscript), dxf.font)
-    assert_equal(Xlsxrb::Elements::Fill.new(pattern_type: :solid, fg_color: "FF0000"), dxf.fill)
+    assert_equal(Xlsxrb::Elements::Fill.new(pattern_type: :solid, foreground_color: "FF0000"), dxf.fill)
     assert_equal(Xlsxrb::Elements::Border.new(left: { style: :thin }), dxf.border)
     assert_equal(Xlsxrb::Elements::NumberFormat.new(format_code: "0.0"), dxf.number_format)
     assert_equal(Xlsxrb::Elements::Alignment.new(horizontal: :center), dxf.alignment)
     assert_equal(Xlsxrb::Elements::CellProtection.new(locked: false), dxf.protection)
-    assert_equal([{ bold: true, vert_align: :superscript }, { pattern: :solid, fg_color: "FF0000" }], [font, fill])
+    assert_equal([{ bold: true, vert_align: :superscript }, { pattern: :solid, foreground_color: "FF0000" }], [font, fill])
 
     both = Xlsxrb::Elements::Dxf.new(font: { vert_align: :subscript, vertical_align: :superscript }, fill: { pattern: :solid, pattern_type: :gray125 })
     assert_equal([Xlsxrb::Elements::Font.new(vertical_align: :superscript), Xlsxrb::Elements::Fill.new(pattern_type: :gray125)], [both.font, both.fill])
@@ -9698,9 +9698,9 @@ class ElementsTest < Test::Unit::TestCase
   test "Styles builds a fill from its keywords, reading pattern where pattern_type is not given" do
     types = Xlsxrb::Elements
     fill = types::Fill.new(pattern_type: :solid)
-    fills = types::Styles.new(fills: [{ pattern: :solid }, { pattern: :solid, pattern_type: :gray125 }, { pattern_type: :dark_gray }, { fg_color: "FF0000" }, fill]).fills
+    fills = types::Styles.new(fills: [{ pattern: :solid }, { pattern: :solid, pattern_type: :gray125 }, { pattern_type: :dark_gray }, { foreground_color: "FF0000" }, fill]).fills
     assert_equal([:solid, :gray125, :dark_gray, nil, :solid], fills.map(&:pattern_type))
-    assert_equal("FFFF0000", fills[3].fg_color.rgb)
+    assert_equal("FFFF0000", fills[3].foreground_color.rgb)
     assert_same(fill, fills[4])
   end
 
@@ -9715,6 +9715,104 @@ class ElementsTest < Test::Unit::TestCase
     omit "Lists formats without an id or a code, which the signature of number_formats forbids" if defined?(RBS::Test)
 
     assert_equal({ 166 => nil, nil => "0%" }, Xlsxrb::Elements::Styles.new(num_fmts: [{ num_fmt_id: 166 }, { format_code: "0%" }]).number_formats)
+  end
+
+  # A value object whose attributes :long and :wide are held as :lng and :wid, and one attribute that keeps its name.
+  def renamed_sample
+    Class.new do
+      include Xlsxrb::Elements::MetadataRecord
+      # Records the attributes that the class is asked for.
+      include(Module.new { define_method(:deconstruct_keys) { |keys| self.class.const_get(:ASKED).push(keys) && super(keys) } })
+      include Xlsxrb::Elements::RenamedAttributes
+
+      singleton_class.prepend(Xlsxrb::Elements::RenamedAttributes::Keywords)
+      const_set(:RENAMED_ATTRIBUTES, { long: :lng, wide: :wid }.freeze)
+      const_set(:ASKED, [])
+      value_attributes :lng, :wid, :other
+
+      def initialize(lng: nil, wid: nil, other: nil)
+        @lng = lng
+        @wid = wid
+        @other = other
+        freeze
+      end
+
+      def self.to_s
+        "Sample"
+      end
+    end
+  end
+
+  test "RenamedAttributes takes an attribute under its new name in new and with, and holds it under the name of the 0.3 series" do
+    klass = renamed_sample
+    record = klass.new(long: 1, wid: 2, other: 3)
+    assert_equal({ lng: 1, wid: 2, other: 3 }, record.to_h)
+    assert_equal(record, klass.new(**record.to_h))
+    assert_equal({ lng: 1, wid: 2, other: 3 }, klass.new(lng: 1, wide: 2, other: 3).to_h)
+    assert_equal({ lng: 4, wid: 2, other: 3 }, record.with(long: 4).to_h)
+    assert_equal({ lng: 1, wid: 5, other: 6 }, record.with(wid: 5, other: 6).to_h)
+    assert_same(record, record.with)
+    assert_equal({ lng: false }, klass.new(long: false).to_h)
+    assert_equal("#<Sample lng=1, wid=2, other=3>", record.inspect)
+  end
+
+  test "RenamedAttributes raises for an attribute given under both of its names, in either order" do
+    klass = renamed_sample
+    message = "Sample takes :long or :lng, not both"
+    assert_raise(ArgumentError.new(message)) { klass.new(long: 1, lng: 1) }
+    assert_raise(ArgumentError.new(message)) { klass.new(lng: nil, long: nil) }
+    assert_raise(ArgumentError.new("Sample takes :wide or :wid, not both")) { klass.new.with(other: 1, wid: 1, wide: 2) }
+    assert_raise(ArgumentError.new("unknown keyword: :longer for Sample")) { klass.new(longer: 1) }
+  end
+
+  test "RenamedAttributes.held returns the keywords under the names that hold them, in the order given" do
+    held = Xlsxrb::Elements::RenamedAttributes.held(renamed_sample, { other: 1, wide: 2, lng: 3 })
+    assert_equal([[:other, 1], [:wid, 2], [:lng, 3]], held.to_a)
+    assert_equal({}, Xlsxrb::Elements::RenamedAttributes.held(renamed_sample, {}))
+  end
+
+  test "RenamedAttributes gives a pattern an attribute under the name it asks by" do
+    record = renamed_sample.new(long: 1, wide: nil, other: 3)
+    assert_equal({ lng: 1, wid: nil, other: 3 }, record.deconstruct_keys(nil))
+    assert_equal({ long: 1, wid: nil }, record.deconstruct_keys(%i[long wid missing]))
+    assert_equal([nil, %i[lng wid missing]], record.class.const_get(:ASKED))
+    assert_equal([[:lng, 1], [:long, 1], [:wide, nil], [:other, 3]], record.deconstruct_keys(%i[lng long wide other]).to_a)
+    assert_equal([{}, true], [record.deconstruct_keys([]), record.deconstruct_keys([:long]).frozen?])
+    matched = case record
+              in { long: Integer => long, other: }
+                [long, other]
+              end
+    assert_equal([1, 3], matched)
+  end
+
+  # Asserts that the block warns once, with +message+, at +line+ of this file.
+  def assert_deprecation(message, line, &)
+    warnings = capture_warnings(&)
+    assert_equal("[Xlsxrb DEPRECATION] #{message}\n", warnings.sub(/\A.*?: warning: /, ""))
+    # Under RBS runtime checks the caller of a method is the wrapper, so the line is compared without them.
+    assert_equal("#{__FILE__}:#{line}", warnings[/\A(.*?): warning: /, 1]) unless defined?(RBS::Test)
+  end
+
+  test "Fill reads its colors as foreground_color and background_color, and warns for fg_color and bg_color" do
+    red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
+    blue = Xlsxrb::Elements::Color.new(rgb: "FF0000FF")
+    fill = nil
+    quiet = capture_warnings do
+      fill = Xlsxrb::Elements::Fill.new(pattern_type: :dark_gray, foreground_color: "FF0000", background_color: "0000FF")
+      assert_equal([red, blue], [fill.foreground_color, fill.background_color])
+      assert_equal({ pattern_type: :dark_gray, fg_color: { rgb: "FFFF0000" }, bg_color: { rgb: "FF0000FF" } }, fill.to_h)
+      assert_equal([fill, fill.hash], [Xlsxrb::Elements::Fill.new(**fill.to_h), Xlsxrb::Elements::Fill.new(**fill.to_h).hash])
+      assert_equal(fill, Xlsxrb::Elements::Fill.new(pattern_type: :dark_gray, fg_color: red, bg_color: blue))
+      assert_equal(blue, fill.with(foreground_color: blue).foreground_color)
+      assert_equal(%i[pattern_type fg_color bg_color gradient], fill.deconstruct_keys(nil).keys)
+      assert_equal({ background_color: blue }, fill.deconstruct_keys([:background_color]))
+      assert_include(fill.inspect, "fg_color=")
+    end
+    assert_equal("", quiet)
+    assert_deprecation("Elements::Fill#fg_color is deprecated and will be removed in 0.4.0; use foreground_color.", __LINE__) { assert_equal(red, fill.fg_color) }
+    assert_deprecation("Elements::Fill#bg_color is deprecated and will be removed in 0.4.0; use background_color.", __LINE__) { assert_equal(blue, fill.bg_color) }
+    assert_raise(ArgumentError.new("Xlsxrb::Elements::Fill takes :foreground_color or :fg_color, not both")) { Xlsxrb::Elements::Fill.new(foreground_color: red, fg_color: red) }
+    assert_raise(ArgumentError.new("Xlsxrb::Elements::Fill takes :background_color or :bg_color, not both")) { fill.with(bg_color: red, background_color: red) }
   end
 end
 

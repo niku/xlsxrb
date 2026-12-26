@@ -2566,7 +2566,7 @@ class PublicApiTest < Test::Unit::TestCase
     sb.__send__(
       :apply_options_internal!,
       font: { bold: true, color: :red, name: "Arial", size: 14 },
-      fill: { fg_color: :blue },
+      fill: { foreground_color: :blue },
       border: { all: { style: :thick, color: :black } },
       alignment: { horizontal: :center, vertical: :top, wrap_text: true },
       number_format: "0.00"
@@ -3769,7 +3769,7 @@ class PublicApiTest < Test::Unit::TestCase
 
   test "StyleBuilder#fill_pattern method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.fill_pattern(:solid, fg_color: "112233")
+    builder.fill_pattern(:solid, foreground_color: "112233")
     assert_equal :solid, builder.fill_props[:pattern_type]
     assert_equal Xlsxrb::Elements::Color.new(rgb: "FF112233"), builder.fill_props[:fg_color]
   end
@@ -3784,18 +3784,18 @@ class PublicApiTest < Test::Unit::TestCase
 
   test "StyleBuilder#fill method" do
     builder = Xlsxrb::StyleBuilder.new
-    builder.fill(pattern_type: :dark_gray, bg_color: "FFFFFF")
+    builder.fill(pattern_type: :dark_gray, background_color: "FFFFFF")
     assert_equal :dark_gray, builder.fill_props[:pattern_type]
     assert_equal Xlsxrb::Elements::Color.new(rgb: "FFFFFFFF"), builder.fill_props[:bg_color]
 
     err = assert_raise(ArgumentError) do
-      Xlsxrb.build { |w| w.style(:bad, fill: { pattern: :solid, fg_color: "FF0000" }) }
+      Xlsxrb.build { |w| w.style(:bad, fill: { pattern: :solid, foreground_color: "FF0000" }) }
     end
     assert_include(err.message, ":pattern_type")
     assert_equal(
       :solid,
       Xlsxrb.build do |w|
-        w.style(:ok, fill: { pattern_type: :solid, fg_color: "FF0000" })
+        w.style(:ok, fill: { pattern_type: :solid, foreground_color: "FF0000" })
         w.sheet("S") { |s| s.row([1]) }
       end.styles.fills.last.pattern_type
     )
@@ -8019,7 +8019,7 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal([c_red, c_blue], ws.conditional_formats.first.color_scale[:colors].map { |c| Xlsxrb::Elements::Color.normalize(c) })
       styled_xf = wb.styles.cell_xf(ws["A1"].style_index)
       assert_equal(c_red, wb.styles.font(styled_xf.font_id).color)
-      assert_equal(c_theme, wb.styles.fill(styled_xf.fill_id).fg_color)
+      assert_equal(c_theme, wb.styles.fill(styled_xf.fill_id).foreground_color)
       assert_equal(c_idx, wb.styles.border(styled_xf.border_id).left.color)
       grad_xf = wb.styles.cell_xf(ws["B1"].style_index)
       stops = wb.styles.fill(grad_xf.fill_id).gradient.stops
