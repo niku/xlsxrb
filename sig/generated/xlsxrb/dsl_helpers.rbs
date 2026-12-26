@@ -1156,8 +1156,8 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] opts) -> Symbol?
     def self.infer_conditional_format_type: (Hash[Symbol, untyped] opts) -> Symbol?
 
-    # Returns +value+, the color_scale: or icon_set: of a conditional format, when it is a Hash,
-    # or nil or false for none.
+    # Returns +value+, the color_scale:, data_bar:, or icon_set: of a conditional format, when it
+    # is a Hash, or nil or false for none.
     #
     # @api private
     # @yieldreturn [String] The Hash to give, as the message shows it.

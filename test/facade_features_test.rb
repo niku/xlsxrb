@@ -2063,6 +2063,24 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "conditional_format raises ArgumentError for a data_bar that is not a Hash and takes the forms its message names" do
+    message = 'Invalid data_bar: true (expected a Hash such as { color: "5A8DD4" }, or type: :data_bar alone for the bar of the defaults)'
+    given = ->(w) { w.sheet("Rules") { |s| s.conditional_format("A1:A5", type: :data_bar, data_bar: true) } }
+    assert_raise(ArgumentError.new(message)) { Xlsxrb.build(&given) }
+    assert_raise(ArgumentError.new(message)) { Xlsxrb.write(StringIO.new, &given) }
+
+    named = lambda do |w|
+      w.sheet("Rules") do |s|
+        s.conditional_format("A1:A5", type: :data_bar, data_bar: { color: "5A8DD4" })
+        s.conditional_format("B1:B5", type: :data_bar)
+      end
+    end
+    bars = [Xlsxrb.build(&named), Xlsxrb.load(StringIO.new(Xlsxrb.write(&named)))].map do |workbook|
+      workbook.sheet(0).conditional_formats.map { |rule| rule.data_bar[:color].rgb }
+    end
+    assert_equal([%w[FF5A8DD4 FF5A8DD4]] * 2, bars)
+  end
+
   test "conditional_format takes the icon set forms its error message names" do
     definition = lambda do |w|
       w.sheet("Rules") do |s|

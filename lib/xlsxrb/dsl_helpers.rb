@@ -2249,8 +2249,8 @@ module Xlsxrb
       end
     end
 
-    # Returns +value+, the color_scale: or icon_set: of a conditional format, when it is a Hash,
-    # or nil or false for none.
+    # Returns +value+, the color_scale:, data_bar:, or icon_set: of a conditional format, when it
+    # is a Hash, or nil or false for none.
     #
     # @api private
     # @yieldreturn [String] The Hash to give, as the message shows it.
@@ -2278,6 +2278,8 @@ module Xlsxrb
     # @api private
     #: (untyped bar) -> untyped
     def self.normalize_data_bar(bar)
+      # type: :data_bar alone gives the bar that a Hash without keys gives, so true is not a short form of it.
+      bar = conditional_format_part!(:data_bar, bar) { '{ color: "5A8DD4" }, or type: :data_bar alone for the bar of the defaults' }
       case bar
       when Hash
         bar = validate_allowed_keywords(bar, allowed: CF_DATA_BAR_KEYS, context: "data_bar")

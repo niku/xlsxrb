@@ -1218,10 +1218,14 @@ class DslHelpersTest < Test::Unit::TestCase
     }.each { |value, style| assert_equal(style, Xlsxrb::DslHelpers.icon_style_like(value), value.inspect) }
   end
 
-  test "normalize_conditional_format raises for a color_scale or icon_set that is not a Hash" do
+  test "normalize_conditional_format raises for a color_scale, data_bar, or icon_set that is not a Hash" do
     cf = ->(**opts) { Xlsxrb::DslHelpers.normalize_conditional_format("A1:A9", **opts).first.except(:sqref) }
     icons = "(expected a Hash such as { icon_set: %<style>s }, or icon_style: %<style>s for the icons alone)"
+    bar = '(expected a Hash such as { color: "5A8DD4" }, or type: :data_bar alone for the bar of the defaults)'
     {
+      { type: :data_bar, data_bar: true } => "Invalid data_bar: true #{bar}",
+      { data_bar: "x" } => "Invalid data_bar: \"x\" #{bar}",
+      { type: :data_bar, data_bar: [] } => "Invalid data_bar: [] #{bar}",
       { color_scale: "x" } => 'Invalid color_scale: "x" (expected a Hash such as { colors: ["F8696B", "63BE7B"] })',
       { type: :color_scale, color_scale: :x, colors: %i[red blue] } => 'Invalid color_scale: :x (expected a Hash such as { colors: ["F8696B", "63BE7B"] })',
       { type: :icon_set, icon_set: "3Arrows" } => "Invalid icon_set: \"3Arrows\" #{format(icons, style: ":three_arrows")}",
@@ -1238,7 +1242,11 @@ class DslHelpersTest < Test::Unit::TestCase
       { color_scale: { colors: %w[F8696B 63BE7B] } } => { color_scale: { colors: [red, green], cfvo: [{ type: :min }, { type: :max }] } },
       { type: :icon_set, icon_set: { icon_set: :four_arrows } } => { type: :icon_set, icon_set: { icon_set: :four_arrows, cfvo: four } },
       { type: :icon_set, icon_style: :four_arrows } => { type: :icon_set, icon_set: { icon_set: :four_arrows, cfvo: four } },
+      { type: :data_bar, data_bar: { color: "5A8DD4" } } => { type: :data_bar, data_bar: { color: Xlsxrb::Elements::Color.new(rgb: "FF5A8DD4") } },
+      { type: :data_bar } => { type: :data_bar },
       # nil and false stand for a part that is not given.
+      { type: :data_bar, data_bar: nil } => { type: :data_bar, data_bar: nil },
+      { type: :data_bar, data_bar: false } => { type: :data_bar, data_bar: false },
       { type: :color_scale, color_scale: false, colors: %w[F8696B 63BE7B] } => { type: :color_scale, color_scale: { colors: [red, green], cfvo: [{ type: :min }, { type: :max }] } },
       { type: :icon_set, icon_set: false, icon_style: :four_arrows } => { type: :icon_set, icon_set: { icon_set: :four_arrows, cfvo: four } }
     }.each { |given, expected| assert_equal(expected, cf.call(**given), given.inspect) }
@@ -1970,11 +1978,11 @@ class DslHelpersTest < Test::Unit::TestCase
     normalize = ->(**opts) { Xlsxrb::DslHelpers.normalize_conditional_format("A1", **opts).first.except(:sqref) }
     unused = { colors: %i[red blue], icon_style: :three_arrows }
     assert_equal({}, normalize.call(**unused))
-    assert_equal({ type: :data_bar, data_bar: true }, normalize.call(type: :data_bar, data_bar: true, **unused))
+    assert_equal({ type: :data_bar, data_bar: false }, normalize.call(type: :data_bar, data_bar: false, **unused))
     assert_equal({ data_bar: { cfvo: "x" } }, normalize.call(data_bar: { cfvo: "x" }))
     assert_equal({ dxf: { font: nil } }, normalize.call(dxf: { font: nil }))
     assert_equal({ font: nil }, normalize.call(font: nil))
-    assert_equal([true, nil, { cfvo: "x" }], [true, nil, { cfvo: "x" }].map { |bar| Xlsxrb::DslHelpers.normalize_data_bar(bar) })
+    assert_equal([false, nil, { cfvo: "x" }], [false, nil, { cfvo: "x" }].map { |bar| Xlsxrb::DslHelpers.normalize_data_bar(bar) })
     assert_equal({ cfvo: 5 }, Xlsxrb::DslHelpers.normalize_cfvo_option({ cfvo: 5 }))
     assert_nil(Xlsxrb::DslHelpers.infer_conditional_format_type({ time_period: nil, rank: nil, text: nil }))
   end
