@@ -1060,6 +1060,47 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { helpers.extract_dxf_from_rule!({ font: { scheme: "minor" } }) }
   end
 
+  test "fold_keys holds the first value that is set under the name and drops the other keys" do
+    fold = ->(hash, *names) { Xlsxrb::DslHelpers.fold_keys(hash, *names) }
+    given = { a: 1, b: 2, c: 3, d: 4 }
+    assert_equal({ a: 1, d: 4 }, fold.call(given, :a, :b, :c))
+    assert_equal({ a: 1, b: 2, c: 3, d: 4 }, given)
+    assert_equal({ a: 2, d: 4 }, fold.call({ a: nil, b: 2, c: 3, d: 4 }, :a, :b, :c))
+    assert_equal({ a: 3 }, fold.call({ b: false, c: 3 }, :a, :b, :c))
+    assert_equal({ d: 4, a: 3 }, fold.call({ d: 4, c: 3 }, :a, :b, :c))
+    assert_equal({ a: nil, d: 4 }, fold.call({ a: nil, b: nil, d: 4 }, :a, :b))
+    assert_equal({ d: 4 }, fold.call({ d: 4 }, :a, :b))
+    assert_equal({ a: 1 }, fold.call({ a: 1 }, :a))
+  end
+
+  test "dxf_keywords gives a differential format as the keywords of Elements::Dxf" do
+    keywords = ->(dxf) { Xlsxrb::DslHelpers.dxf_keywords(dxf) }
+    number_format = { num_fmt_id: 164, format_code: "0.00" }
+    given = { num_fmt: number_format, font: { sz: 12, vert_align: :subscript, superscript: true, bold: true }, fill: { color: :red, fill_color: :blue, pattern: :solid } }
+    assert_equal(
+      { number_format: number_format, font: { size: 12, vertical_align: :subscript, bold: true }, fill: { fg_color: :red, pattern: :solid } },
+      keywords.call(given)
+    )
+    assert_equal({ num_fmt: number_format, font: { sz: 12, vert_align: :subscript, superscript: true, bold: true }, fill: { color: :red, fill_color: :blue, pattern: :solid } }, given)
+
+    # The name of the keyword wins over the other keys.
+    assert_equal({ number_format: { num_fmt_id: 1 } }, keywords.call({ number_format: { num_fmt_id: 1 }, num_fmt: number_format }))
+    assert_equal({ font: { size: 9, vertical_align: :superscript } }, keywords.call({ font: { size: 9, sz: 12, vertical_align: :superscript, vert_align: :subscript, subscript: true } }))
+    assert_equal({ fill: { fg_color: :green } }, keywords.call({ fill: { color: :red, fill_color: :blue, fg_color: :green } }))
+    assert_equal({ fill: { fg_color: :blue, bg_color: :red } }, keywords.call({ fill: { fill_color: :blue, bg_color: :red } }))
+    assert_equal({ font: { vertical_align: :superscript } }, keywords.call({ font: { superscript: true, subscript: true } }))
+    assert_equal({ font: { vertical_align: :subscript } }, keywords.call({ font: { subscript: true } }))
+    assert_equal({ font: { bold: true } }, keywords.call({ font: { bold: true, superscript: false } }))
+
+    # A part that is not a Hash, and the other parts, are passed on.
+    font = Xlsxrb::Elements::Font.new(bold: true)
+    fill = Xlsxrb::Elements::Fill.new(pattern_type: :solid)
+    assert_equal({ font: font, fill: fill, border: { left: { style: :thin } }, alignment: nil }, keywords.call({ font: font, fill: fill, border: { left: { style: :thin } }, alignment: nil }))
+    assert_equal({}, keywords.call({}))
+    assert_equal({ font: nil, fill: nil }, keywords.call({ font: nil, fill: nil }))
+    assert_equal({ font: {}, fill: {} }, keywords.call({ font: {}, fill: {} }))
+  end
+
   test "normalize_data_validation fills in list, message, and target options" do
     dv = ->(*args, **opts) { Xlsxrb::DslHelpers.normalize_data_validation(*args, **opts) }
     assert_equal([{ type: :list, formula1: '"a,b"', sqref: "A1" }], dv.call("A1", list: %w[a b]))

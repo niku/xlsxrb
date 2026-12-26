@@ -2136,6 +2136,39 @@ module Xlsxrb
       (dxf unless dxf.empty?)
     end
 
+    # Returns a differential format given to conditional_format as the keywords of
+    # {Elements::Dxf}, with the keys that the writer of a stream also reads: +num_fmt+ for
+    # +number_format+; +sz+ for +size+, +vert_align+ for +vertical_align+, and +superscript: true+
+    # or +subscript: true+ for +vertical_align+ in the font; +color+ or +fill_color+ for
+    # +fg_color+ in the fill. The name of the keyword wins over the other keys.
+    #
+    # @param dxf [Hash] The font, fill, and other parts of the format.
+    # @return [Hash]
+    # @api private
+    #: (Hash[Symbol, untyped] dxf) -> Hash[Symbol, untyped]
+    def self.dxf_keywords(dxf)
+      dxf = fold_keys(dxf, :number_format, :num_fmt)
+      case font = dxf[:font]
+      when Hash then dxf[:font] = run_font_options(fold_keys(fold_keys(font, :size, :sz), :vertical_align, :vert_align))
+      end
+      case fill = dxf[:fill]
+      when Hash then dxf[:fill] = fold_keys(fill, :fg_color, :color, :fill_color)
+      end
+      dxf
+    end
+
+    # Returns a copy of +hash+ without +aliases+, holding under +name+ the first value that is
+    # set among +name+ and +aliases+.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] hash, Symbol name, *Symbol aliases) -> Hash[Symbol, untyped]
+    def self.fold_keys(hash, name, *aliases)
+      value = hash.values_at(name, *aliases).find(&:itself)
+      hash = hash.except(*aliases)
+      hash[name] = value if value
+      hash
+    end
+
     # Returns a copy of +opts+ with the colors under +keys+ converted to {Elements::Color}.
     #
     # @api private

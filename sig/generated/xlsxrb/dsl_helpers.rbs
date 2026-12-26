@@ -1105,6 +1105,25 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] rule) -> Hash[Symbol, untyped]?
     def self.extract_dxf_from_rule!: (Hash[Symbol, untyped] rule) -> Hash[Symbol, untyped]?
 
+    # Returns a differential format given to conditional_format as the keywords of
+    # {Elements::Dxf}, with the keys that the writer of a stream also reads: +num_fmt+ for
+    # +number_format+; +sz+ for +size+, +vert_align+ for +vertical_align+, and +superscript: true+
+    # or +subscript: true+ for +vertical_align+ in the font; +color+ or +fill_color+ for
+    # +fg_color+ in the fill. The name of the keyword wins over the other keys.
+    #
+    # @param dxf [Hash] The font, fill, and other parts of the format.
+    # @return [Hash]
+    # @api private
+    # : (Hash[Symbol, untyped] dxf) -> Hash[Symbol, untyped]
+    def self.dxf_keywords: (Hash[Symbol, untyped] dxf) -> Hash[Symbol, untyped]
+
+    # Returns a copy of +hash+ without +aliases+, holding under +name+ the first value that is
+    # set among +name+ and +aliases+.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] hash, Symbol name, *Symbol aliases) -> Hash[Symbol, untyped]
+    def self.fold_keys: (Hash[Symbol, untyped] hash, Symbol name, *Symbol aliases) -> Hash[Symbol, untyped]
+
     # Returns a copy of +opts+ with the colors under +keys+ converted to {Elements::Color}.
     #
     # @api private

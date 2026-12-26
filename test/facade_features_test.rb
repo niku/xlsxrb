@@ -2082,6 +2082,65 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     tmp&.close!
   end
 
+  test "conditional_format in the build API takes the format options a stream takes" do
+    dxfs_xml = ->(bytes) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), &:read_all)["xl/styles.xml"][%r{<dxfs.*</dxfs>}m] }
+    yellow = { pattern_type: :solid, fg_color: { rgb: "FFFFFF00" } }
+    number_format = { num_fmt_id: 164, format_code: "0.00" }
+    {
+      { fill: { color: "FFFF00" } } => { fill: yellow },
+      { fill: { fill_color: "FFFF00" } } => { fill: yellow },
+      { fill: { color: "FF0000", fg_color: "FFFF00" } } => { fill: yellow },
+      { fill: { color: "FFFF00", bg_color: "FF0000" } } => { fill: { fg_color: { rgb: "FFFFFF00" }, bg_color: { rgb: "FFFF0000" } } },
+      { fill: { color: { theme: 4 }, pattern: :dark_gray } } => { fill: { pattern_type: :dark_gray, fg_color: { theme: 4 } } },
+      { font: { sz: 12 } } => { font: { size: 12.0 } },
+      { font: { superscript: true } } => { font: { vertical_align: :superscript } },
+      { font: { subscript: true, bold: true } } => { font: { bold: true, vertical_align: :subscript } },
+      { dxf: { fill: { color: "FFFF00" } } } => { fill: yellow },
+      { dxf: { font: { sz: 12, vert_align: :subscript, superscript: true } } } => { font: { size: 12.0, vertical_align: :subscript } },
+      { dxf: { num_fmt: number_format, font: { bold: true } } } => { font: { bold: true }, number_format: number_format }
+    }.each do |options, dxf|
+      definition = lambda do |w|
+        w.sheet("Rules") do |s|
+          s.row([1])
+          s.conditional_format("A1:A5", type: :expression, formula: "A1>0", **options)
+        end
+      end
+      built = Xlsxrb.build(&definition)
+      built_bytes = Xlsxrb.write(built)
+      streamed_bytes = Xlsxrb.write(&definition)
+      loaded = Xlsxrb.load(StringIO.new(built_bytes))
+
+      assert_equal([dxf], built.styles.dxfs.map(&:to_h), options.inspect)
+      assert_equal(loaded.styles.dxfs, built.styles.dxfs, options.inspect)
+      assert_equal(loaded.sheets[0].conditional_formats, built.sheets[0].conditional_formats, options.inspect)
+      assert_equal(dxfs_xml.call(streamed_bytes), dxfs_xml.call(built_bytes), options.inspect)
+    end
+  end
+
+  test "a built conditional format holds no font or fill option beside its format" do
+    definition = lambda do |w|
+      w.sheet("Rules") do |s|
+        s.row([1])
+        s.conditional_format("A1:A5", type: :expression, formula: "A1>0", dxf: { font: { bold: true } }, italic: true, fill_color: "FFFF00")
+        s.conditional_format("B1:B5", type: :expression, formula: "B1>0", dxf_id: 0, bold: true, font: { italic: true }, fill: { fg_color: "FFFF00" })
+      end
+    end
+    built = nil
+    warnings = capture_warnings { built = Xlsxrb.build(&definition) }
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
+
+    assert_equal("", warnings)
+    assert_equal([{ font: { bold: true } }], built.styles.dxfs.map(&:to_h))
+    assert_equal(
+      [
+        { sqref: "A1:A5", type: :expression, dxf_id: 0, priority: 1, formulas: ["A1>0"] },
+        { sqref: "B1:B5", type: :expression, dxf_id: 0, priority: 2, formulas: ["B1>0"] }
+      ],
+      built.sheets[0].conditional_formats.map(&:to_h)
+    )
+    assert_equal(loaded.sheets[0].conditional_formats, built.sheets[0].conditional_formats)
+  end
+
   test "conditional_format with block builder and coordinate targeting in build API" do
     workbook = Xlsxrb.build do |w|
       w.sheet("Formatting") do |s|

@@ -1214,10 +1214,13 @@ module Xlsxrb
           priority = cf.priority || (idx + 1)
           dxf_id = cf.dxf_id
 
+          # The font and fill options leave the rule whether or not they are its format: a
+          # rule with dxf: or dxf_id: is written without them.
+          rule_dxf = DslHelpers.extract_dxf_from_rule!(opts)
           unless dxf_id
-            raw_dxf = cf.options&.dig(:dxf) || DslHelpers.extract_dxf_from_rule!(opts)
+            raw_dxf = cf.options&.dig(:dxf) || rule_dxf
             if raw_dxf && !raw_dxf.empty?
-              dxf_hash = raw_dxf.is_a?(Elements::Dxf) ? raw_dxf.to_h : raw_dxf.dup
+              dxf_hash = DslHelpers.dxf_keywords(raw_dxf.to_h)
               if dxf_hash[:fill].is_a?(Hash)
                 fill = dxf_hash[:fill].dup
                 fill[:fg_color] = { rgb: fill[:fg_color] } if fill[:fg_color].is_a?(String)
