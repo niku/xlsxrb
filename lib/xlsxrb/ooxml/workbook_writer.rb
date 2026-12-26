@@ -1080,8 +1080,8 @@ module Xlsxrb
         end
 
         # cellStyleXfs: the base formats that cellXfs and named cell styles refer to by xfId.
-        style_xfs = if @styles.respond_to?(:cell_style_xfs)
-                      @styles.cell_style_xfs
+        style_xfs = if @styles.respond_to?(:cell_style_formats)
+                      @styles.cell_style_formats
                     else
                       @styles&.dig(:cell_style_xfs) || []
                     end
@@ -1092,8 +1092,8 @@ module Xlsxrb
         end
 
         # Cell XFs (formatting)
-        xf_entries = if @styles.respond_to?(:cell_xfs)
-                       @styles.cell_xfs
+        xf_entries = if @styles.respond_to?(:cell_formats)
+                       @styles.cell_formats
                      else
                        @styles&.dig(:cell_xfs) || @styles&.dig(:xf_entries) || []
                      end
@@ -1131,8 +1131,8 @@ module Xlsxrb
         end
 
         # Differential formats (for conditional formatting)
-        dxfs = if @styles.respond_to?(:dxfs)
-                 @styles.dxfs + @added_dxfs
+        dxfs = if @styles.respond_to?(:differential_formats)
+                 @styles.differential_formats + @added_dxfs
                else
                  @styles&.dig(:dxfs) || []
                end
@@ -1172,10 +1172,10 @@ module Xlsxrb
             dxf = normalized.delete(:dxf) || extract_dxf_from_rule!(normalized)
             next normalized if dxf.nil? || dxf.empty?
 
-            dxf_id = if @styles.respond_to?(:dxfs)
+            dxf_id = if @styles.respond_to?(:differential_formats)
                        # The stylesheet of the workbook is not changed: a format it lacks is kept here and written after its own.
                        target = dxf.is_a?(Elements::DifferentialFormat) ? dxf : Elements::DifferentialFormat.new(**dxf)
-                       known = @styles.dxfs + @added_dxfs
+                       known = @styles.differential_formats + @added_dxfs
                        known.index(target) || begin
                          @added_dxfs << target
                          known.size

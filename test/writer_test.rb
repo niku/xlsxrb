@@ -8926,14 +8926,14 @@ class WriterTest < Test::Unit::TestCase
     assert_match(/<cfRule type="expression" priority="3" dxfId="1">/, ws_xml)
 
     wb = Xlsxrb.load(StringIO.new(buf.string))
-    assert_equal(2, wb.styles.dxfs.size)
-    assert_false(wb.styles.dxfs[0].font.bold?)
-    assert_false(wb.styles.dxfs[0].font.italic?)
-    assert_equal(true, wb.styles.dxfs[0].font.color.auto?)
-    assert_equal(:none, wb.styles.dxfs[0].fill.pattern_type)
-    assert_equal("FFFFFF00", wb.styles.dxfs[0].fill.background_color.rgb)
-    assert_equal(1, wb.styles.dxfs[1].font.color.theme)
-    assert_equal(-0.25, wb.styles.dxfs[1].font.color.tint)
+    assert_equal(2, wb.styles.differential_formats.size)
+    assert_false(wb.styles.differential_formats[0].font.bold?)
+    assert_false(wb.styles.differential_formats[0].font.italic?)
+    assert_equal(true, wb.styles.differential_formats[0].font.color.auto?)
+    assert_equal(:none, wb.styles.differential_formats[0].fill.pattern_type)
+    assert_equal("FFFFFF00", wb.styles.differential_formats[0].fill.background_color.rgb)
+    assert_equal(1, wb.styles.differential_formats[1].font.color.theme)
+    assert_equal(-0.25, wb.styles.differential_formats[1].font.color.tint)
   end
 
   test "Ooxml::Writer#add_conditional_format supports dxf option and deduplication" do
@@ -9243,7 +9243,7 @@ class WriterTest < Test::Unit::TestCase
       wb = Xlsxrb.load(StringIO.new(data))
       rows = wb.sheets.first.rows
       first = rows.first.cells.first
-      assert_true(wb.styles.font(wb.styles.cell_xf(first.style_index).font_id).bold?, "bold survives on the date cell")
+      assert_true(wb.styles.font(wb.styles.cell_format(first.style_index).font_id).bold?, "bold survives on the date cell")
       rows.map do |r|
         r.cells.map do |c|
           shown = if !c.date_format? then c.value
@@ -9482,7 +9482,7 @@ class WriterTest < Test::Unit::TestCase
     cols = sheet.columns
     assert_equal([0, 1, 2], cols.map(&:index))
     assert_equal(10.0, cols[0].width)
-    assert_true(doc.styles.font(doc.styles.cell_xf(cols[0].style_index).font_id).bold?)
+    assert_true(doc.styles.font(doc.styles.cell_format(cols[0].style_index).font_id).bold?)
     assert_equal(true, cols[0].hidden?)
     assert_equal(20.0, cols[1].width)
     assert_equal(30.0, cols[2].width)

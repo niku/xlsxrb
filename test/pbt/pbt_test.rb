@@ -1256,7 +1256,7 @@ class PbtTest < Test::Unit::TestCase
   end
 
   def extract_loaded_cell_style(styles, cell)
-    xf = cell.style_index ? styles.cell_xf(cell.style_index) : nil
+    xf = cell.style_index ? styles.cell_format(cell.style_index) : nil
     font = xf ? styles.fonts[xf.font_id.to_i] : nil
     fmt = xf ? (styles.number_format_code(xf.num_fmt_id.to_i) || "General") : "General"
     [font&.bold? || false, font&.italic? || false, fmt]
@@ -4498,7 +4498,7 @@ class PbtTest < Test::Unit::TestCase
           xf_by_id, styles = sut.roundtrip_styles
           state.builders.each do |id, exp|
             xf_idx = xf_by_id.fetch(id)
-            xf = styles.cell_xf(xf_idx)
+            xf = styles.cell_format(xf_idx)
             assert_not_nil xf
 
             if exp[:font_name]

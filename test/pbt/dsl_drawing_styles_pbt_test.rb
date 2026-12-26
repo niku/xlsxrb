@@ -126,7 +126,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
   def normalize_cf_dxf(styles, dxf_id)
     return nil if dxf_id.nil?
 
-    dxf = styles.dxf(dxf_id)
+    dxf = styles.differential_format(dxf_id)
     return :missing if dxf.nil?
 
     font_sig = ([dxf.font.bold?, dxf.font.italic?, dxf.font.color.is_a?(Xlsxrb::Elements::Color) ? dxf.font.color.rgb : dxf.font.color&.[](:rgb)] if dxf.font)
@@ -225,8 +225,8 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
           assert_empty(XsdValidator.check(resaved))
           r_wb = Xlsxrb.load(StringIO.new(resaved))
 
-          assert_equal(m_wb.styles.dxfs.size, s_wb.styles.dxfs.size, "dxf dedup count mismatch between build and stream")
-          assert_equal(m_wb.styles.dxfs.size, r_wb.styles.dxfs.size, "dxf count mismatch after to_data")
+          assert_equal(m_wb.styles.differential_formats.size, s_wb.styles.differential_formats.size, "dxf dedup count mismatch between build and stream")
+          assert_equal(m_wb.styles.differential_formats.size, r_wb.styles.differential_formats.size, "dxf count mismatch after to_data")
 
           stream_cfs = []
           Xlsxrb.read(StringIO.new(mem_bytes)) do |stream_sheet|
@@ -1255,8 +1255,8 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
       fonts: norm_fonts.call(parsed.fonts),
       fills: norm_fills.call(parsed.fills),
       borders: norm_borders.call(parsed.borders),
-      cell_xfs: norm_xfs.call(parsed.cell_xfs),
-      dxfs: norm_dxfs.call(parsed.dxfs)
+      cell_xfs: norm_xfs.call(parsed.cell_formats),
+      dxfs: norm_dxfs.call(parsed.differential_formats)
     }
     sl_view = {
       num_fmts: listener.num_fmts,
@@ -1473,8 +1473,8 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
           assert_equal(state.fonts.size, sut.styles.fonts.size, "live fonts size mismatch")
           assert_equal(state.fills.size, sut.styles.fills.size, "live fills size mismatch")
           assert_equal(state.borders.size, sut.styles.borders.size, "live borders size mismatch")
-          assert_equal(state.cell_xfs.size, sut.styles.cell_xfs.size, "live cell_xfs size mismatch")
-          assert_equal(state.dxfs.size, sut.styles.dxfs.size, "live dxfs size mismatch")
+          assert_equal(state.cell_xfs.size, sut.styles.cell_formats.size, "live cell_xfs size mismatch")
+          assert_equal(state.dxfs.size, sut.styles.differential_formats.size, "live dxfs size mismatch")
 
           bytes, wb_styles_xml = sut.build_workbook_styles_xml
           assert_empty(ExcelRules.check(bytes).map(&:to_s))
@@ -1490,8 +1490,8 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
           assert_equal(state.fonts.size, parsed_wb.fonts.size)
           assert_equal(state.fills.size, parsed_wb.fills.size)
           assert_equal(state.borders.size, parsed_wb.borders.size)
-          assert_equal(state.cell_xfs.size, parsed_wb.cell_xfs.size)
-          assert_equal(state.dxfs.size, parsed_wb.dxfs.size)
+          assert_equal(state.cell_xfs.size, parsed_wb.cell_formats.size)
+          assert_equal(state.dxfs.size, parsed_wb.differential_formats.size)
         end
       end
     end

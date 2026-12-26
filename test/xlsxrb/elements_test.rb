@@ -4920,7 +4920,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("Xlsxrb::Elements::ColorPalette", Xlsxrb::Elements::ColorPalette.name)
     palette = Xlsxrb::Elements::ColorPalette.new(indexed: ["FF000000"], mru: [{ rgb: "FFFF0000" }])
     assert_equal(["FF000000"], palette.indexed)
-    assert_equal([{ rgb: "FFFF0000" }], palette.mru)
+    assert_equal([{ rgb: "FFFF0000" }], palette.recent)
     given = Xlsxrb::Elements::Styles.new({ colors: palette })
     assert_same(palette, given.colors)
     from_hash = Xlsxrb::Elements::Styles.new({ colors: { indexed: ["FF000000"], mru: [{ rgb: "FFFF0000" }] } })
@@ -9547,6 +9547,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ sheets: sheets }, book.deconstruct_keys([:sheets]))
   end
 
+  # The reader of an entry of Styles#to_h, which some entries are read under another name than they are held under.
+  def styles_reader(entry)
+    { cell_xfs: :cell_formats, cell_style_xfs: :cell_style_formats, dxfs: :differential_formats, mru_colors: :recent_colors }.fetch(entry, entry)
+  end
+
   test "Styles is frozen, and a collection that cannot be built raises when it is read" do
     types = Xlsxrb::Elements
     data = { fonts: [{ name: +"Arial", sz: 11 }], num_fmts: [{ num_fmt_id: 164, format_code: +"0.000" }], cell_xfs: [{ num_fmt_id: 164 }], indexed_colors: [+"FF0000"] }
@@ -9561,7 +9566,7 @@ class ElementsTest < Test::Unit::TestCase
       cell_styles: [{ bogus: 1 }], table_styles: { bogus: 1 }, mru_colors: [{ bogus: 1 }], colors: { bogus: 1 } }.each do |key, value|
       broken = types::Styles.new(key => value)
       assert_true(Ractor.shareable?(broken), key.to_s)
-      messages = Array.new(2) { assert_raise(ArgumentError) { broken.public_send(key) }.message }
+      messages = Array.new(2) { assert_raise(ArgumentError) { broken.public_send(styles_reader(key)) }.message }
       assert_match(/\Aunknown keyword: :bogus for Xlsxrb::Elements::/, messages[0], key.to_s)
       assert_equal(messages[0], messages[1])
       other = key == :fonts ? :fills : :fonts
@@ -9674,7 +9679,7 @@ class ElementsTest < Test::Unit::TestCase
   test "Styles builds each collection from elements or from the keywords for them" do
     types = Xlsxrb::Elements
     empty = types::Styles.new
-    assert_equal([[], [], [], [], [], [], []], [empty.fills, empty.borders, empty.cell_xfs, empty.dxfs, empty.cell_style_xfs, empty.cell_styles, empty.mru_colors])
+    assert_equal([[], [], [], [], [], [], []], [empty.fills, empty.borders, empty.cell_formats, empty.differential_formats, empty.cell_style_formats, empty.cell_styles, empty.recent_colors])
     assert_equal([types::TableStyles.new, {}], [empty.table_styles, empty.number_formats])
 
     elements = {
@@ -9689,7 +9694,8 @@ class ElementsTest < Test::Unit::TestCase
     given = types::Styles.new(**elements.transform_values { |element| [element] }, table_styles: table_styles)
     made = types::Styles.new(**keywords.transform_values { |keyword| [keyword] }, table_styles: { default_table_style: "T" })
     elements.each do |name, element|
-      assert_equal([[true], [element], true], [given.public_send(name).map { |read| read.equal?(element) }, made.public_send(name), made.public_send(name).frozen?], name.to_s)
+      reader = styles_reader(name)
+      assert_equal([[true], [element], true], [given.public_send(reader).map { |read| read.equal?(element) }, made.public_send(reader), made.public_send(reader).frozen?], name.to_s)
     end
     assert_same(table_styles, given.table_styles)
     assert_equal(table_styles, made.table_styles)
@@ -9829,6 +9835,47 @@ class ElementsTest < Test::Unit::TestCase
     error = assert_raise(NameError) { types.const_get(:CellXfs) }
     assert_equal(["uninitialized constant Xlsxrb::Elements::CellXfs", :CellXfs], [error.message, error.name])
     assert_equal([], %i[CellXf Dxf CalcProperties SheetCalcProperties].select { |name| types.const_defined?(name) })
+  end
+
+  test "Styles reads its formats and recent colors under spelled-out names, and warns for the shortened ones" do
+    types = Xlsxrb::Elements
+    date = types::CellFormat.new(num_fmt_id: 14)
+    plain = types::CellFormat.new(num_fmt_id: 0)
+    bold = types::DifferentialFormat.new(font: { bold: true })
+    red = types::Color.new(rgb: "FFFF0000")
+    styles = assert_renamed_attribute(types::Styles, :cell_formats, :cell_xfs, [date], [plain])
+    assert_renamed_attribute(types::Styles, :cell_style_formats, :cell_style_xfs, [plain], [date])
+    assert_renamed_attribute(types::Styles, :differential_formats, :dxfs, [bold], [])
+    assert_renamed_attribute(types::Styles, :recent_colors, :mru_colors, [red], [])
+    styles = styles.with(cell_style_formats: [plain], differential_formats: [bold], recent_colors: [red])
+    assert_equal({ cell_xfs: [date], cell_style_xfs: [plain], dxfs: [bold], mru_colors: [red] }, styles.to_h)
+    assert_equal("", capture_warnings { assert_equal([date, plain, bold], [styles.cell_format(0), styles.cell_style_format(0), styles.differential_format(0)]) })
+    # An index is a position from the start: nil, a negative Integer, and a position past the end give nil.
+    two = styles.with(cell_formats: [plain, date], cell_style_formats: [date, plain], differential_formats: [types::DifferentialFormat.new, bold])
+    %i[cell_format cell_style_format differential_format].zip([date, plain, bold]) do |lookup, second|
+      assert_equal([second, nil, nil, nil], [1, 2, -1, nil].map { |id| two.public_send(lookup, id) }, lookup.to_s)
+      next if defined?(RBS::Test) # The signature takes an Integer or nil.
+
+      assert_equal([nil, nil], [two.public_send(lookup, "1"), two.public_send(lookup, 1.0)], lookup.to_s)
+    end
+
+    assert_deprecated("Elements::Styles#cell_xfs is deprecated and will be removed in 0.4.0; use cell_formats.") { assert_same(styles.cell_formats, styles.cell_xfs) }
+    assert_deprecated("Elements::Styles#cell_xf is deprecated and will be removed in 0.4.0; use cell_format.") { assert_same(date, styles.cell_xf(0)) }
+    assert_deprecated("Elements::Styles#cell_style_xfs is deprecated and will be removed in 0.4.0; use cell_style_formats.") { assert_same(styles.cell_style_formats, styles.cell_style_xfs) }
+    assert_deprecated("Elements::Styles#cell_style_xf is deprecated and will be removed in 0.4.0; use cell_style_format.") { assert_same(plain, styles.cell_style_xf(0)) }
+    assert_deprecated("Elements::Styles#dxfs is deprecated and will be removed in 0.4.0; use differential_formats.") { assert_same(styles.differential_formats, styles.dxfs) }
+    assert_deprecated("Elements::Styles#dxf is deprecated and will be removed in 0.4.0; use differential_format.") { assert_same(bold, styles.dxf(0)) }
+    assert_deprecated("Elements::Styles#mru_colors is deprecated and will be removed in 0.4.0; use recent_colors.") { assert_same(styles.recent_colors, styles.mru_colors) }
+
+    # Styles that name no entry in the new way hold the frozen Hash they are given, as before.
+    given = { cell_xfs: [date].freeze, borders: [].freeze }.freeze
+    assert_same(given, types::Styles.new(given).to_h)
+    assert_equal({ dxfs: [] }, types::Styles.new(differential_formats: []).to_h)
+  end
+
+  test "ColorPalette reads its recent colors as recent, and warns for mru" do
+    palette = assert_renamed_attribute(Xlsxrb::Elements::ColorPalette, :recent, :mru, [{ rgb: "FFFF0000" }], [])
+    assert_deprecated("Elements::ColorPalette#mru is deprecated and will be removed in 0.4.0; use recent.") { assert_equal([{ rgb: "FFFF0000" }], palette.mru) }
   end
 end
 

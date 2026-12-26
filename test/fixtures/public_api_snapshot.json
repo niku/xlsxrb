@@ -3142,9 +3142,16 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::ColorPalette#mru": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Array[Hash[Symbol, untyped]]?"
+        "() -> Array[Hash[Symbol, untyped]]?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::ColorPalette#recent": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Hash[Symbol, untyped]]?"
       ],
       "deprecated": false
     },
@@ -6996,10 +7003,38 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Styles#cell_format": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? id) -> Elements::CellFormat?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#cell_formats": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::CellFormat]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Styles#cell_style": {
       "kind": "method",
       "signatures": [
         "(Integer? id) -> Elements::CellStyle?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#cell_style_format": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? id) -> Elements::CellFormat?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#cell_style_formats": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::CellFormat]"
       ],
       "deprecated": false
     },
@@ -7008,14 +7043,14 @@
       "signatures": [
         "(Integer? id) -> Elements::CellFormat?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Styles#cell_style_xfs": {
       "kind": "method",
       "signatures": [
         "() -> Array[Elements::CellFormat]"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Styles#cell_styles": {
       "kind": "method",
@@ -7029,14 +7064,14 @@
       "signatures": [
         "(Integer? id) -> Elements::CellFormat?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Styles#cell_xfs": {
       "kind": "method",
       "signatures": [
         "() -> Array[Elements::CellFormat]"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Styles#colors": {
       "kind": "method",
@@ -7073,19 +7108,33 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Styles#dxf": {
+    "Xlsxrb::Elements::Styles#differential_format": {
       "kind": "method",
       "signatures": [
         "(Integer? id) -> Elements::DifferentialFormat?"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Styles#dxfs": {
+    "Xlsxrb::Elements::Styles#differential_formats": {
       "kind": "method",
       "signatures": [
         "() -> Array[Elements::DifferentialFormat]"
       ],
       "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#dxf": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? id) -> Elements::DifferentialFormat?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::Styles#dxfs": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::DifferentialFormat]"
+      ],
+      "deprecated": true
     },
     "Xlsxrb::Elements::Styles#empty?": {
       "kind": "method",
@@ -7162,7 +7211,7 @@
       "signatures": [
         "() -> Array[Elements::Color]"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Styles#number_format": {
       "kind": "method",
@@ -7182,6 +7231,13 @@
       "kind": "method",
       "signatures": [
         "() -> Hash[Integer, String]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#recent_colors": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Color]"
       ],
       "deprecated": false
     },

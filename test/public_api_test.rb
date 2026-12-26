@@ -970,7 +970,7 @@ class PublicApiTest < Test::Unit::TestCase
     Xlsxrb.write(io, &define)
     [Xlsxrb.build(&define), Xlsxrb.load(StringIO.new(io.string))].each do |workbook|
       assert_equal([], workbook.errors)
-      xf = workbook.styles.cell_xf(workbook.sheets.first.rows.first.cells.first.style_index)
+      xf = workbook.styles.cell_format(workbook.sheets.first.rows.first.cells.first.style_index)
       font = workbook.styles.font(xf.font_id)
       assert_equal([true, 11.5, "Arial"], [font.bold?, font.size, font.name])
       assert_equal([255, 250, false], [xf.alignment.text_rotation, xf.alignment.indent, xf.alignment.wrap_text?])
@@ -1413,7 +1413,7 @@ class PublicApiTest < Test::Unit::TestCase
     loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
     setup = loaded.sheets.first.page_setup
     assert_equal([300, 300, :over_then_down], [setup.horizontal_dpi, setup.vertical_dpi, setup.page_order])
-    font = loaded.styles.font(loaded.styles.cell_xf(loaded.sheets.first.rows.first.cells.first.style_index).font_id)
+    font = loaded.styles.font(loaded.styles.cell_format(loaded.sheets.first.rows.first.cells.first.style_index).font_id)
     assert_equal(:superscript, font.vertical_align)
 
     again = Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded.with(sheets: [loaded.sheets.first.with(unmapped_data: {})]))))
@@ -4262,10 +4262,10 @@ class PublicApiTest < Test::Unit::TestCase
       loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook)))
       assert_equal(
         [{ font: { italic: true } }, { font: { bold: true } }, { fill: { pattern_type: :solid, bg_color: { rgb: "FFFF0000" } } }],
-        loaded.styles.dxfs.map(&:to_h)
+        loaded.styles.differential_formats.map(&:to_h)
       )
       assert_equal({ "A1:A3" => 1, "B1:B3" => 2, "C1:C3" => 0, "D1:D3" => 1 }, loaded.sheet(0).conditional_formats.to_h { |cf| [cf.sqref, cf.dxf_id] })
-      assert_equal([{ font: { italic: true } }], workbook.styles.dxfs.map(&:to_h))
+      assert_equal([{ font: { italic: true } }], workbook.styles.differential_formats.map(&:to_h))
       assert_same(styles, workbook.styles)
     end
   end
@@ -5587,7 +5587,7 @@ class PublicApiTest < Test::Unit::TestCase
 
     summary = workbook.sheet("Summary")
     assert_equal([%w[Sheet Rows], ["Data", 2]], summary.rows.map(&:values))
-    assert_true(workbook.styles.fonts[workbook.styles.cell_xf(summary["B2"].style_index).font_id].bold?)
+    assert_true(workbook.styles.fonts[workbook.styles.cell_format(summary["B2"].style_index).font_id].bold?)
     assert_equal(1, summary.freeze_pane.row)
     assert_equal(["SummaryTotal"], workbook.defined_names.map(&:name))
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), workbook.sheet("Data").tab_color)
@@ -5641,7 +5641,7 @@ class PublicApiTest < Test::Unit::TestCase
       w.sheet("S") { |s| s.row([1], cell_styles: "b") }
     end
     loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(wb)))
-    font = loaded.styles.fonts[loaded.styles.cell_xf(loaded.sheets.first.rows.first.cells.first.style_index).font_id]
+    font = loaded.styles.fonts[loaded.styles.cell_format(loaded.sheets.first.rows.first.cells.first.style_index).font_id]
     assert_true(font.bold? && font.italic?)
   end
 
@@ -7441,7 +7441,7 @@ class PublicApiTest < Test::Unit::TestCase
         cell_flat, cell_nested, cell_block = ws.row_at(0).cells
 
         [cell_flat, cell_block].each do |c|
-          xf = wb.styles.cell_xf(c.style_index)
+          xf = wb.styles.cell_format(c.style_index)
           font = wb.styles.font(xf.font_id)
           assert_true(font.outline?)
           assert_true(font.shadow?)
@@ -7456,7 +7456,7 @@ class PublicApiTest < Test::Unit::TestCase
           assert_false(bdr.outline?)
         end
 
-        nested_xf = wb.styles.cell_xf(cell_nested.style_index)
+        nested_xf = wb.styles.cell_format(cell_nested.style_index)
         nested_font = wb.styles.font(nested_xf.font_id)
         assert_true(nested_font.outline?)
         assert_false(nested_font.shadow?)
@@ -7521,12 +7521,12 @@ class PublicApiTest < Test::Unit::TestCase
         assert_true(ca.hidden?)
         assert_true(ca.custom_builtin?)
 
-        base_xf = wb.styles.cell_style_xf(h1.xf_id)
+        base_xf = wb.styles.cell_style_format(h1.xf_id)
         assert_equal(15, wb.styles.font(base_xf.font_id).size)
         assert_equal(:left, base_xf.alignment.horizontal)
 
         ws = wb.sheet("Styled")
-        cell_a1_xf = wb.styles.cell_xf(ws["A1"].style_index)
+        cell_a1_xf = wb.styles.cell_format(ws["A1"].style_index)
         assert_equal(h1.xf_id, cell_a1_xf.xf_id)
       end
     end
@@ -7631,7 +7631,7 @@ class PublicApiTest < Test::Unit::TestCase
       assert_true(cf_rule.pivot?)
       assert_equal(["80"], cf_rule.formulas)
 
-      dxf_font = loaded.styles.dxfs.first.font
+      dxf_font = loaded.styles.differential_formats.first.font
       assert_equal("Courier New", dxf_font.name)
       assert_equal(13, dxf_font.size)
 
@@ -8045,11 +8045,11 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal(c_theme, ws.sparkline_groups.first.color_high)
       assert_equal(c_blue, ws["C1"].value.runs.first.font.color)
       assert_equal([c_red, c_blue], ws.conditional_formats.first.color_scale[:colors].map { |c| Xlsxrb::Elements::Color.normalize(c) })
-      styled_xf = wb.styles.cell_xf(ws["A1"].style_index)
+      styled_xf = wb.styles.cell_format(ws["A1"].style_index)
       assert_equal(c_red, wb.styles.font(styled_xf.font_id).color)
       assert_equal(c_theme, wb.styles.fill(styled_xf.fill_id).foreground_color)
       assert_equal(c_idx, wb.styles.border(styled_xf.border_id).left.color)
-      grad_xf = wb.styles.cell_xf(ws["B1"].style_index)
+      grad_xf = wb.styles.cell_format(ws["B1"].style_index)
       stops = wb.styles.fill(grad_xf.fill_id).gradient.stops
       assert_equal([c_blue, c_auto], stops.map(&:color))
     end

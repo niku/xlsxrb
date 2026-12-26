@@ -2210,8 +2210,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       streamed_bytes = Xlsxrb.write(&definition)
       loaded = Xlsxrb.load(StringIO.new(built_bytes))
 
-      assert_equal([dxf], built.styles.dxfs.map(&:to_h), options.inspect)
-      assert_equal(loaded.styles.dxfs, built.styles.dxfs, options.inspect)
+      assert_equal([dxf], built.styles.differential_formats.map(&:to_h), options.inspect)
+      assert_equal(loaded.styles.differential_formats, built.styles.differential_formats, options.inspect)
       assert_equal(loaded.sheets[0].conditional_formats, built.sheets[0].conditional_formats, options.inspect)
       assert_equal(dxfs_xml.call(streamed_bytes), dxfs_xml.call(built_bytes), options.inspect)
     end
@@ -2231,7 +2231,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     # Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do.
     assert_equal("", warnings) unless defined?(RBS::Test)
-    assert_equal([{ font: { bold: true } }], built.styles.dxfs.map(&:to_h))
+    assert_equal([{ font: { bold: true } }], built.styles.differential_formats.map(&:to_h))
     assert_equal(
       [
         { sqref: "A1:A5", type: :expression, dxf_id: 0, priority: 1, formulas: ["A1>0"] },

@@ -1176,7 +1176,7 @@ module Xlsxrb
     # workbook without styles is written with the default cell format alone.
     #: (Elements::Styles styles) -> Array[String?]
     def style_number_formats(styles)
-      count = styles.cell_xfs.size
+      count = styles.cell_formats.size
       return [Ooxml::Utils::BUILTIN_NUM_FMT_CODES[0]].freeze if count.zero?
 
       Array.new(count) { |index| styles.number_format(index) }.freeze

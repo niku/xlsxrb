@@ -343,7 +343,7 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
         assert_equal("item_#{seeds.first}", ws[1, 0].value)
         assert_equal(42, ws[1, 1].value)
         assert_equal("B2*1", ws[1, 1].formula_expression)
-        assert_true(loaded.styles.fonts[loaded.styles.cell_xf(ws[0, 0].style_index).font_id.to_i].bold?)
+        assert_true(loaded.styles.fonts[loaded.styles.cell_format(ws[0, 0].style_index).font_id.to_i].bold?)
 
         stream_rows = []
         Xlsxrb.read(StringIO.new(patched_bytes)) { |ss| ss.each { |r| stream_rows << r.values } }

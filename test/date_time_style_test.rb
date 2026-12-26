@@ -20,8 +20,8 @@ class DateTimeStyleTest < Test::Unit::TestCase
     assert time_cell.style_index.positive?
 
     # Ensure numFmt is associated with these styles
-    date_xf = wb.styles.cell_xf(date_cell.style_index)
-    time_xf = wb.styles.cell_xf(time_cell.style_index)
+    date_xf = wb.styles.cell_format(date_cell.style_index)
+    time_xf = wb.styles.cell_format(time_cell.style_index)
 
     assert date_xf.num_fmt_id.positive?
     assert time_xf.num_fmt_id.positive?
@@ -39,8 +39,8 @@ class DateTimeStyleTest < Test::Unit::TestCase
     attr_row, plain_row = wb.sheets.first.rows
 
     assert_equal plain_row.cells.map(&:style_index), attr_row.cells.map(&:style_index)
-    assert_equal "yyyy-mm-dd", wb.styles.number_format_code(wb.styles.cell_xf(attr_row.cells[0].style_index).num_fmt_id)
-    assert_equal "yyyy-mm-dd hh:mm:ss", wb.styles.number_format_code(wb.styles.cell_xf(attr_row.cells[1].style_index).num_fmt_id)
+    assert_equal "yyyy-mm-dd", wb.styles.number_format_code(wb.styles.cell_format(attr_row.cells[0].style_index).num_fmt_id)
+    assert_equal "yyyy-mm-dd hh:mm:ss", wb.styles.number_format_code(wb.styles.cell_format(attr_row.cells[1].style_index).num_fmt_id)
   end
 
   test "stream writer gives dates a date variant of the row or column style they inherit" do
@@ -63,7 +63,7 @@ class DateTimeStyleTest < Test::Unit::TestCase
     wb = Xlsxrb.load(StringIO.new(io.string))
     styles = wb.styles
     describe = lambda do |cell|
-      xf = styles.cell_xf(cell.style_index.to_i)
+      xf = styles.cell_format(cell.style_index.to_i)
       font = styles.fonts[xf.font_id.to_i]
       [styles.number_format_code(xf.num_fmt_id.to_i) || "General", font&.bold? ? :bold : nil, font&.italic? ? :italic : nil, xf.border_id.to_i.positive? ? :border : nil].compact
     end
@@ -98,7 +98,7 @@ class DateTimeStyleTest < Test::Unit::TestCase
       styles = wb.styles
       wb.sheets.first.rows.map do |row|
         row.cells.map do |cell|
-          xf = styles.cell_xf(cell.style_index.to_i)
+          xf = styles.cell_format(cell.style_index.to_i)
           font = styles.fonts[xf.font_id.to_i]
           [styles.number_format_code(xf.num_fmt_id.to_i) || "General", font&.bold? ? :bold : nil, font&.italic? ? :italic : nil, xf.border_id.to_i.positive? ? :border : nil].compact
         end
@@ -127,7 +127,7 @@ class DateTimeStyleTest < Test::Unit::TestCase
     wb = Xlsxrb.load(StringIO.new(io.string))
     styles = wb.styles
     fonts = wb.sheets.first.rows.map do |row|
-      xf = styles.cell_xf(row.cells.first.style_index.to_i)
+      xf = styles.cell_format(row.cells.first.style_index.to_i)
       assert_equal "yyyy-mm-dd", styles.number_format_code(xf.num_fmt_id.to_i)
       font = styles.fonts[xf.font_id.to_i]
       [font&.bold?, font&.italic?]
@@ -170,7 +170,7 @@ class DateTimeStyleTest < Test::Unit::TestCase
       styles = wb.styles
       cells = wb.sheets.first.rows.map { |row| row.cells.first }
       described = cells.map do |cell|
-        xf = styles.cell_xf(cell.style_index.to_i)
+        xf = styles.cell_format(cell.style_index.to_i)
         [cell.value, styles.number_format_code(xf.num_fmt_id.to_i), styles.fonts[xf.font_id.to_i]&.bold? ? :bold : nil].compact
       end
       assert_equal([[expected_serial, "yyyy-mm-dd hh:mm:ss"], [expected_serial, "yyyy-mm-dd hh:mm:ss", :bold], [expected_serial, "hh:mm"]], described, mode.to_s)
@@ -312,7 +312,7 @@ class DateTimeStyleTest < Test::Unit::TestCase
       ws = wb.sheet(0)
       [0, 1].each do |row_idx|
         cell = ws.rows[row_idx][0]
-        xf = wb.styles.cell_xf(cell.style_index)
+        xf = wb.styles.cell_format(cell.style_index)
         font = wb.styles.fonts[xf.font_id.to_i]
         fmt = wb.styles.number_format_code(xf.num_fmt_id.to_i)
         assert_true(font.bold?)
@@ -343,7 +343,7 @@ class DateTimeStyleTest < Test::Unit::TestCase
       [Xlsxrb.write(Xlsxrb.build(&block)), Xlsxrb.write(&block)].each do |bytes|
         wb = Xlsxrb.load(StringIO.new(bytes))
         formats, bold = wb.sheet(0).rows.map do |row|
-          xfs = row.cells.map { |cell| wb.styles.cell_xf(cell.style_index) }
+          xfs = row.cells.map { |cell| wb.styles.cell_format(cell.style_index) }
           [xfs.map { |xf| wb.styles.number_format_code(xf.num_fmt_id.to_i) }, xfs.map { |xf| wb.styles.fonts[xf.font_id.to_i].bold? }]
         end.transpose
         assert_equal([expected, expected], formats)

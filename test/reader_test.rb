@@ -3481,15 +3481,15 @@ class ReaderTest < Test::Unit::TestCase
     written = Xlsxrb.write(built)
     loaded = Xlsxrb.load(StringIO.new(written))
 
-    assert_equal(alignment, loaded.styles.cell_xfs.last.alignment)
-    assert_nil(loaded.styles.cell_xfs.first.alignment)
-    assert_equal(alignment, loaded.styles.dxfs.first.alignment)
+    assert_equal(alignment, loaded.styles.cell_formats.last.alignment)
+    assert_nil(loaded.styles.cell_formats.first.alignment)
+    assert_equal(alignment, loaded.styles.differential_formats.first.alignment)
     assert_equal(loaded, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded))))
 
     styles_xml = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(written)) { |zip| zip.read_entry("xl/styles.xml") }
     off = styles_xml.sub('readingOrder="2" justifyLastLine="1"', 'readingOrder="0" justifyLastLine="0"')
     refute_equal(styles_xml, off)
-    read = Xlsxrb::Ooxml::StylesParser.parse(off).cell_xfs.last.alignment
+    read = Xlsxrb::Ooxml::StylesParser.parse(off).cell_formats.last.alignment
     assert_equal([0, false, -2], [read.reading_order, read.justify_last_line?, read.relative_indent])
   end
 
@@ -4693,7 +4693,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal(false, border[:outline])
 
     loaded = Xlsxrb.load(xlsx_path)
-    elem_xf = loaded.styles.cell_xf(loaded.sheet(0)["A1"].style_index)
+    elem_xf = loaded.styles.cell_format(loaded.sheet(0)["A1"].style_index)
     elem_border = loaded.styles.border(elem_xf.border_id)
     assert_equal(:thin, elem_border.start.style)
     assert_equal(:medium, elem_border.end.style)
@@ -4703,7 +4703,7 @@ class ReaderTest < Test::Unit::TestCase
 
     rewritten_bytes = Xlsxrb.write(loaded)
     reloaded = Xlsxrb.load(StringIO.new(rewritten_bytes))
-    reloaded_xf = reloaded.styles.cell_xf(reloaded.sheet(0)["A1"].style_index)
+    reloaded_xf = reloaded.styles.cell_format(reloaded.sheet(0)["A1"].style_index)
     reloaded_border = reloaded.styles.border(reloaded_xf.border_id)
     assert_equal(:thin, reloaded_border.start.style)
     assert_equal(:medium, reloaded_border.end.style)

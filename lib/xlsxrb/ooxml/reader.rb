@@ -128,8 +128,8 @@ module Xlsxrb
         parser.parse
 
         result = {}
-        cell_xfs = styles.respond_to?(:cell_xfs) ? styles.cell_xfs : styles[:cell_xfs]
-        cell_style_xfs = styles.respond_to?(:cell_style_xfs) ? styles.cell_style_xfs : styles[:cell_style_xfs]
+        cell_xfs = styles.respond_to?(:cell_formats) ? styles.cell_formats : styles[:cell_xfs]
+        cell_style_xfs = styles.respond_to?(:cell_style_formats) ? styles.cell_style_formats : styles[:cell_style_xfs]
         n_fmts = styles.respond_to?(:num_fmts) ? styles.num_fmts : styles[:num_fmts]
         listener.cell_style_indices.each do |cell_ref, xf_index|
           xf = resolve_effective_xf(cell_xfs ? cell_xfs[xf_index] : nil, cell_style_xfs)
@@ -154,8 +154,8 @@ module Xlsxrb
 
         indices = parse_cell_style_indices(worksheet_xml)
         result = {}
-        cell_xfs = styles.respond_to?(:cell_xfs) ? styles.cell_xfs : styles[:cell_xfs]
-        cell_style_xfs = styles.respond_to?(:cell_style_xfs) ? styles.cell_style_xfs : styles[:cell_style_xfs]
+        cell_xfs = styles.respond_to?(:cell_formats) ? styles.cell_formats : styles[:cell_xfs]
+        cell_style_xfs = styles.respond_to?(:cell_style_formats) ? styles.cell_style_formats : styles[:cell_style_xfs]
         fonts_arr = styles.respond_to?(:fonts) ? styles.fonts : styles[:fonts]
         fills_arr = styles.respond_to?(:fills) ? styles.fills : styles[:fills]
         borders_arr = styles.respond_to?(:borders) ? styles.borders : styles[:borders]
@@ -187,7 +187,7 @@ module Xlsxrb
         styles = load_styles
         return [] if styles.empty?
 
-        styles.respond_to?(:dxfs) ? styles.dxfs : (styles[:dxfs] || [])
+        styles.respond_to?(:differential_formats) ? styles.differential_formats : (styles[:dxfs] || [])
       end
 
       # Returns array of font entries from the styles.
@@ -235,7 +235,7 @@ module Xlsxrb
         styles = load_styles
         return [] if styles.empty?
 
-        styles.respond_to?(:mru_colors) ? styles.mru_colors : (styles[:mru_colors] || [])
+        styles.respond_to?(:recent_colors) ? styles.recent_colors : (styles[:mru_colors] || [])
       end
 
       # Returns table styles configuration hash.
@@ -251,7 +251,7 @@ module Xlsxrb
         styles = load_styles
         return [] if styles.empty?
 
-        styles.respond_to?(:cell_style_xfs) ? styles.cell_style_xfs : (styles[:cell_style_xfs] || [])
+        styles.respond_to?(:cell_style_formats) ? styles.cell_style_formats : (styles[:cell_style_xfs] || [])
       end
 
       # Returns array of cellXfs entries (cell format definitions).
@@ -259,7 +259,7 @@ module Xlsxrb
         styles = load_styles
         return [] if styles.empty?
 
-        styles.respond_to?(:cell_xfs) ? styles.cell_xfs : (styles[:cell_xfs] || [])
+        styles.respond_to?(:cell_formats) ? styles.cell_formats : (styles[:cell_xfs] || [])
       end
 
       # Returns array of named cell styles (cellStyle elements).
@@ -1416,8 +1416,8 @@ module Xlsxrb
 
       def resolve_date_cells(raw_cells, cell_style_map, styles)
         is_date1904 = workbook_properties&.[](:date1904) || false
-        cell_xfs = styles.respond_to?(:cell_xfs) ? styles.cell_xfs : styles[:cell_xfs]
-        cell_style_xfs = styles.respond_to?(:cell_style_xfs) ? styles.cell_style_xfs : styles[:cell_style_xfs]
+        cell_xfs = styles.respond_to?(:cell_formats) ? styles.cell_formats : styles[:cell_xfs]
+        cell_style_xfs = styles.respond_to?(:cell_style_formats) ? styles.cell_style_formats : styles[:cell_style_xfs]
         n_fmts = styles.respond_to?(:num_fmts) ? styles.num_fmts : styles[:num_fmts]
 
         raw_cells.each do |cell_ref, value|

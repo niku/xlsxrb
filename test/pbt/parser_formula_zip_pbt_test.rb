@@ -447,8 +447,8 @@ class ParserFormulaZipPbtTest < Test::Unit::TestCase
           s_cell = s_sparse_row[col_idx]
           assert_not_nil(m_cell&.style_index, "Missing build style at col #{col_idx}")
           assert_not_nil(s_cell&.style_index, "Missing stream style at col #{col_idx}")
-          m_font = m_wb.styles.font(m_wb.styles.cell_xf(m_cell.style_index).font_id)
-          s_font = s_wb.styles.font(s_wb.styles.cell_xf(s_cell.style_index).font_id)
+          m_font = m_wb.styles.font(m_wb.styles.cell_format(m_cell.style_index).font_id)
+          s_font = s_wb.styles.font(s_wb.styles.cell_format(s_cell.style_index).font_id)
           expected_flags = expected_style_by_col.fetch(col_idx) == :bold_s ? [true, false] : [false, true]
           assert_equal(expected_flags, [m_font.bold?, m_font.italic?])
           assert_equal(expected_flags, [s_font.bold?, s_font.italic?])

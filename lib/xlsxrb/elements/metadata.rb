@@ -1783,18 +1783,45 @@ module Xlsxrb
     class ColorPalette
       include MetadataRecord
 
+      include RenamedAttributes
+      singleton_class.prepend(RenamedAttributes::Keywords)
+
+      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
+      RENAMED_ATTRIBUTES = { recent: :mru }.freeze
+      private_constant :RENAMED_ATTRIBUTES
+
       value_attributes :indexed, :mru
 
       # Indexed RGB hex color entries.
       attr_reader :indexed #: Array[String]?
-      # Most recently used color entries.
-      attr_reader :mru #: Array[Hash[Symbol, untyped]]?
 
+      # +mru:+ is also taken as +recent:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
+      #
       #: (?indexed: Array[String]?, ?mru: Array[Hash[Symbol, untyped]]?) -> void
       def initialize(indexed: nil, mru: nil)
         @indexed = indexed
         @mru = mru
         freeze
+      end
+
+      # Returns the most recently used colors (<mruColors>), or nil.
+      #
+      # @return [Array<Hash{Symbol => Object}>, nil]
+      # @api public
+      #: () -> Array[Hash[Symbol, untyped]]?
+      def recent
+        @mru
+      end
+
+      # Returns the most recently used colors (<mruColors>), or nil.
+      #
+      # @return [Array<Hash{Symbol => Object}>, nil]
+      # @deprecated Removed in 0.4.0. Use {#recent}.
+      # @api public
+      #: () -> Array[Hash[Symbol, untyped]]?
+      def mru
+        Deprecation.warn("Elements::ColorPalette#mru is deprecated and will be removed in 0.4.0; use recent.")
+        @mru
       end
     end
 

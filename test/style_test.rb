@@ -157,7 +157,7 @@ class StyleTest < Test::Unit::TestCase
       assert_true(border&.diagonal_up?)
       assert_true(border&.diagonal_down?)
 
-      xf = parsed.styles.cell_xfs.first
+      xf = parsed.styles.cell_formats.first
       assert_equal(2, xf&.alignment&.indent)
       assert_true(xf&.alignment&.shrink_to_fit?)
       assert_true(xf&.protection&.locked?)
@@ -181,7 +181,7 @@ class StyleTest < Test::Unit::TestCase
     assert_false(styles.fonts.first.bold?)
     assert_equal([{ fill: { bg_color: { rgb: "FFBFBFBF" } } },
                   { font: { bold: true, italic: false, color: { auto: true } }, number_format: { num_fmt_id: 164, format_code: "0.0" } }],
-                 styles.dxfs.map(&:to_h))
+                 styles.differential_formats.map(&:to_h))
     assert_equal({}, styles.number_formats)
 
     Dir.mktmpdir do |dir|
@@ -199,7 +199,7 @@ class StyleTest < Test::Unit::TestCase
       reread = Xlsxrb.load(out)
       cf = reread.sheets.first.conditional_formats.first
       assert_equal(0, cf.dxf_id)
-      assert_equal(1, Xlsxrb::Ooxml::StylesParser.parse(Xlsxrb::Ooxml::ZipReader.open(out) { |z| z.read_entry("xl/styles.xml") }).dxfs.size)
+      assert_equal(1, Xlsxrb::Ooxml::StylesParser.parse(Xlsxrb::Ooxml::ZipReader.open(out) { |z| z.read_entry("xl/styles.xml") }).differential_formats.size)
     end
   end
 
@@ -227,7 +227,7 @@ class StyleTest < Test::Unit::TestCase
       assert_equal([0, 1], loaded.sheet(1).conditional_formats.map(&:dxf_id))
 
       styles_xml = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(xlsx_bytes)).read_entry("xl/styles.xml")
-      assert_equal(2, Xlsxrb::Ooxml::StylesParser.parse(styles_xml).dxfs.size)
+      assert_equal(2, Xlsxrb::Ooxml::StylesParser.parse(styles_xml).differential_formats.size)
     end
   end
 
@@ -256,8 +256,8 @@ class StyleTest < Test::Unit::TestCase
       Xlsxrb.write(filepath, wb)
 
       parsed = Xlsxrb::Ooxml::StylesParser.parse(Xlsxrb::Ooxml::ZipReader.open(filepath) { |z| z.read_entry("xl/styles.xml") })
-      assert_equal(1, parsed.dxfs.size)
-      dxf = parsed.dxfs.first
+      assert_equal(1, parsed.differential_formats.size)
+      dxf = parsed.differential_formats.first
       assert_false(dxf.font.bold?)
       assert_true(dxf.font.italic?)
       assert_equal(true, dxf.font.color.auto?)
@@ -279,14 +279,14 @@ class StyleTest < Test::Unit::TestCase
     assert_equal([], styles.fonts)
     assert_equal([], styles.fills)
     assert_equal([], styles.borders)
-    assert_equal([], styles.cell_xfs)
+    assert_equal([], styles.cell_formats)
     assert_equal({}, styles.number_formats)
-    assert_equal([], styles.dxfs)
-    assert_equal([], styles.cell_style_xfs)
+    assert_equal([], styles.differential_formats)
+    assert_equal([], styles.cell_style_formats)
     assert_equal([], styles.cell_styles)
     assert_equal(Xlsxrb::Elements::TableStyles.new, styles.table_styles)
     assert_equal([], styles.indexed_colors)
-    assert_equal([], styles.mru_colors)
+    assert_equal([], styles.recent_colors)
     assert_equal(Xlsxrb::Elements::ColorPalette.new, styles.colors)
     assert_true(styles.empty?)
 
@@ -296,10 +296,10 @@ class StyleTest < Test::Unit::TestCase
     assert_nil(styles.fill(0))
     assert_nil(styles.fill(-1))
     assert_nil(styles.border(0))
-    assert_nil(styles.cell_xf(0))
+    assert_nil(styles.cell_format(0))
     assert_nil(styles.number_format_code(164))
-    assert_nil(styles.dxf(0))
-    assert_nil(styles.cell_style_xf(0))
+    assert_nil(styles.differential_format(0))
+    assert_nil(styles.cell_style_format(0))
     assert_nil(styles.cell_style(0))
 
     # The mutators left the public API; a stylesheet is made from its data
@@ -323,11 +323,11 @@ class StyleTest < Test::Unit::TestCase
     assert_equal(:solid, styles.fill(0)&.pattern_type)
     assert_equal(:thin, styles.border(0)&.bottom&.style)
     assert_equal("$#,##0.00", styles.number_format_code(165))
-    assert_equal(0, styles.cell_xf(0)&.font_id)
+    assert_equal(0, styles.cell_format(0)&.font_id)
     assert_equal("$#,##0.00", styles.number_format(0))
     assert_equal(:number, styles.format_type(0))
-    assert_true(styles.dxf(0)&.font&.italic?)
-    assert_equal(0, styles.cell_style_xf(0)&.font_id)
+    assert_true(styles.differential_format(0)&.font&.italic?)
+    assert_equal(0, styles.cell_style_format(0)&.font_id)
     assert_equal("Normal", styles.cell_style(0)&.name)
     assert_equal("yyyy-mm-dd", styles.number_format(1))
     assert_equal(:date, styles.format_type(1))
@@ -378,7 +378,7 @@ class StyleTest < Test::Unit::TestCase
     parsed = Xlsxrb::Ooxml::StylesParser.parse(xml)
     assert_true(parsed.borders[0].diagonal_up?)
     assert_false(parsed.borders[0].diagonal_down?)
-    xf = parsed.cell_xfs[0]
+    xf = parsed.cell_formats[0]
     assert_true(xf.apply_alignment?)
     assert_false(xf.apply_protection?)
     assert_true(xf.alignment.wrap_text?)
@@ -459,7 +459,7 @@ class StyleTest < Test::Unit::TestCase
     workbook.sheets.map do |sheet|
       sheet.rows.map do |row|
         row.cells.map do |cell|
-          xf = styles.cell_xf(cell.style_index.to_i)
+          xf = styles.cell_format(cell.style_index.to_i)
           font = styles.fonts[xf.font_id.to_i]
           [font&.bold? ? "B" : "", font&.italic? ? "I" : "", font&.underline ? "U" : "", styles.number_format_code(xf.num_fmt_id.to_i).to_s].join
         end

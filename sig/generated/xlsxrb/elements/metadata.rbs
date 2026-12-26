@@ -1240,14 +1240,33 @@ module Xlsxrb
     class ColorPalette
       include MetadataRecord
 
+      include RenamedAttributes
+
+      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
+      RENAMED_ATTRIBUTES: untyped
+
       # Indexed RGB hex color entries.
       attr_reader indexed: Array[String]?
 
-      # Most recently used color entries.
-      attr_reader mru: Array[Hash[Symbol, untyped]]?
-
+      # +mru:+ is also taken as +recent:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
+      #
       # : (?indexed: Array[String]?, ?mru: Array[Hash[Symbol, untyped]]?) -> void
       def initialize: (?indexed: Array[String]?, ?mru: Array[Hash[Symbol, untyped]]?) -> void
+
+      # Returns the most recently used colors (<mruColors>), or nil.
+      #
+      # @return [Array<Hash{Symbol => Object}>, nil]
+      # @api public
+      # : () -> Array[Hash[Symbol, untyped]]?
+      def recent: () -> Array[Hash[Symbol, untyped]]?
+
+      # Returns the most recently used colors (<mruColors>), or nil.
+      #
+      # @return [Array<Hash{Symbol => Object}>, nil]
+      # @deprecated Removed in 0.4.0. Use {#recent}.
+      # @api public
+      # : () -> Array[Hash[Symbol, untyped]]?
+      def mru: () -> Array[Hash[Symbol, untyped]]?
     end
 
     # User-defined custom document property (<property>).

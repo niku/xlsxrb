@@ -263,19 +263,19 @@ class StyleBuilderTest < Test::Unit::TestCase
     xf_grad = solid_to_grad.register_with(writer)
     styles = Xlsxrb::Ooxml::StylesParser.parse(writer.send(:generate_styles_xml))
 
-    parsed_solid = styles.fill(styles.cell_xf(xf_solid).fill_id)
+    parsed_solid = styles.fill(styles.cell_format(xf_solid).fill_id)
     assert_nil(parsed_solid.gradient)
     assert_equal(:solid, parsed_solid.pattern_type)
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFFFF00"), parsed_solid.foreground_color)
     assert_nil(parsed_solid.background_color)
 
-    parsed_pat = styles.fill(styles.cell_xf(xf_pat).fill_id)
+    parsed_pat = styles.fill(styles.cell_format(xf_pat).fill_id)
     assert_nil(parsed_pat.gradient)
     assert_equal(:dark_gray, parsed_pat.pattern_type)
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF111111"), parsed_pat.foreground_color)
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF222222"), parsed_pat.background_color)
 
-    parsed_grad = styles.fill(styles.cell_xf(xf_grad).fill_id)
+    parsed_grad = styles.fill(styles.cell_format(xf_grad).fill_id)
     assert_not_nil(parsed_grad.gradient)
     assert_nil(parsed_grad.pattern_type)
     assert_nil(parsed_grad.foreground_color)
@@ -610,8 +610,8 @@ class StyleBuilderTest < Test::Unit::TestCase
     end
     loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(wb)))
     cells = loaded.sheet(0).rows.first.cells
-    assert_equal(:superscript, loaded.styles.font(loaded.styles.cell_xf(cells[0].style_index).font_id).vertical_align)
-    assert_equal(:subscript, loaded.styles.font(loaded.styles.cell_xf(cells[1].style_index).font_id).vertical_align)
+    assert_equal(:superscript, loaded.styles.font(loaded.styles.cell_format(cells[0].style_index).font_id).vertical_align)
+    assert_equal(:subscript, loaded.styles.font(loaded.styles.cell_format(cells[1].style_index).font_id).vertical_align)
     assert_raise(ArgumentError) { Xlsxrb.build { |w| w.style(:bad1, vertical_align: :superscript) } }
     assert_raise(ArgumentError) { Xlsxrb.build { |w| w.style(:bad2, vert_align: :superscript) } }
     assert_raise(ArgumentError) { Xlsxrb.build { |w| w.style(:bad3, font: { vert_align: :superscript }) } }
@@ -783,7 +783,7 @@ class StyleBuilderTest < Test::Unit::TestCase
     { built: built_bytes, streamed: streamed.string }.each do |mode, bytes|
       wb = Xlsxrb.load(StringIO.new(bytes))
       sheet = wb.sheet("S")
-      fills = %w[A1 B1 C1].map { |ref| wb.styles.fills[wb.styles.cell_xfs[sheet[ref].style_index].fill_id].pattern_type }
+      fills = %w[A1 B1 C1].map { |ref| wb.styles.fills[wb.styles.cell_formats[sheet[ref].style_index].fill_id].pattern_type }
       assert_equal(%i[dark_gray gray125 dark_gray], fills, "#{mode} should preserve keyword pattern_type")
     end
   end
@@ -805,7 +805,7 @@ class StyleBuilderTest < Test::Unit::TestCase
     { built: built_bytes, streamed: streamed.string }.each do |mode, bytes|
       wb = Xlsxrb.load(StringIO.new(bytes))
       sheet = wb.sheet("S")
-      fills = %w[A1 B1].map { |ref| wb.styles.fills[wb.styles.cell_xfs[sheet[ref].style_index].fill_id] }
+      fills = %w[A1 B1].map { |ref| wb.styles.fills[wb.styles.cell_formats[sheet[ref].style_index].fill_id] }
       assert_equal(%i[solid dark_gray], fills.map(&:pattern_type), mode.to_s)
       assert_equal("FFFF0000", fills[0].foreground_color.rgb, mode.to_s)
       assert_equal("FF00FF00", fills[1].foreground_color.rgb, mode.to_s)

@@ -1015,7 +1015,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       end
     end
     format = Xlsxrb::Elements::NumberFormat.new(num_fmt_id: 164, format_code: "0.00")
-    assert_adr_0037_part(format, :number_format, dsl, holder: ->(workbook) { workbook.styles.dxfs.last }, read: lambda(&:number_format))
+    assert_adr_0037_part(format, :number_format, dsl, holder: ->(workbook) { workbook.styles.differential_formats.last }, read: lambda(&:number_format))
     assert_equal({ num_fmt_id: 164, format_code: "0.00" }, format.to_h)
 
     assert_raise(ArgumentError) { Xlsxrb::Elements::DifferentialFormat.new(number_format: { num_fmt_id: 164, code: "0.00" }) }
@@ -1324,12 +1324,12 @@ class AdrInvariantsTest < Test::Unit::TestCase
     keys = %i[num_fmts fonts fills borders cell_xfs cell_style_xfs cell_styles dxfs]
     assert_equal([keys, keys], [plain.to_h.keys, named.to_h.keys])
     assert_equal([[11.0, "Calibri"]], plain.fonts.map { |font| [font.size, font.name] })
-    assert_equal([1, 1, 2, 1], [plain.cell_xfs.size, plain.cell_style_xfs.size, plain.fills.size, plain.borders.size])
+    assert_equal([1, 1, 2, 1], [plain.cell_formats.size, plain.cell_style_formats.size, plain.fills.size, plain.borders.size])
     assert_equal(%w[Arial Calibri], named.fonts.values_at(1, 2).map(&:name))
-    assert_equal([1, 0], [named.cell_style_xfs.size, named.cell_styles.size])
+    assert_equal([1, 0], [named.cell_style_formats.size, named.cell_styles.size])
     flags = %i[apply_number_format apply_font apply_fill apply_border apply_alignment apply_protection]
-    assert_equal([false] * 6, named.cell_xfs.first.to_h.values_at(*flags))
-    assert_equal([false, true, false, false, false, false], named.cell_xfs[1].to_h.values_at(*flags))
+    assert_equal([false] * 6, named.cell_formats.first.to_h.values_at(*flags))
+    assert_equal([false, true, false, false, false, false], named.cell_formats[1].to_h.values_at(*flags))
     assert_equal({ 164 => "0.00" }, named.number_formats.slice(164))
 
     # A font size is read as a Float and written as the number it is: 12.0 as 12, 10.5 as 10.5.
