@@ -17,7 +17,9 @@ module Xlsxrb
           tint shade alpha alphaOff alphaMod hue hueOff hueMod sat satOff satMod lum lumOff lumMod
           red redOff redMod green greenOff greenMod blue blueOff blueMod
         ].freeze
-        private_constant :VALUED_COLOR_TRANSFORMS
+        # The color transforms that carry none: the element alone is the transform.
+        VALUELESS_COLOR_TRANSFORMS = %w[comp inv gray gamma invGamma].freeze
+        private_constant :VALUED_COLOR_TRANSFORMS, :VALUELESS_COLOR_TRANSFORMS
 
         attr_reader :images
 
@@ -93,6 +95,9 @@ module Xlsxrb
             # The transforms of a scheme color are part of the color, as the image builder takes them.
             line_color = @current_image[:line_color] if @inside_pic && @current_image && @inside_solid_fill && @inside_ln
             (line_color[:transforms] ||= []) << { type: name, val: attributes["val"].to_i } if line_color.is_a?(Hash) && attributes["val"]
+          when *VALUELESS_COLOR_TRANSFORMS
+            line_color = @current_image[:line_color] if @inside_pic && @current_image && @inside_solid_fill && @inside_ln
+            (line_color[:transforms] ||= []) << { type: name } if line_color.is_a?(Hash)
           when "xfrm"
             @current_image[:rotation] = attributes["rot"].to_i if @inside_pic && @current_image && attributes["rot"]
           when "from"

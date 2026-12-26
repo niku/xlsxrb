@@ -1023,8 +1023,6 @@ module Xlsxrb
     # The color transforms whose value is not a percentage of any size, by OOXML token.
     COLOR_TRANSFORM_NUMBERS: untyped
 
-    VALUELESS_COLOR_TRANSFORMS: untyped
-
     DRAWING_COLOR_KEYS: untyped
 
     DRAWING_COLOR_TRANSFORM_KEYS: untyped

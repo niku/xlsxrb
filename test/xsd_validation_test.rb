@@ -1583,6 +1583,27 @@ class XsdValidationTest < Test::Unit::TestCase
     end
   end
 
+  # A color transform that takes no value is an element without attributes.
+  def test_color_transforms_of_every_type_xsd_validation
+    valueless = Xlsxrb::Ooxml::Writer::VALUELESS_COLOR_TRANSFORMS
+    transforms = Xlsxrb::Ooxml::Writer::COLOR_TRANSFORMS.map { |type| valueless.include?(type) ? { type: type } : { type: type, val: 50_000 } }
+    definition = lambda do |w|
+      w.sheet("Colors") do |s|
+        s.row(["x"])
+        s.shape(preset: :rect, fill_color: "FF0000", fill_color_transforms: transforms, line_color: { scheme: "accent1" }, line_color_transforms: transforms)
+        s.image(KitchenSinkWorkbook::MINIMAL_PNG, line_color: { scheme: "accent2", transforms: transforms })
+      end
+    end
+
+    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
+      %w[//sp/spPr/solidFill/srgbClr //sp/spPr/ln/solidFill/schemeClr //pic/spPr/ln/solidFill/schemeClr].each do |color|
+        written = drawing.xpath("#{color}/*")
+        assert_equal(Xlsxrb::Ooxml::Writer::COLOR_TRANSFORMS, written.map(&:name), color)
+        assert_equal(valueless, written.reject { |element| element["val"] }.map(&:name), color)
+      end
+    end
+  end
+
   # The line of every part of a chart that has one: a canonical Symbol is written as its token.
   def test_line_options_of_every_chart_part_xsd_validation
     dashes = Xlsxrb::Elements::Enums.symbols_for(:line_dash).cycle

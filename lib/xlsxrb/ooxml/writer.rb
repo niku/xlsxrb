@@ -2257,6 +2257,8 @@ module Xlsxrb
         tint shade comp inv gray alpha alphaOff alphaMod hue hueOff hueMod sat satOff satMod
         lum lumOff lumMod red redOff redMod green greenOff greenMod blue blueOff blueMod gamma invGamma
       ].freeze
+      # The color transforms whose element has no attribute: they take no value.
+      VALUELESS_COLOR_TRANSFORMS = %w[comp inv gray gamma invGamma].freeze
 
       NO_AXIS_CHARTS = %w[pieChart doughnutChart pie3DChart ofPieChart].freeze
       THREE_AXIS_CHARTS = %w[surface3DChart].freeze

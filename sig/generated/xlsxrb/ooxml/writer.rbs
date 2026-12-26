@@ -703,6 +703,9 @@ module Xlsxrb
       # element name, so only these are accepted.
       COLOR_TRANSFORMS: untyped
 
+      # The color transforms whose element has no attribute: they take no value.
+      VALUELESS_COLOR_TRANSFORMS: untyped
+
       NO_AXIS_CHARTS: untyped
 
       THREE_AXIS_CHARTS: untyped

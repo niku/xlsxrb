@@ -3131,6 +3131,31 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a transform of an image's scheme line color that takes no value is written without one and kept on load" do
+    types = %w[comp inv gray gamma invGamma]
+    line_color = { scheme: "accent1", transforms: [{ type: "lumMod", val: 75_000 }, *types.map { |type| { type: type } }] }
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        s.image(DRAWING_TEST_PNG, from_column: 1, from_row: 1, to_column: 3, line_color: line_color)
+        s.image(DRAWING_TEST_PNG, from_column: 5, from_row: 1, to_column: 7, line_color: { scheme: "accent2", transforms: [{ type: "gray", val: 5 }] })
+        s.shape(preset: :rect, fill_color: "FF0000", fill_color_transforms: [{ type: :gray }], line_color: { scheme: "accent3" }, line_color_transforms: [{ type: "inv" }])
+      end
+    end
+    expected_xml = "<a:schemeClr val=\"accent1\"><a:lumMod val=\"75000\"/>#{types.map { |type| "<a:#{type}/>" }.join}</a:schemeClr>"
+
+    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+      drawing = zip_entry(bytes, "xl/drawings/drawing1.xml")
+      assert_include(drawing, expected_xml)
+      assert_include(drawing, '<a:schemeClr val="accent2"><a:gray/></a:schemeClr>')
+      assert_include(drawing, '<a:srgbClr val="FF0000"><a:gray/></a:srgbClr>')
+      assert_include(drawing, '<a:schemeClr val="accent3"><a:inv/></a:schemeClr>')
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      assert_equal([line_color, { scheme: "accent2", transforms: [{ type: "gray" }] }], loaded.sheet(0).images.map(&:line_color))
+      assert_include(zip_entry(Xlsxrb.write(loaded), "xl/drawings/drawing1.xml"), expected_xml)
+    end
+  end
+
   private
 
   def zip_entry(bytes, name)

@@ -1970,7 +1970,6 @@ module Xlsxrb
       "tint" => FIXED_PERCENT, "shade" => FIXED_PERCENT, "alpha" => FIXED_PERCENT, "alphaOff" => SIGNED_FIXED_PERCENT,
       "alphaMod" => POSITIVE_PERCENT, "hueMod" => POSITIVE_PERCENT, "hue" => TURN, "hueOff" => ANY_DEGREES
     }.freeze
-    VALUELESS_COLOR_TRANSFORMS = %w[comp inv gray gamma invGamma].freeze
     DRAWING_COLOR_KEYS = %i[rgb scheme alpha transforms].freeze
     DRAWING_COLOR_TRANSFORM_KEYS = %i[type value].freeze
     DRAWING_LINE_KEYS = %i[none color width dash custom_dash cap compound alignment join miter_limit head_end tail_end].freeze
@@ -2001,7 +2000,7 @@ module Xlsxrb
     DRAWING_GRADIENT_STOP_ALIASES = { pos: :position }.freeze
     DRAWING_RECT_ALIASES = DRAWING_RECT_NAMES.invert.freeze
     DRAWING_PATTERN_ALIASES = { fg_color: :foreground_color, bg_color: :background_color }.freeze
-    private_constant :MAX_PERCENT, :MAX_DEGREES, :COLOR_TRANSFORM_NUMBERS, :VALUELESS_COLOR_TRANSFORMS,
+    private_constant :MAX_PERCENT, :MAX_DEGREES, :COLOR_TRANSFORM_NUMBERS,
                      :DRAWING_COLOR_KEYS, :DRAWING_COLOR_TRANSFORM_KEYS, :DRAWING_LINE_KEYS, :DRAWING_LINE_ENUMS,
                      :DRAWING_LINE_END_NAMES, :DRAWING_LINE_END_ENUMS, :DRAWING_DASH_STOP_NAMES, :DRAWING_FILL_KEYS,
                      :DRAWING_GRADIENT_KEYS, :DRAWING_GRADIENT_STOP_KEYS, :DRAWING_GRADIENT_ENUMS,
@@ -2282,7 +2281,7 @@ module Xlsxrb
       drawing_list(value, path, context).map do |item|
         transform = drawing_hash(item, DRAWING_COLOR_TRANSFORM_KEYS, path, context, DRAWING_COLOR_TRANSFORM_ALIASES)
         type = drawing_enum(:color_transform, drawing_fetch(transform, :type, path, context), [*path, :type], context)
-        if VALUELESS_COLOR_TRANSFORMS.include?(type)
+        if Ooxml::Writer::VALUELESS_COLOR_TRANSFORMS.include?(type)
           raise ArgumentError, "#{drawing_label([*path, :value], context)} is not taken with type: #{transform.fetch(:type).inspect}" if transform.key?(:value)
 
           { type: type }

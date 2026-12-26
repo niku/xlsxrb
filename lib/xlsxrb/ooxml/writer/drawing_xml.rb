@@ -1050,6 +1050,8 @@ module Xlsxrb
               type = t[:type].to_s
               raise ArgumentError, "Unknown color transform: #{type.inspect}. Use one of: #{COLOR_TRANSFORMS.join(", ")}." unless COLOR_TRANSFORMS.include?(type)
 
+              next xml.empty_tag("a:#{type}") if VALUELESS_COLOR_TRANSFORMS.include?(type)
+
               xml.empty_tag("a:#{type}", { val: t[:val] || "" })
             end
           end
