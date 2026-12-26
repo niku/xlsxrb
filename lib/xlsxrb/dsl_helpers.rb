@@ -970,9 +970,9 @@ module Xlsxrb
         column.slice(:name).each { |key, name| column[key] = name.to_s }
         short_formula = column.delete(:formula)
         formula = column[:calculated_column_formula] || short_formula
-        column[:calculated_column_formula] = formula.to_s if formula
+        column[:calculated_column_formula] = formula_text(formula.to_s) if formula
         total = column[:totals_row_formula]
-        total ? { totals_row_function: :custom, **column, totals_row_formula: total.to_s } : column
+        total ? { totals_row_function: :custom, **column, totals_row_formula: formula_text(total.to_s) } : column
       else
         column.to_s
       end
@@ -1332,11 +1332,27 @@ module Xlsxrb
                 end
       end
 
-      str = value.to_s
+      str = formula_text(value.to_s)
       absolute = format_absolute_reference(str)
       return str unless absolute
 
       sheet ? "#{quote_sheet_name(sheet)}!#{absolute}" : absolute
+    end
+
+    # Returns +formula+ without the "=" that starts a formula typed into a cell. A file holds the
+    # formula of a conditional format, a data validation, a defined name, or a table column
+    # without it, as it holds the formula of a cell. One "=" is removed, and a value that is not
+    # a String is returned as it is.
+    #
+    # @api private
+    # @param formula [Object]
+    # @return [Object]
+    #: (untyped formula) -> untyped
+    def self.formula_text(formula)
+      case formula
+      when String then formula.delete_prefix("=")
+      else formula
+      end
     end
 
     # Returns the first and last index of +spec+, a Range or a single value whose index the block gives.
@@ -1420,6 +1436,8 @@ module Xlsxrb
         opts[:type] ||= :list
         opts[:formula1] ||= %("#{list.join(",")}")
       end
+
+      opts.slice(:formula1, :formula2).each { |key, formula| opts[key] = formula_text(formula) }
 
       # ST_Xstring conversion for newlines in prompt and error messages
       opts = opts.to_h { |key, value| [key, DV_MESSAGE_KEYS.include?(key) ? value&.to_s&.gsub(/\r\n|\r|\n/, "_x000a_") : value] }
@@ -2203,7 +2221,7 @@ module Xlsxrb
 
       formula = opts.delete(:formula)
       formulas = opts.delete(:formulas) { formula }
-      opts[:formulas] = Array(formulas).map(&:to_s) unless formulas.nil?
+      opts[:formulas] = Array(formulas).map { |text| formula_text(text.to_s) } unless formulas.nil?
       format_id = opts.delete(:format_id)
       opts[:dxf_id] ||= format_id if format_id
 
@@ -2325,7 +2343,7 @@ module Xlsxrb
           cfvo.to_h do |key, value|
             [key, case key
                   when :type then Elements::Enums.normalize_input!(:cfvo_type, value, name: :type)
-                  when :val then value&.to_s
+                  when :val then formula_text(value&.to_s)
                   else value
                   end]
           end

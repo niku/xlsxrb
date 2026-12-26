@@ -1244,6 +1244,49 @@ class DslHelpersTest < Test::Unit::TestCase
     }.each { |given, expected| assert_equal(expected, cf.call(**given), given.inspect) }
   end
 
+  test "formula_text removes one leading = from a String and returns another value as it is" do
+    text = ->(formula) { Xlsxrb::DslHelpers.formula_text(formula) }
+    assert_equal("A1>5", text.call("=A1>5"))
+    assert_equal("=A1", text.call("==A1"))
+    assert_equal("A1=B1", text.call("A1=B1"))
+    assert_equal(" =A1", text.call(" =A1"))
+    assert_equal("", text.call("="))
+    assert_equal("", text.call(""))
+    given = "=A1"
+    assert_equal("A1", text.call(given))
+    assert_equal("=A1", given)
+    assert_nil(text.call(nil))
+    assert_equal(5, text.call(5))
+    assert_equal(:"=A1", text.call(:"=A1"))
+  end
+
+  test "the formulas of a conditional format, a data validation, and a table column lose one leading =" do
+    helpers = Xlsxrb::DslHelpers
+    cf = ->(**opts) { helpers.normalize_conditional_format("A1:A9", **opts).first }
+    assert_equal(["A1>5"], cf.call(type: :expression, formula: "=A1>5")[:formulas])
+    assert_equal(["1", "=10", "A1"], cf.call(type: :cell_is, formulas: ["=1", "==10", :"=A1"])[:formulas])
+    assert_equal(%w[1 10], cf.call(type: :cell_is, formulas: [1, "10"])[:formulas])
+    scale = cf.call(type: :color_scale, color_scale: { colors: %w[FF0000 00FF00], cfvo: [{ type: :formula, val: "=MIN(A1:A9)" }, { type: :num, val: 5 }] })
+    assert_equal([{ type: :formula, val: "MIN(A1:A9)" }, { type: :num, val: "5" }], scale[:color_scale][:cfvo])
+    assert_equal([{ type: :formula, val: "A1" }, { type: :max, val: nil }], helpers.normalize_cfvo_list!([{ type: :formula, val: :"=A1" }, { type: :max, val: nil }]))
+
+    dv = ->(**opts) { helpers.normalize_data_validation("A1", **opts).first }
+    assert_equal({ type: :whole, formula1: "1", formula2: "=10", sqref: "A1" }, dv.call(type: :whole, formula1: "=1", formula2: "==10"))
+    assert_equal({ type: :custom, formula1: "ISNUMBER(A1)", sqref: "A1" }, dv.call(type: :custom, formula1: "=ISNUMBER(A1)"))
+    assert_equal({ type: :whole, formula1: 1, formula2: nil, sqref: "A1" }, dv.call(type: :whole, formula1: 1, formula2: nil))
+    assert_equal({ type: :list, formula1: '"=a,b"', sqref: "A1" }, dv.call(list: %w[=a b]))
+    assert_equal({ type: :list, formula1: "$A$1:$A$3", sqref: "A1" }, dv.call(list: %w[a b], formula1: "=$A$1:$A$3"))
+    # The other options keep a leading =.
+    assert_equal({ show_error_message: true, show_input_message: true, prompt: "=p", error: "=e", formula1: "1", sqref: "A1" }, dv.call(prompt: "=p", error: "=e", formula1: "=1"))
+
+    column = ->(spec) { helpers.normalize_table_options("A1:B2", columns: [spec])[:columns].first }
+    assert_equal({ name: "c", calculated_column_formula: "[@a]*2" }, column.call({ name: "c", formula: "=[@a]*2" }))
+    assert_equal({ name: "c", calculated_column_formula: "=[@a]*2" }, column.call({ name: "c", calculated_column_formula: "==[@a]*2" }))
+    assert_equal({ totals_row_function: :custom, name: "c", totals_row_formula: "SUM([c])" }, column.call({ name: "c", totals_row_formula: "=SUM([c])" }))
+    # data_formula is passed on as it is.
+    assert_equal({ name: "c", data_formula: "=[@a]" }, column.call({ name: "c", data_formula: "=[@a]" }))
+  end
+
   test "normalize_cfvo_list! keeps entries that are not hashes" do
     entry = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
     assert_equal([entry, { type: :min }], Xlsxrb::DslHelpers.normalize_cfvo_list!([entry, { type: :min }]))
@@ -3765,7 +3808,13 @@ class DslHelpersNormalizeDefinedNameValueTest < Test::Unit::TestCase
 
     # Leaves formulas, constants, and already-qualified references untouched
     assert_equal("0.10", Xlsxrb::DslHelpers.normalize_defined_name_value("0.10", sheet: "Data"))
-    assert_equal("=SUM($A$1:$A$10)", Xlsxrb::DslHelpers.normalize_defined_name_value("=SUM($A$1:$A$10)", sheet: "Data"))
+    assert_equal("SUM($A$1:$A$10)", Xlsxrb::DslHelpers.normalize_defined_name_value("SUM($A$1:$A$10)", sheet: "Data"))
+
+    # A value given as it is typed into a cell loses one leading =, and is then read as the value without it.
+    assert_equal("SUM($A$1:$A$10)", Xlsxrb::DslHelpers.normalize_defined_name_value("=SUM($A$1:$A$10)", sheet: "Data"))
+    assert_equal("=1", Xlsxrb::DslHelpers.normalize_defined_name_value("==1"))
+    assert_equal("'S 1'!$A$1:$B$2", Xlsxrb::DslHelpers.normalize_defined_name_value("=A1:B2", sheet: "S 1"))
+    assert_equal("Sheet1!$A$1", Xlsxrb::DslHelpers.normalize_defined_name_value(range: "=Sheet1!$A$1", sheet: "S"))
     assert_equal("Sheet1!$A$1:$B$2", Xlsxrb::DslHelpers.normalize_defined_name_value("Sheet1!$A$1:$B$2"))
     assert_equal("'Other'!$A$1:$B$2", Xlsxrb::DslHelpers.normalize_defined_name_value("'Other'!$A$1:$B$2", sheet: "Data"))
   end

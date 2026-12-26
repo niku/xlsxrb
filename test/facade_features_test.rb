@@ -2082,6 +2082,61 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     tmp&.close!
   end
 
+  test "a formula given with a leading = is written without it, as the formula of a cell is" do
+    definition = lambda do |w|
+      w.defined_name("Rate", "=0.1")
+      w.sheet("S") do |s|
+        s.row(%w[a b])
+        s.row([1, Xlsxrb.formula("=A2*2")])
+        s.conditional_format("A1:A5", type: :expression, formula: "=A1>5", bold: true)
+        s.conditional_format("B1:B5", type: :cell_is, operator: :between, formulas: ["=1", "=10"], bold: true)
+        s.conditional_format("C1:C5", type: :color_scale, color_scale: { colors: %w[FF0000 00FF00], cfvo: [{ type: :formula, val: "=MIN(C1:C5)" }, { type: :max }] })
+        s.data_validation("D1:D5", type: :whole, operator: :between, formula1: "=1", formula2: "=10")
+        s.defined_name("First", "=S!$A$1")
+        s.table("A1:B2", columns: [{ name: "a", totals_row_formula: "=SUM([a])" }, { name: "b", formula: "=[@a]*2" }])
+      end
+    end
+    built = Xlsxrb.build(&definition)
+    built_bytes = Xlsxrb.write(built)
+    streamed_bytes = Xlsxrb.write(&definition)
+
+    [built_bytes, streamed_bytes].each do |bytes|
+      files = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), &:read_all)
+      sheet = files["xl/worksheets/sheet1.xml"]
+      assert_equal(["A2*2"], sheet.scan(%r{<f[^>]*>([^<]*)</f>}).flatten)
+      assert_equal(["A1&gt;5", "1", "10"], sheet.scan(%r{<formula>([^<]*)</formula>}).flatten)
+      assert_equal(["MIN(C1:C5)"], sheet.scan(/<cfvo type="formula" val="([^"]*)"/).flatten)
+      assert_equal([%w[1 10]], sheet.scan(%r{<formula1>([^<]*)</formula1><formula2>([^<]*)</formula2>}))
+      assert_equal(["0.1", "S!$A$1"], files["xl/workbook.xml"].scan(%r{<definedName[^>]*>([^<]*)</definedName>}).flatten)
+      assert_equal(["SUM([a])"], files["xl/tables/table1.xml"].scan(%r{<totalsRowFormula>([^<]*)</totalsRowFormula>}).flatten)
+      assert_equal(["[@a]*2"], files["xl/tables/table1.xml"].scan(%r{<calculatedColumnFormula>([^<]*)</calculatedColumnFormula>}).flatten)
+    end
+
+    loaded = Xlsxrb.load(StringIO.new(built_bytes))
+    sheet = built.sheet(0)
+    assert_equal([["A1>5"], %w[1 10], nil], sheet.conditional_formats.map(&:formulas))
+    assert_equal([%w[1 10]], sheet.data_validations.map { |rule| [rule.formula1, rule.formula2] })
+    assert_equal(["0.1", "S!$A$1"], built.defined_names.map(&:value))
+    assert_equal(["SUM([a])", "[@a]*2"], sheet.tables[0].columns.flat_map { |column| [column.totals_row_formula, column.calculated_column_formula].compact })
+    assert_equal(loaded.sheet(0).conditional_formats, sheet.conditional_formats)
+    assert_equal(loaded.sheet(0).data_validations, sheet.data_validations)
+    assert_equal(loaded.defined_names, built.defined_names)
+  end
+
+  test "a formula that a file holds with a leading = is read as the file holds it" do
+    sheet = Xlsxrb::Elements::Worksheet.new(
+      name: "S",
+      conditional_formats: [{ sqref: "A1:A5", type: :expression, priority: 1, formulas: ["=A1>5"] }],
+      data_validations: [{ sqref: "B1:B5", type: :whole, operator: :between, formula1: "=1", formula2: "=10" }]
+    )
+    workbook = Xlsxrb::Elements::Workbook.new(sheets: [sheet], defined_names: [{ name: "Rate", value: "=0.1" }])
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook)))
+
+    assert_equal([["=A1>5"]], loaded.sheet(0).conditional_formats.map(&:formulas))
+    assert_equal([["=1", "=10"]], loaded.sheet(0).data_validations.map { |rule| [rule.formula1, rule.formula2] })
+    assert_equal(["=0.1"], loaded.defined_names.map(&:value))
+  end
+
   test "conditional_format in the build API takes the format options a stream takes" do
     dxfs_xml = ->(bytes) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), &:read_all)["xl/styles.xml"][%r{<dxfs.*</dxfs>}m] }
     yellow = { pattern_type: :solid, fg_color: { rgb: "FFFFFF00" } }

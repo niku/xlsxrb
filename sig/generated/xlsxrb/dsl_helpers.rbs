@@ -756,6 +756,17 @@ module Xlsxrb
     # : (?untyped value, ?sheet: untyped, ?columns: untyped, ?rows: untyped, ?range: untyped) -> String
     def self.normalize_defined_name_value: (?untyped value, ?sheet: untyped, ?columns: untyped, ?rows: untyped, ?range: untyped) -> String
 
+    # Returns +formula+ without the "=" that starts a formula typed into a cell. A file holds the
+    # formula of a conditional format, a data validation, a defined name, or a table column
+    # without it, as it holds the formula of a cell. One "=" is removed, and a value that is not
+    # a String is returned as it is.
+    #
+    # @api private
+    # @param formula [Object]
+    # @return [Object]
+    # : (untyped formula) -> untyped
+    def self.formula_text: (untyped formula) -> untyped
+
     # Returns the first and last index of +spec+, a Range or a single value whose index the block gives.
     #
     # @api private
