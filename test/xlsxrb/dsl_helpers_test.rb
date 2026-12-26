@@ -968,7 +968,7 @@ class DslHelpersTest < Test::Unit::TestCase
       true => "legend must be an Elements::ChartLegend, a Hash, or nil (got true)",
       { bogus: 1 } => "unknown keyword: :bogus for Xlsxrb::Elements::ChartLegend",
       { layout: { left: 1 } } => "unknown keyword: :left for Xlsxrb::Elements::ChartLayout",
-      { entries: [{ index: 0 }] } => "unknown keyword: :index for Xlsxrb::Elements::ChartLegendEntry",
+      { entries: [{ position: 0 }] } => "unknown keyword: :position for Xlsxrb::Elements::ChartLegendEntry",
       { position: "r" } => nil
     }.each do |bad, message|
       [-> { helpers.validate_chart_legend!(bad) }, -> { helpers.validate_chart_options!({ legend: bad }) }].each do |call|

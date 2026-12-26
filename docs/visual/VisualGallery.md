@@ -3001,8 +3001,8 @@ Xlsxrb.write("chart_pie.xlsx") do |wb|
         categories: "Data!$A$2:$A$3",
         values: "Data!$B$2:$B$3",
         data_points: [
-          { idx: 0, fill_color: "4F81BD" },
-          { idx: 1, fill_color: "C0504D" }
+          { index: 0, fill_color: "4F81BD" },
+          { index: 1, fill_color: "C0504D" }
         ]
       }]
     )
@@ -3044,8 +3044,8 @@ Xlsxrb.write("chart_doughnut.xlsx") do |wb|
         categories: "Data!$A$2:$A$3",
         values: "Data!$B$2:$B$3",
         data_points: [
-          { idx: 0, fill_color: "4F81BD" },
-          { idx: 1, fill_color: "C0504D" }
+          { index: 0, fill_color: "4F81BD" },
+          { index: 1, fill_color: "C0504D" }
         ]
       }]
     )
@@ -3091,9 +3091,9 @@ Xlsxrb.write("chart_doughnut_options.xlsx") do |wb|
         categories: "Share!$A$2:$A$4",
         values: "Share!$B$2:$B$4",
         data_points: [
-          { idx: 0, fill_color: "1E40AF" },
-          { idx: 1, fill_color: "3B82F6" },
-          { idx: 2, fill_color: "93C5FD" }
+          { index: 0, fill_color: "1E40AF" },
+          { index: 1, fill_color: "3B82F6" },
+          { index: 2, fill_color: "93C5FD" }
         ]
       )
     end

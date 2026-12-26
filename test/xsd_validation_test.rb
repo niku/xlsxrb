@@ -2272,10 +2272,10 @@ class XsdValidationTest < Test::Unit::TestCase
     data = { categories: "Lines!$A$1:$A$2", values: "Lines!$B$1:$B$2" }
     series = {
       line_cap: :square, line_join: :bevel, marker_symbol: :circle, marker_line_dash: dashes.next,
-      data_points: [{ idx: 0, marker_symbol: :square, marker_line_dash: dashes.next, **line.call }],
+      data_points: [{ index: 0, marker_symbol: :square, marker_line_dash: dashes.next, **line.call }],
       trendlines: { type: :linear, label: line.call, **line.call },
       error_bars: { direction: :y, bar_type: :both, val_type: :fixed_value, value: 1, **line.call },
-      data_labels: { show_value: true, labels: [{ idx: 0, **line.call }], leader_lines: line.call, **line.call },
+      data_labels: { show_value: true, labels: [{ index: 0, **line.call }], leader_lines: line.call, **line.call },
       **data, **line.call
     }
     axis = -> { { title: { text: "Axis", **line.call }, major_gridlines: line.call, minor_gridlines: line.call, **line.call } }
@@ -2284,10 +2284,10 @@ class XsdValidationTest < Test::Unit::TestCase
         series: [series], title: { text: "Title", **line.call }, legend: { position: :right, **line.call }, category_axis: axis.call,
         value_axis: { display_units: { built_in_unit: :thousands, label: line.call }, **axis.call }, plot_area: line.call, chart_space: line.call,
         drop_lines: line.call, high_low_lines: line.call, up_down_bars: { up_bars: line.call, down_bars: line.call },
-        data_table: { show_keys: true, **line.call }, pivot_formats: [{ idx: 0, **line.call }]
+        data_table: { show_keys: true, **line.call }, pivot_formats: [{ index: 0, **line.call }]
       },
       bar3d: { series: [data], floor: line.call, side_wall: line.call, back_wall: line.call },
-      surface: { series: [data], band_formats: [{ idx: 0, **line.call }] },
+      surface: { series: [data], band_formats: [{ index: 0, **line.call }] },
       bar: { series: [data, data.merge(secondary_axis: true)], grouping: :stacked, bar_direction: :column, series_lines: line.call, secondary_value_axis: axis.call }
     }
     definition = lambda do |w|

@@ -8526,7 +8526,7 @@ class ElementsTest < Test::Unit::TestCase
       { legend: { layout: "keep" } } => 'layout must be an Elements::ChartLayout, a Hash, or nil (got "keep")',
       { legend: { layout: { left: 1 } } } => "unknown keyword: :left for Xlsxrb::Elements::ChartLayout",
       { legend: { entries: { idx: 0 } } } => "entries must be an Array or nil (got #{{ idx: 0 }.inspect})",
-      { legend: { entries: [{ index: 0 }] } } => "unknown keyword: :index for Xlsxrb::Elements::ChartLegendEntry"
+      { legend: { entries: [{ position: 0 }] } } => "unknown keyword: :position for Xlsxrb::Elements::ChartLegendEntry"
     }.each do |options, message|
       assert_equal(message, assert_raise(ArgumentError) { Xlsxrb::Elements::Chart.new(type: :bar, **options) }.message)
     end
@@ -8566,7 +8566,7 @@ class ElementsTest < Test::Unit::TestCase
   test "ChartLegendEntry is a value with an index, whether it is removed, and a font" do
     font = { size: 9 }
     entry = Xlsxrb::Elements::ChartLegendEntry.new(idx: 2, delete: true, font: font)
-    assert_equal(2, entry.idx)
+    assert_equal(2, entry.index)
     assert_equal([font, true, false], [entry.font, entry.font.frozen?, font.frozen?])
     assert_true(entry.delete?)
     assert_equal({ idx: 2, delete: true, font: { size: 9 } }, entry.to_h)
@@ -8574,17 +8574,47 @@ class ElementsTest < Test::Unit::TestCase
     %i[idx delete font].each { |name| assert_not_equal(entry, entry.with(name => nil), name.to_s) }
     assert_true(entry.frozen?)
     plain = Xlsxrb::Elements::ChartLegendEntry.new
-    assert_equal([nil, nil, false], [plain.idx, plain.font, plain.delete?])
+    assert_equal([nil, nil, false], [plain.index, plain.font, plain.delete?])
     assert_false(Xlsxrb::Elements::ChartLegendEntry.new(delete: false).delete?)
     assert_true(Xlsxrb::Elements::ChartLegendEntry.new(delete: 1).delete?) unless defined?(RBS::Test)
     assert_equal({ delete: false }, Xlsxrb::Elements::ChartLegendEntry.new(delete: false).to_h)
-    assert_raise(ArgumentError) { Xlsxrb::Elements::ChartLegendEntry.new(index: 0) }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::ChartLegendEntry.new(position: 0) }
+  end
+
+  test "ChartLegendEntry takes index: for what it holds as idx, and its idx reader warns" do
+    entry = Xlsxrb::Elements::ChartLegendEntry.new(index: 2, delete: true)
+    assert_equal("", capture_warnings do
+      assert_equal(2, entry.index)
+      assert_equal({ idx: 2, delete: true }, entry.to_h)
+      assert_equal(entry, Xlsxrb::Elements::ChartLegendEntry.new(idx: 2, delete: true))
+      assert_equal(entry, Xlsxrb::Elements::ChartLegendEntry.new(**entry.to_h))
+      assert_equal([3, 4, 2, nil], [entry.with(index: 3), entry.with(idx: 4), entry.with(delete: false), entry.with(index: nil)].map(&:index))
+      assert_same(entry, entry.with)
+      assert_equal({ idx: 2 }, entry.deconstruct_keys([:idx]))
+    end)
+    assert_raise(ArgumentError.new("Elements::ChartLegendEntry takes :index or :idx, not both")) { Xlsxrb::Elements::ChartLegendEntry.new(index: 1, idx: 1) }
+    assert_raise(ArgumentError.new("Elements::ChartLegendEntry takes :index or :idx, not both")) { entry.with(index: 1, idx: 1) }
+    unless defined?(RBS::Test)
+      warnings = capture_warnings { assert_equal(2, entry.idx) }
+      assert_equal(["#{__FILE__}:#{__LINE__ - 1}: warning: [Xlsxrb DEPRECATION] Elements::ChartLegendEntry#idx is deprecated and will be removed in 0.4.0; use index.\n"], warnings.lines)
+    end
+  end
+
+  test "MetadataRecord.renamed gives the value of the one keyword that has one, and raises for two" do
+    renamed = Xlsxrb::Elements::MetadataRecord.method(:renamed)
+    assert_equal(1, renamed.call(Xlsxrb::Elements::ChartLayout, :width, 1, :w, nil))
+    assert_equal(2, renamed.call(Xlsxrb::Elements::ChartLayout, :width, nil, :w, 2))
+    assert_nil(renamed.call(Xlsxrb::Elements::ChartLayout, :width, nil, :w, nil))
+    assert_equal(false, renamed.call(Xlsxrb::Elements::ChartLayout, :width, false, :w, nil))
+    assert_equal(false, renamed.call(Xlsxrb::Elements::ChartLayout, :width, nil, :w, false))
+    assert_raise(ArgumentError.new("Elements::ChartLayout takes :width or :w, not both")) { renamed.call(Xlsxrb::Elements::ChartLayout, :width, 1, :w, 1) }
+    assert_raise(ArgumentError.new("Elements::Font takes :size or :sz, not both")) { renamed.call(Xlsxrb::Elements::Font, :size, false, :sz, false) }
   end
 
   test "ChartLayout is a value with a target, modes, and a position and size kept as Floats" do
     layout = Xlsxrb::Elements::ChartLayout.new(target: "inner", x_mode: "edge", y_mode: "factor", w_mode: "edge", h_mode: "factor", x: 1, y: 2, w: 3, h: 4)
-    assert_equal(%i[inner edge factor edge factor], [layout.target, layout.x_mode, layout.y_mode, layout.w_mode, layout.h_mode])
-    assert_equal([[Float, 1.0], [Float, 2.0], [Float, 3.0], [Float, 4.0]], [layout.x, layout.y, layout.w, layout.h].map { |value| [value.class, value] })
+    assert_equal(%i[inner edge factor edge factor], [layout.target, layout.x_mode, layout.y_mode, layout.width_mode, layout.height_mode])
+    assert_equal([[Float, 1.0], [Float, 2.0], [Float, 3.0], [Float, 4.0]], [layout.x, layout.y, layout.width, layout.height].map { |value| [value.class, value] })
     assert_equal({ target: :inner, x_mode: :edge, y_mode: :factor, w_mode: :edge, h_mode: :factor, x: 1.0, y: 2.0, w: 3.0, h: 4.0 }, layout.to_h)
     assert_equal(layout, Xlsxrb::Elements::ChartLayout.new(**layout.to_h))
     assert_true(layout.eql?(Xlsxrb::Elements::ChartLayout.new(**layout.to_h)))
@@ -8593,13 +8623,43 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(layout.frozen?)
     plain = Xlsxrb::Elements::ChartLayout.new
     assert_true(plain.empty?)
-    assert_equal([nil] * 9, [plain.target, plain.x_mode, plain.y_mode, plain.w_mode, plain.h_mode, plain.x, plain.y, plain.w, plain.h])
+    assert_equal([nil] * 9, [plain.target, plain.x_mode, plain.y_mode, plain.width_mode, plain.height_mode, plain.x, plain.y, plain.width, plain.height])
     # Names that are not the schema's are kept, each read as the enum of its own attribute.
-    assert_equal(%w[outer2 edge2], [Xlsxrb::Elements::ChartLayout.new(target: "outer2").target, Xlsxrb::Elements::ChartLayout.new(w_mode: "edge2").w_mode])
+    assert_equal(%w[outer2 edge2], [Xlsxrb::Elements::ChartLayout.new(target: "outer2").target, Xlsxrb::Elements::ChartLayout.new(w_mode: "edge2").width_mode])
     assert_equal(:outer, Xlsxrb::Elements::ChartLayout.new(target: "outer").target)
     assert_equal("outer", Xlsxrb::Elements::ChartLayout.new(x_mode: "outer").x_mode)
     assert_equal("factor", Xlsxrb::Elements::ChartLayout.new(target: "factor").target)
     assert_raise(ArgumentError) { Xlsxrb::Elements::ChartLayout.new(left: 1) }
+  end
+
+  test "ChartLayout takes width:, height:, and their modes for what it holds as w, h, w_mode, and h_mode, and the old readers warn" do
+    layout = Xlsxrb::Elements::ChartLayout.new(x: 1, width: 3, height: 4, width_mode: "edge", height_mode: "factor")
+    held = { x: 1.0, w: 3.0, h: 4.0, w_mode: :edge, h_mode: :factor }
+    assert_equal("", capture_warnings do
+      assert_equal([3.0, 4.0, :edge, :factor], [layout.width, layout.height, layout.width_mode, layout.height_mode])
+      assert_equal(held, layout.to_h)
+      assert_equal(layout, Xlsxrb::Elements::ChartLayout.new(**held))
+      assert_equal(layout, Xlsxrb::Elements::ChartLayout.new(**layout.to_h))
+      assert_equal(held.merge(w: 5.0), layout.with(width: 5).to_h)
+      assert_equal(held.merge(h: 6.0), layout.with(height: 6).to_h)
+      assert_equal(held.merge(w_mode: :factor), layout.with(width_mode: :factor).to_h)
+      assert_equal(held.merge(h_mode: :edge), layout.with(height_mode: :edge).to_h)
+      assert_equal(held.except(:w, :h_mode), layout.with(width: nil, height_mode: nil).to_h)
+      assert_equal(held.merge(w: 7.0, x: 2.0), layout.with(w: 7, x: 2).to_h)
+      assert_same(layout, layout.with)
+    end)
+    { width: :w, height: :h, width_mode: :w_mode, height_mode: :h_mode }.each do |kept, old|
+      message = "Elements::ChartLayout takes #{kept.inspect} or #{old.inspect}, not both"
+      value = old.end_with?("mode") ? :edge : 1
+      assert_raise(ArgumentError.new(message)) { Xlsxrb::Elements::ChartLayout.new(kept => value, old => value) }
+      assert_raise(ArgumentError.new(message)) { layout.with(kept => value, old => value) }
+    end
+    unless defined?(RBS::Test)
+      { w: [3.0, "width"], h: [4.0, "height"], w_mode: [:edge, "width_mode"], h_mode: [:factor, "height_mode"] }.each do |old, (value, kept)|
+        warnings = capture_warnings { assert_equal(value, layout.public_send(old)) }
+        assert_equal(["#{__FILE__}:#{__LINE__ - 1}: warning: [Xlsxrb DEPRECATION] Elements::ChartLayout##{old} is deprecated and will be removed in 0.4.0; use #{kept}.\n"], warnings.lines)
+      end
+    end
   end
 
   test "MetadataRecord.float gives a number as a Float and leaves other values alone" do

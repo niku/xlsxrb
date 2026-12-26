@@ -4270,12 +4270,22 @@ module Xlsxrb
     # to the name the 0.3 series stores, +deprecated+ maps a name that is going away to what replaces
     # it, and +nested+ maps the keyword of a Hash, or of an Array of Hashes, to the table for it.
     CHART_NUMBER_FORMAT_KEYWORDS = { renames: { number_format: :num_fmt }.freeze }.freeze
+    CHART_LAYOUT_KEYWORDS = { renames: { width: :w, height: :h, width_mode: :w_mode, height_mode: :h_mode }.freeze }.freeze
+    # The keywords of an entry that names what it formats by its index: a data point, a legend
+    # entry, a pivot format, a band format.
+    CHART_INDEX_KEYWORDS = { renames: { index: :idx }.freeze }.freeze
+    CHART_TITLE_KEYWORDS = { nested: { layout: CHART_LAYOUT_KEYWORDS }.freeze }.freeze
+    CHART_LEGEND_KEYWORDS = { nested: { layout: CHART_LAYOUT_KEYWORDS, entries: CHART_INDEX_KEYWORDS }.freeze }.freeze
+    CHART_PLOT_AREA_KEYWORDS = { nested: { layout: CHART_LAYOUT_KEYWORDS }.freeze }.freeze
     CHART_LABEL_KEYWORDS = {
       renames: {
         number_format: :num_fmt, show_value: :show_val, show_category_name: :show_cat_name, show_series_name: :show_ser_name
       }.freeze
     }.freeze
-    CHART_DATA_LABELS_KEYWORDS = { **CHART_LABEL_KEYWORDS, nested: { labels: CHART_LABEL_KEYWORDS }.freeze }.freeze
+    CHART_DATA_LABELS_KEYWORDS = {
+      **CHART_LABEL_KEYWORDS,
+      nested: { labels: { renames: { **CHART_LABEL_KEYWORDS.fetch(:renames), **CHART_INDEX_KEYWORDS.fetch(:renames) }.freeze }.freeze }.freeze
+    }.freeze
     CHART_AXIS_KEYWORDS = {
       renames: {
         number_format: :num_fmt, tick_label_position: :tick_lbl_pos, tick_label_skip: :tick_lbl_skip,
@@ -4283,7 +4293,7 @@ module Xlsxrb
         display_units: :disp_units
       }.freeze,
       deprecated: { rotation: :label_rotation }.freeze,
-      nested: { disp_units: { nested: { label: CHART_NUMBER_FORMAT_KEYWORDS }.freeze }.freeze }.freeze
+      nested: { disp_units: { nested: { label: CHART_NUMBER_FORMAT_KEYWORDS }.freeze }.freeze, title: CHART_TITLE_KEYWORDS }.freeze
     }.freeze
     # The chart keywords that give one option of the title or of an axis outside the Hash of the title
     # or of the axis (+cat_axis_num_fmt+, +title_font+), each with the nested form that replaces it.
@@ -4310,7 +4320,8 @@ module Xlsxrb
       renames: { category_ref_type: :cat_ref_type }.freeze,
       deprecated: { trendline: :trendlines, error_bars_list: :error_bars, axis: "secondary_axis: true" }.freeze,
       nested: {
-        data_labels: CHART_DATA_LABELS_KEYWORDS, trendline: CHART_TRENDLINE_KEYWORDS, trendlines: CHART_TRENDLINE_KEYWORDS
+        data_labels: CHART_DATA_LABELS_KEYWORDS, trendline: CHART_TRENDLINE_KEYWORDS, trendlines: CHART_TRENDLINE_KEYWORDS,
+        data_points: CHART_INDEX_KEYWORDS
       }.freeze
     }.freeze
     CHART_VIEW3D_KEYWORDS = {
@@ -4342,7 +4353,9 @@ module Xlsxrb
         series: CHART_SERIES_KEYWORDS, data_labels: CHART_DATA_LABELS_KEYWORDS, data_table: CHART_DATA_TABLE_KEYWORDS,
         category_axis: CHART_AXIS_KEYWORDS, value_axis: CHART_AXIS_KEYWORDS, secondary_value_axis: CHART_AXIS_KEYWORDS,
         secondary_axis: CHART_AXIS_KEYWORDS, series_axis: CHART_AXIS_KEYWORDS,
-        view3d: CHART_VIEW3D_KEYWORDS, view_3d: CHART_VIEW3D_KEYWORDS, chart_space: CHART_SPACE_KEYWORDS
+        view3d: CHART_VIEW3D_KEYWORDS, view_3d: CHART_VIEW3D_KEYWORDS, chart_space: CHART_SPACE_KEYWORDS,
+        title: CHART_TITLE_KEYWORDS, legend: CHART_LEGEND_KEYWORDS, plot_area: CHART_PLOT_AREA_KEYWORDS, plot_area_layout: CHART_LAYOUT_KEYWORDS,
+        pivot_fmts: CHART_INDEX_KEYWORDS, band_fmts: CHART_INDEX_KEYWORDS
       }.freeze
     }.freeze
     # The parts of a chart that {chart_part} looks into, by kind: +parts+ maps a keyword to the kind

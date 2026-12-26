@@ -95,7 +95,7 @@ module Xlsxrb
       if kwargs.empty?
         Elements.frozen_value(@options[:title])
       else
-        validated = DslHelpers.validate_allowed_keywords(kwargs, allowed: TITLE_KEYS, context: "ChartBuilder#title")
+        validated = DslHelpers.validate_allowed_keywords(kwargs, allowed: TITLE_KEYS, context: "ChartBuilder#title", changes: DslHelpers::CHART_TITLE_KEYWORDS)
         DslHelpers.validate_chart_layout!(validated[:layout]) if validated.key?(:layout)
         @options[:title] = DslHelpers.normalize_drawing_box_colors!(validated, "chart title")
         nil
@@ -110,7 +110,7 @@ module Xlsxrb
     #: (String | Hash[Symbol, untyped] | nil value) -> (String | Hash[Symbol, untyped] | nil)
     def title=(value)
       if value.is_a?(Hash)
-        validated = DslHelpers.validate_allowed_keywords(value, allowed: TITLE_KEYS, context: "ChartBuilder#title=")
+        validated = DslHelpers.validate_allowed_keywords(value, allowed: TITLE_KEYS, context: "ChartBuilder#title=", changes: DslHelpers::CHART_TITLE_KEYWORDS)
         DslHelpers.validate_chart_layout!(validated[:layout]) if validated.key?(:layout)
         @options[:title] = DslHelpers.normalize_drawing_box_colors!(validated, "chart title")
       else
@@ -175,7 +175,7 @@ module Xlsxrb
       if kwargs.empty?
         Elements.frozen_value(@options[:legend])
       else
-        @options[:legend] = DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_legend!(DslHelpers.validate_allowed_keywords(kwargs, allowed: LEGEND_KEYS, context: "ChartBuilder#legend", aliases: AXIS_KEY_ALIASES)), "chart legend")
+        @options[:legend] = DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_legend!(DslHelpers.validate_allowed_keywords(kwargs, allowed: LEGEND_KEYS, context: "ChartBuilder#legend", aliases: AXIS_KEY_ALIASES, changes: DslHelpers::CHART_LEGEND_KEYWORDS)), "chart legend")
         nil
       end
     end
@@ -187,7 +187,7 @@ module Xlsxrb
     # @api public
     #: (untyped value) -> untyped
     def legend=(value)
-      @options[:legend] = value.is_a?(Hash) ? DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_legend!(DslHelpers.validate_allowed_keywords(value, allowed: LEGEND_KEYS, context: "ChartBuilder#legend=", aliases: AXIS_KEY_ALIASES)), "chart legend") : value
+      @options[:legend] = value.is_a?(Hash) ? DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_legend!(DslHelpers.validate_allowed_keywords(value, allowed: LEGEND_KEYS, context: "ChartBuilder#legend=", aliases: AXIS_KEY_ALIASES, changes: DslHelpers::CHART_LEGEND_KEYWORDS)), "chart legend") : value
     end
 
     # Gets or configures the plot_area property for this chart.
@@ -204,7 +204,7 @@ module Xlsxrb
       if kwargs.empty?
         Elements.frozen_value(@options[:plot_area])
       else
-        validated = DslHelpers.validate_allowed_keywords(kwargs, allowed: PLOT_AREA_KEYS, context: "ChartBuilder#plot_area")
+        validated = DslHelpers.validate_allowed_keywords(kwargs, allowed: PLOT_AREA_KEYS, context: "ChartBuilder#plot_area", changes: DslHelpers::CHART_PLOT_AREA_KEYWORDS)
         DslHelpers.validate_chart_layout!(validated[:layout]) if validated.key?(:layout)
         @options[:plot_area] = DslHelpers.normalize_drawing_box_colors!(validated, "chart plot_area")
         nil
@@ -219,7 +219,7 @@ module Xlsxrb
     #: (untyped value) -> untyped
     def plot_area=(value)
       if value.is_a?(Hash)
-        validated = DslHelpers.validate_allowed_keywords(value, allowed: PLOT_AREA_KEYS, context: "ChartBuilder#plot_area=")
+        validated = DslHelpers.validate_allowed_keywords(value, allowed: PLOT_AREA_KEYS, context: "ChartBuilder#plot_area=", changes: DslHelpers::CHART_PLOT_AREA_KEYWORDS)
         DslHelpers.validate_chart_layout!(validated[:layout]) if validated.key?(:layout)
         @options[:plot_area] = DslHelpers.normalize_drawing_box_colors!(validated, "chart plot_area")
       else

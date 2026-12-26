@@ -2745,7 +2745,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
           c.series(name: "A", categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2")
           c.category_axis(number_format: "General")
           c.value_axis(number_format: "0.0")
-          c.data_labels(number_format: '0.0"<kg>"', show_value: true, labels: [{ idx: 0, number_format: "0.00", show_value: true }])
+          c.data_labels(number_format: '0.0"<kg>"', show_value: true, labels: [{ index: 0, number_format: "0.00", show_value: true }])
         end
       end
     end
@@ -2846,17 +2846,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     tick_label_position: :tick_lbl_pos, tick_label_skip: :tick_lbl_skip, label_alignment: :lbl_algn, label_offset: :lbl_offset,
     no_multi_level_labels: :no_multi_lvl_lbl, display_units: :disp_units, display_r_squared: :disp_r_sqr, display_equation: :disp_eq,
     category_ref_type: :cat_ref_type, rotation_x: :rot_x, rotation_y: :rot_y, height_percent: :h_percent, right_angle_axes: :r_ang_ax,
-    show_horizontal_border: :show_horz_border, show_vertical_border: :show_vert_border
+    show_horizontal_border: :show_horz_border, show_vertical_border: :show_vert_border,
+    index: :idx, width: :w, height: :h, width_mode: :w_mode, height_mode: :h_mode
   }.freeze
 
   def chart_keywords_with_new_names
     labels = { number_format: "0.0", show_value: true, show_category_name: true, show_series_name: true }
     trendline = { type: :linear, display_r_squared: true, display_equation: true, label: { number_format: "0.00" } }
     {
-      bar_direction: :bar, show_negative_bubbles: true, series_lines: { line_color: "FF0000" }, band_formats: [{ idx: 0, fill_color: "00FF00" }],
-      pivot_formats: [{ idx: 0 }], split_position: 2, custom_split: [1], high_low_lines: { line_color: "0000FF" },
+      bar_direction: :bar, show_negative_bubbles: true, series_lines: { line_color: "FF0000" }, band_formats: [{ index: 0, fill_color: "00FF00" }],
+      pivot_formats: [{ index: 0 }], title: { text: "T", layout: { x: 0.1, y: 0.1, width: 0.5, height: 0.2 } },
+      plot_area: { layout: { x: 0.1, y: 0.2, width: 0.8, height: 0.7, width_mode: :edge, height_mode: :factor } },
+      legend: { layout: { x: 0.7, width: 0.2, height_mode: :edge }, entries: [{ index: 1, delete: true }] }, split_position: 2, custom_split: [1], high_low_lines: { line_color: "0000FF" },
       show_data_labels_over_max: true, frame_no_group: true,
-      data_labels: { **labels, labels: [{ idx: 0, **labels }] },
+      data_labels: { **labels, labels: [{ index: 0, **labels }] },
       category_axis: { number_format: "0", tick_label_position: :low, tick_label_skip: 2, label_alignment: :left, label_offset: 50, no_multi_level_labels: true },
       value_axis: { number_format: "0.0", tick_label_position: :high, display_units: { built_in_unit: :thousands, label: { number_format: "0" } } },
       secondary_value_axis: { number_format: "0.00", tick_label_position: :none, display_units: :millions },
@@ -2865,7 +2868,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       data_table: { show_horizontal_border: true, show_vertical_border: false },
       series: [
         { categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1", category_ref_type: :num, data_labels: labels, trendlines: [trendline] },
-        { categories: "S!$A$1:$A$1", values: "S!$C$1:$C$1", secondary_axis: true, trendlines: [trendline] }
+        { categories: "S!$A$1:$A$1", values: "S!$C$1:$C$1", secondary_axis: true, trendlines: [trendline], data_points: [{ index: 0, explosion: 5 }] }
       ]
     }
   end
@@ -3230,6 +3233,47 @@ class FacadeFeaturesTest < Test::Unit::TestCase
                 "keyword :axis for ChartBuilder#series is deprecated; use secondary_axis: true. It will be rejected in version 0.4.0."]
     assert_equal(expected * 2, warnings.lines.map { |line| line[/DEPRECATION\] (.*)\n/, 1] })
     assert_equal([__FILE__], warnings.lines.map { |line| line[/\A(.*?):\d+: warning/, 1] }.uniq)
+  end
+
+  test "ChartBuilder takes width, height, their modes, and index in a layout and an entry, and warns for w, h, their modes, and idx" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    kept = { layout: { x: 0.1, y: 0.2, width: 0.5, height: 0.3, width_mode: :edge, height_mode: :factor }, entries: [{ index: 0, delete: true }], points: [{ index: 1, explosion: 5 }] }
+    old = { layout: { x: 0.1, y: 0.2, w: 0.5, h: 0.3, w_mode: :edge, h_mode: :factor }, entries: [{ idx: 0, delete: true }], points: [{ idx: 1, explosion: 5 }] }
+    definition = lambda do |options|
+      one_sheet_with_chart do |s|
+        s.chart(:line) do |chart|
+          chart.title(text: "T", layout: options[:layout])
+          chart.legend = { layout: options[:layout], entries: options[:entries] }
+          chart.plot_area(layout: options[:layout])
+          chart.category_axis(title: { text: "X", layout: options[:layout] })
+          chart.series(values: "S!$B$1:$C$1", data_points: options[:points])
+        end
+      end
+    end
+    written = nil
+    assert_equal("", capture_warnings { written = [Xlsxrb.write(Xlsxrb.build(&definition.call(kept))), Xlsxrb.write(&definition.call(kept))].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") } })
+    assert_equal(4, written.first.scan('<c:w val="0.5"/><c:h val="0.3"/>').size)
+    assert_equal(2, written.first.scan('<c:wMode val="edge"/><c:hMode val="factor"/>').size)
+    assert_include(written.first, '<c:legendEntry><c:idx val="0"/><c:delete val="1"/></c:legendEntry>')
+    assert_include(written.first, '<c:dPt><c:idx val="1"/>')
+    warnings = capture_warnings do
+      assert_equal(written, [Xlsxrb.write(Xlsxrb.build(&definition.call(old))), Xlsxrb.write(&definition.call(old))].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") })
+    end
+    layout = { w: :width, h: :height, w_mode: :width_mode, h_mode: :height_mode }
+    expected = ["ChartBuilder#title layout", "ChartBuilder#legend= layout", "ChartBuilder#plot_area layout", "ChartBuilder#category_axis title layout"].flat_map do |context|
+      layout.map { |going, name| "keyword #{going.inspect} for #{context} is deprecated; use #{name.inspect}. It will be rejected in version 0.4.0." }
+    end
+    expected.insert(8, "keyword :idx for ChartBuilder#legend= entries is deprecated; use :index. It will be rejected in version 0.4.0.")
+    expected << "keyword :idx for ChartBuilder#series data_points is deprecated; use :index. It will be rejected in version 0.4.0."
+    assert_equal(expected * 2, warnings.lines.map { |line| line[/DEPRECATION\] (.*)\n/, 1] })
+    assert_equal([__FILE__], warnings.lines.map { |line| line[/\A(.*?):\d+: warning/, 1] }.uniq)
+    assert_raise(ArgumentError.new("ChartBuilder#legend layout takes :width or :w, not both")) do
+      without_warnings { Xlsxrb.build(&one_sheet_with_chart { |s| s.chart(:line) { |chart| chart.legend(layout: { width: 1, w: 1 }) } }) }
+    end
+    assert_raise(ArgumentError.new("chart series data_points takes :index or :idx, not both")) do
+      without_warnings { Xlsxrb.write(&one_sheet_with_chart { |s| s.chart(:line, series: [{ values: "S!$B$1:$C$1", data_points: [{ index: 0, idx: 0 }] }]) }) }
+    end
   end
 
   test "a title Hash of a chart or of an axis given together with a font or a rotation for it is written in build and stream" do

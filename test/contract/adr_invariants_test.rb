@@ -1133,8 +1133,8 @@ class AdrInvariantsTest < Test::Unit::TestCase
         end
       end
     end
-    given = { position: :top_right, overlay: true, entries: [{ idx: 0, delete: true }, { idx: 1, font: { bold: true } }],
-              layout: { target: :inner, x_mode: :edge, y_mode: :factor, x: 1, y: 0.25, w: 0.5, h: 0.5 },
+    given = { position: :top_right, overlay: true, entries: [{ index: 0, delete: true }, { index: 1, font: { bold: true } }],
+              layout: { target: :inner, x_mode: :edge, y_mode: :factor, x: 1, y: 0.25, width: 0.5, height: 0.5 },
               fill_color: "00FF00", line_color: "0000FF", line_width: 2, line_dash: "dash", font: { italic: true } }
     entry = Xlsxrb::Elements::ChartLegendEntry
     expected = Xlsxrb::Elements::ChartLegend.new(
@@ -1152,7 +1152,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
 
     # A legend, an entry, or a layout with an unknown key raises where it is given, in both modes.
     [Xlsxrb.method(:build), Xlsxrb.method(:write)].each do |entry_point|
-      [{ pos: :top }, { layout: { left: 1 } }, { entries: [{ index: 0 }] }, "bottom"].each do |bad|
+      [{ pos: :top }, { layout: { left: 1 } }, { entries: [{ position: 0 }] }, "bottom"].each do |bad|
         assert_raise(ArgumentError, bad.inspect) { entry_point.call(&dsl.call(bad)) }
         assert_raise(ArgumentError, bad.inspect) { entry_point.call { |w| w.sheet("S") { |s| s.chart(:bar) { |c| c.legend = bad } } } }
       end

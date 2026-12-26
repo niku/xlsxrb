@@ -3123,16 +3123,30 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::ChartLayout#h": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Float?"
+        "() -> Float?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::ChartLayout#h_mode": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Symbol | String)?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::ChartLayout#height": {
+      "kind": "method",
+      "signatures": [
+        "() -> Float?"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::ChartLayout#h_mode": {
-      "kind": "attr_reader",
+    "Xlsxrb::Elements::ChartLayout#height_mode": {
+      "kind": "method",
       "signatures": [
-        "(Symbol | String)?"
+        "() -> (Symbol | String)?"
       ],
       "deprecated": false
     },
@@ -3144,16 +3158,37 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::ChartLayout#w": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Float?"
+        "() -> Float?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::ChartLayout#w_mode": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Symbol | String)?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::ChartLayout#width": {
+      "kind": "method",
+      "signatures": [
+        "() -> Float?"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::ChartLayout#w_mode": {
-      "kind": "attr_reader",
+    "Xlsxrb::Elements::ChartLayout#width_mode": {
+      "kind": "method",
       "signatures": [
-        "(Symbol | String)?"
+        "() -> (Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartLayout#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped changes) -> self"
       ],
       "deprecated": false
     },
@@ -3270,9 +3305,23 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::ChartLegendEntry#idx": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Integer?"
+        "() -> Integer?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::ChartLegendEntry#index": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartLegendEntry#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped changes) -> self"
       ],
       "deprecated": false
     },

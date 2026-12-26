@@ -2343,6 +2343,18 @@ module Xlsxrb
     # it, and +nested+ maps the keyword of a Hash, or of an Array of Hashes, to the table for it.
     CHART_NUMBER_FORMAT_KEYWORDS: untyped
 
+    CHART_LAYOUT_KEYWORDS: untyped
+
+    # The keywords of an entry that names what it formats by its index: a data point, a legend
+    # entry, a pivot format, a band format.
+    CHART_INDEX_KEYWORDS: untyped
+
+    CHART_TITLE_KEYWORDS: untyped
+
+    CHART_LEGEND_KEYWORDS: untyped
+
+    CHART_PLOT_AREA_KEYWORDS: untyped
+
     CHART_LABEL_KEYWORDS: untyped
 
     CHART_DATA_LABELS_KEYWORDS: untyped
