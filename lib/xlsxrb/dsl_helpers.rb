@@ -2780,6 +2780,14 @@ module Xlsxrb
     #
     # @api private
     FILL_KEYWORDS = { renames: { foreground_color: :fg_color, background_color: :bg_color }.freeze }.freeze
+    # The outline level of a named cell style, whose name changes in 0.4.0 (ADR 0039).
+    #
+    # @api private
+    CELL_STYLE_KEYWORDS = { renames: { outline_level: :i_level }.freeze }.freeze
+    # The keywords of a conditional format whose names change in 0.4.0 (ADR 0039).
+    #
+    # @api private
+    CONDITIONAL_FORMAT_KEYWORDS = { renames: { standard_deviation: :std_dev }.freeze }.freeze
     # The parts of a conditional format that hold a fill.
     CONDITIONAL_FORMAT_FILL_KEYWORDS = { nested: { fill: FILL_KEYWORDS, dxf: { nested: { fill: FILL_KEYWORDS }.freeze }.freeze }.freeze }.freeze
     private_constant :CONDITIONAL_FORMAT_FILL_KEYWORDS
@@ -2855,7 +2863,7 @@ module Xlsxrb
         yield builder
         opts = builder.to_h
       else
-        opts = validate_allowed_keywords(opts, allowed: CONDITIONAL_FORMAT_KEYS, context: "conditional_format")
+        opts = validate_allowed_keywords(opts, allowed: CONDITIONAL_FORMAT_KEYS, context: "conditional_format", changes: CONDITIONAL_FORMAT_KEYWORDS)
       end
       sqrefs = target_sqrefs(sqref, opts, "conditional format")
       opts = rename_keywords(opts.except(*TARGET_KEYS), CONDITIONAL_FORMAT_FILL_KEYWORDS, "conditional_format")

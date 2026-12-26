@@ -1521,6 +1521,16 @@ module Xlsxrb
     # @api private
     FILL_KEYWORDS: untyped
 
+    # The outline level of a named cell style, whose name changes in 0.4.0 (ADR 0039).
+    #
+    # @api private
+    CELL_STYLE_KEYWORDS: untyped
+
+    # The keywords of a conditional format whose names change in 0.4.0 (ADR 0039).
+    #
+    # @api private
+    CONDITIONAL_FORMAT_KEYWORDS: untyped
+
     # The parts of a conditional format that hold a fill.
     CONDITIONAL_FORMAT_FILL_KEYWORDS: untyped
 

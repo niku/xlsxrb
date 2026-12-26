@@ -694,7 +694,7 @@ class XsdValidationTest < Test::Unit::TestCase
             cf.type = :above_average
             cf.above_average = true
             cf.equal_average = true
-            cf.std_dev = 1
+            cf.standard_deviation = 1
             cf.dxf = { font: { bold: true, color: "FF006100" } }
           end
 

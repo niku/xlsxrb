@@ -978,6 +978,34 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  test "cell_style takes the outline level as outline_level and warns for i_level" do
+    assert_renamed_keyword(:outline_level, :i_level, 1, context: "cell_style", part: "xl/styles.xml", xml: '<cellStyle name="H" xfId="1" iLevel="1"/>', scope: :workbook) { |w, level| w.cell_style("H", bold: true, **level) }
+    built = Xlsxrb.build do |w|
+      w.cell_style("H", outline_level: 0, i_level: nil)
+      w.cell_style("I", outline_level: nil, i_level: nil)
+      w.sheet("S") { |s| s.row([1]) }
+    end
+    assert_equal([nil, 0, nil], built.styles.cell_styles.map(&:outline_level))
+  end
+
+  test "conditional_format takes the standard deviations as standard_deviation and warns for std_dev" do
+    xml = '<cfRule type="aboveAverage" priority="1" stdDev="2"/>'
+    assert_renamed_keyword(:standard_deviation, :std_dev, 2, context: "conditional_format", part: "xl/worksheets/sheet1.xml", xml: xml) { |s, deviation| s.conditional_format("A1:A9", **deviation) }
+    assert_renamed_keyword(:standard_deviation, :std_dev, 2, context: "ConditionalFormatBuilder", part: "xl/worksheets/sheet1.xml", xml: xml) { |s, deviation| s.conditional_format("A1:A9", **deviation) { |rule| rule.priority = 1 } }
+    built = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.conditional_format("A1:A9") do |rule|
+          assert_equal("", capture_warnings { assert_equal([nil, 2, 2], [rule.standard_deviation, rule.public_send(:standard_deviation=, 2), rule.standard_deviation]) })
+          assert_deprecated("ConditionalFormatBuilder#std_dev is deprecated and will be removed in 0.4.0; use standard_deviation.") { assert_equal(2, rule.std_dev) }
+          assert_deprecated("ConditionalFormatBuilder#std_dev= is deprecated and will be removed in 0.4.0; use standard_deviation=.") { rule.std_dev = 3 }
+          assert_equal(3, rule.standard_deviation)
+        end
+      end
+    end
+    rule = built.sheets[0].conditional_formats[0]
+    assert_equal([:above_average, 3], [rule.type, rule.standard_deviation])
+  end
+
   test "alignment warns for a reading order above 2 and a justify_last_line that is not true or false, and writes them as before" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
@@ -7461,7 +7489,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorkbookBuilder#cell_style and StreamWriter#cell_style define named cell styles and roundtrip via load" do
     populate = lambda do |wb|
       assert_nil(wb.cell_style("Heading 1", builtin_id: 16, bold: true, font_size: 15, font_color: "1F4E79", align_horizontal: :left))
-      assert_nil(wb.cell_style("Custom Accent", i_level: 1, hidden: true, custom_builtin: true) { |s| s.fill_color = "D9E1F2" })
+      assert_nil(wb.cell_style("Custom Accent", outline_level: 1, hidden: true, custom_builtin: true) { |s| s.fill_color = "D9E1F2" })
       wb.sheet("Styled") do |s|
         s.row(["Quarterly Report"], cell_styles: "Heading 1")
         s.row(["Section"], cell_styles: "Custom Accent")
@@ -7489,7 +7517,7 @@ class PublicApiTest < Test::Unit::TestCase
         assert_false(h1.custom_builtin?)
 
         ca = styles_by_name.fetch("Custom Accent")
-        assert_equal(1, ca.i_level)
+        assert_equal(1, ca.outline_level)
         assert_true(ca.hidden?)
         assert_true(ca.custom_builtin?)
 

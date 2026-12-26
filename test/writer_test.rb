@@ -3503,7 +3503,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 100)
     writer.add_conditional_format("A1:A10",
                                   type: :above_average,
-                                  std_dev: 2,
+                                  standard_deviation: 2,
                                   format_id: writer.add_dxf(font: { bold: true }))
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-cf", ".xlsx"])

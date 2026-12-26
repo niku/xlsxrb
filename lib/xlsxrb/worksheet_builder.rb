@@ -3143,7 +3143,7 @@ module Xlsxrb
     # @api public
     #: (?String? sqref, **untyped opts) -> void
     def initialize(sqref = nil, **opts)
-      validated = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::CONDITIONAL_FORMAT_KEYS, context: "ConditionalFormatBuilder")
+      validated = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::CONDITIONAL_FORMAT_KEYS, context: "ConditionalFormatBuilder", changes: DslHelpers::CONDITIONAL_FORMAT_KEYWORDS)
       unless validated.empty?
         DslHelpers.validate_enum_fields!(validated, { type: :cf_type, operator: :cf_operator, time_period: :cf_time_period, icon_style: :cf_icon_set })
         DslHelpers.validate_font_fill_enums!(validated)
@@ -3562,7 +3562,7 @@ module Xlsxrb
     # @return [Integer, nil]
     # @api public
     #: () -> Integer?
-    def std_dev
+    def standard_deviation
       @options[:std_dev]
     end
 
@@ -3572,8 +3572,31 @@ module Xlsxrb
     # @return [Integer]
     # @api public
     #: (Integer val) -> Integer
-    def std_dev=(val)
+    def standard_deviation=(val)
       @options[:std_dev] = val.to_i
+    end
+
+    # Returns the number of standard deviations from the mean for :above_average rules.
+    #
+    # @return [Integer, nil]
+    # @deprecated Removed in 0.4.0. Use {#standard_deviation}.
+    # @api public
+    #: () -> Integer?
+    def std_dev
+      Deprecation.warn("ConditionalFormatBuilder#std_dev is deprecated and will be removed in 0.4.0; use standard_deviation.")
+      standard_deviation
+    end
+
+    # Sets the number of standard deviations from the mean for :above_average rules.
+    #
+    # @param val [Integer] Standard deviation count.
+    # @return [Integer]
+    # @deprecated Removed in 0.4.0. Use {#standard_deviation=}.
+    # @api public
+    #: (Integer val) -> Integer
+    def std_dev=(val)
+      Deprecation.warn("ConditionalFormatBuilder#std_dev= is deprecated and will be removed in 0.4.0; use standard_deviation=.")
+      self.standard_deviation = val
     end
 
     # Returns the N value for :top10 rules.

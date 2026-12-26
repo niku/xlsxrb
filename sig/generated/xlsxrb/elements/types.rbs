@@ -118,8 +118,9 @@ module Xlsxrb
     # Takes the attributes of a value object under the names that version 0.4.0 gives them.
     #
     # A class lists them in RENAMED_ATTRIBUTES, each new name with the attribute that holds the
-    # value in the 0.3 series, prepends {Keywords} to its singleton class after {StrictKeywords},
-    # and includes this module after {ValueObject}. new and with then take either name, and a
+    # value in the 0.3 series, prepends {Keywords} to its singleton class after {StrictKeywords}
+    # and before a module that asks who calls new, such as {DeprecatedKeywords}, and includes this
+    # module after {ValueObject}. new and with then take either name, and a
     # pattern can ask for either. to_h, ==, hash, inspect, and a pattern that asks for every
     # attribute keep the names of the 0.3 series, so that +new(**to_h)+ gives an equal object.
     #

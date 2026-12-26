@@ -566,7 +566,7 @@ class DslHelpersTest < Test::Unit::TestCase
       cf.fill_color = "FF0000"
       cf.above_average = true
       cf.equal_average = true
-      cf.std_dev = 2
+      cf.standard_deviation = 2
       cf.rank = 5
       cf.percent = true
       cf.bottom = true
@@ -1165,9 +1165,10 @@ class DslHelpersTest < Test::Unit::TestCase
     cf = ->(**opts) { Xlsxrb::DslHelpers.normalize_conditional_format("A1", **opts).first.except(:sqref) }
     {
       { time_period: :today, rank: 1 } => :time_period, { rank: 1, above_average: true } => :top10,
-      { above_average: false, text: "x" } => :above_average, { equal_average: false } => :above_average, { std_dev: 1 } => :above_average,
+      { above_average: false, text: "x" } => :above_average, { equal_average: false } => :above_average,
       { text: "x" } => :contains_text, { rank: 1, type: :cell_is } => :cell_is
     }.each { |given, type| assert_equal({ **given, type: type }, cf.call(**given)) }
+    assert_equal({ std_dev: 1, type: :above_average }, cf.call(standard_deviation: 1))
     assert_equal({}, cf.call)
     assert_equal({ stop_if_true: true }, cf.call(stop_if_true: true))
     assert_equal({ type: :cell_is, formulas: %w[1 2] }, cf.call(type: :cell_is, formula: 9, formulas: [1, 2]))

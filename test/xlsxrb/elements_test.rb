@@ -3345,9 +3345,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(ie0.formula?)
 
     # CellStyle
-    cs1 = Xlsxrb::Elements::CellStyle.new(name: "Heading 1", xf_id: 1, builtin_id: 16, i_level: 1, hidden: true, custom_builtin: true)
+    cs1 = Xlsxrb::Elements::CellStyle.new(name: "Heading 1", xf_id: 1, builtin_id: 16, outline_level: 1, hidden: true, custom_builtin: true)
     assert_equal("Heading 1", cs1.name)
-    assert_equal(1, cs1.i_level)
+    assert_equal(1, cs1.outline_level)
     assert_true(cs1.hidden?)
     assert_true(cs1.custom_builtin?)
 
@@ -9785,14 +9785,6 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([1, 3], matched)
   end
 
-  # Asserts that the block warns once, with +message+, at +line+ of this file.
-  def assert_deprecation(message, line, &)
-    warnings = capture_warnings(&)
-    assert_equal("[Xlsxrb DEPRECATION] #{message}\n", warnings.sub(/\A.*?: warning: /, ""))
-    # Under RBS runtime checks the caller of a method is the wrapper, so the line is compared without them.
-    assert_equal("#{__FILE__}:#{line}", warnings[/\A(.*?): warning: /, 1]) unless defined?(RBS::Test)
-  end
-
   test "Fill reads its colors as foreground_color and background_color, and warns for fg_color and bg_color" do
     red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
     blue = Xlsxrb::Elements::Color.new(rgb: "FF0000FF")
@@ -9809,10 +9801,22 @@ class ElementsTest < Test::Unit::TestCase
       assert_include(fill.inspect, "fg_color=")
     end
     assert_equal("", quiet)
-    assert_deprecation("Elements::Fill#fg_color is deprecated and will be removed in 0.4.0; use foreground_color.", __LINE__) { assert_equal(red, fill.fg_color) }
-    assert_deprecation("Elements::Fill#bg_color is deprecated and will be removed in 0.4.0; use background_color.", __LINE__) { assert_equal(blue, fill.bg_color) }
+    assert_deprecated("Elements::Fill#fg_color is deprecated and will be removed in 0.4.0; use foreground_color.") { assert_equal(red, fill.fg_color) }
+    assert_deprecated("Elements::Fill#bg_color is deprecated and will be removed in 0.4.0; use background_color.") { assert_equal(blue, fill.bg_color) }
     assert_raise(ArgumentError.new("Xlsxrb::Elements::Fill takes :foreground_color or :fg_color, not both")) { Xlsxrb::Elements::Fill.new(foreground_color: red, fg_color: red) }
     assert_raise(ArgumentError.new("Xlsxrb::Elements::Fill takes :background_color or :bg_color, not both")) { fill.with(bg_color: red, background_color: red) }
+  end
+
+  test "CellStyle reads its outline level as outline_level, and warns for i_level" do
+    style = assert_renamed_attribute(Xlsxrb::Elements::CellStyle, :outline_level, :i_level, 1, 2)
+    assert_deprecated("Elements::CellStyle#i_level is deprecated and will be removed in 0.4.0; use outline_level.") { assert_equal(1, style.i_level) }
+  end
+
+  test "ConditionalFormat reads its standard deviations as standard_deviation, and warns for std_dev" do
+    rule = assert_renamed_attribute(Xlsxrb::Elements::ConditionalFormat, :standard_deviation, :std_dev, 2, 3)
+    assert_deprecated("Elements::ConditionalFormat#std_dev is deprecated and will be removed in 0.4.0; use standard_deviation.") { assert_equal(2, rule.std_dev) }
+    # A keyword that is not an attribute is still held as an option beside the renamed one.
+    assert_equal({ std_dev: 1, custom: true }, Xlsxrb::Elements::ConditionalFormat.new(standard_deviation: 1, custom: true).to_h)
   end
 end
 

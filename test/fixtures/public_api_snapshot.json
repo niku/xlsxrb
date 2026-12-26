@@ -1501,19 +1501,33 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::ConditionalFormatBuilder#std_dev": {
+    "Xlsxrb::ConditionalFormatBuilder#standard_deviation": {
       "kind": "method",
       "signatures": [
         "() -> Integer?"
       ],
       "deprecated": false
     },
-    "Xlsxrb::ConditionalFormatBuilder#std_dev=": {
+    "Xlsxrb::ConditionalFormatBuilder#standard_deviation=": {
       "kind": "method",
       "signatures": [
         "(Integer val) -> Integer"
       ],
       "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#std_dev": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::ConditionalFormatBuilder#std_dev=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer val) -> Integer"
+      ],
+      "deprecated": true
     },
     "Xlsxrb::ConditionalFormatBuilder#stop_if_true=": {
       "kind": "method",
@@ -2524,16 +2538,23 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::CellStyle#i_level": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Integer?"
+        "() -> Integer?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::CellStyle#name": {
       "kind": "attr_reader",
       "signatures": [
         "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CellStyle#outline_level": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
       ],
       "deprecated": false
     },
@@ -3335,12 +3356,19 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::ConditionalFormat#std_dev": {
-      "kind": "attr_reader",
+    "Xlsxrb::Elements::ConditionalFormat#standard_deviation": {
+      "kind": "method",
       "signatures": [
-        "Integer?"
+        "() -> Integer?"
       ],
       "deprecated": false
+    },
+    "Xlsxrb::Elements::ConditionalFormat#std_dev": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": true
     },
     "Xlsxrb::Elements::ConditionalFormat#stop_if_true?": {
       "kind": "method",
@@ -9246,7 +9274,7 @@
     "Xlsxrb::StreamWriter#cell_style": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol name, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void"
+        "(String | Symbol name, ?builtin_id: Integer?, ?outline_level: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void"
       ],
       "deprecated": false
     },
@@ -10953,7 +10981,7 @@
     "Xlsxrb::WorkbookBuilder#cell_style": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol name, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void"
+        "(String | Symbol name, ?builtin_id: Integer?, ?outline_level: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void"
       ],
       "deprecated": false
     },

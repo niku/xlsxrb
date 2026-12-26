@@ -2333,7 +2333,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.conditional_format("B1:B10") do |cf|
           cf.above_average = true
           cf.equal_average = true
-          cf.std_dev = 1
+          cf.standard_deviation = 1
           cf.fill_color = "00FF00"
         end
 

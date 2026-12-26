@@ -2439,6 +2439,13 @@ module Xlsxrb
     class ConditionalFormat
       include MetadataRecord
 
+      include RenamedAttributes
+      singleton_class.prepend(RenamedAttributes::Keywords)
+
+      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
+      RENAMED_ATTRIBUTES = { standard_deviation: :std_dev }.freeze
+      private_constant :RENAMED_ATTRIBUTES
+
       DEPRECATED_KEYWORDS = DeprecatedKeywords::OPTIONS
       private_constant :DEPRECATED_KEYWORDS
       singleton_class.prepend(DeprecatedKeywords)
@@ -2476,8 +2483,6 @@ module Xlsxrb
       attr_reader :time_period #: (Symbol | String)?
       # Top/bottom N rank value.
       attr_reader :rank #: Integer?
-      # Standard deviation count.
-      attr_reader :std_dev #: Integer?
       # Color scale definition hash.
       attr_reader :color_scale #: Hash[Symbol, untyped]?
       # Data bar definition hash.
@@ -2558,6 +2563,8 @@ module Xlsxrb
         end
       end
 
+      # +std_dev:+ is also taken as +standard_deviation:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
+      #
       #: (?sqref: String?, ?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formulas: (Array[untyped] | String | Numeric)?, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize(sqref: nil, type: nil, dxf_id: nil, priority: nil, operator: nil, formulas: nil, text: nil, time_period: nil, rank: nil, std_dev: nil, above_average: nil, equal_average: nil, bottom: nil, percent: nil, stop_if_true: nil, color_scale: nil, data_bar: nil, icon_set: nil, pivot: nil, options: nil, **extra)
         opts = (options || {}).merge(extra)
@@ -2582,6 +2589,26 @@ module Xlsxrb
         @pivot = pivot
         @options = (opts unless opts.empty?)
         freeze
+      end
+
+      # Returns the number of standard deviations from the mean that an :above_average rule takes (`stdDev`), or nil.
+      #
+      # @return [Integer, nil]
+      # @api public
+      #: () -> Integer?
+      def standard_deviation
+        @std_dev
+      end
+
+      # Returns the number of standard deviations from the mean that an :above_average rule takes (`stdDev`), or nil.
+      #
+      # @return [Integer, nil]
+      # @deprecated Removed in 0.4.0. Use {#standard_deviation}.
+      # @api public
+      #: () -> Integer?
+      def std_dev
+        Deprecation.warn("Elements::ConditionalFormat#std_dev is deprecated and will be removed in 0.4.0; use standard_deviation.")
+        @std_dev
       end
 
       # Returns whether rule matches above average values (ECMA-376 default: true for :above_average rules).
@@ -4584,6 +4611,13 @@ module Xlsxrb
     class CellStyle
       include MetadataRecord
 
+      include RenamedAttributes
+      singleton_class.prepend(RenamedAttributes::Keywords)
+
+      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
+      RENAMED_ATTRIBUTES = { outline_level: :i_level }.freeze
+      private_constant :RENAMED_ATTRIBUTES
+
       value_attributes :name, :xf_id, :builtin_id, :i_level, :hidden, :custom_builtin
 
       # Named cell style title (e.g. "Normal").
@@ -4592,9 +4626,9 @@ module Xlsxrb
       attr_reader :xf_id #: Integer?
       # Built-in style index (`builtinId`).
       attr_reader :builtin_id #: Integer?
-      # Outline heading level (`iLevel`).
-      attr_reader :i_level #: Integer?
 
+      # +i_level:+ is also taken as +outline_level:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
+      #
       #: (?name: String?, ?xf_id: Integer?, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> void
       def initialize(name: nil, xf_id: nil, builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil)
         @name = name
@@ -4604,6 +4638,26 @@ module Xlsxrb
         @hidden = hidden
         @custom_builtin = custom_builtin
         freeze
+      end
+
+      # Returns the outline level that the style is for (`iLevel`), or nil.
+      #
+      # @return [Integer, nil]
+      # @api public
+      #: () -> Integer?
+      def outline_level
+        @i_level
+      end
+
+      # Returns the outline level that the style is for (`iLevel`), or nil.
+      #
+      # @return [Integer, nil]
+      # @deprecated Removed in 0.4.0. Use {#outline_level}.
+      # @api public
+      #: () -> Integer?
+      def i_level
+        Deprecation.warn("Elements::CellStyle#i_level is deprecated and will be removed in 0.4.0; use outline_level.")
+        @i_level
       end
 
       # Returns whether the cell style is hidden from Excel's style gallery UI.

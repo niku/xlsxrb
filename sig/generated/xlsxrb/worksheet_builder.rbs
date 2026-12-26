@@ -2045,12 +2045,29 @@ module Xlsxrb
     # @return [Integer, nil]
     # @api public
     # : () -> Integer?
+    def standard_deviation: () -> Integer?
+
+    # Sets the number of standard deviations from the mean for :above_average rules.
+    #
+    # @param val [Integer] Standard deviation count.
+    # @return [Integer]
+    # @api public
+    # : (Integer val) -> Integer
+    def standard_deviation=: (Integer val) -> Integer
+
+    # Returns the number of standard deviations from the mean for :above_average rules.
+    #
+    # @return [Integer, nil]
+    # @deprecated Removed in 0.4.0. Use {#standard_deviation}.
+    # @api public
+    # : () -> Integer?
     def std_dev: () -> Integer?
 
     # Sets the number of standard deviations from the mean for :above_average rules.
     #
     # @param val [Integer] Standard deviation count.
     # @return [Integer]
+    # @deprecated Removed in 0.4.0. Use {#standard_deviation=}.
     # @api public
     # : (Integer val) -> Integer
     def std_dev=: (Integer val) -> Integer

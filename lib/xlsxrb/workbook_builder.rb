@@ -114,7 +114,8 @@ module Xlsxrb
     #
     # @param name [String, Symbol] Display name of the cell style.
     # @param builtin_id [Integer, nil] Optional Excel built-in style ID (e.g. 16 for Heading 1).
-    # @param i_level [Integer, nil] Optional outline level for built-in heading/outline styles.
+    # @param outline_level [Integer, nil] Optional outline level for built-in heading/outline styles.
+    # @param i_level [Integer, nil] Deprecated name of +outline_level+; rejected in version 0.4.0.
     # @param hidden [Boolean, nil] Whether to hide the style from Excel's style gallery UI.
     # @param custom_builtin [Boolean, nil] Whether this overrides a built-in style definition.
     # @param opts [Hash] Style options accepted by {StyleBuilder}.
@@ -122,9 +123,11 @@ module Xlsxrb
     # @yieldparam style_builder [Xlsxrb::StyleBuilder]
     # @return [void]
     # @api public
-    #: (String | Symbol name, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void
-    def cell_style(name, builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil, **opts)
+    # @raise [ArgumentError] If both +outline_level+ and +i_level+ are given.
+    #: (String | Symbol name, ?builtin_id: Integer?, ?outline_level: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void
+    def cell_style(name, builtin_id: nil, outline_level: nil, i_level: nil, hidden: nil, custom_builtin: nil, **opts)
       check_open!
+      i_level = DslHelpers.rename_keywords({ outline_level: outline_level, i_level: i_level }.compact, DslHelpers::CELL_STYLE_KEYWORDS, "cell_style")[:i_level]
       style_name = name.to_s
       style_builder = StyleBuilder.new(style_name)
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?

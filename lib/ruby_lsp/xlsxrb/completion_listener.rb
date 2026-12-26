@@ -23,7 +23,7 @@ module RubyLsp
         },
         {
           label: "cell_style",
-          detail: "(name, builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil, **opts) { |style_builder| ... } -> void",
+          detail: "(name, builtin_id: nil, outline_level: nil, hidden: nil, custom_builtin: nil, **opts) { |style_builder| ... } -> void",
           documentation: "Defines a workbook-level named cell style (`<cellStyle>` / `<cellStyleXfs>`) visible in Excel's Cell Styles gallery."
         },
         {
@@ -86,7 +86,7 @@ module RubyLsp
         },
         {
           label: "cell_style",
-          detail: "(name, builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil, **opts) { |style_builder| ... } -> void",
+          detail: "(name, builtin_id: nil, outline_level: nil, hidden: nil, custom_builtin: nil, **opts) { |style_builder| ... } -> void",
           documentation: "Defines a workbook-level named cell style (`<cellStyle>` / `<cellStyleXfs>`) visible in Excel's Cell Styles gallery."
         },
         {
@@ -1242,8 +1242,10 @@ module RubyLsp
         { label: "above_average=", detail: "(bool val) -> bool", documentation: "Sets whether :above_average matches above the average." },
         { label: "equal_average?", detail: "() -> bool", documentation: "Returns whether :above_average includes equal to average." },
         { label: "equal_average=", detail: "(bool val) -> bool", documentation: "Sets whether :above_average includes equal to average." },
-        { label: "std_dev", detail: "() -> Integer?", documentation: "Returns standard deviations from the mean." },
-        { label: "std_dev=", detail: "(Integer val) -> Integer", documentation: "Sets standard deviations from the mean." },
+        { label: "standard_deviation", detail: "() -> Integer?", documentation: "Returns standard deviations from the mean." },
+        { label: "standard_deviation=", detail: "(Integer val) -> Integer", documentation: "Sets standard deviations from the mean." },
+        { label: "std_dev", detail: "() -> Integer?", documentation: "Deprecated; removed in 0.4.0. Use standard_deviation." },
+        { label: "std_dev=", detail: "(Integer val) -> Integer", documentation: "Deprecated; removed in 0.4.0. Use standard_deviation=." },
         { label: "rank", detail: "() -> Integer?", documentation: "Returns the N value for :top10 rules." },
         { label: "rank=", detail: "(Integer val) -> Integer", documentation: "Sets the N value for :top10 rules." },
         { label: "percent?", detail: "() -> bool", documentation: "Returns whether :top10 rank is a percentage." },

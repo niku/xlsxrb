@@ -1669,6 +1669,11 @@ module Xlsxrb
     class ConditionalFormat
       include MetadataRecord
 
+      include RenamedAttributes
+
+      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
+      RENAMED_ATTRIBUTES: untyped
+
       DEPRECATED_KEYWORDS: untyped
 
       include DeprecatedKeywords::With
@@ -1701,9 +1706,6 @@ module Xlsxrb
 
       # Top/bottom N rank value.
       attr_reader rank: Integer?
-
-      # Standard deviation count.
-      attr_reader std_dev: Integer?
 
       # Color scale definition hash.
       attr_reader color_scale: Hash[Symbol, untyped]?
@@ -1748,8 +1750,25 @@ module Xlsxrb
       # : (untyped cfvo) -> untyped
       def self.normalize_cfvo: (untyped cfvo) -> untyped
 
+      # +std_dev:+ is also taken as +standard_deviation:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
+      #
       # : (?sqref: String?, ?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formulas: (Array[untyped] | String | Numeric)?, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize: (?sqref: String?, ?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formulas: (Array[untyped] | String | Numeric)?, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+
+      # Returns the number of standard deviations from the mean that an :above_average rule takes (`stdDev`), or nil.
+      #
+      # @return [Integer, nil]
+      # @api public
+      # : () -> Integer?
+      def standard_deviation: () -> Integer?
+
+      # Returns the number of standard deviations from the mean that an :above_average rule takes (`stdDev`), or nil.
+      #
+      # @return [Integer, nil]
+      # @deprecated Removed in 0.4.0. Use {#standard_deviation}.
+      # @api public
+      # : () -> Integer?
+      def std_dev: () -> Integer?
 
       # Returns whether rule matches above average values (ECMA-376 default: true for :above_average rules).
       # @return [Boolean]
@@ -3176,6 +3195,11 @@ module Xlsxrb
     class CellStyle
       include MetadataRecord
 
+      include RenamedAttributes
+
+      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
+      RENAMED_ATTRIBUTES: untyped
+
       # Named cell style title (e.g. "Normal").
       attr_reader name: String?
 
@@ -3185,11 +3209,25 @@ module Xlsxrb
       # Built-in style index (`builtinId`).
       attr_reader builtin_id: Integer?
 
-      # Outline heading level (`iLevel`).
-      attr_reader i_level: Integer?
-
+      # +i_level:+ is also taken as +outline_level:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
+      #
       # : (?name: String?, ?xf_id: Integer?, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> void
       def initialize: (?name: String?, ?xf_id: Integer?, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> void
+
+      # Returns the outline level that the style is for (`iLevel`), or nil.
+      #
+      # @return [Integer, nil]
+      # @api public
+      # : () -> Integer?
+      def outline_level: () -> Integer?
+
+      # Returns the outline level that the style is for (`iLevel`), or nil.
+      #
+      # @return [Integer, nil]
+      # @deprecated Removed in 0.4.0. Use {#outline_level}.
+      # @api public
+      # : () -> Integer?
+      def i_level: () -> Integer?
 
       # Returns whether the cell style is hidden from Excel's style gallery UI.
       #
