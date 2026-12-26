@@ -5023,6 +5023,44 @@ class PublicApiTest < Test::Unit::TestCase
     capture_warnings(&)
   end
 
+  test "Xlsxrb.parse_ref and parse_range ignore the markers of an absolute reference" do
+    { "$A$1" => [0, 0], "$BC100" => [99, 54], "BC$100" => [99, 54], "$bc$100" => [99, 54], "$XFD$1048576" => [1_048_575, 16_383] }.each do |ref, cell|
+      assert_equal(cell, Xlsxrb.parse_ref(ref), ref)
+      assert_equal(Xlsxrb.parse_ref(ref.delete("$")), Xlsxrb.parse_ref(ref), ref)
+      assert_equal([cell, cell], Xlsxrb.parse_range(ref), ref)
+    end
+    { "$A$1:$C$10" => [[0, 0], [9, 2]], "$C$10:A1" => [[0, 0], [9, 2]], "A$1:$C10" => [[0, 0], [9, 2]], "$B$2:$B$2" => [[1, 1], [1, 1]] }.each do |ref, range|
+      assert_equal(range, Xlsxrb.parse_range(ref), ref)
+    end
+
+    ["$$A1", "A$$1", "$A$", "$1", "$", "A1$", "$A$0", "$A$1:$B$2", "Sheet1!$A$1", "$A$1\n"].each do |bad|
+      assert_raise(ArgumentError.new("invalid cell reference: #{bad.inspect}")) { Xlsxrb.parse_ref(bad) }
+    end
+    ["$$A1:B2", "A1:$$B2", "$A$1:", ":$A$1", "$A$1:$B$2:$C$3", "$A:$B", "$1:$2", "Sheet1!$A$1:$B$2"].each do |bad|
+      assert_raise(ArgumentError.new("invalid cell range: #{bad.inspect}")) { Xlsxrb.parse_range(bad) }
+    end
+  end
+
+  test "Xlsxrb.parse_ref and parse_range take a Symbol as Worksheet#[] does" do
+    assert_equal([0, 0], Xlsxrb.parse_ref(:A1))
+    assert_equal([9, 2], Xlsxrb.parse_ref(:c10))
+    assert_equal([0, 0], Xlsxrb.parse_ref(:"$A$1"))
+    assert_equal([[0, 0], [0, 0]], Xlsxrb.parse_range(:A1))
+    assert_equal([[0, 0], [9, 2]], Xlsxrb.parse_range(:"A1:C10"))
+    assert_equal([[0, 0], [9, 2]], Xlsxrb.parse_range(:"$C$10:$A$1"))
+
+    assert_raise(ArgumentError.new("invalid cell reference: :A")) { Xlsxrb.parse_ref(:A) }
+    assert_raise(ArgumentError.new("invalid cell reference: :\"A1:B2\"")) { Xlsxrb.parse_ref(:"A1:B2") }
+    assert_raise(ArgumentError.new("invalid cell range: :\"\"")) { Xlsxrb.parse_range(:"") }
+    assert_raise(ArgumentError.new("invalid cell range: :\"A1:\"")) { Xlsxrb.parse_range(:"A1:") }
+    unless defined?(RBS::Test)
+      [nil, 5, ["A1"], 1.5].each do |bad|
+        assert_raise(ArgumentError.new("invalid cell reference: #{bad.inspect}")) { Xlsxrb.parse_ref(bad) }
+        assert_raise(ArgumentError.new("invalid cell range: #{bad.inspect}")) { Xlsxrb.parse_range(bad) }
+      end
+    end
+  end
+
   test "top-level Xlsxrb coordinate and date facade" do
     assert_equal(16_384, Xlsxrb::MAX_COLUMN)
     assert_equal([0, 0], Xlsxrb.parse_ref("A1"))

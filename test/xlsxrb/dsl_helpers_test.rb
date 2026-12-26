@@ -3156,6 +3156,40 @@ class DslHelpersAbsoluteRangeTest < Test::Unit::TestCase
   end
 end
 
+class DslHelpersRelativeReferenceTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.relative_reference"
+
+  test "relative_reference removes the markers of an absolute cell reference" do
+    {
+      "$A$1" => "A1", "$A1" => "A1", "A$1" => "A1", "A1" => "A1", "$AA$10" => "AA10", "$a$1" => "a1", "$xfd$1048576" => "xfd1048576",
+      :"$B$2" => "B2", :B2 => "B2", :"b$2" => "b2", "$A$01" => "A01"
+    }.each { |given, expected| assert_equal(expected, Xlsxrb::DslHelpers.relative_reference(given), given.inspect) }
+  end
+
+  test "relative_reference returns what is not a cell reference as it is" do
+    [
+      "$$A1", "A$$1", "$A$1$", "$A$", "$1", "$", "", "A", "1", "$A$1:$B$2", "S!$A$1", " $A$1", "$A$1 ", "$A $1",
+      "$A$1\n", "\n$A$1", "x\n$A$1", "$A$1\nx", "$A-1", "$A$1a", "$\u00C4$1", "$A$\uFF11", :"$A$", :"$$A1"
+    ].each do |given|
+      result = Xlsxrb::DslHelpers.relative_reference(given)
+
+      assert_equal(given.to_s.b, result, given.inspect)
+      assert_equal(Encoding::BINARY, result.encoding)
+    end
+  end
+
+  test "relative_reference returns nil for a value that is neither a String nor a Symbol" do
+    [nil, 5, ["$A$1"], { ref: "$A$1" }, 1.5, true].each { |given| assert_nil(Xlsxrb::DslHelpers.relative_reference(given), given.inspect) }
+  end
+
+  test "relative_reference leaves the reference it is given unchanged" do
+    given = "$A$1"
+
+    assert_equal("A1", Xlsxrb::DslHelpers.relative_reference(given.freeze))
+    assert_equal("$A$1", given)
+  end
+end
+
 class DslHelpersCheckRowValuesTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.check_row_values!"
 

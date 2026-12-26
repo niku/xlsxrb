@@ -984,6 +984,23 @@ module Xlsxrb
       range.gsub(/(?:\$)?([A-Z]+)(?:\$)?(\d+)\b/, '$\1$\2')
     end
 
+    # A cell reference with the markers of an absolute reference before its column, its row, or both.
+    ABSOLUTE_CELL_REFERENCE = /\A\$?([A-Za-z]+)\$?(\d+)\z/
+    private_constant :ABSOLUTE_CELL_REFERENCE
+
+    # Returns a cell reference without the markers of an absolute reference ("$A$1" as "A1").
+    # A String or a Symbol that is not such a reference is returned as a String, for the caller
+    # to reject, and a value of another kind as nil.
+    #
+    # @param ref [Object] A cell reference as a String or a Symbol.
+    # @return [String, nil]
+    #: (untyped ref) -> String?
+    def self.relative_reference(ref)
+      case ref
+      when String, Symbol then ref.to_s.b.sub(ABSOLUTE_CELL_REFERENCE, '\1\2')
+      end
+    end
+
     # Normalizes row values: if given a column-keyed Hash, converts to a sparse Array.
     # If already an Array or other non-Hash enumerable, returns as-is without allocations.
     #

@@ -560,19 +560,22 @@ module Xlsxrb
     Ooxml::Utils.serial_to_datetime(serial, date1904: date1904)
   end
 
-  # Converts a cell reference string (e.g. "A1", "BC100") to 0-based [row, col] coordinates.
+  # Converts a cell reference (e.g. "A1", "BC100") to 0-based [row, col] coordinates.
+  # The markers of an absolute reference are ignored: "$A$1" is the cell that "A1" is.
   #
   # @example
   #   Xlsxrb.parse_ref("A1")    #=> [0, 0]
   #   Xlsxrb.parse_ref("BC100") #=> [99, 54]
+  #   Xlsxrb.parse_ref("$A$1")  #=> [0, 0]
+  #   Xlsxrb.parse_ref(:A1)     #=> [0, 0]
   #
-  # @param ref [String] Excel cell reference string.
+  # @param ref [String, Symbol] Excel cell reference.
   # @return [Array(Integer, Integer)] 0-based [row, col] tuple.
-  # @raise [ArgumentError] If +ref+ is not a valid cell reference string.
+  # @raise [ArgumentError] If +ref+ is not a valid cell reference.
   # @api public
-  #: (String ref) -> [Integer, Integer]
+  #: (String | Symbol ref) -> [Integer, Integer]
   def self.parse_ref(ref)
-    result = Elements::Cell._parse_ref(ref) if ref.is_a?(String)
+    result = Elements::Cell._parse_ref(DslHelpers.relative_reference(ref))
     raise ArgumentError, "invalid cell reference: #{ref.inspect}" unless result
 
     result
@@ -628,24 +631,27 @@ module Xlsxrb
     Elements::Cell._column_letter(index)
   end
 
-  # Converts a cell range reference string (e.g. "A1:C10", "A1") to 0-based [[top_row, left_col], [bottom_row, right_col]].
+  # Converts a cell range reference (e.g. "A1:C10", "A1") to 0-based [[top_row, left_col], [bottom_row, right_col]].
+  # The markers of an absolute reference are ignored, as {parse_ref} ignores them.
   #
   # @example
-  #   Xlsxrb.parse_range("A1:C10") #=> [[0, 0], [9, 2]]
+  #   Xlsxrb.parse_range("A1:C10")     #=> [[0, 0], [9, 2]]
+  #   Xlsxrb.parse_range("$A$1:$C$10") #=> [[0, 0], [9, 2]]
   #
-  # @param range_ref [String] Excel cell or range reference string.
+  # @param range_ref [String, Symbol] Excel cell or range reference.
   # @return [Array([Integer, Integer], [Integer, Integer])]
-  # @raise [ArgumentError] If +range_ref+ is not a valid cell or range reference string.
+  # @raise [ArgumentError] If +range_ref+ is not a valid cell or range reference.
   # @api public
-  #: (String range_ref) -> [[Integer, Integer], [Integer, Integer]]
+  #: (String | Symbol range_ref) -> [[Integer, Integer], [Integer, Integer]]
   def self.parse_range(range_ref)
-    raise ArgumentError, "invalid cell range: #{range_ref.inspect}" unless range_ref.is_a?(String) && !range_ref.empty?
+    text = range_ref.to_s if range_ref.is_a?(String) || range_ref.is_a?(Symbol)
+    raise ArgumentError, "invalid cell range: #{range_ref.inspect}" if text.nil? || text.empty?
 
-    parts = range_ref.split(":", 2)
-    first = Elements::Cell._parse_ref(parts[0])
+    parts = text.split(":", 2)
+    first = Elements::Cell._parse_ref(DslHelpers.relative_reference(parts[0]))
     raise ArgumentError, "invalid cell range: #{range_ref.inspect}" unless first
 
-    second = parts[1] ? Elements::Cell._parse_ref(parts[1]) : first
+    second = parts[1] ? Elements::Cell._parse_ref(DslHelpers.relative_reference(parts[1])) : first
     raise ArgumentError, "invalid cell range: #{range_ref.inspect}" unless second
 
     top_row = [first[0], second[0]].min

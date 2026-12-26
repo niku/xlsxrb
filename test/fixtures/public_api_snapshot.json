@@ -508,14 +508,14 @@
     "Xlsxrb.parse_range": {
       "kind": "method",
       "signatures": [
-        "(String range_ref) -> [ [ Integer, Integer ], [ Integer, Integer ] ]"
+        "(String | Symbol range_ref) -> [ [ Integer, Integer ], [ Integer, Integer ] ]"
       ],
       "deprecated": false
     },
     "Xlsxrb.parse_ref": {
       "kind": "method",
       "signatures": [
-        "(String ref) -> [ Integer, Integer ]"
+        "(String | Symbol ref) -> [ Integer, Integer ]"
       ],
       "deprecated": false
     },
