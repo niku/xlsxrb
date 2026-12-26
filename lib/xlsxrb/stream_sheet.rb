@@ -428,12 +428,22 @@ module Xlsxrb
     end
 
     # Returns hyperlinks configured for this worksheet as a Hash of cell references to {Elements::Hyperlink} objects.
+    # In 0.4.0 this is an Array of the hyperlinks, each with its {Elements::Hyperlink#ref}; {#hyperlinks_by_ref} is the Hash.
     #
     # @return [Hash<String, Elements::Hyperlink>]
     # @api public
     #: () -> Hash[String, Elements::Hyperlink]
     def hyperlinks
       @hyperlinks ||= Xlsxrb.send(:resolve_hyperlinks, raw_sheet_xml, zip_reader: @zip_reader, entry_name: @entry_name).freeze
+    end
+
+    # Returns the hyperlinks of the sheet by the reference of their cell or range (e.g. "A1").
+    #
+    # @return [Hash<String, Elements::Hyperlink>]
+    # @api public
+    #: () -> Hash[String, Elements::Hyperlink]
+    def hyperlinks_by_ref
+      hyperlinks
     end
 
     # Returns hyperlink metadata for a specific cell reference, or nil.

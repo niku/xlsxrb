@@ -286,6 +286,47 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_equal(:thousands, loaded_chart.to_h[:val_axis_disp_units])
   end
 
+  def test_adr_0044_a_hyperlink_holds_its_reference_and_the_reader_by_reference_is_named_for_its_key
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(%w[a b c])
+        s.hyperlink("A1", "https://example.com")
+        s.hyperlink("B1:C1", location: "S!A1")
+        # Rules 3 and 4, for the sheet that is being built or streamed.
+        assert_equal(%w[A1 B1:C1], s.hyperlinks_by_ref.keys)
+        assert_equal(s.hyperlinks_by_ref.keys, s.hyperlinks_by_ref.values.map(&:ref))
+      end
+    end
+    file = Xlsxrb.write(&definition)
+    check = lambda do |sheet|
+      by_ref = sheet.hyperlinks_by_ref
+      # Rule 3: each hyperlink holds the reference of its cell or range.
+      assert_equal([%w[A1 B1:C1], %w[A1 B1:C1]], [by_ref.keys, by_ref.values.map(&:ref)])
+      assert_equal(["https://example.com", "S!A1"], by_ref.values.map(&:to_s))
+      # Rule 8: the collection still is the Hash by reference, and lags behind rule 3.
+      assert_equal(by_ref, sheet.hyperlinks)
+    end
+    built = Xlsxrb.build(&definition)
+    check.call(built.sheets[0])
+    check.call(Xlsxrb.load(StringIO.new(file)).sheets[0])
+    check.call(Xlsxrb.load(StringIO.new(Xlsxrb.write(built))).sheets[0])
+    Xlsxrb.read(StringIO.new(file)) { |streamed| check.call(streamed) }
+    # Rule 4: the reader is on a worksheet however it is reached.
+    [Xlsxrb::Elements::Worksheet, Xlsxrb::StreamSheet, Xlsxrb::WorksheetBuilder, Xlsxrb::StreamWriter::WorksheetProxy].each do |sheet|
+      assert_include(sheet.public_instance_methods(false), :hyperlinks_by_ref)
+    end
+    # Rule 2: the Hashes whose keys identify their entries stay.
+    workbook = Xlsxrb.build do |w|
+      w.custom_property("Project", "X")
+      w.sheet("S") do |s|
+        s.row(%w[a b])
+        s.auto_filter = "A1:B1"
+        s.filter_column(1, %w[x])
+      end
+    end
+    assert_equal([["Project"], [1]], [workbook.custom_properties.keys, workbook.sheets[0].filter_columns.keys])
+  end
+
   def test_adr_0045_a_shortcut_reader_on_a_worksheet_has_a_writer_of_the_same_name
     # Rules 2 and 3: the readers that a worksheet shares with its sheet properties are the ones the sheet of the DSL writes under the same
     # name. The outline settings are four values of the sheet properties, which the worksheet gives as one object, as the DSL takes them.

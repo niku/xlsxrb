@@ -650,7 +650,7 @@ class PublicApiTest < Test::Unit::TestCase
     sheet_readers = %i[auto_filter background_image code_name columns fit_to_page? ignored_errors name phonetic_properties print_area state tab_color]
     # What a stream keeps for a sheet is read while the sheet is the one being written.
     sheet_collections = %i[
-      merged_cells hyperlinks tables data_validations conditional_formats comments threaded_comments sparkline_groups
+      merged_cells hyperlinks hyperlinks_by_ref tables data_validations conditional_formats comments threaded_comments sparkline_groups
       pivot_tables row_breaks column_breaks protected_ranges cell_watches filter_columns
     ]
 
@@ -725,7 +725,7 @@ class PublicApiTest < Test::Unit::TestCase
       w.style(:bold, bold: true)
       w.sheet("S") do |s|
         key = w.class
-        empty = { hyperlinks: {}, filter_columns: {} }
+        empty = { hyperlinks: {}, hyperlinks_by_ref: {}, filter_columns: {} }
         read[[key, :empty]] = SHEET_COLLECTION_READERS.to_h { |name| [name, s.public_send(name)] }
         assert_equal(SHEET_COLLECTION_READERS.to_h { |name| [name, empty.fetch(name, [])] }, read[[key, :empty]])
 
@@ -783,10 +783,21 @@ class PublicApiTest < Test::Unit::TestCase
     SHEET_COLLECTION_READERS.each { |name| assert_equal(assigned.fetch(name) { sheet.public_send(name) }, from_builder.fetch(name), name.to_s) }
     assert_equal(%w[A1 B1:C1], from_builder[:hyperlinks].keys)
     assert_equal("https://example.org", from_builder[:hyperlinks]["A1"].url)
+    # The hyperlinks by reference are what hyperlinks returns in the 0.3 series, and each knows its reference.
+    assert_equal([from_builder[:hyperlinks], %w[A1 B1:C1]], [from_builder[:hyperlinks_by_ref], from_builder[:hyperlinks_by_ref].values.map(&:ref)])
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built))).sheet("S")
+    streamed = nil
+    Xlsxrb.read(StringIO.new(Xlsxrb.write(built))) { |stream_sheet| streamed ||= [stream_sheet.hyperlinks, stream_sheet.hyperlinks_by_ref] }
+    [[sheet.hyperlinks, sheet.hyperlinks_by_ref], [loaded.hyperlinks, loaded.hyperlinks_by_ref], streamed].each do |links, by_ref|
+      assert_same(links, by_ref)
+      assert_equal([%w[A1 B1:C1], %w[A1 B1:C1], true], [by_ref.keys, by_ref.values.map(&:ref), Ractor.shareable?(by_ref)])
+    end
+    # The hyperlink of a cell is the one the worksheet holds for it.
+    assert_equal(%w[A1 A1], [sheet, loaded].map { |worksheet| worksheet.rows[0].cells[0].hyperlink.ref })
   end
 
   SHEET_COLLECTION_READERS = %i[
-    merged_cells hyperlinks tables data_validations conditional_formats comments threaded_comments sparkline_groups
+    merged_cells hyperlinks hyperlinks_by_ref tables data_validations conditional_formats comments threaded_comments sparkline_groups
     pivot_tables row_breaks column_breaks protected_ranges cell_watches filter_columns
   ].freeze
 

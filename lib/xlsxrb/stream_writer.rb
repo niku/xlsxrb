@@ -1596,12 +1596,26 @@ module Xlsxrb
       end
 
       # Returns the hyperlinks, by the uppercase reference of their cell defined for this worksheet so far, as a built worksheet holds them.
+      # In 0.4.0 this is an Array of the hyperlinks, each with its {Elements::Hyperlink#ref}; {#hyperlinks_by_ref} is the Hash.
       #
       # @return [Hash{String => Elements::Hyperlink}] A frozen copy; {#hyperlink} adds to the sheet.
       # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
       # @api public
       #: () -> Hash[String, Elements::Hyperlink]
       def hyperlinks
+        raise inactive_sheet_error if @writer.current_sheet != @sheet_name
+
+        @writer.__send__(:_sheet_held_as, :hyperlinks)
+      end
+
+      # Returns the hyperlinks defined for this worksheet so far by the uppercase reference of their cell,
+      # as a built worksheet holds them.
+      #
+      # @return [Hash{String => Elements::Hyperlink}] A frozen copy; {#hyperlink} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      #: () -> Hash[String, Elements::Hyperlink]
+      def hyperlinks_by_ref
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
         @writer.__send__(:_sheet_held_as, :hyperlinks)

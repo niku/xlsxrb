@@ -1,6 +1,6 @@
 # ADR 0037: Structured Attributes of Elements Are Value Objects
 
-* Status: Accepted
+* Status: Superseded by [ADR 0044](0044-structured-attributes-are-value-objects-and-their-collections-are-arrays.md)
 * Date: 2026-12-23
 * Deciders: xlsxrb maintainers
 

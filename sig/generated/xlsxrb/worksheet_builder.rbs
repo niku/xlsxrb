@@ -845,11 +845,20 @@ module Xlsxrb
     def merged_cells: () -> Array[String]
 
     # Returns the hyperlinks, by the uppercase reference of their cell defined for this worksheet so far, as the built worksheet holds them.
+    # In 0.4.0 this is an Array of the hyperlinks, each with its {Elements::Hyperlink#ref}; {#hyperlinks_by_ref} is the Hash.
     #
     # @return [Hash{String => Elements::Hyperlink}] A frozen copy; {#hyperlink} adds to the sheet.
     # @api public
     # : () -> Hash[String, Elements::Hyperlink]
     def hyperlinks: () -> Hash[String, Elements::Hyperlink]
+
+    # Returns the hyperlinks defined for this worksheet so far by the uppercase reference of their cell,
+    # as the built worksheet holds them.
+    #
+    # @return [Hash{String => Elements::Hyperlink}] A frozen copy; {#hyperlink} adds to the sheet.
+    # @api public
+    # : () -> Hash[String, Elements::Hyperlink]
+    def hyperlinks_by_ref: () -> Hash[String, Elements::Hyperlink]
 
     # Returns the tables defined for this worksheet so far, as the built worksheet holds them.
     # The workbook gives a table its id, its display name, and the range of its filter when it is built,

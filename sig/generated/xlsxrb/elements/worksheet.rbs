@@ -52,7 +52,8 @@ module Xlsxrb
       # Sheet visibility state (:visible, :hidden, or :very_hidden).
       attr_reader state: Symbol | String
 
-      # Hyperlinks keyed by uppercase cell reference (e.g. "A1").
+      # Hyperlinks keyed by uppercase cell reference (e.g. "A1"). In 0.4.0 this is an Array of the
+      # hyperlinks, each with its {Elements::Hyperlink#ref}; {#hyperlinks_by_ref} is the Hash.
       attr_reader hyperlinks: Hash[String, Elements::Hyperlink]
 
       # Legacy cell note comments in this worksheet.
@@ -461,6 +462,13 @@ module Xlsxrb
       # @api public
       # : () -> bool
       def very_hidden?: () -> bool
+
+      # Returns the hyperlinks of the sheet by the reference of their cell or range (e.g. "A1").
+      #
+      # @return [Hash{String => Elements::Hyperlink}]
+      # @api public
+      # : () -> Hash[String, Elements::Hyperlink]
+      def hyperlinks_by_ref: () -> Hash[String, Elements::Hyperlink]
 
       # Returns hyperlink metadata for the given cell reference, or nil.
       #

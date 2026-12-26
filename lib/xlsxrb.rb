@@ -2130,7 +2130,8 @@ module Xlsxrb
           url: entry[:url],
           location: entry[:location],
           tooltip: entry[:tooltip],
-          display: entry[:display]
+          display: entry[:display],
+          ref: link[:ref]
         )
       end
       result

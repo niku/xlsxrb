@@ -1001,6 +1001,9 @@ module Xlsxrb
 
     # Represents a worksheet hyperlink with an optional target URL, display text, tooltip (ScreenTip), and internal location.
     #
+    # A hyperlink that a worksheet holds knows the cell or range it is on ({#ref}). In the 0.3
+    # series the reference is not one of its attributes: +to_h+, +==+, +hash+, and +inspect+ leave it out.
+    #
     # @example Create a hyperlink
     #   link = Elements::Hyperlink.new(url: "https://example.com", tooltip: "Visit website")
     #
@@ -1010,8 +1013,10 @@ module Xlsxrb
       include DeepFreeze
       singleton_class.prepend(StrictKeywords)
 
-      value_attributes :url, :display, :tooltip, :location
+      value_attributes :url, :display, :tooltip, :location, extra_keywords: %i[ref]
 
+      # Reference of the cell or range the hyperlink is on (e.g. "A1"), or nil for one that no worksheet holds.
+      attr_reader :ref #: String?
       # Target external URL or URI, or nil.
       attr_reader :url #: String?
       # Friendly display label, or nil.
@@ -1025,13 +1030,38 @@ module Xlsxrb
       # @param display [String, nil] Optional friendly display label.
       # @param tooltip [String, nil] Optional hover ScreenTip text.
       # @param location [String, nil] Optional internal sheet/cell reference.
-      #: (?url: String?, ?display: String?, ?tooltip: String?, ?location: String?) -> void
-      def initialize(url: nil, display: nil, tooltip: nil, location: nil)
+      # @param ref [String, nil] Reference of the cell or range the hyperlink is on.
+      #: (?url: String?, ?display: String?, ?tooltip: String?, ?location: String?, ?ref: String?) -> void
+      def initialize(url: nil, display: nil, tooltip: nil, location: nil, ref: nil)
         @url = url
         @display = display
         @tooltip = tooltip
         @location = location
+        @ref = ref
         freeze
+      end
+
+      # Returns a copy with the given attributes replaced. The copy keeps the reference unless +ref:+ is given.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [self]
+      # @api public
+      #: (**untyped changes) -> self
+      def with(**changes)
+        return self if changes.empty?
+
+        super(ref: @ref, **changes)
+      end
+
+      # Returns the attributes a pattern asks for, and the reference when the pattern asks for +ref+.
+      #
+      # @param keys [Array<Symbol>, nil] The keys of the pattern, or nil for every attribute.
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      #: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
+      def deconstruct_keys(keys)
+        asked = super
+        keys&.include?(:ref) ? asked.merge(ref: @ref).freeze : asked
       end
 
       # Returns whether all attributes are nil or empty.

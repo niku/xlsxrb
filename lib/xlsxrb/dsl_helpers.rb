@@ -86,7 +86,10 @@ module Xlsxrb
     # @api private
     #: (Array[Hash[Symbol, untyped]] links) -> Hash[String, Elements::Hyperlink]
     def self.hyperlinks_by_ref(links)
-      links.to_h { |link| [link.fetch(:cell).to_s.upcase, Elements::Hyperlink.new(**link.slice(:url, :display, :tooltip, :location))] }
+      links.to_h do |link|
+        ref = link.fetch(:cell).to_s.upcase
+        [ref, Elements::Hyperlink.new(**link.slice(:url, :display, :tooltip, :location), ref: ref)]
+      end
     end
 
     # Validates a hyperlink defines at least one non-empty target (url or location).

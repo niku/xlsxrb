@@ -1364,6 +1364,8 @@ class DslHelpersTest < Test::Unit::TestCase
       by_ref
     )
     assert_equal(%w[A1 B2 C3:D4], by_ref.keys)
+    # Each link holds the reference it is kept by.
+    assert_equal(%w[A1 B2 C3:D4], by_ref.values.map(&:ref))
     assert_equal(
       { "A1" => link.new(url: "https://example.com", display: "d", tooltip: "t", location: "S!A1") },
       Xlsxrb::DslHelpers.hyperlinks_by_ref(links.first(1))

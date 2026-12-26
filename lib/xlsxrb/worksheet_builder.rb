@@ -1765,11 +1765,22 @@ module Xlsxrb
     end
 
     # Returns the hyperlinks, by the uppercase reference of their cell defined for this worksheet so far, as the built worksheet holds them.
+    # In 0.4.0 this is an Array of the hyperlinks, each with its {Elements::Hyperlink#ref}; {#hyperlinks_by_ref} is the Hash.
     #
     # @return [Hash{String => Elements::Hyperlink}] A frozen copy; {#hyperlink} adds to the sheet.
     # @api public
     #: () -> Hash[String, Elements::Hyperlink]
     def hyperlinks
+      held_as(:hyperlinks, DslHelpers.hyperlinks_by_ref(@hyperlinks))
+    end
+
+    # Returns the hyperlinks defined for this worksheet so far by the uppercase reference of their cell,
+    # as the built worksheet holds them.
+    #
+    # @return [Hash{String => Elements::Hyperlink}] A frozen copy; {#hyperlink} adds to the sheet.
+    # @api public
+    #: () -> Hash[String, Elements::Hyperlink]
+    def hyperlinks_by_ref
       held_as(:hyperlinks, DslHelpers.hyperlinks_by_ref(@hyperlinks))
     end
 
@@ -2047,7 +2058,7 @@ module Xlsxrb
           entry[:display] = h[:display] if h[:display]
           entry[:tooltip] = h[:tooltip] if h[:tooltip]
           entry[:location] = h[:location] if h[:location]
-          hl_hash[ref] = Elements::Hyperlink.new(**entry) unless entry.empty?
+          hl_hash[ref] = Elements::Hyperlink.new(**entry, ref: ref) unless entry.empty?
         end
       end
 

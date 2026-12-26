@@ -2614,6 +2614,31 @@ class ElementsTest < Test::Unit::TestCase
 
   # --- Comment ---
 
+  test "Hyperlink knows the reference it is given, and leaves it out of its attributes" do
+    klass = Xlsxrb::Elements::Hyperlink
+    link = klass.new(url: "https://example.com", ref: "A1")
+    assert_equal(["A1", true, nil], [link.ref, link.ref.frozen?, klass.new(url: "https://example.com").ref])
+    # In the 0.3 series the reference is not an attribute.
+    assert_equal({ url: "https://example.com" }, link.to_h)
+    assert_equal([klass.new(url: "https://example.com"), klass.new(url: "https://example.com").hash], [link, link.hash])
+    assert_true(link.eql?(klass.new(url: "https://example.com", ref: "B2")))
+    assert_equal('#<Xlsxrb::Elements::Hyperlink url="https://example.com", display=nil, tooltip=nil, location=nil>', link.inspect)
+    assert_equal([true, false], [klass.new(ref: "A1").empty?, link.empty?])
+    assert_equal(["https://example.com", "S!A1", "https://example.com", nil], [link.to_s, klass.new(location: "S!A1").to_s, klass.new(url: "https://example.com", location: "S!A1").to_s, klass.new.to_s])
+    # A copy keeps the reference unless it is given another.
+    assert_same(link, link.with)
+    assert_equal([["A1", "t"], ["B2", "https://example.com"], [nil, "https://example.com"]], [link.with(tooltip: "t"), link.with(ref: "B2"), link.with(ref: nil)].map { |copy| [copy.ref, copy.tooltip || copy.url] })
+    # A pattern gets the reference when it asks for it.
+    assert_equal({ ref: "A1", url: "https://example.com" }, link.deconstruct_keys(%i[url ref]).sort.to_h)
+    assert_true(link.deconstruct_keys(%i[ref]).frozen?)
+    assert_equal([{ url: "https://example.com" }, { ref: nil }], [link.deconstruct_keys(%i[url]), klass.new.deconstruct_keys(%i[ref])])
+    assert_equal({ url: "https://example.com", display: nil, tooltip: nil, location: nil }, link.deconstruct_keys(nil))
+    matched = case link
+              in { ref: String => ref, url: } then [ref, url]
+              end
+    assert_equal(["A1", "https://example.com"], matched)
+  end
+
   test "BackgroundImage and HeaderFooterImage read the name of their file as filename, and path warns" do
     [Xlsxrb::Elements::BackgroundImage, Xlsxrb::Elements::HeaderFooterImage].each do |klass|
       image = klass.new(path: "xl/media/image1.png", extension: "png")
@@ -3622,7 +3647,7 @@ class ElementsTest < Test::Unit::TestCase
     error = assert_raise(ArgumentError) { Xlsxrb::Elements::Sparkline.new(location_ref: "E1", data_ref: "A1:D1") }
     assert_match(/\Aunknown keyword: :(location_ref|data_ref) for Xlsxrb::Elements::Sparkline; use :(sqref|formula)\z/, error.message)
 
-    assert_raise_message(/\Aunknown keyword: :ref for Xlsxrb::Elements::Hyperlink/) { Xlsxrb::Elements::Hyperlink.new(url: "https://example.com", ref: "A1") }
+    assert_raise_message(/\Aunknown keyword: :cell for Xlsxrb::Elements::Hyperlink/) { Xlsxrb::Elements::Hyperlink.new(url: "https://example.com", cell: "A1") }
     assert_raise(ArgumentError) { Xlsxrb::Elements::FreezePane.new(row: 1).with(colum: 2) }
   end
 
@@ -9012,7 +9037,18 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ "A1" => Xlsxrb::Elements::Hyperlink.new(url: "https://a.example"), "B2" => Xlsxrb::Elements::Hyperlink.new(url: "https://b.example"), "C3" => link }, links)
     assert_instance_of(Xlsxrb::Elements::Hyperlink, links["A1"])
     assert_instance_of(Xlsxrb::Elements::Hyperlink, links["B2"])
-    assert_same(link, links["C3"])
+    # A worksheet gives each hyperlink the reference it holds it at, and keeps one that has it as given.
+    assert_equal(%w[A1 B2 C3], links.values.map(&:ref))
+    assert_equal([nil, link], [link.ref, links["C3"]])
+    placed = Xlsxrb::Elements::Hyperlink.new(location: "S!A1", ref: "C3")
+    held = Xlsxrb::Elements::Worksheet.new(name: "S", hyperlinks: { "C3" => placed, D4: placed, "E5" => { url: "https://e.example", ref: "Z9" } })
+    assert_same(placed, held.hyperlinks["C3"])
+    assert_equal([%w[C3 D4 E5], placed], [held.hyperlinks.values.map(&:ref), held.hyperlinks["D4"]])
+    assert_same(held.hyperlinks, held.hyperlinks_by_ref)
+    assert_true(held.hyperlinks_by_ref.frozen?)
+    # A value of another kind is held as it is given.
+    other = Struct.new(:url).new("https://f.example").freeze
+    assert_same(other, Xlsxrb::Elements::Worksheet.new(name: "S", hyperlinks: { "F6" => other }).hyperlinks["F6"])
 
     tabbed = Xlsxrb::Elements::Worksheet.new(name: "S", sheet_properties: { tab_color_theme: 4, code_name: "Code" }).sheet_properties
     assert_equal(Xlsxrb::Elements::SheetProperties.new(tab_color: Xlsxrb::Elements::Color.new(theme: 4), code_name: "Code"), tabbed)

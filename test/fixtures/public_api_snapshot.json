@@ -4898,6 +4898,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Hyperlink#deconstruct_keys": {
+      "kind": "method",
+      "signatures": [
+        "(Array[Symbol]? keys) -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Hyperlink#display": {
       "kind": "attr_reader",
       "signatures": [
@@ -4913,6 +4920,13 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Hyperlink#location": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Hyperlink#ref": {
       "kind": "attr_reader",
       "signatures": [
         "String?"
@@ -4951,6 +4965,13 @@
       "kind": "attr_reader",
       "signatures": [
         "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Hyperlink#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped changes) -> self"
       ],
       "deprecated": false
     },
@@ -8583,6 +8604,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Worksheet#hyperlinks_by_ref": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[String, Elements::Hyperlink]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Worksheet#ignored_errors": {
       "kind": "attr_reader",
       "signatures": [
@@ -9355,6 +9383,13 @@
       "deprecated": false
     },
     "Xlsxrb::StreamSheet#hyperlinks": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[String, Elements::Hyperlink]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamSheet#hyperlinks_by_ref": {
       "kind": "method",
       "signatures": [
         "() -> Hash[String, Elements::Hyperlink]"
@@ -10176,6 +10211,13 @@
       "deprecated": false
     },
     "Xlsxrb::StreamWriter::WorksheetProxy#hyperlinks": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[String, Elements::Hyperlink]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#hyperlinks_by_ref": {
       "kind": "method",
       "signatures": [
         "() -> Hash[String, Elements::Hyperlink]"
@@ -11892,6 +11934,13 @@
       "deprecated": false
     },
     "Xlsxrb::WorksheetBuilder#hyperlinks": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[String, Elements::Hyperlink]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#hyperlinks_by_ref": {
       "kind": "method",
       "signatures": [
         "() -> Hash[String, Elements::Hyperlink]"

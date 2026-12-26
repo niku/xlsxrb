@@ -709,6 +709,9 @@ module Xlsxrb
 
     # Represents a worksheet hyperlink with an optional target URL, display text, tooltip (ScreenTip), and internal location.
     #
+    # A hyperlink that a worksheet holds knows the cell or range it is on ({#ref}). In the 0.3
+    # series the reference is not one of its attributes: +to_h+, +==+, +hash+, and +inspect+ leave it out.
+    #
     # @example Create a hyperlink
     #   link = Elements::Hyperlink.new(url: "https://example.com", tooltip: "Visit website")
     #
@@ -717,6 +720,9 @@ module Xlsxrb
       include ValueObject
 
       include DeepFreeze
+
+      # Reference of the cell or range the hyperlink is on (e.g. "A1"), or nil for one that no worksheet holds.
+      attr_reader ref: String?
 
       # Target external URL or URI, or nil.
       attr_reader url: String?
@@ -734,8 +740,25 @@ module Xlsxrb
       # @param display [String, nil] Optional friendly display label.
       # @param tooltip [String, nil] Optional hover ScreenTip text.
       # @param location [String, nil] Optional internal sheet/cell reference.
-      # : (?url: String?, ?display: String?, ?tooltip: String?, ?location: String?) -> void
-      def initialize: (?url: String?, ?display: String?, ?tooltip: String?, ?location: String?) -> void
+      # @param ref [String, nil] Reference of the cell or range the hyperlink is on.
+      # : (?url: String?, ?display: String?, ?tooltip: String?, ?location: String?, ?ref: String?) -> void
+      def initialize: (?url: String?, ?display: String?, ?tooltip: String?, ?location: String?, ?ref: String?) -> void
+
+      # Returns a copy with the given attributes replaced. The copy keeps the reference unless +ref:+ is given.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [self]
+      # @api public
+      # : (**untyped changes) -> self
+      def with: (**untyped changes) -> self
+
+      # Returns the attributes a pattern asks for, and the reference when the pattern asks for +ref+.
+      #
+      # @param keys [Array<Symbol>, nil] The keys of the pattern, or nil for every attribute.
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      # : (Array[Symbol]? keys) -> Hash[Symbol, untyped]
+      def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
 
       # Returns whether all attributes are nil or empty.
       #

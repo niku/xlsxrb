@@ -48,7 +48,8 @@ module Xlsxrb
       attr_reader :errors #: Array[Elements::ValidationError]
       # Sheet visibility state (:visible, :hidden, or :very_hidden).
       attr_reader :state #: (Symbol | String)
-      # Hyperlinks keyed by uppercase cell reference (e.g. "A1").
+      # Hyperlinks keyed by uppercase cell reference (e.g. "A1"). In 0.4.0 this is an Array of the
+      # hyperlinks, each with its {Elements::Hyperlink#ref}; {#hyperlinks_by_ref} is the Hash.
       attr_reader :hyperlinks #: Hash[String, Elements::Hyperlink]
       # Legacy cell note comments in this worksheet.
       attr_reader :comments #: Array[Elements::Comment]
@@ -209,15 +210,18 @@ module Xlsxrb
         @errors = computed_errors.freeze
         @state = Enums.from_xml(:sheet_state, state || :visible)
         @hyperlinks = hyperlinks.to_h do |ref, hl|
+          ref = ref.to_s
           hl_obj = case hl
                    when Hash
-                     Hyperlink.new(**hl)
+                     Hyperlink.new(**hl, ref: ref)
                    when String
-                     Hyperlink.new(url: hl)
+                     Hyperlink.new(url: hl, ref: ref)
+                   when Hyperlink
+                     hl.ref == ref ? hl : hl.with(ref: ref)
                    else
                      hl
                    end
-          [ref.to_s, hl_obj]
+          [ref, hl_obj]
         end
         @comments = self.class.elements_of(Comment, comments)
         @images = images || []
@@ -637,6 +641,15 @@ module Xlsxrb
       #: () -> bool
       def very_hidden?
         @state == :very_hidden
+      end
+
+      # Returns the hyperlinks of the sheet by the reference of their cell or range (e.g. "A1").
+      #
+      # @return [Hash{String => Elements::Hyperlink}]
+      # @api public
+      #: () -> Hash[String, Elements::Hyperlink]
+      def hyperlinks_by_ref
+        @hyperlinks
       end
 
       # Returns hyperlink metadata for the given cell reference, or nil.
