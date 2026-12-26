@@ -107,9 +107,9 @@ module KitchenSinkWorkbook
                "Closed", 50_000, 0.25],
               cell_styles: %i[cell cell cell jpy pct])
 
-        s.conditional_format("D3:D5", type: :cell_is, operator: :greater_than, formula: "20000", priority: 1, fill_color: "FFDBEAFE")
+        s.conditional_format("D3:D5", type: :cell_is, operator: :greater_than, formulas: "20000", priority: 1, fill_color: "FFDBEAFE")
         s.conditional_format("B3:B5", type: :color_scale, priority: 2)
-        s.conditional_format("E3:E4", type: :data_bar, priority: 3, color: "FF0EA5E9")
+        s.conditional_format("E3:E4", type: :data_bar, priority: 3, data_bar: { color: "FF0EA5E9" })
 
         s.print_area = "A1:E5"
         s.print_titles(rows: "1:2")

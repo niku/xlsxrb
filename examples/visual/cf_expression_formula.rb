@@ -11,6 +11,6 @@ Xlsxrb.write(output_path) do |wb|
     s.row([20], cell_styles: "center")
     s.row([30], cell_styles: "center")
     s.row([100], cell_styles: "center") # Average is 40. 100 is above average.
-    s.conditional_format("A2:A5", type: :expression, formula: "A2>AVERAGE($A$2:$A$5)", fill_color: "FFFFC7CE")
+    s.conditional_format("A2:A5", type: :expression, formulas: "A2>AVERAGE($A$2:$A$5)", fill_color: "FFFFC7CE")
   end
 end

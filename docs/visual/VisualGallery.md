@@ -2282,7 +2282,7 @@ Xlsxrb.write("conditional_formatting.xlsx") do |wb|
 
     s.conditional_format("A1:D1",
                          type: :cell_is, operator: :greater_than,
-                         formula: "80", priority: 1,
+                         formulas: "80", priority: 1,
                          fill_color: "FFFFC7CE")
   end
 end
@@ -2341,7 +2341,7 @@ Xlsxrb.write("cf_data_bar.xlsx") do |wb|
     s.row([20], cell_styles: "center")
     s.row([60], cell_styles: "center")
     s.row([100], cell_styles: "center")
-    s.conditional_format("A1:A3", type: :data_bar, priority: 1, color: "FF0070C0")
+    s.conditional_format("A1:A3", type: :data_bar, priority: 1, data_bar: { color: "FF0070C0" })
   end
 end
 ```
@@ -2370,7 +2370,7 @@ Xlsxrb.write("cf_icon_set.xlsx") do |wb|
     s.row([25], cell_styles: "center")
     s.row([50], cell_styles: "center")
     s.row([75], cell_styles: "center")
-    s.conditional_format("A1:A3", type: :icon_set, icon_style: :three_arrows, priority: 1)
+    s.conditional_format("A1:A3", type: :icon_set, icon_set: { icon_style: :three_arrows }, priority: 1)
   end
 end
 ```
@@ -2400,7 +2400,7 @@ Xlsxrb.write("cf_cell_greater_than.xlsx") do |wb|
     s.row([25], cell_styles: "center")
     s.row([75], cell_styles: "center")
     s.row([10], cell_styles: "center")
-    s.conditional_format("A2:A4", type: :cell_is, operator: :greater_than, formula: "50", fill_color: "FFFFC7CE")
+    s.conditional_format("A2:A4", type: :cell_is, operator: :greater_than, formulas: "50", fill_color: "FFFFC7CE")
   end
 end
 ```
@@ -2430,7 +2430,7 @@ Xlsxrb.write("cf_cell_less_than.xlsx") do |wb|
     s.row([25], cell_styles: "center")
     s.row([75], cell_styles: "center")
     s.row([10], cell_styles: "center")
-    s.conditional_format("A2:A4", type: :cell_is, operator: :less_than, formula: "20", fill_color: "FFFFC7CE")
+    s.conditional_format("A2:A4", type: :cell_is, operator: :less_than, formulas: "20", fill_color: "FFFFC7CE")
   end
 end
 ```
@@ -2460,7 +2460,7 @@ Xlsxrb.write("cf_cell_equal_to.xlsx") do |wb|
     s.row([10], cell_styles: "center")
     s.row([20], cell_styles: "center")
     s.row([10], cell_styles: "center")
-    s.conditional_format("A2:A4", type: :cell_is, operator: :equal, formula: "10", fill_color: "FFFFC7CE")
+    s.conditional_format("A2:A4", type: :cell_is, operator: :equal, formulas: "10", fill_color: "FFFFC7CE")
   end
 end
 ```
@@ -2520,7 +2520,7 @@ Xlsxrb.write("cf_cell_greater_equal.xlsx") do |wb|
     s.row([10], cell_styles: "center")
     s.row([50], cell_styles: "center")
     s.row([100], cell_styles: "center")
-    s.conditional_format("A2:A4", type: :cell_is, operator: :greater_than_or_equal, formula: "50", fill_color: "FFFFC7CE")
+    s.conditional_format("A2:A4", type: :cell_is, operator: :greater_than_or_equal, formulas: "50", fill_color: "FFFFC7CE")
   end
 end
 ```
@@ -2549,7 +2549,7 @@ Xlsxrb.write("cf_contains_text.xlsx") do |wb|
     s.row(["Error"])
     s.row(["Success"])
     s.row(["Pending"])
-    s.conditional_format("A2:A4", type: :contains_text, operator: :contains_text, text: "Error", formula: 'NOT(ISERROR(SEARCH("Error",A2)))', fill_color: :red)
+    s.conditional_format("A2:A4", type: :contains_text, operator: :contains_text, text: "Error", formulas: 'NOT(ISERROR(SEARCH("Error",A2)))', fill_color: :red)
   end
 end
 ```
@@ -2578,7 +2578,7 @@ Xlsxrb.write("cf_begins_with.xlsx") do |wb|
     s.row(["A-100"])
     s.row(["B-200"])
     s.row(["A-300"])
-    s.conditional_format("A2:A4", type: :begins_with, operator: :begins_with, text: "A", formula: 'LEFT(A2,1)="A"', fill_color: "FFFFC7CE")
+    s.conditional_format("A2:A4", type: :begins_with, operator: :begins_with, text: "A", formulas: 'LEFT(A2,1)="A"', fill_color: "FFFFC7CE")
   end
 end
 ```
@@ -2607,7 +2607,7 @@ Xlsxrb.write("cf_ends_with.xlsx") do |wb|
     s.row(["100-Z"])
     s.row(["200-Y"])
     s.row(["300-Z"])
-    s.conditional_format("A2:A4", type: :ends_with, operator: :ends_with, text: "Z", formula: 'RIGHT(A2,1)="Z"', fill_color: "FFFFC7CE")
+    s.conditional_format("A2:A4", type: :ends_with, operator: :ends_with, text: "Z", formulas: 'RIGHT(A2,1)="Z"', fill_color: "FFFFC7CE")
   end
 end
 ```
@@ -2638,7 +2638,7 @@ Xlsxrb.write("cf_expression_formula.xlsx") do |wb|
     s.row([20], cell_styles: "center")
     s.row([30], cell_styles: "center")
     s.row([100], cell_styles: "center") # Average is 40. 100 is above average.
-    s.conditional_format("A2:A5", type: :expression, formula: "A2>AVERAGE($A$2:$A$5)", fill_color: "FFFFC7CE")
+    s.conditional_format("A2:A5", type: :expression, formulas: "A2>AVERAGE($A$2:$A$5)", fill_color: "FFFFC7CE")
   end
 end
 ```

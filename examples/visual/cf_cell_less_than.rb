@@ -10,6 +10,6 @@ Xlsxrb.write(output_path) do |wb|
     s.row([25], cell_styles: "center")
     s.row([75], cell_styles: "center")
     s.row([10], cell_styles: "center")
-    s.conditional_format("A2:A4", type: :cell_is, operator: :less_than, formula: "20", fill_color: "FFFFC7CE")
+    s.conditional_format("A2:A4", type: :cell_is, operator: :less_than, formulas: "20", fill_color: "FFFFC7CE")
   end
 end

@@ -1952,9 +1952,9 @@ Xlsxrb.write("conditional_formatting.xlsx") do |wb|
     end
 
     # Highlight scores >= 80 with soft red fill
-    s.conditional_format("A2:A7", type: :cell_is, operator: :greater_than_or_equal, formula: "80", fill_color: "FFC7CE")
+    s.conditional_format("A2:A7", type: :cell_is, operator: :greater_than_or_equal, formulas: "80", fill_color: "FFC7CE")
     # Color scale heatmap on B2:B7
-    s.conditional_format("B2:B7", type: :color_scale, colors: %w[F8696B FFEB84 63BE7B])
+    s.conditional_format("B2:B7", type: :color_scale, color_scale: { colors: %w[F8696B FFEB84 63BE7B] })
   end
 end
 
@@ -3000,7 +3000,7 @@ puts "Sheet properties workbook generated!"`
                   {
                     label: 's.conditional_format',
                     kind: monaco.languages.CompletionItemKind.Snippet,
-                    insertText: 's.conditional_format("${1:A2:A10}", type: :${2:cell_is}, operator: :${3:greater_than}, formula: "${4:100}", fill_color: "${5:FFC7CE}")',
+                    insertText: 's.conditional_format("${1:A2:A10}", type: :${2:cell_is}, operator: :${3:greater_than}, formulas: "${4:100}", fill_color: "${5:FFC7CE}")',
                     insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
                     documentation: 'Add conditional formatting rules',
                     detail: 'xlsxrb conditional formatting',

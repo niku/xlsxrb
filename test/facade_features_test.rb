@@ -209,7 +209,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     workbook = Xlsxrb.build do |w|
       w.sheet("CF") do |s|
         s.row([10, 20, 30])
-        s.conditional_format("A1:C1", type: :cell_is, operator: :greater_than, formula: "15", priority: 1)
+        s.conditional_format("A1:C1", type: :cell_is, operator: :greater_than, formulas: "15", priority: 1)
       end
     end
 
@@ -229,7 +229,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     Xlsxrb.write(tmp.path) do |w|
       w.sheet("CF") do |s|
         s.row([10, 20, 30])
-        s.conditional_format("A1:C1", type: :cell_is, operator: :greater_than, formula: "15", priority: 1)
+        s.conditional_format("A1:C1", type: :cell_is, operator: :greater_than, formulas: "15", priority: 1)
       end
     end
 
@@ -248,7 +248,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.conditional_format("A1:D1",
                              type: :cell_is,
                              operator: :greater_than,
-                             formula: "80",
+                             formulas: "80",
                              priority: 1,
                              fill_color: "FFFFC7CE")
       end
@@ -1707,7 +1707,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.merge("A1:B1")
         s.page_margins(left: 0.5, right: 0.5)
         s.header_footer(odd_header: "&CTest")
-        s.conditional_format("B2", type: :cell_is, operator: :greater_than, formula: "90")
+        s.conditional_format("B2", type: :cell_is, operator: :greater_than, formulas: "90")
       end
       w.core_properties(title: "Combined Stream")
     end
@@ -2075,8 +2075,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "conditional_format raises ArgumentError for an icon_set that is not a Hash" do
-    string = 'Invalid icon_set: "3Arrows" (expected a Hash such as { icon_set: :three_arrows }, or icon_style: :three_arrows for the icons alone)'
-    symbol = "Invalid icon_set: :four_arrows (expected a Hash such as { icon_set: :four_arrows }, or icon_style: :four_arrows for the icons alone)"
+    string = 'Invalid icon_set: "3Arrows" (expected a Hash such as { icon_style: :three_arrows })'
+    symbol = "Invalid icon_set: :four_arrows (expected a Hash such as { icon_style: :four_arrows })"
     [
       ->(definition) { Xlsxrb.build(&definition) },
       ->(definition) { Xlsxrb.write(StringIO.new, &definition) }
@@ -2111,17 +2111,19 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   test "conditional_format takes the icon set forms its error message names" do
     definition = lambda do |w|
       w.sheet("Rules") do |s|
-        s.conditional_format("A1:A5", type: :icon_set, icon_set: { icon_set: :four_arrows })
-        s.conditional_format("B1:B5", type: :icon_set, icon_style: :four_arrows)
+        s.conditional_format("A1:A5", type: :icon_set, icon_set: { icon_style: :four_arrows })
+        # The forms that 0.4.0 rejects give the same rule.
+        s.conditional_format("B1:B5", type: :icon_set, icon_set: { icon_set: :four_arrows })
+        s.conditional_format("C1:C5", type: :icon_set, icon_style: :four_arrows)
       end
     end
     tmp = Tempfile.new(["facade_icon_set_forms", ".xlsx"])
-    Xlsxrb.write(tmp.path, &definition)
+    without_warnings { Xlsxrb.write(tmp.path, &definition) }
 
-    built = Xlsxrb.build(&definition).sheets.first.conditional_formats.map { |rule| rule.to_h[:icon_set][:icon_set] }
-    loaded = Xlsxrb.load(tmp.path).sheets.first.conditional_formats.map { |rule| rule.to_h[:icon_set][:icon_set] }
+    built = without_warnings { Xlsxrb.build(&definition) }.sheets.first.conditional_formats.map { |rule| rule.to_h[:icon_set] }
+    loaded = Xlsxrb.load(tmp.path).sheets.first.conditional_formats.map { |rule| rule.to_h[:icon_set] }
 
-    assert_equal(%i[four_arrows four_arrows], built)
+    assert_equal([:four_arrows] * 3, built.map { |icons| icons[:icon_set] })
     assert_equal(built, loaded)
   ensure
     tmp&.close!
@@ -2133,7 +2135,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.sheet("S") do |s|
         s.row(%w[a b])
         s.row([1, Xlsxrb.formula("=A2*2")])
-        s.conditional_format("A1:A5", type: :expression, formula: "=A1>5", bold: true)
+        s.conditional_format("A1:A5", type: :expression, formulas: "=A1>5", bold: true)
         s.conditional_format("B1:B5", type: :cell_is, operator: :between, formulas: ["=1", "=10"], bold: true)
         s.conditional_format("C1:C5", type: :color_scale, color_scale: { colors: %w[FF0000 00FF00], cfvo: [{ type: :formula, val: "=MIN(C1:C5)" }, { type: :max }] })
         s.data_validation("D1:D5", type: :whole, operator: :between, formula1: "=1", formula2: "=10")
@@ -2202,7 +2204,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       definition = lambda do |w|
         w.sheet("Rules") do |s|
           s.row([1])
-          s.conditional_format("A1:A5", type: :expression, formula: "A1>0", **options)
+          # dxf: warns where it holds nothing but a font and a fill.
+          without_warnings { s.conditional_format("A1:A5", type: :expression, formulas: "A1>0", **options) }
         end
       end
       built = Xlsxrb.build(&definition)
@@ -2219,7 +2222,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "a built icon set holds the name of its icons once, as the one read back does" do
     [{ icon_style: :five_arrows }, { icon_set: :five_arrows }, { "icon_style" => :five_arrows, reverse: nil }].each do |icons|
-      built = Xlsxrb.build { |w| w.sheet("Rules") { |s| s.row([1]) || s.conditional_format("A1:A5", type: :icon_set, icon_set: icons) } }
+      built = without_warnings { Xlsxrb.build { |w| w.sheet("Rules") { |s| s.row([1]) || s.conditional_format("A1:A5", type: :icon_set, icon_set: icons) } } }
       loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
       held = built.sheets[0].conditional_formats[0].icon_set
       assert_equal(%i[cfvo icon_set], held.compact.keys.sort, icons.inspect)
@@ -2267,8 +2270,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     definition = lambda do |w|
       w.sheet("Rules") do |s|
         s.row([1])
-        s.conditional_format("A1:A5", type: :expression, formula: "A1>0", dxf: { font: { bold: true } }, italic: true, fill_color: "FFFF00")
-        s.conditional_format("B1:B5", type: :expression, formula: "B1>0", differential_format_id: 0, bold: true, font: { italic: true }, fill: { foreground_color: "FFFF00" })
+        without_warnings { s.conditional_format("A1:A5", type: :expression, formulas: "A1>0", dxf: { font: { bold: true } }, italic: true, fill_color: "FFFF00") }
+        s.conditional_format("B1:B5", type: :expression, formulas: "B1>0", differential_format_id: 0, bold: true, font: { italic: true }, fill: { foreground_color: "FFFF00" })
       end
     end
     built = nil
@@ -2296,7 +2299,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.conditional_format(columns: 0..1, rows: 1..9) do |cf|
           cf.type = :cell_is
           cf.operator = :greater_than
-          cf.formula = 50
+          cf.formulas = 50
           cf.bold = true
           cf.fill_color = "FFC7CE"
           cf.font_color = "9C0006"
@@ -2309,7 +2312,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         # 4-arrows icon set
         s.conditional_format(columns: 1, rows: 0..9) do |cf|
           cf.type = :icon_set
-          cf.icon_set = { icon_set: :four_arrows }
+          cf.icon_set = { icon_style: :four_arrows }
         end
       end
     end
@@ -2343,7 +2346,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.conditional_format("A1:B5") do |cf|
           cf.type = :cell_is
           cf.operator = :between
-          cf.formula = [2, 4]
+          cf.formulas = [2, 4]
           cf.bold = true
           cf.fill_color = "FFFF00"
         end

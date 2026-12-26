@@ -15,7 +15,7 @@ Xlsxrb.write(output_path) do |wb|
 
     s.conditional_format("A1:D1",
                          type: :cell_is, operator: :greater_than,
-                         formula: "80", priority: 1,
+                         formulas: "80", priority: 1,
                          fill_color: "FFFFC7CE")
   end
 end

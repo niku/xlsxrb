@@ -2799,13 +2799,22 @@ module Xlsxrb
     #
     # @api private
     CELL_STYLE_KEYWORDS = { renames: { outline_level: :i_level }.freeze }.freeze
-    # The keywords of a conditional format whose names change in 0.4.0 (ADR 0039).
+    # The keywords of a conditional format whose names change in 0.4.0 (ADR 0039), and the keywords that
+    # 0.4.0 rejects because another keyword takes the same value: the formulas, and the color, colors,
+    # and icons that belong to the data bar, color scale, and icon set. {warn_dxf_of_font_and_fill}
+    # warns for dxf:.
     #
     # @api private
     CONDITIONAL_FORMAT_KEYWORDS = {
       renames: { standard_deviation: :std_dev, differential_format_id: :dxf_id }.freeze,
-      deprecated: { format_id: :differential_format_id }.freeze
+      deprecated: {
+        format_id: :differential_format_id, formula: :formulas, color: "data_bar: { color: }",
+        colors: "color_scale: { colors: }", icon_style: "icon_set: { icon_style: }"
+      }.freeze
     }.freeze
+    # The name of the icons inside icon_set:, which 0.4.0 takes as icon_style: only.
+    ICON_SET_KEYWORDS = { deprecated: { icon_set: :icon_style }.freeze }.freeze
+    private_constant :ICON_SET_KEYWORDS
     # The index of the differential format of a sort condition, whose name changes in 0.4.0 (ADR 0041).
     SORT_CONDITION_KEYWORDS = { renames: { differential_format_id: :dxf_id }.freeze }.freeze
     # The indexes of the differential formats of a table column, whose names change in 0.4.0 (ADR 0041).
@@ -2898,6 +2907,7 @@ module Xlsxrb
         opts = validate_allowed_keywords(opts, allowed: CONDITIONAL_FORMAT_KEYS, context: "conditional_format", changes: CONDITIONAL_FORMAT_KEYWORDS)
       end
       sqrefs = target_sqrefs(sqref, opts, "conditional format")
+      warn_dxf_of_font_and_fill(opts[:dxf])
       opts = rename_keywords(opts.except(*TARGET_KEYS), CONDITIONAL_FORMAT_FILL_KEYWORDS, "conditional_format")
 
       type = opts[:type] || infer_conditional_format_type(opts)
@@ -2922,6 +2932,21 @@ module Xlsxrb
       opts.update(visual.reject { |_, value| [nil, {}].include?(value) })
 
       sqrefs.map { |ref| opts.merge(sqref: ref) }
+    end
+
+    # Warns that dxf: of a conditional format is rejected from 0.4.0 where it holds a font, a fill,
+    # or both, which font: and fill: take. A format with another part (a border, a number format,
+    # an alignment, or a protection) has no other keyword, so it does not warn.
+    #
+    # @api private
+    #: (untyped dxf) -> void
+    def self.warn_dxf_of_font_and_fill(dxf)
+      others = case dxf
+               when Hash then dxf.compact.keys.map(&:to_s) - %w[font fill]
+               when Elements::DifferentialFormat then [dxf.border, dxf.number_format, dxf.alignment, dxf.protection].compact
+               else return
+               end
+      warn_deprecated_keyword(:dxf, ":font and :fill", "conditional_format") if others.empty?
     end
 
     # Returns the rule type that the given options imply, or nil.
@@ -2995,12 +3020,9 @@ module Xlsxrb
     # @api private
     #: (untyped icons, untyped style) -> Hash[Symbol, untyped]
     def self.normalize_icon_set(icons, style)
-      # icon_set: is the Hash of the icon set, and icon_style: takes the name of the icons alone.
-      icons = conditional_format_part!(:icon_set, icons) do
-        like = icon_style_like(icons).inspect
-        "{ icon_set: #{like} }, or icon_style: #{like} for the icons alone"
-      end
-      icons = validate_allowed_keywords(icons || {}, allowed: CF_ICON_SET_KEYS, context: "icon_set")
+      # icon_set: is the Hash of the icon set, which names its icons as icon_style:.
+      icons = conditional_format_part!(:icon_set, icons) { "{ icon_style: #{icon_style_like(icons).inspect} }" }
+      icons = validate_allowed_keywords(icons || {}, allowed: CF_ICON_SET_KEYS, context: "icon_set", changes: ICON_SET_KEYWORDS)
       style = icons[:icon_set] || style || icons[:icon_style]
       # The rule holds the name of its icons once, as a rule read from a file does.
       icons = icons.except(:icon_style)

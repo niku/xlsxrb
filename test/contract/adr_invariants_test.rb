@@ -153,7 +153,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
         sheet.chart(type: :column, from_column: 5, from_row: 3, to_column: 8, to_row: 10, series: [{ categories: "S1!$A$1:$A$2", values: "S1!$B$1:$B$2" }]).tap { |ret| assert_nil(ret, "#chart must return nil") }
         sheet.shape(preset: :rect, text: "ok", from_column: 5, from_row: 11, to_column: 7, to_row: 12).tap { |ret| assert_nil(ret, "#shape must return nil") }
         sheet.data_validation("C1:C2", list: %w[A B]).tap { |ret| assert_nil(ret, "#data_validation must return nil") }
-        sheet.conditional_format("D1:D2", type: :cell_is, operator: :greater_than, formula: "0", priority: 1, fill_color: "FFDBEAFE").tap { |ret| assert_nil(ret, "#conditional_format must return nil") }
+        sheet.conditional_format("D1:D2", type: :cell_is, operator: :greater_than, formulas: "0", priority: 1, fill_color: "FFDBEAFE").tap { |ret| assert_nil(ret, "#conditional_format must return nil") }
         sheet.row_break(1).tap { |ret| assert_nil(ret, "#row_break must return nil") }
         sheet.column_break(1).tap { |ret| assert_nil(ret, "#column_break must return nil") }
         sheet.page_setup(orientation: :landscape).tap { |ret| assert_nil(ret, "#page_setup must return nil") }
@@ -191,8 +191,8 @@ class AdrInvariantsTest < Test::Unit::TestCase
         s.page_setup(orientation: :landscape, page_order: :over_then_down)
         s.row(["Value", Xlsxrb::Elements::CellError.new(code: "#REF!")], cell_styles: [:styled])
         s.table("A1:B1", columns: %w[Header Err], style: "TableStyleMedium2")
-        s.conditional_format("A1:A1", type: :cell_is, operator: :greater_than_or_equal, formula: "0")
-        s.conditional_format("A1:A1", type: :icon_set, icon_style: :three_arrows)
+        s.conditional_format("A1:A1", type: :cell_is, operator: :greater_than_or_equal, formulas: "0")
+        s.conditional_format("A1:A1", type: :icon_set, icon_set: { icon_style: :three_arrows })
         s.data_validation("A1", type: :text_length, operator: :not_between, formula1: "1", formula2: "5")
         s.shape(preset: :accent_border_callout1, from_column: 0, from_row: 2)
         s.header_footer_image(png, position: :left_header, extension: "png")
@@ -241,7 +241,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       w.sheet("Ok") do |s|
         assert_raises(ArgumentError) { s.conditional_format("A1", type: :cellIs) }
         assert_raises(ArgumentError) { s.conditional_format("A1", type: :time_period, time_period: :last_7_days) }
-        assert_raises(ArgumentError) { s.conditional_format("A1", type: :icon_set, icon_style: :threeArrows) }
+        assert_raises(ArgumentError) { s.conditional_format("A1", type: :icon_set, icon_set: { icon_style: :threeArrows }) }
         assert_raises(ArgumentError) { s.data_validation("A1", type: :textLength) }
         unless defined?(RBS::Test)
           assert_raises(ArgumentError) { s.page_setup(orientation: "landscape") }
@@ -340,7 +340,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       w.cell_style("Total", bold: true)
       w.sheet("S") do |s|
         s.row([1], cell_styles: "Total")
-        s.conditional_format("A1:A9", type: :cell_is, operator: :greater_than, formula: "0", bold: true)
+        s.conditional_format("A1:A9", type: :cell_is, operator: :greater_than, formulas: "0", bold: true)
       end
     end
     [Xlsxrb.build(&definition), Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition)))].each do |workbook|
@@ -720,7 +720,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
         s.row([1, 2, 3])
         s.conditional_format("A1:A3", type: :color_scale, color_scale: { cfvo: [{ type: :min }, { type: :max }], colors: %w[FF0000 00FF00] })
         s.conditional_format("B1:B3", type: :data_bar, data_bar: { cfvo: [{ type: :min }, { type: :max }], color: "0000FF" })
-        s.conditional_format("C1:C3", type: :icon_set, icon_set: { icon_set: :three_arrows, cfvo: [{ type: :percent, val: 0 }, { type: :percent, val: 33 }, { type: :percent, val: 67 }] })
+        s.conditional_format("C1:C3", type: :icon_set, icon_set: { icon_style: :three_arrows, cfvo: [{ type: :percent, val: 0 }, { type: :percent, val: 33 }, { type: :percent, val: 67 }] })
       end
     end
     loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
@@ -1088,7 +1088,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     dsl = lambda do |w|
       w.sheet("S") do |s|
         s.row([1, 2])
-        s.conditional_format("A1:B1", type: :cell_is, operator: :greater_than, formula: "1", dxf: { number_format: { num_fmt_id: 164, format_code: "0.00" } })
+        s.conditional_format("A1:B1", type: :cell_is, operator: :greater_than, formulas: "1", dxf: { number_format: { num_fmt_id: 164, format_code: "0.00" } })
       end
     end
     format = Xlsxrb::Elements::NumberFormat.new(num_fmt_id: 164, format_code: "0.00")
@@ -1373,7 +1373,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
         w.sheet("S") do |s|
           s.row([1, "text"])
           s.row([2])
-          s.conditional_format("A1:A2", type: :cell_is, operator: :greater_than, formula: "1", fill_color: "FFEEAA", bold: true, font_size: 12)
+          s.conditional_format("A1:A2", type: :cell_is, operator: :greater_than, formulas: "1", fill_color: "FFEEAA", bold: true, font_size: 12)
         end
       end],
       "default font" => [{ default_font: { name: "Arial", size: 10 } }, lambda do |w|
@@ -1707,7 +1707,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
           s.conditional_format(+"A1:A2") do |format|
             format.type = :cell_is
             format.operator = :greater_than
-            format.formula = [+"1"]
+            format.formulas = [+"1"]
             format.fill_color = +"FF0000"
             format.font_color = +"00FF00"
             format.font_name = +"Arial"
@@ -1715,12 +1715,12 @@ class AdrInvariantsTest < Test::Unit::TestCase
           end
           s.conditional_format(+"B1:B2") do |format|
             format.type = :color_scale
-            format.colors = [+"FF0000", +"00FF00"]
+            format.color_scale = { colors: [+"FF0000", +"00FF00"] }
             check.call(format)
           end
           s.conditional_format(+"C1:C2") do |format|
             format.type = :data_bar
-            format.color = +"FF0000"
+            format.data_bar = { color: +"FF0000" }
             check.call(format)
           end
           s.conditional_format(+"A1:A2") do |format|

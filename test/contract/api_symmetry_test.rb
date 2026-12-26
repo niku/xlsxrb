@@ -544,7 +544,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
       assert_nil(sheet.table("A3:B4", name: "VoidTbl", columns: %w[C1 C2]))
       assert_nil(sheet.shape(preset: :rect, text: "ok", from_column: 5, from_row: 3, to_column: 6, to_row: 4))
       assert_nil(sheet.data_validation("C1:C2", list: %w[A B]))
-      assert_nil(sheet.conditional_format("D1:D2", type: :cell_is, operator: :greater_than, formula: "0", priority: 1, fill_color: "FFDBEAFE"))
+      assert_nil(sheet.conditional_format("D1:D2", type: :cell_is, operator: :greater_than, formulas: "0", priority: 1, fill_color: "FFDBEAFE"))
       assert_nil(sheet.row_break(1))
       assert_nil(sheet.column_break(1))
       assert_nil(sheet.sparkline_group(sparklines: [{ location: "E1", formula: "A1:B1" }]))

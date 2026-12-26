@@ -131,8 +131,8 @@ class XsdValidationTest < Test::Unit::TestCase
           s.conditional_format("B2:B4",
                                type: :cell_is,
                                operator: :greater_than,
-                               formula: ["150"],
-                               dxf: { font: { bold: true, color: "FF006100" }, fill: { foreground_color: "FFC6EFCE" } })
+                               formulas: ["150"],
+                               font: { bold: true, color: "FF006100" }, fill: { foreground_color: "FFC6EFCE" })
 
           s.data_validation("C2:C4", type: :list, formula1: '"Active,Pending,Closed"')
 
@@ -602,7 +602,7 @@ class XsdValidationTest < Test::Unit::TestCase
           s.row(%w[漢字 かんじ])
           s.phonetic_properties = { font_id: 0, type: :hiragana, alignment: :distributed }
           s.merge("A1:B1")
-          s.conditional_format("A1:B1", type: :cell_is, operator: :not_equal, formula: ["\"\""], bold: true)
+          s.conditional_format("A1:B1", type: :cell_is, operator: :not_equal, formulas: ["\"\""], bold: true)
         end
       end
 
@@ -620,7 +620,7 @@ class XsdValidationTest < Test::Unit::TestCase
       Xlsxrb.write(tmp.path) do |w|
         w.sheet("S") do |s|
           s.row([1, 2])
-          s.conditional_format("A1:B1", type: :cell_is, operator: :greater_than, formula: "0", dxf: { font: font })
+          s.conditional_format("A1:B1", type: :cell_is, operator: :greater_than, formulas: "0", font: font)
         end
       end
 
@@ -695,7 +695,7 @@ class XsdValidationTest < Test::Unit::TestCase
             cf.above_average = true
             cf.equal_average = true
             cf.standard_deviation = 1
-            cf.dxf = { font: { bold: true, color: "FF006100" } }
+            cf.font = { bold: true, color: "FF006100" }
           end
 
           # 2. top10
@@ -704,23 +704,23 @@ class XsdValidationTest < Test::Unit::TestCase
             cf.rank = 3
             cf.percent = false
             cf.bottom = true
-            cf.dxf = { fill: { foreground_color: "FFFFC7CE" } }
+            cf.fill = { foreground_color: "FFFFC7CE" }
           end
 
           # 3. duplicateValues & uniqueValues
-          s.conditional_format("C1:C10", type: :duplicate_values, dxf: { font: { italic: true } })
-          s.conditional_format("C1:C10", type: :unique_values, dxf: { font: { color: "FF0000FF" } })
+          s.conditional_format("C1:C10", type: :duplicate_values, font: { italic: true })
+          s.conditional_format("C1:C10", type: :unique_values, font: { color: "FF0000FF" })
 
           # 4. containsBlanks & notContainsBlanks
-          s.conditional_format("D1:D10", type: :contains_blanks, dxf: { fill: { foreground_color: "FFFFFF00" } })
-          s.conditional_format("D1:D10", type: :not_contains_blanks, dxf: { font: { bold: true } })
+          s.conditional_format("D1:D10", type: :contains_blanks, fill: { foreground_color: "FFFFFF00" })
+          s.conditional_format("D1:D10", type: :not_contains_blanks, font: { bold: true })
 
           # 5. containsErrors & notContainsErrors
-          s.conditional_format("E1:E10", type: :contains_errors, dxf: { fill: { foreground_color: "FFFF0000" } })
-          s.conditional_format("E1:E10", type: :not_contains_errors, dxf: { font: { color: "FF00FF00" } })
+          s.conditional_format("E1:E10", type: :contains_errors, fill: { foreground_color: "FFFF0000" })
+          s.conditional_format("E1:E10", type: :not_contains_errors, font: { color: "FF00FF00" })
 
           # 6. timePeriod
-          s.conditional_format("F1:F10", time_period: :this_month, dxf: { font: { bold: true } })
+          s.conditional_format("F1:F10", time_period: :this_month, font: { bold: true })
         end
       end
 

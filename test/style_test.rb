@@ -189,7 +189,7 @@ class StyleTest < Test::Unit::TestCase
       Xlsxrb.write(path) do |w|
         w.sheet("S") do |s|
           s.row([1, 20])
-          s.conditional_format("A1:B1", type: :cell_is, operator: :greater_than, formula: "15", priority: 1, fill_color: "FFBFBFBF")
+          s.conditional_format("A1:B1", type: :cell_is, operator: :greater_than, formulas: "15", priority: 1, fill_color: "FFBFBFBF")
         end
       end
       out = File.join(dir, "out.xlsx")
@@ -207,12 +207,12 @@ class StyleTest < Test::Unit::TestCase
     build_proc = lambda do |builder|
       builder.sheet("First") do |s|
         s.row([1, 20])
-        s.conditional_format("A1:B1", type: :cell_is, operator: :greater_than, formula: "10", fill_color: "FF00FF00")
+        s.conditional_format("A1:B1", type: :cell_is, operator: :greater_than, formulas: "10", fill_color: "FF00FF00")
       end
       builder.sheet("Second") do |s|
         s.row([5, 30])
-        s.conditional_format("A1:B1", type: :cell_is, operator: :greater_than, formula: "10", fill_color: "FF00FF00")
-        s.conditional_format("A1:B1", type: :cell_is, operator: :less_than, formula: "5", fill_color: "FFFF0000")
+        s.conditional_format("A1:B1", type: :cell_is, operator: :greater_than, formulas: "10", fill_color: "FF00FF00")
+        s.conditional_format("A1:B1", type: :cell_is, operator: :less_than, formulas: "5", fill_color: "FFFF0000")
       end
     end
 

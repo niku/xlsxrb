@@ -1535,10 +1535,16 @@ module Xlsxrb
     # @api private
     CELL_STYLE_KEYWORDS: untyped
 
-    # The keywords of a conditional format whose names change in 0.4.0 (ADR 0039).
+    # The keywords of a conditional format whose names change in 0.4.0 (ADR 0039), and the keywords that
+    # 0.4.0 rejects because another keyword takes the same value: the formulas, and the color, colors,
+    # and icons that belong to the data bar, color scale, and icon set. {warn_dxf_of_font_and_fill}
+    # warns for dxf:.
     #
     # @api private
     CONDITIONAL_FORMAT_KEYWORDS: untyped
+
+    # The name of the icons inside icon_set:, which 0.4.0 takes as icon_style: only.
+    ICON_SET_KEYWORDS: untyped
 
     # The index of the differential format of a sort condition, whose name changes in 0.4.0 (ADR 0041).
     SORT_CONDITION_KEYWORDS: untyped
@@ -1595,6 +1601,14 @@ module Xlsxrb
     # @return [Array<Hash>]
     # : (?String? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
     def self.normalize_conditional_format: (?String? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
+
+    # Warns that dxf: of a conditional format is rejected from 0.4.0 where it holds a font, a fill,
+    # or both, which font: and fill: take. A format with another part (a border, a number format,
+    # an alignment, or a protection) has no other keyword, so it does not warn.
+    #
+    # @api private
+    # : (untyped dxf) -> void
+    def self.warn_dxf_of_font_and_fill: (untyped dxf) -> void
 
     # Returns the rule type that the given options imply, or nil.
     #

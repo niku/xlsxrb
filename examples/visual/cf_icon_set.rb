@@ -9,6 +9,6 @@ Xlsxrb.write(output_path) do |wb|
     s.row([25], cell_styles: "center")
     s.row([50], cell_styles: "center")
     s.row([75], cell_styles: "center")
-    s.conditional_format("A1:A3", type: :icon_set, icon_style: :three_arrows, priority: 1)
+    s.conditional_format("A1:A3", type: :icon_set, icon_set: { icon_style: :three_arrows }, priority: 1)
   end
 end

@@ -407,7 +407,7 @@ class DslHelpersTest < Test::Unit::TestCase
       Xlsxrb::DslHelpers.normalize_data_validation(columns: 0, rows: 1..Xlsxrb::MAX_ROW, list: %w[Yes No])
     end
     assert_raise_message(/\ARow index 1048576 is out of range/) do
-      Xlsxrb::DslHelpers.normalize_conditional_format(columns: 0, rows: 1..Xlsxrb::MAX_ROW, type: :cell_is, operator: :greater_than, formula: "0")
+      Xlsxrb::DslHelpers.normalize_conditional_format(columns: 0, rows: 1..Xlsxrb::MAX_ROW, type: :cell_is, operator: :greater_than, formulas: "0")
     end
     res = Xlsxrb::DslHelpers.normalize_data_validation(columns: 0, rows: 1...Xlsxrb::MAX_ROW, list: %w[Yes No])
     assert_equal("A2:A1048576", res.first[:sqref])
@@ -477,7 +477,7 @@ class DslHelpersTest < Test::Unit::TestCase
       "A1:A10",
       type: :cell_is,
       operator: :greater_than,
-      formula: 100
+      formulas: 100
     )
     assert_equal(1, rules.size)
     assert_equal("A1:A10", rules.first[:sqref])
@@ -492,7 +492,7 @@ class DslHelpersTest < Test::Unit::TestCase
       rows: 1..9,
       type: :cell_is,
       operator: :less_than,
-      formula: 50
+      formulas: 50
     )
     assert_equal(1, rules.size)
     assert_equal("A2:B10", rules.first[:sqref])
@@ -505,7 +505,7 @@ class DslHelpersTest < Test::Unit::TestCase
       rows: 0..4,
       except_rows: 2,
       type: :expression,
-      formula: "C1>0"
+      formulas: "C1>0"
     )
     assert_equal("C1:C2 C4:C5", rules_exc.first[:sqref])
   end
@@ -515,7 +515,7 @@ class DslHelpersTest < Test::Unit::TestCase
     rules2 = Xlsxrb::DslHelpers.normalize_conditional_format(
       "B1:B20",
       type: :color_scale,
-      colors: %w[FFFFFF 5B9BD5]
+      color_scale: { colors: %w[FFFFFF 5B9BD5] }
     )
     cs2 = rules2.first[:color_scale]
     assert_equal([Xlsxrb::Elements::Color.new(rgb: "FFFFFFFF"), Xlsxrb::Elements::Color.new(rgb: "FF5B9BD5")], cs2[:colors])
@@ -539,18 +539,18 @@ class DslHelpersTest < Test::Unit::TestCase
   end
 
   test "normalize_conditional_format auto-completes icon_set with 3, 4, 5 icons" do
-    rules3 = Xlsxrb::DslHelpers.normalize_conditional_format("A1:A5", type: :icon_set, icon_style: :three_arrows)
+    rules3 = Xlsxrb::DslHelpers.normalize_conditional_format("A1:A5", type: :icon_set, icon_set: { icon_style: :three_arrows })
     is3 = rules3.first[:icon_set]
     assert_equal(:three_arrows, is3[:icon_set])
     assert_equal(3, is3[:cfvo].size)
 
-    rules4 = Xlsxrb::DslHelpers.normalize_conditional_format("A1:A5", type: :icon_set, icon_style: :four_rating)
+    rules4 = Xlsxrb::DslHelpers.normalize_conditional_format("A1:A5", type: :icon_set, icon_set: { icon_style: :four_rating })
     is4 = rules4.first[:icon_set]
     assert_equal(:four_rating, is4[:icon_set])
     assert_equal(4, is4[:cfvo].size)
     assert_equal(%w[0 25 50 75], is4[:cfvo].map { |c| c[:val] })
 
-    rules5 = Xlsxrb::DslHelpers.normalize_conditional_format("A1:A5", type: :icon_set, icon_style: :five_quarters)
+    rules5 = Xlsxrb::DslHelpers.normalize_conditional_format("A1:A5", type: :icon_set, icon_set: { icon_style: :five_quarters })
     is5 = rules5.first[:icon_set]
     assert_equal(:five_quarters, is5[:icon_set])
     assert_equal(5, is5[:cfvo].size)
@@ -561,7 +561,7 @@ class DslHelpersTest < Test::Unit::TestCase
     rules = Xlsxrb::DslHelpers.normalize_conditional_format("C1:C10") do |cf|
       cf.type = :cell_is
       cf.operator = :greater_than
-      cf.formula = 100
+      cf.formulas = 100
       cf.bold = true
       cf.fill_color = "FF0000"
       cf.above_average = true
@@ -597,21 +597,23 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(:last7_days, rules_tp.first[:time_period])
 
     # Validates nested font/fill/dxf hashes in conditional formatting
-    cf_dxf = Xlsxrb::DslHelpers.normalize_conditional_format(
-      "D1:D10",
-      type: :cell_is,
-      operator: :equal,
-      formula: "0",
-      font: { underline: :double },
-      fill: { pattern: :none },
-      dxf: { font: { scheme: :minor }, fill: { pattern: :solid } }
-    )
+    cf_dxf = without_warnings do
+      Xlsxrb::DslHelpers.normalize_conditional_format(
+        "D1:D10",
+        type: :cell_is,
+        operator: :equal,
+        formulas: "0",
+        font: { underline: :double },
+        fill: { pattern: :none },
+        dxf: { font: { scheme: :minor }, fill: { pattern: :solid } }
+      )
+    end
     assert_equal(:minor, cf_dxf.first[:dxf][:font][:scheme])
     assert_raise(ArgumentError) do
       Xlsxrb::DslHelpers.normalize_conditional_format("D1:D10", time_period: :last_7_days)
     end
     assert_raise(ArgumentError) do
-      Xlsxrb::DslHelpers.normalize_conditional_format("D1:D10", type: :cell_is, dxf: { font: { underline: "double" } })
+      without_warnings { Xlsxrb::DslHelpers.normalize_conditional_format("D1:D10", type: :cell_is, dxf: { font: { underline: "double" } }) }
     end
 
     # Rank inference -> top10
@@ -1045,24 +1047,26 @@ class DslHelpersTest < Test::Unit::TestCase
 
   test "normalize_conditional_format takes the colors of a fill under their spelled-out names and warns for the shortened ones" do
     line = __LINE__ + 1
-    rule = ->(**opts) { Xlsxrb::DslHelpers.normalize_conditional_format("A1", type: :expression, formula: "A1>0", **opts).first }
+    rule = ->(**opts) { Xlsxrb::DslHelpers.normalize_conditional_format("A1", type: :expression, formulas: "A1>0", **opts).first }
     message = ->(key, part, replacement) { "[Xlsxrb DEPRECATION] keyword #{key.inspect} for conditional_format #{part} is deprecated; use #{replacement.inspect}. It will be rejected in version 0.4.0.\n" }
     stored = { pattern: :dark_gray, fg_color: "FF0000", bg_color: "00FF00" }
     quiet = capture_warnings do
       assert_equal(stored, rule.call(fill: { pattern: :dark_gray, foreground_color: "FF0000", background_color: "00FF00" })[:fill])
-      assert_equal({ font: { bold: true }, fill: stored }, rule.call(dxf: { font: { bold: true }, fill: { pattern: :dark_gray, foreground_color: "FF0000", background_color: "00FF00" } })[:dxf])
       assert_equal([nil, :expression], rule.call(fill: nil).values_at(:fill, :type))
       # The targets are not options of the rule.
       assert_equal([{ sqref: "A1:A1048576", type: :expression }], Xlsxrb::DslHelpers.normalize_conditional_format(columns: 0, type: :expression))
     end
     assert_equal("", quiet)
+    without_warnings do
+      assert_equal({ font: { bold: true }, fill: stored }, rule.call(dxf: { font: { bold: true }, fill: { pattern: :dark_gray, foreground_color: "FF0000", background_color: "00FF00" } })[:dxf])
+    end
 
     warnings = capture_warnings { assert_equal(stored, rule.call(fill: stored)[:fill]) }
     assert_equal([message.call(:fg_color, "fill", :foreground_color), message.call(:bg_color, "fill", :background_color)], warnings.lines.map { |text| text.sub(/\A.*?: warning: /, "") })
     # Under RBS runtime checks the caller the library asks about is their wrapper.
     assert_equal(["#{__FILE__}:#{line}"], warnings.lines.map { |text| text[/\A(.*?): warning: /, 1] }.uniq) unless defined?(RBS::Test)
     warnings = capture_warnings { assert_equal({ fill: { bg_color: "00FF00" } }, rule.call(dxf: { fill: { bg_color: "00FF00" } })[:dxf]) }
-    assert_equal(message.call(:bg_color, "dxf fill", :background_color), warnings.sub(/\A.*?: warning: /, ""))
+    assert_equal(message.call(:bg_color, "dxf fill", :background_color), warnings.lines.last.sub(/\A.*?: warning: /, ""))
 
     assert_raise(ArgumentError.new("conditional_format fill takes :foreground_color or :fg_color, not both")) { capture_warnings { rule.call(fill: { foreground_color: "FF0000", fg_color: "FF0000" }) } }
     assert_raise(ArgumentError.new("conditional_format dxf fill takes :background_color or :bg_color, not both")) { capture_warnings { rule.call(dxf: { fill: { bg_color: "FF0000", background_color: "FF0000" } }) } }
@@ -1171,12 +1175,13 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal({ std_dev: 1, type: :above_average }, cf.call(standard_deviation: 1))
     assert_equal({}, cf.call)
     assert_equal({ stop_if_true: true }, cf.call(stop_if_true: true))
-    assert_equal({ type: :cell_is, formulas: %w[1 2] }, cf.call(type: :cell_is, formula: 9, formulas: [1, 2]))
-    assert_equal({ type: :cell_is, formulas: %w[9] }, cf.call(type: :cell_is, formula: 9))
-    assert_equal({ type: :cell_is }, cf.call(type: :cell_is, formula: 9, formulas: nil))
+    assert_equal("", capture_warnings { assert_equal([%w[1 2], %w[9], %w[9], nil], [[1, 2], 9, "=9", nil].map { |given| cf.call(formulas: given)[:formulas] }) })
     assert_equal("", capture_warnings { assert_equal([{ dxf_id: 3 }, { dxf_id: nil }], [cf.call(differential_format_id: 3), cf.call(differential_format_id: nil)]) })
     # The names that 0.4.0 rejects are read as before.
     without_warnings do
+      assert_equal({ type: :cell_is, formulas: %w[1 2] }, cf.call(type: :cell_is, formula: 9, formulas: [1, 2]))
+      assert_equal({ type: :cell_is, formulas: %w[9] }, cf.call(type: :cell_is, formula: 9))
+      assert_equal({ type: :cell_is }, cf.call(type: :cell_is, formula: 9, formulas: nil))
       assert_equal({ dxf_id: 3 }, cf.call(format_id: 3))
       assert_equal({ dxf_id: 4 }, cf.call(format_id: 3, dxf_id: 4))
       assert_equal({ dxf_id: 4 }, cf.call(format_id: 3, differential_format_id: 4))
@@ -1189,9 +1194,68 @@ class DslHelpersTest < Test::Unit::TestCase
     [
       { type: "cellIs" }, { operator: "equal" }, { time_period: "today" }, { underline: "single" }, { font: { underline: "single" } },
       { fill: { pattern: "solid" } }, { dxf: { font: { underline: "single" } } }, { dxf: { fill: { pattern: "solid" } } }
-    ].each { |given| assert_raise(ArgumentError, given.inspect) { cf.call(**given) } }
+    ].each { |given| assert_raise(ArgumentError, given.inspect) { without_warnings { cf.call(**given) } } }
     dxf = Xlsxrb::Elements::DifferentialFormat.new(font: { bold: true })
-    assert_equal({ dxf: dxf }, cf.call(dxf: dxf))
+    assert_equal({ dxf: dxf }, without_warnings { cf.call(dxf: dxf) })
+  end
+
+  test "normalize_conditional_format warns for a keyword that another keyword of the rule replaces, and reads it as before" do
+    helpers = Xlsxrb::DslHelpers
+    cf = ->(**opts) { Xlsxrb::DslHelpers.normalize_conditional_format("A1", **opts).first.except(:sqref) }
+    rejected = ->(old, new, context = "conditional_format") { "keyword #{old.inspect} for #{context} is deprecated; use #{new}. It will be rejected in version 0.4.0." }
+    red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
+    three = %w[0 33 67].map { |val| { type: :percent, val: val } }
+    two = [{ type: :min }, { type: :max }]
+
+    # The keywords that stay give no warning.
+    kept = capture_warnings do
+      assert_equal({ type: :cell_is, formulas: %w[1] }, cf.call(type: :cell_is, formulas: "1"))
+      assert_equal({ type: :color_scale, color_scale: { colors: [red, red], cfvo: two } }, cf.call(type: :color_scale, color_scale: { colors: %w[FF0000 FF0000] }))
+      assert_equal({ type: :data_bar, data_bar: { color: red } }, cf.call(type: :data_bar, data_bar: { color: "FF0000" }))
+      assert_equal({ type: :icon_set, icon_set: { icon_set: :three_flags, cfvo: three } }, cf.call(type: :icon_set, icon_set: { icon_style: :three_flags }))
+      assert_equal({ font: { bold: true }, fill: { pattern: :solid } }, cf.call(font: { bold: true }, fill: { pattern: :solid }))
+    end
+    assert_equal("", kept)
+
+    # Each of the others warns where it is given and gives what it gave.
+    assert_deprecated(rejected.call(:formula, ":formulas")) { assert_equal(%w[1], helpers.normalize_conditional_format("A1", formula: "1").first[:formulas]) }
+    assert_deprecated(rejected.call(:colors, "color_scale: { colors: }")) { assert_equal([red, red], helpers.normalize_conditional_format("A1", type: :color_scale, colors: %w[FF0000 FF0000]).first[:color_scale][:colors]) }
+    assert_deprecated(rejected.call(:color, "data_bar: { color: }")) { assert_equal("FF0000", helpers.normalize_conditional_format("A1", type: :data_bar, color: "FF0000").first[:color]) }
+    assert_deprecated(rejected.call(:icon_style, "icon_set: { icon_style: }")) { assert_equal(:three_flags, helpers.normalize_conditional_format("A1", type: :icon_set, icon_style: :three_flags).first[:icon_set][:icon_set]) }
+    assert_deprecated(rejected.call(:icon_set, ":icon_style", "icon_set")) { assert_equal(:three_flags, helpers.normalize_conditional_format("A1", icon_set: { "icon_set" => :three_flags }).first[:icon_set][:icon_set]) }
+    # dxf: warns where font: and fill: take all that it holds, as a Hash or as a differential format.
+    font = { bold: true }
+    format = Xlsxrb::Elements::DifferentialFormat.new(font: font, fill: { pattern: :solid })
+    assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal({ font: font }, helpers.normalize_conditional_format("A1", dxf: { font: font }).first[:dxf]) }
+    assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal({ "fill" => nil, font: font, border: nil }, helpers.normalize_conditional_format("A1", dxf: { "fill" => nil, font: font, border: nil }).first[:dxf]) }
+    assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal({}, helpers.normalize_conditional_format("A1", dxf: {}).first[:dxf]) }
+    assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal({ fill: { pattern: :solid } }, helpers.normalize_conditional_format("A1", dxf: { fill: { pattern: :solid } }).first[:dxf]) }
+    assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal({ "font" => font }, helpers.normalize_conditional_format("A1", dxf: { "font" => font }).first[:dxf]) }
+    assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal({ "fill" => { pattern: :solid } }, helpers.normalize_conditional_format("A1", dxf: { "fill" => { pattern: :solid } }).first[:dxf]) }
+    assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal(format, helpers.normalize_conditional_format("A1", dxf: format).first[:dxf]) }
+    assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal({ font: font }, helpers.normalize_conditional_format("A1") { |rule| rule.dxf = { font: font } }.first[:dxf]) }
+    # No other keyword takes a border, a number format, an alignment, or a protection, so a format with one of them is quiet.
+    others = { border: { left: { style: :thin } }, number_format: { format_code: "0.00" }, alignment: { horizontal: :center }, protection: { locked: false } }
+    quiet = capture_warnings do
+      others.each { |part, value| assert_equal({ font: font, part => value }, cf.call(dxf: { font: font, part => value })[:dxf]) }
+      assert_equal({ "border" => {} }, cf.call(dxf: { "border" => {} })[:dxf])
+      others.each { |part, value| assert_equal(format.with(part => value), cf.call(dxf: format.with(part => value))[:dxf]) }
+      assert_equal([nil, false], [cf.call(dxf: nil)[:dxf], cf.call(dxf: false)[:dxf]])
+    end
+    assert_equal("", quiet)
+    assert_deprecated(rejected.call(:formula, ":formulas", "ConditionalFormatBuilder")) { assert_equal(%w[1], helpers.normalize_conditional_format("A1", formula: "1") { |rule| rule.priority = 1 }.first[:formulas]) }
+    assert_deprecated(rejected.call(:colors, "color_scale: { colors: }", "ConditionalFormatBuilder")) { assert_equal([red], helpers.normalize_conditional_format("A1", type: :color_scale, colors: [:red]) { |rule| rule.priority = 1 }.first[:color_scale][:colors]) }
+
+    # A value given both ways is read as the 0.3 series reads it: the keyword that stays wins.
+    without_warnings do
+      assert_equal(%w[1 2], cf.call(formula: 9, formulas: [1, 2])[:formulas])
+      assert_equal([red], cf.call(type: :color_scale, colors: %w[00FF00 00FF00], color_scale: { colors: [:red] })[:color_scale][:colors])
+      assert_equal(:four_arrows, cf.call(icon_style: :three_flags, icon_set: { icon_set: :four_arrows })[:icon_set][:icon_set])
+      assert_equal(:four_arrows, cf.call(icon_set: { icon_style: :three_flags, icon_set: :four_arrows })[:icon_set][:icon_set])
+    end
+    # A misspelled keyword is answered with a keyword that stays.
+    assert_raise(ArgumentError.new("unknown keyword: :formule for conditional_format; did you mean :formulas?")) { cf.call(formule: 1) }
+    assert_raise(ArgumentError.new("unknown keyword: :icon_styl for icon_set; did you mean :icon_style?")) { cf.call(icon_set: { icon_styl: 1 }) }
   end
 
   test "normalize_conditional_format completes color scales, data bars, and icon sets" do
@@ -1217,7 +1281,7 @@ class DslHelpersTest < Test::Unit::TestCase
       { icon_set: { icon_style: :five_arrows }, icon_style: :three_flags } => { icon_set: { icon_set: :three_flags, cfvo: %w[0 33 67].map { |val| { type: :percent, val: val } } } },
       { icon_set: { icon_style: :five_arrows, cfvo: own } } => { icon_set: { icon_set: :five_arrows, cfvo: own_out } },
       { icon_set: { "icon_style" => nil, reverse: true } } => { icon_set: { reverse: true } }
-    }.each { |given, expected| assert_equal(given.slice(:type).merge(expected), cf.call(**given), given.inspect) }
+    }.each { |given, expected| assert_equal(given.slice(:type).merge(expected), without_warnings { cf.call(**given) }, given.inspect) }
     assert_equal([{ type: :num, val: 1 }, { type: nil, val: nil }, { gte: true }], own)
 
     {
@@ -1226,7 +1290,7 @@ class DslHelpersTest < Test::Unit::TestCase
       { icon_set: { zzz: 1 } } => "unknown keyword: :zzz for icon_set",
       { zzzzzz: 1 } => "unknown keyword: :zzzzzz for conditional_format"
     }.each { |given, message| assert_raise(ArgumentError.new(message)) { cf.call(**given) } }
-    error = assert_raise(ArgumentError) { cf.call(type: :icon_set, icon_style: "3Flags") }
+    error = assert_raise(ArgumentError) { cf.call(type: :icon_set, icon_set: { icon_style: "3Flags" }) }
     assert_match(/\AInvalid icon_style: "3Flags" /, error.message)
     error = assert_raise(ArgumentError) { cf.call(data_bar: { cfvo: [{ type: "num" }] }) }
     assert_match(/\AInvalid type: "num" /, error.message)
@@ -1255,7 +1319,7 @@ class DslHelpersTest < Test::Unit::TestCase
 
   test "normalize_conditional_format raises for a color_scale, data_bar, or icon_set that is not a Hash" do
     cf = ->(**opts) { Xlsxrb::DslHelpers.normalize_conditional_format("A1:A9", **opts).first.except(:sqref) }
-    icons = "(expected a Hash such as { icon_set: %<style>s }, or icon_style: %<style>s for the icons alone)"
+    icons = "(expected a Hash such as { icon_style: %<style>s })"
     bar = '(expected a Hash such as { color: "5A8DD4" }, or type: :data_bar alone for the bar of the defaults)'
     {
       { type: :data_bar, data_bar: true } => "Invalid data_bar: true #{bar}",
@@ -1267,7 +1331,7 @@ class DslHelpersTest < Test::Unit::TestCase
       { type: :icon_set, icon_set: :four_arrows } => "Invalid icon_set: :four_arrows #{format(icons, style: ":four_arrows")}",
       { icon_set: :four_arrows, icon_style: :five_arrows } => "Invalid icon_set: :four_arrows #{format(icons, style: ":four_arrows")}",
       { icon_set: 5 } => "Invalid icon_set: 5 #{format(icons, style: ":three_arrows")}"
-    }.each { |given, message| assert_raise(ArgumentError.new(message), given.inspect) { cf.call(**given) } }
+    }.each { |given, message| assert_raise(ArgumentError.new(message), given.inspect) { without_warnings { cf.call(**given) } } }
 
     # The Hashes the messages show are taken.
     red = Xlsxrb::Elements::Color.new(rgb: "FFF8696B")
@@ -1275,8 +1339,7 @@ class DslHelpersTest < Test::Unit::TestCase
     four = %w[0 25 50 75].map { |val| { type: :percent, val: val } }
     {
       { color_scale: { colors: %w[F8696B 63BE7B] } } => { color_scale: { colors: [red, green], cfvo: [{ type: :min }, { type: :max }] } },
-      { type: :icon_set, icon_set: { icon_set: :four_arrows } } => { type: :icon_set, icon_set: { icon_set: :four_arrows, cfvo: four } },
-      { type: :icon_set, icon_style: :four_arrows } => { type: :icon_set, icon_set: { icon_set: :four_arrows, cfvo: four } },
+      { type: :icon_set, icon_set: { icon_style: :four_arrows } } => { type: :icon_set, icon_set: { icon_set: :four_arrows, cfvo: four } },
       { type: :data_bar, data_bar: { color: "5A8DD4" } } => { type: :data_bar, data_bar: { color: Xlsxrb::Elements::Color.new(rgb: "FF5A8DD4") } },
       { type: :data_bar } => { type: :data_bar },
       # nil and false stand for a part that is not given.
@@ -1284,7 +1347,7 @@ class DslHelpersTest < Test::Unit::TestCase
       { type: :data_bar, data_bar: false } => { type: :data_bar, data_bar: false },
       { type: :color_scale, color_scale: false, colors: %w[F8696B 63BE7B] } => { type: :color_scale, color_scale: { colors: [red, green], cfvo: [{ type: :min }, { type: :max }] } },
       { type: :icon_set, icon_set: false, icon_style: :four_arrows } => { type: :icon_set, icon_set: { icon_set: :four_arrows, cfvo: four } }
-    }.each { |given, expected| assert_equal(expected, cf.call(**given), given.inspect) }
+    }.each { |given, expected| assert_equal(expected, without_warnings { cf.call(**given) }, given.inspect) }
   end
 
   test "hyperlinks_by_ref returns the links by the uppercase reference of their cell, the last one of a cell" do
@@ -1352,7 +1415,7 @@ class DslHelpersTest < Test::Unit::TestCase
   test "the formulas of a conditional format, a data validation, and a table column lose one leading =" do
     helpers = Xlsxrb::DslHelpers
     cf = ->(**opts) { helpers.normalize_conditional_format("A1:A9", **opts).first }
-    assert_equal(["A1>5"], cf.call(type: :expression, formula: "=A1>5")[:formulas])
+    assert_equal(["A1>5"], cf.call(type: :expression, formulas: "=A1>5")[:formulas])
     assert_equal(["1", "=10", "A1"], cf.call(type: :cell_is, formulas: ["=1", "==10", :"=A1"])[:formulas])
     assert_equal(%w[1 10], cf.call(type: :cell_is, formulas: [1, "10"])[:formulas])
     scale = cf.call(type: :color_scale, color_scale: { colors: %w[FF0000 00FF00], cfvo: [{ type: :formula, val: "=MIN(A1:A9)" }, { type: :num, val: 5 }] })
@@ -2082,8 +2145,8 @@ class DslHelpersTest < Test::Unit::TestCase
 
   test "rules given with a block start from the arguments and drop the options that locate them" do
     helpers = Xlsxrb::DslHelpers
-    formats = helpers.normalize_conditional_format("A1", operator: :equal, formula: 1) do |rule|
-      assert_equal(["A1", :equal, 1], [rule.sqref, rule.operator, rule.formula])
+    formats = helpers.normalize_conditional_format("A1", operator: :equal, formulas: 1) do |rule|
+      assert_equal(["A1", :equal, 1], [rule.sqref, rule.operator, rule.formulas])
       rule.type = :cell_is
     end
     assert_equal([{ operator: :equal, type: :cell_is, formulas: ["1"], sqref: "A1" }], formats)
@@ -2104,10 +2167,12 @@ class DslHelpersTest < Test::Unit::TestCase
 
     normalize = ->(**opts) { Xlsxrb::DslHelpers.normalize_conditional_format("A1", **opts).first.except(:sqref) }
     unused = { colors: %i[red blue], icon_style: :three_arrows }
-    assert_equal({}, normalize.call(**unused))
-    assert_equal({ type: :data_bar, data_bar: false }, normalize.call(type: :data_bar, data_bar: false, **unused))
+    without_warnings do
+      assert_equal({}, normalize.call(**unused))
+      assert_equal({ type: :data_bar, data_bar: false }, normalize.call(type: :data_bar, data_bar: false, **unused))
+      assert_equal({ dxf: { font: nil } }, normalize.call(dxf: { font: nil }))
+    end
     assert_equal({ data_bar: { cfvo: "x" } }, normalize.call(data_bar: { cfvo: "x" }))
-    assert_equal({ dxf: { font: nil } }, normalize.call(dxf: { font: nil }))
     assert_equal({ font: nil }, normalize.call(font: nil))
     assert_equal([false, nil, { cfvo: "x" }], [false, nil, { cfvo: "x" }].map { |bar| Xlsxrb::DslHelpers.normalize_data_bar(bar) })
     assert_equal({ cfvo: 5 }, Xlsxrb::DslHelpers.normalize_cfvo_option({ cfvo: 5 }))

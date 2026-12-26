@@ -306,7 +306,7 @@ module Xlsxrb
         sheet.comment("A2", "Comment note", author: "QA") if feature_set[:comments]
         sheet.threaded_comment("B2", "Thread note", author: "Reviewer") if feature_set[:threaded_comments]
         sheet.data_validation("C8:C8", list: %w[Open Closed]) if feature_set[:data_validations]
-        sheet.conditional_format("E2:E5", type: :cell_is, operator: :greater_than, formula: "1500", priority: 1, fill_color: "FFDBEAFE") if feature_set[:conditional_formats]
+        sheet.conditional_format("E2:E5", type: :cell_is, operator: :greater_than, formulas: "1500", priority: 1, fill_color: "FFDBEAFE") if feature_set[:conditional_formats]
         sheet.table("A1:E5", name: "SalesTable", columns: %w[ID Region Quarter Date Amount]) if feature_set[:tables]
 
         if feature_set[:auto_filter_and_sort]

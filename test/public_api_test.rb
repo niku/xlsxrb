@@ -742,7 +742,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.hyperlink("B1:C1", location: "S!A1")
         s.table("A1:D3", name: "T", columns: %w[a b c d], style: "TableStyleMedium2", show_row_stripes: true)
         s.data_validation("E1:E5", type: :whole, operator: :between, formula1: "1", formula2: "10", prompt: "p")
-        s.conditional_format("A2:A3", type: :expression, formula: "A2>1", bold: true)
+        s.conditional_format("A2:A3", type: :expression, formulas: "A2>1", bold: true)
         s.conditional_format("B2:B3", type: :data_bar)
         s.comment("B1", "note", author: "me")
         s.threaded_comment("C1", "thread", author: "me", id: "{00000000-0000-0000-0000-000000000001}", created_at: "2026-01-01T00:00:00Z")
@@ -1014,7 +1014,7 @@ class PublicApiTest < Test::Unit::TestCase
 
   test "the DSL takes an index into the styles under a name that spells out the words before _id, and the shortened names warn" do
     sheet = { part: "xl/worksheets/sheet1.xml" }
-    rule = { type: :cell_is, operator: :greater_than, formula: "1" }
+    rule = { type: :cell_is, operator: :greater_than, formulas: "1" }
     assert_renamed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "conditional_format", xml: 'operator="greaterThan" dxfId="0"') { |s, id| s.conditional_format("A1:A9", **rule, **id) }
     assert_renamed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "ConditionalFormatBuilder", xml: 'operator="greaterThan" dxfId="0"') { |s, id| s.conditional_format("A1:A9", **rule, **id) { |cf| cf.priority = 1 } }
     assert_renamed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "sort_state conditions", xml: '<sortCondition ref="A1:A2" sortBy="cellColor" dxfId="0"/>') { |s, id| (s.auto_filter = "A1:B2") && s.sort_state("A1:B2", [{ ref: "A1:A2", sort_by: "cellColor", **id }]) }
@@ -1048,6 +1048,89 @@ class PublicApiTest < Test::Unit::TestCase
     built = Xlsxrb.build(&definition)
     written = Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition)))
     [built, written].each { |workbook| assert_equal("", capture_warnings { assert_equal([0, 0, 0], workbook.sheets[0].conditional_formats.map(&:differential_format_id)) }) }
+  end
+
+  test "conditional_format warns for a keyword or a method that another one replaces, and writes what it wrote" do
+    rules = lambda do |mode, &define|
+      definition = ->(w) { w.sheet("S") { |s| define.call(s) || s.row([1]) } }
+      bytes = mode == :build ? Xlsxrb.write(Xlsxrb.build(&definition)) : Xlsxrb.write(&definition)
+      Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/worksheets/sheet1.xml").force_encoding(Encoding::UTF_8)[%r{<cfRule.*</cfRule>}] }
+    end
+    rejected = ->(old, new, context) { "[Xlsxrb DEPRECATION] keyword #{old.inspect} for #{context} is deprecated; use #{new}. It will be rejected in version 0.4.0.\n" }
+    # Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn too.
+    quiet = ->(&write) { defined?(RBS::Test) ? assert_not_include(capture_warnings(&write), "keyword") : assert_equal("", capture_warnings(&write)) }
+    flags = '<iconSet iconSet="3Flags"><cfvo type="percent" val="0"/><cfvo type="percent" val="33"/><cfvo type="percent" val="67"/></iconSet>'
+    scale = '<colorScale><cfvo type="min"/><cfvo type="max"/><color rgb="FFFF0000"/><color rgb="FF00FF00"/></colorScale>'
+    # The keywords that stay, the keywords that go, what replaces them in the message, and what both write.
+    [
+      [{ type: :cell_is, operator: :between, formulas: %w[1 2] }, { type: :cell_is, operator: :between, formula: %w[1 2] }, :formula, ":formulas", "<formula>1</formula><formula>2</formula>"],
+      [{ type: :expression, formulas: "A1>0" }, { type: :expression, formula: "A1>0" }, :formula, ":formulas", "<formula>A1&gt;0</formula>"],
+      [{ type: :color_scale, color_scale: { colors: %w[FF0000 00FF00] } }, { type: :color_scale, colors: %w[FF0000 00FF00] }, :colors, "color_scale: { colors: }", scale],
+      [{ type: :icon_set, icon_set: { icon_style: :three_flags } }, { type: :icon_set, icon_style: :three_flags }, :icon_style, "icon_set: { icon_style: }", flags]
+    ].each do |kept, gone, keyword, replacement, xml|
+      %i[build stream].each do |mode|
+        quiet.call { assert_include(rules.call(mode) { |s| s.conditional_format("A1:A9", **kept) }, xml, "#{mode} #{kept}") }
+        { "conditional_format" => ->(s) { s.conditional_format("A1:A9", **gone) }, "ConditionalFormatBuilder" => ->(s) { s.conditional_format("A1:A9", **gone) { |cf| cf.priority = 1 } } }.each do |context, define|
+          warnings = capture_warnings { assert_include(rules.call(mode, &define), xml, "#{mode} #{gone}") }
+          assert_equal([rejected.call(keyword, replacement, context)], warnings.lines.map { |line| line.sub(/\A.*?: warning: /, "") }.uniq, "#{mode} #{gone}") unless defined?(RBS::Test)
+        end
+      end
+    end
+    # The name of the icons inside icon_set:.
+    %i[build stream].each do |mode|
+      warnings = capture_warnings { assert_include(rules.call(mode) { |s| s.conditional_format("A1:A9", type: :icon_set, icon_set: { icon_set: :three_flags }) }, flags) }
+      assert_equal([rejected.call(:icon_set, ":icon_style", "icon_set")], warnings.lines.map { |line| line.sub(/\A.*?: warning: /, "") }) unless defined?(RBS::Test)
+    end
+    # The color of a data bar. A stream writes the color given beside the bar as it is given.
+    bar = ->(rgb) { %(<dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="#{rgb}"/></dataBar>) }
+    { build: "FFFF0000", stream: "FF0000" }.each do |mode, beside|
+      quiet.call { assert_include(rules.call(mode) { |s| s.conditional_format("A1:A9", type: :data_bar, data_bar: { color: "FF0000" }) }, bar.call("FFFF0000")) }
+      warnings = capture_warnings { assert_include(rules.call(mode) { |s| s.conditional_format("A1:A9", type: :data_bar, color: "FF0000") }, bar.call(beside)) }
+      assert_equal([rejected.call(:color, "data_bar: { color: }", "conditional_format")], warnings.lines.map { |line| line.sub(/\A.*?: warning: /, "") }) unless defined?(RBS::Test)
+    end
+    # dxf: warns where font: and fill: take what it holds, and both write one format.
+    format = { font: { bold: true }, fill: { pattern: :solid, foreground_color: "FFFF00" } }
+    %i[build stream].each do |mode|
+      quiet.call { assert_include(rules.call(mode) { |s| s.conditional_format("A1:A9", type: :expression, formulas: "A1>0", **format) }, 'dxfId="0"') }
+      warnings = capture_warnings { assert_include(rules.call(mode) { |s| s.conditional_format("A1:A9", type: :expression, formulas: "A1>0", dxf: format) }, 'dxfId="0"') }
+      assert_equal([rejected.call(:dxf, ":font and :fill", "conditional_format")], warnings.lines.map { |line| line.sub(/\A.*?: warning: /, "") }) unless defined?(RBS::Test)
+      quiet.call { assert_include(rules.call(mode) { |s| s.conditional_format("A1:A9", type: :expression, formulas: "A1>0", dxf: { border: { left: { style: :thin } } }) }, 'dxfId="0"') }
+    end
+
+    # The methods of the block.
+    built = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        s.conditional_format("A1:A9", type: :cell_is, operator: :between) do |cf|
+          assert_equal("", capture_warnings { assert_equal([nil, %w[1 2], %w[1 2]], [cf.formulas, cf.public_send(:formulas=, %w[1 2]), cf.formulas]) })
+          assert_true(cf.formulas.frozen?)
+          assert_deprecated("ConditionalFormatBuilder#formula is deprecated and will be removed in 0.4.0; use formulas.") { assert_nil(cf.formula) }
+          assert_deprecated("ConditionalFormatBuilder#formula= is deprecated and will be removed in 0.4.0; use formulas=.") { assert_equal("9", cf.public_send(:formula=, "9")) }
+          # What formulas= set is read before what formula= set, as the keywords are.
+          assert_equal([%w[1 2], "9"], [cf.formulas, without_warnings { cf.formula }])
+        end
+        s.conditional_format("B1:B9", type: :expression) do |cf|
+          without_warnings { cf.formula = "B1>0" }
+          assert_equal("B1>0", cf.formulas)
+          assert_equal("", capture_warnings { assert_equal([{ border: {} }, { border: {} }], [cf.public_send(:dxf=, { border: {} }), cf.dxf]) })
+        end
+        s.conditional_format("C1:C9", type: :color_scale) do |cf|
+          assert_deprecated("ConditionalFormatBuilder#colors= is deprecated and will be removed in 0.4.0; use color_scale = { colors: }.") { assert_equal(%w[FF0000], cf.public_send(:colors=, %w[FF0000])) }
+          assert_deprecated("ConditionalFormatBuilder#colors is deprecated and will be removed in 0.4.0; use color_scale.") { assert_equal(%w[FF0000], cf.colors) }
+        end
+        s.conditional_format("D1:D9", type: :data_bar) do |cf|
+          assert_deprecated("ConditionalFormatBuilder#color= is deprecated and will be removed in 0.4.0; use data_bar = { color: }.") { assert_equal("FF0000", cf.public_send(:color=, "FF0000")) }
+          assert_deprecated("ConditionalFormatBuilder#color is deprecated and will be removed in 0.4.0; use data_bar.") { assert_equal("FF0000", cf.color) }
+        end
+        s.conditional_format("E1:E9", type: :icon_set) do |cf|
+          assert_deprecated("ConditionalFormatBuilder#icon_style= is deprecated and will be removed in 0.4.0; use icon_set = { icon_style: }.") { assert_equal(:three_flags, cf.public_send(:icon_style=, :three_flags)) }
+          assert_deprecated("ConditionalFormatBuilder#icon_style is deprecated and will be removed in 0.4.0; use icon_set.") { assert_equal(:three_flags, cf.icon_style) }
+        end
+      end
+    end
+    rules = built.sheets[0].conditional_formats
+    assert_equal([%w[1 2], ["B1>0"], nil, nil, nil], rules.map(&:formulas))
+    assert_equal([["FFFF0000"], "FFFF0000", :three_flags], [rules[2].color_scale[:colors].map(&:rgb), rules[3].data_bar[:color].rgb, rules[4].icon_set[:icon_set]])
   end
 
   test "calculation_properties and sheet_calculation_properties take full_calculation_on_load, and the calc names warn" do
@@ -3468,7 +3551,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#conditional_format captures values" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.conditional_format("A1:A10", type: :cell_is, operator: :greater_than, formula: "10")
+        s.conditional_format("A1:A10", type: :cell_is, operator: :greater_than, formulas: "10")
       end
     end
     cf = wb.sheet(0).conditional_formats
@@ -4373,7 +4456,7 @@ class PublicApiTest < Test::Unit::TestCase
     wb = Xlsxrb.build do |w|
       w.sheet("Sheet1") do |s|
         s.row([50, 5])
-        s.conditional_format("A1:A10", type: :cell_is, operator: :greater_than, formula: "100")
+        s.conditional_format("A1:A10", type: :cell_is, operator: :greater_than, formulas: "100")
         s.data_validation("B1:B10", type: :whole, operator: :between, formula1: "1", formula2: "10")
       end
     end
@@ -5849,7 +5932,7 @@ class PublicApiTest < Test::Unit::TestCase
       [:sort_state, ->(w) { w.sort_state("A1:B2", [{ ref: "A2:A2" }]) }],
       [:sort_state=, ->(w) { w.sort_state = nil }],
       [:data_validation, ->(w) { w.data_validation("A2:A5", type: :list, list: %w[X Y]) }],
-      [:conditional_format, ->(w) { w.conditional_format("A2:A5", type: :cell_is, operator: :greater_than, formula: "0", fill_color: "FFEEAA") }],
+      [:conditional_format, ->(w) { w.conditional_format("A2:A5", type: :cell_is, operator: :greater_than, formulas: "0", fill_color: "FFEEAA") }],
       [:table, ->(w) { w.table("A1:B2", columns: %w[A B]) }],
       [:pivot_table, ->(w) { w.pivot_table("Data!A1:B2", row_fields: [0], data_fields: [{ field: 1 }]) }],
       [:comment, ->(w) { w.comment("A1", "Note") }],
@@ -6278,8 +6361,6 @@ class PublicApiTest < Test::Unit::TestCase
     cf = Xlsxrb::ConditionalFormatBuilder.new("A1:A10")
     assert_false(cf.respond_to?(:[]))
     assert_false(cf.respond_to?(:[]=))
-    assert_false(cf.respond_to?(:formulas))
-    assert_false(cf.respond_to?(:formulas=))
 
     cf.differential_format_id = 3
     assert_equal 3, cf.differential_format_id
@@ -7233,7 +7314,7 @@ class PublicApiTest < Test::Unit::TestCase
       wb.sheet("S") do |s|
         s.row(%w[A B C D E F])
         s.row(["Alpha", 10, 20, 30, 40, 50])
-        s.conditional_format("A2:A2", type: :cell_is, operator: :greater_than, formula: "0", fill_color: "FFEEEE")
+        s.conditional_format("A2:A2", type: :cell_is, operator: :greater_than, formulas: "0", fill_color: "FFEEEE")
         s.auto_filter = "A1:F2"
         filter_specs.each { |col_id, spec| s.filter_column(col_id, spec) }
         s.sort_state("A2:F2", [{ ref: "B2:B2", descending: true }, { ref: "C2:C2", descending: false }], case_sensitive: true, sort_method: :pin_yin)
@@ -7676,8 +7757,8 @@ class PublicApiTest < Test::Unit::TestCase
         s.conditional_format("B2:B3") do |cf|
           cf.type = :cell_is
           cf.operator = :greater_than
-          cf.formula = ["80"]
-          assert_equal(["80"], cf.formula)
+          cf.formulas = ["80"]
+          assert_equal(["80"], cf.formulas)
           cf.font_name = "Courier New"
           cf.font_size = 13
           cf.font_color = "006100"
@@ -7690,20 +7771,20 @@ class PublicApiTest < Test::Unit::TestCase
 
         s.conditional_format("B2:B3") do |cf|
           cf.type = :color_scale
-          cf.colors = %w[F8696B 63BE7B]
-          assert_equal(%w[F8696B 63BE7B], cf.colors)
+          cf.color_scale = { colors: %w[F8696B 63BE7B] }
+          assert_equal({ colors: %w[F8696B 63BE7B] }, cf.color_scale)
         end
 
         s.conditional_format("B2:B3") do |cf|
           cf.type = :icon_set
-          cf.icon_style = :three_arrows
-          assert_equal(:three_arrows, cf.icon_style)
+          cf.icon_set = { icon_style: :three_arrows }
+          assert_equal({ icon_style: :three_arrows }, cf.icon_set)
         end
 
         s.conditional_format("B2:B3") do |cf|
           cf.type = :data_bar
-          cf.color = "638EC6"
-          assert_equal("638EC6", cf.color)
+          cf.data_bar = { color: "638EC6" }
+          assert_equal({ color: "638EC6" }, cf.data_bar)
         end
       end
     end
@@ -7961,7 +8042,7 @@ class PublicApiTest < Test::Unit::TestCase
         assert_raise(ArgumentError, "#{label} ignored_error #{bad_range.inspect}") { run.call { |s| s.ignored_error(bad_range, eval_error: true) } }
         assert_raise(ArgumentError, "#{label} protected_range #{bad_range.inspect}") { run.call { |s| s.protected_range("r", bad_range) } }
         assert_raise(ArgumentError, "#{label} data_validation #{bad_range.inspect}") { run.call { |s| s.data_validation(bad_range, type: :list, list: ["a"]) } }
-        assert_raise(ArgumentError, "#{label} conditional_format #{bad_range.inspect}") { run.call { |s| s.conditional_format(bad_range, type: :expression, formula: "1") } }
+        assert_raise(ArgumentError, "#{label} conditional_format #{bad_range.inspect}") { run.call { |s| s.conditional_format(bad_range, type: :expression, formulas: "1") } }
       end
 
       assert_raise(ArgumentError, "#{label} hyperlink missing target") { run.call { |s| s.hyperlink("A1") } }
@@ -7982,7 +8063,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.ignored_error("A1:B2 C3", eval_error: true)
         s.protected_range("r", "A1:B2")
         s.data_validation("A1:B2", type: :list, list: ["a"])
-        s.conditional_format("A1:B2", type: :expression, formula: "1")
+        s.conditional_format("A1:B2", type: :expression, formulas: "1")
         s.table("A1:A2", columns: ["H"])
       end
     end
@@ -8128,7 +8209,7 @@ class PublicApiTest < Test::Unit::TestCase
       w.sheet("S1", tab_color: :red) do |s|
         s.row([1, 2, Xlsxrb.rich_text(["hi", { color: "0000FF" }])], cell_styles: [:styled, :grad, nil])
         s.sparkline_group(sparklines: [{ formula: "A1:B1", sqref: "D1" }], color_series: "#0000FF", color_high: c_theme)
-        s.conditional_format("A1:B1", type: :color_scale, colors: [:red, "0000FF"])
+        s.conditional_format("A1:B1", type: :color_scale, color_scale: { colors: [:red, "0000FF"] })
       end
     end
 
@@ -8157,6 +8238,6 @@ class PublicApiTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.tab_color = "red" } } }
     assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.sparkline_group(sparklines: [], color_series: "red") } } }
     assert_raise(ArgumentError) { Xlsxrb.write { |w| w.sheet("S") { |s| s.sparkline_group(sparklines: [], color_series: "GGGGGG") } } }
-    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.conditional_format("A1:A2", type: :cell_is, operator: :greater_than, formula: "1", fill_color: "red") } } }
+    assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.conditional_format("A1:A2", type: :cell_is, operator: :greater_than, formulas: "1", fill_color: "red") } } }
   end
 end

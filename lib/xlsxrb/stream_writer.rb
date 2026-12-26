@@ -850,16 +850,23 @@ module Xlsxrb
       # Adds conditional formatting to a range.
       #
       # @example Highlight values greater than 100
-      #   s.conditional_format("A1:A10", type: :cell_is, operator: :greater_than, formula: 100, fill_color: "FFDBEAFE", bold: true)
+      #   s.conditional_format("A1:A10", type: :cell_is, operator: :greater_than, formulas: 100, fill_color: "FFDBEAFE", bold: true)
       #
-      # @example Hierarchical differential format (dxf)
-      #   s.conditional_format("B2:B20", type: :cell_is, operator: :equal, formula: "0",
-      #                        dxf: { font: { bold: false, color: { auto: true } }, fill: { pattern: :none, background_color: "FFFF00" } })
+      # @example The font and fill of matching cells
+      #   s.conditional_format("B2:B20", type: :cell_is, operator: :equal, formulas: "0",
+      #                        font: { bold: false, color: { auto: true } }, fill: { pattern: :none, background_color: "FFFF00" })
       #
       # @param sqref [String, nil] The cell range (e.g. "A1:A10").
       # @param type [Symbol, nil] Rule type (:cell_is, :color_scale, :data_bar, :expression).
       # @param opts [Hash] Rule options.
-      # @option opts [Hash] :dxf Hierarchical differential format specification.
+      # @option opts [String, Numeric, Array<String, Numeric>] :formulas The formulas or operands of the rule; one needs no Array.
+      # @option opts [Hash] :font The font of matching cells (e.g. +{ bold: true, color: "FF0000" }+).
+      # @option opts [Hash] :fill The fill of matching cells (e.g. +{ pattern: :solid, foreground_color: "FFFF00" }+).
+      # @option opts [Hash] :color_scale The color scale of a +:color_scale+ rule (e.g. +{ colors: %w[F8696B 63BE7B] }+).
+      # @option opts [Hash] :data_bar The data bar of a +:data_bar+ rule (e.g. +{ color: "5A8DD4" }+).
+      # @option opts [Hash] :icon_set The icon set of an +:icon_set+ rule (e.g. +{ icon_style: :three_arrows }+).
+      # @option opts [Hash] :dxf The format of matching cells as one Hash. Deprecated where it holds a font, a fill, or both:
+      #   0.4.0 takes these as +font:+ and +fill:+. A border, a number format, an alignment, or a protection is given here.
       # @option opts [Integer] :differential_format_id Pre-registered differential format index (dxfId).
       # @yield [conditional_format_builder] Optional block for configuration.
       # @return [void]

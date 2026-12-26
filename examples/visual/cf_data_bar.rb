@@ -9,6 +9,6 @@ Xlsxrb.write(output_path) do |wb|
     s.row([20], cell_styles: "center")
     s.row([60], cell_styles: "center")
     s.row([100], cell_styles: "center")
-    s.conditional_format("A1:A3", type: :data_bar, priority: 1, color: "FF0070C0")
+    s.conditional_format("A1:A3", type: :data_bar, priority: 1, data_bar: { color: "FF0070C0" })
   end
 end

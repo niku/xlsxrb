@@ -35,7 +35,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         s.sheet_protection(sheet: true)
         s.merge("C1:D2")
         s.auto_filter = "A1:D1"
-        s.conditional_format("A1:A5", type: :cell_is, operator: :greater_than, formula: "10")
+        s.conditional_format("A1:A5", type: :cell_is, operator: :greater_than, formulas: "10")
         s.data_validation("B1:B5", type: :whole, operator: :between, formula1: "1", formula2: "100")
         s.row_break(5)
         s.column_break(3)
@@ -361,8 +361,8 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     plain = Xlsxrb.write do |w|
       w.sheet("S") do |s|
         s.row([1])
-        s.conditional_format("A1:A9", type: :data_bar, color: "FF638EC6")
-        s.conditional_format("B1:B9", type: :cell_is, operator: :greater_than, formula: "1")
+        s.conditional_format("A1:A9", type: :data_bar, data_bar: { color: "FF638EC6" })
+        s.conditional_format("B1:B9", type: :cell_is, operator: :greater_than, formulas: "1")
       end
     end
     with_ext = with_sheet_xml(plain) do |xml|
@@ -382,11 +382,11 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     definition = lambda do |w|
       w.sheet("S") do |s|
         s.row([1, 2, 3])
-        s.conditional_format("A1:A9", type: :cell_is, operator: :greater_than, formula: "1", fill_color: "FFFF0000")
-        s.conditional_format("B1:B9", type: :cell_is, operator: :less_than, formula: "2", fill_color: "FF00FF00")
-        s.conditional_format("A1:A9", type: :cell_is, operator: :equal, formula: "3", fill_color: "FF0000FF")
-        s.conditional_format("C1:C9", type: :cell_is, operator: :equal, formula: "4", fill_color: "FF0000FF", priority: 9)
-        s.conditional_format("C1:C9", type: :cell_is, operator: :equal, formula: "5", fill_color: "FF0000FF")
+        s.conditional_format("A1:A9", type: :cell_is, operator: :greater_than, formulas: "1", fill_color: "FFFF0000")
+        s.conditional_format("B1:B9", type: :cell_is, operator: :less_than, formulas: "2", fill_color: "FF00FF00")
+        s.conditional_format("A1:A9", type: :cell_is, operator: :equal, formulas: "3", fill_color: "FF0000FF")
+        s.conditional_format("C1:C9", type: :cell_is, operator: :equal, formulas: "4", fill_color: "FF0000FF", priority: 9)
+        s.conditional_format("C1:C9", type: :cell_is, operator: :equal, formulas: "5", fill_color: "FF0000FF")
       end
     end
     [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
@@ -399,7 +399,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     source = Xlsxrb.write do |w|
       w.sheet("S") do |s|
         s.row([1, 2, 3])
-        s.conditional_format("A1:C1", type: :icon_set, icon_style: :three_arrows)
+        s.conditional_format("A1:C1", type: :icon_set, icon_set: { icon_style: :three_arrows })
       end
     end
     # ECMA-376 gives the iconSet attribute the default 3TrafficLights1.
@@ -665,7 +665,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     definition = lambda do |w|
       w.sheet("S") do |s|
         s.row([1, 2])
-        s.conditional_format("A1:B1", type: :cell_is, operator: :greater_than, formula: "0", dxf: { font: font })
+        s.conditional_format("A1:B1", type: :cell_is, operator: :greater_than, formulas: "0", font: font)
       end
     end
     expected = '<dxf><font><b/><i val="0"/><strike/><outline/><shadow/><condense/><extend val="0"/><u val="double"/><vertAlign val="superscript"/>' \

@@ -7369,7 +7369,7 @@ class ElementsTest < Test::Unit::TestCase
       Xlsxrb.build do |b|
         b.sheet("S") do |s|
           s.row([1])
-          s.conditional_format("A1:A2", type: :cell_is, operator: :greater_than, formula: "0", fill_color: "FFEEAA")
+          s.conditional_format("A1:A2", type: :cell_is, operator: :greater_than, formulas: "0", fill_color: "FFEEAA")
         end
       end
     end
