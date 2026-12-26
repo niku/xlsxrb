@@ -5252,9 +5252,10 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(Xlsxrb::Elements::Table.new(ref: "A1:B2").totals_row_shown?)
   end
 
-  test "SortState accepts sort_conditions as an alias for conditions" do
+  test "SortState accepts sort_conditions as an alias for conditions, and warns for it" do
     condition = Xlsxrb::Elements::SortCondition
-    assert_equal([condition.new(ref: "A1:A2")], Xlsxrb::Elements::SortState.new(ref: "A1:B2", sort_conditions: [{ ref: "A1:A2" }]).conditions)
+    message = "unknown keyword: :sort_conditions for Xlsxrb::Elements::SortState; use :conditions. It will be rejected in version 0.4.0."
+    assert_deprecated(message) { assert_equal([condition.new(ref: "A1:A2")], Xlsxrb::Elements::SortState.new(ref: "A1:B2", sort_conditions: [{ ref: "A1:A2" }]).conditions) }
     assert_equal([condition.new(ref: "B1:B2")], Xlsxrb::Elements::SortState.new(ref: "A1:B2", conditions: [{ ref: "B1:B2" }], sort_conditions: [{ ref: "A1:A2" }]).conditions)
   end
 
@@ -5283,7 +5284,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("unknown keyword: :col_id for Xlsxrb::Elements::SortCondition; did you mean :icon_id?", error.message)
     error = assert_raise(ArgumentError) { Xlsxrb::Elements::SortState.new(conditions: { ref: "A1" }) }
     assert_equal("conditions must be an Array or nil (got #{{ ref: "A1" }.inspect})", error.message)
-    error = assert_raise(ArgumentError) { Xlsxrb::Elements::SortState.new(sort_conditions: ["A1"]) }
+    error = assert_raise(ArgumentError) { without_warnings { Xlsxrb::Elements::SortState.new(sort_conditions: ["A1"]) } }
     assert_equal('conditions must hold Elements::SortCondition or Hash values (got "A1")', error.message)
   end
 
@@ -7513,6 +7514,80 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([second], messages.call({ second: 1, other: 2 }))
     assert_equal([first, second], messages.call({ second: false, first: 1 }))
     assert_equal([], messages.call({ first: nil, other: 1 }))
+  end
+
+  test "SortState, SparklineGroup, and Table warn for a keyword they do not have, given to new or with" do
+    types = Xlsxrb::Elements
+    unknown = ->(key, klass, hint = ".") { "unknown keyword: #{key.inspect} for #{klass}#{hint} It will be rejected in version 0.4.0." }
+    # Under RBS runtime checks the call of new inside with warns too.
+    warned = ->(message, &block) { defined?(RBS::Test) ? assert_include(capture_warnings(&block), message) : assert_deprecated(message, &block) }
+    {
+      types::SortState => [{ ref: "A1:B2" }, :reff, "; did you mean :ref?", { sort_conditions: :conditions }],
+      types::SparklineGroup => [{ line_weight: 1.5 }, :line_wieght, "; did you mean :line_weight?", { max: :manual_max, min: :manual_min, display_empty: :display_empty_cells_as }],
+      types::Table => [{ ref: "A1:B2" }, :header_row_shwn, "; did you mean :header_row_shown?", { style: :style_info }]
+    }.each do |klass, (attributes, misspelled, hint, aliases)|
+      record = klass.new(**attributes)
+      # The keyword is dropped, as in 0.3.3: the object made is the one without it.
+      assert_deprecated(unknown.call(misspelled, klass, hint)) { assert_equal(record, klass.new(**attributes, misspelled => 1)) }
+      warned.call(unknown.call(misspelled, klass, hint)) { assert_equal(record, record.with(misspelled => 1)) }
+      assert_deprecated(unknown.call(:zzzzzz, klass)) { assert_equal(record, klass.new(**attributes, zzzzzz: nil)) }
+      aliases.each do |old, member|
+        assert_deprecated(unknown.call(old, klass, "; use #{member.inspect}.")) { klass.new(old => nil) }
+        warned.call(unknown.call(old, klass, "; use #{member.inspect}.")) { record.with(old => nil) }
+      end
+      quiet = capture_warnings do
+        assert_equal(record, klass.new(**record.to_h))
+        assert_equal(record, record.with(**attributes))
+      end
+      assert_equal("", quiet)
+    end
+    # A flag of a table that is not one of its attributes, and an old name next to the new one, which is read instead.
+    quiet = capture_warnings do
+      assert_equal(0, types::Table.new(header_row_shown: false).header_row_count)
+      assert_equal(5, types::SparklineGroup.new(max: 1, manual_max: 5).manual_max)
+    end
+    assert_equal("", quiet)
+  end
+
+  test "UnknownKeywords.warn warns once for each keyword that is not allowed, in the order given" do
+    klass = Class.new do
+      const_set(:ALLOWED_KEYWORDS, %i[size].freeze)
+      const_set(:KEY_ALIASES, { sz: :size }.freeze)
+
+      def self.to_s
+        "Sample"
+      end
+    end
+    messages = ->(kwargs) { capture_warnings { Xlsxrb::Elements::UnknownKeywords.warn(klass, kwargs) }.lines.map { |line| line.sub(/\A.*?: warning: /, "") } }
+    zzz = "[Xlsxrb DEPRECATION] unknown keyword: :zzz for Sample. It will be rejected in version 0.4.0.\n"
+    old = "[Xlsxrb DEPRECATION] unknown keyword: :sz for Sample; use :size. It will be rejected in version 0.4.0.\n"
+    sise = "[Xlsxrb DEPRECATION] unknown keyword: :sise for Sample; did you mean :size? It will be rejected in version 0.4.0.\n"
+    assert_equal([zzz, old, sise], messages.call({ zzz: 1, sz: 2, sise: false }))
+    assert_equal([zzz], messages.call({ sz: 2, size: 1, zzz: nil }))
+    assert_equal([], messages.call({ size: 1 }))
+  end
+
+  test "a workbook with a sort state, a sparkline group, and a table is built, written, and read without a warning" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
+
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(%w[a b])
+        s.row([1, 2])
+        s.table("A1:B2", name: "T", columns: %w[a b], style_info: "TableStyleMedium2")
+        s.sparkline_group(sparklines: [{ formula: "S!A1:B1", sqref: "C1" }], manual_max: 5, manual_min: 1, display_empty_cells_as: :zero)
+        s.sort_state("A1:B2", conditions: [{ ref: "A1:A2" }])
+      end
+    end
+    warnings = capture_warnings do
+      [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+        sheet = Xlsxrb.load(StringIO.new(bytes)).sheets[0]
+        parts = [sheet.sort_state, *sheet.sparkline_groups, *sheet.tables]
+        assert_equal([Xlsxrb::Elements::SortState, Xlsxrb::Elements::SparklineGroup, Xlsxrb::Elements::Table], parts.map(&:class))
+        Xlsxrb.read(StringIO.new(bytes)) { |streamed| assert_equal(parts, [streamed.sort_state, *streamed.sparkline_groups, *streamed.tables]) }
+      end
+    end
+    assert_equal("", warnings)
   end
 
   test "a workbook built with a conditional format reads its options without a warning" do

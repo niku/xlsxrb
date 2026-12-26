@@ -209,7 +209,7 @@ module Test
           message = "[Xlsxrb DEPRECATION] keyword #{old.inspect} for #{context} is deprecated; use #{new.inspect}. It will be rejected in version 0.4.0.\n"
           if defined?(RBS::Test)
             # Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn too.
-            assert_not_include(quiet, "keyword", "#{mode} #{new}")
+            assert_not_include(quiet, "] keyword ", "#{mode} #{new}")
             assert_include(warnings, message, "#{mode} #{old}")
           else
             assert_equal("", quiet, "#{mode} #{new}")

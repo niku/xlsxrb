@@ -1760,6 +1760,9 @@ module Xlsxrb
 
       value_attributes :ref, :column_sort, :case_sensitive, :sort_method, :conditions, open_keywords: true
 
+      singleton_class.prepend(UnknownKeywords)
+      include UnknownKeywords::With
+
       # Sorted range reference.
       attr_reader :ref #: String?
       # Sort method (:pin_yin, :stroke, or :none).
@@ -1773,7 +1776,7 @@ module Xlsxrb
       # @param sort_method [Symbol, String, nil] Sort method.
       # @param conditions [Array<Elements::SortCondition, Hash>, nil] Sort conditions: each an
       #   {Elements::SortCondition}, or a Hash of its keywords (+{ ref: "B2:B10", descending: true }+).
-      #   +sort_conditions:+ is taken in its place.
+      #   +sort_conditions:+ is taken in its place, warns, and is rejected from 0.4.0.
       # @raise [ArgumentError] If +conditions+ is not an Array of these, or a Hash has an unknown key.
       #: (?ref: String?, ?column_sort: bool?, ?case_sensitive: bool?, ?sort_method: (Symbol | String)?, ?conditions: Array[Elements::SortCondition | Hash[Symbol, untyped]]?, **untyped) -> void
       def initialize(ref: nil, column_sort: nil, case_sensitive: nil, sort_method: nil, conditions: nil, **extra)
@@ -3050,7 +3053,11 @@ module Xlsxrb
     class Table
       include MetadataRecord
 
-      value_attributes :id, :name, :display_name, :ref, :totals_row_count, :header_row_count, :columns, :style_info, :auto_filter, :totals_row_shown, open_keywords: true
+      value_attributes :id, :name, :display_name, :ref, :totals_row_count, :header_row_count, :columns, :style_info, :auto_filter, :totals_row_shown,
+                       extra_keywords: %i[header_row_shown], open_keywords: true
+
+      singleton_class.prepend(UnknownKeywords)
+      include UnknownKeywords::With
 
       # Unique numeric table identifier.
       attr_reader :id #: Integer?
@@ -3223,6 +3230,9 @@ module Xlsxrb
         :manual_max, :manual_min, :line_weight,
         open_keywords: true
       )
+
+      singleton_class.prepend(UnknownKeywords)
+      include UnknownKeywords::With
 
       # Sparkline type (`line`, `column`, or `stacked`).
       attr_reader :type #: (String | Symbol)?
@@ -5245,6 +5255,9 @@ module Xlsxrb
     FreezePane::KEY_ALIASES = { col: :column }.freeze
     SplitPane::KEY_ALIASES = { row: :y_split, column: :x_split, col: :x_split }.freeze
     SheetFormat::KEY_ALIASES = { default_col_width: :default_column_width, base_col_width: :base_column_width, outline_level_col: :outline_level_column }.freeze
+    SortState::KEY_ALIASES = { sort_conditions: :conditions }.freeze
+    Table::KEY_ALIASES = { style: :style_info }.freeze
+    SparklineGroup::KEY_ALIASES = { display_empty: :display_empty_cells_as, max: :manual_max, min: :manual_min }.freeze
     Sparkline::KEY_ALIASES = { data_ref: :formula, location_ref: :sqref }.freeze
     AppProperties::KEY_ALIASES = { application: :app_name }.freeze
     TableColumn::KEY_ALIASES = { data_formula: :calculated_column_formula }.freeze

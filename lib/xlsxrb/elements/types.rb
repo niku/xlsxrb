@@ -168,18 +168,74 @@ module Xlsxrb
         return kwargs if klass.const_get(:OPEN_KEYWORDS)
 
         unknown.each do |key|
-          member = klass::KEY_ALIASES[key]
-          next unless kwargs[member].nil?
-
-          message = "unknown keyword: #{key.inspect} for #{klass}"
-          if member
-            message << "; use #{member.inspect}"
-          elsif (suggestion = DslHelpers.closest_name(key, klass.const_get(:ALLOWED_KEYWORDS)))
-            message << "; did you mean #{suggestion.to_sym.inspect}?"
-          end
-          raise ArgumentError, message
+          message = message_for(klass, kwargs, key)
+          raise ArgumentError, message if message
         end
         kwargs.except(*unknown)
+      end
+
+      # Returns the message for +key+, which +klass+ does not have, with the keyword to use where
+      # one is known, or nil for an alias whose member is also given.
+      #
+      # @param klass [Class] The value object class.
+      # @param kwargs [Hash{Symbol => Object}] Keyword arguments that +key+ was given with.
+      # @param key [Symbol] The unknown keyword.
+      # @return [String, nil]
+      #: (Class klass, Hash[Symbol, untyped] kwargs, Symbol key) -> String?
+      def self.message_for(klass, kwargs, key)
+        member = klass::KEY_ALIASES[key]
+        return unless kwargs[member].nil?
+
+        message = "unknown keyword: #{key.inspect} for #{klass}"
+        if member
+          "#{message}; use #{member.inspect}"
+        elsif (suggestion = DslHelpers.closest_name(key, klass.const_get(:ALLOWED_KEYWORDS)))
+          "#{message}; did you mean #{suggestion.to_sym.inspect}?"
+        else
+          message
+        end
+      end
+    end
+
+    # Warns for a keyword that a value object does not have, when it is given to new from outside
+    # this library or to with, for a class that takes any keyword (+open_keywords+) and rejects an
+    # unknown one from 0.4.0. Such a class prepends this module to its singleton class and
+    # includes {With}. The library gives these classes what its readers return, which has the
+    # names of older versions next to the current ones.
+    #
+    # @api private
+    module UnknownKeywords # :nodoc: all
+      # The wrapper that RBS runtime checks put around a method would be the caller this method asks about.
+      # @rbs %a{rbs:test:skip}
+      #: (**untyped kwargs) -> untyped
+      def new(**kwargs)
+        UnknownKeywords.warn(self, kwargs) unless Deprecation.called_from_library?
+        super
+      end
+
+      # Warns for each keyword in +kwargs+ that +klass+ does not have, as {StrictKeywords} rejects it.
+      #
+      # @param klass [Class] The value object class.
+      # @param kwargs [Hash{Symbol => Object}] Keyword arguments given to new or with.
+      # @return [void]
+      #: (Class klass, Hash[Symbol, untyped] kwargs) -> void
+      def self.warn(klass, kwargs)
+        (kwargs.keys - klass.const_get(:ALLOWED_KEYWORDS)).each do |key|
+          message = StrictKeywords.message_for(klass, kwargs, key)
+          next unless message
+
+          message += "." unless message.end_with?("?")
+          Deprecation.warn("#{message} It will be rejected in version 0.4.0.", uplevel: nil)
+        end
+      end
+
+      # Warns for the unknown keywords given to with.
+      module With
+        #: (**untyped changes) -> self
+        def with(**changes)
+          UnknownKeywords.warn(self.class, changes)
+          super
+        end
       end
     end
 

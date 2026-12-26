@@ -126,6 +126,45 @@ module Xlsxrb
       # @raise [ArgumentError] for an unknown key or an alias given without its member.
       # : (Class klass, Hash[Symbol, untyped] kwargs) -> Hash[Symbol, untyped]
       def self.normalize: (Class klass, Hash[Symbol, untyped] kwargs) -> Hash[Symbol, untyped]
+
+      # Returns the message for +key+, which +klass+ does not have, with the keyword to use where
+      # one is known, or nil for an alias whose member is also given.
+      #
+      # @param klass [Class] The value object class.
+      # @param kwargs [Hash{Symbol => Object}] Keyword arguments that +key+ was given with.
+      # @param key [Symbol] The unknown keyword.
+      # @return [String, nil]
+      # : (Class klass, Hash[Symbol, untyped] kwargs, Symbol key) -> String?
+      def self.message_for: (Class klass, Hash[Symbol, untyped] kwargs, Symbol key) -> String?
+    end
+
+    # Warns for a keyword that a value object does not have, when it is given to new from outside
+    # this library or to with, for a class that takes any keyword (+open_keywords+) and rejects an
+    # unknown one from 0.4.0. Such a class prepends this module to its singleton class and
+    # includes {With}. The library gives these classes what its readers return, which has the
+    # names of older versions next to the current ones.
+    #
+    # @api private
+    module UnknownKeywords
+      # The wrapper that RBS runtime checks put around a method would be the caller this method asks about.
+      # @rbs %a{rbs:test:skip}
+      # : (**untyped kwargs) -> untyped
+      %a{rbs:test:skip}
+      def new: (**untyped kwargs) -> untyped
+
+      # Warns for each keyword in +kwargs+ that +klass+ does not have, as {StrictKeywords} rejects it.
+      #
+      # @param klass [Class] The value object class.
+      # @param kwargs [Hash{Symbol => Object}] Keyword arguments given to new or with.
+      # @return [void]
+      # : (Class klass, Hash[Symbol, untyped] kwargs) -> void
+      def self.warn: (Class klass, Hash[Symbol, untyped] kwargs) -> void
+
+      # Warns for the unknown keywords given to with.
+      module With
+        # : (**untyped changes) -> self
+        def with: (**untyped changes) -> self
+      end
     end
 
     # Warns for a keyword of a value object that leaves in 0.4.0, when it is given to new

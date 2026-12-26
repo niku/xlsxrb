@@ -1215,6 +1215,8 @@ module Xlsxrb
     class SortState
       include MetadataRecord
 
+      include UnknownKeywords::With
+
       # Sorted range reference.
       attr_reader ref: String?
 
@@ -1230,7 +1232,7 @@ module Xlsxrb
       # @param sort_method [Symbol, String, nil] Sort method.
       # @param conditions [Array<Elements::SortCondition, Hash>, nil] Sort conditions: each an
       #   {Elements::SortCondition}, or a Hash of its keywords (+{ ref: "B2:B10", descending: true }+).
-      #   +sort_conditions:+ is taken in its place.
+      #   +sort_conditions:+ is taken in its place, warns, and is rejected from 0.4.0.
       # @raise [ArgumentError] If +conditions+ is not an Array of these, or a Hash has an unknown key.
       # : (?ref: String?, ?column_sort: bool?, ?case_sensitive: bool?, ?sort_method: (Symbol | String)?, ?conditions: Array[Elements::SortCondition | Hash[Symbol, untyped]]?, **untyped) -> void
       def initialize: (?ref: String?, ?column_sort: bool?, ?case_sensitive: bool?, ?sort_method: (Symbol | String)?, ?conditions: Array[Elements::SortCondition | Hash[Symbol, untyped]]?, **untyped) -> void
@@ -2085,6 +2087,8 @@ module Xlsxrb
     class Table
       include MetadataRecord
 
+      include UnknownKeywords::With
+
       # Unique numeric table identifier.
       attr_reader id: Integer?
 
@@ -2195,6 +2199,8 @@ module Xlsxrb
     # @api public
     class SparklineGroup
       include MetadataRecord
+
+      include UnknownKeywords::With
 
       # Sparkline type (`line`, `column`, or `stacked`).
       attr_reader type: (String | Symbol)?

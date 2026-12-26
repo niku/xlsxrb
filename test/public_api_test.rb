@@ -1123,8 +1123,9 @@ class PublicApiTest < Test::Unit::TestCase
   test "sparkline_group warns for max, min and display_empty, and a table column for data_formula" do
     write = ->(mode, definition) { mode == :build ? Xlsxrb.write(Xlsxrb.build(&definition)) : Xlsxrb.write(&definition) }
     entry = ->(bytes, name) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry(name).force_encoding(Encoding::UTF_8) } }
-    # Under RBS runtime checks a caller in the library is the wrapper of the checks, which is not at the place of the call.
-    strip = ->(text) { defined?(RBS::Test) ? text.gsub(/^.*?: warning: /, "") : text }
+    # Under RBS runtime checks a caller in the library is the wrapper of the checks, which is not at the place of the call,
+    # and the value objects that the library constructs warn for the keywords they do not have.
+    strip = ->(text) { defined?(RBS::Test) ? text.gsub(/^.*?: warning: /, "").gsub(/^\[Xlsxrb DEPRECATION\] unknown keyword: .*\n/, "") : text }
     check = lambda do |definition, read, expected, warnings, label|
       %i[build stream].each do |mode|
         bytes = nil
@@ -1194,8 +1195,9 @@ class PublicApiTest < Test::Unit::TestCase
     end
     read = ->(bytes) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/tables/table1.xml") }[/<tableStyleInfo[^>]*>/] }
     write = ->(mode, definition) { mode == :build ? Xlsxrb.write(Xlsxrb.build(&definition)) : Xlsxrb.write(&definition) }
-    # Under RBS runtime checks a caller in the library is the wrapper of the checks, which is not at the place of the call.
-    strip = ->(text) { defined?(RBS::Test) ? text.gsub(/^.*?: warning: /, "") : text }
+    # Under RBS runtime checks a caller in the library is the wrapper of the checks, which is not at the place of the call,
+    # and the value objects that the library constructs warn for the keywords they do not have.
+    strip = ->(text) { defined?(RBS::Test) ? text.gsub(/^.*?: warning: /, "").gsub(/^\[Xlsxrb DEPRECATION\] unknown keyword: .*\n/, "") : text }
     check = lambda do |definition, xml, warnings, label|
       %i[build stream].each do |mode|
         bytes = nil
