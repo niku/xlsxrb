@@ -590,9 +590,12 @@ module Xlsxrb
   # @param row [Integer] 0-based row index.
   # @param column [Integer] 0-based column index.
   # @return [String] A1-style reference string.
+  # @raise [ArgumentError] If +row+ is not an Integer or +column+ is not a non-negative Integer.
   # @api public
   #: (Integer row, Integer column) -> String
   def self.cell_to_ref(row, column)
+    raise ArgumentError, "Row index must be an Integer, got #{row.inspect}" unless row.is_a?(Integer)
+
     "#{Elements::Cell._column_letter(column)}#{row + 1}"
   end
 
@@ -625,6 +628,7 @@ module Xlsxrb
   #
   # @param index [Integer] 0-based column index.
   # @return [String] Excel column letter.
+  # @raise [ArgumentError] If +index+ is not a non-negative Integer.
   # @api public
   #: (Integer index) -> String
   def self.column_letter(index)
@@ -676,11 +680,16 @@ module Xlsxrb
   # @param bottom_row [Integer, nil] 0-based end row index.
   # @param right_column [Integer, nil] 0-based end column index.
   # @return [String] A1-style range reference string.
+  # @raise [ArgumentError] If the bounds are not a pair of pairs, a row index is not an Integer,
+  #   or a column index is not a non-negative Integer.
   # @api public
   #: (Integer | [[Integer, Integer], [Integer, Integer]] top_row_or_bounds, ?Integer? left_column, ?Integer? bottom_row, ?Integer? right_column) -> String
   def self.range_to_ref(top_row_or_bounds, left_column = nil, bottom_row = nil, right_column = nil)
     if top_row_or_bounds.is_a?(Array)
       first, second = top_row_or_bounds
+      pair = first.is_a?(Array) && second.is_a?(Array)
+      raise ArgumentError, "Invalid range bounds: #{top_row_or_bounds.inspect} (expected [[top_row, left_column], [bottom_row, right_column]])" unless pair
+
       top_row = first[0]
       left_col = first[1]
       bot_row = second[0]

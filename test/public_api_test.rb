@@ -5061,6 +5061,46 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  test "cell_to_ref, column_letter, and range_to_ref raise ArgumentError for an index that is not an Integer" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    row = ->(value) { ArgumentError.new("Row index must be an Integer, got #{value.inspect}") }
+    column = ->(value) { ArgumentError.new("Column index must be a non-negative Integer, got #{value.inspect}") }
+    [nil, "0", "A", :a, 1.5, 1.0, [], true].each do |bad|
+      assert_raise(row.call(bad)) { Xlsxrb.cell_to_ref(bad, 0) }
+      assert_raise(column.call(bad)) { Xlsxrb.cell_to_ref(0, bad) }
+      assert_raise(column.call(bad)) { Xlsxrb.column_letter(bad) }
+      assert_raise(row.call(bad)) { Xlsxrb.range_to_ref([[bad, 0], [1, 1]]) }
+      assert_raise(row.call(bad)) { Xlsxrb.range_to_ref([[0, 0], [bad, 1]]) }
+      assert_raise(column.call(bad)) { Xlsxrb.range_to_ref([[0, bad], [1, 1]]) }
+      assert_raise(column.call(bad)) { Xlsxrb.range_to_ref([[0, 0], [1, bad]]) }
+    end
+    ["0", :a, 1.5, true].each do |bad|
+      assert_raise(row.call(bad)) { Xlsxrb.range_to_ref(bad, 0, 1, 1) }
+      assert_raise(column.call(bad)) { Xlsxrb.range_to_ref(0, bad, 1, 1) }
+      assert_raise(row.call(bad)) { Xlsxrb.range_to_ref(0, 0, bad, 1) }
+      assert_raise(column.call(bad)) { Xlsxrb.range_to_ref(0, 0, 1, bad) }
+    end
+    # The row is looked at first, as it comes first.
+    assert_raise(row.call(nil)) { Xlsxrb.cell_to_ref(nil, nil) }
+    assert_raise(row.call(nil)) { Xlsxrb.range_to_ref(nil) }
+
+    [[], [[0, 0]], [0, 0, 1, 1], [[0, 0], 1], [nil, [0, 0]], %w[A1 B2]].each do |bounds|
+      message = "Invalid range bounds: #{bounds.inspect} (expected [[top_row, left_column], [bottom_row, right_column]])"
+      assert_raise(ArgumentError.new(message)) { Xlsxrb.range_to_ref(bounds) }
+    end
+
+    # The numbers that were taken are taken as before, and the bounds left out are those of the first cell.
+    assert_equal("A0", Xlsxrb.cell_to_ref(-1, 0))
+    assert_equal("A1048578", Xlsxrb.cell_to_ref(1_048_577, 0))
+    assert_equal("XFE1", Xlsxrb.cell_to_ref(0, 16_384))
+    assert_equal("A3", Xlsxrb.range_to_ref(2))
+    assert_equal("B3", Xlsxrb.range_to_ref(2, 1))
+    assert_equal("A1:B2", Xlsxrb.range_to_ref(0, nil, 1, 1))
+    assert_equal("A1:B1", Xlsxrb.range_to_ref(0, 0, nil, 1))
+    assert_equal("A1:A2", Xlsxrb.range_to_ref(0, 0, 1, nil))
+  end
+
   test "top-level Xlsxrb coordinate and date facade" do
     assert_equal(16_384, Xlsxrb::MAX_COLUMN)
     assert_equal([0, 0], Xlsxrb.parse_ref("A1"))
