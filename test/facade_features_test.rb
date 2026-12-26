@@ -1666,6 +1666,45 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     tmp&.close!
   end
 
+  test "sparkline_group in a stream takes the entries the build API takes" do
+    definition = lambda do |w|
+      w.sheet("Metrics") do |s|
+        s.row([5, 10, -5, 20])
+        s.sparkline_group(sparklines: ["E1", { location_ref: "E2", data_ref: "A2:D2" }], type: :line)
+      end
+    end
+    built = Tempfile.new(["facade_sparkline_entries_build", ".xlsx"])
+    streamed = Tempfile.new(["facade_sparkline_entries_stream", ".xlsx"])
+    Xlsxrb.write(built.path, Xlsxrb.build(&definition))
+    Xlsxrb.write(streamed.path, &definition)
+
+    groups = Xlsxrb.load(streamed.path).sheets.first.sparkline_groups
+
+    assert_equal([["E1", ""], ["E2", "A2:D2"]], groups.first.sparklines.map { |sparkline| [sparkline.sqref, sparkline.formula] })
+    assert_equal(Xlsxrb.load(built.path).sheets.first.sparkline_groups, groups)
+  ensure
+    built&.close!
+    streamed&.close!
+  end
+
+  test "sparkline_group in a stream still takes an Elements::Sparkline and no sparklines" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    tmp = Tempfile.new(["facade_sparkline_objects_stream", ".xlsx"])
+    Xlsxrb.write(tmp.path) do |w|
+      w.sheet("Metrics") do |s|
+        s.sparkline_group(sparklines: [Xlsxrb::Elements::Sparkline.new(sqref: "E3", formula: "A3:D3")])
+        s.sparkline_group(sparklines: nil)
+      end
+    end
+
+    groups = Xlsxrb.load(tmp.path).sheets.first.sparkline_groups
+
+    assert_equal([[%w[E3 A3:D3]], []], groups.map { |group| group.sparklines.map { |sparkline| [sparkline.sqref, sparkline.formula] } })
+  ensure
+    tmp&.close!
+  end
+
   test "sparkline_group raises ArgumentError if sparklines is missing" do
     omit "RBS runtime hooks intercept ArgumentError" if defined?(RBS::Test)
 

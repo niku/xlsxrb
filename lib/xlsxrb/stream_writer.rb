@@ -942,12 +942,13 @@ module Xlsxrb
       # @example
       #   s.sparkline_group(sparklines: [{ data_ref: "A1:E1", location_ref: "F1" }], type: :line)
       #
-      # @param sparklines [Array<Hash>] Array of { data_ref:, location_ref: } hashes.
+      # @param sparklines [Array<Hash, String>] Array of { data_ref:, location_ref: } hashes. A String
+      #   is the cell of a sparkline that is written without a data range, as in Xlsxrb.build.
       # @param type [Symbol, nil] :line (default), :column, or :stacked.
       # @param opts [Hash] Additional sparkline options.
       # @return [void]
       # @api public
-      #: (sparklines: Array[Hash[Symbol, untyped]], ?type: Symbol?, **untyped opts) -> void
+      #: (sparklines: Array[String | Hash[Symbol, untyped]], ?type: Symbol?, **untyped opts) -> void
       def sparkline_group(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2599,6 +2600,9 @@ module Xlsxrb
         )
       )
       DslHelpers.validate_sparkline_refs!(sparklines)
+      # An entry that is neither a Hash nor an Elements::Sparkline names the cell of the sparkline,
+      # as it does in the sparkline groups of Elements::Worksheet.
+      sparklines = sparklines.map { |s| s.is_a?(Hash) || s.is_a?(Elements::Sparkline) ? s : { sqref: s.to_s } } if sparklines.is_a?(Array)
       group = { sparklines: sparklines }
       group[:type] = Elements::Enums.normalize_input!(:sparkline_type, type, name: :type) unless type.nil?
       group.merge!(validated)

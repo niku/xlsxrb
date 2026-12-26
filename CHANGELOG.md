@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Fixed
+- `sparkline_group` in a stream raised `TypeError` when the file was written if an entry of `sparklines:` was a String, which `sparkline_group` in `Xlsxrb.build` takes. A stream now takes such an entry as a built workbook does: the String is the cell of the sparkline, and the sparkline is written without a data range. Hashes and `Elements::Sparkline` objects are written as before.
+
 ## [0.3.2] - 2026-12-26
 
 ### Deprecated

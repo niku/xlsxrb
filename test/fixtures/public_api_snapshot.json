@@ -9558,7 +9558,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#sparkline_group": {
       "kind": "method",
       "signatures": [
-        "(sparklines: Array[Hash[Symbol, untyped]], ?type: Symbol?, **untyped opts) -> void"
+        "(sparklines: Array[String | Hash[Symbol, untyped]], ?type: Symbol?, **untyped opts) -> void"
       ],
       "deprecated": false
     },
