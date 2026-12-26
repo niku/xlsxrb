@@ -740,6 +740,8 @@ module Xlsxrb
           false
         end
 
+        # The children are written in the order of CT_TextParagraphProperties: the spacing, the
+        # bullet, the tab stops, and the default run properties.
         # : (XmlBuilder xml, untyped para) -> void
         def write_paragraph_ppr_children_xml(xml, para)
           if (ts = para[:spacing])
@@ -759,13 +761,6 @@ module Xlsxrb
               xml.tag("a:spcAft") { xml.empty_tag("a:spcPct", { val: ts[:after_pct] }) }
             end
           end
-          if para[:tab_stops]&.any?
-            xml.tag("a:tabLst") do
-              para[:tab_stops].each do |tab|
-                xml.empty_tag("a:tab", { pos: tab[:pos] || "", algn: tab[:align] })
-              end
-            end
-          end
           if (bu = para[:bullet])
             xml.tag("a:buClr") { write_drawing_color_xml(xml, bu[:color]) } if bu[:color]
             xml.empty_tag("a:buSzPts", { val: bu[:size_pts] }) if bu[:size_pts]
@@ -778,6 +773,13 @@ module Xlsxrb
               xml.empty_tag("a:buChar", { char: bu[:char] || "" })
             when "auto"
               xml.empty_tag("a:buAutoNum", { type: bu[:auto_type] || "", startAt: bu[:start_at] })
+            end
+          end
+          if para[:tab_stops]&.any?
+            xml.tag("a:tabLst") do
+              para[:tab_stops].each do |tab|
+                xml.empty_tag("a:tab", { pos: tab[:pos] || "", algn: tab[:align] })
+              end
             end
           end
           write_text_char_props_xml(xml, "a:defRPr", para[:def_rpr]) if para[:def_rpr]

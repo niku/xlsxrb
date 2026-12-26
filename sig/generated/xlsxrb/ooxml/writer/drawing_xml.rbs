@@ -89,6 +89,8 @@ module Xlsxrb
         # : (untyped para) -> bool
         def paragraph_ppr_has_children?: (untyped para) -> untyped
 
+        # The children are written in the order of CT_TextParagraphProperties: the spacing, the
+        # bullet, the tab stops, and the default run properties.
         # : (XmlBuilder xml, untyped para) -> void
         def write_paragraph_ppr_children_xml: (untyped xml, untyped para) -> untyped
 

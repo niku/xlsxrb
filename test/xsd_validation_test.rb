@@ -1293,6 +1293,33 @@ class XsdValidationTest < Test::Unit::TestCase
     end
   end
 
+  # The properties of a paragraph of a shape are written in the order of
+  # CT_TextParagraphProperties: the tab stops follow the bullet.
+  def test_shape_paragraph_with_bullet_and_tab_stops_xsd_validation
+    tab_stops = [{ pos: 914_400, align: "l" }, { pos: 1_828_800, align: "r" }]
+    spacing = { line: 1200, before: 600, after_pct: 50_000 }
+    bullets = [
+      { type: "none" }, { type: "char", char: "*", color: "FF0000", size_pts: 1200, font: "Arial" }, { type: "auto", auto_type: "arabicPeriod", start_at: 3 },
+      { color: "00FF00", font: "Arial" }
+    ]
+    definition = lambda do |w|
+      w.sheet("Paragraphs") do |s|
+        s.row(["x"])
+        bullets.each { |bullet| s.shape(preset: :rect, text: "x", text_bullet: bullet, text_tab_stops: tab_stops, text_spacing: spacing, text_def_rpr: { bold: true }) }
+        s.shape(preset: :rect, text_paragraphs: bullets.map { |bullet| { text: "p", bullet: bullet, tab_stops: tab_stops, spacing: spacing, def_rpr: { italic: true } } })
+      end
+    end
+    spacings = %w[lnSpc spcBef spcAft]
+    children = [%w[buNone], %w[buClr buSzPts buFont buChar], %w[buAutoNum], %w[buClr buFont]].map { |bullet| spacings + bullet + %w[tabLst defRPr] }
+
+    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
+      assert_equal(children * 2, drawing.xpath("//pPr").map { |properties| properties.element_children.map(&:name) })
+    end
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition))).sheets.first.shapes.map(&:to_h)
+    assert_equal(bullets.map { |bullet| [bullet, tab_stops] }, loaded.first(4).map { |shape| shape.values_at(:text_bullet, :text_tab_stops) })
+    assert_equal(bullets.map { |bullet| [bullet, tab_stops] }, loaded.last[:text_paragraphs].map { |paragraph| paragraph.values_at(:bullet, :tab_stops) })
+  end
+
   # The line options of a shape and of the fonts in it: every canonical Symbol of each
   # enumeration is written as its OOXML token.
   def test_line_options_of_shapes_with_every_canonical_value_xsd_validation
