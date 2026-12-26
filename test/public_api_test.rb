@@ -4100,6 +4100,26 @@ class PublicApiTest < Test::Unit::TestCase
     assert_raise_message(/Excel serial date must be finite/) { Xlsxrb.serial_to_time(Float::INFINITY) }
   end
 
+  test "Xlsxrb.serial_to_date and serial_to_time raise ArgumentError for a serial that is not a real number" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    ["46023", nil, :a, [46_023], Date.new(2026, 1, 1), Time.utc(2026, 1, 1), true, Complex(46_023, 0)].each do |serial|
+      assert_raise(ArgumentError.new("serial_to_date expects a real number, got #{serial.class}")) { Xlsxrb.serial_to_date(serial) }
+      assert_raise(ArgumentError.new("serial_to_time expects a real number, got #{serial.class}")) { Xlsxrb.serial_to_time(serial, date1904: true) }
+      assert_false(Xlsxrb.valid_serial?(serial))
+    end
+  end
+
+  test "Xlsxrb.serial_to_date and serial_to_time take every kind of real number" do
+    [46_023, 46_023.5, Rational(92_047, 2), BigDecimal("46023.5")].each do |serial|
+      assert_equal(Date.new(2026, 1, 1), Xlsxrb.serial_to_date(serial))
+      assert_equal(Time.utc(2026, 1, 1, serial.integer? ? 0 : 12), Xlsxrb.serial_to_time(serial))
+      assert_true(Xlsxrb.valid_serial?(serial))
+    end
+    assert_raise(ArgumentError.new("Excel serial date cannot be NaN")) { Xlsxrb.serial_to_date(Float::NAN) }
+    assert_raise(ArgumentError.new("Excel serial date must be non-negative")) { Xlsxrb.serial_to_date(-1) }
+  end
+
   test "Xlsxrb.write returns in-memory binary string when target is omitted" do
     # Streaming block with omitted target
     data1 = Xlsxrb.write do |w|

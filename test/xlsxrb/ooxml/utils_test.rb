@@ -321,6 +321,8 @@ class UtilsTest < Test::Unit::TestCase
     assert_false(Xlsxrb::Ooxml::Utils.valid_excel_date?(-0.01))
     assert_false(Xlsxrb::Ooxml::Utils.valid_excel_date?("46023"))
     assert_false(Xlsxrb::Ooxml::Utils.valid_excel_date?(nil))
+    assert_false(Xlsxrb::Ooxml::Utils.valid_excel_date?(Complex(1, 0)))
+    assert_true(Xlsxrb::Ooxml::Utils.valid_excel_date?(Rational(3, 2)))
 
     # 1904 system
     assert_true(Xlsxrb::Ooxml::Utils.valid_excel_date?(0, date1904: true))

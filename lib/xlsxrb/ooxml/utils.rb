@@ -91,7 +91,8 @@ module Xlsxrb
         # Checks whether a serial number is a valid Excel date within the supported range.
         #: (untyped serial, ?date1904: bool) -> bool
         def valid_excel_date?(serial, date1904: false)
-          return false unless serial.is_a?(Numeric)
+          # A Complex is Numeric and has no order.
+          return false unless serial.is_a?(Numeric) && serial.real?
 
           max_serial = date1904 ? MAX_SERIAL_1904 : MAX_SERIAL_1900
           serial >= 0 && serial < max_serial + 1

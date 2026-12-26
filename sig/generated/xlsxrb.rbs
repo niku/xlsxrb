@@ -316,6 +316,7 @@ module Xlsxrb
   # @param serial [Numeric] Excel serial number.
   # @param date1904 [Boolean] Whether to use the 1904 date system.
   # @return [Date]
+  # @raise [ArgumentError] If +serial+ is not a real number or is outside the supported Excel range.
   # @api public
   # : (Numeric serial, ?date1904: bool) -> Date
   def self.serial_to_date: (Numeric serial, ?date1904: bool) -> Date
@@ -341,6 +342,7 @@ module Xlsxrb
   # @param serial [Numeric] Excel serial number.
   # @param date1904 [Boolean] Whether to use the 1904 date system.
   # @return [Time]
+  # @raise [ArgumentError] If +serial+ is not a real number, is not finite, or is outside the supported Excel range.
   # @api public
   # : (Numeric serial, ?date1904: bool) -> Time
   def self.serial_to_time: (Numeric serial, ?date1904: bool) -> Time
