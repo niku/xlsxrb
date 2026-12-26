@@ -1273,6 +1273,13 @@ module Xlsxrb
           elsif cf.type == :data_bar && data_bar.nil?
             db_color = Elements::Color.normalize(opts.delete(:color) || "FF5A8DD4")
             data_bar = { cfvo: [{ type: :min }, { type: :max }], color: db_color }
+          elsif cf.type == :data_bar && data_bar.is_a?(Hash)
+            # A bar given as a Hash holds the thresholds and the color that the file gets where it
+            # names none, as the bar read back from the file does. A color given beside the Hash
+            # stays where it is.
+            defaults = { cfvo: [{ type: :min }, { type: :max }] }
+            defaults[:color] = Elements::Color.normalize("FF5A8DD4") unless opts[:color]
+            data_bar = defaults.merge(data_bar.compact)
           end
 
           cf.with(

@@ -2228,6 +2228,41 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a built data bar given as a Hash holds the thresholds and the color that the file gets, as the one read back does" do
+    red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
+    blue = Xlsxrb::Elements::Color.new(rgb: "FF5A8DD4")
+    ends = [{ type: :min }, { type: :max }]
+    own = [{ type: :num, val: "1" }, { type: :max }]
+    xml = ->(bytes) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/worksheets/sheet1.xml").force_encoding(Encoding::UTF_8)[%r{<dataBar.*</dataBar>}] } }
+    {
+      { color: "FF0000" } => [{ cfvo: ends, color: red }, '<dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="FFFF0000"/></dataBar>'],
+      { "color" => "FF0000", show_value: nil } => [{ cfvo: ends, color: red }, '<dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="FFFF0000"/></dataBar>'],
+      { show_value: false } => [{ cfvo: ends, color: blue, show_value: false }, '<dataBar showValue="0"><cfvo type="min"/><cfvo type="max"/><color rgb="FF5A8DD4"/></dataBar>'],
+      { cfvo: [{ type: :num, val: 1 }, { type: :max }], color: nil } => [{ cfvo: own, color: blue }, '<dataBar><cfvo type="num" val="1"/><cfvo type="max"/><color rgb="FF5A8DD4"/></dataBar>'],
+      {} => [{ cfvo: ends, color: blue }, '<dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="FF5A8DD4"/></dataBar>']
+    }.each do |bar, (held, written)|
+      definition = ->(w) { w.sheet("Rules") { |s| s.conditional_format("A1:A5", type: :data_bar, data_bar: bar) || s.row([1]) } }
+      built = Xlsxrb.build(&definition)
+      bytes = Xlsxrb.write(built)
+      assert_equal(held, built.sheets[0].conditional_formats[0].data_bar, bar.inspect)
+      assert_equal(Xlsxrb.load(StringIO.new(bytes)).sheets[0].conditional_formats, built.sheets[0].conditional_formats, bar.inspect)
+      assert_equal([written, written], [xml.call(bytes), xml.call(Xlsxrb.write(&definition))], bar.inspect)
+    end
+
+    # A bar that is not of a data bar rule is held as it was given.
+    built = Xlsxrb.build { |w| w.sheet("Rules") { |s| s.conditional_format("A1:A5", data_bar: { show_value: false }) } }
+    assert_equal([{ show_value: false }], built.sheets[0].conditional_formats.map(&:data_bar))
+    # So is a bar that is false, which the signature of the rule does not allow.
+    unless defined?(RBS::Test)
+      built = Xlsxrb.build { |w| w.sheet("Rules") { |s| s.conditional_format("B1:B5", type: :data_bar, data_bar: false) } }
+      assert_equal([false], built.sheets[0].conditional_formats.map(&:data_bar))
+    end
+    # A color given beside the Hash stays beside it.
+    built = without_warnings { Xlsxrb.build { |w| w.sheet("Rules") { |s| s.conditional_format("A1:A5", type: :data_bar, color: "00FF00", data_bar: { show_value: false }) } } }
+    assert_equal({ cfvo: ends, show_value: false }, built.sheets[0].conditional_formats[0].data_bar)
+    assert_include(xml.call(Xlsxrb.write(built)), '<color rgb="00FF00"/>')
+  end
+
   test "a built conditional format holds no font or fill option beside its format" do
     definition = lambda do |w|
       w.sheet("Rules") do |s|
