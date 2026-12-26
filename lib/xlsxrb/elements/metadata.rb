@@ -605,14 +605,16 @@ module Xlsxrb
       # Footer margin in inches.
       attr_reader :footer #: (Float | Integer)?
 
+      # A margin given as an Integer is held as the Float that a file gives for it.
+      #
       #: (?left: (Float | Integer)?, ?right: (Float | Integer)?, ?top: (Float | Integer)?, ?bottom: (Float | Integer)?, ?header: (Float | Integer)?, ?footer: (Float | Integer)?) -> void
       def initialize(left: nil, right: nil, top: nil, bottom: nil, header: nil, footer: nil)
-        @left = left
-        @right = right
-        @top = top
-        @bottom = bottom
-        @header = header
-        @footer = footer
+        @left = MetadataRecord.float(left)
+        @right = MetadataRecord.float(right)
+        @top = MetadataRecord.float(top)
+        @bottom = MetadataRecord.float(bottom)
+        @header = MetadataRecord.float(header)
+        @footer = MetadataRecord.float(footer)
         freeze
       end
     end
@@ -1365,10 +1367,13 @@ module Xlsxrb
       # Base column width in characters of the Normal font's digit width.
       attr_reader :base_column_width #: (Float | Integer)?
 
+      # A default row height or default column width given as an Integer is held as the Float
+      # that a file gives for it.
+      #
       #: (?default_row_height: (Float | Integer)?, ?default_column_width: (Float | Integer)?, ?custom_height: bool?, ?zero_height: bool?, ?thick_top: bool?, ?thick_bottom: bool?, ?outline_level_row: Integer?, ?outline_level_column: Integer?, ?base_column_width: (Float | Integer)?) -> void
       def initialize(default_row_height: nil, default_column_width: nil, custom_height: nil, zero_height: nil, thick_top: nil, thick_bottom: nil, outline_level_row: nil, outline_level_column: nil, base_column_width: nil)
-        @default_row_height = default_row_height
-        @default_column_width = default_column_width
+        @default_row_height = MetadataRecord.float(default_row_height)
+        @default_column_width = MetadataRecord.float(default_column_width)
         @custom_height = custom_height
         @zero_height = zero_height
         @thick_top = thick_top

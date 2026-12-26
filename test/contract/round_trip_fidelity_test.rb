@@ -608,6 +608,34 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     assert_equal(chart_xml, sheet_xml(Xlsxrb.write(Xlsxrb.load(StringIO.new(written))), "xl/charts/chart1.xml"))
   end
 
+  def test_sizes_given_as_integers_are_the_floats_of_the_loaded_workbook
+    built = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.sheet_format(default_row_height: 15, default_column_width: 10)
+        s.page_margins(left: 1, right: 2, top: 3, bottom: 4, header: 5, footer: 6)
+        s.row([1], height: 20)
+        s.row([2], height: 30.5)
+        s.row([3])
+      end
+    end
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
+    sheet = built.sheet(0)
+
+    assert_equal([20.0, 30.5, nil], sheet.rows.map(&:height))
+    assert_equal([Float, Float, NilClass], sheet.rows.map { |row| row.height.class })
+    assert_equal([true, true, false], sheet.rows.map(&:custom_height?))
+    assert_equal({ default_row_height: 15.0, default_column_width: 10.0 }, sheet.sheet_format.to_h)
+    assert_equal({ left: 1.0, right: 2.0, top: 3.0, bottom: 4.0, header: 5.0, footer: 6.0 }, sheet.page_margins.to_h)
+    {
+      rows: [sheet.rows, loaded.sheet(0).rows],
+      sheet_format: [sheet.sheet_format, loaded.sheet(0).sheet_format],
+      page_margins: [sheet.page_margins, loaded.sheet(0).page_margins]
+    }.each do |name, (built_value, loaded_value)|
+      assert_true(built_value.eql?(loaded_value), name.to_s)
+      assert_equal(loaded_value.hash, built_value.hash, name.to_s)
+    end
+  end
+
   def test_rich_text_given_to_a_comment_is_written_with_its_runs_in_build_stream_and_rewrite
     rich_text = Xlsxrb.rich_text(["Bold ", { bold: true, color: "FFFF0000", size: 9, name: "Tahoma" }], "plain")
     definition = lambda do |w|

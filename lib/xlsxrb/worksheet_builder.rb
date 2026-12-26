@@ -238,7 +238,8 @@ module Xlsxrb
 
       values = values.dup unless values_copied || values.frozen?
       cell_styles = cell_styles.dup if style_lookup && !styles_copied && !cell_styles.frozen?
-      @rows << PendingRow.new(row_index, values, cell_styles, max_len, height, hidden,
+      # The height is kept as the Float that a file gives for it, as the width of a column is.
+      @rows << PendingRow.new(row_index, values, cell_styles, max_len, height&.to_f, hidden,
                               custom_height || !height.nil?, collapsed, outline_level, row_style, @style_log.clock)
       nil
     end
