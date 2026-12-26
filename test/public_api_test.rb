@@ -702,6 +702,35 @@ class PublicApiTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new('row expects an Array or a Hash of cell values, got "x"')) { Xlsxrb.build { |w| w.sheet("S") { |s| s.row("x") } } }
   end
 
+  test "a stream writes a row read by its characters on a sheet that has a chart as it does on one that has none" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    rows = lambda do |chart|
+      bytes = Xlsxrb.write do |w|
+        w.sheet("S") do |s|
+          s.row([1, 2])
+          s.chart(:column, series: [{ categories: "S!$A$2:$B$2", values: "S!$A$4:$B$4" }]) if chart
+          s.row("ab")
+          s << :cd
+          s.row(Struct.new(:a, :b).new(nil, 3))
+          assert_raise(ArgumentError.new("row expects an Array or a Hash of cell values, got nil")) { s.row(nil) }
+          s.row([4])
+        end
+      end
+      files = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), &:read_all)
+      sheet = Xlsxrb.load(StringIO.new(bytes)).sheet(0)
+      [sheet.rows.map { |row| [row.index, row.cells.map(&:value)] }, files["xl/charts/chart1.xml"]]
+    end
+    plain, = rows.call(false)
+    charted, chart_xml = rows.call(true)
+
+    assert_equal([[0, [1, 2]], [1, %w[a b]], [2, %w[c d]], [3, [3]], [4, [4]]], plain)
+    assert_equal(plain, charted)
+    # The chart holds the values of the rows written after it, read as the rows are.
+    assert_equal(%w[a b], chart_xml[%r{<c:strCache>.*?</c:strCache>}m].scan(%r{<c:v>([^<]*)</c:v>}).flatten)
+    assert_equal([%w[1 3]], chart_xml[%r{<c:numCache>.*?</c:numCache>}m].scan(%r{<c:pt idx="(\d+)"><c:v>([^<]*)</c:v>}))
+  end
+
   test "a row that is rejected for its values takes no row of the sheet" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 

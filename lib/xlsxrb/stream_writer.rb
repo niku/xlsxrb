@@ -2178,7 +2178,9 @@ module Xlsxrb
       if @current_charts && !@current_charts.empty?
         @current_cells ||= {}
         row_num = row_index + 1
-        values.each_with_index do |val, col_idx|
+        # Read by length and [], as the row writer reads the values (DslHelpers::STREAMED_ROW_READERS).
+        values.length.times do |col_idx|
+          val = values[col_idx]
           next if val.nil?
 
           addr = "#{Elements::Cell._column_letter(col_idx)}#{row_num}"
