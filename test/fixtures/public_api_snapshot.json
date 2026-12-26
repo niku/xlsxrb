@@ -7689,10 +7689,24 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::ThreadedComment#created_at": {
-      "kind": "attr_reader",
+    "Xlsxrb::Elements::ThreadedComment#created": {
+      "kind": "method",
       "signatures": [
-        "untyped"
+        "() -> Time?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ThreadedComment#created_at": {
+      "kind": "method",
+      "signatures": [
+        "() -> untyped"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::ThreadedComment#deconstruct_keys": {
+      "kind": "method",
+      "signatures": [
+        "(Array[Symbol]? keys) -> Hash[Symbol, untyped]"
       ],
       "deprecated": false
     },
@@ -10549,7 +10563,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#threaded_comment": {
       "kind": "method",
       "signatures": [
-        "(String cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
+        "(String cell, String text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
       ],
       "deprecated": false
     },
@@ -12265,7 +12279,7 @@
     "Xlsxrb::WorksheetBuilder#threaded_comment": {
       "kind": "method",
       "signatures": [
-        "(String cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
+        "(String cell, String text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
       ],
       "deprecated": false
     },

@@ -9750,7 +9750,7 @@ class WriterTest < Test::Unit::TestCase
     Xlsxrb.write(stream_io) do |w|
       w.sheet("Report") do |s|
         s.row(["Revenue", 1000])
-        s.threaded_comment("B1", "Verified against ERP", author: "Auditor", resolved: true, created_at: "2026-06-01T12:00:00Z", author_id: "u-auditor")
+        s.threaded_comment("B1", "Verified against ERP", author: "Auditor", resolved: true, created: "2026-06-01T12:00:00Z", author_id: "u-auditor")
       end
     end
 

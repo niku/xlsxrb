@@ -1623,6 +1623,11 @@ module Xlsxrb
     class ThreadedComment
       include MetadataRecord
 
+      include RenamedAttributes
+
+      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
+      RENAMED_ATTRIBUTES: untyped
+
       # Unique threaded comment identifier GUID.
       attr_reader id: String?
 
@@ -1638,17 +1643,43 @@ module Xlsxrb
       # Person identifier GUID referencing `<personList>`.
       attr_reader author_id: String?
 
-      # Creation timestamp.
-      attr_reader created_at: untyped
-
       # Parent threaded comment identifier for replies.
       attr_reader parent_id: String?
 
       # Provider identifier string.
       attr_reader provider_id: String?
 
+      # +created:+ is taken in the place of +created_at:+.
       # : (?id: String?, ?ref: String?, ?text: String?, ?author: String?, ?author_id: String?, ?created_at: untyped, ?parent_id: String?, ?resolved: bool?, ?provider_id: String?) -> void
       def initialize: (?id: String?, ?ref: String?, ?text: String?, ?author: String?, ?author_id: String?, ?created_at: untyped, ?parent_id: String?, ?resolved: bool?, ?provider_id: String?) -> void
+
+      # Returns the time the comment was created (`dT`), in UTC.
+      #
+      # The comment holds the timestamp as the file has it, which is a String for a comment that was
+      # read. A timestamp without a time zone, as Excel writes it, is read as UTC, and one with only
+      # a date as the start of that day.
+      #
+      # @return [Time, nil] nil for a comment without a timestamp, and for a timestamp that is
+      #   neither a Time nor an ISO 8601 String.
+      # @api public
+      # : () -> Time?
+      def created: () -> Time?
+
+      # Returns the timestamp of the comment as it is held: a String for a comment that was read.
+      #
+      # @return [Object, nil]
+      # @deprecated Removed in 0.4.0. Use {#created}, which returns a Time.
+      # @api public
+      # : () -> untyped
+      def created_at: () -> untyped
+
+      # Returns the attributes a pattern asks for. +created+ is the Time that {#created} returns.
+      #
+      # @param keys [Array<Symbol>, nil] The keys of the pattern, or nil for every attribute.
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      # : (Array[Symbol]? keys) -> Hash[Symbol, untyped]
+      def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
 
       # Returns whether the threaded comment is resolved.
       # @return [Boolean]

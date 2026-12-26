@@ -1773,6 +1773,17 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("Invalid pivot_table_style: 16 (expected a style name String or a Hash)")) { pivot.call(pivot_table_style: 16) }
   end
 
+  test "threaded_comment_created returns the timestamp of either keyword and warns for created_at" do
+    helpers = Xlsxrb::DslHelpers
+    time = Time.utc(2026, 1, 1)
+    assert_equal("", capture_warnings { assert_equal([time, "2026", nil, false], [helpers.threaded_comment_created(time, nil), helpers.threaded_comment_created("2026", nil), helpers.threaded_comment_created(nil, nil), helpers.threaded_comment_created(false, nil)]) })
+    rejected = "keyword :created_at for threaded_comment is deprecated; use :created. It will be rejected in version 0.4.0."
+    assert_deprecated(rejected) { assert_equal(time, helpers.threaded_comment_created(nil, time)) }
+    assert_deprecated(rejected) { assert_equal(false, helpers.threaded_comment_created(nil, false)) }
+    assert_deprecated(rejected) { assert_raise(ArgumentError.new("threaded_comment takes :created or :created_at, not both")) { helpers.threaded_comment_created(time, time) } }
+    assert_deprecated(rejected) { assert_raise(ArgumentError.new("threaded_comment takes :created or :created_at, not both")) { helpers.threaded_comment_created(false, time) } }
+  end
+
   test "sort_state_keywords symbolizes keys, warns for sort_conditions, and rejects an unknown keyword" do
     helpers = Xlsxrb::DslHelpers
     given = { "ref" => "A1:B2", conditions: [] }

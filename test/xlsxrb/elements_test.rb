@@ -2564,8 +2564,46 @@ class ElementsTest < Test::Unit::TestCase
     tc4 = Xlsxrb::Elements::ThreadedComment.new(author_id: "auth1")
     assert_equal("auth1", tc4.author_id)
 
-    tc5 = Xlsxrb::Elements::ThreadedComment.new(created_at: "2026-01-01")
-    assert_equal("2026-01-01", tc5.created_at)
+    # created: is taken in the place of created_at:, which is the attribute that holds the timestamp.
+    klass = Xlsxrb::Elements::ThreadedComment
+    tc5 = klass.new(created: "2026-01-01")
+    assert_equal("", capture_warnings do
+      assert_equal({ created_at: "2026-01-01" }, tc5.to_h.slice(:created, :created_at))
+      assert_equal([tc5, tc5.hash], [klass.new(**tc5.to_h), klass.new(created_at: "2026-01-01").hash])
+      assert_equal([Time.utc(2026, 1, 2), Time.utc(2026, 1, 3)], [tc5.with(created: "2026-01-02").created, tc5.with(created_at: "2026-01-03").created])
+    end)
+    [[klass, :new], [tc5, :with]].each do |receiver, method|
+      error = assert_raise(ArgumentError) { receiver.public_send(method, created: "2026-01-01", created_at: "2026-01-01") }
+      assert_equal("Xlsxrb::Elements::ThreadedComment takes :created or :created_at, not both", error.message)
+    end
+    assert_deprecated("Elements::ThreadedComment#created_at is deprecated and will be removed in 0.4.0; use created, which returns a Time.") { assert_equal("2026-01-01", tc5.created_at) }
+    # created reads what the comment holds as a Time in UTC. A time without a zone is UTC.
+    created = ->(held) { Xlsxrb::Elements::ThreadedComment.new(created_at: held).created }
+    quiet = capture_warnings do
+      {
+        "2026-01-01" => Time.utc(2026, 1, 1), "2026-01-01T18:04:05Z" => Time.utc(2026, 1, 1, 18, 4, 5),
+        "2019-05-14T16:20:26.52" => Time.utc(2019, 5, 14, 16, 20, Rational(2652, 100)), "2019-05-14T16:20:26" => Time.utc(2019, 5, 14, 16, 20, 26),
+        "2026-01-02T03:04:05+09:00" => Time.utc(2026, 1, 1, 18, 4, 5), "2026-01-01T13:04:05-05:00" => Time.utc(2026, 1, 1, 18, 4, 5),
+        Time.new(2026, 1, 2, 3, 4, 5, "+09:00") => Time.utc(2026, 1, 1, 18, 4, 5), "2026-01-01T18:04:05.5Z" => Time.utc(2026, 1, 1, 18, 4, Rational(11, 2)),
+        nil => nil, "" => nil, "yesterday" => nil, "T12:00:00" => nil, "2026-13-01T00:00:00" => nil, "2026-13-01" => nil, "x2026-01-01" => nil,
+        "2026-01-01x" => nil, "2026-01-01T18:04:05Zx" => nil, 45_000 => nil, :now => nil, Date.new(2026, 1, 1) => nil
+      }.each do |held, time|
+        assert_equal([time, time&.utc?, true], [created.call(held), created.call(held)&.utc?, created.call(held).frozen?], held.inspect)
+      end
+      comment = Xlsxrb::Elements::ThreadedComment.new(created: "2026-01-01T18:04:05Z", text: "t")
+      # A pattern that asks for created gets the Time; one that asks for every attribute gets what to_h holds.
+      assert_equal({ created: Time.utc(2026, 1, 1, 18, 4, 5), text: "t" }, comment.deconstruct_keys(%i[created text]))
+      assert_true(comment.deconstruct_keys(%i[created]).frozen?)
+      assert_equal({ text: "t" }, comment.deconstruct_keys(%i[text]))
+      assert_equal({ created_at: "2026-01-01T18:04:05Z" }, comment.deconstruct_keys(%i[created_at]))
+      assert_equal([false, "2026-01-01T18:04:05Z"], [comment.deconstruct_keys(nil).key?(:created), comment.deconstruct_keys(nil)[:created_at]])
+      assert_equal({ created: nil }, Xlsxrb::Elements::ThreadedComment.new(created: "soon").deconstruct_keys(%i[created]))
+      matched = case comment
+                in { created: Time => time } then time
+                end
+      assert_equal(Time.utc(2026, 1, 1, 18, 4, 5), matched)
+    end
+    assert_equal("", quiet)
 
     tc6 = Xlsxrb::Elements::ThreadedComment.new(id: "tc_id", text: "Comm", author: "User", parent_id: "pid")
     assert_equal("tc_id", tc6.id)

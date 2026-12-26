@@ -936,7 +936,9 @@ module Xlsxrb
       # @param cell [String] The cell reference (e.g. "A1").
       # @param text [String] The comment text.
       # @param author [String] The author name.
-      # @param created_at [String, Time, nil] Optional ISO 8601 timestamp.
+      # @param created [Time, String, nil] When the comment was created: a Time, or an ISO 8601 String that is
+      #   written as it is. Without it, the time of the call.
+      # @param created_at [String, Time, nil] Deprecated; rejected in 0.4.0. Use +created:+.
       # @param id [String, nil] Optional GUID for this comment.
       # @param parent_id [String, nil] Optional parent comment GUID for replies.
       # @param resolved [Boolean, nil] Optional resolved flag.
@@ -944,7 +946,7 @@ module Xlsxrb
       # @param provider_id [String, nil] Optional provider ID.
       # @return [void]
       # @api public
-      #: (String cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+      #: (String cell, String text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
       def threaded_comment(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2819,13 +2821,14 @@ module Xlsxrb
       nil
     end
 
-    def _sheet_threaded_comment(cell, text, author: "Author", created_at: nil, id: nil, parent_id: nil, resolved: false, author_id: nil, provider_id: nil)
+    def _sheet_threaded_comment(cell, text, author: "Author", created: nil, created_at: nil, id: nil, parent_id: nil, resolved: false, author_id: nil, provider_id: nil)
       ref_str = DslHelpers.validate_cell_ref!(cell, context: "threaded_comment")
       sheet if @current_sheet.nil?
-      formatted_ts = case created_at
+      created = DslHelpers.threaded_comment_created(created, created_at)
+      formatted_ts = case created
                      when nil then Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ")
-                     when Time then created_at.getutc.strftime("%Y-%m-%dT%H:%M:%SZ")
-                     else created_at
+                     when Time then created.getutc.strftime("%Y-%m-%dT%H:%M:%SZ")
+                     else created
                      end
       @current_threaded_comments << {
         ref: ref_str,

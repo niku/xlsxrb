@@ -3189,6 +3189,23 @@ module Xlsxrb
     SORT_STATE_KEYWORDS = { deprecated: { sort_conditions: :conditions }.freeze }.freeze
     private_constant :SORT_STATE_KEYWORDS
 
+    # Returns the timestamp given to threaded_comment, and warns for the keyword that 0.4.0 rejects.
+    #
+    # @param created [Time, String, nil] What created: was given.
+    # @param created_at [Time, String, nil] What created_at: was given.
+    # @return [Time, String, nil]
+    # @raise [ArgumentError] If both keywords are given.
+    # @api private
+    #: (untyped created, untyped created_at) -> untyped
+    def self.threaded_comment_created(created, created_at)
+      return created if created_at.nil?
+
+      warn_deprecated_keyword(:created_at, :created, "threaded_comment")
+      raise ArgumentError, "threaded_comment takes :created or :created_at, not both" unless created.nil?
+
+      created_at
+    end
+
     # Returns the keywords of a sort state with Symbol keys, and warns for the one that 0.4.0 rejects.
     #
     # @param opts [Hash] Keywords of sort_state, or the Hash given to sort_state=.
