@@ -4170,13 +4170,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DrawingGradient#to_hash": {
-      "kind": "alias",
-      "signatures": [
-        "to_h"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::DrawingLine#alignment": {
       "kind": "attr_reader",
       "signatures": [
@@ -4941,11 +4934,11 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Hyperlink#to_hash": {
-      "kind": "alias",
+      "kind": "method",
       "signatures": [
-        "to_h"
+        "() -> Hash[Symbol, String]"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Hyperlink#to_s": {
       "kind": "method",
@@ -5347,11 +5340,11 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::MetadataRecord#to_hash": {
-      "kind": "alias",
+      "kind": "method",
       "signatures": [
-        "to_h"
+        "() -> Hash[Symbol, untyped]"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::NumberFormat#format_code": {
       "kind": "attr_reader",
@@ -7431,11 +7424,11 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Styles#to_hash": {
-      "kind": "alias",
+      "kind": "method",
       "signatures": [
-        "to_h"
+        "() -> Hash[Symbol, untyped]"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Styles#with": {
       "kind": "method",

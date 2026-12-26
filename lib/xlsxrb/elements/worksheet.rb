@@ -450,7 +450,7 @@ module Xlsxrb
       # @api public
       #: () -> Elements::OutlineProperties
       def outline_properties
-        OutlineProperties.new(**sheet_properties.to_hash.slice(*DslHelpers::OUTLINE_PROPERTY_KEYS))
+        OutlineProperties.new(**sheet_properties.to_h.slice(*DslHelpers::OUTLINE_PROPERTY_KEYS))
       end
 
       # Iterate over rows in the worksheet.

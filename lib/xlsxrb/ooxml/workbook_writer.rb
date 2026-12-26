@@ -369,7 +369,7 @@ module Xlsxrb
             end
 
             sheet_charts.each do |chart_options|
-              chart_writer.add_chart(**chart_options)
+              chart_writer.add_chart(**chart_options.to_h)
             end
 
             processed_charts = chart_writer.charts

@@ -185,8 +185,8 @@ module Xlsxrb
       options = options.reject { |key, value| SORT_STATE_FLAGS.include?(key) && !value }
       %i[sort_conditions conditions].each do |key|
         conditions = Elements::MetadataRecord.parts(Elements::SortCondition, key, rename_keywords(options[key], SORT_CONDITION_KEYWORDS, "sort_state conditions"))
-        # to_hash leaves out what is nil, so the only value this drops is a flag that is off.
-        options[key] = conditions.map { |condition| condition.to_hash.select { |_name, value| value } } if conditions
+        # to_h leaves out what is nil, so the only value this drops is a flag that is off.
+        options[key] = conditions.map { |condition| condition.to_h.select { |_name, value| value } } if conditions
       end
       options
     end
@@ -244,7 +244,7 @@ module Xlsxrb
       line = opts[:line]
       held.update(image_line(line)) unless line.nil?
       rect = opts[:source_rect]
-      rect = rect.to_hash if rect.instance_of?(Elements::SourceRect)
+      rect = rect.to_h if rect.instance_of?(Elements::SourceRect)
       held[:src_rect] = drawing_rect(rect, SIGNED_FIXED_PERCENT, [:source_rect], "image") unless rect.nil?
       alpha = opts[:alpha_modulation]
       held[:alpha_mod_fix] = drawing_number(alpha, FIXED_PERCENT, [:alpha_modulation], "image") unless alpha.nil?
@@ -2360,7 +2360,7 @@ module Xlsxrb
     #: (untyped value) -> untyped
     def self.drawing_value(value)
       case value
-      when Elements::DrawingColor, Elements::DrawingLine, Elements::DrawingFill, Elements::DrawingGradient, Elements::DrawingPattern then value.to_hash
+      when Elements::DrawingColor, Elements::DrawingLine, Elements::DrawingFill, Elements::DrawingGradient, Elements::DrawingPattern then value.to_h
       else value
       end
     end

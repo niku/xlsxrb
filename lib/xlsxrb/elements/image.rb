@@ -205,7 +205,7 @@ module Xlsxrb
       def source_rect
         return nil unless @src_rect
 
-        SourceRect.new(**@src_rect.to_hash.transform_values { |side| DrawingUnits.from_ooxml(side, :percent) })
+        SourceRect.new(**@src_rect.to_h.transform_values { |side| DrawingUnits.from_ooxml(side, :percent) })
       end
 
       # Returns the opacity of the image in percent, or nil for an image that states none.
@@ -373,7 +373,7 @@ module Xlsxrb
       #: () -> Hash[Symbol, untyped]
       def to_h
         attributes = super.except(:unmapped_data)
-        attributes[:src_rect] = @src_rect.to_hash if @src_rect
+        attributes[:src_rect] = @src_rect.to_h if @src_rect
         attributes.freeze
       end
 

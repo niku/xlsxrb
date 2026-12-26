@@ -930,7 +930,7 @@ module Xlsxrb
     # @api public
     #: () -> Elements::OutlineProperties
     def outline_properties
-      Elements::OutlineProperties.new(**sheet_properties.to_hash.slice(*DslHelpers::OUTLINE_PROPERTY_KEYS))
+      Elements::OutlineProperties.new(**sheet_properties.to_h.slice(*DslHelpers::OUTLINE_PROPERTY_KEYS))
     end
 
     # Returns sheet format properties (defaultRowHeight, defaultColWidth, baseColWidth) for this worksheet.

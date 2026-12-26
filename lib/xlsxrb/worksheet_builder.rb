@@ -1316,7 +1316,7 @@ module Xlsxrb
     #: () -> Elements::PrintTitles?
     #: (?rows: (String | Integer | Range[Integer])?, ?columns: (String | Integer | Symbol | Range[untyped])?) -> void
     def print_titles(rows: nil, columns: nil)
-      return @print_titles ? Elements::PrintTitles.new(**@print_titles) : nil if rows.nil? && columns.nil?
+      return @print_titles ? Elements::PrintTitles.new(**@print_titles.to_h) : nil if rows.nil? && columns.nil?
 
       check_open!
       norm_rows = rows.nil? ? @print_titles&.rows : DslHelpers.normalize_print_titles_rows(rows)

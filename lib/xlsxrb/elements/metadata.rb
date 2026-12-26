@@ -93,7 +93,7 @@ module Xlsxrb
       #: () -> bool
       def empty?
         # to_h leaves out the attributes that are nil.
-        to_hash.each_value.all? { |v| v.respond_to?(:empty?) && v.empty? }
+        to_h.each_value.all? { |v| v.respond_to?(:empty?) && v.empty? }
       end
 
       # Converts the value object to a Hash of non-nil attributes.
@@ -126,7 +126,16 @@ module Xlsxrb
         res.freeze
       end
 
-      alias to_hash to_h
+      # Returns what {#to_h} returns.
+      #
+      # @return [Hash{Symbol => Object}]
+      # @deprecated Removed in 0.4.0. Use {#to_h}, also where Ruby converts for itself, as in +**object+ and +Hash#merge(object)+.
+      # @api public
+      #: () -> Hash[Symbol, untyped]
+      def to_hash
+        Deprecation.warn(Elements.to_hash_deprecation(self.class))
+        to_h
+      end
     end
 
     # Core document properties (docProps/core.xml).

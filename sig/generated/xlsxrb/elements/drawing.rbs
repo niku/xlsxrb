@@ -241,8 +241,6 @@ module Xlsxrb
       # : () -> Hash[Symbol, untyped]
       def to_h: () -> Hash[Symbol, untyped]
 
-      alias to_hash to_h
-
       # Returns the gradient a part holds in the units and tokens of DrawingML.
       #
       # @api private

@@ -498,7 +498,7 @@ module Xlsxrb
 
         #: (Array[Elements::Worksheet] sheets, Elements::WorkbookView view, Array[Elements::ValidationError] errs) -> void
         def validate_workbook_view_into(sheets, view, errs)
-          AttributeTypes.errors(WorkbookView, view.to_hash).each { |err| errs << error("workbook_view: #{err}") }
+          AttributeTypes.errors(WorkbookView, view.to_h).each { |err| errs << error("workbook_view: #{err}") }
           { active_sheet_index: view.active_sheet_index, first_sheet_index: view.first_sheet_index }.compact.each do |name, index|
             errs << error("#{name} #{index.inspect} is out of bounds (0..#{sheets.size - 1})") unless sheet_at(sheets, index)
           end
@@ -618,7 +618,7 @@ module Xlsxrb
           SHEET_SETTINGS.each do |name|
             next unless (record = sheet.public_send(name))
 
-            AttributeTypes.errors(record.class, record.to_hash).each { |err| errs << error("#{name}: #{err}", **at) }
+            AttributeTypes.errors(record.class, record.to_h).each { |err| errs << error("#{name}: #{err}", **at) }
           end
         end
 

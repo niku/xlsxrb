@@ -319,6 +319,29 @@ class AdrInvariantsTest < Test::Unit::TestCase
     check.call(Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition))).sheets[0])
   end
 
+  def test_adr_0043_a_value_object_is_converted_to_a_hash_with_to_h
+    # Rule 5: to_h is the conversion of every element, and the implicit one warns until it is removed.
+    elements = Xlsxrb::Elements.constants.map { |name| Xlsxrb::Elements.const_get(name) }.grep(Class)
+    converting = elements.select { |klass| klass.public_method_defined?(:to_hash) }
+    assert_empty(converting.reject { |klass| klass.public_method_defined?(:to_h) })
+    assert_empty(converting & [Xlsxrb::Elements::Workbook, Xlsxrb::Elements::Worksheet, Xlsxrb::Elements::Row, Xlsxrb::Elements::Cell, Xlsxrb::Elements::Column])
+    font = Xlsxrb::Elements::Font.new(bold: true)
+    assert_equal("", capture_warnings { assert_equal({ bold: true }, font.to_h) })
+    [-> { font.to_hash }, -> { { **font } }, -> { {}.merge(font) }].each do |convert|
+      warnings = capture_warnings { assert_equal({ bold: true }, convert.call) }
+      assert_include(warnings, "Elements::Font#to_hash is deprecated and will be removed in 0.4.0; use to_h.")
+    end
+
+    # Rule 9: building, writing, loading, and writing a loaded workbook again convert no element implicitly.
+    warnings = capture_warnings do
+      bytes = KitchenSinkWorkbook.build_bytes(mode: :build, large_rows: 12)
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      Xlsxrb.write(loaded)
+      Xlsxrb.read(StringIO.new(KitchenSinkWorkbook.build_bytes(mode: :stream, large_rows: 12))) { |sheet| sheet.each_row.first }
+    end
+    assert_not_include(warnings, "to_hash")
+  end
+
   def test_adr_0044_a_hyperlink_holds_its_reference_and_the_reader_by_reference_is_named_for_its_key
     definition = lambda do |w|
       w.sheet("S") do |s|

@@ -302,10 +302,8 @@ module Xlsxrb
       # @api public
       #: () -> Hash[Symbol, untyped]
       def to_h
-        super.merge(stops: @stops.map { |stop| stop.transform_values { |item| item.instance_of?(DrawingColor) ? item.to_hash : item }.freeze }.freeze).freeze
+        super.merge(stops: @stops.map { |stop| stop.transform_values { |item| item.instance_of?(DrawingColor) ? item.to_h : item }.freeze }.freeze).freeze
       end
-
-      alias to_hash to_h
 
       # Returns the gradient a part holds in the units and tokens of DrawingML.
       #

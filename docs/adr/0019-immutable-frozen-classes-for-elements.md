@@ -1,6 +1,6 @@
 # ADR 0019: Immutable Frozen Classes for Domain Elements
 
-- Status: Accepted
+- Status: Superseded by [ADR 0043](0043-a-value-object-is-converted-to-a-hash-with-to-h.md)
 - Date: 2026-12-14
 - Supersedes: [ADR 0006](0006-immutable-data-value-objects-for-reader-metadata.md)
 
