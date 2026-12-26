@@ -601,8 +601,8 @@
       "signatures": [
         "(?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> String",
         "(Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> String",
-        "(String | Pathname | IO | StringIO | _Writable target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> void",
-        "(String | Pathname | IO | StringIO | _Writable target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> void"
+        "(String | Pathname | IO | StringIO | _Writable target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> Integer",
+        "(String | Pathname | IO | StringIO | _Writable target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> Integer"
       ],
       "deprecated": false
     },

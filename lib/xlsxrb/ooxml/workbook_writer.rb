@@ -102,6 +102,8 @@ module Xlsxrb
         @persons = []
       end
 
+      # Writes the package to +target+, a path or a writable IO, and returns its size in bytes.
+      #: (untyped target) -> Integer
       def write_to(target)
         raise ArgumentError, "Workbook must contain at least one sheet (Excel limitation)" if @sheets.empty?
 
@@ -110,7 +112,7 @@ module Xlsxrb
         active_tab_idx = resolve_active_tab_index
         effective_active_idx = active_tab_idx || 0
 
-        ZipWriter.open(target, compression_level: @compression_level) do |zip|
+        archive = ZipWriter.open(target, compression_level: @compression_level) do |zip|
           @sheets.each_with_index do |sheet, idx|
             info = prepare_sheet_auxiliary(sheet, idx)
             sheet_tables = sheet[:tables] || []
@@ -165,7 +167,9 @@ module Xlsxrb
           end
 
           write_package_parts(zip)
+          zip
         end
+        archive.bytes_written
       end
 
       def prepare_sheet_auxiliary(sheet, idx)

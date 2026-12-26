@@ -48,7 +48,9 @@ module Xlsxrb
 
       def initialize: (sheets: untyped, ?shared_strings: untyped, ?shared_strings_index: untyped, ?styles: untyped, ?defined_names: untyped, ?core_properties: untyped, ?app_properties: untyped, ?custom_properties: untyped, ?workbook_protection: untyped, ?workbook_properties: untyped, ?workbook_view: untyped, ?calc_properties: untyped, ?compression_level: untyped) -> untyped
 
-      def write_to: (untyped target) -> untyped
+      # Writes the package to +target+, a path or a writable IO, and returns its size in bytes.
+      # : (untyped target) -> Integer
+      def write_to: (untyped target) -> Integer
 
       def prepare_sheet_auxiliary: (untyped sheet, untyped idx) -> untyped
 

@@ -196,7 +196,8 @@ class UnseekableIoStreamingTest < Test::Unit::TestCase
     end
 
     sink = MinimalUnseekableSink.new
-    assert_nil Xlsxrb.write(sink, wb)
+    size = Xlsxrb.write(sink, wb)
+    assert_equal sink.buffer.bytesize, size
 
     loaded = Xlsxrb.load(StringIO.new(sink.buffer))
     assert_equal %w[Key Value], loaded.sheets[0].rows[0].cells.map(&:value)

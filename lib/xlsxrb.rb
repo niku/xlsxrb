@@ -1126,7 +1126,7 @@ module Xlsxrb
   #   @param strict_excel_mode [Boolean] Whether to enforce Microsoft Excel specification limits.
   #   @yield [stream_writer]
   #   @yieldparam stream_writer [Xlsxrb::StreamWriter]
-  #   @return [String, void] Binary data if target is omitted, or void if written to target.
+  #   @return [String, Integer] Binary data if target is omitted, or the size in bytes of the file written to target.
   #
   # @overload write(workbook, password: nil, encryption_mode: nil)
   #   In-memory write: exports the workbook to an in-memory binary String.
@@ -1153,7 +1153,8 @@ module Xlsxrb
   #     HMAC check that the file is unchanged) is supported, and it is the default when omitted. Passing
   #     `encryption_mode:` without `password:`, or passing `:standard`, non-`Symbol`, or unknown values, raises
   #     `ArgumentError`. See docs/adr/0013-write-agile-encryption-read-both.md.
-  #   @return [void]
+  #   @return [Integer] The size in bytes of the file written to target, as `File.write` returns: the size of
+  #     the encrypted file when a password is given.
   #
   # @example Streaming write to file
   #   Xlsxrb.write("output.xlsx") do |writer|
@@ -1164,6 +1165,10 @@ module Xlsxrb
   #   binary_data = Xlsxrb.write do |writer|
   #     writer.sheet("Sheet1") { |s| s.row(["Hello", "World"]) }
   #   end
+  #
+  # @example The size of the file written to a target
+  #   size = Xlsxrb.write("output.xlsx", workbook)
+  #   size == File.size("output.xlsx") # => true
   #
   # @example Password-protected streaming write
   #   Xlsxrb.write("protected.xlsx", password: "SecretPassword123") do |writer|
@@ -1182,9 +1187,9 @@ module Xlsxrb
   #   for zlib's level 6). Defaults to {DEFAULT_COMPRESSION_LEVEL}. Higher levels write smaller files more slowly;
   #   level 0 stores entries without compression. See docs/adr/0009-default-zip-compression-level.md.
   #: (?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> String
-  #: (String | Pathname | IO | StringIO | _Writable target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> void
+  #: (String | Pathname | IO | StringIO | _Writable target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> Integer
   #: (Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> String
-  #: (String | Pathname | IO | StringIO | _Writable target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> void
+  #: (String | Pathname | IO | StringIO | _Writable target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> Integer
   def self.write(target_or_workbook = OMITTED_TARGET, workbook_or_nil = nil, password: nil, encryption_mode: nil, strict_excel_mode: OMITTED_OPTION, default_font: OMITTED_OPTION, shared_strings: true, compression_level: DEFAULT_COMPRESSION_LEVEL, &)
     raise ArgumentError, "password must be a non-empty String" if !password.nil? && !(password.is_a?(String) && !password.empty?)
 
@@ -1222,15 +1227,17 @@ module Xlsxrb
           elsif target.respond_to?(:write)
             target.write(encrypted_bytes)
           end
+          return encrypted_bytes.bytesize
         ensure
           stream_writer.cleanup!
         end
       elsif target.is_a?(String)
-        with_atomic_file_target(target) do |tmp|
+        return with_atomic_file_target(target) do |tmp|
           stream_writer = StreamWriter.new(tmp, strict_excel_mode: strict, default_font: font, shared_strings: shared_strings, compression_level: compression_level)
           begin
             yield stream_writer
             stream_writer.close
+            stream_writer.__send__(:bytes_written)
           ensure
             stream_writer.cleanup!
           end
@@ -1240,11 +1247,11 @@ module Xlsxrb
         begin
           yield stream_writer
           stream_writer.close
+          return stream_writer.__send__(:bytes_written)
         ensure
           stream_writer.cleanup!
         end
       end
-      return
     end
 
     unless strict_excel_mode.equal?(OMITTED_OPTION)
@@ -1470,6 +1477,7 @@ module Xlsxrb
       elsif target.respond_to?(:write)
         target.write(encrypted_bytes)
       end
+      encrypted_bytes.bytesize
     elsif target.is_a?(String)
       with_atomic_file_target(target) do |tmp|
         Ooxml::WorkbookWriter.write(
@@ -1507,8 +1515,6 @@ module Xlsxrb
         compression_level: compression_level
       )
     end
-
-    nil
   end
 
   # Builds an in-memory {Elements::Workbook} using a declarative DSL.
@@ -1623,7 +1629,9 @@ module Xlsxrb
       current || path
     end
 
-    #: (String path) { (String) -> void } -> void
+    # Yields the path of a temporary file beside +path+, renames the file to +path+ when the block
+    # returns, and returns what the block returned.
+    #: [T] (String path) { (String) -> T } -> T
     def with_atomic_file_target(path)
       resolved = resolve_symlink_target(path)
       return yield resolved if File.exist?(resolved) && !File.file?(resolved)
@@ -1640,7 +1648,7 @@ module Xlsxrb
       File.open(File.join(dir, ".#{base}.xlsxrb-#{Process.pid}-#{SecureRandom.hex(6)}.tmp"), File::WRONLY | File::CREAT | File::EXCL | File::BINARY, 0o600) do |f|
         tmp_path = f.path
       end
-      yield tmp_path
+      result = yield tmp_path
       begin
         target_mode = existing_mode || (0o666 & ~File.umask)
         File.chmod(target_mode, tmp_path)
@@ -1649,6 +1657,7 @@ module Xlsxrb
       end
       File.rename(tmp_path, resolved)
       tmp_path = nil
+      result
     ensure
       File.unlink(tmp_path) if tmp_path && File.exist?(tmp_path)
     end

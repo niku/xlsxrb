@@ -2329,6 +2329,12 @@ module Xlsxrb
       @closed
     end
 
+    # The size in bytes of what has been written to the target; the size of the file once the writer is closed.
+    #: () -> Integer
+    def bytes_written
+      @zip.bytes_written
+    end
+
     # rubocop:disable Style/OptionalBooleanParameter
     #: (Array[untyped] | Hash[untyped, untyped] values, ?untyped cell_styles, ?untyped row_style, ?(Float | Integer | nil) height, ?bool hidden, ?bool custom_height, ?bool collapsed, ?(Integer | nil) outline_level) -> void
     def _sheet_row(values, cell_styles = nil, row_style = nil, height = nil, hidden = false, custom_height = false, collapsed = false, outline_level = nil)

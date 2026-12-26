@@ -38,6 +38,9 @@ module Xlsxrb
       # @return [Integer] Deflate compression level (0..9).
       attr_reader :compression_level
 
+      # @return [Integer] The size in bytes of the archive written so far; the size of the whole archive once it is closed.
+      attr_reader :bytes_written #: Integer
+
       # @param io [IO, StringIO] Destination IO stream.
       # @param compression_level [Integer, nil] ZIP deflate compression level (0..9, or Zlib::DEFAULT_COMPRESSION).
       #   nil selects {Xlsxrb::DEFAULT_COMPRESSION_LEVEL}.

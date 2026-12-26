@@ -120,7 +120,7 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
-  test "Xlsxrb.write supports Pathname targets and returns nil when target is given" do
+  test "Xlsxrb.write supports Pathname targets and returns the size of the file when a target is given" do
     require "pathname"
     wb = Xlsxrb.build { |b| b.sheet("S") { |s| s.row(["hello"]) } }
 
@@ -130,24 +130,87 @@ class PublicApiTest < Test::Unit::TestCase
       wb_path = Pathname.new(dir).join("wb.xlsx")
       wb_enc_path = Pathname.new(dir).join("wb_enc.xlsx")
 
-      assert_nil(Xlsxrb.write(stream_path) { |w| w.sheet("S") { |s| s.row(["hello"]) } })
+      size = Xlsxrb.write(stream_path) { |w| w.sheet("S") { |s| s.row(["hello"]) } }
+      assert_equal([Integer, stream_path.size], [size.class, size])
       assert_equal([["hello"]], Xlsxrb.load(stream_path).sheet(0).rows.map(&:values))
 
-      assert_nil(Xlsxrb.write(stream_enc_path, password: "pw", encryption_mode: :agile) { |w| w.sheet("S") { |s| s.row(["secret"]) } })
+      size = Xlsxrb.write(stream_enc_path, password: "pw", encryption_mode: :agile) { |w| w.sheet("S") { |s| s.row(["secret"]) } }
+      assert_equal([Integer, stream_enc_path.size], [size.class, size])
       assert_equal([["secret"]], Xlsxrb.load(stream_enc_path, password: "pw").sheet(0).rows.map(&:values))
 
-      assert_nil(Xlsxrb.write(wb_path, wb))
+      size = Xlsxrb.write(wb_path, wb)
+      assert_equal([Integer, wb_path.size], [size.class, size])
       assert_equal([["hello"]], Xlsxrb.load(wb_path).sheet(0).rows.map(&:values))
 
-      assert_nil(Xlsxrb.write(wb_enc_path, wb, password: "pw", encryption_mode: :agile))
+      size = Xlsxrb.write(wb_enc_path, wb, password: "pw", encryption_mode: :agile)
+      assert_equal([Integer, wb_enc_path.size], [size.class, size])
       assert_equal([["hello"]], Xlsxrb.load(wb_enc_path, password: "pw").sheet(0).rows.map(&:values))
       Xlsxrb.read(wb_enc_path, password: "pw") do |ss|
         assert_equal([["hello"]], ss.each_row_values.to_a)
       end
+
+      # A file that is written again holds the new workbook alone, and its size is returned.
+      larger = Xlsxrb.build { |b| b.sheet("S") { |s| 50.times { |i| s.row(["row #{i}", i]) } } }
+      assert_operator(Xlsxrb.write(wb_path, larger), :>, size = Xlsxrb.write(wb_path, wb))
+      assert_equal(wb_path.size, size)
+    end
+  end
+
+  test "Xlsxrb.write returns the number of bytes it wrote to an IO, and the bytes themselves without a target" do
+    wb = Xlsxrb.build { |b| b.sheet("S") { |s| s.row(["hello"]) } }
+    rows = ->(w) { w.sheet("S") { |s| s.row(["hello"]) } }
+    # An IO that takes writes alone, so that nothing but the count of the writer gives the size.
+    sink = Class.new do
+      attr_reader :bytes
+
+      def initialize = @bytes = "".b
+
+      def write(data)
+        @bytes << data.b
+        nil
+      end
     end
 
+    { "a workbook" => ->(io, **options) { Xlsxrb.write(io, wb, **options) },
+      "a block" => ->(io, **options) { Xlsxrb.write(io, **options, &rows) } }.each do |form, write|
+      io = StringIO.new
+      size = write.call(io)
+      assert_equal([Integer, io.string.bytesize], [size.class, size], form)
+      assert_equal([["hello"]], Xlsxrb.load(StringIO.new(io.string)).sheet(0).rows.map(&:values), form)
+
+      io = StringIO.new
+      size = write.call(io, password: "pw")
+      assert_equal([Integer, io.string.bytesize], [size.class, size], "#{form} with a password")
+      assert_equal([["hello"]], Xlsxrb.load(StringIO.new(io.string), password: "pw").sheet(0).rows.map(&:values), form)
+
+      unseekable = sink.new
+      size = write.call(unseekable)
+      assert_equal([Integer, unseekable.bytes.bytesize], [size.class, size], "#{form} to an IO that only takes writes")
+      assert_equal([["hello"]], Xlsxrb.load(StringIO.new(unseekable.bytes)).sheet(0).rows.map(&:values), form)
+
+      unseekable = sink.new
+      size = write.call(unseekable, password: "pw")
+      assert_equal([Integer, unseekable.bytes.bytesize], [size.class, size], "#{form} with a password to an IO that only takes writes")
+
+      Tempfile.create(["written", ".xlsx"]) do |file|
+        file.binmode
+        size = write.call(file)
+        file.flush
+        assert_equal([size, size], [file.pos, File.size(file.path)], "#{form} to a File")
+      end
+    end
+
+    # A writer that the block closed has written the whole file.
     io = StringIO.new
-    assert_nil(Xlsxrb.write(io, wb, password: "pw", encryption_mode: :agile))
+    size = Xlsxrb.write(io) do |w|
+      rows.call(w)
+      w.close
+    end
+    assert_equal(io.string.bytesize, size)
+
+    assert_equal([String, String], [Xlsxrb.write(wb).class, Xlsxrb.write(&rows).class])
+    assert_equal(Xlsxrb.write(wb).bytesize, Xlsxrb.write(StringIO.new, wb))
+    assert_equal(Xlsxrb.write(&rows).bytesize, Xlsxrb.write(StringIO.new, &rows))
   end
 
   test "Xlsxrb.write and protection builders reject empty or non-String passwords" do
