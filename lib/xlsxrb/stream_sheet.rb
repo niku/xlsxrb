@@ -456,7 +456,7 @@ module Xlsxrb
     def hyperlink(ref_or_row, col = nil)
       ref = if col
               c_idx = Elements::Cell._column_index(col)
-              "#{Xlsxrb.column_letter(c_idx)}#{ref_or_row.to_i + 1}"
+              "#{Elements::Cell._column_letter(c_idx)}#{ref_or_row.to_i + 1}"
             else
               ref_or_row.to_s.upcase
             end
@@ -504,7 +504,7 @@ module Xlsxrb
     def comment(ref_or_row, col = nil)
       ref = if col
               c_idx = Elements::Cell._column_index(col)
-              "#{Xlsxrb.column_letter(c_idx)}#{ref_or_row.to_i + 1}"
+              "#{Elements::Cell._column_letter(c_idx)}#{ref_or_row.to_i + 1}"
             else
               ref_or_row.to_s.upcase
             end
@@ -561,7 +561,7 @@ module Xlsxrb
     def threaded_comment(ref_or_row, col = nil)
       ref = if col
               c_idx = Elements::Cell._column_index(col)
-              "#{Xlsxrb.column_letter(c_idx)}#{ref_or_row.to_i + 1}"
+              "#{Elements::Cell._column_letter(c_idx)}#{ref_or_row.to_i + 1}"
             else
               ref_or_row.to_s.upcase
             end
@@ -578,7 +578,7 @@ module Xlsxrb
     def threaded_comments_at(ref_or_row, col = nil)
       ref = if col
               c_idx = Elements::Cell._column_index(col)
-              "#{Xlsxrb.column_letter(c_idx)}#{ref_or_row.to_i + 1}"
+              "#{Elements::Cell._column_letter(c_idx)}#{ref_or_row.to_i + 1}"
             else
               ref_or_row.to_s.upcase
             end
@@ -616,7 +616,7 @@ module Xlsxrb
     def images_at(ref_or_row, col = nil)
       ref = if col
               c_idx = Elements::Cell._column_index(col)
-              "#{Xlsxrb.column_letter(c_idx)}#{ref_or_row.to_i + 1}"
+              "#{Elements::Cell._column_letter(c_idx)}#{ref_or_row.to_i + 1}"
             else
               ref_or_row.to_s.upcase
             end

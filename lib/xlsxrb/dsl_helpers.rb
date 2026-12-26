@@ -36,6 +36,19 @@ module Xlsxrb
       coordinates if coordinates && Elements::Cell.valid_coordinates?(*coordinates)
     end
 
+    # Warns that a function of {Xlsxrb} was given coordinates outside a worksheet, which 0.4.0 rejects.
+    # Only these functions check, once per call: the readers and writers of cells do not go through them.
+    #
+    # @param function [String] Name of the function.
+    # @param ref [String, Symbol] The cell, range, or column outside a worksheet, as a reference.
+    # @return [nil]
+    # @api private
+    #: (String function, String | Symbol ref) -> nil
+    def self.warn_outside_worksheet(function, ref)
+      Deprecation.warn("#{ref} is outside a worksheet, whose last cell is XFD1048576 (row index 1048575, column index 16383). " \
+                       "Xlsxrb.#{function} will raise ArgumentError for it in version 0.4.0.", uplevel: nil)
+    end
+
     # Returns the coordinates of the two cells that the A1 reference or range +range+ names
     # (the same cell twice for a single reference), or nil if it is invalid.
     #

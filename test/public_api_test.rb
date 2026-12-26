@@ -5766,14 +5766,45 @@ class PublicApiTest < Test::Unit::TestCase
     end
 
     # The numbers that were taken are taken as before, and the bounds left out are those of the first cell.
-    assert_equal("A0", Xlsxrb.cell_to_ref(-1, 0))
-    assert_equal("A1048578", Xlsxrb.cell_to_ref(1_048_577, 0))
-    assert_equal("XFE1", Xlsxrb.cell_to_ref(0, 16_384))
+    assert_equal(%w[A0 A1048578 XFE1], without_warnings { [Xlsxrb.cell_to_ref(-1, 0), Xlsxrb.cell_to_ref(1_048_577, 0), Xlsxrb.cell_to_ref(0, 16_384)] })
     assert_equal("A3", Xlsxrb.range_to_ref(2))
     assert_equal("B3", Xlsxrb.range_to_ref(2, 1))
     assert_equal("A1:B2", Xlsxrb.range_to_ref(0, nil, 1, 1))
     assert_equal("A1:B1", Xlsxrb.range_to_ref(0, 0, nil, 1))
     assert_equal("A1:A2", Xlsxrb.range_to_ref(0, 0, 1, nil))
+  end
+
+  test "the coordinate functions warn once for a row or a column outside a worksheet, and return what they returned" do
+    outside = lambda do |ref, function|
+      "#{ref} is outside a worksheet, whose last cell is XFD1048576 (row index 1048575, column index 16383). " \
+        "Xlsxrb.#{function} will raise ArgumentError for it in version 0.4.0."
+    end
+    assert_deprecated(outside.call("XFE1", "parse_ref")) { assert_equal([0, 16_384], Xlsxrb.parse_ref("XFE1")) }
+    assert_deprecated(outside.call("$A$1048577", "parse_ref")) { assert_equal([1_048_576, 0], Xlsxrb.parse_ref(:"$A$1048577")) }
+    assert_deprecated(outside.call("A1:XFE2", "parse_range")) { assert_equal([[0, 0], [1, 16_384]], Xlsxrb.parse_range("A1:XFE2")) }
+    assert_deprecated(outside.call("A1048577:A1", "parse_range")) { assert_equal([[0, 0], [1_048_576, 0]], Xlsxrb.parse_range("A1048577:A1")) }
+    assert_deprecated(outside.call("XFE1048577", "parse_range")) { assert_equal([[1_048_576, 16_384]] * 2, Xlsxrb.parse_range("XFE1048577")) }
+    assert_deprecated(outside.call("A1048577", "cell_to_ref")) { assert_equal("A1048577", Xlsxrb.cell_to_ref(1_048_576, 0)) }
+    assert_deprecated(outside.call("XFE1", "cell_to_ref")) { assert_equal("XFE1", Xlsxrb.cell_to_ref(0, 16_384)) }
+    assert_deprecated(outside.call("A0", "cell_to_ref")) { assert_equal("A0", Xlsxrb.cell_to_ref(-1, 0)) }
+    assert_deprecated(outside.call("XFE", "column_letter")) { assert_equal("XFE", Xlsxrb.column_letter(16_384)) }
+    assert_deprecated(outside.call("A1:XFE1048577", "range_to_ref")) { assert_equal("A1:XFE1048577", Xlsxrb.range_to_ref(0, 0, 1_048_576, 16_384)) }
+    assert_deprecated(outside.call("A1048577:B1", "range_to_ref")) { assert_equal("A1048577:B1", Xlsxrb.range_to_ref([[1_048_576, 0], [0, 1]])) }
+    assert_deprecated(outside.call("XFE1", "range_to_ref")) { assert_equal("XFE1", Xlsxrb.range_to_ref(0, 16_384)) }
+
+    # The last cell of a worksheet is inside it.
+    quiet = capture_warnings do
+      assert_equal([1_048_575, 16_383], Xlsxrb.parse_ref("XFD1048576"))
+      assert_equal([[0, 0], [1_048_575, 16_383]], Xlsxrb.parse_range("A1:XFD1048576"))
+      assert_equal("XFD1048576", Xlsxrb.cell_to_ref(1_048_575, 16_383))
+      assert_equal("XFD", Xlsxrb.column_letter(16_383))
+      assert_equal("A1:XFD1048576", Xlsxrb.range_to_ref([[0, 0], [1_048_575, 16_383]]))
+      # Asking a sheet for what it holds outside its cells is not a conversion, and finds nothing.
+      bytes = Xlsxrb.write(Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } })
+      sheet = Xlsxrb.load(StringIO.new(bytes)).sheets[0]
+      Xlsxrb.read(StringIO.new(bytes)) { |streamed| assert_equal([nil, nil], [streamed, sheet].map { |held| held.hyperlink(0, 16_384) }) }
+    end
+    assert_equal("", quiet)
   end
 
   test "top-level Xlsxrb coordinate and date facade" do

@@ -552,8 +552,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("AA", Xlsxrb.column_letter(26))
     assert_equal("AZ", Xlsxrb.column_letter(51))
     assert_equal("XFD", Xlsxrb.column_letter(16_383))
-    assert_equal("XFE", Xlsxrb.column_letter(16_384))
-    assert_equal("ZZZ", Xlsxrb.column_letter(18_277))
+    assert_equal(%w[XFE ZZZ], without_warnings { [Xlsxrb.column_letter(16_384), Xlsxrb.column_letter(18_277)] })
 
     # Cached array identity
     assert_same(Xlsxrb.column_letter(0), Xlsxrb.column_letter(0))
