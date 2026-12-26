@@ -2268,15 +2268,16 @@ class XsdValidationTest < Test::Unit::TestCase
   # The line of every part of a chart that has one: a canonical Symbol is written as its token.
   def test_line_options_of_every_chart_part_xsd_validation
     dashes = Xlsxrb::Elements::Enums.symbols_for(:line_dash).cycle
-    line = -> { { line_color: "FF0000", line_dash: dashes.next } }
+    line = -> { { line: { color: "FF0000", dash: dashes.next } } }
+    flat = -> { { line_color: "FF0000", line_dash: dashes.next } }
     data = { categories: "Lines!$A$1:$A$2", values: "Lines!$B$1:$B$2" }
     series = {
       line_cap: :square, line_join: :bevel, marker_symbol: :circle, marker_line_dash: dashes.next,
-      data_points: [{ index: 0, marker_symbol: :square, marker_line_dash: dashes.next, **line.call }],
+      data_points: [{ index: 0, marker_symbol: :square, marker_line_dash: dashes.next, **flat.call }],
       trendlines: { type: :linear, label: line.call, **line.call },
       error_bars: { direction: :y, bar_type: :both, val_type: :fixed_value, val: 1, **line.call },
       data_labels: { show_value: true, labels: [{ index: 0, **line.call }], leader_lines: line.call, **line.call },
-      **data, **line.call
+      **data, **flat.call
     }
     axis = -> { { title: { text: "Axis", **line.call }, major_gridlines: line.call, minor_gridlines: line.call, **line.call } }
     charts = {

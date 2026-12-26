@@ -17,7 +17,7 @@ module Xlsxrb
   #
   # @api public
   class ChartBuilder
-    TITLE_KEYS = %i[text font fill_color no_fill line_color line_width line_dash rotation layout overlay].freeze
+    TITLE_KEYS = %i[text font line fill fill_color no_fill line_color line_width line_dash rotation layout overlay].freeze
     SERIES_KEYS = %i[
       name categories cat_ref_type values bubble_size_ref type chart_type axis secondary_axis order
       fill fill_color no_fill line line_color no_line line_width line_cap line_join line_miter_limit line_dash
@@ -26,26 +26,26 @@ module Xlsxrb
     ].freeze
     SERIES_KEY_ALIASES = { cat_ref: :categories, val_ref: :values }.freeze
     AXIS_KEY_ALIASES = { pos: :position }.freeze
-    LEGEND_KEYS = %i[position overlay entries layout fill_color no_fill line_color line_width line_dash font].freeze
-    PLOT_AREA_KEYS = %i[fill fill_color no_fill line_color line_width line_dash layout].freeze
-    CHART_SPACE_KEYS = %i[fill fill_color no_fill line_color line_width line_dash font rounded_corners style protection print_settings].freeze
+    LEGEND_KEYS = %i[position overlay entries layout line fill fill_color no_fill line_color line_width line_dash font].freeze
+    PLOT_AREA_KEYS = %i[line fill fill_color no_fill line_color line_width line_dash layout].freeze
+    CHART_SPACE_KEYS = %i[line fill fill_color no_fill line_color line_width line_dash font rounded_corners style protection print_settings].freeze
     DATA_LABELS_KEYS = %i[
       position show_legend_key show_val show_cat_name show_ser_name show_percent show_bubble_size separator
-      num_fmt font fill_color no_fill line_color line_width line_dash show_leader_lines leader_lines labels
+      num_fmt font line fill fill_color no_fill line_color line_width line_dash show_leader_lines leader_lines labels
     ].freeze
     VIEW3D_KEYS = %i[rot_x rot_y h_percent depth_percent r_ang_ax perspective].freeze
     CATEGORY_AXIS_KEYS = %i[
-      title num_fmt position major_gridlines minor_gridlines font line_color line_width line_dash fill no_fill
+      title num_fmt position major_gridlines minor_gridlines font line line_color line_width line_dash fill no_fill
       min max label_rotation rotation orientation delete major_tick_mark minor_tick_mark tick_lbl_pos
       crosses crosses_at auto lbl_algn lbl_offset tick_lbl_skip tick_mark_skip no_multi_lvl_lbl
       log_base type base_time_unit major_time_unit minor_time_unit major_unit minor_unit
     ].freeze
     VALUE_AXIS_KEYS = %i[
-      title num_fmt position major_gridlines minor_gridlines font line_color line_width line_dash fill no_fill
+      title num_fmt position major_gridlines minor_gridlines font line line_color line_width line_dash fill no_fill
       min max major_unit minor_unit label_rotation rotation crosses crosses_at cross_between delete orientation
       log_base disp_units major_tick_mark minor_tick_mark tick_lbl_pos
     ].freeze
-    DATA_TABLE_KEYS = %i[show_horz_border show_vert_border show_outline show_keys fill_color no_fill line_color line_width line_dash font].freeze
+    DATA_TABLE_KEYS = %i[show_horz_border show_vert_border show_outline show_keys line fill fill_color no_fill line_color line_width line_dash font].freeze
     SERIES_AXIS_KEYS = %i[orientation delete position major_tick_mark minor_tick_mark tick_lbl_pos tick_lbl_skip tick_mark_skip].freeze
 
     private_constant :TITLE_KEYS, :SERIES_KEYS, :SERIES_KEY_ALIASES, :AXIS_KEY_ALIASES, :LEGEND_KEYS,
@@ -95,7 +95,7 @@ module Xlsxrb
       if kwargs.empty?
         Elements.frozen_value(@options[:title])
       else
-        validated = DslHelpers.checked_chart_part(:title, DslHelpers.validate_allowed_keywords(kwargs, allowed: TITLE_KEYS, context: "ChartBuilder#title", changes: DslHelpers::CHART_TITLE_KEYWORDS), "ChartBuilder#title", "chart title")
+        validated = DslHelpers.checked_chart_part(:title, DslHelpers.validate_allowed_keywords(kwargs, allowed: TITLE_KEYS, context: "ChartBuilder#title", changes: DslHelpers::CHART_TITLE_KEYWORDS), "ChartBuilder#title", [:title])
         DslHelpers.validate_chart_layout!(validated[:layout]) if validated.key?(:layout)
         @options[:title] = DslHelpers.normalize_drawing_box_colors!(validated, "chart title")
         nil
@@ -110,7 +110,7 @@ module Xlsxrb
     #: (String | Hash[Symbol, untyped] | nil value) -> (String | Hash[Symbol, untyped] | nil)
     def title=(value)
       if value.is_a?(Hash)
-        validated = DslHelpers.checked_chart_part(:title, DslHelpers.validate_allowed_keywords(value, allowed: TITLE_KEYS, context: "ChartBuilder#title=", changes: DslHelpers::CHART_TITLE_KEYWORDS), "ChartBuilder#title=", "chart title")
+        validated = DslHelpers.checked_chart_part(:title, DslHelpers.validate_allowed_keywords(value, allowed: TITLE_KEYS, context: "ChartBuilder#title=", changes: DslHelpers::CHART_TITLE_KEYWORDS), "ChartBuilder#title=", [:title])
         DslHelpers.validate_chart_layout!(validated[:layout]) if validated.key?(:layout)
         @options[:title] = DslHelpers.normalize_drawing_box_colors!(validated, "chart title")
       else
@@ -175,7 +175,7 @@ module Xlsxrb
       if kwargs.empty?
         Elements.frozen_value(@options[:legend])
       else
-        @options[:legend] = DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_legend!(DslHelpers.checked_chart_part(:legend, DslHelpers.validate_allowed_keywords(kwargs, allowed: LEGEND_KEYS, context: "ChartBuilder#legend", aliases: AXIS_KEY_ALIASES, changes: DslHelpers::CHART_LEGEND_KEYWORDS), "ChartBuilder#legend", "chart legend")), "chart legend")
+        @options[:legend] = legend_options(kwargs, "ChartBuilder#legend")
         nil
       end
     end
@@ -187,7 +187,7 @@ module Xlsxrb
     # @api public
     #: (untyped value) -> untyped
     def legend=(value)
-      @options[:legend] = value.is_a?(Hash) ? DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_legend!(DslHelpers.checked_chart_part(:legend, DslHelpers.validate_allowed_keywords(value, allowed: LEGEND_KEYS, context: "ChartBuilder#legend=", aliases: AXIS_KEY_ALIASES, changes: DslHelpers::CHART_LEGEND_KEYWORDS), "ChartBuilder#legend=", "chart legend")), "chart legend") : value
+      @options[:legend] = value.is_a?(Hash) ? legend_options(value, "ChartBuilder#legend=") : value
     end
 
     # Gets or configures the plot_area property for this chart.
@@ -204,7 +204,7 @@ module Xlsxrb
       if kwargs.empty?
         Elements.frozen_value(@options[:plot_area])
       else
-        validated = DslHelpers.checked_chart_part(:plot_area, DslHelpers.validate_allowed_keywords(kwargs, allowed: PLOT_AREA_KEYS, context: "ChartBuilder#plot_area", changes: DslHelpers::CHART_PLOT_AREA_KEYWORDS), "ChartBuilder#plot_area", "chart plot_area")
+        validated = DslHelpers.checked_chart_part(:plot_area, DslHelpers.validate_allowed_keywords(kwargs, allowed: PLOT_AREA_KEYS, context: "ChartBuilder#plot_area", changes: DslHelpers::CHART_PLOT_AREA_KEYWORDS), "ChartBuilder#plot_area", [:plot_area])
         DslHelpers.validate_chart_layout!(validated[:layout]) if validated.key?(:layout)
         @options[:plot_area] = DslHelpers.normalize_drawing_box_colors!(validated, "chart plot_area")
         nil
@@ -219,7 +219,7 @@ module Xlsxrb
     #: (untyped value) -> untyped
     def plot_area=(value)
       if value.is_a?(Hash)
-        validated = DslHelpers.checked_chart_part(:plot_area, DslHelpers.validate_allowed_keywords(value, allowed: PLOT_AREA_KEYS, context: "ChartBuilder#plot_area=", changes: DslHelpers::CHART_PLOT_AREA_KEYWORDS), "ChartBuilder#plot_area=", "chart plot_area")
+        validated = DslHelpers.checked_chart_part(:plot_area, DslHelpers.validate_allowed_keywords(value, allowed: PLOT_AREA_KEYS, context: "ChartBuilder#plot_area=", changes: DslHelpers::CHART_PLOT_AREA_KEYWORDS), "ChartBuilder#plot_area=", [:plot_area])
         DslHelpers.validate_chart_layout!(validated[:layout]) if validated.key?(:layout)
         @options[:plot_area] = DslHelpers.normalize_drawing_box_colors!(validated, "chart plot_area")
       else
@@ -241,7 +241,7 @@ module Xlsxrb
       if kwargs.empty?
         Elements.frozen_value(@options[:chart_space])
       else
-        validated = DslHelpers.checked_chart_part(:chart_space, DslHelpers.validate_allowed_keywords(kwargs, allowed: CHART_SPACE_KEYS, context: "ChartBuilder#chart_space", changes: DslHelpers::CHART_SPACE_KEYWORDS), "ChartBuilder#chart_space", "chart chart_space")
+        validated = DslHelpers.checked_chart_part(:chart_space, DslHelpers.validate_allowed_keywords(kwargs, allowed: CHART_SPACE_KEYS, context: "ChartBuilder#chart_space", changes: DslHelpers::CHART_SPACE_KEYWORDS), "ChartBuilder#chart_space", [:chart_space])
         DslHelpers.validate_enum_fields!(validated[:print_settings][:page_setup], { orientation: :orientation }) if validated[:print_settings].is_a?(Hash) && validated[:print_settings][:page_setup].is_a?(Hash)
         @options[:chart_space] = DslHelpers.normalize_drawing_box_colors!(validated, "chart chart_space")
         nil
@@ -256,7 +256,7 @@ module Xlsxrb
     #: (untyped value) -> untyped
     def chart_space=(value)
       if value.is_a?(Hash)
-        validated = DslHelpers.checked_chart_part(:chart_space, DslHelpers.validate_allowed_keywords(value, allowed: CHART_SPACE_KEYS, context: "ChartBuilder#chart_space=", changes: DslHelpers::CHART_SPACE_KEYWORDS), "ChartBuilder#chart_space=", "chart chart_space")
+        validated = DslHelpers.checked_chart_part(:chart_space, DslHelpers.validate_allowed_keywords(value, allowed: CHART_SPACE_KEYS, context: "ChartBuilder#chart_space=", changes: DslHelpers::CHART_SPACE_KEYWORDS), "ChartBuilder#chart_space=", [:chart_space])
         DslHelpers.validate_enum_fields!(validated[:print_settings][:page_setup], { orientation: :orientation }) if validated[:print_settings].is_a?(Hash) && validated[:print_settings][:page_setup].is_a?(Hash)
         @options[:chart_space] = DslHelpers.normalize_drawing_box_colors!(validated, "chart chart_space")
       else
@@ -297,7 +297,7 @@ module Xlsxrb
       if kwargs.empty?
         Elements.frozen_value(@options[:data_labels])
       else
-        @options[:data_labels] = DslHelpers.validate_chart_data_labels!(DslHelpers.checked_chart_part(:data_labels, DslHelpers.validate_allowed_keywords(kwargs, allowed: DATA_LABELS_KEYS, context: "ChartBuilder#data_labels", changes: DslHelpers::CHART_DATA_LABELS_KEYWORDS), "ChartBuilder#data_labels", "chart data_labels"))
+        @options[:data_labels] = DslHelpers.validate_chart_data_labels!(DslHelpers.checked_chart_part(:data_labels, DslHelpers.validate_allowed_keywords(kwargs, allowed: DATA_LABELS_KEYS, context: "ChartBuilder#data_labels", changes: DslHelpers::CHART_DATA_LABELS_KEYWORDS), "ChartBuilder#data_labels", [:data_labels]))
         nil
       end
     end
@@ -309,7 +309,7 @@ module Xlsxrb
     # @api public
     #: (untyped value) -> untyped
     def data_labels=(value)
-      @options[:data_labels] = value.is_a?(Hash) ? DslHelpers.validate_chart_data_labels!(DslHelpers.checked_chart_part(:data_labels, DslHelpers.validate_allowed_keywords(value, allowed: DATA_LABELS_KEYS, context: "ChartBuilder#data_labels=", changes: DslHelpers::CHART_DATA_LABELS_KEYWORDS), "ChartBuilder#data_labels=", "chart data_labels")) : value
+      @options[:data_labels] = value.is_a?(Hash) ? DslHelpers.validate_chart_data_labels!(DslHelpers.checked_chart_part(:data_labels, DslHelpers.validate_allowed_keywords(value, allowed: DATA_LABELS_KEYS, context: "ChartBuilder#data_labels=", changes: DslHelpers::CHART_DATA_LABELS_KEYWORDS), "ChartBuilder#data_labels=", [:data_labels])) : value
     end
 
     # Returns whether to plot visible cells only.
@@ -365,7 +365,7 @@ module Xlsxrb
       if kwargs.empty?
         Elements.frozen_value(@options[:view_3d])
       else
-        @options[:view_3d] = DslHelpers.checked_chart_part(:view_3d, DslHelpers.validate_allowed_keywords(kwargs, allowed: VIEW3D_KEYS, context: "ChartBuilder#view_3d", changes: DslHelpers::CHART_VIEW3D_KEYWORDS), "ChartBuilder#view_3d", "chart view_3d")
+        @options[:view_3d] = DslHelpers.checked_chart_part(:view_3d, DslHelpers.validate_allowed_keywords(kwargs, allowed: VIEW3D_KEYS, context: "ChartBuilder#view_3d", changes: DslHelpers::CHART_VIEW3D_KEYWORDS), "ChartBuilder#view_3d", [:view_3d])
         nil
       end
     end
@@ -377,7 +377,7 @@ module Xlsxrb
     # @api public
     #: (untyped value) -> untyped
     def view_3d=(value)
-      @options[:view_3d] = value.is_a?(Hash) ? DslHelpers.checked_chart_part(:view_3d, DslHelpers.validate_allowed_keywords(value, allowed: VIEW3D_KEYS, context: "ChartBuilder#view_3d=", changes: DslHelpers::CHART_VIEW3D_KEYWORDS), "ChartBuilder#view_3d=", "chart view_3d") : value
+      @options[:view_3d] = value.is_a?(Hash) ? DslHelpers.checked_chart_part(:view_3d, DslHelpers.validate_allowed_keywords(value, allowed: VIEW3D_KEYS, context: "ChartBuilder#view_3d=", changes: DslHelpers::CHART_VIEW3D_KEYWORDS), "ChartBuilder#view_3d=", [:view_3d]) : value
     end
 
     # Gets or configures 3D view properties for 3D charts.
@@ -396,7 +396,7 @@ module Xlsxrb
       if kwargs.empty?
         Elements.frozen_value(@options[:view3d])
       else
-        @options[:view3d] = DslHelpers.checked_chart_part(:view_3d, DslHelpers.validate_allowed_keywords(kwargs, allowed: VIEW3D_KEYS, context: "ChartBuilder#view3d", changes: DslHelpers::CHART_VIEW3D_KEYWORDS), "ChartBuilder#view3d", "chart view_3d")
+        @options[:view3d] = DslHelpers.checked_chart_part(:view_3d, DslHelpers.validate_allowed_keywords(kwargs, allowed: VIEW3D_KEYS, context: "ChartBuilder#view3d", changes: DslHelpers::CHART_VIEW3D_KEYWORDS), "ChartBuilder#view3d", [:view_3d])
         nil
       end
     end
@@ -410,7 +410,7 @@ module Xlsxrb
     #: (untyped value) -> untyped
     def view3d=(value)
       Deprecation.warn("ChartBuilder#view3d= is deprecated and will be removed in 0.4.0; use view_3d=.")
-      @options[:view3d] = value.is_a?(Hash) ? DslHelpers.checked_chart_part(:view_3d, DslHelpers.validate_allowed_keywords(value, allowed: VIEW3D_KEYS, context: "ChartBuilder#view3d=", changes: DslHelpers::CHART_VIEW3D_KEYWORDS), "ChartBuilder#view3d=", "chart view_3d") : value
+      @options[:view3d] = value.is_a?(Hash) ? DslHelpers.checked_chart_part(:view_3d, DslHelpers.validate_allowed_keywords(value, allowed: VIEW3D_KEYS, context: "ChartBuilder#view3d=", changes: DslHelpers::CHART_VIEW3D_KEYWORDS), "ChartBuilder#view3d=", [:view_3d]) : value
     end
 
     # Gets or configures the category axis properties for this chart.
@@ -515,7 +515,7 @@ module Xlsxrb
       if kwargs.empty?
         Elements.frozen_value(@options[:data_table])
       else
-        @options[:data_table] = DslHelpers.checked_chart_part(:data_table, DslHelpers.validate_allowed_keywords(kwargs, allowed: DATA_TABLE_KEYS, context: "ChartBuilder#data_table", changes: DslHelpers::CHART_DATA_TABLE_KEYWORDS), "ChartBuilder#data_table", "chart data_table")
+        @options[:data_table] = DslHelpers.checked_chart_part(:data_table, DslHelpers.validate_allowed_keywords(kwargs, allowed: DATA_TABLE_KEYS, context: "ChartBuilder#data_table", changes: DslHelpers::CHART_DATA_TABLE_KEYWORDS), "ChartBuilder#data_table", [:data_table])
         nil
       end
     end
@@ -533,7 +533,7 @@ module Xlsxrb
       elsif value == false || value.nil?
         @options.delete(:data_table)
       else
-        @options[:data_table] = value.is_a?(Hash) ? DslHelpers.checked_chart_part(:data_table, DslHelpers.validate_allowed_keywords(value, allowed: DATA_TABLE_KEYS, context: "ChartBuilder#data_table=", changes: DslHelpers::CHART_DATA_TABLE_KEYWORDS), "ChartBuilder#data_table=", "chart data_table") : value
+        @options[:data_table] = value.is_a?(Hash) ? DslHelpers.checked_chart_part(:data_table, DslHelpers.validate_allowed_keywords(value, allowed: DATA_TABLE_KEYS, context: "ChartBuilder#data_table=", changes: DslHelpers::CHART_DATA_TABLE_KEYWORDS), "ChartBuilder#data_table=", [:data_table]) : value
       end
       value
     end
@@ -652,10 +652,22 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] opts, String setter) -> Hash[Symbol, untyped]
     def validate_series_options(opts, setter)
-      DslHelpers.validate_chart_series!(opts)
-      DslHelpers.checked_chart_part(:series, DslHelpers.normalize_chart_series_colors!(opts), setter, "chart series")
+      DslHelpers.validate_chart_series!(DslHelpers.checked_chart_part(:series, opts, setter, [:series]))
+      DslHelpers.normalize_chart_series_colors!(opts)
     end
     private :validate_series_options
+
+    # Returns the keywords of the legend under the names the 0.3 series stores, checked.
+    #
+    # @api private
+    #: (Hash[untyped, untyped] value, String setter) -> Hash[Symbol, untyped]
+    def legend_options(value, setter)
+      validated = DslHelpers.validate_allowed_keywords(value, allowed: LEGEND_KEYS, context: setter, aliases: AXIS_KEY_ALIASES, changes: DslHelpers::CHART_LEGEND_KEYWORDS)
+      legend = DslHelpers.checked_chart_part(:legend, validated, setter, [:legend])
+      DslHelpers.validate_chart_legend!(DslHelpers.chart_part_drawing(:legend, legend, [:legend]))
+      DslHelpers.normalize_drawing_box_colors!(legend, "chart legend")
+    end
+    private :legend_options
 
     AXIS_KINDS = { category_axis: :category_axis, value_axis: :value_axis, secondary_value_axis: :value_axis, series_axis: :series_axis }.freeze
     private_constant :AXIS_KINDS
@@ -666,8 +678,8 @@ module Xlsxrb
     #: (Symbol name, Array[Symbol] allowed, String context, Hash[untyped, untyped] value) -> Hash[Symbol, untyped]
     def axis_options(name, allowed, context, value)
       validated = DslHelpers.validate_allowed_keywords(value, allowed: allowed, context: context, aliases: AXIS_KEY_ALIASES, changes: DslHelpers::CHART_AXIS_KEYWORDS)
-      checked = DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_axis!(validated), "chart #{name}")
-      DslHelpers.checked_chart_part(AXIS_KINDS.fetch(name), checked, context, "chart #{name}")
+      DslHelpers.validate_chart_axis!(DslHelpers.checked_chart_part(AXIS_KINDS.fetch(name), validated, context, [name]))
+      DslHelpers.normalize_drawing_box_colors!(validated, "chart #{name}")
     end
     private :axis_options
 
@@ -678,10 +690,10 @@ module Xlsxrb
       MARKER_KEYS = %i[symbol size fill fill_color no_fill line_color line_width line_dash no_line].freeze
       FILL_KEYS = %i[color fill_color no_fill].freeze
       LINE_KEYS = %i[color line_color no_line width line_width cap line_cap join line_join miter_limit line_miter_limit dash line_dash].freeze
-      TRENDLINE_KEYS = %i[name type order period forward backward intercept disp_r_sqr disp_eq line_color line_width line_dash label].freeze
+      TRENDLINE_KEYS = %i[name type order period forward backward intercept disp_r_sqr disp_eq line line_color line_width line_dash label].freeze
       DATA_LABELS_KEYS = %i[
         position show_legend_key show_val show_cat_name show_ser_name show_percent show_bubble_size separator
-        num_fmt font fill_color no_fill line_color line_width line_dash show_leader_lines leader_lines labels
+        num_fmt font line fill fill_color no_fill line_color line_width line_dash show_leader_lines leader_lines labels
       ].freeze
 
       private_constant :MARKER_KEYS, :FILL_KEYS, :LINE_KEYS, :TRENDLINE_KEYS, :DATA_LABELS_KEYS
@@ -861,7 +873,7 @@ module Xlsxrb
         if kwargs.empty?
           Elements.frozen_value(@options[:trendline])
         else
-          @options[:trendline] = DslHelpers.validate_chart_trendline!(DslHelpers.checked_chart_part(:trendline, DslHelpers.validate_allowed_keywords(kwargs, allowed: TRENDLINE_KEYS, context: "ChartBuilder::SeriesBuilder#trendline", changes: DslHelpers::CHART_TRENDLINE_KEYWORDS), "ChartBuilder::SeriesBuilder#trendline", "chart series trendline"))
+          @options[:trendline] = DslHelpers.validate_chart_trendline!(DslHelpers.checked_chart_part(:trendline, DslHelpers.validate_allowed_keywords(kwargs, allowed: TRENDLINE_KEYS, context: "ChartBuilder::SeriesBuilder#trendline", changes: DslHelpers::CHART_TRENDLINE_KEYWORDS), "ChartBuilder::SeriesBuilder#trendline", %i[series trendline]))
           nil
         end
       end
@@ -873,7 +885,7 @@ module Xlsxrb
       # @api public
       #: (untyped value) -> untyped
       def trendline=(value)
-        @options[:trendline] = value.is_a?(Hash) ? DslHelpers.validate_chart_trendline!(DslHelpers.checked_chart_part(:trendline, DslHelpers.validate_allowed_keywords(value, allowed: TRENDLINE_KEYS, context: "ChartBuilder::SeriesBuilder#trendline=", changes: DslHelpers::CHART_TRENDLINE_KEYWORDS), "ChartBuilder::SeriesBuilder#trendline=", "chart series trendline")) : value
+        @options[:trendline] = value.is_a?(Hash) ? DslHelpers.validate_chart_trendline!(DslHelpers.checked_chart_part(:trendline, DslHelpers.validate_allowed_keywords(value, allowed: TRENDLINE_KEYS, context: "ChartBuilder::SeriesBuilder#trendline=", changes: DslHelpers::CHART_TRENDLINE_KEYWORDS), "ChartBuilder::SeriesBuilder#trendline=", %i[series trendline])) : value
       end
 
       # Gets or configures data labels for this series.
@@ -890,7 +902,7 @@ module Xlsxrb
         if kwargs.empty?
           Elements.frozen_value(@options[:data_labels])
         else
-          @options[:data_labels] = DslHelpers.validate_chart_data_labels!(DslHelpers.checked_chart_part(:data_labels, DslHelpers.validate_allowed_keywords(kwargs, allowed: DATA_LABELS_KEYS, context: "ChartBuilder::SeriesBuilder#data_labels", changes: DslHelpers::CHART_DATA_LABELS_KEYWORDS), "ChartBuilder::SeriesBuilder#data_labels", "chart series data_labels"))
+          @options[:data_labels] = DslHelpers.validate_chart_data_labels!(DslHelpers.checked_chart_part(:data_labels, DslHelpers.validate_allowed_keywords(kwargs, allowed: DATA_LABELS_KEYS, context: "ChartBuilder::SeriesBuilder#data_labels", changes: DslHelpers::CHART_DATA_LABELS_KEYWORDS), "ChartBuilder::SeriesBuilder#data_labels", %i[series data_labels]))
           nil
         end
       end
@@ -902,7 +914,7 @@ module Xlsxrb
       # @api public
       #: (untyped value) -> untyped
       def data_labels=(value)
-        @options[:data_labels] = value.is_a?(Hash) ? DslHelpers.validate_chart_data_labels!(DslHelpers.checked_chart_part(:data_labels, DslHelpers.validate_allowed_keywords(value, allowed: DATA_LABELS_KEYS, context: "ChartBuilder::SeriesBuilder#data_labels=", changes: DslHelpers::CHART_DATA_LABELS_KEYWORDS), "ChartBuilder::SeriesBuilder#data_labels=", "chart series data_labels")) : value
+        @options[:data_labels] = value.is_a?(Hash) ? DslHelpers.validate_chart_data_labels!(DslHelpers.checked_chart_part(:data_labels, DslHelpers.validate_allowed_keywords(value, allowed: DATA_LABELS_KEYS, context: "ChartBuilder::SeriesBuilder#data_labels=", changes: DslHelpers::CHART_DATA_LABELS_KEYWORDS), "ChartBuilder::SeriesBuilder#data_labels=", %i[series data_labels])) : value
       end
 
       # Returns line smoothing for this series.

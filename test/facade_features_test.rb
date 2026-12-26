@@ -1453,7 +1453,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     }
   }.freeze
 
-  def line_options_definition(given)
+  # With +nested+, the title and the gridlines of the chart take their line as line:.
+  def line_options_definition(given, nested: false)
+    title, gridlines = if nested
+                         [{ text: "T", line: { color: "FF0000", dash: given[:dash] } }, { line: { dash: given[:plain_dash] } }]
+                       else
+                         [{ text: "T", line_color: "FF0000", line_dash: given[:dash] }, { line_dash: given[:plain_dash] }]
+                       end
     lambda do |w|
       w.sheet("Lines") do |s|
         s.row(["x", 1])
@@ -1462,7 +1468,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
                 text: "x", text_font: { line_dash: given[:plain_dash], line_cap: given[:plain_cap], line_join: given[:join] })
         s.chart(:line, series: [{ categories: "Lines!$A$1:$A$1", values: "Lines!$B$1:$B$1", line_dash: given[:dash], line_cap: given[:cap],
                                   line_join: given[:join], marker_symbol: :circle, marker_line_dash: given[:plain_dash] }],
-                       title: { text: "T", line_color: "FF0000", line_dash: given[:dash] }, value_axis: { major_gridlines: { line_dash: given[:plain_dash] } })
+                       title: title, value_axis: { major_gridlines: gridlines })
       end
     end
   end
@@ -1473,7 +1479,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a line option of a shape or a chart is written as its OOXML token, in build and stream" do
-    definition = line_options_definition(LINE_OPTION_SPELLINGS.fetch(:canonical))
+    definition = line_options_definition(LINE_OPTION_SPELLINGS.fetch(:canonical), nested: true)
     expected = [
       ['<a:ln cap="rnd" algn="ctr" cmpd="dbl"><a:prstDash val="sysDash"/><a:bevel/><a:headEnd type="triangle" w="med" len="med"/><a:tailEnd type="arrow"/></a:ln>',
        '<a:ln cap="flat"><a:prstDash val="dash"/><a:bevel/></a:ln>'],
@@ -1486,7 +1492,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "an OOXML token given for a line option is written as before and warns, unless it is the canonical Symbol" do
-    canonical = written_lines(without_warnings { Xlsxrb.write(&line_options_definition(LINE_OPTION_SPELLINGS.fetch(:canonical))) })
+    canonical = written_lines(without_warnings { Xlsxrb.write(&line_options_definition(LINE_OPTION_SPELLINGS.fetch(:canonical), nested: true)) })
     names = [
       "line_dash", "line_cap", "line_compound", "line_align", "line_join", "head_end type", "head_end w", "head_end len", "tail_end type",
       "text_font line_dash", "text_font line_cap", "text_font line_join",
@@ -1577,7 +1583,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a loaded workbook holds the OOXML tokens of its line options and is written again without a warning" do
-    first = without_warnings { Xlsxrb.write(&line_options_definition(LINE_OPTION_SPELLINGS.fetch(:canonical))) }
+    first = without_warnings { Xlsxrb.write(&line_options_definition(LINE_OPTION_SPELLINGS.fetch(:canonical), nested: true)) }
     loaded = Xlsxrb.load(StringIO.new(first))
     shape = loaded.sheets.first.shapes.first.to_h
     assert_equal({ line_dash: "sysDash", line_cap: "rnd", line_compound: "dbl", line_align: "ctr", line_join: "bevel",
@@ -2854,10 +2860,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     labels = { number_format: "0.0", show_value: true, show_category_name: true, show_series_name: true }
     trendline = { type: :linear, display_r_squared: true, display_equation: true, label: { number_format: "0.00" } }
     {
-      bar_direction: :bar, show_negative_bubbles: true, series_lines: { line_color: "FF0000" }, band_formats: [{ index: 0, fill_color: "00FF00" }],
+      bar_direction: :bar, show_negative_bubbles: true, series_lines: true, band_formats: [{ index: 0 }],
       pivot_formats: [{ index: 0 }], title: { text: "T", layout: { x: 0.1, y: 0.1, width: 0.5, height: 0.2 } },
       plot_area: { layout: { x: 0.1, y: 0.2, width: 0.8, height: 0.7, width_mode: :edge, height_mode: :factor } },
-      legend: { layout: { x: 0.7, width: 0.2, height_mode: :edge }, entries: [{ index: 1, delete: true }] }, split_position: 2, custom_split: [1], high_low_lines: { line_color: "0000FF" },
+      legend: { layout: { x: 0.7, width: 0.2, height_mode: :edge }, entries: [{ index: 1, delete: true }] }, split_position: 2, custom_split: [1], high_low_lines: true,
       show_data_labels_over_max: true, frame_no_group: true,
       data_labels: { **labels, labels: [{ index: 0, **labels }] },
       category_axis: { number_format: "0", tick_label_position: :low, tick_label_skip: 2, label_alignment: :left, label_offset: 50, no_multi_level_labels: true },
@@ -2960,8 +2966,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   # A value for each option of a chart title or axis, by the name the option has in the Hash of the title or of the axis.
   CHART_NESTED_OPTION_VALUES = {
-    title: "T", font: { bold: true }, fill: "EEEEEE", fill_color: "FF0000", no_fill: true, line_color: "00FF00", line_width: 12_700,
-    line_dash: :dash, rotation: -5_400_000, overlay: true, tick_label_position: :low, major_gridlines: true, minor_gridlines: true,
+    title: "T", font: { bold: true }, color: "FF0000", none: true, width: 2, dash: :dash,
+    rotation: -5_400_000, overlay: true, tick_label_position: :low, major_gridlines: true, minor_gridlines: true,
     delete: true, orientation: :max_min, number_format: "0.00", major_tick_mark: :cross, minor_tick_mark: :in, crosses: :min,
     crosses_at: 2, tick_label_skip: 2, tick_mark_skip: 3, label_offset: 50, auto: false, label_alignment: :left,
     no_multi_level_labels: true, cross_between: :mid_category, major_unit: 5, minor_unit: 1, max: 100, min: 1, log_base: 10,
@@ -2969,20 +2975,22 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     major_time_unit: :months, minor_time_unit: :days
   }.freeze
   # Options that are written only together with another option of the same Hash.
-  CHART_NESTED_OPTION_COMPANIONS = {
-    line_width: { line_color: "FF0000" }, base_time_unit: { type: :date }, major_time_unit: { type: :date }, minor_time_unit: { type: :date }
-  }.freeze
+  CHART_NESTED_OPTION_COMPANIONS = { base_time_unit: { type: :date }, major_time_unit: { type: :date }, minor_time_unit: { type: :date } }.freeze
 
-  test "every chart keyword that gives a title or axis option outside its Hash warns and names a Hash form that writes the same chart" do
+  test "every chart keyword that gives an option of a part outside its Hash warns and names a Hash form that writes the same chart" do
     omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
 
     flat_keywords = Xlsxrb::DslHelpers.const_get(:CHART_FLAT_KEYWORDS)
-    assert_equal(123, flat_keywords.size)
+    assert_equal(133, flat_keywords.size)
     assert_equal("title: { font: }", flat_keywords.fetch(:title_font))
     assert_equal("category_axis: { number_format: }", flat_keywords.fetch(:cat_axis_num_fmt))
     assert_equal("value_axis: { max: }", flat_keywords.fetch(:val_axis_scaling_max))
-    assert_equal("secondary_value_axis: { title: { fill_color: } }", flat_keywords.fetch(:sec_val_axis_title_fill))
+    assert_equal("secondary_value_axis: { title: { fill: { color: } } }", flat_keywords.fetch(:sec_val_axis_title_fill))
     assert_equal("series_axis: { position: }", flat_keywords.fetch(:ser_axis_pos))
+    assert_equal("plot_area: { line: { width: } }, which takes points", flat_keywords.fetch(:plot_area_line_width))
+    assert_equal("chart_space: { fill: { none: true } }", flat_keywords.fetch(:chart_no_fill))
+    in_emu = flat_keywords.select { |_, replacement| replacement.end_with?(", which takes points") }.keys
+    assert_equal(%i[plot_area_line_width cat_axis_line_width val_axis_line_width sec_val_axis_line_width], in_emu)
 
     series = [{ categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1" }, { categories: "S!$A$1:$A$1", values: "S!$C$1:$C$1" }]
     chart_line = __LINE__ + 3
@@ -2993,22 +3001,37 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     flat_keywords.each do |flat, replacement|
       path = replacement.scan(/(\w+):/).flatten.map(&:to_sym)
       leaf = path.last
-      nest = ->(options) { path[0..-2].reverse.reduce(options) { |inner, key| { key => inner } } }
-      date_axis = path.first == :category_axis && %i[major_unit minor_unit].include?(leaf)
-      with = if path[-2] == :title then { text: "T" }
+      drawing = path.index { |key| %i[line fill].include?(key) }
+      part = path[0...(drawing || -1)]
+      nest = ->(options) { part.reverse.reduce(options) { |inner, key| { key => inner } } }
+      date_axis = part == [:category_axis] && %i[major_unit minor_unit].include?(leaf)
+      with = if part.last == :title then { text: "T" }
              elsif date_axis then { type: :date }
              else CHART_NESTED_OPTION_COMPANIONS.fetch(leaf, {})
              end
       type = { series_axis: :surface3d, secondary_value_axis: :combo }.fetch(path.first) { with[:type] ? :line : :column }
       value = CHART_NESTED_OPTION_VALUES.fetch(leaf)
-      base = with.empty? ? {} : nest.call(with)
+      # A width is written with a color only, and the flat keyword of an axis or of the plot area takes EMU.
+      colored = leaf == :width
+      flat_value = in_emu.include?(flat) ? value * 12_700 : value
+      base = if with.empty? && !colored
+               {}
+             else
+               nest.call(colored ? with.merge(line_color: "FF0000") : with)
+             end
+      nested = if drawing
+                 { path[drawing] => { leaf => value, **(colored ? { color: "FF0000" } : {}) } }
+               else
+                 { leaf => value }
+               end
 
       flat_xml = nil
-      warnings = capture_warnings { flat_xml = chart_xml.call(type, base.merge(flat => value)) }
-      assert_equal("#{__FILE__}:#{chart_line}: warning: [Xlsxrb DEPRECATION] keyword #{flat.inspect} for chart is deprecated; use #{replacement}. It will be rejected in version 0.4.0.\n",
-                   warnings)
-      assert_not_equal(chart_xml.call(type, base), flat_xml, flat.inspect)
-      assert_equal("", capture_warnings { assert_equal(flat_xml, chart_xml.call(type, nest.call(with.merge(leaf => value))), flat.inspect) })
+      warnings = capture_warnings { flat_xml = chart_xml.call(type, base.merge(flat => flat_value)) }
+      expected = ["keyword #{flat.inspect} for chart is deprecated; use #{replacement}. It will be rejected in version 0.4.0."]
+      expected << "keyword :line_color for chart #{part.join(" ")} is deprecated; use line: { color: }. It will be rejected in version 0.4.0." if colored
+      assert_equal(expected.map { |message| "#{__FILE__}:#{chart_line}: warning: [Xlsxrb DEPRECATION] #{message}\n" }.join, warnings)
+      assert_not_equal(without_warnings { chart_xml.call(type, base) }, flat_xml, flat.inspect)
+      assert_equal("", capture_warnings { assert_equal(flat_xml, chart_xml.call(type, nest.call(with.merge(nested))), flat.inspect) })
     end
   end
 
@@ -3240,12 +3263,12 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     bars = { direction: :y, val_type: :fixed_value, val: 1 }
     written = { series: [{ values: "S!$B$1:$C$1", type: :bar, error_bars: bars, data_points: [{ index: 0, explosion: 5 }] }, { values: "S!$B$1:$C$1", type: :line }],
-                title: { text: "T", layout: { x: 0.1, width: 0.5 } }, category_axis: { fill: "FF0000", title: { text: "X" }, major_gridlines: { line_color: "00FF00" } },
+                title: { text: "T", layout: { x: 0.1, width: 0.5 } }, category_axis: { fill: { color: "FF0000" }, title: { text: "X" }, major_gridlines: { line: { color: "00FF00" } } },
                 data_labels: { show_legend_key: true, show_value: true, labels: [{ index: 0, layout: { x: 0.1 } }] }, plot_area: { layout: { x: 0.1 } } }
     given = { series: [{ values: "S!$B$1:$C$1", type: :bar, bogus: 1, error_bars: bars.merge(value: 2), data_points: [{ index: 0, explosion: 5, position: :top }] },
                        { values: "S!$B$1:$C$1", chart_type: :line }],
               title: { text: "T", bogus: 1, layout: { x: 0.1, width: 0.5, width_mode: :edge } },
-              category_axis: { fill: "FF0000", fill_color: "0000FF", title: { text: "X", overlay: true }, major_gridlines: { line_color: "00FF00", fill_color: "0000FF" } },
+              category_axis: { fill: { color: "FF0000" }, fill_color: "0000FF", title: { text: "X", overlay: true }, major_gridlines: { line: { color: "00FF00" }, fill_color: "0000FF" } },
               show_legend_key: true, data_labels: { show_value: true, bogus: 1, labels: [{ index: 0, layout: { x: 0.1, width: 0.5 } }] }, plot_area: { layout: { x: 0.1 }, bogus: 1 } }
     definition = ->(options) { one_sheet_with_chart { |s| s.chart(:combo, **options) } }
     xml = nil
@@ -3259,7 +3282,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     expected = ["keyword :chart_type for chart series is deprecated; use :type. It will be rejected in version 0.4.0.",
                 "keyword :show_legend_key for chart is deprecated; use data_labels: { show_legend_key: }. It will be rejected in version 0.4.0.",
                 unwritten.call(:bogus, "series"), unwritten.call(:value, "series error_bars", "; use :val"), unwritten.call(:position, "series data_points"),
-                unwritten.call(:bogus, "title"), unwritten.call(:width_mode, "title layout"), unwritten.call(:fill_color, "category_axis", "; use :fill"),
+                unwritten.call(:bogus, "title"), unwritten.call(:width_mode, "title layout"), unwritten.call(:fill_color, "category_axis", "; use fill: { color: }"),
                 unwritten.call(:overlay, "category_axis title"), unwritten.call(:fill_color, "category_axis major_gridlines"),
                 unwritten.call(:bogus, "data_labels"), unwritten.call(:width, "data_labels labels layout"), unwritten.call(:bogus, "plot_area")]
     assert_equal(expected * 2, warnings.lines.map { |line| line[/DEPRECATION\] (.*)\n/, 1] })
@@ -3294,6 +3317,173 @@ class FacadeFeaturesTest < Test::Unit::TestCase
                 "ChartBuilder#show_legend_key= is deprecated and will be removed in 0.4.0; use data_labels(show_legend_key: value)."]
     assert_equal(expected * 2, warnings.lines.map { |line| line[/DEPRECATION\] (.*)\n/, 1] })
     assert_equal([__FILE__], warnings.lines.map { |line| line[/\A(.*?):\d+: warning/, 1] }.uniq)
+  end
+
+  # The parts of a chart that have a line, each with the line and the fill that +forms+ gives for
+  # its kind: +box+ (a line in points and a fill), +rule+ (a line and no fill), +area+ (a line in
+  # EMU and a fill), +axis+, and +space+ (the chart space). The charts are keyed by their type.
+  def charts_with_every_drawing_part(forms)
+    data = { categories: "Data!$A$1:$A$1", values: "Data!$B$1:$C$1" }
+    box, rule, area, axis, space = forms.values_at(:box, :rule, :area, :axis, :space)
+    an_axis = { title: { text: "Axis", **box }, major_gridlines: rule, minor_gridlines: rule, **axis }
+    series = {
+      **data, trendlines: [{ type: :linear, label: { number_format: "0.0", **box }, **rule }],
+              error_bars: { direction: :y, val_type: :fixed_value, val: 1, **box },
+              data_labels: { show_value: true, labels: [{ index: 0, **box }], leader_lines: rule, **box }
+    }
+    {
+      line: {
+        series: [series], title: { text: "Title", **box }, legend: { position: :right, **box }, category_axis: an_axis,
+        value_axis: { display_units: { built_in_unit: :thousands, label: box }, **an_axis }, plot_area: area, chart_space: space,
+        drop_lines: rule, high_low_lines: rule, up_down_bars: { up_bars: box, down_bars: box }, data_table: { show_keys: true, **box },
+        pivot_formats: [{ index: 0, **box }]
+      },
+      bar3d: { series: [data], bar_direction: :column, floor: area, side_wall: area, back_wall: area },
+      surface: { series: [data], band_formats: [{ index: 0, **box }] },
+      bar: { series: [data, data.merge(secondary_axis: true)], grouping: :stacked, bar_direction: :column, series_lines: rule, secondary_value_axis: an_axis }
+    }
+  end
+
+  CHART_DRAWING_FORMS = {
+    nested: {
+      box: { line: { color: "FF0000", width: 1.5, dash: :system_dash }, fill: { color: { scheme: :accent1, alpha: 50 } } },
+      rule: { line: { color: "FF0000", width: 1.5, dash: :system_dash } },
+      area: { line: { color: "FF0000", width: 1.5, dash: :system_dash }, fill: { none: true } },
+      axis: { line: { color: "FF0000", width: 1.5, dash: :system_dash }, fill: { color: "00FF00" } },
+      space: { line: { color: "FF0000", width: 1.5, dash: :system_dash }, fill: { color: "00FF00" } }
+    },
+    flat: {
+      box: { line_color: "FF0000", line_width: 1.5, line_dash: :system_dash, fill_color: { scheme: "accent1", transforms: [{ type: "alpha", val: 50_000 }] } },
+      rule: { line_color: "FF0000", line_width: 1.5, line_dash: :system_dash },
+      area: { line_color: "FF0000", line_width: 19_050, line_dash: :system_dash, no_fill: true },
+      axis: { line_color: "FF0000", line_width: 19_050, line_dash: :system_dash, fill: "00FF00" },
+      space: { line_color: "FF0000", line_width: 1.5, line_dash: :system_dash, fill: "00FF00" }
+    }
+  }.freeze
+
+  # The charts of a built workbook and of a stream. The cells the charts refer to are on another
+  # sheet than the one named, so that neither holds a cache of their values.
+  def written_charts(charts, &write)
+    definition = one_sheet_with_chart { |s| charts.each { |type, options| write ? write.call(s, type, options) : s.chart(type, **options) } }
+    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].map do |bytes|
+      (1..charts.size).map { |index| zip_entry(bytes, "xl/charts/chart#{index}.xml") }
+    end
+  end
+
+  test "every chart part takes line: and fill:, which write what its flat keywords write, in build and stream" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    nested = flat = nil
+    assert_equal("", capture_warnings { nested = written_charts(charts_with_every_drawing_part(CHART_DRAWING_FORMS.fetch(:nested))) })
+    warnings = capture_warnings { flat = written_charts(charts_with_every_drawing_part(CHART_DRAWING_FORMS.fetch(:flat))) }
+    assert_equal(flat, nested)
+    assert_equal(nested.first, nested.last)
+    line = '<a:ln w="19050"><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill><a:prstDash val="sysDash"/></a:ln>'
+    assert_equal([25, 3, 1, 6], nested.first.map { |chart| chart.scan(line).size })
+    assert_equal([13, 0, 1, 1], nested.first.map { |chart| chart.scan('<a:solidFill><a:schemeClr val="accent1"><a:alpha val="50000"/></a:schemeClr></a:solidFill>').size })
+    assert_equal([1, 3, 0, 0], nested.first.map { |chart| chart.scan("<a:noFill/>").size })
+    assert_equal([3, 0, 0, 1], nested.first.map { |chart| chart.scan('<a:solidFill><a:srgbClr val="00FF00"/></a:solidFill>').size })
+
+    messages = warnings.lines.map { |text| text[/DEPRECATION\] (.*)\n/, 1] }
+    assert_equal([__FILE__], warnings.lines.map { |text| text[/\A(.*?):\d+: warning/, 1] }.uniq)
+    names = { line_color: "line: { color: }", line_dash: "line: { dash: }", fill_color: "fill: { color: }", fill: "fill: { color: }", no_fill: "fill: { none: true }" }
+    counts = { line_color: 34, line_width: 34, line_dash: 34, fill_color: 15, fill: 4, no_fill: 4 }
+    assert_equal(counts.transform_values { |count| count * 2 }, messages.map { |message| message[/\Akeyword :(\w+) for chart /, 1].to_sym }.tally)
+    names.each do |key, replacement|
+      own = messages.grep(/\Akeyword :#{key} for /)
+      assert_equal(["use #{replacement}. It will be rejected in version 0.4.0."], own.map { |message| message[/use .*\z/] }.uniq, key.inspect)
+    end
+    widths = messages.grep(/\Akeyword :line_width for /).map { |message| [message[/for chart (.*) is deprecated/, 1], message[/use (.*)\. It will/, 1]] }.uniq
+    in_points = %w[plot_area category_axis value_axis secondary_value_axis floor side_wall back_wall]
+    assert_equal(in_points.sort, widths.select { |_, replacement| replacement == "line: { width: }, which takes points" }.map(&:first).sort)
+    assert_equal(["line: { width: }"], widths.filter_map { |part, use| use unless in_points.include?(part) }.uniq)
+    assert_include(messages, "keyword :line_color for chart series trendlines label is deprecated; use line: { color: }. It will be rejected in version 0.4.0.")
+    assert_include(messages, "keyword :fill_color for chart up_down_bars down_bars is deprecated; use fill: { color: }. It will be rejected in version 0.4.0.")
+    assert_include(messages, "keyword :line_dash for chart value_axis display_units label is deprecated; use line: { dash: }. It will be rejected in version 0.4.0.")
+  end
+
+  test "ChartBuilder takes line: and fill: in the setters of the chart parts and warns for the flat keywords" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    setters = %i[title legend category_axis value_axis plot_area chart_space data_table data_labels]
+    configured = lambda do |forms|
+      options = charts_with_every_drawing_part(forms).fetch(:line)
+      series = options.fetch(:series).first
+      { line: options.merge(data_labels: series.fetch(:data_labels)) }.then do |charts|
+        written_charts(charts) do |s, type, given|
+          s.chart(type, **given.except(*setters, :series)) do |chart|
+            setters.each_with_index { |name, index| index.even? ? chart.public_send(name, **given.fetch(name)) : chart.public_send(:"#{name}=", given.fetch(name)) }
+            chart.series(**series.slice(:categories, :values, :error_bars)) do |builder|
+              builder.trendline(**series.fetch(:trendlines).first)
+              builder.data_labels = series.fetch(:data_labels)
+            end
+            chart.series(**series)
+          end
+        end
+      end
+    end
+    nested = flat = nil
+    assert_equal("", capture_warnings { nested = configured.call(CHART_DRAWING_FORMS.fetch(:nested)) })
+    warnings = capture_warnings { flat = configured.call(CHART_DRAWING_FORMS.fetch(:flat)) }
+    assert_equal(flat, nested)
+    assert_equal(nested.first, nested.last)
+    assert_equal([31], nested.first.map { |chart| chart.scan('<a:prstDash val="sysDash"/>').size })
+    contexts = warnings.lines.map { |text| text[/keyword :\w+ for (\S+)/, 1] }.uniq
+    assert_equal(%w[chart ChartBuilder#title ChartBuilder#legend= ChartBuilder#category_axis ChartBuilder#value_axis= ChartBuilder#plot_area ChartBuilder#chart_space=
+                    ChartBuilder#data_table ChartBuilder#data_labels= ChartBuilder#series ChartBuilder::SeriesBuilder#trendline ChartBuilder::SeriesBuilder#data_labels=].sort, contexts.sort)
+    assert_equal([__FILE__], warnings.lines.map { |text| text[/\A(.*?):\d+: warning/, 1] }.uniq)
+    built = Xlsxrb::ChartBuilder.new
+    built.title(text: "T", line: { color: "#ff0000", width: 2 }, fill: { none: true })
+    built.legend = { line: { dash: :dash }, fill: { none: true } }
+    assert_equal({ text: "T", line: { color: "#ff0000", width: 2 }, fill: { none: true } }, built.title)
+    assert_equal({ line: { dash: :dash }, fill: { none: true } }, built.legend)
+  end
+
+  test "chart raises for a line: or a fill: that a part cannot write, and for one given together with a flat keyword" do
+    {
+      { category_axis: { major_gridlines: { fill: { color: "FF0000" } } } } => "chart category_axis: { major_gridlines: { fill: } } is not a keyword of that part, which has no fill",
+      { value_axis: { minor_gridlines: { fill: {} } } } => "chart value_axis: { minor_gridlines: { fill: } } is not a keyword of that part, which has no fill",
+      { drop_lines: { fill: { none: true } } } => "chart drop_lines: { fill: } is not a keyword of that part, which has no fill",
+      { hi_low_lines: { fill: "FF0000" } } => "chart high_low_lines: { fill: } is not a keyword of that part, which has no fill",
+      { series_lines: { fill: {} } } => "chart series_lines: { fill: } is not a keyword of that part, which has no fill",
+      { series: [{ values: "S!$B$1:$C$1", trendlines: [{ type: :linear, fill: {} }] }] } => "chart series: [{ trendlines: [{ fill: }] }] is not a keyword of that part, which has no fill",
+      { data_labels: { leader_lines: { fill: {} } } } => "chart data_labels: { leader_lines: { fill: } } is not a keyword of that part, which has no fill",
+      { title: { text: "T", line: { none: true } } } => "chart title: { line: { none: } } is not available for that part yet; that part takes color:, width:, dash:",
+      { legend: { line: { color: "FF0000", cap: :round } } } => "chart legend: { line: { cap: } } is not available for that part yet; that part takes color:, width:, dash:",
+      { data_table: { line: { compound: :double } } } => "chart data_table: { line: { compound: } } is not available for that part yet; that part takes color:, width:, dash:",
+      { plot_area: { fill: { pattern: { preset: :percent5 } } } } => "chart plot_area: { fill: { pattern: } } is not available for that part yet; that part takes color:, none:",
+      { plot_area: { line: { width: 1 } } } => "chart plot_area: { line: { width: } } is not available without color: or dash: for that part yet",
+      { chart_space: { line: { width: 1 } } } => "chart chart_space: { line: { width: } } is not available without color: or dash: for that part yet",
+      { value_axis: { line: { width: 1 } } } => "chart value_axis: { line: { width: } } is not available without color: or dash: for that part yet",
+      { floor: { line: { width: 1 } } } => "chart floor: { line: { width: } } is not available without color: or dash: for that part yet",
+      { series_axis: { line: { color: "FF0000" } } } => "chart series_axis: { line: { color: } } is not available for that part yet",
+      { series_axis: { fill: { none: true } } } => "chart series_axis: { fill: { none: } } is not available for that part yet",
+      { pivot_formats: [{ index: 0, marker: { line: { color: "FF0000" } } }] } => "chart pivot_formats: [{ marker: { line: { color: } } }] is not available for that part yet",
+      { title: { text: "T", line: {}, line_color: "FF0000" } } => "chart title takes :line or :line_color, not both",
+      { category_axis: { title: { text: "T", fill: {}, no_fill: true } } } => "chart category_axis title takes :fill or :no_fill, not both",
+      { plot_area: { fill: { color: "FF0000" }, fill_color: "FF0000" } } => "chart plot_area takes :fill or :fill_color, not both",
+      { title: { text: "T", line: {} }, title_line_width: 1 } => "chart takes title: { line: } or :title_line_width, not both",
+      { chart_space: { fill: {} }, chart_no_fill: true } => "chart takes chart_space: { fill: } or :chart_no_fill, not both",
+      { value_axis: { title: { text: "T", fill: { color: "FF0000" } } }, val_axis_title_fill: "FF0000" } => "chart takes value_axis: { title: { fill: } } or :val_axis_title_fill, not both",
+      { title: { text: "T", line: { dash: :sys_dash } } } => "Invalid chart title: { line: { dash: } }: :sys_dash"
+    }.each do |options, message|
+      [->(definition) { Xlsxrb.build(&definition) }, ->(definition) { Xlsxrb.write(&definition) }].each do |write|
+        error = assert_raise(ArgumentError, message) { without_warnings { write.call(one_sheet_with_chart { |s| s.chart(:line, **options) }) } }
+        assert_true(error.message.start_with?(message), error.message)
+      end
+    end
+    builder = Xlsxrb::ChartBuilder.new
+    assert_raise(ArgumentError.new("chart category_axis: { major_gridlines: { fill: } } is not a keyword of that part, which has no fill")) { builder.category_axis(major_gridlines: { fill: {} }) }
+    assert_raise(ArgumentError.new("chart legend: { fill: { gradient: } } is not available for that part yet; that part takes color:, none:")) do
+      builder.legend = { fill: { gradient: { stops: [{ position: 0, color: "FF0000" }, { position: 100, color: "00FF00" }] } } }
+    end
+    assert_raise(ArgumentError.new("chart plot_area takes :line or :line_dash, not both")) { without_warnings { builder.plot_area(line: {}, line_dash: :dash) } }
+    assert_raise(ArgumentError.new("unknown keyword: :line for ChartBuilder#series_axis")) { builder.series_axis(line: {}) }
+    # A color given as fill:, which the plot area, the chart space, and an axis took before, is taken as before.
+    old = one_sheet_with_chart { |s| s.chart(:line, plot_area: { fill: "FF0000" }, chart_space: { fill: { scheme: "accent1" } }, value_axis: { fill: "00FF00" }, plot_area_fill: "0000FF") }
+    xml = zip_entry(without_warnings { Xlsxrb.write(&old) }, "xl/charts/chart1.xml")
+    assert_equal(%w[00FF00 0000FF], xml.scan(/<a:srgbClr val="(\w+)"/).flatten)
+    assert_include(xml, '<a:schemeClr val="accent1"/>')
   end
 
   test "ChartBuilder takes width, height, their modes, and index in a layout and an entry, and warns for w, h, their modes, and idx" do

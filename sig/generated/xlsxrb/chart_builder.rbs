@@ -447,6 +447,12 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] opts, String setter) -> Hash[Symbol, untyped]
     def validate_series_options: (Hash[Symbol, untyped] opts, String setter) -> Hash[Symbol, untyped]
 
+    # Returns the keywords of the legend under the names the 0.3 series stores, checked.
+    #
+    # @api private
+    # : (Hash[untyped, untyped] value, String setter) -> Hash[Symbol, untyped]
+    def legend_options: (Hash[untyped, untyped] value, String setter) -> Hash[Symbol, untyped]
+
     AXIS_KINDS: untyped
 
     # Returns the keywords of an axis under the names the 0.3 series stores, checked.

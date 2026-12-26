@@ -1803,8 +1803,8 @@ class AdrInvariantsTest < Test::Unit::TestCase
             chart.title = +"Sales"
             chart.style = 2
             chart.legend(position: :bottom, font: { name: +"Arial" })
-            chart.plot_area(fill_color: +"FFFFFF")
-            chart.chart_space(fill_color: +"FFFFFF")
+            chart.plot_area(fill: { color: +"FFFFFF" })
+            chart.chart_space(fill: { color: +"FFFFFF" })
             chart.data_table(font: { name: +"Arial" })
             chart.category_axis(title: +"Category")
             chart.value_axis(title: +"Value", number_format: +"0.0")

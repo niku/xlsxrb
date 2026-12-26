@@ -1958,8 +1958,9 @@ module Xlsxrb
     def self.warn_bar_chart_without_direction: (Hash[Symbol, untyped] options) -> void
 
     # Returns the keywords given to +chart+ under the names the 0.3 series stores, checked against
-    # the keywords of a chart, with each enumeration value and color checked. Warns where the
-    # caller gave a keyword that 0.4.0 rejects, as {rename_keywords} and {warn_chart_part} describe.
+    # the keywords of a chart, with the +line:+ and the +fill:+ of each part as
+    # {chart_part_drawing} returns them and each enumeration value and color checked. Warns where
+    # the caller gave a keyword that 0.4.0 rejects, as {rename_keywords} and {warn_chart_part} describe.
     #
     # @param options [Hash{Symbol => Object}] The keywords given to +chart+.
     # @return [Hash{Symbol => Object}]
@@ -1967,6 +1968,19 @@ module Xlsxrb
     # @api private
     # : (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.chart_keywords: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+
+    # Returns the keywords of a chart with the +line:+ and the +fill:+ of each part as
+    # {chart_part_drawing} returns them, and each enumeration value and color checked. The
+    # builders call this again with what the block of +chart+ set.
+    #
+    # @param options [Hash{Symbol => Object}] The keywords of a chart, under the names the 0.3
+    #   series stores.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] As {check_chart_drawing_twins!}, {chart_part_drawing}, and
+    #   {validate_chart_options!} describe.
+    # @api private
+    # : (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    def self.held_chart_drawing: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
 
     # Warns for each keyword in a part of a chart that is not written to the file, in the part
     # and in the parts inside it. 0.4.0 rejects such a keyword.
@@ -1980,26 +1994,101 @@ module Xlsxrb
     # : (Symbol kind, untyped value, String context) -> void
     def self.warn_chart_part: (Symbol kind, untyped value, String context) -> void
 
+    # Returns the name that 0.4.0 gives to the keyword of a chart part that is stored under
+    # another name, for messages, and any other keyword as it is.
+    #
+    # @api private
+    # : (untyped key) -> untyped
+    def self.chart_part_name: (untyped key) -> untyped
+
     # Returns +value+, a part of a chart given to a setter of +ChartBuilder+, after the warnings
-    # of {warn_chart_part} and the checks of {chart_part}. The builder keeps the part as it was
-    # given, which is what its readers return; a chart holds it as {chart_part} returns it.
+    # of {warn_chart_part} and the checks of {chart_part} and {chart_part_drawing}. The builder
+    # keeps the part as it was given, which is what its readers return; +chart+ converts it.
     #
     # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
     # @param value [Object] The part, under the names the 0.3 series stores.
     # @param setter [String] The setter that takes the part, for the warnings.
-    # @param context [String] What takes the part in +chart+, for the messages of the errors.
+    # @param path [Array<Symbol>] The keywords that lead to the part in +chart+, for the messages of the errors.
     # @return [Object]
-    # @raise [ArgumentError] As {chart_part} describes.
+    # @raise [ArgumentError] As {chart_part} and {chart_part_drawing} describe.
     # @api private
-    # : (Symbol kind, untyped value, String setter, String context) -> untyped
-    def self.checked_chart_part: (Symbol kind, untyped value, String setter, String context) -> untyped
+    # : (Symbol kind, untyped value, String setter, Array[Symbol] path) -> untyped
+    def self.checked_chart_part: (Symbol kind, untyped value, String setter, Array[Symbol] path) -> untyped
+
+    # Returns a part of a chart with the +line:+ and the +fill:+ of the part, and of the parts
+    # inside it, as the flat keywords the 0.3 series stores (+line_color+, +line_width+,
+    # +fill_color+, +no_fill+, ...), which the writer reads. A part that was converted is
+    # returned as it is.
+    #
+    # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
+    # @param value [Object] The value of the keyword that gives the part; a value that is neither
+    #   a Hash nor an Array of Hashes is returned as it is.
+    # @param path [Array<Symbol, Array<Symbol>>] The keys that lead to the part, as {drawing_line} takes them.
+    # @return [Object]
+    # @raise [ArgumentError] If {drawing_line} or {drawing_fill} rejects a value, a key is one
+    #   the part cannot write yet, +fill:+ is given to a part without a fill, or +line:+ or
+    #   +fill:+ is given together with a flat keyword it replaces.
+    # @api private
+    # : (Symbol kind, untyped value, Array[untyped] path) -> untyped
+    def self.chart_part_drawing: (Symbol kind, untyped value, Array[untyped] path) -> untyped
+
+    # Returns +part+ with its +line:+ as the flat keywords that +profile+ names.
+    #
+    # @api private
+    # : (Hash[untyped, untyped] part, Hash[Symbol, untyped]? profile, Array[untyped] path) -> Hash[untyped, untyped]
+    def self.held_chart_line: (Hash[untyped, untyped] part, Hash[Symbol, untyped]? profile, Array[untyped] path) -> Hash[untyped, untyped]
+
+    # Returns the value of the key +name+ of +line+, which {drawing_line} returned, as a chart
+    # part holds it: the color as {held_drawing_color} returns it, the width in points for a part
+    # that stores points, and the canonical Symbol of a dash, a cap, or a join.
+    #
+    # @api private
+    # : (Symbol name, Hash[Symbol, untyped] line, bool points, Array[untyped] path) -> untyped
+    def self.held_chart_line_value: (Symbol name, Hash[Symbol, untyped] line, bool points, Array[untyped] path) -> untyped
+
+    # Returns +part+ with its +fill:+ as the flat keywords that +profile+ names. A color given
+    # directly as +fill:+, which the plot area, the chart space, and an axis take, stays.
+    #
+    # @api private
+    # : (Hash[untyped, untyped] part, (Hash[Symbol, untyped] | false)? profile, Array[untyped] path) -> Hash[untyped, untyped]
+    def self.held_chart_fill: (Hash[untyped, untyped] part, (Hash[Symbol, untyped] | false)? profile, Array[untyped] path) -> Hash[untyped, untyped]
+
+    # Whether +value+ is the nested +fill:+ of a chart part and not a color given directly: an
+    # {Elements::DrawingFill}, or a Hash that is not a scheme color.
+    #
+    # @api private
+    # : (untyped value) -> bool
+    def self.chart_fill?: (untyped value) -> bool
+
+    # The message for a key of +line:+ or +fill:+ that a chart part cannot write yet, with the
+    # keys that the part takes when there are any.
+    #
+    # @api private
+    # : (Array[untyped] path, Hash[Symbol, Symbol] names) -> String
+    def self.unavailable_chart_key: (Array[untyped] path, Hash[Symbol, Symbol] names) -> String
+
+    # What takes the part at +path+ in a message: "chart", then the keywords that lead to the part.
+    #
+    # @api private
+    # : (Array[untyped] path) -> String
+    def self.chart_context: (Array[untyped] path) -> String
+
+    # Raises for a flat keyword of +chart+ that gives the line or the fill of a part when the
+    # Hash of the part gives +line:+ or +fill:+ too.
+    #
+    # @param options [Hash{Symbol => Object}] The keywords of a chart.
+    # @return [void]
+    # @raise [ArgumentError] If both are given.
+    # @api private
+    # : (Hash[Symbol, untyped] options) -> void
+    def self.check_chart_drawing_twins!: (Hash[Symbol, untyped] options) -> void
 
     # Warns that the keyword +key+ of +context+ is not written to the file and is rejected from
     # 0.4.0, and names the keyword +written+ that is written in its place when there is one.
     #
     # @api private
-    # : (untyped key, Symbol? written, String context) -> nil
-    def self.warn_unwritten_keyword: (untyped key, Symbol? written, String context) -> nil
+    # : (untyped key, String? written, String context) -> nil
+    def self.warn_unwritten_keyword: (untyped key, String? written, String context) -> nil
 
     # Returns the keywords of a chart as a chart holds them, with its parts as {chart_part}
     # returns them. The builders call this with the keywords of +chart+, and again with those
@@ -2411,7 +2500,26 @@ module Xlsxrb
 
     CHART_NESTED_NAMES: untyped
 
+    # The flat keywords of the line and the fill of a chart part, each with the nested keyword
+    # that replaces it.
+    CHART_DRAWING_NAMES: untyped
+
+    # The chart keywords that give the line or the fill of the plot area or of the chart space
+    # outside its Hash, by their prefix, each with the keyword of the Hash.
+    CHART_AREA_PREFIXES: untyped
+
+    # The keywords of the chart parts that are stored under another name than the one 0.4.0 keeps.
+    CHART_PART_NAMES: untyped
+
+    # The parts whose +line_width+ is in EMU, where the +width:+ of +line:+ is in points.
+    CHART_EMU_WIDTHS: untyped
+
+    # : Array[[Array[Symbol], Symbol, Symbol]]
     CHART_FLAT_KEYWORDS: untyped
+
+    # The chart keywords that give the line or the fill of a part outside its Hash: the keys that
+    # lead to the Hash of the part, +:line+ or +:fill+, and the keyword.
+    CHART_FLAT_DRAWING: untyped
 
     CHART_TRENDLINE_KEYWORDS: untyped
 
