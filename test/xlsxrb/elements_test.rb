@@ -7577,6 +7577,20 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ name: "n", text: "c", text_font: { bold: true } }, shape.with(paragraphs: nil, text: "c", font: { bold: true }).to_h)
   end
 
+  test "Shape takes the renamed keywords and holds them as the keywords of the 0.3 series" do
+    shape_class = Xlsxrb::Elements::Shape
+    shape = nil
+    given = { text_link: "$A$1", locks_text: false, no_group: true, no_rotation: true, adjust_values: [{ name: "adj", formula: "val 1" }] }
+    assert_equal("", capture_warnings { shape = shape_class.new(name: "n", **given) })
+    held = { name: "n", adjust_values: [{ name: "adj", fmla: "val 1" }], textlink: "$A$1", f_locks_text: 0, no_grp: true, no_rot: true }
+    assert_equal(held, shape.to_h)
+    assert_equal(shape, shape_class.new(**held))
+    assert_equal("", capture_warnings { shape_class.new(**held) })
+    assert_equal({ name: "n", textlink: "$A$1", f_locks_text: 0, no_grp: true }, shape.with(no_rotation: nil).to_h.except(:adjust_values))
+    assert_raise(ArgumentError.new("Elements::Shape takes :no_group or :no_grp, not both")) { shape_class.new(no_group: true, no_grp: true) }
+    assert_raise(ArgumentError.new("Missing Elements::Shape adjust_values: [{ name: }]")) { shape_class.new(adjust_values: [{ formula: "val 1" }]) }
+  end
+
   test "Shape takes line: and fill: and holds them as the keywords of the 0.3 series" do
     shape_class = Xlsxrb::Elements::Shape
     elements = Xlsxrb::Elements

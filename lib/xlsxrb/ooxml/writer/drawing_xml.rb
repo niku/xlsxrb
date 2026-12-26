@@ -410,7 +410,7 @@ module Xlsxrb
           xml.tag("xdr:twoCellAnchor", { editAs: Elements::Enums.to_xml(:edit_as, shape[:edit_as]) }) do
             write_anchor_xml(xml, "from", shape[:from_column] || shape[:from_col], shape[:from_row], col_off: shape[:from_column_offset] || shape[:from_col_off] || 0, row_off: shape[:from_row_offset] || shape[:from_row_off] || 0)
             write_anchor_xml(xml, "to", shape[:to_column] || shape[:to_col], shape[:to_row], col_off: shape[:to_column_offset] || shape[:to_col_off] || 0, row_off: shape[:to_row_offset] || shape[:to_row_off] || 0)
-            xml.tag("xdr:sp", { macro: shape[:macro], textlink: shape[:textlink], fLocksText: (1 if shape[:f_locks_text]), fPublished: (1 if shape[:published]) }) do
+            xml.tag("xdr:sp", { macro: shape[:macro], textlink: shape[:textlink], fLocksText: shape_flag_attr(shape[:f_locks_text]), fPublished: (1 if shape[:published]) }) do
               xml.tag("xdr:nvSpPr") do
                 xml.empty_tag(
                   "xdr:cNvPr",
@@ -427,8 +427,8 @@ module Xlsxrb
                     xml.empty_tag(
                       "a:spLocks",
                       {
-                        noGrp: (1 if shape[:no_grp]),
-                        noRot: (1 if shape[:no_rot])
+                        noGrp: shape_flag_attr(shape[:no_grp]),
+                        noRot: shape_flag_attr(shape[:no_rot])
                       }
                     )
                   end

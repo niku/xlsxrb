@@ -1539,6 +1539,9 @@ module Xlsxrb
     # The nested keywords of a shape that {shape_part} converts, as keys of a part.
     SHAPE_PARTS: untyped
 
+    # The keys of an entry of +adjust_values:+ that gives its formula as +formula:+.
+    SHAPE_ADJUST_VALUE: untyped
+
     # Returns the keywords of +shape+ with the names checked, and warns for each keyword that
     # 0.4.0 rejects. The colors of the keywords a shape holds are normalized; the nested
     # keywords are returned as they were given, for {held_shape_keywords} to convert.
@@ -1563,6 +1566,16 @@ module Xlsxrb
     # @api private
     # : (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
     def self.held_shape_keywords: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+
+    # Returns +held+ with the entries of +adjust_values:+ as a shape holds them, when an entry
+    # gives its formula as +formula:+: each entry is then a Hash of +name:+ and +formula:+,
+    # both Strings, and is held as <tt>{ name:, fmla: }</tt>. Adjust values that give no
+    # +formula:+ are the ones of the 0.3 series and are returned as they are.
+    #
+    # @raise [ArgumentError] If an entry of such adjust values is not a Hash of the two Strings.
+    # @api private
+    # : (Hash[Symbol, untyped] held, String context) -> Hash[Symbol, untyped]
+    def self.shape_adjust_values: (Hash[Symbol, untyped] held, String context) -> Hash[Symbol, untyped]
 
     # Raises if +opts+ gives a text of several paragraphs, as +paragraphs:+ or as the
     # +text_paragraphs+ a shape holds, and a nested keyword of the one paragraph of a shape,

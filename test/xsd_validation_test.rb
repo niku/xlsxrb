@@ -1342,73 +1342,79 @@ class XsdValidationTest < Test::Unit::TestCase
 
   # fLocksText is an attribute of xdr:sp. a:spLocks, where it was written, has no such attribute.
   def test_shape_f_locks_text_xsd_validation_and_roundtrip
-    definition = lambda do |w|
-      w.sheet("Locks") do |s|
-        s.row(["x"])
-        s.shape(preset: :rect, f_locks_text: true)
-        s.shape(preset: :rect, f_locks_text: true, no_grp: true, no_rot: true, macro: "M", textlink: "$A$1")
-        s.shape(preset: :rect, no_rot: true)
-        s.shape(preset: :rect)
+    # The keywords a shape holds warn where they are given.
+    without_warnings do
+      definition = lambda do |w|
+        w.sheet("Locks") do |s|
+          s.row(["x"])
+          s.shape(preset: :rect, f_locks_text: true)
+          s.shape(preset: :rect, f_locks_text: true, no_grp: true, no_rot: true, macro: "M", textlink: "$A$1")
+          s.shape(preset: :rect, no_rot: true)
+          s.shape(preset: :rect)
+        end
       end
-    end
 
-    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
-      assert_equal([{ "fLocksText" => "1" }, { "macro" => "M", "textlink" => "$A$1", "fLocksText" => "1" }, {}, {}],
-                   drawing.xpath("//sp").map { |shape| shape.attributes.transform_values(&:value) })
-      assert_equal([{ "noGrp" => "1", "noRot" => "1" }, { "noRot" => "1" }], drawing.xpath("//spLocks").map { |locks| locks.attributes.transform_values(&:value) })
-    end
-    flags = ->(bytes) { Xlsxrb.load(StringIO.new(bytes)).sheets.first.shapes.map { |shape| shape.to_h[:f_locks_text] } }
-    bytes = Xlsxrb.write(&definition)
-    assert_equal([true, true, nil, nil], flags.call(bytes))
-    assert_equal([true, true, nil, nil], flags.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))))
+      validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
+        assert_equal([{ "fLocksText" => "1" }, { "macro" => "M", "textlink" => "$A$1", "fLocksText" => "1" }, {}, {}],
+                     drawing.xpath("//sp").map { |shape| shape.attributes.transform_values(&:value) })
+        assert_equal([{ "noGrp" => "1", "noRot" => "1" }, { "noRot" => "1" }], drawing.xpath("//spLocks").map { |locks| locks.attributes.transform_values(&:value) })
+      end
+      flags = ->(bytes) { Xlsxrb.load(StringIO.new(bytes)).sheets.first.shapes.map { |shape| shape.to_h[:f_locks_text] } }
+      bytes = Xlsxrb.write(&definition)
+      assert_equal([true, true, nil, nil], flags.call(bytes))
+      assert_equal([true, true, nil, nil], flags.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))))
 
-    # The flag of a file from another writer is read from xdr:sp, set or not, and the flag of a
-    # file written by an earlier version from a:spLocks.
-    other = with_part(bytes, "xl/drawings/drawing1.xml") do |xml|
-      xml.sub('fLocksText="1"', 'fLocksText="0"').sub('fLocksText="1"', 'fLocksText="true"').sub('<a:spLocks noRot="1"/>', '<a:spLocks noRot="1" fLocksText="1"/>')
+      # The flag of a file from another writer is read from xdr:sp, set or not, and the flag of a
+      # file written by an earlier version from a:spLocks.
+      other = with_part(bytes, "xl/drawings/drawing1.xml") do |xml|
+        xml.sub('fLocksText="1"', 'fLocksText="0"').sub('fLocksText="1"', 'fLocksText="true"').sub('<a:spLocks noRot="1"/>', '<a:spLocks noRot="1" fLocksText="1"/>')
+      end
+      assert_equal([false, true, true, nil], flags.call(other))
     end
-    assert_equal([false, true, true, nil], flags.call(other))
   end
 
   # fPublished is an attribute of xdr:sp, xdr:pic, and xdr:graphicFrame. The anchor, where it
   # was written, has no such attribute.
   def test_published_shape_image_and_chart_xsd_validation_and_roundtrip
-    definition = lambda do |published|
-      lambda do |w|
-        w.sheet("Published") do |s|
-          s.row(["a", 1])
-          s.shape(preset: :rect, published: published, f_locks_text: true)
-          s.image(KitchenSinkWorkbook::MINIMAL_PNG, extension: "png", published: published)
-          s.chart(:column, published: published, series: [{ categories: "Published!$A$1:$A$1", values: "Published!$B$1:$B$1" }])
+    # The keywords a shape holds warn where they are given.
+    without_warnings do
+      definition = lambda do |published|
+        lambda do |w|
+          w.sheet("Published") do |s|
+            s.row(["a", 1])
+            s.shape(preset: :rect, published: published, f_locks_text: true)
+            s.image(KitchenSinkWorkbook::MINIMAL_PNG, extension: "png", published: published)
+            s.chart(:column, published: published, series: [{ categories: "Published!$A$1:$A$1", values: "Published!$B$1:$B$1" }])
+          end
         end
       end
-    end
-    marked = ->(drawing, name) { drawing.xpath("//#{name}").map { |element| element["fPublished"] } }
+      marked = ->(drawing, name) { drawing.xpath("//#{name}").map { |element| element["fPublished"] } }
 
-    validated_parts(definition.call(true), "xl/drawings/drawing1.xml").each do |drawing|
-      assert_equal([["1"], ["1"], ["1"], [nil, nil, nil]], %w[sp pic graphicFrame twoCellAnchor].map { |name| marked.call(drawing, name) })
-    end
-    [false, nil].each do |published|
-      validated_parts(definition.call(published), "xl/drawings/drawing1.xml").each do |drawing|
-        assert_equal([[nil], [nil], [nil], [nil, nil, nil]], %w[sp pic graphicFrame twoCellAnchor].map { |name| marked.call(drawing, name) })
+      validated_parts(definition.call(true), "xl/drawings/drawing1.xml").each do |drawing|
+        assert_equal([["1"], ["1"], ["1"], [nil, nil, nil]], %w[sp pic graphicFrame twoCellAnchor].map { |name| marked.call(drawing, name) })
       end
-    end
+      [false, nil].each do |published|
+        validated_parts(definition.call(published), "xl/drawings/drawing1.xml").each do |drawing|
+          assert_equal([[nil], [nil], [nil], [nil, nil, nil]], %w[sp pic graphicFrame twoCellAnchor].map { |name| marked.call(drawing, name) })
+        end
+      end
 
-    flags = lambda do |bytes|
-      sheet = Xlsxrb.load(StringIO.new(bytes)).sheets.first
-      [sheet.shapes, sheet.images, sheet.charts].map { |parts| parts.map { |part| part.to_h[:published] } }
-    end
-    bytes = Xlsxrb.write(&definition.call(true))
-    assert_equal([[true], [true], [true]], flags.call(bytes))
-    assert_equal([[true], [true], [true]], flags.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))))
-    assert_equal([[nil], [nil], [nil]], flags.call(Xlsxrb.write(&definition.call(nil))))
+      flags = lambda do |bytes|
+        sheet = Xlsxrb.load(StringIO.new(bytes)).sheets.first
+        [sheet.shapes, sheet.images, sheet.charts].map { |parts| parts.map { |part| part.to_h[:published] } }
+      end
+      bytes = Xlsxrb.write(&definition.call(true))
+      assert_equal([[true], [true], [true]], flags.call(bytes))
+      assert_equal([[true], [true], [true]], flags.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))))
+      assert_equal([[nil], [nil], [nil]], flags.call(Xlsxrb.write(&definition.call(nil))))
 
-    # A file written by an earlier version has the flag on the anchor.
-    earlier = with_part(bytes, "xl/drawings/drawing1.xml") { |xml| xml.gsub(' fPublished="1"', "").gsub("<xdr:twoCellAnchor", '<xdr:twoCellAnchor fPublished="1"') }
-    assert_equal([[true], [true], [true]], flags.call(earlier))
-    # Another writer may spell the boolean out.
-    spelled = with_part(bytes, "xl/drawings/drawing1.xml") { |xml| xml.gsub('fPublished="1"', 'fPublished="true"') }
-    assert_equal([[true], [true], [true]], flags.call(spelled))
+      # A file written by an earlier version has the flag on the anchor.
+      earlier = with_part(bytes, "xl/drawings/drawing1.xml") { |xml| xml.gsub(' fPublished="1"', "").gsub("<xdr:twoCellAnchor", '<xdr:twoCellAnchor fPublished="1"') }
+      assert_equal([[true], [true], [true]], flags.call(earlier))
+      # Another writer may spell the boolean out.
+      spelled = with_part(bytes, "xl/drawings/drawing1.xml") { |xml| xml.gsub('fPublished="1"', 'fPublished="true"') }
+      assert_equal([[true], [true], [true]], flags.call(spelled))
+    end
   end
 
   # The edges of a:tileRect are read as the Integers they were given as, so a loaded gradient
@@ -2084,6 +2090,66 @@ class XsdValidationTest < Test::Unit::TestCase
     warnings = capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(text_paragraphs: [{ text: "a", align: "ctr" }]) } } }
     assert_equal(
       ["#{__FILE__}:#{__LINE__ - 2}: warning: [Xlsxrb DEPRECATION] keyword :text_paragraphs for shape is deprecated; use paragraphs:. It will be rejected in version 0.4.0.\n"],
+      warnings.lines
+    )
+  end
+
+  # text_link:, locks_text:, no_group:, no_rotation:, and formula: of an adjust value are
+  # written and held as the shortened keywords they replace are, and a flag that is false is written.
+  def test_shape_renamed_keywords_xsd_validation_and_roundtrip
+    nested = [
+      { preset: :round_rect, text_link: "$A$1", locks_text: true, no_group: true, no_rotation: true, adjust_values: [{ name: "adj", formula: "val 25000" }] },
+      { text_link: nil, locks_text: nil, no_group: nil, no_rotation: nil, adjust_values: [] }
+    ]
+    held = [
+      { preset: :round_rect, textlink: "$A$1", f_locks_text: true, no_grp: true, no_rot: true, adjust_values: [{ name: "adj", fmla: "val 25000" }] }, { adjust_values: [] }
+    ]
+    assert_shapes_written_alike(nested, held).each do |drawing|
+      shape = drawing.at_xpath("//sp")
+      assert_equal(["$A$1", "1"], [shape["textlink"], shape["fLocksText"]])
+      assert_equal({ "noGrp" => "1", "noRot" => "1" }, shape.at_xpath(".//spLocks").attributes.transform_values(&:value))
+      assert_equal({ "name" => "adj", "fmla" => "val 25000" }, shape.at_xpath(".//gd").attributes.transform_values(&:value))
+    end
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.shape(**nested[0]) } })).sheet(0).shapes.first.to_h
+    assert_equal(held[0].except(:preset), loaded.slice(*held[0].keys).except(:preset))
+
+    definition = lambda do |w|
+      w.sheet("Flags") do |s|
+        s.row(["x"])
+        s.shape(locks_text: false, no_group: false, no_rotation: false)
+        without_warnings { s.shape(f_locks_text: false, no_grp: false, no_rot: false) }
+      end
+    end
+    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
+      assert_equal(["0", nil], drawing.xpath("//sp").map { |shape| shape["fLocksText"] })
+      assert_equal([{ "noGrp" => "0", "noRot" => "0" }], drawing.xpath("//spLocks").map { |node| node.attributes.transform_values(&:value) })
+    end
+    # The old keywords write 0 for the Integer 0, the value a shape holds for a false given in a nested keyword.
+    zeros = { text: "x", f_locks_text: 0, no_rot: 0, text_rtl: 0, text_upright: 0, text_font: { bold: 0 } }
+    validated_parts(->(w) { w.sheet("Zeros") { |s| without_warnings { s.shape(**zeros) } } }, "xl/drawings/drawing1.xml").each do |drawing|
+      flags = { "sp" => "fLocksText", "spLocks" => "noRot", "pPr" => "rtl", "bodyPr" => "upright", "rPr" => "b" }
+      assert_equal(["0"] * 5, flags.map { |element, attribute| drawing.at_xpath("//#{element}")[attribute] })
+    end
+  end
+
+  def test_shape_renamed_keywords_raise_where_they_are_given
+    assert_shape_raises(
+      "Invalid shape text_link: :a1 (expected a String)" => { text_link: :a1 },
+      "Invalid shape locks_text: 1 (expected true or false)" => { locks_text: 1 },
+      "Invalid shape no_group: \"yes\" (expected true or false)" => { no_group: "yes" },
+      "Invalid shape adjust_values: [{ formula: }]: 25000 (expected a String)" => { adjust_values: [{ name: "adj", formula: 25_000 }] },
+      "Missing shape adjust_values: [{ name: }]" => { adjust_values: [{ formula: "val 25000" }] },
+      "unknown keyword: :fmla for shape adjust_values:; use :formula" => { adjust_values: [{ name: "a", formula: "val 1" }, { name: "b", fmla: "val 2" }] },
+      "shape takes :text_link or :textlink, not both" => { text_link: "A1", textlink: "A1" },
+      "shape takes :no_rotation or :no_rot, not both" => { no_rotation: true, no_rot: true }
+    )
+    return if defined?(RBS::Test) # The line a warning names is the wrapper's under RBS runtime checks.
+
+    warnings = capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(textlink: "A1", no_rot: true, adjust_values: [{ name: "adj", fmla: "val 1" }]) } } }
+    assert_equal(
+      ["#{__FILE__}:#{__LINE__ - 2}: warning: [Xlsxrb DEPRECATION] keyword :textlink for shape is deprecated; use text_link:. It will be rejected in version 0.4.0.\n",
+       "#{__FILE__}:#{__LINE__ - 3}: warning: [Xlsxrb DEPRECATION] keyword :no_rot for shape is deprecated; use no_rotation:. It will be rejected in version 0.4.0.\n",
+       "#{__FILE__}:#{__LINE__ - 4}: warning: [Xlsxrb DEPRECATION] keyword :fmla for shape adjust_values is deprecated; use formula:. It will be rejected in version 0.4.0.\n"],
       warnings.lines
     )
   end

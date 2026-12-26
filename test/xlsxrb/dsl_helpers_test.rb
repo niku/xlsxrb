@@ -4941,6 +4941,7 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.shape_autofit"
   cover "Xlsxrb::DslHelpers.shape_paragraphs"
   cover "Xlsxrb::DslHelpers.check_shape_paragraphs"
+  cover "Xlsxrb::DslHelpers.shape_adjust_values"
 
   def helpers
     Xlsxrb::DslHelpers
@@ -4990,12 +4991,60 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
       text_rtl_col: "text_body: { rtl_columns: }", text_from_word_art: "text_body: { from_word_art: }", text_upright: "text_body: { upright: }",
       text_compat_ln_spc: "text_body: { compatible_line_spacing: }", text_force_aa: "text_body: { force_anti_alias: }",
       text_vertical: "text_body: { vertical: }", text_insets: "text_body: { insets: } in points", text_warp: "text_body: { warp: }",
-      autofit: "text_body: { autofit: }", text_paragraphs: "paragraphs:"
+      autofit: "text_body: { autofit: }", text_paragraphs: "paragraphs:",
+      textlink: "text_link:", f_locks_text: "locks_text:", no_grp: "no_group:", no_rot: "no_rotation:"
     }
     replacements.each do |key, replacement|
       assert_equal(["keyword #{key.inspect} for shape is deprecated; use #{replacement}."], deprecations(capture_warnings { helpers.shape_keywords({ key => nil }) }))
     end
-    assert_equal(replacements.keys.sort, helpers.replaced_shape_keywords(%i[fill line effects font end_paragraph_font paragraph text_body paragraphs]).sort)
+    nested = %i[fill line effects font end_paragraph_font paragraph text_body paragraphs text_link locks_text no_group no_rotation]
+    assert_equal(replacements.keys.sort, helpers.replaced_shape_keywords(nested).sort)
+    # The formula of an adjust value warns under its shortened key, in each entry that gives it.
+    values = [{ name: "adj1", fmla: "val 1" }, { name: "adj2", formula: "val 2" }, { name: "adj3", fmla: "val 3" }]
+    kept = nil
+    warnings = deprecations(capture_warnings { kept = helpers.shape_keywords({ adjust_values: values }) })
+    assert_equal(["keyword :fmla for shape adjust_values is deprecated; use formula:."] * 2, warnings)
+    assert_equal({ adjust_values: values }, kept)
+    assert_equal("", capture_warnings { helpers.shape_keywords({ adjust_values: [{ name: "adj", formula: "val 1" }], text_link: "A1", locks_text: false, no_group: true, no_rotation: true }) })
+  end
+
+  test "shape_adjust_values stores the formula of an adjust value under the key a shape holds" do
+    plain = { title: "t" }
+    assert_same(plain, helpers.shape_adjust_values(plain, "shape"))
+    [nil, "adj", 5, [], [5], [{ name: "adj", fmla: "val 1" }], [{ name: "adj" }, {}], { formula: "val 1" }, [[{ formula: "val 1" }]]].each do |old|
+      held = { adjust_values: old }
+      assert_same(held, helpers.shape_adjust_values(held, "shape"), old.inspect)
+    end
+    assert_equal(
+      { title: "t", adjust_values: [{ name: "adj1", fmla: "val 25000" }, { name: "adj2", fmla: "val 1" }] },
+      helpers.shape_adjust_values({ title: "t", adjust_values: [{ name: "adj1", formula: "val 25000" }, { formula: "val 1", name: "adj2" }] }, "shape")
+    )
+    subclassed = Class.new(Array)[Class.new(Hash)[name: "adj", formula: "val 1"]]
+    assert_equal({ adjust_values: [{ name: "adj", fmla: "val 1" }] }, helpers.shape_adjust_values({ adjust_values: subclassed }, "shape"))
+    {
+      [{ formula: "val 1" }] => "Missing chart adjust_values: [{ name: }]",
+      [{ name: "adj", formula: 25_000 }] => "Invalid chart adjust_values: [{ formula: }]: 25000 (expected a String)",
+      [{ name: :adj, formula: "val 1" }] => "Invalid chart adjust_values: [{ name: }]: :adj (expected a String)",
+      [{ name: "a", fmla: "val 1" }, { name: "b", formula: "val 2" }] => "unknown keyword: :fmla for chart adjust_values:; use :formula",
+      [{ name: "a" }, { name: "b", formula: "val 2" }] => "Missing chart adjust_values: [{ formula: }]",
+      [5, { name: "b", formula: "val 2" }] => "Invalid chart adjust_values: 5 (expected a Hash)",
+      [{ name: "b", formula: "val 2", value: 1 }] => "unknown keyword: :value for chart adjust_values:"
+    }.each { |given, message| assert_raise(ArgumentError.new(message), given.inspect) { helpers.shape_adjust_values({ adjust_values: given }, "chart") } }
+  end
+
+  test "held_shape_keywords stores the renamed keywords of a shape under the keywords of the 0.3 series" do
+    assert_equal(
+      { title: "t", textlink: "$A$1", f_locks_text: 0, no_grp: true, no_rot: 0, adjust_values: [{ name: "adj", fmla: "val 1" }] },
+      helpers.held_shape_keywords({ title: "t", text_link: "$A$1", locks_text: false, no_group: true, no_rotation: false, adjust_values: [{ name: "adj", formula: "val 1" }] }, "shape")
+    )
+    assert_equal({ f_locks_text: true, no_grp: 0, no_rot: true }, helpers.held_shape_keywords({ locks_text: true, no_group: false, no_rotation: true, text_link: nil }, "shape"))
+    {
+      { text_link: :a1 } => "Invalid shape text_link: :a1 (expected a String)", { locks_text: 1 } => "Invalid shape locks_text: 1 (expected true or false)",
+      { no_group: "yes" } => "Invalid shape no_group: \"yes\" (expected true or false)", { no_rotation: 0 } => "Invalid shape no_rotation: 0 (expected true or false)",
+      { text_link: "A1", textlink: "A1" } => "shape takes :text_link or :textlink, not both", { locks_text: true, f_locks_text: true } => "shape takes :locks_text or :f_locks_text, not both",
+      { no_group: true, no_grp: true } => "shape takes :no_group or :no_grp, not both", { no_rotation: true, no_rot: false } => "shape takes :no_rotation or :no_rot, not both",
+      { adjust_values: [{ formula: "val 1" }] } => "Missing shape adjust_values: [{ name: }]"
+    }.each { |given, message| assert_raise(ArgumentError.new(message), given.inspect) { helpers.held_shape_keywords(given, "shape") } }
   end
 
   test "held_shape_keywords stores the nested keywords of a shape as a shape holds them" do

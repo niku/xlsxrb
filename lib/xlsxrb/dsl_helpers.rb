@@ -2705,8 +2705,10 @@ module Xlsxrb
         text_rtl_col: "text_body: { rtl_columns: }", text_from_word_art: "text_body: { from_word_art: }", text_upright: "text_body: { upright: }",
         text_compat_ln_spc: "text_body: { compatible_line_spacing: }", text_force_aa: "text_body: { force_anti_alias: }",
         text_vertical: "text_body: { vertical: }", text_insets: "text_body: { insets: } in points", text_warp: "text_body: { warp: }",
-        autofit: "text_body: { autofit: }", text_paragraphs: "paragraphs:"
-      }.freeze
+        autofit: "text_body: { autofit: }", text_paragraphs: "paragraphs:",
+        textlink: "text_link:", f_locks_text: "locks_text:", no_grp: "no_group:", no_rot: "no_rotation:"
+      }.freeze,
+      nested: { adjust_values: { deprecated: { fmla: "formula:" }.freeze }.freeze }.freeze
     }.freeze
     # The nested keywords of a shape, each with the keywords a shape holds what it gives under.
     SHAPE_NESTED_KEYWORDS = {
@@ -2725,7 +2727,8 @@ module Xlsxrb
         text_rot text_wrap text_anchor text_anchor_ctr text_vert_overflow text_horz_overflow text_spc_first_last_para text_num_col text_spc_col
         text_rtl_col text_from_word_art text_upright text_compat_ln_spc text_force_aa text_vertical text_insets text_warp autofit
       ].freeze,
-      paragraphs: %i[text_paragraphs].freeze
+      paragraphs: %i[text_paragraphs].freeze,
+      text_link: %i[textlink].freeze, locks_text: %i[f_locks_text].freeze, no_group: %i[no_grp].freeze, no_rotation: %i[no_rot].freeze
     }.freeze
     # The keywords of the one paragraph of a shape, which are not given beside +paragraphs:+.
     SHAPE_PARAGRAPH_KEYWORDS = %i[text paragraph font end_paragraph_font].freeze
@@ -2842,12 +2845,16 @@ module Xlsxrb
     # The nested keywords of a shape that {shape_part} converts, as keys of a part.
     SHAPE_PARTS = {
       effects: [nil, :part, SHAPE_EFFECTS], font: [:text_font, :part, SHAPE_FONT], end_paragraph_font: [:text_end_para_rpr, :part, SHAPE_FONT],
-      text_body: [nil, :part, SHAPE_TEXT_BODY], paragraphs: %i[text_paragraphs shape_paragraphs]
+      text_body: [nil, :part, SHAPE_TEXT_BODY], paragraphs: %i[text_paragraphs shape_paragraphs],
+      text_link: %i[textlink string], locks_text: %i[f_locks_text flag], no_group: %i[no_grp flag], no_rotation: %i[no_rot flag]
     }.freeze
+    # The keys of an entry of +adjust_values:+ that gives its formula as +formula:+.
+    SHAPE_ADJUST_VALUE = { name: [:name, :string, nil, true], formula: [:fmla, :string, nil, true] }.freeze
     private_constant :SHAPE_KEYWORDS, :SHAPE_NESTED_KEYWORDS, :SHAPE_FILL_COLOR, :SHAPE_LINE_COLOR, :SHAPE_LINE_NAMES,
                      :SHAPE_TEXT_KEYWORDS, :SHAPE_FONT, :SHAPE_FONT_LINE_NAMES, :SHAPE_COORDINATE, :SHAPE_TEXT_MARGIN, :SHAPE_TEXT_INDENT,
                      :SHAPE_SPACING_PERCENT, :SHAPE_SPACING, :SHAPE_TAB_STOP, :SHAPE_BULLET, :SHAPE_BULLET_NEEDS, :SHAPE_BULLET_PAIRS, :SHAPE_PARAGRAPH,
                      :SHAPE_INSETS, :SHAPE_WARP, :SHAPE_AUTOFIT, :SHAPE_TEXT_BODY, :SHAPE_PARAGRAPH_KEYWORDS, :SHAPE_RUN, :SHAPE_PARAGRAPHS,
+                     :SHAPE_ADJUST_VALUE,
                      :SHAPE_LENGTH, :SHAPE_SKEW, :SHAPE_OUTER_SHADOW, :SHAPE_INNER_SHADOW, :SHAPE_GLOW,
                      :SHAPE_SOFT_EDGE, :SHAPE_REFLECTION, :SHAPE_BLUR, :SHAPE_EFFECTS, :SHAPE_PARTS
 
@@ -2879,7 +2886,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
     def self.held_shape_keywords(opts, context)
       check_shape_paragraphs(opts, context)
-      SHAPE_NESTED_KEYWORDS.reduce(opts.except(*SHAPE_NESTED_KEYWORDS.keys)) do |held, (key, replaced)|
+      held = SHAPE_NESTED_KEYWORDS.reduce(opts.except(*SHAPE_NESTED_KEYWORDS.keys)) do |held, (key, replaced)|
         next held unless opts.key?(key)
 
         kept = held.reject { |name, item| item.nil? && replaced.include?(name) }
@@ -2891,6 +2898,22 @@ module Xlsxrb
 
         kept.update(shape_keyword(key, value, context))
       end
+      shape_adjust_values(held, context)
+    end
+
+    # Returns +held+ with the entries of +adjust_values:+ as a shape holds them, when an entry
+    # gives its formula as +formula:+: each entry is then a Hash of +name:+ and +formula:+,
+    # both Strings, and is held as <tt>{ name:, fmla: }</tt>. Adjust values that give no
+    # +formula:+ are the ones of the 0.3 series and are returned as they are.
+    #
+    # @raise [ArgumentError] If an entry of such adjust values is not a Hash of the two Strings.
+    # @api private
+    #: (Hash[Symbol, untyped] held, String context) -> Hash[Symbol, untyped]
+    def self.shape_adjust_values(held, context)
+      values = held[:adjust_values]
+      return held unless values.is_a?(Array) && values.any? { |entry| entry.is_a?(Hash) && entry.key?(:formula) }
+
+      held.merge(adjust_values: shape_value(:list, SHAPE_ADJUST_VALUE, values, [:adjust_values], context))
     end
 
     # Raises if +opts+ gives a text of several paragraphs, as +paragraphs:+ or as the
@@ -3920,6 +3943,7 @@ module Xlsxrb
       from_column_offset from_row_offset to_column_offset to_row_offset
       edit_as published locks_with_sheet prints_with_sheet
       line fill effects font end_paragraph_font paragraph text_body paragraphs
+      text_link locks_text no_group no_rotation
     ].freeze
     CHART_KEYS = %i[
       type title title_overlay title_font title_fill_color title_no_fill title_line_color
