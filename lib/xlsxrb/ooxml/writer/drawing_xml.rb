@@ -291,7 +291,7 @@ module Xlsxrb
           img = part[:img]
           rid = "rId#{part[:rid_index]}"
           ea = Elements::Enums.to_xml(:edit_as, img[:edit_as]) || "oneCell"
-          xml.tag("xdr:twoCellAnchor", { editAs: ea, fPublished: (1 if img[:published]) }) do
+          xml.tag("xdr:twoCellAnchor", { editAs: ea }) do
             write_anchor_xml(
               xml, "from", img[:from_column] || img[:from_col], img[:from_row],
               col_off: img[:from_column_offset] || img[:from_col_off] || 0,
@@ -302,7 +302,7 @@ module Xlsxrb
               col_off: img[:to_column_offset] || img[:to_col_off] || 0,
               row_off: img[:to_row_offset] || img[:to_row_off] || 0
             )
-            xml.tag("xdr:pic", { macro: img[:macro] }) do
+            xml.tag("xdr:pic", { macro: img[:macro], fPublished: (1 if img[:published]) }) do
               xml.tag("xdr:nvPicPr") do
                 xml.empty_tag(
                   "xdr:cNvPr",
@@ -361,10 +361,10 @@ module Xlsxrb
         def write_chart_anchor_xml(xml, part)
           chart = part[:chart]
           rid = "rId#{part[:rid_index]}"
-          xml.tag("xdr:twoCellAnchor", { editAs: Elements::Enums.to_xml(:edit_as, chart[:edit_as]), fPublished: (1 if chart[:published]) }) do
+          xml.tag("xdr:twoCellAnchor", { editAs: Elements::Enums.to_xml(:edit_as, chart[:edit_as]) }) do
             write_anchor_xml(xml, "from", chart[:from_column] || chart[:from_col], chart[:from_row], col_off: chart[:from_column_offset] || chart[:from_col_off] || 0, row_off: chart[:from_row_offset] || chart[:from_row_off] || 0)
             write_anchor_xml(xml, "to", chart[:to_column] || chart[:to_col], chart[:to_row], col_off: chart[:to_column_offset] || chart[:to_col_off] || 0, row_off: chart[:to_row_offset] || chart[:to_row_off] || 0)
-            xml.tag("xdr:graphicFrame", { macro: chart[:frame_macro] || "" }) do
+            xml.tag("xdr:graphicFrame", { macro: chart[:frame_macro] || "", fPublished: (1 if chart[:published]) }) do
               # A title given with its formatting is a Hash; its text names the frame.
               chart_title = chart[:title]
               chart_title = chart_title[:text] if chart_title.is_a?(Hash)
@@ -404,10 +404,10 @@ module Xlsxrb
         def write_shape_anchor_xml(xml, part)
           shape = part[:shape]
           shape = shape.to_h if shape.is_a?(Elements::MetadataRecord)
-          xml.tag("xdr:twoCellAnchor", { editAs: Elements::Enums.to_xml(:edit_as, shape[:edit_as]), fPublished: (1 if shape[:published]) }) do
+          xml.tag("xdr:twoCellAnchor", { editAs: Elements::Enums.to_xml(:edit_as, shape[:edit_as]) }) do
             write_anchor_xml(xml, "from", shape[:from_column] || shape[:from_col], shape[:from_row], col_off: shape[:from_column_offset] || shape[:from_col_off] || 0, row_off: shape[:from_row_offset] || shape[:from_row_off] || 0)
             write_anchor_xml(xml, "to", shape[:to_column] || shape[:to_col], shape[:to_row], col_off: shape[:to_column_offset] || shape[:to_col_off] || 0, row_off: shape[:to_row_offset] || shape[:to_row_off] || 0)
-            xml.tag("xdr:sp", { macro: shape[:macro], textlink: shape[:textlink], fLocksText: (1 if shape[:f_locks_text]) }) do
+            xml.tag("xdr:sp", { macro: shape[:macro], textlink: shape[:textlink], fLocksText: (1 if shape[:f_locks_text]), fPublished: (1 if shape[:published]) }) do
               xml.tag("xdr:nvSpPr") do
                 xml.empty_tag(
                   "xdr:cNvPr",

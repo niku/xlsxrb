@@ -44,10 +44,12 @@ module Xlsxrb
             @anchor_from = {}
             @anchor_to = {}
             @anchor_edit_as = attributes["editAs"]
+            # Versions up to 0.3.2 wrote the flag of the picture, the frame, or the shape on its anchor.
             @anchor_published = %w[1 true].include?(attributes["fPublished"])
           when "pic"
             @inside_pic = true
             @current_image = {}
+            @current_image[:published] = true if %w[1 true].include?(attributes["fPublished"])
             @current_image[:macro] = attributes["macro"] if attributes["macro"] && !attributes["macro"].empty?
           when "cNvPr"
             if @inside_pic && @current_image
@@ -213,6 +215,7 @@ module Xlsxrb
             @inside_graphic_frame = true
             @current_chart = {}
             @current_chart[:frame_macro] = attributes["macro"] if attributes["macro"] && !attributes["macro"].empty?
+            @current_chart[:published] = true if %w[1 true].include?(attributes["fPublished"])
           when "cNvPr"
             if @inside_graphic_frame && @current_chart
               @current_chart[:name] = attributes["name"] if attributes["name"]
@@ -359,6 +362,7 @@ module Xlsxrb
             @current_shape[:macro] = attributes["macro"] if attributes["macro"] && !attributes["macro"].empty?
             @current_shape[:textlink] = attributes["textlink"] if attributes["textlink"] && !attributes["textlink"].empty?
             @current_shape[:f_locks_text] = %w[1 true].include?(attributes["fLocksText"]) if attributes["fLocksText"]
+            @current_shape[:published] = true if %w[1 true].include?(attributes["fPublished"])
           when "cNvPr"
             if @inside_sp && @current_shape
               @current_shape[:name] = attributes["name"] if attributes["name"]

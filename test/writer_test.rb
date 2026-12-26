@@ -1200,7 +1200,7 @@ class WriterTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
-  test "insert_image with published emits fPublished on anchor" do
+  test "insert_image with published emits fPublished on xdr:pic" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     png = "\x89PNG".b
@@ -1212,7 +1212,8 @@ class WriterTest < Test::Unit::TestCase
     writer.write(xlsx_path)
 
     drawing_xml = read_xml_from_xlsx(xlsx_path, "xl/drawings/drawing1.xml")
-    assert_match(/fPublished="1"/, drawing_xml)
+    assert_include(drawing_xml, '<xdr:twoCellAnchor editAs="oneCell">')
+    assert_include(drawing_xml, '<xdr:pic fPublished="1">')
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

@@ -4,6 +4,7 @@ require "test_helper"
 require "nokogiri"
 require "zip"
 require "tempfile"
+require_relative "support/kitchen_sink_workbook"
 
 class XsdValidationTest < Test::Unit::TestCase
   XSD_DIR = File.expand_path("fixtures/xsd", __dir__)
@@ -1305,6 +1306,47 @@ class XsdValidationTest < Test::Unit::TestCase
       xml.sub('fLocksText="1"', 'fLocksText="0"').sub('fLocksText="1"', 'fLocksText="true"').sub('<a:spLocks noRot="1"/>', '<a:spLocks noRot="1" fLocksText="1"/>')
     end
     assert_equal([false, true, true, nil], flags.call(other))
+  end
+
+  # fPublished is an attribute of xdr:sp, xdr:pic, and xdr:graphicFrame. The anchor, where it
+  # was written, has no such attribute.
+  def test_published_shape_image_and_chart_xsd_validation_and_roundtrip
+    definition = lambda do |published|
+      lambda do |w|
+        w.sheet("Published") do |s|
+          s.row(["a", 1])
+          s.shape(preset: :rect, published: published, f_locks_text: true)
+          s.image(KitchenSinkWorkbook::MINIMAL_PNG, extension: "png", published: published)
+          s.chart(:column, published: published, series: [{ categories: "Published!$A$1:$A$1", values: "Published!$B$1:$B$1" }])
+        end
+      end
+    end
+    marked = ->(drawing, name) { drawing.xpath("//#{name}").map { |element| element["fPublished"] } }
+
+    validated_parts(definition.call(true), "xl/drawings/drawing1.xml").each do |drawing|
+      assert_equal([["1"], ["1"], ["1"], [nil, nil, nil]], %w[sp pic graphicFrame twoCellAnchor].map { |name| marked.call(drawing, name) })
+    end
+    [false, nil].each do |published|
+      validated_parts(definition.call(published), "xl/drawings/drawing1.xml").each do |drawing|
+        assert_equal([[nil], [nil], [nil], [nil, nil, nil]], %w[sp pic graphicFrame twoCellAnchor].map { |name| marked.call(drawing, name) })
+      end
+    end
+
+    flags = lambda do |bytes|
+      sheet = Xlsxrb.load(StringIO.new(bytes)).sheets.first
+      [sheet.shapes, sheet.images, sheet.charts].map { |parts| parts.map { |part| part.to_h[:published] } }
+    end
+    bytes = Xlsxrb.write(&definition.call(true))
+    assert_equal([[true], [true], [true]], flags.call(bytes))
+    assert_equal([[true], [true], [true]], flags.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))))
+    assert_equal([[nil], [nil], [nil]], flags.call(Xlsxrb.write(&definition.call(nil))))
+
+    # A file written by an earlier version has the flag on the anchor.
+    earlier = with_part(bytes, "xl/drawings/drawing1.xml") { |xml| xml.gsub(' fPublished="1"', "").gsub("<xdr:twoCellAnchor", '<xdr:twoCellAnchor fPublished="1"') }
+    assert_equal([[true], [true], [true]], flags.call(earlier))
+    # Another writer may spell the boolean out.
+    spelled = with_part(bytes, "xl/drawings/drawing1.xml") { |xml| xml.gsub('fPublished="1"', 'fPublished="true"') }
+    assert_equal([[true], [true], [true]], flags.call(spelled))
   end
 
   # The effects of a shape and of a font in it are written in the order of CT_EffectList,
