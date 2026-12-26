@@ -2706,6 +2706,30 @@ module Xlsxrb
 
       # : (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize: (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+
+      # Returns the outline of the shape, or nil for a shape that holds none.
+      #
+      # @return [Elements::DrawingLine, nil]
+      # @api public
+      # : () -> Elements::DrawingLine?
+      def line: () -> Elements::DrawingLine?
+
+      # Returns the fill of the shape, or nil for a shape that holds none.
+      #
+      # @return [Elements::DrawingFill, nil]
+      # @api public
+      # : () -> Elements::DrawingFill?
+      def fill: () -> Elements::DrawingFill?
+
+      # Returns a new shape with the given attributes replaced. A nested keyword, such as
+      # +line:+ or +fill:+, replaces everything the shape holds for that part, and nil for one
+      # of them clears the part.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Shape]
+      # @api public
+      # : (**untyped changes) -> self
+      def with: (**untyped changes) -> self
     end
 
     # Data field of a PivotTable (<dataField>): a field of the source and how it is summarized.

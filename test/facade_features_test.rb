@@ -1475,12 +1475,12 @@ class FacadeFeaturesTest < Test::Unit::TestCase
        '<a:ln><a:prstDash val="dash"/></a:ln>', '<a:ln><a:prstDash val="dash"/></a:ln>']
     ]
     [-> { Xlsxrb.write(Xlsxrb.build(&definition)) }, -> { Xlsxrb.write(&definition) }].each do |write|
-      assert_equal("", capture_warnings { assert_equal(expected, written_lines(write.call)) })
+      assert_equal("", without_keyword_warnings(capture_warnings { assert_equal(expected, written_lines(write.call)) }))
     end
   end
 
   test "an OOXML token given for a line option is written as before and warns, unless it is the canonical Symbol" do
-    canonical = written_lines(Xlsxrb.write(&line_options_definition(LINE_OPTION_SPELLINGS.fetch(:canonical))))
+    canonical = written_lines(without_warnings { Xlsxrb.write(&line_options_definition(LINE_OPTION_SPELLINGS.fetch(:canonical))) })
     names = [
       "line_dash", "line_cap", "line_compound", "line_align", "line_join", "head_end type", "head_end w", "head_end len", "tail_end type",
       "text_font line_dash", "text_font line_cap", "text_font line_join",
@@ -1499,7 +1499,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
       [-> { Xlsxrb.write(Xlsxrb.build(&definition)) }, -> { Xlsxrb.write(&definition) }].each do |write|
         bytes = nil
-        warnings = capture_warnings { bytes = write.call }
+        warnings = without_keyword_warnings(capture_warnings { bytes = write.call })
         assert_equal(expected, warnings.lines.map { |line| line[/ warning: \[Xlsxrb DEPRECATION\] (.*)\n\z/, 1] })
         assert_true(warnings.lines.all? { |line| line.start_with?("#{__FILE__}:") }) unless defined?(RBS::Test)
         assert_equal(canonical, written_lines(bytes), spelling.inspect)
@@ -1560,10 +1560,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     [->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }, ->(definition) { Xlsxrb.write(&definition) }].each do |write|
       bytes = nil
-      assert_equal("", capture_warnings { bytes = write.call(unwritten) })
+      assert_equal("", without_keyword_warnings(capture_warnings { bytes = write.call(unwritten) }))
       assert_equal([], zip_entry(bytes, "xl/drawings/drawing1.xml").scan("nope"))
 
-      warnings = capture_warnings { bytes = write.call(joins) }
+      warnings = without_keyword_warnings(capture_warnings { bytes = write.call(joins) })
       assert_equal([not_written.call("line_join", :mitre), not_written.call("text_font line_join", "Round")],
                    warnings.lines.map { |line| line[/ warning: \[Xlsxrb DEPRECATION\] (.*)\n\z/, 1] })
       assert_include(zip_entry(bytes, "xl/drawings/drawing1.xml"), '<a:ln><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill></a:ln>')
@@ -1571,7 +1571,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a loaded workbook holds the OOXML tokens of its line options and is written again without a warning" do
-    first = Xlsxrb.write(&line_options_definition(LINE_OPTION_SPELLINGS.fetch(:canonical)))
+    first = without_warnings { Xlsxrb.write(&line_options_definition(LINE_OPTION_SPELLINGS.fetch(:canonical))) }
     loaded = Xlsxrb.load(StringIO.new(first))
     shape = loaded.sheets.first.shapes.first.to_h
     assert_equal({ line_dash: "sysDash", line_cap: "rnd", line_compound: "dbl", line_align: "ctr", line_join: "bevel",
@@ -3134,20 +3134,23 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   DRAWING_TEST_PNG = ["89504E470D0A1A0A0000000D49484452000000010000000108060000001F15C4890000000D49444154789C6300010000000500010D0A2DB40000000049454E44AE426082"].pack("H*").freeze
 
   test "line_width without line_color is written for a shape and an image in build and stream" do
-    definition = lambda do |w|
-      w.sheet("S") do |s|
-        s.row([1])
-        s.shape(preset: :rect, text: "hi", line_width: 12_700)
-        s.image(DRAWING_TEST_PNG, from_column: 1, from_row: 8, to_column: 3, line: { width: 2 })
+    # The keywords a shape holds warn where they are given.
+    without_warnings do
+      definition = lambda do |w|
+        w.sheet("S") do |s|
+          s.row([1])
+          s.shape(preset: :rect, text: "hi", line_width: 12_700)
+          s.image(DRAWING_TEST_PNG, from_column: 1, from_row: 8, to_column: 3, line: { width: 2 })
+        end
       end
-    end
 
-    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
-      drawing = zip_entry(bytes, "xl/drawings/drawing1.xml")
-      assert_equal(['<a:ln w="12700">', '<a:ln w="25400">'], drawing.scan(/<a:ln[^>]*>/).sort)
-      sheet = Xlsxrb.load(StringIO.new(bytes)).sheet(0)
-      assert_equal(12_700, sheet.shapes.first.to_h[:line_width])
-      assert_equal(Xlsxrb::Elements::DrawingLine.new(width: 2), sheet.images.first.line)
+      [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+        drawing = zip_entry(bytes, "xl/drawings/drawing1.xml")
+        assert_equal(['<a:ln w="12700">', '<a:ln w="25400">'], drawing.scan(/<a:ln[^>]*>/).sort)
+        sheet = Xlsxrb.load(StringIO.new(bytes)).sheet(0)
+        assert_equal(12_700, sheet.shapes.first.to_h[:line_width])
+        assert_equal(Xlsxrb::Elements::DrawingLine.new(width: 2), sheet.images.first.line)
+      end
     end
   end
 

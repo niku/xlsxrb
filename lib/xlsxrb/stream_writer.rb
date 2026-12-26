@@ -3215,7 +3215,7 @@ module Xlsxrb
     def _sheet_shape(preset: :rect, text: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 5, **opts)
       preset = Elements::Enums.normalize_input!(:shape_preset, preset, name: :preset) ||
                raise(ArgumentError, "Invalid preset: nil (expected a canonical Symbol)")
-      opts = opts.empty? ? {} : DslHelpers.normalize_shape_colors!(DslHelpers.validate_enum_fields!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SHAPE_KEYS, context: "shape"), { edit_as: :edit_as }))
+      opts = opts.empty? ? {} : DslHelpers.shape_keywords(opts)
       fc = from_column || 0
       tc = to_column || 5
       sheet if @current_sheet.nil?
@@ -3235,7 +3235,7 @@ module Xlsxrb
       )
       DslHelpers.validate_shape_parts!(shape_data)
       DslHelpers.validate_shape_line_options!(shape_data)
-      @current_shapes << shape_data
+      @current_shapes << DslHelpers.held_shape_keywords(shape_data, "shape")
       nil
     end
 

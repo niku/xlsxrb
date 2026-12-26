@@ -461,70 +461,73 @@ class AdrInvariantsTest < Test::Unit::TestCase
   end
 
   def test_adr_0040_enumeration_values_spell_out_the_words_that_ooxml_shortens
-    # Rule 1: a word that the token shortens is written in full.
-    spelled = {
-      line_cap: { "rnd" => :round, "sq" => :square }, line_compound: { "sng" => :single, "dbl" => :double, "thickThin" => :thick_thin, "tri" => :triple },
-      line_dash: { "sysDash" => :system_dash, "lgDashDot" => :large_dash_dot, "sysDashDotDot" => :system_dash_dot_dot, "dash" => :dash },
-      line_alignment: { "ctr" => :center, "in" => :inset }, line_end_size: { "sm" => :small, "med" => :medium, "lg" => :large }
-    }
-    spelled.each do |category, values|
-      values.each do |token, symbol|
-        assert_equal(symbol, Xlsxrb::Elements::Enums.from_xml(category, token))
-        assert_equal(token, Xlsxrb::Elements::Enums.to_xml(category, symbol))
-      end
-    end
-    # Rule 4: the preset names of shapes are not spelled out.
-    assert_equal(:rt_triangle, Xlsxrb::Elements::Enums.from_xml(:shape_preset, "rtTriangle"))
-
-    definition = lambda do |line|
-      lambda do |w|
-        w.sheet("S") do |s|
-          s.row(["a", 1])
-          s.shape(preset: :line, **line.except(:size), head_end: { type: :triangle, w: line[:size] })
-          s.chart(:line, series: [{ categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1", line_dash: line[:line_dash] }])
+    # The keywords a shape holds warn where they are given.
+    without_warnings do
+      # Rule 1: a word that the token shortens is written in full.
+      spelled = {
+        line_cap: { "rnd" => :round, "sq" => :square }, line_compound: { "sng" => :single, "dbl" => :double, "thickThin" => :thick_thin, "tri" => :triple },
+        line_dash: { "sysDash" => :system_dash, "lgDashDot" => :large_dash_dot, "sysDashDotDot" => :system_dash_dot_dot, "dash" => :dash },
+        line_alignment: { "ctr" => :center, "in" => :inset }, line_end_size: { "sm" => :small, "med" => :medium, "lg" => :large }
+      }
+      spelled.each do |category, values|
+        values.each do |token, symbol|
+          assert_equal(symbol, Xlsxrb::Elements::Enums.from_xml(category, token))
+          assert_equal(token, Xlsxrb::Elements::Enums.to_xml(category, symbol))
         end
       end
-    end
-    canonical = { line_cap: :round, line_dash: :system_dash, line_compound: :double }
-    written = lambda do |bytes|
-      entries = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes)).read_all
-      [entries.fetch("xl/drawings/drawing1.xml")[%r{<a:ln .*?</a:ln>}], entries.fetch("xl/charts/chart1.xml")[%r{<a:ln>.*?</a:ln>}]]
-    end
-    lines = ['<a:ln cap="rnd" cmpd="dbl"><a:prstDash val="sysDash"/><a:headEnd type="triangle" w="med"/></a:ln>', '<a:ln><a:prstDash val="sysDash"/></a:ln>']
-    [->(dsl) { Xlsxrb.write(Xlsxrb.build(&dsl)) }, ->(dsl) { Xlsxrb.write(&dsl) }].each do |write|
-      bytes = nil
-      assert_equal("", capture_warnings { bytes = write.call(definition.call(canonical.merge(size: :medium))) })
-      assert_equal(lines, written.call(bytes))
+      # Rule 4: the preset names of shapes are not spelled out.
+      assert_equal(:rt_triangle, Xlsxrb::Elements::Enums.from_xml(:shape_preset, "rtTriangle"))
 
-      # Rule 8: a token that the option wrote correctly before it had an enumeration is still written, and warns.
-      warnings = capture_warnings { bytes = write.call(definition.call({ line_cap: "rnd", line_dash: "sysDash", line_compound: :dbl, size: "med" })) }
-      assert_equal(lines, written.call(bytes))
-      assert_equal(["line_cap: \"rnd\" is deprecated; use :round.", "line_dash: \"sysDash\" is deprecated; use :system_dash.", "line_compound: :dbl is deprecated; use :double.",
-                    "head_end w: \"med\" is deprecated; use :medium.", "series line_dash: \"sysDash\" is deprecated; use :system_dash."],
-                   warnings.lines.map { |line| line[/DEPRECATION\] (.*) It will be rejected in version 0\.4\.0\.$/, 1] })
-
-      # Rule 6: another spelling raises where it is given, and the message names the canonical Symbol.
-      { { line_dash: :sys_dash } => ":system_dash", { line_cap: "round" } => ":round", { line_compound: :Double } => ":double" }.each do |wrong, suggestion|
-        error = assert_raises(ArgumentError) { write.call(definition.call(canonical.merge(size: :medium, **wrong))) }
-        assert_match(/\AInvalid #{wrong.keys.first}: #{Regexp.escape(wrong.values.first.inspect)} .*; did you mean #{suggestion}\?\z/, error.message)
+      definition = lambda do |line|
+        lambda do |w|
+          w.sheet("S") do |s|
+            s.row(["a", 1])
+            s.shape(preset: :line, **line.except(:size), head_end: { type: :triangle, w: line[:size] })
+            s.chart(:line, series: [{ categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1", line_dash: line[:line_dash] }])
+          end
+        end
       end
-    end
+      canonical = { line_cap: :round, line_dash: :system_dash, line_compound: :double }
+      written = lambda do |bytes|
+        entries = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes)).read_all
+        [entries.fetch("xl/drawings/drawing1.xml")[%r{<a:ln .*?</a:ln>}], entries.fetch("xl/charts/chart1.xml")[%r{<a:ln>.*?</a:ln>}]]
+      end
+      lines = ['<a:ln cap="rnd" cmpd="dbl"><a:prstDash val="sysDash"/><a:headEnd type="triangle" w="med"/></a:ln>', '<a:ln><a:prstDash val="sysDash"/></a:ln>']
+      [->(dsl) { Xlsxrb.write(Xlsxrb.build(&dsl)) }, ->(dsl) { Xlsxrb.write(&dsl) }].each do |write|
+        bytes = nil
+        assert_equal("", without_keyword_warnings(capture_warnings { bytes = write.call(definition.call(canonical.merge(size: :medium))) }))
+        assert_equal(lines, written.call(bytes))
 
-    # Rule 5: a loaded workbook holds the tokens of the line options, and the writer writes them as they are.
-    bytes = Xlsxrb.write(&definition.call(canonical.merge(size: :medium)))
-    loaded = Xlsxrb.load(StringIO.new(bytes))
-    assert_equal({ line_cap: "rnd", line_dash: "sysDash", line_compound: "dbl", head_end: { type: "triangle", w: "med" } },
-                 loaded.sheet("S").shapes.first.to_h.slice(:line_cap, :line_dash, :line_compound, :head_end))
-    assert_equal("", capture_warnings { assert_equal(lines, written.call(Xlsxrb.write(loaded))) })
-    # A Symbol that is neither canonical nor a token is not written, whichever way it reaches the writer.
-    # A String the library does not know is what a file held, and is written back as it was read.
-    workbook_with = lambda do |line_dash|
-      shape = Xlsxrb::Elements::Shape.new(preset: :line, from_col: 0, from_row: 0, to_col: 1, to_row: 1, line_dash: line_dash)
-      Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S", shapes: [shape])])
+        # Rule 8: a token that the option wrote correctly before it had an enumeration is still written, and warns.
+        warnings = without_keyword_warnings(capture_warnings { bytes = write.call(definition.call({ line_cap: "rnd", line_dash: "sysDash", line_compound: :dbl, size: "med" })) })
+        assert_equal(lines, written.call(bytes))
+        assert_equal(["line_cap: \"rnd\" is deprecated; use :round.", "line_dash: \"sysDash\" is deprecated; use :system_dash.", "line_compound: :dbl is deprecated; use :double.",
+                      "head_end w: \"med\" is deprecated; use :medium.", "series line_dash: \"sysDash\" is deprecated; use :system_dash."],
+                     warnings.lines.map { |line| line[/DEPRECATION\] (.*) It will be rejected in version 0\.4\.0\.$/, 1] })
+
+        # Rule 6: another spelling raises where it is given, and the message names the canonical Symbol.
+        { { line_dash: :sys_dash } => ":system_dash", { line_cap: "round" } => ":round", { line_compound: :Double } => ":double" }.each do |wrong, suggestion|
+          error = assert_raises(ArgumentError) { write.call(definition.call(canonical.merge(size: :medium, **wrong))) }
+          assert_match(/\AInvalid #{wrong.keys.first}: #{Regexp.escape(wrong.values.first.inspect)} .*; did you mean #{suggestion}\?\z/, error.message)
+        end
+      end
+
+      # Rule 5: a loaded workbook holds the tokens of the line options, and the writer writes them as they are.
+      bytes = Xlsxrb.write(&definition.call(canonical.merge(size: :medium)))
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      assert_equal({ line_cap: "rnd", line_dash: "sysDash", line_compound: "dbl", head_end: { type: "triangle", w: "med" } },
+                   loaded.sheet("S").shapes.first.to_h.slice(:line_cap, :line_dash, :line_compound, :head_end))
+      assert_equal("", capture_warnings { assert_equal(lines, written.call(Xlsxrb.write(loaded))) })
+      # A Symbol that is neither canonical nor a token is not written, whichever way it reaches the writer.
+      # A String the library does not know is what a file held, and is written back as it was read.
+      workbook_with = lambda do |line_dash|
+        shape = Xlsxrb::Elements::Shape.new(preset: :line, from_col: 0, from_row: 0, to_col: 1, to_row: 1, line_dash: line_dash)
+        Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S", shapes: [shape])])
+      end
+      assert_raises(ArgumentError) { Xlsxrb.write(workbook_with.call(:sys_dash)) }
+      assert_includes(Xlsxrb::Ooxml::ZipReader.new(StringIO.new(Xlsxrb.write(workbook_with.call("futureDash")))).read_entry("xl/drawings/drawing1.xml"),
+                      '<a:prstDash val="futureDash"/>')
     end
-    assert_raises(ArgumentError) { Xlsxrb.write(workbook_with.call(:sys_dash)) }
-    assert_includes(Xlsxrb::Ooxml::ZipReader.new(StringIO.new(Xlsxrb.write(workbook_with.call("futureDash")))).read_entry("xl/drawings/drawing1.xml"),
-                    '<a:prstDash val="futureDash"/>')
   end
 
   # Rule 8: a value that is behind is taken under the Symbol it gets and under the one it has, and

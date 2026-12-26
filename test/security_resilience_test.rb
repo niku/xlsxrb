@@ -404,15 +404,18 @@ class SecurityResilienceTest < Test::Unit::TestCase
   end
 
   def test_shape_color_transforms_are_checked
-    shape = ->(transforms) { write_both_modes { |sheet| sheet.shape(preset: :rect, fill_color: "FF0000", fill_color_transforms: transforms) } }
+    # The keywords a shape holds warn where they are given.
+    without_warnings do
+      shape = ->(transforms) { write_both_modes { |sheet| sheet.shape(preset: :rect, fill_color: "FF0000", fill_color_transforms: transforms) } }
 
-    assert_raise_with_message(ArgumentError, /Unknown color transform/) do
-      shape.call([{ type: "tint/><injected/><a:tint", val: 1 }])
-    end
-    shape.call([{ type: "lumMod", val: ATTRIBUTE_BREAKOUT }]).each do |bytes|
-      drawing = REXML::Document.new(read_part(bytes, "xl/drawings/drawing1.xml"))
-      assert_empty REXML::XPath.match(drawing, "//injected")
-      assert_equal([ATTRIBUTE_BREAKOUT], REXML::XPath.match(drawing, "//a:lumMod").map { |element| element.attributes["val"] })
+      assert_raise_with_message(ArgumentError, /Unknown color transform/) do
+        shape.call([{ type: "tint/><injected/><a:tint", val: 1 }])
+      end
+      shape.call([{ type: "lumMod", val: ATTRIBUTE_BREAKOUT }]).each do |bytes|
+        drawing = REXML::Document.new(read_part(bytes, "xl/drawings/drawing1.xml"))
+        assert_empty REXML::XPath.match(drawing, "//injected")
+        assert_equal([ATTRIBUTE_BREAKOUT], REXML::XPath.match(drawing, "//a:lumMod").map { |element| element.attributes["val"] })
+      end
     end
   end
 

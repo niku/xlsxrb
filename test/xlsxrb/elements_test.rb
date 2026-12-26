@@ -7495,6 +7495,58 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), Xlsxrb::Elements::SheetProperties.new(tab_color: :red).tab_color)
   end
 
+  test "Shape takes line: and fill: and holds them as the keywords of the 0.3 series" do
+    shape_class = Xlsxrb::Elements::Shape
+    elements = Xlsxrb::Elements
+    line = { color: { scheme: :accent1, alpha: 50 }, width: 1.5, dash: :system_dash, cap: :round, compound: :double, alignment: :inset, join: :miter, miter_limit: 800,
+             head_end: { type: :triangle, width: :small }, tail_end: { length: :large } }
+    held_line = { line_width: 19_050, line_dash: "sysDash", line_cap: "rnd", line_compound: "dbl", line_align: "in", line_join: "miter", line_miter_limit: 800_000,
+                  head_end: { type: "triangle", w: "sm" }, tail_end: { len: "lg" }, line_color: { scheme: "accent1" }, line_alpha: 50_000 }
+    shape = nil
+    assert_equal("", capture_warnings { shape = shape_class.new(name: "n", line: line, fill: { color: "ff0000" }) })
+    assert_equal({ name: "n", **held_line, fill_color: "FF0000" }, shape.to_h)
+    assert_equal(shape_class.new(name: "n", **held_line, fill_color: "FF0000"), shape)
+    assert_equal(shape, shape_class.new(**shape.to_h))
+    assert_equal(shape, without_warnings { shape_class.new(name: "n", options: { line: line }, fill: elements::DrawingFill.new(color: "FF0000")) })
+    assert_equal(elements::DrawingLine.new(**line), shape.line)
+    assert_equal(elements::DrawingFill.new(color: "FF0000"), shape.fill)
+    assert_true(shape.frozen?)
+
+    # Each reader gives what the shape holds, whatever keyword gave it, and nil for a shape that holds none.
+    assert_nil(shape_class.new(name: "n").line)
+    assert_nil(shape_class.new(name: "n").fill)
+    assert_nil(shape_class.new(name: "n", fill: {}, line: {}).fill)
+    assert_equal({ name: "n" }, shape_class.new(name: "n", fill: {}, line: {}).to_h)
+    assert_equal(elements::DrawingLine.new(none: true), shape_class.new(no_line: true, line_width: 5).line)
+    assert_equal(elements::DrawingLine.new(width: 1), shape_class.new(no_line: false, line_width: 12_700).line)
+    assert_equal(elements::DrawingFill.new(color: "FF0000"), shape_class.new(no_fill: false, fill_color: "FF0000").fill)
+    assert_equal(elements::DrawingLine.new(custom_dash: [{ dash: 300, space: 100 }]), shape_class.new(line_custom_dash: [{ d: 300_000, sp: 100_000 }], line_dash: "dash").line)
+    assert_equal(elements::DrawingLine.new(color: { rgb: "00FF00", transforms: [{ type: :tint, value: 10 }] }), shape_class.new(line_color: "00FF00", line_color_transforms: [{ type: "tint", val: 10_000 }]).line)
+    assert_equal(elements::DrawingFill.new(none: true), shape_class.new(no_fill: true, fill_color: "FF0000").fill)
+    color = { scheme: :accent2, alpha: 25, transforms: [{ type: :luminance_modulation, value: 75 }] }
+    assert_equal(elements::DrawingFill.new(color: color), shape_class.new(fill_color: { scheme: "accent2" }, fill_alpha: 25_000, fill_color_transforms: [{ type: "lumMod", val: 75_000 }]).fill)
+    gradient = { stops: [{ position: 0, color: "FF0000" }, { position: 100, color: "0000FF" }], angle: 90, scaled: false }
+    assert_equal(elements::DrawingFill.new(gradient: gradient), shape_class.new(gradient_fill: { stops: [{ pos: 0, color: "FF0000" }, { pos: 100_000, color: "0000FF" }], angle: 5_400_000 }).fill)
+    assert_equal(elements::DrawingFill.new(pattern: { preset: :percent5, foreground_color: "FF0000" }), shape_class.new(pattern_fill: { preset: "pct5", fg_color: "FF0000" }).fill)
+    assert_equal(shape_class.new(fill: { gradient: gradient }), shape_class.new(fill: shape_class.new(fill: { gradient: gradient }).fill))
+    assert_equal(shape, shape_class.new(name: "n", line: shape.line, fill: shape.fill))
+
+    # with replaces everything the shape holds for the part, and nil clears it.
+    changed = shape.with(line: { width: 2 }, fill: { none: true })
+    assert_equal({ name: "n", line_width: 25_400, no_fill: true }, changed.to_h)
+    assert_equal({ name: "n", fill_color: "FF0000" }, shape.with(line: nil).to_h)
+    assert_equal({ name: "n", **held_line }, shape.with(fill: nil).to_h)
+    assert_equal({ name: "m", **held_line, fill_color: "FF0000" }, shape.with(name: "m").to_h)
+    assert_equal({ name: "n", **held_line, fill_color: "00FF00", no_fill: true }, shape.with(fill_color: "00FF00", no_fill: true).to_h)
+    assert_same(shape, shape.with)
+    assert_equal({ fill_color: "FF0000" }, shape_class.new.with(fill: { color: :red }).to_h)
+
+    assert_raise(ArgumentError.new("Elements::Shape takes :line or :line_width, not both")) { shape_class.new(line: {}, line_width: 1) }
+    assert_raise(ArgumentError.new("Elements::Shape takes :fill or :fill_color, not both")) { shape.with(fill: {}, fill_color: "00FF00") }
+    assert_raise(ArgumentError.new("Invalid Elements::Shape line: { width: }: 12700 (expected a number from 0 to 1584, in points)")) { shape_class.new(line: { width: 12_700 }) }
+    assert_raise(ArgumentError.new("unknown keyword: :fill_color for Elements::Shape fill:; use :color")) { shape_class.new(fill: { fill_color: "FF0000" }) }
+  end
+
   OPTIONS_CLASSES = [Xlsxrb::Elements::Chart, Xlsxrb::Elements::Shape, Xlsxrb::Elements::PivotTable, Xlsxrb::Elements::ConditionalFormat].freeze
 
   test "Chart, Shape, PivotTable, and ConditionalFormat warn for reading options, which leaves in 0.4.0, at the line that reads it" do

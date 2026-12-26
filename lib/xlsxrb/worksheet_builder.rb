@@ -1523,7 +1523,7 @@ module Xlsxrb
       check_open!
       preset = Elements::Enums.normalize_input!(:shape_preset, preset, name: :preset) ||
                raise(ArgumentError, "Invalid preset: nil (expected a canonical Symbol)")
-      opts = opts.empty? ? {} : DslHelpers.normalize_shape_colors!(DslHelpers.validate_enum_fields!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SHAPE_KEYS, context: "shape"), { edit_as: :edit_as }))
+      opts = opts.empty? ? {} : DslHelpers.shape_keywords(opts)
       fc = from_column || 0
       tc = to_column || 5
       shape_data = {
@@ -1542,7 +1542,7 @@ module Xlsxrb
       )
       DslHelpers.validate_shape_parts!(shape_data)
       DslHelpers.validate_shape_line_options!(shape_data)
-      @shapes << shape_data
+      @shapes << DslHelpers.held_shape_keywords(shape_data, "shape")
       nil
     end
 

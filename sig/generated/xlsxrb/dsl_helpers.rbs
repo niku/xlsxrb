@@ -1442,6 +1442,101 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] shape, Symbol key, String form) -> void
     def self.validate_shape_list!: (Hash[Symbol, untyped] shape, Symbol key, String form) -> void
 
+    # The keywords of +shape+ that 0.4.0 rejects, each with what replaces it, as {rename_keywords}
+    # takes them.
+    SHAPE_KEYWORDS: untyped
+
+    # The nested keywords of a shape, each with the keywords a shape holds what it gives under.
+    SHAPE_NESTED_KEYWORDS: untyped
+
+    # The keys a shape holds the color of its fill and of its line under: the color, its
+    # opacity, and its transforms.
+    SHAPE_FILL_COLOR: untyped
+
+    SHAPE_LINE_COLOR: untyped
+
+    # The key a shape holds each key of what {drawing_line} returns under, the color aside.
+    SHAPE_LINE_NAMES: untyped
+
+    # Returns the keywords of +shape+ with the names checked, and warns for each keyword that
+    # 0.4.0 rejects. The colors of the keywords a shape holds are normalized; the nested
+    # keywords are returned as they were given, for {held_shape_keywords} to convert.
+    #
+    # @param opts [Hash] The keywords of +shape+ other than the ones of its signature.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is unknown, or +edit_as:+ or a color is not what its keyword takes.
+    # @api private
+    # : (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    def self.shape_keywords: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+
+    # Returns +opts+ with the nested keywords of a shape stored as a shape holds them today, in
+    # the units and tokens of DrawingML: +line:+ and +fill:+ as {shape_line} and {shape_fill}
+    # return them. A nested keyword that is nil is one that is not given; it takes the keywords
+    # it replaces that are nil with it. The other keys are returned as they are.
+    #
+    # @param opts [Hash{Symbol => Object}] Keywords of a shape.
+    # @param context [String] What takes the keywords, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a nested keyword is given together with a keyword it replaces,
+    #   or a value is not what its keyword takes.
+    # @api private
+    # : (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+    def self.held_shape_keywords: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+
+    # Returns the keywords a shape holds that the nested keywords among +keys+ replace.
+    #
+    # @api private
+    # : (Array[Symbol] keys) -> Array[Symbol]
+    def self.replaced_shape_keywords: (Array[Symbol] keys) -> Array[Symbol]
+
+    # Returns the keys a shape holds for the nested keyword +key+ and its +value+.
+    #
+    # @api private
+    # : (Symbol key, untyped value, String context) -> Hash[Symbol, untyped]
+    def self.shape_keyword: (Symbol key, untyped value, String context) -> Hash[Symbol, untyped]
+
+    # Returns the +line:+ of a shape as a shape holds it: +no_line+, or the color as
+    # {shape_color} returns it with +line_width+ in EMU, +line_dash+, +line_cap+,
+    # +line_compound+, +line_align+, and +line_join+ as OOXML tokens, +line_custom_dash+ and
+    # +line_miter_limit+ in thousandths of a percent, and +head_end+ and +tail_end+.
+    #
+    # @param value [Hash, Elements::DrawingLine] The value of the keyword.
+    # @param context [String] What takes the keyword, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If {drawing_line} rejects +value+.
+    # @api private
+    # : (untyped value, String context) -> Hash[Symbol, untyped]
+    def self.shape_line: (untyped value, String context) -> Hash[Symbol, untyped]
+
+    # Returns the +fill:+ of a shape as a shape holds it: +no_fill+, the color as {shape_color}
+    # returns it, +gradient_fill+, or +pattern_fill+, the colors of a gradient and of a pattern
+    # as {held_drawing_color} returns them.
+    #
+    # @param value [Hash, Elements::DrawingFill] The value of the keyword.
+    # @param context [String] What takes the keyword, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If {drawing_fill} rejects +value+, or a color of a gradient or of a
+    #   pattern is an RGB color with an alpha or transforms, which a shape cannot hold there yet.
+    # @api private
+    # : (untyped value, String context) -> Hash[Symbol, untyped]
+    def self.shape_fill: (untyped value, String context) -> Hash[Symbol, untyped]
+
+    # Returns a color that {drawing_color} returned as a shape holds the color of its fill or
+    # of its line: the color under the first of +names+ as <tt>"RRGGBB"</tt> or
+    # <tt>{ scheme: }</tt>, its alpha under the second, and its transforms under the third.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] color, Array[Symbol] names) -> Hash[Symbol, untyped]
+    def self.shape_color: (Hash[Symbol, untyped] color, Array[Symbol] names) -> Hash[Symbol, untyped]
+
+    # @api private
+    # : (Hash[Symbol, untyped] gradient, String context) -> Hash[Symbol, untyped]
+    def self.shape_gradient: (Hash[Symbol, untyped] gradient, String context) -> Hash[Symbol, untyped]
+
+    # @api private
+    # : (Hash[Symbol, untyped] pattern, String context) -> Hash[Symbol, untyped]
+    def self.shape_pattern: (Hash[Symbol, untyped] pattern, String context) -> Hash[Symbol, untyped]
+
     # Normalizes color fields inside a chart sub-hash (axis, title, legend, plot_area, chart_space, wall) in-place.
     #
     # @api private

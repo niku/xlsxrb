@@ -3080,44 +3080,47 @@ class DslHelpersTest < Test::Unit::TestCase
   end
 
   test "normalize_drawing_color! validates and normalizes DrawingML colors" do
-    assert_nil(Xlsxrb::DslHelpers.normalize_drawing_color!(nil))
-    assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!(:red))
-    assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!("#f00"))
-    assert_equal("112233", Xlsxrb::DslHelpers.normalize_drawing_color!("ff112233"))
-    assert_equal("AABBCC", Xlsxrb::DslHelpers.normalize_drawing_color!("aabbcc"))
-    assert_equal("00FF00", Xlsxrb::DslHelpers.normalize_drawing_color!(Xlsxrb::Elements::Color.new(rgb: "FF00FF00")))
-    assert_equal({ scheme: "accent1" }, Xlsxrb::DslHelpers.normalize_drawing_color!({ scheme: "accent1" }))
-    assert_equal("0000FF", Xlsxrb::DslHelpers.normalize_drawing_color!({ rgb: "#00f" }))
+    # The keywords a shape holds warn where they are given.
+    without_warnings do
+      assert_nil(Xlsxrb::DslHelpers.normalize_drawing_color!(nil))
+      assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!(:red))
+      assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!("#f00"))
+      assert_equal("112233", Xlsxrb::DslHelpers.normalize_drawing_color!("ff112233"))
+      assert_equal("AABBCC", Xlsxrb::DslHelpers.normalize_drawing_color!("aabbcc"))
+      assert_equal("00FF00", Xlsxrb::DslHelpers.normalize_drawing_color!(Xlsxrb::Elements::Color.new(rgb: "FF00FF00")))
+      assert_equal({ scheme: "accent1" }, Xlsxrb::DslHelpers.normalize_drawing_color!({ scheme: "accent1" }))
+      assert_equal("0000FF", Xlsxrb::DslHelpers.normalize_drawing_color!({ rgb: "#00f" }))
 
-    ["red", "nope", "GGGGGG", :not_a_color, 123, {}, Xlsxrb::Elements::Color.new(theme: 1)].each do |bad|
-      assert_raise(ArgumentError, "expected ArgumentError for #{bad.inspect}") do
-        Xlsxrb::DslHelpers.normalize_drawing_color!(bad, context: "shape")
+      ["red", "nope", "GGGGGG", :not_a_color, 123, {}, Xlsxrb::Elements::Color.new(theme: 1)].each do |bad|
+        assert_raise(ArgumentError, "expected ArgumentError for #{bad.inspect}") do
+          Xlsxrb::DslHelpers.normalize_drawing_color!(bad, context: "shape")
+        end
       end
-    end
 
-    assert_raise(ArgumentError) do
-      Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(preset: :rect, fill_color: "red") } }
-    end
-    assert_raise(ArgumentError) do
-      Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.shape(preset: :rect, line_color: "nope") } }
-    end
-    assert_raise(ArgumentError) do
-      Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:bar, series: [{ values: "S!$A$1:$A$1", fill_color: "red" }]) } }
-    end
-    assert_raise(ArgumentError) do
-      Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.chart(:bar, series: [{ values: "S!$A$1:$A$1", fill_color: "red" }]) } }
-    end
-
-    wb = Xlsxrb.build do |w|
-      w.sheet("S") do |s|
-        s.row([1])
-        s.shape(preset: :rect, fill_color: :red, line_color: "#00f")
-        s.chart(:column, series: [{ values: "S!$A$1:$A$1", fill_color: :green }])
+      assert_raise(ArgumentError) do
+        Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(preset: :rect, fill_color: "red") } }
       end
+      assert_raise(ArgumentError) do
+        Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.shape(preset: :rect, line_color: "nope") } }
+      end
+      assert_raise(ArgumentError) do
+        Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:bar, series: [{ values: "S!$A$1:$A$1", fill_color: "red" }]) } }
+      end
+      assert_raise(ArgumentError) do
+        Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.chart(:bar, series: [{ values: "S!$A$1:$A$1", fill_color: "red" }]) } }
+      end
+
+      wb = Xlsxrb.build do |w|
+        w.sheet("S") do |s|
+          s.row([1])
+          s.shape(preset: :rect, fill_color: :red, line_color: "#00f")
+          s.chart(:column, series: [{ values: "S!$A$1:$A$1", fill_color: :green }])
+        end
+      end
+      assert_equal("FF0000", wb.sheet("S").shapes.first.to_h[:fill_color])
+      assert_equal("0000FF", wb.sheet("S").shapes.first.to_h[:line_color])
+      assert_equal("00FF00", wb.sheet("S").charts.first.series.first[:fill_color])
     end
-    assert_equal("FF0000", wb.sheet("S").shapes.first.to_h[:fill_color])
-    assert_equal("0000FF", wb.sheet("S").shapes.first.to_h[:line_color])
-    assert_equal("00FF00", wb.sheet("S").charts.first.series.first[:fill_color])
   end
 
   test "S2 validates remaining refs, drawing anchors, and Workbook#valid?" do
@@ -3695,20 +3698,23 @@ class DslHelpersTest < Test::Unit::TestCase
   end
 
   test "B4 aligns DrawingML color parsing with SpreadsheetML and rejects non-FF alpha" do
-    assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!("#F00"))
-    assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!("FFFF0000"))
-    assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!("#ffFF0000"))
-    assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!(Xlsxrb::Elements::Color.new(rgb: "FFFF0000")))
+    # The keywords a shape holds warn where they are given.
+    without_warnings do
+      assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!("#F00"))
+      assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!("FFFF0000"))
+      assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!("#ffFF0000"))
+      assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!(Xlsxrb::Elements::Color.new(rgb: "FFFF0000")))
 
-    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_drawing_color!("F00") }
-    err = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_drawing_color!("80FF0000") }
-    assert_include(err.message, "fill_alpha:/line_alpha:")
-    err_obj = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_drawing_color!(Xlsxrb::Elements::Color.new(rgb: "80FF0000")) }
-    assert_include(err_obj.message, "fill_alpha:/line_alpha:")
+      assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_drawing_color!("F00") }
+      err = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_drawing_color!("80FF0000") }
+      assert_include(err.message, "fill_alpha:/line_alpha:")
+      err_obj = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_drawing_color!(Xlsxrb::Elements::Color.new(rgb: "80FF0000")) }
+      assert_include(err_obj.message, "fill_alpha:/line_alpha:")
 
-    ["F00", "80FF0000", Xlsxrb::Elements::Color.new(rgb: "80FF0000")].each do |bad|
-      assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(preset: :rect, fill_color: bad) } } }
-      assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.shape(preset: :rect, line_color: bad) } } }
+      ["F00", "80FF0000", Xlsxrb::Elements::Color.new(rgb: "80FF0000")].each do |bad|
+        assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(preset: :rect, fill_color: bad) } } }
+        assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.shape(preset: :rect, line_color: bad) } } }
+      end
     end
   end
 
@@ -4906,5 +4912,155 @@ class DslHelpersDrawingKeywordsTest < Test::Unit::TestCase
     assert_equal("Invalid image source_rect: { right: }: 100.5 (expected a number from -100 to 100, in percent)", error.message)
     assert_raise(ArgumentError.new("unknown keyword: :r for image source_rect:; use :right")) { helpers.drawing_rect({ r: 1 }, helpers::ANY_PERCENT, [:source_rect], "image") }
     assert_raise(ArgumentError.new("unknown keyword: :rihgt for image source_rect:; did you mean :right?")) { helpers.drawing_rect({ rihgt: 1 }, helpers::ANY_PERCENT, [:source_rect], "image") }
+  end
+end
+
+class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.shape_keywords"
+  cover "Xlsxrb::DslHelpers.held_shape_keywords"
+  cover "Xlsxrb::DslHelpers.replaced_shape_keywords"
+  cover "Xlsxrb::DslHelpers.shape_keyword"
+  cover "Xlsxrb::DslHelpers.shape_line"
+  cover "Xlsxrb::DslHelpers.shape_fill"
+  cover "Xlsxrb::DslHelpers.shape_color"
+  cover "Xlsxrb::DslHelpers.shape_gradient"
+  cover "Xlsxrb::DslHelpers.shape_pattern"
+
+  def helpers
+    Xlsxrb::DslHelpers
+  end
+
+  def deprecations(text)
+    text.lines.map { |line| line[/DEPRECATION\] (.*) It will be rejected in version 0\.4\.0\.$/, 1] }
+  end
+
+  test "shape_keywords checks the names, warns for the keywords that 0.4.0 rejects, and leaves the nested keywords" do
+    assert_equal({}, helpers.shape_keywords({}))
+    given = { "title" => "t", line: { width: 1 }, fill: { color: :red } }
+    assert_equal("", capture_warnings { assert_equal({ title: "t", line: { width: 1 }, fill: { color: :red } }, helpers.shape_keywords(given)) })
+    assert_equal({ "title" => "t", line: { width: 1 }, fill: { color: :red } }, given)
+    held = nil
+    warnings = capture_warnings { held = helpers.shape_keywords({ fill_color: :red, line_width: 12_700, edit_as: :one_cell }) }
+    assert_equal({ fill_color: "FF0000", line_width: 12_700, edit_as: :one_cell }, held)
+    assert_equal(["keyword :fill_color for shape is deprecated; use fill: { color: }.", "keyword :line_width for shape is deprecated; use line: { width: } in points."], deprecations(warnings))
+    assert_raise(ArgumentError.new("unknown keyword: :lines for shape; did you mean :line?")) { helpers.shape_keywords({ lines: {} }) }
+    assert_raise(ArgumentError) { helpers.shape_keywords({ edit_as: "oneCell" }) }
+    error = without_warnings { assert_raise(ArgumentError) { helpers.shape_keywords({ fill_color: "nope" }) } }
+    assert_match(/\AInvalid shape fill_color color: "nope"/, error.message)
+  end
+
+  test "shape_keywords names what replaces each keyword of the fill and the line of a shape" do
+    replacements = {
+      fill_color: "fill: { color: }", fill_alpha: "fill: { color: { alpha: } } in percent", fill_color_transforms: "fill: { color: { transforms: } }",
+      no_fill: "fill: { none: true }", gradient_fill: "fill: { gradient: }", pattern_fill: "fill: { pattern: }",
+      line_color: "line: { color: }", line_alpha: "line: { color: { alpha: } } in percent", line_color_transforms: "line: { color: { transforms: } }",
+      line_width: "line: { width: } in points", no_line: "line: { none: true }", line_dash: "line: { dash: }",
+      line_custom_dash: "line: { custom_dash: }", line_cap: "line: { cap: }", line_align: "line: { alignment: }",
+      line_compound: "line: { compound: }", line_join: "line: { join: }", line_miter_limit: "line: { miter_limit: } in percent",
+      head_end: "line: { head_end: }", tail_end: "line: { tail_end: }"
+    }
+    replacements.each do |key, replacement|
+      assert_equal(["keyword #{key.inspect} for shape is deprecated; use #{replacement}."], deprecations(capture_warnings { helpers.shape_keywords({ key => nil }) }))
+    end
+    assert_equal(replacements.keys.sort, helpers.replaced_shape_keywords(%i[fill line]).sort)
+  end
+
+  test "held_shape_keywords stores the nested keywords of a shape as a shape holds them" do
+    assert_equal({}, helpers.held_shape_keywords({}, "shape"))
+    flat = { title: "t", line_width: 5, no_fill: false }
+    assert_equal(flat, helpers.held_shape_keywords(flat, "shape"))
+    given = { title: "t", line: { color: "ff0000", width: 1 }, fill: { none: true } }
+    assert_equal({ title: "t", line_width: 12_700, line_color: "FF0000", no_fill: true }, helpers.held_shape_keywords(given, "shape"))
+    assert_equal({ title: "t", line: { color: "ff0000", width: 1 }, fill: { none: true } }, given)
+    assert_equal({ title: "t" }, helpers.held_shape_keywords({ title: "t", line: {}, fill: {} }, "shape"))
+    # A nested keyword that is nil is not given, and takes the keywords it replaces that are nil with it.
+    assert_equal({ title: nil, line_width: 5 }, helpers.held_shape_keywords({ title: nil, line: nil, line_color: nil, line_width: 5, fill: nil, no_fill: nil }, "shape"))
+    assert_equal({ line_color: nil }, helpers.held_shape_keywords({ line_color: nil }, "shape"))
+    assert_equal({ line_width: 0, fill_color: nil }, helpers.held_shape_keywords({ line_color: nil, fill_color: nil, line: { width: 0 } }, "shape"))
+    assert_raise(ArgumentError.new("shape takes :line or :line_width, not both")) { helpers.held_shape_keywords({ line: {}, line_color: nil, line_width: 5 }, "shape") }
+    assert_raise(ArgumentError.new("Elements::Shape takes :fill or :no_fill, not both")) { helpers.held_shape_keywords({ fill: {}, no_fill: false }, "Elements::Shape") }
+    assert_raise(ArgumentError.new("Invalid Elements::Shape line: 1 (expected a Hash)")) { helpers.held_shape_keywords({ line: 1 }, "Elements::Shape") }
+    assert_raise(ArgumentError.new("Invalid shape fill: 1 (expected a Hash)")) { helpers.held_shape_keywords({ fill: 1 }, "shape") }
+  end
+
+  test "replaced_shape_keywords gives the keywords a shape holds for the nested keywords among the keys" do
+    assert_equal([], helpers.replaced_shape_keywords([]))
+    assert_equal([], helpers.replaced_shape_keywords(%i[title line_color]))
+    assert_equal(%i[fill_color fill_alpha fill_color_transforms no_fill gradient_fill pattern_fill], helpers.replaced_shape_keywords(%i[title fill]))
+    assert_equal(
+      %i[line_color line_alpha line_color_transforms line_width no_line line_dash line_custom_dash line_cap line_align line_compound line_join line_miter_limit head_end tail_end],
+      helpers.replaced_shape_keywords([:line])
+    )
+  end
+
+  test "shape_keyword converts the value of each nested keyword" do
+    assert_equal({ line_width: 12_700 }, helpers.shape_keyword(:line, { width: 1 }, "shape"))
+    assert_equal({ fill_color: "FF0000" }, helpers.shape_keyword(:fill, { color: :red }, "shape"))
+    assert_raise(ArgumentError.new("Invalid chart fill: 1 (expected a Hash)")) { helpers.shape_keyword(:fill, 1, "chart") }
+    assert_raise(ArgumentError.new("Invalid chart line: 1 (expected a Hash)")) { helpers.shape_keyword(:line, 1, "chart") }
+  end
+
+  test "shape_line gives the line of a shape as the keywords a shape holds" do
+    assert_equal({}, helpers.shape_line({}, "shape"))
+    assert_equal({ no_line: true }, helpers.shape_line({ none: true }, "shape"))
+    assert_equal({}, helpers.shape_line({ none: false }, "shape"))
+    line = {
+      color: { rgb: "ff0000", alpha: 50, transforms: [{ type: :tint, value: 10 }] }, width: 1.5, dash: :system_dash, cap: :round, compound: :thick_thin,
+      alignment: :inset, join: :miter, miter_limit: 800, head_end: { type: :triangle, width: :small }, tail_end: { length: :large }
+    }
+    held = {
+      line_width: 19_050, line_dash: "sysDash", line_cap: "rnd", line_compound: "thickThin", line_align: "in", line_join: "miter", line_miter_limit: 800_000,
+      head_end: { type: "triangle", w: "sm" }, tail_end: { len: "lg" }, line_color: "FF0000", line_alpha: 50_000, line_color_transforms: [{ type: "tint", val: 10_000 }]
+    }
+    assert_equal(held, helpers.shape_line(line, "shape"))
+    assert_equal(held, helpers.shape_line(Xlsxrb::Elements::DrawingLine.new(**line), "shape"))
+    assert_equal({ line_custom_dash: [{ d: 300_000, sp: 100_000 }] }, helpers.shape_line({ custom_dash: [{ dash: 300, space: 100 }] }, "shape"))
+    assert_equal({ line_color: { scheme: "accent1" } }, helpers.shape_line({ color: { scheme: :accent1 } }, "shape"))
+    assert_raise(ArgumentError.new("Invalid Elements::Shape line: { width: }: 12700 (expected a number from 0 to 1584, in points)")) { helpers.shape_line({ width: 12_700 }, "Elements::Shape") }
+    assert_raise(ArgumentError.new("shape line: takes none: true or other keys, not both")) { helpers.shape_line({ none: true, width: 1 }, "shape") }
+  end
+
+  test "shape_fill gives the fill of a shape as the keywords a shape holds" do
+    assert_equal({}, helpers.shape_fill({}, "shape"))
+    assert_equal({ no_fill: true }, helpers.shape_fill({ none: true }, "shape"))
+    assert_equal({}, helpers.shape_fill({ none: false }, "shape"))
+    assert_equal({ fill_color: "FF0000" }, helpers.shape_fill({ color: :red }, "shape"))
+    color = { scheme: :accent1, alpha: 50, transforms: [{ type: :luminance_modulation, value: 75 }, { type: :gray }] }
+    assert_equal(
+      { fill_color: { scheme: "accent1" }, fill_alpha: 50_000, fill_color_transforms: [{ type: "lumMod", val: 75_000 }, { type: "gray" }] },
+      helpers.shape_fill({ color: color }, "shape")
+    )
+    assert_equal({ fill_color: "00FF00", fill_alpha: 0 }, helpers.shape_fill(Xlsxrb::Elements::DrawingFill.new(color: { rgb: "00FF00", alpha: 0 }), "shape"))
+    gradient = { stops: [{ position: 0, color: "ff0000" }, { position: 100, color: color }], angle: -90, scaled: false, flip: :xy, rotate_with_shape: true, tile_rect: { left: 10 } }
+    held = {
+      angle: 16_200_000, scaled: false, flip: "xy", rot_with_shape: true, tile_rect: { l: 10_000 },
+      stops: [{ pos: 0, color: "FF0000" }, { pos: 100_000, color: { scheme: "accent1", transforms: [{ type: "alpha", val: 50_000 }, { type: "lumMod", val: 75_000 }, { type: "gray" }] } }]
+    }
+    assert_equal({ gradient_fill: held }, helpers.shape_fill({ gradient: gradient }, "shape"))
+    assert_equal(
+      { pattern_fill: { preset: "pct5", fg_color: "FF0000", bg_color: { scheme: "bg1" } } },
+      helpers.shape_fill({ pattern: { preset: :percent5, foreground_color: :red, background_color: { scheme: :background1 } } }, "shape")
+    )
+    assert_equal({ pattern_fill: { preset: "wave" } }, helpers.shape_fill({ pattern: { preset: :wave } }, "shape"))
+    assert_raise(ArgumentError.new("shape fill: takes one of color:, none:, gradient:, and pattern:, not none: and color:")) { helpers.shape_fill({ none: true, color: "FF0000" }, "shape") }
+    unavailable = "takes alpha: and transforms: with scheme: only; with rgb: they are not available for shape yet"
+    assert_raise(ArgumentError.new("shape fill: { gradient: { stops: [{ color: }] } } #{unavailable}")) do
+      helpers.shape_fill({ gradient: { stops: [{ position: 0, color: "FF0000" }, { position: 100, color: { rgb: "0000FF", alpha: 50 } }] } }, "shape")
+    end
+    assert_raise(ArgumentError.new("shape fill: { pattern: { foreground_color: } } #{unavailable}")) do
+      helpers.shape_fill({ pattern: { preset: :wave, foreground_color: { rgb: "0000FF", alpha: 50 } } }, "shape")
+    end
+    assert_raise(ArgumentError.new("chart fill: { pattern: { background_color: } } takes alpha: and transforms: with scheme: only; with rgb: they are not available for chart yet")) do
+      helpers.shape_fill({ pattern: { preset: :wave, background_color: { rgb: "0000FF", transforms: [{ type: :gray }] } } }, "chart")
+    end
+  end
+
+  test "shape_color gives a color under the names a shape holds it, its alpha, and its transforms" do
+    names = %i[c a t]
+    assert_equal({ c: "FF0000" }, helpers.shape_color({ rgb: "FF0000" }, names))
+    assert_equal({ c: { scheme: "accent1" } }, helpers.shape_color({ scheme: "accent1" }, names))
+    assert_equal({ c: "FF0000", a: 0, t: [{ type: "gray" }] }, helpers.shape_color({ rgb: "FF0000", alpha: 0, transforms: [{ type: "gray" }] }, names))
+    assert_equal({ c: { scheme: "accent1" }, t: [{ type: "gray" }] }, helpers.shape_color({ scheme: "accent1", transforms: [{ type: "gray" }] }, names))
+    assert_equal(%i[c a t], helpers.shape_color({ transforms: [], alpha: 1, scheme: "accent1" }, names).keys)
   end
 end

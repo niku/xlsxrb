@@ -147,6 +147,12 @@ module Test
         result
       end
 
+      # Returns the warnings in +text+ other than the ones for a keyword that 0.4.0 rejects, for
+      # a test of what such a keyword does with its value.
+      def without_keyword_warnings(text)
+        text.lines.grep_v(/\[Xlsxrb DEPRECATION\] keyword :\w+ for .* is deprecated; use /).join
+      end
+
       # Returns the attribute +name+ of a value object without the warning of its reader.
       def held(record, name)
         record.deconstruct_keys([name])[name]

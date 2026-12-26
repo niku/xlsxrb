@@ -506,16 +506,13 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
       spec = {
         preset: args[:preset],
         text: (args[:multiline_text] ? "Header\nDetail & <Info>" : "Box #{slot}"),
-        fill_color: args[:fill_color],
+        fill: { color: args[:fill_color] },
         from_column: 0,
         from_row: 6 + (slot * 5),
         to_column: 3,
         to_row: 10 + (slot * 5)
       }
-      if args[:with_line]
-        spec[:line_color] = "000000"
-        spec[:line_width] = 19_050
-      end
+      spec[:line] = { color: "000000", width: 1.5 } if args[:with_line]
       spec[:outer_shadow] = { blur_rad: 20_000, dist: 30_000, color: "000000" } if args[:with_shadow]
       spec
     end

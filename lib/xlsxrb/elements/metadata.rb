@@ -3946,7 +3946,7 @@ module Xlsxrb
 
       #: (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize(id: nil, name: nil, type: nil, text: nil, preset: nil, width: nil, height: nil, left: nil, top: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, options: nil, **extra)
-        opts = (options || {}).merge(extra)
+        opts = DslHelpers.held_shape_keywords((options || {}).merge(extra), "Elements::Shape")
         @id = id
         @name = name
         @type = type
@@ -3966,6 +3966,47 @@ module Xlsxrb
         @to_row_offset = to_row_offset
         @options = (opts unless opts.empty?)
         freeze
+      end
+
+      # Returns the outline of the shape, or nil for a shape that holds none.
+      #
+      # @return [Elements::DrawingLine, nil]
+      # @api public
+      #: () -> Elements::DrawingLine?
+      def line
+        held = @options || EMPTY_HASH
+        DrawingLine.from_ooxml(
+          none: held[:no_line], color: held[:line_color], alpha: held[:line_alpha], transforms: held[:line_color_transforms],
+          width: held[:line_width], dash: held[:line_dash], custom_dash: held[:line_custom_dash], cap: held[:line_cap],
+          compound: held[:line_compound], alignment: held[:line_align], join: held[:line_join],
+          miter_limit: held[:line_miter_limit], head_end: held[:head_end], tail_end: held[:tail_end]
+        )
+      end
+
+      # Returns the fill of the shape, or nil for a shape that holds none.
+      #
+      # @return [Elements::DrawingFill, nil]
+      # @api public
+      #: () -> Elements::DrawingFill?
+      def fill
+        held = @options || EMPTY_HASH
+        DrawingFill.from_ooxml(
+          none: held[:no_fill], color: held[:fill_color], alpha: held[:fill_alpha], transforms: held[:fill_color_transforms],
+          gradient: held[:gradient_fill], pattern: held[:pattern_fill]
+        )
+      end
+
+      # Returns a new shape with the given attributes replaced. A nested keyword, such as
+      # +line:+ or +fill:+, replaces everything the shape holds for that part, and nil for one
+      # of them clears the part.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Shape]
+      # @api public
+      #: (**untyped changes) -> self
+      def with(**changes)
+        cleared = DslHelpers.replaced_shape_keywords(changes.keys).to_h { |name| [name, nil] }
+        super(**cleared, **changes)
       end
     end
 

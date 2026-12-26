@@ -2676,6 +2676,168 @@ module Xlsxrb
       raise ArgumentError, "Invalid shape #{key}: #{value.inspect} (expected an Array of Hashes: #{form})"
     end
 
+    # The keywords of +shape+ that 0.4.0 rejects, each with what replaces it, as {rename_keywords}
+    # takes them.
+    SHAPE_KEYWORDS = {
+      deprecated: {
+        fill_color: "fill: { color: }", fill_alpha: "fill: { color: { alpha: } } in percent",
+        fill_color_transforms: "fill: { color: { transforms: } }", no_fill: "fill: { none: true }",
+        gradient_fill: "fill: { gradient: }", pattern_fill: "fill: { pattern: }",
+        line_color: "line: { color: }", line_alpha: "line: { color: { alpha: } } in percent",
+        line_color_transforms: "line: { color: { transforms: } }", line_width: "line: { width: } in points",
+        no_line: "line: { none: true }", line_dash: "line: { dash: }", line_custom_dash: "line: { custom_dash: }",
+        line_cap: "line: { cap: }", line_align: "line: { alignment: }", line_compound: "line: { compound: }",
+        line_join: "line: { join: }", line_miter_limit: "line: { miter_limit: } in percent",
+        head_end: "line: { head_end: }", tail_end: "line: { tail_end: }"
+      }.freeze
+    }.freeze
+    # The nested keywords of a shape, each with the keywords a shape holds what it gives under.
+    SHAPE_NESTED_KEYWORDS = {
+      line: %i[
+        line_color line_alpha line_color_transforms line_width no_line line_dash line_custom_dash line_cap line_align
+        line_compound line_join line_miter_limit head_end tail_end
+      ].freeze,
+      fill: %i[fill_color fill_alpha fill_color_transforms no_fill gradient_fill pattern_fill].freeze
+    }.freeze
+    # The keys a shape holds the color of its fill and of its line under: the color, its
+    # opacity, and its transforms.
+    SHAPE_FILL_COLOR = %i[fill_color fill_alpha fill_color_transforms].freeze
+    SHAPE_LINE_COLOR = %i[line_color line_alpha line_color_transforms].freeze
+    # The key a shape holds each key of what {drawing_line} returns under, the color aside.
+    SHAPE_LINE_NAMES = {
+      width: :line_width, dash: :line_dash, custom_dash: :line_custom_dash, cap: :line_cap, compound: :line_compound,
+      alignment: :line_align, join: :line_join, miter_limit: :line_miter_limit, head_end: :head_end, tail_end: :tail_end
+    }.freeze
+    private_constant :SHAPE_KEYWORDS, :SHAPE_NESTED_KEYWORDS, :SHAPE_FILL_COLOR, :SHAPE_LINE_COLOR, :SHAPE_LINE_NAMES
+
+    # Returns the keywords of +shape+ with the names checked, and warns for each keyword that
+    # 0.4.0 rejects. The colors of the keywords a shape holds are normalized; the nested
+    # keywords are returned as they were given, for {held_shape_keywords} to convert.
+    #
+    # @param opts [Hash] The keywords of +shape+ other than the ones of its signature.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is unknown, or +edit_as:+ or a color is not what its keyword takes.
+    # @api private
+    #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    def self.shape_keywords(opts)
+      opts = validate_allowed_keywords(opts, allowed: SHAPE_KEYS, context: "shape", changes: SHAPE_KEYWORDS)
+      normalize_shape_colors!(validate_enum_fields!(opts, { edit_as: :edit_as }))
+    end
+
+    # Returns +opts+ with the nested keywords of a shape stored as a shape holds them today, in
+    # the units and tokens of DrawingML: +line:+ and +fill:+ as {shape_line} and {shape_fill}
+    # return them. A nested keyword that is nil is one that is not given; it takes the keywords
+    # it replaces that are nil with it. The other keys are returned as they are.
+    #
+    # @param opts [Hash{Symbol => Object}] Keywords of a shape.
+    # @param context [String] What takes the keywords, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a nested keyword is given together with a keyword it replaces,
+    #   or a value is not what its keyword takes.
+    # @api private
+    #: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+    def self.held_shape_keywords(opts, context)
+      SHAPE_NESTED_KEYWORDS.reduce(opts.except(*SHAPE_NESTED_KEYWORDS.keys)) do |held, (key, replaced)|
+        next held unless opts.key?(key)
+
+        kept = held.reject { |name, item| item.nil? && replaced.include?(name) }
+        value = opts.fetch(key)
+        next kept if value.nil?
+
+        both = replaced.find { |name| kept.key?(name) }
+        raise ArgumentError, "#{context} takes #{key.inspect} or #{both.inspect}, not both" if both
+
+        kept.update(shape_keyword(key, value, context))
+      end
+    end
+
+    # Returns the keywords a shape holds that the nested keywords among +keys+ replace.
+    #
+    # @api private
+    #: (Array[Symbol] keys) -> Array[Symbol]
+    def self.replaced_shape_keywords(keys)
+      SHAPE_NESTED_KEYWORDS.slice(*keys).values.flatten
+    end
+
+    # Returns the keys a shape holds for the nested keyword +key+ and its +value+.
+    #
+    # @api private
+    #: (Symbol key, untyped value, String context) -> Hash[Symbol, untyped]
+    def self.shape_keyword(key, value, context)
+      case key
+      when :line then shape_line(value, context)
+      else shape_fill(value, context)
+      end
+    end
+
+    # Returns the +line:+ of a shape as a shape holds it: +no_line+, or the color as
+    # {shape_color} returns it with +line_width+ in EMU, +line_dash+, +line_cap+,
+    # +line_compound+, +line_align+, and +line_join+ as OOXML tokens, +line_custom_dash+ and
+    # +line_miter_limit+ in thousandths of a percent, and +head_end+ and +tail_end+.
+    #
+    # @param value [Hash, Elements::DrawingLine] The value of the keyword.
+    # @param context [String] What takes the keyword, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If {drawing_line} rejects +value+.
+    # @api private
+    #: (untyped value, String context) -> Hash[Symbol, untyped]
+    def self.shape_line(value, context)
+      line = drawing_line(value, [:line], context)
+      return { no_line: true } if line.key?(:none)
+
+      held = line.slice(*SHAPE_LINE_NAMES.keys).transform_keys(SHAPE_LINE_NAMES)
+      line.key?(:color) ? held.update(shape_color(line.fetch(:color), SHAPE_LINE_COLOR)) : held
+    end
+
+    # Returns the +fill:+ of a shape as a shape holds it: +no_fill+, the color as {shape_color}
+    # returns it, +gradient_fill+, or +pattern_fill+, the colors of a gradient and of a pattern
+    # as {held_drawing_color} returns them.
+    #
+    # @param value [Hash, Elements::DrawingFill] The value of the keyword.
+    # @param context [String] What takes the keyword, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If {drawing_fill} rejects +value+, or a color of a gradient or of a
+    #   pattern is an RGB color with an alpha or transforms, which a shape cannot hold there yet.
+    # @api private
+    #: (untyped value, String context) -> Hash[Symbol, untyped]
+    def self.shape_fill(value, context)
+      fill = drawing_fill(value, [:fill], context)
+      if fill.key?(:color) then shape_color(fill.fetch(:color), SHAPE_FILL_COLOR)
+      elsif fill.key?(:gradient) then { gradient_fill: shape_gradient(fill.fetch(:gradient), context) }
+      elsif fill.key?(:pattern) then { pattern_fill: shape_pattern(fill.fetch(:pattern), context) }
+      else fill.transform_keys(none: :no_fill)
+      end
+    end
+
+    # Returns a color that {drawing_color} returned as a shape holds the color of its fill or
+    # of its line: the color under the first of +names+ as <tt>"RRGGBB"</tt> or
+    # <tt>{ scheme: }</tt>, its alpha under the second, and its transforms under the third.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] color, Array[Symbol] names) -> Hash[Symbol, untyped]
+    def self.shape_color(color, names)
+      held = [color.fetch(:rgb) { color.slice(:scheme) }, color[:alpha], color[:transforms]]
+      names.zip(held).to_h.compact
+    end
+
+    # @api private
+    #: (Hash[Symbol, untyped] gradient, String context) -> Hash[Symbol, untyped]
+    def self.shape_gradient(gradient, context)
+      stops = gradient.fetch(:stops).map do |stop|
+        stop.merge(color: held_drawing_color(stop.fetch(:color), [:fill, :gradient, [:stops], :color], context))
+      end
+      gradient.merge(stops: stops)
+    end
+
+    # @api private
+    #: (Hash[Symbol, untyped] pattern, String context) -> Hash[Symbol, untyped]
+    def self.shape_pattern(pattern, context)
+      colors = DRAWING_PATTERN_COLORS.invert
+      pattern.to_h do |key, item|
+        [key, colors.key?(key) ? held_drawing_color(item, [:fill, :pattern, colors.fetch(key)], context) : item]
+      end
+    end
+
     # Normalizes color fields inside a chart sub-hash (axis, title, legend, plot_area, chart_space, wall) in-place.
     #
     # @api private
@@ -3362,6 +3524,7 @@ module Xlsxrb
       from_column from_row to_column to_row
       from_column_offset from_row_offset to_column_offset to_row_offset
       edit_as published locks_with_sheet prints_with_sheet
+      line fill
     ].freeze
     CHART_KEYS = %i[
       type title title_overlay title_font title_fill_color title_no_fill title_line_color
