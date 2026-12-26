@@ -286,6 +286,42 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_equal(:thousands, loaded_chart.to_h[:val_axis_disp_units])
   end
 
+  def test_adr_0045_a_shortcut_reader_on_a_worksheet_has_a_writer_of_the_same_name
+    # Rules 2 and 3: the readers that a worksheet shares with its sheet properties are the ones the sheet of the DSL writes under the same
+    # name. The outline settings are four values of the sheet properties, which the worksheet gives as one object, as the DSL takes them.
+    common = Xlsxrb::Elements::Font.public_instance_methods & Xlsxrb::Elements::Color.public_instance_methods
+    shortcuts = ((Xlsxrb::Elements::Worksheet.public_instance_methods(false) & Xlsxrb::Elements::SheetProperties.public_instance_methods(false)) - common) | [:outline_properties]
+    writers = { tab_color: :tab_color=, code_name: :code_name=, fit_to_page?: :fit_to_page=, outline_properties: :outline_properties }
+    assert_equal(writers.keys.sort, shortcuts.sort)
+    [Xlsxrb::WorksheetBuilder, Xlsxrb::StreamWriter::WorksheetProxy].each do |sheet|
+      assert_equal(writers.values, writers.values & sheet.public_instance_methods(false))
+    end
+    # Rule 5: a sheet read from a stream has them too.
+    assert_equal(shortcuts.sort, (shortcuts & Xlsxrb::StreamSheet.public_instance_methods(false)).sort)
+
+    # Rule 4: a shortcut reads its value from the part.
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.tab_color = "FF0000"
+        s.code_name = "Data"
+        s.fit_to_page = true
+        s.outline_properties(summary_below: false)
+        s.row([1])
+      end
+    end
+    file = Xlsxrb.write(&definition)
+    expected = [Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), "Data", true, Xlsxrb::Elements::OutlineProperties.new(summary_below: false)]
+    check = lambda do |sheet|
+      assert_equal(expected, writers.keys.map { |reader| sheet.public_send(reader) })
+      part = sheet.sheet_properties
+      outline = Xlsxrb::Elements::OutlineProperties.new(**part.to_h.slice(:apply_styles, :summary_below, :summary_right, :show_outline_symbols))
+      assert_equal(expected, [part.tab_color, part.code_name, part.fit_to_page?, outline])
+    end
+    check.call(Xlsxrb.build(&definition).sheets[0])
+    check.call(Xlsxrb.load(StringIO.new(file)).sheets[0])
+    Xlsxrb.read(StringIO.new(file)) { |streamed| check.call(streamed) }
+  end
+
   def test_adr_0041_a_name_that_ends_in_id_spells_out_the_words_before_it
     members = JSON.parse(File.read(File.expand_path("../fixtures/public_api_snapshot.json", __dir__)))["members"]
     ids = members.select { |member, _| member.match?(/_id=?\z/) }
