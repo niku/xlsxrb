@@ -264,7 +264,7 @@ module Xlsxrb
                      (bg_img[:ext] || bg_img[:extension] || (bg_img[:filename] && File.extname(bg_img[:filename]).delete_prefix(".")) || "png").to_s.downcase
                    elsif bg_img.respond_to?(:extension) && bg_img.extension
                      bg_img.extension.to_s.downcase
-                   elsif bg_img.respond_to?(:filename)
+                   elsif bg_img.respond_to?(:filename) && !bg_img.is_a?(Elements::BackgroundImage)
                      File.extname(bg_img.filename).delete_prefix(".").downcase
                    else
                      "png"
@@ -288,7 +288,10 @@ module Xlsxrb
                     elsif img.is_a?(Hash) && (img[:extension] || img[:ext])
                       img[:extension] || img[:ext]
                     else
-                      raw_path = img.respond_to?(:path) ? img.path : (img[:path] || img[:filename])
+                      raw_path = if img.is_a?(Elements::HeaderFooterImage) then img.filename
+                                 elsif img.respond_to?(:path) then img.path
+                                 else img[:path] || img[:filename]
+                                 end
                       ext_from_path = raw_path ? File.extname(raw_path.to_s).delete_prefix(".") : ""
                       ext_from_path.empty? ? "png" : ext_from_path
                     end

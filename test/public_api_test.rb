@@ -1050,6 +1050,22 @@ class PublicApiTest < Test::Unit::TestCase
     [built, written].each { |workbook| assert_equal("", capture_warnings { assert_equal([0, 0, 0], workbook.sheets[0].conditional_formats.map(&:differential_format_id)) }) }
   end
 
+  test "writing a background or header image that has a path and no extension names the file as before, without a warning" do
+    png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==".unpack1("m0")
+    elements = Xlsxrb::Elements
+    media = lambda do |background, header|
+      sheet = elements::Worksheet.new(name: "S", rows: [], background_image: elements::BackgroundImage.new(**background), header_footer_images: [elements::HeaderFooterImage.new(position: :left_header, **header)])
+      Xlsxrb::Ooxml::ZipReader.open(StringIO.new(Xlsxrb.write(elements::Workbook.new(sheets: [sheet]))), &:read_all).keys.grep(/media/).sort
+    end
+    quiet = capture_warnings do
+      # The extension of a background image is not taken from its path; that of a header image is.
+      assert_equal(%w[xl/media/hf_image1.gif xl/media/sheet1_bg.png], media.call({ path: "a.jpeg", data: png }, { path: "x/y.gif", data: png }))
+      assert_equal(%w[xl/media/hf_image1.png xl/media/sheet1_bg.png], media.call({ data: png }, { data: png }))
+      assert_equal(%w[xl/media/hf_image1.tiff xl/media/sheet1_bg.bmp], media.call({ path: "a.jpeg", extension: "bmp", data: png }, { path: "x/y.gif", extension: "tiff", data: png }))
+    end
+    assert_equal("", quiet) unless defined?(RBS::Test)
+  end
+
   test "threaded_comment takes created as a Time or a String, and created_at warns" do
     xml = '<threadedComment ref="A1" dT="2026-07-01T09:30:00Z"'
     part = "xl/threadedComments/threadedComment1.xml"

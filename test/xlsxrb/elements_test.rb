@@ -2614,6 +2614,37 @@ class ElementsTest < Test::Unit::TestCase
 
   # --- Comment ---
 
+  test "BackgroundImage and HeaderFooterImage read the name of their file as filename, and path warns" do
+    [Xlsxrb::Elements::BackgroundImage, Xlsxrb::Elements::HeaderFooterImage].each do |klass|
+      image = klass.new(path: "xl/media/image1.png", extension: "png")
+      quiet = capture_warnings do
+        assert_equal(["image1.png", true, nil], [image.filename, image.filename.frozen?, klass.new.filename])
+        assert_equal("bare.png", klass.new(path: "bare.png").filename)
+        # filename: is taken in the place of path:, which is the attribute that holds it.
+        named = klass.new(filename: "image2.png")
+        assert_equal({ path: "image2.png" }, named.to_h)
+        assert_equal([named, named.hash], [klass.new(**named.to_h), klass.new(path: "image2.png").hash])
+        assert_equal([{ path: "a/b.png", extension: "png" }, { path: "c/d.png", extension: "png" }], [image.with(filename: "a/b.png").to_h, image.with(path: "c/d.png").to_h])
+        # A pattern that asks for filename gets the name; one that asks for every attribute gets what to_h holds.
+        assert_equal({ filename: "image1.png", extension: "png" }, image.deconstruct_keys(%i[filename extension]))
+        assert_true(image.deconstruct_keys(%i[filename]).frozen?)
+        assert_equal({ filename: nil }, klass.new.deconstruct_keys(%i[filename]))
+        assert_equal([{ path: "xl/media/image1.png" }, { extension: "png" }], [image.deconstruct_keys(%i[path]), image.deconstruct_keys(%i[extension])])
+        assert_equal([false, "xl/media/image1.png"], [image.deconstruct_keys(nil).key?(:filename), image.deconstruct_keys(nil)[:path]])
+      end
+      assert_equal("", quiet)
+      name = klass.name.delete_prefix("Xlsxrb::")
+      assert_deprecated("#{name}#path is deprecated and will be removed in 0.4.0; use filename, which returns the name without the directory.") { assert_equal("xl/media/image1.png", image.path) }
+      error = assert_raise(ArgumentError) { image.with(filename: "a.png", path: "b.png") }
+      assert_equal("#{klass} takes :filename or :path, not both", error.message)
+    end
+    # A header or footer image is given one of the two names.
+    error = assert_raise(ArgumentError) { Xlsxrb::Elements::HeaderFooterImage.new(filename: "a.png", path: "b.png") }
+    assert_equal("Xlsxrb::Elements::HeaderFooterImage takes :filename or :path, not both", error.message)
+    # A background image was given filename: beside path: by earlier readers, and reads the path.
+    assert_equal(["b/c.png", "a.png"], [Xlsxrb::Elements::BackgroundImage.new(filename: "a.png", path: "b/c.png").to_h[:path], Xlsxrb::Elements::BackgroundImage.new(filename: "a.png", path: nil).to_h[:path]])
+  end
+
   test "comment initialization with visible attribute" do
     c_default = Xlsxrb::Elements::Comment.new(text: "Note")
     assert_false(c_default.visible?)
