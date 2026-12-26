@@ -957,6 +957,8 @@ module Xlsxrb
     end
 
     # Returns the name of a table column, or its options with names and formulas as Strings.
+    # The formula of a calculated column given as formula is returned as calculated_column_formula,
+    # the name a table column has for it, and not under formula.
     #
     # @api private
     #: (untyped column) -> (String | Hash[Symbol, untyped])
@@ -966,7 +968,8 @@ module Xlsxrb
         column = validate_allowed_keywords(column, allowed: TABLE_COLUMN_KEYS, context: "table column")
         validate_enum_fields!(column, { totals_row_function: :totals_row_function })
         column.slice(:name).each { |key, name| column[key] = name.to_s }
-        formula = column[:calculated_column_formula] || column[:formula]
+        short_formula = column.delete(:formula)
+        formula = column[:calculated_column_formula] || short_formula
         column[:calculated_column_formula] = formula.to_s if formula
         total = column[:totals_row_formula]
         total ? { totals_row_function: :custom, **column, totals_row_formula: total.to_s } : column

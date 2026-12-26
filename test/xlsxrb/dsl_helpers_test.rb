@@ -280,8 +280,8 @@ class DslHelpersTest < Test::Unit::TestCase
         ref: "A1:D3",
         columns: [
           "id",
-          { name: "total", formula: :"[@a]*2", totals_row_formula: "SUM([total])", calculated_column_formula: "[@a]*2", totals_row_function: :custom },
-          { name: "x", calculated_column_formula: "[@b]", formula: "[@ignored]" },
+          { name: "total", totals_row_formula: "SUM([total])", calculated_column_formula: "[@a]*2", totals_row_function: :custom },
+          { name: "x", calculated_column_formula: "[@b]" },
           { totals_row_function: :sum }
         ],
         name: "Sales",
@@ -1220,11 +1220,16 @@ class DslHelpersTest < Test::Unit::TestCase
     )
     given = { "name" => nil, formula: :"1+1", totals_row_formula: :"SUM(1)" }
     assert_equal(
-      [{ name: "", formula: :"1+1", calculated_column_formula: "1+1", totals_row_formula: "SUM(1)", totals_row_function: :custom }],
+      [{ name: "", calculated_column_formula: "1+1", totals_row_formula: "SUM(1)", totals_row_function: :custom }],
       column.call(given)
     )
     assert_equal({ "name" => nil, formula: :"1+1", totals_row_formula: :"SUM(1)" }, given)
-    assert_equal([{ calculated_column_formula: "A", formula: "B" }], column.call({ calculated_column_formula: :A, formula: "B" }))
+    assert_equal([{ calculated_column_formula: "A" }], column.call({ calculated_column_formula: :A, formula: "B" }))
+    assert_equal([{ calculated_column_formula: "B" }], column.call({ calculated_column_formula: nil, formula: :B }))
+    assert_equal([{ calculated_column_formula: "B", data_formula: "C" }], column.call({ formula: "B", data_formula: "C" }))
+    assert_equal([{ data_formula: "C" }], column.call({ formula: false, data_formula: "C" }))
+    assert_equal([{ id: 1 }], column.call({ formula: nil, id: 1 }))
+    assert_equal([{ calculated_column_formula: nil }], column.call({ calculated_column_formula: nil, formula: nil }))
     assert_equal([{ totals_row_formula: "A", totals_row_function: nil }], column.call({ totals_row_formula: "A", totals_row_function: nil }))
     assert_equal([{ totals_row_formula: nil, id: 1 }], column.call({ totals_row_formula: nil, id: 1 }))
 

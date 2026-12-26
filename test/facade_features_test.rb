@@ -427,6 +427,47 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a table in the build API takes formula for a calculated column as a stream does" do
+    columns_xml = ->(io) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(io.string), &:read_all)["xl/tables/table1.xml"][%r{<tableColumns.*</tableColumns>}m] }
+    calculated = %r{<tableColumn id="2" name="b"><calculatedColumnFormula>\[@a\]\*2</calculatedColumnFormula></tableColumn>}
+    {
+      "calculated_column" => ->(s) { s.table("A1:B2") { |t| [t.column("a"), t.calculated_column("b", "[@a]*2")] } },
+      "column with formula" => ->(s) { s.table("A1:B2") { |t| [t.column("a"), t.column("b", formula: "[@a]*2")] } },
+      "a Hash with formula" => ->(s) { s.table("A1:B2", columns: ["a", { name: "b", formula: "[@a]*2" }]) },
+      "formula next to data_formula" => ->(s) { s.table("A1:B2", columns: ["a", { name: "b", formula: "[@a]*2", data_formula: "[@a]" }]) },
+      "formula under calculated_column_formula" => ->(s) { s.table("A1:B2", columns: ["a", { name: "b", calculated_column_formula: "[@a]*2", formula: "[@a]" }]) }
+    }.each do |name, table|
+      definition = lambda do |w|
+        w.sheet("S") do |s|
+          s.row(%w[a b])
+          s.row([1, 2])
+          table.call(s)
+        end
+      end
+      built = Xlsxrb.build(&definition)
+      built_io = StringIO.new
+      Xlsxrb.write(built_io, built)
+      streamed_io = StringIO.new
+      Xlsxrb.write(streamed_io, &definition)
+
+      assert_equal({ name: "b", calculated_column_formula: "[@a]*2" }, built.sheets[0].tables[0].columns[1].to_h, name)
+      assert_match(calculated, columns_xml.call(built_io), name)
+      assert_equal(columns_xml.call(streamed_io), columns_xml.call(built_io), name)
+    end
+  end
+
+  test "a table column with no formula under formula is a plain column in the build API" do
+    workbook = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.row(%w[a b])
+        s.row([1, 2])
+        s.table("A1:B2", columns: ["a", { name: "b", formula: nil }])
+      end
+    end
+
+    assert_equal({ name: "b" }, workbook.sheets[0].tables[0].columns[1].to_h)
+  end
+
   test "shared formula serialization and reader expansion" do
     tmp = Tempfile.new(["shared_formula", ".xlsx"])
     begin

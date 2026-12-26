@@ -553,6 +553,8 @@ module Xlsxrb
     def self.normalize_table_options: (String ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
 
     # Returns the name of a table column, or its options with names and formulas as Strings.
+    # The formula of a calculated column given as formula is returned as calculated_column_formula,
+    # the name a table column has for it, and not under formula.
     #
     # @api private
     # : (untyped column) -> (String | Hash[Symbol, untyped])
