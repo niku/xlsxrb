@@ -1517,6 +1517,16 @@ module Xlsxrb
 
     SHAPE_PARAGRAPH: untyped
 
+    # The keys of +insets:+, +warp:+, and +autofit:+ of a text body, and of +text_body:+, which a
+    # shape holds as keywords of its own.
+    SHAPE_INSETS: untyped
+
+    SHAPE_WARP: untyped
+
+    SHAPE_AUTOFIT: untyped
+
+    SHAPE_TEXT_BODY: untyped
+
     # The nested keywords of a shape that {shape_part} converts, as keys of a part.
     SHAPE_PARTS: untyped
 
@@ -1650,6 +1660,15 @@ module Xlsxrb
     # @api private
     # : (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
     def self.shape_bullet: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+
+    # Returns +autofit:+ of a text body as a shape holds it: the token of the type for a Symbol
+    # (+:none+, +:normal+, +:shape+) and for a Hash of +type:+ alone, and a Hash with the token
+    # under +type+ for a Hash with +font_scale:+ or +line_spacing_reduction:+ in percent.
+    #
+    # @raise [ArgumentError] If a scale or a reduction is given with a type other than +:normal+.
+    # @api private
+    # : (untyped value, Array[untyped] path, String context) -> (String | Hash[Symbol, untyped])?
+    def self.shape_autofit: (untyped value, Array[untyped] path, String context) -> (String | Hash[Symbol, untyped])?
 
     # Returns +value+, which is a String.
     #

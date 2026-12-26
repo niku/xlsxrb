@@ -7543,6 +7543,20 @@ class ElementsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("Invalid Elements::Shape paragraph: { level: }: 9 (expected an Integer from 0 to 8)")) { shape_class.new(paragraph: { level: 9 }) }
   end
 
+  test "Shape takes text_body: and holds it as the keywords of the 0.3 series" do
+    shape_class = Xlsxrb::Elements::Shape
+    shape = nil
+    assert_equal("", capture_warnings { shape = shape_class.new(text: "x", text_body: { anchor: :center, upright: false, insets: { left: 7.2 }, autofit: :shape }) })
+    held = { text: "x", text_anchor: "ctr", text_upright: 0, text_insets: { left: 91_440 }, autofit: "shape" }
+    assert_equal(held, shape.to_h)
+    assert_equal(shape, shape_class.new(**held))
+    assert_equal({ text: "x", text_num_col: 2 }, shape.with(text_body: { column_count: 2 }).to_h)
+    assert_equal({ text: "x" }, shape.with(text_body: nil).to_h)
+    assert_equal("", shape_class.new(text_body: { wrap: :none }).text)
+    assert_raise(ArgumentError.new("Elements::Shape takes :text_body or :text_insets, not both")) { shape_class.new(text_body: {}, text_insets: {}) }
+    assert_raise(ArgumentError.new("Invalid Elements::Shape text_body: { column_count: }: 17 (expected an Integer from 1 to 16)")) { shape_class.new(text_body: { column_count: 17 }) }
+  end
+
   test "Shape takes line: and fill: and holds them as the keywords of the 0.3 series" do
     shape_class = Xlsxrb::Elements::Shape
     elements = Xlsxrb::Elements

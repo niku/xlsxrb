@@ -1964,6 +1964,79 @@ class XsdValidationTest < Test::Unit::TestCase
     )
   end
 
+  # text_body: of a shape takes points, percent, and degrees, and is written and held as the
+  # text keywords of the body are.
+  def test_shape_text_body_xsd_validation_and_roundtrip
+    body = {
+      rotation: -90, wrap: :none, anchor: :center, anchor_center: true, vertical_overflow: :ellipsis, horizontal_overflow: :clip, spacing_first_last_paragraph: true,
+      column_count: 2, column_spacing: 18, rtl_columns: true, from_word_art: true, upright: true, compatible_line_spacing: true, force_anti_alias: true,
+      vertical: :east_asian_vertical, insets: { left: 7.2, top: 3.6, right: 7.2, bottom: 0 }, warp: { preset: :text_arch_up },
+      autofit: { type: :normal, font_scale: 90, line_spacing_reduction: 10 }
+    }
+    held_body = {
+      text_rot: -5_400_000, text_wrap: "none", text_anchor: "ctr", text_anchor_ctr: true, text_vert_overflow: "ellipsis", text_horz_overflow: "clip",
+      text_spc_first_last_para: true, text_num_col: 2, text_spc_col: 228_600, text_rtl_col: true, text_from_word_art: true, text_upright: true,
+      text_compat_ln_spc: true, text_force_aa: true, text_vertical: "eaVert", text_insets: { left: 91_440, top: 45_720, right: 91_440, bottom: 0 },
+      text_warp: { preset: "textArchUp" }, autofit: { type: "normal", font_scale: 90_000, ln_spc_reduction: 10_000 }
+    }
+    nested = [
+      { text: "x", text_body: body }, { text: "x", text_body: { autofit: :shape, insets: {} } }, { text: "x", text_body: { autofit: { type: :none }, vertical: :vertical270 } },
+      { text: "x", text_body: { autofit: :normal } }, { text: "x", text_body: {} }, { text: "x", text_body: nil },
+      # A shape that takes a text body and no text holds an empty text.
+      { text_body: { anchor: :bottom } }
+    ]
+    held = [
+      { text: "x", **held_body }, { text: "x", autofit: "shape", text_insets: {} }, { text: "x", autofit: "none", text_vertical: "vert270" },
+      { text: "x", autofit: "normal" }, { text: "x" }, { text: "x" }, { text: "", text_anchor: "b" }
+    ]
+    assert_shapes_written_alike(nested, held).each do |drawing|
+      bodies = drawing.xpath("//bodyPr")
+      names = %w[rot wrap anchor anchorCtr vertOverflow horzOverflow spcFirstLastPara numCol spcCol rtlCol fromWordArt upright compatLnSpc forceAA vert lIns tIns rIns bIns]
+      assert_equal(%w[-5400000 none ctr 1 ellipsis clip 1 2 228600 1 1 1 1 1 eaVert 91440 45720 91440 0], names.map { |name| bodies[0][name] })
+      assert_equal([%w[prstTxWarp normAutofit], %w[spAutoFit], %w[noAutofit], %w[normAutofit], [], [], []], bodies.map { |node| node.element_children.map(&:name) })
+      assert_equal(%w[90000 10000], %w[fontScale lnSpcReduction].map { |name| drawing.at_xpath("//normAutofit")[name] })
+    end
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.shape(**nested[0]) } })).sheet(0).shapes.first.to_h
+    assert_equal(held_body, loaded.slice(*held_body.keys))
+
+    # false is written for a flag of the nested keyword, and is not written for the keywords of the 0.3 series.
+    flags = { anchor_center: false, spacing_first_last_paragraph: false, rtl_columns: false, from_word_art: false, upright: false, compatible_line_spacing: false, force_anti_alias: false }
+    old_flags = { text_anchor_ctr: false, text_spc_first_last_para: false, text_rtl_col: false, text_from_word_art: false, text_upright: false, text_compat_ln_spc: false, text_force_aa: false }
+    definition = lambda do |w|
+      w.sheet("Flags") do |s|
+        s.row(["x"])
+        s.shape(text: "x", text_body: flags)
+        without_warnings { s.shape(text: "x", **old_flags) }
+      end
+    end
+    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
+      zeros = %w[spcFirstLastPara anchorCtr rtlCol fromWordArt upright compatLnSpc forceAA].to_h { |name| [name, "0"] }
+      assert_equal([zeros, {}], drawing.xpath("//bodyPr").map { |node| node.attributes.transform_values(&:value) })
+    end
+  end
+
+  def test_shape_text_body_raises_where_it_is_given
+    assert_shape_raises(
+      "Invalid shape text_body: { column_count: }: 0 (expected an Integer from 1 to 16)" => { text: "x", text_body: { column_count: 0 } },
+      "Invalid shape text_body: { rotation: }: 5400000 (expected a number from -35791.394 to 35791.394, in degrees)" => { text: "x", text_body: { rotation: 5_400_000 } },
+      "Invalid shape text_body: { autofit: }: \"shape\" (expected a canonical Symbol such as :none, :normal, :shape); did you mean :shape?" =>
+        { text: "x", text_body: { autofit: "shape" } },
+      "shape text_body: { autofit: } takes font_scale: and line_spacing_reduction: with type: :normal only" => { text: "x", text_body: { autofit: { type: :shape, font_scale: 90 } } },
+      "Missing shape text_body: { warp: { preset: } }" => { text: "x", text_body: { warp: {} } },
+      "unknown keyword: :text_wrap for shape text_body:; use :wrap" => { text: "x", text_body: { text_wrap: :none } },
+      "Invalid shape text_body: { upright: }: 1 (expected true or false)" => { text: "x", text_body: { upright: 1 } },
+      "shape takes :text_body or :autofit, not both" => { text: "x", text_body: { wrap: :none }, autofit: "shape" }
+    )
+    return if defined?(RBS::Test) # The line a warning names is the wrapper's under RBS runtime checks.
+
+    warnings = capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(text: "x", text_wrap: "none", autofit: "shape") } } }
+    assert_equal(
+      ["#{__FILE__}:#{__LINE__ - 2}: warning: [Xlsxrb DEPRECATION] keyword :text_wrap for shape is deprecated; use text_body: { wrap: }. It will be rejected in version 0.4.0.\n",
+       "#{__FILE__}:#{__LINE__ - 3}: warning: [Xlsxrb DEPRECATION] keyword :autofit for shape is deprecated; use text_body: { autofit: }. It will be rejected in version 0.4.0.\n"],
+      warnings.lines
+    )
+  end
+
   # line:, source_rect:, and alpha_modulation: of an image take points and percent, and are
   # written and held as the keywords they replace are.
   def test_image_line_source_rect_and_alpha_modulation_xsd_validation_and_roundtrip

@@ -2697,7 +2697,15 @@ module Xlsxrb
         text_spacing: "paragraph: { spacing: }", text_rtl: "paragraph: { rtl: }", text_ea_ln_brk: "paragraph: { east_asian_line_break: }",
         text_latin_ln_brk: "paragraph: { latin_line_break: }", text_hanging_punct: "paragraph: { hanging_punctuation: }",
         text_tab_stops: "paragraph: { tab_stops: }", text_bullet: "paragraph: { bullet: }", text_level: "paragraph: { level: }",
-        text_def_rpr: "paragraph: { default_font: }"
+        text_def_rpr: "paragraph: { default_font: }",
+        text_rot: "text_body: { rotation: } in degrees", text_wrap: "text_body: { wrap: }", text_anchor: "text_body: { anchor: }",
+        text_anchor_ctr: "text_body: { anchor_center: }", text_vert_overflow: "text_body: { vertical_overflow: }",
+        text_horz_overflow: "text_body: { horizontal_overflow: }", text_spc_first_last_para: "text_body: { spacing_first_last_paragraph: }",
+        text_num_col: "text_body: { column_count: }", text_spc_col: "text_body: { column_spacing: } in points",
+        text_rtl_col: "text_body: { rtl_columns: }", text_from_word_art: "text_body: { from_word_art: }", text_upright: "text_body: { upright: }",
+        text_compat_ln_spc: "text_body: { compatible_line_spacing: }", text_force_aa: "text_body: { force_anti_alias: }",
+        text_vertical: "text_body: { vertical: }", text_insets: "text_body: { insets: } in points", text_warp: "text_body: { warp: }",
+        autofit: "text_body: { autofit: }"
       }.freeze
     }.freeze
     # The nested keywords of a shape, each with the keywords a shape holds what it gives under.
@@ -2712,11 +2720,15 @@ module Xlsxrb
       paragraph: %i[
         text_align text_font_align text_def_tab_sz text_indent text_spacing text_rtl text_ea_ln_brk text_latin_ln_brk text_hanging_punct
         text_tab_stops text_bullet text_level text_def_rpr
+      ].freeze,
+      text_body: %i[
+        text_rot text_wrap text_anchor text_anchor_ctr text_vert_overflow text_horz_overflow text_spc_first_last_para text_num_col text_spc_col
+        text_rtl_col text_from_word_art text_upright text_compat_ln_spc text_force_aa text_vertical text_insets text_warp autofit
       ].freeze
     }.freeze
     # The nested keywords of the text of a shape. A shape that is given one holds a text, for
     # the writer writes the text body of a shape that holds a text only.
-    SHAPE_TEXT_KEYWORDS = %i[font end_paragraph_font paragraph].freeze
+    SHAPE_TEXT_KEYWORDS = %i[font end_paragraph_font paragraph text_body].freeze
     # The keys a shape holds the color of its fill and of its line under: the color, its
     # opacity, and its transforms.
     SHAPE_FILL_COLOR = %i[fill_color fill_alpha fill_color_transforms].freeze
@@ -2797,13 +2809,35 @@ module Xlsxrb
       hanging_punctuation: %i[hanging_punct flag], tab_stops: [:tab_stops, :list, SHAPE_TAB_STOP], bullet: %i[bullet shape_bullet],
       level: [:level, :integer, (0..8)], default_font: [:def_rpr, :part, SHAPE_FONT]
     }.freeze
+    # The keys of +insets:+, +warp:+, and +autofit:+ of a text body, and of +text_body:+, which a
+    # shape holds as keywords of its own.
+    SHAPE_INSETS = {
+      left: [:left, :number, SHAPE_COORDINATE], top: [:top, :number, SHAPE_COORDINATE],
+      right: [:right, :number, SHAPE_COORDINATE], bottom: [:bottom, :number, SHAPE_COORDINATE]
+    }.freeze
+    SHAPE_WARP = { preset: [:preset, :enum, :text_warp_preset, true] }.freeze
+    SHAPE_AUTOFIT = {
+      type: [:type, :enum, :text_autofit_type, true], font_scale: [:font_scale, :number, [(1..100), :percent]],
+      line_spacing_reduction: [:ln_spc_reduction, :number, SHAPE_SPACING_PERCENT]
+    }.freeze
+    SHAPE_TEXT_BODY = {
+      rotation: [:text_rot, :number, ANY_DEGREES], wrap: %i[text_wrap enum text_wrap], anchor: %i[text_anchor enum text_anchor],
+      anchor_center: %i[text_anchor_ctr flag], vertical_overflow: %i[text_vert_overflow enum text_vertical_overflow],
+      horizontal_overflow: %i[text_horz_overflow enum text_horizontal_overflow], spacing_first_last_paragraph: %i[text_spc_first_last_para flag],
+      column_count: [:text_num_col, :integer, (1..16)], column_spacing: [:text_spc_col, :number, [(0..169_093), :points]],
+      rtl_columns: %i[text_rtl_col flag], from_word_art: %i[text_from_word_art flag], upright: %i[text_upright flag],
+      compatible_line_spacing: %i[text_compat_ln_spc flag], force_anti_alias: %i[text_force_aa flag], vertical: %i[text_vertical enum text_direction],
+      insets: [:text_insets, :part, SHAPE_INSETS], warp: [:text_warp, :part, SHAPE_WARP], autofit: %i[autofit shape_autofit]
+    }.freeze
     # The nested keywords of a shape that {shape_part} converts, as keys of a part.
     SHAPE_PARTS = {
-      effects: [nil, :part, SHAPE_EFFECTS], font: [:text_font, :part, SHAPE_FONT], end_paragraph_font: [:text_end_para_rpr, :part, SHAPE_FONT]
+      effects: [nil, :part, SHAPE_EFFECTS], font: [:text_font, :part, SHAPE_FONT], end_paragraph_font: [:text_end_para_rpr, :part, SHAPE_FONT],
+      text_body: [nil, :part, SHAPE_TEXT_BODY]
     }.freeze
     private_constant :SHAPE_KEYWORDS, :SHAPE_NESTED_KEYWORDS, :SHAPE_FILL_COLOR, :SHAPE_LINE_COLOR, :SHAPE_LINE_NAMES,
                      :SHAPE_TEXT_KEYWORDS, :SHAPE_FONT, :SHAPE_FONT_LINE_NAMES, :SHAPE_COORDINATE, :SHAPE_TEXT_MARGIN, :SHAPE_TEXT_INDENT,
                      :SHAPE_SPACING_PERCENT, :SHAPE_SPACING, :SHAPE_TAB_STOP, :SHAPE_BULLET, :SHAPE_BULLET_NEEDS, :SHAPE_BULLET_PAIRS, :SHAPE_PARAGRAPH,
+                     :SHAPE_INSETS, :SHAPE_WARP, :SHAPE_AUTOFIT, :SHAPE_TEXT_BODY,
                      :SHAPE_LENGTH, :SHAPE_SKEW, :SHAPE_OUTER_SHADOW, :SHAPE_INNER_SHADOW, :SHAPE_GLOW,
                      :SHAPE_SOFT_EDGE, :SHAPE_REFLECTION, :SHAPE_BLUR, :SHAPE_EFFECTS, :SHAPE_PARTS
 
@@ -3017,6 +3051,24 @@ module Xlsxrb
       raise ArgumentError, "#{label} takes size: or size_percent:, not both" if bullet.key?(:size_pts) && bullet.key?(:size_pct)
 
       bullet
+    end
+
+    # Returns +autofit:+ of a text body as a shape holds it: the token of the type for a Symbol
+    # (+:none+, +:normal+, +:shape+) and for a Hash of +type:+ alone, and a Hash with the token
+    # under +type+ for a Hash with +font_scale:+ or +line_spacing_reduction:+ in percent.
+    #
+    # @raise [ArgumentError] If a scale or a reduction is given with a type other than +:normal+.
+    # @api private
+    #: (untyped value, Array[untyped] path, String context) -> (String | Hash[Symbol, untyped])?
+    def self.shape_autofit(value, path, context)
+      return drawing_enum(:text_autofit_type, value, path, context) unless value.is_a?(Hash)
+
+      autofit = shape_part(value, SHAPE_AUTOFIT, path, context)
+      type = autofit.fetch(:type)
+      return type if autofit.one?
+      return autofit if type == "normal"
+
+      raise ArgumentError, "#{drawing_label(path, context)} takes font_scale: and line_spacing_reduction: with type: :normal only"
     end
 
     # Returns +value+, which is a String.
@@ -3824,7 +3876,7 @@ module Xlsxrb
       from_column from_row to_column to_row
       from_column_offset from_row_offset to_column_offset to_row_offset
       edit_as published locks_with_sheet prints_with_sheet
-      line fill effects font end_paragraph_font paragraph
+      line fill effects font end_paragraph_font paragraph text_body
     ].freeze
     CHART_KEYS = %i[
       type title title_overlay title_font title_fill_color title_no_fill title_line_color

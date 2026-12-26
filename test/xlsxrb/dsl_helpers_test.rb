@@ -4938,6 +4938,7 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.shape_integer"
   cover "Xlsxrb::DslHelpers.shape_spacing"
   cover "Xlsxrb::DslHelpers.shape_bullet"
+  cover "Xlsxrb::DslHelpers.shape_autofit"
 
   def helpers
     Xlsxrb::DslHelpers
@@ -4979,12 +4980,20 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
       text_spacing: "paragraph: { spacing: }", text_rtl: "paragraph: { rtl: }", text_ea_ln_brk: "paragraph: { east_asian_line_break: }",
       text_latin_ln_brk: "paragraph: { latin_line_break: }", text_hanging_punct: "paragraph: { hanging_punctuation: }",
       text_tab_stops: "paragraph: { tab_stops: }", text_bullet: "paragraph: { bullet: }", text_level: "paragraph: { level: }",
-      text_def_rpr: "paragraph: { default_font: }"
+      text_def_rpr: "paragraph: { default_font: }",
+      text_rot: "text_body: { rotation: } in degrees", text_wrap: "text_body: { wrap: }", text_anchor: "text_body: { anchor: }",
+      text_anchor_ctr: "text_body: { anchor_center: }", text_vert_overflow: "text_body: { vertical_overflow: }",
+      text_horz_overflow: "text_body: { horizontal_overflow: }", text_spc_first_last_para: "text_body: { spacing_first_last_paragraph: }",
+      text_num_col: "text_body: { column_count: }", text_spc_col: "text_body: { column_spacing: } in points",
+      text_rtl_col: "text_body: { rtl_columns: }", text_from_word_art: "text_body: { from_word_art: }", text_upright: "text_body: { upright: }",
+      text_compat_ln_spc: "text_body: { compatible_line_spacing: }", text_force_aa: "text_body: { force_anti_alias: }",
+      text_vertical: "text_body: { vertical: }", text_insets: "text_body: { insets: } in points", text_warp: "text_body: { warp: }",
+      autofit: "text_body: { autofit: }"
     }
     replacements.each do |key, replacement|
       assert_equal(["keyword #{key.inspect} for shape is deprecated; use #{replacement}."], deprecations(capture_warnings { helpers.shape_keywords({ key => nil }) }))
     end
-    assert_equal(replacements.keys.sort, helpers.replaced_shape_keywords(%i[fill line effects font end_paragraph_font paragraph]).sort)
+    assert_equal(replacements.keys.sort, helpers.replaced_shape_keywords(%i[fill line effects font end_paragraph_font paragraph text_body]).sort)
   end
 
   test "held_shape_keywords stores the nested keywords of a shape as a shape holds them" do
@@ -5234,6 +5243,76 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     assert_match(/\AInvalid shape paragraph: \{ alignment: \}: "ctr" /, assert_raise(ArgumentError) { helpers.held_shape_keywords({ paragraph: { alignment: "ctr" } }, "shape") }.message)
     assert_match(/\AInvalid shape paragraph: \{ font_alignment: \}: :middle /, assert_raise(ArgumentError) { helpers.held_shape_keywords({ paragraph: { font_alignment: :middle } }, "shape") }.message)
     assert_raise(ArgumentError.new("shape takes :paragraph or :text_level, not both")) { helpers.held_shape_keywords({ paragraph: {}, text_level: 1 }, "shape") }
+  end
+
+  test "shape_autofit gives the autofit of a text body as a token or as a Hash with its numbers" do
+    assert_equal("none", helpers.shape_autofit(:none, [:autofit], "shape"))
+    assert_equal("normal", helpers.shape_autofit(:normal, [:autofit], "shape"))
+    assert_equal("shape", helpers.shape_autofit(:shape, [:autofit], "shape"))
+    # A type alone is held as a loaded shape holds it, whichever form gave it.
+    assert_equal("shape", helpers.shape_autofit({ type: :shape }, [:autofit], "shape"))
+    assert_equal("shape", helpers.shape_autofit(Class.new(Hash)[type: :shape], [:autofit], "shape"))
+    assert_equal("none", helpers.shape_autofit({ type: :none, font_scale: nil }, [:autofit], "shape"))
+    assert_equal("normal", helpers.shape_autofit({ type: :normal }, [:autofit], "shape"))
+    assert_equal({ type: "normal", font_scale: 90_000 }, helpers.shape_autofit({ type: :normal, font_scale: 90 }, [:autofit], "shape"))
+    assert_equal({ type: "normal", font_scale: 1000, ln_spc_reduction: 13_200_000 }, helpers.shape_autofit({ type: :normal, font_scale: 1, line_spacing_reduction: 13_200 }, [:autofit], "shape"))
+    assert_equal({ type: "normal", font_scale: 100_000, ln_spc_reduction: 0 }, helpers.shape_autofit({ type: :normal, font_scale: 100, line_spacing_reduction: 0 }, [:autofit], "shape"))
+    message = "chart text_body: { autofit: } takes font_scale: and line_spacing_reduction: with type: :normal only"
+    [{ type: :shape, font_scale: 90 }, { type: :none, line_spacing_reduction: 10 }, { type: :none, font_scale: 90, line_spacing_reduction: 10 }].each do |given|
+      assert_raise(ArgumentError.new(message), given.inspect) { helpers.shape_autofit(given, %i[text_body autofit], "chart") }
+    end
+    {
+      { font_scale: 90 } => "Missing chart text_body: { autofit: { type: } }",
+      {} => "Missing chart text_body: { autofit: { type: } }",
+      { type: :normal, font_scale: 0.5 } => "Invalid chart text_body: { autofit: { font_scale: } }: 0.5 (expected a number from 1 to 100, in percent)",
+      { type: :normal, font_scale: 101 } => "Invalid chart text_body: { autofit: { font_scale: } }: 101 (expected a number from 1 to 100, in percent)",
+      { type: :normal, line_spacing_reduction: -1 } => "Invalid chart text_body: { autofit: { line_spacing_reduction: } }: -1 (expected a number from 0 to 13200, in percent)",
+      { type: :normal, ln_spc_reduction: 1 } => "unknown keyword: :ln_spc_reduction for chart text_body: { autofit: }; use :line_spacing_reduction",
+      "shape" => "Invalid chart text_body: { autofit: }: \"shape\" (expected a canonical Symbol such as :none, :normal, :shape); did you mean :shape?",
+      true => "Invalid chart text_body: { autofit: }: true (expected a canonical Symbol such as :none, :normal, :shape)"
+    }.each { |given, text| assert_raise(ArgumentError.new(text), given.inspect) { helpers.shape_autofit(given, %i[text_body autofit], "chart") } }
+  end
+
+  test "held_shape_keywords stores text_body: as the text keywords of the body" do
+    body = {
+      rotation: -90, wrap: :none, anchor: :center, anchor_center: true, vertical_overflow: :ellipsis, horizontal_overflow: :clip, spacing_first_last_paragraph: false,
+      column_count: 16, column_spacing: 18, rtl_columns: false, from_word_art: true, upright: false, compatible_line_spacing: true, force_anti_alias: false,
+      vertical: :east_asian_vertical, insets: { left: 7.2, top: 3.6, right: -1, bottom: 0 }, warp: { preset: :text_arch_up }, autofit: { type: :normal, font_scale: 90 }
+    }
+    held = {
+      text_rot: -5_400_000, text_wrap: "none", text_anchor: "ctr", text_anchor_ctr: true, text_vert_overflow: "ellipsis", text_horz_overflow: "clip", text_spc_first_last_para: 0,
+      text_num_col: 16, text_spc_col: 228_600, text_rtl_col: 0, text_from_word_art: true, text_upright: 0, text_compat_ln_spc: true, text_force_aa: 0,
+      text_vertical: "eaVert", text_insets: { left: 91_440, top: 45_720, right: -12_700, bottom: 0 }, text_warp: { preset: "textArchUp" }, autofit: { type: "normal", font_scale: 90_000 }
+    }
+    assert_equal({ text: "x", **held }, helpers.held_shape_keywords({ text: "x", text_body: body }, "shape"))
+    assert_equal({ autofit: "shape", text_num_col: 1, text_spc_col: 0 }, helpers.held_shape_keywords({ text_body: { autofit: :shape, column_count: 1, column_spacing: 0 } }, "shape"))
+    assert_equal({ text_spc_col: 169_093 * 12_700, text_rot: 21_600_000, text_insets: {} }, helpers.held_shape_keywords({ text_body: { column_spacing: 169_093, rotation: 360, insets: {} } }, "shape"))
+    assert_equal({}, helpers.held_shape_keywords({ text_body: {} }, "shape"))
+    assert_equal("", helpers.shape_text({ text_body: {} }, {}, nil))
+    {
+      { column_count: 0 } => "Invalid shape text_body: { column_count: }: 0 (expected an Integer from 1 to 16)",
+      { column_count: 17 } => "Invalid shape text_body: { column_count: }: 17 (expected an Integer from 1 to 16)",
+      { column_spacing: -1 } => "Invalid shape text_body: { column_spacing: }: -1 (expected a number from 0 to 169093, in points)",
+      { column_spacing: 228_600 } => "Invalid shape text_body: { column_spacing: }: 228600 (expected a number from 0 to 169093, in points)",
+      { rotation: "abc" } => "Invalid shape text_body: { rotation: }: \"abc\" (expected a number from -35791.394 to 35791.394, in degrees)",
+      { rotation: 5_400_000 } => "Invalid shape text_body: { rotation: }: 5400000 (expected a number from -35791.394 to 35791.394, in degrees)",
+      { upright: 1 } => "Invalid shape text_body: { upright: }: 1 (expected true or false)",
+      { warp: {} } => "Missing shape text_body: { warp: { preset: } }",
+      { insets: { left: 169_094 } } => "Invalid shape text_body: { insets: { left: } }: 169094 (expected a number from -169093 to 169093, in points)",
+      { insets: { start: 1 } } => "unknown keyword: :start for shape text_body: { insets: }",
+      { insets: 5 } => "Invalid shape text_body: { insets: } 5 (expected a Hash)",
+      { text_wrap: :none } => "unknown keyword: :text_wrap for shape text_body:; use :wrap",
+      { text_num_col: 1 } => "unknown keyword: :text_num_col for shape text_body:; use :column_count",
+      { autofit: { type: :shape, font_scale: 90 } } => "shape text_body: { autofit: } takes font_scale: and line_spacing_reduction: with type: :normal only",
+      [] => "Invalid shape text_body: [] (expected a Hash)"
+    }.each { |given, message| assert_raise(ArgumentError.new(message), given.inspect) { helpers.held_shape_keywords({ text_body: given }, "shape") } }
+    { wrap: "none", anchor: :middle, vertical_overflow: :hidden, horizontal_overflow: :ellipsis, vertical: "eaVert" }.each do |key, value|
+      error = assert_raise(ArgumentError) { helpers.held_shape_keywords({ text_body: { key => value } }, "shape") }
+      assert_match(/\AInvalid shape text_body: \{ #{key}: \}: #{Regexp.escape(value.inspect)} \(expected a canonical Symbol such as /, error.message)
+    end
+    assert_match(/\AInvalid shape text_body: \{ warp: \{ preset: \} \}: "textArchUp" /, assert_raise(ArgumentError) { helpers.held_shape_keywords({ text_body: { warp: { preset: "textArchUp" } } }, "shape") }.message)
+    assert_raise(ArgumentError.new("shape takes :text_body or :autofit, not both")) { helpers.held_shape_keywords({ text_body: {}, autofit: "shape" }, "shape") }
+    assert_raise(ArgumentError.new("shape takes :text_body or :text_wrap, not both")) { helpers.held_shape_keywords({ text_body: {}, text_wrap: "none" }, "shape") }
   end
 
   test "shape_string gives a String and raises for anything else" do
