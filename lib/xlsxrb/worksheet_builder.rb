@@ -1737,6 +1737,136 @@ module Xlsxrb
       @ignored_errors.map { |ie| ie.is_a?(Elements::IgnoredError) ? ie : Elements::IgnoredError.new(**ie) }.freeze
     end
 
+    # Returns the merged cell ranges defined for this worksheet so far, as the built worksheet holds them.
+    #
+    # @return [Array<String>] A frozen copy; {#merge} adds to the sheet.
+    # @api public
+    #: () -> Array[String]
+    def merged_cells
+      held_as(:merged_cells, @merge_cells_ranges)
+    end
+
+    # Returns the hyperlinks, by the uppercase reference of their cell defined for this worksheet so far, as the built worksheet holds them.
+    #
+    # @return [Hash{String => Elements::Hyperlink}] A frozen copy; {#hyperlink} adds to the sheet.
+    # @api public
+    #: () -> Hash[String, Elements::Hyperlink]
+    def hyperlinks
+      held_as(:hyperlinks, DslHelpers.hyperlinks_by_ref(@hyperlinks))
+    end
+
+    # Returns the tables defined for this worksheet so far, as the built worksheet holds them.
+    # The workbook gives a table its id, its display name, and the range of its filter when it is built,
+    # so they are not set here.
+    #
+    # @return [Array<Elements::Table>] A frozen copy; {#table} adds to the sheet.
+    # @api public
+    #: () -> Array[Elements::Table]
+    def tables
+      held_as(:tables, @tables.map { |table| table_with_style_flags(table) })
+    end
+
+    # Returns the data validation rules defined for this worksheet so far, as the built worksheet holds them.
+    #
+    # @return [Array<Elements::DataValidation>] A frozen copy; {#data_validation} adds to the sheet.
+    # @api public
+    #: () -> Array[Elements::DataValidation]
+    def data_validations
+      held_as(:data_validations, @data_validations)
+    end
+
+    # Returns the conditional format rules defined for this worksheet so far, as the built worksheet holds them.
+    # The workbook gives a rule its priority and the index of its format when it is built, so they are not
+    # set here, and the font and fill options given with a rule are held as they were given.
+    #
+    # @return [Array<Elements::ConditionalFormat>] A frozen copy; {#conditional_format} adds to the sheet.
+    # @api public
+    #: () -> Array[Elements::ConditionalFormat]
+    def conditional_formats
+      held_as(:conditional_formats, @conditional_formats)
+    end
+
+    # Returns the comments defined for this worksheet so far, as the built worksheet holds them.
+    #
+    # @return [Array<Elements::Comment>] A frozen copy; {#comment} adds to the sheet.
+    # @api public
+    #: () -> Array[Elements::Comment]
+    def comments
+      held_as(:comments, @comments)
+    end
+
+    # Returns the threaded comments defined for this worksheet so far, as the built worksheet holds them.
+    #
+    # @return [Array<Elements::ThreadedComment>] A frozen copy; {#threaded_comment} adds to the sheet.
+    # @api public
+    #: () -> Array[Elements::ThreadedComment]
+    def threaded_comments
+      held_as(:threaded_comments, @threaded_comments)
+    end
+
+    # Returns the sparkline groups defined for this worksheet so far, as the built worksheet holds them.
+    #
+    # @return [Array<Elements::SparklineGroup>] A frozen copy; {#sparkline_group} adds to the sheet.
+    # @api public
+    #: () -> Array[Elements::SparklineGroup]
+    def sparkline_groups
+      held_as(:sparkline_groups, @sparkline_groups)
+    end
+
+    # Returns the pivot tables defined for this worksheet so far, as the built worksheet holds them.
+    #
+    # @return [Array<Elements::PivotTable>] A frozen copy; {#pivot_table} adds to the sheet.
+    # @api public
+    #: () -> Array[Elements::PivotTable]
+    def pivot_tables
+      held_as(:pivot_tables, @pivot_tables)
+    end
+
+    # Returns the row page breaks defined for this worksheet so far, as the built worksheet holds them.
+    #
+    # @return [Array<Elements::PageBreak>] A frozen copy; {#row_break} adds to the sheet.
+    # @api public
+    #: () -> Array[Elements::PageBreak]
+    def row_breaks
+      held_as(:row_breaks, @row_breaks)
+    end
+
+    # Returns the column page breaks defined for this worksheet so far, as the built worksheet holds them.
+    #
+    # @return [Array<Elements::PageBreak>] A frozen copy; {#column_break} adds to the sheet.
+    # @api public
+    #: () -> Array[Elements::PageBreak]
+    def column_breaks
+      held_as(:column_breaks, @col_breaks)
+    end
+
+    # Returns the protected ranges defined for this worksheet so far, as the built worksheet holds them.
+    #
+    # @return [Array<Elements::ProtectedRange>] A frozen copy; {#protected_range} adds to the sheet.
+    # @api public
+    #: () -> Array[Elements::ProtectedRange]
+    def protected_ranges
+      held_as(:protected_ranges, @protected_ranges)
+    end
+
+    # Returns the watched cells defined for this worksheet so far, as the built worksheet holds them.
+    #
+    # @return [Array<String>] A frozen copy; {#cell_watch} adds to the sheet.
+    # @api public
+    #: () -> Array[String]
+    def cell_watches
+      held_as(:cell_watches, @cell_watches)
+    end
+
+    # Returns the filter criteria of the auto filter, by 0-based column index defined for this worksheet so far, as the built worksheet holds them.
+    #
+    # @return [Hash{Integer => Elements::FilterColumn}] A frozen copy; {#filter_column} adds to the sheet.
+    # @api public
+    #: () -> Hash[Integer, Elements::FilterColumn]
+    def filter_columns
+      held_as(:filter_columns, @filter_columns)
+    end
+
     # Gets phonetic (furigana) guide properties for the sheet.
     #
     # @return [Elements::PhoneticProperties, nil]
@@ -1985,6 +2115,12 @@ module Xlsxrb
       return table if flags.empty? || table[:style_info] || style.is_a?(Hash) || style.is_a?(Elements::TableStyleInfo)
 
       table.merge(style_info: { name: style&.to_s, **flags }.compact)
+    end
+
+    # Returns what the built worksheet holds under +reader+ for +held+, the values the builder keeps for it.
+    #: (Symbol reader, untyped held) -> untyped
+    def held_as(reader, held)
+      Elements::Worksheet.new(name: @name, reader => held).public_send(reader)
     end
 
     #: () -> void

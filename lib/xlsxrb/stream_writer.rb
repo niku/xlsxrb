@@ -1543,6 +1543,178 @@ module Xlsxrb
         @writer.__send__(:_sheet_ignored_errors)
       end
 
+      # Returns the merged cell ranges defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<String>] A frozen copy; {#merge} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      #: () -> Array[String]
+      def merged_cells
+        raise inactive_sheet_error if @writer.current_sheet != @sheet_name
+
+        @writer.__send__(:_sheet_held_as, :merged_cells)
+      end
+
+      # Returns the hyperlinks, by the uppercase reference of their cell defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Hash{String => Elements::Hyperlink}] A frozen copy; {#hyperlink} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      #: () -> Hash[String, Elements::Hyperlink]
+      def hyperlinks
+        raise inactive_sheet_error if @writer.current_sheet != @sheet_name
+
+        @writer.__send__(:_sheet_held_as, :hyperlinks)
+      end
+
+      # Returns the tables defined for this worksheet so far, as a built worksheet holds them.
+      # The workbook gives a table its id, its display name, and the range of its filter when it is built,
+      # so they are not set here.
+      #
+      # @return [Array<Elements::Table>] A frozen copy; {#table} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      #: () -> Array[Elements::Table]
+      def tables
+        raise inactive_sheet_error if @writer.current_sheet != @sheet_name
+
+        @writer.__send__(:_sheet_held_as, :tables)
+      end
+
+      # Returns the data validation rules defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<Elements::DataValidation>] A frozen copy; {#data_validation} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      #: () -> Array[Elements::DataValidation]
+      def data_validations
+        raise inactive_sheet_error if @writer.current_sheet != @sheet_name
+
+        @writer.__send__(:_sheet_held_as, :data_validations)
+      end
+
+      # Returns the conditional format rules defined for this worksheet so far, as a built worksheet holds them.
+      # The workbook gives a rule its priority and the index of its format when it is built, so they are not
+      # set here, and the font and fill options given with a rule are held as they were given.
+      #
+      # @return [Array<Elements::ConditionalFormat>] A frozen copy; {#conditional_format} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      #: () -> Array[Elements::ConditionalFormat]
+      def conditional_formats
+        raise inactive_sheet_error if @writer.current_sheet != @sheet_name
+
+        @writer.__send__(:_sheet_held_as, :conditional_formats)
+      end
+
+      # Returns the comments defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<Elements::Comment>] A frozen copy; {#comment} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      #: () -> Array[Elements::Comment]
+      def comments
+        raise inactive_sheet_error if @writer.current_sheet != @sheet_name
+
+        @writer.__send__(:_sheet_held_as, :comments)
+      end
+
+      # Returns the threaded comments defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<Elements::ThreadedComment>] A frozen copy; {#threaded_comment} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      #: () -> Array[Elements::ThreadedComment]
+      def threaded_comments
+        raise inactive_sheet_error if @writer.current_sheet != @sheet_name
+
+        @writer.__send__(:_sheet_held_as, :threaded_comments)
+      end
+
+      # Returns the sparkline groups defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<Elements::SparklineGroup>] A frozen copy; {#sparkline_group} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      #: () -> Array[Elements::SparklineGroup]
+      def sparkline_groups
+        raise inactive_sheet_error if @writer.current_sheet != @sheet_name
+
+        @writer.__send__(:_sheet_held_as, :sparkline_groups)
+      end
+
+      # Returns the pivot tables defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<Elements::PivotTable>] A frozen copy; {#pivot_table} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      #: () -> Array[Elements::PivotTable]
+      def pivot_tables
+        raise inactive_sheet_error if @writer.current_sheet != @sheet_name
+
+        @writer.__send__(:_sheet_held_as, :pivot_tables)
+      end
+
+      # Returns the row page breaks defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<Elements::PageBreak>] A frozen copy; {#row_break} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      #: () -> Array[Elements::PageBreak]
+      def row_breaks
+        raise inactive_sheet_error if @writer.current_sheet != @sheet_name
+
+        @writer.__send__(:_sheet_held_as, :row_breaks)
+      end
+
+      # Returns the column page breaks defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<Elements::PageBreak>] A frozen copy; {#column_break} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      #: () -> Array[Elements::PageBreak]
+      def column_breaks
+        raise inactive_sheet_error if @writer.current_sheet != @sheet_name
+
+        @writer.__send__(:_sheet_held_as, :column_breaks)
+      end
+
+      # Returns the protected ranges defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<Elements::ProtectedRange>] A frozen copy; {#protected_range} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      #: () -> Array[Elements::ProtectedRange]
+      def protected_ranges
+        raise inactive_sheet_error if @writer.current_sheet != @sheet_name
+
+        @writer.__send__(:_sheet_held_as, :protected_ranges)
+      end
+
+      # Returns the watched cells defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<String>] A frozen copy; {#cell_watch} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      #: () -> Array[String]
+      def cell_watches
+        raise inactive_sheet_error if @writer.current_sheet != @sheet_name
+
+        @writer.__send__(:_sheet_held_as, :cell_watches)
+      end
+
+      # Returns the filter criteria of the auto filter, by 0-based column index defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Hash{Integer => Elements::FilterColumn}] A frozen copy; {#filter_column} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      #: () -> Hash[Integer, Elements::FilterColumn]
+      def filter_columns
+        raise inactive_sheet_error if @writer.current_sheet != @sheet_name
+
+        @writer.__send__(:_sheet_held_as, :filter_columns)
+      end
+
       # Gets phonetic (furigana) guide properties for the sheet.
       #
       # @return [Elements::PhoneticProperties, nil]
@@ -3081,6 +3253,28 @@ module Xlsxrb
 
     def _sheet_ignored_errors
       @current_ignored_errors.map { |ie| ie.is_a?(Elements::IgnoredError) ? ie : Elements::IgnoredError.new(**ie) }.freeze
+    end
+
+    # Returns what a built worksheet holds under +reader+ for the values the stream keeps for the current sheet.
+    #: (Symbol reader) -> untyped
+    def _sheet_held_as(reader)
+      held = case reader
+             when :merged_cells then @current_merge_cells
+             when :hyperlinks then DslHelpers.hyperlinks_by_ref(@current_hyperlinks)
+             when :tables then @current_tables
+             when :data_validations then @current_data_validations
+             when :conditional_formats then @current_conditional_formats
+             when :comments then @current_comments
+             when :threaded_comments then @current_threaded_comments
+             when :sparkline_groups then @current_sparkline_groups
+             when :pivot_tables then @current_pivot_tables
+             when :row_breaks then @current_row_breaks
+             when :column_breaks then @current_col_breaks
+             when :protected_ranges then @current_protected_ranges
+             when :cell_watches then @current_cell_watches
+             when :filter_columns then @current_filter_columns
+             end
+      Elements::Worksheet.new(name: @current_sheet, reader => held).public_send(reader)
     end
 
     def _sheet_phonetic_properties

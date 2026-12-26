@@ -46,6 +46,13 @@ module Xlsxrb
     # : (untyped sqref, context: String) -> String
     def self.validate_sqref!: (untyped sqref, context: String) -> String
 
+    # Returns the hyperlinks of +links+, the Hashes that hyperlink keeps for a sheet, by the uppercase
+    # reference of their cell, as a worksheet holds them. A later link of a cell replaces an earlier one.
+    #
+    # @api private
+    # : (Array[Hash[Symbol, untyped]] links) -> Hash[String, Elements::Hyperlink]
+    def self.hyperlinks_by_ref: (Array[Hash[Symbol, untyped]] links) -> Hash[String, Elements::Hyperlink]
+
     # Validates a hyperlink defines at least one non-empty target (url or location).
     #
     # @param url [Object] Target external URL.

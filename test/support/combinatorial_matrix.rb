@@ -47,6 +47,8 @@ module Xlsxrb
         sheet_format= sheet_properties= sheet_protection= sheet_view= sort_state=
         split_pane= state= tab_color= tab_ratio= workbook_properties= workbook_protection= workbook_view=
         columns custom_properties defined_names ignored_errors sheet_names show_sheet_tabs? styles
+        merged_cells hyperlinks tables data_validations conditional_formats comments threaded_comments sparkline_groups
+        pivot_tables row_breaks column_breaks protected_ranges cell_watches filter_columns
       ].freeze
 
       FEATURE_NAMES = FEATURE_DSL_COVERAGE.keys.freeze

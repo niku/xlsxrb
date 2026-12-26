@@ -9156,6 +9156,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::StreamWriter::WorksheetProxy#cell_watches": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::StreamWriter::WorksheetProxy#chart": {
       "kind": "method",
       "signatures": [
@@ -9191,6 +9198,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::StreamWriter::WorksheetProxy#column_breaks": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::PageBreak]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::StreamWriter::WorksheetProxy#columns": {
       "kind": "method",
       "signatures": [
@@ -9205,6 +9219,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::StreamWriter::WorksheetProxy#comments": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Comment]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::StreamWriter::WorksheetProxy#conditional_format": {
       "kind": "method",
       "signatures": [
@@ -9212,10 +9233,24 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::StreamWriter::WorksheetProxy#conditional_formats": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::ConditionalFormat]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::StreamWriter::WorksheetProxy#data_validation": {
       "kind": "method",
       "signatures": [
         "(?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#data_validations": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::DataValidation]"
       ],
       "deprecated": false
     },
@@ -9230,6 +9265,13 @@
       "kind": "method",
       "signatures": [
         "(Integer | String | Symbol col_id, Hash[untyped, untyped] | Array[untyped] filter) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#filter_columns": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Integer, Elements::FilterColumn]"
       ],
       "deprecated": false
     },
@@ -9305,6 +9347,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::StreamWriter::WorksheetProxy#hyperlinks": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[String, Elements::Hyperlink]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::StreamWriter::WorksheetProxy#ignored_error": {
       "kind": "method",
       "signatures": [
@@ -9330,6 +9379,13 @@
       "kind": "method",
       "signatures": [
         "(String range) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#merged_cells": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String]"
       ],
       "deprecated": false
     },
@@ -9406,6 +9462,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::StreamWriter::WorksheetProxy#pivot_tables": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::PivotTable]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::StreamWriter::WorksheetProxy#print_area": {
       "kind": "method",
       "signatures": [
@@ -9457,6 +9520,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::StreamWriter::WorksheetProxy#protected_ranges": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::ProtectedRange]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::StreamWriter::WorksheetProxy#row": {
       "kind": "method",
       "signatures": [
@@ -9468,6 +9538,13 @@
       "kind": "method",
       "signatures": [
         "(Integer row_index) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#row_breaks": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::PageBreak]"
       ],
       "deprecated": false
     },
@@ -9597,6 +9674,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::StreamWriter::WorksheetProxy#sparkline_groups": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::SparklineGroup]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::StreamWriter::WorksheetProxy#split_pane": {
       "kind": "method",
       "signatures": [
@@ -9654,10 +9738,24 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::StreamWriter::WorksheetProxy#tables": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Table]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::StreamWriter::WorksheetProxy#threaded_comment": {
       "kind": "method",
       "signatures": [
         "(String cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#threaded_comments": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::ThreadedComment]"
       ],
       "deprecated": false
     },
@@ -10744,6 +10842,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::WorksheetBuilder#cell_watches": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::WorksheetBuilder#chart": {
       "kind": "method",
       "signatures": [
@@ -10779,6 +10884,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::WorksheetBuilder#column_breaks": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::PageBreak]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::WorksheetBuilder#columns": {
       "kind": "method",
       "signatures": [
@@ -10793,6 +10905,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::WorksheetBuilder#comments": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Comment]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::WorksheetBuilder#conditional_format": {
       "kind": "method",
       "signatures": [
@@ -10800,10 +10919,24 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::WorksheetBuilder#conditional_formats": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::ConditionalFormat]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::WorksheetBuilder#data_validation": {
       "kind": "method",
       "signatures": [
         "(?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#data_validations": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::DataValidation]"
       ],
       "deprecated": false
     },
@@ -10818,6 +10951,13 @@
       "kind": "method",
       "signatures": [
         "(Integer | String | Symbol col_id, Hash[untyped, untyped] | Array[untyped] filter) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#filter_columns": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Integer, Elements::FilterColumn]"
       ],
       "deprecated": false
     },
@@ -10893,6 +11033,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::WorksheetBuilder#hyperlinks": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[String, Elements::Hyperlink]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::WorksheetBuilder#ignored_error": {
       "kind": "method",
       "signatures": [
@@ -10918,6 +11065,13 @@
       "kind": "method",
       "signatures": [
         "(String range) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#merged_cells": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String]"
       ],
       "deprecated": false
     },
@@ -10994,6 +11148,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::WorksheetBuilder#pivot_tables": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::PivotTable]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::WorksheetBuilder#print_area": {
       "kind": "attr_reader",
       "signatures": [
@@ -11045,6 +11206,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::WorksheetBuilder#protected_ranges": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::ProtectedRange]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::WorksheetBuilder#row": {
       "kind": "method",
       "signatures": [
@@ -11056,6 +11224,13 @@
       "kind": "method",
       "signatures": [
         "(Integer row_index) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#row_breaks": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::PageBreak]"
       ],
       "deprecated": false
     },
@@ -11185,6 +11360,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::WorksheetBuilder#sparkline_groups": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::SparklineGroup]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::WorksheetBuilder#split_pane": {
       "kind": "method",
       "signatures": [
@@ -11242,10 +11424,24 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::WorksheetBuilder#tables": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Table]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::WorksheetBuilder#threaded_comment": {
       "kind": "method",
       "signatures": [
         "(String cell, String text, ?author: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#threaded_comments": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::ThreadedComment]"
       ],
       "deprecated": false
     }

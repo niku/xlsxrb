@@ -1252,6 +1252,27 @@ class DslHelpersTest < Test::Unit::TestCase
     }.each { |given, expected| assert_equal(expected, cf.call(**given), given.inspect) }
   end
 
+  test "hyperlinks_by_ref returns the links by the uppercase reference of their cell, the last one of a cell" do
+    link = Xlsxrb::Elements::Hyperlink
+    links = [
+      { cell: "a1", url: "https://example.com", display: "d", tooltip: "t", location: "S!A1" },
+      { cell: :b2, location: "S!B2" },
+      { cell: "A1", url: "https://example.org" },
+      { cell: "c3:d4", url: "https://example.net", other: 1 }
+    ]
+    by_ref = Xlsxrb::DslHelpers.hyperlinks_by_ref(links)
+    assert_equal(
+      { "A1" => link.new(url: "https://example.org"), "B2" => link.new(location: "S!B2"), "C3:D4" => link.new(url: "https://example.net") },
+      by_ref
+    )
+    assert_equal(%w[A1 B2 C3:D4], by_ref.keys)
+    assert_equal(
+      { "A1" => link.new(url: "https://example.com", display: "d", tooltip: "t", location: "S!A1") },
+      Xlsxrb::DslHelpers.hyperlinks_by_ref(links.first(1))
+    )
+    assert_equal({}, Xlsxrb::DslHelpers.hyperlinks_by_ref([]))
+  end
+
   test "formula_text removes one leading = from a String and returns another value as it is" do
     text = ->(formula) { Xlsxrb::DslHelpers.formula_text(formula) }
     assert_equal("A1>5", text.call("=A1>5"))

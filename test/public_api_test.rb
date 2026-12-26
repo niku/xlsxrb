@@ -579,14 +579,19 @@ class PublicApiTest < Test::Unit::TestCase
       sheet_calc_properties sheet_format sheet_properties sheet_protection sheet_view sort_state split_pane
     ]
     sheet_readers = %i[auto_filter background_image code_name columns fit_to_page? ignored_errors name phonetic_properties print_area state tab_color]
+    # What a stream keeps for a sheet is read while the sheet is the one being written.
+    sheet_collections = %i[
+      merged_cells hyperlinks tables data_validations conditional_formats comments threaded_comments sparkline_groups
+      pivot_tables row_breaks column_breaks protected_ranges cell_watches filter_columns
+    ]
 
     # Every public method is either in a table above or named here, so a new method has to be classified.
     internal = { Xlsxrb::WorksheetBuilder => %i[close defined_names snapshot styles],
                  Xlsxrb::StreamWriter => %i[cleanup! close compression_level current_sheet internal_sheet_setup shared_strings? start_sheet_entry] }
     { Xlsxrb::WorkbookBuilder => workbook_calls.keys + workbook_readers,
       Xlsxrb::StreamWriter => workbook_calls.keys + workbook_readers,
-      Xlsxrb::WorksheetBuilder => sheet_calls.keys + sheet_readers,
-      Xlsxrb::StreamWriter::WorksheetProxy => sheet_calls.keys + sheet_readers }.each do |klass, names|
+      Xlsxrb::WorksheetBuilder => sheet_calls.keys + sheet_readers + sheet_collections,
+      Xlsxrb::StreamWriter::WorksheetProxy => sheet_calls.keys + sheet_readers + sheet_collections }.each do |klass, names|
       # RBS runtime checks add a public alias for each method they wrap.
       public_methods = klass.public_instance_methods(false).reject { |name| name.to_s.include?("__RBS_TEST_") }
       assert_equal((names + internal.fetch(klass, [])).sort, public_methods.sort, klass.name)
@@ -609,7 +614,7 @@ class PublicApiTest < Test::Unit::TestCase
     end
     assert_same(built_sheet, builder["S"])
     (workbook_getters + workbook_readers - %i[[]]).each { |name| assert_nothing_raised("WorkbookBuilder##{name}") { builder.public_send(name) } }
-    (sheet_getters + sheet_readers).each { |name| assert_nothing_raised("WorksheetBuilder##{name}") { built_sheet.public_send(name) } }
+    (sheet_getters + sheet_readers + sheet_collections).each { |name| assert_nothing_raised("WorksheetBuilder##{name}") { built_sheet.public_send(name) } }
     assert_nil(builder.core_properties.title)
     assert_empty(builder.custom_properties)
     assert_nil(built_sheet.freeze_pane)
@@ -634,11 +639,102 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal("The workbook is closed: configure sheet 'S' and write its rows inside the block given to Xlsxrb.write", error.message, name.to_s)
     end
     (workbook_getters + workbook_readers - %i[[]]).each { |name| assert_nothing_raised("StreamWriter##{name}") { writer.public_send(name) } }
+    sheet_collections.each do |name|
+      error = assert_raise(Xlsxrb::Error, "WorksheetProxy##{name}") { written_sheet.public_send(name) }
+      assert_equal("The workbook is closed: configure sheet 'S' and write its rows inside the block given to Xlsxrb.write", error.message, name.to_s)
+    end
     assert_equal("S", writer["S"].name)
     assert_nil(writer.core_properties.title)
     assert_empty(writer.custom_properties)
     assert_equal(written, io.string)
     assert_equal([[1]], Xlsxrb.load(StringIO.new(written)).sheets[0].rows.map(&:values))
+  end
+
+  test "a sheet being built or streamed reads what it holds so far as the built worksheet holds it" do
+    read = {}
+    definition = lambda do |w|
+      w.style(:bold, bold: true)
+      w.sheet("S") do |s|
+        key = w.class
+        empty = { hyperlinks: {}, filter_columns: {} }
+        read[[key, :empty]] = SHEET_COLLECTION_READERS.to_h { |name| [name, s.public_send(name)] }
+        assert_equal(SHEET_COLLECTION_READERS.to_h { |name| [name, empty.fetch(name, [])] }, read[[key, :empty]])
+
+        s.row(%w[a b c d])
+        s.row([1, 2, 3, 4])
+        s.row([5, 6, 7, 8])
+        s.merge("F1:G2")
+        merged = s.merged_cells
+        s.merge("F4:G4")
+        # What was read is a copy: it is frozen and does not follow the sheet.
+        assert_equal([["F1:G2"], %w[F1:G2 F4:G4]], [merged, s.merged_cells])
+        s.hyperlink("a1", "https://example.com")
+        s.hyperlink("A1", "https://example.org", tooltip: "second")
+        s.hyperlink("B1:C1", location: "S!A1")
+        s.table("A1:D3", name: "T", columns: %w[a b c d], style: "TableStyleMedium2", show_row_stripes: true)
+        s.data_validation("E1:E5", type: :whole, operator: :between, formula1: "1", formula2: "10", prompt: "p")
+        s.conditional_format("A2:A3", type: :expression, formula: "A2>1", bold: true)
+        s.conditional_format("B2:B3", type: :data_bar)
+        s.comment("B1", "note", author: "me")
+        s.threaded_comment("C1", "thread", author: "me", id: "{00000000-0000-0000-0000-000000000001}", created_at: "2026-01-01T00:00:00Z")
+        s.sparkline_group(sparklines: [{ formula: "S!A2:D2", sqref: "H2" }], type: :column)
+        s.row_break(1)
+        s.column_break(2)
+        s.protected_range("R", "A1:B2")
+        s.cell_watch("A1")
+        s.auto_filter = "A1:D3"
+        s.filter_column(0, { type: :filters, values: ["1"] })
+        s.pivot_table("A1:D3", ref: "J1", name: "P", row_fields: [0], data_fields: [{ field: 1, name: "Sum" }])
+        read[key] = SHEET_COLLECTION_READERS.to_h { |name| [name, s.public_send(name)] }
+      end
+      w.sheet("Next") do |s|
+        s.merge("A1:B1")
+        assert_equal(["A1:B1"], s.merged_cells)
+        assert_equal({}, s.hyperlinks)
+      end
+    end
+    built = Xlsxrb.build(&definition)
+    Xlsxrb.write(StringIO.new, &definition)
+
+    sheet = built.sheet("S")
+    from_builder = read.fetch(Xlsxrb::WorkbookBuilder)
+    assert_equal(from_builder, read.fetch(Xlsxrb::StreamWriter))
+    from_builder.each do |name, held|
+      assert_true(Ractor.shareable?(held), name.to_s)
+      assert_false(held.empty?, name.to_s)
+    end
+    # The workbook gives a table its id, display name, and filter, and a rule its priority and its format, when it is built.
+    assigned = {
+      tables: sheet.tables.map { |table| table.with(id: nil, display_name: nil, auto_filter: nil) },
+      conditional_formats: [
+        Xlsxrb::Elements::ConditionalFormat.new(sqref: "A2:A3", type: :expression, formulas: ["A2>1"], bold: true),
+        Xlsxrb::Elements::ConditionalFormat.new(sqref: "B2:B3", type: :data_bar)
+      ]
+    }
+    SHEET_COLLECTION_READERS.each { |name| assert_equal(assigned.fetch(name) { sheet.public_send(name) }, from_builder.fetch(name), name.to_s) }
+    assert_equal(%w[A1 B1:C1], from_builder[:hyperlinks].keys)
+    assert_equal("https://example.org", from_builder[:hyperlinks]["A1"].url)
+  end
+
+  SHEET_COLLECTION_READERS = %i[
+    merged_cells hyperlinks tables data_validations conditional_formats comments threaded_comments sparkline_groups
+    pivot_tables row_breaks column_breaks protected_ranges cell_watches filter_columns
+  ].freeze
+
+  test "a stream sheet reads what it holds only while it is the sheet being written" do
+    first = nil
+    Xlsxrb.write(StringIO.new) do |w|
+      first = w.sheet("First")
+      first.merge("A1:B1")
+      assert_equal(["A1:B1"], first.merged_cells)
+      w.sheet("Second") do |second|
+        SHEET_COLLECTION_READERS.each do |name|
+          error = assert_raise(Xlsxrb::Error, name.to_s) { first.public_send(name) }
+          assert_equal("Sheet 'First' is no longer active. In streaming mode, you cannot write to a previous sheet.", error.message)
+        end
+        assert_equal([], second.merged_cells)
+      end
+    end
   end
 
   test "the ZIP writer raises Xlsxrb::Error when it is closed or has no entry open" do

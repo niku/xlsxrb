@@ -80,6 +80,15 @@ module Xlsxrb
       sqref
     end
 
+    # Returns the hyperlinks of +links+, the Hashes that hyperlink keeps for a sheet, by the uppercase
+    # reference of their cell, as a worksheet holds them. A later link of a cell replaces an earlier one.
+    #
+    # @api private
+    #: (Array[Hash[Symbol, untyped]] links) -> Hash[String, Elements::Hyperlink]
+    def self.hyperlinks_by_ref(links)
+      links.to_h { |link| [link.fetch(:cell).to_s.upcase, Elements::Hyperlink.new(**link.slice(:url, :display, :tooltip, :location))] }
+    end
+
     # Validates a hyperlink defines at least one non-empty target (url or location).
     #
     # @param url [Object] Target external URL.

@@ -1050,6 +1050,122 @@ module Xlsxrb
       # : () -> Array[Elements::IgnoredError]
       def ignored_errors: () -> Array[Elements::IgnoredError]
 
+      # Returns the merged cell ranges defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<String>] A frozen copy; {#merge} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      # : () -> Array[String]
+      def merged_cells: () -> Array[String]
+
+      # Returns the hyperlinks, by the uppercase reference of their cell defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Hash{String => Elements::Hyperlink}] A frozen copy; {#hyperlink} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      # : () -> Hash[String, Elements::Hyperlink]
+      def hyperlinks: () -> Hash[String, Elements::Hyperlink]
+
+      # Returns the tables defined for this worksheet so far, as a built worksheet holds them.
+      # The workbook gives a table its id, its display name, and the range of its filter when it is built,
+      # so they are not set here.
+      #
+      # @return [Array<Elements::Table>] A frozen copy; {#table} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      # : () -> Array[Elements::Table]
+      def tables: () -> Array[Elements::Table]
+
+      # Returns the data validation rules defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<Elements::DataValidation>] A frozen copy; {#data_validation} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      # : () -> Array[Elements::DataValidation]
+      def data_validations: () -> Array[Elements::DataValidation]
+
+      # Returns the conditional format rules defined for this worksheet so far, as a built worksheet holds them.
+      # The workbook gives a rule its priority and the index of its format when it is built, so they are not
+      # set here, and the font and fill options given with a rule are held as they were given.
+      #
+      # @return [Array<Elements::ConditionalFormat>] A frozen copy; {#conditional_format} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      # : () -> Array[Elements::ConditionalFormat]
+      def conditional_formats: () -> Array[Elements::ConditionalFormat]
+
+      # Returns the comments defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<Elements::Comment>] A frozen copy; {#comment} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      # : () -> Array[Elements::Comment]
+      def comments: () -> Array[Elements::Comment]
+
+      # Returns the threaded comments defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<Elements::ThreadedComment>] A frozen copy; {#threaded_comment} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      # : () -> Array[Elements::ThreadedComment]
+      def threaded_comments: () -> Array[Elements::ThreadedComment]
+
+      # Returns the sparkline groups defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<Elements::SparklineGroup>] A frozen copy; {#sparkline_group} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      # : () -> Array[Elements::SparklineGroup]
+      def sparkline_groups: () -> Array[Elements::SparklineGroup]
+
+      # Returns the pivot tables defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<Elements::PivotTable>] A frozen copy; {#pivot_table} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      # : () -> Array[Elements::PivotTable]
+      def pivot_tables: () -> Array[Elements::PivotTable]
+
+      # Returns the row page breaks defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<Elements::PageBreak>] A frozen copy; {#row_break} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      # : () -> Array[Elements::PageBreak]
+      def row_breaks: () -> Array[Elements::PageBreak]
+
+      # Returns the column page breaks defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<Elements::PageBreak>] A frozen copy; {#column_break} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      # : () -> Array[Elements::PageBreak]
+      def column_breaks: () -> Array[Elements::PageBreak]
+
+      # Returns the protected ranges defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<Elements::ProtectedRange>] A frozen copy; {#protected_range} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      # : () -> Array[Elements::ProtectedRange]
+      def protected_ranges: () -> Array[Elements::ProtectedRange]
+
+      # Returns the watched cells defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<String>] A frozen copy; {#cell_watch} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      # : () -> Array[String]
+      def cell_watches: () -> Array[String]
+
+      # Returns the filter criteria of the auto filter, by 0-based column index defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Hash{Integer => Elements::FilterColumn}] A frozen copy; {#filter_column} adds to the sheet.
+      # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
+      # @api public
+      # : () -> Hash[Integer, Elements::FilterColumn]
+      def filter_columns: () -> Hash[Integer, Elements::FilterColumn]
+
       # Gets phonetic (furigana) guide properties for the sheet.
       #
       # @return [Elements::PhoneticProperties, nil]
@@ -1432,6 +1548,10 @@ module Xlsxrb
     def _sheet_ignored_error: (untyped sqref, **untyped opts) -> untyped
 
     def _sheet_ignored_errors: () -> untyped
+
+    # Returns what a built worksheet holds under +reader+ for the values the stream keeps for the current sheet.
+    # : (Symbol reader) -> untyped
+    def _sheet_held_as: (Symbol reader) -> untyped
 
     def _sheet_phonetic_properties: () -> untyped
 
