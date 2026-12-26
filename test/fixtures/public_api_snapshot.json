@@ -144,7 +144,23 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::DrawingAutofit": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingBlur": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingBullet": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::DrawingColor": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingEffects": {
       "kind": "class",
       "deprecated": false
     },
@@ -152,7 +168,23 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::DrawingFont": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingGlow": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::DrawingGradient": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingInnerShadow": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingInsets": {
       "kind": "class",
       "deprecated": false
     },
@@ -160,7 +192,47 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::DrawingOuterShadow": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingParagraph": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::DrawingPattern": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingReflection": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingSoftEdge": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingSpacing": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTabStop": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextParagraph": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextRun": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextWarp": {
       "kind": "class",
       "deprecated": false
     },
@@ -4037,6 +4109,104 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::DrawingAutofit#font_scale": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingAutofit#line_spacing_reduction": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingAutofit#type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingBlur#grow": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingBlur#grow?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingBlur#radius": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingBullet#auto_type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingBullet#character": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingBullet#color": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingColor?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingBullet#font_name": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingBullet#size": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingBullet#size_percent": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingBullet#start_at": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingBullet#type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::DrawingColor#alpha": {
       "kind": "attr_reader",
       "signatures": [
@@ -4062,6 +4232,48 @@
       "kind": "attr_reader",
       "signatures": [
         "Array[Hash[Symbol, untyped]]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingEffects#blur": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingBlur?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingEffects#glow": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingGlow?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingEffects#inner_shadow": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingInnerShadow?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingEffects#outer_shadow": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingOuterShadow?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingEffects#reflection": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingReflection?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingEffects#soft_edge": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingSoftEdge?"
       ],
       "deprecated": false
     },
@@ -4097,6 +4309,286 @@
       "kind": "attr_reader",
       "signatures": [
         "Elements::DrawingPattern?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#alternative_language": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#baseline": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#bold": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#bold?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#bookmark": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#capitals": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#color": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingColor?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#complex_script_font": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#dirty": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#dirty?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#east_asian_font": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#effects": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingEffects?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#error": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#error?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#highlight": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingColor?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#italic": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#italic?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#kerning": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#kumimoji": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#kumimoji?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#language": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingLine?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#name": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#no_proof": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#no_proof?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#normalize_height": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#normalize_height?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#size": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#smart_tag_clean": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#smart_tag_clean?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#spacing": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#strike": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#symbol_font": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#underline": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#underline_fill_follows_text": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#underline_fill_follows_text?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#underline_line_follows_text": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingFont#underline_line_follows_text?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingGlow#color": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingColor?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingGlow#radius": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
       ],
       "deprecated": false
     },
@@ -4167,6 +4659,62 @@
       "kind": "method",
       "signatures": [
         "() -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingInnerShadow#blur_radius": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingInnerShadow#color": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingColor?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingInnerShadow#direction": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingInnerShadow#distance": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingInsets#bottom": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingInsets#left": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingInsets#right": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingInsets#top": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
       ],
       "deprecated": false
     },
@@ -4261,6 +4809,188 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::DrawingOuterShadow#alignment": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingOuterShadow#blur_radius": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingOuterShadow#color": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingColor?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingOuterShadow#direction": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingOuterShadow#distance": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingOuterShadow#rotate_with_shape": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingOuterShadow#rotate_with_shape?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingParagraph#alignment": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingParagraph#bullet": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingBullet?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingParagraph#default_font": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFont?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingParagraph#default_tab_size": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingParagraph#east_asian_line_break": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingParagraph#east_asian_line_break?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingParagraph#font_alignment": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingParagraph#hanging_punctuation": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingParagraph#hanging_punctuation?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingParagraph#indent": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingParagraph#latin_line_break": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingParagraph#latin_line_break?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingParagraph#level": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingParagraph#margin_left": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingParagraph#margin_right": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingParagraph#rtl": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingParagraph#rtl?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingParagraph#spacing": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingSpacing?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingParagraph#tab_stops": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[Elements::DrawingTabStop]?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::DrawingPattern#background_color": {
       "kind": "attr_reader",
       "signatures": [
@@ -4276,6 +5006,391 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::DrawingPattern#preset": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingReflection#alignment": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingReflection#blur_radius": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingReflection#direction": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingReflection#distance": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingReflection#end_alpha": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingReflection#fade_direction": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingReflection#rotate_with_shape": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingReflection#rotate_with_shape?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingReflection#scale_x": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingReflection#scale_y": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingReflection#skew_x": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingReflection#skew_y": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingReflection#start_alpha": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingSoftEdge#radius": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingSpacing#after": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingSpacing#after_percent": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingSpacing#before": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingSpacing#before_percent": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingSpacing#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingSpacing#line_percent": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTabStop#alignment": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTabStop#position": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#anchor": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#anchor_center": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#anchor_center?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#autofit": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingAutofit?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#column_count": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#column_spacing": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#compatible_line_spacing": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#compatible_line_spacing?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#force_anti_alias": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#force_anti_alias?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#from_word_art": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#from_word_art?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#horizontal_overflow": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#insets": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingInsets?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#rotation": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#rtl_columns": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#rtl_columns?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#spacing_first_last_paragraph": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#spacing_first_last_paragraph?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#upright": {
+      "kind": "attr_reader",
+      "signatures": [
+        "bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#upright?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#vertical": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#vertical_overflow": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#warp": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingTextWarp?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextBody#wrap": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextParagraph#end_paragraph_font": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFont?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextParagraph#font": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFont?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextParagraph#paragraph": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingParagraph?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextParagraph#runs": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[Elements::DrawingTextRun]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextParagraph#text": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextRun#font": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFont?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextRun#text": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTextWarp#preset": {
       "kind": "attr_reader",
       "signatures": [
         "(Symbol | String)?"

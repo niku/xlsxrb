@@ -43,12 +43,30 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::DefinedName
   cover Xlsxrb::Elements::DimensionBounds
   cover Xlsxrb::Elements::DifferentialFormat
+  cover Xlsxrb::Elements::DrawingAutofit
+  cover Xlsxrb::Elements::DrawingBlur
+  cover Xlsxrb::Elements::DrawingBullet
   cover Xlsxrb::Elements::DrawingColor
+  cover Xlsxrb::Elements::DrawingEffects
   cover Xlsxrb::Elements::DrawingFill
+  cover Xlsxrb::Elements::DrawingFont
+  cover Xlsxrb::Elements::DrawingGlow
   cover Xlsxrb::Elements::DrawingGradient
+  cover Xlsxrb::Elements::DrawingInnerShadow
+  cover Xlsxrb::Elements::DrawingInsets
   cover Xlsxrb::Elements::DrawingLine
+  cover Xlsxrb::Elements::DrawingOuterShadow
+  cover Xlsxrb::Elements::DrawingParagraph
   cover Xlsxrb::Elements::DrawingParts
   cover Xlsxrb::Elements::DrawingPattern
+  cover Xlsxrb::Elements::DrawingReflection
+  cover Xlsxrb::Elements::DrawingSoftEdge
+  cover Xlsxrb::Elements::DrawingSpacing
+  cover Xlsxrb::Elements::DrawingTabStop
+  cover Xlsxrb::Elements::DrawingTextBody
+  cover Xlsxrb::Elements::DrawingTextParagraph
+  cover Xlsxrb::Elements::DrawingTextRun
+  cover Xlsxrb::Elements::DrawingTextWarp
   cover Xlsxrb::Elements::DrawingUnits
   cover Xlsxrb::Elements::Enums
   cover Xlsxrb::Elements::Fill
@@ -4369,6 +4387,7 @@ class ElementsTest < Test::Unit::TestCase
       Xlsxrb::Elements::DrawingColor, Xlsxrb::Elements::DrawingPattern, Xlsxrb::Elements::DrawingGradient, Xlsxrb::Elements::DrawingFill,
       Xlsxrb::Elements::DrawingLine
     ].freeze
+    drawing_members = drawing_part_members
     drawing_value_for = lambda do |attr, seed|
       drawing_color = Xlsxrb::Elements::DrawingColor.new(rgb: format("%06X", seed))
       case attr
@@ -4387,6 +4406,18 @@ class ElementsTest < Test::Unit::TestCase
     end
     sample_value_for = lambda do |klass, attr, seed|
       return drawing_value_for.call(attr, seed) if drawing_classes.include?(klass)
+
+      if drawing_members.key?(klass)
+        held = drawing_members.dig(klass, attr).last
+        case held
+        when Float then return seed + 0.5
+        when Integer then return seed
+        when true, false then return seed.even?
+        when Symbol, String then return "v#{seed}"
+        when Xlsxrb::Elements::DrawingBlur then return Xlsxrb::Elements::DrawingBlur.new(radius: seed)
+        else return held
+        end
+      end
       return ["f#{seed}"] if attr == :formulas
       return [{ name: "Col#{seed}" }] if attr == :columns && klass == Xlsxrb::Elements::Table
       return { name: "Style#{seed}" } if attr == :style_info
@@ -4439,7 +4470,7 @@ class ElementsTest < Test::Unit::TestCase
       val if val.is_a?(Class) && val.include?(Xlsxrb::Elements::MetadataRecord)
     end.uniq
 
-    assert_equal(69, metadata_classes.size)
+    assert_equal(87, metadata_classes.size)
 
     empty_defaults = {
       [Xlsxrb::Elements::FreezePane, :state] => :frozen,
@@ -6499,6 +6530,126 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(fill_class.new(color: { scheme: :accent1, alpha: 50, transforms: [{ type: :luminance_modulation, value: 75 }] }), solid)
     assert_equal(fill_class.new(gradient: { stops: [{ position: 0, color: "FF0000" }], angle: 90, scaled: false }), fill_class.from_ooxml(gradient: held_gradient, pattern: held_pattern))
     assert_equal(fill_class.new(pattern: { preset: :percent5, foreground_color: "FF0000" }), fill_class.from_ooxml(pattern: held_pattern))
+  end
+
+  # The members of each value object of the effects and the text of a shape: for each, a value
+  # as a caller gives it and the value the object holds for it.
+  def drawing_part_members
+    elements = Xlsxrb::Elements
+    number = [3, 3.0]
+    color = ["FF0000", elements::DrawingColor.new(rgb: "FF0000")]
+    corner = ["tl", :top_left]
+    font = [{ size: 9 }, elements::DrawingFont.new(size: 9)]
+    effects = [{ glow: { radius: 1 } }, elements::DrawingEffects.new(glow: { radius: 1 })]
+    flag = [true, true]
+    {
+      elements::DrawingOuterShadow => { blur_radius: number, distance: number, direction: number, alignment: corner, rotate_with_shape: flag, color: color },
+      elements::DrawingInnerShadow => { blur_radius: number, distance: number, direction: number, color: color },
+      elements::DrawingGlow => { radius: number, color: color },
+      elements::DrawingSoftEdge => { radius: number },
+      elements::DrawingReflection => {
+        blur_radius: number, start_alpha: number, end_alpha: number, distance: number, direction: number, fade_direction: number,
+        scale_x: number, scale_y: number, skew_x: number, skew_y: number, alignment: corner, rotate_with_shape: flag
+      },
+      elements::DrawingBlur => { radius: number, grow: flag },
+      elements::DrawingEffects => {
+        blur: [{ radius: 1 }, elements::DrawingBlur.new(radius: 1)], glow: [{ radius: 1 }, elements::DrawingGlow.new(radius: 1)],
+        inner_shadow: [{ distance: 1 }, elements::DrawingInnerShadow.new(distance: 1)], outer_shadow: [{ distance: 1 }, elements::DrawingOuterShadow.new(distance: 1)],
+        reflection: [{ distance: 1 }, elements::DrawingReflection.new(distance: 1)], soft_edge: [{ radius: 1 }, elements::DrawingSoftEdge.new(radius: 1)]
+      },
+      elements::DrawingFont => {
+        bold: flag, italic: flag, size: number, underline: ["wavyDbl", :wavy_double], strike: ["dblStrike", :double_strike], baseline: number,
+        spacing: number, kerning: number, capitals: ["all", :all], language: %w[en-US en-US], alternative_language: %w[ja-JP ja-JP], no_proof: flag,
+        normalize_height: flag, kumimoji: flag, dirty: flag, smart_tag_clean: flag, error: flag, bookmark: %w[mark mark], color: color, highlight: color,
+        name: %w[Arial Arial], east_asian_font: %w[Meiryo Meiryo], complex_script_font: %w[Tahoma Tahoma], symbol_font: %w[Wingdings Wingdings],
+        underline_line_follows_text: flag, underline_fill_follows_text: flag, line: [{ width: 1 }, elements::DrawingLine.new(width: 1)], effects: effects
+      },
+      elements::DrawingInsets => { left: number, top: number, right: number, bottom: number },
+      elements::DrawingAutofit => { type: ["normal", :normal], font_scale: number, line_spacing_reduction: number },
+      elements::DrawingTextWarp => { preset: ["textArchUp", :text_arch_up] },
+      elements::DrawingTextBody => {
+        rotation: number, wrap: ["square", :square], anchor: ["ctr", :center], anchor_center: flag, vertical_overflow: ["ellipsis", :ellipsis],
+        horizontal_overflow: ["clip", :clip], spacing_first_last_paragraph: flag, column_count: [2, 2], column_spacing: number, rtl_columns: flag,
+        from_word_art: flag, upright: flag, compatible_line_spacing: flag, force_anti_alias: flag, vertical: ["eaVert", :east_asian_vertical],
+        insets: [{ left: 1 }, elements::DrawingInsets.new(left: 1)], warp: [{ preset: "textPlain" }, elements::DrawingTextWarp.new(preset: :text_plain)],
+        autofit: [{ type: "none" }, elements::DrawingAutofit.new(type: :none)]
+      },
+      elements::DrawingSpacing => { line: number, line_percent: number, before: number, before_percent: number, after: number, after_percent: number },
+      elements::DrawingTabStop => { position: number, alignment: ["dec", :decimal] },
+      elements::DrawingBullet => {
+        type: ["auto", :auto_number], character: %w[* *], auto_type: ["arabicPeriod", :arabic_period], start_at: [3, 3], color: color, size: number,
+        size_percent: number, font_name: %w[Arial Arial]
+      },
+      elements::DrawingParagraph => {
+        alignment: ["ctr", :center], font_alignment: ["base", :baseline], default_tab_size: number, margin_left: number, margin_right: number, indent: number,
+        spacing: [{ line: 1 }, elements::DrawingSpacing.new(line: 1)], rtl: flag, east_asian_line_break: flag, latin_line_break: flag, hanging_punctuation: flag,
+        tab_stops: [[{ position: 1 }], [elements::DrawingTabStop.new(position: 1)]], bullet: [{ character: "*" }, elements::DrawingBullet.new(character: "*")],
+        level: [2, 2], default_font: font
+      },
+      elements::DrawingTextRun => { text: %w[run run], font: font },
+      elements::DrawingTextParagraph => {
+        text: %w[text text], runs: [[{ text: "run" }], [elements::DrawingTextRun.new(text: "run")]], font: font,
+        paragraph: [{ level: 1 }, elements::DrawingParagraph.new(level: 1)], end_paragraph_font: font
+      }
+    }
+  end
+
+  test "the value objects of the effects and the text of a shape hold points, percent, degrees, and canonical Symbols" do
+    drawing_part_members.each do |klass, members|
+      assert_equal(members.keys, klass.new.deconstruct_keys(nil).keys, klass.name)
+      members.each do |name, (given, held)|
+        part = klass.new(name => given)
+        assert_equal(held, part.public_send(name), "#{klass}##{name}")
+        assert_instance_of(held.class, part.public_send(name), "#{klass}##{name}")
+        assert_equal([name], part.to_h.keys)
+        assert_equal(part, klass.new(**part.to_h))
+        assert_nil(klass.new.public_send(name))
+      end
+      part = klass.new(**members.transform_values(&:first))
+      assert_equal(members.transform_values(&:last), part.deconstruct_keys(nil))
+      assert_equal(part, klass.new(**part.to_h))
+      assert_true(Ractor.shareable?(part), klass.name)
+      assert_raise(ArgumentError.new("unknown keyword: :zz for #{klass}")) { klass.new(zz: 1) }
+    end
+  end
+
+  test "a value object of the effects or the text of a shape names the part that is not one" do
+    drawing_part_members.each do |klass, members|
+      members.each do |name, (_given, held)|
+        case held
+        when Xlsxrb::Elements::DrawingColor
+          assert_raise(ArgumentError.new("invalid drawing color: 5")) { klass.new(name => 5) }
+        when Array
+          part = held.first.class.name.delete_prefix("Xlsxrb::")
+          assert_raise(ArgumentError.new("#{name} must hold #{part} or Hash values (got 5)")) { klass.new(name => [5]) }
+          assert_same(held.first, klass.new(name => held).public_send(name).first)
+        when Xlsxrb::Elements::MetadataRecord
+          part = held.class.name.delete_prefix("Xlsxrb::")
+          assert_raise(ArgumentError.new("#{name} must be an #{part}, a Hash, or nil (got 5)")) { klass.new(name => 5) }
+          assert_same(held, klass.new(name => held).public_send(name))
+        end
+      end
+    end
+  end
+
+  test "a flag of the effects or the text of a shape that is not given has the default of the schema" do
+    default_true = {
+      Xlsxrb::Elements::DrawingOuterShadow => %i[rotate_with_shape], Xlsxrb::Elements::DrawingReflection => %i[rotate_with_shape],
+      Xlsxrb::Elements::DrawingBlur => %i[grow], Xlsxrb::Elements::DrawingFont => %i[dirty smart_tag_clean],
+      Xlsxrb::Elements::DrawingParagraph => %i[east_asian_line_break latin_line_break]
+    }
+    drawing_part_members.each do |klass, members|
+      members.each do |name, (_given, held)|
+        assert_equal(held.equal?(true), klass.method_defined?(:"#{name}?"), "#{klass}##{name}?")
+        next unless held.equal?(true)
+
+        assert_equal(default_true.fetch(klass, []).include?(name), klass.new.public_send(:"#{name}?"), "#{klass}##{name}?")
+        assert_equal(false, klass.new(name => false).public_send(:"#{name}?"))
+        assert_equal(false, klass.new(name => false).public_send(name))
+        assert_equal(true, klass.new(name => true).public_send(:"#{name}?"))
+        assert_equal(true, klass.new(name => 1).public_send(:"#{name}?")) unless defined?(RBS::Test)
+      end
+    end
   end
 
   test "DrawingLine holds the parts of a line in points, percent, and canonical Symbols" do

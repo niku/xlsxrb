@@ -530,5 +530,1139 @@ module Xlsxrb
         new(**parts) unless parts.empty?
       end
     end
+
+    # An outer shadow: the shadow a shape, or its text, throws on what is behind it.
+    #
+    # @example
+    #   shadow = Elements::DrawingOuterShadow.new(blur_radius: 4, distance: 3, direction: 45, color: { rgb: "000000", alpha: 40 })
+    #   shadow.distance    #=> 3.0
+    #   shadow.color.alpha #=> 40.0
+    #
+    # @api public
+    class DrawingOuterShadow
+      include MetadataRecord
+
+      value_attributes :blur_radius, :distance, :direction, :alignment, :rotate_with_shape, :color
+
+      # Radius of the blur in points, or nil.
+      attr_reader :blur_radius #: Float?
+      # Distance of the shadow in points, or nil.
+      attr_reader :distance #: Float?
+      # Direction of the shadow in degrees, clockwise from the right, or nil.
+      attr_reader :direction #: Float?
+      # Point of the shape the shadow is aligned to, such as +:top_left+ or +:center+, or nil.
+      attr_reader :alignment #: (Symbol | String)?
+      # Whether the shadow turns with the shape, or nil.
+      attr_reader :rotate_with_shape #: bool?
+      # Color of the shadow, or nil.
+      attr_reader :color #: Elements::DrawingColor?
+
+      # @param blur_radius [Numeric, nil] Radius of the blur in points; kept as a Float.
+      # @param distance [Numeric, nil] Distance of the shadow in points; kept as a Float.
+      # @param direction [Numeric, nil] Direction of the shadow in degrees, clockwise from the right; kept as
+      #   a Float.
+      # @param alignment [Symbol, String, nil] Point of the shape the shadow is aligned to, such as
+      #   +:top_left+ or +:center+; an OOXML name becomes its Symbol.
+      # @param rotate_with_shape [Boolean, nil] Whether the shadow turns with the shape.
+      # @param color [Elements::DrawingColor, Hash, String, nil] Color of the shadow.
+      # @raise [ArgumentError] If a color is not a color.
+      #: (?blur_radius: Numeric?, ?distance: Numeric?, ?direction: Numeric?, ?alignment: (Symbol | String)?, ?rotate_with_shape: bool?, ?color: untyped) -> void
+      def initialize(blur_radius: nil, distance: nil, direction: nil, alignment: nil, rotate_with_shape: nil, color: nil)
+        @blur_radius = MetadataRecord.float(blur_radius)
+        @distance = MetadataRecord.float(distance)
+        @direction = MetadataRecord.float(direction)
+        @alignment = Enums.from_xml(:rect_alignment, alignment)
+        @rotate_with_shape = rotate_with_shape
+        @color = DrawingColor.normalize(color)
+        freeze
+      end
+
+      # Returns whether the shadow turns with the shape. true when nothing is given, as in ECMA-376.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def rotate_with_shape?
+        @rotate_with_shape.nil? || @rotate_with_shape ? true : false
+      end
+    end
+
+    # An inner shadow: the shadow the edge of a shape, or of its text, throws inside it.
+    #
+    # @example
+    #   shadow = Elements::DrawingInnerShadow.new(blur_radius: 4, distance: 3, direction: 225, color: "000000")
+    #   shadow.direction #=> 225.0
+    #
+    # @api public
+    class DrawingInnerShadow
+      include MetadataRecord
+
+      value_attributes :blur_radius, :distance, :direction, :color
+
+      # Radius of the blur in points, or nil.
+      attr_reader :blur_radius #: Float?
+      # Distance of the shadow in points, or nil.
+      attr_reader :distance #: Float?
+      # Direction of the shadow in degrees, clockwise from the right, or nil.
+      attr_reader :direction #: Float?
+      # Color of the shadow, or nil.
+      attr_reader :color #: Elements::DrawingColor?
+
+      # @param blur_radius [Numeric, nil] Radius of the blur in points; kept as a Float.
+      # @param distance [Numeric, nil] Distance of the shadow in points; kept as a Float.
+      # @param direction [Numeric, nil] Direction of the shadow in degrees, clockwise from the right; kept as
+      #   a Float.
+      # @param color [Elements::DrawingColor, Hash, String, nil] Color of the shadow.
+      # @raise [ArgumentError] If a color is not a color.
+      #: (?blur_radius: Numeric?, ?distance: Numeric?, ?direction: Numeric?, ?color: untyped) -> void
+      def initialize(blur_radius: nil, distance: nil, direction: nil, color: nil)
+        @blur_radius = MetadataRecord.float(blur_radius)
+        @distance = MetadataRecord.float(distance)
+        @direction = MetadataRecord.float(direction)
+        @color = DrawingColor.normalize(color)
+        freeze
+      end
+    end
+
+    # A glow around the edge of a shape or of its text.
+    #
+    # @example
+    #   glow = Elements::DrawingGlow.new(radius: 5, color: { scheme: :accent1, alpha: 40 })
+    #   glow.radius       #=> 5.0
+    #   glow.color.scheme #=> :accent1
+    #
+    # @api public
+    class DrawingGlow
+      include MetadataRecord
+
+      value_attributes :radius, :color
+
+      # Radius of the glow in points, or nil.
+      attr_reader :radius #: Float?
+      # Color of the glow, or nil.
+      attr_reader :color #: Elements::DrawingColor?
+
+      # @param radius [Numeric, nil] Radius of the glow in points; kept as a Float.
+      # @param color [Elements::DrawingColor, Hash, String, nil] Color of the glow.
+      # @raise [ArgumentError] If a color is not a color.
+      #: (?radius: Numeric?, ?color: untyped) -> void
+      def initialize(radius: nil, color: nil)
+        @radius = MetadataRecord.float(radius)
+        @color = DrawingColor.normalize(color)
+        freeze
+      end
+    end
+
+    # A soft edge: the edge of a shape, or of its text, fades out.
+    #
+    # @example
+    #   Elements::DrawingSoftEdge.new(radius: 2).radius #=> 2.0
+    #
+    # @api public
+    class DrawingSoftEdge
+      include MetadataRecord
+
+      value_attributes :radius
+
+      # Width of the edge that fades out in points, or nil.
+      attr_reader :radius #: Float?
+
+      # @param radius [Numeric, nil] Width of the edge that fades out in points; kept as a Float.
+      #: (?radius: Numeric?) -> void
+      def initialize(radius: nil)
+        @radius = MetadataRecord.float(radius)
+        freeze
+      end
+    end
+
+    # A reflection of a shape or of its text.
+    #
+    # @example
+    #   reflection = Elements::DrawingReflection.new(start_alpha: 50, end_alpha: 0, direction: 90, scale_y: -100)
+    #   reflection.start_alpha #=> 50.0
+    #   reflection.scale_y     #=> -100.0
+    #
+    # @api public
+    class DrawingReflection
+      include MetadataRecord
+
+      value_attributes(
+        :blur_radius, :start_alpha, :end_alpha, :distance, :direction, :fade_direction, :scale_x, :scale_y, :skew_x,
+        :skew_y, :alignment, :rotate_with_shape
+      )
+
+      # Radius of the blur in points, or nil.
+      attr_reader :blur_radius #: Float?
+      # Opacity at the start of the reflection in percent, or nil.
+      attr_reader :start_alpha #: Float?
+      # Opacity at the end of the reflection in percent, or nil.
+      attr_reader :end_alpha #: Float?
+      # Distance of the reflection in points, or nil.
+      attr_reader :distance #: Float?
+      # Direction of the reflection in degrees, or nil.
+      attr_reader :direction #: Float?
+      # Direction in which the reflection fades in degrees, or nil.
+      attr_reader :fade_direction #: Float?
+      # Horizontal scale in percent, or nil.
+      attr_reader :scale_x #: Float?
+      # Vertical scale in percent; a negative one mirrors, or nil.
+      attr_reader :scale_y #: Float?
+      # Horizontal skew in degrees, or nil.
+      attr_reader :skew_x #: Float?
+      # Vertical skew in degrees, or nil.
+      attr_reader :skew_y #: Float?
+      # Point of the shape the reflection is aligned to, such as +:bottom_left+, or nil.
+      attr_reader :alignment #: (Symbol | String)?
+      # Whether the reflection turns with the shape, or nil.
+      attr_reader :rotate_with_shape #: bool?
+
+      # @param blur_radius [Numeric, nil] Radius of the blur in points; kept as a Float.
+      # @param start_alpha [Numeric, nil] Opacity at the start of the reflection in percent; kept as a Float.
+      # @param end_alpha [Numeric, nil] Opacity at the end of the reflection in percent; kept as a Float.
+      # @param distance [Numeric, nil] Distance of the reflection in points; kept as a Float.
+      # @param direction [Numeric, nil] Direction of the reflection in degrees; kept as a Float.
+      # @param fade_direction [Numeric, nil] Direction in which the reflection fades in degrees; kept as a
+      #   Float.
+      # @param scale_x [Numeric, nil] Horizontal scale in percent; kept as a Float.
+      # @param scale_y [Numeric, nil] Vertical scale in percent; a negative one mirrors; kept as a Float.
+      # @param skew_x [Numeric, nil] Horizontal skew in degrees; kept as a Float.
+      # @param skew_y [Numeric, nil] Vertical skew in degrees; kept as a Float.
+      # @param alignment [Symbol, String, nil] Point of the shape the reflection is aligned to, such as
+      #   +:bottom_left+; an OOXML name becomes its Symbol.
+      # @param rotate_with_shape [Boolean, nil] Whether the reflection turns with the shape.
+      #: (?blur_radius: Numeric?, ?start_alpha: Numeric?, ?end_alpha: Numeric?, ?distance: Numeric?, ?direction: Numeric?, ?fade_direction: Numeric?, ?scale_x: Numeric?, ?scale_y: Numeric?, ?skew_x: Numeric?, ?skew_y: Numeric?, ?alignment: (Symbol | String)?, ?rotate_with_shape: bool?) -> void
+      def initialize(blur_radius: nil, start_alpha: nil, end_alpha: nil, distance: nil, direction: nil, fade_direction: nil, scale_x: nil, scale_y: nil, skew_x: nil, skew_y: nil, alignment: nil, rotate_with_shape: nil)
+        @blur_radius = MetadataRecord.float(blur_radius)
+        @start_alpha = MetadataRecord.float(start_alpha)
+        @end_alpha = MetadataRecord.float(end_alpha)
+        @distance = MetadataRecord.float(distance)
+        @direction = MetadataRecord.float(direction)
+        @fade_direction = MetadataRecord.float(fade_direction)
+        @scale_x = MetadataRecord.float(scale_x)
+        @scale_y = MetadataRecord.float(scale_y)
+        @skew_x = MetadataRecord.float(skew_x)
+        @skew_y = MetadataRecord.float(skew_y)
+        @alignment = Enums.from_xml(:rect_alignment, alignment)
+        @rotate_with_shape = rotate_with_shape
+        freeze
+      end
+
+      # Returns whether the reflection turns with the shape. true when nothing is given, as in ECMA-376.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def rotate_with_shape?
+        @rotate_with_shape.nil? || @rotate_with_shape ? true : false
+      end
+    end
+
+    # A blur of a whole shape or of its text.
+    #
+    # @example
+    #   Elements::DrawingBlur.new(radius: 3, grow: false).radius #=> 3.0
+    #
+    # @api public
+    class DrawingBlur
+      include MetadataRecord
+
+      value_attributes :radius, :grow
+
+      # Radius of the blur in points, or nil.
+      attr_reader :radius #: Float?
+      # Whether the bounds of the part grow with the blur, or nil.
+      attr_reader :grow #: bool?
+
+      # @param radius [Numeric, nil] Radius of the blur in points; kept as a Float.
+      # @param grow [Boolean, nil] Whether the bounds of the part grow with the blur.
+      #: (?radius: Numeric?, ?grow: bool?) -> void
+      def initialize(radius: nil, grow: nil)
+        @radius = MetadataRecord.float(radius)
+        @grow = grow
+        freeze
+      end
+
+      # Returns whether the bounds of the part grow with the blur. true when nothing is given, as in ECMA-376.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def grow?
+        @grow.nil? || @grow ? true : false
+      end
+    end
+
+    # The effects of a shape or of its text.
+    #
+    # @example
+    #   effects = Elements::DrawingEffects.new(glow: { radius: 5, color: "FFC000" }, soft_edge: { radius: 2 })
+    #   effects.glow.radius  #=> 5.0
+    #   effects.outer_shadow #=> nil
+    #
+    # @api public
+    class DrawingEffects
+      include MetadataRecord
+
+      value_attributes :blur, :glow, :inner_shadow, :outer_shadow, :reflection, :soft_edge
+
+      # Blur, or nil.
+      attr_reader :blur #: Elements::DrawingBlur?
+      # Glow, or nil.
+      attr_reader :glow #: Elements::DrawingGlow?
+      # Inner shadow, or nil.
+      attr_reader :inner_shadow #: Elements::DrawingInnerShadow?
+      # Outer shadow, or nil.
+      attr_reader :outer_shadow #: Elements::DrawingOuterShadow?
+      # Reflection, or nil.
+      attr_reader :reflection #: Elements::DrawingReflection?
+      # Soft edge, or nil.
+      attr_reader :soft_edge #: Elements::DrawingSoftEdge?
+
+      # @param blur [Elements::DrawingBlur, Hash, nil] Blur.
+      # @param glow [Elements::DrawingGlow, Hash, nil] Glow.
+      # @param inner_shadow [Elements::DrawingInnerShadow, Hash, nil] Inner shadow.
+      # @param outer_shadow [Elements::DrawingOuterShadow, Hash, nil] Outer shadow.
+      # @param reflection [Elements::DrawingReflection, Hash, nil] Reflection.
+      # @param soft_edge [Elements::DrawingSoftEdge, Hash, nil] Soft edge.
+      # @raise [ArgumentError] If a part is neither its class, a Hash of its keywords, nor nil.
+      #: (?blur: untyped, ?glow: untyped, ?inner_shadow: untyped, ?outer_shadow: untyped, ?reflection: untyped, ?soft_edge: untyped) -> void
+      def initialize(blur: nil, glow: nil, inner_shadow: nil, outer_shadow: nil, reflection: nil, soft_edge: nil)
+        @blur = MetadataRecord.part(DrawingBlur, :blur, blur)
+        @glow = MetadataRecord.part(DrawingGlow, :glow, glow)
+        @inner_shadow = MetadataRecord.part(DrawingInnerShadow, :inner_shadow, inner_shadow)
+        @outer_shadow = MetadataRecord.part(DrawingOuterShadow, :outer_shadow, outer_shadow)
+        @reflection = MetadataRecord.part(DrawingReflection, :reflection, reflection)
+        @soft_edge = MetadataRecord.part(DrawingSoftEdge, :soft_edge, soft_edge)
+        freeze
+      end
+    end
+
+    # The font of the text of a shape, and the other properties of its characters.
+    #
+    # @example
+    #   font = Elements::DrawingFont.new(name: "Arial", size: 10.5, bold: true, color: { scheme: :accent1 })
+    #   font.size         #=> 10.5
+    #   font.bold?        #=> true
+    #   font.color.scheme #=> :accent1
+    #
+    # @api public
+    class DrawingFont
+      include MetadataRecord
+
+      value_attributes(
+        :bold, :italic, :size, :underline, :strike, :baseline, :spacing, :kerning, :capitals, :language,
+        :alternative_language, :no_proof, :normalize_height, :kumimoji, :dirty, :smart_tag_clean, :error, :bookmark,
+        :color, :highlight, :name, :east_asian_font, :complex_script_font, :symbol_font, :underline_line_follows_text,
+        :underline_fill_follows_text, :line, :effects
+      )
+
+      # Whether the text is bold, or nil.
+      attr_reader :bold #: bool?
+      # Whether the text is italic, or nil.
+      attr_reader :italic #: bool?
+      # Size in points, or nil.
+      attr_reader :size #: Float?
+      # Underline, such as +:single+ or +:wavy_double+, or nil.
+      attr_reader :underline #: (Symbol | String)?
+      # Strikethrough (+:no_strike+, +:single_strike+, +:double_strike+), or nil.
+      attr_reader :strike #: (Symbol | String)?
+      # Distance from the baseline in percent of the size: positive for superscript, negative for subscript,
+      # or nil.
+      attr_reader :baseline #: Float?
+      # Spacing between the characters in points, or nil.
+      attr_reader :spacing #: Float?
+      # Smallest size at which pairs of characters are kerned, in points, or nil.
+      attr_reader :kerning #: Float?
+      # Capitals (+:none+, +:small+, +:all+), or nil.
+      attr_reader :capitals #: (Symbol | String)?
+      # Language of the text, such as "en-US", or nil.
+      attr_reader :language #: String?
+      # Language of the user interface that shows the text, or nil.
+      attr_reader :alternative_language #: String?
+      # Whether the text is left out of spell checking, or nil.
+      attr_reader :no_proof #: bool?
+      # Whether the characters are drawn at one height, or nil.
+      attr_reader :normalize_height #: bool?
+      # Whether numbers in vertical text run horizontally, or nil.
+      attr_reader :kumimoji #: bool?
+      # Whether the text has changed since it was last checked, or nil.
+      attr_reader :dirty #: bool?
+      # Whether the text has been checked for smart tags, or nil.
+      attr_reader :smart_tag_clean #: bool?
+      # Whether the text has a spelling error, or nil.
+      attr_reader :error #: bool?
+      # Target of a bookmark link, or nil.
+      attr_reader :bookmark #: String?
+      # Color of the text, or nil.
+      attr_reader :color #: Elements::DrawingColor?
+      # Color behind the text, or nil.
+      attr_reader :highlight #: Elements::DrawingColor?
+      # Typeface name of Latin text, or nil.
+      attr_reader :name #: String?
+      # Typeface name of East Asian text, or nil.
+      attr_reader :east_asian_font #: String?
+      # Typeface name of complex script text, or nil.
+      attr_reader :complex_script_font #: String?
+      # Typeface name of symbols, or nil.
+      attr_reader :symbol_font #: String?
+      # Whether the line of the underline follows the line of the text, or nil.
+      attr_reader :underline_line_follows_text #: bool?
+      # Whether the fill of the underline follows the fill of the text, or nil.
+      attr_reader :underline_fill_follows_text #: bool?
+      # Outline of the characters, or nil.
+      attr_reader :line #: Elements::DrawingLine?
+      # Effects of the text, or nil.
+      attr_reader :effects #: Elements::DrawingEffects?
+
+      # @param bold [Boolean, nil] Whether the text is bold.
+      # @param italic [Boolean, nil] Whether the text is italic.
+      # @param size [Numeric, nil] Size in points; kept as a Float.
+      # @param underline [Symbol, String, nil] Underline, such as +:single+ or +:wavy_double+; an OOXML name
+      #   becomes its Symbol.
+      # @param strike [Symbol, String, nil] Strikethrough (+:no_strike+, +:single_strike+, +:double_strike+);
+      #   an OOXML name becomes its Symbol.
+      # @param baseline [Numeric, nil] Distance from the baseline in percent of the size: positive for
+      #   superscript, negative for subscript; kept as a Float.
+      # @param spacing [Numeric, nil] Spacing between the characters in points; kept as a Float.
+      # @param kerning [Numeric, nil] Smallest size at which pairs of characters are kerned, in points; kept
+      #   as a Float.
+      # @param capitals [Symbol, String, nil] Capitals (+:none+, +:small+, +:all+); an OOXML name becomes its
+      #   Symbol.
+      # @param language [String, nil] Language of the text, such as "en-US".
+      # @param alternative_language [String, nil] Language of the user interface that shows the text.
+      # @param no_proof [Boolean, nil] Whether the text is left out of spell checking.
+      # @param normalize_height [Boolean, nil] Whether the characters are drawn at one height.
+      # @param kumimoji [Boolean, nil] Whether numbers in vertical text run horizontally.
+      # @param dirty [Boolean, nil] Whether the text has changed since it was last checked.
+      # @param smart_tag_clean [Boolean, nil] Whether the text has been checked for smart tags.
+      # @param error [Boolean, nil] Whether the text has a spelling error.
+      # @param bookmark [String, nil] Target of a bookmark link.
+      # @param color [Elements::DrawingColor, Hash, String, nil] Color of the text.
+      # @param highlight [Elements::DrawingColor, Hash, String, nil] Color behind the text.
+      # @param name [String, nil] Typeface name of Latin text.
+      # @param east_asian_font [String, nil] Typeface name of East Asian text.
+      # @param complex_script_font [String, nil] Typeface name of complex script text.
+      # @param symbol_font [String, nil] Typeface name of symbols.
+      # @param underline_line_follows_text [Boolean, nil] Whether the line of the underline follows the line
+      #   of the text.
+      # @param underline_fill_follows_text [Boolean, nil] Whether the fill of the underline follows the fill
+      #   of the text.
+      # @param line [Elements::DrawingLine, Hash, nil] Outline of the characters.
+      # @param effects [Elements::DrawingEffects, Hash, nil] Effects of the text.
+      # @raise [ArgumentError] If a color is not a color, or a part is neither its class, a Hash of its keywords, nor nil.
+      #: (?bold: bool?, ?italic: bool?, ?size: Numeric?, ?underline: (Symbol | String)?, ?strike: (Symbol | String)?, ?baseline: Numeric?, ?spacing: Numeric?, ?kerning: Numeric?, ?capitals: (Symbol | String)?, ?language: String?, ?alternative_language: String?, ?no_proof: bool?, ?normalize_height: bool?, ?kumimoji: bool?, ?dirty: bool?, ?smart_tag_clean: bool?, ?error: bool?, ?bookmark: String?, ?color: untyped, ?highlight: untyped, ?name: String?, ?east_asian_font: String?, ?complex_script_font: String?, ?symbol_font: String?, ?underline_line_follows_text: bool?, ?underline_fill_follows_text: bool?, ?line: untyped, ?effects: untyped) -> void
+      def initialize(bold: nil, italic: nil, size: nil, underline: nil, strike: nil, baseline: nil, spacing: nil, kerning: nil, capitals: nil, language: nil, alternative_language: nil, no_proof: nil, normalize_height: nil, kumimoji: nil, dirty: nil, smart_tag_clean: nil, error: nil, bookmark: nil, color: nil, highlight: nil, name: nil, east_asian_font: nil, complex_script_font: nil, symbol_font: nil, underline_line_follows_text: nil, underline_fill_follows_text: nil, line: nil, effects: nil)
+        @bold = bold
+        @italic = italic
+        @size = MetadataRecord.float(size)
+        @underline = Enums.from_xml(:text_underline, underline)
+        @strike = Enums.from_xml(:text_strike, strike)
+        @baseline = MetadataRecord.float(baseline)
+        @spacing = MetadataRecord.float(spacing)
+        @kerning = MetadataRecord.float(kerning)
+        @capitals = Enums.from_xml(:text_capitals, capitals)
+        @language = language
+        @alternative_language = alternative_language
+        @no_proof = no_proof
+        @normalize_height = normalize_height
+        @kumimoji = kumimoji
+        @dirty = dirty
+        @smart_tag_clean = smart_tag_clean
+        @error = error
+        @bookmark = bookmark
+        @color = DrawingColor.normalize(color)
+        @highlight = DrawingColor.normalize(highlight)
+        @name = name
+        @east_asian_font = east_asian_font
+        @complex_script_font = complex_script_font
+        @symbol_font = symbol_font
+        @underline_line_follows_text = underline_line_follows_text
+        @underline_fill_follows_text = underline_fill_follows_text
+        @line = MetadataRecord.part(DrawingLine, :line, line)
+        @effects = MetadataRecord.part(DrawingEffects, :effects, effects)
+        freeze
+      end
+
+      # Returns whether the text is bold.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def bold?
+        @bold ? true : false
+      end
+
+      # Returns whether the text is italic.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def italic?
+        @italic ? true : false
+      end
+
+      # Returns whether the text is left out of spell checking.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def no_proof?
+        @no_proof ? true : false
+      end
+
+      # Returns whether the characters are drawn at one height.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def normalize_height?
+        @normalize_height ? true : false
+      end
+
+      # Returns whether numbers in vertical text run horizontally.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def kumimoji?
+        @kumimoji ? true : false
+      end
+
+      # Returns whether the text has changed since it was last checked. true when nothing is given, as in
+      # ECMA-376.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def dirty?
+        @dirty.nil? || @dirty ? true : false
+      end
+
+      # Returns whether the text has been checked for smart tags. true when nothing is given, as in ECMA-376.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def smart_tag_clean?
+        @smart_tag_clean.nil? || @smart_tag_clean ? true : false
+      end
+
+      # Returns whether the text has a spelling error.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def error?
+        @error ? true : false
+      end
+
+      # Returns whether the line of the underline follows the line of the text.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def underline_line_follows_text?
+        @underline_line_follows_text ? true : false
+      end
+
+      # Returns whether the fill of the underline follows the fill of the text.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def underline_fill_follows_text?
+        @underline_fill_follows_text ? true : false
+      end
+    end
+
+    # The insets of a text body: the distances between the edges of the shape and its text.
+    #
+    # @example
+    #   Elements::DrawingInsets.new(left: 7.2, right: 7.2).left #=> 7.2
+    #
+    # @api public
+    class DrawingInsets
+      include MetadataRecord
+
+      value_attributes :left, :top, :right, :bottom
+
+      # Left inset in points, or nil.
+      attr_reader :left #: Float?
+      # Top inset in points, or nil.
+      attr_reader :top #: Float?
+      # Right inset in points, or nil.
+      attr_reader :right #: Float?
+      # Bottom inset in points, or nil.
+      attr_reader :bottom #: Float?
+
+      # @param left [Numeric, nil] Left inset in points; kept as a Float.
+      # @param top [Numeric, nil] Top inset in points; kept as a Float.
+      # @param right [Numeric, nil] Right inset in points; kept as a Float.
+      # @param bottom [Numeric, nil] Bottom inset in points; kept as a Float.
+      #: (?left: Numeric?, ?top: Numeric?, ?right: Numeric?, ?bottom: Numeric?) -> void
+      def initialize(left: nil, top: nil, right: nil, bottom: nil)
+        @left = MetadataRecord.float(left)
+        @top = MetadataRecord.float(top)
+        @right = MetadataRecord.float(right)
+        @bottom = MetadataRecord.float(bottom)
+        freeze
+      end
+    end
+
+    # How a text and its shape are fitted to each other.
+    #
+    # @example
+    #   autofit = Elements::DrawingAutofit.new(type: :normal, font_scale: 90)
+    #   autofit.type       #=> :normal
+    #   autofit.font_scale #=> 90.0
+    #
+    # @api public
+    class DrawingAutofit
+      include MetadataRecord
+
+      value_attributes :type, :font_scale, :line_spacing_reduction
+
+      # Kind: +:none+ for no fitting, +:normal+ for a text that shrinks, +:shape+ for a shape that grows, or
+      # nil.
+      attr_reader :type #: (Symbol | String)?
+      # Scale of the font of a text that shrinks in percent, or nil.
+      attr_reader :font_scale #: Float?
+      # Reduction of the line spacing of a text that shrinks in percent, or nil.
+      attr_reader :line_spacing_reduction #: Float?
+
+      # @param type [Symbol, String, nil] Kind: +:none+ for no fitting, +:normal+ for a text that shrinks,
+      #   +:shape+ for a shape that grows; an OOXML name becomes its Symbol.
+      # @param font_scale [Numeric, nil] Scale of the font of a text that shrinks in percent; kept as a Float.
+      # @param line_spacing_reduction [Numeric, nil] Reduction of the line spacing of a text that shrinks in
+      #   percent; kept as a Float.
+      #: (?type: (Symbol | String)?, ?font_scale: Numeric?, ?line_spacing_reduction: Numeric?) -> void
+      def initialize(type: nil, font_scale: nil, line_spacing_reduction: nil)
+        @type = Enums.from_xml(:text_autofit_type, type)
+        @font_scale = MetadataRecord.float(font_scale)
+        @line_spacing_reduction = MetadataRecord.float(line_spacing_reduction)
+        freeze
+      end
+    end
+
+    # A warp that bends the text of a shape.
+    #
+    # @example
+    #   Elements::DrawingTextWarp.new(preset: :text_arch_up).preset #=> :text_arch_up
+    #
+    # @api public
+    class DrawingTextWarp
+      include MetadataRecord
+
+      value_attributes :preset
+
+      # Preset warp, such as +:text_arch_up+ or +:text_wave1+, or nil. A name that is not in the schema is
+      # kept as the String a file gave.
+      attr_reader :preset #: (Symbol | String)?
+
+      # @param preset [Symbol, String, nil] Preset warp, such as +:text_arch_up+ or +:text_wave1+; an OOXML
+      #   name becomes its Symbol.
+      #: (?preset: (Symbol | String)?) -> void
+      def initialize(preset: nil)
+        @preset = Enums.from_xml(:text_warp_preset, preset)
+        freeze
+      end
+    end
+
+    # The properties of the text body of a shape: how the text is placed in the shape.
+    #
+    # @example
+    #   body = Elements::DrawingTextBody.new(anchor: :center, insets: { left: 7.2, right: 7.2 }, autofit: { type: :shape })
+    #   body.anchor       #=> :center
+    #   body.insets.left  #=> 7.2
+    #   body.autofit.type #=> :shape
+    #
+    # @api public
+    class DrawingTextBody
+      include MetadataRecord
+
+      value_attributes(
+        :rotation, :wrap, :anchor, :anchor_center, :vertical_overflow, :horizontal_overflow,
+        :spacing_first_last_paragraph, :column_count, :column_spacing, :rtl_columns, :from_word_art, :upright,
+        :compatible_line_spacing, :force_anti_alias, :vertical, :insets, :warp, :autofit
+      )
+
+      # Rotation of the text in degrees, added to the one of the shape, or nil.
+      attr_reader :rotation #: Float?
+      # Wrapping (+:none+, +:square+), or nil.
+      attr_reader :wrap #: (Symbol | String)?
+      # Vertical alignment (+:top+, +:center+, +:bottom+, +:justify+, +:distributed+), or nil.
+      attr_reader :anchor #: (Symbol | String)?
+      # Whether the text box is centered horizontally, or nil.
+      attr_reader :anchor_center #: bool?
+      # What happens to text that is too high (+:overflow+, +:ellipsis+, +:clip+), or nil.
+      attr_reader :vertical_overflow #: (Symbol | String)?
+      # What happens to text that is too wide (+:overflow+, +:clip+), or nil.
+      attr_reader :horizontal_overflow #: (Symbol | String)?
+      # Whether the space before the first and after the last paragraph is kept, or nil.
+      attr_reader :spacing_first_last_paragraph #: bool?
+      # Number of text columns, or nil.
+      attr_reader :column_count #: Integer?
+      # Space between text columns in points, or nil.
+      attr_reader :column_spacing #: Float?
+      # Whether the columns run from right to left, or nil.
+      attr_reader :rtl_columns #: bool?
+      # Whether the text was converted from WordArt, or nil.
+      attr_reader :from_word_art #: bool?
+      # Whether the text stays upright when the shape turns, or nil.
+      attr_reader :upright #: bool?
+      # Whether the line spacing is computed in the simplified way, or nil.
+      attr_reader :compatible_line_spacing #: bool?
+      # Whether the text is always drawn with anti-aliasing, or nil.
+      attr_reader :force_anti_alias #: bool?
+      # Direction of the text, such as +:horizontal+, +:vertical270+, or +:east_asian_vertical+, or nil.
+      attr_reader :vertical #: (Symbol | String)?
+      # Insets, or nil.
+      attr_reader :insets #: Elements::DrawingInsets?
+      # Warp, or nil.
+      attr_reader :warp #: Elements::DrawingTextWarp?
+      # Autofit, or nil.
+      attr_reader :autofit #: Elements::DrawingAutofit?
+
+      # @param rotation [Numeric, nil] Rotation of the text in degrees, added to the one of the shape; kept as
+      #   a Float.
+      # @param wrap [Symbol, String, nil] Wrapping (+:none+, +:square+); an OOXML name becomes its Symbol.
+      # @param anchor [Symbol, String, nil] Vertical alignment (+:top+, +:center+, +:bottom+, +:justify+,
+      #   +:distributed+); an OOXML name becomes its Symbol.
+      # @param anchor_center [Boolean, nil] Whether the text box is centered horizontally.
+      # @param vertical_overflow [Symbol, String, nil] What happens to text that is too high (+:overflow+,
+      #   +:ellipsis+, +:clip+); an OOXML name becomes its Symbol.
+      # @param horizontal_overflow [Symbol, String, nil] What happens to text that is too wide (+:overflow+,
+      #   +:clip+); an OOXML name becomes its Symbol.
+      # @param spacing_first_last_paragraph [Boolean, nil] Whether the space before the first and after the
+      #   last paragraph is kept.
+      # @param column_count [Integer, nil] Number of text columns.
+      # @param column_spacing [Numeric, nil] Space between text columns in points; kept as a Float.
+      # @param rtl_columns [Boolean, nil] Whether the columns run from right to left.
+      # @param from_word_art [Boolean, nil] Whether the text was converted from WordArt.
+      # @param upright [Boolean, nil] Whether the text stays upright when the shape turns.
+      # @param compatible_line_spacing [Boolean, nil] Whether the line spacing is computed in the simplified
+      #   way.
+      # @param force_anti_alias [Boolean, nil] Whether the text is always drawn with anti-aliasing.
+      # @param vertical [Symbol, String, nil] Direction of the text, such as +:horizontal+, +:vertical270+, or
+      #   +:east_asian_vertical+; an OOXML name becomes its Symbol.
+      # @param insets [Elements::DrawingInsets, Hash, nil] Insets.
+      # @param warp [Elements::DrawingTextWarp, Hash, nil] Warp.
+      # @param autofit [Elements::DrawingAutofit, Hash, nil] Autofit.
+      # @raise [ArgumentError] If a part is neither its class, a Hash of its keywords, nor nil.
+      #: (?rotation: Numeric?, ?wrap: (Symbol | String)?, ?anchor: (Symbol | String)?, ?anchor_center: bool?, ?vertical_overflow: (Symbol | String)?, ?horizontal_overflow: (Symbol | String)?, ?spacing_first_last_paragraph: bool?, ?column_count: Integer?, ?column_spacing: Numeric?, ?rtl_columns: bool?, ?from_word_art: bool?, ?upright: bool?, ?compatible_line_spacing: bool?, ?force_anti_alias: bool?, ?vertical: (Symbol | String)?, ?insets: untyped, ?warp: untyped, ?autofit: untyped) -> void
+      def initialize(rotation: nil, wrap: nil, anchor: nil, anchor_center: nil, vertical_overflow: nil, horizontal_overflow: nil, spacing_first_last_paragraph: nil, column_count: nil, column_spacing: nil, rtl_columns: nil, from_word_art: nil, upright: nil, compatible_line_spacing: nil, force_anti_alias: nil, vertical: nil, insets: nil, warp: nil, autofit: nil)
+        @rotation = MetadataRecord.float(rotation)
+        @wrap = Enums.from_xml(:text_wrap, wrap)
+        @anchor = Enums.from_xml(:text_anchor, anchor)
+        @anchor_center = anchor_center
+        @vertical_overflow = Enums.from_xml(:text_vertical_overflow, vertical_overflow)
+        @horizontal_overflow = Enums.from_xml(:text_horizontal_overflow, horizontal_overflow)
+        @spacing_first_last_paragraph = spacing_first_last_paragraph
+        @column_count = column_count
+        @column_spacing = MetadataRecord.float(column_spacing)
+        @rtl_columns = rtl_columns
+        @from_word_art = from_word_art
+        @upright = upright
+        @compatible_line_spacing = compatible_line_spacing
+        @force_anti_alias = force_anti_alias
+        @vertical = Enums.from_xml(:text_direction, vertical)
+        @insets = MetadataRecord.part(DrawingInsets, :insets, insets)
+        @warp = MetadataRecord.part(DrawingTextWarp, :warp, warp)
+        @autofit = MetadataRecord.part(DrawingAutofit, :autofit, autofit)
+        freeze
+      end
+
+      # Returns whether the text box is centered horizontally.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def anchor_center?
+        @anchor_center ? true : false
+      end
+
+      # Returns whether the space before the first and after the last paragraph is kept.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def spacing_first_last_paragraph?
+        @spacing_first_last_paragraph ? true : false
+      end
+
+      # Returns whether the columns run from right to left.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def rtl_columns?
+        @rtl_columns ? true : false
+      end
+
+      # Returns whether the text was converted from WordArt.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def from_word_art?
+        @from_word_art ? true : false
+      end
+
+      # Returns whether the text stays upright when the shape turns.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def upright?
+        @upright ? true : false
+      end
+
+      # Returns whether the line spacing is computed in the simplified way.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def compatible_line_spacing?
+        @compatible_line_spacing ? true : false
+      end
+
+      # Returns whether the text is always drawn with anti-aliasing.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def force_anti_alias?
+        @force_anti_alias ? true : false
+      end
+    end
+
+    # The spacing of a paragraph: the height of its lines and the space before and after it, each in points or
+    # in percent.
+    #
+    # @example
+    #   spacing = Elements::DrawingSpacing.new(line_percent: 150, before: 6)
+    #   spacing.line_percent #=> 150.0
+    #   spacing.before       #=> 6.0
+    #
+    # @api public
+    class DrawingSpacing
+      include MetadataRecord
+
+      value_attributes :line, :line_percent, :before, :before_percent, :after, :after_percent
+
+      # Height of a line in points, or nil.
+      attr_reader :line #: Float?
+      # Height of a line in percent, or nil.
+      attr_reader :line_percent #: Float?
+      # Space before the paragraph in points, or nil.
+      attr_reader :before #: Float?
+      # Space before the paragraph in percent of a line, or nil.
+      attr_reader :before_percent #: Float?
+      # Space after the paragraph in points, or nil.
+      attr_reader :after #: Float?
+      # Space after the paragraph in percent of a line, or nil.
+      attr_reader :after_percent #: Float?
+
+      # @param line [Numeric, nil] Height of a line in points; kept as a Float.
+      # @param line_percent [Numeric, nil] Height of a line in percent; kept as a Float.
+      # @param before [Numeric, nil] Space before the paragraph in points; kept as a Float.
+      # @param before_percent [Numeric, nil] Space before the paragraph in percent of a line; kept as a Float.
+      # @param after [Numeric, nil] Space after the paragraph in points; kept as a Float.
+      # @param after_percent [Numeric, nil] Space after the paragraph in percent of a line; kept as a Float.
+      #: (?line: Numeric?, ?line_percent: Numeric?, ?before: Numeric?, ?before_percent: Numeric?, ?after: Numeric?, ?after_percent: Numeric?) -> void
+      def initialize(line: nil, line_percent: nil, before: nil, before_percent: nil, after: nil, after_percent: nil)
+        @line = MetadataRecord.float(line)
+        @line_percent = MetadataRecord.float(line_percent)
+        @before = MetadataRecord.float(before)
+        @before_percent = MetadataRecord.float(before_percent)
+        @after = MetadataRecord.float(after)
+        @after_percent = MetadataRecord.float(after_percent)
+        freeze
+      end
+    end
+
+    # A tab stop of a paragraph.
+    #
+    # @example
+    #   stop = Elements::DrawingTabStop.new(position: 72, alignment: :right)
+    #   stop.position  #=> 72.0
+    #   stop.alignment #=> :right
+    #
+    # @api public
+    class DrawingTabStop
+      include MetadataRecord
+
+      value_attributes :position, :alignment
+
+      # Position in points, or nil.
+      attr_reader :position #: Float?
+      # Alignment of the text at the stop (+:left+, +:center+, +:right+, +:decimal+), or nil.
+      attr_reader :alignment #: (Symbol | String)?
+
+      # @param position [Numeric, nil] Position in points; kept as a Float.
+      # @param alignment [Symbol, String, nil] Alignment of the text at the stop (+:left+, +:center+,
+      #   +:right+, +:decimal+); an OOXML name becomes its Symbol.
+      #: (?position: Numeric?, ?alignment: (Symbol | String)?) -> void
+      def initialize(position: nil, alignment: nil)
+        @position = MetadataRecord.float(position)
+        @alignment = Enums.from_xml(:text_tab_alignment, alignment)
+        freeze
+      end
+    end
+
+    # The bullet of a paragraph.
+    #
+    # @example
+    #   bullet = Elements::DrawingBullet.new(type: :auto_number, auto_type: :arabic_period, start_at: 3)
+    #   bullet.type      #=> :auto_number
+    #   bullet.auto_type #=> :arabic_period
+    #
+    # @api public
+    class DrawingBullet
+      include MetadataRecord
+
+      value_attributes :type, :character, :auto_type, :start_at, :color, :size, :size_percent, :font_name
+
+      # Kind: +:none+, +:character+, or +:auto_number+, or nil.
+      attr_reader :type #: (Symbol | String)?
+      # Character of a bullet of the kind +:character+, or nil.
+      attr_reader :character #: String?
+      # Numbering scheme of a bullet of the kind +:auto_number+, such as +:arabic_period+, or nil. A name that
+      # is not in the schema is kept as the String a file gave.
+      attr_reader :auto_type #: (Symbol | String)?
+      # First number of a bullet of the kind +:auto_number+, or nil.
+      attr_reader :start_at #: Integer?
+      # Color of the bullet, or nil.
+      attr_reader :color #: Elements::DrawingColor?
+      # Size in points, or nil.
+      attr_reader :size #: Float?
+      # Size in percent of the text, or nil.
+      attr_reader :size_percent #: Float?
+      # Typeface name of the bullet, or nil.
+      attr_reader :font_name #: String?
+
+      # @param type [Symbol, String, nil] Kind: +:none+, +:character+, or +:auto_number+; an OOXML name
+      #   becomes its Symbol.
+      # @param character [String, nil] Character of a bullet of the kind +:character+.
+      # @param auto_type [Symbol, String, nil] Numbering scheme of a bullet of the kind +:auto_number+, such
+      #   as +:arabic_period+; an OOXML name becomes its Symbol.
+      # @param start_at [Integer, nil] First number of a bullet of the kind +:auto_number+.
+      # @param color [Elements::DrawingColor, Hash, String, nil] Color of the bullet.
+      # @param size [Numeric, nil] Size in points; kept as a Float.
+      # @param size_percent [Numeric, nil] Size in percent of the text; kept as a Float.
+      # @param font_name [String, nil] Typeface name of the bullet.
+      # @raise [ArgumentError] If a color is not a color.
+      #: (?type: (Symbol | String)?, ?character: String?, ?auto_type: (Symbol | String)?, ?start_at: Integer?, ?color: untyped, ?size: Numeric?, ?size_percent: Numeric?, ?font_name: String?) -> void
+      def initialize(type: nil, character: nil, auto_type: nil, start_at: nil, color: nil, size: nil, size_percent: nil, font_name: nil)
+        @type = Enums.from_xml(:text_bullet_type, type)
+        @character = character
+        @auto_type = Enums.from_xml(:text_autonumber_scheme, auto_type)
+        @start_at = start_at
+        @color = DrawingColor.normalize(color)
+        @size = MetadataRecord.float(size)
+        @size_percent = MetadataRecord.float(size_percent)
+        @font_name = font_name
+        freeze
+      end
+    end
+
+    # The properties of a paragraph of the text of a shape.
+    #
+    # @example
+    #   paragraph = Elements::DrawingParagraph.new(alignment: :center, spacing: { before: 6 }, tab_stops: [{ position: 72 }])
+    #   paragraph.alignment                #=> :center
+    #   paragraph.spacing.before           #=> 6.0
+    #   paragraph.tab_stops.first.position #=> 72.0
+    #
+    # @api public
+    class DrawingParagraph
+      include MetadataRecord
+
+      value_attributes(
+        :alignment, :font_alignment, :default_tab_size, :margin_left, :margin_right, :indent, :spacing, :rtl,
+        :east_asian_line_break, :latin_line_break, :hanging_punctuation, :tab_stops, :bullet, :level, :default_font
+      )
+
+      # Horizontal alignment, such as +:left+, +:center+, or +:justify+, or nil.
+      attr_reader :alignment #: (Symbol | String)?
+      # Vertical alignment of characters of different sizes, such as +:baseline+, or nil.
+      attr_reader :font_alignment #: (Symbol | String)?
+      # Distance of the default tab stops in points, or nil.
+      attr_reader :default_tab_size #: Float?
+      # Left margin in points, or nil.
+      attr_reader :margin_left #: Float?
+      # Right margin in points, or nil.
+      attr_reader :margin_right #: Float?
+      # Indent of the first line in points; negative for a hanging indent, or nil.
+      attr_reader :indent #: Float?
+      # Spacing, or nil.
+      attr_reader :spacing #: Elements::DrawingSpacing?
+      # Whether the text runs from right to left, or nil.
+      attr_reader :rtl #: bool?
+      # Whether an East Asian word can be broken at the end of a line, or nil.
+      attr_reader :east_asian_line_break #: bool?
+      # Whether a Latin word can be broken at the end of a line without a hyphen, or nil.
+      attr_reader :latin_line_break #: bool?
+      # Whether punctuation at the end of a line stays on it in place of moving to the next one, or nil.
+      attr_reader :hanging_punctuation #: bool?
+      # Tab stops, or nil.
+      attr_reader :tab_stops #: Array[Elements::DrawingTabStop]?
+      # Bullet, or nil.
+      attr_reader :bullet #: Elements::DrawingBullet?
+      # Level from 0 to 8, or nil.
+      attr_reader :level #: Integer?
+      # Font of the characters that give none, or nil.
+      attr_reader :default_font #: Elements::DrawingFont?
+
+      # @param alignment [Symbol, String, nil] Horizontal alignment, such as +:left+, +:center+, or
+      #   +:justify+; an OOXML name becomes its Symbol.
+      # @param font_alignment [Symbol, String, nil] Vertical alignment of characters of different sizes, such
+      #   as +:baseline+; an OOXML name becomes its Symbol.
+      # @param default_tab_size [Numeric, nil] Distance of the default tab stops in points; kept as a Float.
+      # @param margin_left [Numeric, nil] Left margin in points; kept as a Float.
+      # @param margin_right [Numeric, nil] Right margin in points; kept as a Float.
+      # @param indent [Numeric, nil] Indent of the first line in points; negative for a hanging indent; kept
+      #   as a Float.
+      # @param spacing [Elements::DrawingSpacing, Hash, nil] Spacing.
+      # @param rtl [Boolean, nil] Whether the text runs from right to left.
+      # @param east_asian_line_break [Boolean, nil] Whether an East Asian word can be broken at the end of a
+      #   line.
+      # @param latin_line_break [Boolean, nil] Whether a Latin word can be broken at the end of a line without
+      #   a hyphen.
+      # @param hanging_punctuation [Boolean, nil] Whether punctuation at the end of a line stays on it in
+      #   place of moving to the next one.
+      # @param tab_stops [Array<Elements::DrawingTabStop, Hash>, nil] Tab stops.
+      # @param bullet [Elements::DrawingBullet, Hash, nil] Bullet.
+      # @param level [Integer, nil] Level from 0 to 8.
+      # @param default_font [Elements::DrawingFont, Hash, nil] Font of the characters that give none.
+      # @raise [ArgumentError] If a part is neither its class, a Hash of its keywords, nor nil.
+      #: (?alignment: (Symbol | String)?, ?font_alignment: (Symbol | String)?, ?default_tab_size: Numeric?, ?margin_left: Numeric?, ?margin_right: Numeric?, ?indent: Numeric?, ?spacing: untyped, ?rtl: bool?, ?east_asian_line_break: bool?, ?latin_line_break: bool?, ?hanging_punctuation: bool?, ?tab_stops: Array[untyped]?, ?bullet: untyped, ?level: Integer?, ?default_font: untyped) -> void
+      def initialize(alignment: nil, font_alignment: nil, default_tab_size: nil, margin_left: nil, margin_right: nil, indent: nil, spacing: nil, rtl: nil, east_asian_line_break: nil, latin_line_break: nil, hanging_punctuation: nil, tab_stops: nil, bullet: nil, level: nil, default_font: nil)
+        @alignment = Enums.from_xml(:text_alignment, alignment)
+        @font_alignment = Enums.from_xml(:text_font_alignment, font_alignment)
+        @default_tab_size = MetadataRecord.float(default_tab_size)
+        @margin_left = MetadataRecord.float(margin_left)
+        @margin_right = MetadataRecord.float(margin_right)
+        @indent = MetadataRecord.float(indent)
+        @spacing = MetadataRecord.part(DrawingSpacing, :spacing, spacing)
+        @rtl = rtl
+        @east_asian_line_break = east_asian_line_break
+        @latin_line_break = latin_line_break
+        @hanging_punctuation = hanging_punctuation
+        @tab_stops = MetadataRecord.parts(DrawingTabStop, :tab_stops, tab_stops)
+        @bullet = MetadataRecord.part(DrawingBullet, :bullet, bullet)
+        @level = level
+        @default_font = MetadataRecord.part(DrawingFont, :default_font, default_font)
+        freeze
+      end
+
+      # Returns whether the text runs from right to left.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def rtl?
+        @rtl ? true : false
+      end
+
+      # Returns whether an East Asian word can be broken at the end of a line. true when nothing is given, as
+      # in ECMA-376.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def east_asian_line_break?
+        @east_asian_line_break.nil? || @east_asian_line_break ? true : false
+      end
+
+      # Returns whether a Latin word can be broken at the end of a line without a hyphen. true when nothing is
+      # given, as in ECMA-376.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def latin_line_break?
+        @latin_line_break.nil? || @latin_line_break ? true : false
+      end
+
+      # Returns whether punctuation at the end of a line stays on it in place of moving to the next one.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def hanging_punctuation?
+        @hanging_punctuation ? true : false
+      end
+    end
+
+    # A run: a piece of the text of a shape that has one font.
+    #
+    # @example
+    #   run = Elements::DrawingTextRun.new(text: "bold", font: { bold: true })
+    #   run.text       #=> "bold"
+    #   run.font.bold? #=> true
+    #
+    # @api public
+    class DrawingTextRun
+      include MetadataRecord
+
+      value_attributes :text, :font
+
+      # Text, or nil.
+      attr_reader :text #: String?
+      # Font, or nil.
+      attr_reader :font #: Elements::DrawingFont?
+
+      # @param text [String, nil] Text.
+      # @param font [Elements::DrawingFont, Hash, nil] Font.
+      # @raise [ArgumentError] If a part is neither its class, a Hash of its keywords, nor nil.
+      #: (?text: String?, ?font: untyped) -> void
+      def initialize(text: nil, font: nil)
+        @text = text
+        @font = MetadataRecord.part(DrawingFont, :font, font)
+        freeze
+      end
+    end
+
+    # A paragraph of the text of a shape: its text with one font, or its runs, and its properties.
+    #
+    # @example
+    #   paragraph = Elements::DrawingTextParagraph.new(runs: [{ text: "plain " }, { text: "bold", font: { bold: true } }], paragraph: { alignment: :center })
+    #   paragraph.runs[1].font.bold?  #=> true
+    #   paragraph.paragraph.alignment #=> :center
+    #
+    # @api public
+    class DrawingTextParagraph
+      include MetadataRecord
+
+      value_attributes :text, :runs, :font, :paragraph, :end_paragraph_font
+
+      # Text of a paragraph that has one font, or nil for one that has runs, or nil.
+      attr_reader :text #: String?
+      # Runs of a paragraph that has several, or nil.
+      attr_reader :runs #: Array[Elements::DrawingTextRun]?
+      # Font of the text, or nil.
+      attr_reader :font #: Elements::DrawingFont?
+      # Properties of the paragraph, or nil.
+      attr_reader :paragraph #: Elements::DrawingParagraph?
+      # Font of the end of the paragraph, or nil.
+      attr_reader :end_paragraph_font #: Elements::DrawingFont?
+
+      # @param text [String, nil] Text of a paragraph that has one font, or nil for one that has runs.
+      # @param runs [Array<Elements::DrawingTextRun, Hash>, nil] Runs of a paragraph that has several.
+      # @param font [Elements::DrawingFont, Hash, nil] Font of the text.
+      # @param paragraph [Elements::DrawingParagraph, Hash, nil] Properties of the paragraph.
+      # @param end_paragraph_font [Elements::DrawingFont, Hash, nil] Font of the end of the paragraph.
+      # @raise [ArgumentError] If a part is neither its class, a Hash of its keywords, nor nil.
+      #: (?text: String?, ?runs: Array[untyped]?, ?font: untyped, ?paragraph: untyped, ?end_paragraph_font: untyped) -> void
+      def initialize(text: nil, runs: nil, font: nil, paragraph: nil, end_paragraph_font: nil)
+        @text = text
+        @runs = MetadataRecord.parts(DrawingTextRun, :runs, runs)
+        @font = MetadataRecord.part(DrawingFont, :font, font)
+        @paragraph = MetadataRecord.part(DrawingParagraph, :paragraph, paragraph)
+        @end_paragraph_font = MetadataRecord.part(DrawingFont, :end_paragraph_font, end_paragraph_font)
+        freeze
+      end
+    end
   end
 end
