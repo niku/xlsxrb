@@ -279,6 +279,32 @@ module Xlsxrb
       end
       alias to_hash to_h
 
+      # Returns the entries of {#to_h} for keyword pattern matching (`in { fonts: }`).
+      #
+      # @param keys [Array<Symbol>, nil] The keys that the pattern names, or nil for every entry.
+      # @return [Hash{Symbol => Object}] A frozen Hash with the entries of {#to_h} under +keys+.
+      # @api public
+      #: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
+      def deconstruct_keys(keys)
+        keys.nil? ? @data : @data.slice(*keys).freeze
+      end
+
+      # Returns new styles with entries of {#to_h} replaced or added.
+      #
+      # @example The styles of a workbook with another font name
+      #   styles = workbook.styles
+      #   workbook.with(styles: styles.with(fonts: styles.fonts.map { |font| font.with(name: "Arial") }))
+      #
+      # @param changes [Hash{Symbol => Object}] Entries as {#to_h} holds them, or as their readers return them.
+      # @return [Elements::Styles] The styles themselves when no change is given.
+      # @api public
+      #: (**untyped changes) -> Elements::Styles
+      def with(**changes)
+        return self if changes.empty?
+
+        self.class.new(@data.merge(changes))
+      end
+
       # Equality check against another Styles.
       #
       # @param other [Object]

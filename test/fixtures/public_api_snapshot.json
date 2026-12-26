@@ -6547,6 +6547,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Styles#deconstruct_keys": {
+      "kind": "method",
+      "signatures": [
+        "(Array[Symbol]? keys) -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Styles#dxf": {
       "kind": "method",
       "signatures": [
@@ -6684,6 +6691,13 @@
       "kind": "alias",
       "signatures": [
         "to_h"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Styles#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped changes) -> Elements::Styles"
       ],
       "deprecated": false
     },

@@ -4899,6 +4899,54 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(1, { styles => 1 }[same])
   end
 
+  test "Styles#with returns styles with entries replaced or added, as the other value objects do" do
+    styles = Xlsxrb::Elements::Styles.new(fonts: [{ name: "Arial" }], fills: [{ pattern_type: :none }])
+    assert_same(styles, styles.with)
+    assert_equal(styles, Xlsxrb::Elements::Styles.new(**styles.to_h))
+    assert_equal(styles, styles.with(**styles.to_h))
+    assert_not_same(styles, styles.with(**styles.to_h))
+
+    replaced = styles.with(fonts: [{ name: "Courier" }])
+    assert_equal({ fonts: [{ name: "Courier" }], fills: [{ pattern_type: :none }] }, replaced.to_h)
+    assert_equal({ fonts: [{ name: "Arial" }], fills: [{ pattern_type: :none }] }, styles.to_h)
+    assert_true(Ractor.shareable?(replaced))
+
+    added = styles.with(num_fmts: { 164 => "0.00" }, cell_xfs: [{ num_fmt_id: 164 }])
+    assert_equal(%i[fonts fills num_fmts cell_xfs], added.to_h.keys)
+    assert_equal("0.00", added.number_format(0))
+
+    # An entry is given as to_h holds it or as its reader returns it.
+    courier = Xlsxrb::Elements::Font.new(name: "Courier")
+    assert_equal([courier], styles.with(fonts: [courier]).fonts)
+    assert_equal([courier], replaced.fonts)
+    assert_equal({ fonts: nil, fills: [{ pattern_type: :none }] }, styles.with(fonts: nil).to_h)
+
+    subclass = Class.new(Xlsxrb::Elements::Styles)
+    assert_instance_of(subclass, subclass.new(fonts: []).with(fills: []))
+    assert_instance_of(Xlsxrb::Elements::Styles, styles.with(fills: []))
+  end
+
+  test "Styles#deconstruct_keys returns the entries of to_h that a pattern names" do
+    styles = Xlsxrb::Elements::Styles.new(fonts: [{ name: "Arial" }], fills: [{ pattern_type: :none }])
+    assert_same(styles.to_h, styles.deconstruct_keys(nil))
+    assert_equal({ fonts: [{ name: "Arial" }] }, styles.deconstruct_keys([:fonts]))
+    assert_equal({ fills: [{ pattern_type: :none }], fonts: [{ name: "Arial" }] }, styles.deconstruct_keys(%i[fills fonts]))
+    assert_equal({ fonts: [{ name: "Arial" }] }, styles.deconstruct_keys(%i[fonts borders]))
+    assert_equal({}, styles.deconstruct_keys([]))
+    [[:fonts], %i[fonts borders], []].each { |keys| assert_true(Ractor.shareable?(styles.deconstruct_keys(keys)), keys.inspect) }
+
+    name = case styles
+           in { fonts: [{ name: }, *], fills: [_] } then name
+           end
+    assert_equal("Arial", name)
+    matched = case styles
+              in { borders: } then borders
+              else :none
+              end
+    assert_equal(:none, matched)
+    assert_equal({}, Xlsxrb::Elements::Styles.new.deconstruct_keys(nil))
+  end
+
   test "Styles has no methods that change it" do
     styles = Xlsxrb::Elements::Styles.new
     %i[add_font add_fill add_border add_number_format add_cell_xf add_dxf add_cell_style_xf add_cell_style add_style precompute!].each do |name|
