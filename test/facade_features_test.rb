@@ -2813,13 +2813,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
                         protection: { chart_object: true }, print_settings: print_settings, view_3d: { rotation_x: 20, right_angle_axes: true },
                         plot_visible_only: false, data_labels: { show_legend_key: true, show_value: true })
         s.chart(:bar3d, series: series, plot_area: { fill: "FF0000", no_fill: true }, chart_space: { fill_color: "0000FF", no_fill: true })
-        s.chart(:bar3d, series: series, plot_area: { no_fill: true }, plot_area_no_fill: false, chart_space: { no_fill: true, rounded_corners: true },
+        s.chart(:bar3d, series: series, plot_area: { no_fill: true }, plot_area_no_fill: false, chart_space: { no_fill: true },
                         chart_no_fill: false, rounded_corners: false, plot_visible_only: true, show_legend_key: true)
         s.chart(:bar3d, series: series, data_labels: { show_legend_key: false }, show_legend_key: true)
       end
     end
 
-    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+    without_warnings { [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)] }.each do |bytes|
       from_builder, from_flat, filled, flat_first, own_key = (1..5).map { |index| zip_entry(bytes, "xl/charts/chart#{index}.xml") }
       assert_equal(from_flat, from_builder)
       ['<c:roundedCorners val="1"/>', '<c:style val="5"/>', '<c:protection><c:chartObject val="1"/></c:protection>', '<c:rotX val="20"/>',
@@ -2861,10 +2861,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       value_axis: { number_format: "0.0", tick_label_position: :high, display_units: { built_in_unit: :thousands, label: { number_format: "0" } } },
       secondary_value_axis: { number_format: "0.00", tick_label_position: :none, display_units: :millions },
       series_axis: { tick_label_position: :next_to, tick_label_skip: 3 },
-      view3d: { rotation_x: 10, rotation_y: 20, height_percent: 80, right_angle_axes: true },
+      view_3d: { rotation_x: 10, rotation_y: 20, height_percent: 80, right_angle_axes: true },
       data_table: { show_horizontal_border: true, show_vertical_border: false },
       series: [
-        { categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1", category_ref_type: :num, data_labels: labels, trendline: trendline },
+        { categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1", category_ref_type: :num, data_labels: labels, trendlines: [trendline] },
         { categories: "S!$A$1:$A$1", values: "S!$C$1:$C$1", secondary_axis: true, trendlines: [trendline] }
       ]
     }
@@ -3064,15 +3064,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       chart.value_axis = options[:value_axis]
       chart.secondary_value_axis(**options[:secondary_value_axis])
       chart.series_axis = options[:series_axis]
-      chart.view3d(**options[:view3d])
+      chart.view_3d(**options[:view_3d])
       chart.data_table(**options[:data_table])
       chart.series(**options[:series].first)
       chart.series(categories: "S!$A$1:$A$1", values: "S!$C$1:$C$1") do |series|
         series.data_labels(**options[:series].first[:data_labels])
-        series.trendline = options[:series].first[:trendline]
+        series.trendline = options[:series].first[:trendlines].first
       end
     end
-    builders = %i[data_labels category_axis value_axis secondary_value_axis series_axis view3d data_table series]
+    builders = %i[data_labels category_axis value_axis secondary_value_axis series_axis view_3d data_table series]
     definition = ->(options) { one_sheet_with_chart { |s| s.chart(:combo) { |chart| configure.call(chart, options) } } }
     built = nil
     assert_equal("", capture_warnings { built = Xlsxrb.build(&definition.call(new_names)) })
@@ -3080,7 +3080,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     stored = built.sheet(0).charts.first.to_h
     assert_equal(old_names.slice(*builders).except(:series), stored.slice(*builders).except(:series))
     assert_equal(old_names[:series].first, stored[:series].first)
-    assert_equal(old_names[:series].first.slice(:data_labels, :trendline), stored[:series].last.slice(:data_labels, :trendline))
+    assert_equal({ data_labels: old_names[:series].first[:data_labels], trendline: old_names[:series].first[:trendlines].first }, stored[:series].last.slice(:data_labels, :trendline))
 
     warnings = capture_warnings { assert_equal(stored, Xlsxrb.build(&definition.call(old_names)).sheet(0).charts.first.to_h) }
     ["keyword :show_val for ChartBuilder#data_labels is deprecated; use :show_value.",
@@ -3090,12 +3090,145 @@ class FacadeFeaturesTest < Test::Unit::TestCase
      "keyword :num_fmt for ChartBuilder#value_axis= disp_units label is deprecated; use :number_format.",
      "keyword :tick_lbl_pos for ChartBuilder#secondary_value_axis is deprecated; use :tick_label_position.",
      "keyword :tick_lbl_skip for ChartBuilder#series_axis= is deprecated; use :tick_label_skip.",
-     "keyword :r_ang_ax for ChartBuilder#view3d is deprecated; use :right_angle_axes.",
+     "keyword :r_ang_ax for ChartBuilder#view_3d is deprecated; use :right_angle_axes.",
      "keyword :show_horz_border for ChartBuilder#data_table is deprecated; use :show_horizontal_border.",
      "keyword :cat_ref_type for ChartBuilder#series is deprecated; use :category_ref_type.",
-     "keyword :disp_eq for ChartBuilder#series trendline is deprecated; use :display_equation.",
+     "keyword :disp_eq for ChartBuilder#series trendlines is deprecated; use :display_equation.",
      "keyword :show_ser_name for ChartBuilder::SeriesBuilder#data_labels is deprecated; use :show_series_name.",
      "keyword :disp_r_sqr for ChartBuilder::SeriesBuilder#trendline= is deprecated; use :display_r_squared."].each { |message| assert_include(warnings, message) }
+    assert_equal([__FILE__], warnings.lines.map { |line| line[/\A(.*?):\d+: warning/, 1] }.uniq)
+  end
+
+  # The keywords of a chart that 0.4.0 keeps where two give the same thing, and the ones it rejects.
+  def chart_keywords_of_each_pair
+    data = { categories: "S!$A$1:$A$1", values: "S!$B$1:$C$1" }
+    layout = { x: 0.1, y: 0.1 }
+    bars = [{ direction: :x, val_type: :percentage, val: 1 }, { direction: :y, val_type: :percentage, val: 5 }]
+    whole = { style: 5, rounded_corners: true, protection: { chart_object: true }, print_settings: { page_setup: { orientation: :landscape } } }
+    kept = { view_3d: { rotation_x: 10 }, secondary_value_axis: { delete: true }, **whole, plot_area: { layout: layout }, chart_space: { font: { bold: true } },
+             category_axis: { label_rotation: 60_000 }, series: [data, { **data, trendlines: { type: :linear }, error_bars: bars, secondary_axis: true }] }
+    old = { view3d: { rotation_x: 10 }, secondary_axis: { delete: true }, chart_space: whole, plot_area_layout: layout, chart_font: { bold: true },
+            category_axis: { rotation: 60_000 }, series: [data, { **data, trendline: { type: :linear }, error_bars_list: bars, axis: :secondary }] }
+    [kept, old]
+  end
+
+  test "chart takes one keyword of each pair that gives the same thing, and warns for the other one in build and stream" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    kept, old = chart_keywords_of_each_pair
+    definition = lambda do |options|
+      one_sheet_with_chart do |s|
+        s.chart(:scatter, **options)
+        s.chart(:line, **(options.key?(:view3d) ? { cat_ref: "S!$A$1:$A$1", val_ref: "S!$B$1:$C$1" } : { series: [options[:series].first] }))
+      end
+    end
+    charts = ->(bytes) { [1, 2].map { |index| zip_entry(bytes, "xl/charts/chart#{index}.xml") } }
+    built = written = nil
+    assert_equal("", capture_warnings do
+      built = Xlsxrb.build(&definition.call(kept))
+      written = [Xlsxrb.write(built), Xlsxrb.write(&definition.call(kept))].map(&charts)
+    end)
+    series = built.sheet(0).charts.first.to_h[:series].last
+    assert_equal([[{ type: :linear }], kept[:series].last[:error_bars], true], series.values_at(:trendlines, :error_bars_list, :secondary_axis))
+    assert_equal([], series.keys & %i[trendline error_bars axis])
+    ['<c:style val="5"/>', '<c:roundedCorners val="1"/>', '<c:rotX val="10"/>', '<c:protection><c:chartObject val="1"/></c:protection>',
+     '<c:pageSetup orientation="landscape"/>', '<c:x val="0.1"/>', '<a:defRPr b="1"/>', '<a:bodyPr rot="60000"/>', '<c:trendlineType val="linear"/>',
+     '<c:errDir val="x"/>', '<c:errDir val="y"/>', '<c:delete val="1"/>'].each { |xml| assert_include(written.first.first, xml) }
+
+    going = ["keyword :view3d for chart is deprecated; use :view_3d.", "keyword :secondary_axis for chart is deprecated; use :secondary_value_axis.",
+             "keyword :plot_area_layout for chart is deprecated; use plot_area: { layout: }.", "keyword :chart_font for chart is deprecated; use chart_space: { font: }.",
+             "keyword :style for chart chart_space is deprecated; use style: as a keyword of chart.",
+             "keyword :rounded_corners for chart chart_space is deprecated; use rounded_corners: as a keyword of chart.",
+             "keyword :protection for chart chart_space is deprecated; use protection: as a keyword of chart.",
+             "keyword :print_settings for chart chart_space is deprecated; use print_settings: as a keyword of chart.",
+             "keyword :rotation for chart category_axis is deprecated; use :label_rotation.", "keyword :trendline for chart series is deprecated; use :trendlines.",
+             "keyword :error_bars_list for chart series is deprecated; use :error_bars.", "keyword :axis for chart series is deprecated; use secondary_axis: true.",
+             "keyword :cat_ref for chart is deprecated; use series: [{ categories: }].", "keyword :val_ref for chart is deprecated; use series: [{ values: }]."]
+    [->(dsl) { Xlsxrb.write(Xlsxrb.build(&dsl)) }, ->(dsl) { Xlsxrb.write(&dsl) }].zip(written) do |write, expected|
+      warnings = capture_warnings { assert_equal(expected, charts.call(write.call(definition.call(old)))) }
+      assert_equal(going.sort, warnings.lines.map { |line| line[/DEPRECATION\] (.*) It will be rejected in version 0\.4\.0\.\n/, 1] }.sort)
+      assert_equal([__FILE__], warnings.lines.map { |line| line[/\A(.*?):\d+: warning/, 1] }.uniq)
+    end
+  end
+
+  test "chart raises for a keyword given together with the one that takes its place" do
+    omit "Passes keywords that the RBS runtime checks reject before the method does" if defined?(RBS::Test)
+
+    kept, old = chart_keywords_of_each_pair
+    data = kept[:series].first
+    chart = ->(options, &block) { without_warnings { Xlsxrb.build(&one_sheet_with_chart { |s| s.chart(:scatter, **options, &block) }) } }
+    stream = ->(options) { without_warnings { Xlsxrb.write(&one_sheet_with_chart { |s| s.chart(:scatter, **options) }) } }
+    {
+      { view_3d: kept[:view_3d], view3d: old[:view3d] } => "chart takes :view_3d or :view3d, not both",
+      { secondary_value_axis: {}, secondary_axis: {} } => "chart takes :secondary_value_axis or :secondary_axis, not both",
+      { series: [data], cat_ref: "S!$A$1:$A$1" } => "chart takes :series or :cat_ref, not both",
+      { series: [data], val_ref: "S!$B$1:$C$1" } => "chart takes :series or :val_ref, not both",
+      { style: 5, chart_space: { style: 5 } } => "chart takes :style or chart_space: { style: }, not both",
+      { rounded_corners: false, chart_space: { rounded_corners: true } } => "chart takes :rounded_corners or chart_space: { rounded_corners: }, not both",
+      { protection: {}, chart_space: { protection: {} } } => "chart takes :protection or chart_space: { protection: }, not both",
+      { print_settings: {}, chart_space: { print_settings: {} } } => "chart takes :print_settings or chart_space: { print_settings: }, not both",
+      { plot_area: { layout: {} }, plot_area_layout: {} } => "chart takes plot_area: { layout: } or :plot_area_layout, not both",
+      { chart_space: { font: {} }, chart_font: {} } => "chart takes chart_space: { font: } or :chart_font, not both",
+      { category_axis: { label_rotation: 0, rotation: 0 } } => "chart category_axis takes :label_rotation or :rotation, not both",
+      { secondary_value_axis: { label_rotation: 0, rotation: 0 } } => "chart secondary_value_axis takes :label_rotation or :rotation, not both",
+      { series: [data, { **data, secondary_axis: true, axis: :secondary }] } => "chart series takes :secondary_axis or :axis, not both",
+      { series: [{ **data, trendlines: [{ type: :linear }], trendline: { type: :power } }] } => "chart series takes :trendlines or :trendline, not both",
+      { series: [{ **data, trendlines: { type: :linear }, trendline: [{ type: :linear }] }] } => "chart series takes :trendlines or :trendline, not both",
+      { series: [{ **data, error_bars: { direction: :x }, error_bars_list: [{ direction: :y }] }] } => "chart series takes :error_bars or :error_bars_list, not both",
+      { series: [{ **data, error_bars: [{ direction: :x }], error_bars_list: [{ direction: :x }] }] } => "chart series takes :error_bars or :error_bars_list, not both"
+    }.each do |options, message|
+      assert_raise(ArgumentError.new(message), options.inspect) { chart.call(options) }
+      assert_raise(ArgumentError.new(message), options.inspect) { stream.call(options) }
+    end
+    assert_raise(ArgumentError.new("chart takes :view_3d or :view3d, not both")) { chart.call({ view3d: old[:view3d] }) { |c| c.view_3d(rotation_x: 1) } }
+    assert_raise(ArgumentError.new("chart takes :style or chart_space: { style: }, not both")) { chart.call({ style: 5 }) { |c| c.chart_space(style: 5) } }
+    assert_raise(ArgumentError.new("chart category_axis takes :label_rotation or :rotation, not both")) { chart.call({}) { |c| c.category_axis(label_rotation: 0, rotation: 0) } }
+    assert_raise(ArgumentError.new("chart value_axis takes :label_rotation or :rotation, not both")) { chart.call({}) { |c| c.value_axis = { label_rotation: 0, rotation: 0 } } }
+    assert_raise(ArgumentError.new("chart series takes :secondary_axis or :axis, not both")) { chart.call({}) { |c| c.series(**data, secondary_axis: true, axis: :secondary) } }
+
+    # A series read from a file holds the first trendline and the first error bars next to the lists.
+    read = { **data, trendlines: [{ type: :linear }], trendline: { type: :linear }, error_bars_list: [{ direction: :x }], error_bars: { direction: :x } }
+    assert_equal(read, chart.call({ series: [read] }).sheet(0).charts.first.to_h[:series].first)
+  end
+
+  test "ChartBuilder takes view_3d and the kept keywords of a series and an axis, and warns for the other ones" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    kept, old = chart_keywords_of_each_pair
+    configure = lambda do |options, view|
+      lambda do |chart|
+        chart.public_send(view, **options[view])
+        chart.public_send(:"#{view}=", options[view])
+        chart.chart_space(**options[:chart_space])
+        chart.category_axis(**options[:category_axis])
+        chart.series(**options[:series].last)
+        chart.series { |series| options[:series].first.each { |key, value| series.public_send(:"#{key}=", value) } }
+      end
+    end
+    definition = ->(options, view) { one_sheet_with_chart { |s| s.chart(:scatter, **options.slice(:style, :rounded_corners, :protection, :print_settings, :chart_font), &configure.call(options, view)) } }
+    built = nil
+    assert_equal("", capture_warnings { built = Xlsxrb.build(&definition.call(kept, :view_3d)) })
+    held = built.sheet(0).charts.first.to_h
+    assert_equal([{ rot_x: 10 }, kept[:category_axis], [{ type: :linear }]], [held[:view_3d], held[:category_axis], held[:series].first[:trendlines]])
+    assert_equal(kept[:series].last[:error_bars], held[:series].first[:error_bars_list])
+    written = [Xlsxrb.write(built), Xlsxrb.write(&definition.call(kept, :view_3d))].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") }
+
+    warnings = capture_warnings do
+      going = [Xlsxrb.write(Xlsxrb.build(&definition.call(old, :view3d))), Xlsxrb.write(&definition.call(old, :view3d))]
+      assert_equal(written, going.map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") })
+    end
+    expected = ["keyword :chart_font for chart is deprecated; use chart_space: { font: }. It will be rejected in version 0.4.0.",
+                "ChartBuilder#view3d is deprecated and will be removed in 0.4.0; use view_3d.",
+                "ChartBuilder#view3d= is deprecated and will be removed in 0.4.0; use view_3d=.",
+                "keyword :style for ChartBuilder#chart_space is deprecated; use style: as a keyword of chart. It will be rejected in version 0.4.0.",
+                "keyword :rounded_corners for ChartBuilder#chart_space is deprecated; use rounded_corners: as a keyword of chart. It will be rejected in version 0.4.0.",
+                "keyword :protection for ChartBuilder#chart_space is deprecated; use protection: as a keyword of chart. It will be rejected in version 0.4.0.",
+                "keyword :print_settings for ChartBuilder#chart_space is deprecated; use print_settings: as a keyword of chart. It will be rejected in version 0.4.0.",
+                "keyword :rotation for ChartBuilder#category_axis is deprecated; use :label_rotation. It will be rejected in version 0.4.0.",
+                "keyword :trendline for ChartBuilder#series is deprecated; use :trendlines. It will be rejected in version 0.4.0.",
+                "keyword :error_bars_list for ChartBuilder#series is deprecated; use :error_bars. It will be rejected in version 0.4.0.",
+                "keyword :axis for ChartBuilder#series is deprecated; use secondary_axis: true. It will be rejected in version 0.4.0."]
+    assert_equal(expected * 2, warnings.lines.map { |line| line[/DEPRECATION\] (.*)\n/, 1] })
     assert_equal([__FILE__], warnings.lines.map { |line| line[/\A(.*?):\d+: warning/, 1] }.uniq)
   end
 

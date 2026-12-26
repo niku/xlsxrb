@@ -656,14 +656,24 @@ module RubyLsp
           documentation: "Sets how blank cells are displayed in the chart."
         },
         {
-          label: "view3d",
+          label: "view_3d",
           detail: "(**kwargs) -> Object?",
           documentation: "Gets or configures 3D view properties."
         },
         {
-          label: "view3d=",
+          label: "view_3d=",
           detail: "(value) -> Object?",
           documentation: "Sets 3D view properties."
+        },
+        {
+          label: "view3d",
+          detail: "(**kwargs) -> Object?",
+          documentation: "Deprecated: use view_3d."
+        },
+        {
+          label: "view3d=",
+          detail: "(value) -> Object?",
+          documentation: "Deprecated: use view_3d=."
         },
         {
           label: "category_axis",

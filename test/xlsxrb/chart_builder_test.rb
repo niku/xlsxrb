@@ -75,7 +75,7 @@ class ChartBuilderTest < Test::Unit::TestCase
     builder.chart_space = "custom_space"
     builder.category_axis = "cat_axis_spec"
     builder.value_axis = "val_axis_spec"
-    builder.view3d = "standard_3d"
+    builder.view_3d = "standard_3d"
     builder.data_labels = "show_val"
 
     opts = builder.options
@@ -89,8 +89,8 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_equal("cat_axis_spec", builder.category_axis)
     assert_equal("val_axis_spec", opts[:value_axis])
     assert_equal("val_axis_spec", builder.value_axis)
-    assert_equal("standard_3d", opts[:view3d])
-    assert_equal("standard_3d", builder.view3d)
+    assert_equal("standard_3d", opts[:view_3d])
+    assert_equal("standard_3d", builder.view_3d)
     assert_equal("show_val", opts[:data_labels])
     assert_equal("show_val", builder.data_labels)
 
@@ -192,7 +192,7 @@ class ChartBuilderTest < Test::Unit::TestCase
 
     builder = Xlsxrb::ChartBuilder.new
     %i[
-      title series legend plot_area chart_space data_labels view3d
+      title series legend plot_area chart_space data_labels view_3d
       category_axis value_axis secondary_value_axis data_table series_axis
     ].each do |method_name|
       err = assert_raise(ArgumentError, "ChartBuilder##{method_name}") do
@@ -223,7 +223,7 @@ class ChartBuilderTest < Test::Unit::TestCase
 
   test "chart_builder series preserves keyword arguments when block is also given" do
     builder = Xlsxrb::ChartBuilder.new
-    builder.series(name: "Revenue", axis: :secondary) do |s|
+    builder.series(name: "Revenue", secondary_axis: true) do |s|
       s.categories = "Sheet1!$A$2:$A$5"
       s.values = "Sheet1!$B$2:$B$5"
     end
@@ -231,7 +231,6 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_equal(1, builder.series.size)
     s0 = builder.series.first
     assert_equal("Revenue", s0[:name])
-    assert_equal(:secondary, s0[:axis])
     assert_equal(true, s0[:secondary_axis])
     assert_equal("Sheet1!$A$2:$A$5", s0[:categories])
     assert_equal("Sheet1!$B$2:$B$5", s0[:values])
@@ -245,7 +244,7 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_equal([{ name: "Ok", values: "A1:A2" }], builder.series)
 
     %i[
-      title= legend= plot_area= chart_space= data_labels= data_table= view3d=
+      title= legend= plot_area= chart_space= data_labels= data_table= view_3d=
       category_axis= value_axis= secondary_value_axis= series_axis=
     ].each do |setter|
       err = assert_raise(ArgumentError, "ChartBuilder##{setter}") do

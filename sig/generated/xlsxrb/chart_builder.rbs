@@ -236,12 +236,34 @@ module Xlsxrb
 
     # Gets or configures 3D view properties for 3D charts.
     #
+    # @overload view_3d
+    #   Returns the configured view_3d property.
+    #   @return [Object]
+    # @overload view_3d(**kwargs)
+    #   Configures view_3d using keyword arguments (`rotation_x:`, `rotation_y:`, `height_percent:`,
+    #   `depth_percent:`, `right_angle_axes:`, `perspective:`).
+    #   @return [void]
+    # @api public
+    # : (**untyped kwargs) -> untyped
+    def view_3d: (**untyped kwargs) -> untyped
+
+    # Sets 3D view properties.
+    #
+    # @param value [Object]
+    # @return [Object]
+    # @api public
+    # : (untyped value) -> untyped
+    def view_3d=: (untyped value) -> untyped
+
+    # Gets or configures 3D view properties for 3D charts.
+    #
     # @overload view3d
     #   Returns the configured view3d property.
     #   @return [Object]
     # @overload view3d(**kwargs)
     #   Configures view3d using keyword arguments.
     #   @return [void]
+    # @deprecated Removed in 0.4.0. Use {#view_3d}.
     # @api public
     # : (**untyped kwargs) -> untyped
     def view3d: (**untyped kwargs) -> untyped
@@ -250,6 +272,7 @@ module Xlsxrb
     #
     # @param value [Object]
     # @return [Object]
+    # @deprecated Removed in 0.4.0. Use {#view_3d=}.
     # @api public
     # : (untyped value) -> untyped
     def view3d=: (untyped value) -> untyped
@@ -420,6 +443,20 @@ module Xlsxrb
     # @api private
     # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def validate_series_options: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+
+    # Returns the keywords of an axis under the names the 0.3 series stores, checked.
+    #
+    # @api private
+    # : (Symbol name, Array[Symbol] allowed, String context, Hash[untyped, untyped] value) -> Hash[Symbol, untyped]
+    def axis_options: (Symbol name, Array[Symbol] allowed, String context, Hash[untyped, untyped] value) -> Hash[Symbol, untyped]
+
+    # Returns +value+, the part of a chart that the keyword +name+ gives, after the checks that
+    # {DslHelpers.chart_part} makes for a part of +kind+. A chart holds the part as that method
+    # returns it; the builder keeps what it was given, which is what its readers return.
+    #
+    # @api private
+    # : (Symbol kind, Symbol name, untyped value) -> untyped
+    def checked_part: (Symbol kind, Symbol name, untyped value) -> untyped
 
     # Builder for a single series entry in block-style chart definitions.
     #

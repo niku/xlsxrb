@@ -547,7 +547,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
           s.chart(:scatter) do |c|
             c.value_axis = { cross_between: v[:mid_category] }
             c.series(categories: "S!$B$2:$B$4", values: "S!$C$2:$C$4", trendlines: [{ type: v[:polynomial], order: 2 }, { type: v[:moving_average], period: 2 }],
-                     error_bars_list: [{ direction: :x, val_type: v[:standard_error] }, { direction: :y, val_type: v[:fixed_value], value: 1 }])
+                     error_bars: [{ direction: :x, val_type: v[:standard_error] }, { direction: :y, val_type: v[:fixed_value], value: 1 }])
           end
         end
       end
@@ -560,8 +560,8 @@ class AdrInvariantsTest < Test::Unit::TestCase
                "subtotal: :std_devp is deprecated; use :standard_deviation_p.", "subtotal: :varp is deprecated; use :variance_p.",
                "subtotal: :count_nums is deprecated; use :count_numbers.", "split_type: :pos is deprecated; use :position.",
                "value_axis cross_between: :mid_cat is deprecated; use :mid_category.", "trendlines type: :poly is deprecated; use :polynomial.",
-               "trendlines type: :moving_avg is deprecated; use :moving_average.", "error_bars_list val_type: :std_err is deprecated; use :standard_error.",
-               "error_bars_list val_type: :fixed_val is deprecated; use :fixed_value."]
+               "trendlines type: :moving_avg is deprecated; use :moving_average.", "error_bars val_type: :std_err is deprecated; use :standard_error.",
+               "error_bars val_type: :fixed_val is deprecated; use :fixed_value."]
     held = lambda do |workbook|
       sheet = workbook.sheet("S")
       series = sheet.charts.last.series.first

@@ -3516,6 +3516,117 @@ module Xlsxrb
                        "Use type :column for vertical bars, or pass bar_direction: :bar to chart for horizontal bars.", uplevel: nil)
     end
 
+    # Returns the keywords of a chart as a chart holds them, with its parts as {chart_part}
+    # returns them. The builders call this with the keywords of +chart+, and again with those
+    # and what its block set; what it returns it takes again without a change.
+    #
+    # @param options [Hash{Symbol => Object}] The keywords of a chart, under the names the 0.3
+    #   series stores.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is given together with the one that takes its place.
+    # @api private
+    #: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    def self.held_chart_keywords(options)
+      check_chart_twins!(options)
+      chart_part(:chart, options, "chart")
+    end
+
+    # Returns a part of a chart as a chart holds it: a Hash, or each Hash of an Array, with the
+    # parts inside it converted in the same way, and a series as {held_chart_series} returns it.
+    # A value that is neither is returned as it is.
+    #
+    # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
+    # @param value [Object] The value of the keyword that gives the part, under the names the 0.3
+    #   series stores.
+    # @param context [String] What takes the part, for messages: +chart+ and the keywords that
+    #   lead to the part.
+    # @return [Object]
+    # @raise [ArgumentError] If a keyword is given together with the one that takes its place.
+    # @api private
+    #: (Symbol kind, untyped value, String context) -> untyped
+    def self.chart_part(kind, value, context)
+      return value.map { |item| chart_part(kind, item, context) } if value.is_a?(Array)
+      return value unless value.is_a?(Hash)
+
+      spec = CHART_PARTS.fetch(kind)
+      spec.fetch(:replaced, {}).each do |old, kept|
+        raise ArgumentError, "#{context} takes #{kept.inspect} or #{old.inspect}, not both" if value.key?(old) && value.key?(kept)
+      end
+      parts = spec.fetch(:parts, {})
+      held = value.to_h { |key, item| [key, parts.key?(key) ? chart_part(parts.fetch(key), item, "#{context} #{key}") : item] }
+      kind.equal?(:series) ? held_chart_series(held, context) : held
+    end
+
+    # Returns a series of a chart as a chart holds it: +trendlines:+ given as one Hash becomes an
+    # Array of it, and +error_bars:+ given as an Array is held as +error_bars_list+.
+    #
+    # @param series [Hash{Symbol => Object}] The keywords of a series.
+    # @param context [String] What takes the series, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If the two keywords of a pair are given, as {check_chart_series_pair!} describes.
+    # @api private
+    #: (Hash[Symbol, untyped] series, String context) -> Hash[Symbol, untyped]
+    def self.held_chart_series(series, context)
+      trendlines = series[:trendlines]
+      series = series.merge(trendlines: [trendlines]) if trendlines.is_a?(Hash)
+      check_chart_series_pair!(series, :trendlines, :trendline, context)
+      check_chart_series_pair!(series, :error_bars, :error_bars_list, context)
+      series[:error_bars].is_a?(Array) ? series.transform_keys(error_bars: :error_bars_list) : series
+    end
+
+    # Raises ArgumentError if a series has both the keyword +kept+ and the keyword +old+ that
+    # 0.4.0 rejects, unless one holds an Array and the other the first of it. That is what a
+    # series read from a file holds: the first trendline as +trendline+ next to +trendlines+, and
+    # the first error bars as +error_bars+ next to +error_bars_list+.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] series, Symbol kept, Symbol old, String context) -> void
+    def self.check_chart_series_pair!(series, kept, old, context)
+      values = series.slice(kept, old).values
+      return if values.size < 2
+
+      case values.partition { |value| value.is_a?(Array) }
+      in [[list], [single]] if list.first == single
+        nil
+      else
+        raise ArgumentError, "#{context} takes #{kept.inspect} or #{old.inspect}, not both"
+      end
+    end
+
+    # Raises ArgumentError if the keywords of a chart hold both keywords of a pair of CHART_TWINS.
+    #
+    # @param options [Hash{Symbol => Object}] The keywords of a chart, with those that a block set.
+    # @return [void]
+    # @raise [ArgumentError] If a keyword is given together with the one that takes its place.
+    # @api private
+    #: (Hash[Symbol, untyped] options) -> void
+    def self.check_chart_twins!(options)
+      CHART_TWINS.each do |kept_part, kept, old_part, old|
+        next unless chart_option?(options, kept_part, kept) && chart_option?(options, old_part, old)
+
+        raise ArgumentError, "chart takes #{chart_option_name(kept_part, kept)} or #{chart_option_name(old_part, old)}, not both"
+      end
+    end
+
+    # Whether the keywords of a chart give the keyword +key+: as a keyword of +chart+ where
+    # +part+ is nil, and otherwise as a key of the Hash that the keyword +part+ takes.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] options, Symbol? part, Symbol key) -> bool
+    def self.chart_option?(options, part, key)
+      held = part ? options[part] : options
+      held.is_a?(Hash) && held.key?(key)
+    end
+
+    # The text that names a keyword of a chart in a message: +:style+, or
+    # <tt>chart_space: { style: }</tt> for a key of the Hash that the keyword +part+ takes.
+    #
+    # @api private
+    #: (Symbol? part, Symbol key) -> String
+    def self.chart_option_name(part, key)
+      part ? key_path([part, key]) : key.inspect
+    end
+
     # Validates enum values in +opts+ against canonical Symbols in {Elements::Enums}.
     #
     # @param opts [Hash]
@@ -4171,6 +4282,7 @@ module Xlsxrb
         label_alignment: :lbl_algn, label_offset: :lbl_offset, no_multi_level_labels: :no_multi_lvl_lbl,
         display_units: :disp_units
       }.freeze,
+      deprecated: { rotation: :label_rotation }.freeze,
       nested: { disp_units: { nested: { label: CHART_NUMBER_FORMAT_KEYWORDS }.freeze }.freeze }.freeze
     }.freeze
     # The chart keywords that give one option of the title or of an axis outside the Hash of the title
@@ -4196,6 +4308,7 @@ module Xlsxrb
     }.freeze
     CHART_SERIES_KEYWORDS = {
       renames: { category_ref_type: :cat_ref_type }.freeze,
+      deprecated: { trendline: :trendlines, error_bars_list: :error_bars, axis: "secondary_axis: true" }.freeze,
       nested: {
         data_labels: CHART_DATA_LABELS_KEYWORDS, trendline: CHART_TRENDLINE_KEYWORDS, trendlines: CHART_TRENDLINE_KEYWORDS
       }.freeze
@@ -4206,6 +4319,13 @@ module Xlsxrb
     CHART_DATA_TABLE_KEYWORDS = {
       renames: { show_horizontal_border: :show_horz_border, show_vertical_border: :show_vert_border }.freeze
     }.freeze
+    # The keywords of +chart_space:+ that belong to the whole chart and stay keywords of +chart+.
+    CHART_SPACE_KEYWORDS = {
+      deprecated: {
+        style: "style: as a keyword of chart", rounded_corners: "rounded_corners: as a keyword of chart",
+        protection: "protection: as a keyword of chart", print_settings: "print_settings: as a keyword of chart"
+      }.freeze
+    }.freeze
     CHART_KEYWORDS = {
       renames: {
         bar_direction: :bar_dir, show_negative_bubbles: :show_neg_bubbles, series_lines: :ser_lines,
@@ -4213,15 +4333,41 @@ module Xlsxrb
         high_low_lines: :hi_low_lines, show_data_labels_over_max: :show_d_lbls_over_max, frame_no_group: :frame_no_grp
       }.freeze,
       deprecated: {
-        first_slice_ang: :first_slice_angle, disp_blanks_as: :display_blanks_as, plot_vis_only: :plot_visible_only, **CHART_FLAT_KEYWORDS
+        first_slice_ang: :first_slice_angle, disp_blanks_as: :display_blanks_as, plot_vis_only: :plot_visible_only, **CHART_FLAT_KEYWORDS,
+        view3d: :view_3d, secondary_axis: :secondary_value_axis,
+        cat_ref: "series: [{ categories: }]", val_ref: "series: [{ values: }]",
+        plot_area_layout: "plot_area: { layout: }", chart_font: "chart_space: { font: }"
       }.freeze,
       nested: {
         series: CHART_SERIES_KEYWORDS, data_labels: CHART_DATA_LABELS_KEYWORDS, data_table: CHART_DATA_TABLE_KEYWORDS,
         category_axis: CHART_AXIS_KEYWORDS, value_axis: CHART_AXIS_KEYWORDS, secondary_value_axis: CHART_AXIS_KEYWORDS,
         secondary_axis: CHART_AXIS_KEYWORDS, series_axis: CHART_AXIS_KEYWORDS,
-        view3d: CHART_VIEW3D_KEYWORDS, view_3d: CHART_VIEW3D_KEYWORDS
+        view3d: CHART_VIEW3D_KEYWORDS, view_3d: CHART_VIEW3D_KEYWORDS, chart_space: CHART_SPACE_KEYWORDS
       }.freeze
     }.freeze
+    # The parts of a chart that {chart_part} looks into, by kind: +parts+ maps a keyword to the kind
+    # of the Hash, or of each Hash of the Array, that it takes, and +replaced+ maps a keyword that
+    # 0.4.0 rejects to the keyword of the same Hash that takes its place.
+    CHART_PARTS = {
+      chart: {
+        parts: {
+          series: :series, category_axis: :axis, value_axis: :axis, secondary_value_axis: :axis, secondary_axis: :axis
+        }.freeze
+      }.freeze,
+      axis: { replaced: { rotation: :label_rotation }.freeze }.freeze,
+      series: { replaced: { axis: :secondary_axis }.freeze }.freeze
+    }.freeze
+    # The keywords of a chart that are not given together: the keyword that stays and the one that
+    # 0.4.0 rejects, each after the keyword of the Hash that takes it, or after nil for a keyword
+    # of +chart+.
+    CHART_TWINS = [
+      [nil, :view_3d, nil, :view3d], [nil, :secondary_value_axis, nil, :secondary_axis],
+      [nil, :series, nil, :cat_ref], [nil, :series, nil, :val_ref],
+      [nil, :style, :chart_space, :style], [nil, :rounded_corners, :chart_space, :rounded_corners],
+      [nil, :protection, :chart_space, :protection], [nil, :print_settings, :chart_space, :print_settings],
+      [:plot_area, :layout, nil, :plot_area_layout], [:chart_space, :font, nil, :chart_font]
+    ].freeze
+    private_constant :CHART_PARTS, :CHART_TWINS
 
     # Extensions accepted for a detected format besides its own name.
     IMAGE_EXTENSION_ALIASES = { "jpg" => ["jpeg"].freeze, "tiff" => ["tif"].freeze }.freeze

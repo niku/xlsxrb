@@ -1957,6 +1957,76 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] options) -> void
     def self.warn_bar_chart_without_direction: (Hash[Symbol, untyped] options) -> void
 
+    # Returns the keywords of a chart as a chart holds them, with its parts as {chart_part}
+    # returns them. The builders call this with the keywords of +chart+, and again with those
+    # and what its block set; what it returns it takes again without a change.
+    #
+    # @param options [Hash{Symbol => Object}] The keywords of a chart, under the names the 0.3
+    #   series stores.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is given together with the one that takes its place.
+    # @api private
+    # : (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    def self.held_chart_keywords: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+
+    # Returns a part of a chart as a chart holds it: a Hash, or each Hash of an Array, with the
+    # parts inside it converted in the same way, and a series as {held_chart_series} returns it.
+    # A value that is neither is returned as it is.
+    #
+    # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
+    # @param value [Object] The value of the keyword that gives the part, under the names the 0.3
+    #   series stores.
+    # @param context [String] What takes the part, for messages: +chart+ and the keywords that
+    #   lead to the part.
+    # @return [Object]
+    # @raise [ArgumentError] If a keyword is given together with the one that takes its place.
+    # @api private
+    # : (Symbol kind, untyped value, String context) -> untyped
+    def self.chart_part: (Symbol kind, untyped value, String context) -> untyped
+
+    # Returns a series of a chart as a chart holds it: +trendlines:+ given as one Hash becomes an
+    # Array of it, and +error_bars:+ given as an Array is held as +error_bars_list+.
+    #
+    # @param series [Hash{Symbol => Object}] The keywords of a series.
+    # @param context [String] What takes the series, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If the two keywords of a pair are given, as {check_chart_series_pair!} describes.
+    # @api private
+    # : (Hash[Symbol, untyped] series, String context) -> Hash[Symbol, untyped]
+    def self.held_chart_series: (Hash[Symbol, untyped] series, String context) -> Hash[Symbol, untyped]
+
+    # Raises ArgumentError if a series has both the keyword +kept+ and the keyword +old+ that
+    # 0.4.0 rejects, unless one holds an Array and the other the first of it. That is what a
+    # series read from a file holds: the first trendline as +trendline+ next to +trendlines+, and
+    # the first error bars as +error_bars+ next to +error_bars_list+.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] series, Symbol kept, Symbol old, String context) -> void
+    def self.check_chart_series_pair!: (Hash[Symbol, untyped] series, Symbol kept, Symbol old, String context) -> void
+
+    # Raises ArgumentError if the keywords of a chart hold both keywords of a pair of CHART_TWINS.
+    #
+    # @param options [Hash{Symbol => Object}] The keywords of a chart, with those that a block set.
+    # @return [void]
+    # @raise [ArgumentError] If a keyword is given together with the one that takes its place.
+    # @api private
+    # : (Hash[Symbol, untyped] options) -> void
+    def self.check_chart_twins!: (Hash[Symbol, untyped] options) -> void
+
+    # Whether the keywords of a chart give the keyword +key+: as a keyword of +chart+ where
+    # +part+ is nil, and otherwise as a key of the Hash that the keyword +part+ takes.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] options, Symbol? part, Symbol key) -> bool
+    def self.chart_option?: (Hash[Symbol, untyped] options, Symbol? part, Symbol key) -> bool
+
+    # The text that names a keyword of a chart in a message: +:style+, or
+    # <tt>chart_space: { style: }</tt> for a key of the Hash that the keyword +part+ takes.
+    #
+    # @api private
+    # : (Symbol? part, Symbol key) -> String
+    def self.chart_option_name: (Symbol? part, Symbol key) -> String
+
     # Validates enum values in +opts+ against canonical Symbols in {Elements::Enums}.
     #
     # @param opts [Hash]
@@ -2295,7 +2365,20 @@ module Xlsxrb
 
     CHART_DATA_TABLE_KEYWORDS: untyped
 
+    # The keywords of +chart_space:+ that belong to the whole chart and stay keywords of +chart+.
+    CHART_SPACE_KEYWORDS: untyped
+
     CHART_KEYWORDS: untyped
+
+    # The parts of a chart that {chart_part} looks into, by kind: +parts+ maps a keyword to the kind
+    # of the Hash, or of each Hash of the Array, that it takes, and +replaced+ maps a keyword that
+    # 0.4.0 rejects to the keyword of the same Hash that takes its place.
+    CHART_PARTS: untyped
+
+    # The keywords of a chart that are not given together: the keyword that stays and the one that
+    # 0.4.0 rejects, each after the keyword of the Hash that takes it, or after nil for a keyword
+    # of +chart+.
+    CHART_TWINS: untyped
 
     # Extensions accepted for a detected format besides its own name.
     IMAGE_EXTENSION_ALIASES: untyped

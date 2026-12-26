@@ -985,9 +985,23 @@
       "signatures": [
         "(**untyped kwargs) -> untyped"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::ChartBuilder#view3d=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::ChartBuilder#view_3d": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped kwargs) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder#view_3d=": {
       "kind": "method",
       "signatures": [
         "(untyped value) -> untyped"

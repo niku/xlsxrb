@@ -5820,3 +5820,116 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     assert_equal(helpers.shape_autofit(body.autofit.to_h, [:autofit], "shape"), helpers.shape_autofit(body.autofit, [:autofit], "shape"))
   end
 end
+
+class DslHelpersChartKeywordsTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.held_chart_keywords"
+  cover "Xlsxrb::DslHelpers.chart_part"
+  cover "Xlsxrb::DslHelpers.held_chart_series"
+  cover "Xlsxrb::DslHelpers.check_chart_series_pair!"
+  cover "Xlsxrb::DslHelpers.check_chart_twins!"
+  cover "Xlsxrb::DslHelpers.chart_option?"
+  cover "Xlsxrb::DslHelpers.chart_option_name"
+
+  def helpers
+    Xlsxrb::DslHelpers
+  end
+
+  test "held_chart_keywords returns the keywords with each series as a chart holds it, and raises for both keywords of a pair" do
+    options = { type: :line, view_3d: { rot_x: 1 }, series: [{ values: "A1", trendlines: { type: :linear } }] }
+    held = { type: :line, view_3d: { rot_x: 1 }, series: [{ values: "A1", trendlines: [{ type: :linear }] }] }
+    assert_equal(held, helpers.held_chart_keywords(options))
+    assert_equal(held, helpers.held_chart_keywords(held))
+    assert_raise(ArgumentError.new("chart takes :view_3d or :view3d, not both")) { helpers.held_chart_keywords(options.merge(view3d: {})) }
+    assert_raise(ArgumentError.new("chart value_axis takes :label_rotation or :rotation, not both")) { helpers.held_chart_keywords({ value_axis: { rotation: 1, label_rotation: 1 } }) }
+  end
+
+  test "chart_part converts the parts inside a part and leaves what is not a Hash" do
+    assert_equal(:none, helpers.chart_part(:axis, :none, "chart category_axis"))
+    assert_nil(helpers.chart_part(:series, nil, "chart series"))
+    assert_equal({ title: "T", bogus: { rotation: 1, label_rotation: 2 } }, helpers.chart_part(:chart, { title: "T", bogus: { rotation: 1, label_rotation: 2 } }, "chart"))
+    assert_equal([{ error_bars_list: [1] }, { values: "A1" }, 5], helpers.chart_part(:series, [{ error_bars: [1] }, { values: "A1" }, 5], "chart series"))
+    assert_equal({ series: [{ trendlines: [{ type: :linear }] }], value_axis: { rotation: 1 } },
+                 helpers.chart_part(:chart, { series: [{ trendlines: { type: :linear } }], value_axis: { rotation: 1 } }, "chart"))
+    assert_equal({ label_rotation: 1, title: { rotation: 2 } }, helpers.chart_part(:axis, { label_rotation: 1, title: { rotation: 2 } }, "chart value_axis"))
+    assert_equal({ trendlines: { type: :linear }, error_bars: [1] }, helpers.chart_part(:axis, { trendlines: { type: :linear }, error_bars: [1] }, "chart value_axis"))
+    assert_equal([{ error_bars_list: [1] }], helpers.chart_part(:series, Class.new(Array).new([{ error_bars: [1] }]), "chart series"))
+    assert_equal({ error_bars_list: [1] }, helpers.chart_part(:series, Class.new(Hash)[error_bars: [1]], "chart series"))
+  end
+
+  test "chart_part raises for a keyword of a part given together with the one that takes its place, and names the part" do
+    both = { rotation: 1, label_rotation: nil }
+    assert_raise(ArgumentError.new("the category axis takes :label_rotation or :rotation, not both")) { helpers.chart_part(:axis, both, "the category axis") }
+    %i[category_axis value_axis secondary_value_axis secondary_axis].each do |axis|
+      assert_raise(ArgumentError.new("chart #{axis} takes :label_rotation or :rotation, not both")) { helpers.chart_part(:chart, { axis => both }, "chart") }
+    end
+    assert_raise(ArgumentError.new("a chart series takes :secondary_axis or :axis, not both")) { helpers.chart_part(:chart, { series: [{}, { axis: nil, secondary_axis: false }] }, "a chart") }
+    assert_raise(ArgumentError.new("chart series takes :trendlines or :trendline, not both")) { helpers.chart_part(:chart, { series: { trendlines: [1], trendline: 2 } }, "chart") }
+    assert_equal({ series_axis: both, rotation: 1, label_rotation: 2 }, helpers.chart_part(:chart, { series_axis: both, rotation: 1, label_rotation: 2 }, "chart"))
+    assert_raise(KeyError) { helpers.chart_part(:bogus, {}, "chart") }
+  end
+
+  test "held_chart_series holds one trendline as a list and a list of error bars under error_bars_list" do
+    line = { type: :linear }
+    held = ->(series) { helpers.held_chart_series(series, "chart series") }
+    assert_equal({ values: "A1" }, held.call({ values: "A1" }))
+    assert_equal({ trendlines: [line] }, held.call({ trendlines: line }))
+    assert_equal({ trendlines: [line] }, held.call({ trendlines: Class.new(Hash)[line] }))
+    assert_equal({ trendlines: [line, line] }, held.call({ trendlines: [line, line] }))
+    assert_equal({ trendline: line }, held.call({ trendline: line }))
+    assert_equal({ trendlines: [line], trendline: line }, held.call({ trendlines: line, trendline: line }))
+    assert_equal({ error_bars: { direction: :x } }, held.call({ error_bars: { direction: :x } }))
+    assert_equal({ values: "A1", error_bars_list: [{ direction: :x }] }, held.call({ values: "A1", error_bars: [{ direction: :x }] }))
+    assert_equal({ error_bars_list: [] }, held.call({ error_bars: Class.new(Array).new }))
+    assert_raise(ArgumentError.new("a series takes :trendlines or :trendline, not both")) { helpers.held_chart_series({ trendlines: line, trendline: { type: :power } }, "a series") }
+    assert_raise(ArgumentError.new("a series takes :error_bars or :error_bars_list, not both")) { helpers.held_chart_series({ error_bars: [1], error_bars_list: [1] }, "a series") }
+  end
+
+  test "check_chart_series_pair! takes both keywords only where one holds a list and the other the first of it" do
+    message = "chart series takes :error_bars or :error_bars_list, not both"
+    check = ->(series) { helpers.check_chart_series_pair!(series, :error_bars, :error_bars_list, "chart series") }
+    assert_nil(check.call({ error_bars: 1, values: [1] }))
+    assert_nil(check.call({ error_bars_list: [1], values: 1 }))
+    assert_nil(check.call({ error_bars: 1, error_bars_list: [1, 2] }))
+    assert_nil(check.call({ error_bars: [1, 2], error_bars_list: 1 }))
+    assert_nil(check.call({ error_bars: nil, error_bars_list: Class.new(Array).new }))
+    [{ error_bars: 2, error_bars_list: [1, 2] }, { error_bars: 1, error_bars_list: 1 }, { error_bars: [1], error_bars_list: [1] }, { error_bars: nil, error_bars_list: nil },
+     { error_bars: [[1]], error_bars_list: [[1]] }].each do |series|
+      assert_raise(ArgumentError.new(message), series.inspect) { check.call(series) }
+    end
+    assert_raise(ArgumentError.new("a series takes :a or :b, not both")) { helpers.check_chart_series_pair!({ a: 1, b: 2 }, :a, :b, "a series") }
+  end
+
+  test "check_chart_twins! raises for each pair of keywords that give the same thing, and takes one of them" do
+    {
+      { view_3d: {}, view3d: {} } => "chart takes :view_3d or :view3d, not both",
+      { secondary_value_axis: {}, secondary_axis: {} } => "chart takes :secondary_value_axis or :secondary_axis, not both",
+      { series: [], cat_ref: "A1" } => "chart takes :series or :cat_ref, not both",
+      { series: [], val_ref: "A1" } => "chart takes :series or :val_ref, not both",
+      { style: 1, chart_space: { style: 1 } } => "chart takes :style or chart_space: { style: }, not both",
+      { rounded_corners: false, chart_space: { rounded_corners: false } } => "chart takes :rounded_corners or chart_space: { rounded_corners: }, not both",
+      { protection: {}, chart_space: { protection: {} } } => "chart takes :protection or chart_space: { protection: }, not both",
+      { print_settings: {}, chart_space: { print_settings: {} } } => "chart takes :print_settings or chart_space: { print_settings: }, not both",
+      { plot_area: { layout: {} }, plot_area_layout: {} } => "chart takes plot_area: { layout: } or :plot_area_layout, not both",
+      { chart_space: { font: {} }, chart_font: {} } => "chart takes chart_space: { font: } or :chart_font, not both"
+    }.each do |options, message|
+      assert_raise(ArgumentError.new(message), options.inspect) { helpers.check_chart_twins!(options) }
+      options.each_key { |key| assert_equal(helpers.send(:const_get, :CHART_TWINS), helpers.check_chart_twins!(options.except(key)), key.inspect) }
+    end
+    assert_equal(helpers.send(:const_get, :CHART_TWINS), helpers.check_chart_twins!({ style: 1, chart_space: "none", plot_area: nil, chart_font: {} }))
+    assert_raise(ArgumentError.new("chart takes :view_3d or :view3d, not both")) { helpers.check_chart_twins!({ view_3d: nil, view3d: nil }) }
+  end
+
+  test "chart_option? looks for a keyword of chart or a key of the Hash of a part, and chart_option_name names it" do
+    options = { style: 5, chart_space: Class.new(Hash)[style: 6, font: nil], plot_area: "none" }
+    assert_true(helpers.chart_option?(options, nil, :style))
+    assert_true(helpers.chart_option?(options, :chart_space, :style))
+    assert_true(helpers.chart_option?(options, :chart_space, :font))
+    assert_false(helpers.chart_option?(options, :chart_space, :fill))
+    assert_false(helpers.chart_option?(options, :plot_area, :layout))
+    assert_false(helpers.chart_option?(options, :legend, :position))
+    assert_false(helpers.chart_option?(options, nil, :legend))
+    assert_false(helpers.chart_option?({ nil => { layout: 1 } }, nil, :layout)) unless defined?(RBS::Test)
+    assert_equal(":style", helpers.chart_option_name(nil, :style))
+    assert_equal("chart_space: { style: }", helpers.chart_option_name(:chart_space, :style))
+  end
+end

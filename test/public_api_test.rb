@@ -4611,12 +4611,12 @@ class PublicApiTest < Test::Unit::TestCase
     cb.title = "Sales"
     cb.legend position: :bottom
     cb.plot_area(layout: "default")
-    cb.chart_space(rounded_corners: true)
+    cb.chart_space(font: { bold: true })
     cb.style = 2
     cb.data_labels(show_value: true)
     cb.plot_visible_only = true
     cb.display_blanks_as = :gap
-    cb.view3d(rotation_x: 30)
+    cb.view_3d(rotation_x: 30)
     cb.category_axis(title: "Months")
     cb.value_axis(title: "Revenue")
     cb.show_legend_key = true

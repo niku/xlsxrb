@@ -155,7 +155,7 @@ class RubyLspAddonTest < Test::Unit::TestCase
     assert_includes(labels, "legend")
     assert_includes(labels, "type")
     assert_includes(labels, "plot_visible_only?")
-    assert_includes(labels, "view3d")
+    assert_includes(labels, "view_3d")
     assert_includes(labels, "show_legend_key?")
 
     title_item = results.find { |i| i.label == "title=" }

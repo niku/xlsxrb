@@ -241,7 +241,7 @@ module Xlsxrb
       if kwargs.empty?
         Elements.frozen_value(@options[:chart_space])
       else
-        validated = DslHelpers.validate_allowed_keywords(kwargs, allowed: CHART_SPACE_KEYS, context: "ChartBuilder#chart_space")
+        validated = DslHelpers.validate_allowed_keywords(kwargs, allowed: CHART_SPACE_KEYS, context: "ChartBuilder#chart_space", changes: DslHelpers::CHART_SPACE_KEYWORDS)
         DslHelpers.validate_enum_fields!(validated[:print_settings][:page_setup], { orientation: :orientation }) if validated[:print_settings].is_a?(Hash) && validated[:print_settings][:page_setup].is_a?(Hash)
         @options[:chart_space] = DslHelpers.normalize_drawing_box_colors!(validated, "chart chart_space")
         nil
@@ -256,7 +256,7 @@ module Xlsxrb
     #: (untyped value) -> untyped
     def chart_space=(value)
       if value.is_a?(Hash)
-        validated = DslHelpers.validate_allowed_keywords(value, allowed: CHART_SPACE_KEYS, context: "ChartBuilder#chart_space=")
+        validated = DslHelpers.validate_allowed_keywords(value, allowed: CHART_SPACE_KEYS, context: "ChartBuilder#chart_space=", changes: DslHelpers::CHART_SPACE_KEYWORDS)
         DslHelpers.validate_enum_fields!(validated[:print_settings][:page_setup], { orientation: :orientation }) if validated[:print_settings].is_a?(Hash) && validated[:print_settings][:page_setup].is_a?(Hash)
         @options[:chart_space] = DslHelpers.normalize_drawing_box_colors!(validated, "chart chart_space")
       else
@@ -352,15 +352,47 @@ module Xlsxrb
 
     # Gets or configures 3D view properties for 3D charts.
     #
+    # @overload view_3d
+    #   Returns the configured view_3d property.
+    #   @return [Object]
+    # @overload view_3d(**kwargs)
+    #   Configures view_3d using keyword arguments (`rotation_x:`, `rotation_y:`, `height_percent:`,
+    #   `depth_percent:`, `right_angle_axes:`, `perspective:`).
+    #   @return [void]
+    # @api public
+    #: (**untyped kwargs) -> untyped
+    def view_3d(**kwargs)
+      if kwargs.empty?
+        Elements.frozen_value(@options[:view_3d])
+      else
+        @options[:view_3d] = DslHelpers.validate_allowed_keywords(kwargs, allowed: VIEW3D_KEYS, context: "ChartBuilder#view_3d", changes: DslHelpers::CHART_VIEW3D_KEYWORDS)
+        nil
+      end
+    end
+
+    # Sets 3D view properties.
+    #
+    # @param value [Object]
+    # @return [Object]
+    # @api public
+    #: (untyped value) -> untyped
+    def view_3d=(value)
+      @options[:view_3d] = value.is_a?(Hash) ? DslHelpers.validate_allowed_keywords(value, allowed: VIEW3D_KEYS, context: "ChartBuilder#view_3d=", changes: DslHelpers::CHART_VIEW3D_KEYWORDS) : value
+    end
+
+    # Gets or configures 3D view properties for 3D charts.
+    #
     # @overload view3d
     #   Returns the configured view3d property.
     #   @return [Object]
     # @overload view3d(**kwargs)
     #   Configures view3d using keyword arguments.
     #   @return [void]
+    # @deprecated Removed in 0.4.0. Use {#view_3d}.
     # @api public
     #: (**untyped kwargs) -> untyped
     def view3d(**kwargs)
+      Deprecation.warn("ChartBuilder#view3d is deprecated and will be removed in 0.4.0; use view_3d.")
       if kwargs.empty?
         Elements.frozen_value(@options[:view3d])
       else
@@ -373,9 +405,11 @@ module Xlsxrb
     #
     # @param value [Object]
     # @return [Object]
+    # @deprecated Removed in 0.4.0. Use {#view_3d=}.
     # @api public
     #: (untyped value) -> untyped
     def view3d=(value)
+      Deprecation.warn("ChartBuilder#view3d= is deprecated and will be removed in 0.4.0; use view_3d=.")
       @options[:view3d] = value.is_a?(Hash) ? DslHelpers.validate_allowed_keywords(value, allowed: VIEW3D_KEYS, context: "ChartBuilder#view3d=", changes: DslHelpers::CHART_VIEW3D_KEYWORDS) : value
     end
 
@@ -393,7 +427,7 @@ module Xlsxrb
       if kwargs.empty?
         Elements.frozen_value(@options[:category_axis])
       else
-        @options[:category_axis] = DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(kwargs, allowed: CATEGORY_AXIS_KEYS, context: "ChartBuilder#category_axis", aliases: AXIS_KEY_ALIASES, changes: DslHelpers::CHART_AXIS_KEYWORDS)), "chart category_axis")
+        @options[:category_axis] = axis_options(:category_axis, CATEGORY_AXIS_KEYS, "ChartBuilder#category_axis", kwargs)
         nil
       end
     end
@@ -405,7 +439,7 @@ module Xlsxrb
     # @api public
     #: (untyped value) -> untyped
     def category_axis=(value)
-      @options[:category_axis] = value.is_a?(Hash) ? DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(value, allowed: CATEGORY_AXIS_KEYS, context: "ChartBuilder#category_axis=", aliases: AXIS_KEY_ALIASES, changes: DslHelpers::CHART_AXIS_KEYWORDS)), "chart category_axis") : value
+      @options[:category_axis] = value.is_a?(Hash) ? axis_options(:category_axis, CATEGORY_AXIS_KEYS, "ChartBuilder#category_axis=", value) : value
     end
 
     # Gets or configures the value axis properties for this chart.
@@ -422,7 +456,7 @@ module Xlsxrb
       if kwargs.empty?
         Elements.frozen_value(@options[:value_axis])
       else
-        @options[:value_axis] = DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(kwargs, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#value_axis", aliases: AXIS_KEY_ALIASES, changes: DslHelpers::CHART_AXIS_KEYWORDS)), "chart value_axis")
+        @options[:value_axis] = axis_options(:value_axis, VALUE_AXIS_KEYS, "ChartBuilder#value_axis", kwargs)
         nil
       end
     end
@@ -434,7 +468,7 @@ module Xlsxrb
     # @api public
     #: (untyped value) -> untyped
     def value_axis=(value)
-      @options[:value_axis] = value.is_a?(Hash) ? DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(value, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#value_axis=", aliases: AXIS_KEY_ALIASES, changes: DslHelpers::CHART_AXIS_KEYWORDS)), "chart value_axis") : value
+      @options[:value_axis] = value.is_a?(Hash) ? axis_options(:value_axis, VALUE_AXIS_KEYS, "ChartBuilder#value_axis=", value) : value
     end
 
     # Gets or configures the secondary value axis properties for combo charts.
@@ -451,7 +485,7 @@ module Xlsxrb
       if kwargs.empty?
         Elements.frozen_value(@options[:secondary_value_axis])
       else
-        @options[:secondary_value_axis] = DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(kwargs, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#secondary_value_axis", aliases: AXIS_KEY_ALIASES, changes: DslHelpers::CHART_AXIS_KEYWORDS)), "chart secondary_value_axis")
+        @options[:secondary_value_axis] = axis_options(:secondary_value_axis, VALUE_AXIS_KEYS, "ChartBuilder#secondary_value_axis", kwargs)
         nil
       end
     end
@@ -463,7 +497,7 @@ module Xlsxrb
     # @api public
     #: (untyped value) -> untyped
     def secondary_value_axis=(value)
-      @options[:secondary_value_axis] = value.is_a?(Hash) ? DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(value, allowed: VALUE_AXIS_KEYS, context: "ChartBuilder#secondary_value_axis=", aliases: AXIS_KEY_ALIASES, changes: DslHelpers::CHART_AXIS_KEYWORDS)), "chart secondary_value_axis") : value
+      @options[:secondary_value_axis] = value.is_a?(Hash) ? axis_options(:secondary_value_axis, VALUE_AXIS_KEYS, "ChartBuilder#secondary_value_axis=", value) : value
     end
 
     # Gets or configures the chart data table (`<c:dTable>`).
@@ -519,7 +553,7 @@ module Xlsxrb
       if kwargs.empty?
         Elements.frozen_value(@options[:series_axis])
       else
-        @options[:series_axis] = DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(kwargs, allowed: SERIES_AXIS_KEYS, context: "ChartBuilder#series_axis", aliases: AXIS_KEY_ALIASES, changes: DslHelpers::CHART_AXIS_KEYWORDS)), "chart series_axis")
+        @options[:series_axis] = axis_options(:series_axis, SERIES_AXIS_KEYS, "ChartBuilder#series_axis", kwargs)
         nil
       end
     end
@@ -531,7 +565,7 @@ module Xlsxrb
     # @api public
     #: (untyped value) -> untyped
     def series_axis=(value)
-      @options[:series_axis] = value.is_a?(Hash) ? DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_axis!(DslHelpers.validate_allowed_keywords(value, allowed: SERIES_AXIS_KEYS, context: "ChartBuilder#series_axis=", aliases: AXIS_KEY_ALIASES, changes: DslHelpers::CHART_AXIS_KEYWORDS)), "chart series_axis") : value
+      @options[:series_axis] = value.is_a?(Hash) ? axis_options(:series_axis, SERIES_AXIS_KEYS, "ChartBuilder#series_axis=", value) : value
     end
 
     # Returns the gap width percentage between bar/column clusters (`<c:gapWidth>`), or nil.
@@ -614,9 +648,31 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def validate_series_options(opts)
       DslHelpers.validate_chart_series!(opts)
-      DslHelpers.normalize_chart_series_colors!(opts)
+      checked_part(:series, :series, DslHelpers.normalize_chart_series_colors!(opts))
     end
     private :validate_series_options
+
+    # Returns the keywords of an axis under the names the 0.3 series stores, checked.
+    #
+    # @api private
+    #: (Symbol name, Array[Symbol] allowed, String context, Hash[untyped, untyped] value) -> Hash[Symbol, untyped]
+    def axis_options(name, allowed, context, value)
+      validated = DslHelpers.validate_allowed_keywords(value, allowed: allowed, context: context, aliases: AXIS_KEY_ALIASES, changes: DslHelpers::CHART_AXIS_KEYWORDS)
+      checked_part(:axis, name, DslHelpers.normalize_drawing_box_colors!(DslHelpers.validate_chart_axis!(validated), "chart #{name}"))
+    end
+    private :axis_options
+
+    # Returns +value+, the part of a chart that the keyword +name+ gives, after the checks that
+    # {DslHelpers.chart_part} makes for a part of +kind+. A chart holds the part as that method
+    # returns it; the builder keeps what it was given, which is what its readers return.
+    #
+    # @api private
+    #: (Symbol kind, Symbol name, untyped value) -> untyped
+    def checked_part(kind, name, value)
+      DslHelpers.chart_part(kind, value, "chart #{name}")
+      value
+    end
+    private :checked_part
 
     # Builder for a single series entry in block-style chart definitions.
     #
