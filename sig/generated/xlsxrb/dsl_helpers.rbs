@@ -785,6 +785,23 @@ module Xlsxrb
     # : (untyped formula) -> untyped
     def self.formula_text: (untyped formula) -> untyped
 
+    # A reference to the row of the formula in the short form Excel shows in its formula bar:
+    # "[@]", "[@Name]", "[@[Name]]", or "[@[First]:[Last]]", after a table name or without one.
+    # A string literal and a quoted sheet name are matched first, so that nothing inside them is.
+    THIS_ROW_REFERENCE: ::Regexp
+
+    # Returns the formula of a table column with each reference to the row of the formula in the
+    # form a file holds: "[@Qty]*[@Price]" becomes "Sales[[#This Row],[Qty]]*Sales[[#This Row],[Price]]"
+    # for the table Sales. Excel shows and takes the short form and does not open a file that holds it.
+    # A reference that names its table keeps that name, and a value that is not a String is returned as it is.
+    #
+    # @api private
+    # @param formula [Object]
+    # @param table_name [String] The display name of the table of the column.
+    # @return [Object]
+    # : (untyped formula, String table_name) -> untyped
+    def self.this_row_references: (untyped formula, String table_name) -> untyped
+
     # Returns the first and last index of +spec+, a Range or a single value whose index the block gives.
     #
     # @api private

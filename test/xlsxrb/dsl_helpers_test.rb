@@ -1273,6 +1273,31 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal({}, Xlsxrb::DslHelpers.hyperlinks_by_ref([]))
   end
 
+  test "this_row_references writes each short reference to the row of a formula in the form a file holds" do
+    expand = ->(formula) { Xlsxrb::DslHelpers.this_row_references(formula, "Sales") }
+    {
+      "[@Qty]*[@Price]" => "Sales[[#This Row],[Qty]]*Sales[[#This Row],[Price]]",
+      "[@[Unit Price]]+1" => "Sales[[#This Row],[Unit Price]]+1",
+      "SUM([@[Q1]:[Q4]])" => "SUM(Sales[[#This Row],[Q1]:[Q4]])",
+      "COUNTA([@])" => "COUNTA(Sales[#This Row])",
+      "Other[@Qty]+Other_2.x[@[A b]]" => "Other[[#This Row],[Qty]]+Other_2.x[[#This Row],[A b]]",
+      "\u8868[@\u6570\u91CF]*2" => "\u8868[[#This Row],[\u6570\u91CF]]*2",
+      "\\t[@a]+_t[@a]" => "\\t[[#This Row],[a]]+_t[[#This Row],[a]]",
+      "[@['[x']]]&[@a]" => "Sales[[#This Row],['[x']]]&Sales[[#This Row],[a]]",
+      "[@[a]:['#b]]" => "Sales[[#This Row],[a]:['#b]]",
+      "IF([@a]=\"[@a] \"\"q\"\" [@b]\",'It''s [@x]'!A1,[@b])" => "IF(Sales[[#This Row],[a]]=\"[@a] \"\"q\"\" [@b]\",'It''s [@x]'!A1,Sales[[#This Row],[b]])",
+      "2*[@a]" => "2*Sales[[#This Row],[a]]",
+      "1.5[@a]" => "1.5Sales[[#This Row],[a]]",
+      "Sales[[#This Row],[Qty]]*Sales[Qty]+[Qty]+A1" => "Sales[[#This Row],[Qty]]*Sales[Qty]+[Qty]+A1",
+      "[@a" => "[@a", "[@[a]" => "[@[a]", "[@[a]:[b]" => "[@[a]:[b]", "[@a]]" => "Sales[[#This Row],[a]]]", "\"[@a]" => "\"Sales[[#This Row],[a]]",
+      "" => ""
+    }.each { |formula, expected| assert_equal(expected, expand.call(formula), formula) }
+    [nil, 5, :"[@a]"].each { |value| assert_same(value, expand.call(value)) }
+    assert_equal("Sales[[#This Row],[a]]", expand.call(Class.new(String).new("[@a]")))
+    formula = "A1+B1"
+    assert_equal(formula, expand.call(formula))
+  end
+
   test "formula_text removes one leading = from a String and returns another value as it is" do
     text = ->(formula) { Xlsxrb::DslHelpers.formula_text(formula) }
     assert_equal("A1>5", text.call("=A1>5"))

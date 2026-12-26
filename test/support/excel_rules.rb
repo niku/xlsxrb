@@ -393,6 +393,12 @@ module ExcelRules
         else
           col_names[Xlsxrb::DslHelpers.excel_name_key(cname)] = true
         end
+        # Excel shows a reference to the row of a formula as [@Name] and stores it as
+        # Table[[#This Row],[Name]]. It does not open a file that holds the short form.
+        %w[calculatedColumnFormula totalsRowFormula].each do |tag|
+          formula = elements(col, tag).first&.text.to_s.gsub(/"(?:[^"]|"")*"/, "")
+          violations << Violation.new(:table_integrity, part, "#{tag} of #{cname.inspect} holds the short form of a row reference") if formula.include?("[@")
+        end
       end
     end
 

@@ -1381,6 +1381,40 @@ module Xlsxrb
       end
     end
 
+    # A reference to the row of the formula in the short form Excel shows in its formula bar:
+    # "[@]", "[@Name]", "[@[Name]]", or "[@[First]:[Last]]", after a table name or without one.
+    # A string literal and a quoted sheet name are matched first, so that nothing inside them is.
+    THIS_ROW_REFERENCE = /"(?:[^"]|"")*"|'(?:[^']|'')*'|((?<![\p{L}\p{N}_.\\])[\p{L}_\\][\p{L}\p{N}_.\\]*)?\[@(\[(?:[^\[\]']|'.)*\](?::\[(?:[^\[\]']|'.)*\])?|[^\[\]]*)\]/
+    private_constant :THIS_ROW_REFERENCE
+
+    # Returns the formula of a table column with each reference to the row of the formula in the
+    # form a file holds: "[@Qty]*[@Price]" becomes "Sales[[#This Row],[Qty]]*Sales[[#This Row],[Price]]"
+    # for the table Sales. Excel shows and takes the short form and does not open a file that holds it.
+    # A reference that names its table keeps that name, and a value that is not a String is returned as it is.
+    #
+    # @api private
+    # @param formula [Object]
+    # @param table_name [String] The display name of the table of the column.
+    # @return [Object]
+    #: (untyped formula, String table_name) -> untyped
+    def self.this_row_references(formula, table_name)
+      return formula unless formula.is_a?(String)
+
+      formula.gsub(THIS_ROW_REFERENCE) do |match|
+        column = Regexp.last_match(2)
+        next match unless column
+
+        table = Regexp.last_match(1) || table_name
+        if column.empty?
+          "#{table}[#This Row]"
+        elsif column.start_with?("[")
+          "#{table}[[#This Row],#{column}]"
+        else
+          "#{table}[[#This Row],[#{column}]]"
+        end
+      end
+    end
+
     # Returns the first and last index of +spec+, a Range or a single value whose index the block gives.
     #
     # @api private

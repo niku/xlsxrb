@@ -2463,7 +2463,9 @@ module Xlsxrb
     # Appends a calculated column with formula and options.
     #
     # @param name [String, Symbol] The column name.
-    # @param formula [String] The formula for the calculated column (e.g. "[@Qty]*[@Price]").
+    # @param formula [String] The formula for the calculated column (e.g. "[@Qty]*[@Price]"). A reference
+    #   to the row of the formula in this short form is written as the file holds it
+    #   ("Table1[[#This Row],[Qty]]"), and a loaded table returns that form.
     # @param opts [Hash] Additional column options.
     # @return [void]
     # @api public

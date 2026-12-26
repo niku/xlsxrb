@@ -255,6 +255,16 @@ class ExcelRulesTest < Test::Unit::TestCase
     assert_include(rules(bad_count), :table_integrity)
   end
 
+  test "a table column formula that holds the short form of a row reference is reported" do
+    with_formula = lambda do |tag, formula|
+      column = "<tableColumn id=\"1\" name=\"Region\"><#{tag}>#{formula}</#{tag}></tableColumn>"
+      rules(patched("xl/tables/table1.xml" => ->(xml) { xml.sub(%r{<tableColumn id="1" name="Region"[^>]*/>}) { column } }))
+    end
+    assert_equal([:table_integrity], with_formula.call("calculatedColumnFormula", "[@Quarter]&amp;1"))
+    assert_equal([:table_integrity], with_formula.call("totalsRowFormula", "SUM(Sales[@Quarter])"))
+    assert_equal([], with_formula.call("calculatedColumnFormula", "Sales[[#This Row],[Quarter]]&amp;\"[@x]\""))
+  end
+
   test "a defined name that Excel treats as the same name as a table is reported" do
     colliding = patched("xl/workbook.xml" => ->(xml) { xml.sub("</sheets>", "</sheets><definedNames><definedName name=\"\uFF33ALES\">1</definedName></definedNames>") })
     assert_include(rules(colliding), :defined_name_integrity)

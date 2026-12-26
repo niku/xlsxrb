@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "tempfile"
+require_relative "support/excel_rules"
 
 # Tests for all newly promoted Facade DSL features.
 # Each feature is tested in both streaming (Xlsxrb.write) and in-memory (Xlsxrb.build) modes.
@@ -410,7 +411,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       entries = Xlsxrb::Ooxml::ZipReader.open(tmp.path, &:read_all)
       tbl_xml = entries["xl/tables/table1.xml"]
       assert_not_nil(tbl_xml)
-      assert_match(%r{<calculatedColumnFormula>\[@Qty\]\*\[@Price\]</calculatedColumnFormula>}, tbl_xml)
+      assert_includes(tbl_xml, "<calculatedColumnFormula>OrdersTable[[#This Row],[Qty]]*OrdersTable[[#This Row],[Price]]</calculatedColumnFormula>")
       assert_match(%r{<totalsRowFormula>SUBTOTAL\(109,\[Total\]\)</totalsRowFormula>}, tbl_xml)
       assert_match(/totalsRowFunction="custom"/, tbl_xml)
 
@@ -418,8 +419,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       tbl = reader.tables.first
       assert_equal(4, tbl[:columns].size)
       total_col = tbl[:columns][3]
-      assert_equal("[@Qty]*[@Price]", total_col[:calculated_column_formula])
-      assert_equal("[@Qty]*[@Price]", total_col[:data_formula])
+      assert_equal("OrdersTable[[#This Row],[Qty]]*OrdersTable[[#This Row],[Price]]", total_col[:calculated_column_formula])
+      assert_equal("OrdersTable[[#This Row],[Qty]]*OrdersTable[[#This Row],[Price]]", total_col[:data_formula])
       assert_equal("SUBTOTAL(109,[Total])", total_col[:totals_row_formula])
       assert_equal("custom", total_col[:totals_row_function])
     ensure
@@ -429,7 +430,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "a table in the build API takes formula for a calculated column as a stream does" do
     columns_xml = ->(io) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(io.string), &:read_all)["xl/tables/table1.xml"][%r{<tableColumns.*</tableColumns>}m] }
-    calculated = %r{<tableColumn id="2" name="b"><calculatedColumnFormula>\[@a\]\*2</calculatedColumnFormula></tableColumn>}
+    calculated = %r{<tableColumn id="2" name="b"><calculatedColumnFormula>Table1\[\[#This Row\],\[a\]\]\*2</calculatedColumnFormula></tableColumn>}
     {
       "calculated_column" => ->(s) { s.table("A1:B2") { |t| [t.column("a"), t.calculated_column("b", "[@a]*2")] } },
       "column with formula" => ->(s) { s.table("A1:B2") { |t| [t.column("a"), t.column("b", formula: "[@a]*2")] } },
@@ -454,6 +455,32 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_match(calculated, columns_xml.call(built_io), name)
       assert_equal(columns_xml.call(streamed_io), columns_xml.call(built_io), name)
     end
+  end
+
+  test "a table column formula is written with its references to the row in the form a file holds" do
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(%w[qty price total])
+        s.row([2, 3, 6])
+        s.row([nil, nil, Xlsxrb.formula("SUM(Sales[total])")])
+        s.table("A1:C3", name: "Orders", display_name: "Sales", totals_row_count: 1,
+                         columns: ["qty", "price", { name: "total", formula: "=[@qty]*[@[price]]", totals_row_formula: "SUM(Sales[total])-[@]+Other[@x]" }])
+      end
+    end
+    written = ["Sales[[#This Row],[qty]]*Sales[[#This Row],[price]]", "SUM(Sales[total])-Sales[#This Row]+Other[[#This Row],[x]]"]
+    built = Xlsxrb.build(&definition)
+    [Xlsxrb.write(built), Xlsxrb.write(&definition)].each do |bytes|
+      table_xml = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes)).read_entry("xl/tables/table1.xml")
+      assert_equal([written], table_xml.scan(%r{<calculatedColumnFormula>([^<]*)</calculatedColumnFormula><totalsRowFormula>([^<]*)</totalsRowFormula>}))
+      assert_equal([], ExcelRules.check(bytes).map(&:to_s))
+      column = Xlsxrb.load(StringIO.new(bytes)).sheet("S").tables[0].columns[2]
+      assert_equal(written, [column.calculated_column_formula, column.totals_row_formula])
+      # A formula already in the form of a file is written as it is.
+      rewritten = Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes))))).sheet("S").tables[0].columns[2]
+      assert_equal(written, [rewritten.calculated_column_formula, rewritten.totals_row_formula])
+    end
+    # The built table holds the formula as it was given, without its leading "=".
+    assert_equal("[@qty]*[@[price]]", built.sheet("S").tables[0].columns[2].calculated_column_formula)
   end
 
   test "a table column with no formula under formula is a plain column in the build API" do
@@ -2127,7 +2154,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal([%w[1 10]], sheet.scan(%r{<formula1>([^<]*)</formula1><formula2>([^<]*)</formula2>}))
       assert_equal(["0.1", "S!$A$1"], files["xl/workbook.xml"].scan(%r{<definedName[^>]*>([^<]*)</definedName>}).flatten)
       assert_equal(["SUM([a])"], files["xl/tables/table1.xml"].scan(%r{<totalsRowFormula>([^<]*)</totalsRowFormula>}).flatten)
-      assert_equal(["[@a]*2"], files["xl/tables/table1.xml"].scan(%r{<calculatedColumnFormula>([^<]*)</calculatedColumnFormula>}).flatten)
+      assert_equal(["Table1[[#This Row],[a]]*2"], files["xl/tables/table1.xml"].scan(%r{<calculatedColumnFormula>([^<]*)</calculatedColumnFormula>}).flatten)
     end
 
     loaded = Xlsxrb.load(StringIO.new(built_bytes))

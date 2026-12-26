@@ -2855,8 +2855,8 @@ module Xlsxrb
                              col
                            end
                 if col.is_a?(Hash) || col.is_a?(Elements::TableColumn)
-                  calc_formula = col[:calculated_column_formula] || col[:data_formula] || col[:formula]
-                  tot_formula = col[:totals_row_formula]
+                  calc_formula = DslHelpers.this_row_references(col[:calculated_column_formula] || col[:data_formula] || col[:formula], tbl[:display_name].to_s)
+                  tot_formula = DslHelpers.this_row_references(col[:totals_row_formula], tbl[:display_name].to_s)
                   trf = col[:totals_row_function] || ("custom" if tot_formula)
                   col_attrs = {
                     id: i + 1,

@@ -1700,8 +1700,8 @@ module Xlsxrb
           calc_formula = nil
           tot_formula = nil
           if col.is_a?(Hash) || col.is_a?(Elements::TableColumn)
-            calc_formula = col[:calculated_column_formula] || col[:data_formula] || col[:formula]
-            tot_formula = col[:totals_row_formula]
+            calc_formula = DslHelpers.this_row_references(col[:calculated_column_formula] || col[:data_formula] || col[:formula], t_attrs[:displayName].to_s)
+            tot_formula = DslHelpers.this_row_references(col[:totals_row_formula], t_attrs[:displayName].to_s)
             trf = col[:totals_row_function] || ("custom" if tot_formula)
             col_attrs[:uniqueName] = col[:unique_name].to_s if col[:unique_name]
             col_attrs[:totalsRowFunction] = Elements::Enums.to_xml(:totals_row_function, trf) if trf
