@@ -342,6 +342,67 @@ module Xlsxrb
           trellis: "trellis",
           zig_zag: "zigZag"
         }.freeze,
+        rect_alignment: {
+          top_left: "tl", top: "t", top_right: "tr", left: "l", center: "ctr", right: "r", bottom_left: "bl", bottom: "b", bottom_right: "br"
+        }.freeze,
+        text_wrap: enum_map(%w[none square]),
+        text_anchor: { top: "t", center: "ctr", bottom: "b", justify: "just", distributed: "dist" }.freeze,
+        text_vertical_overflow: enum_map(%w[overflow ellipsis clip]),
+        text_horizontal_overflow: enum_map(%w[overflow clip]),
+        text_direction: {
+          horizontal: "horz", vertical: "vert", vertical270: "vert270", word_art_vertical: "wordArtVert",
+          east_asian_vertical: "eaVert", mongolian_vertical: "mongolianVert", word_art_vertical_rtl: "wordArtVertRtl"
+        }.freeze,
+        text_alignment: {
+          left: "l", center: "ctr", right: "r", justify: "just", justify_low: "justLow", distributed: "dist", thai_distributed: "thaiDist"
+        }.freeze,
+        text_font_alignment: { auto: "auto", top: "t", center: "ctr", baseline: "base", bottom: "b" }.freeze,
+        text_tab_alignment: { left: "l", center: "ctr", right: "r", decimal: "dec" }.freeze,
+        text_underline: {
+          none: "none", words: "words", single: "sng", double: "dbl", heavy: "heavy", dotted: "dotted", dotted_heavy: "dottedHeavy",
+          dash: "dash", dash_heavy: "dashHeavy", dash_long: "dashLong", dash_long_heavy: "dashLongHeavy", dot_dash: "dotDash",
+          dot_dash_heavy: "dotDashHeavy", dot_dot_dash: "dotDotDash", dot_dot_dash_heavy: "dotDotDashHeavy", wavy: "wavy",
+          wavy_heavy: "wavyHeavy", wavy_double: "wavyDbl"
+        }.freeze,
+        text_strike: { no_strike: "noStrike", single_strike: "sngStrike", double_strike: "dblStrike" }.freeze,
+        text_capitals: enum_map(%w[none small all]),
+        # The kinds of autofit and of bullet are elements in a file. Their values here are what
+        # a shape holds for each kind.
+        text_autofit_type: enum_map(%w[none normal shape]),
+        text_bullet_type: { none: "none", character: "char", auto_number: "auto" }.freeze,
+        text_autonumber_scheme: {
+          alpha_lowercase_parenthesis_both: "alphaLcParenBoth", alpha_uppercase_parenthesis_both: "alphaUcParenBoth",
+          alpha_lowercase_parenthesis_right: "alphaLcParenR", alpha_uppercase_parenthesis_right: "alphaUcParenR",
+          alpha_lowercase_period: "alphaLcPeriod", alpha_uppercase_period: "alphaUcPeriod",
+          arabic_parenthesis_both: "arabicParenBoth", arabic_parenthesis_right: "arabicParenR",
+          arabic_period: "arabicPeriod", arabic_plain: "arabicPlain",
+          roman_lowercase_parenthesis_both: "romanLcParenBoth", roman_uppercase_parenthesis_both: "romanUcParenBoth",
+          roman_lowercase_parenthesis_right: "romanLcParenR", roman_uppercase_parenthesis_right: "romanUcParenR",
+          roman_lowercase_period: "romanLcPeriod", roman_uppercase_period: "romanUcPeriod",
+          circle_number_double_byte_plain: "circleNumDbPlain", circle_number_wingdings_black_plain: "circleNumWdBlackPlain",
+          circle_number_wingdings_white_plain: "circleNumWdWhitePlain",
+          arabic_double_byte_period: "arabicDbPeriod", arabic_double_byte_plain: "arabicDbPlain",
+          east_asian1_chinese_simplified_period: "ea1ChsPeriod", east_asian1_chinese_simplified_plain: "ea1ChsPlain",
+          east_asian1_chinese_traditional_period: "ea1ChtPeriod", east_asian1_chinese_traditional_plain: "ea1ChtPlain",
+          east_asian1_japanese_chinese_simplified_double_byte_period: "ea1JpnChsDbPeriod",
+          east_asian1_japanese_korean_plain: "ea1JpnKorPlain", east_asian1_japanese_korean_period: "ea1JpnKorPeriod",
+          arabic1_minus: "arabic1Minus", arabic2_minus: "arabic2Minus", hebrew2_minus: "hebrew2Minus",
+          thai_alpha_period: "thaiAlphaPeriod", thai_alpha_parenthesis_right: "thaiAlphaParenR",
+          thai_alpha_parenthesis_both: "thaiAlphaParenBoth", thai_number_period: "thaiNumPeriod",
+          thai_number_parenthesis_right: "thaiNumParenR", thai_number_parenthesis_both: "thaiNumParenBoth",
+          hindi_alpha_period: "hindiAlphaPeriod", hindi_number_period: "hindiNumPeriod",
+          hindi_number_parenthesis_right: "hindiNumParenR", hindi_alpha1_period: "hindiAlpha1Period"
+        }.freeze,
+        text_warp_preset: enum_map(
+          %w[
+            textNoShape textPlain textStop textTriangle textTriangleInverted textChevron textChevronInverted textRingInside
+            textRingOutside textArchUp textArchDown textCircle textButton textArchUpPour textArchDownPour textCirclePour
+            textButtonPour textCurveUp textCurveDown textCanUp textCanDown textWave1 textWave2 textDoubleWave1 textWave4
+            textInflate textDeflate textInflateBottom textDeflateBottom textInflateTop textDeflateTop textDeflateInflate
+            textDeflateInflateDeflate textFadeRight textFadeLeft textFadeUp textFadeDown textSlantUp textSlantDown
+            textCascadeUp textCascadeDown
+          ]
+        ),
         shape_preset: enum_map(SHAPE_PRESET_VALUES)
       }.freeze
       private_constant :TO_XML

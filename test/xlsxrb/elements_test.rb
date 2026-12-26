@@ -6149,6 +6149,60 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(Xlsxrb::Ooxml::Writer::COLOR_TRANSFORMS.sort, enums.xml_values_for(:color_transform).sort)
   end
 
+  test "Enums spells out the words that the OOXML tokens of shape text and effects shorten" do
+    enums = Xlsxrb::Elements::Enums
+    schema = File.read(File.expand_path("../fixtures/xsd/dml-main.xsd", __dir__))
+    tokens_of = ->(type) { schema[%r{<xsd:simpleType name="#{type}">.*?</xsd:simpleType>}m].scan(/enumeration value="([^"]*)"/).flatten }
+    words = {
+      "Lc" => "_lowercase", "Uc" => "_uppercase", "Paren" => "_parenthesis", "R" => "_right", "Both" => "_both", "Db" => "_double_byte",
+      "Wd" => "_wingdings", "Chs" => "_chinese_simplified", "Cht" => "_chinese_traditional", "Jpn" => "_japanese", "Kor" => "_korean",
+      "Num" => "_number", "ea" => "east_asian", "Period" => "_period", "Plain" => "_plain", "Minus" => "_minus", "Alpha" => "_alpha",
+      "Black" => "_black", "White" => "_white"
+    }
+    spelled = ->(token) { token.gsub(/ea(?=1)|[A-Z][a-z]*/) { |word| words.fetch(word) }.to_sym }
+    snake = ->(token) { token.gsub(/(?<=[a-z0-9])(?=[A-Z])/, "_").downcase.to_sym }
+    {
+      rect_alignment: ["ST_RectAlignment", %i[top_left top top_right left center right bottom_left bottom bottom_right]],
+      text_wrap: ["ST_TextWrappingType", %i[none square]],
+      text_anchor: ["ST_TextAnchoringType", %i[top center bottom justify distributed]],
+      text_vertical_overflow: ["ST_TextVertOverflowType", %i[overflow ellipsis clip]],
+      text_horizontal_overflow: ["ST_TextHorzOverflowType", %i[overflow clip]],
+      text_direction: ["ST_TextVerticalType", %i[horizontal vertical vertical270 word_art_vertical east_asian_vertical mongolian_vertical word_art_vertical_rtl]],
+      text_alignment: ["ST_TextAlignType", %i[left center right justify justify_low distributed thai_distributed]],
+      text_font_alignment: ["ST_TextFontAlignType", %i[auto top center baseline bottom]],
+      text_tab_alignment: ["ST_TextTabAlignType", %i[left center right decimal]],
+      text_underline: [
+        "ST_TextUnderlineType",
+        %i[none words single double heavy dotted dotted_heavy dash dash_heavy dash_long dash_long_heavy dot_dash dot_dash_heavy dot_dot_dash
+           dot_dot_dash_heavy wavy wavy_heavy wavy_double]
+      ],
+      text_strike: ["ST_TextStrikeType", %i[no_strike single_strike double_strike]],
+      text_capitals: ["ST_TextCapsType", %i[none small all]],
+      text_autonumber_scheme: ["ST_TextAutonumberScheme", tokens_of.call("ST_TextAutonumberScheme").map(&spelled)],
+      text_warp_preset: ["ST_TextShapeType", tokens_of.call("ST_TextShapeType").map(&snake)]
+    }.each do |category, (type, symbols)|
+      tokens = tokens_of.call(type)
+      assert_equal(symbols, enums.symbols_for(category), category.inspect)
+      assert_equal(tokens, enums.xml_values_for(category), category.inspect)
+      symbols.zip(tokens) do |symbol, token|
+        assert_equal(token, enums.to_xml(category, symbol))
+        assert_equal(symbol, enums.from_xml(category, token))
+      end
+    end
+    assert_equal(41, enums.symbols_for(:text_autonumber_scheme).size)
+    assert_equal(41, enums.symbols_for(:text_warp_preset).size)
+    {
+      alphaLcParenR: :alpha_lowercase_parenthesis_right, circleNumWdBlackPlain: :circle_number_wingdings_black_plain,
+      ea1JpnChsDbPeriod: :east_asian1_japanese_chinese_simplified_double_byte_period, hindiAlpha1Period: :hindi_alpha1_period,
+      thaiNumParenBoth: :thai_number_parenthesis_both
+    }.each { |token, symbol| assert_equal(symbol, enums.from_xml(:text_autonumber_scheme, token.name)) }
+    assert_equal(:text_double_wave1, enums.from_xml(:text_warp_preset, "textDoubleWave1"))
+    # The kinds of autofit and of bullet are elements, and a shape holds a String for each.
+    assert_equal({ none: "none", normal: "normal", shape: "shape" }, enums.symbols_for(:text_autofit_type).to_h { |kind| [kind, enums.to_xml(:text_autofit_type, kind)] })
+    assert_equal({ none: "none", character: "char", auto_number: "auto" }, enums.symbols_for(:text_bullet_type).to_h { |kind| [kind, enums.to_xml(:text_bullet_type, kind)] })
+    assert_equal(:character, enums.from_xml(:text_bullet_type, "char"))
+  end
+
   test "DrawingUnits converts points, percent, and degrees to the units of DrawingML and back" do
     units = Xlsxrb::Elements::DrawingUnits
     assert_equal(12_700, units.to_ooxml(1, :points))
