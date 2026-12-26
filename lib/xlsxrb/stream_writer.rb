@@ -542,6 +542,7 @@ module Xlsxrb
       # @param outline_level [Integer, nil] Grouping/outline level (0 - 7).
       # @param collapsed [Boolean] Whether the row is collapsed.
       # @return [void]
+      # @raise [ArgumentError] If +values+ cannot be read as the cells of a row, as +nil+ cannot.
       # @api public
       #: (Array[untyped] | Hash[untyped, untyped] values, ?cell_styles: untyped, ?row_style: untyped, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil) -> void
       def row(values, cell_styles: nil, row_style: nil, height: nil, hidden: false, custom_height: false, collapsed: false, outline_level: nil)
@@ -2159,6 +2160,7 @@ module Xlsxrb
     # rubocop:disable Style/OptionalBooleanParameter
     #: (Array[untyped] | Hash[untyped, untyped] values, ?untyped cell_styles, ?untyped row_style, ?(Float | Integer | nil) height, ?bool hidden, ?bool custom_height, ?bool collapsed, ?(Integer | nil) outline_level) -> void
     def _sheet_row(values, cell_styles = nil, row_style = nil, height = nil, hidden = false, custom_height = false, collapsed = false, outline_level = nil)
+      DslHelpers.check_row_values!(values, DslHelpers::STREAMED_ROW_READERS) unless values.is_a?(Array) || values.is_a?(Hash)
       sheet if @current_sheet.nil?
 
       # Most rows give none of these options, so the check is skipped for them.

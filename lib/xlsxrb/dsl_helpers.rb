@@ -1000,6 +1000,25 @@ module Xlsxrb
       cells_array
     end
 
+    # What row in Xlsxrb.build and in a stream reads from values that are neither an Array nor
+    # a Hash. Each lists what its row calls, so that a value written today is still written.
+    BUILT_ROW_READERS = %i[each_with_index size []].freeze
+    STREAMED_ROW_READERS = %i[length []].freeze
+
+    # Raises unless +values+, given to row and neither an Array nor a Hash, can be read as
+    # the cells of a row.
+    #
+    # @param values [Object] The values given to row.
+    # @param readers [Array<Symbol>] The methods the row calls on them.
+    # @return [void]
+    # @raise [ArgumentError] If +values+ lacks one of the methods, as nil does.
+    #: (untyped values, Array[Symbol] readers) -> void
+    def self.check_row_values!(values, readers)
+      return if readers.all? { |reader| values.respond_to?(reader) }
+
+      raise ArgumentError, "row expects an Array or a Hash of cell values, got #{values.inspect}"
+    end
+
     # Normalizes row styles: if given a Hash of column-keyed styles (including Ranges/Arrays),
     # expands to a sparse Array of styles. If already an Array or nil, returns as-is without allocations.
     #

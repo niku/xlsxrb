@@ -59,7 +59,8 @@ module Xlsxrb
     # @param outline_level [Integer, nil] Grouping/outline hierarchy level.
     # @param collapsed [Boolean] Whether the row is collapsed.
     # @return [void]
-    # @raise [ArgumentError] If limits are exceeded when strict_excel_mode is enabled.
+    # @raise [ArgumentError] If +values+ cannot be read as the cells of a row, as +nil+ cannot,
+    #   or if limits are exceeded when strict_excel_mode is enabled.
     # @api public
     # : (Array[untyped] | Hash[untyped, untyped] values, ?cell_styles: untyped, ?row_style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil) -> void
     def row: (Array[untyped] | Hash[untyped, untyped] values, ?cell_styles: untyped, ?row_style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil) -> void

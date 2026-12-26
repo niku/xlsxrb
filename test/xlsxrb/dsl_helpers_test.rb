@@ -3156,6 +3156,37 @@ class DslHelpersAbsoluteRangeTest < Test::Unit::TestCase
   end
 end
 
+class DslHelpersCheckRowValuesTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.check_row_values!"
+
+  test "check_row_values! passes values that have every reader and raises for the others" do
+    helpers = Xlsxrb::DslHelpers
+    assert_equal(%i[each_with_index size []], helpers::BUILT_ROW_READERS)
+    assert_equal(%i[length []], helpers::STREAMED_ROW_READERS)
+
+    row = Struct.new(:a).new(1)
+    [helpers::BUILT_ROW_READERS, helpers::STREAMED_ROW_READERS, []].each do |readers|
+      assert_nil(helpers.check_row_values!(row, readers))
+      assert_nil(helpers.check_row_values!([1], readers))
+    end
+    assert_nil(helpers.check_row_values!("ab", helpers::STREAMED_ROW_READERS))
+
+    # A String has two of the three readers of a built row, and a Range has one of the two of a streamed row.
+    {
+      nil => [helpers::BUILT_ROW_READERS, helpers::STREAMED_ROW_READERS, %i[size], %i[to_s size], %i[size to_s]],
+      "ab" => [helpers::BUILT_ROW_READERS],
+      (1..2) => [helpers::BUILT_ROW_READERS, helpers::STREAMED_ROW_READERS],
+      5 => [helpers::BUILT_ROW_READERS, helpers::STREAMED_ROW_READERS]
+    }.each do |values, lists|
+      lists.each do |readers|
+        assert_raise(ArgumentError.new("row expects an Array or a Hash of cell values, got #{values.inspect}")) do
+          helpers.check_row_values!(values, readers)
+        end
+      end
+    end
+  end
+end
+
 class DslHelpersNormalizeRowValuesTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.normalize_row_values"
 

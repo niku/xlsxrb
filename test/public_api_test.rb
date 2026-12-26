@@ -687,6 +687,44 @@ class PublicApiTest < Test::Unit::TestCase
     )
   end
 
+  test "row and << raise ArgumentError for values that are not the cells of a row when built and when streamed" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    modes = { build: ->(&block) { Xlsxrb.build(&block) }, write: ->(&block) { Xlsxrb.write(StringIO.new, &block) } }
+    modes.each do |mode, make|
+      [nil, 5, true, 1.5, 1..3, Date.new(2026, 1, 1)].each do |values|
+        message = "row expects an Array or a Hash of cell values, got #{values.inspect}"
+
+        assert_raise(ArgumentError.new(message), "#{mode} row #{values.inspect}") { make.call { |w| w.sheet("S") { |s| s.row(values) } } }
+        assert_raise(ArgumentError.new(message), "#{mode} << #{values.inspect}") { make.call { |w| w.sheet("S") { |s| s << values } } }
+      end
+    end
+    assert_raise(ArgumentError.new('row expects an Array or a Hash of cell values, got "x"')) { Xlsxrb.build { |w| w.sheet("S") { |s| s.row("x") } } }
+  end
+
+  test "a row that is rejected for its values takes no row of the sheet" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(["first"])
+        assert_raise(ArgumentError) { s.row(nil) }
+        s.row({ "B" => "second" })
+        # A Struct has the readers of an Array and was written before the check as well.
+        s.row(Struct.new(:a, :b).new("third", 3))
+      end
+    end
+    io = StringIO.new
+    Xlsxrb.write(io, &definition)
+
+    [Xlsxrb.build(&definition), Xlsxrb.load(StringIO.new(io.string))].each do |workbook|
+      rows = workbook.sheets.first.rows
+
+      assert_equal([0, 1, 2], rows.map(&:index))
+      assert_equal([["first"], ["second"], ["third", 3]], rows.map { |row| row.cells.map(&:value) })
+    end
+  end
+
   test "style options reject values of the wrong type or outside their range when built and when streamed" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 

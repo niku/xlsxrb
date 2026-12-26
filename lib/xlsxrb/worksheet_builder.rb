@@ -128,11 +128,13 @@ module Xlsxrb
     # @param outline_level [Integer, nil] Grouping/outline hierarchy level.
     # @param collapsed [Boolean] Whether the row is collapsed.
     # @return [void]
-    # @raise [ArgumentError] If limits are exceeded when strict_excel_mode is enabled.
+    # @raise [ArgumentError] If +values+ cannot be read as the cells of a row, as +nil+ cannot,
+    #   or if limits are exceeded when strict_excel_mode is enabled.
     # @api public
     #: (Array[untyped] | Hash[untyped, untyped] values, ?cell_styles: untyped, ?row_style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil) -> void
     def row(values, cell_styles: nil, row_style: nil, height: nil, hidden: false, custom_height: false, collapsed: false, outline_level: nil)
       check_open!
+      DslHelpers.check_row_values!(values, DslHelpers::BUILT_ROW_READERS) unless values.is_a?(Array) || values.is_a?(Hash)
       # Most rows give none of these options, so the check is skipped for them.
       options_given = height || hidden || custom_height || collapsed || outline_level
       Elements::AttributeTypes.check!(Elements::Row, { height: height, hidden: hidden, custom_height: custom_height, collapsed: collapsed, outline_level: outline_level }) if options_given
