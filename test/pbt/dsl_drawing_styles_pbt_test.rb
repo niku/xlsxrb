@@ -513,7 +513,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
         to_row: 10 + (slot * 5)
       }
       spec[:line] = { color: "000000", width: 1.5 } if args[:with_line]
-      spec[:outer_shadow] = { blur_rad: 20_000, dist: 30_000, color: "000000" } if args[:with_shadow]
+      spec[:effects] = { outer_shadow: { blur_radius: 2, distance: 3, color: "000000" } } if args[:with_shadow]
       spec
     end
 

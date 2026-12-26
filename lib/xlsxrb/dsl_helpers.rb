@@ -2383,7 +2383,7 @@ module Xlsxrb
     #
     # @raise [ArgumentError] If +value+ is not a Hash or has a key that is not in +keys+.
     # @api private
-    #: (untyped value, Array[Symbol] keys, Array[untyped] path, String context, ?Hash[Symbol, Symbol] aliases) -> Hash[Symbol, untyped]
+    #: (untyped value, Array[Symbol] keys, Array[untyped] path, String context, ?Hash[Symbol?, Symbol] aliases) -> Hash[Symbol, untyped]
     def self.drawing_hash(value, keys, path, context, aliases = {})
       label = drawing_label(path, context)
       value = drawing_value(value)
@@ -2688,7 +2688,9 @@ module Xlsxrb
         no_line: "line: { none: true }", line_dash: "line: { dash: }", line_custom_dash: "line: { custom_dash: }",
         line_cap: "line: { cap: }", line_align: "line: { alignment: }", line_compound: "line: { compound: }",
         line_join: "line: { join: }", line_miter_limit: "line: { miter_limit: } in percent",
-        head_end: "line: { head_end: }", tail_end: "line: { tail_end: }"
+        head_end: "line: { head_end: }", tail_end: "line: { tail_end: }",
+        outer_shadow: "effects: { outer_shadow: }", inner_shadow: "effects: { inner_shadow: }", glow: "effects: { glow: }",
+        soft_edge: "effects: { soft_edge: }", reflection: "effects: { reflection: }", blur: "effects: { blur: }"
       }.freeze
     }.freeze
     # The nested keywords of a shape, each with the keywords a shape holds what it gives under.
@@ -2697,7 +2699,8 @@ module Xlsxrb
         line_color line_alpha line_color_transforms line_width no_line line_dash line_custom_dash line_cap line_align
         line_compound line_join line_miter_limit head_end tail_end
       ].freeze,
-      fill: %i[fill_color fill_alpha fill_color_transforms no_fill gradient_fill pattern_fill].freeze
+      fill: %i[fill_color fill_alpha fill_color_transforms no_fill gradient_fill pattern_fill].freeze,
+      effects: %i[outer_shadow inner_shadow glow soft_edge reflection blur].freeze
     }.freeze
     # The keys a shape holds the color of its fill and of its line under: the color, its
     # opacity, and its transforms.
@@ -2708,7 +2711,40 @@ module Xlsxrb
       width: :line_width, dash: :line_dash, custom_dash: :line_custom_dash, cap: :line_cap, compound: :line_compound,
       alignment: :line_align, join: :line_join, miter_limit: :line_miter_limit, head_end: :head_end, tail_end: :tail_end
     }.freeze
-    private_constant :SHAPE_KEYWORDS, :SHAPE_NESTED_KEYWORDS, :SHAPE_FILL_COLOR, :SHAPE_LINE_COLOR, :SHAPE_LINE_NAMES
+    # The numbers of the nested keywords of a shape that {drawing_number} takes: a length in
+    # points, an angle the schema takes as it is given, and the skew of a reflection, which the
+    # schema takes between a quarter turn each way.
+    SHAPE_LENGTH = LINE_WIDTH
+    SHAPE_ANGLE = [(-360..360), :degrees].freeze
+    SHAPE_SKEW = [(-89.9999..89.9999), :degrees].freeze
+    # The keys of each nested part of a shape: the key a shape holds the value under (an Array
+    # for a key of a Hash the shape holds, nil for a part whose keys the holder holds itself),
+    # the kind of the value as {shape_value} takes it, what that kind needs, and true for a key
+    # that has to be given.
+    SHAPE_OUTER_SHADOW = {
+      blur_radius: [:blur_rad, :number, SHAPE_LENGTH], distance: [:dist, :number, SHAPE_LENGTH], direction: [:dir, :number, TURN],
+      alignment: %i[algn enum rect_alignment], rotate_with_shape: %i[rot_with_shape bool], color: [nil, :shape_effect_color, nil, true]
+    }.freeze
+    SHAPE_INNER_SHADOW = SHAPE_OUTER_SHADOW.slice(:blur_radius, :distance, :direction, :color).freeze
+    SHAPE_GLOW = { radius: [:rad, :number, SHAPE_LENGTH], color: [nil, :shape_effect_color, nil, true] }.freeze
+    SHAPE_SOFT_EDGE = { radius: [:rad, :number, SHAPE_LENGTH, true] }.freeze
+    SHAPE_REFLECTION = {
+      blur_radius: [:blur_rad, :number, SHAPE_LENGTH], start_alpha: [:st_a, :number, FIXED_PERCENT], end_alpha: [:end_a, :number, FIXED_PERCENT],
+      distance: [:dist, :number, SHAPE_LENGTH], direction: [:dir, :number, TURN], fade_direction: [:fade_dir, :number, TURN],
+      scale_x: [:sx, :number, ANY_PERCENT], scale_y: [:sy, :number, ANY_PERCENT], skew_x: [:kx, :number, SHAPE_SKEW], skew_y: [:ky, :number, SHAPE_SKEW],
+      alignment: %i[algn enum rect_alignment], rotate_with_shape: %i[rot_with_shape bool]
+    }.freeze
+    SHAPE_BLUR = { radius: [:rad, :number, SHAPE_LENGTH], grow: %i[grow bool] }.freeze
+    SHAPE_EFFECTS = {
+      outer_shadow: [:outer_shadow, :part, SHAPE_OUTER_SHADOW], inner_shadow: [:inner_shadow, :part, SHAPE_INNER_SHADOW],
+      glow: [:glow, :part, SHAPE_GLOW], soft_edge: [:soft_edge, :part, SHAPE_SOFT_EDGE],
+      reflection: [:reflection, :part, SHAPE_REFLECTION], blur: [:blur, :part, SHAPE_BLUR]
+    }.freeze
+    # The nested keywords of a shape that {shape_part} converts, as keys of a part.
+    SHAPE_PARTS = { effects: [nil, :part, SHAPE_EFFECTS] }.freeze
+    private_constant :SHAPE_KEYWORDS, :SHAPE_NESTED_KEYWORDS, :SHAPE_FILL_COLOR, :SHAPE_LINE_COLOR, :SHAPE_LINE_NAMES,
+                     :SHAPE_LENGTH, :SHAPE_ANGLE, :SHAPE_SKEW, :SHAPE_OUTER_SHADOW, :SHAPE_INNER_SHADOW, :SHAPE_GLOW,
+                     :SHAPE_SOFT_EDGE, :SHAPE_REFLECTION, :SHAPE_BLUR, :SHAPE_EFFECTS, :SHAPE_PARTS
 
     # Returns the keywords of +shape+ with the names checked, and warns for each keyword that
     # 0.4.0 rejects. The colors of the keywords a shape holds are normalized; the nested
@@ -2726,7 +2762,7 @@ module Xlsxrb
 
     # Returns +opts+ with the nested keywords of a shape stored as a shape holds them today, in
     # the units and tokens of DrawingML: +line:+ and +fill:+ as {shape_line} and {shape_fill}
-    # return them. A nested keyword that is nil is one that is not given; it takes the keywords
+    # return them, and +effects:+ as {shape_part} returns it. A nested keyword that is nil is one that is not given; it takes the keywords
     # it replaces that are nil with it. The other keys are returned as they are.
     #
     # @param opts [Hash{Symbol => Object}] Keywords of a shape.
@@ -2766,8 +2802,76 @@ module Xlsxrb
     def self.shape_keyword(key, value, context)
       case key
       when :line then shape_line(value, context)
-      else shape_fill(value, context)
+      when :fill then shape_fill(value, context)
+      else shape_field(SHAPE_PARTS.fetch(key), value, [key], context)
       end
+    end
+
+    # Checks a nested part of a shape, such as +effects:+ or one effect in it, and returns it
+    # as a shape holds it: the value of each key converted as {shape_value} describes and stored
+    # under the key the writer reads. A key that is nil is a key that is not given.
+    #
+    # @param value [Hash] The part.
+    # @param fields [Hash{Symbol => Array}] The keys of the part: for each, the key a shape holds
+    #   the value under (an Array for a key inside a Hash, nil for a value that is a Hash of
+    #   several keys of the holder), the kind of the value, what the kind needs, and true for a
+    #   key that has to be given.
+    # @param path [Array<Symbol, Array<Symbol>>] The keys that lead to the part, as in {drawing_line}.
+    # @param context [String] What takes the keyword, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If +value+ is not a Hash, has an unknown key, lacks a key that has
+    #   to be given, or holds a value that its key does not take.
+    # @api private
+    #: (untyped value, Hash[Symbol, Array[untyped]] fields, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+    def self.shape_part(value, fields, path, context)
+      aliases = fields.to_h { |key, field| [Array(field.first).last, key] }
+      part = drawing_hash(value, fields.keys, path, context, aliases)
+      fields.each { |key, (_name, _kind, _argument, required)| drawing_fetch(part, key, path, context) if required }
+      part.reduce({}) do |held, (key, item)|
+        held.merge(shape_field(fields.fetch(key), item, [*path, key], context)) { |_name, first, second| first.merge(second) }
+      end
+    end
+
+    # Returns the value of a key of a nested part under the key a shape holds it.
+    #
+    # @api private
+    #: (Array[untyped] field, untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+    def self.shape_field(field, value, path, context)
+      name, kind, argument = field
+      Array(name).reverse.reduce(shape_value(kind, argument, value, path, context)) { |inner, key| { key => inner } }
+    end
+
+    # Returns a value of a nested part of a shape as a shape holds it. +kind+ is +:flag+ (true,
+    # or false, which is held as 0 so that the writer writes it), +:bool+ (true or false),
+    # +:enum+ (a canonical Symbol of the category +argument+, held as its OOXML token),
+    # +:number+ (a number as {drawing_number} takes it for +argument+), +:part+ (a Hash of the
+    # keys +argument+), or the name of the method that converts the value.
+    #
+    # @api private
+    #: (Symbol kind, untyped argument, untyped value, Array[untyped] path, String context) -> untyped
+    def self.shape_value(kind, argument, value, path, context)
+      case kind
+      when :flag then drawing_flag(value, path, context) || 0
+      when :bool then drawing_flag(value, path, context)
+      when :enum then drawing_enum(argument, value, path, context)
+      when :number then drawing_number(value, argument, path, context)
+      when :part then shape_part(value, argument, path, context)
+      else public_send(kind, value, path, context)
+      end
+    end
+
+    # Returns the color of an effect as the effect holds it: +color:+ as <tt>"RRGGBB"</tt> or
+    # <tt>{ scheme: }</tt>, with the transforms of a scheme color inside it, and +alpha:+ in
+    # thousandths of a percent.
+    #
+    # @raise [ArgumentError] If an RGB color has transforms, which an effect cannot hold yet.
+    # @api private
+    #: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+    def self.shape_effect_color(value, path, context)
+      color = drawing_color(value, path, context)
+      raise ArgumentError, "#{drawing_label(path, context)} takes transforms: with scheme: only; with rgb: they are not available for #{context} yet" if color.key?(:rgb) && color.key?(:transforms)
+
+      { color: color.fetch(:rgb) { color.slice(:scheme, :transforms) }, alpha: color[:alpha] }.compact
     end
 
     # Returns the +line:+ of a shape as a shape holds it: +no_line+, or the color as
@@ -3524,7 +3628,7 @@ module Xlsxrb
       from_column from_row to_column to_row
       from_column_offset from_row_offset to_column_offset to_row_offset
       edit_as published locks_with_sheet prints_with_sheet
-      line fill
+      line fill effects
     ].freeze
     CHART_KEYS = %i[
       type title title_overlay title_font title_fill_color title_no_fill title_line_color
@@ -3815,7 +3919,7 @@ module Xlsxrb
     #   are not renamed and do not warn again, and a misspelled keyword is answered with a new name.
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] If any unknown keyword is provided.
-    #: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol, Symbol], ?changes: Hash[Symbol, untyped]?, ?renamed: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
+    #: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol?, Symbol], ?changes: Hash[Symbol, untyped]?, ?renamed: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
     def self.validate_allowed_keywords(opts, allowed:, context:, aliases: {}, changes: nil, renamed: changes)
       opts = opts.transform_keys(&:to_sym)
       opts = rename_keywords(opts, changes, context) if changes

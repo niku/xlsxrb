@@ -1299,6 +1299,38 @@ class XsdValidationTest < Test::Unit::TestCase
     end
   end
 
+  # Asserts that each shape of +nested+ is written and held as the shape at the same index
+  # of +held+, which gives the keywords of the 0.3 series, that both files are valid, and
+  # that no shape of +nested+ warns. Returns the drawing part of the stream and of Xlsxrb.build.
+  def assert_shapes_written_alike(nested, held)
+    definition = lambda do |shapes|
+      lambda do |w|
+        w.sheet("Shapes") do |s|
+          s.row(["x"])
+          shapes.each { |options| s.shape(preset: :rect, **options) }
+        end
+      end
+    end
+    parts = nil
+    assert_equal("", capture_warnings { parts = validated_parts(definition.call(nested), "xl/drawings/drawing1.xml") })
+    without_warnings do
+      assert_equal(validated_parts(definition.call(held), "xl/drawings/drawing1.xml").map(&:to_xml), parts.map(&:to_xml))
+      assert_equal(Xlsxrb.build(&definition.call(held)), Xlsxrb.build(&definition.call(nested)))
+    end
+    parts
+  end
+
+  # Asserts that each Hash of +cases+, given to a shape in both modes, raises ArgumentError
+  # with the message it is the key of.
+  def assert_shape_raises(cases)
+    [Xlsxrb.method(:build), Xlsxrb.method(:write)].each do |entry|
+      cases.each do |message, options|
+        error = assert_raise(ArgumentError, options.inspect) { without_warnings { entry.call { |w| w.sheet("S") { |s| s.shape(**options) } } } }
+        assert_equal(message, error.message)
+      end
+    end
+  end
+
   # The XLSX bytes of +bytes+ with the part +name+ replaced by what the block returns for it.
   def with_part(bytes, name)
     entries = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes)).read_all
@@ -1506,25 +1538,28 @@ class XsdValidationTest < Test::Unit::TestCase
   # The effects of a shape and of a font in it are written in the order of CT_EffectList,
   # whichever of them are given.
   def test_shape_and_font_effects_in_every_combination_xsd_validation
-    effects = {
-      outer_shadow: { blur_rad: 50_800, dist: 38_100, dir: 2_700_000, color: "000000" }, glow: { rad: 101_600, color: "FF0000" },
-      inner_shadow: { blur_rad: 63_500, dist: 25_400, dir: 5_400_000, color: "0000FF" },
-      reflection: { blur_rad: 6350, st_a: 50_000, end_a: 300, dist: 38_100, dir: 5_400_000, algn: "bl" }, soft_edge: { rad: 63_500 },
-      blur: { rad: 50_800, grow: false }
-    }
-    combinations = (1..effects.size).flat_map { |size| effects.keys.combination(size).to_a }
-    definition = lambda do |w|
-      w.sheet("Effects") do |s|
-        s.row(["x"])
-        combinations.each { |keys| s.shape(preset: :rect, **effects.slice(*keys)) }
-        s.shape(preset: :rect, text: "x", text_font: effects)
+    # The keywords a shape holds warn where they are given.
+    without_warnings do
+      effects = {
+        outer_shadow: { blur_rad: 50_800, dist: 38_100, dir: 2_700_000, color: "000000" }, glow: { rad: 101_600, color: "FF0000" },
+        inner_shadow: { blur_rad: 63_500, dist: 25_400, dir: 5_400_000, color: "0000FF" },
+        reflection: { blur_rad: 6350, st_a: 50_000, end_a: 300, dist: 38_100, dir: 5_400_000, algn: "bl" }, soft_edge: { rad: 63_500 },
+        blur: { rad: 50_800, grow: false }
+      }
+      combinations = (1..effects.size).flat_map { |size| effects.keys.combination(size).to_a }
+      definition = lambda do |w|
+        w.sheet("Effects") do |s|
+          s.row(["x"])
+          combinations.each { |keys| s.shape(preset: :rect, **effects.slice(*keys)) }
+          s.shape(preset: :rect, text: "x", text_font: effects)
+        end
       end
-    end
-    elements = { blur: "blur", glow: "glow", inner_shadow: "innerShdw", outer_shadow: "outerShdw", reflection: "reflection", soft_edge: "softEdge" }
+      elements = { blur: "blur", glow: "glow", inner_shadow: "innerShdw", outer_shadow: "outerShdw", reflection: "reflection", soft_edge: "softEdge" }
 
-    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
-      lists = drawing.xpath("//effectLst").map { |list| list.element_children.map(&:name) }
-      assert_equal(combinations.map { |keys| elements.values_at(*elements.keys.intersection(keys)) } + [elements.values], lists)
+      validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
+        lists = drawing.xpath("//effectLst").map { |list| list.element_children.map(&:name) }
+        assert_equal(combinations.map { |keys| elements.values_at(*elements.keys.intersection(keys)) } + [elements.values], lists)
+      end
     end
   end
 
@@ -1707,6 +1742,61 @@ class XsdValidationTest < Test::Unit::TestCase
       nested = entry.call(&shape.call(fill: { color: :red }, line: { width: 1.5 }))
       entry == Xlsxrb.method(:build) ? assert_equal(nested, flat) : assert_equal(nested.bytesize, flat.bytesize)
     end
+  end
+
+  # effects: of a shape takes points, percent, and degrees, and is written and held as the
+  # six keywords it replaces are.
+  def test_shape_effects_xsd_validation_and_roundtrip
+    scheme = { scheme: :accent1, alpha: 40, transforms: [{ type: :tint, value: 10 }] }
+    nested = [
+      { effects: { outer_shadow: { blur_radius: 4, distance: 3, direction: 45, alignment: :top_left, rotate_with_shape: false, color: { rgb: "000000", alpha: 40 } } } },
+      { effects: { inner_shadow: { blur_radius: 5, distance: 2, direction: -90, color: scheme }, glow: { radius: 8, color: :red }, soft_edge: { radius: 2.5 } } },
+      { effects: { reflection: { blur_radius: 0.5, start_alpha: 50, end_alpha: 0, distance: 3, direction: 90, fade_direction: 90, scale_x: 100, scale_y: -100,
+                                 skew_x: 10, skew_y: -10, alignment: :bottom_left, rotate_with_shape: false },
+                   blur: { radius: 4, grow: false } } },
+      { effects: { reflection: {}, blur: {}, glow: { color: { scheme: :accent2 } } } }, { effects: {} }, { effects: nil }
+    ]
+    held = [
+      { outer_shadow: { blur_rad: 50_800, dist: 38_100, dir: 2_700_000, algn: "tl", rot_with_shape: false, color: "000000", alpha: 40_000 } },
+      { inner_shadow: { blur_rad: 63_500, dist: 25_400, dir: 16_200_000, color: { scheme: "accent1", transforms: [{ type: "tint", val: 10_000 }] }, alpha: 40_000 },
+        glow: { rad: 101_600, color: "FF0000" }, soft_edge: { rad: 31_750 } },
+      { reflection: { blur_rad: 6350, st_a: 50_000, end_a: 0, dist: 38_100, dir: 5_400_000, fade_dir: 5_400_000, sx: 100_000, sy: -100_000,
+                      kx: 600_000, ky: -600_000, algn: "bl", rot_with_shape: false },
+        blur: { rad: 50_800, grow: false } },
+      { reflection: {}, blur: {}, glow: { color: { scheme: "accent2" } } }, {}, {}
+    ]
+    assert_shapes_written_alike(nested, held).each do |drawing|
+      lists = drawing.xpath("//effectLst").map { |list| list.element_children.map(&:name) }
+      assert_equal([%w[outerShdw], %w[glow innerShdw softEdge], %w[blur reflection], %w[blur glow reflection]], lists)
+      assert_equal(%w[50800 38100 2700000 tl 0], %w[blurRad dist dir algn rotWithShape].map { |name| drawing.at_xpath("//outerShdw")[name] })
+      assert_equal(%w[40000], drawing.xpath("//outerShdw/srgbClr/alpha").map { |alpha| alpha["val"] })
+    end
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| nested.each { |options| s.shape(**options) } } })).sheet(0).shapes
+    assert_equal(held[0], loaded[0].to_h.slice(:outer_shadow))
+    assert_equal(held[2], loaded[2].to_h.slice(:reflection, :blur))
+  end
+
+  def test_shape_effects_raise_where_they_are_given
+    assert_shape_raises(
+      "Missing shape effects: { glow: { color: } }" => { effects: { glow: { radius: 1 } } },
+      "Missing shape effects: { soft_edge: { radius: } }" => { effects: { soft_edge: {} } },
+      "unknown keyword: :blur_rad for shape effects: { outer_shadow: }; use :blur_radius" => { effects: { outer_shadow: { blur_rad: 50_800, color: "000000" } } },
+      "Invalid shape effects: { blur: { radius: } }: 50800 (expected a number from 0 to 1584, in points)" => { effects: { blur: { radius: 50_800 } } },
+      "Invalid shape effects: { reflection: { skew_x: } }: 90 (expected a number from -89.9999 to 89.9999, in degrees)" => { effects: { reflection: { skew_x: 90 } } },
+      "Invalid shape effects: { blur: { grow: } }: 1 (expected true or false)" => { effects: { blur: { grow: 1 } } },
+      "Invalid shape effects: [] (expected a Hash)" => { effects: [] },
+      "shape effects: { glow: { color: } } takes transforms: with scheme: only; with rgb: they are not available for shape yet" =>
+        { effects: { glow: { color: { rgb: "FF0000", transforms: [{ type: :gray }] } } } },
+      "shape takes :effects or :glow, not both" => { effects: { blur: {} }, glow: { rad: 1, color: "FF0000" } }
+    )
+    return if defined?(RBS::Test) # The line a warning names is the wrapper's under RBS runtime checks.
+
+    warnings = capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(soft_edge: { rad: 12_700 }, blur: nil) } } }
+    assert_equal(
+      ["#{__FILE__}:#{__LINE__ - 2}: warning: [Xlsxrb DEPRECATION] keyword :soft_edge for shape is deprecated; use effects: { soft_edge: }. It will be rejected in version 0.4.0.\n",
+       "#{__FILE__}:#{__LINE__ - 3}: warning: [Xlsxrb DEPRECATION] keyword :blur for shape is deprecated; use effects: { blur: }. It will be rejected in version 0.4.0.\n"],
+      warnings.lines
+    )
   end
 
   # line:, source_rect:, and alpha_modulation: of an image take points and percent, and are

@@ -1304,8 +1304,8 @@ module Xlsxrb
     #
     # @raise [ArgumentError] If +value+ is not a Hash or has a key that is not in +keys+.
     # @api private
-    # : (untyped value, Array[Symbol] keys, Array[untyped] path, String context, ?Hash[Symbol, Symbol] aliases) -> Hash[Symbol, untyped]
-    def self.drawing_hash: (untyped value, Array[Symbol] keys, Array[untyped] path, String context, ?Hash[Symbol, Symbol] aliases) -> Hash[Symbol, untyped]
+    # : (untyped value, Array[Symbol] keys, Array[untyped] path, String context, ?Hash[Symbol?, Symbol] aliases) -> Hash[Symbol, untyped]
+    def self.drawing_hash: (untyped value, Array[Symbol] keys, Array[untyped] path, String context, ?Hash[Symbol?, Symbol] aliases) -> Hash[Symbol, untyped]
 
     # Returns the value of +key+ in +hash+, which the Hash at +path+ has to give.
     #
@@ -1458,6 +1458,36 @@ module Xlsxrb
     # The key a shape holds each key of what {drawing_line} returns under, the color aside.
     SHAPE_LINE_NAMES: untyped
 
+    # The numbers of the nested keywords of a shape that {drawing_number} takes: a length in
+    # points, an angle the schema takes as it is given, and the skew of a reflection, which the
+    # schema takes between a quarter turn each way.
+    SHAPE_LENGTH: untyped
+
+    SHAPE_ANGLE: untyped
+
+    SHAPE_SKEW: untyped
+
+    # The keys of each nested part of a shape: the key a shape holds the value under (an Array
+    # for a key of a Hash the shape holds, nil for a part whose keys the holder holds itself),
+    # the kind of the value as {shape_value} takes it, what that kind needs, and true for a key
+    # that has to be given.
+    SHAPE_OUTER_SHADOW: untyped
+
+    SHAPE_INNER_SHADOW: untyped
+
+    SHAPE_GLOW: untyped
+
+    SHAPE_SOFT_EDGE: untyped
+
+    SHAPE_REFLECTION: untyped
+
+    SHAPE_BLUR: untyped
+
+    SHAPE_EFFECTS: untyped
+
+    # The nested keywords of a shape that {shape_part} converts, as keys of a part.
+    SHAPE_PARTS: untyped
+
     # Returns the keywords of +shape+ with the names checked, and warns for each keyword that
     # 0.4.0 rejects. The colors of the keywords a shape holds are normalized; the nested
     # keywords are returned as they were given, for {held_shape_keywords} to convert.
@@ -1471,7 +1501,7 @@ module Xlsxrb
 
     # Returns +opts+ with the nested keywords of a shape stored as a shape holds them today, in
     # the units and tokens of DrawingML: +line:+ and +fill:+ as {shape_line} and {shape_fill}
-    # return them. A nested keyword that is nil is one that is not given; it takes the keywords
+    # return them, and +effects:+ as {shape_part} returns it. A nested keyword that is nil is one that is not given; it takes the keywords
     # it replaces that are nil with it. The other keys are returned as they are.
     #
     # @param opts [Hash{Symbol => Object}] Keywords of a shape.
@@ -1494,6 +1524,49 @@ module Xlsxrb
     # @api private
     # : (Symbol key, untyped value, String context) -> Hash[Symbol, untyped]
     def self.shape_keyword: (Symbol key, untyped value, String context) -> Hash[Symbol, untyped]
+
+    # Checks a nested part of a shape, such as +effects:+ or one effect in it, and returns it
+    # as a shape holds it: the value of each key converted as {shape_value} describes and stored
+    # under the key the writer reads. A key that is nil is a key that is not given.
+    #
+    # @param value [Hash] The part.
+    # @param fields [Hash{Symbol => Array}] The keys of the part: for each, the key a shape holds
+    #   the value under (an Array for a key inside a Hash, nil for a value that is a Hash of
+    #   several keys of the holder), the kind of the value, what the kind needs, and true for a
+    #   key that has to be given.
+    # @param path [Array<Symbol, Array<Symbol>>] The keys that lead to the part, as in {drawing_line}.
+    # @param context [String] What takes the keyword, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If +value+ is not a Hash, has an unknown key, lacks a key that has
+    #   to be given, or holds a value that its key does not take.
+    # @api private
+    # : (untyped value, Hash[Symbol, Array[untyped]] fields, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+    def self.shape_part: (untyped value, Hash[Symbol, Array[untyped]] fields, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+
+    # Returns the value of a key of a nested part under the key a shape holds it.
+    #
+    # @api private
+    # : (Array[untyped] field, untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+    def self.shape_field: (Array[untyped] field, untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+
+    # Returns a value of a nested part of a shape as a shape holds it. +kind+ is +:flag+ (true,
+    # or false, which is held as 0 so that the writer writes it), +:bool+ (true or false),
+    # +:enum+ (a canonical Symbol of the category +argument+, held as its OOXML token),
+    # +:number+ (a number as {drawing_number} takes it for +argument+), +:part+ (a Hash of the
+    # keys +argument+), or the name of the method that converts the value.
+    #
+    # @api private
+    # : (Symbol kind, untyped argument, untyped value, Array[untyped] path, String context) -> untyped
+    def self.shape_value: (Symbol kind, untyped argument, untyped value, Array[untyped] path, String context) -> untyped
+
+    # Returns the color of an effect as the effect holds it: +color:+ as <tt>"RRGGBB"</tt> or
+    # <tt>{ scheme: }</tt>, with the transforms of a scheme color inside it, and +alpha:+ in
+    # thousandths of a percent.
+    #
+    # @raise [ArgumentError] If an RGB color has transforms, which an effect cannot hold yet.
+    # @api private
+    # : (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
+    def self.shape_effect_color: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
 
     # Returns the +line:+ of a shape as a shape holds it: +no_line+, or the color as
     # {shape_color} returns it with +line_width+ in EMU, +line_dash+, +line_cap+,
@@ -2065,8 +2138,8 @@ module Xlsxrb
     #   are not renamed and do not warn again, and a misspelled keyword is answered with a new name.
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] If any unknown keyword is provided.
-    # : (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol, Symbol], ?changes: Hash[Symbol, untyped]?, ?renamed: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
-    def self.validate_allowed_keywords: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol, Symbol], ?changes: Hash[Symbol, untyped]?, ?renamed: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
+    # : (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol?, Symbol], ?changes: Hash[Symbol, untyped]?, ?renamed: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
+    def self.validate_allowed_keywords: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol?, Symbol], ?changes: Hash[Symbol, untyped]?, ?renamed: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
 
     # Returns +value+ with the keywords that +changes+ renames stored under the names the 0.3 series
     # uses, in a Hash and in every Hash of an Array, and warns for each keyword that 0.4.0 rejects.

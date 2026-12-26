@@ -4925,6 +4925,10 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.shape_color"
   cover "Xlsxrb::DslHelpers.shape_gradient"
   cover "Xlsxrb::DslHelpers.shape_pattern"
+  cover "Xlsxrb::DslHelpers.shape_part"
+  cover "Xlsxrb::DslHelpers.shape_field"
+  cover "Xlsxrb::DslHelpers.shape_value"
+  cover "Xlsxrb::DslHelpers.shape_effect_color"
 
   def helpers
     Xlsxrb::DslHelpers
@@ -4957,12 +4961,14 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
       line_width: "line: { width: } in points", no_line: "line: { none: true }", line_dash: "line: { dash: }",
       line_custom_dash: "line: { custom_dash: }", line_cap: "line: { cap: }", line_align: "line: { alignment: }",
       line_compound: "line: { compound: }", line_join: "line: { join: }", line_miter_limit: "line: { miter_limit: } in percent",
-      head_end: "line: { head_end: }", tail_end: "line: { tail_end: }"
+      head_end: "line: { head_end: }", tail_end: "line: { tail_end: }",
+      outer_shadow: "effects: { outer_shadow: }", inner_shadow: "effects: { inner_shadow: }", glow: "effects: { glow: }",
+      soft_edge: "effects: { soft_edge: }", reflection: "effects: { reflection: }", blur: "effects: { blur: }"
     }
     replacements.each do |key, replacement|
       assert_equal(["keyword #{key.inspect} for shape is deprecated; use #{replacement}."], deprecations(capture_warnings { helpers.shape_keywords({ key => nil }) }))
     end
-    assert_equal(replacements.keys.sort, helpers.replaced_shape_keywords(%i[fill line]).sort)
+    assert_equal(replacements.keys.sort, helpers.replaced_shape_keywords(%i[fill line effects]).sort)
   end
 
   test "held_shape_keywords stores the nested keywords of a shape as a shape holds them" do
@@ -4998,6 +5004,123 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     assert_equal({ fill_color: "FF0000" }, helpers.shape_keyword(:fill, { color: :red }, "shape"))
     assert_raise(ArgumentError.new("Invalid chart fill: 1 (expected a Hash)")) { helpers.shape_keyword(:fill, 1, "chart") }
     assert_raise(ArgumentError.new("Invalid chart line: 1 (expected a Hash)")) { helpers.shape_keyword(:line, 1, "chart") }
+  end
+
+  test "shape_part converts the keys of a nested part and stores each under the key a shape holds" do
+    fields = {
+      on: %i[f_on flag], shown: %i[shown bool], kind: %i[algn enum rect_alignment], size: [:sz, :number, [(0..10), :points]],
+      left: [%i[box l], :number, [(0..10), :percent]], right: [%i[box r], :number, [(0..10), :percent]],
+      inner: [:in, :part, { deep: [:d, :flag, nil, true] }], spread: [nil, :part, { one: %i[first bool], two: [%i[box t], :bool] }],
+      color: [nil, :shape_effect_color]
+    }
+    assert_equal({}, helpers.shape_part({}, fields, [:part], "shape"))
+    given = { on: true, shown: false, kind: :top_left, size: 1.5, left: 1, right: 2, inner: { deep: false }, spread: { one: true, two: false }, color: :red }
+    held = { f_on: true, shown: false, algn: "tl", sz: 19_050, box: { l: 1000, r: 2000, t: false }, in: { d: 0 }, first: true, color: "FF0000" }
+    assert_equal(held, helpers.shape_part(given, fields, [:part], "shape"))
+    assert_equal(held.keys, helpers.shape_part(given, fields, [:part], "shape").keys)
+    assert_equal({ f_on: 0, shown: true }, helpers.shape_part({ on: false, shown: true, kind: nil, "size" => nil }, fields, [:part], "shape"))
+    assert_equal({ "size" => 1 }, { "size" => 1 }.tap { |strings| assert_equal({ sz: 12_700 }, helpers.shape_part(strings, fields, [:part], "shape")) })
+
+    assert_raise(ArgumentError.new("Invalid shape part: 5 (expected a Hash)")) { helpers.shape_part(5, fields, [:part], "shape") }
+    assert_raise(ArgumentError.new("unknown keyword: :sz for chart a: { part: }; use :size")) { helpers.shape_part({ sz: 1 }, fields, %i[a part], "chart") }
+    assert_raise(ArgumentError.new("unknown keyword: :l for shape part:; use :left")) { helpers.shape_part({ l: 1 }, fields, [:part], "shape") }
+    assert_raise(ArgumentError.new("unknown keyword: :sizes for shape part:; did you mean :size?")) { helpers.shape_part({ sizes: 1 }, fields, [:part], "shape") }
+    assert_raise(ArgumentError.new("Missing shape part: { inner: { deep: } }")) { helpers.shape_part({ inner: {} }, fields, [:part], "shape") }
+    assert_raise(ArgumentError.new("Missing chart part: { inner: { deep: } }")) { helpers.shape_part({ inner: { deep: nil } }, fields, [:part], "chart") }
+    assert_raise(ArgumentError.new("Invalid shape part: { on: }: 1 (expected true or false)")) { helpers.shape_part({ on: 1 }, fields, [:part], "shape") }
+    assert_raise(ArgumentError.new("Invalid chart part: { shown: }: 0 (expected true or false)")) { helpers.shape_part({ shown: 0 }, fields, [:part], "chart") }
+    assert_raise(ArgumentError.new("Invalid shape part: { size: }: 11 (expected a number from 0 to 10, in points)")) { helpers.shape_part({ size: 11 }, fields, [:part], "shape") }
+    assert_raise(ArgumentError.new("Invalid shape part: { spread: { two: } }: 1 (expected true or false)")) { helpers.shape_part({ spread: { two: 1 } }, fields, [:part], "shape") }
+    error = assert_raise(ArgumentError) { helpers.shape_part({ kind: "tl" }, fields, [:part], "chart") }
+    assert_match(/\AInvalid chart part: \{ kind: \}: "tl" \(expected a canonical Symbol such as :top_left, .*; did you mean :top_left\?\z/, error.message)
+  end
+
+  test "shape_field stores a value under a key, under a key of a Hash, or as the keys it gives" do
+    assert_equal({ f_on: 0 }, helpers.shape_field(%i[f_on flag], false, [:on], "shape"))
+    assert_equal({ box: { l: 1000 } }, helpers.shape_field([%i[box l], :number, [(0..10), :percent]], 1, [:left], "shape"))
+    assert_equal({ a: { b: { c: true } } }, helpers.shape_field([%i[a b c], :bool], true, [:left], "shape"))
+    assert_equal({ color: "FF0000", alpha: 50_000 }, helpers.shape_field([nil, :shape_effect_color], { rgb: "FF0000", alpha: 50 }, [:color], "shape"))
+    assert_raise(ArgumentError.new("Invalid chart a: { on: }: 1 (expected true or false)")) { helpers.shape_field(%i[f_on flag], 1, %i[a on], "chart") }
+  end
+
+  test "shape_value converts a value by its kind" do
+    assert_equal(true, helpers.shape_value(:flag, nil, true, [:k], "shape"))
+    assert_equal(0, helpers.shape_value(:flag, nil, false, [:k], "shape"))
+    assert_equal(true, helpers.shape_value(:bool, nil, true, [:k], "shape"))
+    assert_equal(false, helpers.shape_value(:bool, nil, false, [:k], "shape"))
+    assert_equal("ctr", helpers.shape_value(:enum, :rect_alignment, :center, [:k], "shape"))
+    assert_equal("ctr", helpers.shape_value(:enum, :text_anchor, :center, [:k], "shape"))
+    assert_equal("just", helpers.shape_value(:enum, :text_anchor, :justify, [:k], "shape"))
+    assert_equal(2_700_000, helpers.shape_value(:number, [(0..90), :degrees], 45, [:k], "shape"))
+    assert_equal({ rad: 12_700 }, helpers.shape_value(:part, { radius: [:rad, :number, [(0..10), :points]] }, { radius: 1 }, [:k], "shape"))
+    assert_equal({ color: { scheme: "accent1" } }, helpers.shape_value(:shape_effect_color, nil, { scheme: :accent1 }, [:k], "shape"))
+    assert_raise(ArgumentError.new("Invalid chart a: { k: }: 1 (expected true or false)")) { helpers.shape_value(:flag, nil, 1, %i[a k], "chart") }
+    assert_raise(ArgumentError.new("Invalid chart a: { k: }: 1 (expected true or false)")) { helpers.shape_value(:bool, nil, 1, %i[a k], "chart") }
+    assert_raise(ArgumentError.new("Invalid chart a: { k: }: 91 (expected a number from 0 to 90, in degrees)")) { helpers.shape_value(:number, [(0..90), :degrees], 91, %i[a k], "chart") }
+    assert_raise(ArgumentError.new("Invalid chart a: { k: } 1 (expected a Hash)")) { helpers.shape_value(:part, {}, 1, %i[a k], "chart") }
+    assert_raise(ArgumentError.new("Invalid chart a: { k: }: 1 (expected a 6-digit RGB String, \"#RGB\", a named color Symbol, or an opaque Elements::Color)")) do
+      helpers.shape_value(:shape_effect_color, nil, 1, %i[a k], "chart")
+    end
+    assert_match(/\AInvalid chart a: \{ k: \}: :middle /, assert_raise(ArgumentError) { helpers.shape_value(:enum, :rect_alignment, :middle, %i[a k], "chart") }.message)
+  end
+
+  test "shape_effect_color gives the color of an effect with its alpha beside it" do
+    assert_equal({ color: "FF0000" }, helpers.shape_effect_color("ff0000", [:color], "shape"))
+    assert_equal({ color: "FF0000", alpha: 40_000 }, helpers.shape_effect_color({ rgb: :red, alpha: 40 }, [:color], "shape"))
+    assert_equal({ color: { scheme: "accent1" }, alpha: 0 }, helpers.shape_effect_color({ scheme: :accent1, alpha: 0 }, [:color], "shape"))
+    assert_equal(
+      { color: { scheme: "accent1", transforms: [{ type: "tint", val: 10_000 }] }, alpha: 40_000 },
+      helpers.shape_effect_color({ scheme: :accent1, alpha: 40, transforms: [{ type: :tint, value: 10 }] }, [:color], "shape")
+    )
+    assert_equal(%i[color alpha], helpers.shape_effect_color({ alpha: 40, rgb: :red }, [:color], "shape").keys)
+    assert_raise(ArgumentError.new("chart glow: { color: } takes transforms: with scheme: only; with rgb: they are not available for chart yet")) do
+      helpers.shape_effect_color({ rgb: "FF0000", transforms: [{ type: :gray }] }, %i[glow color], "chart")
+    end
+    assert_raise(ArgumentError.new("chart glow: { color: } takes one of rgb: and scheme:")) { helpers.shape_effect_color({ alpha: 1 }, %i[glow color], "chart") }
+  end
+
+  test "held_shape_keywords stores effects: as the six keywords of the effects" do
+    effects = {
+      outer_shadow: { blur_radius: 4, distance: 3, direction: -45, alignment: :top_left, rotate_with_shape: false, color: { rgb: "000000", alpha: 40 } },
+      inner_shadow: { blur_radius: 1, distance: 2, direction: 360, color: { scheme: :accent1 } },
+      glow: { radius: 5, color: "FFC000" }, soft_edge: { radius: 2 },
+      reflection: { blur_radius: 0.5, start_alpha: 50, end_alpha: 0, distance: 1, direction: 90, fade_direction: -90, scale_x: 100, scale_y: -100, skew_x: -10, skew_y: 89.9999,
+                    alignment: :bottom, rotate_with_shape: true },
+      blur: { radius: 1, grow: false }
+    }
+    held = {
+      outer_shadow: { blur_rad: 50_800, dist: 38_100, dir: 18_900_000, algn: "tl", rot_with_shape: false, color: "000000", alpha: 40_000 },
+      inner_shadow: { blur_rad: 12_700, dist: 25_400, dir: 0, color: { scheme: "accent1" } },
+      glow: { rad: 63_500, color: "FFC000" }, soft_edge: { rad: 25_400 },
+      reflection: { blur_rad: 6350, st_a: 50_000, end_a: 0, dist: 12_700, dir: 5_400_000, fade_dir: 16_200_000, sx: 100_000, sy: -100_000, kx: -600_000, ky: 5_399_994,
+                    algn: "b", rot_with_shape: true },
+      blur: { rad: 12_700, grow: false }
+    }
+    assert_equal({ title: "t", **held }, helpers.held_shape_keywords({ title: "t", effects: effects }, "shape"))
+    assert_equal({}, helpers.held_shape_keywords({ effects: {} }, "shape"))
+    assert_equal({ reflection: {}, blur: {} }, helpers.held_shape_keywords({ effects: { reflection: {}, blur: {} } }, "shape"))
+    assert_equal({ glow: { color: "FF0000" } }, helpers.shape_keyword(:effects, { glow: { color: :red } }, "shape"))
+    {
+      { glow: { radius: 1 } } => "Missing shape effects: { glow: { color: } }",
+      { outer_shadow: {} } => "Missing shape effects: { outer_shadow: { color: } }",
+      { inner_shadow: { distance: 1 } } => "Missing shape effects: { inner_shadow: { color: } }",
+      { soft_edge: {} } => "Missing shape effects: { soft_edge: { radius: } }",
+      { inner_shadow: { color: :red, alignment: :top } } => "unknown keyword: :alignment for shape effects: { inner_shadow: }",
+      { outer_shadow: { color: :red, blur_rad: 1 } } => "unknown keyword: :blur_rad for shape effects: { outer_shadow: }; use :blur_radius",
+      { reflection: { st_a: 1 } } => "unknown keyword: :st_a for shape effects: { reflection: }; use :start_alpha",
+      { shadow: {} } => "unknown keyword: :shadow for shape effects:",
+      { glow: 5 } => "Invalid shape effects: { glow: } 5 (expected a Hash)",
+      { blur: { radius: 12_700 } } => "Invalid shape effects: { blur: { radius: } }: 12700 (expected a number from 0 to 1584, in points)",
+      { reflection: { skew_y: 90 } } => "Invalid shape effects: { reflection: { skew_y: } }: 90 (expected a number from -89.9999 to 89.9999, in degrees)",
+      { reflection: { skew_x: -90 } } => "Invalid shape effects: { reflection: { skew_x: } }: -90 (expected a number from -89.9999 to 89.9999, in degrees)",
+      { reflection: { start_alpha: 101 } } => "Invalid shape effects: { reflection: { start_alpha: } }: 101 (expected a number from 0 to 100, in percent)",
+      { reflection: { end_alpha: -1 } } => "Invalid shape effects: { reflection: { end_alpha: } }: -1 (expected a number from 0 to 100, in percent)",
+      { reflection: { fade_direction: 361 } } => "Invalid shape effects: { reflection: { fade_direction: } }: 361 (expected a number from -360 to 360, in degrees)",
+      { reflection: { rotate_with_shape: 1 } } => "Invalid shape effects: { reflection: { rotate_with_shape: } }: 1 (expected true or false)",
+      { glow: { color: { rgb: "FF0000", transforms: [{ type: :gray }] } } } => "shape effects: { glow: { color: } } takes transforms: with scheme: only; with rgb: they are not available for shape yet"
+    }.each { |given, message| assert_raise(ArgumentError.new(message)) { helpers.held_shape_keywords({ effects: given }, "shape") } }
+    assert_raise(ArgumentError.new("Elements::Shape takes :effects or :glow, not both")) { helpers.held_shape_keywords({ effects: {}, glow: {} }, "Elements::Shape") }
+    assert_match(/\AInvalid shape effects: \{ reflection: \{ alignment: \} \}: "b" /, assert_raise(ArgumentError) { helpers.held_shape_keywords({ effects: { reflection: { alignment: "b" } } }, "shape") }.message)
   end
 
   test "shape_line gives the line of a shape as the keywords a shape holds" do

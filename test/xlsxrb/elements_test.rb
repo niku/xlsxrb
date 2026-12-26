@@ -7495,6 +7495,20 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), Xlsxrb::Elements::SheetProperties.new(tab_color: :red).tab_color)
   end
 
+  test "Shape takes effects: and holds it as the keywords of the 0.3 series" do
+    shape_class = Xlsxrb::Elements::Shape
+    effects = { glow: { radius: 5, color: { rgb: "ffc000", alpha: 40 } }, soft_edge: { radius: 2 }, blur: { grow: false } }
+    held = { glow: { rad: 63_500, color: "FFC000", alpha: 40_000 }, soft_edge: { rad: 25_400 }, blur: { grow: false } }
+    shape = nil
+    assert_equal("", capture_warnings { shape = shape_class.new(name: "n", effects: effects) })
+    assert_equal({ name: "n", **held }, shape.to_h)
+    assert_equal(shape_class.new(name: "n", **held), shape)
+    assert_equal({ name: "n", soft_edge: { rad: 12_700 } }, shape.with(effects: { soft_edge: { radius: 1 } }).to_h)
+    assert_equal({ name: "n" }, shape.with(effects: nil).to_h)
+    assert_raise(ArgumentError.new("Elements::Shape takes :effects or :glow, not both")) { shape_class.new(effects: effects, glow: { rad: 1, color: "FF0000" }) }
+    assert_raise(ArgumentError.new("Missing Elements::Shape effects: { glow: { color: } }")) { shape_class.new(effects: { glow: {} }) }
+  end
+
   test "Shape takes line: and fill: and holds them as the keywords of the 0.3 series" do
     shape_class = Xlsxrb::Elements::Shape
     elements = Xlsxrb::Elements
