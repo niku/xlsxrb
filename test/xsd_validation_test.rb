@@ -1268,6 +1268,31 @@ class XsdValidationTest < Test::Unit::TestCase
     end
   end
 
+  # The effects of a shape and of a font in it are written in the order of CT_EffectList,
+  # whichever of them are given.
+  def test_shape_and_font_effects_in_every_combination_xsd_validation
+    effects = {
+      outer_shadow: { blur_rad: 50_800, dist: 38_100, dir: 2_700_000, color: "000000" }, glow: { rad: 101_600, color: "FF0000" },
+      inner_shadow: { blur_rad: 63_500, dist: 25_400, dir: 5_400_000, color: "0000FF" },
+      reflection: { blur_rad: 6350, st_a: 50_000, end_a: 300, dist: 38_100, dir: 5_400_000, algn: "bl" }, soft_edge: { rad: 63_500 },
+      blur: { rad: 50_800, grow: false }
+    }
+    combinations = (1..effects.size).flat_map { |size| effects.keys.combination(size).to_a }
+    definition = lambda do |w|
+      w.sheet("Effects") do |s|
+        s.row(["x"])
+        combinations.each { |keys| s.shape(preset: :rect, **effects.slice(*keys)) }
+        s.shape(preset: :rect, text: "x", text_font: effects)
+      end
+    end
+    elements = { blur: "blur", glow: "glow", inner_shadow: "innerShdw", outer_shadow: "outerShdw", reflection: "reflection", soft_edge: "softEdge" }
+
+    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
+      lists = drawing.xpath("//effectLst").map { |list| list.element_children.map(&:name) }
+      assert_equal(combinations.map { |keys| elements.values_at(*elements.keys.intersection(keys)) } + [elements.values], lists)
+    end
+  end
+
   # The line options of a shape and of the fonts in it: every canonical Symbol of each
   # enumeration is written as its OOXML token.
   def test_line_options_of_shapes_with_every_canonical_value_xsd_validation

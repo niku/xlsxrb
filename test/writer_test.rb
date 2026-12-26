@@ -6168,7 +6168,7 @@ class WriterTest < Test::Unit::TestCase
     writer.write(xlsx_path)
 
     drawing_xml = read_xml_from_xlsx(xlsx_path, "xl/drawings/drawing1.xml")
-    assert_match(%r{<a:effectLst>.*<a:outerShdw.*</a:outerShdw>.*<a:innerShdw.*</a:innerShdw>.*</a:effectLst>}m, drawing_xml)
+    assert_match(%r{<a:effectLst><a:innerShdw.*</a:innerShdw><a:outerShdw.*</a:outerShdw></a:effectLst>}, drawing_xml)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

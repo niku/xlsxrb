@@ -70,6 +70,7 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped line_join, untyped miter_limit) -> void
         def write_line_join_xml: (untyped xml, untyped line_join, untyped miter_limit) -> untyped
 
+        # The effects are written in the order of CT_EffectList.
         # : (XmlBuilder xml, untyped source) -> void
         def write_effect_lst_xml: (untyped xml, untyped source) -> untyped
 

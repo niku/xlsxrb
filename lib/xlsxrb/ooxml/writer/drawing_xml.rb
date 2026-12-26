@@ -553,18 +553,28 @@ module Xlsxrb
           end
         end
 
+        # The effects are written in the order of CT_EffectList.
         # : (XmlBuilder xml, untyped source) -> void
         def write_effect_lst_xml(xml, source)
           return unless source[:outer_shadow] || source[:inner_shadow] || source[:glow] || source[:soft_edge] || source[:reflection] || source[:blur]
 
           xml.tag("a:effectLst") do
-            write_shadow_xml(xml, "a:outerShdw", source[:outer_shadow], include_algn: true) if source[:outer_shadow]
+            if (bl = source[:blur])
+              xml.empty_tag(
+                "a:blur",
+                {
+                  rad: bl[:rad],
+                  grow: xml_bool_attr(bl[:grow])
+                }
+              )
+            end
             if (gl = source[:glow])
               xml.tag("a:glow", { rad: gl[:rad] }) do
                 write_drawing_color_xml(xml, gl[:color], alpha: gl[:alpha]) if gl[:color]
               end
             end
             write_shadow_xml(xml, "a:innerShdw", source[:inner_shadow], include_algn: false) if source[:inner_shadow]
+            write_shadow_xml(xml, "a:outerShdw", source[:outer_shadow], include_algn: true) if source[:outer_shadow]
             if (rf = source[:reflection])
               xml.empty_tag(
                 "a:reflection",
@@ -585,15 +595,6 @@ module Xlsxrb
               )
             end
             xml.empty_tag("a:softEdge", { rad: source[:soft_edge][:rad] || "" }) if source[:soft_edge]
-            if (bl = source[:blur])
-              xml.empty_tag(
-                "a:blur",
-                {
-                  rad: bl[:rad],
-                  grow: xml_bool_attr(bl[:grow])
-                }
-              )
-            end
           end
         end
 
