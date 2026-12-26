@@ -166,7 +166,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
           row_fields: pt[:row_fields],
           column_fields: pt[:column_fields],
           data_fields: pt[:data_fields],
-          ref: pt[:ref],
+          destination: pt[:ref],
           name: pt[:name],
           items: pt[:items]
         )

@@ -3379,7 +3379,7 @@ Xlsxrb.write("pivot_table.xlsx") do |wb|
       row_fields: ["Region"],
       data_fields: [{ field: "Sales", name: "Sum of Sales", subtotal: :sum }],
       column_fields: ["Quarter"],
-      ref: "A10",
+      destination: "A10",
       name: "RegionalSalesSummary"
     )
   end

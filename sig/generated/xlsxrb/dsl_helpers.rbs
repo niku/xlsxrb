@@ -1737,9 +1737,24 @@ module Xlsxrb
 
     SORT_STATE_KEYS: untyped
 
+    # The keyword of sort_state that 0.4.0 rejects because conditions: takes the same value.
+    SORT_STATE_KEYWORDS: untyped
+
+    # Returns the keywords of a sort state with Symbol keys, and warns for the one that 0.4.0 rejects.
+    #
+    # @param opts [Hash] Keywords of sort_state, or the Hash given to sort_state=.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is unknown.
+    # @api private
+    # : (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    def self.sort_state_keywords: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+
     SPARKLINE_GROUP_KEYS: untyped
 
     DEFAULT_FONT_KEYS: untyped
+
+    # The keyword of default_font that 0.4.0 rejects because size: takes the same value.
+    DEFAULT_FONT_KEYWORDS: untyped
 
     TABLE_KEYS: untyped
 

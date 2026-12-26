@@ -182,7 +182,7 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
         field_names: [payload_one, "Sales"],
         row_fields: [payload_one],
         data_fields: [{ field: "Sales", name: payload_two }],
-        ref: "F20"
+        destination: "F20"
       )
     end
 

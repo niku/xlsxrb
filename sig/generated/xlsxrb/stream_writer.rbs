@@ -629,11 +629,12 @@ module Xlsxrb
       # @param row_fields [Array<String>] Field names for rows.
       # @param data_fields [Array<String>] Field names for data values.
       # @param column_fields [Array<String>, nil] Field names for columns.
-      # @param ref [String, nil] Target top-left cell reference (default: "E1").
+      # @param ref [String, nil] Deprecated; rejected in 0.4.0. Use +destination:+.
       # @param name [String, nil] Pivot table name.
       # @param field_names [Array<String>, nil] Override field names.
       # @param items [Hash{Integer => Array}, nil] Items of each field, by 0-based field index.
       # @param opts [Hash] Additional options.
+      # @option opts [String] :destination Cell of the top-left corner of the pivot table (default: "E1").
       # @return [void]
       # @api public
       # : (String source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: String?, ?name: String?, ?field_names: untyped, ?items: untyped, **untyped opts) -> void

@@ -33,6 +33,12 @@
   - `icon_style:` beside the type and `icon_set:` inside `icon_set:` warn; use `icon_set: { icon_style: }`. `ConditionalFormatBuilder#icon_style` and `#icon_style=` warn; use `#icon_set` and `#icon_set=`. The message for an `icon_set:` that is not a Hash now shows this form.
   - `dxf:` warns where it holds a font, a fill, or both; use `font:` and `fill:`, or their shortcuts such as `bold:` and `fill_color:`. A `dxf:` with a border, a number format, an alignment, or a protection does not warn, because no other keyword of `conditional_format` takes these.
   A value given under both keywords is still read as before, with the warning: `formulas:`, `color_scale: { colors: }`, and `data_bar: { color: }` win over `formula:`, `colors:`, and `color:`; the icons are taken from `icon_set:` inside `icon_set:`, then from `icon_style:` beside the type, then from `icon_style:` inside `icon_set:`; and `dxf:` wins over `font:`, `fill:`, and their shortcuts. In 0.3.x a built rule keeps holding the name of its icons as `icon_set[:icon_set]`.
+- Four more keywords of `Xlsxrb.build` and of a stream warn through `Xlsxrb::Deprecation` because another keyword takes the same value, and 0.4.0 rejects them. The file written is the same either way.
+  - `sort_state` and `sort_state=`: `sort_conditions:` warns; use `conditions:`, the name of the reader `Elements::SortState#conditions`. The second positional argument of `sort_state` is unchanged.
+  - `default_font`: `sz:` warns; use `size:`.
+  - `pivot_table`: `ref:` warns; use `destination:`. (`dest_ref:` has warned since 0.3.2.)
+  - `background_image=` with a Hash: `file_data:` warns; use `data:`.
+  A value given under both keywords is still read as before, with the warning.
 
 ### Fixed
 - A color transform that takes no value (`comp`, `inv`, `gray`, `gamma`, `invGamma`) is written as an element without attributes. `shape(fill_color: "FF0000", fill_color_transforms: [{ type: "gray" }])`, and the same transform in `line_color_transforms:` of a shape, in the `transforms` of a scheme color of a chart, or in the `line_color` of an image, wrote `<a:gray val=""/>`, which the schema rejects. A `val` given with one of these types is not written. A loaded image returns these transforms in the `transforms` of its scheme `line_color` as `{ type: "gray" }`; they were dropped on load, so writing the workbook back lost them.

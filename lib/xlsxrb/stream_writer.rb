@@ -462,7 +462,7 @@ module Xlsxrb
       check_open!
       font_opts = name.is_a?(Hash) ? name.merge(opts) : opts
       unless font_opts.empty?
-        validated = DslHelpers.validate_allowed_keywords(font_opts, allowed: DslHelpers::DEFAULT_FONT_KEYS, context: "default_font")
+        validated = DslHelpers.validate_allowed_keywords(font_opts, allowed: DslHelpers::DEFAULT_FONT_KEYS, context: "default_font", changes: DslHelpers::DEFAULT_FONT_KEYWORDS)
         DslHelpers.validate_font_fill_enums!(validated)
       end
       @style_writer.default_font(name, size, **opts)
@@ -957,11 +957,12 @@ module Xlsxrb
       # @param row_fields [Array<String>] Field names for rows.
       # @param data_fields [Array<String>] Field names for data values.
       # @param column_fields [Array<String>, nil] Field names for columns.
-      # @param ref [String, nil] Target top-left cell reference (default: "E1").
+      # @param ref [String, nil] Deprecated; rejected in 0.4.0. Use +destination:+.
       # @param name [String, nil] Pivot table name.
       # @param field_names [Array<String>, nil] Override field names.
       # @param items [Hash{Integer => Array}, nil] Items of each field, by 0-based field index.
       # @param opts [Hash] Additional options.
+      # @option opts [String] :destination Cell of the top-left corner of the pivot table (default: "E1").
       # @return [void]
       # @api public
       #: (String source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: String?, ?name: String?, ?field_names: untyped, ?items: untyped, **untyped opts) -> void
@@ -2692,11 +2693,11 @@ module Xlsxrb
     def _sheet_sort_state(ref = nil, sort_conditions = nil, case_sensitive: false, sort_method: nil, **opts)
       sheet if @current_sheet.nil?
       if ref.nil? && sort_conditions.nil?
-        DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState") unless opts.empty?
+        DslHelpers.sort_state_keywords(opts) unless opts.empty?
         return @current_sort_state ? Elements::SortState.new(**@current_sort_state) : nil
       end
 
-      validated = DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
+      validated = DslHelpers.sort_state_keywords(opts)
       DslHelpers.validate_sort_state_refs!(ref || validated[:ref], sort_conditions || validated[:sort_conditions] || validated[:conditions])
       entry = { ref: ref, sort_conditions: sort_conditions }
       entry[:case_sensitive] = true if case_sensitive
@@ -2712,7 +2713,7 @@ module Xlsxrb
         @current_sort_state = nil
       else
         h = opts.respond_to?(:to_h) ? opts.to_h : opts
-        validated = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
+        validated = DslHelpers.sort_state_keywords(h)
         DslHelpers.validate_sort_state_refs!(validated[:ref], validated[:sort_conditions] || validated[:conditions])
         DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
         @current_sort_state = DslHelpers.sort_state_options(validated)
@@ -3156,6 +3157,7 @@ module Xlsxrb
         raise ArgumentError, "unknown keyword: :ext for background_image; use :extension" if data.key?(:ext)
 
         inferred_ext = data[:extension] || (data[:filename] && File.extname(data[:filename]).delete_prefix("."))
+        DslHelpers.warn_deprecated_keyword(:file_data, :data, "background_image") if data.key?(:file_data)
         data = data[:file_data] || data[:data]
       when Elements::Image
         inferred_ext = File.extname(data.filename).delete_prefix(".").downcase

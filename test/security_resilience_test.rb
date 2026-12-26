@@ -326,7 +326,7 @@ class SecurityResilienceTest < Test::Unit::TestCase
           s.chart(type: :pie, from_column: 3, from_row: 0, to_column: 8, to_row: 12,
                   series: [{ categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2", data_points: [{ idx: attack, fill_color: "4F81BD" }] }])
           s.pivot_table("A1:B2", field_names: %w[Region Sales], row_fields: ["Region"],
-                                 data_fields: [{ field: "Sales", name: attack, subtotal: :sum }], ref: "D1", name: "P")
+                                 data_fields: [{ field: "Sales", name: attack, subtotal: :sum }], destination: "D1", name: "P")
         end
       end
       assert_raise(ArgumentError, label) do
@@ -335,7 +335,7 @@ class SecurityResilienceTest < Test::Unit::TestCase
             s.row(%w[Region Sales])
             s.row(["East", 1])
             s.pivot_table(attack, field_names: %w[Region Sales], row_fields: ["Region"],
-                                  data_fields: [{ field: "Sales", name: "Total", subtotal: :sum }], ref: attack, name: "P")
+                                  data_fields: [{ field: "Sales", name: "Total", subtotal: :sum }], destination: attack, name: "P")
           end
         end
       end

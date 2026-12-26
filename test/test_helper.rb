@@ -190,7 +190,8 @@ module Test
       # Asserts that a keyword of the DSL is taken under +new+ without a warning and under +old+ with one, and that
       # both write +xml+ into the entry +part+, in a built workbook and in a stream. The block is written on one
       # line and gives the keywords it is called with to the workbook (+scope: :workbook+) or to a sheet of it.
-      def assert_renamed_keyword(new, old, value, context:, part:, xml:, scope: :sheet, &define)
+      # A keyword given under both names raises, unless +both: :reads+ says that the call still reads the two.
+      def assert_renamed_keyword(new, old, value, context:, part:, xml:, scope: :sheet, both: :raises, &define)
         %i[build stream].each do |mode|
           write = lambda do |keywords|
             definition = lambda do |w|
@@ -214,6 +215,8 @@ module Test
             assert_equal("", quiet, "#{mode} #{new}")
             assert_equal("#{define.source_location.first(2).join(":")}: warning: #{message}", warnings, "#{mode} #{old}")
           end
+          next assert_include(capture_warnings { assert_include(write.call({ new => value, old => value }), xml, "#{mode} both") }, message) if both == :reads
+
           error = assert_raise(ArgumentError, "#{mode} both") { capture_warnings { write.call({ new => value, old => value }) } }
           assert_equal("#{context} takes #{new.inspect} or #{old.inspect}, not both", error.message)
         end

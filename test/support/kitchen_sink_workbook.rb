@@ -177,7 +177,7 @@ module KitchenSinkWorkbook
           column_fields: ["Quarter"],
           data_fields: [{ field: "Amount", name: "Sum of Amount", subtotal: :sum }],
           items: { 1 => REGIONS, 2 => QUARTERS },
-          ref: "A1",
+          destination: "A1",
           name: "SalesPivot"
         )
       end

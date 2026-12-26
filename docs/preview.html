@@ -2982,7 +2982,7 @@ puts "Sheet properties workbook generated!"`
                   {
                     label: 's.pivot_table',
                     kind: monaco.languages.CompletionItemKind.Snippet,
-                    insertText: 's.pivot_table("${1:A1:D10}", row_fields: ["${2:Region}"], data_fields: [{ name: "${3:Sales}", subtotal: :sum }], ref: "${4:F2}", name: "${5:SalesPivot}")',
+                    insertText: 's.pivot_table("${1:A1:D10}", row_fields: ["${2:Region}"], data_fields: [{ name: "${3:Sales}", subtotal: :sum }], destination: "${4:F2}", name: "${5:SalesPivot}")',
                     insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
                     documentation: 'Create a native Excel PivotTable',
                     detail: 'xlsxrb pivot table',

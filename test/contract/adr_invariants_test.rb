@@ -441,7 +441,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
           s.conditional_format("B2:B4", type: :color_scale, color_scale: { colors: %w[FF0000 00FF00 0000FF], cfvo: [{ type: :min }, { type: v[:number], val: 2 }, { type: :max }] })
           s.conditional_format("C2:C4") { |cf| cf.type = :data_bar and cf.data_bar = { cfvo: [{ type: v[:number], val: 0 }, { type: :max }], color: "FF0000" } }
           s.table("A1:C4", name: "Sales", columns: [{ name: "Region" }, { name: "Qty", totals_row_function: v[:count_numbers] }, { name: "Price", totals_row_function: v[:variance] }])
-          s.pivot_table("A1:C4", row_fields: [0], ref: "H1", field_names: %w[Region Qty Price],
+          s.pivot_table("A1:C4", row_fields: [0], destination: "H1", field_names: %w[Region Qty Price],
                                  data_fields: [{ field: 1, subtotal: v[:standard_deviation_p] }, { field: 2, subtotal: v[:variance_p] }, { field: 2, subtotal: v[:count_numbers] }])
           s.chart(:of_pie, split_type: v[:position], series: [{ categories: "S!$A$2:$A$4", values: "S!$B$2:$B$4" }])
           s.chart(:scatter) do |c|
@@ -968,7 +968,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     # A condition with an unknown key raises where it is given, in both modes.
     [Xlsxrb.method(:build), Xlsxrb.method(:write)].each do |entry|
       assert_raise(ArgumentError) { entry.call { |w| w.sheet("S") { |s| s.sort_state("A1:B2", [{ col_id: 0 }]) } } }
-      assert_raise(ArgumentError) { entry.call { |w| w.sheet("S") { |s| s.sort_state = { ref: "A1:B2", sort_conditions: [{ col_id: 0 }] } } } }
+      assert_raise(ArgumentError) { entry.call { |w| w.sheet("S") { |s| s.sort_state = { ref: "A1:B2", conditions: [{ col_id: 0 }] } } } }
     end
   end
 
@@ -1003,7 +1003,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
         s.row(%w[Region Year Sales])
         s.row(["N", 2024, 10])
         s.row(["S", 2025, 20])
-        s.pivot_table("S!A1:C3", row_fields: ["Region"], column_fields: [1], field_names: %w[Region Year Sales], ref: "F1",
+        s.pivot_table("S!A1:C3", row_fields: ["Region"], column_fields: [1], field_names: %w[Region Year Sales], destination: "F1",
                                  data_fields: [{ field: "Sales", subtotal: :average, number_format_id: 2 }, "Sales",
                                                { field: 2, name: "Share", show_data_as: "percentOfTotal", base_field: 0, base_item: 0 }])
       end

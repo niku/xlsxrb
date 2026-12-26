@@ -1698,12 +1698,12 @@ class DslHelpersTest < Test::Unit::TestCase
       ref: "E1", destination: "E1", name: nil, field_names: nil, items: nil
     }
     assert_equal(base, pivot.call)
-    assert_equal(base.merge(ref: "F2", destination: "F2", name: "P", items: [1]), pivot.call(ref: "F2", name: "P", items: [1]))
-    assert_equal(base.merge(ref: "G3", destination: "G3"), pivot.call(destination: "G3"))
-    assert_equal(base.merge(ref: "F2", destination: "G3"), pivot.call(ref: "F2", destination: "G3"))
-    %i[ref destination].each do |key|
-      assert_raise(ArgumentError.new("Invalid pivot_table #{key} range: \"zz\"")) { pivot.call(key => "zz") }
-    end
+    rejected = "keyword :ref for pivot_table is deprecated; use :destination. It will be rejected in version 0.4.0."
+    assert_deprecated(rejected) { assert_equal(base.merge(ref: "F2", destination: "F2", name: "P", items: [1]), helpers.normalize_pivot_table_options("A1:B2", row_fields: [0], data_fields: [1], ref: "F2", name: "P", items: [1])) }
+    assert_equal("", capture_warnings { assert_equal([base.merge(ref: "G3", destination: "G3"), base], [pivot.call(destination: "G3"), pivot.call(ref: nil)]) })
+    assert_deprecated(rejected) { assert_equal(base.merge(ref: "F2", destination: "G3"), helpers.normalize_pivot_table_options("A1:B2", row_fields: [0], data_fields: [1], ref: "F2", destination: "G3")) }
+    assert_raise(ArgumentError.new('Invalid pivot_table ref range: "zz"')) { without_warnings { pivot.call(ref: "zz") } }
+    assert_raise(ArgumentError.new('Invalid pivot_table destination range: "zz"')) { pivot.call(destination: "zz") }
     assert_raise(ArgumentError.new("Invalid pivot_table source_ref: nil")) { pivot.call(nil) }
     assert_raise(ArgumentError.new("unknown keyword: :zzzzzz for pivot_table")) { pivot.call(zzzzzz: 1) }
 
@@ -1771,6 +1771,20 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal({ name: "PivotStyleLight16" }, pivot.call(pivot_table_style: "PivotStyleLight16")[:pivot_table_style])
     assert_equal({ pivot_table_style: nil }, pivot.call(pivot_table_style: nil).slice(:pivot_table_style))
     assert_raise(ArgumentError.new("Invalid pivot_table_style: 16 (expected a style name String or a Hash)")) { pivot.call(pivot_table_style: 16) }
+  end
+
+  test "sort_state_keywords symbolizes keys, warns for sort_conditions, and rejects an unknown keyword" do
+    helpers = Xlsxrb::DslHelpers
+    given = { "ref" => "A1:B2", conditions: [] }
+    assert_equal("", capture_warnings { assert_equal({ ref: "A1:B2", conditions: [] }, helpers.sort_state_keywords(given)) })
+    assert_equal({ "ref" => "A1:B2", conditions: [] }, given)
+    rejected = "keyword :sort_conditions for sort_state is deprecated; use :conditions. It will be rejected in version 0.4.0."
+    assert_deprecated(rejected) { assert_equal({ sort_conditions: [1] }, helpers.sort_state_keywords({ "sort_conditions" => [1] })) }
+    assert_deprecated(rejected) { assert_equal({ sort_conditions: [1], conditions: [2] }, helpers.sort_state_keywords({ sort_conditions: [1], conditions: [2] })) }
+    assert_raise(ArgumentError.new("unknown keyword: :sort_condition for Xlsxrb::Elements::SortState; did you mean :sort_conditions?")) { helpers.sort_state_keywords({ sort_condition: 1 }) }
+    assert_raise(ArgumentError.new("unknown keyword: :zzzzzz for Xlsxrb::Elements::SortState")) { helpers.sort_state_keywords({ "zzzzzz" => 1 }) }
+    assert_equal({ deprecated: { sz: :size } }, helpers::DEFAULT_FONT_KEYWORDS)
+    assert_true(Ractor.shareable?(helpers::DEFAULT_FONT_KEYWORDS))
   end
 
   test "validate_allowed_keywords symbolizes keys and explains the ones it rejects" do

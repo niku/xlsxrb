@@ -753,7 +753,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.cell_watch("A1")
         s.auto_filter = "A1:D3"
         s.filter_column(0, { type: :filters, values: ["1"] })
-        s.pivot_table("A1:D3", ref: "J1", name: "P", row_fields: [0], data_fields: [{ field: 1, name: "Sum" }])
+        s.pivot_table("A1:D3", destination: "J1", name: "P", row_fields: [0], data_fields: [{ field: 1, name: "Sum" }])
         read[key] = SHEET_COLLECTION_READERS.to_h { |name| [name, s.public_send(name)] }
       end
       w.sheet("Next") do |s|
@@ -1048,6 +1048,37 @@ class PublicApiTest < Test::Unit::TestCase
     built = Xlsxrb.build(&definition)
     written = Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition)))
     [built, written].each { |workbook| assert_equal("", capture_warnings { assert_equal([0, 0, 0], workbook.sheets[0].conditional_formats.map(&:differential_format_id)) }) }
+  end
+
+  test "sort_state, default_font, pivot_table, and background_image= warn for a keyword that another keyword replaces" do
+    png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==".unpack1("m0")
+    sheet = "xl/worksheets/sheet1.xml"
+    conditions = [{ ref: "A1:A3", descending: true }]
+    assert_renamed_keyword(:conditions, :sort_conditions, conditions, context: "sort_state", part: sheet, xml: '<sortCondition ref="A1:A3" descending="1"/>', both: :reads) { |s, keywords| s.sort_state("A1:B3", nil, **keywords) }
+    assert_renamed_keyword(:conditions, :sort_conditions, conditions, context: "sort_state", part: sheet, xml: '<sortCondition ref="A1:A3" descending="1"/>', both: :reads) { |s, keywords| s.sort_state = { ref: "A1:B3", **keywords } }
+    assert_renamed_keyword(:size, :sz, 14, context: "default_font", part: "xl/styles.xml", xml: '<sz val="14"/>', scope: :workbook, both: :reads) { |w, keywords| w.default_font("Arial", **keywords) }
+    assert_renamed_keyword(:size, :sz, 14, context: "default_font", part: "xl/styles.xml", xml: '<sz val="14"/>', scope: :workbook, both: :reads) { |w, keywords| w.default_font({ name: "Arial", **keywords }) }
+    assert_renamed_keyword(:destination, :ref, "G3", context: "pivot_table", part: "xl/pivotTables/pivotTable1.xml", xml: '<location ref="G3"', both: :reads) { |s, keywords| s.pivot_table("A1:A1", row_fields: [0], data_fields: [{ field: 0 }], **keywords) }
+    assert_renamed_keyword(:data, :file_data, png, context: "background_image", part: sheet, xml: "<picture r:id=", both: :reads) { |s, keywords| s.background_image = keywords }
+
+    # What is given under both keywords is read as before: the pivot table is placed at destination:, and the sort
+    # conditions written are those of conditions: in a built workbook and those of sort_conditions: in a stream.
+    { build: "B1:B3", stream: "A1:A3" }.each do |mode, written|
+      definition = lambda do |w|
+        w.sheet("S") do |s|
+          s.row([1])
+          s.sort_state("A1:B3", nil, sort_conditions: [{ ref: "A1:A3" }], conditions: [{ ref: "B1:B3" }])
+          s.pivot_table("A1:A1", row_fields: [0], data_fields: [{ field: 0 }], ref: "G3", destination: "H4")
+        end
+      end
+      parts = without_warnings { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(mode == :build ? Xlsxrb.write(Xlsxrb.build(&definition)) : Xlsxrb.write(&definition)), &:read_all) }
+      assert_equal([%(<sortCondition ref="#{written}"/>)], parts[sheet].scan(%r{<sortCondition[^>]*/>}), mode.to_s)
+      assert_include(parts["xl/pivotTables/pivotTable1.xml"], '<location ref="H4"', mode.to_s)
+    end
+    # A sort state that was read, or built, is given back without a warning.
+    state = Xlsxrb::Elements::SortState.new(ref: "A1:B3", conditions: conditions)
+    assert_equal("", capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| (s.sort_state = state) && s.sort_state(sort_method: nil) } } }) unless defined?(RBS::Test)
+    assert_raise(ArgumentError.new("unknown keyword: :sort_condition for Xlsxrb::Elements::SortState; did you mean :sort_conditions?")) { Xlsxrb.build { |w| w.sheet("S") { |s| s.sort_state("A1:B3", nil, sort_condition: []) } } }
   end
 
   test "conditional_format warns for a keyword or a method that another one replaces, and writes what it wrote" do
@@ -1620,7 +1651,7 @@ class PublicApiTest < Test::Unit::TestCase
         b.sheet("Data") do |s|
           s.row(%w[Region Quarter Sales])
           s.row(["East", "Q1", 10])
-          s.pivot_table("Data!A1:C2", ref: "E1", **opts)
+          s.pivot_table("Data!A1:C2", destination: "E1", **opts)
         end
       end)
       Xlsxrb::Ooxml::ZipReader.new(StringIO.new(data)).read_entry("xl/pivotTables/pivotTable1.xml")

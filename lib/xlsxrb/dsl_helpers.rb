@@ -3185,12 +3185,30 @@ module Xlsxrb
 
     OUTLINE_PROPERTY_KEYS = %i[summary_below summary_right show_outline_symbols apply_styles].freeze
     SORT_STATE_KEYS = %i[ref sort_conditions conditions column_sort case_sensitive sort_method].freeze
+    # The keyword of sort_state that 0.4.0 rejects because conditions: takes the same value.
+    SORT_STATE_KEYWORDS = { deprecated: { sort_conditions: :conditions }.freeze }.freeze
+    private_constant :SORT_STATE_KEYWORDS
+
+    # Returns the keywords of a sort state with Symbol keys, and warns for the one that 0.4.0 rejects.
+    #
+    # @param opts [Hash] Keywords of sort_state, or the Hash given to sort_state=.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is unknown.
+    # @api private
+    #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    def self.sort_state_keywords(opts)
+      opts = rename_keywords(opts.transform_keys(&:to_sym), SORT_STATE_KEYWORDS, "sort_state")
+      validate_allowed_keywords(opts, allowed: SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
+    end
+
     SPARKLINE_GROUP_KEYS = %i[
       type color_series color_negative color_axis color_markers color_first color_last
       color_high color_low sparklines display_empty_cells_as markers high low first
       last negative manual_max manual_min line_weight display_empty max min
     ].freeze
     DEFAULT_FONT_KEYS = %i[name size sz family charset scheme color bold italic strike underline].freeze
+    # The keyword of default_font that 0.4.0 rejects because size: takes the same value.
+    DEFAULT_FONT_KEYWORDS = { deprecated: { sz: :size }.freeze }.freeze
     TABLE_KEYS = %i[
       id ref columns name display_name style style_info totals_row_count totals_row_shown
       header_row_count published comment insert_row insert_row_shift
@@ -3715,6 +3733,7 @@ module Xlsxrb
     #: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) -> Hash[Symbol, untyped]
     def self.normalize_pivot_table_options(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts)
       opts = validate_allowed_keywords(opts, allowed: PIVOT_TABLE_KEYS, context: "pivot_table", changes: PIVOT_TABLE_KEYWORDS)
+      warn_deprecated_keyword(:ref, :destination, "pivot_table") if ref
       opts[:pivot_table_style] = normalize_pivot_table_style(opts.fetch(:pivot_table_style)) if opts.key?(:pivot_table_style)
       validate_pivot_source_ref!(source_ref)
       { ref: ref, **opts.slice(:dest_ref, :destination) }.compact.each { |key, range| validate_cell_range!(range, context: "pivot_table #{key}") }

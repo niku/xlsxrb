@@ -45,7 +45,7 @@ class ExcelRulesTest < Test::Unit::TestCase
         s.table("A1:C3", name: "Sales", columns: %w[Region Quarter Sales])
         s.comment("A2", "note")
         s.pivot_table("Data!A1:C3", field_names: %w[Region Quarter Sales], row_fields: ["Region"], column_fields: ["Quarter"],
-                                    data_fields: [{ field: "Sales" }], items: { 0 => %w[East West], 1 => %w[Q1 Q2] }, ref: "E1")
+                                    data_fields: [{ field: "Sales" }], items: { 0 => %w[East West], 1 => %w[Q1 Q2] }, destination: "E1")
       end
     end)
   end

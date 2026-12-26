@@ -312,7 +312,7 @@ module Xlsxrb
         if feature_set[:auto_filter_and_sort]
           sheet.auto_filter = "G1:H5"
           sheet.filter_column(0, { type: :filters, filters: %w[K1 K2] })
-          sheet.sort_state("G1:H5", sort_conditions: [{ ref: "G2:G5" }])
+          sheet.sort_state("G1:H5", conditions: [{ ref: "G2:G5" }])
         end
 
         if feature_set[:charts_and_shapes]
@@ -373,7 +373,7 @@ module Xlsxrb
             row_fields: ["Region"],
             data_fields: [{ field: "Amount", name: "Total", subtotal: :sum }],
             items: { 1 => %w[East North West] },
-            ref: "A1",
+            destination: "A1",
             name: "MainPivot"
           )
         end

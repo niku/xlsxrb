@@ -72,7 +72,7 @@ module Xlsxrb
         opts = name.merge(opts)
         name = opts[:name]
       end
-      validated = DslHelpers.validate_font_fill_enums!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::DEFAULT_FONT_KEYS, context: "default_font"))
+      validated = DslHelpers.validate_font_fill_enums!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::DEFAULT_FONT_KEYS, context: "default_font", changes: DslHelpers::DEFAULT_FONT_KEYWORDS))
       existing[:name] = name if name
       existing[:size] = size if size
       @default_font = existing.merge(validated)
