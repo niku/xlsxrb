@@ -3873,6 +3873,63 @@ class DslHelpersSheetNameTest < Test::Unit::TestCase
   end
 end
 
+class DslHelpersPaneAttributesTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.setting_attributes"
+  cover "Xlsxrb::DslHelpers.freeze_pane_attributes"
+  cover "Xlsxrb::DslHelpers.split_pane_attributes"
+  cover "Xlsxrb::DslHelpers.selection_attributes"
+
+  test "setting_attributes takes a Hash or a value object and rejects unknown keys and other types" do
+    attributes = ->(spec) { Xlsxrb::DslHelpers.setting_attributes(Xlsxrb::Elements::SplitPane, spec, "split_pane=") }
+    assert_equal({ x_split: 1 }, attributes.call({ "x_split" => 1 }))
+    assert_equal({ y_split: 2, state: :split }, attributes.call(Xlsxrb::Elements::SplitPane.new(y_split: 2, state: :split)))
+    assert_equal({ x_split: 3 }, attributes.call(Struct.new(:x_split).new(3)))
+
+    error = assert_raise(ArgumentError) { attributes.call({ xsplit: 1 }) }
+    assert_equal("unknown keyword: :xsplit for Xlsxrb::Elements::SplitPane; did you mean :x_split?", error.message)
+    error = assert_raise(ArgumentError) { attributes.call(5) }
+    assert_equal("split_pane= takes a Hash or an instance of Xlsxrb::Elements::SplitPane (got 5)", error.message)
+    error = assert_raise(ArgumentError) { attributes.call([]) }
+    assert_equal("split_pane= takes a Hash or an instance of Xlsxrb::Elements::SplitPane (got [])", error.message)
+  end
+
+  test "freeze_pane_attributes derives the first visible cell and the active pane" do
+    {
+      {} => [0, 0, "A1", :bottom_left],
+      { row: 1 } => [1, 0, "A2", :bottom_left],
+      { column: 2 } => [0, 2, "C1", :top_right],
+      { row: 1, column: "B" } => [1, 1, "B2", :bottom_right],
+      { row: 1, top_left_cell: "A9", active_pane: :top_left } => [1, 0, "A9", :top_left]
+    }.each do |given, expected|
+      assert_equal(%i[row column top_left_cell active_pane].zip(expected).to_h, Xlsxrb::DslHelpers.freeze_pane_attributes(**given), given.inspect)
+    end
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.freeze_pane_attributes(row: 1, top_left_cell: "zz!") }
+    assert_equal('Invalid freeze_pane top_left_cell cell reference: "zz!"', error.message)
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.freeze_pane_attributes(row: 1, active_pane: :middle) }
+    assert_match(/active_pane/, error.message)
+  end
+
+  test "split_pane_attributes fills in the offsets and the state" do
+    assert_equal({ x_split: 0, y_split: 0, top_left_cell: nil, state: :split }, Xlsxrb::DslHelpers.split_pane_attributes)
+    assert_equal({ x_split: 10, y_split: 20, top_left_cell: "B2", state: :frozen_split, active_pane: :top_right },
+                 Xlsxrb::DslHelpers.split_pane_attributes(x_split: 10, y_split: 20, top_left_cell: "B2", state: :frozen_split, active_pane: :top_right))
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.split_pane_attributes(top_left_cell: "zz!") }
+    assert_equal('Invalid split_pane top_left_cell cell reference: "zz!"', error.message)
+    assert_match(/active_pane/, assert_raise(ArgumentError) { Xlsxrb::DslHelpers.split_pane_attributes(active_pane: :middle) }.message)
+    assert_match(/state/, assert_raise(ArgumentError) { Xlsxrb::DslHelpers.split_pane_attributes(state: :open) }.message)
+  end
+
+  test "selection_attributes checks the references and the pane" do
+    assert_equal({ active_cell: "A1", sqref: "A1:B2", pane: :top_left }, Xlsxrb::DslHelpers.selection_attributes({ "active_cell" => "A1", sqref: "A1:B2", pane: :top_left }))
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.selection_attributes({ active_cell: "zz!" }) }
+    assert_equal('Invalid selection active_cell cell reference: "zz!"', error.message)
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.selection_attributes({ active_cell: "A1", sqref: "zz!" }) }
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.selection_attributes({ pane: :middle }) }
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.selection_attributes(5) }
+    assert_equal("selection= takes a Hash or an instance of Xlsxrb::Elements::Selection (got 5)", error.message)
+  end
+end
+
 class UtilsUtf8TextTest < Test::Unit::TestCase
   cover "Xlsxrb::Ooxml::Utils.utf8_text"
 

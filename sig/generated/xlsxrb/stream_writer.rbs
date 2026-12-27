@@ -1227,11 +1227,11 @@ module Xlsxrb
 
       # Sets phonetic (furigana) guide properties for the sheet.
       #
-      # @param spec [Hash, Integer, nil] Options hash or font ID integer.
-      # @return [Hash[Symbol, untyped], Integer, nil]
+      # @param spec [Elements::PhoneticProperties, Hash, Integer, nil] Options hash or font ID integer.
+      # @return [Elements::PhoneticProperties, Hash[Symbol, untyped], Integer, nil]
       # @api public
-      # : (Hash[Symbol, untyped] | Integer | nil spec) -> (Hash[Symbol, untyped] | Integer | nil)
-      def phonetic_properties=: (Hash[Symbol, untyped] | Integer | nil spec) -> (Hash[Symbol, untyped] | Integer | nil)
+      # : (Elements::PhoneticProperties | Hash[Symbol, untyped] | Integer | nil spec) -> (Elements::PhoneticProperties | Hash[Symbol, untyped] | Integer | nil)
+      def phonetic_properties=: (Elements::PhoneticProperties | Hash[Symbol, untyped] | Integer | nil spec) -> (Elements::PhoneticProperties | Hash[Symbol, untyped] | Integer | nil)
 
       # Gets the internal code name of the worksheet.
       #

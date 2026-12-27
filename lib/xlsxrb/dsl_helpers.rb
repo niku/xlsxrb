@@ -5013,6 +5013,79 @@ module Xlsxrb
       validate_strict_keywords(klass, rename_keywords(spec.transform_keys(&:to_sym), { renames: klass.const_get(:RENAMED_ATTRIBUTES) }, context))
     end
 
+    # Returns the attributes in +spec+, a Hash or a value object given to a writer such as
+    # +freeze_pane=+, with Symbol keys and checked against the attributes of +klass+.
+    #
+    # @param klass [Class] Elements class of the setting.
+    # @param spec [Hash, Elements::MetadataRecord]
+    # @param context [String] Name of the writer, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If +spec+ is of another type, or has an unknown key or a value of the wrong type.
+    # @api private
+    #: (Class klass, untyped spec, String context) -> Hash[Symbol, untyped]
+    def self.setting_attributes(klass, spec, context)
+      raise ArgumentError, "#{context} takes a Hash or an instance of #{klass} (got #{spec.inspect})" if spec.is_a?(Array) || !spec.respond_to?(:to_h)
+
+      validate_strict_keywords(klass, spec.to_h)
+    end
+
+    # Returns the attributes of a frozen pane, with the first visible cell and the active pane that
+    # follow from the number of frozen rows and columns where they are not given.
+    #
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If +top_left_cell+ is not a cell or +active_pane+ is not a pane.
+    # @api private
+    #: (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?) -> Hash[Symbol, untyped]
+    def self.freeze_pane_attributes(row: nil, column: nil, top_left_cell: nil, active_pane: nil)
+      validate_cell_ref!(top_left_cell, context: "freeze_pane top_left_cell") unless top_left_cell.nil?
+      row ||= 0
+      column = column ? Elements::Cell._column_index(column) : 0
+      default_pane = if column.positive? && row.positive?
+                       :bottom_right
+                     elsif column.positive?
+                       :top_right
+                     else
+                       :bottom_left
+                     end
+      {
+        row: row,
+        column: column,
+        top_left_cell: top_left_cell || "#{Elements::Cell._column_letter(column)}#{row + 1}",
+        active_pane: Elements::Enums.normalize_input!(:pane, active_pane, name: :active_pane) || default_pane
+      }
+    end
+
+    # Returns the attributes of a split pane.
+    #
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If +top_left_cell+ is not a cell, or +active_pane+ or +state+ is not a value of its kind.
+    # @api private
+    #: (?x_split: Numeric?, ?y_split: Numeric?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (Symbol | String)?) -> Hash[Symbol, untyped]
+    def self.split_pane_attributes(x_split: nil, y_split: nil, top_left_cell: nil, active_pane: nil, state: nil)
+      validate_cell_ref!(top_left_cell, context: "split_pane top_left_cell") unless top_left_cell.nil?
+      entry = {
+        x_split: x_split || 0,
+        y_split: y_split || 0,
+        top_left_cell: top_left_cell,
+        state: Elements::Enums.normalize_input!(:pane_state, state, name: :state) || :split
+      } #: Hash[Symbol, untyped]
+      entry[:active_pane] = Elements::Enums.normalize_input!(:pane, active_pane, name: :active_pane) if active_pane
+      entry
+    end
+
+    # Returns the attributes of the selection of a pane given to +selection=+.
+    #
+    # @param spec [Hash, Elements::Selection]
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a reference is invalid, +pane+ is not a pane, or a key is unknown.
+    # @api private
+    #: (untyped spec) -> Hash[Symbol, untyped]
+    def self.selection_attributes(spec)
+      attributes = validate_enum_fields!(setting_attributes(Elements::Selection, spec, "selection="), { pane: :pane })
+      validate_selection_refs!(attributes[:active_cell], attributes[:sqref])
+      attributes
+    end
+
     # Symbolizes keys and validates that every key in +opts+ belongs to +allowed+.
     #
     # @param opts [Hash] Raw keyword options.

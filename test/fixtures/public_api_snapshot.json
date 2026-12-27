@@ -11604,7 +11604,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#phonetic_properties=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Integer | nil spec) -> (Hash[Symbol, untyped] | Integer | nil)"
+        "(Elements::PhoneticProperties | Hash[Symbol, untyped] | Integer | nil spec) -> (Elements::PhoneticProperties | Hash[Symbol, untyped] | Integer | nil)"
       ],
       "deprecated": false
     },
@@ -13341,7 +13341,7 @@
     "Xlsxrb::WorksheetBuilder#phonetic_properties=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Integer | nil spec) -> (Hash[Symbol, untyped] | Integer | nil)"
+        "(Elements::PhoneticProperties | Hash[Symbol, untyped] | Integer | nil spec) -> (Elements::PhoneticProperties | Hash[Symbol, untyped] | Integer | nil)"
       ],
       "deprecated": false
     },

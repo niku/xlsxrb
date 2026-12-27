@@ -1062,6 +1062,39 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the pane and phonetic settings of a sheet take String keys and value objects and reject unknown keys" do
+    block = lambda do |w|
+      w.sheet("S") do |s|
+        s.freeze_pane = { "row" => 1, col: 2 }
+        assert_equal({ row: 1, column: 2, top_left_cell: "C2", active_pane: :bottom_right, state: :frozen }, s.freeze_pane.to_h)
+        s.freeze_pane = Xlsxrb::Elements::FreezePane.new(row: 3)
+        assert_equal({ row: 3, column: 0, top_left_cell: "A4", active_pane: :bottom_left, state: :frozen }, s.freeze_pane.to_h)
+        s.split_pane = { "x_split" => 100 }
+        assert_equal({ x_split: 100, y_split: 0, state: :split }, s.split_pane.to_h)
+        s.selection = [{ active_cell: "A1" }, Xlsxrb::Elements::Selection.new(pane: :top_right, active_cell: "B1")]
+        assert_equal([{ active_cell: "A1" }, { pane: :top_right, active_cell: "B1" }], s.selection.map(&:to_h))
+        s.selection = { "active_cell" => "C3" }
+        assert_equal({ active_cell: "C3" }, s.selection.to_h)
+        s.phonetic_properties = Xlsxrb::Elements::PhoneticProperties.new(font_id: 3, type: :hiragana)
+        assert_equal({ font_id: 3, type: :hiragana }, s.phonetic_properties.to_h)
+        s.phonetic_properties = 2
+        assert_equal({ font_id: 2 }, s.phonetic_properties.to_h)
+        s.phonetic_properties = { "fontId" => 1 }
+        assert_equal({ font_id: 1 }, s.phonetic_properties.to_h)
+
+        assert_raise(ArgumentError) { s.freeze_pane = { rows: 1 } }
+        assert_raise(ArgumentError) { s.freeze_pane = { row: 1, top_left_cell: "zz!" } }
+        assert_raise(ArgumentError) { s.split_pane = { xsplit: 1 } }
+        assert_raise(ArgumentError) { s.selection = { active_cell: "zz!" } }
+        assert_raise(ArgumentError) { s.selection = [{ cell: "A1" }] }
+        assert_raise(ArgumentError) { s.phonetic_properties = { font: 1 } }
+        assert_raise(ArgumentError) { s.phonetic_properties = "hiragana" }
+      end
+    end
+    Xlsxrb.build(&block)
+    Xlsxrb.write(StringIO.new, &block)
+  end
+
   test "print_titles in generate API" do
     tmp = Tempfile.new(["facade_printtitles_stream", ".xlsx"])
     Xlsxrb.write(tmp.path) do |w|

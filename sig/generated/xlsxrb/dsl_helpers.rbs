@@ -2698,6 +2698,44 @@ module Xlsxrb
     # : (Class klass, untyped spec, String context) -> Hash[Symbol, untyped]
     def self.validate_renamed_keywords: (Class klass, untyped spec, String context) -> Hash[Symbol, untyped]
 
+    # Returns the attributes in +spec+, a Hash or a value object given to a writer such as
+    # +freeze_pane=+, with Symbol keys and checked against the attributes of +klass+.
+    #
+    # @param klass [Class] Elements class of the setting.
+    # @param spec [Hash, Elements::MetadataRecord]
+    # @param context [String] Name of the writer, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If +spec+ is of another type, or has an unknown key or a value of the wrong type.
+    # @api private
+    # : (Class klass, untyped spec, String context) -> Hash[Symbol, untyped]
+    def self.setting_attributes: (Class klass, untyped spec, String context) -> Hash[Symbol, untyped]
+
+    # Returns the attributes of a frozen pane, with the first visible cell and the active pane that
+    # follow from the number of frozen rows and columns where they are not given.
+    #
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If +top_left_cell+ is not a cell or +active_pane+ is not a pane.
+    # @api private
+    # : (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?) -> Hash[Symbol, untyped]
+    def self.freeze_pane_attributes: (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?) -> Hash[Symbol, untyped]
+
+    # Returns the attributes of a split pane.
+    #
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If +top_left_cell+ is not a cell, or +active_pane+ or +state+ is not a value of its kind.
+    # @api private
+    # : (?x_split: Numeric?, ?y_split: Numeric?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (Symbol | String)?) -> Hash[Symbol, untyped]
+    def self.split_pane_attributes: (?x_split: Numeric?, ?y_split: Numeric?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (Symbol | String)?) -> Hash[Symbol, untyped]
+
+    # Returns the attributes of the selection of a pane given to +selection=+.
+    #
+    # @param spec [Hash, Elements::Selection]
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a reference is invalid, +pane+ is not a pane, or a key is unknown.
+    # @api private
+    # : (untyped spec) -> Hash[Symbol, untyped]
+    def self.selection_attributes: (untyped spec) -> Hash[Symbol, untyped]
+
     # Symbolizes keys and validates that every key in +opts+ belongs to +allowed+.
     #
     # @param opts [Hash] Raw keyword options.

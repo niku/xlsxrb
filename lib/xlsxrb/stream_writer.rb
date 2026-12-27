@@ -1786,10 +1786,10 @@ module Xlsxrb
 
       # Sets phonetic (furigana) guide properties for the sheet.
       #
-      # @param spec [Hash, Integer, nil] Options hash or font ID integer.
-      # @return [Hash[Symbol, untyped], Integer, nil]
+      # @param spec [Elements::PhoneticProperties, Hash, Integer, nil] Options hash or font ID integer.
+      # @return [Elements::PhoneticProperties, Hash[Symbol, untyped], Integer, nil]
       # @api public
-      #: (Hash[Symbol, untyped] | Integer | nil spec) -> (Hash[Symbol, untyped] | Integer | nil)
+      #: (Elements::PhoneticProperties | Hash[Symbol, untyped] | Integer | nil spec) -> (Elements::PhoneticProperties | Hash[Symbol, untyped] | Integer | nil)
       def phonetic_properties=(spec)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2912,24 +2912,7 @@ module Xlsxrb
         return @current_freeze_pane ? Elements::FreezePane.new(**@current_freeze_pane) : nil
       end
 
-      DslHelpers.validate_cell_ref!(top_left_cell, context: "freeze_pane top_left_cell") unless top_left_cell.nil?
-      r = row || 0
-      col_val = column ? Elements::Cell._column_index(column) : 0
-      default_top_left = "#{Elements::Cell._column_letter(col_val)}#{r + 1}"
-      default_active = if col_val.positive? && r.positive?
-                         :bottom_right
-                       elsif col_val.positive?
-                         :top_right
-                       else
-                         :bottom_left
-                       end
-      entry = {
-        row: r,
-        column: col_val,
-        top_left_cell: top_left_cell || default_top_left,
-        active_pane: active_pane ? Elements::Enums.normalize_input!(:pane, active_pane, name: :active_pane) : default_active
-      }
-      @current_freeze_pane = entry
+      @current_freeze_pane = DslHelpers.freeze_pane_attributes(row: row, column: column, top_left_cell: top_left_cell, active_pane: active_pane)
       nil
     end
 
@@ -2939,25 +2922,9 @@ module Xlsxrb
       if opts.nil?
         @current_freeze_pane = nil
       else
-        h = opts.respond_to?(:to_h) ? opts.to_h : opts
-        DslHelpers.validate_enum_fields!(h, DslHelpers::PANE_ENUMS)
-        c = h[:column] || h[:col]
-        c = c ? Elements::Cell._column_index(c) : 0
-        r = h[:row] || 0
-        default_top_left = "#{Elements::Cell._column_letter(c)}#{r + 1}"
-        default_active = if c.positive? && r.positive?
-                           :bottom_right
-                         elsif c.positive?
-                           :top_right
-                         else
-                           :bottom_left
-                         end
-        @current_freeze_pane = {
-          row: r,
-          column: c,
-          top_left_cell: h[:top_left_cell] || default_top_left,
-          active_pane: h[:active_pane] || default_active
-        }
+        attributes = opts.is_a?(Hash) && opts.key?(:col) ? { column: opts[:col] }.merge(opts.except(:col)) : opts
+        attributes = DslHelpers.setting_attributes(Elements::FreezePane, attributes, "freeze_pane=")
+        @current_freeze_pane = DslHelpers.freeze_pane_attributes(**attributes.except(:state))
       end
       nil
     end
@@ -2969,26 +2936,18 @@ module Xlsxrb
         return @current_split_pane ? Elements::SplitPane.new(**@current_split_pane) : nil
       end
 
-      DslHelpers.validate_cell_ref!(top_left_cell, context: "split_pane top_left_cell") unless top_left_cell.nil?
-      entry = { x_split: x_split || 0, y_split: y_split || 0, top_left_cell: top_left_cell, state: :split }
-      entry[:active_pane] = Elements::Enums.normalize_input!(:pane, active_pane, name: :active_pane) if active_pane
-      @current_split_pane = entry
+      @current_split_pane = DslHelpers.split_pane_attributes(x_split: x_split, y_split: y_split, top_left_cell: top_left_cell, active_pane: active_pane)
       nil
     end
 
     def _sheet_split_pane=(opts)
       sheet if @current_sheet.nil?
       check_sheet_setting_before_rows!("split_pane=")
-      if opts.nil?
-        @current_split_pane = nil
-      else
-        h = opts.respond_to?(:to_h) ? opts.to_h : opts
-        DslHelpers.validate_enum_fields!(h, DslHelpers::PANE_ENUMS)
-        DslHelpers.validate_cell_ref!(h[:top_left_cell], context: "split_pane top_left_cell") unless h[:top_left_cell].nil?
-        entry = { x_split: h[:x_split] || 0, y_split: h[:y_split] || 0, top_left_cell: h[:top_left_cell], state: h[:state] || :split }
-        entry[:active_pane] = h[:active_pane] if h[:active_pane]
-        @current_split_pane = entry
-      end
+      @current_split_pane = if opts.nil?
+                              nil
+                            else
+                              DslHelpers.split_pane_attributes(**DslHelpers.setting_attributes(Elements::SplitPane, opts, "split_pane="))
+                            end
       nil
     end
 
@@ -3018,16 +2977,10 @@ module Xlsxrb
     def _sheet_selection=(opts)
       sheet if @current_sheet.nil?
       check_sheet_setting_before_rows!("selection=")
-      @current_selection = if opts.nil?
-                             nil
-                           elsif opts.is_a?(Array)
-                             opts.map do |o|
-                               h = o.respond_to?(:to_h) ? o.to_h : o
-                               DslHelpers.validate_enum_fields!(h, { pane: :pane })
-                             end
-                           else
-                             h = opts.respond_to?(:to_h) ? opts.to_h : opts
-                             DslHelpers.validate_enum_fields!(h, { pane: :pane })
+      @current_selection = case opts
+                           when nil then nil
+                           when Array then opts.map { |spec| DslHelpers.selection_attributes(spec) }
+                           else DslHelpers.selection_attributes(opts)
                            end
       nil
     end
@@ -3387,18 +3340,11 @@ module Xlsxrb
 
     def _sheet_phonetic_properties=(spec)
       sheet if @current_sheet.nil?
-      if spec.nil?
-        @current_phonetic_properties = nil
-      else
-        props = if spec.is_a?(Hash)
-                  spec.dup
-                elsif spec.is_a?(Integer)
-                  { font_id: spec }
-                else
-                  {}
-                end
-        @current_phonetic_properties = WorksheetBuilder.normalize_phonetic_properties(props)
-      end
+      @current_phonetic_properties = if spec.nil?
+                                       nil
+                                     else
+                                       WorksheetBuilder.normalize_phonetic_properties(spec)
+                                     end
       spec
     end
 

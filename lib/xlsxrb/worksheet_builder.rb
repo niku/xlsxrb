@@ -929,24 +929,7 @@ module Xlsxrb
 
       check_open!
 
-      DslHelpers.validate_cell_ref!(top_left_cell, context: "freeze_pane top_left_cell") unless top_left_cell.nil?
-      r = row || 0
-      c = column ? Elements::Cell._column_index(column) : 0
-      default_top_left = "#{Elements::Cell._column_letter(c)}#{r + 1}"
-      default_active = if c.positive? && r.positive?
-                         :bottom_right
-                       elsif c.positive?
-                         :top_right
-                       else
-                         :bottom_left
-                       end
-      entry = {
-        row: r,
-        column: c,
-        top_left_cell: top_left_cell || default_top_left,
-        active_pane: active_pane ? Elements::Enums.normalize_input!(:pane, active_pane, name: :active_pane) : default_active
-      }
-      @freeze_pane = entry
+      @freeze_pane = DslHelpers.freeze_pane_attributes(row: row, column: column, top_left_cell: top_left_cell, active_pane: active_pane)
       nil
     end
 
@@ -961,25 +944,9 @@ module Xlsxrb
       if opts.nil?
         @freeze_pane = nil
       else
-        h = opts.respond_to?(:to_h) ? opts.to_h : opts
-        DslHelpers.validate_enum_fields!(h, DslHelpers::PANE_ENUMS)
-        c = h[:column] || h[:col]
-        c = c ? Elements::Cell._column_index(c) : 0
-        r = h[:row] || 0
-        default_top_left = "#{Elements::Cell._column_letter(c)}#{r + 1}"
-        default_active = if c.positive? && r.positive?
-                           :bottom_right
-                         elsif c.positive?
-                           :top_right
-                         else
-                           :bottom_left
-                         end
-        @freeze_pane = {
-          row: r,
-          column: c,
-          top_left_cell: h[:top_left_cell] || default_top_left,
-          active_pane: h[:active_pane] || default_active
-        }
+        attributes = opts.is_a?(Hash) && opts.key?(:col) ? { column: opts[:col] }.merge(opts.except(:col)) : opts
+        attributes = DslHelpers.setting_attributes(Elements::FreezePane, attributes, "freeze_pane=")
+        @freeze_pane = DslHelpers.freeze_pane_attributes(**attributes.except(:state))
       end
       nil
     end
@@ -1004,10 +971,7 @@ module Xlsxrb
 
       check_open!
 
-      DslHelpers.validate_cell_ref!(top_left_cell, context: "split_pane top_left_cell") unless top_left_cell.nil?
-      entry = { x_split: x_split || 0, y_split: y_split || 0, top_left_cell: top_left_cell, state: :split }
-      entry[:active_pane] = Elements::Enums.normalize_input!(:pane, active_pane, name: :active_pane) if active_pane
-      @split_pane = entry
+      @split_pane = DslHelpers.split_pane_attributes(x_split: x_split, y_split: y_split, top_left_cell: top_left_cell, active_pane: active_pane)
       nil
     end
 
@@ -1019,16 +983,11 @@ module Xlsxrb
     #: (Elements::SplitPane | Hash[Symbol, untyped] | nil opts) -> void
     def split_pane=(opts)
       check_open!
-      if opts.nil?
-        @split_pane = nil
-      else
-        h = opts.respond_to?(:to_h) ? opts.to_h : opts
-        DslHelpers.validate_enum_fields!(h, DslHelpers::PANE_ENUMS)
-        DslHelpers.validate_cell_ref!(h[:top_left_cell], context: "split_pane top_left_cell") unless h[:top_left_cell].nil?
-        entry = { x_split: h[:x_split] || 0, y_split: h[:y_split] || 0, top_left_cell: h[:top_left_cell], state: h[:state] || :split }
-        entry[:active_pane] = h[:active_pane] if h[:active_pane]
-        @split_pane = entry
-      end
+      @split_pane = if opts.nil?
+                      nil
+                    else
+                      DslHelpers.split_pane_attributes(**DslHelpers.setting_attributes(Elements::SplitPane, opts, "split_pane="))
+                    end
       nil
     end
 
@@ -1075,16 +1034,10 @@ module Xlsxrb
     #: (Elements::Selection | Array[Elements::Selection | Hash[Symbol, untyped]] | Hash[Symbol, untyped] | nil opts) -> void
     def selection=(opts)
       check_open!
-      @selection = if opts.nil?
-                     nil
-                   elsif opts.is_a?(Array)
-                     opts.map do |o|
-                       h = o.respond_to?(:to_h) ? o.to_h : o
-                       DslHelpers.validate_enum_fields!(h, { pane: :pane })
-                     end
-                   else
-                     h = opts.respond_to?(:to_h) ? opts.to_h : opts
-                     DslHelpers.validate_enum_fields!(h, { pane: :pane })
+      @selection = case opts
+                   when nil then nil
+                   when Array then opts.map { |spec| DslHelpers.selection_attributes(spec) }
+                   else DslHelpers.selection_attributes(opts)
                    end
       nil
     end
@@ -1935,47 +1888,44 @@ module Xlsxrb
 
     # Sets phonetic (furigana) guide properties for the sheet.
     #
-    # @param spec [Hash, Integer, nil] Options hash or font ID integer.
-    # @return [Hash[Symbol, untyped], Integer, nil]
+    # @param spec [Elements::PhoneticProperties, Hash, Integer, nil] Options hash or font ID integer.
+    # @return [Elements::PhoneticProperties, Hash[Symbol, untyped], Integer, nil]
     # @api public
-    #: (Hash[Symbol, untyped] | Integer | nil spec) -> (Hash[Symbol, untyped] | Integer | nil)
+    #: (Elements::PhoneticProperties | Hash[Symbol, untyped] | Integer | nil spec) -> (Elements::PhoneticProperties | Hash[Symbol, untyped] | Integer | nil)
     def phonetic_properties=(spec)
       check_open!
-      if spec.nil?
-        @phonetic_properties = nil
-      else
-        props = if spec.is_a?(Hash)
-                  spec.dup
-                elsif spec.is_a?(Integer)
-                  { font_id: spec }
-                else
-                  {}
-                end
-        @phonetic_properties = WorksheetBuilder.normalize_phonetic_properties(props)
-      end
+      @phonetic_properties = if spec.nil?
+                               nil
+                             else
+                               WorksheetBuilder.normalize_phonetic_properties(spec)
+                             end
       spec
     end
 
     # Normalizes phonetic properties to OOXML schema values.
     #
-    # @param props [Hash, nil]
+    # @param spec [Elements::PhoneticProperties, Hash, Integer] The properties, or the index of the font alone.
     # @return [Hash[Symbol, untyped], nil]
+    # @raise [ArgumentError] If +spec+ is of another type or has an unknown key.
     # @api private
-    #: (Hash[untyped, untyped]? props) -> Hash[Symbol, untyped]?
-    def self.normalize_phonetic_properties(props)
-      return nil if props.nil? || props.empty?
+    #: (untyped spec) -> Hash[Symbol, untyped]?
+    def self.normalize_phonetic_properties(spec)
+      return { font_id: spec } if spec.is_a?(Integer)
 
-      raw_font = props[:font_id] || props["font_id"] || props[:fontId] || props["fontId"] || 0
-      raw_type = props.key?(:type) ? props[:type] : props["type"]
-      type_sym = Elements::Enums.normalize_input!(:phonetic_type, raw_type, name: :type)
+      # The name of the attribute in the file is taken for the index of the font too.
+      props = if spec.is_a?(Hash)
+                spec.transform_keys { |key| key.to_s == "fontId" ? :font_id : key }
+              else
+                spec
+              end
+      props = DslHelpers.setting_attributes(Elements::PhoneticProperties, props, "phonetic_properties=")
+      return nil if props.empty?
 
-      raw_align = props.key?(:alignment) ? props[:alignment] : props["alignment"]
-      align_sym = Elements::Enums.normalize_input!(:phonetic_alignment, raw_align, name: :alignment)
-
-      res = { font_id: raw_font.to_i }
-      res[:type] = type_sym if type_sym
-      res[:alignment] = align_sym if align_sym
-      res
+      {
+        font_id: props[:font_id].to_i,
+        type: Elements::Enums.normalize_input!(:phonetic_type, props[:type], name: :type),
+        alignment: Elements::Enums.normalize_input!(:phonetic_alignment, props[:alignment], name: :alignment)
+      }.compact
     end
 
     # Gets the internal code name of the worksheet.
