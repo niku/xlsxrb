@@ -1509,7 +1509,7 @@ module Xlsxrb
           when "autoFilter"
             @table[:auto_filter] = { ref: attributes["ref"] } if @table && attributes["ref"]
           when "tableColumn"
-            col = { name: attributes["name"] }
+            col = { name: attributes["name"]&.gsub(/_x000a_/i, "\n") }
             col_id = attributes["id"]
             col[:id] = col_id.to_i if col_id
             col[:unique_name] = attributes["uniqueName"] if attributes["uniqueName"]

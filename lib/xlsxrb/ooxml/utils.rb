@@ -88,6 +88,13 @@ module Xlsxrb
           text.length + text.b.count(SUPPLEMENTARY_LEAD_BYTES)
         end
 
+        # Returns the name of a table column as a file holds it. Excel writes a line break as _x000a_
+        # there, and does not open a file where the name has the line break of the header cell.
+        #: (untyped name) -> String
+        def table_column_name(name)
+          name.to_s.gsub(/\r\n|\r|\n/, "_x000a_")
+        end
+
         # Returns +text+ in UTF-8, the encoding of the parts of a file. Binary text is taken as
         # UTF-8, as text read from a file or a socket often is, and text of any other encoding
         # is converted.

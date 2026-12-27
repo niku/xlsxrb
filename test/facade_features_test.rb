@@ -1277,6 +1277,26 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     Xlsxrb.write(StringIO.new, &block)
   end
 
+  test "the name of a table column takes the line break of its header cell and gives it back" do
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s << %W[Unit\nprice Total] << [1, 2]
+        s.table("A1:B2", name: "Prices", columns: ["Unit\nprice", { name: "Total", totals_row_label: "Sum" }])
+      end
+    end
+    built = Xlsxrb.build(&definition)
+    [Xlsxrb.write(built), Xlsxrb.write(&definition)].each do |bytes|
+      xml = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), &:read_all)["xl/tables/table1.xml"]
+      assert_include(xml, 'name="Unit_x000a_price"')
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      assert_equal(%W[Unit\nprice Total], loaded.sheet(0).tables[0].columns.map(&:name))
+      assert_include(Xlsxrb::Ooxml::ZipReader.open(StringIO.new(Xlsxrb.write(loaded)), &:read_all)["xl/tables/table1.xml"], 'name="Unit_x000a_price"')
+    end
+
+    # A header given as the file holds it is the same column.
+    assert_equal("", capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| (s << ["a\nb"] << [1]) && s.table("A1:A2", columns: ["a_x000a_b"]) } } })
+  end
+
   test "print_titles in generate API" do
     tmp = Tempfile.new(["facade_printtitles_stream", ".xlsx"])
     Xlsxrb.write(tmp.path) do |w|

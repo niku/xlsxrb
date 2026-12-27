@@ -19,6 +19,7 @@
 - `freeze_pane=`, `split_pane=`, `selection=`, and `phonetic_properties=` of a sheet raise `ArgumentError` for an unknown key, a reference that is not a cell, and a value that is neither a Hash nor a value object. `s.freeze_pane = { rows: 1 }` froze nothing and said nothing. They take String keys, which the first two ignored, and `phonetic_properties=` takes an `Elements::PhoneticProperties`, whose values it dropped.
 - A formula with a function that was added to Excel after the file format, such as `XLOOKUP`, `IFS`, `STDEV.S`, or `LET`, is written with the prefix the file needs (`_xlfn.XLOOKUP`), in a cell, a conditional format, a data validation, a defined name, and a column of a table ([ADR 0049](docs/adr/0049-formulas-have-the-function-names-excel-shows.md)). Excel showed `#NAME?` for `Xlsxrb.formula("XLOOKUP(1,A:A,B:B)")`, and did not open a file with `FILTER` or `SORT`. The names that `LET` and `LAMBDA` declare get their prefix too. A formula that has the prefixes already is written as before.
 - A frozen or split sheet keeps the selection of each of its panes. `Xlsxrb.load` and `Xlsxrb.read` kept the last one in the file, so writing the workbook again lost the others, and a second call of `s.selection("B5", pane: :bottom_right)` dropped the first one of another pane.
+- A table column whose name has a line break is written as Excel writes it (`_x000a_`), and is read back with the line break. Excel did not open a file that held the line break itself.
 
 ## [0.3.5] - 2026-12-27
 

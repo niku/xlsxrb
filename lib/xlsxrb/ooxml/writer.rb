@@ -2865,7 +2865,7 @@ module Xlsxrb
                   col_attrs = {
                     id: i + 1,
                     uniqueName: col[:unique_name],
-                    name: col_name || "",
+                    name: Utils.table_column_name(col_name),
                     totalsRowFunction: Elements::Enums.to_xml(:totals_row_function, trf),
                     totalsRowLabel: col[:totals_row_label],
                     dataDxfId: col[:data_dxf_id],
@@ -2884,7 +2884,7 @@ module Xlsxrb
                     xml.empty_tag("tableColumn", col_attrs)
                   end
                 else
-                  xml.empty_tag("tableColumn", { id: i + 1, name: col_name || "" })
+                  xml.empty_tag("tableColumn", { id: i + 1, name: Utils.table_column_name(col_name) })
                 end
               end
             end

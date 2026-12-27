@@ -1703,7 +1703,7 @@ module Xlsxrb
                      else
                        col
                      end
-          col_attrs = { id: (ci + 1).to_s, name: col_name.to_s }
+          col_attrs = { id: (ci + 1).to_s, name: Utils.table_column_name(col_name) }
           calc_formula = nil
           tot_formula = nil
           if col.is_a?(Hash) || col.is_a?(Elements::TableColumn)
