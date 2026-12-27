@@ -42,6 +42,8 @@ module Xlsxrb
       # for one that is not well-formed, so that XmlParser reads it or reports what is wrong.
       #: (String xml_string) -> Listener?
       def self.scan_plain(xml_string)
+        # The stylesheet of a workbook that is built is US-ASCII when the locale is not a UTF-8 one.
+        xml_string = xml_string.dup.force_encoding(Encoding::UTF_8) if xml_string.encoding == Encoding::US_ASCII
         return nil unless xml_string.encoding == Encoding::UTF_8 && xml_string.valid_encoding?
 
         listener = Listener.new

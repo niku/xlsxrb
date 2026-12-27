@@ -21,6 +21,10 @@ class ReaderTest < Test::Unit::TestCase
      '<styleSheet xmlns:m="u" m:Ignorable="q" xml:space="preserve"/>', "<a>#{"<b>" * 255}#{"</b>" * 255}</a>"].each do |document|
       assert_equal(parser.send(:parse_xml, document).result, scan.call(document), document)
     end
+    ascii = '<styleSheet><numFmts><numFmt numFmtId="164" formatCode="0.0"/></numFmts></styleSheet>'.encode("US-ASCII")
+    assert_equal({ 164 => "0.0" }, scan.call(ascii)[:num_fmts])
+    assert_equal(Encoding::UTF_8, scan.call(ascii)[:num_fmts][164].encoding)
+    assert_equal(Encoding::US_ASCII, ascii.encoding)
     assert_true(scan.call(font.call(""))[:fonts].first[:bold])
     assert_false(scan.call(font.call('val="0"'))[:fonts].first[:bold])
   end
@@ -29,7 +33,7 @@ class ReaderTest < Test::Unit::TestCase
     scan = ->(xml) { Xlsxrb::Ooxml::StylesParser.send(:scan_plain, xml) }
     ["", " ", "text", "<a>", "<a></b>", "</a>", "<a/><b/>", "<a/>x", "<a>x</a>", "<a><!-- c --></a>", "<!DOCTYPE a><a/>", "<a><![CDATA[x]]></a>", "<a><?p i?></a>",
      "<a b='1'/>", "<a b=1/>", '<a b="1" b="2"/>', '<a b="<"/>', '<a b="&"/>', '<a b="&#65;"/>', '<a b="&c;"/>', "<a b=\"\n\"/>", "<a b=\"\u0001\"/>", '<a b="1"c="2"/>',
-     "<x:a/>", '<a x:b="1"/>', '<a></a b="1">', "<a></a/>", '<?xml version="1.0" encoding="Shift_JIS"?><a/>', "<é/>", "<a/>".b, "<a b=\"\xFF\"/>", "<a/>".encode("UTF-16LE"),
+     "<x:a/>", '<a x:b="1"/>', '<a></a b="1">', "<a></a/>", '<?xml version="1.0" encoding="Shift_JIS"?><a/>', "<é/>", "<a/>".b, "<a b=\"\xFF\"/>", "<a/>".encode("UTF-16LE"), "<a b=\"\xFF\"/>".dup.force_encoding("US-ASCII"),
      "#{"<a>" * 257}#{"</a>" * 257}"].each { |xml| assert_nil(scan.call(xml), xml.inspect) }
 
     commented = "<styleSheet><!-- c --><fonts><font><b/></font></fonts></styleSheet>"
