@@ -600,6 +600,13 @@ class OoxmlTest < Test::Unit::TestCase
     assert_same(empty, Xlsxrb::Ooxml::XmlBuilder.escape(empty))
   end
 
+  test "XmlBuilder.escape gives text of another encoding in UTF-8" do
+    escape = Xlsxrb::Ooxml::XmlBuilder.method(:escape)
+    [Encoding::Shift_JIS, Encoding::UTF_16LE].each { |encoding| assert_equal("表&amp;B", escape.call("表&B".encode(encoding))) }
+    assert_equal("表&amp;B", escape.call("表&B".b))
+    assert_equal(Encoding::UTF_8, escape.call("表".b).encoding)
+  end
+
   test "XmlBuilder.escape removes characters that XML 1.0 cannot hold" do
     escape = Xlsxrb::Ooxml::XmlBuilder.method(:escape)
     codepoints = ->(*points) { points.pack("U*") }

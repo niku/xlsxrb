@@ -160,8 +160,7 @@ module Xlsxrb
       # @return [String]
       #: (untyped value) -> String
       def self.escape(value)
-        str = value.to_s
-        str = Utils.utf8_text(str) unless str.encoding.equal?(Encoding::UTF_8)
+        str = Utils.utf8_text(value.to_s)
         str = str.gsub(INVALID_XML_CHARS_RE, "") if str.match?(INVALID_XML_CHARS_RE)
         str.match?(ESCAPE_RE) ? str.gsub(ESCAPE_RE, ESCAPE_MAP) : str
       end

@@ -4359,6 +4359,13 @@ end
 class DslHelpersCheckCellTextLengthTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.check_cell_text_length!"
 
+  test "check_cell_text_length! counts the characters of text in another encoding" do
+    assert_nil(Xlsxrb::DslHelpers.check_cell_text_length!(("表" * 32_767).b))
+    assert_nil(Xlsxrb::DslHelpers.check_cell_text_length!(("表" * 32_767).encode(Encoding::UTF_16LE)))
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.check_cell_text_length!(("表" * 32_768).b) }
+    assert_match(/length 32768 exceeds/, error.message)
+  end
+
   test "check_cell_text_length! counts UTF-16 code units against 32,767" do
     emoji = [0x1F600].pack("U")
     [
