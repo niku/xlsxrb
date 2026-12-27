@@ -2273,8 +2273,10 @@ module Xlsxrb
       def named_cells(number_formats = Elements::EMPTY_ARRAY, date1904 = false) # rubocop:disable Style/OptionalBooleanParameter
         values = @values
         styles = @styles
-        style_lookup = styles.is_a?(Array)
         all_valid = within_limits?
+        return unstyled_cells(date1904) if styles.nil? && all_valid
+
+        style_lookup = styles.is_a?(Array)
         cells = [] #: Array[Elements::Cell]
         col_index = 0
         while col_index < @width
@@ -2284,6 +2286,33 @@ module Xlsxrb
             style = PendingRow.style_index_of(style)
             cells << PendingRow.cell(@index, col_index, value, style, PendingRow.number_format_of(style, number_formats),
                                      all_valid || Elements::Cell.valid_coordinates?(@index, col_index), date1904)
+          end
+          col_index += 1
+        end
+        cells
+      end
+
+      # Returns the cells of a row without cell styles that is within Excel's limits. Most rows of
+      # data are like this, and a text or a number needs none of what PendingRow.cell looks into.
+      #: (bool date1904) -> Array[Elements::Cell]
+      def unstyled_cells(date1904)
+        cells = [] #: Array[Elements::Cell]
+        col_index = 0
+        while col_index < @width
+          value = @values[col_index]
+          case value
+          when nil then nil
+          when String, Integer, Float
+            raw_value = if value.is_a?(String)
+                          value
+                        elsif value.is_a?(Integer) && value >= 0 && value < 65_536
+                          Ooxml::WorksheetWriter::INTEGER_STRINGS[value]
+                        else
+                          value.to_s.freeze
+                        end
+            cells << Elements::Cell.fast_create(@index, col_index, value, nil, nil, raw_value, nil, date1904)
+          else
+            cells << PendingRow.cell(@index, col_index, value, nil, nil, true, date1904)
           end
           col_index += 1
         end

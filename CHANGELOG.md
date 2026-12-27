@@ -6,6 +6,7 @@
 - Writing a workbook in memory with `Xlsxrb.write(target, workbook)` takes less time. The texts of the cells are added to the shared strings while the rows are written, instead of in a pass before that, and no String is made for the reference of a cell. Writing 1,000,000 cells took 0.37 s instead of 0.68 s with YJIT, and allocated 0.6 million objects instead of 3.1 million. The text that a formula has as its cached value, which no cell looks up there, is no longer added to the shared strings.
 - Writing in a stream takes less time for rows with a style for each cell (`cell_styles: [:a, :b]`), and for text without shared strings (`shared_strings: false`). Writing 1,000,000 cells took 0.49 s instead of 0.59 s, and 0.34 s instead of 0.42 s, with YJIT.
 - Building or loading a small workbook takes less time. A stylesheet with only elements and attributes, which is what Excel and this library write, is read by a scanner of its own instead of by REXML, which still reads any other. Building a workbook of 11 rows 500 times took 0.26 s instead of 0.40 s, and loading one 300 times took 0.31 s instead of 0.37 s, with YJIT.
+- `Xlsxrb.build` takes less time for rows without cell styles. Building 1,000,000 cells took 0.44 s instead of 0.74 s with YJIT.
 
 ## [0.3.4] - 2026-12-27
 

@@ -1139,6 +1139,11 @@ module Xlsxrb
       # : (?Array[String?] number_formats, ?bool date1904) -> Array[Elements::Cell]
       def named_cells: (?Array[String?] number_formats, ?bool date1904) -> Array[Elements::Cell]
 
+      # Returns the cells of a row without cell styles that is within Excel's limits. Most rows of
+      # data are like this, and a text or a number needs none of what PendingRow.cell looks into.
+      # : (bool date1904) -> Array[Elements::Cell]
+      def unstyled_cells: (bool date1904) -> Array[Elements::Cell]
+
       # : (Array[Elements::Cell] cells, untyped style_index) -> Elements::Row
       def to_row: (Array[Elements::Cell] cells, untyped style_index) -> Elements::Row
 

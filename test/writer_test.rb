@@ -21,6 +21,24 @@ class WriterTest < Test::Unit::TestCase
     end
   end
 
+  test "a row without cell styles is built with the same cells as one with an empty style for each" do
+    values = ["text", "", nil, 0, 7, -1, 65_535, 65_536, 2**70, -(2**70), 1.5, -0.0, 1e300, true, false, BigDecimal("1.50"),
+              Xlsxrb.formula("A1+1", cached_value: 2), Xlsxrb.formula("A1"), Xlsxrb::Elements::RichText.new(runs: [{ text: "r" }]), nil]
+    [false, true].each do |date1904|
+      plain, listed = [nil, [nil] * values.size].map do |cell_styles|
+        Xlsxrb.build do |w|
+          w.workbook_properties(date1904: date1904)
+          w.sheet("S") { |s| s.row(values, cell_styles: cell_styles) }
+        end.sheets.first.rows.first.cells
+      end
+      state = ->(cell) { cell.instance_variables.to_h { |name| [name, cell.instance_variable_get(name)] } }
+      assert_equal(listed.map(&state), plain.map(&state))
+      assert_equal([0, 1, 3, 4], plain.first(4).map(&:column_index))
+      assert_true(plain.all?(&:frozen?))
+      assert_equal((2**70).to_s, plain[7].raw_value)
+    end
+  end
+
   test "both writers of cell text escape and encode it alike" do
     expected = {
       "plain text\t1\n2\r3\x7F" => "plain text\t1\n2\r3\x7F", "a&b" => "a&amp;b", "<" => "&lt;", ">" => "&gt;", '"' => "&quot;", "'" => "&apos;",
