@@ -3852,6 +3852,7 @@ class DslHelpersPrintAreaFormulaTest < Test::Unit::TestCase
       "'It''s, 1!'!$A$1:$B$2,'It''s, 1!'!$D$1" => ["A1:B2", "D1"],
       "'S'!$1:$2,'S'!$A:$B" => ["1:2", "A:B"],
       "'S!$A$1" => ["A1"],
+      "Data!$A$1, $B$2" => %w[A1 B2],
       "" => []
     }.each { |formula, areas| assert_equal(areas, Xlsxrb::DslHelpers.reference_areas(formula), formula) }
   end
@@ -6403,5 +6404,54 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     [{ trendlines: [line], trendline: { type: :power } }, { error_bars: { direction: :x }, error_bars_list: [1] }].each { |pair| assert_equal(pair, held.call(pair)) }
     assert_raise(ArgumentError.new("a series takes :trendlines or :trendline, not both")) { helpers.held_chart_series({ trendlines: line, trendline: line }, "a series") }
     assert_raise(ArgumentError.new("a series takes :error_bars or :error_bars_list, not both")) { helpers.held_chart_series({ error_bars: [1], error_bars_list: [1] }, "a series") }
+  end
+end
+
+class DslHelpersSettingsTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers::Settings*"
+  cover "Xlsxrb::DslHelpers.with_selection"
+
+  test "Settings warns when a method gives a setting that is given" do
+    again = "page_setup for a setting that is already given is deprecated; give every option in one call, " \
+            "or replace the setting with page_setup = { ... }. It will raise ArgumentError in version 0.4.0."
+    settings = Xlsxrb::DslHelpers::Settings.new
+    assert_equal("", capture_warnings { settings.called(:page_setup) })
+    assert_equal("", capture_warnings { settings.called(:page_margins) })
+    assert_include(capture_warnings { settings.called(:page_setup) }, again)
+
+    [nil, false, {}, []].each do |empty|
+      settings.assigned(:page_setup, empty)
+      assert_equal("", capture_warnings { settings.called(:page_setup) })
+    end
+    [{ scale: 50 }, true, 1].each do |value|
+      settings.assigned(:sheet_view, value)
+      assert_match(/: \[Xlsxrb DEPRECATION\] sheet_view for a setting/, capture_warnings { settings.called(:sheet_view) })
+    end
+  end
+
+  test "Settings warns when an assignment keeps an option that it does not give" do
+    settings = Xlsxrb::DslHelpers::Settings.new
+    settings.called(:print_titles)
+    kept = capture_warnings { settings.merged(:print_titles, { rows: 1, columns: 2, other: nil, last: 3 }, { rows: 5, columns: nil }) }
+    assert_include(kept, "print_titles= without columns:, last:, which was given before, is deprecated; give every option. " \
+                         "It will replace the whole setting in version 0.4.0.")
+    assert_equal("", capture_warnings { settings.called(:print_titles) })
+    assert_equal("", capture_warnings { settings.merged(:print_titles, nil, { rows: 5 }) })
+    assert_equal("", capture_warnings { settings.merged(:print_titles, { rows: 1 }, { rows: 5 }) })
+  end
+
+  test "with_selection replaces the selection of the same pane and keeps the others" do
+    helper = Xlsxrb::DslHelpers.method(:with_selection)
+    first = { active_cell: "A1", pane: nil }
+    right = { active_cell: "B1", pane: :top_right }
+    assert_same(first, helper.call(nil, first))
+    assert_equal("", capture_warnings { assert_equal([first, right], helper.call(first, right)) })
+    assert_equal("", capture_warnings { assert_equal([right, first], helper.call([right], first)) })
+
+    again = { active_cell: "C1", pane: :top_left }
+    warning = capture_warnings { assert_equal([right, again], helper.call([first, right], again)) }
+    assert_include(warning, "A second selection for the pane :top_left is deprecated; give the cell and the range in one call, " \
+                            "or replace the selections with selection = { ... }. It will raise ArgumentError in version 0.4.0.")
+    assert_match(/pane :top_left/, capture_warnings { assert_same(first, helper.call(again, first)) })
   end
 end

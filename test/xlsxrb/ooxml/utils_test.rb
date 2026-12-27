@@ -364,4 +364,23 @@ class UtilsTest < Test::Unit::TestCase
     end
     assert_equal([Date.new(2026, 1, 2), Date.new(2030, 1, 3), Time.utc(2026, 1, 2, 12)], [utils.serial_to_date(46_024), utils.serial_to_date(46_024, date1904: true), utils.serial_to_datetime(46_024.5)])
   end
+
+  test "utf8_text converts text and takes bytes as UTF-8" do
+    helper = Xlsxrb::Ooxml::Utils.method(:utf8_text)
+    utf8 = "表A"
+    ascii = "A".encode(Encoding::US_ASCII)
+    assert_same(utf8, helper.call(utf8))
+    assert_same(ascii, helper.call(ascii))
+    bytes = utf8.b.freeze
+    [bytes, utf8.encode(Encoding::Shift_JIS), utf8.encode(Encoding::UTF_16LE)].each do |text|
+      assert_equal([utf8, Encoding::UTF_8], [helper.call(text), helper.call(text).encoding])
+    end
+    assert_equal(Encoding::BINARY, bytes.encoding)
+    assert_raise(Encoding::UndefinedConversionError) { helper.call("\x81\xAD".dup.force_encoding(Encoding::Shift_JIS)) }
+  end
+
+  test "table_column_name writes each line break as Excel does" do
+    assert_equal("a_x000a_b_x000a_c_x000a__x000a_d", Xlsxrb::Ooxml::Utils.table_column_name("a\nb\r\nc\r\rd"))
+    assert_equal(["2024", ""], [Xlsxrb::Ooxml::Utils.table_column_name(2024), Xlsxrb::Ooxml::Utils.table_column_name(nil)])
+  end
 end
