@@ -73,7 +73,7 @@ module Xlsxrb
           listener.end_element(nil, name, qname) if closing || empty
           break if open_tags.empty?
         end
-        listener if open_tags.empty? && pos.positive? && xml_string.byteslice(pos..).strip.empty?
+        listener if open_tags.empty? && pos.positive? && xml_string.byteindex(/\G\s*\z/, pos)
       end
       private_class_method :scan_plain
 
