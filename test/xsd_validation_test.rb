@@ -2176,7 +2176,7 @@ class XsdValidationTest < Test::Unit::TestCase
     ]
     built = Xlsxrb.build { |w| w.sheet("S") { |s| shapes.each { |options| s.shape(**options) } } }
     loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
-    names = %i[line fill effects font end_paragraph_font paragraph text_body paragraphs text_link locks_text no_group no_rotation]
+    names = %i[line fill effects font end_paragraph_font paragraph text_body paragraphs text_link locks_text? no_group? no_rotation?]
     built.sheet(0).shapes.zip(loaded.sheet(0).shapes) do |shape, read|
       names.each { |name| assert_equal([shape.public_send(name)], [read.public_send(name)], name) }
       next if read.paragraphs.nil?

@@ -242,14 +242,10 @@ module Xlsxrb
       attr_reader :stops #: Array[Hash[Symbol, untyped]]
       # Direction of a linear gradient in degrees, or nil.
       attr_reader :angle #: Float?
-      # Whether the direction of a linear gradient follows the proportions of the shape, or nil.
-      attr_reader :scaled #: bool?
       # Path of a gradient that is not linear (+:shape+, +:circle+, +:rectangle+), or nil.
       attr_reader :path #: (Symbol | String)?
       # Direction in which the gradient is mirrored when it repeats (+:none+, +:x+, +:y+, +:xy+), or nil.
       attr_reader :flip #: (Symbol | String)?
-      # Whether the gradient turns with the shape, or nil.
-      attr_reader :rotate_with_shape #: bool?
       # Rectangle the gradient repeats in, <tt>{ left:, top:, right:, bottom: }</tt> in percent, or nil.
       attr_reader :tile_rect #: Hash[Symbol, untyped]?
 
@@ -287,6 +283,17 @@ module Xlsxrb
         @scaled ? true : false
       end
 
+      # Returns the value {#scaled?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#scaled?}; {#to_h} has the key +:scaled+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def scaled
+        Deprecation.warn("Elements::DrawingGradient#scaled is deprecated and will be removed in 0.4.0; use scaled?.")
+        @scaled
+      end
+
       # Returns whether the gradient turns with the shape.
       #
       # @return [Boolean]
@@ -294,6 +301,17 @@ module Xlsxrb
       #: () -> bool
       def rotate_with_shape?
         @rotate_with_shape ? true : false
+      end
+
+      # Returns the value {#rotate_with_shape?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#rotate_with_shape?}; {#to_h} has the key +:rotate_with_shape+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def rotate_with_shape
+        Deprecation.warn("Elements::DrawingGradient#rotate_with_shape is deprecated and will be removed in 0.4.0; use rotate_with_shape?.")
+        @rotate_with_shape
       end
 
       # Converts the gradient to a Hash of non-nil attributes, with the color of each stop as a Hash.
@@ -343,8 +361,6 @@ module Xlsxrb
 
       # Color of a solid fill, or nil.
       attr_reader :color #: Elements::DrawingColor?
-      # true for a part that is not filled, or nil.
-      attr_reader :none #: bool?
       # Gradient of a gradient fill, or nil.
       attr_reader :gradient #: Elements::DrawingGradient?
       # Pattern of a pattern fill, or nil.
@@ -371,6 +387,17 @@ module Xlsxrb
       #: () -> bool
       def none?
         @none ? true : false
+      end
+
+      # Returns the value {#none?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#none?}; {#to_h} has the key +:none+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def none
+        Deprecation.warn("Elements::DrawingFill#none is deprecated and will be removed in 0.4.0; use none?.")
+        @none
       end
 
       # Returns the fill a part holds in the units and tokens of DrawingML, or nil for a part
@@ -420,8 +447,6 @@ module Xlsxrb
 
       # Color of the line, or nil.
       attr_reader :color #: Elements::DrawingColor?
-      # true for a part that has no line, or nil.
-      attr_reader :none #: bool?
       # Width in points, or nil.
       attr_reader :width #: Float?
       # Preset dash, such as +:dash+ or +:system_dot+, or nil.
@@ -483,6 +508,17 @@ module Xlsxrb
       #: () -> bool
       def none?
         @none ? true : false
+      end
+
+      # Returns the value {#none?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#none?}; {#to_h} has the key +:none+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def none
+        Deprecation.warn("Elements::DrawingLine#none is deprecated and will be removed in 0.4.0; use none?.")
+        @none
       end
 
       # @api private
@@ -552,8 +588,6 @@ module Xlsxrb
       attr_reader :direction #: Float?
       # Point of the shape the shadow is aligned to, such as +:top_left+ or +:center+, or nil.
       attr_reader :alignment #: (Symbol | String)?
-      # Whether the shadow turns with the shape, or nil.
-      attr_reader :rotate_with_shape #: bool?
       # Color of the shadow, or nil.
       attr_reader :color #: Elements::DrawingColor?
 
@@ -584,6 +618,17 @@ module Xlsxrb
       #: () -> bool
       def rotate_with_shape?
         @rotate_with_shape.nil? || @rotate_with_shape ? true : false
+      end
+
+      # Returns the value {#rotate_with_shape?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#rotate_with_shape?}; {#to_h} has the key +:rotate_with_shape+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def rotate_with_shape
+        Deprecation.warn("Elements::DrawingOuterShadow#rotate_with_shape is deprecated and will be removed in 0.4.0; use rotate_with_shape?.")
+        @rotate_with_shape
       end
     end
 
@@ -713,8 +758,6 @@ module Xlsxrb
       attr_reader :skew_y #: Float?
       # Point of the shape the reflection is aligned to, such as +:bottom_left+, or nil.
       attr_reader :alignment #: (Symbol | String)?
-      # Whether the reflection turns with the shape, or nil.
-      attr_reader :rotate_with_shape #: bool?
 
       # @param blur_radius [Numeric, nil] Radius of the blur in points; kept as a Float.
       # @param start_alpha [Numeric, nil] Opacity at the start of the reflection in percent; kept as a Float.
@@ -755,6 +798,17 @@ module Xlsxrb
       def rotate_with_shape?
         @rotate_with_shape.nil? || @rotate_with_shape ? true : false
       end
+
+      # Returns the value {#rotate_with_shape?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#rotate_with_shape?}; {#to_h} has the key +:rotate_with_shape+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def rotate_with_shape
+        Deprecation.warn("Elements::DrawingReflection#rotate_with_shape is deprecated and will be removed in 0.4.0; use rotate_with_shape?.")
+        @rotate_with_shape
+      end
     end
 
     # A blur of a whole shape or of its text.
@@ -770,8 +824,6 @@ module Xlsxrb
 
       # Radius of the blur in points, or nil.
       attr_reader :radius #: Float?
-      # Whether the bounds of the part grow with the blur, or nil.
-      attr_reader :grow #: bool?
 
       # @param radius [Numeric, nil] Radius of the blur in points; kept as a Float.
       # @param grow [Boolean, nil] Whether the bounds of the part grow with the blur.
@@ -789,6 +841,17 @@ module Xlsxrb
       #: () -> bool
       def grow?
         @grow.nil? || @grow ? true : false
+      end
+
+      # Returns the value {#grow?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#grow?}; {#to_h} has the key +:grow+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def grow
+        Deprecation.warn("Elements::DrawingBlur#grow is deprecated and will be removed in 0.4.0; use grow?.")
+        @grow
       end
     end
 
@@ -856,10 +919,6 @@ module Xlsxrb
         :underline_fill_follows_text, :line, :effects
       )
 
-      # Whether the text is bold, or nil.
-      attr_reader :bold #: bool?
-      # Whether the text is italic, or nil.
-      attr_reader :italic #: bool?
       # Size in points, or nil.
       attr_reader :size #: Float?
       # Underline, such as +:single+ or +:wavy_double+, or nil.
@@ -879,18 +938,6 @@ module Xlsxrb
       attr_reader :language #: String?
       # Language of the user interface that shows the text, or nil.
       attr_reader :alternative_language #: String?
-      # Whether the text is left out of spell checking, or nil.
-      attr_reader :no_proof #: bool?
-      # Whether the characters are drawn at one height, or nil.
-      attr_reader :normalize_height #: bool?
-      # Whether numbers in vertical text run horizontally, or nil.
-      attr_reader :kumimoji #: bool?
-      # Whether the text has changed since it was last checked, or nil.
-      attr_reader :dirty #: bool?
-      # Whether the text has been checked for smart tags, or nil.
-      attr_reader :smart_tag_clean #: bool?
-      # Whether the text has a spelling error, or nil.
-      attr_reader :error #: bool?
       # Target of a bookmark link, or nil.
       attr_reader :bookmark #: String?
       # Color of the text, or nil.
@@ -905,10 +952,6 @@ module Xlsxrb
       attr_reader :complex_script_font #: String?
       # Typeface name of symbols, or nil.
       attr_reader :symbol_font #: String?
-      # Whether the line of the underline follows the line of the text, or nil.
-      attr_reader :underline_line_follows_text #: bool?
-      # Whether the fill of the underline follows the fill of the text, or nil.
-      attr_reader :underline_fill_follows_text #: bool?
       # Outline of the characters, or nil.
       attr_reader :line #: Elements::DrawingLine?
       # Effects of the text, or nil.
@@ -992,6 +1035,17 @@ module Xlsxrb
         @bold ? true : false
       end
 
+      # Returns the value {#bold?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#bold?}; {#to_h} has the key +:bold+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def bold
+        Deprecation.warn("Elements::DrawingFont#bold is deprecated and will be removed in 0.4.0; use bold?.")
+        @bold
+      end
+
       # Returns whether the text is italic.
       #
       # @return [Boolean]
@@ -999,6 +1053,17 @@ module Xlsxrb
       #: () -> bool
       def italic?
         @italic ? true : false
+      end
+
+      # Returns the value {#italic?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#italic?}; {#to_h} has the key +:italic+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def italic
+        Deprecation.warn("Elements::DrawingFont#italic is deprecated and will be removed in 0.4.0; use italic?.")
+        @italic
       end
 
       # Returns whether the text is left out of spell checking.
@@ -1010,6 +1075,17 @@ module Xlsxrb
         @no_proof ? true : false
       end
 
+      # Returns the value {#no_proof?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#no_proof?}; {#to_h} has the key +:no_proof+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def no_proof
+        Deprecation.warn("Elements::DrawingFont#no_proof is deprecated and will be removed in 0.4.0; use no_proof?.")
+        @no_proof
+      end
+
       # Returns whether the characters are drawn at one height.
       #
       # @return [Boolean]
@@ -1019,6 +1095,17 @@ module Xlsxrb
         @normalize_height ? true : false
       end
 
+      # Returns the value {#normalize_height?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#normalize_height?}; {#to_h} has the key +:normalize_height+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def normalize_height
+        Deprecation.warn("Elements::DrawingFont#normalize_height is deprecated and will be removed in 0.4.0; use normalize_height?.")
+        @normalize_height
+      end
+
       # Returns whether numbers in vertical text run horizontally.
       #
       # @return [Boolean]
@@ -1026,6 +1113,17 @@ module Xlsxrb
       #: () -> bool
       def kumimoji?
         @kumimoji ? true : false
+      end
+
+      # Returns the value {#kumimoji?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#kumimoji?}; {#to_h} has the key +:kumimoji+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def kumimoji
+        Deprecation.warn("Elements::DrawingFont#kumimoji is deprecated and will be removed in 0.4.0; use kumimoji?.")
+        @kumimoji
       end
 
       # Returns whether the text has changed since it was last checked. true when nothing is given, as in
@@ -1038,6 +1136,17 @@ module Xlsxrb
         @dirty.nil? || @dirty ? true : false
       end
 
+      # Returns the value {#dirty?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#dirty?}; {#to_h} has the key +:dirty+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def dirty
+        Deprecation.warn("Elements::DrawingFont#dirty is deprecated and will be removed in 0.4.0; use dirty?.")
+        @dirty
+      end
+
       # Returns whether the text has been checked for smart tags. true when nothing is given, as in ECMA-376.
       #
       # @return [Boolean]
@@ -1045,6 +1154,17 @@ module Xlsxrb
       #: () -> bool
       def smart_tag_clean?
         @smart_tag_clean.nil? || @smart_tag_clean ? true : false
+      end
+
+      # Returns the value {#smart_tag_clean?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#smart_tag_clean?}; {#to_h} has the key +:smart_tag_clean+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def smart_tag_clean
+        Deprecation.warn("Elements::DrawingFont#smart_tag_clean is deprecated and will be removed in 0.4.0; use smart_tag_clean?.")
+        @smart_tag_clean
       end
 
       # Returns whether the text has a spelling error.
@@ -1056,6 +1176,17 @@ module Xlsxrb
         @error ? true : false
       end
 
+      # Returns the value {#error?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#error?}; {#to_h} has the key +:error+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def error
+        Deprecation.warn("Elements::DrawingFont#error is deprecated and will be removed in 0.4.0; use error?.")
+        @error
+      end
+
       # Returns whether the line of the underline follows the line of the text.
       #
       # @return [Boolean]
@@ -1065,6 +1196,17 @@ module Xlsxrb
         @underline_line_follows_text ? true : false
       end
 
+      # Returns the value {#underline_line_follows_text?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#underline_line_follows_text?}; {#to_h} has the key +:underline_line_follows_text+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def underline_line_follows_text
+        Deprecation.warn("Elements::DrawingFont#underline_line_follows_text is deprecated and will be removed in 0.4.0; use underline_line_follows_text?.")
+        @underline_line_follows_text
+      end
+
       # Returns whether the fill of the underline follows the fill of the text.
       #
       # @return [Boolean]
@@ -1072,6 +1214,17 @@ module Xlsxrb
       #: () -> bool
       def underline_fill_follows_text?
         @underline_fill_follows_text ? true : false
+      end
+
+      # Returns the value {#underline_fill_follows_text?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#underline_fill_follows_text?}; {#to_h} has the key +:underline_fill_follows_text+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def underline_fill_follows_text
+        Deprecation.warn("Elements::DrawingFont#underline_fill_follows_text is deprecated and will be removed in 0.4.0; use underline_fill_follows_text?.")
+        @underline_fill_follows_text
       end
     end
 
@@ -1192,28 +1345,14 @@ module Xlsxrb
       attr_reader :wrap #: (Symbol | String)?
       # Vertical alignment (+:top+, +:center+, +:bottom+, +:justify+, +:distributed+), or nil.
       attr_reader :anchor #: (Symbol | String)?
-      # Whether the text box is centered horizontally, or nil.
-      attr_reader :anchor_center #: bool?
       # What happens to text that is too high (+:overflow+, +:ellipsis+, +:clip+), or nil.
       attr_reader :vertical_overflow #: (Symbol | String)?
       # What happens to text that is too wide (+:overflow+, +:clip+), or nil.
       attr_reader :horizontal_overflow #: (Symbol | String)?
-      # Whether the space before the first and after the last paragraph is kept, or nil.
-      attr_reader :spacing_first_last_paragraph #: bool?
       # Number of text columns, or nil.
       attr_reader :column_count #: Integer?
       # Space between text columns in points, or nil.
       attr_reader :column_spacing #: Float?
-      # Whether the columns run from right to left, or nil.
-      attr_reader :rtl_columns #: bool?
-      # Whether the text was converted from WordArt, or nil.
-      attr_reader :from_word_art #: bool?
-      # Whether the text stays upright when the shape turns, or nil.
-      attr_reader :upright #: bool?
-      # Whether the line spacing is computed in the simplified way, or nil.
-      attr_reader :compatible_line_spacing #: bool?
-      # Whether the text is always drawn with anti-aliasing, or nil.
-      attr_reader :force_anti_alias #: bool?
       # Direction of the text, such as +:horizontal+, +:vertical270+, or +:east_asian_vertical+, or nil.
       attr_reader :vertical #: (Symbol | String)?
       # Insets, or nil.
@@ -1281,6 +1420,17 @@ module Xlsxrb
         @anchor_center ? true : false
       end
 
+      # Returns the value {#anchor_center?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#anchor_center?}; {#to_h} has the key +:anchor_center+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def anchor_center
+        Deprecation.warn("Elements::DrawingTextBody#anchor_center is deprecated and will be removed in 0.4.0; use anchor_center?.")
+        @anchor_center
+      end
+
       # Returns whether the space before the first and after the last paragraph is kept.
       #
       # @return [Boolean]
@@ -1288,6 +1438,17 @@ module Xlsxrb
       #: () -> bool
       def spacing_first_last_paragraph?
         @spacing_first_last_paragraph ? true : false
+      end
+
+      # Returns the value {#spacing_first_last_paragraph?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#spacing_first_last_paragraph?}; {#to_h} has the key +:spacing_first_last_paragraph+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def spacing_first_last_paragraph
+        Deprecation.warn("Elements::DrawingTextBody#spacing_first_last_paragraph is deprecated and will be removed in 0.4.0; use spacing_first_last_paragraph?.")
+        @spacing_first_last_paragraph
       end
 
       # Returns whether the columns run from right to left.
@@ -1299,6 +1460,17 @@ module Xlsxrb
         @rtl_columns ? true : false
       end
 
+      # Returns the value {#rtl_columns?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#rtl_columns?}; {#to_h} has the key +:rtl_columns+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def rtl_columns
+        Deprecation.warn("Elements::DrawingTextBody#rtl_columns is deprecated and will be removed in 0.4.0; use rtl_columns?.")
+        @rtl_columns
+      end
+
       # Returns whether the text was converted from WordArt.
       #
       # @return [Boolean]
@@ -1306,6 +1478,17 @@ module Xlsxrb
       #: () -> bool
       def from_word_art?
         @from_word_art ? true : false
+      end
+
+      # Returns the value {#from_word_art?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#from_word_art?}; {#to_h} has the key +:from_word_art+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def from_word_art
+        Deprecation.warn("Elements::DrawingTextBody#from_word_art is deprecated and will be removed in 0.4.0; use from_word_art?.")
+        @from_word_art
       end
 
       # Returns whether the text stays upright when the shape turns.
@@ -1317,6 +1500,17 @@ module Xlsxrb
         @upright ? true : false
       end
 
+      # Returns the value {#upright?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#upright?}; {#to_h} has the key +:upright+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def upright
+        Deprecation.warn("Elements::DrawingTextBody#upright is deprecated and will be removed in 0.4.0; use upright?.")
+        @upright
+      end
+
       # Returns whether the line spacing is computed in the simplified way.
       #
       # @return [Boolean]
@@ -1326,6 +1520,17 @@ module Xlsxrb
         @compatible_line_spacing ? true : false
       end
 
+      # Returns the value {#compatible_line_spacing?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#compatible_line_spacing?}; {#to_h} has the key +:compatible_line_spacing+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def compatible_line_spacing
+        Deprecation.warn("Elements::DrawingTextBody#compatible_line_spacing is deprecated and will be removed in 0.4.0; use compatible_line_spacing?.")
+        @compatible_line_spacing
+      end
+
       # Returns whether the text is always drawn with anti-aliasing.
       #
       # @return [Boolean]
@@ -1333,6 +1538,17 @@ module Xlsxrb
       #: () -> bool
       def force_anti_alias?
         @force_anti_alias ? true : false
+      end
+
+      # Returns the value {#force_anti_alias?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#force_anti_alias?}; {#to_h} has the key +:force_anti_alias+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def force_anti_alias
+        Deprecation.warn("Elements::DrawingTextBody#force_anti_alias is deprecated and will be removed in 0.4.0; use force_anti_alias?.")
+        @force_anti_alias
       end
     end
 
@@ -1497,14 +1713,6 @@ module Xlsxrb
       attr_reader :indent #: Float?
       # Spacing, or nil.
       attr_reader :spacing #: Elements::DrawingSpacing?
-      # Whether the text runs from right to left, or nil.
-      attr_reader :rtl #: bool?
-      # Whether an East Asian word can be broken at the end of a line, or nil.
-      attr_reader :east_asian_line_break #: bool?
-      # Whether a Latin word can be broken at the end of a line without a hyphen, or nil.
-      attr_reader :latin_line_break #: bool?
-      # Whether punctuation at the end of a line stays on it in place of moving to the next one, or nil.
-      attr_reader :hanging_punctuation #: bool?
       # Tab stops, or nil.
       attr_reader :tab_stops #: Array[Elements::DrawingTabStop]?
       # Bullet, or nil.
@@ -1565,6 +1773,17 @@ module Xlsxrb
         @rtl ? true : false
       end
 
+      # Returns the value {#rtl?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#rtl?}; {#to_h} has the key +:rtl+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def rtl
+        Deprecation.warn("Elements::DrawingParagraph#rtl is deprecated and will be removed in 0.4.0; use rtl?.")
+        @rtl
+      end
+
       # Returns whether an East Asian word can be broken at the end of a line. true when nothing is given, as
       # in ECMA-376.
       #
@@ -1573,6 +1792,17 @@ module Xlsxrb
       #: () -> bool
       def east_asian_line_break?
         @east_asian_line_break.nil? || @east_asian_line_break ? true : false
+      end
+
+      # Returns the value {#east_asian_line_break?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#east_asian_line_break?}; {#to_h} has the key +:east_asian_line_break+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def east_asian_line_break
+        Deprecation.warn("Elements::DrawingParagraph#east_asian_line_break is deprecated and will be removed in 0.4.0; use east_asian_line_break?.")
+        @east_asian_line_break
       end
 
       # Returns whether a Latin word can be broken at the end of a line without a hyphen. true when nothing is
@@ -1585,6 +1815,17 @@ module Xlsxrb
         @latin_line_break.nil? || @latin_line_break ? true : false
       end
 
+      # Returns the value {#latin_line_break?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#latin_line_break?}; {#to_h} has the key +:latin_line_break+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def latin_line_break
+        Deprecation.warn("Elements::DrawingParagraph#latin_line_break is deprecated and will be removed in 0.4.0; use latin_line_break?.")
+        @latin_line_break
+      end
+
       # Returns whether punctuation at the end of a line stays on it in place of moving to the next one.
       #
       # @return [Boolean]
@@ -1592,6 +1833,17 @@ module Xlsxrb
       #: () -> bool
       def hanging_punctuation?
         @hanging_punctuation ? true : false
+      end
+
+      # Returns the value {#hanging_punctuation?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#hanging_punctuation?}; {#to_h} has the key +:hanging_punctuation+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def hanging_punctuation
+        Deprecation.warn("Elements::DrawingParagraph#hanging_punctuation is deprecated and will be removed in 0.4.0; use hanging_punctuation?.")
+        @hanging_punctuation
       end
     end
 

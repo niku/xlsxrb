@@ -2122,10 +2122,6 @@ module Xlsxrb
       attr_reader :color_filter #: Hash[Symbol, untyped]?
       # Icon filter specification.
       attr_reader :icon_filter #: Hash[Symbol, untyped]?
-      # Whether blank cells match the filter.
-      attr_reader :blank #: bool?
-      # Whether custom filter conditions are joined with AND.
-      attr_reader :custom_filters_and #: bool?
       # Calendar of the discrete filter values and date groups (calendarType of <filters>), such as "gregorian".
       attr_reader :calendar_type #: (String | Symbol)?
       # Date groups of a discrete filter (<dateGroupItem>): Hashes with :date_time_grouping and,
@@ -2166,6 +2162,46 @@ module Xlsxrb
         @show_button ? true : false
       end
 
+      # Returns whether blank cells match the filter.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def blank?
+        @blank ? true : false
+      end
+
+      # Returns the value {#blank?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#blank?}; {#to_h} has the key +:blank+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def blank
+        Deprecation.warn("Elements::FilterColumn#blank is deprecated and will be removed in 0.4.0; use blank?.")
+        @blank
+      end
+
+      # Returns whether both conditions of a custom filter have to match, and not one of them.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def custom_filters_and?
+        @custom_filters_and ? true : false
+      end
+
+      # Returns the value {#custom_filters_and?} is read from, or nil when it is not set.
+      #
+      # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#custom_filters_and?}; {#to_h} has the key +:custom_filters_and+ only when it is set.
+      # @api public
+      #: () -> bool?
+      def custom_filters_and
+        Deprecation.warn("Elements::FilterColumn#custom_filters_and is deprecated and will be removed in 0.4.0; use custom_filters_and?.")
+        @custom_filters_and
+      end
+
       # Builds a FilterColumn from the filter Hash that the reader and Worksheet#filter_column
       # use: { type: :filters, values: [...], calendar_type:, date_group_items: [...] },
       # { type: :custom, operator:, val: } or
@@ -2202,10 +2238,10 @@ module Xlsxrb
       # @api private
       #: () -> Hash[Symbol, untyped]
       def to_spec
-        spec = if (filters && !filters.empty?) || blank || calendar_type || (date_group_items && !date_group_items.empty?)
-                 { type: :filters, values: filters || [], blank: blank, calendar_type: calendar_type, date_group_items: date_group_items }.compact
+        spec = if (filters && !filters.empty?) || @blank || calendar_type || (date_group_items && !date_group_items.empty?)
+                 { type: :filters, values: filters || [], blank: @blank, calendar_type: calendar_type, date_group_items: date_group_items }.compact
                elsif custom_filters && custom_filters.size == 1 then { type: :custom, operator: custom_filters.first[:operator], val: custom_filters.first[:val] }
-               elsif custom_filters && !custom_filters.empty? then { type: :custom, filters: custom_filters, and: custom_filters_and }.compact
+               elsif custom_filters && !custom_filters.empty? then { type: :custom, filters: custom_filters, and: @custom_filters_and }.compact
                elsif dynamic_filter then { type: :dynamic, **dynamic_filter }
                elsif top10 then { type: :top10, **top10 }
                elsif color_filter then { type: :color_filter, **color_filter }
@@ -4274,7 +4310,7 @@ module Xlsxrb
       #
       # @example
       #   shape = Elements::Shape.new(paragraphs: [{ runs: [{ text: "plain " }, { text: "bold", font: { bold: true } }] }])
-      #   shape.paragraphs[0].runs[1].font.bold #=> true
+      #   shape.paragraphs[0].runs[1].font.bold? #=> true
       #
       # @return [Array<Elements::DrawingTextParagraph>, nil]
       # @api public
@@ -4331,30 +4367,64 @@ module Xlsxrb
         nested_value(:text_link)
       end
 
-      # Returns whether the text of the shape is locked, or nil when the shape does not say so.
+      # Returns whether the text of the shape is locked when the sheet is protected. true when the shape does not say
+      # so, as in ECMA-376.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def locks_text?
+        nested_value(:locks_text) != false
+      end
+
+      # Returns the value {#locks_text?} is read from, or nil when it is not set.
       #
       # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#locks_text?}; {#to_h} has the key +:locks_text+ only when it is set.
       # @api public
       #: () -> bool?
       def locks_text
+        Deprecation.warn("Elements::Shape#locks_text is deprecated and will be removed in 0.4.0; use locks_text?.")
         nested_value(:locks_text)
       end
 
-      # Returns whether the shape cannot be grouped with others, or nil when the shape does not say so.
+      # Returns whether the shape cannot be grouped with others.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def no_group?
+        nested_value(:no_group) ? true : false
+      end
+
+      # Returns the value {#no_group?} is read from, or nil when it is not set.
       #
       # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#no_group?}; {#to_h} has the key +:no_group+ only when it is set.
       # @api public
       #: () -> bool?
       def no_group
+        Deprecation.warn("Elements::Shape#no_group is deprecated and will be removed in 0.4.0; use no_group?.")
         nested_value(:no_group)
       end
 
-      # Returns whether the shape cannot be rotated, or nil when the shape does not say so.
+      # Returns whether the shape cannot be rotated.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def no_rotation?
+        nested_value(:no_rotation) ? true : false
+      end
+
+      # Returns the value {#no_rotation?} is read from, or nil when it is not set.
       #
       # @return [Boolean, nil]
+      # @deprecated Removed in 0.4.0. Use {#no_rotation?}; {#to_h} has the key +:no_rotation+ only when it is set.
       # @api public
       #: () -> bool?
       def no_rotation
+        Deprecation.warn("Elements::Shape#no_rotation is deprecated and will be removed in 0.4.0; use no_rotation?.")
         nested_value(:no_rotation)
       end
 

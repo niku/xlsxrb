@@ -2,10 +2,12 @@
 
 ### Added
 - `selections` of a sheet, in `Xlsxrb.build`, a stream, `Xlsxrb.load`, and `Xlsxrb.read`: the selection of each pane as an Array of `Elements::Selection`, which is empty when the sheet has none. `Elements::Worksheet.new` and `with` take `selections:`.
+- `Elements::Shape#locks_text?`, `#no_group?`, and `#no_rotation?`, and `Elements::FilterColumn#blank?` and `#custom_filters_and?`. They are `true` or `false`, with the default of the file format where nothing is set, as the predicates of the other elements are ([ADR 0030](docs/adr/0030-ecma376-default-values-for-boolean-predicates.md)).
 
 ### Deprecated
 - From version 0.4.0, a formula is read with the function names that Excel shows: `cell.formula.expression` will be `XLOOKUP(1,A:A,B:B)` where it is `_xlfn.XLOOKUP(1,A:A,B:B)` now. No warning is given when a formula is read. Code that compares formulas with a prefixed name has to compare them with the plain one then ([ADR 0049](docs/adr/0049-formulas-have-the-function-names-excel-shows.md)).
 - Reading `selection` of a sheet warns; use `selections`, which is always an Array. It was one `Elements::Selection` or an Array of them, depending on the sheet, and is removed in 0.4.0. Writing with `selection("B2")` and `selection = { active_cell: "B2" }` stays.
+- Reading a flag without a question mark warns, and is removed in 0.4.0: the flags of the `Elements::Drawing` classes (`font.bold`, `line.none`, `gradient.scaled`), `Elements::Shape#locks_text`, `#no_group`, and `#no_rotation`, and `Elements::FilterColumn#blank` and `#custom_filters_and`. Use the reader with one (`font.bold?`). It is never `nil`; `to_h` has the key only when the flag is set.
 
 ### Fixed
 - A print area of several ranges (`s.print_area = "A1:B2,D1:E2"`) is written with the name of the sheet before each range in `Xlsxrb.build` and in a stream. Excel did not open a file in which only the first range had it. The print area and the print titles of a sheet with a comma in its name are read whole.

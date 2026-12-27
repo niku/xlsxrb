@@ -2849,7 +2849,7 @@ class ElementsTest < Test::Unit::TestCase
     date_groups = [{ date_time_grouping: "month", year: 2024, month: 3 }]
 
     filters = fc.from_spec(1, { type: :filters, values: %w[A B], blank: true, calendar_type: "gregorian", date_group_items: date_groups, show_button: false })
-    assert_equal([1, %w[A B], true, "gregorian", date_groups], [filters.column_id, filters.filters, filters.blank, filters.calendar_type, filters.date_group_items])
+    assert_equal([1, %w[A B], true, "gregorian", date_groups], [filters.column_id, filters.filters, filters.blank?, filters.calendar_type, filters.date_group_items])
     assert_equal([false, false], [filters.hidden_button?, filters.show_button?])
     assert_equal({ type: :filters, values: %w[A B], blank: true, calendar_type: "gregorian", date_group_items: date_groups, show_button: false }, filters.to_spec)
     assert_equal(filters, fc.from_spec(1, filters.to_spec))
@@ -2868,11 +2868,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ type: :top10, val: 3 }, fc.new(column_id: 0, filters: [], date_group_items: [], top10: { val: 3 }).to_spec)
 
     single = fc.from_spec(2, { type: :custom, operator: "greaterThan", val: "3", hidden_button: true })
-    assert_equal([[{ operator: "greaterThan", val: "3" }], nil, true], [single.custom_filters, single.custom_filters_and, single.hidden_button?])
+    assert_equal([[{ operator: "greaterThan", val: "3" }], false, true], [single.custom_filters, single.custom_filters_and?, single.hidden_button?])
     assert_equal({ type: :custom, operator: "greaterThan", val: "3", hidden_button: true }, single.to_spec)
     pair = [{ operator: "greaterThan", val: "3" }, { operator: "lessThan", val: "9" }]
     both = fc.from_spec(2, { type: :custom, filters: pair, and: true })
-    assert_equal([pair, true], [both.custom_filters, both.custom_filters_and])
+    assert_equal([pair, true], [both.custom_filters, both.custom_filters_and?])
     assert_equal({ type: :custom, filters: pair, and: true }, both.to_spec)
     assert_equal({ type: :custom, filters: pair }, fc.new(column_id: 2, custom_filters: pair).to_spec)
 
@@ -6441,11 +6441,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(gradient.stops.frozen?)
     assert_equal(90.0, gradient.angle)
     assert_instance_of(Float, gradient.angle)
-    assert_equal(true, gradient.scaled)
+    assert_true(gradient.scaled?)
     assert_true(gradient.scaled?)
     assert_equal(:rectangle, gradient.path)
     assert_equal(:xy, gradient.flip)
-    assert_equal(false, gradient.rotate_with_shape)
+    assert_false(gradient.to_h[:rotate_with_shape])
     assert_false(gradient.rotate_with_shape?)
     assert_equal({ left: 10.0, bottom: -5.0 }, gradient.tile_rect)
     assert_instance_of(Float, gradient.tile_rect[:left])
@@ -6469,7 +6469,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(plain.empty?)
     assert_false(gradient.empty?)
     assert_nil(plain.tile_rect)
-    assert_nil(plain.scaled)
+    assert_nil(plain.to_h[:scaled])
     assert_false(plain.scaled?)
     assert_false(plain.rotate_with_shape?)
     assert_true(gradient_class.new(rotate_with_shape: true).rotate_with_shape?)
@@ -6528,7 +6528,7 @@ class ElementsTest < Test::Unit::TestCase
 
     solid = fill_class.new(color: { scheme: "accent1", alpha: 50 })
     assert_equal(color, solid.color)
-    assert_nil(solid.none)
+    assert_nil(solid.to_h[:none])
     assert_false(solid.none?)
     assert_nil(solid.gradient)
     assert_nil(solid.pattern)
@@ -6537,10 +6537,10 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(Ractor.shareable?(solid))
 
     assert_true(fill_class.new(none: true).none?)
-    assert_equal(true, fill_class.new(none: true).none)
+    assert_true(fill_class.new(none: true).to_h[:none])
     assert_true(fill_class.new(none: 1).none?) unless defined?(RBS::Test)
     assert_false(fill_class.new(none: false).none?)
-    assert_equal(false, fill_class.new(none: false).none)
+    assert_false(fill_class.new(none: false).to_h[:none])
     assert_same(gradient, fill_class.new(gradient: gradient).gradient)
     assert_equal(gradient, fill_class.new(gradient: { angle: 90 }).gradient)
     assert_same(pattern, fill_class.new(pattern: pattern).pattern)
@@ -6636,11 +6636,12 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal(members.keys, klass.new.deconstruct_keys(nil).keys, klass.name)
       members.each do |name, (given, held)|
         part = klass.new(name => given)
-        assert_equal(held, part.public_send(name), "#{klass}##{name}")
-        assert_instance_of(held.class, part.public_send(name), "#{klass}##{name}")
+        read = part.public_send(held.equal?(true) ? :"#{name}?" : name)
+        assert_equal(held, read, "#{klass}##{name}")
+        assert_instance_of(held.class, read, "#{klass}##{name}")
         assert_equal([name], part.to_h.keys)
         assert_equal(part, klass.new(**part.to_h))
-        assert_nil(klass.new.public_send(name))
+        assert_nil(klass.new.deconstruct_keys(nil)[name])
       end
       part = klass.new(**members.transform_values(&:first))
       assert_equal(members.transform_values(&:last), part.deconstruct_keys(nil))
@@ -6648,6 +6649,30 @@ class ElementsTest < Test::Unit::TestCase
       assert_true(Ractor.shareable?(part), klass.name)
       assert_raise(ArgumentError.new("unknown keyword: :zz for #{klass}")) { klass.new(zz: 1) }
     end
+  end
+
+  test "a flag is read with a question mark, and its reader without one warns" do
+    drawing_classes = [Xlsxrb::Elements::DrawingLine, Xlsxrb::Elements::DrawingFill, Xlsxrb::Elements::DrawingGradient]
+    flags = drawing_part_members.transform_values { |members| members.select { |_name, (_given, held)| held.equal?(true) }.keys }
+    flags.merge!(drawing_classes.zip([%i[none], %i[none], %i[scaled rotate_with_shape]]).to_h)
+    flags[Xlsxrb::Elements::FilterColumn] = %i[blank custom_filters_and]
+    flags[Xlsxrb::Elements::Shape] = %i[locks_text no_group no_rotation]
+    assert_equal(33, flags.values.sum(&:size))
+    flags.each do |klass, names|
+      names.each do |name|
+        warning = "#{klass.name.delete_prefix("Xlsxrb::")}##{name} is deprecated and will be removed in 0.4.0; use #{name}?."
+        [true, false, nil].each do |value|
+          object = klass.new(name => value)
+          assert_deprecated(warning) { assert_equal([value], [object.public_send(name)]) }
+          assert_equal(value, object.public_send(:"#{name}?"), warning) unless value.nil?
+        end
+      end
+    end
+    # No other value object has a reader of a flag under both names.
+    both = Xlsxrb::Elements.constants.filter_map { |name| Xlsxrb::Elements.const_get(name) if name != :Cell }.grep(Class).flat_map do |klass|
+      klass.public_instance_methods(false).select { |name| name.match?(/\w\z/) && klass.method_defined?(:"#{name}?") }.map { |name| [klass, name] }
+    end
+    assert_equal(flags.reject { |_klass, names| names.empty? }.flat_map { |klass, names| names.map { |name| [klass, name] } }.sort_by(&:to_s), both.uniq.sort_by(&:to_s)) unless defined?(RBS::Test)
   end
 
   test "a value object of the effects or the text of a shape names the part that is not one" do
@@ -6682,7 +6707,7 @@ class ElementsTest < Test::Unit::TestCase
 
         assert_equal(default_true.fetch(klass, []).include?(name), klass.new.public_send(:"#{name}?"), "#{klass}##{name}?")
         assert_equal(false, klass.new(name => false).public_send(:"#{name}?"))
-        assert_equal(false, klass.new(name => false).public_send(name))
+        assert_equal(false, klass.new(name => false).to_h[name])
         assert_equal(true, klass.new(name => true).public_send(:"#{name}?"))
         assert_equal(true, klass.new(name => 1).public_send(:"#{name}?")) unless defined?(RBS::Test)
       end
@@ -6697,7 +6722,7 @@ class ElementsTest < Test::Unit::TestCase
       join: "miter", miter_limit: 800, head_end: { type: "triangle", width: "sm", length: "lg" }, tail_end: { type: :arrow, width: nil }
     )
     assert_equal(color, line.color)
-    assert_nil(line.none)
+    assert_nil(line.to_h[:none])
     assert_false(line.none?)
     assert_equal(1.0, line.width)
     assert_instance_of(Float, line.width)
@@ -6730,7 +6755,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(plain.empty?)
     assert_equal({}, plain.to_h)
     assert_true(line_class.new(none: true).none?)
-    assert_equal(true, line_class.new(none: true).none)
+    assert_true(line_class.new(none: true).to_h[:none])
     assert_true(line_class.new(none: 1).none?) unless defined?(RBS::Test)
     assert_false(line_class.new(none: false).none?)
     assert_equal([], line_class.new(custom_dash: []).custom_dash)
@@ -7789,11 +7814,12 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(effects, shape.effects)
     body = elements::DrawingTextBody.new(wrap: :none, upright: false, insets: { left: 7.2 }, autofit: { type: :shape })
     assert_equal(body, shape.text_body)
-    assert_equal(["$A$1", false, true, false], [shape.text_link, shape.locks_text, shape.no_group, shape.no_rotation])
+    assert_equal(["$A$1", false, true, false], [shape.text_link, shape.locks_text?, shape.no_group?, shape.no_rotation?])
     assert_equal(shape, shape.with(effects: shape.effects, text_body: shape.text_body))
 
     [elements::Shape.new, elements::Shape.new(title: "t"), elements::Shape.new(text: "x")].each do |plain|
-      %i[effects text_body font paragraph end_paragraph_font text_link locks_text no_group no_rotation].each { |name| assert_nil(plain.public_send(name), name) }
+      %i[effects text_body font paragraph end_paragraph_font text_link].each { |name| assert_nil(plain.public_send(name), name) }
+      assert_equal([true, false, false], [plain.locks_text?, plain.no_group?, plain.no_rotation?])
     end
     # The writer writes the text body of a shape that holds a text only.
     assert_nil(shape.with(text: nil).text_body)
@@ -7822,7 +7848,7 @@ class ElementsTest < Test::Unit::TestCase
     run = { text: "bold", font: { bold: true } }
     several = elements::Shape.new(paragraphs: [{ text: "x", font: font }, { runs: [{ text: "plain " }, run], paragraph: paragraph }])
     assert_equal([nil, nil, nil], [several.font, several.paragraph, several.end_paragraph_font])
-    assert_equal([nil, true], [several.paragraphs[1].text, several.paragraphs[1].runs[1].font.bold])
+    assert_equal([nil, true], [several.paragraphs[1].text, several.paragraphs[1].runs[1].font.bold?])
     assert_equal(several, several.with(paragraphs: several.paragraphs))
   end
 
@@ -9117,7 +9143,8 @@ class ElementsTest < Test::Unit::TestCase
     filter = Xlsxrb::Elements::FilterColumn
     plain = filter.from_spec(2, { type: "filters" })
     assert_equal([2, [], false, true], [plain.column_id, plain.filters, plain.to_h[:hidden_button], plain.show_button?])
-    assert_nil(plain.blank)
+    assert_false(plain.blank?)
+    assert_nil(plain.to_h[:blank])
     custom = filter.from_spec(0, { type: :custom, val: 5, hidden_button: true, show_button: false })
     assert_equal([[{ operator: nil, val: 5 }], true, false], [custom.custom_filters, custom.hidden_button?, custom.show_button?])
     assert_equal({ type: :custom, operator: nil, val: 5, hidden_button: true, show_button: false }, custom.to_spec)
