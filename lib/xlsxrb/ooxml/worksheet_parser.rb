@@ -1576,7 +1576,7 @@ module Xlsxrb
         row_values.freeze
       end
 
-      # Converts the serial number of a cell with a date or time format into a Date or DateTime. A
+      # Converts the serial number of a cell with a date or time format into a Date or Time. A
       # number that is out of their range is returned as it is.
       #: (Integer | Float value, Integer style_idx, untyped styles, bool date1904) -> untyped
       def self.cast_serial(value, style_idx, styles, date1904)
