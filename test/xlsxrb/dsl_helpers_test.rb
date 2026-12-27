@@ -4464,7 +4464,8 @@ class DslHelpersDrawingKeywordsTest < Test::Unit::TestCase
     assert_equal({ title: "t", line_color: "FF0000", line_width: 12_700, src_rect: { top: 10_000, left: -2500 }, alpha_mod_fix: 75_500 }, helpers.held_image_keywords(given, "image"))
     assert_equal({ title: "t", line: { color: "FF0000", width: 1 }, source_rect: { top: 10, left: -2.5 }, alpha_modulation: 75.5 }, given)
     # A SourceRect is taken with its sides in percent, and a SourceRect only.
-    assert_equal({ src_rect: { top: 10_000 } }, helpers.held_image_keywords({ source_rect: Xlsxrb::Elements::SourceRect.new(top: 10) }, "image"))
+    rect = Xlsxrb::Elements::SourceRect.new(top: 10)
+    assert_equal("", capture_warnings { assert_equal({ src_rect: { top: 10_000 } }, helpers.held_image_keywords({ source_rect: rect }, "image")) })
     assert_raise(ArgumentError) { helpers.held_image_keywords({ source_rect: Class.new(Xlsxrb::Elements::SourceRect).new(top: 10) }, "image") }
     # nil is a keyword that is not given, and an empty Hash is given.
     assert_equal({}, helpers.held_image_keywords({ line: nil, source_rect: nil, alpha_modulation: nil }, "image"))
@@ -5808,7 +5809,7 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     nested = [effects.outer_shadow, effects.inner_shadow, effects.glow, effects.soft_edge, effects.reflection, effects.blur, paragraph.spacing, paragraph.tab_stops.first, body.insets, body.warp, body.autofit]
     [effects, font, bullet, paragraph, body, run, entry, *nested].each do |value|
       assert_equal(value.to_h, helpers.drawing_value(value), value.class.name)
-      assert_instance_of(Hash, helpers.drawing_value(value), value.class.name)
+      assert_equal("", capture_warnings { assert_instance_of(Hash, helpers.drawing_value(value), value.class.name) })
     end
 
     { effects: effects, font: font, end_paragraph_font: font, paragraph: paragraph, text_body: body }.each do |key, value|
@@ -6258,6 +6259,9 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     %i[category_axis value_axis secondary_value_axis secondary_axis series_axis].each { |axis| assert_equal({ axis => both }, helpers.chart_part(:chart, { axis => both }, "chart")) }
     assert_equal({ series: [{}, { axis: nil, secondary_axis: false }] }, helpers.chart_part(:chart, { series: [{}, { axis: nil, secondary_axis: false }] }, "chart"))
     assert_raise(ArgumentError.new("chart series takes :trendlines or :trendline, not both")) { helpers.chart_part(:chart, { series: { trendlines: {}, trendline: 2 } }, "chart") }
+    message = "chart series takes :trendlines or :trendline, not both"
+    assert_raise(ArgumentError.new(message)) { helpers.chart_part(:chart, { series: [{ trendlines: {}, trendline: 2 }] }, "chart") }
+    assert_raise(ArgumentError.new(message)) { helpers.held_chart_keywords({ series: [{ trendlines: {}, trendline: 2 }] }) }
     assert_raise(KeyError) { helpers.chart_part(:bogus, {}, "chart") }
   end
 

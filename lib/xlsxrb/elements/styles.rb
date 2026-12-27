@@ -238,9 +238,9 @@ module Xlsxrb
       # @api public
       #: (Integer? id) -> Elements::Fill?
       def fill(id)
-        return nil unless id.is_a?(Integer) && id >= 0
+        return nil unless id.instance_of?(Integer) && id >= 0
 
-        fills[id]
+        fills.at(id)
       end
 
       # Looks up a border entry by 0-based index.
@@ -286,7 +286,7 @@ module Xlsxrb
       # @api public
       #: (Integer? id) -> String?
       def number_format_code(id)
-        return nil unless id.is_a?(Integer)
+        return nil unless id.instance_of?(Integer)
 
         number_formats[id]
       end

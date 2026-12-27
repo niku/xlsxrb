@@ -2565,6 +2565,19 @@ class ElementsTest < Test::Unit::TestCase
 
   # --- ThreadedComment ---
 
+  test "ThreadedComment#created reads a timestamp without a time zone as UTC in any local time zone" do
+    zone = ENV.fetch("TZ", nil)
+    ENV["TZ"] = "Asia/Tokyo"
+    created = ->(held) { Xlsxrb::Elements::ThreadedComment.new(created: held).created }
+    assert_equal(Time.utc(2026, 1, 1, 18, 4, 5), created.call("2026-01-01T18:04:05"))
+    assert_equal(Time.utc(2026, 1, 1, 18, 4, 5.5r), created.call("2026-01-01T18:04:05.5"))
+    assert_equal(Time.utc(2026, 1, 1), created.call("2026-01-01"))
+    assert_equal(Time.utc(2026, 1, 1, 9, 4, 5), created.call("2026-01-01T18:04:05+09:00"))
+    assert_true(created.call("2026-01-01T18:04:05+09:00").utc?)
+  ensure
+    ENV["TZ"] = zone
+  end
+
   test "threaded_comment initialization and accessors" do
     tc_ref = Xlsxrb::Elements::ThreadedComment.new(ref: "A1")
     assert_equal("A1", tc_ref.ref)
@@ -3913,6 +3926,24 @@ class ElementsTest < Test::Unit::TestCase
     # RichTextRun font_size
     run = Xlsxrb::Elements::RichTextRun.new(text: "Hello", font: { size: 14 })
     assert_equal(14, run.font_size)
+  end
+
+  test "Styles#fill and #number_format_code look an entry up and return nil for anything that is not its index" do
+    # Keys and indexes outside the signature, which RBS runtime checks reject first.
+    other_keys, other_ids = defined?(RBS::Test) ? [{}, []] : [{ "164" => "0", nil => "0" }, [1.0, "1", 164.0, "164"]]
+    styles = Xlsxrb::Elements::Styles.new({ fills: [{ pattern: "none" }, { pattern: "solid", fg_color: "FFFF0000" }], num_fmts: { 164 => "0.0", -1 => "0.00", **other_keys } })
+    assert_equal(2, styles.fills.size)
+    assert_equal(styles.fills, [styles.fill(0), styles.fill(1)])
+    assert_not_equal(styles.fill(0), styles.fill(1))
+    assert_equal([nil], [2, -1, nil, *other_ids].map { |id| styles.fill(id) }.uniq)
+    assert_equal(["0.0", "0.00"], [styles.number_format_code(164), styles.number_format_code(-1)])
+    assert_equal([nil], [165, nil, *other_ids].map { |id| styles.number_format_code(id) }.uniq)
+  end
+
+  test "Workbook#errors reports custom properties whose names differ only by letter case" do
+    workbook = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S")], custom_properties: { "Owner" => { value: 1 }, "OWNER" => { value: 2 }, "Due" => { value: 3 } })
+    clashes = workbook.errors.select { |error| error.message.include?("letter case") }
+    assert_equal([[Xlsxrb::Elements::ValidationError, 'custom property names differ only by letter case: "Owner", "OWNER"']], clashes.map { |error| [error.class, error.message] })
   end
 
   test "Workbook.new preserves false boolean values in Hash and Array custom_properties" do
@@ -5475,6 +5506,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(%w[x y z], [passthrough.color_scale, passthrough.data_bar, passthrough.icon_set])
     assert_nil(passthrough.formulas)
     assert_nil(options_of(passthrough))
+    assert_true(Xlsxrb::Elements::ConditionalFormat.normalize_cfvo_list([{ type: "min" }]).frozen?)
     partial = Xlsxrb::Elements::ConditionalFormat.new(color_scale: { cfvo: "raw", colors: "FF0000" }, data_bar: { min_length: 1 }, icon_set: { show_value: false })
     assert_equal({ cfvo: "raw", colors: "FF0000" }, partial.color_scale)
     assert_equal({ min_length: 1 }, partial.data_bar)
@@ -6453,6 +6485,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("invalid drawing color: 5")) { gradient_class.new(stops: [{ color: 5 }]) }
     assert_raise(ArgumentError.new("tile_rect must be a Hash of left:, top:, right:, bottom: (got {l: 1})")) { gradient_class.new(tile_rect: { l: 1 }) }
     assert_raise(ArgumentError.new("tile_rect must be a Hash of left:, top:, right:, bottom: (got [1])")) { gradient_class.new(tile_rect: [1]) } unless defined?(RBS::Test)
+  end
+
+  test "DrawingGradient#to_h converts the color of a stop without a warning" do
+    gradient = Xlsxrb::Elements::DrawingGradient.new(stops: [{ position: 0, color: "FF0000" }, { position: 100, color: "00FF00" }], angle: 90)
+    assert_equal("", capture_warnings { assert_equal([Hash, Hash], gradient.to_h[:stops].map { |stop| stop[:color].class }) })
   end
 
   test "DrawingGradient.from_ooxml reads a gradient as a part holds it" do
