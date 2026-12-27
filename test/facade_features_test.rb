@@ -3291,6 +3291,39 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([__FILE__], warnings.lines.map { |line| line[/\A(.*?):\d+: warning/, 1] }.uniq)
   end
 
+  test "chart warns for a keyword of a font and of the print settings that is not written, in build and stream" do
+    font = { name: "Arial", size: 9, bold: true, italic: true, color: "FF0000" }
+    charts = lambda do |extra|
+      a_font = { font: { **font, **extra } }
+      {
+        line: {
+          series: [{ values: "S!$B$1:$C$1", trendlines: { type: :linear, label: a_font }, data_labels: { labels: [{ index: 0, **a_font }], **a_font } }],
+          title: { text: "T", **a_font }, legend: { entries: [{ index: 0, **a_font }], **a_font }, category_axis: { title: { text: "X", **a_font }, **a_font },
+          value_axis: { display_units: { built_in_unit: :thousands, label: a_font }, **a_font }, chart_space: a_font, data_table: { show_keys: true, **a_font },
+          print_settings: {
+            header_footer: { odd_header: "H", odd_footer: "F", even_header: "H", even_footer: "F", first_header: "H", first_footer: "F", **extra },
+            page_margins: { l: 0.5, r: 0.5, t: 0.5, b: 0.5, header: 0.1, footer: 0.1, **(extra.empty? ? {} : { top: 1 }) },
+            page_setup: { paper_size: 9, first_page_number: 1, orientation: :landscape, horizontal_dpi: 300, vertical_dpi: 300, copies: 1, **extra }, **extra
+          }
+        }
+      }
+    end
+    written = lambda do |options|
+      definition = one_sheet_with_chart { |s| options.each { |type, given| s.chart(type, **given) } }
+      [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") }
+    end
+    xml = nil
+    assert_equal("", capture_warnings { xml = written.call(charts.call({})) })
+    warnings = capture_warnings { assert_equal(xml, written.call(charts.call({ underline: :single }))) }
+    texts = [
+      "series trendlines label font", "series data_labels labels font", "series data_labels font", "title font", "legend entries font", "legend font", "category_axis title font",
+      "category_axis font", "value_axis display_units label font", "value_axis font", "chart_space font", "data_table font", "print_settings header_footer"
+    ].map { |part| "keyword :underline for chart #{part} is not written to the file. It will be rejected in version 0.4.0." }
+    texts << "keyword :top for chart print_settings page_margins is not written to the file; use :t. It will be rejected in version 0.4.0."
+    texts.push(*["print_settings page_setup", "print_settings"].map { |part| "keyword :underline for chart #{part} is not written to the file. It will be rejected in version 0.4.0." })
+    assert_equal((texts * 2).sort, warnings.lines.map { |line| line[/DEPRECATION\] (.*)\n/, 1] }.sort)
+  end
+
   test "ChartBuilder warns for a keyword of a part that is not written and for show_legend_key" do
     omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
 

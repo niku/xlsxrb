@@ -4777,10 +4777,11 @@ module Xlsxrb
       line_color: :marker_line_color, line_width: :marker_line_width, line_dash: :marker_line_dash, no_line: :marker_no_line
     }.freeze
     chart_axis = %i[
-      title num_fmt position pos major_gridlines minor_gridlines font line_color line_width line_dash fill no_fill min max
+      title num_fmt position pos major_gridlines minor_gridlines line_color line_width line_dash fill no_fill min max
       label_rotation orientation delete major_tick_mark minor_tick_mark tick_lbl_pos crosses crosses_at log_base major_unit minor_unit
     ].freeze
-    chart_axis_parts = { title: :axis_title, major_gridlines: :rule, minor_gridlines: :rule, disp_units: :display_units }.freeze
+    chart_text = { font: :font }.freeze
+    chart_axis_parts = { **chart_text, title: :axis_title, major_gridlines: :rule, minor_gridlines: :rule, disp_units: :display_units }.freeze
     chart_axis_drawing = { misplaced: { fill_color: "fill: { color: }" }.freeze, line: chart_emu_line, fill: chart_axis_fill }.freeze
     chart_value_axis = chart_part_spec.call(
       [*chart_axis, :cross_between, :disp_units], parts: chart_axis_parts, replaced: { rotation: :label_rotation }, **chart_axis_drawing
@@ -4799,7 +4800,7 @@ module Xlsxrb
           series_axis: :series_axis, title: :title, legend: :legend, plot_area: :plot_area, plot_area_layout: :layout, chart_space: :chart_space,
           data_labels: :data_labels, data_table: :data_table, floor: :wall, side_wall: :wall, back_wall: :wall,
           drop_lines: :rule, hi_low_lines: :rule, ser_lines: :rule, up_down_bars: :up_down_bars,
-          pivot_fmts: :pivot_format, band_fmts: :band_format, view_3d: :view_3d, view3d: :view_3d, protection: :protection
+          pivot_fmts: :pivot_format, band_fmts: :band_format, view_3d: :view_3d, view3d: :view_3d, protection: :protection, print_settings: :print_settings
         }
       ),
       category_axis: chart_part_spec.call(
@@ -4810,15 +4811,17 @@ module Xlsxrb
       series_axis: chart_part_spec.call(
         %i[orientation delete position pos major_tick_mark minor_tick_mark tick_lbl_pos tick_lbl_skip tick_mark_skip], line: chart_no_line, fill: chart_no_fill
       ),
-      title: chart_part_spec.call([:text, :font, :rotation, :overlay, *chart_box], parts: { layout: :title_layout }, **chart_boxed),
-      axis_title: chart_part_spec.call([:text, :font, :rotation, *chart_box], parts: { layout: :title_layout }, **chart_boxed),
+      title: chart_part_spec.call([:text, :rotation, :overlay, *chart_box], parts: { **chart_text, layout: :title_layout }, **chart_boxed),
+      axis_title: chart_part_spec.call([:text, :rotation, *chart_box], parts: { **chart_text, layout: :title_layout }, **chart_boxed),
       title_layout: chart_part_spec.call(%i[x y w h]),
       layout: chart_part_spec.call(%i[target x_mode y_mode w_mode h_mode x y w h]),
-      legend: chart_part_spec.call(nil, **chart_boxed),
+      legend: chart_part_spec.call(nil, parts: { **chart_text, entries: :legend_entry }, **chart_boxed),
+      legend_entry: chart_part_spec.call(nil, parts: chart_text),
+      font: chart_part_spec.call(%i[name size bold italic color]),
       plot_area: chart_part_spec.call([:fill, *chart_box], parts: { layout: :layout }, line: chart_emu_line, fill: chart_color_fill, old: chart_area_fill),
       chart_space: chart_part_spec.call(
-        [:fill, :font, :rounded_corners, :style, :print_settings, *chart_box],
-        parts: { protection: :protection }, line: chart_space_line, fill: chart_color_fill, old: chart_area_fill
+        [:fill, :rounded_corners, :style, *chart_box],
+        parts: { **chart_text, protection: :protection, print_settings: :print_settings }, line: chart_space_line, fill: chart_color_fill, old: chart_area_fill
       ),
       series: chart_part_spec.call(
         %i[name categories values cat_ref val_ref cat_ref_type bubble_size_ref type chart_type order smooth shape invert_if_negative explosion cat_cache val_cache],
@@ -4840,18 +4843,18 @@ module Xlsxrb
         %i[symbol size], line: chart_line.call({ none: :no_line, **chart_line_names }, alone: false), fill: chart_color_fill, old: chart_area_fill
       ),
       data_labels: chart_part_spec.call(
-        [:num_fmt, :font, :show_leader_lines, *chart_flags, *chart_box], parts: { labels: :data_label, leader_lines: :rule }, **chart_boxed
+        [:num_fmt, :show_leader_lines, *chart_flags, *chart_box], parts: { **chart_text, labels: :data_label, leader_lines: :rule }, **chart_boxed
       ),
-      data_label: chart_part_spec.call([:idx, :delete, :text, :num_fmt, :font, *chart_flags, *chart_box], parts: { layout: :label_layout }, **chart_boxed),
+      data_label: chart_part_spec.call([:idx, :delete, :text, :num_fmt, *chart_flags, *chart_box], parts: { **chart_text, layout: :label_layout }, **chart_boxed),
       label_layout: chart_part_spec.call(%i[x y]),
       trendline: chart_part_spec.call(
         [:name, :type, :order, :period, :forward, :backward, :intercept, :disp_r_sqr, :disp_eq, *chart_rule], parts: { label: :trendline_label }, **chart_ruled
       ),
-      trendline_label: chart_part_spec.call([:text, :num_fmt, :font, *chart_box], parts: { layout: :title_layout }, **chart_boxed),
+      trendline_label: chart_part_spec.call([:text, :num_fmt, *chart_box], parts: { **chart_text, layout: :title_layout }, **chart_boxed),
       error_bars: chart_part_spec.call(
         [:direction, :bar_type, :val_type, :no_end_cap, :plus, :minus, :val, *chart_box], misplaced: { value: ":val" }, **chart_boxed
       ),
-      data_table: chart_part_spec.call([:show_horz_border, :show_vert_border, :show_outline, :show_keys, :font, *chart_box], **chart_boxed),
+      data_table: chart_part_spec.call([:show_horz_border, :show_vert_border, :show_outline, :show_keys, *chart_box], parts: chart_text, **chart_boxed),
       wall: chart_part_spec.call(chart_box, line: chart_emu_line, fill: chart_color_fill),
       rule: chart_part_spec.call(chart_rule, **chart_ruled),
       up_down_bars: chart_part_spec.call([:gap_width], parts: { up_bars: :bar, down_bars: :bar }),
@@ -4860,9 +4863,13 @@ module Xlsxrb
       pivot_marker: chart_part_spec.call(%i[symbol size], line: chart_no_line, fill: chart_no_fill),
       band_format: chart_part_spec.call([:idx, *chart_box], **chart_boxed),
       display_units: chart_part_spec.call(%i[built_in_unit cust_unit], parts: { label: :display_units_label }),
-      display_units_label: chart_part_spec.call([:num_fmt, :font, *chart_box], **chart_boxed),
+      display_units_label: chart_part_spec.call([:num_fmt, *chart_box], parts: chart_text, **chart_boxed),
       view_3d: chart_part_spec.call(%i[rot_x h_percent rot_y depth_percent r_ang_ax perspective]),
-      protection: chart_part_spec.call(%i[chart_object data formatting selection user_interface])
+      protection: chart_part_spec.call(%i[chart_object data formatting selection user_interface]),
+      print_settings: chart_part_spec.call([], parts: { header_footer: :print_header_footer, page_margins: :print_margins, page_setup: :print_setup }),
+      print_header_footer: chart_part_spec.call(%i[odd_header odd_footer even_header even_footer first_header first_footer]),
+      print_margins: chart_part_spec.call(%i[l r t b header footer], misplaced: { left: ":l", right: ":r", top: ":t", bottom: ":b" }),
+      print_setup: chart_part_spec.call(%i[paper_size first_page_number orientation horizontal_dpi vertical_dpi copies])
     }.freeze
     # The keywords of a chart that are not given together: the keyword that stays and the one that
     # 0.4.0 rejects, each after the keyword of the Hash that takes it, or after nil for a keyword
