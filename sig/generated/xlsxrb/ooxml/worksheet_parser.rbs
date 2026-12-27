@@ -199,7 +199,9 @@ module Xlsxrb
       # without a formula: <c r="B2" s="1" t="s"><v>0</v></c>, or <c r="B2" s="1"/> when empty.
       # It stops at the first cell written in any other way, which is left to CELL_FAST_RE.
       # It works on byte offsets, because the Array of captures of a regular expression and a
-      # String for each attribute took most of the time of reading a row.
+      # String for each attribute took most of the time of reading a row. A part with a fixed text
+      # is compared with one call of byteindex, which takes less time without YJIT than a call of
+      # getbyte for each byte. The scan ends at the first one that is not found where it should be.
       # Yields the column index, the style index, the value, and the raw value of each cell, and
       # returns the offset it stopped at and the column index expected next.
       # : (String chunk, Array[untyped] shared_strings, bool raw) { (Integer, Integer?, untyped, String?) -> void } -> [Integer, Integer]

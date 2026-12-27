@@ -1314,15 +1314,17 @@ module Xlsxrb
       # without a formula: <c r="B2" s="1" t="s"><v>0</v></c>, or <c r="B2" s="1"/> when empty.
       # It stops at the first cell written in any other way, which is left to CELL_FAST_RE.
       # It works on byte offsets, because the Array of captures of a regular expression and a
-      # String for each attribute took most of the time of reading a row.
+      # String for each attribute took most of the time of reading a row. A part with a fixed text
+      # is compared with one call of byteindex, which takes less time without YJIT than a call of
+      # getbyte for each byte. The scan ends at the first one that is not found where it should be.
       # Yields the column index, the style index, the value, and the raw value of each cell, and
       # returns the offset it stopped at and the column index expected next.
       #: (String chunk, Array[untyped] shared_strings, bool raw) { (Integer, Integer?, untyped, String?) -> void } -> [Integer, Integer]
       def self.scan_plain_cells(chunk, shared_strings, raw)
         pos = 0
         next_col = 0
-        while chunk.getbyte(pos) == 60 && chunk.getbyte(pos + 1) == 99 && chunk.getbyte(pos + 2) == 32 && # <c r="
-              chunk.getbyte(pos + 3) == 114 && chunk.getbyte(pos + 4) == 61 && chunk.getbyte(pos + 5) == 34
+        row_ref = nil #: String? # the row number and the quote after it, which all cells have
+        while chunk.byteindex('<c r="', pos) == pos
           i = pos + 6
           col = 0
           while (byte = chunk.getbyte(i)) && byte >= 65 && byte <= 90 && col <= 16_384
@@ -1331,20 +1333,29 @@ module Xlsxrb
           end
           break if col.zero? || col > 16_384
 
-          digits_from = i
-          i += 1 while (byte = chunk.getbyte(i)) && byte >= 48 && byte <= 57
-          break unless byte == 34 && i > digits_from
+          if row_ref
+            # A cell with the number of another row ends the scan, so that the search for the
+            # number past this cell happens once at most.
+            break unless chunk.byteindex(row_ref, i) == i
 
-          i += 1
+            i += row_ref.bytesize
+          else
+            digits_from = i
+            i += 1 while (byte = chunk.getbyte(i)) && byte >= 48 && byte <= 57
+            break unless byte == 34 && i > digits_from
+
+            i += 1
+            row_ref = chunk.byteslice(digits_from, i - digits_from)
+          end
           style_idx = nil
-          if chunk.getbyte(i) == 32 && chunk.getbyte(i + 1) == 115 && chunk.getbyte(i + 2) == 61 && chunk.getbyte(i + 3) == 34 # s="
+          if chunk.getbyte(i) == 32 && chunk.getbyte(i + 1) == 115 && chunk.byteindex(' s="', i) == i
             quote = chunk.byteindex('"', i + 4)
             break unless quote && (style_idx = plain_integer(chunk, i + 4, quote)) && !style_idx.negative?
 
             i = quote + 1
           end
           type = nil
-          if chunk.getbyte(i) == 32 && chunk.getbyte(i + 1) == 116 && chunk.getbyte(i + 2) == 61 && chunk.getbyte(i + 3) == 34 # t="
+          if chunk.getbyte(i) == 32 && chunk.getbyte(i + 1) == 116 && chunk.byteindex(' t="', i) == i
             break unless chunk.getbyte(i + 5) == 34 && (type = PLAIN_CELL_TYPES[chunk.getbyte(i + 4)])
 
             i += 6
@@ -1355,7 +1366,7 @@ module Xlsxrb
             value = nil
             raw_value = nil
           else
-            break unless chunk.getbyte(i) == 62 && chunk.getbyte(i + 1) == 60 && chunk.getbyte(i + 2) == 118 && chunk.getbyte(i + 3) == 62 # ><v>
+            break unless chunk.byteindex("><v>", i) == i
 
             from = i + 4
             to = chunk.byteindex("<", from)
