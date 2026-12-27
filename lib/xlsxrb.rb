@@ -1314,20 +1314,9 @@ module Xlsxrb
       sst_index = nil
     end
 
-    # Collect shared strings and build index without allocating new Hashes
+    # The text of the cells is added to the shared strings as the rows are written.
     sheet_data = workbook.sheets.map do |raw_ws|
       ws = raw_ws.respond_to?(:load) ? raw_ws.load : raw_ws
-      if sst_index
-        ws.rows.each do |row|
-          row.cells.each do |cell|
-            val = cell.value
-            if (val.is_a?(String) || val.is_a?(Elements::RichText)) && !sst_index.key?(val)
-              sst << val
-              sst_index[val] = sst.size - 1
-            end
-          end
-        end
-      end
       columns = ws.columns.map do |col|
         # simplecov:disable
         # Edge case / untested delegation block

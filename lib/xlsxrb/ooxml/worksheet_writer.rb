@@ -147,8 +147,9 @@ module Xlsxrb
         @builder.open_tag("sheetData")
       end
 
-      # Write a single row. Automatically calls start if needed.
-      def write_row(row_index, cells, attrs: {}, unmapped: [], sst_index: nil)
+      # Write a single row. Automatically calls start if needed. A text that +sst_index+ does not
+      # have yet is added to it and to +sst+, or is written into the cell when +sst+ is nil.
+      def write_row(row_index, cells, attrs: {}, unmapped: [], sst_index: nil, sst: nil)
         start unless @started
 
         row_num = row_index + 1
@@ -169,11 +170,17 @@ module Xlsxrb
         row_style = resolve_style_id(attrs[:style_index], nil)
         style_attrs = @style_attrs
         cells.each do |cell|
+          row_ref = ""
           if cell.is_a?(Elements::Cell)
             value = cell.value
             cell_style_id = cell.unresolved_style || cell.style_index
-            col_ref = cell.ref || "#{column_letter(cell.column_index)}#{row_num_str}"
             col_idx = cell.column_index
+            # The column and the row are written one after the other, which needs no String for the two.
+            if cell.row_index == row_index && col_idx >= 0 && (col_ref = COLUMN_LETTERS[col_idx])
+              row_ref = row_num_str
+            else
+              col_ref = cell.ref
+            end
             formula = cell.formula
             formula_ca = false
             cell_type_val = nil
@@ -211,43 +218,44 @@ module Xlsxrb
             s_attr = style_id ? (style_attrs[style_id] ||= -%(" s="#{style_id})) : ""
             case value
             when Integer, Float
-              buf << '<c r="' << col_ref << s_attr << '"><v>' << value.to_s << "</v></c>"
+              value_str = value.is_a?(Integer) && value >= 0 && value < 65_536 ? INTEGER_STRINGS[value] : value.to_s
+              buf << '<c r="' << col_ref << row_ref << s_attr << '"><v>' << value_str << "</v></c>"
               next
             when String
-              if sst_index && (idx = sst_index[value])
-                buf << '<c r="' << col_ref << s_attr << '" t="s"><v>' << idx.to_s << "</v></c>"
+              if sst_index && (idx = shared_string_index(value, sst_index, sst))
+                buf << '<c r="' << col_ref << row_ref << s_attr << '" t="s"><v>' << (INTEGER_STRINGS[idx] || idx.to_s) << "</v></c>"
                 next
               end
             when true
-              buf << '<c r="' << col_ref << s_attr << '" t="b"><v>1</v></c>'
+              buf << '<c r="' << col_ref << row_ref << s_attr << '" t="b"><v>1</v></c>'
               next
             when false
-              buf << '<c r="' << col_ref << s_attr << '" t="b"><v>0</v></c>'
+              buf << '<c r="' << col_ref << row_ref << s_attr << '" t="b"><v>0</v></c>'
               next
             when nil
               # An empty cell keeps only its own style, not the row or column style.
               if cell_style_id.is_a?(Integer)
-                buf << '<c r="' << col_ref << '" s="' << cell_style_id.to_s << '"/>'
+                buf << '<c r="' << col_ref << row_ref << '" s="' << cell_style_id.to_s << '"/>'
               else
-                buf << '<c r="' << col_ref << '"/>'
+                buf << '<c r="' << col_ref << row_ref << '"/>'
               end
               next
             when DateTime
               serial = Xlsxrb::Ooxml::Utils.datetime_to_serial(value, date1904: @date1904)
-              buf << '<c r="' << col_ref << s_attr << '"><v>' << serial.to_s << "</v></c>"
+              buf << '<c r="' << col_ref << row_ref << s_attr << '"><v>' << serial.to_s << "</v></c>"
               next
             when Date
               serial = Xlsxrb::Ooxml::Utils.date_to_serial(value, date1904: @date1904)
-              buf << '<c r="' << col_ref << s_attr << '"><v>' << serial.to_s << "</v></c>"
+              buf << '<c r="' << col_ref << row_ref << s_attr << '"><v>' << serial.to_s << "</v></c>"
               next
             end
           end
 
           if value.nil? && formula.nil?
             if cell_style_id.is_a?(Integer)
-              buf << '<c r="' << col_ref << '" s="' << cell_style_id.to_s << '"/>'
+              buf << '<c r="' << col_ref << row_ref << '" s="' << cell_style_id.to_s << '"/>'
             else
-              buf << '<c r="' << col_ref << '"/>'
+              buf << '<c r="' << col_ref << row_ref << '"/>'
             end
             next
           end
@@ -293,14 +301,14 @@ module Xlsxrb
           elsif !type
             case value
             when String
-              if sst_index && (idx = sst_index[value])
+              if sst_index && (idx = shared_string_index(value, sst_index, sst))
                 xml_val = idx
                 type = "s"
               else
                 type = "inlineStr"
               end
             when Xlsxrb::Elements::RichText
-              if sst_index && (idx = sst_index[value])
+              if sst_index && (idx = shared_string_index(value, sst_index, sst))
                 xml_val = idx
                 type = "s"
               else
@@ -333,7 +341,7 @@ module Xlsxrb
             end
           end
 
-          buf << '<c r="' << col_ref << '"'
+          buf << '<c r="' << col_ref << row_ref << '"'
           buf << ' s="' << style_id.to_s << '"' if style_id
           buf << ' t="' << type << '"' if type
 
@@ -815,6 +823,11 @@ module Xlsxrb
           v_str = escape_xml(v_str) unless xml_val.is_a?(Numeric) || xml_val.is_a?(BigDecimal)
           buf << "><v>" << v_str << "</v></c>"
         end
+      end
+
+      # Returns the index of a text in the shared strings, adding it when it is not there yet.
+      def shared_string_index(value, sst_index, sst)
+        sst_index[value] || (sst && (sst_index[value] = sst.push(value).size - 1))
       end
 
       def resolve_style_id(style, style_map)

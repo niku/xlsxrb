@@ -3,6 +3,7 @@
 ### Changed
 - Reading cells takes less time. A cell without a formula that is written as Excel writes it, `<c r="B2" s="1" t="s"><v>0</v></c>`, is read by byte offset instead of by a regular expression. Reading 1,000,000 cells with `Xlsxrb.read` and `row.cells` took 1.26 s instead of 1.69 s with YJIT, and allocated 2.1 million objects instead of 6.5 million.
 - `Xlsxrb.load` takes less time and memory. The hyperlinks and comments of a sheet are prepared once instead of once for each row, and a row without them keeps the cells that were read. Loading 1,000,000 cells took 1.71 s instead of 2.98 s with YJIT, and allocated 2.3 million objects instead of 13.2 million.
+- Writing a workbook in memory with `Xlsxrb.write(target, workbook)` takes less time. The texts of the cells are added to the shared strings while the rows are written, instead of in a pass before that, and no String is made for the reference of a cell. Writing 1,000,000 cells took 0.37 s instead of 0.68 s with YJIT, and allocated 0.6 million objects instead of 3.1 million. The text that a formula has as its cached value, which no cell looks up there, is no longer added to the shared strings.
 
 ## [0.3.4] - 2026-12-27
 

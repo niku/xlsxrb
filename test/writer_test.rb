@@ -7,6 +7,33 @@ require_relative "support/excel_rules"
 class WriterTest < Test::Unit::TestCase
   XSTRING_TEXTS = ["_x0041_", "a\u0001b\uFFFEc", "x_x005f_y", "plain_text", "_x004_", "_X0041_", "tab\there"].freeze
 
+  test "a workbook in memory writes each text of its cells once into the shared strings" do
+    rich = Xlsxrb::Elements::RichText.new(runs: [{ text: "rich" }])
+    workbook = Xlsxrb.build do |w|
+      %w[S T].each { |name| w.sheet(name) { |s| s.row(["both", rich, name, "both", Xlsxrb.formula('"a"&"b"', cached_value: "ab")]) } }
+    end
+    bytes = Xlsxrb.write(workbook)
+    xml = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/sharedStrings.xml") }
+    assert_equal(%w[both rich S T], xml.scan(%r{<t[^>]*>([^<]*)</t>}).flatten)
+    values = [["both", rich, "S", "both", "ab"], ["both", rich, "T", "both", "ab"]]
+    [bytes, Xlsxrb.write(workbook, shared_strings: false)].each do |written|
+      assert_equal(values, Xlsxrb.load(StringIO.new(written)).sheets.map { |sheet| sheet.rows.first.values })
+    end
+  end
+
+  test "a cell is written under its own reference" do
+    write = lambda do |row_index, column_index|
+      cell = Xlsxrb::Elements::Cell.new(row_index: row_index, column_index: column_index, value: 1)
+      sheet = Xlsxrb::Elements::Worksheet.new(name: "S", rows: [Xlsxrb::Elements::Row.new(index: 1, cells: [cell])])
+      bytes = Xlsxrb.write(Xlsxrb::Elements::Workbook.new(sheets: [sheet]))
+      Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/worksheets/sheet1.xml") }[/<c r="([^"]*)"/, 1]
+    end
+    assert_equal("C2", write.call(1, 2))
+    assert_equal("XFD2", write.call(1, 16_383))
+    assert_equal("C5", write.call(4, 2))
+    assert_raise(ArgumentError) { write.call(1, -1) }
+  end
+
   test "cell text that looks like _xHHHH_ or has characters XML cannot hold reads back as written" do
     files = {}
     files[:stream] = StringIO.new.tap do |io|
