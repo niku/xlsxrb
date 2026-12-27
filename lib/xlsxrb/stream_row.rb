@@ -72,28 +72,34 @@ module Xlsxrb
     # @api private
     # rubocop:disable Style/OptionalBooleanParameter
     def self.fast_create(index, xml_bytes, from, to, shared_strings, prefix = "", height = nil, hidden = false, custom_height = false, outline_level = nil, style_index = nil, styles = nil, date1904 = false, collapsed = false, pad_empty_cells = false, shared_formulas = nil, type_cast = false)
-      inst = allocate
-      inst.instance_variable_set(:@index, index)
-      inst.instance_variable_set(:@xml, xml_bytes.encoding == Encoding::BINARY ? xml_bytes : xml_bytes.b)
-      inst.instance_variable_set(:@from, from)
-      inst.instance_variable_set(:@to, to)
-      inst.instance_variable_set(:@shared_strings, shared_strings)
-      inst.instance_variable_set(:@prefix, prefix)
-      inst.instance_variable_set(:@height, height)
-      inst.instance_variable_set(:@hidden, hidden)
-      inst.instance_variable_set(:@custom_height, custom_height)
-      inst.instance_variable_set(:@collapsed, collapsed)
-      inst.instance_variable_set(:@outline_level, outline_level)
-      inst.instance_variable_set(:@style_index, style_index)
-      inst.instance_variable_set(:@styles, styles)
-      inst.instance_variable_set(:@date1904, date1904 ? true : false)
-      inst.instance_variable_set(:@pad_empty_cells, pad_empty_cells ? true : false)
-      inst.instance_variable_set(:@shared_formulas, shared_formulas)
-      inst.instance_variable_set(:@type_cast, type_cast ? true : false)
-      inst.instance_variable_set(:@cells, nil)
-      inst
+      allocate.__send__(:init_fast, index, xml_bytes, from, to, shared_strings, prefix, height, hidden, custom_height, outline_level, style_index, styles, date1904, collapsed, pad_empty_cells, shared_formulas, type_cast)
     end
     # rubocop:enable Style/OptionalBooleanParameter
+
+    # Assigns instance variables directly in the same order as #initialize for fast_create.
+    # @api private
+    def init_fast(index, xml_bytes, from, to, shared_strings, prefix, height, hidden, custom_height, outline_level, style_index, styles, date1904, collapsed, pad_empty_cells, shared_formulas, type_cast)
+      @index = index
+      @xml = xml_bytes.encoding == Encoding::BINARY ? xml_bytes : xml_bytes.b
+      @from = from
+      @to = to
+      @shared_strings = shared_strings
+      @prefix = prefix
+      @height = height
+      @hidden = hidden
+      @custom_height = custom_height
+      @collapsed = collapsed
+      @outline_level = outline_level
+      @style_index = style_index
+      @styles = styles
+      @date1904 = date1904 ? true : false
+      @pad_empty_cells = pad_empty_cells ? true : false
+      @shared_formulas = shared_formulas
+      @type_cast = type_cast ? true : false
+      @cells = nil
+      self
+    end
+    private :init_fast
 
     # Returns whether the row is hidden.
     #

@@ -1306,6 +1306,46 @@ class OoxmlTest < Test::Unit::TestCase
 
   # --- WorksheetParser ---
 
+  # The byte scanner reads the cells at the start of a row, and stops at a leading space, so a row
+  # with a space before it is read by the regular expression alone.
+  test "the byte scanner and the regular expression read a row alike" do
+    parser = Xlsxrb::Ooxml::WorksheetParser
+    shared = ["plain", "é", Xlsxrb::Elements::RichText.new(runs: [{ text: "rich" }])]
+    styles = Xlsxrb::Elements::Styles.new(cell_xfs: [{ num_fmt_id: 0 }, { num_fmt_id: 14 }, { num_fmt_id: 22 }])
+    values = ["0", "7", "007", "-1", "-0", "+3", "1.5", "-2.25", "1.", ".5", "1e3", "9" * 18, "9" * 19, "00000000001", "1.#{"1" * 30}",
+              " 5 ", "", " ", "abc", "a&amp;b", "é", "\xFF", "true", "#N/A", "1_000", "-", "--1", "44927"]
+    attributes = [%(r="A1"), %(r="C1"), %(r="AB12"), %(r="XFD1"), %(r="XFE1"), %(r="ZZZZ1"), %(r="a1"), %(r="A"), %(r="1"), %(r=""), %(s="1"), "",
+                  %(r="A1" s="1"), %(r="A1" s="2"), %(r="A1" s="-1"), %(r="A1" s=""), %(r="A1" s="1" cm="1"), %(s="1" r="A1")]
+    cells = attributes.flat_map do |attrs|
+      [nil, "s", "b", "n", "e", "d", "str"].flat_map do |type|
+        start = "<c #{attrs}#{%( t="#{type}") if type}"
+        ["#{start}/>", "#{start}></c>", *values.map { |value| "#{start}><v>#{value}</v></c>" }]
+      end
+    end
+    cells.push(%(<c r="A1"><f>B1+1</f><v>2</v></c>), %(<c r="A1" t="inlineStr"><is><t>in</t></is></c>), %(<x:c r="A1"><x:v>1</x:v></x:c>), %(<c r="A1"> <v>1</v> </c>))
+
+    read = lambda do |row|
+      row = row.b
+      found = []
+      parser.fast_scan_cells_direct(row, 0, row.bytesize, shared, 4, "", styles) { |cell| found << [cell, cell.raw_value, cell.raw_value&.encoding, cell.number_format] }
+      [found, *[false, true].map { |cast| parser.fast_scan_row_values(row, 0, row.bytesize, shared, styles, false, type_cast: cast).map { |value| [value, value.class] } }]
+    rescue Xlsxrb::ParseError => e
+      e.class
+    end
+    cells.each do |cell|
+      ["#{cell}<c r=\"AC1\"><v>3</v></c>", "<c r=\"A1\" t=\"s\"><v>1</v></c>#{cell}", "<c><v>1</v></c>#{cell}"].each do |row|
+        assert_equal(read.call(" #{row}"), read.call(row), row)
+      end
+    end
+  end
+
+  test "a row that is cut off inside a cell raises after the cells before it" do
+    row = %(<c r="A1"><v>1</v></c><c r="B1"><v>2</v>).b
+    parser = Xlsxrb::Ooxml::WorksheetParser
+    assert_raise(Xlsxrb::ParseError) { parser.fast_scan_cells_direct(row, 0, row.bytesize, [], 0) { |cell| cell } }
+    assert_raise(Xlsxrb::ParseError) { parser.fast_scan_row_values(row, 0, row.bytesize, []) }
+  end
+
   test "worksheet_parser parses rows and cells" do
     xml = <<~XML
       <?xml version="1.0" encoding="UTF-8"?>

@@ -1157,6 +1157,11 @@ module Xlsxrb
       ATTR_T = /\bt="([a-zA-Z]+)"/
       ATTR_S = /\bs="(\d+)"/
 
+      # The types of the cells that scan_plain_cells reads, by the byte in their t attribute.
+      PLAIN_CELL_TYPES = %w[s b n].to_h { |type| [type.ord, type] }.freeze
+      PLAIN_DECIMAL_RE = /\A-?\d{1,17}\.\d{1,17}\z/
+      private_constant :PLAIN_CELL_TYPES, :PLAIN_DECIMAL_RE
+
       CELL_CLOSE_RE = %r{</(?:[a-zA-Z0-9_]+:)?c>}
       UNCLOSED_CELL_RE = %r{<(?:[a-zA-Z0-9_]+:)?c(?:\s[^>]*)?(?<!/)>}
       INLINE_STRING_OPEN_RE = %r{<(?:[a-zA-Z0-9_]+:)?is(?:\s[^>]*)?(?<!/)>}
@@ -1191,6 +1196,8 @@ module Xlsxrb
       # is valid, as nearly all are, is returned as is.
       #: (String chunk) -> String
       def self.scrub_row(chunk)
+        return chunk if chunk.ascii_only?
+
         encoding = chunk.encoding
         chunk.force_encoding(Encoding::UTF_8)
         chunk = chunk.scrub unless chunk.valid_encoding?
@@ -1303,13 +1310,122 @@ module Xlsxrb
 
       private_class_method :resolve_cell_col_index
 
+      # Reads the cells at the start of a row that are written as Excel and xlsxrb write a cell
+      # without a formula: <c r="B2" s="1" t="s"><v>0</v></c>, or <c r="B2" s="1"/> when empty.
+      # It stops at the first cell written in any other way, which is left to CELL_FAST_RE.
+      # It works on byte offsets, because the Array of captures of a regular expression and a
+      # String for each attribute took most of the time of reading a row.
+      # Yields the column index, the style index, the value, and the raw value of each cell, and
+      # returns the offset it stopped at and the column index expected next.
+      #: (String chunk, Array[untyped] shared_strings, bool raw) { (Integer, Integer?, untyped, String?) -> void } -> [Integer, Integer]
+      def self.scan_plain_cells(chunk, shared_strings, raw)
+        pos = 0
+        next_col = 0
+        while chunk.getbyte(pos) == 60 && chunk.getbyte(pos + 1) == 99 && chunk.getbyte(pos + 2) == 32 && # <c r="
+              chunk.getbyte(pos + 3) == 114 && chunk.getbyte(pos + 4) == 61 && chunk.getbyte(pos + 5) == 34
+          i = pos + 6
+          col = 0
+          while (byte = chunk.getbyte(i)) && byte >= 65 && byte <= 90 && col <= 16_384
+            col = (col * 26) + byte - 64
+            i += 1
+          end
+          break if col.zero? || col > 16_384
+
+          digits_from = i
+          i += 1 while (byte = chunk.getbyte(i)) && byte >= 48 && byte <= 57
+          break unless byte == 34 && i > digits_from
+
+          i += 1
+          style_idx = nil
+          if chunk.getbyte(i) == 32 && chunk.getbyte(i + 1) == 115 && chunk.getbyte(i + 2) == 61 && chunk.getbyte(i + 3) == 34 # s="
+            quote = chunk.byteindex('"', i + 4)
+            break unless quote && (style_idx = plain_integer(chunk, i + 4, quote)) && !style_idx.negative?
+
+            i = quote + 1
+          end
+          type = nil
+          if chunk.getbyte(i) == 32 && chunk.getbyte(i + 1) == 116 && chunk.getbyte(i + 2) == 61 && chunk.getbyte(i + 3) == 34 # t="
+            break unless chunk.getbyte(i + 5) == 34 && (type = PLAIN_CELL_TYPES[chunk.getbyte(i + 4)])
+
+            i += 6
+          end
+
+          if chunk.getbyte(i) == 47 && chunk.getbyte(i + 1) == 62 # />
+            pos = i + 2
+            value = nil
+            raw_value = nil
+          else
+            break unless chunk.getbyte(i) == 62 && chunk.getbyte(i + 1) == 60 && chunk.getbyte(i + 2) == 118 && chunk.getbyte(i + 3) == 62 # ><v>
+
+            from = i + 4
+            to = chunk.byteindex("<", from)
+            break unless to && chunk.byteindex("</v></c>", to) == to
+
+            pos = to + 8
+            number = plain_integer(chunk, from, to)
+            if number && (type.nil? || type == "n")
+              value = number
+              raw_value = raw ? utf8!(chunk.byteslice(from, to - from)).freeze : nil
+            elsif number && type == "s" && !number.negative? && to - from <= 10
+              value = (shared_strings[number] || "").freeze
+              raw_value = value.to_s.freeze
+            elsif type == "b" && to - from == 1 && number&.between?(0, 1)
+              value = number == 1
+              raw_value = value ? "1" : "0"
+            else
+              text = strip_ws(utf8!(chunk.byteslice(from, to - from)))
+              if type.nil? && text.match?(PLAIN_DECIMAL_RE)
+                value = Float(text)
+                raw_value = text.freeze
+              else
+                value = resolve_cell_value(type, text, nil, shared_strings).freeze
+                raw_value = (type == "s" ? value.to_s : normalize_text(text)).freeze
+              end
+            end
+          end
+
+          yield col - 1, style_idx, value, raw_value
+          next_col = col
+        end
+        [pos, next_col]
+      end
+
+      private_class_method :scan_plain_cells
+
+      # Reads the bytes from +from+ up to +to+ as an Integer of at most 18 digits without making a
+      # String, or returns nil when they are anything else.
+      #: (String chunk, Integer from, Integer to) -> Integer?
+      def self.plain_integer(chunk, from, to)
+        negative = chunk.getbyte(from) == 45
+        from += 1 if negative
+        return nil if from >= to || to - from > 18
+
+        number = 0
+        while from < to
+          digit = chunk.getbyte(from) - 48
+          return nil if digit.negative? || digit > 9
+
+          number = (number * 10) + digit
+          from += 1
+        end
+        negative ? -number : number
+      end
+
+      private_class_method :plain_integer
+
       # rubocop:disable Style/OptionalBooleanParameter
       def self.fast_scan_cells_direct(xml, from, to, shared_strings, row_source, _prefix = "", styles = nil, date1904 = false, shared_formulas = nil, &)
         # rubocop:enable Style/OptionalBooleanParameter
         chunk = scrub_row(xml.byteslice(from, to - from))
-        verify_cells_closed!(chunk)
         row_idx = row_source.is_a?(Hash) ? row_source[:row] : row_source
-        col_idx = 0
+        consumed, col_idx = scan_plain_cells(chunk, shared_strings, true) do |c_idx, style_idx, val, raw_val|
+          fmt_code = NumberFormatter._format_code_for(style_idx, styles) if styles && style_idx
+          yield Elements::Cell.fast_create(row_idx, c_idx, val, style_idx, nil, raw_val, fmt_code, date1904)
+        end
+        return if consumed == chunk.bytesize
+
+        chunk = chunk.byteslice(consumed..) if consumed.positive?
+        verify_cells_closed!(chunk)
         matched_any = false
 
         chunk.scan(CELL_FAST_RE) do |r, s, t, attrs_str, f_attrs, f, v, is, self_attrs|
@@ -1398,10 +1514,16 @@ module Xlsxrb
         return Elements::EMPTY_ARRAY if chunk.nil? || chunk.empty?
 
         chunk = scrub_row(chunk)
-        verify_cells_closed!(chunk)
-        col_idx = 0
-        matched_any = false
         row_values = []
+        consumed, col_idx = scan_plain_cells(chunk, shared_strings, false) do |c_idx, style_idx, val, _raw_val|
+          val = cast_serial(val, style_idx, styles, date1904) if type_cast && style_idx && styles && val.is_a?(Numeric)
+          row_values[c_idx] = val.freeze
+        end
+        return row_values.freeze if consumed == chunk.bytesize
+
+        chunk = chunk.byteslice(consumed..) if consumed.positive?
+        verify_cells_closed!(chunk)
+        matched_any = false
 
         chunk.scan(CELL_FAST_RE) do |r, s_val, t, attrs_str, _f_attrs, _f, v, is, self_attrs|
           matched_any = true
@@ -1418,20 +1540,7 @@ module Xlsxrb
 
           val = resolve_cell_value(t, v, is, shared_strings)
 
-          if type_cast && val.is_a?(Numeric) && s_val && styles
-            fmt_type = NumberFormatter._format_type_for(s_val.to_i, styles)
-            begin
-              case fmt_type
-              when :date
-                val = Utils.serial_to_date(val, date1904: date1904)
-              when :datetime, :time
-                val = Utils.serial_to_datetime(val, date1904: date1904)
-              end
-            rescue StandardError
-              # Keep numeric value on conversion failure
-            end
-          end
-
+          val = cast_serial(val, s_val.to_i, styles, date1904) if type_cast && s_val && styles && val.is_a?(Numeric)
           row_values[c_idx] = val.freeze
         end
 
@@ -1449,25 +1558,27 @@ module Xlsxrb
 
           val = resolve_cell_value(t, v, is, shared_strings)
 
-          if type_cast && val.is_a?(Numeric) && s && styles
-            fmt_type = NumberFormatter._format_type_for(s.to_i, styles)
-            begin
-              case fmt_type
-              when :date
-                val = Utils.serial_to_date(val, date1904: date1904)
-              when :datetime, :time
-                val = Utils.serial_to_datetime(val, date1904: date1904)
-              end
-            rescue StandardError
-              # Keep numeric value on conversion failure
-            end
-          end
-
+          val = cast_serial(val, s.to_i, styles, date1904) if type_cast && s && styles && val.is_a?(Numeric)
           row_values[c_idx] = val.freeze
         end
 
         row_values.freeze
       end
+
+      # Converts the serial number of a cell with a date or time format into a Date or DateTime. A
+      # number that is out of their range is returned as it is.
+      #: (Integer | Float value, Integer style_idx, untyped styles, bool date1904) -> untyped
+      def self.cast_serial(value, style_idx, styles, date1904)
+        case NumberFormatter._format_type_for(style_idx, styles)
+        when :date then Utils.serial_to_date(value, date1904: date1904)
+        when :datetime, :time then Utils.serial_to_datetime(value, date1904: date1904)
+        else value
+        end
+      rescue StandardError
+        value
+      end
+
+      private_class_method :cast_serial
 
       # Counts raw XML cell elements within a row slice without allocating Cell objects or padded placeholders.
       #

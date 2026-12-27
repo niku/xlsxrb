@@ -52,6 +52,10 @@ module Xlsxrb
     # rubocop:disable Style/OptionalBooleanParameter
     def self.fast_create: (untyped index, untyped xml_bytes, untyped from, untyped to, untyped shared_strings, ?untyped prefix, ?untyped height, ?untyped hidden, ?untyped custom_height, ?untyped outline_level, ?untyped style_index, ?untyped styles, ?untyped date1904, ?untyped collapsed, ?untyped pad_empty_cells, ?untyped shared_formulas, ?untyped type_cast) -> untyped
 
+    # Assigns instance variables directly in the same order as #initialize for fast_create.
+    # @api private
+    def init_fast: (untyped index, untyped xml_bytes, untyped from, untyped to, untyped shared_strings, untyped prefix, untyped height, untyped hidden, untyped custom_height, untyped outline_level, untyped style_index, untyped styles, untyped date1904, untyped collapsed, untyped pad_empty_cells, untyped shared_formulas, untyped type_cast) -> untyped
+
     # Returns whether the row is hidden.
     #
     # @return [Boolean]
