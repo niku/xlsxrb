@@ -366,7 +366,7 @@ module Xlsxrb
             end
             f_attrs << ' ca="1"' if formula_ca
             if formula_expr && !formula_expr.empty? && !(formula_type&.to_sym == :shared && formula_ref.nil?)
-              buf << "><f#{f_attrs}>" << escape_xml(formula_expr) << "</f>"
+              buf << "><f#{f_attrs}>" << escape_formula(formula_expr) << "</f>"
             else
               buf << "><f#{f_attrs}/>"
             end
@@ -500,7 +500,7 @@ module Xlsxrb
                         escape_text(resolved_v)
                       end
               f_tag = if formula_expr && !formula_expr.empty? && !(value.type&.to_sym == :shared && value.ref.nil?)
-                        "<f#{f_attrs}>#{escape_xml(formula_expr)}</f>"
+                        "<f#{f_attrs}>#{escape_formula(formula_expr)}</f>"
                       else
                         "<f#{f_attrs}/>"
                       end
@@ -791,7 +791,7 @@ module Xlsxrb
           end
           f_attrs << ' ca="1"' if formula_ca
           if formula_expr && !formula_expr.empty? && !(formula_type&.to_sym == :shared && formula_ref.nil?)
-            buf << "><f#{f_attrs}>" << escape_xml(formula_expr) << "</f>"
+            buf << "><f#{f_attrs}>" << escape_formula(formula_expr) << "</f>"
           else
             buf << "><f#{f_attrs}/>"
           end
@@ -1360,7 +1360,7 @@ module Xlsxrb
               else
                 @builder.open_tag("cfRule", r_attrs)
                 formulas.each do |f|
-                  @builder.tag("formula") { |b| b.text(f) }
+                  @builder.tag("formula") { |b| b.text(formula_in_file(f)) }
                 end
                 @builder.close_tag("cfRule")
               end
@@ -1412,8 +1412,8 @@ module Xlsxrb
           has_formulas = dv[:formula1] || dv[:formula2]
           if has_formulas
             @builder.open_tag("dataValidation", dv_attrs)
-            @builder.tag("formula1") { |b| b.text(dv[:formula1].to_s) } if dv[:formula1]
-            @builder.tag("formula2") { |b| b.text(dv[:formula2].to_s) } if dv[:formula2]
+            @builder.tag("formula1") { |b| b.text(FormulaNames.to_file(dv[:formula1].to_s)) } if dv[:formula1]
+            @builder.tag("formula2") { |b| b.text(FormulaNames.to_file(dv[:formula2].to_s)) } if dv[:formula2]
             @builder.close_tag("dataValidation")
           else
             @builder.empty_tag("dataValidation", dv_attrs)
@@ -1756,9 +1756,9 @@ module Xlsxrb
             f_attrs[:ca] = "1" if cell[:formula_ca]
           end
           if f_attrs.empty?
-            @builder.tag("f") { |b| b.text(formula_text) }
+            @builder.tag("f") { |b| b.text(formula_in_file(formula_text)) }
           else
-            @builder.tag("f", f_attrs) { |b| b.text(formula_text) }
+            @builder.tag("f", f_attrs) { |b| b.text(formula_in_file(formula_text)) }
           end
         end
         v_val = if value.nil?
@@ -1882,6 +1882,16 @@ module Xlsxrb
       ESCAPE_RE = /[&<>"']/
       ESCAPE_MAP = { "&" => "&amp;", "<" => "&lt;", ">" => "&gt;", '"' => "&quot;", "'" => "&apos;" }.freeze
       private_constant :INVALID_XML_CHARS_RE, :ESCAPE_RE, :ESCAPE_MAP
+
+      # Returns a formula as a file holds it. A value of another kind, which a formula of a
+      # conditional format may be, is returned as it is.
+      def formula_in_file(formula)
+        formula.is_a?(String) ? FormulaNames.to_file(formula) : formula
+      end
+
+      def escape_formula(formula)
+        escape_xml(formula_in_file(formula))
+      end
 
       def escape_xml(value)
         str = value.to_s

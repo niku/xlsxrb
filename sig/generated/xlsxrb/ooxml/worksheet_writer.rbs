@@ -182,6 +182,12 @@ module Xlsxrb
 
       ESCAPE_MAP: untyped
 
+      # Returns a formula as a file holds it. A value of another kind, which a formula of a
+      # conditional format may be, is returned as it is.
+      def formula_in_file: (untyped formula) -> untyped
+
+      def escape_formula: (untyped formula) -> untyped
+
       def escape_xml: (untyped value) -> untyped
 
       # Escapes cell text: encodes it as ST_Xstring (XmlBuilder.encode_xstring), so that

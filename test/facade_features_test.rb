@@ -1095,6 +1095,39 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     Xlsxrb.write(StringIO.new, &block)
   end
 
+  test "a newer function is written with the prefix of the file wherever a formula goes" do
+    formula = "IFS(TRUE,1)"
+    block = lambda do |w|
+      w.style(:bold, bold: true)
+      w.defined_name("Pick", formula)
+      w.sheet("S") do |s|
+        s.row(%w[N V])
+        s.row([1, Xlsxrb.formula(formula, cached_value: 1)])
+        s.row([Xlsxrb.formula("=#{formula}"), Xlsxrb.array_formula("SORT(A2:A2)", ref: "B3")], cell_styles: %i[bold bold])
+        s.table("A1:B3", columns: ["N", { name: "V", calculated_column_formula: formula }], name: "T")
+        s.conditional_format("A2:A3", type: :expression, formulas: [formula])
+        s.data_validation("D1", type: :custom, formula1: formula, formula2: formula)
+      end
+    end
+    workbook = Xlsxrb.build(&block)
+    assert_equal(formula, workbook.sheet(0).rows[1].cells[1].formula.expression)
+    built = StringIO.new
+    Xlsxrb.write(built, workbook)
+    streamed = StringIO.new
+    Xlsxrb.write(streamed, &block)
+
+    [built, streamed].each do |io|
+      parts = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(io.string), &:read_all)
+      xml = parts.select { |name, _| name.match?(%r{\Axl/(workbook|worksheets/sheet1|tables/table1)\.xml\z}) }.values.join
+      assert_equal(7, xml.scan("_xlfn.IFS(TRUE,1)").size)
+      assert_equal(7, xml.scan("IFS(").size)
+      assert_include(xml, "_xlfn._xlws.SORT(A2:A2)")
+      again = StringIO.new
+      Xlsxrb.write(again, Xlsxrb.load(StringIO.new(io.string)))
+      assert_equal("_xlfn.IFS(TRUE,1)", Xlsxrb.load(StringIO.new(again.string)).sheet(0).rows[1].cells[1].formula.expression)
+    end
+  end
+
   test "print_titles in generate API" do
     tmp = Tempfile.new(["facade_printtitles_stream", ".xlsx"])
     Xlsxrb.write(tmp.path) do |w|

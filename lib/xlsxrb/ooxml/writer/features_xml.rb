@@ -440,7 +440,7 @@ module Xlsxrb
             end
             xml.tag("c", { r: cell_ref || "", t: t_val, s: style_idx, ph: ph_val, cm: cm, vm: vm }) do
               if value.expression && !value.expression.empty?
-                xml.text_tag("f", value.expression, f_attrs)
+                xml.text_tag("f", FormulaNames.to_file(value.expression), f_attrs)
               else
                 xml.empty_tag("f", f_attrs)
               end
@@ -632,7 +632,7 @@ module Xlsxrb
               xml.empty_tag("cfRule", rule_attrs)
             else
               xml.tag("cfRule", rule_attrs) do
-                formulas.each { |f| xml.text_tag("formula", f) }
+                formulas.each { |f| xml.text_tag("formula", FormulaNames.to_file(f.to_s)) }
               end
             end
           when :color_scale

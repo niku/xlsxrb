@@ -1,0 +1,76 @@
+# Generated from lib/xlsxrb/ooxml/formula_names.rb with RBS::Inline
+
+module Xlsxrb
+  module Ooxml
+    # Spells the functions of a formula as a file holds them (ADR 0049).
+    #
+    # Excel stores a function that was added after the file format, such as XLOOKUP, with a prefix
+    # (_xlfn.XLOOKUP) and shows it without. A file that holds XLOOKUP as it is shown gives #NAME?,
+    # and one that holds FILTER or SORT so does not open.
+    module FormulaNames
+      # The functions that take the prefix "_xlfn.". Excel stores ECMA.CEILING, ISO.CEILING,
+      # NETWORKDAYS.INTL, and WORKDAY.INTL without one.
+      PREFIXED: untyped
+
+      # The functions that take a function, and those that are often given to them by name alone.
+      TAKES_FUNCTION: untyped
+
+      GIVEN_BY_NAME: untyped
+
+      # The length up to which Excel takes a formula. A longer one is not read here, so that the time
+      # it takes has a bound.
+      MAX_LENGTH: ::Integer
+
+      # A String, a quoted sheet name, the brackets of a structured reference, a name, or one other character.
+      TOKEN: ::Regexp
+
+      NAME: ::Regexp
+
+      OPTIONAL_PARAMETER: ::Regexp
+
+      # A call in a formula: the name of its function, the positions of the tokens of each of its
+      # arguments, and the names it declares.
+      class Call < Struct[untyped]
+        attr_accessor function(): untyped
+
+        attr_accessor arguments(): untyped
+
+        attr_accessor parameters(): untyped
+
+        def self.new: (?untyped function, ?untyped arguments, ?untyped parameters) -> instance
+                    | (?function: untyped, ?arguments: untyped, ?parameters: untyped) -> instance
+      end
+
+      # Returns +formula+ with the prefixes that a file holds: "_xlfn." before a newer function,
+      # and "_xlpm." before the names that LET and LAMBDA declare. A formula that has them already
+      # is returned as it is, as is one without a newer function.
+      # : (String formula) -> String
+      def self.to_file: (String formula) -> String
+
+      # Tells whether a name before a "(" is one that takes a prefix. Nearly no formula has one, and
+      # this is called for each formula of a sheet: it takes a twentieth of the time of a regular
+      # expression with the names.
+      # : (String formula) -> bool
+      private def self.newer_function?: (String formula) -> bool
+
+      # : (Integer byte) -> bool
+      private def self.name_byte?: (Integer byte) -> bool
+
+      # Returns the calls around each token, the innermost last, and adds to +names+ the names
+      # that are spelled by their position in a call.
+      # : (Array[String] tokens, Hash[Integer, String] names) -> Array[Array[Call]]
+      private def self.calls: (Array[String] tokens, Hash[Integer, String] names) -> Array[Array[Call]]
+
+      # Reads the arguments of a finished call that are names: the ones LET and LAMBDA declare,
+      # and a function given by its name alone.
+      # : (Call call, Array[String] tokens, Hash[Integer, String] names) -> void
+      private def self.finish: (Call call, Array[String] tokens, Hash[Integer, String] names) -> void
+
+      # : (Call call, Array[String] tokens, Hash[Integer, String] names) -> void
+      private def self.give_functions: (Call call, Array[String] tokens, Hash[Integer, String] names) -> void
+
+      # : (Array[String] tokens, Integer index, Array[Call] calls) -> String
+      private def self.spelled: (Array[String] tokens, Integer index, Array[Call] calls) -> String
+    end
+  end
+end

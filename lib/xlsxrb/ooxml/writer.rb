@@ -2445,7 +2445,7 @@ module Xlsxrb
                     help: dn[:help],
                     statusBar: dn[:status_bar]
                   }
-                  xml.text_tag("definedName", dn[:value] || "", attrs)
+                  xml.text_tag("definedName", FormulaNames.to_file(dn[:value].to_s), attrs)
                 end
               end
             end
@@ -2877,8 +2877,8 @@ module Xlsxrb
                   }
                   if calc_formula || tot_formula
                     xml.tag("tableColumn", col_attrs) do
-                      xml.text_tag("calculatedColumnFormula", calc_formula.to_s) if calc_formula
-                      xml.text_tag("totalsRowFormula", tot_formula.to_s) if tot_formula
+                      xml.text_tag("calculatedColumnFormula", FormulaNames.to_file(calc_formula.to_s)) if calc_formula
+                      xml.text_tag("totalsRowFormula", FormulaNames.to_file(tot_formula.to_s)) if tot_formula
                     end
                   else
                     xml.empty_tag("tableColumn", col_attrs)
@@ -3469,8 +3469,8 @@ module Xlsxrb
             }
             if dv[:formula1] || dv[:formula2]
               xml.tag("dataValidation", attrs) do
-                xml.text_tag("formula1", dv[:formula1]) if dv[:formula1]
-                xml.text_tag("formula2", dv[:formula2]) if dv[:formula2]
+                xml.text_tag("formula1", FormulaNames.to_file(dv[:formula1].to_s)) if dv[:formula1]
+                xml.text_tag("formula2", FormulaNames.to_file(dv[:formula2].to_s)) if dv[:formula2]
               end
             else
               xml.empty_tag("dataValidation", attrs)

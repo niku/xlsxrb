@@ -3,6 +3,7 @@
 # rbs_inline: enabled
 
 require_relative "ooxml/utils"
+require_relative "ooxml/formula_names"
 require_relative "ooxml/zip_reader"
 require_relative "ooxml/zip_writer"
 require_relative "ooxml/xml_parser"

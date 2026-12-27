@@ -824,7 +824,7 @@ module Xlsxrb
             dn_attrs[:localSheetId] = local_id.to_s if local_id
             dn_attrs[:hidden] = "1" if dn[:hidden]
             val = dn[:value] || (target_name && dn[:range] ? "'#{target_name}'!#{dn[:range]}" : dn[:range])
-            b.tag("definedName", dn_attrs) { |_| b.text(val) }
+            b.tag("definedName", dn_attrs) { |_| b.text(FormulaNames.to_file(val.to_s)) }
           end
           b.close_tag("definedNames")
         end
@@ -1722,8 +1722,8 @@ module Xlsxrb
           end
           if calc_formula || tot_formula
             b.open_tag("tableColumn", col_attrs)
-            b.tag("calculatedColumnFormula") { |cb| cb.text(calc_formula.to_s) } if calc_formula
-            b.tag("totalsRowFormula") { |tb| tb.text(tot_formula.to_s) } if tot_formula
+            b.tag("calculatedColumnFormula") { |cb| cb.text(FormulaNames.to_file(calc_formula.to_s)) } if calc_formula
+            b.tag("totalsRowFormula") { |tb| tb.text(FormulaNames.to_file(tot_formula.to_s)) } if tot_formula
             b.close_tag("tableColumn")
           else
             b.empty_tag("tableColumn", col_attrs)
