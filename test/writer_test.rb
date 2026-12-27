@@ -4,8 +4,15 @@ require "test_helper"
 require "tempfile"
 require_relative "support/excel_rules"
 
-class WriterTest < Test::Unit::TestCase
-  XSTRING_TEXTS = ["_x0041_", "a\u0001b\uFFFEc", "x_x005f_y", "plain_text", "_x004_", "_X0041_", "tab\there"].freeze
+# These tests are in a class of their own so that mutant selects them, and only them, for the
+# methods that build and write the cells of a row.
+class CellWritingTest < Test::Unit::TestCase
+  cover "Xlsxrb::Ooxml::WorksheetWriter#shared_string_index"
+  cover "Xlsxrb::Ooxml::WorksheetWriter#resolve_style_id"
+  cover "Xlsxrb::Ooxml::WorksheetWriter#escape_text"
+  cover "Xlsxrb::Ooxml::WorkbookWriter#escape_text"
+  cover "Xlsxrb::WorksheetBuilder::PendingRow#named_cells"
+  cover "Xlsxrb::WorksheetBuilder::PendingRow#unstyled_cells"
 
   test "a workbook in memory writes each text of its cells once into the shared strings" do
     rich = Xlsxrb::Elements::RichText.new(runs: [{ text: "rich" }])
@@ -43,11 +50,89 @@ class WriterTest < Test::Unit::TestCase
     expected = {
       "plain text\t1\n2\r3\x7F" => "plain text\t1\n2\r3\x7F", "a&b" => "a&amp;b", "<" => "&lt;", ">" => "&gt;", '"' => "&quot;", "'" => "&apos;",
       "\0" => "_x0000_", "\b" => "_x0008_", "\v" => "_x000B_", "\f" => "_x000C_", "\x0E" => "_x000E_", "\x1F" => "_x001F_",
-      "_x0041_" => "_x005F_x0041_", "_x" => "_x", "é&" => "é&amp;", "é".b => "é", "a".b => "a", "a\uFFFE" => "a_xFFFE_", 12 => "12"
+      "_x0041_" => "_x005F_x0041_", "_x" => "_x", "é&" => "é&amp;", "é".b => "é", "a".b => "a", "a\uFFFE" => "a_xFFFE_", 12 => "12",
+      "<<&&" => "&lt;&lt;&amp;&amp;", "é<<" => "é&lt;&lt;"
     }
     [Xlsxrb::Ooxml::WorksheetWriter, Xlsxrb::Ooxml::WorkbookWriter].each do |writer|
       expected.each { |text, xml| assert_equal(xml, writer.allocate.send(:escape_text, text), "#{writer}: #{text.inspect}") }
     end
+  end
+
+  test "a pending row gives each cell its value, its style, and the number format of the style" do
+    row = ->(index, values, styles, width) { Xlsxrb::WorksheetBuilder::PendingRow.new(index, values, styles, width, nil, false, false, false, nil, nil, 0) }
+    read = ->(cells) { cells.map { |cell| [cell.column_index, cell.value, cell.raw_value, cell.unresolved_style || cell.style_index, cell.number_format, cell.date1904?, cell.valid?] } }
+
+    listed = row.call(0, ["a", nil, 1.5, nil, nil, true, 2], [:bold, 1, nil, nil, :default, 9], 8)
+    expected = [[0, "a", "a", :bold, nil], [1, nil, nil, 1, "0.00"], [2, 1.5, "1.5", nil, nil], [4, nil, nil, 0, "General"], [5, true, "1", 9, nil], [6, 2, "2", nil, nil]]
+    assert_equal(expected.map { |cell| [*cell, false, true] }, read.call(listed.named_cells(["General", "0.00"])))
+    assert_equal(expected.map { |cell| [*cell, true, true] }, read.call(listed.named_cells(["General", "0.00"], true)))
+    assert_equal([nil], listed.named_cells.map(&:number_format).uniq)
+    assert_equal([[0, 1, "1", :bold, nil, false, true], [1, nil, nil, :bold, nil, false, true]], read.call(row.call(0, [1], :bold, 2).named_cells))
+
+    plain = row.call(0, ["a", nil, 7, -1, 1.5, true], nil, 7)
+    assert_equal([[0, "a", "a"], [2, 7, "7"], [3, -1, "-1"], [4, 1.5, "1.5"], [5, true, "1"]].map { |cell| [*cell, nil, nil, true, true] }, read.call(plain.named_cells([], true)))
+    assert_equal([true], plain.named_cells.map { |cell| cell.raw_value.frozen? }.uniq)
+
+    wide = [1, *[nil] * 16_383, 2]
+    [nil, :bold].each do |styles|
+      cells = row.call(0, wide, styles, 16_385).named_cells
+      assert_equal([[0, 1, true], [16_384, 2, false]], cells.reject { |cell| cell.value.nil? }.map { |cell| [cell.column_index, cell.value, cell.valid?] })
+      assert_equal([[0, 1, false]], row.call(1_048_576, [1], styles, 1).named_cells.map { |cell| [cell.column_index, cell.value, cell.valid?] })
+    end
+  end
+
+  test "every kind of cell of a row is written under its reference, its style, and its shared text" do
+    rich = Xlsxrb::Elements::RichText.new(runs: [{ text: "rich" }])
+    values = ["old", "new", rich, 0, 65_535, 65_536, -1, 1.5, true, false, nil, DateTime.new(2023, 1, 1, 12), Date.new(2023, 1, 1), BigDecimal("1.50"),
+              Xlsxrb::Elements::CellError.new(code: "#N/A")]
+    written = [["s", 0], ["s", 65_536], ["s", 65_537], [nil, 0], [nil, 65_535], [nil, 65_536], [nil, -1], [nil, 1.5], ["b", 1], ["b", 0], [nil, nil], [nil, 44_927.5], [nil, 44_927], [nil, "1.5"], ["e", "#N/A"]]
+    letters = [*"A".."O"]
+    texts = ["old", *Array.new(65_535, &:to_s)]
+    index = { "old" => 0 }
+    write = lambda do |cells, **options|
+      io = StringIO.new
+      writer = Xlsxrb::Ooxml::WorksheetWriter.new(io)
+      writer.write_row(4, cells, **options)
+      writer.finish
+      io.string[%r{<row.*</row>}m]
+    end
+    cells = ->(style) { values.each_with_index.map { |value, column| Xlsxrb::Elements::Cell.new(row_index: 4, column_index: column, value: value, style_index: style) } }
+    [nil, 3].each do |style|
+      expected = written.zip(letters).map do |(type, value), letter|
+        start = "<c r=\"#{letter}5\"#{%( s="#{style}") if style}#{%( t="#{type}") if type}"
+        value.nil? ? "#{start}/>" : "#{start}><v>#{value}</v></c>"
+      end
+      assert_equal("<row r=\"5\">#{expected.join}</row>", write.call(cells.call(style), sst_index: index, sst: texts))
+    end
+    assert_equal(["new", rich], texts.last(2))
+    assert_equal([65_536, 65_537, 65_538], [index["new"], index[rich], texts.size])
+
+    formula = Xlsxrb::Elements::Cell.new(row_index: 4, column_index: 1, value: 2, formula: "A5+1")
+    elsewhere = Xlsxrb::Elements::Cell.new(row_index: 8, column_index: 2, value: 7)
+    mixed = [formula, elsewhere, { column_index: 3, ref: "D5", value: 8 }, { column_index: 4, ref: "E5", value: "inline" },
+             { column_index: 5, type: "n" }, { column_index: 6, type: "n", style_index: 2 }]
+    assert_equal('<row r="5"><c r="B5"><f>A5+1</f><v>2</v></c><c r="C9"><v>7</v></c><c r="D5"><v>8</v></c><c r="E5" t="inlineStr"><is><t>inline</t></is></c><c r="F5"/><c r="G5" s="2"/></row>',
+                 write.call(mixed, sst_index: { "other" => 0 }))
+  end
+
+  test "a style name is looked up by its text, and an index is used as it is" do
+    resolve = ->(style, map) { Xlsxrb::Ooxml::WorksheetWriter.allocate.send(:resolve_style_id, style, map) }
+    names = { "bold" => 3, "text" => "7", "1" => 5, "" => 4, "none" => 6 }
+    { nil => nil, bold: 3, "bold" => 3, text: nil, "text" => nil, 1 => 5, 2 => 2, other: nil, "other" => nil, none: 6, default: 0, "default" => 0 }.each do |style, id|
+      assert_equal([style, id], [style, resolve.call(style, names)])
+    end
+    { nil => nil, 2 => 2, bold: nil, "bold" => nil, default: 0, none: 0, "default" => 0, "none" => 0 }.each do |style, id|
+      assert_equal([style, id], [style, resolve.call(style, nil)])
+    end
+  end
+
+  test "a text that is not in the shared strings is added to them only when they are given" do
+    index_of = ->(*arguments) { Xlsxrb::Ooxml::WorksheetWriter.allocate.send(:shared_string_index, *arguments) }
+    index = { "a" => 0 }
+    texts = ["a"]
+    assert_nil(index_of.call("b", index, nil))
+    assert_equal([0, 1, 1], [index_of.call("a", index, texts), index_of.call("b", index, texts), index_of.call("b", index, nil)])
+    assert_equal([{ "a" => 0, "b" => 1 }, %w[a b]], [index, texts])
   end
 
   test "a cell is written under its own reference" do
@@ -62,6 +147,10 @@ class WriterTest < Test::Unit::TestCase
     assert_equal("C5", write.call(4, 2))
     assert_raise(ArgumentError) { write.call(1, -1) }
   end
+end
+
+class WriterTest < Test::Unit::TestCase
+  XSTRING_TEXTS = ["_x0041_", "a\u0001b\uFFFEc", "x_x005f_y", "plain_text", "_x004_", "_X0041_", "tab\there"].freeze
 
   test "cell text that looks like _xHHHH_ or has characters XML cannot hold reads back as written" do
     files = {}

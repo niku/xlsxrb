@@ -3,7 +3,13 @@
 require "test_helper"
 require "tempfile"
 
-class ReaderTest < Test::Unit::TestCase
+# These tests are in a class of their own so that mutant selects them, and only them, for the
+# methods that read a stylesheet.
+class StylesheetScanTest < Test::Unit::TestCase
+  cover "Xlsxrb::Ooxml::StylesParser.parse"
+  cover "Xlsxrb::Ooxml::StylesParser.parse_xml"
+  cover "Xlsxrb::Ooxml::StylesParser.scan_plain"
+
   test "a stylesheet with only elements and attributes is read as the XML parser reads it" do
     parser = Xlsxrb::Ooxml::StylesParser
     scan = ->(xml) { parser.send(:scan_plain, xml)&.result }
@@ -34,14 +40,83 @@ class ReaderTest < Test::Unit::TestCase
     ["", " ", "text", "<a>", "<a></b>", "</a>", "<a/><b/>", "<a/>x", "<a>x</a>", "<a><!-- c --></a>", "<!DOCTYPE a><a/>", "<a><![CDATA[x]]></a>", "<a><?p i?></a>",
      "<a b='1'/>", "<a b=1/>", '<a b="1" b="2"/>', '<a b="<"/>', '<a b="&"/>', '<a b="&#65;"/>', '<a b="&c;"/>', "<a b=\"\n\"/>", "<a b=\"\u0001\"/>", '<a b="1"c="2"/>',
      "<x:a/>", '<a x:b="1"/>', '<a></a b="1">', "<a></a/>", '<?xml version="1.0" encoding="Shift_JIS"?><a/>', "<é/>", "<a/>".b, "<a b=\"\xFF\"/>", "<a/>".encode("UTF-16LE"), "<a b=\"\xFF\"/>".dup.force_encoding("US-ASCII"),
-     "<a/>\0", "<a/> \0 ", "\0<a/>", "#{"<a>" * 257}#{"</a>" * 257}"].each { |xml| assert_nil(scan.call(xml), xml.inspect) }
+     '<x:a xmlns:x="u" xmlns:y="u"></y:a>', '<x:a xmlns:x="u"></a>', '<x:a xmlns:x="u"></x:b>', '<a b="1"><b:c/></a>', '<a bc:d="1"/>', "<a/>\0", "<a/> \0 ", "\0<a/>",
+     "#{"<a>" * 257}#{"</a>" * 257}"].each { |xml| assert_nil(scan.call(xml), xml.inspect) }
 
     commented = "<styleSheet><!-- c --><fonts><font><b/></font></fonts></styleSheet>"
     assert_true(Xlsxrb::Ooxml::StylesParser.parse(commented).fonts.first.bold?)
     assert_raise(Xlsxrb::ParseError) { Xlsxrb::Ooxml::StylesParser.parse("<styleSheet><fonts></styleSheet>") }
     assert_raise(Xlsxrb::ParseError) { Xlsxrb::Ooxml::StylesParser.parse("<styleSheet/>\0") }
+    [nil, ""].each { |none| assert_equal(Xlsxrb::Elements::Styles.new, Xlsxrb::Ooxml::StylesParser.parse(none)) }
+  end
+end
+
+# In a class of its own for the same reason: it covers the methods that attach the hyperlinks and
+# the comments of a sheet to its cells.
+class CellAttachmentTest < Test::Unit::TestCase
+  cover "Xlsxrb.build_rows_from_raw"
+  cover "Xlsxrb.hyperlinks_by_cell"
+  cover "Xlsxrb.comments_by_cell"
+  cover "Xlsxrb.threaded_comments_by_cell"
+
+  test "hyperlinks and comments are kept under the upper-case reference of their cell" do
+    elements = Xlsxrb::Elements
+    link = elements::Hyperlink.new(url: "https://example.com/a")
+    assert_equal({}, Xlsxrb.send(:hyperlinks_by_cell, nil))
+    links = Xlsxrb.send(:hyperlinks_by_cell, { "a1" => link, B2: { url: "https://example.com/b" } })
+    assert_equal({ "A1" => link, "B2" => elements::Hyperlink.new(url: "https://example.com/b") }, links)
+    assert_same(link, links["A1"])
+
+    comment = elements::Comment.new(ref: "a1", text: "first")
+    by_cell = Xlsxrb.send(:comments_by_cell, [comment, { ref: "b2", text: "second" }, { text: "nowhere" }])
+    assert_equal({ "A1" => comment, "B2" => elements::Comment.new(ref: "b2", text: "second") }, by_cell)
+    assert_same(comment, by_cell["A1"])
+    assert_equal({ "A1" => comment, "B2" => elements::Comment.new(text: "second") }, Xlsxrb.send(:comments_by_cell, { "a1" => comment, b2: { text: "second" } }))
+    assert_same(comment, Xlsxrb.send(:comments_by_cell, { "a1" => comment })["A1"])
+
+    replies = [elements::ThreadedComment.new(ref: "a1", text: "one"), { ref: "B2", text: "two" }, { ref: "A1", text: "three" }, { text: "nowhere" }]
+    texts = ->(comments) { Xlsxrb.send(:threaded_comments_by_cell, comments).transform_values { |list| list.map { |item| [item.class, item.text] } } }
+    type = elements::ThreadedComment
+    assert_same(replies.first, Xlsxrb.send(:threaded_comments_by_cell, replies)["A1"].first)
+    assert_equal({ "A1" => [[type, "one"], [type, "three"]], "B2" => [[type, "two"]] }, texts.call(replies))
+    assert_equal({ "A1" => [[type, "one"], [type, "two"]], "B2" => [[type, "nowhere"]], "C3" => [] }, texts.call({ "a1" => replies.first(2), b2: replies.last(1), "C3" => nil }))
   end
 
+  test "the rows of a sheet get the attachments of their own cells" do
+    xml = '<c r="A1" s="1"><v>1.5</v></c><c r="B1" t="s"><v>0</v></c>'
+    styles = Xlsxrb::Elements::Styles.new(cell_xfs: [{ num_fmt_id: 0 }, { num_fmt_id: 14 }])
+    stream_row = lambda do |index, date1904|
+      bytes = xml.gsub("1\" ", "#{index + 1}\" ").b
+      Xlsxrb::StreamRow.fast_create(index, bytes, 0, bytes.bytesize, ["text"], "", 20.0, true, true, 2, 3, styles, date1904, true)
+    end
+    build = lambda do |raw_rows, date1904: false, type_cast: false|
+      Xlsxrb.send(:build_rows_from_raw, raw_rows, { "a2" => { url: "https://example.com/" }, "bad" => { url: "https://example.com/bad" } }, [{ ref: "B3", text: "note" }],
+                  [{ ref: "A4", text: "reply" }], styles, date1904: date1904, type_cast: type_cast)
+    end
+
+    raw_rows = Array.new(5) { |index| stream_row.call(index, false) }
+    rows = build.call(raw_rows)
+    assert_equal([Xlsxrb::Elements::Row], rows.map(&:class).uniq)
+    assert_equal([0, 1, 2, 3, 4], rows.map(&:index))
+    assert_equal([[1.5, "text"]] * 5, rows.map(&:values))
+    assert_equal([[20.0, true, true, true, 2, 3]], rows.map { |row| [row.height, row.hidden?, row.custom_height?, row.collapsed?, row.outline_level, row.style_index] }.uniq)
+    attached = rows.flat_map(&:cells).filter_map { |cell| [cell.ref, cell.hyperlink&.url, cell.comment&.text, cell.threaded_comments.map(&:text)] if cell.hyperlink || cell.comment || cell.threaded_comments.any? }
+    assert_equal([["A2", "https://example.com/", nil, []], ["B3", nil, "note", []], ["A4", nil, nil, ["reply"]]], attached)
+
+    assert_equal([Date.new(1900, 1, 1), "text"], build.call([stream_row.call(0, false)], type_cast: true).first.values)
+    [[false, true], [true, true]].each do |stored, asked|
+      assert_equal([true, true], build.call([stream_row.call(0, stored)], date1904: asked).first.cells.map(&:date1904?))
+    end
+    ready = Xlsxrb::Elements::Row.new(index: 7)
+    from_hash = { index: 1, cells: [{ ref: "A2", value: 5, style_index: 1 }], attrs: { height: 9.0 } }
+    kept, converted = build.call([ready, from_hash])
+    assert_same(ready, kept)
+    assert_equal([1, 9.0, [5], "https://example.com/"], [converted.index, converted.height, converted.values, converted.cells.first.hyperlink.url])
+    assert_equal([Date.new(1900, 1, 5)], build.call([from_hash], type_cast: true).first.values)
+  end
+end
+
+class ReaderTest < Test::Unit::TestCase
   test "reads inline string written by writer" do
     xlsx_tempfile = Tempfile.new(["xlsxrb-roundtrip", ".xlsx"])
     xlsx_path = xlsx_tempfile.path

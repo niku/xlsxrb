@@ -1306,46 +1306,6 @@ class OoxmlTest < Test::Unit::TestCase
 
   # --- WorksheetParser ---
 
-  # The byte scanner reads the cells at the start of a row, and stops at a leading space, so a row
-  # with a space before it is read by the regular expression alone.
-  test "the byte scanner and the regular expression read a row alike" do
-    parser = Xlsxrb::Ooxml::WorksheetParser
-    shared = ["plain", "é", Xlsxrb::Elements::RichText.new(runs: [{ text: "rich" }])]
-    styles = Xlsxrb::Elements::Styles.new(cell_xfs: [{ num_fmt_id: 0 }, { num_fmt_id: 14 }, { num_fmt_id: 22 }])
-    values = ["0", "7", "007", "-1", "-0", "+3", "1.5", "-2.25", "1.", ".5", "1e3", "9" * 18, "9" * 19, "00000000001", "1.#{"1" * 30}",
-              " 5 ", "", " ", "abc", "a&amp;b", "é", "\xFF", "true", "#N/A", "1_000", "-", "--1", "44927"]
-    attributes = [%(r="A1"), %(r="C1"), %(r="AB12"), %(r="XFD1"), %(r="XFE1"), %(r="ZZZZ1"), %(r="a1"), %(r="A"), %(r="1"), %(r=""), %(s="1"), "",
-                  %(r="A1" s="1"), %(r="A1" s="2"), %(r="A1" s="-1"), %(r="A1" s=""), %(r="A1" s="1" cm="1"), %(s="1" r="A1")]
-    cells = attributes.flat_map do |attrs|
-      [nil, "s", "b", "n", "e", "d", "str"].flat_map do |type|
-        start = "<c #{attrs}#{%( t="#{type}") if type}"
-        ["#{start}/>", "#{start}></c>", *values.map { |value| "#{start}><v>#{value}</v></c>" }]
-      end
-    end
-    cells.push(%(<c r="A1"><f>B1+1</f><v>2</v></c>), %(<c r="A1" t="inlineStr"><is><t>in</t></is></c>), %(<x:c r="A1"><x:v>1</x:v></x:c>), %(<c r="A1"> <v>1</v> </c>))
-
-    read = lambda do |row|
-      row = row.b
-      found = []
-      parser.fast_scan_cells_direct(row, 0, row.bytesize, shared, 4, "", styles) { |cell| found << [cell, cell.raw_value, cell.raw_value&.encoding, cell.number_format] }
-      [found, *[false, true].map { |cast| parser.fast_scan_row_values(row, 0, row.bytesize, shared, styles, false, type_cast: cast).map { |value| [value, value.class] } }]
-    rescue Xlsxrb::ParseError => e
-      e.class
-    end
-    cells.each do |cell|
-      ["#{cell}<c r=\"AC1\"><v>3</v></c>", "<c r=\"A1\" t=\"s\"><v>1</v></c>#{cell}", "<c><v>1</v></c>#{cell}"].each do |row|
-        assert_equal(read.call(" #{row}"), read.call(row), row)
-      end
-    end
-  end
-
-  test "a row that is cut off inside a cell raises after the cells before it" do
-    row = %(<c r="A1"><v>1</v></c><c r="B1"><v>2</v>).b
-    parser = Xlsxrb::Ooxml::WorksheetParser
-    assert_raise(Xlsxrb::ParseError) { parser.fast_scan_cells_direct(row, 0, row.bytesize, [], 0) { |cell| cell } }
-    assert_raise(Xlsxrb::ParseError) { parser.fast_scan_row_values(row, 0, row.bytesize, []) }
-  end
-
   test "worksheet_parser parses rows and cells" do
     xml = <<~XML
       <?xml version="1.0" encoding="UTF-8"?>
@@ -2027,5 +1987,151 @@ class OoxmlZip64EntryCountTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(data))
     assert_equal(65_535, reader.entry_names.size)
     assert_equal("65534", reader.read_entry("f65534.txt"))
+  end
+end
+
+# These tests are in a class of their own so that mutant selects them, and only them, for the
+# methods that read the cells of a row.
+class WorksheetParserCellScanTest < Test::Unit::TestCase
+  cover "Xlsxrb::Ooxml::WorksheetParser.scan_plain_cells"
+  cover "Xlsxrb::Ooxml::WorksheetParser.plain_integer"
+  cover "Xlsxrb::Ooxml::WorksheetParser.cast_serial"
+  cover "Xlsxrb::Ooxml::WorksheetParser.scrub_row"
+
+  # Reading a cell by the regular expression gives the same result, so only a call of the scanner
+  # itself shows which cells it reads, and at which byte it stops.
+  test "the byte scanner reads the cells written as Excel writes them and stops at any other" do
+    shared = Array.new(13) { |i| "text #{i}" }
+    scan = lambda do |chunk, raw: true|
+      cells = []
+      stopped = Xlsxrb::Ooxml::WorksheetParser.send(:scan_plain_cells, chunk.b, shared, raw) { |*cell| cells << cell }
+      [cells, *stopped]
+    end
+    plain = {
+      '<c r="A1"/>' => [0, nil, nil, nil], '<c r="Z1" s="3"/>' => [25, 3, nil, nil], '<c r="AA1960" s="12" t="n"/>' => [26, 12, nil, nil],
+      '<c r="B1"><v>70</v></c>' => [1, nil, 70, "70"], '<c r="XFD1048576" t="n"><v>-5</v></c>' => [16_383, nil, -5, "-5"],
+      '<c r="A1" s="0"><v>007</v></c>' => [0, 0, 7, "007"], %(<c r="A1"><v>#{"9" * 18}</v></c>) => [0, nil, (10**18) - 1, "9" * 18],
+      %(<c r="A1"><v>#{"9" * 19}</v></c>) => [0, nil, (10**19) - 1, "9" * 19], '<c r="A1"><v>-1.50</v></c>' => [0, nil, -1.5, "-1.50"],
+      '<c r="A1"><v>1e3</v></c>' => [0, nil, 1000.0, "1e3"], '<c r="A1" t="s"><v>0</v></c>' => [0, nil, "text 0", "text 0"], '<c r="A1" t="s"><v>12</v></c>' => [0, nil, "text 12", "text 12"],
+      '<c r="A1" t="s"><v>13</v></c>' => [0, nil, "", ""], '<c r="A1" t="s"><v>0000000001</v></c>' => [0, nil, "text 1", "text 1"],
+      '<c r="A1" t="b"><v>1</v></c>' => [0, nil, true, "1"], '<c r="A1" t="b"><v>0</v></c>' => [0, nil, false, "0"], '<c r="A1" t="b"><v>true</v></c>' => [0, nil, true, "true"],
+      '<c r="A1" t="b"><v>2</v></c>' => [0, nil, false, "2"], '<c r="A1" t="b"><v>01</v></c>' => [0, nil, false, "01"]
+    }
+    plain.each do |chunk, cell|
+      assert_equal([[cell], chunk.bytesize, cell[0] + 1], scan.call(chunk), chunk)
+      row = "<c r=\"A#{chunk[/\d+/]}\" s=\"0\" t=\"n\"/>#{chunk}"
+      assert_equal([[[0, 0, nil, nil], cell], row.bytesize, cell[0] + 1], scan.call(row), row)
+      assert_equal([cell.first(3)], scan.call(chunk, raw: false).first.map { |found| found.first(3) }, chunk)
+    end
+    assert_nil(scan.call('<c r="B1"><v>70</v></c>', raw: false).dig(0, 0, 3))
+    together = plain.select { |chunk, _cell| chunk.start_with?('<c r="A1"') }
+    row = together.keys.join
+    assert_equal([together.values, row.bytesize, 1], scan.call(row))
+
+    first = '<c r="B1"><v>2</v></c>'
+    ["", "x", " <c r=\"C1\"/>", '<c r="C2"/>', '<c r="C11"/>', '<c r="C"/>', '<c r="1"/>', '<c r="c1"/>', '<c r="XFE1"/>', '<c r="AAAA1"/>', '<c r="C1" s=""/>', '<c r="C1" s="-1"/>', '<c r="C1" s="x"/>',
+     '<c r="C1" s="1/>', '<c r="C1" t="e"/>', '<c r="C1" t="str"/>', '<c r="C1" t="sx"/>', '<c r="C1" t=""/>', '<c r="C1" cm="1"/>', '<c r="C1" s="1" cm="1"/>', '<c r="C1"></c>', '<c r="C1"><v>1</v>', '<c r="C1"><v>1',
+     '<c r="C1"><v>1</v><x/></c>', '<c r="C1"><f>1</f><v>1</v></c>', '<c r="C1"', '<c r="C1" /', '<c s="1" r="C1"/>', "<c/>", "<c ",
+     # Bytes next to those of a letter, a digit, or a part that has a fixed text.
+     '<c r="A@1"/>', '<c r="A[1"/>', '<c r="A1/"/>', '<c r="A1:"/>', '<c r="A1x"/>', '<c r="A1x/>', '<c r="Cxx/><c r="D1"/>', 'xxxxxxC1"/><c r="D1"/>', '<c r="C1" sxy1"/><c r="D1" s="1"/>', '<c r="C1" tabs"/><c r="D1" t="s"/>',
+     '<c r="C1"><w>1</v></c>', '<c r="C1"><w>1</v></c><c r="D1"><v>1</v></c>', '<c r="C1"><v>1<w/></v></c>', '<c r="C1" t="ss/>', '<c r="C1"/x', '<c r="C1"x>'].each do |other|
+      assert_equal([[[1, nil, 2, "2"]], first.bytesize, 2], scan.call(first + other), other)
+      assert_equal([[], 0, 0], scan.call(other), other) unless other.match?(/"C(2|11)"/)
+    end
+  end
+
+  test "values that the byte scanner makes are frozen, and their text is UTF-8" do
+    shared = [+"text", +"other", Xlsxrb::Elements::RichText.new(runs: [{ text: "rich" }])]
+    row = ["0", " 1 ", "2", " 2 ", "9", "x"].map { |text| %(<c r="A1" t="s"><v>#{text}</v></c>) }.join
+    row += ["7", "1.5", "x", "a&amp;b"].map { |text| %(<c r="A1"><v>#{text}</v></c>) }.join
+    found = []
+    Xlsxrb::Ooxml::WorksheetParser.send(:scan_plain_cells, row.b, shared, true) { |*, value, raw_value| found << [value, raw_value] }
+    assert_equal(["text", "other", shared[2], shared[2], "", "text", 7, 1.5, "x", "a&b"], found.map(&:first))
+    assert_equal(["text", "other", "rich", "rich", "", "text", "7", "1.5", "x", "a&b"], found.map(&:last))
+    found.each { |value, raw_value| assert_equal([true, true, Encoding::UTF_8], [value.frozen?, raw_value.frozen?, raw_value.encoding], raw_value) }
+  end
+
+  test "bytes are read as an integer of at most 18 digits" do
+    read = ->(text) { Xlsxrb::Ooxml::WorksheetParser.send(:plain_integer, "<v>#{text}</v>".b, 3, 3 + text.bytesize) }
+    { "0" => 0, "9" => 9, "10" => 10, "-1" => -1, "-907" => -907, "007" => 7, "9" * 18 => (10**18) - 1, "-#{"9" * 18}" => 1 - (10**18), "1#{"0" * 16}" => 10**16 }.each do |text, number|
+      assert_equal(number, read.call(text), text)
+    end
+    ["", "-", "9" * 19, "-#{"9" * 19}", "+1", "1.5", "1-", "--1", "1:", "/1", " 1", "é"].each { |text| assert_nil(read.call(text), text) }
+  end
+
+  test "a serial number becomes a date only under a date or time format" do
+    styles = Xlsxrb::Elements::Styles.new(cell_xfs: [{ num_fmt_id: 0 }, { num_fmt_id: 14 }, { num_fmt_id: 22 }, { num_fmt_id: 20 }])
+    cast = ->(*arguments) { Xlsxrb::Ooxml::WorksheetParser.send(:cast_serial, *arguments) }
+    assert_equal(44_927, cast.call(44_927, 0, styles, false))
+    assert_equal([Date.new(2023, 1, 1), Date.new(2027, 1, 2)], [false, true].map { |date1904| cast.call(44_927, 1, styles, date1904) })
+    [2, 3].each do |style|
+      assert_equal([Time.utc(2023, 1, 1, 12), Time.utc(2027, 1, 2, 12)], [false, true].map { |date1904| cast.call(44_927.5, style, styles, date1904) })
+    end
+    assert_equal([1e300] * 2, [1, 2].map { |style| cast.call(1e300, style, styles, false) })
+  end
+
+  test "both ways to read a row take the type cast and the date system that are asked for" do
+    parser = Xlsxrb::Ooxml::WorksheetParser
+    styles = Xlsxrb::Elements::Styles.new(cell_xfs: [{ num_fmt_id: 0 }, { num_fmt_id: 14 }])
+    row = '<c r="A1" s="1"><v>44927</v></c><c r="B1"><v>44927</v></c><c r="C1" s="0"><v>44927</v></c><c r="D1" s="1" t="s"><v>0</v></c>'
+    # The space sends the row past the byte scanner.
+    [row.b, " #{row}".b].each do |chunk|
+      values = ->(*options, **keywords) { parser.fast_scan_row_values(chunk, 0, chunk.bytesize, ["7"], *options, **keywords) }
+      numbers = [44_927, 44_927, 44_927, "7"]
+      assert_equal([numbers] * 3, [values.call, values.call(styles, true), values.call(nil, false, type_cast: true)])
+      assert_equal([Date.new(2023, 1, 1), 44_927, 44_927, "7"], values.call(styles, false, type_cast: true))
+      assert_equal([Date.new(2027, 1, 2), 44_927, 44_927, "7"], values.call(styles, true, type_cast: true))
+      assert_true(values.call.frozen?)
+
+      [false, true].each do |date1904|
+        cells = []
+        parser.fast_scan_cells_direct(chunk, 0, chunk.bytesize, ["7"], 0, "", styles, date1904) { |cell| cells << cell }
+        assert_equal([date1904] * 4, cells.map(&:date1904?))
+      end
+    end
+  end
+
+  test "a row is returned as it is unless it has bytes that are not UTF-8" do
+    scrub = ->(chunk) { Xlsxrb::Ooxml::WorksheetParser.send(:scrub_row, chunk) }
+    ["<c/>", "é"].each { |text| assert_equal([text.b, Encoding::BINARY], [scrub.call(text.b), scrub.call(text.b).encoding]) }
+    assert_equal("a\uFFFDb\uFFFD".b, scrub.call("a\xFFb\xC3".b))
+  end
+
+  test "a row that is cut off inside a cell raises after the cells before it" do
+    row = %(<c r="A1"><v>1</v></c><c r="B1"><v>2</v>).b
+    parser = Xlsxrb::Ooxml::WorksheetParser
+    assert_raise(Xlsxrb::ParseError) { parser.fast_scan_cells_direct(row, 0, row.bytesize, [], 0) { |cell| cell } }
+    assert_raise(Xlsxrb::ParseError) { parser.fast_scan_row_values(row, 0, row.bytesize, []) }
+  end
+
+  # The byte scanner reads the cells at the start of a row, and stops at a leading space, so a row
+  # with a space before it is read by the regular expression alone.
+  test "the byte scanner and the regular expression read a row alike" do
+    parser = Xlsxrb::Ooxml::WorksheetParser
+    shared = ["plain", "é", Xlsxrb::Elements::RichText.new(runs: [{ text: "rich" }])]
+    styles = Xlsxrb::Elements::Styles.new(cell_xfs: [{ num_fmt_id: 0 }, { num_fmt_id: 14 }, { num_fmt_id: 22 }])
+    values = ["0", "7", "007", "-1", "-0", "+3", "1.5", "-2.25", "1.", ".5", ".", "-.", "1e3", "9" * 18, "9" * 19, "00000000001", "1.#{"1" * 30}",
+              " 5 ", "", " ", "abc", "a&amp;b", "é", "\xFF", "true", "#N/A", "1_000", "-", "--1", "44927"]
+    attributes = [%(r="C1"), %(r="AB12"), %(r="XFD1"), %(r="XFE1"), %(r="ZZZZ1"), %(r="a1"), %(r="A"), %(r="1"), %(r=""), %(s="1"), "",
+                  %(r="A1" s="1"), %(r="A1" s="2"), %(r="A1" s="-1"), %(r="A1" s=""), %(r="A1" s="1" cm="1"), %(s="1" r="A1")]
+    # Every value under one reference, and a few values under every form of the attributes.
+    cells = [nil, "s", "b", "n", "e", "d", "str"].flat_map do |type|
+      [[%(r="A1"), values], *attributes.map { |attrs| [attrs, %w[1 1.5 abc]] }].flat_map do |attrs, texts|
+        start = "<c #{attrs}#{%( t="#{type}") if type}"
+        ["#{start}/>", "#{start}></c>", *texts.map { |text| "#{start}><v>#{text}</v></c>" }]
+      end
+    end
+    cells.push(%(<c r="A1"><f>B1+1</f><v>2</v></c>), %(<c r="A1" t="inlineStr"><is><t>in</t></is></c>), %(<x:c r="A1"><x:v>1</x:v></x:c>), %(<c r="A1"> <v>1</v> </c>))
+
+    read = lambda do |row|
+      row = row.b
+      found = []
+      parser.fast_scan_cells_direct(row, 0, row.bytesize, shared, 4, "", styles) { |cell| found << [cell, cell.raw_value, cell.raw_value&.encoding, cell.number_format] }
+      [found, *[false, true].map { |cast| parser.fast_scan_row_values(row, 0, row.bytesize, shared, styles, false, type_cast: cast).map { |value| [value, value.class] } }]
+    rescue Xlsxrb::ParseError => e
+      e.class
+    end
+    rows = cells.flat_map { |cell| ["#{cell}<c r=\"AC1\"><v>3</v></c>", "<c r=\"A1\" t=\"s\"><v>1</v></c>#{cell}", "<c><v>1</v></c>#{cell}"] }
+    assert_equal([], rows.reject { |row| read.call(" #{row}") == read.call(row) })
   end
 end
