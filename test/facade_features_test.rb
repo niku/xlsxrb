@@ -1013,6 +1013,21 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal("A1:B2,D1:E2", Xlsxrb.load(StringIO.new(streamed.string)).sheet("Last").rows[0].cells[0].value)
   end
 
+  test "a sheet is named by a Symbol as it is read by one" do
+    block = lambda do |w|
+      assert_equal("Data", w.sheet(:Data) { |s| s.row([1]) }.name)
+      assert_equal("Data", w[:Data].name)
+      assert_raise(ArgumentError) { w.sheet(:data) }
+      assert_raise(ArgumentError) { w.sheet(1) }
+    end
+    streamed = StringIO.new
+    Xlsxrb.write(streamed, &block)
+    built = StringIO.new
+    Xlsxrb.write(built, Xlsxrb.build(&block))
+
+    [streamed, built].each { |io| assert_equal(["Data"], Xlsxrb.load(StringIO.new(io.string)).sheet_names) }
+  end
+
   test "print_titles in generate API" do
     tmp = Tempfile.new(["facade_printtitles_stream", ".xlsx"])
     Xlsxrb.write(tmp.path) do |w|

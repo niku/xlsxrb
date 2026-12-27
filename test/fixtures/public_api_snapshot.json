@@ -11170,7 +11170,7 @@
     "Xlsxrb::StreamWriter#sheet": {
       "kind": "method",
       "signatures": [
-        "(?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetProxy) -> void } -> WorksheetProxy"
+        "(?(String | Symbol)? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetProxy) -> void } -> WorksheetProxy"
       ],
       "deprecated": false
     },
@@ -12907,7 +12907,7 @@
     "Xlsxrb::WorkbookBuilder#sheet": {
       "kind": "method",
       "signatures": [
-        "(?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetBuilder) -> void } -> WorksheetBuilder"
+        "(?(String | Symbol)? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetBuilder) -> void } -> WorksheetBuilder"
       ],
       "deprecated": false
     },

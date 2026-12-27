@@ -3857,6 +3857,21 @@ class DslHelpersPrintAreaFormulaTest < Test::Unit::TestCase
   end
 end
 
+class DslHelpersSheetNameTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.sheet_name"
+
+  test "sheet_name returns a String for a String and a Symbol" do
+    string_subclass = Class.new(String)
+    assert_nil(Xlsxrb::DslHelpers.sheet_name(nil))
+    assert_equal("Data", Xlsxrb::DslHelpers.sheet_name("Data"))
+    assert_equal("Data", Xlsxrb::DslHelpers.sheet_name(string_subclass.new("Data")))
+    assert_equal("Data", Xlsxrb::DslHelpers.sheet_name(:Data))
+
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.sheet_name(1) }
+    assert_equal("sheet name must be a String or a Symbol (got 1)", error.message)
+  end
+end
+
 class DslHelpersRelativeReferenceTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.relative_reference"
 

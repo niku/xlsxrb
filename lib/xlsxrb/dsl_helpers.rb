@@ -4288,6 +4288,21 @@ module Xlsxrb
       units.encode(Encoding::UTF_8)
     end
 
+    # Returns the name given to a sheet as a String, or nil if none is given.
+    #
+    # @param name [String, Symbol, nil]
+    # @return [String, nil]
+    # @raise [ArgumentError] If +name+ is of another type.
+    # @api private
+    #: (untyped name) -> String?
+    def self.sheet_name(name)
+      case name
+      when nil, String then name
+      when Symbol then name.to_s
+      else raise ArgumentError, "sheet name must be a String or a Symbol (got #{name.inspect})"
+      end
+    end
+
     # Sanitizes a worksheet name to ensure it conforms to Excel constraints within 31 characters.
     # Replaces forbidden characters (\ / ? * [ ] : and control characters),
     # replaces leading/trailing apostrophes, and replaces reserved 'History' with 'History_'.

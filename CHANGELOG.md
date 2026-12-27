@@ -2,6 +2,7 @@
 
 ### Fixed
 - A print area of several ranges (`s.print_area = "A1:B2,D1:E2"`) is written with the name of the sheet before each range in `Xlsxrb.build` and in a stream. Excel did not open a file in which only the first range had it. The print area and the print titles of a sheet with a comma in its name are read whole.
+- `sheet` in `Xlsxrb.build` and in a stream takes the name as a Symbol (`w.sheet(:Data)`), as `[]` does. It raised `NoMethodError`. A name of another type raises `ArgumentError`.
 
 ## [0.3.5] - 2026-12-27
 

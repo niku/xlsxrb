@@ -1922,7 +1922,7 @@ module Xlsxrb
     # Adds a new sheet to the workbook, makes it the current sheet, and starts streaming
     # rows into it. Rows can be written to it until the next sheet is added.
     #
-    # @param name [String, nil] Sheet name (max 31 characters).
+    # @param name [String, Symbol, nil] Sheet name (max 31 characters).
     # @param state [Symbol, String, nil] Sheet visibility state (:visible, :hidden, :very_hidden).
     # @param tab_color [String, Hash, Symbol, nil] Tab color hex string (e.g. "FF0000") or hash options.
     # @param code_name [String, Symbol, nil] Internal VBA code name of the sheet.
@@ -1932,11 +1932,11 @@ module Xlsxrb
     # @return [WorksheetProxy] The writer of the new sheet, the same object that {#[]}
     #   returns for it.
     # @api public
-    #: (?String? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetProxy) -> void } -> WorksheetProxy
+    #: (?(String | Symbol)? name, ?state: Symbol?, ?tab_color: String | Hash[Symbol, untyped] | Symbol | nil, ?code_name: String | Symbol | nil, **untyped opts) ?{ (WorksheetProxy) -> void } -> WorksheetProxy
     def sheet(name = nil, state: nil, tab_color: nil, code_name: nil, **opts)
       check_open!
       sheet_count = @sheets.size + (@current_sheet ? 1 : 0)
-      name ||= "Sheet#{sheet_count + 1}"
+      name = DslHelpers.sheet_name(name) || "Sheet#{sheet_count + 1}"
       raise ArgumentError, "Sheet name '#{name}' must be <= 31 characters, counted in UTF-16 code units as Excel does (Excel limitation)" if @strict_excel_mode && Ooxml::Utils.utf16_length(name) > 31
       raise ArgumentError, "Sheet name '#{name}' contains invalid characters (Excel limitation)" if name.match?(Elements::Worksheet.forbidden_name_chars)
       raise ArgumentError, "Sheet name '#{name}' cannot start or end with an apostrophe (Excel limitation)" if @strict_excel_mode && (name.start_with?("'") || name.end_with?("'"))
