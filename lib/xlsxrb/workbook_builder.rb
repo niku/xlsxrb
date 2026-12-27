@@ -595,7 +595,7 @@ module Xlsxrb
     # @param props [Hash, Elements::CoreProperties]
     # @return [void]
     # @api public
-    #: (Hash[Symbol, untyped] | Elements::CoreProperties props) -> void
+    #: (Hash[Symbol, untyped] | Elements::CoreProperties | nil props) -> void
     def core_properties=(props)
       check_open!
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
@@ -631,7 +631,7 @@ module Xlsxrb
     # @param props [Hash, Elements::AppProperties]
     # @return [void]
     # @api public
-    #: (Hash[Symbol, untyped] | Elements::AppProperties props) -> void
+    #: (Hash[Symbol, untyped] | Elements::AppProperties | nil props) -> void
     def app_properties=(props)
       check_open!
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})

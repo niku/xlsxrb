@@ -345,8 +345,8 @@ module Xlsxrb
     # @param props [Hash, Elements::CoreProperties]
     # @return [void]
     # @api public
-    # : (Hash[Symbol, untyped] | Elements::CoreProperties props) -> void
-    def core_properties=: (Hash[Symbol, untyped] | Elements::CoreProperties props) -> void
+    # : (Hash[Symbol, untyped] | Elements::CoreProperties | nil props) -> void
+    def core_properties=: (Hash[Symbol, untyped] | Elements::CoreProperties | nil props) -> void
 
     # Configures or queries extended application metadata properties.
     #
@@ -366,8 +366,8 @@ module Xlsxrb
     # @param props [Hash, Elements::AppProperties]
     # @return [void]
     # @api public
-    # : (Hash[Symbol, untyped] | Elements::AppProperties props) -> void
-    def app_properties=: (Hash[Symbol, untyped] | Elements::AppProperties props) -> void
+    # : (Hash[Symbol, untyped] | Elements::AppProperties | nil props) -> void
+    def app_properties=: (Hash[Symbol, untyped] | Elements::AppProperties | nil props) -> void
 
     # Adds a custom document property.
     #

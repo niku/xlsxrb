@@ -1009,7 +1009,7 @@ module Xlsxrb
       # @param opts [Hash] Additional sparkline options.
       # @return [void]
       # @api public
-      #: (sparklines: Array[String | Hash[Symbol, untyped]], ?type: Symbol?, **untyped opts) -> void
+      #: (sparklines: Array[String | Hash[Symbol, untyped] | Elements::Sparkline], ?type: Symbol?, **untyped opts) -> void
       def sparkline_group(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1078,7 +1078,7 @@ module Xlsxrb
       # @param opts [Hash, Elements::SheetProperties]
       # @return [void]
       # @api public
-      #: (Hash[Symbol, untyped] | Elements::SheetProperties opts) -> void
+      #: (Hash[Symbol, untyped] | Elements::SheetProperties | nil opts) -> void
       def sheet_properties=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1135,7 +1135,7 @@ module Xlsxrb
       # @param opts [Elements::FreezePane, Hash, nil] Freeze pane options.
       # @return [void]
       # @api public
-      #: (Elements::FreezePane | Hash[Symbol, untyped] | nil opts) -> void
+      #: (Elements::FreezePane | Hash[Symbol | String, untyped] | nil opts) -> void
       def freeze_pane=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1228,7 +1228,7 @@ module Xlsxrb
       # @param opts [Elements::SplitPane, Hash, nil] Split pane options.
       # @return [void]
       # @api public
-      #: (Elements::SplitPane | Hash[Symbol, untyped] | nil opts) -> void
+      #: (Elements::SplitPane | Hash[Symbol | String, untyped] | nil opts) -> void
       def split_pane=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1272,7 +1272,7 @@ module Xlsxrb
       # @param opts [Elements::Selection, Array<Elements::Selection, Hash>, Hash, nil]
       # @return [void]
       # @api public
-      #: (Elements::Selection | Array[Elements::Selection | Hash[Symbol, untyped]] | Hash[Symbol, untyped] | nil opts) -> void
+      #: (Elements::Selection | Array[Elements::Selection | Hash[Symbol | String, untyped]] | Hash[Symbol | String, untyped] | nil opts) -> void
       def selection=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1335,7 +1335,7 @@ module Xlsxrb
       # @param opts [Hash, Elements::PageSetup]
       # @return [void]
       # @api public
-      #: (Hash[Symbol, untyped] | Elements::PageSetup opts) -> void
+      #: (Hash[Symbol, untyped] | Elements::PageSetup | nil opts) -> void
       def page_setup=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1363,7 +1363,7 @@ module Xlsxrb
       # @param opts [Hash, Elements::HeaderFooter]
       # @return [void]
       # @api public
-      #: (Hash[Symbol, untyped] | Elements::HeaderFooter opts) -> void
+      #: (Hash[Symbol, untyped] | Elements::HeaderFooter | nil opts) -> void
       def header_footer=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1388,7 +1388,7 @@ module Xlsxrb
       # @param opts [Hash, Elements::PrintOptions]
       # @return [void]
       # @api public
-      #: (Hash[Symbol, untyped] | Elements::PrintOptions opts) -> void
+      #: (Hash[Symbol, untyped] | Elements::PrintOptions | nil opts) -> void
       def print_options=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1512,7 +1512,7 @@ module Xlsxrb
       # @param opts [Hash, Elements::SheetView]
       # @return [void]
       # @api public
-      #: (Hash[Symbol, untyped] | Elements::SheetView opts) -> void
+      #: (Hash[Symbol, untyped] | Elements::SheetView | nil opts) -> void
       def sheet_view=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1536,7 +1536,7 @@ module Xlsxrb
       # @param opts [Hash, Elements::SheetFormat]
       # @return [void]
       # @api public
-      #: (Hash[Symbol, untyped] | Elements::SheetFormat opts) -> void
+      #: (Hash[Symbol, untyped] | Elements::SheetFormat | nil opts) -> void
       def sheet_format=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1822,7 +1822,7 @@ module Xlsxrb
       # @param spec [Elements::PhoneticProperties, Hash, Integer, nil] Options hash or font ID integer.
       # @return [Elements::PhoneticProperties, Hash[Symbol, untyped], Integer, nil]
       # @api public
-      #: (Elements::PhoneticProperties | Hash[Symbol, untyped] | Integer | nil spec) -> (Elements::PhoneticProperties | Hash[Symbol, untyped] | Integer | nil)
+      #: (Elements::PhoneticProperties | Hash[Symbol | String, untyped] | Integer | nil spec) -> (Elements::PhoneticProperties | Hash[Symbol | String, untyped] | Integer | nil)
       def phonetic_properties=(spec)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2273,7 +2273,7 @@ module Xlsxrb
     # @param props [Hash, Elements::CoreProperties]
     # @return [void]
     # @api public
-    #: (Hash[Symbol, untyped] | Elements::CoreProperties props) -> void
+    #: (Hash[Symbol, untyped] | Elements::CoreProperties | nil props) -> void
     def core_properties=(props)
       check_open!
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
@@ -2309,7 +2309,7 @@ module Xlsxrb
     # @param props [Hash, Elements::AppProperties]
     # @return [void]
     # @api public
-    #: (Hash[Symbol, untyped] | Elements::AppProperties props) -> void
+    #: (Hash[Symbol, untyped] | Elements::AppProperties | nil props) -> void
     def app_properties=(props)
       check_open!
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})

@@ -72,9 +72,14 @@ class ExcelInputTest < Test::Unit::TestCase
   def assert_refused(*messages, &block)
     both = [->(**options, &sheet) { Xlsxrb.build(**options, &sheet) }, ->(**options, &sheet) { Xlsxrb.write(StringIO.new, **options, &sheet) }]
     both.each do |run|
-      warnings = capture_warnings { run.call { |w| w.sheet("S") { |s| block.call(s, w) } } }
-      assert_equal(messages.map { |message| "[Xlsxrb DEPRECATION] #{message}#{ENDING}" }, warnings.lines(chomp: true).map { |line| line.sub(/\A.*?: warning: /, "") })
-      assert_equal("", capture_warnings { run.call(strict_excel_mode: false) { |w| w.sheet("S") { |s| block.call(s, w) } } })
+      strict, lenient = [{}, { strict_excel_mode: false }].map do |options|
+        warnings = capture_warnings { run.call(**options) { |w| w.sheet("S") { |s| block.call(s, w) } } }
+        lines = warnings.lines(chomp: true).map { |line| line.sub(/\A.*?: warning: /, "") }
+        # RBS runtime checks read the deprecated attributes of the values they check, which warns too.
+        defined?(RBS::Test) ? lines.select { |line| line.end_with?(ENDING) } : lines
+      end
+      assert_equal(messages.map { |message| "[Xlsxrb DEPRECATION] #{message}#{ENDING}" }, strict)
+      assert_equal([], lenient)
     end
   end
 

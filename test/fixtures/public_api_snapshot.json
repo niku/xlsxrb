@@ -11076,7 +11076,7 @@
     "Xlsxrb::StreamWriter#app_properties=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Elements::AppProperties props) -> void"
+        "(Hash[Symbol, untyped] | Elements::AppProperties | nil props) -> void"
       ],
       "deprecated": false
     },
@@ -11156,7 +11156,7 @@
     "Xlsxrb::StreamWriter#core_properties=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Elements::CoreProperties props) -> void"
+        "(Hash[Symbol, untyped] | Elements::CoreProperties | nil props) -> void"
       ],
       "deprecated": false
     },
@@ -11495,7 +11495,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#freeze_pane=": {
       "kind": "method",
       "signatures": [
-        "(Elements::FreezePane | Hash[Symbol, untyped] | nil opts) -> void"
+        "(Elements::FreezePane | Hash[Symbol | String, untyped] | nil opts) -> void"
       ],
       "deprecated": false
     },
@@ -11524,7 +11524,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#header_footer=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Elements::HeaderFooter opts) -> void"
+        "(Hash[Symbol, untyped] | Elements::HeaderFooter | nil opts) -> void"
       ],
       "deprecated": false
     },
@@ -11639,7 +11639,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#page_setup=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Elements::PageSetup opts) -> void"
+        "(Hash[Symbol, untyped] | Elements::PageSetup | nil opts) -> void"
       ],
       "deprecated": false
     },
@@ -11653,7 +11653,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#phonetic_properties=": {
       "kind": "method",
       "signatures": [
-        "(Elements::PhoneticProperties | Hash[Symbol, untyped] | Integer | nil spec) -> (Elements::PhoneticProperties | Hash[Symbol, untyped] | Integer | nil)"
+        "(Elements::PhoneticProperties | Hash[Symbol | String, untyped] | Integer | nil spec) -> (Elements::PhoneticProperties | Hash[Symbol | String, untyped] | Integer | nil)"
       ],
       "deprecated": false
     },
@@ -11696,7 +11696,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#print_options=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Elements::PrintOptions opts) -> void"
+        "(Hash[Symbol, untyped] | Elements::PrintOptions | nil opts) -> void"
       ],
       "deprecated": false
     },
@@ -11761,7 +11761,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#selection=": {
       "kind": "method",
       "signatures": [
-        "(Elements::Selection | Array[Elements::Selection | Hash[Symbol, untyped]] | Hash[Symbol, untyped] | nil opts) -> void"
+        "(Elements::Selection | Array[Elements::Selection | Hash[Symbol | String, untyped]] | Hash[Symbol | String, untyped] | nil opts) -> void"
       ],
       "deprecated": false
     },
@@ -11820,7 +11820,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#sheet_format=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Elements::SheetFormat opts) -> void"
+        "(Hash[Symbol, untyped] | Elements::SheetFormat | nil opts) -> void"
       ],
       "deprecated": false
     },
@@ -11835,7 +11835,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#sheet_properties=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Elements::SheetProperties opts) -> void"
+        "(Hash[Symbol, untyped] | Elements::SheetProperties | nil opts) -> void"
       ],
       "deprecated": false
     },
@@ -11865,7 +11865,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#sheet_view=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Elements::SheetView opts) -> void"
+        "(Hash[Symbol, untyped] | Elements::SheetView | nil opts) -> void"
       ],
       "deprecated": false
     },
@@ -11894,7 +11894,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#sparkline_group": {
       "kind": "method",
       "signatures": [
-        "(sparklines: Array[String | Hash[Symbol, untyped]], ?type: Symbol?, **untyped opts) -> void"
+        "(sparklines: Array[String | Hash[Symbol, untyped] | Elements::Sparkline], ?type: Symbol?, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -11916,7 +11916,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#split_pane=": {
       "kind": "method",
       "signatures": [
-        "(Elements::SplitPane | Hash[Symbol, untyped] | nil opts) -> void"
+        "(Elements::SplitPane | Hash[Symbol | String, untyped] | nil opts) -> void"
       ],
       "deprecated": false
     },
@@ -12841,7 +12841,7 @@
     "Xlsxrb::WorkbookBuilder#app_properties=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Elements::AppProperties props) -> void"
+        "(Hash[Symbol, untyped] | Elements::AppProperties | nil props) -> void"
       ],
       "deprecated": false
     },
@@ -12907,7 +12907,7 @@
     "Xlsxrb::WorkbookBuilder#core_properties=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Elements::CoreProperties props) -> void"
+        "(Hash[Symbol, untyped] | Elements::CoreProperties | nil props) -> void"
       ],
       "deprecated": false
     },
@@ -13239,7 +13239,7 @@
     "Xlsxrb::WorksheetBuilder#freeze_pane=": {
       "kind": "method",
       "signatures": [
-        "(Elements::FreezePane | Hash[Symbol, untyped] | nil opts) -> void"
+        "(Elements::FreezePane | Hash[Symbol | String, untyped] | nil opts) -> void"
       ],
       "deprecated": false
     },
@@ -13268,7 +13268,7 @@
     "Xlsxrb::WorksheetBuilder#header_footer=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Elements::HeaderFooter opts) -> void"
+        "(Hash[Symbol, untyped] | Elements::HeaderFooter | nil opts) -> void"
       ],
       "deprecated": false
     },
@@ -13383,7 +13383,7 @@
     "Xlsxrb::WorksheetBuilder#page_setup=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Elements::PageSetup opts) -> void"
+        "(Hash[Symbol, untyped] | Elements::PageSetup | nil opts) -> void"
       ],
       "deprecated": false
     },
@@ -13397,7 +13397,7 @@
     "Xlsxrb::WorksheetBuilder#phonetic_properties=": {
       "kind": "method",
       "signatures": [
-        "(Elements::PhoneticProperties | Hash[Symbol, untyped] | Integer | nil spec) -> (Elements::PhoneticProperties | Hash[Symbol, untyped] | Integer | nil)"
+        "(Elements::PhoneticProperties | Hash[Symbol | String, untyped] | Integer | nil spec) -> (Elements::PhoneticProperties | Hash[Symbol | String, untyped] | Integer | nil)"
       ],
       "deprecated": false
     },
@@ -13440,7 +13440,7 @@
     "Xlsxrb::WorksheetBuilder#print_options=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Elements::PrintOptions opts) -> void"
+        "(Hash[Symbol, untyped] | Elements::PrintOptions | nil opts) -> void"
       ],
       "deprecated": false
     },
@@ -13505,7 +13505,7 @@
     "Xlsxrb::WorksheetBuilder#selection=": {
       "kind": "method",
       "signatures": [
-        "(Elements::Selection | Array[Elements::Selection | Hash[Symbol, untyped]] | Hash[Symbol, untyped] | nil opts) -> void"
+        "(Elements::Selection | Array[Elements::Selection | Hash[Symbol | String, untyped]] | Hash[Symbol | String, untyped] | nil opts) -> void"
       ],
       "deprecated": false
     },
@@ -13564,7 +13564,7 @@
     "Xlsxrb::WorksheetBuilder#sheet_format=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Elements::SheetFormat opts) -> void"
+        "(Hash[Symbol, untyped] | Elements::SheetFormat | nil opts) -> void"
       ],
       "deprecated": false
     },
@@ -13579,7 +13579,7 @@
     "Xlsxrb::WorksheetBuilder#sheet_properties=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Elements::SheetProperties opts) -> void"
+        "(Hash[Symbol, untyped] | Elements::SheetProperties | nil opts) -> void"
       ],
       "deprecated": false
     },
@@ -13609,7 +13609,7 @@
     "Xlsxrb::WorksheetBuilder#sheet_view=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Elements::SheetView opts) -> void"
+        "(Hash[Symbol, untyped] | Elements::SheetView | nil opts) -> void"
       ],
       "deprecated": false
     },
@@ -13638,7 +13638,7 @@
     "Xlsxrb::WorksheetBuilder#sparkline_group": {
       "kind": "method",
       "signatures": [
-        "(sparklines: Array[String | Hash[Symbol, untyped]], ?type: Symbol?, **untyped opts) -> void"
+        "(sparklines: Array[String | Hash[Symbol, untyped] | Elements::Sparkline], ?type: Symbol?, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -13660,7 +13660,7 @@
     "Xlsxrb::WorksheetBuilder#split_pane=": {
       "kind": "method",
       "signatures": [
-        "(Elements::SplitPane | Hash[Symbol, untyped] | nil opts) -> void"
+        "(Elements::SplitPane | Hash[Symbol | String, untyped] | nil opts) -> void"
       ],
       "deprecated": false
     },
