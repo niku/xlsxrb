@@ -708,6 +708,8 @@ module Xlsxrb
 
       NO_AXIS_CHARTS: untyped
 
+      # The charts that have a series axis. The schema lets a contour chart (surfaceChart) go without
+      # it, and Excel does not open such a file.
       THREE_AXIS_CHARTS: untyped
 
       GROUPING_CHARTS: untyped

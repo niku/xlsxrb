@@ -330,6 +330,34 @@ class ExcelRulesTest < Test::Unit::TestCase
     assert_include(rules(io.string), :threaded_comment_person)
   end
 
+  test "a chart without an axis it uses, and a surface or contour chart without a series axis, are reported" do
+    %i[surface surface3d].each do |type|
+      definition = lambda do |w|
+        w.sheet("S") do |s|
+          s.row(["a", 1, 2])
+          s.chart(type, series: [{ categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1" }, { categories: "S!$A$1:$A$1", values: "S!$C$1:$C$1" }])
+        end
+      end
+      built = Xlsxrb.write(Xlsxrb.build(&definition))
+      [built, Xlsxrb.write(&definition), Xlsxrb.write(Xlsxrb.load(StringIO.new(built)))].each { |data| assert_no_violations(data, type.inspect) }
+
+      parts = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(built)).read_all
+      check = lambda do |pattern|
+        changed = parts.merge("xl/charts/chart1.xml" => parts.fetch("xl/charts/chart1.xml").gsub(pattern, ""))
+        assert_not_equal(parts, changed)
+        io = StringIO.new
+        Xlsxrb::Ooxml::ZipWriter.open(io) { |zip| changed.each { |name, xml| zip.add_entry(name, xml) } }
+        rules(io.string)
+      end
+      loaded = Xlsxrb.load(StringIO.new(built)).sheets.first.charts.first.to_h
+      assert_equal([nil, nil], loaded[:series].map { |series| series[:secondary_axis] })
+      # The axis, the axis and its use, and an axis that every chart has.
+      assert_equal([:chart_axes], check.call(%r{<c:serAx>.*</c:serAx>}))
+      assert_equal([:chart_axes], check.call(%r{<c:serAx>.*</c:serAx>|<c:axId val="3"/>}))
+      assert_equal([:chart_axes], check.call(%r{<c:valAx>.*</c:valAx>}))
+    end
+  end
+
   test "inverted twoCellAnchor drawing coordinates are reported" do
     data = Xlsxrb.write do |w|
       w.sheet("Charts") do |s|

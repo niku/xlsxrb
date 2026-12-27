@@ -1188,6 +1188,8 @@ module Xlsxrb
         CHART_TYPES = %w[barChart lineChart pieChart areaChart scatterChart doughnutChart radarChart
                          bar3DChart line3DChart pie3DChart area3DChart surfaceChart surface3DChart stockChart bubbleChart
                          ofPieChart].freeze
+        # The charts whose third axis is the series axis, and not a secondary value axis.
+        SERIES_AXIS_CHARTS = %w[surfaceChart surface3DChart].freeze
 
         def chart_type
           return "comboChart" if @chart_types && @chart_types.uniq.size > 1
@@ -1575,7 +1577,7 @@ module Xlsxrb
             val = attributes["val"]
             if @inside_val_ax
               @is_secondary_val_ax = val == "3" || @val_ax_count > 1
-            elsif @current_chart_series && val == "3"
+            elsif @current_chart_series && val == "3" && !SERIES_AXIS_CHARTS.include?(@current_chart_type)
               @current_chart_series.each { |s| s[:secondary_axis] = true }
             end
           when "grouping"

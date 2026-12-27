@@ -2261,7 +2261,9 @@ module Xlsxrb
       VALUELESS_COLOR_TRANSFORMS = %w[comp inv gray gamma invGamma].freeze
 
       NO_AXIS_CHARTS = %w[pieChart doughnutChart pie3DChart ofPieChart].freeze
-      THREE_AXIS_CHARTS = %w[surface3DChart].freeze
+      # The charts that have a series axis. The schema lets a contour chart (surfaceChart) go without
+      # it, and Excel does not open such a file.
+      THREE_AXIS_CHARTS = %w[surfaceChart surface3DChart].freeze
       GROUPING_CHARTS = %w[barChart lineChart areaChart bar3DChart line3DChart area3DChart].freeze
 
       private

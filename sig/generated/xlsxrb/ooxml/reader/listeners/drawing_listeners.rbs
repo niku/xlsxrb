@@ -454,6 +454,9 @@ module Xlsxrb
 
         CHART_TYPES: untyped
 
+        # The charts whose third axis is the series axis, and not a secondary value axis.
+        SERIES_AXIS_CHARTS: untyped
+
         def chart_type: () -> untyped
 
         def initialize: () -> untyped
