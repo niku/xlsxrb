@@ -21,6 +21,17 @@ class WriterTest < Test::Unit::TestCase
     end
   end
 
+  test "both writers of cell text escape and encode it alike" do
+    expected = {
+      "plain text\t1\n2\r3\x7F" => "plain text\t1\n2\r3\x7F", "a&b" => "a&amp;b", "<" => "&lt;", ">" => "&gt;", '"' => "&quot;", "'" => "&apos;",
+      "\0" => "_x0000_", "\b" => "_x0008_", "\v" => "_x000B_", "\f" => "_x000C_", "\x0E" => "_x000E_", "\x1F" => "_x001F_",
+      "_x0041_" => "_x005F_x0041_", "_x" => "_x", "é&" => "é&amp;", "é".b => "é", "a".b => "a", "a\uFFFE" => "a_xFFFE_", 12 => "12"
+    }
+    [Xlsxrb::Ooxml::WorksheetWriter, Xlsxrb::Ooxml::WorkbookWriter].each do |writer|
+      expected.each { |text, xml| assert_equal(xml, writer.allocate.send(:escape_text, text), "#{writer}: #{text.inspect}") }
+    end
+  end
+
   test "a cell is written under its own reference" do
     write = lambda do |row_index, column_index|
       cell = Xlsxrb::Elements::Cell.new(row_index: row_index, column_index: column_index, value: 1)

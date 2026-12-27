@@ -156,6 +156,10 @@ module Xlsxrb
         str.match?(ESCAPE_RE) ? str.gsub(ESCAPE_RE, ESCAPE_MAP) : str
       end
 
+      # What an ASCII text must contain for encode_xstring or the escaping to change it. The writers
+      # of cell text check for it first, as nearly no text has any of it.
+      ASCII_TEXT_TO_ENCODE_RE = /[&<>"'\x00-\x08\x0B\x0C\x0E-\x1F]|_x/
+
       XSTRING_ENCODE_RE = /_(?=x\h{4}_)|[^\x09\x0A\x0D\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/
       private_constant :XSTRING_ENCODE_RE
 

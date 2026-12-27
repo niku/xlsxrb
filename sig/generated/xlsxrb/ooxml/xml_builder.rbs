@@ -68,6 +68,10 @@ module Xlsxrb
       # : (untyped value) -> String
       def self.escape: (untyped value) -> String
 
+      # What an ASCII text must contain for encode_xstring or the escaping to change it. The writers
+      # of cell text check for it first, as nearly no text has any of it.
+      ASCII_TEXT_TO_ENCODE_RE: ::Regexp
+
       XSTRING_ENCODE_RE: ::Regexp
 
       # Encodes cell text as ISO/IEC 29500-1 ST_Xstring, the inverse of the _xHHHH_ part

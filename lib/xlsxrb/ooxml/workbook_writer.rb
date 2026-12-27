@@ -1514,6 +1514,8 @@ module Xlsxrb
       # written, then escapes the XML special characters.
       def escape_text(value)
         str = value.to_s
+        return str if str.ascii_only? && !str.match?(XmlBuilder::ASCII_TEXT_TO_ENCODE_RE)
+
         str = str.dup.force_encoding(Encoding::UTF_8) if str.encoding == Encoding::BINARY
         # Most text has neither; the checks cost less than encode_xstring's own.
         str = XmlBuilder.encode_xstring(str) if str.include?("_x") || str.match?(INVALID_XML_CHARS_RE)
