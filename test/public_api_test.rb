@@ -1377,6 +1377,7 @@ class PublicApiTest < Test::Unit::TestCase
           w.calculation_properties = on[0]
           assert_equal([on[0], true], [w.calculation_properties, w.calculation_properties.full_calculation_on_load?])
           w.calculation_properties = { "full_calculation_on_load" => false }
+          assert_nil(w.calculation_properties = nil)
           assert_nil(w.calculation_properties(full_calculation_on_load: true))
           assert_nil(w.calculation_properties = nil)
           assert_equal(types::CalculationProperties.new, w.calculation_properties)
@@ -1393,7 +1394,7 @@ class PublicApiTest < Test::Unit::TestCase
             assert_nil(s.public_send(:sheet_calculation_properties=, nil))
             assert_nil(s.sheet_calculation_properties)
             assert_nil(s.sheet_calculation_properties(full_calculation_on_load: false))
-            assert_nil(s.sheet_calculation_properties(full_calculation_on_load: true))
+            assert_nil(s.public_send(:sheet_calculation_properties=, nil))
           end
           assert_equal("", quiet) unless defined?(RBS::Test)
           assert_deprecated("#{proxy}#sheet_calc_properties is deprecated and will be removed in 0.4.0; use sheet_calculation_properties.") { assert_nil(s.sheet_calc_properties(full_calculation_on_load: true)) }
@@ -4852,8 +4853,7 @@ class PublicApiTest < Test::Unit::TestCase
     # 1. Via Xlsxrb.build
     wb_built = Xlsxrb.build do |w|
       w.sheet("Formatted") do |s|
-        s.sheet_format(default_row_height: 24.5, default_column_width: 18.0)
-        s.sheet_format(outline_level_row: 2)
+        s.sheet_format(default_row_height: 24.5, default_column_width: 18.0, outline_level_row: 2)
         s.row(["Header 1", "Header 2"])
       end
     end
@@ -5347,6 +5347,7 @@ class PublicApiTest < Test::Unit::TestCase
         assert_nil(s.sheet_calculation_properties = nil)
         assert_nil s.sheet_calculation_properties
         assert_equal calc_hash, s.send(:sheet_calculation_properties=, calc_hash)
+        s.sheet_calculation_properties = nil
         assert_nil s.sheet_calculation_properties(full_calculation_on_load: false)
         assert_false(s.sheet_calculation_properties.full_calculation_on_load?)
         assert_equal({}, (s.sheet_calculation_properties = {}))
@@ -5513,6 +5514,7 @@ class PublicApiTest < Test::Unit::TestCase
         assert_nil(s.sheet_calculation_properties = nil)
         assert_nil s.sheet_calculation_properties
         assert_equal calc_hash, s.send(:sheet_calculation_properties=, calc_hash)
+        s.sheet_calculation_properties = nil
         assert_nil s.sheet_calculation_properties(full_calculation_on_load: false)
         assert_false(s.sheet_calculation_properties.full_calculation_on_load?)
         assert_equal({}, (s.sheet_calculation_properties = {}))
@@ -5528,9 +5530,9 @@ class PublicApiTest < Test::Unit::TestCase
         assert_nil s.print_titles
         s.print_titles = { columns: "A:B" }
         assert_equal Xlsxrb::Elements::PrintTitles.new(columns: "A:B"), s.print_titles
-        s.print_titles(rows: "1:1")
+        without_warnings { s.print_titles(rows: "1:1") }
         assert_equal Xlsxrb::Elements::PrintTitles.new(rows: "1:1", columns: "A:B"), s.print_titles
-        s.print_titles = Xlsxrb::Elements::PrintTitles.new(rows: "2:2")
+        without_warnings { s.print_titles = Xlsxrb::Elements::PrintTitles.new(rows: "2:2") }
         assert_equal Xlsxrb::Elements::PrintTitles.new(rows: "2:2", columns: "A:B"), s.print_titles
         assert_nil(s.print_titles = nil)
         assert_nil s.print_titles
@@ -6495,8 +6497,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.data_validation("A1:A10") { |v| v.list = %w[X Y] }
         s.sheet_protection(sheet: true)
         s.selection("B2:C5")
-        s.sheet_properties(tab_color: "FF0000")
-        s.sheet_properties(enable_format_conditions_calculation: true)
+        s.sheet_properties(tab_color: "FF0000", enable_format_conditions_calculation: true)
         s.print_options(grid_lines: true)
         s.sheet_view(show_grid_lines: false)
       end
@@ -8107,7 +8108,7 @@ class PublicApiTest < Test::Unit::TestCase
       Xlsxrb.write(StringIO.new) do |w|
         w.workbook_properties(date1904: true)
         w.sheet("S1") { |s| s.row([Date.new(2026, 1, 1)]) }
-        w.workbook_properties(date1904: true, code_name: "Book")
+        without_warnings { w.workbook_properties(date1904: true, code_name: "Book") }
         w.workbook_properties = { date1904: true, code_name: "Book2" }
         assert_equal("Book2", w.workbook_properties.code_name)
       end

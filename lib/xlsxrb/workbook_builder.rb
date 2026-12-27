@@ -39,6 +39,7 @@ module Xlsxrb
       @seen_table_display_names = {}
       @styles = {}
       @named_cell_styles = []
+      @settings = DslHelpers::Settings.new # The settings given so far
       @core_properties = {}
       @app_properties = {}
       @custom_properties = []
@@ -274,6 +275,7 @@ module Xlsxrb
       validated = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, opts)
       Elements::Enums.normalize_input!(:update_links, validated[:update_links], name: :update_links) if validated.key?(:update_links)
       @workbook_properties.merge!(validated)
+      @settings.called(:workbook_properties)
       nil
     end
 
@@ -289,6 +291,7 @@ module Xlsxrb
       validated = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, h)
       Elements::Enums.normalize_input!(:update_links, validated[:update_links], name: :update_links) if validated.key?(:update_links)
       @workbook_properties = validated
+      @settings.assigned(:workbook_properties, props)
       nil
     end
 
@@ -310,6 +313,7 @@ module Xlsxrb
       @workbook_view.merge!(validated)
       @active_sheet = validated[:active_sheet_index] if validated.key?(:active_sheet_index)
       @first_sheet = validated[:first_sheet_index] if validated.key?(:first_sheet_index)
+      @settings.called(:workbook_view)
       nil
     end
 
@@ -326,6 +330,7 @@ module Xlsxrb
       @workbook_view = validated
       @active_sheet = @workbook_view[:active_sheet_index]
       @first_sheet = @workbook_view[:first_sheet_index]
+      @settings.assigned(:workbook_view, view)
       nil
     end
 
@@ -344,6 +349,7 @@ module Xlsxrb
 
       check_open!
       @calc_properties.merge!(DslHelpers.validate_renamed_keywords(Elements::CalculationProperties, opts, "calculation_properties"))
+      @settings.called(:calculation_properties)
       nil
     end
 
@@ -356,6 +362,7 @@ module Xlsxrb
     def calculation_properties=(props)
       check_open!
       @calc_properties = DslHelpers.validate_renamed_keywords(Elements::CalculationProperties, props, "calculation_properties=")
+      @settings.assigned(:calculation_properties, props)
       nil
     end
 
@@ -541,6 +548,7 @@ module Xlsxrb
       else
         check_open!
         @workbook_protection = DslHelpers.normalize_workbook_protection(opts)
+        @settings.called(:workbook_protection)
         nil
       end
     end
@@ -554,6 +562,7 @@ module Xlsxrb
     def workbook_protection=(opts)
       check_open!
       @workbook_protection = opts.is_a?(Elements::MetadataRecord) ? opts.to_h : (opts && DslHelpers.normalize_workbook_protection(opts))
+      @settings.assigned(:workbook_protection, opts)
     end
 
     # Configures or queries Dublin Core document metadata properties.
@@ -574,6 +583,7 @@ module Xlsxrb
       validated[:created] = Elements::CoreProperties.parse_timestamp(validated[:created], name: :created) if validated.key?(:created)
       validated[:modified] = Elements::CoreProperties.parse_timestamp(validated[:modified], name: :modified) if validated.key?(:modified)
       @core_properties.merge!(validated)
+      @settings.called(:core_properties)
       nil
     end
 
@@ -590,6 +600,7 @@ module Xlsxrb
       validated[:created] = Elements::CoreProperties.parse_timestamp(validated[:created], name: :created) if validated.key?(:created)
       validated[:modified] = Elements::CoreProperties.parse_timestamp(validated[:modified], name: :modified) if validated.key?(:modified)
       @core_properties = validated
+      @settings.assigned(:core_properties, props)
       nil
     end
 
@@ -608,6 +619,7 @@ module Xlsxrb
 
       check_open!
       @app_properties.merge!(DslHelpers.normalize_app_properties(opts))
+      @settings.called(:app_properties)
       nil
     end
 
@@ -621,6 +633,7 @@ module Xlsxrb
       check_open!
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
       @app_properties = DslHelpers.normalize_app_properties(h)
+      @settings.assigned(:app_properties, props)
       nil
     end
 

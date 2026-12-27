@@ -1705,6 +1705,9 @@ module Xlsxrb
     # : (sheet: String, ?rows: (String | Integer | Range[Integer])?, ?columns: (String | Integer | Symbol | Range[untyped])?) -> (Elements::PrintTitles | nil)
     def _sheet_print_titles: (sheet: String, ?rows: (String | Integer | Range[Integer])?, ?columns: (String | Integer | Symbol | Range[untyped])?) -> (Elements::PrintTitles | nil)
 
+    # : (Hash[Symbol, untyped] opts) -> void
+    def _sheet_print_titles=: (Hash[Symbol, untyped] opts) -> void
+
     # : (sheet: String) -> void
     def _sheet_clear_print_titles: (sheet: String) -> void
 

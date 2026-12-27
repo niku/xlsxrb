@@ -111,6 +111,7 @@ module Xlsxrb
       @current_table_index = DslHelpers::MergeRangeIndex.new
       @current_freeze_pane = nil
       @current_split_pane = nil
+      @current_settings = DslHelpers::Settings.new # The settings given for the sheet so far
       @current_selection = nil
       @current_page_margins = nil
       @current_page_setup = {}
@@ -147,6 +148,7 @@ module Xlsxrb
       @time_like_style_ids = {} # cell style id or column style name => style id for Time-like values, see time_like_style_id
       # Workbook-level settings
       @defined_names = []
+      @settings = DslHelpers::Settings.new # The settings given for the workbook so far
       @core_properties = {}
       @app_properties = {}
       @custom_properties = []
@@ -268,6 +270,7 @@ module Xlsxrb
       Elements::Enums.normalize_input!(:update_links, validated[:update_links], name: :update_links) if validated.key?(:update_links)
       check_date1904_before_sheets!(validated.fetch(:date1904, @workbook_properties[:date1904]))
       @workbook_properties.merge!(validated)
+      @settings.called(:workbook_properties)
       nil
     end
 
@@ -285,6 +288,7 @@ module Xlsxrb
       Elements::Enums.normalize_input!(:update_links, validated[:update_links], name: :update_links) if validated.key?(:update_links)
       check_date1904_before_sheets!(validated[:date1904])
       @workbook_properties = validated
+      @settings.assigned(:workbook_properties, props)
       nil
     end
 
@@ -306,6 +310,7 @@ module Xlsxrb
       @workbook_view.merge!(validated)
       @active_sheet = validated[:active_sheet_index] if validated.key?(:active_sheet_index)
       @first_sheet = validated[:first_sheet_index] if validated.key?(:first_sheet_index)
+      @settings.called(:workbook_view)
       nil
     end
 
@@ -322,6 +327,7 @@ module Xlsxrb
       @workbook_view = validated
       @active_sheet = @workbook_view[:active_sheet_index]
       @first_sheet = @workbook_view[:first_sheet_index]
+      @settings.assigned(:workbook_view, view)
       nil
     end
 
@@ -340,6 +346,7 @@ module Xlsxrb
 
       check_open!
       @calc_properties.merge!(DslHelpers.validate_renamed_keywords(Elements::CalculationProperties, opts, "calculation_properties"))
+      @settings.called(:calculation_properties)
       nil
     end
 
@@ -352,6 +359,7 @@ module Xlsxrb
     def calculation_properties=(props)
       check_open!
       @calc_properties = DslHelpers.validate_renamed_keywords(Elements::CalculationProperties, props, "calculation_properties=")
+      @settings.assigned(:calculation_properties, props)
       nil
     end
 
@@ -1178,7 +1186,7 @@ module Xlsxrb
         if opts.nil?
           @writer.__send__(:_sheet_clear_print_titles, sheet: @sheet_name)
         else
-          @writer.__send__(:_sheet_print_titles, **opts.to_h, sheet: @sheet_name)
+          @writer.__send__(:_sheet_print_titles=, opts.to_h)
         end
         opts
       end
@@ -2030,6 +2038,7 @@ module Xlsxrb
       @current_row_writer.strict_excel_mode = @strict_excel_mode
       @current_row_writer.instance_variable_set(:@started, true)
 
+      @current_settings = DslHelpers::Settings.new
       @current_columns = []
       @current_column_style_names = {} # column index => style name, for date style variants
       @current_charts = []
@@ -2205,6 +2214,7 @@ module Xlsxrb
       else
         check_open!
         @workbook_protection = DslHelpers.normalize_workbook_protection(opts)
+        @settings.called(:workbook_protection)
         nil
       end
     end
@@ -2218,6 +2228,7 @@ module Xlsxrb
     def workbook_protection=(opts)
       check_open!
       @workbook_protection = opts.is_a?(Elements::MetadataRecord) ? opts.to_h : (opts && DslHelpers.normalize_workbook_protection(opts))
+      @settings.assigned(:workbook_protection, opts)
     end
 
     # Configures or queries core document properties.
@@ -2238,6 +2249,7 @@ module Xlsxrb
       validated[:created] = Elements::CoreProperties.parse_timestamp(validated[:created], name: :created) if validated.key?(:created)
       validated[:modified] = Elements::CoreProperties.parse_timestamp(validated[:modified], name: :modified) if validated.key?(:modified)
       @core_properties.merge!(validated)
+      @settings.called(:core_properties)
       nil
     end
 
@@ -2254,6 +2266,7 @@ module Xlsxrb
       validated[:created] = Elements::CoreProperties.parse_timestamp(validated[:created], name: :created) if validated.key?(:created)
       validated[:modified] = Elements::CoreProperties.parse_timestamp(validated[:modified], name: :modified) if validated.key?(:modified)
       @core_properties = validated
+      @settings.assigned(:core_properties, props)
       nil
     end
 
@@ -2272,6 +2285,7 @@ module Xlsxrb
 
       check_open!
       @app_properties.merge!(DslHelpers.normalize_app_properties(opts))
+      @settings.called(:app_properties)
       nil
     end
 
@@ -2285,6 +2299,7 @@ module Xlsxrb
       check_open!
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
       @app_properties = DslHelpers.normalize_app_properties(h)
+      @settings.assigned(:app_properties, props)
       nil
     end
 
@@ -2644,6 +2659,7 @@ module Xlsxrb
       @current_sheet_properties[:outline_properties] = props
       @current_sheet_properties[:summary_below] = props[:summary_below] unless props[:summary_below].nil?
       @current_sheet_properties[:summary_right] = props[:summary_right] unless props[:summary_right].nil?
+      @current_settings.called(:outline_properties)
       nil
     end
 
@@ -2651,7 +2667,9 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       validated = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
+      @current_settings.merged(:outline_properties, @current_sheet_properties[:outline_properties], validated)
       _sheet_outline_properties(**validated)
+      @current_settings.assigned(:outline_properties, opts)
       nil
     end
 
@@ -2744,6 +2762,7 @@ module Xlsxrb
       entry[:sort_method] = Elements::Enums.normalize_input!(:sort_method, sort_method, name: :sort_method) if sort_method
       DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
       @current_sort_state = DslHelpers.sort_state_options(entry.merge(validated))
+      @current_settings.called(:sort_state)
       nil
     end
 
@@ -2758,6 +2777,7 @@ module Xlsxrb
         DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
         @current_sort_state = DslHelpers.sort_state_options(validated)
       end
+      @current_settings.assigned(:sort_state, opts)
       nil
     end
 
@@ -2927,6 +2947,7 @@ module Xlsxrb
       end
 
       @current_freeze_pane = DslHelpers.freeze_pane_attributes(row: row, column: column, top_left_cell: top_left_cell, active_pane: active_pane)
+      @current_settings.called(:freeze_pane)
       nil
     end
 
@@ -2940,6 +2961,7 @@ module Xlsxrb
         attributes = DslHelpers.setting_attributes(Elements::FreezePane, attributes, "freeze_pane=")
         @current_freeze_pane = DslHelpers.freeze_pane_attributes(**attributes.except(:state))
       end
+      @current_settings.assigned(:freeze_pane, opts)
       nil
     end
 
@@ -2951,6 +2973,7 @@ module Xlsxrb
       end
 
       @current_split_pane = DslHelpers.split_pane_attributes(x_split: x_split, y_split: y_split, top_left_cell: top_left_cell, active_pane: active_pane)
+      @current_settings.called(:split_pane)
       nil
     end
 
@@ -2962,6 +2985,7 @@ module Xlsxrb
                             else
                               DslHelpers.split_pane_attributes(**DslHelpers.setting_attributes(Elements::SplitPane, opts, "split_pane="))
                             end
+      @current_settings.assigned(:split_pane, opts)
       nil
     end
 
@@ -3011,6 +3035,7 @@ module Xlsxrb
           left: left, right: right, top: top, bottom: bottom, header: header, footer: footer
         )
       )
+      @current_settings.called(:page_margins)
       nil
     end
 
@@ -3022,6 +3047,7 @@ module Xlsxrb
         h = opts.respond_to?(:to_h) ? opts.to_h : opts
         @current_page_margins = DslHelpers::DEFAULT_PAGE_MARGINS.merge(DslHelpers.normalize_page_margins(**h))
       end
+      @current_settings.assigned(:page_margins, opts)
       nil
     end
 
@@ -3033,6 +3059,7 @@ module Xlsxrb
       validated = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::PageSetup, opts), DslHelpers::PAGE_SETUP_ENUMS)
       @current_page_setup.merge!(validated)
       @current_sheet_properties[:fit_to_page] = true if (validated.key?(:fit_to_width) || validated.key?(:fit_to_height)) && !@current_sheet_properties.key?(:fit_to_page)
+      @current_settings.called(:page_setup)
       nil
     end
 
@@ -3040,6 +3067,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       @current_page_setup = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::PageSetup, h), DslHelpers::PAGE_SETUP_ENUMS)
+      @current_settings.assigned(:page_setup, opts)
       nil
     end
 
@@ -3048,6 +3076,7 @@ module Xlsxrb
       return Elements::HeaderFooter.new(**@current_header_footer) if opts.empty?
 
       @current_header_footer.merge!(DslHelpers.validate_strict_keywords(Elements::HeaderFooter, opts))
+      @current_settings.called(:header_footer)
       nil
     end
 
@@ -3055,6 +3084,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       @current_header_footer = DslHelpers.validate_strict_keywords(Elements::HeaderFooter, h)
+      @current_settings.assigned(:header_footer, opts)
       nil
     end
 
@@ -3063,6 +3093,7 @@ module Xlsxrb
       return Elements::PrintOptions.new(**@current_print_options) if opts.empty?
 
       @current_print_options.merge!(DslHelpers.validate_strict_keywords(Elements::PrintOptions, opts))
+      @current_settings.called(:print_options)
       nil
     end
 
@@ -3070,6 +3101,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       @current_print_options = DslHelpers.validate_strict_keywords(Elements::PrintOptions, h)
+      @current_settings.assigned(:print_options, opts)
       nil
     end
 
@@ -3079,6 +3111,7 @@ module Xlsxrb
         @current_sheet_protection ? Elements::SheetProtection.new(**@current_sheet_protection) : nil
       else
         @current_sheet_protection = DslHelpers.normalize_protection_options(opts, element_class: Elements::SheetProtection)
+        @current_settings.called(:sheet_protection)
         nil
       end
     end
@@ -3093,6 +3126,7 @@ module Xlsxrb
         h = opts.respond_to?(:to_h) ? opts.to_h : opts
         @current_sheet_protection = DslHelpers.normalize_protection_options(h, element_class: Elements::SheetProtection)
       end
+      @current_settings.assigned(:sheet_protection, opts)
       nil
     end
 
@@ -3239,6 +3273,7 @@ module Xlsxrb
       validated = DslHelpers.normalize_sheet_properties_options(opts)
       @current_sheet_properties.merge!(validated)
       @current_sheet_properties[:page_setup_properties] = (@current_sheet_properties[:page_setup_properties] || {}).merge(fit_to_page: true) if validated[:fit_to_page] && !validated.key?(:page_setup_properties)
+      @current_settings.called(:sheet_properties)
       nil
     end
 
@@ -3249,6 +3284,7 @@ module Xlsxrb
       validated = DslHelpers.normalize_sheet_properties_options(h)
       validated[:page_setup_properties] = (validated[:page_setup_properties] || {}).merge(fit_to_page: true) if validated[:fit_to_page] && !validated.key?(:page_setup_properties)
       @current_sheet_properties = validated
+      @current_settings.assigned(:sheet_properties, opts)
       nil
     end
 
@@ -3258,6 +3294,7 @@ module Xlsxrb
       return Elements::SheetView.new(**@current_sheet_view) if opts.empty?
 
       @current_sheet_view.merge!(DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::SheetView, opts), DslHelpers::SHEET_VIEW_ENUMS))
+      @current_settings.called(:sheet_view)
       nil
     end
 
@@ -3266,6 +3303,7 @@ module Xlsxrb
       check_sheet_setting_before_rows!("sheet_view=")
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       @current_sheet_view = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::SheetView, h), DslHelpers::SHEET_VIEW_ENUMS)
+      @current_settings.assigned(:sheet_view, opts)
       nil
     end
 
@@ -3275,6 +3313,7 @@ module Xlsxrb
       return Elements::SheetFormat.new(**@current_sheet_format) if opts.empty?
 
       @current_sheet_format.merge!(DslHelpers.validate_strict_keywords(Elements::SheetFormat, opts))
+      @current_settings.called(:sheet_format)
       nil
     end
 
@@ -3283,6 +3322,7 @@ module Xlsxrb
       check_sheet_setting_before_rows!("sheet_format=")
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       @current_sheet_format = DslHelpers.validate_strict_keywords(Elements::SheetFormat, h)
+      @current_settings.assigned(:sheet_format, opts)
       nil
     end
 
@@ -3388,12 +3428,14 @@ module Xlsxrb
 
       validated = DslHelpers.validate_renamed_keywords(Elements::SheetCalculationProperties, opts, "sheet_calculation_properties")
       @current_sheet_calc_pr = (@current_sheet_calc_pr || {}).merge(validated)
+      @current_settings.called(:sheet_calculation_properties)
       nil
     end
 
     def _sheet_sheet_calc_properties=(spec)
       sheet if @current_sheet.nil?
       @current_sheet_calc_pr = (DslHelpers.validate_renamed_keywords(Elements::SheetCalculationProperties, spec, "sheet_calculation_properties=") unless spec.nil?)
+      @current_settings.assigned(:sheet_calculation_properties, spec)
       spec
     end
 
@@ -3574,12 +3616,22 @@ module Xlsxrb
       parts << "#{quoted_sheet}!$#{r.sub(":", ":$")}" if r
       @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Titles" && dn[:local_sheet_name] == sheet }
       defined_name("_xlnm.Print_Titles", parts.join(","), sheet: sheet, scope: sheet)
+      @current_settings.called(:print_titles)
+      nil
+    end
+
+    #: (Hash[Symbol, untyped] opts) -> void
+    def _sheet_print_titles=(opts)
+      @current_settings.merged(:print_titles, @current_print_titles, opts)
+      _sheet_print_titles(**opts, sheet: @current_sheet)
+      @current_settings.assigned(:print_titles, opts)
       nil
     end
 
     #: (sheet: String) -> void
     def _sheet_clear_print_titles(sheet:)
       @current_print_titles = nil
+      @current_settings.assigned(:print_titles, nil)
       @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Titles" && dn[:local_sheet_name] == sheet }
       nil
     end

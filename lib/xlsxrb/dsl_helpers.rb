@@ -361,6 +361,45 @@ module Xlsxrb
       !(bottom1 < top2 || top1 > bottom2 || right1 < left2 || left1 > right2)
     end
 
+    # The settings of a sheet or a workbook that were given so far, for the settings it has one of
+    # (ADR 0050). The method of such a setting gives it, and its assignment replaces it.
+    #
+    # @api private
+    class Settings
+      #: () -> void
+      def initialize
+        @given = {} #: Hash[Symbol, bool]
+      end
+
+      # Records that the method of a setting gave it, and warns if it was given before.
+      #: (Symbol name) -> void
+      def called(name)
+        if @given[name]
+          Deprecation.warn("#{name} for a setting that is already given is deprecated; give every option in one call, " \
+                           "or replace the setting with #{name} = { ... }. It will raise ArgumentError in version 0.4.0.", uplevel: nil)
+        end
+        @given[name] = true
+      end
+
+      # Records that a setting was assigned. nil and an empty value clear it.
+      #: (Symbol name, untyped value) -> void
+      def assigned(name, value)
+        @given[name] = value && !(value.respond_to?(:empty?) && value.empty?) ? true : false
+      end
+
+      # Warns if an assignment that adds to the options +held+ of a setting keeps one that +options+
+      # does not give, and lets the method of the setting add them.
+      #: (Symbol name, Hash[Symbol, untyped]? held, Hash[Symbol, untyped] options) -> void
+      def merged(name, held, options)
+        kept = (held || Elements::EMPTY_HASH).compact.keys.select { |key| options[key].nil? }
+        unless kept.empty?
+          Deprecation.warn("#{name}= without #{kept.map { |key| "#{key}:" }.join(", ")}, which was given before, is deprecated; " \
+                           "give every option. It will replace the whole setting in version 0.4.0.", uplevel: nil)
+        end
+        @given[name] = false
+      end
+    end
+
     # 2D R-tree spatial index for disjoint 0-based [r1, c1, r2, c2] rectangles.
     # Avoids O(N^2) overlap checks across small, large (e.g. 18x18), tall, wide,
     # and mixed full-column merge layouts during build, stream write, and Workbook#valid?.
@@ -5078,7 +5117,12 @@ module Xlsxrb
     #: ((Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])? current, Hash[Symbol, untyped] selection) -> (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])
     def self.with_selection(current, selection)
       pane = selection[:pane] || :top_left
-      others = [current].flatten.compact.reject { |other| (other[:pane] || :top_left) == pane }
+      held = [current].flatten.compact
+      others = held.reject { |other| (other[:pane] || :top_left) == pane }
+      if others.size < held.size
+        Deprecation.warn("A second selection for the pane #{pane.inspect} is deprecated; give the cell and the range in one call, " \
+                         "or replace the selections with selection = { ... }. It will raise ArgumentError in version 0.4.0.", uplevel: nil)
+      end
       others.empty? ? selection : [*others, selection]
     end
 

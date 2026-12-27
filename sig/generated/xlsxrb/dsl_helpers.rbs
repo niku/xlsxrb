@@ -205,6 +205,28 @@ module Xlsxrb
     # : ([Integer, Integer, Integer, Integer] first, [Integer, Integer, Integer, Integer] second) -> bool
     def self.ranges_overlap?: ([ Integer, Integer, Integer, Integer ] first, [ Integer, Integer, Integer, Integer ] second) -> bool
 
+    # The settings of a sheet or a workbook that were given so far, for the settings it has one of
+    # (ADR 0050). The method of such a setting gives it, and its assignment replaces it.
+    #
+    # @api private
+    class Settings
+      # : () -> void
+      def initialize: () -> void
+
+      # Records that the method of a setting gave it, and warns if it was given before.
+      # : (Symbol name) -> void
+      def called: (Symbol name) -> void
+
+      # Records that a setting was assigned. nil and an empty value clear it.
+      # : (Symbol name, untyped value) -> void
+      def assigned: (Symbol name, untyped value) -> void
+
+      # Warns if an assignment that adds to the options +held+ of a setting keeps one that +options+
+      # does not give, and lets the method of the setting add them.
+      # : (Symbol name, Hash[Symbol, untyped]? held, Hash[Symbol, untyped] options) -> void
+      def merged: (Symbol name, Hash[Symbol, untyped]? held, Hash[Symbol, untyped] options) -> void
+    end
+
     # 2D R-tree spatial index for disjoint 0-based [r1, c1, r2, c2] rectangles.
     # Avoids O(N^2) overlap checks across small, large (e.g. 18x18), tall, wide,
     # and mixed full-column merge layouts during build, stream write, and Workbook#valid?.

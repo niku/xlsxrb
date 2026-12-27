@@ -1139,8 +1139,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.selection("A1")
         s.selection("C1", pane: :top_right)
         s.selection("B5", pane: :bottom_right)
-        s.selection("B2", pane: :top_left)
-        s.selection("D4:E5", pane: :bottom_right)
+        again = ["A second selection for the pane ", " is deprecated; give the cell and the range in one call, or replace the selections " \
+                                                     "with selection = { ... }. It will raise ArgumentError in version 0.4.0."]
+        assert_deprecated(again.join(":top_left")) { s.selection("B2", pane: :top_left) }
+        assert_deprecated(again.join(":bottom_right")) { s.selection("D4:E5", pane: :bottom_right) }
         expected = [top, { active_cell: "B2", sqref: "B2", pane: :top_left }, { active_cell: "D4", sqref: "D4:E5", pane: :bottom_right }]
         assert_equal(expected, s.selections.map(&:to_h))
         assert_deprecated(warning) { assert_equal(s.selections, s.selection) }
@@ -1185,6 +1187,94 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     listener = Xlsxrb::Ooxml::Reader::SheetViewListener.new
     Xlsxrb::Ooxml::XmlParser.parse(xml, listener)
     assert_equal(%w[C1 B2], listener.selections.map { |selection| selection[:active_cell] })
+  end
+
+  # Each setting that a sheet or a workbook has one of, with two sets of options.
+  SHEET_SETTINGS = {
+    outline_properties: [{ summary_below: false }, { summary_right: false }],
+    sort_state: [{ ref: "A1:A3", conditions: [{ ref: "A1:A3" }] }, { ref: "B1:B3", conditions: [{ ref: "B1:B3" }] }],
+    freeze_pane: [{ row: 1 }, { column: 1 }],
+    split_pane: [{ x_split: 100 }, { y_split: 100 }],
+    page_margins: [{ left: 1.0 }, { right: 1.0 }],
+    page_setup: [{ orientation: :landscape }, { scale: 50 }],
+    header_footer: [{ odd_header: "a" }, { odd_footer: "b" }],
+    print_options: [{ grid_lines: true }, { headings: true }],
+    print_titles: [{ rows: "1:1" }, { columns: "A:A" }],
+    sheet_protection: [{ sheet: true }, { allow_sort: true }],
+    sheet_properties: [{ tab_color: "FF0000" }, { filter_mode: false }],
+    sheet_view: [{ zoom_scale: 90 }, { show_grid_lines: false }],
+    sheet_format: [{ default_row_height: 20 }, { default_column_width: 20 }],
+    sheet_calculation_properties: [{ full_calculation_on_load: true }, { full_calculation_on_load: false }]
+  }.freeze
+  WORKBOOK_SETTINGS = {
+    workbook_properties: [{ code_name: "Book" }, { filter_privacy: true }],
+    workbook_view: [{ tab_ratio: 500 }, { show_sheet_tabs: true }],
+    calculation_properties: [{ full_calculation_on_load: true }, { full_calculation_on_load: false }],
+    workbook_protection: [{ lock_structure: true }, { lock_windows: true }],
+    core_properties: [{ title: "a" }, { subject: "b" }],
+    app_properties: [{ company: "a" }, { manager: "b" }]
+  }.freeze
+
+  test "a second call of the method of a setting warns, and an assignment replaces the setting" do
+    # sort_state takes its options by position.
+    arguments = ->(options) { options.key?(:conditions) ? [options.values, {}] : [[], options] }
+    check = lambda do |owner, name, first, second|
+      warning = "#{name} for a setting that is already given is deprecated; give every option in one call, or replace the setting with " \
+                "#{name} = { ... }. It will raise ArgumentError in version 0.4.0."
+      quiet = capture_warnings do
+        owner.public_send(name)
+        owner.public_send(name, *arguments.call(first)[0], **arguments.call(first)[1])
+        owner.public_send(name)
+      end
+      assert_equal("", quiet, name)
+      assert_deprecated(warning) { owner.public_send(name, *arguments.call(second)[0], **arguments.call(second)[1]) }
+      assert_deprecated(warning) { owner.public_send(name, *arguments.call(second)[0], **arguments.call(second)[1]) }
+
+      # The assignment after the method replaces everything and does not warn.
+      assert_equal("", capture_warnings { owner.public_send(:"#{name}=", { **first, **second }) }, name)
+      assert_deprecated(warning) { owner.public_send(name, *arguments.call(first)[0], **arguments.call(first)[1]) }
+      next if name == :outline_properties # Its assignment does not clear it until 0.4.0.
+
+      quiet = capture_warnings do
+        owner.public_send(:"#{name}=", nil)
+        owner.public_send(name, *arguments.call(second)[0], **arguments.call(second)[1])
+      end
+      assert_equal("", quiet, name)
+    end
+    block = lambda do |w|
+      WORKBOOK_SETTINGS.each { |name, (first, second)| check.call(w, name, first, second) }
+      w.sheet("S") { |s| SHEET_SETTINGS.each { |name, (first, second)| check.call(s, name, first, second) } }
+      # Each sheet has settings of its own.
+      w.sheet("T") do |s|
+        SHEET_SETTINGS.each { |name, (first, _second)| assert_equal("", capture_warnings { s.public_send(name, *arguments.call(first)[0], **arguments.call(first)[1]) }, name) }
+      end
+    end
+    Xlsxrb.build(&block)
+    Xlsxrb.write(StringIO.new, &block)
+  end
+
+  test "print_titles= and outline_properties= warn about an option they keep" do
+    message = lambda do |name, kept|
+      "#{name}= without #{kept}, which was given before, is deprecated; give every option. It will replace the whole setting in version 0.4.0."
+    end
+    block = lambda do |w|
+      w.sheet("S") do |s|
+        s.print_titles(rows: "1:1", columns: "A:A")
+        assert_deprecated(message.call(:print_titles, "columns:")) { s.print_titles = { rows: "2:2" } }
+        assert_equal({ rows: "2:2", columns: "A:A" }, s.print_titles.to_h)
+        assert_deprecated(message.call(:print_titles, "rows:, columns:")) { s.print_titles = {} }
+        assert_equal("", capture_warnings { s.print_titles = Xlsxrb::Elements::PrintTitles.new(rows: "3:3", columns: "B:B") })
+        assert_equal("", capture_warnings { s.print_titles = nil })
+        assert_equal("", capture_warnings { s.print_titles = { rows: "2:2" } })
+
+        s.outline_properties(summary_below: false, summary_right: true)
+        assert_deprecated(message.call(:outline_properties, "summary_right:")) { s.outline_properties = { summary_below: true } }
+        assert_equal([true, true], [s.outline_properties.summary_below?, s.outline_properties.summary_right?])
+        assert_equal("", capture_warnings { s.outline_properties = { summary_below: false, summary_right: false } })
+      end
+    end
+    Xlsxrb.build(&block)
+    Xlsxrb.write(StringIO.new, &block)
   end
 
   test "print_titles in generate API" do
@@ -1282,8 +1372,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.row([1, 2])
         s.print_area = "A1:B2"
         s.print_titles(rows: "1:1")
-        s.print_titles(columns: expected_cols)
-        s.print_titles(rows: 1..2)
+        without_warnings { s.print_titles(columns: expected_cols) }
+        without_warnings { s.print_titles(rows: 1..2) }
         live_build_pt = s.print_titles
       end
     end
@@ -1310,9 +1400,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
           s.print_area = "A1:B2"
           s.print_titles(rows: "1:1")
           live_stream_first = s.print_titles
-          s.print_titles(columns: expected_cols)
+          without_warnings { s.print_titles(columns: expected_cols) }
           live_stream_merged = s.print_titles
-          s.print_titles(rows: 1..2)
+          without_warnings { s.print_titles(rows: 1..2) }
           live_stream_updated = s.print_titles
         end
       end
