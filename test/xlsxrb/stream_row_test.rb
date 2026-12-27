@@ -34,6 +34,26 @@ class StreamRowTest < Test::Unit::TestCase
     assert_equal([[nil, 1], [1]], rows.map { |row| row.cells.map(&:value) })
   end
 
+  test "fast_create sets what new sets" do
+    state = ->(row) { row.instance_variables.to_h { |name| [name, row.instance_variable_get(name)] } }
+    options = {
+      prefix: "x:", height: 22.5, hidden: true, custom_height: false, outline_level: 1, style_index: 2, styles: { 2 => {} },
+      date1904: true, collapsed: true, pad_empty_cells: true, shared_formulas: { 0 => {} }, type_cast: true
+    }
+    others = { hidden: false, custom_height: true, collapsed: false }
+    ["\u3042".b, "\u3042"].each do |xml|
+      required = { index: 7, xml_bytes: xml, from: 1, to: 2, shared_strings: ["s"] }
+      [{}, options, { **options, **others }].each do |given|
+        # fast_create turns any value of these three into true or false.
+        loose = given.merge(given.slice(:date1904, :pad_empty_cells, :type_cast).transform_values { 1 })
+        created = state.call(Xlsxrb::StreamRow.fast_create(*required.values, *loose.values))
+        assert_equal(state.call(Xlsxrb::StreamRow.new(**required, **given)), created)
+        assert_equal(Encoding::BINARY, created[:@xml].encoding)
+        assert_equal(xml.encoding == Encoding::BINARY, xml.equal?(created[:@xml]))
+      end
+    end
+  end
+
   test "stream_row parses sparse cells and fills array with nil" do
     xml = %(<c r="A1"><v>42</v></c><c r="D1" t="s"><v>0</v></c>).b
     row = Xlsxrb::StreamRow.new(
