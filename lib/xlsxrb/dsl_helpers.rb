@@ -1801,6 +1801,7 @@ module Xlsxrb
       **CHART_LINE_ENUMS
     }.freeze
     CHART_MARKER_ENUMS = { symbol: :chart_marker_style }.freeze
+    CHART_SERIES_MARKER_ENUMS = { **CHART_MARKER_ENUMS, line_dash: :line_dash }.freeze
     CHART_SERIES_ENUMS = {
       cat_ref: "unknown keyword: :cat_ref for chart series; use :categories",
       val_ref: "unknown keyword: :val_ref for chart series; use :values",
@@ -1812,9 +1813,9 @@ module Xlsxrb
       line_cap: :line_cap,
       line_join: :line_join,
       **CHART_LINE_ENUMS,
-      marker: CHART_MARKER_ENUMS,
+      marker: CHART_SERIES_MARKER_ENUMS,
       data_labels: CHART_DATA_LABELS_ENUMS,
-      data_points: { marker_symbol: :chart_marker_style, marker_line_dash: :line_dash, **CHART_LINE_ENUMS }.freeze,
+      data_points: { marker: CHART_SERIES_MARKER_ENUMS, marker_symbol: :chart_marker_style, marker_line_dash: :line_dash, **CHART_LINE_ENUMS }.freeze,
       trendline: CHART_TRENDLINE_ENUMS,
       trendlines: CHART_TRENDLINE_ENUMS,
       error_bars: CHART_ERROR_BAR_ENUMS,
@@ -3569,6 +3570,8 @@ module Xlsxrb
           replacement = spec.fetch(:old)[key]
           if replacement && !(key.equal?(:fill) && chart_fill?(item))
             warn_deprecated_keyword(key, replacement, context)
+          elsif spec.fetch(:hashes).key?(key) && !written_chart_value?(key, item)
+            warn_unwritten_keyword(key, spec.fetch(:hashes).fetch(key), context)
           elsif !(taken.nil? || taken.include?(key))
             warn_unwritten_keyword(key, spec.fetch(:misplaced)[key], context)
           end
@@ -3626,6 +3629,7 @@ module Xlsxrb
 
       spec = CHART_PARTS.fetch(kind)
       parts = spec.fetch(:parts)
+      value = short_chart_keys(value, spec.fetch(:short), path) if spec.key?(:short)
       held = value.to_h do |key, item|
         name = chart_part_name(key)
         [key, if parts.key?(key)
@@ -3637,13 +3641,72 @@ module Xlsxrb
       held_chart_fill(held_chart_line(held, spec.fetch(:line), path), spec.fetch(:fill), path)
     end
 
+    # Returns +value+, the +line:+ or the +fill:+ of a chart series, with the keys of +names+,
+    # which the setters of +ChartBuilder::SeriesBuilder+ take too, under the keys that 0.4.0 keeps.
+    # +line_miter_limit+ is in thousandths of a percent and +miter_limit+ in percent.
+    #
+    # @raise [ArgumentError] If a key is given under both names.
+    # @api private
+    #: (Hash[untyped, untyped] value, Hash[Symbol, Symbol] names, Array[untyped] path) -> Hash[untyped, untyped]
+    def self.short_chart_keys(value, names, path)
+      value.to_h do |key, item|
+        name = names[key]
+        next [key, item] unless name
+        raise ArgumentError, "#{chart_context(path)} takes #{name.inspect} or #{key.inspect}, not both" if value.key?(name)
+
+        [name, key.equal?(:line_miter_limit) && item.is_a?(Numeric) ? item / 1000.0 : item]
+      end
+    end
+
+    # Returns the series of a chart with the +marker:+ of each, and of its data points, as
+    # {held_chart_marker} returns it. A series of a type that has no marker in the file, such as
+    # +:column+, is returned without its +marker:+, after a warning; its data points have one.
+    #
+    # @param value [Object] The value of +series:+, converted by {chart_part_drawing}; a value
+    #   that is neither a Hash nor an Array of Hashes is returned as it is.
+    # @param chart_type [Symbol, nil] The type of the chart.
+    # @api private
+    #: (untyped value, Symbol? chart_type) -> untyped
+    def self.held_chart_markers(value, chart_type)
+      return value.map { |series| held_chart_markers(series, chart_type) } if value.is_a?(Array)
+      return value unless value.is_a?(Hash)
+
+      held = held_chart_marker(value, "chart series")
+      points = value[:data_points]
+      held = held.merge(data_points: points.map { |point| point.is_a?(Hash) ? held_chart_marker(point, "chart series data_points") : point }) if points.is_a?(Array)
+      type = value[:type] || (value[:chart_type] if chart_type.equal?(:combo)) || chart_type || :bar
+      marker = value[:marker]
+      return held if CHART_MARKER_TYPES.include?(type) || !marker.is_a?(Hash) || marker.empty?
+
+      warn_unwritten_keyword(:marker, nil, "a series of type #{type.inspect}")
+      held.except(*CHART_MARKER_NAMES.values)
+    end
+
+    # Returns +part+, a series or a data point of a chart, with its +marker:+ as the flat
+    # keywords the 0.3 series stores (+marker_symbol+, +marker_fill+, +marker_line_color+, ...).
+    # A key of the marker that is not written is left out, and a +marker:+ that is not a Hash stays.
+    #
+    # @raise [ArgumentError] If +marker:+ is given together with a keyword it replaces.
+    # @api private
+    #: (Hash[untyped, untyped] part, String context) -> Hash[untyped, untyped]
+    def self.held_chart_marker(part, context)
+      marker = part[:marker]
+      return part unless marker.is_a?(Hash)
+
+      old = (CHART_MARKER_NAMES.values & part.keys).first
+      raise ArgumentError, "#{context} takes :marker or #{old.inspect}, not both" if old
+
+      held = marker.slice(*CHART_MARKER_NAMES.keys).to_h { |key, item| [CHART_MARKER_NAMES.fetch(key), item] }
+      part.except(:marker).merge(normalize_drawing_colors(held, { marker_fill: "chart marker fill", marker_line_color: "chart marker line_color" }))
+    end
+
     # Returns +part+ with its +line:+ as the flat keywords that +profile+ names.
     #
     # @api private
     #: (Hash[untyped, untyped] part, Hash[Symbol, untyped]? profile, Array[untyped] path) -> Hash[untyped, untyped]
     def self.held_chart_line(part, profile, path)
       given = part[:line]
-      return part if profile.nil? || given.nil?
+      return part if profile.nil? || given.nil? || (profile.fetch(:loose) && !chart_line?(given))
 
       names = profile.fetch(:names)
       old = (names.values & part.keys).first
@@ -3702,6 +3765,28 @@ module Xlsxrb
     #: (untyped value) -> bool
     def self.chart_fill?(value)
       value.is_a?(Elements::DrawingFill) || (value.is_a?(Hash) && !value.key?(:scheme))
+    end
+
+    # Whether +value+ is the nested +line:+ of a chart part: an {Elements::DrawingLine} or a Hash.
+    #
+    # @api private
+    #: (untyped value) -> bool
+    def self.chart_line?(value)
+      value.is_a?(Elements::DrawingLine) || value.is_a?(Hash)
+    end
+
+    # Whether +value+, given as +key+ to a series or a data point of a chart, is of a kind that is
+    # written: a +line:+ as {chart_line?} and a +fill:+ as {chart_fill?} describe, a Hash for
+    # +marker:+, and nil, which stands for a keyword that is not given.
+    #
+    # @api private
+    #: (Symbol key, untyped value) -> bool
+    def self.written_chart_value?(key, value)
+      case key
+      when :line then value.nil? || chart_line?(value)
+      when :fill then value.nil? || chart_fill?(value)
+      else value.nil? || value.is_a?(Hash)
+      end
     end
 
     # The message for a key of +line:+ or +fill:+ that a chart part cannot write yet, with the
@@ -3763,7 +3848,8 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.held_chart_keywords(options)
       check_chart_twins!(options)
-      chart_part(:chart, options, "chart")
+      held = chart_part(:chart, options, "chart")
+      held.key?(:series) ? held.merge(series: held_chart_markers(held.fetch(:series), held[:type])) : held
     end
 
     # Returns a part of a chart as a chart holds it: a Hash, or each Hash of an Array, with the
@@ -4623,12 +4709,14 @@ module Xlsxrb
     # Returns how a kind of chart part holds its +line:+: +names+ maps a key of +line:+ to the
     # keyword the part stores it under, +points+ says whether the part stores the width in points
     # and not in EMU, +alone+ whether the part writes a width given without a color or a dash,
+    # +loose+ whether a +line:+ that is neither a Hash nor a line is left in the part, not written,
     # and +old+ maps each keyword the part stores to the key of +line:+ that replaces it.
-    chart_line = lambda do |names, points: true, alone: true|
+    chart_line = lambda do |names, points: true, alone: true, loose: false|
       old = names.to_h do |name, held|
-        [held, name.equal?(:none) ? "line: { none: true }" : "line: { #{name}: }#{", which takes points" if name.equal?(:width) && !points}"]
+        unit = { width: (", which takes points" unless points), miter_limit: ", which takes percent" }[name]
+        [held, name.equal?(:none) ? "line: { none: true }" : "line: { #{name}: }#{unit}"]
       end
-      { names: names.freeze, points: points, alone: alone, old: old.freeze }.freeze
+      { names: names.freeze, points: points, alone: alone, loose: loose, old: old.freeze }.freeze
     end
     # Returns how a kind of chart part holds its +fill:+, as the lambda above does for a line.
     chart_fill = lambda do |names|
@@ -4651,13 +4739,20 @@ module Xlsxrb
     # written to the keyword of the same Hash that is; +line+ and +fill+ are how the part holds
     # its +line:+ and its +fill:+ as the lambdas above return it, nil for a part that takes no
     # such keyword, and +fill+ false for a part with a line and no fill; +old+ adds keywords that
-    # 0.4.0 rejects to those of +line+ and +fill+, each with what replaces it. +taken+ lists every
-    # keyword that is written.
-    chart_part_spec = lambda do |known, parts: {}, replaced: {}, misplaced: {}, line: nil, fill: nil, old: {}|
+    # 0.4.0 rejects to those of +line+ and +fill+, each with what replaces it; +hashes+ maps a
+    # keyword whose value is written only where {written_chart_value?} says so to what is
+    # written. +taken+ lists every keyword that is written.
+    chart_part_spec = lambda do |known, parts: {}, replaced: {}, misplaced: {}, line: nil, fill: nil, old: {}, hashes: {}|
       drawing = [(:line if line), (:fill unless fill.nil?)].compact
       taken = known && (known | parts.keys | replaced.keys | replaced.values | drawing).freeze
       old = { **(line || {}).fetch(:old, {}), **(fill || {}).fetch(:old, {}), **old }.freeze
-      { parts: parts.freeze, replaced: replaced.freeze, misplaced: misplaced.freeze, line: line, fill: fill, old: old, taken: taken }.freeze
+      { parts: parts.freeze, replaced: replaced.freeze, misplaced: misplaced.freeze, line: line, fill: fill, old: old, hashes: hashes.freeze, taken: taken }.freeze
+    end
+    # Returns the entry of CHART_PARTS for the +line:+ or the +fill:+ of a series, from the keys
+    # that the setters of a series take besides those 0.4.0 keeps, each with the key that stays.
+    chart_long_keys = lambda do |names|
+      old = names.to_h { |long, name| [long, "#{name}:#{", which takes percent" if name.equal?(:miter_limit)}"] }
+      chart_part_spec.call(nil, old: old).merge(short: names.freeze).freeze
     end
     chart_boxed = { line: chart_points_line, fill: chart_color_fill }.freeze
     chart_ruled = { line: chart_points_line, fill: false }.freeze
@@ -4665,7 +4760,22 @@ module Xlsxrb
     chart_box = %i[fill_color no_fill line_color line_width line_dash].freeze
     chart_rule = %i[line_color line_width line_dash].freeze
     chart_flags = %i[position show_legend_key show_val show_cat_name show_ser_name show_percent show_bubble_size separator].freeze
-    chart_markers = %i[marker_symbol marker_size marker_fill marker_no_fill marker_line_color marker_line_width marker_line_dash marker_no_line].freeze
+    # The types of a series that has a marker in the file.
+    CHART_MARKER_TYPES = %i[line line3d scatter radar stock].freeze
+    chart_marker_old = {
+      marker_symbol: "marker: { symbol: }", marker_size: "marker: { size: }",
+      marker_fill: "marker: { fill: { color: } }", marker_no_fill: "marker: { fill: { none: true } }",
+      marker_line_color: "marker: { line: { color: } }", marker_line_width: "marker: { line: { width: } }",
+      marker_line_dash: "marker: { line: { dash: } }", marker_no_line: "marker: { line: { none: true } }"
+    }.freeze
+    chart_series_hashes = { line: "line: { color: }", fill: "fill: { color: }", marker: "marker: { symbol: }" }.freeze
+    chart_series_line_names = { none: :no_line, **chart_line_names, cap: :line_cap, join: :line_join, miter_limit: :line_miter_limit }.freeze
+    # The keywords of a marker, converted by {chart_part_drawing}, each with the keyword of the
+    # series or the data point that stores it.
+    CHART_MARKER_NAMES = {
+      symbol: :marker_symbol, size: :marker_size, fill: :marker_fill, fill_color: :marker_fill, no_fill: :marker_no_fill,
+      line_color: :marker_line_color, line_width: :marker_line_width, line_dash: :marker_line_dash, no_line: :marker_no_line
+    }.freeze
     chart_axis = %i[
       title num_fmt position pos major_gridlines minor_gridlines font line_color line_width line_dash fill no_fill min max
       label_rotation orientation delete major_tick_mark minor_tick_mark tick_lbl_pos crosses crosses_at log_base major_unit minor_unit
@@ -4679,7 +4789,8 @@ module Xlsxrb
     # the lambda above returns it. The keywords are those the 0.3 series stores. A series also
     # lists +cat_cache+ and +val_cache+, which a loaded series holds, and +line+, +fill+, and
     # +marker+, which +ChartBuilder::SeriesBuilder+ stores. An unknown keyword of a legend, of its
-    # layout, or of one of its entries raises where {validate_chart_legend!} checks it.
+    # layout, or of one of its entries raises where {validate_chart_legend!} checks it. The
+    # +line:+ and the +fill:+ of a series are parts for the long names of their keys only.
     CHART_PARTS = {
       chart: chart_part_spec.call(
         nil,
@@ -4710,16 +4821,24 @@ module Xlsxrb
         parts: { protection: :protection }, line: chart_space_line, fill: chart_color_fill, old: chart_area_fill
       ),
       series: chart_part_spec.call(
-        [:name, :categories, :values, :cat_ref, :val_ref, :cat_ref_type, :bubble_size_ref, :type, :chart_type, :order, :smooth, :shape,
-         :invert_if_negative, :explosion, :no_line, :line_cap, :line_join, :line_miter_limit, :line, :fill, :marker, :cat_cache, :val_cache,
-         *chart_box, *chart_markers],
+        %i[name categories values cat_ref val_ref cat_ref_type bubble_size_ref type chart_type order smooth shape invert_if_negative explosion cat_cache val_cache],
         parts: {
+          line: :series_line, fill: :series_fill, marker: :marker,
           data_points: :data_point, data_labels: :data_labels, trendline: :trendline, trendlines: :trendline,
           error_bars: :error_bars, error_bars_list: :error_bars
         },
-        replaced: { axis: :secondary_axis }
+        replaced: { axis: :secondary_axis },
+        line: chart_line.call(chart_series_line_names, loose: true), fill: chart_color_fill, old: chart_marker_old, hashes: chart_series_hashes
       ),
-      data_point: chart_part_spec.call([:idx, :invert_if_negative, :bubble_3d, :explosion, :no_line, *chart_box, *chart_markers]),
+      series_line: chart_long_keys.call(chart_series_line_names.invert),
+      series_fill: chart_long_keys.call({ fill_color: :color, no_fill: :none }),
+      data_point: chart_part_spec.call(
+        %i[idx invert_if_negative bubble_3d explosion], parts: { marker: :marker },
+                                                        line: chart_line.call({ none: :no_line, **chart_line_names }, loose: true), fill: chart_color_fill, old: chart_marker_old, hashes: chart_series_hashes
+      ),
+      marker: chart_part_spec.call(
+        %i[symbol size], line: chart_line.call({ none: :no_line, **chart_line_names }, alone: false), fill: chart_color_fill, old: chart_area_fill
+      ),
       data_labels: chart_part_spec.call(
         [:num_fmt, :font, :show_leader_lines, *chart_flags, *chart_box], parts: { labels: :data_label, leader_lines: :rule }, **chart_boxed
       ),
@@ -4755,7 +4874,7 @@ module Xlsxrb
       [nil, :protection, :chart_space, :protection], [nil, :print_settings, :chart_space, :print_settings],
       [:plot_area, :layout, nil, :plot_area_layout], [:chart_space, :font, nil, :chart_font]
     ].freeze
-    private_constant :CHART_PARTS, :CHART_TWINS
+    private_constant :CHART_PARTS, :CHART_TWINS, :CHART_MARKER_NAMES, :CHART_MARKER_TYPES
 
     # Extensions accepted for a detected format besides its own name.
     IMAGE_EXTENSION_ALIASES = { "jpg" => ["jpeg"].freeze, "tiff" => ["tif"].freeze }.freeze

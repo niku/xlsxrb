@@ -2678,7 +2678,7 @@ Xlsxrb.write("chart_bar.xlsx") do |wb|
       to_column: 7,
       to_row: 12,
       series: [
-        { categories: "'Sales Data'!$A$2:$A$3", values: "'Sales Data'!$B$2:$B$3", fill_color: "4F81BD" }
+        { categories: "'Sales Data'!$A$2:$A$3", values: "'Sales Data'!$B$2:$B$3", fill: { color: "4F81BD" } }
       ]
     )
   end
@@ -2719,8 +2719,8 @@ Xlsxrb.write("chart_bar_stacked.xlsx") do |wb|
       title: "Stacked Bar Chart",
       from_column: 0, from_row: 5, to_column: 7, to_row: 17,
       series: [
-        { categories: "'Data'!$A$2:$A$4", values: "'Data'!$B$2:$B$4", name: "'Data'!$B$1", fill_color: "4F81BD" },
-        { categories: "'Data'!$A$2:$A$4", values: "'Data'!$C$2:$C$4", name: "'Data'!$C$1", fill_color: "C0504D" }
+        { categories: "'Data'!$A$2:$A$4", values: "'Data'!$B$2:$B$4", name: "'Data'!$B$1", fill: { color: "4F81BD" } },
+        { categories: "'Data'!$A$2:$A$4", values: "'Data'!$C$2:$C$4", name: "'Data'!$C$1", fill: { color: "C0504D" } }
       ]
     )
   end
@@ -2761,8 +2761,8 @@ Xlsxrb.write("chart_bar_percent_stacked.xlsx") do |wb|
       title: "100% Stacked Bar Chart",
       from_column: 0, from_row: 5, to_column: 7, to_row: 17,
       series: [
-        { categories: "'Data'!$A$2:$A$4", values: "'Data'!$B$2:$B$4", name: "'Data'!$B$1", fill_color: "4F81BD" },
-        { categories: "'Data'!$A$2:$A$4", values: "'Data'!$C$2:$C$4", name: "'Data'!$C$1", fill_color: "C0504D" }
+        { categories: "'Data'!$A$2:$A$4", values: "'Data'!$B$2:$B$4", name: "'Data'!$B$1", fill: { color: "4F81BD" } },
+        { categories: "'Data'!$A$2:$A$4", values: "'Data'!$C$2:$C$4", name: "'Data'!$C$1", fill: { color: "C0504D" } }
       ]
     )
   end
@@ -2801,8 +2801,8 @@ Xlsxrb.write("chart_data_table.xlsx") do |wb|
     s.row(["Q4", 210, 175])
 
     s.chart(:column, title: "Quarterly Sales with Data Table", from_column: 0, from_row: 6, to_column: 8, to_row: 22) do |c|
-      c.series(name: "Sales!$B$1", categories: "Sales!$A$2:$A$5", values: "Sales!$B$2:$B$5", fill_color: "2563EB")
-      c.series(name: "Sales!$C$1", categories: "Sales!$A$2:$A$5", values: "Sales!$C$2:$C$5", fill_color: "F59E0B")
+      c.series(name: "Sales!$B$1", categories: "Sales!$A$2:$A$5", values: "Sales!$B$2:$B$5", fill: { color: "2563EB" })
+      c.series(name: "Sales!$C$1", categories: "Sales!$A$2:$A$5", values: "Sales!$C$2:$C$5", fill: { color: "F59E0B" })
       c.gap_width = 65
       c.data_table(show_horizontal_border: true, show_vertical_border: true, show_outline: true, show_keys: true)
     end
@@ -2841,7 +2841,7 @@ Xlsxrb.write("chart_line.xlsx") do |wb|
       type: :line,
       title: "Daily Value",
       from_column: 2, from_row: 0, to_column: 7, to_row: 12,
-      series: [{ categories: "Data!$A$2:$A$4", values: "Data!$B$2:$B$4", line_color: "4F81BD", line_width: 2.0 }]
+      series: [{ categories: "Data!$A$2:$A$4", values: "Data!$B$2:$B$4", line: { color: "4F81BD", width: 2.0 } }]
     )
   end
 end
@@ -2881,8 +2881,8 @@ Xlsxrb.write("chart_line_stacked.xlsx") do |wb|
       title: "Stacked Line Chart",
       from_column: 0, from_row: 5, to_column: 7, to_row: 17,
       series: [
-        { categories: "'Data'!$A$2:$A$4", values: "'Data'!$B$2:$B$4", name: "'Data'!$B$1", line_color: "4F81BD", line_width: 2.0 },
-        { categories: "'Data'!$A$2:$A$4", values: "'Data'!$C$2:$C$4", name: "'Data'!$C$1", line_color: "C0504D", line_width: 2.0 }
+        { categories: "'Data'!$A$2:$A$4", values: "'Data'!$B$2:$B$4", name: "'Data'!$B$1", line: { color: "4F81BD", width: 2.0 } },
+        { categories: "'Data'!$A$2:$A$4", values: "'Data'!$C$2:$C$4", name: "'Data'!$C$1", line: { color: "C0504D", width: 2.0 } }
       ]
     )
   end
@@ -2919,7 +2919,7 @@ Xlsxrb.write("chart_area.xlsx") do |wb|
       type: :area,
       title: "Daily Area",
       from_column: 2, from_row: 0, to_column: 7, to_row: 12,
-      series: [{ categories: "Data!$A$2:$A$3", values: "Data!$B$2:$B$3", fill_color: "4F81BD" }]
+      series: [{ categories: "Data!$A$2:$A$3", values: "Data!$B$2:$B$3", fill: { color: "4F81BD" } }]
     )
   end
 end
@@ -2959,8 +2959,8 @@ Xlsxrb.write("chart_area_stacked.xlsx") do |wb|
       title: "Stacked Area Chart",
       from_column: 0, from_row: 5, to_column: 7, to_row: 17,
       series: [
-        { categories: "'Data'!$A$2:$A$4", values: "'Data'!$B$2:$B$4", name: "'Data'!$B$1", fill_color: "4F81BD" },
-        { categories: "'Data'!$A$2:$A$4", values: "'Data'!$C$2:$C$4", name: "'Data'!$C$1", fill_color: "C0504D" }
+        { categories: "'Data'!$A$2:$A$4", values: "'Data'!$B$2:$B$4", name: "'Data'!$B$1", fill: { color: "4F81BD" } },
+        { categories: "'Data'!$A$2:$A$4", values: "'Data'!$C$2:$C$4", name: "'Data'!$C$1", fill: { color: "C0504D" } }
       ]
     )
   end
@@ -3001,8 +3001,8 @@ Xlsxrb.write("chart_pie.xlsx") do |wb|
         categories: "Data!$A$2:$A$3",
         values: "Data!$B$2:$B$3",
         data_points: [
-          { index: 0, fill_color: "4F81BD" },
-          { index: 1, fill_color: "C0504D" }
+          { index: 0, fill: { color: "4F81BD" } },
+          { index: 1, fill: { color: "C0504D" } }
         ]
       }]
     )
@@ -3044,8 +3044,8 @@ Xlsxrb.write("chart_doughnut.xlsx") do |wb|
         categories: "Data!$A$2:$A$3",
         values: "Data!$B$2:$B$3",
         data_points: [
-          { index: 0, fill_color: "4F81BD" },
-          { index: 1, fill_color: "C0504D" }
+          { index: 0, fill: { color: "4F81BD" } },
+          { index: 1, fill: { color: "C0504D" } }
         ]
       }]
     )
@@ -3091,9 +3091,9 @@ Xlsxrb.write("chart_doughnut_options.xlsx") do |wb|
         categories: "Share!$A$2:$A$4",
         values: "Share!$B$2:$B$4",
         data_points: [
-          { index: 0, fill_color: "1E40AF" },
-          { index: 1, fill_color: "3B82F6" },
-          { index: 2, fill_color: "93C5FD" }
+          { index: 0, fill: { color: "1E40AF" } },
+          { index: 1, fill: { color: "3B82F6" } },
+          { index: 2, fill: { color: "93C5FD" } }
         ]
       )
     end
@@ -3131,7 +3131,7 @@ Xlsxrb.write("chart_scatter.xlsx") do |wb|
       type: :scatter,
       title: "Scatter Plot",
       from_column: 2, from_row: 0, to_column: 7, to_row: 12,
-      series: [{ categories: "Data!$A$2:$A$3", values: "Data!$B$2:$B$3", line_color: "4F81BD", line_width: 2.0 }]
+      series: [{ categories: "Data!$A$2:$A$3", values: "Data!$B$2:$B$3", line: { color: "4F81BD", width: 2.0 } }]
     )
   end
 end
@@ -3167,7 +3167,7 @@ Xlsxrb.write("chart_radar.xlsx") do |wb|
       type: :radar,
       title: "Stats",
       from_column: 2, from_row: 0, to_column: 7, to_row: 12,
-      series: [{ categories: "Data!$A$2:$A$3", values: "Data!$B$2:$B$3", line_color: "4F81BD", line_width: 2.0 }]
+      series: [{ categories: "Data!$A$2:$A$3", values: "Data!$B$2:$B$3", line: { color: "4F81BD", width: 2.0 } }]
     )
   end
 end
@@ -4381,8 +4381,8 @@ Xlsxrb.write("report_sales_dashboard.xlsx") do |wb|
       to_column: 5,
       to_row: 20,
       series: [
-        { name: "Q1", categories: "'Sales Dashboard'!$A$3:$A$6", values: "'Sales Dashboard'!$B$3:$B$6", fill_color: "2563EB" },
-        { name: "Q2", categories: "'Sales Dashboard'!$A$3:$A$6", values: "'Sales Dashboard'!$C$3:$C$6", fill_color: "10B981" }
+        { name: "Q1", categories: "'Sales Dashboard'!$A$3:$A$6", values: "'Sales Dashboard'!$B$3:$B$6", fill: { color: "2563EB" } },
+        { name: "Q2", categories: "'Sales Dashboard'!$A$3:$A$6", values: "'Sales Dashboard'!$C$3:$C$6", fill: { color: "10B981" } }
       ]
     )
   end

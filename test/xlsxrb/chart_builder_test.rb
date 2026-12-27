@@ -135,11 +135,11 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_equal(:scatter, opts[:type])
 
     # Direct setters
-    sb.marker = "none"
+    without_warnings { sb.marker = "none" }
     assert_equal("none", sb.marker)
-    sb.fill = "blue"
+    without_warnings { sb.fill = "blue" }
     assert_equal("blue", sb.fill)
-    sb.line = "dashed"
+    without_warnings { sb.line = "dashed" }
     assert_equal("dashed", sb.line)
     sb.trendline = "exponential"
     assert_equal("exponential", sb.trendline)

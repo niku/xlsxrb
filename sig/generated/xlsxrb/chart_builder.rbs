@@ -534,7 +534,8 @@ module Xlsxrb
       #   Returns the configured marker property.
       #   @return [Object]
       # @overload marker(**kwargs)
-      #   Configures marker using keyword arguments.
+      #   Configures the marker as +marker:+ of a series takes it: +symbol:+, +size:+, +line:+,
+      #   and +fill:+.
       #   @return [void]
       # @api public
       # : (**untyped kwargs) -> untyped
@@ -548,13 +549,13 @@ module Xlsxrb
       # : (untyped value) -> untyped
       def marker=: (untyped value) -> untyped
 
-      # Gets or configures fill color/pattern for this series.
+      # Gets or configures the fill of this series.
       #
       # @overload fill
       #   Returns the configured fill property.
       #   @return [Object]
       # @overload fill(**kwargs)
-      #   Configures fill using keyword arguments.
+      #   Configures the fill as +fill:+ of a series takes it: +color:+, or +none: true+.
       #   @return [void]
       # @api public
       # : (**untyped kwargs) -> untyped
@@ -568,13 +569,14 @@ module Xlsxrb
       # : (untyped value) -> untyped
       def fill=: (untyped value) -> untyped
 
-      # Gets or configures line color/thickness for this series.
+      # Gets or configures the line of this series.
       #
       # @overload line
       #   Returns the configured line property.
       #   @return [Object]
       # @overload line(**kwargs)
-      #   Configures line using keyword arguments.
+      #   Configures the line as +line:+ of a series takes it: +color:+, +width:+ in points,
+      #   +dash:+, +cap:+, +join:+, and +miter_limit:+ in percent, or +none: true+.
       #   @return [void]
       # @api public
       # : (**untyped kwargs) -> untyped
@@ -687,6 +689,15 @@ module Xlsxrb
       # @api public
       # : (Symbol | String | nil value) -> (Symbol | String | nil)
       def axis=: (Symbol | String | nil value) -> (Symbol | String | nil)
+
+      private
+
+      # Returns the line, the fill, or the marker given to +setter+ as it was given, after the
+      # warnings and the checks that +chart+ makes for the keyword +key+ of a series.
+      #
+      # @api private
+      # : (Symbol key, untyped value, Array[Symbol] allowed, String setter) -> untyped
+      def drawing_option: (Symbol key, untyped value, Array[Symbol] allowed, String setter) -> untyped
     end
   end
 end

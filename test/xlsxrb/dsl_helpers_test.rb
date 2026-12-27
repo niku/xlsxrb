@@ -2523,7 +2523,7 @@ class DslHelpersTest < Test::Unit::TestCase
     paths = flat.map { |key| [key] } + line_parts.map { |part| [part, :line_dash] } + [
       %i[data_labels labels line_dash], %i[data_labels leader_lines line_dash], %i[val_axis_disp_units label line_dash], %i[sec_val_axis_disp_units label line_dash],
       %i[up_down_bars up_bars line_dash], %i[up_down_bars down_bars line_dash], %i[series marker_line_dash], %i[series line_cap],
-      %i[series data_points line_dash], %i[series data_points marker_line_dash], %i[series trendline line_dash], %i[series trendline label line_dash],
+      %i[series data_points line_dash], %i[series data_points marker_line_dash], %i[series marker line_dash], %i[series data_points marker line_dash], %i[series trendline line_dash], %i[series trendline label line_dash],
       %i[series trendlines line_dash], %i[series trendlines label line_dash], %i[series error_bars line_dash], %i[series error_bars_list line_dash],
       %i[series data_labels line_dash], %i[series data_labels labels line_dash], %i[series data_labels leader_lines line_dash]
     ] + %i[category_axis value_axis secondary_value_axis secondary_axis series_axis].flat_map do |axis|
@@ -2546,13 +2546,13 @@ class DslHelpersTest < Test::Unit::TestCase
       assert_equal("[Xlsxrb DEPRECATION] #{name}: #{token.inspect} is deprecated; use #{canonical.inspect}. It will be rejected in version 0.4.0.",
                    warnings[/\[Xlsxrb DEPRECATION\].*/], path.inspect)
     end
-    assert_equal(77, paths.size)
+    assert_equal(79, paths.size)
 
     join = { series: [{ line_join: "Round" }] }
     assert_equal(join, helpers.validate_chart_options!(join))
     assert_match(/series line_join: "Round" is not one of :round, :bevel, :miter and is not written\./, capture_warnings { helpers.warn_chart_line_tokens(join) })
-    # The Hash a series gives as line: or marker: is not written, and its line options are not checked.
-    unwritten = { series: [{ line: { dash: "nope", cap: "nope" }, marker: { symbol: :circle, line_dash: "nope" } }], title: "T", value_axis: { title: "V", major_gridlines: true } }
+    # The Hash that a series gives as line: is checked where it is converted, and not here.
+    unwritten = { series: [{ line: { dash: "nope", cap: "nope" }, marker: { symbol: :circle } }], title: "T", value_axis: { title: "V", major_gridlines: true } }
     assert_equal("", capture_warnings { helpers.warn_chart_line_tokens(helpers.validate_chart_options!(unwritten)) })
   end
 
@@ -5835,6 +5835,11 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.warn_unwritten_keyword"
   cover "Xlsxrb::DslHelpers.chart_part_drawing"
   cover "Xlsxrb::DslHelpers.chart_part_name"
+  cover "Xlsxrb::DslHelpers.chart_line?"
+  cover "Xlsxrb::DslHelpers.held_chart_marker"
+  cover "Xlsxrb::DslHelpers.held_chart_markers"
+  cover "Xlsxrb::DslHelpers.short_chart_keys"
+  cover "Xlsxrb::DslHelpers.written_chart_value?"
   cover "Xlsxrb::DslHelpers.held_chart_drawing"
   cover "Xlsxrb::DslHelpers.held_chart_line"
   cover "Xlsxrb::DslHelpers.held_chart_line_value"
@@ -6051,6 +6056,103 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
       error = assert_raise(ArgumentError, message) { helpers.held_chart_fill(given, fill, path) }
       assert_equal(message, error.message)
     end
+  end
+
+  test "short_chart_keys gives the keys of a line or a fill under the names that 0.4.0 keeps, and the miter limit in percent" do
+    names = { line_color: :color, line_miter_limit: :miter_limit }
+    assert_equal({ color: "FF0000", miter_limit: 800.5, width: 1 }, helpers.short_chart_keys({ line_color: "FF0000", line_miter_limit: 800_500, width: 1 }, names, [:series]))
+    assert_equal({ miter_limit: nil, color: 5000 }, helpers.short_chart_keys({ line_miter_limit: nil, line_color: 5000 }, names, [:series]))
+    assert_equal({ miter_limit: 800_000 }, helpers.short_chart_keys({ miter_limit: 800_000 }, names, [:series]))
+    assert_equal({ miter_limit: "9" }, helpers.short_chart_keys({ line_miter_limit: "9" }, names, [:series]))
+    assert_raise(ArgumentError.new("chart series line takes :color or :line_color, not both")) { helpers.short_chart_keys({ line_color: "FF0000", color: nil }, names, %i[series line]) }
+  end
+
+  test "chart_part_drawing converts the line, the fill, and the marker of a series and a data point" do
+    given = { values: "A1", line: { line_color: "FF0000", none: false, line_join: :miter, line_miter_limit: 800_000 }, fill: { no_fill: true },
+              marker: { symbol: :circle, bogus: 1, line: { none: true } }, data_points: [{ idx: 0, marker: { fill: { color: "00FF00" } }, line: { none: true } }] }
+    held = { values: "A1", line_color: "FF0000", line_join: :miter, line_miter_limit: 800_000, no_fill: true,
+             marker: { symbol: :circle, bogus: 1, no_line: true }, data_points: [{ idx: 0, marker: { fill_color: "00FF00" }, no_line: true }] }
+    assert_equal(held, helpers.chart_part_drawing(:series, given, [:series]))
+    assert_equal(held, helpers.chart_part_drawing(:series, held, [:series]))
+    dropped = { line: "dashed", fill: "blue", marker: "none" }
+    assert_equal(dropped, helpers.chart_part_drawing(:series, dropped, [:series]))
+    assert_raise(ArgumentError.new("chart series line takes :color or :line_color, not both")) { helpers.chart_part_drawing(:series, { line: { color: 1, line_color: 1 } }, [:series]) }
+  end
+
+  test "held_chart_marker returns the part with its marker as the keywords that the part stores" do
+    marker = { symbol: :circle, size: 5, fill_color: "#ff0000", no_fill: true, line_color: :red, line_width: 1, line_dash: :dash, no_line: true, bogus: 1 }
+    held = { marker_symbol: :circle, marker_size: 5, marker_fill: "FF0000", marker_no_fill: true, marker_line_color: "FF0000", marker_line_width: 1, marker_line_dash: :dash, marker_no_line: true }
+    assert_equal({ idx: 0, **held }, helpers.held_chart_marker({ idx: 0, marker: marker }, "chart series"))
+    assert_equal({ marker_fill: "00FF00" }, helpers.held_chart_marker({ marker: Class.new(Hash)[fill: "#00FF00"] }, "chart series"))
+    [{ marker: "none", marker_size: 1 }, { marker: nil, marker_size: 1 }, { marker_size: 1 }].each { |part| assert_same(part, helpers.held_chart_marker(part, "chart series")) }
+    held.each_key do |key|
+      assert_raise(ArgumentError.new("chart series data_points takes :marker or #{key.inspect}, not both")) { helpers.held_chart_marker({ marker: {}, key => nil }, "chart series data_points") }
+    end
+    error = assert_raise(ArgumentError) { helpers.held_chart_marker({ marker: { fill_color: "nope" } }, "chart series") }
+    assert_include(error.message, "chart marker fill")
+    error = assert_raise(ArgumentError) { helpers.held_chart_marker({ marker: { line_color: "nope" } }, "chart series") }
+    assert_include(error.message, "chart marker line_color")
+  end
+
+  test "held_chart_markers converts the marker of each series and data point, and leaves out the marker of a series whose type has none" do
+    marked = { marker: { symbol: :circle } }
+    held = { marker_symbol: :circle }
+    result = nil
+    convert = ->(series, type) { result = helpers.held_chart_markers(series, type) }
+    %i[line line3d scatter radar stock].each do |type|
+      assert_equal([], deprecations { convert.call([marked, { **marked, data_points: [marked, 5] }], type) })
+      assert_equal([held, { **held, data_points: [held, 5] }], result)
+      assert_equal([], deprecations { convert.call({ type: type, **marked }, :column) })
+      assert_equal({ type: type, **held }, result)
+    end
+    [[{}, :column, :column], [{}, nil, :bar], [{ type: :area }, :line, :area], [{}, :combo, :combo], [{ chart_type: :bubble }, :combo, :bubble], [{ chart_type: :line }, :column, :column]].each do |given, type, named|
+      assert_equal([unwritten(:marker, "a series of type #{named.inspect}")], deprecations { convert.call({ **given, **marked, data_points: [marked] }, type) })
+      assert_equal({ **given, data_points: [held] }, result)
+      assert_equal([], deprecations { convert.call({ **given, **held, marker: "none" }, type) })
+      assert_equal({ **given, **held, marker: "none" }, result)
+      assert_equal([], deprecations { convert.call({ **given, marker: Class.new(Hash).new }, type) })
+      assert_equal(given, result)
+    end
+    assert_equal([unwritten(:marker, "a series of type :pie")], deprecations { convert.call({ marker: Class.new(Hash)[symbol: :circle] }, :pie) })
+    assert_equal([], deprecations { convert.call({ chart_type: :line, **marked }, :combo) })
+    assert_equal({ chart_type: :line, **held }, result)
+    [nil, 5, { data_points: 5 }].each { |value| assert_equal(value, helpers.held_chart_markers(value, :line)) }
+    assert_equal({ data_points: [held] }, helpers.held_chart_markers(Class.new(Hash)[data_points: Class.new(Array).new([Class.new(Hash)[marked]])], :line))
+    assert_equal([held], helpers.held_chart_markers(Class.new(Array).new([marked]), :line))
+    assert_raise(ArgumentError.new("chart series takes :marker or :marker_size, not both")) { helpers.held_chart_markers([{ marker: {}, marker_size: 1 }], :column) }
+    assert_raise(ArgumentError.new("chart series data_points takes :marker or :marker_size, not both")) { helpers.held_chart_markers([{ data_points: [{ marker: {}, marker_size: 1 }] }], :line) }
+    assert_equal({ type: :line, series: [held] }, helpers.held_chart_keywords({ type: :line, series: [marked] }))
+    assert_equal({ type: :line }, helpers.held_chart_keywords({ type: :line }))
+    assert_equal({ series: [{ data_points: [held] }] }, helpers.held_chart_keywords({ series: [{ data_points: [marked] }] }))
+  end
+
+  test "written_chart_value? tells the values of line:, fill:, and marker: that a series writes" do
+    line = Xlsxrb::Elements::DrawingLine.new
+    fill = Xlsxrb::Elements::DrawingFill.new
+    hash = Class.new(Hash).new
+    { line: [nil, {}, hash, line], fill: [nil, {}, hash, fill], marker: [nil, {}, hash] }.each do |key, values|
+      values.each { |value| assert_true(helpers.written_chart_value?(key, value), "#{key} #{value.inspect}") }
+    end
+    { line: [false, "dashed", fill], fill: [false, "FF0000", line, { scheme: :accent1 }], marker: [false, "none", line, fill] }.each do |key, values|
+      values.each { |value| assert_false(helpers.written_chart_value?(key, value), "#{key} #{value.inspect}") }
+    end
+  end
+
+  test "chart_line? tells the nested line of a chart part from another value" do
+    [{}, { color: "FF0000" }, Class.new(Hash).new, Xlsxrb::Elements::DrawingLine.new, Class.new(Xlsxrb::Elements::DrawingLine).new].each { |value| assert_true(helpers.chart_line?(value), value.inspect) }
+    ["dashed", nil, true, [], Xlsxrb::Elements::DrawingFill.new].each { |value| assert_false(helpers.chart_line?(value), value.inspect) }
+  end
+
+  test "warn_chart_part warns for a line:, a fill:, or a marker: of a series that is not written, and for the long names of their keys" do
+    assert_equal([unwritten(:line, "a series", "; use line: { color: }"), unwritten(:fill, "a series", "; use fill: { color: }"), unwritten(:marker, "a series", "; use marker: { symbol: }"),
+                  unwritten(:marker, "a series data_points", "; use marker: { symbol: }")],
+                 deprecations { helpers.warn_chart_part(:series, { line: "dashed", fill: "FF0000", marker: "none", data_points: [{ marker: :circle }] }, "a series") })
+    drawn = { line: Xlsxrb::Elements::DrawingLine.new(none: true), fill: Xlsxrb::Elements::DrawingFill.new(none: true), marker: nil }
+    assert_equal([], deprecations { helpers.warn_chart_part(:series, drawn, "a series") })
+    assert_equal([unwritten(:fill, "a series", "; use fill: { color: }")], deprecations { helpers.warn_chart_part(:series, { fill: { scheme: :accent1 } }, "a series") })
+    assert_equal([replaced(:no_line, "a series line", "none:"), replaced(:line_miter_limit, "a series line", "miter_limit:, which takes percent"),
+                  replaced(:fill_color, "a series fill", "color:"), replaced(:fill, "a series marker", "fill: { color: }"), unwritten(:bogus, "a series marker")],
+                 deprecations { helpers.warn_chart_part(:series, { line: { no_line: true, line_miter_limit: 1, color: 1 }, fill: { fill_color: 1 }, marker: { symbol: :circle, fill: "FF0000", bogus: 1 } }, "a series") })
   end
 
   test "chart_fill? tells the nested fill of a chart part from a color" do

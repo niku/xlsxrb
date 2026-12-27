@@ -19,8 +19,8 @@ Xlsxrb.write(output_path) do |wb|
         categories: "Data!$A$2:$A$3",
         values: "Data!$B$2:$B$3",
         data_points: [
-          { index: 0, fill_color: "4F81BD" },
-          { index: 1, fill_color: "C0504D" }
+          { index: 0, fill: { color: "4F81BD" } },
+          { index: 1, fill: { color: "C0504D" } }
         ]
       }]
     )

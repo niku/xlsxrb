@@ -1799,7 +1799,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
           s.row([1, +"a", 3])
           s.row([2, +"b", 4])
           s.chart do |chart|
-            chart.type = :column
+            chart.type = :line
             chart.title = +"Sales"
             chart.style = 2
             chart.legend(position: :bottom, font: { name: +"Arial" })
@@ -1816,7 +1816,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
               series.values = +"Data!$C$1:$C$2"
               series.fill(color: +"FF0000")
               series.line(color: +"00FF00")
-              series.marker(symbol: :circle, fill_color: +"0000FF")
+              series.marker(symbol: :circle, fill: { color: +"0000FF" })
               series.data_labels(show_value: true, number_format: +"0")
               series.trendline(name: +"Trend", type: :linear)
               check.call(series)

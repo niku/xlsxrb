@@ -1453,21 +1453,23 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     }
   }.freeze
 
-  # With +nested+, the title and the gridlines of the chart take their line as line:.
+  # With +nested+, the parts of the chart take their line as line: and the series its marker as marker:.
   def line_options_definition(given, nested: false)
-    title, gridlines = if nested
-                         [{ text: "T", line: { color: "FF0000", dash: given[:dash] } }, { line: { dash: given[:plain_dash] } }]
-                       else
-                         [{ text: "T", line_color: "FF0000", line_dash: given[:dash] }, { line_dash: given[:plain_dash] }]
-                       end
+    title, gridlines, series =
+      if nested
+        [{ text: "T", line: { color: "FF0000", dash: given[:dash] } }, { line: { dash: given[:plain_dash] } },
+         { line: { dash: given[:dash], cap: given[:cap], join: given[:join] }, marker: { symbol: :circle, line: { dash: given[:plain_dash] } } }]
+      else
+        [{ text: "T", line_color: "FF0000", line_dash: given[:dash] }, { line_dash: given[:plain_dash] },
+         { line_dash: given[:dash], line_cap: given[:cap], line_join: given[:join], marker_symbol: :circle, marker_line_dash: given[:plain_dash] }]
+      end
     lambda do |w|
       w.sheet("Lines") do |s|
         s.row(["x", 1])
         s.shape(preset: :line, line_dash: given[:dash], line_cap: given[:cap], line_compound: given[:compound], line_align: given[:alignment],
                 line_join: given[:join], head_end: { type: given[:type], w: given[:size], len: given[:size] }, tail_end: { type: given[:plain_type] },
                 text: "x", text_font: { line_dash: given[:plain_dash], line_cap: given[:plain_cap], line_join: given[:join] })
-        s.chart(:line, series: [{ categories: "Lines!$A$1:$A$1", values: "Lines!$B$1:$B$1", line_dash: given[:dash], line_cap: given[:cap],
-                                  line_join: given[:join], marker_symbol: :circle, marker_line_dash: given[:plain_dash] }],
+        s.chart(:line, series: [{ categories: "Lines!$A$1:$A$1", values: "Lines!$B$1:$B$1", **series }],
                        title: title, value_axis: { major_gridlines: gridlines })
       end
     end
@@ -3437,6 +3439,187 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     built.legend = { line: { dash: :dash }, fill: { none: true } }
     assert_equal({ text: "T", line: { color: "#ff0000", width: 2 }, fill: { none: true } }, built.title)
     assert_equal({ line: { dash: :dash }, fill: { none: true } }, built.legend)
+  end
+
+  NESTED_CHART_SERIES = {
+    line: { color: "FF0000", width: 1.5, dash: :system_dash, cap: :round, join: :miter, miter_limit: 800 }, fill: { color: { scheme: :accent1, alpha: 50 } },
+    marker: { symbol: :circle, size: 7, line: { color: "0000FF", width: 1, dash: :dash }, fill: { color: "00FF00" } },
+    data_points: [
+      { index: 0, line: { color: "FF0000", width: 2, dash: :dot }, fill: { color: "00FF00" }, marker: { symbol: :square, size: 5, line: { none: true }, fill: { none: true } } },
+      { index: 1, line: { none: true }, fill: { none: true }, marker: { size: 9 } }
+    ]
+  }.freeze
+  FLAT_CHART_SERIES = {
+    line_color: "FF0000", line_width: 1.5, line_dash: :system_dash, line_cap: :round, line_join: :miter, line_miter_limit: 800_000,
+    fill_color: { scheme: "accent1", transforms: [{ type: "alpha", val: 50_000 }] },
+    marker_symbol: :circle, marker_size: 7, marker_line_color: "0000FF", marker_line_width: 1, marker_line_dash: :dash, marker_fill: "00FF00",
+    data_points: [
+      { index: 0, line_color: "FF0000", line_width: 2, line_dash: :dot, fill_color: "00FF00", marker_symbol: :square, marker_size: 5, marker_no_line: true, marker_no_fill: true },
+      { index: 1, no_line: true, no_fill: true, marker_size: 9 }
+    ]
+  }.freeze
+
+  test "a series and a data point take line:, fill:, and marker:, which write what the flat keywords write, in build, stream, and ChartBuilder" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    data = { categories: "Data!$A$1:$A$1", values: "Data!$B$1:$C$1" }
+    plain = { line: { none: true }, fill: { none: true }, marker: { symbol: :none } }
+    nested = flat = built = blocks = nil
+    assert_equal("", capture_warnings { nested = written_charts({ line: { series: [{ **data, **NESTED_CHART_SERIES }, { **data, **plain }] } }) })
+    warnings = capture_warnings do
+      flat = written_charts({ line: { series: [{ **data, **FLAT_CHART_SERIES }, { **data, no_line: true, no_fill: true, marker_symbol: :none }] } })
+    end
+    assert_equal(nested.first, nested.last)
+    assert_equal(flat, nested)
+    assert_include(nested.first.first, '<c:spPr><a:solidFill><a:schemeClr val="accent1"><a:alpha val="50000"/></a:schemeClr></a:solidFill><a:ln w="19050" cap="rnd">' \
+                                       '<a:solidFill><a:srgbClr val="FF0000"/></a:solidFill><a:prstDash val="sysDash"/><a:miter lim="800000"/></a:ln></c:spPr>' \
+                                       '<c:marker><c:symbol val="circle"/><c:size val="7"/><c:spPr><a:solidFill><a:srgbClr val="00FF00"/></a:solidFill><a:ln w="12700">' \
+                                       '<a:solidFill><a:srgbClr val="0000FF"/></a:solidFill><a:prstDash val="dash"/></a:ln></c:spPr></c:marker>')
+
+    assert_equal("", capture_warnings do
+      built = written_charts({ line: {} }) do |s, type, _|
+        s.chart(type) { |chart| [NESTED_CHART_SERIES, plain].each { |series| chart.series(**data, **series) } }
+      end
+      blocks = written_charts({ line: {} }) do |s, type, _|
+        s.chart(type) do |chart|
+          chart.series(**data, **NESTED_CHART_SERIES, line: { color: "123456" }) do |series|
+            series.line(**NESTED_CHART_SERIES.fetch(:line))
+            series.fill(**NESTED_CHART_SERIES.fetch(:fill))
+            series.marker(**NESTED_CHART_SERIES.fetch(:marker))
+          end
+          chart.series(**data) do |series|
+            series.line = Xlsxrb::Elements::DrawingLine.new(none: true)
+            series.fill = Xlsxrb::Elements::DrawingFill.new(none: true)
+            series.marker = { symbol: :none }
+          end
+        end
+      end
+    end)
+    assert_equal([nested, nested], [built, blocks])
+
+    replacements = {
+      line_color: "line: { color: }", line_width: "line: { width: }", line_dash: "line: { dash: }", line_cap: "line: { cap: }", line_join: "line: { join: }",
+      line_miter_limit: "line: { miter_limit: }, which takes percent", no_line: "line: { none: true }", fill_color: "fill: { color: }", no_fill: "fill: { none: true }",
+      marker_symbol: "marker: { symbol: }", marker_size: "marker: { size: }", marker_fill: "marker: { fill: { color: } }", marker_no_fill: "marker: { fill: { none: true } }",
+      marker_line_color: "marker: { line: { color: } }", marker_line_width: "marker: { line: { width: } }", marker_line_dash: "marker: { line: { dash: } }",
+      marker_no_line: "marker: { line: { none: true } }"
+    }
+    expected = ->(given, part) { given.map { |key, _| "keyword #{key.inspect} for chart #{part} is deprecated; use #{replacements.fetch(key)}. It will be rejected in version 0.4.0." } }
+    messages = expected.call(FLAT_CHART_SERIES.except(:data_points), "series") + FLAT_CHART_SERIES.fetch(:data_points).flat_map { |point| expected.call(point.except(:index), "series data_points") } +
+               expected.call({ no_line: 1, no_fill: 1, marker_symbol: 1 }, "series")
+    assert_equal(messages * 2, warnings.lines.map { |text| text[/DEPRECATION\] (.*)\n/, 1] })
+    assert_equal([__FILE__], warnings.lines.map { |text| text[/\A(.*?):\d+: warning/, 1] }.uniq)
+  end
+
+  test "a chart holds the line, the fill, and the marker of a series as the flat keywords, and a loaded chart is equal to the built one" do
+    data = { categories: "S!$A$1:$A$1", values: "S!$B$1:$C$1" }
+    held = lambda do |series|
+      Xlsxrb.build(&one_sheet_with_chart { |s| s.chart(:line, series: [{ **data, **series }]) }).sheets.first.charts.first.series
+    end
+    assert_equal(without_warnings { held.call(FLAT_CHART_SERIES) }, held.call(NESTED_CHART_SERIES))
+    assert_equal({ marker_symbol: :circle, marker_line_color: "0000FF" }, held.call({ marker: { symbol: :circle, line: { color: "#0000ff" } } }).first.except(*data.keys))
+  end
+
+  test "the setters of a series write what they are given, with the long names of the keys too" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    data = { categories: "Data!$A$1:$A$1", values: "Data!$B$1:$C$1" }
+    configured = ->(&block) { written_charts({ line: {} }) { |s, type, _| s.chart(type) { |chart| chart.series(**data, &block) } } }
+    short = long = dropped = nil
+    assert_equal("", capture_warnings do
+      short = configured.call do |series|
+        series.line(color: "FF0000", width: 2, dash: :dash, cap: :flat, join: :miter, miter_limit: 800)
+        series.fill(none: true)
+        series.marker(symbol: :circle, line: { color: "FF0000", width: 1, dash: :dot }, fill: { color: "00FF00" })
+      end
+    end)
+    warnings = capture_warnings do
+      long = configured.call do |series|
+        series.line(line_color: "FF0000", line_width: 2, line_dash: :dash, line_cap: :flat, line_join: :miter, line_miter_limit: 800_000)
+        series.fill = { no_fill: true }
+        series.marker = { symbol: :circle, line_color: "#FF0000", line_width: 1, line_dash: :dot, fill: "#00FF00" }
+      end
+    end
+    assert_equal(short, long)
+    use = ->(key, part, replacement) { "keyword #{key.inspect} for ChartBuilder::SeriesBuilder #{part} is deprecated; use #{replacement}. It will be rejected in version 0.4.0." }
+    expected = [use.call(:line_color, "line", "color:"), use.call(:line_width, "line", "width:"), use.call(:line_dash, "line", "dash:"), use.call(:line_cap, "line", "cap:"),
+                use.call(:line_join, "line", "join:"), use.call(:line_miter_limit, "line", "miter_limit:, which takes percent"), use.call(:no_fill, "fill", "none:"),
+                use.call(:line_color, "marker", "line: { color: }"), use.call(:line_width, "marker", "line: { width: }"), use.call(:line_dash, "marker", "line: { dash: }"),
+                use.call(:fill, "marker", "fill: { color: }")]
+    assert_equal(expected * 2, warnings.lines.map { |text| text[/DEPRECATION\] (.*)\n/, 1] })
+    assert_equal([__FILE__], warnings.lines.map { |text| text[/\A(.*?):\d+: warning/, 1] }.uniq)
+
+    # A value of another kind was never written, and warns.
+    warnings = capture_warnings do
+      dropped = configured.call do |series|
+        series.line = "dashed"
+        series.fill = "FF0000"
+        series.marker = "none"
+        assert_equal(%w[dashed FF0000 none], [series.line, series.fill, series.marker])
+      end
+      assert_equal(dropped, written_charts({ line: { series: [{ **data, line: :dash, fill: { scheme: :accent1 }, marker: true }] } }))
+    end
+    assert_equal(dropped, written_charts({ line: { series: [{ **data, line: nil, fill: nil, marker: nil }] } }))
+    unwritten = lambda do |context|
+      [[:line, "line: { color: }"], [:fill, "fill: { color: }"], [:marker, "marker: { symbol: }"]].map { |key, replacement| "keyword #{key.inspect} for #{context} is not written to the file; use #{replacement}. It will be rejected in version 0.4.0." }
+    end
+    assert_equal((unwritten.call("ChartBuilder::SeriesBuilder") * 2) + (unwritten.call("chart series") * 2), warnings.lines.map { |text| text[/DEPRECATION\] (.*)\n/, 1] })
+  end
+
+  test "the marker of a series whose type has no marker in the file is left out and warns, wherever the type is set" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    data = { categories: "Data!$A$1:$A$1", values: "Data!$B$1:$C$1", data_points: [{ index: 0, marker: { symbol: :circle } }] }
+    marked = { **data, marker: { symbol: :circle } }
+    plain = written_charts({ column: { series: [data] } })
+    message = "keyword :marker for a series of type :column is not written to the file. It will be rejected in version 0.4.0."
+    given = nil
+    warnings = capture_warnings do
+      given = [
+        written_charts({ column: { series: [marked] } }),
+        written_charts({ line: {} }) { |s, _, _| s.chart(series: [marked]) { |chart| chart.type = :column } },
+        written_charts({ line: {} }) do |s, _, _|
+          s.chart do |chart|
+            chart.series(**data) { |series| series.marker(symbol: :circle) }
+            chart.type = :column
+          end
+        end
+      ]
+    end
+    assert_equal([plain] * 3, given)
+    assert_equal([message] * 6, warnings.lines.map { |text| text[/DEPRECATION\] (.*)\n/, 1] })
+    assert_equal([__FILE__], warnings.lines.map { |text| text[/\A(.*?):\d+: warning/, 1] }.uniq)
+    combo = nil
+    assert_equal("", capture_warnings { combo = written_charts({ combo: { series: [{ **data, type: :column }, { **marked, type: :line }] } }).first.first })
+    assert_equal(3, combo.scan("<c:marker>").size)
+  end
+
+  test "a series raises for a line:, a fill:, or a marker: that it cannot write, and for one given together with a flat keyword" do
+    {
+      { line: { color: "FF0000", compound: :double } } => "chart series: [{ line: { compound: } }] is not available for that part yet; that part takes none:, color:, width:, dash:, cap:, join:, miter_limit:",
+      { fill: { pattern: { preset: :percent5 } } } => "chart series: [{ fill: { pattern: } }] is not available for that part yet; that part takes color:, none:",
+      { marker: { line: { width: 1 } } } => "chart series: [{ marker: { line: { width: } } }] is not available without color: or dash: for that part yet",
+      { marker: { line: { color: "FF0000", cap: :round } } } => "chart series: [{ marker: { line: { cap: } } }] is not available for that part yet; that part takes none:, color:, width:, dash:",
+      { data_points: [{ line: { color: "FF0000", cap: :round } }] } => "chart series: [{ data_points: [{ line: { cap: } }] }] is not available for that part yet; that part takes none:, color:, width:, dash:",
+      { line: {}, line_color: "FF0000" } => "chart series takes :line or :line_color, not both",
+      { fill: { none: true }, no_fill: true } => "chart series takes :fill or :no_fill, not both",
+      { marker: { symbol: :circle }, marker_size: 5 } => "chart series takes :marker or :marker_size, not both",
+      { marker: { line: {}, no_line: true } } => "chart series marker takes :line or :no_line, not both",
+      { data_points: [{ marker: {}, marker_symbol: :circle }] } => "chart series data_points takes :marker or :marker_symbol, not both",
+      { line: { color: "FF0000", line_color: "FF0000" } } => "chart series line takes :color or :line_color, not both",
+      { marker: { symbol: :bogus } } => "Invalid symbol: :bogus"
+    }.each do |given, message|
+      [->(definition) { Xlsxrb.build(&definition) }, ->(definition) { Xlsxrb.write(&definition) }].each do |write|
+        error = assert_raise(ArgumentError, message) { without_warnings { write.call(one_sheet_with_chart { |s| s.chart(:line, series: [{ values: "S!$B$1:$C$1", **given }]) }) } }
+        assert_true(error.message.start_with?(message), error.message)
+      end
+    end
+    Xlsxrb::ChartBuilder.new.series do |series|
+      assert_raise(ArgumentError.new("chart series: { line: { compound: } } is not available for that part yet; that part takes none:, color:, width:, dash:, cap:, join:, miter_limit:")) { series.line(color: "FF0000", compound: :double) }
+      assert_raise(ArgumentError.new("unknown keyword: :bogus for ChartBuilder::SeriesBuilder#marker=")) { series.marker = { bogus: 1 } }
+      assert_raise(ArgumentError) { series.marker(symbol: :bogus) }
+      assert_equal([nil, nil], [series.line, series.marker])
+    end
   end
 
   test "chart raises for a line: or a fill: that a part cannot write, and for one given together with a flat keyword" do

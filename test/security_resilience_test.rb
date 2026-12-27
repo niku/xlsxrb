@@ -324,7 +324,7 @@ class SecurityResilienceTest < Test::Unit::TestCase
           s.row(["East", 1])
           s.row([Xlsxrb.rich_text(Xlsxrb::Elements::RichTextRun.new(text: "a", font: font), { text: "b", font: { color: { theme: 1 } } }, { text: "c", font: { color: { indexed: 2 } } })])
           s.chart(type: :pie, from_column: 3, from_row: 0, to_column: 8, to_row: 12,
-                  series: [{ categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2", data_points: [{ index: attack, fill_color: "4F81BD" }] }])
+                  series: [{ categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2", data_points: [{ index: attack, fill: { color: "4F81BD" } }] }])
           s.pivot_table("A1:B2", field_names: %w[Region Sales], row_fields: ["Region"],
                                  data_fields: [{ field: "Sales", name: attack, subtotal: :sum }], destination: "D1", name: "P")
         end

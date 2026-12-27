@@ -953,6 +953,8 @@ module Xlsxrb
 
     CHART_MARKER_ENUMS: untyped
 
+    CHART_SERIES_MARKER_ENUMS: untyped
+
     CHART_SERIES_ENUMS: untyped
 
     CHART_OPTION_ENUMS: untyped
@@ -2032,6 +2034,35 @@ module Xlsxrb
     # : (Symbol kind, untyped value, Array[untyped] path) -> untyped
     def self.chart_part_drawing: (Symbol kind, untyped value, Array[untyped] path) -> untyped
 
+    # Returns +value+, the +line:+ or the +fill:+ of a chart series, with the keys of +names+,
+    # which the setters of +ChartBuilder::SeriesBuilder+ take too, under the keys that 0.4.0 keeps.
+    # +line_miter_limit+ is in thousandths of a percent and +miter_limit+ in percent.
+    #
+    # @raise [ArgumentError] If a key is given under both names.
+    # @api private
+    # : (Hash[untyped, untyped] value, Hash[Symbol, Symbol] names, Array[untyped] path) -> Hash[untyped, untyped]
+    def self.short_chart_keys: (Hash[untyped, untyped] value, Hash[Symbol, Symbol] names, Array[untyped] path) -> Hash[untyped, untyped]
+
+    # Returns the series of a chart with the +marker:+ of each, and of its data points, as
+    # {held_chart_marker} returns it. A series of a type that has no marker in the file, such as
+    # +:column+, is returned without its +marker:+, after a warning; its data points have one.
+    #
+    # @param value [Object] The value of +series:+, converted by {chart_part_drawing}; a value
+    #   that is neither a Hash nor an Array of Hashes is returned as it is.
+    # @param chart_type [Symbol, nil] The type of the chart.
+    # @api private
+    # : (untyped value, Symbol? chart_type) -> untyped
+    def self.held_chart_markers: (untyped value, Symbol? chart_type) -> untyped
+
+    # Returns +part+, a series or a data point of a chart, with its +marker:+ as the flat
+    # keywords the 0.3 series stores (+marker_symbol+, +marker_fill+, +marker_line_color+, ...).
+    # A key of the marker that is not written is left out, and a +marker:+ that is not a Hash stays.
+    #
+    # @raise [ArgumentError] If +marker:+ is given together with a keyword it replaces.
+    # @api private
+    # : (Hash[untyped, untyped] part, String context) -> Hash[untyped, untyped]
+    def self.held_chart_marker: (Hash[untyped, untyped] part, String context) -> Hash[untyped, untyped]
+
     # Returns +part+ with its +line:+ as the flat keywords that +profile+ names.
     #
     # @api private
@@ -2059,6 +2090,20 @@ module Xlsxrb
     # @api private
     # : (untyped value) -> bool
     def self.chart_fill?: (untyped value) -> bool
+
+    # Whether +value+ is the nested +line:+ of a chart part: an {Elements::DrawingLine} or a Hash.
+    #
+    # @api private
+    # : (untyped value) -> bool
+    def self.chart_line?: (untyped value) -> bool
+
+    # Whether +value+, given as +key+ to a series or a data point of a chart, is of a kind that is
+    # written: a +line:+ as {chart_line?} and a +fill:+ as {chart_fill?} describe, a Hash for
+    # +marker:+, and nil, which stands for a keyword that is not given.
+    #
+    # @api private
+    # : (Symbol key, untyped value) -> bool
+    def self.written_chart_value?: (Symbol key, untyped value) -> bool
 
     # The message for a key of +line:+ or +fill:+ that a chart part cannot write yet, with the
     # keys that the part takes when there are any.
@@ -2534,11 +2579,19 @@ module Xlsxrb
 
     CHART_KEYWORDS: untyped
 
+    # The types of a series that has a marker in the file.
+    CHART_MARKER_TYPES: untyped
+
+    # The keywords of a marker, converted by {chart_part_drawing}, each with the keyword of the
+    # series or the data point that stores it.
+    CHART_MARKER_NAMES: untyped
+
     # The parts of a chart that {chart_part} and {warn_chart_part} look into, by kind, each as
     # the lambda above returns it. The keywords are those the 0.3 series stores. A series also
     # lists +cat_cache+ and +val_cache+, which a loaded series holds, and +line+, +fill+, and
     # +marker+, which +ChartBuilder::SeriesBuilder+ stores. An unknown keyword of a legend, of its
-    # layout, or of one of its entries raises where {validate_chart_legend!} checks it.
+    # layout, or of one of its entries raises where {validate_chart_legend!} checks it. The
+    # +line:+ and the +fill:+ of a series are parts for the long names of their keys only.
     CHART_PARTS: untyped
 
     # The keywords of a chart that are not given together: the keyword that stays and the one that

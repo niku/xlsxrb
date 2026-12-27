@@ -687,9 +687,12 @@ module Xlsxrb
     #
     # @api public
     class SeriesBuilder
-      MARKER_KEYS = %i[symbol size fill fill_color no_fill line_color line_width line_dash no_line].freeze
-      FILL_KEYS = %i[color fill_color no_fill].freeze
-      LINE_KEYS = %i[color line_color no_line width line_width cap line_cap join line_join miter_limit line_miter_limit dash line_dash].freeze
+      MARKER_KEYS = %i[symbol size line fill fill_color no_fill line_color line_width line_dash no_line].freeze
+      FILL_KEYS = %i[none color gradient pattern fill_color no_fill].freeze
+      LINE_KEYS = %i[
+        none color width dash custom_dash cap compound alignment join miter_limit head_end tail_end
+        no_line line_color line_width line_dash line_cap line_join line_miter_limit
+      ].freeze
       TRENDLINE_KEYS = %i[name type order period forward backward intercept disp_r_sqr disp_eq line line_color line_width line_dash label].freeze
       DATA_LABELS_KEYS = %i[
         position show_legend_key show_val show_cat_name show_ser_name show_percent show_bubble_size separator
@@ -778,7 +781,8 @@ module Xlsxrb
       #   Returns the configured marker property.
       #   @return [Object]
       # @overload marker(**kwargs)
-      #   Configures marker using keyword arguments.
+      #   Configures the marker as +marker:+ of a series takes it: +symbol:+, +size:+, +line:+,
+      #   and +fill:+.
       #   @return [void]
       # @api public
       #: (**untyped kwargs) -> untyped
@@ -786,7 +790,7 @@ module Xlsxrb
         if kwargs.empty?
           Elements.frozen_value(@options[:marker])
         else
-          @options[:marker] = DslHelpers.validate_chart_marker!(DslHelpers.validate_allowed_keywords(kwargs, allowed: MARKER_KEYS, context: "ChartBuilder::SeriesBuilder#marker"))
+          @options[:marker] = drawing_option(:marker, kwargs, MARKER_KEYS, "ChartBuilder::SeriesBuilder#marker")
           nil
         end
       end
@@ -798,16 +802,16 @@ module Xlsxrb
       # @api public
       #: (untyped value) -> untyped
       def marker=(value)
-        @options[:marker] = value.is_a?(Hash) ? DslHelpers.validate_chart_marker!(DslHelpers.validate_allowed_keywords(value, allowed: MARKER_KEYS, context: "ChartBuilder::SeriesBuilder#marker=")) : value
+        @options[:marker] = drawing_option(:marker, value, MARKER_KEYS, "ChartBuilder::SeriesBuilder#marker=")
       end
 
-      # Gets or configures fill color/pattern for this series.
+      # Gets or configures the fill of this series.
       #
       # @overload fill
       #   Returns the configured fill property.
       #   @return [Object]
       # @overload fill(**kwargs)
-      #   Configures fill using keyword arguments.
+      #   Configures the fill as +fill:+ of a series takes it: +color:+, or +none: true+.
       #   @return [void]
       # @api public
       #: (**untyped kwargs) -> untyped
@@ -815,7 +819,7 @@ module Xlsxrb
         if kwargs.empty?
           Elements.frozen_value(@options[:fill])
         else
-          @options[:fill] = DslHelpers.validate_allowed_keywords(kwargs, allowed: FILL_KEYS, context: "ChartBuilder::SeriesBuilder#fill")
+          @options[:fill] = drawing_option(:fill, kwargs, FILL_KEYS, "ChartBuilder::SeriesBuilder#fill")
           nil
         end
       end
@@ -827,16 +831,17 @@ module Xlsxrb
       # @api public
       #: (untyped value) -> untyped
       def fill=(value)
-        @options[:fill] = value.is_a?(Hash) ? DslHelpers.validate_allowed_keywords(value, allowed: FILL_KEYS, context: "ChartBuilder::SeriesBuilder#fill=") : value
+        @options[:fill] = drawing_option(:fill, value, FILL_KEYS, "ChartBuilder::SeriesBuilder#fill=")
       end
 
-      # Gets or configures line color/thickness for this series.
+      # Gets or configures the line of this series.
       #
       # @overload line
       #   Returns the configured line property.
       #   @return [Object]
       # @overload line(**kwargs)
-      #   Configures line using keyword arguments.
+      #   Configures the line as +line:+ of a series takes it: +color:+, +width:+ in points,
+      #   +dash:+, +cap:+, +join:+, and +miter_limit:+ in percent, or +none: true+.
       #   @return [void]
       # @api public
       #: (**untyped kwargs) -> untyped
@@ -844,7 +849,7 @@ module Xlsxrb
         if kwargs.empty?
           Elements.frozen_value(@options[:line])
         else
-          @options[:line] = DslHelpers.validate_allowed_keywords(kwargs, allowed: LINE_KEYS, context: "ChartBuilder::SeriesBuilder#line")
+          @options[:line] = drawing_option(:line, kwargs, LINE_KEYS, "ChartBuilder::SeriesBuilder#line")
           nil
         end
       end
@@ -856,7 +861,7 @@ module Xlsxrb
       # @api public
       #: (untyped value) -> untyped
       def line=(value)
-        @options[:line] = value.is_a?(Hash) ? DslHelpers.validate_allowed_keywords(value, allowed: LINE_KEYS, context: "ChartBuilder::SeriesBuilder#line=") : value
+        @options[:line] = drawing_option(:line, value, LINE_KEYS, "ChartBuilder::SeriesBuilder#line=")
       end
 
       # Gets or configures trendline for this series.
@@ -993,6 +998,18 @@ module Xlsxrb
         @options[:axis] = value
         @options[:secondary_axis] = (value.to_s == "secondary")
         value
+      end
+
+      private
+
+      # Returns the line, the fill, or the marker given to +setter+ as it was given, after the
+      # warnings and the checks that +chart+ makes for the keyword +key+ of a series.
+      #
+      # @api private
+      #: (Symbol key, untyped value, Array[Symbol] allowed, String setter) -> untyped
+      def drawing_option(key, value, allowed, setter)
+        value = DslHelpers.validate_allowed_keywords(value, allowed: allowed, context: setter) if value.is_a?(Hash)
+        DslHelpers.validate_chart_series!(DslHelpers.checked_chart_part(:series, { key => value }, "ChartBuilder::SeriesBuilder", [:series])).fetch(key)
       end
     end
   end
