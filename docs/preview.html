@@ -1720,14 +1720,13 @@ Xlsxrb.write("executive_dashboard.xlsx") do |wb|
 
     # Target vs Actual Clustered Bar Chart (Opaque Card Background)
     s.chart(
-      type: :bar,
+      type: :column,
       title: "Revenue by Business Line (Target vs Actual)",
       from_column: 6, from_row: 3, to_column: 14, to_row: 13,
-      chart_fill: "FFFFFF",
-      chart_line_color: "E2E8F0",
+      chart_space: { fill: { color: "FFFFFF" }, line: { color: "E2E8F0" } },
       series: [
-        { name: "Target", categories: "Dashboard!$B$8:$B$11", values: "Dashboard!$C$8:$C$11", fill_color: "94A3B8" },
-        { name: "Actual", categories: "Dashboard!$B$8:$B$11", values: "Dashboard!$D$8:$D$11", fill_color: "2563EB" }
+        { name: "Target", categories: "Dashboard!$B$8:$B$11", values: "Dashboard!$C$8:$C$11", fill: { color: "94A3B8" } },
+        { name: "Actual", categories: "Dashboard!$B$8:$B$11", values: "Dashboard!$D$8:$D$11", fill: { color: "2563EB" } }
       ]
     )
   end
@@ -1788,14 +1787,13 @@ Xlsxrb.write("chart_bar.xlsx") do |wb|
     s.row(["Sports", 9400, 11000])
 
     s.chart(
-      type: :bar,
+      type: :column,
       title: "Quarterly Department Sales",
       from_column: 4, from_row: 1, to_column: 12, to_row: 15,
-      chart_fill: "FFFFFF",
-      chart_line_color: "CBD5E1",
+      chart_space: { fill: { color: "FFFFFF" }, line: { color: "CBD5E1" } },
       series: [
-        { name: "Q1 Sales", categories: "'Sales Data'!$A$2:$A$5", values: "'Sales Data'!$B$2:$B$5", fill_color: "4F81BD" },
-        { name: "Q2 Sales", categories: "'Sales Data'!$A$2:$A$5", values: "'Sales Data'!$C$2:$C$5", fill_color: "C0504D" }
+        { name: "Q1 Sales", categories: "'Sales Data'!$A$2:$A$5", values: "'Sales Data'!$B$2:$B$5", fill: { color: "4F81BD" } },
+        { name: "Q2 Sales", categories: "'Sales Data'!$A$2:$A$5", values: "'Sales Data'!$C$2:$C$5", fill: { color: "C0504D" } }
       ]
     )
   end
@@ -1822,11 +1820,10 @@ Xlsxrb.write("chart_line.xlsx") do |wb|
       type: :line,
       title: "Year-over-Year Growth Trend",
       from_column: 4, from_row: 1, to_column: 12, to_row: 15,
-      chart_fill: "FFFFFF",
-      chart_line_color: "CBD5E1",
+      chart_space: { fill: { color: "FFFFFF" }, line: { color: "CBD5E1" } },
       series: [
-        { name: "2025", categories: "'Monthly Trends'!$A$2:$A$7", values: "'Monthly Trends'!$B$2:$B$7", line_color: "4F81BD" },
-        { name: "2026", categories: "'Monthly Trends'!$A$2:$A$7", values: "'Monthly Trends'!$C$2:$C$7", line_color: "C0504D" }
+        { name: "2025", categories: "'Monthly Trends'!$A$2:$A$7", values: "'Monthly Trends'!$B$2:$B$7", line: { color: "4F81BD" } },
+        { name: "2026", categories: "'Monthly Trends'!$A$2:$A$7", values: "'Monthly Trends'!$C$2:$C$7", line: { color: "C0504D" } }
       ]
     )
   end
@@ -1852,18 +1849,17 @@ Xlsxrb.write("chart_pie.xlsx") do |wb|
       type: :pie,
       title: "Platform Market Share",
       from_column: 3, from_row: 1, to_column: 10, to_row: 14,
-      chart_fill: "FFFFFF",
-      chart_line_color: "CBD5E1",
+      chart_space: { fill: { color: "FFFFFF" }, line: { color: "CBD5E1" } },
       series: [
         {
           name: "Share",
           categories: "'Market Share'!$A$2:$A$5",
           values: "'Market Share'!$B$2:$B$5",
           data_points: [
-            { idx: 0, fill_color: "2563EB" },
-            { idx: 1, fill_color: "38BDF8" },
-            { idx: 2, fill_color: "F59E0B" },
-            { idx: 3, fill_color: "94A3B8" }
+            { index: 0, fill: { color: "2563EB" } },
+            { index: 1, fill: { color: "38BDF8" } },
+            { index: 2, fill: { color: "F59E0B" } },
+            { index: 3, fill: { color: "94A3B8" } }
           ]
         }
       ]
