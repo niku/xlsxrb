@@ -3712,7 +3712,7 @@ module Xlsxrb
       old = (names.values & part.keys).first
       raise ArgumentError, "#{chart_context(path)} takes :line or #{old.inspect}, not both" if old
 
-      line = drawing_line(given, [*path, :line], "chart")
+      line = drawing_line(given, path + [:line], "chart")
       unavailable = (line.keys - names.keys - [:width_points]).first
       raise ArgumentError, unavailable_chart_key([*path, :line, unavailable], names) if unavailable
       raise ArgumentError, "#{drawing_label([*path, :line, :width], "chart")} is not available without color: or dash: for that part yet" if !profile.fetch(:alone) && line.key?(:width) && !line.key?(:color) && !line.key?(:dash)

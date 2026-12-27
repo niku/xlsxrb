@@ -3441,6 +3441,19 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal({ line: { dash: :dash }, fill: { none: true } }, built.legend)
   end
 
+  test "the legend of a built and of a loaded chart returns its border and its fill as value objects" do
+    legend = { position: :top, line: { color: "FF0000", width: 1.5, dash: :system_dash }, fill: { color: { scheme: :accent1 } } }
+    definition = one_sheet_with_chart { |s| s.chart(:line, legend: legend) }
+    built = Xlsxrb.build(&definition)
+    [built, Xlsxrb.load(StringIO.new(Xlsxrb.write(built))), Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition)))].each do |workbook|
+      assert_equal("", capture_warnings do
+        held = workbook.sheets.first.charts.first.legend
+        assert_equal(Xlsxrb::Elements::DrawingLine.new(**legend.fetch(:line)), held.line)
+        assert_equal(Xlsxrb::Elements::DrawingFill.new(**legend.fetch(:fill)), held.fill)
+      end)
+    end
+  end
+
   NESTED_CHART_SERIES = {
     line: { color: "FF0000", width: 1.5, dash: :system_dash, cap: :round, join: :miter, miter_limit: 800 }, fill: { color: { scheme: :accent1, alpha: 50 } },
     marker: { symbol: :circle, size: 7, line: { color: "0000FF", width: 1, dash: :dash }, fill: { color: "00FF00" } },

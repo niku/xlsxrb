@@ -3227,12 +3227,19 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::ChartLegend#fill_color": {
-      "kind": "attr_reader",
+    "Xlsxrb::Elements::ChartLegend#fill": {
+      "kind": "method",
       "signatures": [
-        "untyped"
+        "() -> Elements::DrawingFill?"
       ],
       "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartLegend#fill_color": {
+      "kind": "method",
+      "signatures": [
+        "() -> untyped"
+      ],
+      "deprecated": true
     },
     "Xlsxrb::Elements::ChartLegend#font": {
       "kind": "attr_reader",
@@ -3248,33 +3255,40 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::ChartLegend#line_color": {
-      "kind": "attr_reader",
+    "Xlsxrb::Elements::ChartLegend#line": {
+      "kind": "method",
       "signatures": [
-        "untyped"
+        "() -> Elements::DrawingLine?"
       ],
       "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartLegend#line_color": {
+      "kind": "method",
+      "signatures": [
+        "() -> untyped"
+      ],
+      "deprecated": true
     },
     "Xlsxrb::Elements::ChartLegend#line_dash": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "(Symbol | String)?"
+        "() -> (Symbol | String)?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::ChartLegend#line_width": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Float?"
+        "() -> Float?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::ChartLegend#no_fill?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::ChartLegend#overlay?": {
       "kind": "method",
@@ -3287,6 +3301,13 @@
       "kind": "attr_reader",
       "signatures": [
         "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartLegend#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped changes) -> self"
       ],
       "deprecated": false
     },

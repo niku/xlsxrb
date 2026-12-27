@@ -8535,10 +8535,10 @@ class ElementsTest < Test::Unit::TestCase
   test "ChartLegend is a value with a position, a box, and a font, and keeps its line width as a Float" do
     font = { bold: true }
     legend = Xlsxrb::Elements::ChartLegend.new(position: "b", overlay: true, fill_color: "FF0000", no_fill: true, line_color: "00FF00", line_width: 2, line_dash: "dash", font: font)
-    assert_equal([:bottom, "FF0000", "00FF00", "dash"], [legend.position, legend.fill_color, legend.line_color, legend.line_dash])
+    assert_equal([:bottom, "FF0000", "00FF00", "dash"], [legend.position, held(legend, :fill_color), held(legend, :line_color), held(legend, :line_dash)])
     assert_equal([font, true, false], [legend.font, legend.font.frozen?, font.frozen?])
-    assert_equal([Float, 2.0], [legend.line_width.class, legend.line_width])
-    assert_equal([true, true], [legend.overlay?, legend.no_fill?])
+    assert_equal([Float, 2.0], [held(legend, :line_width).class, held(legend, :line_width)])
+    assert_equal([true, true], [legend.overlay?, without_warnings { legend.no_fill? }])
     assert_equal({ position: :bottom, overlay: true, fill_color: "FF0000", no_fill: true, line_color: "00FF00", line_width: 2.0, line_dash: "dash", font: { bold: true } }, legend.to_h)
     assert_equal(legend, Xlsxrb::Elements::ChartLegend.new(**legend.to_h))
     assert_equal(legend, legend.with(position: :bottom))
@@ -8549,18 +8549,62 @@ class ElementsTest < Test::Unit::TestCase
 
     plain = Xlsxrb::Elements::ChartLegend.new
     assert_true(plain.empty?)
-    assert_equal([nil] * 8, [plain.position, plain.entries, plain.layout, plain.fill_color, plain.line_color, plain.line_width, plain.line_dash, plain.font])
-    assert_equal([false, false], [plain.overlay?, plain.no_fill?])
+    assert_equal([nil] * 6, [plain.position, plain.entries, plain.layout, plain.line, plain.fill, plain.font])
+    assert_equal([false, false], [plain.overlay?, without_warnings { plain.no_fill? }])
     off = Xlsxrb::Elements::ChartLegend.new(overlay: false, no_fill: false)
-    assert_equal([false, false], [off.overlay?, off.no_fill?])
+    assert_equal([false, false, nil], [off.overlay?, without_warnings { off.no_fill? }, off.fill])
     assert_equal({ overlay: false, no_fill: false }, off.to_h)
     unless defined?(RBS::Test)
       on = Xlsxrb::Elements::ChartLegend.new(overlay: 1, no_fill: 1)
-      assert_equal([true, true], [on.overlay?, on.no_fill?])
+      assert_equal([true, true], [on.overlay?, without_warnings { on.no_fill? }])
     end
     # A position that is not one of the schema's names is kept, so that a file that has it still loads.
     assert_equal("extPos", Xlsxrb::Elements::ChartLegend.new(position: "extPos").position)
     assert_raise(ArgumentError) { Xlsxrb::Elements::ChartLegend.new(pos: :top) }
+  end
+
+  test "ChartLegend takes line: and fill: for what it holds as flat attributes, reads them as value objects, and its flat readers warn" do
+    line = Xlsxrb::Elements::DrawingLine
+    fill = Xlsxrb::Elements::DrawingFill
+    scheme = { scheme: "accent1", transforms: [{ type: "alpha", val: 50_000 }] }
+    legend = Xlsxrb::Elements::ChartLegend.new(position: :top, line: { color: "#ff0000", width: 2, dash: :system_dash }, fill: { color: { scheme: :accent1, alpha: 50 } })
+    assert_equal("", capture_warnings do
+      assert_equal({ position: :top, fill_color: scheme, line_color: "FF0000", line_width: 2.0, line_dash: :system_dash }, legend.to_h)
+      assert_equal(line.new(color: "FF0000", width: 2, dash: :system_dash), legend.line)
+      assert_equal(fill.new(color: { scheme: :accent1, alpha: 50 }), legend.fill)
+      assert_equal(legend, Xlsxrb::Elements::ChartLegend.new(**legend.to_h))
+      assert_equal(legend, Xlsxrb::Elements::ChartLegend.new(position: :top, line: legend.line, fill: legend.fill))
+      # A file holds the tokens of a dash.
+      assert_equal(line.new(dash: :system_dash), Xlsxrb::Elements::ChartLegend.new(line_dash: "sysDash").line)
+      assert_equal(line.new(width: 0.75), Xlsxrb::Elements::ChartLegend.new(line_width: 0.75).line)
+      assert_equal(fill.new(none: true), Xlsxrb::Elements::ChartLegend.new(fill: { none: true }).fill)
+
+      assert_equal({ position: :top, fill_color: scheme, line_width: 3.0 }, legend.with(line: { width: 3 }).to_h)
+      assert_equal({ position: :top, no_fill: true, line_color: "FF0000", line_width: 2.0, line_dash: :system_dash }, legend.with(fill: { none: true }).to_h)
+      assert_equal({ position: :top }, legend.with(line: nil, fill: nil).to_h)
+      assert_equal(legend.to_h.merge(line_color: "00FF00"), legend.with(line_color: "00FF00").to_h)
+      assert_same(legend, legend.with)
+      assert_equal({ line_width: 2.0 }, legend.deconstruct_keys([:line_width]))
+      assert_equal(line.new(color: "FF0000"), Xlsxrb::Elements::Chart.new(type: :bar, legend: { line: { color: "FF0000" } }).legend.line)
+    end)
+    { line_color: "FF0000", line_width: 1, line_dash: :dash }.each do |old, value|
+      assert_raise(ArgumentError.new("chart legend takes :line or #{old.inspect}, not both")) { Xlsxrb::Elements::ChartLegend.new(line: {}, old => value) }
+    end
+    { fill_color: "FF0000", no_fill: true }.each do |old, value|
+      assert_raise(ArgumentError.new("chart legend takes :fill or #{old.inspect}, not both")) { legend.with(fill: {}, old => value) }
+    end
+    assert_raise(ArgumentError.new("chart legend: { line: { cap: } } is not available for that part yet; that part takes color:, width:, dash:")) do
+      Xlsxrb::Elements::ChartLegend.new(line: { cap: :round })
+    end
+    return if defined?(RBS::Test)
+
+    {
+      fill_color: [scheme, "read fill, whose color holds it"], line_color: ["FF0000", "read line, whose color holds it"], line_width: [2.0, "read line, whose width holds it"],
+      line_dash: [:system_dash, "read line, whose dash holds it"], no_fill?: [false, "read fill, whose none? says it"]
+    }.each do |name, (value, use)|
+      warnings = capture_warnings { assert_equal(value, legend.public_send(name)) }
+      assert_equal(["#{__FILE__}:#{__LINE__ - 1}: warning: [Xlsxrb DEPRECATION] Elements::ChartLegend##{name} is deprecated and will be removed in 0.4.0; #{use}.\n"], warnings.lines)
+    end
   end
 
   test "ChartLegendEntry is a value with an index, whether it is removed, and a font" do
