@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.3.5] - 2026-12-27
 
 ### Changed
 - Reading cells takes less time. A cell without a formula that is written as Excel writes it, `<c r="B2" s="1" t="s"><v>0</v></c>`, is read by byte offset instead of by a regular expression. Reading 1,000,000 cells with `Xlsxrb.read` and `row.cells` took 1.05 s instead of 1.68 s with YJIT and 1.71 s instead of 2.12 s without it, and allocated 2.2 million objects instead of 6.5 million.
