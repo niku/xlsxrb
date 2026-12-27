@@ -808,9 +808,6 @@ module Xlsxrb
       def extract_row_number: (untyped cell_address) -> untyped
 
       # Converts a range like "A1:D20" to absolute "$A$1:$D$20".
-      # : (untyped range) -> untyped
-      def absolute_range: (untyped range) -> untyped
-
       # Converts "A1" to "$A$1".
       # : (untyped cell_ref) -> ::String
       def absolute_cell: (untyped cell_ref) -> untyped

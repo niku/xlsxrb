@@ -1095,7 +1095,7 @@ module Xlsxrb
         sheet_name = sheet || @sheet_order.first
         raise ArgumentError, "unknown sheet: #{sheet_name}" unless @sheets.key?(sheet_name)
 
-        value = "'#{sheet_name}'!#{absolute_range(range)}"
+        value = DslHelpers.print_area_formula(sheet_name, range)
         # Remove any existing print area for this sheet
         idx = @sheet_order.index(sheet_name)
         @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Area" && dn[:local_sheet_id] == idx }
@@ -3567,11 +3567,6 @@ module Xlsxrb
       end
 
       # Converts a range like "A1:D20" to absolute "$A$1:$D$20".
-      # : (untyped range) -> untyped
-      def absolute_range(range)
-        DslHelpers.absolute_range(range)
-      end
-
       # Converts "A1" to "$A$1".
       # : (untyped cell_ref) -> ::String
       def absolute_cell(cell_ref)

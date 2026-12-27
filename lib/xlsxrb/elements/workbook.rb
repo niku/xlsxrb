@@ -855,11 +855,7 @@ module Xlsxrb
           if new_ws.print_area != old_ws&.print_area || (renamed && !new_ws.print_area.nil?)
             dns ||= defined_names.dup
             dns.reject! { |dn| matches_sheet_print_dn?(dn, "_xlnm.Print_Area", idx, old_name, new_name) }
-            if new_ws.print_area
-              quoted = DslHelpers.quote_sheet_name(new_name)
-              val = new_ws.print_area.split(",").map { |part| "#{quoted}!#{DslHelpers.absolute_range(part.strip)}" }.join(",")
-              dns << Elements::DefinedName.new(name: "_xlnm.Print_Area", value: val, local_sheet_id: idx)
-            end
+            dns << Elements::DefinedName.new(name: "_xlnm.Print_Area", value: DslHelpers.print_area_formula(new_name, new_ws.print_area), local_sheet_id: idx) if new_ws.print_area
           end
 
           next unless new_ws.print_titles != old_ws&.print_titles || (renamed && !new_ws.print_titles.nil?)

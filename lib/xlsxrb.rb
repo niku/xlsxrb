@@ -1446,10 +1446,7 @@ module Xlsxrb
     workbook.sheets.each_with_index do |ws, idx|
       sheet_name = ws.name || "Sheet#{idx + 1}"
       quoted_sheet = DslHelpers.quote_sheet_name(sheet_name)
-      if ws.respond_to?(:print_area) && ws.print_area && defined_names.none? { |dn| dn[:name] == "_xlnm.Print_Area" && (dn[:local_sheet_id] == idx || dn[:local_sheet_name] == sheet_name) }
-        val = ws.print_area.split(",").map { |part| "#{quoted_sheet}!#{DslHelpers.absolute_range(part.strip)}" }.join(",")
-        defined_names << { name: "_xlnm.Print_Area", value: val, local_sheet_id: idx }
-      end
+      defined_names << { name: "_xlnm.Print_Area", value: DslHelpers.print_area_formula(sheet_name, ws.print_area), local_sheet_id: idx } if ws.respond_to?(:print_area) && ws.print_area && defined_names.none? { |dn| dn[:name] == "_xlnm.Print_Area" && (dn[:local_sheet_id] == idx || dn[:local_sheet_name] == sheet_name) }
       next unless ws.respond_to?(:print_titles) && ws.print_titles && defined_names.none? { |dn| dn[:name] == "_xlnm.Print_Titles" && (dn[:local_sheet_id] == idx || dn[:local_sheet_name] == sheet_name) }
 
       pt = ws.print_titles
@@ -2854,7 +2851,7 @@ module Xlsxrb
       val = dn.respond_to?(:value) ? dn.value : (dn[:value] || dn["value"])
       return nil unless val && !val.empty?
 
-      val.split(",").map { |part| part.sub(/\A(?:'(?:''|[^'])*'|[^!]+)!/, "").delete("$").strip }.join(",")
+      DslHelpers.reference_areas(val).join(",")
     end
 
     #: (Array[untyped]? defined_names, String? sheet_name, Integer? sheet_index) -> Elements::PrintTitles?
@@ -2872,8 +2869,7 @@ module Xlsxrb
 
       rows = nil
       cols = nil
-      val.split(",").each do |raw_part|
-        part = raw_part.sub(/\A(?:'(?:''|[^'])*'|[^!]+)!/, "").delete("$").strip
+      DslHelpers.reference_areas(val).each do |part|
         if part =~ /\A\d+(?::\d+)?\z/
           rows = part
         elsif part =~ /\A[A-Za-z]+(?::[A-Za-z]+)?\z/

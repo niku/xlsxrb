@@ -3577,10 +3577,7 @@ module Xlsxrb
       sheet_name = sheet || @current_sheet || "Sheet1"
       @current_print_area = Elements.frozen_value(range&.to_s) if sheet_name == @current_sheet
       @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Area" && dn[:local_sheet_name] == sheet_name }
-      if range
-        value = "#{DslHelpers.quote_sheet_name(sheet_name)}!#{absolute_range(range)}"
-        defined_name("_xlnm.Print_Area", value, sheet: sheet_name, scope: sheet_name)
-      end
+      defined_name("_xlnm.Print_Area", DslHelpers.print_area_formula(sheet_name, range), sheet: sheet_name, scope: sheet_name) if range
       range&.to_s
     end
 
@@ -3590,7 +3587,7 @@ module Xlsxrb
         @current_print_area
       else
         dn = @defined_names.find { |d| d[:name] == "_xlnm.Print_Area" && d[:local_sheet_name] == sheet }
-        dn ? dn[:value].split("!", 2).last.tr("$", "").freeze : nil
+        dn ? DslHelpers.reference_areas(dn[:value]).join(",").freeze : nil
       end
     end
 
@@ -3622,11 +3619,6 @@ module Xlsxrb
       @current_print_titles = nil
       @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Titles" && dn[:local_sheet_name] == sheet }
       nil
-    end
-
-    #: (untyped range) -> untyped
-    def absolute_range(range)
-      DslHelpers.absolute_range(range)
     end
 
     #: (untyped names, untyped sheets) -> untyped

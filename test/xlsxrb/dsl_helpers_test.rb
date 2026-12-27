@@ -3835,6 +3835,28 @@ class DslHelpersAbsoluteRangeTest < Test::Unit::TestCase
   end
 end
 
+class DslHelpersPrintAreaFormulaTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.print_area_formula"
+  cover "Xlsxrb::DslHelpers.reference_areas"
+
+  test "print_area_formula names the sheet before every area" do
+    assert_equal("'S'!$A$1:$B$2", Xlsxrb::DslHelpers.print_area_formula("S", "A1:B2"))
+    assert_equal("'It''s, 1'!$A$1:$B$2,'It''s, 1'!$D$1:$E$2,'It''s, 1'!$G$1", Xlsxrb::DslHelpers.print_area_formula("It's, 1", "A1:B2, $D$1:E2 ,G1"))
+  end
+
+  test "reference_areas removes the sheet names and the markers of an absolute reference" do
+    {
+      "'S'!$A$1:$B$2" => ["A1:B2"],
+      "S!$A$1:$B$2, S!$D$1" => ["A1:B2", "D1"],
+      "$A$1:$B$2 ,$D$1" => ["A1:B2", "D1"],
+      "'It''s, 1!'!$A$1:$B$2,'It''s, 1!'!$D$1" => ["A1:B2", "D1"],
+      "'S'!$1:$2,'S'!$A:$B" => ["1:2", "A:B"],
+      "'S!$A$1" => ["A1"],
+      "" => []
+    }.each { |formula, areas| assert_equal(areas, Xlsxrb::DslHelpers.reference_areas(formula), formula) }
+  end
+end
+
 class DslHelpersRelativeReferenceTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.relative_reference"
 

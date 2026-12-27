@@ -987,6 +987,32 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     tmp&.close!
   end
 
+  test "a print area of several ranges names the sheet before each of them" do
+    block = lambda do |w|
+      w.sheet("A, 'b'!") do |s|
+        s.print_area = "A1:B2, $D$1:E2"
+        s.print_titles(rows: "1:1", columns: "A:B")
+        s.row([1])
+      end
+      w.sheet("Last") { |s| s.row([w["A, 'b'!"].print_area]) }
+    end
+    streamed = StringIO.new
+    Xlsxrb.write(streamed, &block)
+    built = StringIO.new
+    Xlsxrb.write(built, Xlsxrb.build(&block))
+    moved = StringIO.new
+    Xlsxrb.write(moved, Xlsxrb.build { |w| w.sheet("Old") }.then { |w| w.with(sheets: [w.sheet(0).with(name: "A, 'b'!", print_area: "A1:B2, $D$1:E2", print_titles: { rows: "1:1", columns: "A:B" })]) })
+
+    [streamed, built, moved].each do |io|
+      workbook = Xlsxrb.load(StringIO.new(io.string))
+      area = workbook.defined_names.find { |name| name.name == "_xlnm.Print_Area" }
+      assert_equal("'A, ''b''!'!$A$1:$B$2,'A, ''b''!'!$D$1:$E$2", area.value)
+      assert_equal("A1:B2,D1:E2", workbook.sheet(0).print_area)
+      assert_equal({ rows: "1:1", columns: "A:B" }, workbook.sheet(0).print_titles.to_h)
+    end
+    assert_equal("A1:B2,D1:E2", Xlsxrb.load(StringIO.new(streamed.string)).sheet("Last").rows[0].cells[0].value)
+  end
+
   test "print_titles in generate API" do
     tmp = Tempfile.new(["facade_printtitles_stream", ".xlsx"])
     Xlsxrb.write(tmp.path) do |w|

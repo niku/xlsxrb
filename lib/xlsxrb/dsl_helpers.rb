@@ -1428,6 +1428,34 @@ module Xlsxrb
       "'#{sheet_name.to_s.gsub("'", "''")}'"
     end
 
+    # Returns the formula of the defined name that holds the print area +range+ of a sheet: each of
+    # its comma-separated areas in absolute form after the name of the sheet, as Excel requires.
+    #
+    # @param sheet_name [String]
+    # @param range [String] One or more A1 ranges, as {validate_print_area!} takes them.
+    # @return [String]
+    # @api private
+    #: (String sheet_name, String range) -> String
+    def self.print_area_formula(sheet_name, range)
+      quoted = quote_sheet_name(sheet_name)
+      range.split(",").map { |area| "#{quoted}!#{absolute_range(area.strip)}" }.join(",")
+    end
+
+    # One area of a reference to several, which a comma ends unless it is in a quoted sheet name.
+    REFERENCE_AREA = /(?:'(?:''|[^'])*+'|[^',])+/
+    private_constant :REFERENCE_AREA
+
+    # Returns the areas of +formula+, the value of a print area or of print titles, without the sheet
+    # names and the markers of an absolute reference.
+    #
+    # @param formula [String]
+    # @return [Array<String>]
+    # @api private
+    #: (String formula) -> Array[String]
+    def self.reference_areas(formula)
+      formula.scan(REFERENCE_AREA).map { |area| area.to_s.sub(/\A\s*(?:'(?:''|[^'])*'|[^!]+)!/, "").delete("$").strip }
+    end
+
     # Converts a cell reference, rectangular cell range, column range, or row range to absolute $ form.
     # Returns nil if the input is not a coordinate or range.
     #

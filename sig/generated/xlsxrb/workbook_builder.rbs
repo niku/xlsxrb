@@ -421,9 +421,6 @@ module Xlsxrb
     # : (rows: String?, columns: String?, sheet: String) -> void
     def register_print_titles: (rows: String?, columns: String?, sheet: String) -> void
 
-    # : (untyped range) -> untyped
-    def absolute_range: (untyped range) -> untyped
-
     # : (untyped names, untyped sheets) -> untyped
     def resolve_defined_names: (untyped names, untyped sheets) -> untyped
 
