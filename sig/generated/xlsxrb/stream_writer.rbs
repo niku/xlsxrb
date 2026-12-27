@@ -300,7 +300,7 @@ module Xlsxrb
       # @param from_row [Integer] Starting row index (0-based).
       # @param to_column [Integer, nil] Ending column index (0-based).
       # @param to_row [Integer] Ending row index (0-based).
-      # @param opts [Hash] Additional shape formatting options.
+      # @param opts [Hash] The other keywords of the shape, as {Xlsxrb::WorksheetBuilder#shape} takes them.
       # @return [void]
       # @api public
       # : (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void

@@ -3054,7 +3054,7 @@ puts "Sheet properties workbook generated!"`
                   {
                     label: 's.shape',
                     kind: monaco.languages.CompletionItemKind.Snippet,
-                    insertText: 's.shape(preset: :${1|rect,round_rect,right_arrow,ellipse|}, text: "${2:Label}", from_column: ${3:1}, from_row: ${4:1}, to_column: ${5:4}, to_row: ${6:4}, fill_color: "${7:2563EB}")',
+                    insertText: 's.shape(preset: :${1|rect,round_rect,right_arrow,ellipse|}, text: "${2:Label}", from_column: ${3:1}, from_row: ${4:1}, to_column: ${5:4}, to_row: ${6:4}, fill: { color: "${7:2563EB}" })',
                     insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
                     documentation: 'Draw a vector shape with optional text label',
                     detail: 'xlsxrb vector shape',

@@ -682,13 +682,21 @@ module Xlsxrb
 
     # Inserts a drawing shape (e.g. rectangle, callout, arrow).
     #
+    # @example A box with a filled background and a bold text
+    #   sheet.shape(preset: :round_rect, text: "Total", from_column: 1, to_column: 4,
+    #               fill: { color: { scheme: :accent1 } }, line: { color: "000000", width: 1.5 },
+    #               font: { bold: true, size: 14 }, paragraph: { alignment: :center }, text_body: { anchor: :center })
+    #
     # @param preset [Symbol] Shape preset name (e.g. :rect, :round_rect).
     # @param text [String, nil] Shape label text.
     # @param from_column [Integer, nil] Top-left column.
     # @param from_row [Integer] Top-left row.
     # @param to_column [Integer, nil] Bottom-right column.
     # @param to_row [Integer] Bottom-right row.
-    # @param opts [Hash] Additional shape formatting options.
+    # @param opts [Hash] The other keywords of the shape. +fill:+, +line:+, +effects:+, +font:+,
+    #   +paragraph:+, +text_body:+, and +end_paragraph_font:+ each take a Hash with lengths in
+    #   points, angles in degrees, and opacities and scales in percent; +paragraphs:+ takes one
+    #   Hash for each paragraph in place of +text:+.
     # @return [void]
     # @api public
     # : (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
