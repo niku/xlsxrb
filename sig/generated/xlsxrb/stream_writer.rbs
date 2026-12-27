@@ -40,6 +40,9 @@ module Xlsxrb
     # @api private
     attr_reader styles: Hash[String, StyleBuilder]
 
+    # How many rows of a sheet are held to check the headers of its tables.
+    HELD_ROWS: ::Integer
+
     # Initializes a streaming writer context.
     #
     # @param target [String, Pathname, IO, StringIO] Destination file path or writable IO stream.
@@ -651,9 +654,10 @@ module Xlsxrb
       # Adds sparklines to the sheet.
       #
       # @example
-      #   s.sparkline_group(sparklines: [{ data_ref: "A1:E1", location_ref: "F1" }], type: :line)
+      #   s.sparkline_group(sparklines: [{ data_ref: "Sheet1!A1:E1", location_ref: "F1" }], type: :line)
       #
-      # @param sparklines [Array<Hash, String>] Array of { data_ref:, location_ref: } hashes. A String
+      # @param sparklines [Array<Hash, String>] Array of { data_ref:, location_ref: } hashes. The
+      #   data range names its sheet, as in "Sheet1!A1:E1": Excel does not open a file without it. A String
       #   is the cell of a sparkline that is written without a data range, as in Xlsxrb.build.
       # @param type [Symbol, nil] :line (default), :column, or :stacked.
       # @param opts [Hash] Additional sparkline options.
@@ -1713,6 +1717,12 @@ module Xlsxrb
 
     # : (untyped names, untyped sheets) -> untyped
     def resolve_defined_names: (untyped names, untyped sheets) -> untyped
+
+    # Checks the header cells of the tables. A table is often given after its rows, which the stream
+    # has written by then, so the first ones are held for this; a header further down is checked
+    # when its table is given before it.
+    # : () -> void
+    def check_table_headers: () -> void
 
     # : () -> (nil | untyped)
     def flush_current_sheet: () -> (nil | untyped)

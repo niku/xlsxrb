@@ -2259,9 +2259,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.row([1, 2, 3])
         s.row([4, -2, 3])
         s.row([10, 20, 30])
-        s.sparkline_group(sparklines: [{ location_ref: "D1", data_ref: "A1:C1" }], type: :line)
-        s.sparkline_group(sparklines: [{ location_ref: "D2", data_ref: "A2:C2" }], type: :stacked, high: true, low: true)
-        s.sparkline_group(sparklines: [{ location_ref: "D3", data_ref: "A3:C3" }], type: :column, markers: true)
+        s.sparkline_group(sparklines: [{ location_ref: "D1", data_ref: "Metrics!A1:C1" }], type: :line)
+        s.sparkline_group(sparklines: [{ location_ref: "D2", data_ref: "Metrics!A2:C2" }], type: :stacked, high: true, low: true)
+        s.sparkline_group(sparklines: [{ location_ref: "D3", data_ref: "Metrics!A3:C3" }], type: :column, markers: true)
       end
     end
 
@@ -2292,7 +2292,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     Xlsxrb.write(tmp.path) do |w|
       w.sheet("StreamMetrics") do |s|
         s.row([5, 10, -5, 20])
-        s.sparkline_group(sparklines: [{ location_ref: "E1", data_ref: "A1:D1" }], type: :stacked)
+        s.sparkline_group(sparklines: [{ location_ref: "E1", data_ref: "StreamMetrics!A1:D1" }], type: :stacked)
       end
     end
 
@@ -2300,7 +2300,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     sheet_xml = entries["xl/worksheets/sheet1.xml"]
 
     assert_match(/x14:sparklineGroup[^>]*type="stacked"/, sheet_xml)
-    assert_match(%r{<xm:f>A1:D1</xm:f>}, sheet_xml)
+    assert_match(%r{<xm:f>StreamMetrics!A1:D1</xm:f>}, sheet_xml)
     assert_match(%r{<xm:sqref>E1</xm:sqref>}, sheet_xml)
   ensure
     tmp&.close!
@@ -2310,7 +2310,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     definition = lambda do |w|
       w.sheet("Metrics") do |s|
         s.row([5, 10, -5, 20])
-        s.sparkline_group(sparklines: ["E1", { location_ref: "E2", data_ref: "A2:D2" }], type: :line)
+        s.sparkline_group(sparklines: ["E1", { location_ref: "E2", data_ref: "Metrics!A2:D2" }], type: :line)
       end
     end
     built = Tempfile.new(["facade_sparkline_entries_build", ".xlsx"])
@@ -2320,7 +2320,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     groups = Xlsxrb.load(streamed.path).sheets.first.sparkline_groups
 
-    assert_equal([["E1", ""], ["E2", "A2:D2"]], groups.first.sparklines.map { |sparkline| [sparkline.sqref, sparkline.formula] })
+    assert_equal([["E1", ""], ["E2", "Metrics!A2:D2"]], groups.first.sparklines.map { |sparkline| [sparkline.sqref, sparkline.formula] })
     assert_equal(Xlsxrb.load(built.path).sheets.first.sparkline_groups, groups)
   ensure
     built&.close!
@@ -2333,14 +2333,14 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     tmp = Tempfile.new(["facade_sparkline_objects_stream", ".xlsx"])
     Xlsxrb.write(tmp.path) do |w|
       w.sheet("Metrics") do |s|
-        s.sparkline_group(sparklines: [Xlsxrb::Elements::Sparkline.new(sqref: "E3", formula: "A3:D3")])
+        s.sparkline_group(sparklines: [Xlsxrb::Elements::Sparkline.new(sqref: "E3", formula: "Metrics!A3:D3")])
         s.sparkline_group(sparklines: nil)
       end
     end
 
     groups = Xlsxrb.load(tmp.path).sheets.first.sparkline_groups
 
-    assert_equal([[%w[E3 A3:D3]], []], groups.map { |group| group.sparklines.map { |sparkline| [sparkline.sqref, sparkline.formula] } })
+    assert_equal([[%w[E3 Metrics!A3:D3]], []], groups.map { |group| group.sparklines.map { |sparkline| [sparkline.sqref, sparkline.formula] } })
   ensure
     tmp&.close!
   end

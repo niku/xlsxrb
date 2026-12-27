@@ -31,6 +31,7 @@ require_relative "xlsxrb/colors"
 require_relative "xlsxrb/style_builder"
 require_relative "xlsxrb/chart_builder"
 require_relative "xlsxrb/dsl_helpers"
+require_relative "xlsxrb/excel_input"
 require_relative "xlsxrb/worksheet_builder"
 require_relative "xlsxrb/workbook_builder"
 require_relative "xlsxrb/number_formatter"
@@ -1144,7 +1145,8 @@ module Xlsxrb
   #     HMAC check that the file is unchanged) is supported, and it is the default when omitted. Passing
   #     `encryption_mode:` without `password:`, or passing `:standard`, non-`Symbol`, or unknown values, raises
   #     `ArgumentError`. See docs/adr/0013-write-agile-encryption-read-both.md.
-  #   @param strict_excel_mode [Boolean] Whether to enforce Microsoft Excel specification limits.
+  #   @param strict_excel_mode [Boolean] Whether to reject input over the limits of Excel, and to warn
+  #     about other input that Excel does not open a file with, which version 0.4.0 rejects too.
   #   @yield [stream_writer]
   #   @yieldparam stream_writer [Xlsxrb::StreamWriter]
   #   @return [String, Integer] Binary data if target is omitted, or the size in bytes of the file written to target.
@@ -1535,7 +1537,8 @@ module Xlsxrb
   #     end
   #   end
   #
-  # @param strict_excel_mode [Boolean] Whether to enforce Microsoft Excel specification limits.
+  # @param strict_excel_mode [Boolean] Whether to reject input over the limits of Excel, and to warn
+  #   about other input that Excel does not open a file with, which version 0.4.0 rejects too.
   # @param default_font [Hash, nil] Optional default font options.
   # @yield [builder]
   # @yieldparam builder [Xlsxrb::WorkbookBuilder]

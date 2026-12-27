@@ -1201,7 +1201,7 @@ class WriterTest < Test::Unit::TestCase
 
     stream_bytes = Xlsxrb.write do |wb|
       wb.sheet("S1") do |s|
-        s.row(%w[Item Price])
+        s.row(["Item", "Price", nil, "Item", "Price"])
         s.row(["A", 1])
         s.table("A1:B2", name: "TableZero", columns: %w[Item Price], totals_row_shown: false)
         s.table("D1:E2", name: "TableOne", columns: %w[Item Price], totals_row_shown: true)

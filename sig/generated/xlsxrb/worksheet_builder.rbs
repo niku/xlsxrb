@@ -355,7 +355,8 @@ module Xlsxrb
 
     # Adds a sparkline group to the sheet.
     #
-    # @param sparklines [Array<Hash>] List of { data_ref:, location_ref: } items.
+    # @param sparklines [Array<Hash>] List of { data_ref:, location_ref: } items. The data range names
+    #   its sheet, as in "Sheet1!A1:E1": Excel does not open a file without it.
     # @param type [Symbol, nil] :line (default), :column, or :stacked.
     # @param opts [Hash] Color and formatting options.
     # @return [void]
@@ -1057,6 +1058,9 @@ module Xlsxrb
     # @api private
     # : () -> void
     def close: () -> void
+
+    # : () -> void
+    def check_table_headers: () -> void
 
     # Returns the state of the sheet as it is now, for the workbook to build its rows from.
     #

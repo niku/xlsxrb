@@ -1,0 +1,381 @@
+# frozen_string_literal: true
+
+# rbs_inline: enabled
+
+module Xlsxrb
+  # Finds input that makes Excel refuse to open a file (ADR 0051). Each check was made against
+  # Excel, and reports only what is a mistake for certain: input without a problem here can still
+  # be wrong.
+  #
+  # @api private
+  module ExcelInput # :nodoc:
+    # The lengths up to which Excel opens a file, in UTF-16 code units.
+    LIMITS = {
+      formula: 8192, header_footer: 255, tooltip: 255,
+      prompt: 255, prompt_title: 255, error: 255, error_title: 255, font_name: 31, comment: 32_767
+    }.freeze
+    # Up to this many bytes a formula is within its length also with the prefixes of its functions.
+    SHORT_FORMULA = 250
+    private_constant :LIMITS, :SHORT_FORMULA
+
+    # What most formulas with a mistake have and few without: an operator without a value on one
+    # of its sides, or a "$" that no reference follows.
+    DOUBTFUL = %r{[-+*/^&:]\s*+(?:[),*/^&=<>:]|\z)|[=<>]\s*+(?:[),*/^&:]|\z)|<>[=<>]|=[=<>]|>[<>]|(?:\A|[(,])\s*+[*/^&=<>:]|\$(?![A-Za-z0-9])}
+    # A String, a quoted sheet name, the brackets of a structured reference, a comparison,
+    # white space, a word, or one other character.
+    TOKEN = /"(?:[^"]|"")*+"|'(?:[^']|'')*+'|\[(?:[^\[\]']|'.|\[(?:[^\[\]']|'.)*+\])*+\]|<>|<=|>=|\s++|[\p{L}\p{N}_.\\?]++|./m
+    WORD = /\A[\p{L}\p{N}_.\\?]/
+    # The parts of a formula that can hold a text like the one of a cell.
+    APART = /"(?:[^"]|"")*+"|'(?:[^']|'')*+'|\[[^\[\]]*\]/
+    # A cell that no sheet is named for.
+    CELL_ALONE = /(?<![!:$\p{L}\p{N}_.\\])\$?[A-Za-z]{1,3}\$?[1-9][0-9]{0,6}(?![\p{L}\p{N}_.\\(!])/
+    CLOSING = { "(" => ")", "{" => "}" }.freeze
+    NOT_CLOSED = { '"' => "a text", "'" => "a sheet name", "[" => "a bracket" }.freeze
+    PREFIX = %w[+ -].freeze
+    BINARY = %w[* / ^ & = < > <= >= <> :].freeze
+    # What a number format code shows as it is, and its conditions, colors, and locales.
+    LITERAL = /General|\\.|[_*].|"[^"]*"|\[[^\[\]]*\]/mi
+    NOT_A_CODE = /n/i
+    # The exponent of a number, and the parts of a second.
+    NOT_DATE = /E[+-]|[hms]\.0+/i
+    DATE_LETTER = /[dmyhsgeb]/i
+    private_constant :LITERAL, :NOT_A_CODE, :NOT_DATE, :DATE_LETTER
+    private_constant :DOUBTFUL, :TOKEN, :WORD, :APART, :CELL_ALONE, :CLOSING, :NOT_CLOSED, :PREFIX, :BINARY
+
+    class << self
+      # Warns that Excel does not open a file with +what+ because of +problem+, unless that is nil.
+      #: (String what, String? problem) -> void
+      def refuse(what, problem)
+        return unless problem
+
+        Deprecation.warn("#{what} #{problem}. Excel does not open a file with it. It will raise ArgumentError in version 0.4.0, " \
+                         "except with strict_excel_mode: false.", uplevel: nil)
+      end
+
+      #: (String what, Symbol kind, untyped text) -> void
+      def check_length(what, kind, text)
+        refuse(what, length_problem(kind, text)) unless text.nil?
+      end
+
+      # Checks a formula of a cell. +shared+ holds the indexes of the shared formulas that were
+      # given with their range, which the cells after it name by index.
+      #: (Elements::Formula formula, Hash[untyped, bool] shared) -> void
+      def check_formula(formula, shared)
+        problem = formula_problem(formula.expression) || (range_problem(formula, shared) if formula.type)
+        refuse("The formula #{shown(formula.expression)}", problem) if problem
+      end
+
+      # Checks the formulas of a conditional format, a data validation, a sparkline, or a defined name.
+      #: (String what, untyped formulas, ?Symbol place) -> void
+      def check_formulas(what, formulas, place = :rule)
+        Array(formulas).each do |formula|
+          problem = formula_problem(formula, place)
+          refuse("The formula #{shown(formula)} of #{what}", problem) if problem
+        end
+      end
+
+      # Checks the rules that a data validation gives, which differ only in their ranges.
+      #: (Array[Hash[Symbol, untyped]] rules) -> void
+      def check_data_validation(rules)
+        rule = rules.first or return
+        check_formulas("a data validation", rule.values_at(:formula1, :formula2))
+        %i[prompt prompt_title error error_title].each { |key| check_length("The #{key} of a data validation", key, unescaped(rule[key])) }
+      end
+
+      #: (Array[Hash[Symbol, untyped]] rules) -> void
+      def check_conditional_format(rules)
+        check_formulas("a conditional format", rules.first&.fetch(:formulas, nil))
+      end
+
+      #: (untyped sparklines) -> void
+      def check_sparklines(sparklines)
+        Array(sparklines).each do |sparkline|
+          formula = case sparkline
+                    when Hash then sparkline[:formula] || sparkline[:data_ref] || sparkline[:f]
+                    when Elements::Sparkline then sparkline.formula
+                    end
+          check_formulas("a sparkline", formula, :name)
+        end
+      end
+
+      #: (Hash[Symbol, untyped] header_footer) -> void
+      def check_header_footer(header_footer)
+        header_footer.each { |key, text| check_length("The #{key} of a sheet", :header_footer, text) if text.is_a?(String) }
+      end
+
+      # Checks the text of a comment, and that its cell has no other one. +cells+ holds the cells
+      # that have one.
+      #: (String cell, untyped text, Hash[String, bool] cells) -> void
+      def check_comment(cell, text, cells)
+        check_length("The comment on #{cell}", :comment, text)
+        refuse("A second comment on #{cell}", "is not possible") if cells[cell]
+        cells[cell] = true
+      end
+
+      #: (StyleBuilder style) -> void
+      def check_style(style)
+        code = style.number_format
+        refuse("The number format #{shown(code)}", number_format_problem(code)) if code.is_a?(String)
+        check_length("The font name #{shown(style.font_name)}", :font_name, style.font_name)
+      end
+
+      # Checks that a table has a row besides its header and its totals, and that the filter of its
+      # sheet, which a sheet has next to the ones of its tables, is apart from it.
+      #: (Hash[Symbol, untyped] table, String? auto_filter) -> void
+      def check_table(table, auto_filter)
+        bounds = DslHelpers.parse_merge_bounds(table[:ref]) or return
+        refuse("The table on #{table[:ref]}", "has no row for data") if bounds[2] - bounds[0] < header_rows(table) + table[:totals_row_count].to_i
+        check_filter(table, auto_filter)
+      end
+
+      #: (Hash[Symbol, untyped] table, String? auto_filter) -> void
+      def check_filter(table, auto_filter)
+        filter = auto_filter && DslHelpers.parse_merge_bounds(auto_filter)
+        bounds = DslHelpers.parse_merge_bounds(table[:ref]) if filter
+        refuse("The auto_filter on #{auto_filter}", "is on the table on #{table[:ref]}, which has its own filter") if bounds && DslHelpers.ranges_overlap?(filter, bounds)
+      end
+
+      # Checks that the header cells of a table hold the names of its columns. The block returns the
+      # values of the row with an index, [] for one that was not written, and nil for one it does
+      # not know.
+      #: (Hash[Symbol, untyped] table) { (Integer) -> untyped } -> void
+      def check_table_header(table)
+        bounds = DslHelpers.parse_merge_bounds(table[:ref])
+        return if bounds.nil? || header_rows(table).zero?
+
+        row, left = bounds
+        values = yield(row) or return
+        table[:columns].each_with_index do |column, index|
+          name = (column.is_a?(Hash) ? column[:name] : column).to_s
+          value = values[left + index]
+          next if header?(name, value)
+
+          cell = "#{Elements::Cell._column_letter(left + index)}#{row + 1}"
+          held = value.nil? ? "is empty" : "holds #{shown_value(value)}"
+          return refuse("The table on #{table[:ref]}", "has a column #{name.inspect}, but its header cell #{cell} #{held}")
+        end
+      end
+
+      # The index of the header row of a table, or nil.
+      #: (Hash[Symbol, untyped] table) -> Integer?
+      def header_row(table)
+        DslHelpers.parse_merge_bounds(table[:ref])&.first unless header_rows(table).zero?
+      end
+
+      # Returns what is wrong with the length of +text+, or nil.
+      #: (Symbol kind, untyped text) -> String?
+      def length_problem(kind, text)
+        text = text.to_s
+        limit = LIMITS.fetch(kind)
+        return if text.bytesize <= limit
+
+        length = Ooxml::Utils.utf16_length(Ooxml::Utils.utf8_text(text))
+        "has #{length} characters, more than #{limit}" if length > limit
+      end
+
+      # Returns what is wrong with a formula, or nil. +place+ is :cell, :rule for a conditional
+      # format or a data validation, or :name for a defined name.
+      #: (untyped text, ?Symbol place) -> String?
+      def formula_problem(text, place = :cell)
+        return unless text.is_a?(String)
+
+        text = Ooxml::Utils.utf8_text(text)
+        return if place == :cell && !doubtful?(text)
+
+        text = text.delete_prefix("=")
+        length_problem(:formula, Ooxml::FormulaNames.to_file(text)) || Scan.new(text, place).problem ||
+          ("names a cell without its sheet" if place == :name && text.gsub(APART, "'").match?(CELL_ALONE))
+      end
+
+      # Returns what is wrong with a number format code, or nil.
+      #: (untyped code) -> String?
+      def number_format_problem(code)
+        return unless code.is_a?(String)
+
+        # What is left are the characters with a meaning, and the ones that nothing closes.
+        rest = Ooxml::Utils.utf8_text(code).gsub(LITERAL, "")
+        return "has a #{rest[NOT_A_CODE].inspect} that is not in quotes" if rest.match?(NOT_A_CODE)
+        return "has a quotation mark that is not closed" if rest.include?('"')
+        return "has a bracket that is not closed" if rest.include?("[")
+        return "ends with #{rest[-1].inspect}, which nothing follows" if rest.match?(/[\\_*]\z/)
+
+        rest.split(";").each do |section|
+          letters = section.gsub(NOT_DATE, "")
+          return "has #{letters[DATE_LETTER].inspect} next to digits and not in quotes" if letters.match?(DATE_LETTER) && letters.match?(/[0#?]/)
+        end
+        sections = rest.count(";") + 1
+        "has #{sections} sections, more than 4" if sections > 4
+      end
+
+      private
+
+      #: (Hash[Symbol, untyped] table) -> Integer
+      def header_rows(table)
+        table[:header_row_count]&.to_i || 1
+      end
+
+      # Tells whether a header cell with +value+ is the one of the column +name+. Excel compares them
+      # without regard to case, and only the text of a cell counts: not a number that looks the same.
+      # What a formula gives is not known here.
+      #: (String name, untyped value) -> bool
+      def header?(name, value)
+        case value
+        when Elements::Formula then true
+        when String, Elements::RichText then unescaped(name).to_s.casecmp?(Ooxml::Utils.utf8_text(value.to_s)) || false
+        else false
+        end
+      end
+
+      # A line break is written as _x000a_, and counts as one character.
+      #: (untyped text) -> String?
+      def unescaped(text)
+        text&.to_s&.gsub(/_x000a_/i, "\n")
+      end
+
+      #: (untyped value) -> String
+      def shown_value(value)
+        value.is_a?(String) || value.is_a?(Elements::RichText) ? shown(value) : "#{value} (#{value.class})"
+      end
+
+      #: (Elements::Formula formula, Hash[untyped, bool] shared) -> String?
+      def range_problem(formula, shared)
+        type = formula.type.to_s
+        if formula.ref
+          shared[formula.shared_index] = true if type == "shared"
+          nil
+        elsif type == "array" then "is an array formula without ref:"
+        elsif type == "shared" && !shared[formula.shared_index] then "is a shared formula without ref:, and no cell before it gives one"
+        end
+      end
+
+      # A text for a message, without the rest of a long one.
+      #: (untyped text) -> String
+      def shown(text)
+        text = Ooxml::Utils.utf8_text(text.to_s)
+        text.length > 60 ? "#{text[0, 60].inspect}..." : text.inspect
+      end
+
+      # Tells whether a formula has to be read to tell if it is one. This is called for each formula of a sheet.
+      #: (String text) -> bool
+      def doubtful?(text)
+        text.bytesize > SHORT_FORMULA || text.include?(";") || text.count("(") != text.count(")") ||
+          text.count('"').odd? || text.count("'").odd? || text.count("[{") != text.count("]}") || text.match?(DOUBTFUL)
+      end
+    end
+
+    # Reads a formula once, from left to right.
+    class Scan # :nodoc:
+      #: (String text, Symbol place) -> void
+      def initialize(text, place)
+        @tokens = text.scan(TOKEN) #: Array[String]
+        @place = place
+        @open = [] #: Array[[String, bool]]
+        @last = nil #: Symbol?
+        @word = nil #: String?
+        @space = false
+      end
+
+      # Returns the first mistake, or nil.
+      #: () -> String?
+      def problem
+        @tokens.each_with_index do |token, index|
+          if token.match?(/\A\s/)
+            @space = true
+            next
+          end
+          found = read(token, index)
+          return found if found
+
+          @space = false
+        end
+        return "ends with #{@tokens.reverse.find { |token| !token.match?(/\A\s/) }.inspect}" if @last == :operator
+
+        "has a #{@open.last&.first.inspect} that is not closed" unless @open.empty?
+      end
+
+      private
+
+      #: (String token, Integer index) -> String?
+      def read(token, index)
+        case token
+        when "(", "{" then opening(token)
+        when ")", "}" then closing(token)
+        when "," then comma
+        when ";" then semicolon
+        when "]" then "has a \"]\" that nothing opens"
+        when *PREFIX then prefix
+        when *BINARY then binary(token)
+        when '"', "'", "[" then "has #{NOT_CLOSED[token]} that is not closed"
+        else value(token, index)
+        end
+      end
+
+      # A "(" after a word is the one of a call.
+      #: (String token) -> nil
+      def opening(token)
+        @open << [token, token == "(" && !@word.nil? && @last == :value]
+        @last = :open
+        nil
+      end
+
+      #: (String token) -> String?
+      def closing(token)
+        opener, = @open.pop
+        return "has a #{token.inspect} that nothing opens" unless opener && CLOSING[opener] == token
+        return "has an operator before #{token.inspect}" if @last == :operator
+
+        @last = :value
+        @word = nil
+      end
+
+      #: () -> String?
+      def comma
+        return "has an operator before a comma" if @last == :operator
+        return "has a union of ranges, which Excel does not take here" if @place == :rule && !separates_arguments?
+
+        @last = :comma
+        nil
+      end
+
+      # Tells whether a comma here is one between the arguments of a call or the values of an array.
+      #: () -> bool
+      def separates_arguments?
+        opener, call = @open.last
+        call || opener == "{"
+      end
+
+      #: () -> String?
+      def semicolon
+        return "has a semicolon, where a file has a comma between arguments" unless @open.last&.first == "{"
+
+        @last = :comma
+        nil
+      end
+
+      #: () -> nil
+      def prefix
+        @last = :operator
+        nil
+      end
+
+      #: (String token) -> String?
+      def binary(token)
+        return "has #{token.inspect} without a value before it" unless @last == :value
+
+        @last = :operator
+        nil
+      end
+
+      #: (String token, Integer index) -> String?
+      def value(token, index)
+        return "has a space between two values, which Excel does not take here" if @place == :rule && @space && @last == :value
+
+        return "has a \"$\" without a reference" if token == "$" && !@tokens[index + 1]&.match?(WORD)
+
+        @last = :value
+        @word = token.match?(WORD) ? token : nil
+        nil
+      end
+    end
+  end
+end

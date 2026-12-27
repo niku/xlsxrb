@@ -101,6 +101,7 @@ module Xlsxrb
       style_builder = StyleBuilder.new(style_name)
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
+      ExcelInput.check_style(style_builder) if @strict_excel_mode
       @styles[style_name] = style_builder
       @style_log.record(style_name, style_builder)
       nil
@@ -133,6 +134,7 @@ module Xlsxrb
       style_builder = StyleBuilder.new(style_name)
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
+      ExcelInput.check_style(style_builder) if @strict_excel_mode
       @named_cell_styles << {
         name: style_name,
         builder: style_builder,
@@ -522,6 +524,7 @@ module Xlsxrb
         DslHelpers.check_duplicate_defined_name!(name, local_sheet, @defined_names)
       end
       normalized_val = DslHelpers.normalize_defined_name_value(value, sheet: sheet, columns: columns, rows: rows, range: range)
+      ExcelInput.check_formulas("the defined name #{name}", normalized_val, :name) if @strict_excel_mode
       entry = { name: name, value: normalized_val, hidden: hidden }
       entry[:local_sheet_name] = local_sheet if local_sheet
       @defined_names << entry

@@ -1456,7 +1456,7 @@ class ReaderTest < Test::Unit::TestCase
   test "parses and round-trips table totalsRowShown attribute" do
     xlsx_bytes = Xlsxrb.write do |wb|
       wb.sheet("S1") do |s|
-        s.row(%w[Name Value])
+        s.row(["Name", "Value", nil, "Name", "Value"])
         s.row(["A", 10])
         s.table("A1:B2", name: "TFalse", columns: %w[Name Value], totals_row_shown: false)
         s.table("D1:E2", name: "TTrue", columns: %w[Name Value], totals_row_shown: true)

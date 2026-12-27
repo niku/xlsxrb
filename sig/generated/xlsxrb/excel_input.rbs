@@ -1,0 +1,186 @@
+# Generated from lib/xlsxrb/excel_input.rb with RBS::Inline
+
+module Xlsxrb
+  # Finds input that makes Excel refuse to open a file (ADR 0051). Each check was made against
+  # Excel, and reports only what is a mistake for certain: input without a problem here can still
+  # be wrong.
+  #
+  # @api private
+  module ExcelInput
+    # The lengths up to which Excel opens a file, in UTF-16 code units.
+    LIMITS: untyped
+
+    # Up to this many bytes a formula is within its length also with the prefixes of its functions.
+    SHORT_FORMULA: ::Integer
+
+    # What most formulas with a mistake have and few without: an operator without a value on one
+    # of its sides, or a "$" that no reference follows.
+    DOUBTFUL: ::Regexp
+
+    # A String, a quoted sheet name, the brackets of a structured reference, a comparison,
+    # white space, a word, or one other character.
+    TOKEN: ::Regexp
+
+    WORD: ::Regexp
+
+    # The parts of a formula that can hold a text like the one of a cell.
+    APART: ::Regexp
+
+    # A cell that no sheet is named for.
+    CELL_ALONE: ::Regexp
+
+    CLOSING: untyped
+
+    NOT_CLOSED: untyped
+
+    PREFIX: untyped
+
+    BINARY: untyped
+
+    # What a number format code shows as it is, and its conditions, colors, and locales.
+    LITERAL: ::Regexp
+
+    NOT_A_CODE: ::Regexp
+
+    # The exponent of a number, and the parts of a second.
+    NOT_DATE: ::Regexp
+
+    DATE_LETTER: ::Regexp
+
+    # Warns that Excel does not open a file with +what+ because of +problem+, unless that is nil.
+    # : (String what, String? problem) -> void
+    def self.refuse: (String what, String? problem) -> void
+
+    # : (String what, Symbol kind, untyped text) -> void
+    def self.check_length: (String what, Symbol kind, untyped text) -> void
+
+    # Checks a formula of a cell. +shared+ holds the indexes of the shared formulas that were
+    # given with their range, which the cells after it name by index.
+    # : (Elements::Formula formula, Hash[untyped, bool] shared) -> void
+    def self.check_formula: (Elements::Formula formula, Hash[untyped, bool] shared) -> void
+
+    # Checks the formulas of a conditional format, a data validation, a sparkline, or a defined name.
+    # : (String what, untyped formulas, ?Symbol place) -> void
+    def self.check_formulas: (String what, untyped formulas, ?Symbol place) -> void
+
+    # Checks the rules that a data validation gives, which differ only in their ranges.
+    # : (Array[Hash[Symbol, untyped]] rules) -> void
+    def self.check_data_validation: (Array[Hash[Symbol, untyped]] rules) -> void
+
+    # : (Array[Hash[Symbol, untyped]] rules) -> void
+    def self.check_conditional_format: (Array[Hash[Symbol, untyped]] rules) -> void
+
+    # : (untyped sparklines) -> void
+    def self.check_sparklines: (untyped sparklines) -> void
+
+    # : (Hash[Symbol, untyped] header_footer) -> void
+    def self.check_header_footer: (Hash[Symbol, untyped] header_footer) -> void
+
+    # Checks the text of a comment, and that its cell has no other one. +cells+ holds the cells
+    # that have one.
+    # : (String cell, untyped text, Hash[String, bool] cells) -> void
+    def self.check_comment: (String cell, untyped text, Hash[String, bool] cells) -> void
+
+    # : (StyleBuilder style) -> void
+    def self.check_style: (StyleBuilder style) -> void
+
+    # Checks that a table has a row besides its header and its totals, and that the filter of its
+    # sheet, which a sheet has next to the ones of its tables, is apart from it.
+    # : (Hash[Symbol, untyped] table, String? auto_filter) -> void
+    def self.check_table: (Hash[Symbol, untyped] table, String? auto_filter) -> void
+
+    # : (Hash[Symbol, untyped] table, String? auto_filter) -> void
+    def self.check_filter: (Hash[Symbol, untyped] table, String? auto_filter) -> void
+
+    # Checks that the header cells of a table hold the names of its columns. The block returns the
+    # values of the row with an index, [] for one that was not written, and nil for one it does
+    # not know.
+    # : (Hash[Symbol, untyped] table) { (Integer) -> untyped } -> void
+    def self.check_table_header: (Hash[Symbol, untyped] table) { (Integer) -> untyped } -> void
+
+    # The index of the header row of a table, or nil.
+    # : (Hash[Symbol, untyped] table) -> Integer?
+    def self.header_row: (Hash[Symbol, untyped] table) -> Integer?
+
+    # Returns what is wrong with the length of +text+, or nil.
+    # : (Symbol kind, untyped text) -> String?
+    def self.length_problem: (Symbol kind, untyped text) -> String?
+
+    # Returns what is wrong with a formula, or nil. +place+ is :cell, :rule for a conditional
+    # format or a data validation, or :name for a defined name.
+    # : (untyped text, ?Symbol place) -> String?
+    def self.formula_problem: (untyped text, ?Symbol place) -> String?
+
+    # Returns what is wrong with a number format code, or nil.
+    # : (untyped code) -> String?
+    def self.number_format_problem: (untyped code) -> String?
+
+    # : (Hash[Symbol, untyped] table) -> Integer
+    private def self.header_rows: (Hash[Symbol, untyped] table) -> Integer
+
+    # Tells whether a header cell with +value+ is the one of the column +name+. Excel compares them
+    # without regard to case, and only the text of a cell counts: not a number that looks the same.
+    # What a formula gives is not known here.
+    # : (String name, untyped value) -> bool
+    private def self.header?: (String name, untyped value) -> bool
+
+    # A line break is written as _x000a_, and counts as one character.
+    # : (untyped text) -> String?
+    private def self.unescaped: (untyped text) -> String?
+
+    # : (untyped value) -> String
+    private def self.shown_value: (untyped value) -> String
+
+    # : (Elements::Formula formula, Hash[untyped, bool] shared) -> String?
+    private def self.range_problem: (Elements::Formula formula, Hash[untyped, bool] shared) -> String?
+
+    # A text for a message, without the rest of a long one.
+    # : (untyped text) -> String
+    private def self.shown: (untyped text) -> String
+
+    # Tells whether a formula has to be read to tell if it is one. This is called for each formula of a sheet.
+    # : (String text) -> bool
+    private def self.doubtful?: (String text) -> bool
+
+    # Reads a formula once, from left to right.
+    class Scan
+      # : (String text, Symbol place) -> void
+      def initialize: (String text, Symbol place) -> void
+
+      # Returns the first mistake, or nil.
+      # : () -> String?
+      def problem: () -> String?
+
+      private
+
+      # : (String token, Integer index) -> String?
+      def read: (String token, Integer index) -> String?
+
+      # A "(" after a word is the one of a call.
+      # : (String token) -> nil
+      def opening: (String token) -> nil
+
+      # : (String token) -> String?
+      def closing: (String token) -> String?
+
+      # : () -> String?
+      def comma: () -> String?
+
+      # Tells whether a comma here is one between the arguments of a call or the values of an array.
+      # : () -> bool
+      def separates_arguments?: () -> bool
+
+      # : () -> String?
+      def semicolon: () -> String?
+
+      # : () -> nil
+      def prefix: () -> nil
+
+      # : (String token) -> String?
+      def binary: (String token) -> String?
+
+      # : (String token, Integer index) -> String?
+      def value: (String token, Integer index) -> String?
+    end
+  end
+end

@@ -68,6 +68,7 @@ module Xlsxrb
         @column_style_ids_map = nil
         @time_like_style_resolver = nil
         @strict_excel_mode = false
+        @shared_formulas = {} #: Hash[untyped, bool]
       end
 
       # Makes the row writers reject text longer than a cell holds (32,767 characters),
@@ -471,6 +472,7 @@ module Xlsxrb
                        "<c r=\"#{col_ref}#{row_num_str}\"><v>#{Xlsxrb::Ooxml::Utils.datetime_to_serial(TimeLike.to_time(value), date1904: @date1904)}</v></c>"
                      end
             when Xlsxrb::Elements::Formula
+              ExcelInput.check_formula(value, @shared_formulas) if @strict_excel_mode
               raise ArgumentError, "Non-finite Float #{value.cached_value} is not supported in XLSX" if value.cached_value.is_a?(Float) && !value.cached_value.finite?
 
               formula_expr = value.expression
@@ -734,6 +736,7 @@ module Xlsxrb
 
         case value
         when Xlsxrb::Elements::Formula
+          ExcelInput.check_formula(value, @shared_formulas) if @strict_excel_mode
           formula_expr = value.expression
           formula_ca = value.calculate_always?
           formula_type = value.type

@@ -1450,7 +1450,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
         s.split_pane(x_split: 1000, y_split: 2000)
         s.auto_filter = "A1:B3"
         s.sort_state("A1:B3", [{ ref: "A1:A3" }])
-        s.sparkline_group(type: :line, sparklines: [{ data_ref: "A1:C1", location_ref: "D1" }])
+        s.sparkline_group(type: :line, sparklines: [{ data_ref: "A!A1:C1", location_ref: "D1" }])
         s.background_image = KitchenSinkWorkbook::MINIMAL_PNG
         s.header_footer_image(KitchenSinkWorkbook::MINIMAL_PNG, position: :left_header)
         s.row([1, 2, 3])

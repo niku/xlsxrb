@@ -3363,6 +3363,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#table configures correctly" do
     wb = Xlsxrb.build do |w|
       w.sheet("S") do |s|
+        s << %w[A B] << [1, 2]
         s.table("A1:B2", columns: [{ name: "A" }, { name: "B" }])
       end
     end
@@ -3703,6 +3704,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#table captures values" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
+        s << %w[A B] << [1, 2]
         s.table("A1:B10", columns: %w[A B], name: "Table1")
       end
     end
@@ -6194,11 +6196,11 @@ class PublicApiTest < Test::Unit::TestCase
       [:sort_state=, ->(w) { w.sort_state = nil }],
       [:data_validation, ->(w) { w.data_validation("A2:A5", type: :list, list: %w[X Y]) }],
       [:conditional_format, ->(w) { w.conditional_format("A2:A5", type: :cell_is, operator: :greater_than, formulas: "0", fill_color: "FFEEAA") }],
-      [:table, ->(w) { w.table("A1:B2", columns: %w[A B]) }],
+      [:table, ->(w) { 2.times { w.row(%w[A B]) } && w.table("A1:B2", columns: %w[A B]) }],
       [:pivot_table, ->(w) { w.pivot_table("Data!A1:B2", row_fields: [0], data_fields: [{ field: 1 }]) }],
       [:comment, ->(w) { w.comment("A1", "Note") }],
       [:threaded_comment, ->(w) { w.threaded_comment("B1", "Thread") }],
-      [:sparkline_group, ->(w) { w.sparkline_group(sparklines: [{ data_ref: "A2:B2", location_ref: "C2" }]) }],
+      [:sparkline_group, ->(w) { w.sparkline_group(sparklines: [{ data_ref: "Data!A2:B2", location_ref: "C2" }]) }],
       [:chart, ->(w) { w.chart(:column) { |c| c.series(values: "Data!$B$2:$B$2") } }],
       [:image, ->(w) { w.image(png) }],
       [:background_image, :background_image.to_proc],
@@ -8470,7 +8472,7 @@ class PublicApiTest < Test::Unit::TestCase
       w.style(:grad, fill_gradient: { type: :linear, degree: 90, stops: [{ position: 0, color: "#0000FF" }, { position: 1, color: c_auto }] })
       w.sheet("S1", tab_color: :red) do |s|
         s.row([1, 2, Xlsxrb.rich_text(["hi", { color: "0000FF" }])], cell_styles: [:styled, :grad, nil])
-        s.sparkline_group(sparklines: [{ formula: "A1:B1", sqref: "D1" }], color_series: "#0000FF", color_high: c_theme)
+        s.sparkline_group(sparklines: [{ formula: "S1!A1:B1", sqref: "D1" }], color_series: "#0000FF", color_high: c_theme)
         s.conditional_format("A1:B1", type: :color_scale, color_scale: { colors: [:red, "0000FF"] })
       end
     end

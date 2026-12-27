@@ -42,6 +42,8 @@ module Xlsxrb
       @conditional_formats = []
       @tables = []
       @comments = []
+      @commented_cells = {} #: Hash[String, bool]
+      @shared_formulas = {} #: Hash[untyped, bool]
       @threaded_comments = []
       @sparkline_groups = []
       @merge_cells_ranges = []
@@ -229,6 +231,8 @@ module Xlsxrb
 
         # See: https://support.microsoft.com/en-us/office/excel-specifications-and-limits-1672b34d-7043-467e-8e27-269d656771c3
         DslHelpers.check_cell_text_length!(val) if @strict_excel_mode && val.is_a?(String) && val.bytesize > DslHelpers::MAX_CELL_TEXT_LENGTH
+
+        ExcelInput.check_formula(val, @shared_formulas) if @strict_excel_mode && val.is_a?(Elements::Formula)
 
         if style_lookup
           style_name = col_index < cell_styles.size ? cell_styles[col_index] : nil
@@ -557,6 +561,7 @@ module Xlsxrb
         link[:display] = url.display || display if url.display || display
         link[:tooltip] = url.tooltip || tooltip if url.tooltip || tooltip
         link[:location] = eff_location if eff_location
+        ExcelInput.check_length("The tooltip of the link on #{cell}", :tooltip, link[:tooltip]) if @strict_excel_mode
         @hyperlinks << link
         return
       end
@@ -566,6 +571,7 @@ module Xlsxrb
       link[:display] = display if display
       link[:tooltip] = tooltip if tooltip
       link[:location] = location if location
+      ExcelInput.check_length("The tooltip of the link on #{cell}", :tooltip, tooltip) if @strict_excel_mode
       @hyperlinks << link
       nil
     end
@@ -585,6 +591,8 @@ module Xlsxrb
     def auto_filter=(range)
       check_open!
       @auto_filter = range.nil? ? nil : Elements.frozen_value(DslHelpers.validate_cell_range!(range, context: "auto_filter"))
+      @tables.each { |table| ExcelInput.check_filter(table, @auto_filter) } if @strict_excel_mode
+      @auto_filter
     end
 
     # Configures filtering rules on a specific column of an auto-filter.
@@ -666,6 +674,7 @@ module Xlsxrb
     def data_validation(sqref = nil, **opts, &)
       check_open!
       normalized_list = DslHelpers.normalize_data_validation(sqref, **opts, &)
+      ExcelInput.check_data_validation(normalized_list) if @strict_excel_mode
       @data_validations.concat(normalized_list)
       nil
     end
@@ -691,6 +700,7 @@ module Xlsxrb
     def conditional_format(sqref = nil, **opts, &)
       check_open!
       normalized_list = DslHelpers.conditional_format_rules(sqref, opts, &)
+      ExcelInput.check_conditional_format(normalized_list) if @strict_excel_mode
       @conditional_formats.concat(normalized_list)
       nil
     end
@@ -747,6 +757,7 @@ module Xlsxrb
         end
         DslHelpers.register_table_names!(tbl, @seen_table_names, @seen_table_display_names)
       end
+      ExcelInput.check_table(tbl, @auto_filter) if @strict_excel_mode
       @tables << tbl
       nil
     end
@@ -821,6 +832,7 @@ module Xlsxrb
         to_row: to_row,
         to_row_offset: to_row_offset
       )
+      ExcelInput.check_comment(cell, cm.text, @commented_cells) if @strict_excel_mode
       @comments << cm
       nil
     end
@@ -850,6 +862,7 @@ module Xlsxrb
                      when Time then created.getutc.strftime("%Y-%m-%dT%H:%M:%SZ")
                      else created
                      end
+      ExcelInput.check_length("The threaded comment on #{ref_str}", :comment, text) if @strict_excel_mode
       entry = {
         ref: ref_str,
         text: text,
@@ -867,7 +880,8 @@ module Xlsxrb
 
     # Adds a sparkline group to the sheet.
     #
-    # @param sparklines [Array<Hash>] List of { data_ref:, location_ref: } items.
+    # @param sparklines [Array<Hash>] List of { data_ref:, location_ref: } items. The data range names
+    #   its sheet, as in "Sheet1!A1:E1": Excel does not open a file without it.
     # @param type [Symbol, nil] :line (default), :column, or :stacked.
     # @param opts [Hash] Color and formatting options.
     # @return [void]
@@ -882,6 +896,7 @@ module Xlsxrb
         )
       )
       DslHelpers.validate_sparkline_refs!(sparklines)
+      ExcelInput.check_sparklines(sparklines) if @strict_excel_mode
       group = { sparklines: sparklines }
       group[:type] = Elements::Enums.normalize_input!(:sparkline_type, type, name: :type) unless type.nil?
       group.merge!(validated)
@@ -1191,6 +1206,7 @@ module Xlsxrb
 
       check_open!
       @header_footer.merge!(DslHelpers.validate_strict_keywords(Elements::HeaderFooter, opts))
+      ExcelInput.check_header_footer(opts) if @strict_excel_mode
       @settings.called(:header_footer)
       nil
     end
@@ -1205,6 +1221,7 @@ module Xlsxrb
       check_open!
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       @header_footer = DslHelpers.validate_strict_keywords(Elements::HeaderFooter, h)
+      ExcelInput.check_header_footer(@header_footer) if @strict_excel_mode
       @settings.assigned(:header_footer, opts)
       nil
     end
@@ -2054,9 +2071,21 @@ module Xlsxrb
     # @api private
     #: () -> void
     def close
+      check_table_headers if @strict_excel_mode && !@closed
       @closed = true
       nil
     end
+
+    #: () -> void
+    def check_table_headers
+      @tables.each do |table|
+        ExcelInput.check_table_header(table) do |row_index|
+          row = @rows.bsearch { |pending| pending.index >= row_index }
+          row&.index == row_index ? row.values : []
+        end
+      end
+    end
+    private :check_table_headers
 
     # Returns the state of the sheet as it is now, for the workbook to build its rows from.
     #
